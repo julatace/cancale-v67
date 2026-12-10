@@ -1,0 +1,301 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// BANC : ARGENT · VENTES ET BÉNÉFICE PAR SITE (10 déc. 2026, lot argent-benefice)
+//        npm run build && node scripts/bancs/argent-par-site.cjs   (BANC_CAPTURE=dossier ; BANC_MODES=0,2 ; BANC_PORT)
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien (capture d'Argent, Année, iPhone sombre) : « le bénéfice ici, l'argent généré au total et par plateforme ».
+// Base INVENTÉE (le dépôt est public), à 390 px (tactile) et 1512 px, clair ET sombre, par le VRAI chemin : l'écran Ventes
+// lit les ventes servies et publie `vrm_benefice_jours` ; Argent la lit.
+//   Vinted : deux comptes + un compte EXCLU (99 999,99 €, nulle part) + une vente ANNULÉE (nulle part), des prix d'achat
+//   manquants ; eBay : deux commandes (SKU VRM-n, frais lus) ; Leboncoin : une vente finalisée sans prix d'achat ;
+//   une vente Vinted à six chiffres (123 456 €) pour la largeur.
+//   P1 « Par site » : Vinted, Leboncoin, eBay ; la somme des sites = « Ventes » (data-*) ; Leboncoin « bénéfice — ».
+//   P2 la rangée d'un site aux prix manquants est la porte de la saisie (data-v2-porte="prix").
+//   P3 la base de la liste est dite (« Ventes finalisées, au jour de la vente ») ; le héros reste « Reçu ».
+//   P4 aucun montant écrit deux fois dans la vue (texte visible) ; jamais « encaissé ».
+//   P5 rien ne bouge au chargement : la liste « Ventes · … » garde sa place quand « Par site » arrive.
+//   P6 Année : les mêmes règles ; le bénéfice n'est plus redit sous le reçu.
+//   P7 1512 : « Gagné » montre le mois et l'année côte à côte.
+//   cas extrêmes (390 sombre) : aucun prix d'achat connu (« bénéfice — » partout, la porte) ; une seule plateforme (rien).
+//   partout : aucun débordement horizontal, aucune erreur d'app, cibles ≥ 44 px.
+'use strict';
+require('./_porte-banc.cjs');
+const path = require('path'), fs = require('fs'), http = require('http');
+let chromium;
+try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
+catch (_) { ({ chromium } = require('playwright')); }
+const { metaVersData } = require('./_meta.cjs');
+const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
+const PORT = Number(process.env.BANC_PORT) || 4677;
+const CAP = process.env.BANC_CAPTURE || '';
+process.env.TZ = 'Europe/Paris';
+const maintenant = new Date();
+const ceMois = (j, h = 12) => new Date(maintenant.getFullYear(), maintenant.getMonth(), Math.min(j, maintenant.getDate()), h);
+const avant = (m, j) => new Date(maintenant.getFullYear(), maintenant.getMonth() - m, j, 12);
+// Les ventes « d'avant » restent dans l'année civile (le banc tourne en décembre ; en janvier, elles tombent en Année d'avant).
+const dansAnnee = (d) => d.getFullYear() === maintenant.getFullYear();
+const iso = (d) => d.toISOString();
+const accounts = [
+  { id: 1, vinted_user_id: '111', login: 'atelier_sneak', domain: 'www.vinted.fr', updated_at: iso(maintenant), created_at: iso(avant(8, 1)), owner: null },
+  { id: 2, vinted_user_id: '222', login: 'paris_kicks', domain: 'www.vinted.fr', updated_at: iso(maintenant), created_at: iso(avant(8, 1)), owner: null },
+  { id: 3, vinted_user_id: '333', login: 'compte_exclu', domain: 'www.vinted.fr', updated_at: iso(maintenant), created_at: iso(avant(8, 1)), owner: null },
+];
+// [compte, tx, prix, date de vente, état]
+const VENTES = [
+  ['111', '81001', 120, ceMois(1), 'fin'],     // N°31, achat 45
+  ['111', '81002', 85, ceMois(1, 15), 'fin'],  // sans prix d'achat
+  ['222', '81003', 64, ceMois(2), 'fin'],      // N°33, achat 70 : vendue à perte
+  ['222', '81004', 500, ceMois(2, 14), 'annulee'],
+  ['333', '81005', 99999.99, ceMois(1, 16), 'fin'],   // compte EXCLU
+  ...(dansAnnee(avant(2, 10)) ? [['111', '81006', 123456, avant(2, 10), 'fin']] : []),   // six chiffres, l'année seulement (N°36, achat 100 000)
+];
+const vente = (v) => ({ transaction_id: Number(v[1]), id: Number(v[1]), item_id: Number(v[1]) + 500000, title: 'Baskets inventées ' + v[1], price: { amount: String(v[2]), currency_code: 'EUR' },
+  status: v[4] === 'annulee' ? 'Commande annulée' : 'Commande finalisée', date: iso(v[3]) });
+const rows = [];
+for (const a of accounts) {
+  const uid = a.vinted_user_id;
+  rows.push({ id: `harvest_${uid}_orders_sold`, data: { capturedAt: iso(maintenant), payload: { my_orders: VENTES.filter((v) => v[0] === uid).map(vente) } } });
+  rows.push({ id: `harvest_${uid}_listings`, data: { capturedAt: iso(new Date(maintenant.getTime() - 60000)), payload: { items: [] } } });
+  rows.push({ id: `harvest_${uid}_orders_purchased`, data: { capturedAt: iso(maintenant), payload: { my_orders: [] } } });
+}
+for (const v of VENTES) rows.push({ id: `harvest_${v[0]}_txn_${v[1]}`, data: { capturedAt: iso(maintenant), payload: { transaction: { id: Number(v[1]), item_id: Number(v[1]) + 500000,
+  status: v[4] === 'annulee' ? 310 : 450, status_title: v[4] === 'annulee' ? 'Commande annulée' : 'Commande finalisée', status_updated_at: iso(v[3]) } } } });
+const money = (v) => ({ value: v.toFixed(2), currency: 'EUR' });
+const EBAY = [[150, ceMois(3), '34'], [90, ceMois(3, 15), '35']].map(([du, d, n], i) => ({ orderId: `27-5000${i}-6000${i}`, creationDate: iso(d), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED',
+  paymentSummary: { totalDueSeller: money(du) }, totalMarketplaceFee: money(Math.round(du * 13) / 100), pricingSummary: { priceSubtotal: money(du), total: money(du + 7.9), deliveryCost: money(7.9) }, lineItems: [{ title: 'Paire inventée eBay ' + n, sku: 'VRM-' + n, legacyItemId: '77' + n }] }));
+rows.push({ id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'ma_boutique_ebay', principal: true, deconnecteLe: null }] } });
+rows.push({ id: 'ebay_orders', data: { rev: 1, orders: EBAY, total: EBAY.length, complet: true, capturedAt: iso(new Date(maintenant.getTime() - 60000)) } });
+rows.push({ id: 'lbc_ventes', data: { ventes: { L71: { txId: 'L71', itemId: '701', isSeller: true, title: 'Paire inventée Leboncoin', price: 4700, parcelColor: 'finished', dateVente: iso(ceMois(2, 16)) } }, capturedAt: iso(maintenant) } });
+const FICHES = {
+  '581001': { numero: '31', title: 'Baskets inventées 81001', buyPrice: '45' },
+  '581003': { numero: '33', title: 'Baskets inventées 81003', buyPrice: '70' },
+  '581006': { numero: '36', title: 'Baskets inventées 81006', buyPrice: '100000' },
+  e34: { numero: '34', title: 'Paire inventée eBay 34', buyPrice: '60' },
+  e35: { numero: '35', title: 'Paire inventée eBay 35', buyPrice: '30' },
+};
+function projette(row, select) {
+  if (!select || select === '*') return row;
+  const out = {};
+  for (const part of select.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const alias = m[1] || m[2].split('->').pop().replace(/^>/, ''); const src = m[2];
+    if (src === 'id' || src === 'updated_at') { out[alias] = row[src]; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    if (/^data(->|->>)/.test(src)) { const reste = src.replace(/^data(->>|->)/, ''); let v = row.data;
+      for (const seg of reste.split(/->>|->/)) v = (v == null ? null : v[seg]); out[alias] = (v == null) ? null : (/->>[^>]*$/.test(src) && typeof v === 'object' ? JSON.stringify(v) : v); continue; }
+    out[alias] = row[src];
+  }
+  return out;
+}
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.onnx': 'application/octet-stream', '.jpg': 'image/jpeg' };
+const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = path.join(DIST, f); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p)); });
+srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — relance avec BANC_PORT=…'); process.exit(1); });
+srv.listen(PORT);
+
+let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
+async function page(b, T, opts = {}) {
+  const ctx = await b.newContext({ viewport: T.vp, isMobile: !!T.isMobile, hasTouch: !!T.hasTouch, timezoneId: 'Europe/Paris', colorScheme: T.sombre ? 'dark' : 'light', deviceScaleFactor: T.isMobile ? 2 : 1 });
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  await pg.route('**/rest/v1/**', (route) => {
+    const u = decodeURIComponent(metaVersData(route.request().url()));
+    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
+    if (route.request().method() !== 'GET') {
+      try { const corps = JSON.parse(route.request().postData() || 'null'); for (const x of [].concat(corps || [])) if (x && x.id === 'main' && x.data && typeof x.data === 'object') opts.main = x.data; } catch (_) {}
+      return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+    }
+    if (/select=owner/.test(u)) return j([{ owner: '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b' }]);
+    const S = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(accounts);
+    const eq = /id=eq\.([^&]*)/.exec(u);
+    if (eq && eq[1] === 'main') return j([projette({ id: 'main', data: opts.main || {} }, S)]);
+    if (eq) return j(rows.filter((r) => r.id === eq[1]).map((r) => projette(r, S)));
+    const inn = /id=in\.\(([^)]*)\)/.exec(u); if (inn) { const ids = inn[1].split(','); return j(rows.filter((r) => ids.includes(r.id)).map((r) => projette(r, S))); }
+    const lk = /id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
+    return j([]);
+  });
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  return { ctx, pg, errs };
+}
+const aller = async (pg, tab) => { await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); };
+const MODES = [
+  { nom: '390 sombre', vp: { width: 390, height: 844 }, isMobile: true, hasTouch: true, sombre: true },
+  { nom: '390 clair', vp: { width: 390, height: 844 }, isMobile: true, hasTouch: true, sombre: false },
+  { nom: '1512 sombre', vp: { width: 1512, height: 950 }, sombre: true },
+  { nom: '1512 clair', vp: { width: 1512, height: 950 }, sombre: false },
+];
+const MAIN0 = { vinted_regime: 'micro', vinted_accounts_hidden: ['333'], vinted_annonce_numeros: FICHES, vrm_visite_vue: true };
+// Ce que la vue montre : les rangées « Par site », la liste, les montants visibles.
+const lireVue = (pg, racine) => pg.evaluate((racine) => {
+  const R = document.querySelector(racine); if (!R) return null;
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const sites = [...R.querySelectorAll('[data-arg-site]')].filter(vis).map((e) => ({ site: e.getAttribute('data-arg-site'), ca: e.getAttribute('data-arg-site-ca'), net: e.getAttribute('data-arg-site-net'), sur: e.getAttribute('data-arg-site-sur'),
+    porte: e.getAttribute('data-v2-porte') === 'prix', bouton: e.tagName === 'BUTTON', h: Math.round(e.getBoundingClientRect().height), texte: e.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | ') }));
+  const rep = R.querySelector('[data-arg-repartition]');
+  const ventes = rep ? [...rep.querySelectorAll('.n-v4-r')].find((x) => /^Ventes/.test(x.innerText)) : null;
+  // Les montants VISIBLES (hors « Pourquoi ? » replié, hors barres), pour P4.
+  // Le héros (« Reçu », daté au VERSEMENT) est une autre notion que « Ventes » (datées à la VENTE) : il peut tomber sur le même
+  // nombre quand tout est versé (c'est le cas de ce jeu à l'année) ; les montants comparés sont ceux de la liste et des sites.
+  const textes = []; const w = document.createTreeWalker(R, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || !vis(p) || p.closest('details:not([open]) > :not(summary)') || p.closest('[aria-hidden="true"]') || p.closest('[data-arg-panneau]')) continue; textes.push(n.textContent); }
+  const tout = textes.join(' ').replace(/[\u00a0\u202f]/g, ' ');
+  const montants = (tout.match(/−?\d{1,3}(?: \d{3})*(?:,\d{2})? €/g) || []).map((x) => x.replace(/^−/, ''));
+  return { sites, ventes: ventes ? ventes.innerText.replace(/[\u00a0\u202f]/g, ' ') : null, base: !!R.querySelector('[data-arg-base="vente"]'), baseTexte: (R.querySelector('[data-arg-base="vente"]') || {}).textContent || '',
+    heros: (R.querySelector('[data-arg-panneau="recu"], [data-arg-panneau="annee"]') || { innerText: '' }).innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | '),
+    montants, tout, parSite: (R.querySelector('[data-arg-par-site]') || { getAttribute: () => null }).getAttribute('data-arg-par-site'),
+    repTop: rep ? Math.round(rep.getBoundingClientRect().top + window.scrollY) : null };
+}, racine);
+const sommeOk = (V) => V && V.sites.length && V.sites.every((s) => s.ca !== '');
+const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (vus.get(x) || 0) + 1); return [...vus].filter(([, n]) => n > 1).map(([x]) => x); };
+
+(async () => {
+  let b;
+  try {
+    if (CAP) fs.mkdirSync(CAP, { recursive: true });
+    b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+    const seuls = String(process.env.BANC_MODES || '').split(',').filter(Boolean).map(Number);
+    for (const [iT, T] of MODES.entries()) {
+      if (seuls.length && !seuls.includes(iT)) continue;
+      console.log(`\n══ ${T.nom}${T.hasTouch ? ' (tactile)' : ''}`);
+      const nomCap = T.nom.replace(' ', '-');
+      try {
+        const { ctx, pg, errs } = await page(b, T, { main: { ...MAIN0, vinted_dark: !!T.sombre } });
+        // L'écran Ventes publie (le vrai chemin), puis Argent.
+        await aller(pg, 'cat_ventes');
+        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+        const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])) } : null; } catch (_) { return null; } });
+        console.log('   publication', JSON.stringify(pub));
+        dit(!!pub && Number(pub.v) === 3, 'la publication de Ventes passe en v: 3', JSON.stringify(pub));
+        const tel = T.vp.width < 760;
+        // P5 : la place de la liste, mesurée à chaque image pendant le chargement d'Argent.
+        await pg.addInitScript(() => {});
+        await aller(pg, 'compta');
+        const racine = tel ? '[data-arg-v4]' : '[data-v2-argent-mois]';
+        if (tel) {
+          const tops = [];
+          const fin = Date.now() + 20000;
+          while (Date.now() < fin) {
+            const t = await pg.evaluate(() => { const r = document.querySelector('[data-arg-v4] [data-arg-repartition]'); const s = document.querySelector('[data-arg-v4] [data-arg-par-site]');
+              const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
+              const haut = document.querySelector('[data-arg-v4]');
+              return { rep: r && haut ? Math.round(r.getBoundingClientRect().top - haut.getBoundingClientRect().top) : null, site: s ? s.getAttribute('data-arg-par-site') : null,
+                trace: [y('[data-arg-v4]'), y('[data-arg-v4] [data-arg-pilules]'), y('[data-arg-v4] [data-arg-panneau]'), y('[data-arg-v4] .n-v4-barres'), y('[data-arg-base]'), document.querySelector('[data-arg-v4] [data-v4-gros]') ? document.querySelector('[data-arg-v4] [data-v4-gros]').textContent : ''].join('/') }; });
+            if (process.env.BANC_TRACE) console.log('   trace', t.rep, t.trace);
+            if (t.rep != null) tops.push(t.rep);
+            if (t.site && /^\d+$/.test(t.site)) { await pg.waitForTimeout(600); const t2 = await pg.evaluate(() => { const r = document.querySelector('[data-arg-v4] [data-arg-repartition]'); const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
+              const haut = document.querySelector('[data-arg-v4]');
+              return { rep: r && haut ? Math.round(r.getBoundingClientRect().top - haut.getBoundingClientRect().top) : null, trace: [y('[data-arg-v4]'), y('[data-arg-v4] [data-arg-pilules]'), y('[data-arg-v4] [data-arg-panneau]'), y('[data-arg-v4] .n-v4-barres'), y('[data-arg-base]'), (document.querySelector('main') || document.body).innerText.slice(0, 200).replace(/\n/g, ' | ')].join('/') }; });
+            if (process.env.BANC_TRACE) console.log('   trace2', t2.rep, t2.trace); tops.push(t2.rep); break; }
+            await pg.waitForTimeout(50);
+          }
+          const uniques = [...new Set(tops)];
+          // (mesuré dans la vue d'Argent : la ligne « Vérification de tes données » de la coque, AU-DESSUS de la vue, n'est pas de ce lot)
+          dit(tops.length > 1 && uniques.length === 1, 'P5 · dans la vue, la liste Ventes · Achats · Frais · Bénéfice ne bouge pas au chargement (ni quand « Par site » arrive)', `${uniques.join(',')} sur ${tops.length} images`);
+          // ── MOIS ──
+          const V = await lireVue(pg, racine);
+          console.log('   mois', JSON.stringify({ ...V, tout: undefined }));
+          const s = Object.fromEntries((V ? V.sites : []).map((x) => [x.site, x]));
+          dit(V && V.sites.map((x) => x.site).join(',') === 'Vinted,Leboncoin,eBay', 'P1 · Mois : Vinted, Leboncoin, eBay (compte exclu et annulée nulle part)', V && V.sites.map((x) => x.site).join(','));
+          dit(s.Vinted && s.Vinted.ca === '26900' && s.Vinted.sur === '2/3', 'P1 · Vinted : 269 € (120 + 85 + 64), 2 sur 3 au prix connu', s.Vinted && `${s.Vinted.ca} ${s.Vinted.sur}`);
+          dit(s.eBay && s.eBay.ca === '20880' && s.eBay.sur === '2/2' && !s.eBay.bouton, 'P1 · eBay : 208,80 € reçus (frais retirés, port hors), complet, pas une porte', s.eBay && `${s.eBay.ca} ${s.eBay.sur}`);
+          dit(s.Leboncoin && s.Leboncoin.ca === '4700' && s.Leboncoin.net === '' && /bénéfice —/.test(s.Leboncoin.texte), 'P1 · Leboncoin : 47 €, « bénéfice — » (aucun prix d’achat, jamais 0)', s.Leboncoin && s.Leboncoin.texte);
+          const somme = (V ? V.sites : []).reduce((t, x) => t + Number(x.ca), 0);
+          const ventesTxt = V && V.ventes ? V.ventes.replace(/\s+/g, ' ') : '';
+          dit(sommeOk(V) && somme === 52480 && /524,80 €|525 €/.test(ventesTxt), 'P1 · la somme des sites = « Ventes » (524,80 €)', `${somme} · ${ventesTxt}`);
+          dit(s.Vinted && s.Vinted.porte && s.Vinted.bouton && s.Leboncoin.porte, 'P2 · un site aux prix manquants est la porte de la saisie', s.Vinted && `${s.Vinted.porte} ${s.Leboncoin && s.Leboncoin.porte}`);
+          dit(V && V.base && /au jour de la vente/.test(V.baseTexte) && /^Reçu/.test(V.heros), 'P3 · la base est dite : héros « Reçu », liste « au jour de la vente »', V && `${V.heros} / ${V.baseTexte}`);
+          const dbl = V ? doublons(V.montants) : ['?'];
+          dit(V && dbl.length === 0, 'P4 · Mois : aucun montant écrit deux fois', dbl.join(', ') + ' · ' + (V ? V.montants.join(' ; ') : ''));
+          dit(V && !/encaiss/i.test(V.tout), 'P4 · jamais « encaissé »');
+          dit(V && V.sites.every((x) => x.h >= 44), 'cibles ≥ 44 px (rangées des sites)', V && V.sites.map((x) => x.h).join(','));
+          if (CAP) {
+            await pg.locator('[data-arg-par-site-liste]').first().scrollIntoViewIfNeeded().catch(() => {});
+            await pg.screenshot({ path: path.join(CAP, `argent-mois-${nomCap}.png`), fullPage: false }).catch(() => {});
+            await pg.locator(racine).screenshot({ path: path.join(CAP, `argent-mois-entier-${nomCap}.png`) }).catch(() => {});
+          }
+          // ── ANNÉE ──
+          await pg.locator('[data-arg-pilules] [data-section="annee"]').first().click().catch(() => {});
+          await pg.waitForSelector('[data-arg-v4-annee] [data-arg-par-site]', { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(500);
+          const A = await lireVue(pg, '[data-arg-v4-annee]');
+          console.log('   année', JSON.stringify({ ...A, tout: undefined }));
+          const sa = Object.fromEntries((A ? A.sites : []).map((x) => [x.site, x]));
+          const six = dansAnnee(avant(2, 10));
+          dit(sa.Vinted && sa.Vinted.ca === (six ? '12372500' : '26900'), 'P6 · Année · Vinted : avec la vente à six chiffres (123 725 €)', sa.Vinted && sa.Vinted.texte);
+          dit(A && !/bénéfice/i.test(A.heros), 'P6 · Année : le bénéfice n’est plus redit sous le reçu', A && A.heros);
+          const dblA = A ? doublons(A.montants) : ['?'];
+          dit(A && dblA.length === 0, 'P4 · Année : aucun montant écrit deux fois', dblA.join(', ') + ' · ' + (A ? A.montants.join(' ; ') : ''));
+          const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-arg-v4-annee] [data-arg-site] b, [data-arg-v4-annee] [data-arg-site] small')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+          dit(coupe.length === 0, 'les montants des sites ne sont pas coupés (six chiffres compris)', coupe.join(' | '));
+          if (CAP) {
+            await pg.locator('[data-arg-v4-annee] [data-arg-par-site-liste]').first().scrollIntoViewIfNeeded().catch(() => {});
+            await pg.screenshot({ path: path.join(CAP, `argent-annee-${nomCap}.png`), fullPage: false }).catch(() => {});
+            await pg.locator('[data-arg-v4-annee]').screenshot({ path: path.join(CAP, `argent-annee-entier-${nomCap}.png`) }).catch(() => {});
+          }
+          await pg.locator('[data-arg-pilules] [data-section="resume"]').first().click().catch(() => {});
+        } else {
+          // ── 1512 : « Gagné », le mois et l'année côte à côte ──
+          await pg.waitForSelector('[data-v2-argent-mois] [data-arg-q="gagne"]', { timeout: 30000 }).catch(() => {});
+          await pg.locator('[data-v2-argent-mois] [role="radio"][data-arg-q="gagne"]').first().click().catch(() => {});
+          await pg.waitForSelector('[data-arg-par-site-duo] [data-arg-par-site-liste]', { timeout: 20000 }).catch(() => {});
+          await pg.waitForTimeout(800);
+          const D = await pg.evaluate(() => [...document.querySelectorAll('[data-arg-par-site-duo] [data-arg-par-site]')].map((e) => ({ n: e.getAttribute('data-arg-par-site'),
+            titre: (e.querySelector('[data-arg-par-site-titre]') || {}).textContent || '', sites: [...e.querySelectorAll('[data-arg-site]')].map((x) => x.getAttribute('data-arg-site') + ':' + x.getAttribute('data-arg-site-ca')),
+            x: Math.round(e.getBoundingClientRect().left) })));
+          console.log('   duo', JSON.stringify(D));
+          dit(D.length === 2 && D[0].sites.length === 3 && D[1].sites.length === 3 && D[0].x < D[1].x, 'P7 · 1512 : « Par site » du mois et de l’année côte à côte', JSON.stringify(D));
+          dit(D.length === 2 && D[0].sites.includes('eBay:20880') && /Par site · /.test(D[0].titre), 'P7 · 1512 : les mêmes chiffres qu’au téléphone (eBay 208,80 €)', D[0] && D[0].sites.join(' '));
+          if (CAP) {
+            await pg.locator('[data-arg-par-site-duo]').scrollIntoViewIfNeeded().catch(() => {});
+            await pg.screenshot({ path: path.join(CAP, `argent-gagne-${nomCap}.png`), fullPage: false }).catch(() => {});
+          }
+        }
+        const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        dit(deb <= 1, 'aucun débordement horizontal', `${deb}px`);
+        dit(errs.length === 0, 'aucune erreur d’app', errs.join(' | ').slice(0, 160));
+        await ctx.close();
+      } catch (e) { dit(false, T.nom, String(e.message || e).slice(0, 200)); }
+    }
+    // ── LES CAS EXTRÊMES (390 sombre) : aucun prix d'achat connu ; une seule plateforme ──
+    const casExtreme = async (nom, main, regler) => {
+      if (seuls.length && !seuls.includes(4)) return;
+      console.log(`\n══ cas : ${nom}`);
+      const garde = rows.map((r) => ({ ...r, data: r.data })); regler();
+      const T = MODES[0];
+      try {
+        const { ctx, pg, errs } = await page(b, T, { main: { ...main, vinted_dark: true } });
+        await aller(pg, 'cat_ventes');
+        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+        await aller(pg, 'compta');
+        await pg.waitForSelector('[data-arg-v4] [data-arg-par-site]', { state: 'attached', timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(1200);
+        const V = await lireVue(pg, '[data-arg-v4]');
+        const benef = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-arg-v4] [data-arg-repartition] .n-v4-r')].find((x) => /^Bénéfice/.test(x.innerText)); return r ? r.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | ') : null; });
+        console.log('   vue', JSON.stringify({ sites: V && V.sites.map((x) => x.texte), parSite: V && V.parSite, benef, montants: V && V.montants }));
+        if (nom === 'sans prix') {
+          dit(V && V.sites.length >= 2 && V.sites.every((x) => x.net === '' && /bénéfice —/.test(x.texte) && x.porte), 'aucun prix connu : chaque site « bénéfice — », porte de la saisie (jamais 0 €)', V && V.sites.map((x) => x.texte).join(' ; '));
+          dit(!!benef && /—/.test(benef) && /prix manquants/.test(benef) && !/\b0 €/.test(benef), 'aucun prix connu : la ligne Bénéfice dit « — · N prix manquants »', benef);
+          dit(V && !/≥ 0 €/.test(V.tout) && /Achats —/.test(V.tout.replace(/\s+/g, ' ')), 'aucun prix connu : Achats « — », jamais « ≥ 0 € » (au moins 0 ne se dit jamais)', V && (V.tout.match(/Achats[^€—]*[€—]/) || [''])[0]);
+        } else {
+          dit(V && V.parSite === 'un' && V.sites.length === 0, 'une seule plateforme : pas de « Par site » (ses chiffres seraient ceux de Ventes et Bénéfice)', V && V.parSite);
+        }
+        const dbl = V ? doublons(V.montants) : ['?'];
+        dit(V && dbl.length === 0, 'aucun montant écrit deux fois', dbl.join(', '));
+        dit(errs.length === 0, 'aucune erreur d’app', errs.join(' | ').slice(0, 160));
+        if (CAP) await pg.locator('[data-arg-v4]').screenshot({ path: path.join(CAP, `argent-cas-${nom.replace(/ /g, '-')}-390-sombre.png`) }).catch(() => {});
+        await ctx.close();
+      } catch (e) { dit(false, nom, String(e.message || e).slice(0, 200)); }
+      rows.splice(0, rows.length, ...garde);
+    };
+    await casExtreme('sans prix', { ...MAIN0, vinted_annonce_numeros: {} }, () => {});
+    await casExtreme('un site', MAIN0, () => { for (const r of rows) { if (r.id === 'ebay_orders') r.data = { ...r.data, orders: [], total: 0 }; if (r.id === 'lbc_ventes') r.data = { ventes: {} }; } });
+  } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 160)); }
+  finally {
+    if (b) await b.close(); srv.close();
+    console.log(ko ? `\n❌ argent-par-site : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ argent-par-site : ${ok} verts, 0 rouge`);
+    process.exit(ko ? 1 : 0);
+  }
+})();

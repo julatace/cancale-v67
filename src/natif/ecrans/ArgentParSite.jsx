@@ -40,7 +40,7 @@ export function lignesParSite(R, montant) {
   });
 }
 
-export default function ParSite({ R, montant, titre = '' }) {
+export default function ParSite({ R, montant, titre = '', pourquoi = true }) {
   const lignes = lignesParSite(R, montant);
   const n = R && Array.isArray(R.parSite) ? R.parSite.length : 0;
   if (!lignes.length) return <span hidden data-arg-par-site={n === 1 ? 'un' : 'aucun'}/>;
@@ -48,7 +48,7 @@ export default function ParSite({ R, montant, titre = '' }) {
     <div className="n-v4a-par-site" data-arg-par-site={String(lignes.length)} data-arg-par-site-eur={R.parEur === false ? 'avant' : 'lu'}>
       <Lab attrs={{ 'data-arg-par-site-titre': '' }}>{titre || tr('v4ps.titre')}</Lab>
       <ListeChiffres lignes={lignes} attrs={{ 'data-arg-par-site-liste': '' }}/>
-      <Pourquoi attrs={{ 'data-arg-par-site-pourquoi': '' }}>{tr('v4ps.pourquoi')}{R.parEur === false ? ' ' + tr('v4ps.pasPublie') : ''}</Pourquoi>
+      {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-site-pourquoi': '' }}>{tr('v4ps.pourquoi')}{R.parEur === false ? ' ' + tr('v4ps.pasPublie') : ''}</Pourquoi> : null}
     </div>
   );
 }

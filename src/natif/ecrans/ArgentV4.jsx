@@ -75,7 +75,7 @@ export function AnneeV4({ A, montant }) {
   const B = A && A.benefice != null && Number.isFinite(Number(A.benefice)) ? Number(A.benefice) : null;
   const lignes = [
     { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
-    { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },
+    { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R && !(R.nCout === 0 && R.n > 0) ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },   // aucun prix connu : « — », jamais « ≥ 0 € » (§5)
     { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
     { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B == null ? null : (B < 0 ? '−' : '') + montant(Math.abs(B)), bon: B != null && B > 0,
       attrs: { 'data-arg-benefice-annee': cents(B) } },

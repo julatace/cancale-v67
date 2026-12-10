@@ -260,7 +260,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
     </Carte>
     {/* (10 déc., argent-benefice) Dès 760 px : « Par site » du mois et de l'année côte à côte (au téléphone : sous Mois / Année). */}
     {ordi || large ? <div className="n-v4a-par-site-duo" data-arg-par-site-duo="">
-      <ParSiteLazy R={repartition} montant={montant} titre={tr('v4ps.titreDe', { p: moisLong })}/>
+      <ParSiteLazy R={repartition} montant={montant} titre={tr('v4ps.titreDe', { p: moisLong })} pourquoi={false}/>
       <ParSiteLazy R={annee ? annee.repartition : null} montant={montant} titre={tr('v4ps.titreDe', { p: String(annee ? annee.annee : new Date().getFullYear()) })}/>
     </div> : null}
     {depenses}
@@ -447,7 +447,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
     const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + (Math.round(Math.abs(Number(x)) * 100) ? signe : '') + montant(Math.abs(Number(x))));   // §4.12 : jamais « −0 € »
     const lignes = [
       { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
-      { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },
+      { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R && !(R.nCout === 0 && R.n > 0) ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },   // aucun prix connu : « — », jamais « ≥ 0 € » (§5)
       { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
       { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B && !B.pasSu ? B.v : null, bon: bV != null && bV > 0, onClick: B && B.onClick ? B.onClick : null },
     ];

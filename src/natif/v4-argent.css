@@ -146,6 +146,8 @@
 :root:root body .n-v4a-par-site .n-pourquoi-texte { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; padding: 0 0 8px !important; }
 @media (min-width: 760px) {
   :root:root body .n-v4a-par-site-duo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px !important; align-items: start !important; }
-  :root:root body .n-v4a-par-site-duo > .n-v4a-par-site { margin: 16px 0 0 !important; }
+  :root:root body .n-v4a-par-site-duo > .n-v4a-par-site { margin: 0 !important; }
+  /* À l'ordinateur, Argent garde ses cartes (`.n-carte-corps`) : la liste en prend la matière, rien de neuf. */
+  :root:root body .n-v4a-par-site-duo .n-v4-rep { background: var(--n-carte) !important; border: 1px solid var(--n-bord) !important; border-radius: var(--n-r-carte) !important; box-shadow: var(--n-ombre-carte) !important; }
 }
 }
