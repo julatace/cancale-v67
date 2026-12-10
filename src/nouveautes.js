@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., lot vestiaire-vente-parfaite) Julien : « je veux que ça s'affiche en pop-up quand j'ouvre VRM », bordereau dans Ventes.
+  { id: 'vente-arrivee-vestiaire', date: '2026-12-09', titre: 'Ta vente Vestiaire s’ouvre à l’arrivée', phrase: 'Photo, prix, N° et bordereau à imprimer, en un toucher.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien sur Aujourd'hui v4 : « bug visuel, et tu peux ajouter des infos ») ce mois, bénéfice, par site, l'essentiel en liste.
   { id: 'v4-aujourdhui-infos', date: '2026-12-09', titre: 'Aujourd’hui : ce mois, bénéfice, par site', phrase: 'Colis, offres et annonces en ligne d’un coup d’œil.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-lot-boite-defauts) eBay : vendre un lot, boîte et accessoires, défauts en tête — docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
