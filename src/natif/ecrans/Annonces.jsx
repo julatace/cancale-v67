@@ -614,7 +614,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         <GrilleInventaire items={listeVue} ligne={76} gap={0} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': 'tous' }}/></section></div>;
   const pageV4 = (
     <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ad-v4': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
-      recherche={<ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/>}>
+      recherche={<div className="n-eg-recherche"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/></div>}>
       {teteV4}
       {!enPrio ? parMailHaut : null}
       {filtre.etat === 'apublier' && enAttente && !A ? enAttente : null}

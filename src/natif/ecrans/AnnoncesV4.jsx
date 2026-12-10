@@ -55,7 +55,9 @@ export function GroupeV4({ lab = '', attrs = null, className = '', children }) {
   if (!enfants.length) return null;
   return <>
     {lab ? <p className="n-v4a-lab">{lab}</p> : null}
-    <div className={cx('n-v4a-g', className)} role="list" {...(attrs || {})}>{enfants}</div>
+    {/* (10 déc., accessibilite 390 : aria-required-children) pas de role="list" : ses rangées sont souvent des BOUTONS, qu'une liste
+        ARIA n'admet pas ; le groupe se lit par son en-tête et ses rangées. */}
+    <div className={cx('n-v4a-g', className)} {...(attrs || {})}>{enfants}</div>
   </>;
 }
 
@@ -67,7 +69,7 @@ export function RangV4({ ic = null, site = null, av = null, t, val = null, fin, 
     : fin === 'none' ? null : fin && typeof fin === 'object' ? fin : (onClick || fin === 'chev') ? <Chevron/> : null;
   const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag type={onClick ? 'button' : undefined} className={cx('n-v4a-r', desactive && 'is-eteint')} role={onClick ? (aSw ? 'switch' : undefined) : 'listitem'}
+    <Tag type={onClick ? 'button' : undefined} className={cx('n-v4a-r', desactive && 'is-eteint')} role={onClick && aSw ? 'switch' : undefined}
       aria-checked={aSw ? (sw ? 'true' : 'false') : undefined} aria-disabled={desactive ? 'true' : undefined} title={desactive && raison ? raison : undefined}
       onClick={onClick && !desactive ? onClick : undefined} {...(attrs || {})}>
       {ic ? <span className="n-v4a-ic"><IcoV4 nom={ic}/></span> : null}
@@ -104,9 +106,12 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
       droite={<button type="button" className="n-v4a-lien" onClick={onEffacer} data-ad-v4-effacer="">{tr('v4a.effacer')}</button>}>
       {sites.length > 1 ? <>
         <p className="n-v4a-lab">{tr('v4a.site')}</p>
-        <div className="n-v4a-pilules" role="radiogroup" aria-label={tr('v4a.site')}>
+        {/* (10 déc.) Les repères de la barre Plateformes (`data-fsc`, lus par les bancs : scripts/bancs/_fsc.cjs) : le même choix retenu. */}
+        <div className="n-v4a-pilules" role="radiogroup" aria-label={tr('v4a.site')} data-fsc="annonces" data-fp-choix={site === 'tous' ? 'toutes' : site}
+          data-fsc-options={['toutes', ...sites.map((s) => s.cle)].map((c) => c + ':').join('|')}>
           {[{ cle: 'tous', libelle: tr('v4a.tous') }, ...sites].map((s) => <button key={s.cle} type="button" role="radio" aria-checked={site === s.cle ? 'true' : 'false'} disabled={!!s.pasLu}
-            className={cx('n-v4a-pilule', site === s.cle && 'on')} onClick={() => onSite(s.cle)} data-ad-v4-site={s.cle}>{s.libelle}</button>)}
+            className={cx('n-v4a-pilule', site === s.cle && 'on')} onClick={() => onSite(s.cle)} data-ad-v4-site={s.cle}
+            data-fsc-site={s.cle === 'tous' ? undefined : s.cle} data-fsc-choix={s.cle === 'tous' ? 'toutes' : undefined}>{s.libelle}</button>)}
         </div>
       </> : null}
       <GroupeV4 attrs={{ 'data-ad-v4-rangees': '' }}>

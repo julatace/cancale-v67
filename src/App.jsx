@@ -36,7 +36,7 @@ import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as command
 import { CLE_DISCRETION as CLE_DISCRETION_AGIR } from './discretion.js';
 
 import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov., onglets-menu) l'écran « Menu » en tuiles
-import { chargerCssArgentV4 } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
+import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
 import {lienAnnonceLeboncoin,etatAnnonceLeboncoin} from './etatAnnonceLeboncoin.js';
@@ -119,7 +119,6 @@ import './styles-etat-actions.css'; // (8 nov.) style de ./RepubProgramme.jsx, g
 import './styles-boutons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitrine.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-messages.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './natif/v4-menu.css'; // (9 déc., maquette v4 23) le Menu du téléphone
 import './styles-journee-chiffres.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-recap-vente.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-finition.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -19500,6 +19499,10 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
   const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 22 });
   void streamVisible; void etats; void sombre; void basculerSombre;   // (9 déc., v4) plus dans le Menu : Paramètres les porte
+  // (10 déc., budget de vitesse) sa feuille v4 arrive à l'ouverture (src/natif/cssArgentV4.js) : rien n'est dessiné sans elle.
+  const [cssPret, poserCssPret] = React.useState(cssMenuV4Pret);
+  React.useEffect(() => { if (cssPret) return undefined; let vivant = true; chargerCssMenuV4().then(() => { if (vivant) poserCssPret(true); }); return () => { vivant = false; }; }, [cssPret]);
+  if (!cssPret) return null;
   return (
     <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="">
       <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}

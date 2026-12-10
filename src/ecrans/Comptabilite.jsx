@@ -25679,7 +25679,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // « offres sans réponse » (`offresSR`), la santé des comptes (`verifCeMatin`). undefined = on lit · null = pas su.
               ceMatin={baseKO ? null : {
                 messages: !xM ? undefined : lu(xM) ? { n: Number(xM.t.n) || 0, ouvrir: () => { if (onNav) onNav(xM.tab); } } : null,
-                bordereaux: !xE ? undefined : nE == null ? null : nE === 0 ? { n: 0 } : em ? { n: nPrets, ouvrir: () => { poserPendingBordPrint('imprimer'); if (onNav) onNav(xE.tab); } } : null,
+                // (10 déc., 1512 : « Ce matin 3 » à côté de « Imprimer 4 ») le MÊME nombre que le bouton : ventes prêtes + retours.
+                bordereaux: !xE ? undefined : nE == null ? null : nE === 0 ? { n: 0 } : em ? { n: nombreAImprimer(nPrets, em.nRetours), ouvrir: () => { poserPendingBordPrint('imprimer'); if (onNav) onNav(xE.tab); } } : null,
                 retraits: !xR ? undefined : nR == null ? null : { n: nR, ferme: fermeJ, ouvrir: () => { if (onNav) onNav('retraits'); } },
                 offres: offresSR === undefined || (offresSR && offresSR.etat === 'encours') ? undefined : offresSR && offresSR.etat === 'lu' ? { n: Number(offresSR.n) || 0,
                   ouvrir: () => { demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null,

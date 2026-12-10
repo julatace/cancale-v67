@@ -220,6 +220,10 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
             </div> : null}
           </section> : null}
   </>;
+  // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
+  // du téléphone, il est DANS le corps (touchée depuis un colis, une vente, un retrait, on le voit) — jamais derrière « Plus ».
+  const v4Tel = !ordi && !!(A || sans);
+  const blocLigne = <>{blocs.contexte || null}{blocs.actions || null}</>;
   const blocContexte = <>
           {proposition ? <Groupe titre={T.achatPropose} attrs={{ 'data-fd-action-contexte': '' }}>
             <Rangee vignette={rendre.vignette(proposition.photo)} titre={proposition.titre} lignes={2} sousTitre={proposition.sous} attrs={proposition.attrs}/>
@@ -283,8 +287,7 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
           {/* (4 déc., lot parite-app) Leboncoin et Vestiaire : vues et favoris relevés (src/natif/CourbeAutreSite.jsx). */}
           {blocs.courbeAutre ? <section className="nf-section" data-fd-courbe-autre="">{blocs.courbeAutre}</section> : null}
 
-          {blocs.contexte || null}
-          {blocs.actions || null}
+          {v4Tel ? null : blocLigne}
           {blocs.lecture || null}
   </>;
   const feuillesFiche = <>
@@ -322,14 +325,14 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
-    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.courbe || blocs.courbeAutre || blocs.contexte || blocs.actions || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
+    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
     const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
     const rondsV4 = <span className="n-v4f-ronds">
       <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
       <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IcoV4 nom="plus3" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
     </span>;
     return (
-      <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={attrs} actions={rondsV4}>
+      <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={{ 'aria-label': [marque, modele].filter(Boolean).join(' ') || titre, ...(attrs || {}) }} actions={rondsV4}>
         <div className="nf-messages" ref={zone} data-fiche-messages=""/>
         <div className="nf n-v4f-corps" data-nf-v4="">
           <Bouton variante="discret" large className="n-v4f-photo" onClick={photos.length ? () => setGrand(0) : undefined} attrs={{ 'aria-label': photos.length ? T.agrandir : T.sansTitre, 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' }}>
@@ -358,6 +361,7 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}
           </GroupeV4> : null}
+          {blocLigne}
         </div>
         <FeuilleV4 ouverte={v4Plus} onFermer={() => setV4Plus(false)} titre={modele || T.sansTitre} attrs={{ 'data-fd-plus': v4Plus ? '1' : '0', 'data-fd-actions': v4Plus ? '1' : '0' }}>
           {plein || tousGestes.length ? <GroupeV4 attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>

@@ -220,6 +220,12 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           });
           await pg.route('**/auth/v1/logout**', (r) => { logouts.push(r.request().url()); return r.fulfill({ status: issue === 'panne' ? 503 : 204, body: '' }); });
           await pg.goto(`http://localhost:${NV.PORT}/?tab=settings&vue=compte`, { waitUntil: 'domcontentloaded' }); await attendre(1800);
+          // (10 déc., Paramètres v4 — maquette 25 validée par Julien) « Appareils connectés » vit dans la sous-page « Connexion et
+          // sécurité » de Mon compte : on l'ouvre d'abord quand elle est là (le même panneau, les mêmes contrôles C et D).
+          if (!(await pg.locator('[data-sous-ouvrir="appareils"]:visible').count()) && await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').count()) {
+            await pg.click('[data-sous-ouvrir="connexion-securite"]').catch(() => {});
+            await pg.locator('[data-sous-ouvrir="appareils"]:visible').first().waitFor({ timeout: 8000 }).catch(() => {});
+          }
           await pg.click('[data-sous-ouvrir="appareils"]').catch(() => {});
           await pg.waitForSelector('[data-appareils="2"]', { timeout: 8000 }).catch(() => {});
           // (11 nov., lot connexions-oauth) Regroupé : cet appareil en tête, les autres repliés.

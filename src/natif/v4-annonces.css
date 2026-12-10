@@ -62,7 +62,7 @@
   /* le champ : 40, rayon 20, fond carte, la loupe 17 grise ; 18 sous lui, puis les pilules */
   :root:root body [data-ad-v4] .n-page-recherche { padding: 24px 22px 18px !important; margin: 0 !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
-  :root:root body [data-ad-v4] .n-page-recherche .n-recherche input { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-ad-v4] .n-page-recherche .n-recherche input { font: 400 16px/20px var(--n-police) !important; /* (10 déc.) 16 px : sous 16, Safari zoome au toucher (scripts/tests/iphone.cjs) */ color: var(--n-v3-encre) !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche input::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche svg { width: 17px !important; height: 17px !important; color: var(--n-v3-gris) !important; }
   :root:root body [data-ad-v4] [data-ad-v4-pilules] { padding-top: 4px !important; padding-bottom: 32px !important; }
@@ -118,7 +118,7 @@
   :root:root body [data-republier] [data-republier-avancee] { border-bottom: 0 !important; padding: 10px 22px !important; background: var(--n-v3-fond) !important; }
   :root:root body [data-republier] > div:last-of-type { padding: 12px 22px 24px !important; gap: 16px !important; }
   :root:root body [data-republier] input:not([type]), :root:root body [data-republier] input[type="text"], :root:root body [data-republier] input[type="search"], :root:root body [data-republier] select {
-    height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; padding: 0 15px !important; font: 400 15px/20px var(--n-police) !important; box-shadow: none !important; }
+    height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; padding: 0 15px !important; font: 400 16px/20px var(--n-police) !important; box-shadow: none !important; }
   :root:root body [data-republier] [data-republier-tout], :root:root body [data-republier] [data-republier-rien] { min-height: 44px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; font: 500 15px/20px var(--n-police) !important; }
   :root:root body [data-republier] [data-republier-liste] { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; padding: 0 16px !important; }
   :root:root body [data-republier] [data-republier-paire] { min-height: 76px !important; padding: 13px 0 !important; gap: 14px !important; border: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; background: transparent !important; flex-direction: row-reverse !important; align-items: center !important; }
