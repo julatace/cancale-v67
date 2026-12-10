@@ -31,7 +31,7 @@ import { Glyphe } from './icones.jsx';
 const DUREE_SORTIE = 300;
 const ORDRE = ['moitie', 'pleine'];
 
-export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto', detentes = null, action = null, terminer = '', pied = null, className = '', attrs = null, children }) {
+export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto', detentes = null, action = null, terminer = '', droite = null, pied = null, className = '', attrs = null, children }) {
   const idTitre = React.useId();
   const ref = React.useRef(null), refVoile = React.useRef(null), geste = React.useRef(null), avant = React.useRef(null);
   const refFermer = useDernier(onFermer);
@@ -158,7 +158,7 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
             <div className="n-feuille-gauche" onPointerDown={(e) => e.stopPropagation()}>{action}</div>
             {titre ? <h2 className="n-feuille-titre" id={idTitre}>{titre}</h2> : <span/>}
             <div className="n-feuille-droite">
-              {terminer
+              {droite ? <span onPointerDown={(e) => e.stopPropagation()}>{droite}</span> : terminer
                 ? <button type="button" className="n-bouton n-feuille-terminer" data-n-variante="texte" onClick={fermer} onPointerDown={(e) => e.stopPropagation()}>{terminer}</button>
                 : <button type="button" className="n-feuille-croix" aria-label={tr('natif.fermer')} onClick={fermer} onPointerDown={(e) => e.stopPropagation()}>
                   <Glyphe nom="close" taille={16}/>

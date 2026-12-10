@@ -1,0 +1,52 @@
+/* ── src/natif/v4-messages.css — Messages, une conversation, Favoris, E-mails, Retours au dessin v4 (9 déc., maquettes 19–22, 46) ──
+   Valeurs recopiées des maquettes validées (maquettes-onglets.html) : rond 38 (fond carte) dans une zone de 44, grand titre 34/700
+   sous la barre, 28 avant les pilules ; pilules 36 ; listes rayon 22 (padding 0 16, filet entre deux) ; vignette / avatar 50 ; nom
+   16/600, ligne 2 13 gris (l'encre quand c'est non lu) ; l'heure 13 gris à droite, le point blanc dessous. Couleurs : jetons v4 seuls.
+   Téléphone seulement (≤ 759 px) : l'ordinateur garde son dessin. Même couche que la v4 (`vrm-v3`).
+   (10 déc., budget de vitesse) Importée par l'écran (FilsTous, chargé à la demande) : elle arrive AVEC lui, jamais au démarrage ;
+   ce que App rend au démarrage est à la fin de src/natif/v4.css, la conversation dans src/natif/v4-conversation.css. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  /* ═══ Messages (19) ═══ */
+  :root:root body .vrm-main .vrm-ms-colonne, :root:root body .vrm-main .vrm-ms-tete-liste, :root:root body .vrm-main .vrm-ms-liste-defile { padding: 0 !important; margin: 0 !important; background: none !important; }
+  :root:root body .vrm-main .vrm-ms-msg-outils { margin: 0 22px 20px !important; }
+  :root:root body .vrm-main .vg-ms-vues { padding: 0 !important; margin: 0 !important; }
+  :root:root body .vrm-main .vg-ms-vues .n-segmente[data-v3-forme="pilules"] { padding: 0 22px 28px !important; margin: 0 !important; }
+  /* L'en-tête d'un compte : son nom, 13 gris, 10 au-dessus de la liste ; ni logo, ni « onglet », ni cadenas (l'état est dans le « ⋯ »). */
+  :root:root body .vrm-main .vg-ms-groupe { margin: 0 0 28px !important; padding: 0 !important; }
+  :root:root body .vrm-main .vg-ms-groupe-h { display: block !important; margin: 0 !important; padding: 0 22px 10px !important; min-height: 0 !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .vrm-main .vg-ms-groupe-h b { font: inherit !important; color: inherit !important; }
+  :root:root body .vrm-main .vg-ms-groupe-h > :not(b, .n-v4-compte) { display: none !important; }
+  :root:root body .vrm-main .vg-ms-groupe-h .n-v4-compte-nom { font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .vrm-main .vrm-message-workspace .vg-ms-liste { margin: 0 22px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
+  /* La rangée : avatar 50 (deux lettres), « pseudo · paire » 16/600, la 2ᵉ ligne 13 ; l'heure à droite, le point blanc dessous. */
+  :root:root body .vrm-main .vg-ms-liste .vg-fil { position: relative !important; display: flex !important; align-items: center !important; gap: 14px !important; width: 100% !important; min-height: 76px !important; margin: 0 !important; padding: 13px 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil + .vg-fil { border-top: 1px solid var(--n-v3-trait) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil::before, :root:root body .vrm-main .vg-ms-liste .vg-fil::after { display: none !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-tuile { flex: none !important; width: 50px !important; height: 50px !important; margin: 0 !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-tuile .vrm-av { width: 50px !important; height: 50px !important; border-radius: 50% !important; background: var(--n-v3-surface-2) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-tuile .vrm-av-ini { font: 600 16px/50px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: 0 !important; }
+  :root:root body .vrm-main .vg-ms-liste :is(.vg-fil-paire-coin, .vg-fil-compte-av) { display: none !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-paire img { width: 50px !important; height: 50px !important; border-radius: 14px !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-mid { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; padding-right: 52px !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-1 { display: flex !important; gap: 0 !important; align-items: baseline !important; min-width: 0 !important; height: 20px !important; overflow: hidden !important; white-space: nowrap !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-1 > b { flex: none !important; margin: 0 !important; padding: 0 !important; max-width: 60% !important; overflow: hidden !important; text-overflow: ellipsis !important; font: 600 16px/20px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-ti { display: block !important; flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; font: 600 16px/20px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-plaque { display: none !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-quand { position: absolute !important; right: 0 !important; top: 13px !important; display: block !important; margin: 0 !important; font: 400 13px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-nl { position: absolute !important; right: 0 !important; top: 28px !important; width: 9px !important; height: 9px !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; box-shadow: none !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil:not([data-nonlu]) .vg-fil-quand { top: 50% !important; translate: 0 -50% !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-2 { display: flex !important; align-items: center !important; gap: 6px !important; height: 19px !important; margin-top: 4px !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important;
+    font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil[data-nonlu] .vg-fil-v4-2, :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-2[data-fil-v4-2="offre"] { color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-tx { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-2 .vg-fil-a-repondre { flex: none !important; height: 19px !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-surface-2) !important; font: 600 12px/19px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil.is-current { background: none !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-2 { display: none !important; }
+
+  /* La rangée « Plateformes · Comptes » dans la feuille « ⋯ » de Messages : ses puces passent à la ligne, aucune rognée (comme sur l'écran). */
+  :root:root body [data-msg-v4-filtres] .n-fsc { align-items: flex-start !important; }
+  :root:root body [data-msg-v4-filtres] .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; min-width: 0 !important; }
+}
+}

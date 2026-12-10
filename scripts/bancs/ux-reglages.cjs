@@ -97,7 +97,7 @@ async function partieP(nav, W, th) {
     const barre = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
       const vus = [...document.querySelectorAll('[data-n-retour-reglages], [data-categorie-retour], [data-sous-retour]')].filter(vis); const b = vus[0] || null;
       const fil = [...document.querySelectorAll('.vg-pm-nav-txt small')].filter((e) => e.getClientRects().length).length;
-      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? b.innerText.trim() : null, natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
+      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? (b.innerText.trim() || b.getAttribute('aria-label') || '') : null,   /* (9 déc., maquette v4 26) le rond « ‹ » : son nom accessible dit « Paramètres » */ natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
     dit(barre.dansBarre && barre.natif && /Paramètres/.test(barre.texte || '') && barre.fil === 0 && barre.retours === 1, `${T} P5 sous-page : UN retour « ‹ Paramètres » en texte (dans la barre de titre), aucun fil d'Ariane`, barre);
     const g = await pg.evaluate(() => { const e = document.querySelector('[data-categorie-ecran] .vrm-set-liste, [data-categorie-ecran] .n-groupe-carte'); return e ? Math.round(e.getBoundingClientRect().left) : null; });
     dit(g != null && racine.gauche != null && Math.abs(g - racine.gauche) <= 2, `${T} P6 les groupes de la sous-page ont la même marge que le premier écran`, { sous: g, racine: racine.gauche });
@@ -108,7 +108,8 @@ async function partieP(nav, W, th) {
   // Apparence : trois choix, aucun interrupteur « Mode sombre ».
   if (W < 600) { await pg.locator('[data-categorie-ouvrir="apparence"]').first().click().catch(() => {}); await pg.waitForTimeout(900); }
   else { await pg.locator('.vrm-pm-sommaire [data-categorie-ouvrir="apparence"]').first().click().catch(() => {}); await pg.waitForTimeout(900); }
-  dit(await visibles(pg, '[data-reglage-sombre]') === 0, `${T} P7 aucun interrupteur « Mode sombre » (un seul réglage)`);
+  // (9 déc., maquette v4 40) « Sombre » est une pilule (radio) du thème : aucun INTERRUPTEUR ni rangée « Mode sombre » à côté.
+  dit(await visibles(pg, '[data-reglage-sombre]:not([role="radio"]), [data-reglage-id="sombre"]') === 0 && await visibles(pg, '[role="radiogroup"] [role="radio"][data-reglage-sombre]') === 1, `${T} P7 aucun interrupteur « Mode sombre » (un seul réglage : la pilule « Sombre »)`);
   await pg.locator('[data-sous-ouvrir="apparence"]').first().click().catch(() => {});
   await pg.waitForTimeout(900);
   const choix = await pg.evaluate(() => [...document.querySelectorAll('[data-apparence]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-apparence')));
