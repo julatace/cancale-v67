@@ -30,8 +30,9 @@ import { PlaceGardee, placeConnue } from '../PlaceGardee.jsx';   // (25 nov.) «
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
-import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, ListeChiffres, RangeeSites } from '../v4.jsx';
-import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // (9 déc.) « Par site » ouvre Ventes filtré   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre } from '../v4.jsx';
+import { lazySur } from '../../chargementSur.js';
+const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre par <Affiche>.
@@ -818,31 +819,6 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // true) ; pas su ⇒ le bouton mène aux bordereaux de Ventes (là où ils se lisent), jamais « aucun » (§5).
     const rienSu = !peutImprimer && pret && pretsSu === true;
     const versBordereaux = !peutImprimer && pretsSu === false && typeof allerBordereaux === 'function' ? allerBordereaux : null;
-    // (9 déc., Julien : « ajoute quelque chose en plus, toujours avec ce design sobre ») Ce mois, le bénéfice de la semaine, les
-    // ventes par site, puis l'essentiel en liste — tous des chiffres DÉJÀ publiés (§5), « — » quand ce n'est pas su.
-    const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? (chiffres.stats || {}) : null;
-    const M = SM && SM.mois ? SM.mois.vendu : null;
-    const B = SM && SM.semaine ? SM.semaine.benefice : null;
-    const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
-    const valCh = (x) => (enCours && !x ? undefined : !x || x.valeur == null ? null : (x.partiel && !x.couverture ? '≥ ' : '') + montant(x.valeur));
-    const kn = B && B.couverture ? /^(\d+)\/(\d+)$/.exec(String(B.couverture)) : null;
-    const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
-    const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
-    const parSite = comptes && Array.isArray(comptes.semaine) ? SITES_V4.map(([site, cle]) => {
-      const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
-      return { site, cle, n: L.length ? L.reduce((t, r) => t + r.n, 0) : 0 };
-    }).filter((s) => s.n > 0) : [];
-    const versVentesSite = (cle) => { try { choisirPlateformeDe('ventes', cle); } catch (_) {} if (onVentes) onVentes(); };
-    const enLigne = stats2 && stats2.stock ? stats2.stock.enLigne : undefined;
-    const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
-    const infos = !pret ? [] : [
-      n == null ? { cle: 'expedier', libelle: <>{ic('box')}{tr('v4.aj.expedier')}</>, valeur: null, onClick: onColis || undefined, attrs: { 'data-v4-info': 'expedier', 'data-v4-info-n': '' } }
-        : n > 0 ? { cle: 'expedier', libelle: <>{ic('box')}{tr('v4.aj.expedier')}</>, valeur: nombre(n), onClick: onColis || undefined, attrs: { 'data-v4-info': 'expedier', 'data-v4-info-n': String(n) } } : null,
-      nRet == null ? { cle: 'retirer', libelle: <>{ic('pin')}{tr('v4.aj.retirer')}</>, valeur: null, onClick: onRetraits || undefined, attrs: { 'data-v4-info': 'retirer', 'data-v4-info-n': '' } }
-        : nRet > 0 ? { cle: 'retirer', libelle: <>{ic('pin')}{tr('v4.aj.retirer')}</>, valeur: nombre(nRet), onClick: onRetraits || undefined, attrs: { 'data-v4-info': 'retirer', 'data-v4-info-n': String(nRet) } } : null,
-      offresSR && offresSR.n > 0 ? { cle: 'offres', libelle: <>{ic('tag')}{tr('v4.aj.offres')}</>, valeur: nombre(offresSR.n), onClick: offresSR.ouvrir || undefined, attrs: { 'data-v4-info': 'offres', 'data-v4-info-n': String(offresSR.n) } } : null,
-      { cle: 'enligne', libelle: <>{ic('heart')}{tr('v4.aj.enLigne')}</>, valeur: enLigne == null ? null : nombre(enLigne), onClick: onNav ? () => onNav('cat_annonces') : undefined, attrs: { 'data-v4-info': 'enligne', 'data-v4-info-n': enLigne == null ? '' : String(enLigne) } },
-    ].filter(Boolean);
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': 'chiffres,geste,portemonnaie,ventes' }}>
         <div className="n-v4-journee">
@@ -867,16 +843,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
           </PhotosQuatre>
-          {/* (9 déc.) Ce mois (vers l'objectif posé) · Bénéfice de la semaine (sa couverture) : les chiffres de « Tes chiffres ». */}
-          <DuoCases attrs={{ className: 'n-v4-duo n-v4-duo-plus', 'data-v4-plus': '' }} cases={[
-            { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
-              attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
-            { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'), onClick: onNav ? () => onNav('compta') : undefined,
-              attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
-          ]}/>
-          {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
-            sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
-          {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
+          {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
+          <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
+            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits}/></React.Suspense>
         </div>
       </Page>
     );
