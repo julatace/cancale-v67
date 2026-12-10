@@ -327,6 +327,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.waitForSelector('[data-ebay-comptes]', { timeout: 10000 });
         const n = await pg.$eval('[data-ebay-comptes]', (e) => e.getAttribute('data-ebay-comptes'));
         dit(n === '3' && (await pg.$$('[data-ebay-connecter-autre]')).length === 1, '« Compte eBay » liste ses 3 comptes, et propose « Connecter un autre compte eBay »', n);
+        // (9 déc.) Déconnecter vit dans la feuille du compte : on l'ouvre d'abord.
+        await pg.click(`[data-ecx-compte-ouvrir="${K3}"]`);
+        await pg.waitForSelector(`[data-ebay-deconnecter="${K3}"]`, { timeout: 5000 });
         await pg.click(`[data-ebay-deconnecter="${K3}"]`);
         await feuille(pg).getByRole('button', { name: 'Oui, déconnecter' }).waitFor({ timeout: 5000 });
         const t = await feuille(pg).innerText();

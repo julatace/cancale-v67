@@ -1157,7 +1157,10 @@ async function finPage(pg, errs, quoi) {
       // connues ET celles qu'eBay tient peut-être ; jamais une annonce terminée.
       const deco16 = async (pg) => {
         await sousOnglet(pg, 'Compte');
-        await pg.waitForSelector('[data-ebay-deconnecter="principal"]', { timeout: 15000 });
+        // (9 déc.) Déconnecter vit dans la feuille du compte : on l'ouvre d'abord.
+        await pg.waitForSelector('[data-ecx-compte-ouvrir="principal"]', { timeout: 15000 });
+        await pg.click('[data-ecx-compte-ouvrir="principal"]');
+        await pg.waitForSelector('[data-ebay-deconnecter="principal"]', { timeout: 5000 });
         await pg.click('[data-ebay-deconnecter="principal"]');
         await feuille(pg).waitFor({ timeout: 8000 });
         const t = (await feuille(pg).innerText()).replace(/\s+/g, ' ');
