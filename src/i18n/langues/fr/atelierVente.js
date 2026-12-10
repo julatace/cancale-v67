@@ -185,4 +185,13 @@ export default {
   "atvp.champ.couleur": "Couleur",
   "atvp.champ.pointure": "Taille",
   "atvp.champ.autre": "Un détail",
+  "atv.vide.titre": "Ajoute tes photos",
+  "atv.vide.sous": "La 1re sera la couverture. Glisse pour changer l’ordre.",
+  "atv.prepare": "Photo {n} en préparation",
+  "atv.rate": "Photo {n} pas lue · toucher pour réessayer",
+  "atv.rate.court": "Pas lue",
+  "atv.reessayer": "Réessayer",
+  "atv.reprendre": "Reprendre",
+  "atv.retirer": "Retirer",
+  "atv.prete": "{n} sur {t} prêtes",
 };

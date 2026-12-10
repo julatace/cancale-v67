@@ -46,6 +46,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'popups-v4', date: '2026-12-10', titre: 'Mise à jour de l’extension, plus claire', phrase: 'Tes versions dites, un bouton, trois étapes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., extension-magnifique, ext. 5.594.0) Julien : « une extension magnifique […] on voit ce qu'elle a capté » — robot, Accueil d'un coup d'œil.
   { id: 'extension-magnifique', date: '2026-12-10', titre: 'L’extension dit tout d’un coup d’œil', phrase: 'Lien avec VRM, comptes, ce qui est capté et ce qui reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « Fais un meilleur design pour le plus, quand on ajoute des photos ») le « + » et l'atelier photos en v4.
+  { id: 'plus-photos-v4', date: '2026-12-10', titre: 'Le « + » et tes photos, plus clairs', phrase: 'Chaque photo dit si elle est prête ; reprendre d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
   { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».

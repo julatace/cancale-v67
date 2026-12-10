@@ -185,4 +185,13 @@ export default {
   "atvp.champ.couleur": "Colore",
   "atvp.champ.pointure": "Numero",
   "atvp.champ.autre": "Un dettaglio",
+  "atv.vide.titre": "Aggiungi le tue foto",
+  "atv.vide.sous": "La 1ª sarà la copertina. Trascina per cambiare l’ordine.",
+  "atv.prepare": "Foto {n} in preparazione",
+  "atv.rate": "Foto {n} non letta · tocca per riprovare",
+  "atv.rate.court": "Non letta",
+  "atv.reessayer": "Riprova",
+  "atv.reprendre": "Rifai",
+  "atv.retirer": "Rimuovi",
+  "atv.prete": "{n} su {t} pronte",
 };
