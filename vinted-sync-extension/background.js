@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.592.0';
+const CODE_VERSION = '5.594.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4404,6 +4404,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // la page du parcours demande son étape et note sa reprise.
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-tiers-parcours' || msg.from === 'cancale-popup') && msg.action === 'tiersParcours') {
     tiersParcours(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  // 5.584 (<bilan-lecture>) : les derniers bilans « Ajouté à VRM », par source et compte (lecture seule).
+  if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'bilanListe') {
+    bilanListe().then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'tiers') {
@@ -14405,6 +14410,117 @@ async function fetchAllOrdersCookie(domain, type, maxPages = 8) {
 // depuis le service worker, on INJECTE le fetch dans un onglet Vinted deja
 // ouvert et on l'y fait executer. La requete part alors de la page, avec ses
 // cookies, exactement comme si tu cliquais — et sans que tu recharges rien.
+// ══ 5.584 (8 déc., `bilanlecture`) — « AJOUTÉ À VRM » : LE BILAN DE CHAQUE LECTURE <bilan-lecture> ═══════════════════════
+// Julien (8 déc.) : « je veux que on soit accompagné quand on branche l'extension à Kops, à Vinted, on doit voir en pop up
+// les informations ajoutées à VRM afin de voir s'il y a des anomalies ». Après chaque passe de lecture (Kops, V-tools, un
+// compte vinted.fr) : CE QUI A ÉTÉ ÉCRIT (le résultat réel de l'écriture, jamais une estimation), par source et compte :
+//   nouveaux (achats, ventes, annonces) · mis à jour · comptes (dont « à zéro ») · écartés avec leur raison · anomalies.
+// « Pas su » ⇒ `null` (l'écran dit « — » et la raison) ; jamais 0 à la place. La 1re fois par source et compte : la carte
+// entière ; ensuite seulement si quelque chose a changé ou s'il y a une anomalie (`montrer`). La carte et l'animation de
+// la page (vrm-bilan.js) ne lisent QUE ce bilan et ses `lignes` (identités écrites ou écartées) : aucune fausse progression.
+// Rangé dans `chrome.storage.local` (le panneau) et dans la ligne `bilan_lecture_{owner}_{source}_{compte}` (l'app,
+// Réglages → Extension, lecture seule). Rien n'est envoyé à Vinted ni à l'outil.
+const BILAN_LECTURE = 'vrmBilanLecture';
+const BILAN_VUS = 'vrmBilanVus';            // { [source:compte]: { annonces: [ids] } } — « nouvelle » annonce = jamais vue ici
+const BILAN_MAX = 24;
+const BILAN_SOURCES = ['vinted', 't1', 't2', 't3'];
+const BILAN_VUES = ['achats', 'ventes', 'comptes', 'annonces'];
+const BILAN_ANOMALIES = ['ecartes', 'plus-petite', 'lecture-404', 'lecture-403', 'lecture-autre', 'forme-inconnue', 'a-verifier', 'prix-non-pose', 'ecriture-ratee', 'lecture-ratee'];
+const BILAN_RAISONS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
+const RE_BILAN_COMPTE = /^[\p{L}\p{N}._ -]{0,40}$/u;
+const bilanEntier = (v) => (v === null ? null : Number.isSafeInteger(v) && v >= 0 ? Math.min(v, 99999) : undefined);
+function bilanNet(b) {
+  if (!b || typeof b !== 'object' || !BILAN_SOURCES.includes(b.source)) return null;
+  const compte = String(b.compte == null ? '' : b.compte).trim();
+  if (!RE_BILAN_COMPTE.test(compte)) return null;
+  const n = { source: b.source, compte, vue: BILAN_VUES.includes(b.vue) ? b.vue : (b.source === 'vinted' ? 'ventes' : 'achats') };
+  n.nouveaux = {}; for (const k of ['achats', 'ventes', 'annonces']) { const v = bilanEntier(b.nouveaux && b.nouveaux[k]); if (v !== undefined) n.nouveaux[k] = v; }
+  const maj = bilanEntier(b.maj); n.maj = maj === undefined ? null : maj;
+  for (const k of ['lus', 'comptes', 'comptesZero']) { const v = bilanEntier(b[k]); if (v !== undefined) n[k] = v; }
+  n.ecartes = {}; for (const k of BILAN_RAISONS) { const v = bilanEntier(b.ecartes && b.ecartes[k]); if (v) n.ecartes[k] = v; }
+  n.anomalies = []; for (const a of Array.isArray(b.anomalies) ? b.anomalies : []) {
+    if (!a || !BILAN_ANOMALIES.includes(a.code) || n.anomalies.some((x) => x.code === a.code && x.type === a.type)) continue;
+    const x = { code: a.code }; const v = bilanEntier(a.n); if (v) x.n = v; if (['ventes', 'achats', 'annonces'].includes(a.type)) x.type = a.type;
+    n.anomalies.push(x); if (n.anomalies.length >= 10) break;
+  }
+  if (Object.keys(n.ecartes).length && !n.anomalies.some((a) => a.code === 'ecartes')) n.anomalies.unshift({ code: 'ecartes', n: Object.values(n.ecartes).reduce((s, v) => s + v, 0) });
+  n.pasSu = typeof b.pasSu === 'string' && /^[a-z-]{2,30}$/.test(b.pasSu) ? b.pasSu : '';
+  return n;
+}
+// Quelque chose de NOUVEAU dans VRM (un nouveau ou une mise à jour écrits) ?
+const bilanAChange = (n) => Object.values(n.nouveaux).some((v) => v > 0) || n.maj > 0;
+// Les identités vues dans la passe, pour l'animation (jamais rangées) : n° de transaction, n° d'article, photo exacte.
+function bilanLignes(l) {
+  const out = [];
+  for (const x of Array.isArray(l) ? l.slice(0, 120) : []) {
+    if (!x || !['nouveau', 'maj', 'inchange', 'ecarte'].includes(x.v)) continue;
+    const o = { v: x.v };
+    if (/^\d{4,20}$/.test(String(x.tx || ''))) o.tx = String(x.tx);
+    const it = (Array.isArray(x.items) ? x.items : []).map(String).filter((y) => /^\d{4,20}$/.test(y)).slice(0, 3); if (it.length) o.items = it;
+    if (typeof x.photo === 'string' && /^https:\/\/[^\s"'<>]{8,600}$/i.test(x.photo)) o.photo = x.photo;
+    if (x.v === 'ecarte' && BILAN_RAISONS.includes(x.raison)) o.raison = x.raison;
+    if (o.tx || o.items || o.photo) out.push(o);
+  }
+  return out;
+}
+let _bilanFil = Promise.resolve();
+function poserBilanLecture(b, tabId, lignes) {
+  const p = _bilanFil.then(() => poserBilanLectureUn(b, tabId, lignes));
+  _bilanFil = p.catch(() => {});
+  return p;
+}
+async function poserBilanLectureUn(b, tabId, lignes) {
+  const n = bilanNet(b); if (!n) return null;
+  const cle = n.source + ':' + n.compte;
+  let tout;
+  try { tout = (await chrome.storage.local.get(BILAN_LECTURE))[BILAN_LECTURE] || {}; } catch (_) { return null; }   // pas su : rien n'est dit
+  if (!tout || typeof tout !== 'object' || Array.isArray(tout)) tout = {};
+  const avant = tout[cle] && typeof tout[cle] === 'object' ? tout[cle] : null;
+  n.at = Date.now();
+  n.premier = !avant;
+  n.montrer = n.premier || bilanAChange(n) || n.anomalies.length > 0;
+  tout[cle] = n;
+  const cles = Object.keys(tout);
+  if (cles.length > BILAN_MAX) for (const k of cles.sort((x, y) => Number((tout[x] || {}).at || 0) - Number((tout[y] || {}).at || 0)).slice(0, cles.length - BILAN_MAX)) delete tout[k];
+  try { await chrome.storage.local.set({ [BILAN_LECTURE]: tout }); } catch (_) {}
+  noterDiag(`bilan_lecture_${n.source}_${n.montrer ? 'montre' : 'tu'}`);
+  if (Number.isInteger(tabId)) {
+    try { chrome.tabs.sendMessage(tabId, { from: 'vrm-bilan-fond', action: 'bilan', bilan: n, lignes: bilanLignes(lignes) }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  }
+  bilanEcrireBase(n).catch(() => {});
+  return n;
+}
+// La ligne de l'app (Réglages → Extension) : une par source et compte, petite (aucun nom d'article, aucune identité).
+async function bilanEcrireBase(n) {
+  const owner = ownerDeSession(await loadSession());
+  if (!/^[0-9a-f-]{20,40}$/i.test(owner)) return false;
+  const c = n.compte.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').slice(0, 40) || '_';
+  const { premier: _p, ...data } = n;
+  return supabaseUpsert('app_data', [{ id: `bilan_lecture_${owner}_${n.source}_${c}`, data: { type: 'bilan_lecture', v: 1, version: CODE_VERSION, capturedAt: new Date(n.at).toISOString(), ...data } }], 'id');
+}
+async function bilanListe() {
+  let tout = {}; try { tout = (await chrome.storage.local.get(BILAN_LECTURE))[BILAN_LECTURE] || {}; } catch (_) { return { ok: false }; }
+  const l = Object.values(tout && typeof tout === 'object' ? tout : {}).filter((x) => x && typeof x === 'object').sort((x, y) => Number(y.at || 0) - Number(x.at || 0));
+  return { ok: true, bilans: l.slice(0, 12) };
+}
+// Vinted : les annonces jamais vues ici (par identité) — la mémoire apprend APRÈS une écriture réussie seulement.
+async function bilanAnnoncesNouvelles(cle, ids, apprendre) {
+  try {
+    const m = (await chrome.storage.local.get(BILAN_VUS))[BILAN_VUS] || {};
+    const e = m[cle] && Array.isArray(m[cle].annonces) ? m[cle].annonces : null;
+    const vus = new Set(e || []);
+    const n = e ? ids.filter((id) => !vus.has(id)).length : null;   // jamais lu ici ⇒ « pas su » (première lecture), jamais « tout est nouveau »
+    if (apprendre) {
+      m[cle] = { annonces: (e || []).concat(ids.filter((id) => !vus.has(id))).slice(-3000), at: Date.now() };
+      const ks = Object.keys(m); if (ks.length > BILAN_MAX) for (const k of ks.sort((x, y) => Number((m[x] || {}).at || 0) - Number((m[y] || {}).at || 0)).slice(0, ks.length - BILAN_MAX)) delete m[k];
+      await chrome.storage.local.set({ [BILAN_VUS]: m });
+    }
+    return n;
+  } catch (_) { return null; }
+}
+// Une commande de Vinted dont l'état n'est lu par aucune règle (`cmdLecture` ⇒ « à vérifier »).
+const bilanCmdAVerifier = (o) => cmdLecture({ tus: o && o.transaction_user_status, code: Number(o && o.status), titre: (o && (o.status_title || o.title || (typeof o.status === 'string' ? o.status : ''))) || '' }) === 'a_verifier';
+// </bilan-lecture>
 async function pageActiveFetch() {
   let tabs = [];
   try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*'] }); } catch (_) { return false; }
@@ -14662,8 +14778,11 @@ async function pageActiveFetch() {
   //    ⚠️ 5.323 : un refus « plus pauvre » ne vaut PLUS « lu » — c'est ce qui
   //    cachait les 1 129 lectures de ventes jetées (ni « lu », ni échec de la base).
   let stored = false, ratees = 0;
+  // 5.584 (<bilan-lecture>) : ce que chaque écriture a RÉPONDU (le bilan « Ajouté à VRM » ne lit que ça).
+  const issues = {};
   const range = async (type, data, opts) => {
     const r = await storeHarvestRow(uid, type, data, domain, opts);
+    issues[type] = r;
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;   // 5.193 : un refus de VINTED n'est pas un refus de la base
   };
   // ⚠️ NE JAMAIS ECRASER UNE MOISSON PAR DU VIDE. Une session expiree, une
@@ -14678,12 +14797,19 @@ async function pageActiveFetch() {
   //    suppressions — `dressingCompletFaitFoi` tranche (total atteint, §4.2).
   const dressingComplet = !!(out.listingsComplet && out.who && out.who.user && out.who.user.id
     && out.listings && Array.isArray(out.listings.items));
+  const bilCle = 'vinted:' + String(uid);
+  const idsAnnonces = plein(out.listings, 'items') ? out.listings.items.map((x) => String(x && x.id)).filter((x) => /^\d{4,20}$/.test(x)) : [];
+  const annoncesNeuves = idsAnnonces.length ? await bilanAnnoncesNouvelles(bilCle, idsAnnonces, false) : 0;
+  let cmdAvant = null; try { cmdAvant = (await chrome.storage.local.get(CMD_CONNUS))[CMD_CONNUS] || {}; } catch (_) { cmdAvant = null; }
+  const brutCmd = { sold: out.sold && Array.isArray(out.sold.my_orders) ? out.sold.my_orders.length : 0, purchased: out.bought && Array.isArray(out.bought.my_orders) ? out.bought.my_orders.length : 0 };
+  const brutNouv = { sold: !!(out.sold && out.sold._nouvelleListe), purchased: !!(out.bought && out.bought._nouvelleListe) };
   if (out.who) await range('profile', out.who);
   if (plein(out.listings, 'items') || dressingComplet) await range('listings', out.listings, dressingComplet ? { complet: true } : undefined);
   // 5.370 : rangées (écrites ou déjà identiques) ⇒ la mémoire du « déjà connu » apprend ;
   //    la dernière page atteinte d'elle-même rend le type complet.
   const rangeCmd = async (type, o, cle) => {
     const r = await storeHarvestRow(uid, type, o, domain);
+    issues[type] = r;
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;
     if (r === 'ecrit' || r === 'inchange') await noterCommandesConnues(String(uid), type, o.my_orders, !!(out.fin && out.fin[cle] === 'fin'));
   };
@@ -14723,6 +14849,56 @@ async function pageActiveFetch() {
   noterDiag(stored ? 'moisson_page_rangee' : (ratees ? 'moisson_page_ecriture_ratee' : 'moisson_page_vide'));
   // Lu chez Vinted, refusé par la BASE : ni « rafraîchi », ni repli (§3) — et
   // `runActive` pose le recul (revue 5.165 : relire Vinted ne rangerait rien).
+  // 5.584 (<bilan-lecture>) : « Ajouté à VRM » sur CET onglet, du résultat réel de chaque écriture.
+  try {
+    const nouv = {}, lignes = [], anomalies = [], ecartes = {};
+    let maj = 0, majSu = true, lus = 0, premiere = false, rate = false;
+    const pasSu = (r) => r != null && !['ecrit', 'inchange', 'hors-sujet'].includes(r);
+    for (const [type, cle, lu, champ] of [['orders_sold', 'sold', out.sold, 'ventes'], ['orders_purchased', 'purchased', out.bought, 'achats']]) {
+      const r = issues[type];
+      const l = lu && Array.isArray(lu.my_orders) ? lu.my_orders : [];
+      const e = (out.nouv && out.nouv[cle]) || null;
+      const st = Number((e && (e.statut || e.essai)) || 0);
+      if (out.fin && out.fin[cle] === 'absente') anomalies.push({ code: 'lecture-404', type: champ });
+      else if (!l.length && st >= 400) anomalies.push({ code: st === 404 ? 'lecture-404' : st === 403 ? 'lecture-403' : 'lecture-autre', type: champ });
+      if (r === 'plus-pauvre') anomalies.push({ code: 'plus-petite', type: champ });
+      if (r === 'forme-inconnue') anomalies.push({ code: 'forme-inconnue', type: champ });
+      if (r && !['ecrit', 'inchange', 'hors-sujet', 'plus-pauvre', 'forme-inconnue', 'erreur-vinted'].includes(r)) anomalies.push({ code: 'ecriture-ratee', type: champ });
+      // La nouvelle liste : un élément sans n° de transaction ni état est ÉCARTÉ (`commandesDeLaNouvelleListe`), compté ici.
+      const ecart = brutNouv[cle] ? Math.max(0, (brutCmd[cle] || 0) - l.length) : 0;
+      if (ecart) ecartes['sans-identite'] = (ecartes['sans-identite'] || 0) + ecart;
+      if (!l.length) continue;
+      lus += l.length;
+      const aV = l.filter(bilanCmdAVerifier).length; if (aV) anomalies.push({ code: 'a-verifier', n: aV, type: champ });
+      if (pasSu(r)) { nouv[champ] = null; majSu = false; rate = true; continue; }
+      // Nouveau = jamais rangé par CE navigateur pour ce compte (`CMD_CONNUS`) ; jamais rangé ici ⇒ « pas su » (première lecture).
+      const ent = cmdAvant && cmdAvant[`${uid}_${type}`] && cmdAvant[`${uid}_${type}`].etats ? cmdAvant[`${uid}_${type}`] : null;
+      if (!ent) premiere = true;
+      const etats = ent ? ent.etats : {};
+      let n = 0, m = 0;
+      for (const o of l) {
+        const k = cleTxCommande(o); if (!k) continue;
+        const v = r === 'inchange' ? 'inchange' : !(k in etats) ? 'nouveau' : etats[k] !== etatCommande(o) ? 'maj' : 'inchange';
+        if (v === 'nouveau') n++; else if (v === 'maj') m++;
+        lignes.push({ v, tx: k, items: o.item_id != null ? [String(o.item_id)] : [], photo: (o.photo_url || (o.photo && o.photo.url) || '') });
+      }
+      nouv[champ] = ent ? n : null; maj += m; if (!ent) majSu = false;
+    }
+    if (idsAnnonces.length) {
+      const r = issues.listings;
+      lus += idsAnnonces.length;
+      if (r === 'plus-pauvre') anomalies.push({ code: 'plus-petite', type: 'annonces' });
+      if (r === 'forme-inconnue') anomalies.push({ code: 'forme-inconnue', type: 'annonces' });
+      if (pasSu(r)) { nouv.annonces = null; rate = true; }
+      else { if (annoncesNeuves == null) premiere = true; nouv.annonces = annoncesNeuves == null ? null : r === 'inchange' ? 0 : annoncesNeuves; if (r === 'ecrit' || r === 'inchange') await bilanAnnoncesNouvelles(bilCle, idsAnnonces, true); }
+    }
+    if (out.frein) anomalies.push({ code: 'lecture-403' });
+    if (lus || anomalies.length) {
+      const pseudo = (out.who && out.who.user && typeof out.who.user.login === 'string' && out.who.user.login) || String(uid);
+      const vue = (nouv.ventes || 0) >= (nouv.achats || 0) ? 'ventes' : 'achats';
+      await poserBilanLecture({ source: 'vinted', compte: pseudo, vue: lus ? vue : 'ventes', lus, nouveaux: nouv, maj: majSu ? maj : null, ecartes, anomalies, pasSu: rate ? 'ecriture-ratee' : premiere ? 'premiere' : '' }, tab.id, lignes);
+    }
+  } catch (_) { noterDiag('bilan_lecture_vinted_erreur'); }
   if (!stored && ratees) return 'base';
   return stored;
 }
@@ -57148,7 +57324,7 @@ const TIERS_OUTILS = [
 const TIERS_MOTIFS = TIERS_OUTILS.flatMap((o) => o.motifs);
 const TIERS_ACTIF = 'vrmTiersActif';        // { on: true, at } — absent ⇒ éteint
 const TIERS_FORMES = 'vrmTiersFormes';      // { [code]: { hote, chemins: { [sig]: {...} }, ecrit } }
-const TIERS_SCRIPTS = ['vrm-tiers-forme', 'vrm-tiers-relais', 'vrm-tiers-parcours'];
+const TIERS_SCRIPTS = ['vrm-tiers-forme', 'vrm-tiers-relais', 'vrm-tiers-parcours', 'vrm-tiers-bilan'];   // 5.584 : + le bilan « Ajouté à VRM »
 const TIERS_MAX_CHEMINS = 40;
 const RE_TIERS_LIGNE = /^[A-Za-z0-9_$#.\[\]()-]{1,200}:(?:objet|liste\[\d{1,4}\]|table\[\d{1,4}\]|null|texte|texte-vide|texte-chiffres|texte-uuid|texte-date|texte-adresse|texte-nombre|texte-code3|entier|nombre|booleen|autre)$/;
 const RE_TIERS_CHEMIN = /^\/(?:(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)(?:\/(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)){0,11})?(?:\?[A-Za-z_][\w.-]{0,29}(?:&[A-Za-z_][\w.-]{0,29}){0,11})?$/;
@@ -57183,6 +57359,8 @@ async function tiersEnregistrer() {
     // 5.577 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
     // la pastille « Tout lire » de VRM sur l'outil.
     { id: 'vrm-tiers-parcours', matches: TIERS_MOTIFS, js: ['vrm-ui.js', 'tiers-parcours.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
+    // 5.584 (`bilanlecture`) : la carte « Ajouté à VRM » et l'animation de la lecture (ombre fermée, rien de cliquable bloqué).
+    { id: 'vrm-tiers-bilan', matches: TIERS_MOTIFS, js: ['vrm-bilan.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
   ]);
 }
 // Allumer : seulement si Chrome a accordé le droit (demandé par tiers.html, dans SON geste).
@@ -57474,6 +57652,8 @@ async function tiersRecevoirAchats(msg, sender) {
   if (pq.achats.length || pq.comptes.length) { try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {} }
   const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, pq));
   _tiersAchatsFil = p.catch(() => {});
+  // 5.584 (<bilan-lecture>) : « Ajouté à VRM » sur CET onglet de l'outil, du résultat réel de l'écriture.
+  p.then((r) => { if (r && r.ok && r.bilan && !r.tais) poserBilanLecture(r.bilan, sender.tab.id, r.bilan.lignes); }).catch(() => {});
   // 5.578 (`outilsuivi`) : le suivi de connexion — page lue, comptes et achats rangés, ou l'erreur et SON geste.
   p.then((r) => tiersSuiviNoter(outil.code, r && r.ok
     ? { pageLue: Date.now(), ...(Number.isInteger(r.n) ? { achats: r.n } : {}), ...(Number.isInteger(r.comptes) ? { comptes: r.comptes } : {}), erreur: r.code === 'lecture' ? 'lecture' : '', ...(r.ecrit ? { range: Date.now() } : {}) }
@@ -57490,11 +57670,14 @@ function tiersPaquet(msg) {
   const ecartes = {}; for (const k of TIERS_ECARTS) { const v = m.ecartes && m.ecartes[k]; if (Number.isSafeInteger(v) && v > 0) ecartes[k] = Math.min(v, 9999); }
   const inconnue = typeof m.inconnue === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(m.inconnue) ? m.inconnue : '';
   const ailleurs = typeof m.ailleurs === 'string' && /^[a-z0-9.-]{3,80}$/.test(m.ailleurs) ? m.ailleurs : '';
-  return { achats, complements, comptes, ecartes, inconnue, ailleurs };
+  // 5.584 (`bilanlecture`) : les identités des écartés — jamais rangées, seulement montrées « écarté » sur la page.
+  const ecartesIds = (Array.isArray(m.ecartesIds) ? m.ecartesIds.slice(0, 100) : []).filter((x) => x && ['vente', 'pas-un-achat', 'autre-devise'].includes(x.raison)).map((x) => ({ v: 'ecarte', tx: /^\d{5,20}$/.test(String(x.tx || '')) ? String(x.tx) : '', items: (Array.isArray(x.items) ? x.items : []).map(String).filter((y) => /^\d{4,20}$/.test(y)).slice(0, 3), raison: x.raison })).filter((x) => x.tx || x.items.length);
+  return { achats, complements, comptes, ecartes, inconnue, ailleurs, ecartesIds };
 }
 const tiersVide = (q) => !q.achats.length && !q.complements.length && !q.comptes.length && !Object.keys(q.ecartes).length && !q.inconnue && !q.ailleurs;
 async function tiersRangerAchats(code, q) {
   if (tiersVide(q)) return { ok: false, code: 'vide' };
+  const trace = { nouveaux: 0, maj: 0, lignes: [] };
   const owner = ownerDeSession(await loadSession());
   if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_achats_sans_session'); return { ok: false, code: 'session' }; }
   let tout;
@@ -57512,9 +57695,9 @@ async function tiersRangerAchats(code, q) {
     } catch (_) { lu = null; }
     if (!Array.isArray(lu)) {
       noterDiag('tiers_achats_lecture_ratee');
-      tiersAppliquer(o, q); tout[code] = o;
+      tiersAppliquer(o, q, trace); tout[code] = o;
       try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
-      return { ok: true, ecrit: false, code: 'lecture', n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length };
+      return { ok: true, ecrit: false, code: 'lecture', n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, 'lecture-ratee') };
     }
     const l0 = lu[0] || {};
     const base = l0.a && typeof l0.a === 'object' ? l0.a : {};
@@ -57536,10 +57719,10 @@ async function tiersRangerAchats(code, q) {
     for (const x of Array.isArray(l0.h) ? l0.h : []) if (typeof x === 'string' && /^[a-z0-9.-]{3,80}$/.test(x) && !o.ailleurs.includes(x)) o.ailleurs.push(x);
     o.base = true;
   }
-  const change = tiersAppliquer(o, q);
+  const change = tiersAppliquer(o, q, trace);
   tout[code] = o;
   try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
-  if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length };
+  if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, '') };
   const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.achats).length, nComptes: Object.keys(o.comptes).length,
     achats: o.achats, comptes: o.comptes, ecartes: o.ecartes, inconnues: o.inconnues.slice(-20), ailleurs: o.ailleurs.slice(-15) };
   // 7 déc. : le tour est RE-VÉRIFIÉ juste avant d'écrire (le dernier battement peut avoir jusqu'à 90 s : l'autre a pu
@@ -57549,7 +57732,23 @@ async function tiersRangerAchats(code, q) {
   const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
-  return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length };
+  return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
+}
+// 5.584 (<bilan-lecture>) : le bilan d'UNE passe de l'outil, tiré du résultat de l'écriture. `rate` : la base n'a pas
+// répondu (« lecture-ratee ») ou a refusé (« ecriture-ratee ») ⇒ nouveaux et mis à jour « pas su » (rien n'est dans VRM).
+function tiersBilan(code, o, q, trace, rate) {
+  const comptes = Object.values(o.comptes || {});
+  const achats = Object.values(o.achats || {});
+  const aDes = (c) => achats.some((a) => (c.id && a.compteId === c.id) || (c.pseudo && a.compte && a.compte.toLowerCase() === c.pseudo.toLowerCase()));
+  const anomalies = [];
+  if (rate) anomalies.push({ code: rate });
+  if (q.inconnue) anomalies.push({ code: 'forme-inconnue' });
+  const prix = q.achats.filter((a) => a.montantIncertain === true).length;
+  if (prix) anomalies.push({ code: 'prix-non-pose', n: prix });
+  const ecartes = {}; for (const [k, v] of Object.entries(q.ecartes || {})) ecartes[k] = v;
+  return { source: code, compte: '', vue: q.achats.length || !q.comptes.length ? 'achats' : 'comptes', lus: q.achats.length,
+    nouveaux: { achats: rate ? null : trace.nouveaux }, maj: rate ? null : trace.maj, pasSu: rate || '',
+    comptes: comptes.length, comptesZero: comptes.filter((c) => !aDes(c)).length, ecartes, anomalies, lignes: trace.lignes.concat(q.ecartesIds || []) };
 }
 // Un compte posé : sa clé d'identifiant d'abord ; une entrée « pseudo seul » du MÊME pseudo, dans la même source, est
 // rejointe quand l'identifiant arrive (le même compte de l'outil), jamais l'inverse (deux identifiants = deux comptes).
@@ -57566,7 +57765,9 @@ function tiersPoserCompte(o, c, vuLe) {
   o.comptes[k] = ch || !avant ? n : avant;
   return ch;
 }
-function tiersAppliquer(o, q) {
+// 5.584 : l'empreinte d'un achat pour le bilan — ses champs triés, sans les dates de lecture (l'ordre des clés ne compte pas).
+const tiersEmpreinte = (r) => JSON.stringify(Object.keys(r || {}).filter((k) => k !== 'vuLe' && k !== 'etatLuLe').sort().map((k) => [k, r[k]]));
+function tiersAppliquer(o, q, trace) {
   let change = false;
   const maintenant = new Date().toISOString();
   const parId = new Map(); for (const [k, rec] of Object.entries(o.achats)) for (const x of tiersIds(rec)) parId.set(x, k);
@@ -57575,7 +57776,10 @@ function tiersAppliquer(o, q) {
     const avant = k ? o.achats[k] : null;
     if (!avant && Object.keys(o.achats).length >= TIERS_ACHATS_MAX) continue;
     const neuf = tiersFusion(avant, tiersPorteEtat(a) ? { ...a, etatLuLe: maintenant } : a);
-    if (!avant || JSON.stringify({ ...neuf, vuLe: 0, etatLuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0, etatLuLe: 0 })) change = true;
+    const diff = !avant || JSON.stringify({ ...neuf, vuLe: 0, etatLuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0, etatLuLe: 0 });
+    if (diff) change = true;
+    // 5.584 (<bilan-lecture>) : CETTE passe, par identité — nouveau (jamais rangé), mis à jour, ou déjà identique.
+    if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange'; if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' }); }
     neuf.vuLe = maintenant;
     if (k && k !== neuf.cle) delete o.achats[k];
     o.achats[neuf.cle] = neuf; for (const x of tiersIds(neuf)) parId.set(x, neuf.cle);

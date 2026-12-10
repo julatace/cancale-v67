@@ -158,4 +158,13 @@ export default {
   "ext.raison.non-identifie": "account non ancora riconosciuto",
   "ext.raison.site-ferme": "apri {domaine} con l’account {compte}",
   "ext.raison.site-passu-ferme": "apri {domaine} con l’account {compte}",
+  "ext.bilan.groupe": "Aggiunto a VRM",
+  "ext.bilan.pied": "Ultima lettura di ogni fonte.",
+  "ext.bilan.ligne": "{n} nuovi · {m} aggiornati",
+  "ext.bilan.pasSu": "— ({raison})",
+  "ext.bilan.anomalies": {"one": "{n} anomalia", "other": "{n} anomalie"},
+  "ext.bilan.comptes": "{n} account · {z} senza acquisti",
+  "ext.bilan.raison.ecriture-ratee": "base rifiutata",
+  "ext.bilan.raison.premiere": "prima lettura qui",
+  "ext.bilan.raison.lecture-ratee": "base muta",
 };

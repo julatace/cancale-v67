@@ -158,4 +158,13 @@ export default {
   "ext.raison.non-identifie": "account not recognised yet",
   "ext.raison.site-ferme": "open {domaine} signed in as {compte}",
   "ext.raison.site-passu-ferme": "open {domaine} signed in as {compte}",
+  "ext.bilan.groupe": "Added to VRM",
+  "ext.bilan.pied": "Last read of each source.",
+  "ext.bilan.ligne": "{n} new · {m} updated",
+  "ext.bilan.pasSu": "— ({raison})",
+  "ext.bilan.anomalies": {"one": "{n} anomaly", "other": "{n} anomalies"},
+  "ext.bilan.comptes": "{n} accounts · {z} without purchase",
+  "ext.bilan.raison.ecriture-ratee": "database refused",
+  "ext.bilan.raison.premiere": "first read here",
+  "ext.bilan.raison.lecture-ratee": "database silent",
 };
