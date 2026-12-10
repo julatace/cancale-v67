@@ -54,5 +54,7 @@ export default {
   "v4g.rienNote": "nothing noted",
   "v4g.pasPublie": "Open Sales once: the chart is calculated there.",
   "v4g.beneficeParMois": "Profit by month",
+  "v4g.avantDep": "profit before your expenses",
+  "v4g.memeQueVendu": "same amount as sold",
   "v4g.choixMois": "Choose the month",
 };

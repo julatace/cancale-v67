@@ -140,13 +140,13 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
   for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || !vis(p) || p.closest('details:not([open]) > :not(summary)') || p.closest('[aria-hidden="true"]') || p.closest('.n-v4a-sr') || p.closest('.n-v4-touche-val') || p.closest('[data-arg-panneau="recu"]')) continue; textes.push(n.textContent); }
   const tout = net(textes.join(' | '));
   const montants = (tout.match(/−?\d{1,3}(?: \d{3})*(?:,\d{2})? €/g) || []).map((x) => x.replace(/^−/, ''));
-  const barres = G ? [...G.querySelectorAll('.n-v4a-gr-barres > span')] : [];
+  const barres = G ? [...G.querySelectorAll('.n-v4a-gr-plot .n-v4a-gr-barres > span')] : [];
   return {
     mode: R.getAttribute('data-arg-v4-vue'), periode: R.getAttribute('data-arg-v4-periode'),
     heros: H ? { texte: net(H.innerText).replace(/\n/g, ' | '), cents: H.getAttribute('data-arg-heros-cents'), notion: H.getAttribute('data-benef-notion'), marge: H.getAttribute('data-arg-marge'),
-      couv: (H.querySelector('[data-arg-couverture]') || {}).textContent || null, porte: !!H.querySelector('button[data-v2-porte="prix"]') } : null,
+      couv: (H.querySelector('[data-arg-couverture]') || { getAttribute: () => null }).getAttribute('data-arg-couverture'), porte: !!H.querySelector('button[data-v2-porte="prix"]') } : null,
     graphe: G ? { mode: G.getAttribute('data-arg-graphe'), total: G.getAttribute('data-arg-graphe-total'), somme: G.getAttribute('data-arg-graphe-somme'), ecrit, ecritCents: centsDe(ecrit),
-      n: barres.length, pleines: barres.filter((b) => (b.querySelector('i') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height > 0.5).length,
+      n: barres.length, pleines: barres.filter((b) => b.classList.contains('is-plein') && (b.querySelector('i') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height > 0.5).length,
       courant: barres.findIndex((b) => b.classList.contains('on')), courbe: (G.querySelector('[data-arg-courbe]') || { getAttribute: () => null }).getAttribute('data-arg-courbe'),
       cles: (G.querySelector('.n-v4a-gr-benef-titre') || {}).textContent || '', meilleur: (G.querySelector('[data-arg-benef-meilleur]') || { getAttribute: () => null }).getAttribute('data-arg-benef-meilleur'),
       cs: barres.map((b) => b.getAttribute('data-gr-c')),
@@ -233,6 +233,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         dit(V && !V.encaisse, 'jamais « encaissé »');
         // G8 : toucher / survoler une barre écrit sa valeur dans un emplacement de hauteur fixe ; rien ne bouge.
         const zone = pg.locator(RACINE + ' .n-v4a-gr-zone').first();
+        await zone.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(200);
         const bz = await zone.boundingBox();
         const avantH = await pg.evaluate((R) => Math.round(document.querySelector(R + ' [data-arg-heros]').getBoundingClientRect().height + document.querySelector(R + ' .n-v4a-gr').getBoundingClientRect().height), RACINE);
         if (bz) { const jx = bz.x + bz.width * ((maintenant.getDate() - 0.5) / nJours); await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
@@ -290,7 +291,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         }
         // Les cibles au doigt : la ligne « N prix manquants » (un bouton dans la ligne grise) a une zone de 44 px.
         const cible = await pg.evaluate((R) => { const b = document.querySelector(R + ' .n-v4a-manque'); if (!b) return null; const r = b.getBoundingClientRect(); const x = r.left + r.width / 2;
-          const e1 = document.elementFromPoint(x, r.top - 9), e2 = document.elementFromPoint(x, r.bottom + 9); return { h: Math.round(r.height), haut: e1 === b || b.contains(e1), bas: e2 === b || b.contains(e2) }; }, RACINE);
+          const e1 = document.elementFromPoint(x, r.top + 2), e2 = document.elementFromPoint(x, r.bottom - 2); return { h: Math.round(r.height), haut: (e1 === b || b.contains(e1)) && r.height >= 44, bas: e2 === b || b.contains(e2) }; }, RACINE);
         dit(cible && cible.haut && cible.bas, 'la ligne « N prix manquants » se touche sur 44 px (zone agrandie)', JSON.stringify(cible));
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, 'aucun débordement horizontal', `${deb}px`);
@@ -357,7 +358,6 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
     // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.
     const plein = () => {
-      vider();
       const L = []; const fiches = {}; let k = 0;
       const prix = [45, 60, 72, 85, 95, 110, 120, 135, 150, 180];
       const vendre = (d) => { const tx = 70000 + k; const p = prix[k % prix.length]; L.push({ transaction_id: tx, id: tx, item_id: 570000 + k, title: 'Paire inventée ' + k, price: { amount: String(p), currency_code: 'EUR' }, status: 'Commande finalisée', date: iso(d) });
@@ -368,7 +368,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
       for (const v of L) rows.push({ id: `harvest_111_txn_${v.transaction_id}`, data: { capturedAt: iso(maintenant), payload: { transaction: { id: v.transaction_id, item_id: v.item_id, status: 450, status_title: 'Commande finalisée', status_updated_at: v.date } } } });
       plein.fiches = fiches;
     };
-    for (const iM of [0, 1, 2, 3, 4, 5]) {
+    for (const iM of (process.env.BANC_PLEIN ? process.env.BANC_PLEIN.split(',').map(Number) : [0, 1, 2, 3, 4, 5])) {
       if (seuls.length && !seuls.includes(CAS)) break;
       const T = MODES[iM], nomT = T.nom.replace(' ', '-');
       console.log(`\n══ mois plein : ${T.nom}`);
@@ -380,6 +380,8 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         await pg.waitForSelector(RACINE + ' [data-arg-graphe]', { timeout: 30000 }).catch(() => {});
         await pg.waitForFunction((R) => { const e = document.querySelector(R + ' [data-arg-site], ' + R + ' [data-arg-heros]'); return e && getComputedStyle(e).visibility === 'visible'; }, RACINE, { timeout: 10000 }).catch(() => {});
         await pg.waitForTimeout(1200);
+        if (process.env.BANC_SONDE) console.log('   sonde règles', JSON.stringify(await pg.evaluate(() => { const c = document.querySelector('.n-arg-seuils'); const rc = c && c.querySelector('.n-rangee-corps'); if (!c) return null; const out = []; const voir = (rs, couche) => { for (const r of rs) { if (r.cssRules && !r.selectorText) { voir(r.cssRules, couche + (r.name ? '/' + r.name : r.conditionText ? '@' + r.conditionText : '')); continue; } if (!r.selectorText) continue; try { if ((c.matches(r.selectorText) && /margin/.test(r.style.cssText)) || (rc && rc.matches(r.selectorText) && /background/.test(r.style.cssText))) out.push(couche + ' :: ' + r.selectorText.slice(0, 160) + ' { ' + r.style.cssText.slice(0, 160) + ' }'); } catch (_) {} } }; for (const sh of document.styleSheets) { try { voir(sh.cssRules, ''); } catch (_) {} } return out; })));
+        if (process.env.BANC_SONDE) console.log('   sonde seuils', JSON.stringify(await pg.evaluate(() => { const c = document.querySelector('.n-arg-seuils'); if (!c) return null; const out = []; for (let e = c; e && out.length < 14; e = e.querySelector(':scope > *:not(.n-carte-tete)') || e.firstElementChild) { const st = getComputedStyle(e); const r = e.getBoundingClientRect(); out.push([e.className, Math.round(r.left), Math.round(r.width), st.marginLeft, st.paddingLeft, st.backgroundColor].join(' | ')); } const p = c.parentElement; out.push('parent ' + p.className + ' ' + getComputedStyle(p).paddingLeft + ' ' + Math.round(p.getBoundingClientRect().left)); return out; })));
         const V = await lireVue(pg);
         dit(V && memeTotal(V.graphe) && V.graphe.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, total écrit = barres, aucun « ≥ »`, V && V.graphe && `${V.graphe.pleines} jours · ${V.graphe.ecrit}`);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

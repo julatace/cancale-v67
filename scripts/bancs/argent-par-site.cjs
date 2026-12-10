@@ -157,9 +157,9 @@ const lireBenef = (pg, racine) => pg.evaluate((racine) => {
   if (!r) return null;
   const gros = r.querySelector('[data-v4-gros]'); const prix = r.querySelector('[data-arg-couverture]'); const bouton = r.querySelector('button.n-v4a-manque[data-v2-porte="prix"]');
   const av = document.querySelector(racine + ' [data-arg-sortie="depenses"][data-v2-avant-depenses]');
-  return { texte: r.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | '), principal: gros ? gros.textContent.replace(/[\u00a0\u202f]/g, ' ') : '', prix: prix ? prix.textContent : null, av: av ? av.innerText : null,
+  return { texte: r.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | '), principal: gros ? gros.textContent.replace(/[\u00a0\u202f]/g, ' ') : '', prix: prix ? prix.getAttribute('data-arg-couverture') : null, av: av ? av.innerText : null,
     prixSousLigne: !!(prix && gros && prix.getBoundingClientRect().top > gros.getBoundingClientRect().bottom - 2), bouton: !!bouton, h: Math.round(r.getBoundingClientRect().height),
-    dedans: (() => { const q = r.getBoundingClientRect(); const c = (prix || r).getBoundingClientRect(); return c.top >= q.top - 1 && c.bottom <= q.bottom + 1; })() };
+    dedans: (() => { const q = r.getBoundingClientRect(); const c = ((prix && prix.querySelector('.n-v4a-manque-pil')) || prix || r).getBoundingClientRect(); return c.top >= q.top - 1 && c.bottom <= q.bottom + 1; })() };
 }, racine);
 // (10 déc., décision de Julien) Plus de « ≥ » : ce que la vue écrit, et les lignes de couverture qui le remplacent.
 const lireGe = (pg, racine) => pg.evaluate((racine) => {

@@ -170,6 +170,11 @@ async function unEcran(nav, b, taille, sombre) {
     if (!m) { dit(false, `${ou} : Argent · Mois est rendu`); return; }
     releve[`${taille}-${sombre ? 'sombre' : 'clair'}`] = m.chiffres;
     dit(!m.montantsCoupes.length, `M ${ou} : chaque montant est entier (ni coupé, ni rogné, ni « … »)`, m.montantsCoupes);
+    // (10 déc. après-midi) La vue v4 d'Argent (téléphone ET ordinateur) a remplacé la mise en page « questions » : P, L, V, K y sont
+    // jugés par scripts/bancs/argent-graphiques.cjs (G3 « N prix manquants » touchable, G1 le total écrit, la feuille « ⋯ »).
+    const vueV4 = await pg.$('[data-arg-v4-vue]');
+    if (vueV4) console.log(`  ⏭  P · L · V · K ${ou} : vue v4 — jugés par argent-graphiques (G1, G3)`);
+    else {
     dit(!!m.regle && m.regle.manquent > 0, `P ${ou} : la base d'exemple a des prix d'achat à saisir (${m.regle ? m.regle.manquent + ' sur ' + m.regle.n : 'pas lu'})`);
     if (m.regle) {
       dit(m.parlePrix.length === 1, `P ${ou} : UN seul élément parle des prix d'achat (${m.parlePrix.length})`, m.parlePrix);
@@ -180,6 +185,7 @@ async function unEcran(nav, b, taille, sombre) {
     dit(m.lignesPhrase != null && m.lignesPhrase <= (m.aNote ? 2 : 1), `L ${ou} : la phrase du reçu tient en ${m.aNote ? 'deux lignes (manque nommé)' : 'une ligne'} (${m.lignesPhrase})`);
     dit(m.moisN === 6 && m.moisEcrits >= 6, `V ${ou} : les six mois portent leur montant (${m.moisEcrits}/${m.moisN})`);
     dit(m.comptesDansCarte === true, `K ${ou} : « Comptes · N » est une rangée dans une carte`, m.comptesDansCarte);
+    }
     dit(!m.versCoupes.length, `T ${ou} : versements, montant et « acheté » entiers`, m.versCoupes);
     dit(!m.deborde, `X ${ou} : la page ne déborde pas en largeur`);
     if (tel) dit(!m.cibles.length, `X ${ou} : cibles ≥ 44 au doigt`, m.cibles);

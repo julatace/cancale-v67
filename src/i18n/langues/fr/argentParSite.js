@@ -54,5 +54,7 @@ export default {
   "v4g.rienNote": "rien de noté",
   "v4g.pasPublie": "Ouvre Ventes une fois : le graphique s’y calcule.",
   "v4g.beneficeParMois": "Bénéfice par mois",
+  "v4g.avantDep": "bénéfice avant tes dépenses",
+  "v4g.memeQueVendu": "même montant que le vendu",
   "v4g.choixMois": "Choisir le mois",
 };

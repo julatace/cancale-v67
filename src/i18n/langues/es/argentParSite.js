@@ -54,5 +54,7 @@ export default {
   "v4g.rienNote": "nada anotado",
   "v4g.pasPublie": "Abre Ventas una vez: el gráfico se calcula allí.",
   "v4g.beneficeParMois": "Beneficio por mes",
+  "v4g.avantDep": "beneficio antes de tus gastos",
+  "v4g.memeQueVendu": "mismo importe que lo vendido",
   "v4g.choixMois": "Elegir el mes",
 };
