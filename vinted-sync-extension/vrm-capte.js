@@ -73,6 +73,7 @@
   const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
   ombre.innerHTML = `<style>
     :host{all:initial}
+    [hidden]{display:none!important}
     *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
     .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
     .bot{pointer-events:auto;position:relative;width:14px;height:14px;border-radius:7px;background:#0B0B0D;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.28);cursor:pointer;border:0;padding:0;transition:width 320ms ${EASE},height 320ms ${EASE},border-radius 320ms ${EASE};flex:none}
@@ -83,7 +84,7 @@
     .yeux i{width:6px;height:9px;border-radius:3px;background:#F5F5F7;transform-origin:50% 50%}
     .coin[data-parle] .yeux i{animation:cligne 4.2s 1.2s infinite}
     @keyframes cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
-    .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 92px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
+    .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
     .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
     .dit{font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.005em;min-height:20px}
     .fiches{display:flex;flex-direction:column;gap:6px;margin-top:10px}
