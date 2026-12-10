@@ -49181,7 +49181,10 @@ async function rangerVcVentesMaintenant(m) {
       ...(source === 'a-expedier' ? { aExpedierAt: now } : (prev.aExpedierAt ? { aExpedierAt: prev.aExpedierAt } : {})),
       ...(prev.etapesAt ? { etapesAt: prev.etapesAt } : {}),
       etiquette: x.etiquette === true || x.etiquette === false ? x.etiquette : (prev.etiquette === true || prev.etiquette === false ? prev.etiquette : null),
-      aExpedier: source === 'a-expedier' ? true : (prev.aExpedier === true),
+      aExpedier: source === 'a-expedier' ? true : (finieLue ? false : prev.aExpedier === true),
+      // 5.597 : « plus à expédier » (liste entière, ou vente finie lue) est GARDÉ d'une lecture à l'autre ; une liste
+      // « à expédier » qui la liste de nouveau l'efface.
+      ...(source === 'a-expedier' ? {} : (finieLue && prev.aExpedier === true ? { plusAExpedierDepuis: now } : (prev.plusAExpedierDepuis ? { plusAExpedierDepuis: prev.plusAExpedierDepuis } : {}))),
       sources, vuAt: now, premiereVue: prev.premiereVue || now,
       // 5.296 : le compte Vestiaire de l'onglet qui l'a lue (vide = pas su).
       compte: (m.compte && /^[\w-]{1,40}$/.test(String(m.compte))) ? String(m.compte) : (prev.compte || ''),
@@ -49220,6 +49223,12 @@ async function rangerVcVentesMaintenant(m) {
   const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ventes, lectures, forme, capturedAt: now } }], 'id');
   if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
   if (ok === true) await capteVc('ventes', compteM, [...lus].map((id) => ({ id, t: (ventes[id] || {}).date || null })));   // 5.377
+    // 5.597 (10 déc.) — « MES VENTES » RELUE DIT LA VENTE FINIE : annulée, remboursée, retournée, terminée, versée
+    // (`VC_ETAT_FINI`, le mot que Vestiaire écrit À CETTE lecture). Il n'y a plus rien à expédier : avant, le `aExpedier`
+    // d'une liste « à expédier » plus ANCIENNE restait collé (une vente annulée s'affichait « À envoyer » et comptait dans
+    // Colis, jamais « annulée » — `vcVenteAnnulee` cède à « à expédier »). L'état le plus frais gagne (§5) : une liste
+    // « à expédier » relue APRÈS qui la liste encore la remet à expédier (ci-dessous). « IN_PROGRESS » ne prouve rien.
+    const finieLue = source === 'ventes' && VC_ETAT_FINI.test(String((x && x.etat) || ''));
   return ok === true;
 }
 // ── VESTIAIRE : TES MESSAGES (5.238) ────────────────────────────────────────
