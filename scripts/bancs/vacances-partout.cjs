@@ -88,8 +88,8 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, arg, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { presenceFraiche(); const v = await pg.evaluate(f, arg).catch(() => null); if (v) return v; await attendre(400); } return null; };
 const ORANGE = () => [...document.querySelectorAll('[data-vacances-partout] *, [data-vacp-feuille] *')].some((x) => { for (const p of ['color', 'background-color']) { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(x)[p]); if (m && +m[1] > 180 && +m[2] > 80 && +m[2] < 170 && +m[3] < 70) return true; } return false; });
 const lire = () => {
-  const s = document.querySelector('[data-vacances-partout]'); if (!s) return null;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const s = [...document.querySelectorAll('[data-vacances-partout]')].find(vis); if (!s) return null;
   const L = {}; for (const e of s.querySelectorAll('[data-vacp-ligne]')) L[e.getAttribute('data-vacp-ligne')] = e.getAttribute('data-vacp-ligne-etat') || ((e.querySelector('[data-vacp-etat]') || { getAttribute: () => '' }).getAttribute('data-vacp-etat'));
   const coches = [...s.querySelectorAll('[data-vacp-coche]')].map((e) => e.getAttribute('data-vacp-coche') + '=' + (e.getAttribute('aria-checked') || (e.querySelector('input') && e.querySelector('input').checked) || e.checked));
   const cibles = [...s.querySelectorAll('button, a, input, textarea, [role="switch"]')].filter(vis);
@@ -102,8 +102,19 @@ async function ouvrirVacances(pg) {
   const t0 = Date.now();
   while (Date.now() - t0 < 45000) {
     presenceFraiche();
-    const v = await pg.evaluate(() => { if (document.querySelector('[data-vacances-partout]')) return true; const b = document.querySelector('[data-sous-ouvrir="vacances"]'); if (b) b.click(); return false; }).catch(() => false);
-    if (v) return true;
+    // Les panneaux sont aussi montés CACHÉS (index de recherche) : seul un exemplaire VISIBLE compte. Sinon on passe par
+    // « Chercher un réglage » (« vacances »), puis la rangée visible.
+    const v = await pg.evaluate(() => {
+      const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      if ([...document.querySelectorAll('[data-vacances-partout]')].some(vis)) return 'ok';
+      const b = [...document.querySelectorAll('[data-sous-ouvrir="vacances"]')].find(vis); if (b) { b.click(); return 'clic'; }
+      return 'chercher';
+    }).catch(() => '');
+    if (v === 'ok') return true;
+    if (v === 'chercher') {
+      const champ = pg.locator('input[type="search"]:visible, input[placeholder*="réglage"]:visible').first();
+      if (await champ.count().catch(() => 0)) await champ.fill('vacances').catch(() => {});
+    }
     await attendre(800);
   }
   return false;
@@ -133,7 +144,7 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       await brancherEbay(pg, V);
       // ── A : le brouillon
       const ouvert = await ouvrirVacances(pg);
-      let s = await attendreQue(pg, (n) => { const x = document.querySelector('[data-vacances-partout]'); return x && x.querySelectorAll('[data-vacp-coche]').length >= n ? true : null; }, 5, 30000) && await pg.evaluate(lire);
+      let s = await attendreQue(pg, (n) => { const x = [...document.querySelectorAll('[data-vacances-partout]')].find((e) => e.getBoundingClientRect().height > 0); return x && x.querySelectorAll('[data-vacp-coche]').length >= n ? true : null; }, 5, 30000) && await pg.evaluate(lire);
       dit(ouvert && s && s.phase === 'brouillon', 'A1 Réglages → Mode vacances : le brouillon', JSON.stringify(s && s.phase));
       const attendus = [`vinted:${A}`, `vinted:${B}`, `leboncoin:${LBC}`, 'ebay:principal', `vestiaire:${VC}`];
       dit(s && attendus.every((k) => s.coches.some((c) => c.startsWith(k + '=') && /true/.test(c))), 'A2 chaque compte de chaque site est là, coché (un geste pour tout)', s && s.coches.join(' '));
@@ -141,19 +152,19 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       dit(s && s.deb <= 0 && s.petites.length === 0, 'A4 pas de défilement de côté, cibles ≥ 44 px', s && `deb=${s.deb} ${s.petites.join(' ')}`);
       await photo(pg, `vacances-partout-ouvert-${nom}`);
       const du = jourParis(Date.now()), au = jourParis(Date.now() + 10 * 86400e3);
-      await pg.locator('[data-vacp-du]').fill(du); await pg.locator('[data-vacp-au]').fill(au);
-      await pg.locator('[data-vacp-message]').fill('Je suis en congés, je réponds à mon retour.');
+      await pg.locator('[data-vacp-du]:visible').fill(du); await pg.locator('[data-vacp-au]:visible').fill(au);
+      await pg.locator('[data-vacp-message]:visible').fill('Je suis en congés, je réponds à mon retour.');
       await attendre(300);
       await photo(pg, `vacances-partout-brouillon-${nom}`);
       // ── B : la feuille, rien avant le « Oui »
-      await pg.locator('[data-vacp-partir]').click();
+      await pg.locator('[data-vacp-partir]:visible').click();
       const conf = await attendreQue(pg, () => { const f = document.querySelector('[data-vacp-conf="depart"]'); return f ? [...f.querySelectorAll('[data-vacp-conf-ligne]')].map((x) => x.getAttribute('data-vacp-conf-ligne')) : null; }, null, 10000);
       dit(conf && ['vinted', 'leboncoin', 'ebay', 'vestiaire'].every((k) => conf.includes(k)), 'B1 la confirmation dit ce qui arrive sur chaque site', JSON.stringify(conf));
       await photo(pg, `vacances-partout-confirmation-${nom}`);
       dit(!commandes().length && !ligne('vacances_lbc') && !eb.appels.some((a) => a.appel === 'ReviseFixedPriceItem'), 'B2 rien n’est parti avant SON « Oui »', JSON.stringify({ c: commandes().length, l: !!ligne('vacances_lbc'), e: eb.appels.length }));
-      await pg.locator('[data-vacp-oui="depart"]').click();
+      await pg.locator('[data-vacp-oui="depart"]:visible').click();
       // ── C : parti
-      s = await attendreQue(pg, () => { const x = document.querySelector('[data-vacances-partout]'); return x && x.getAttribute('data-vacances-partout') === 'parti' && x.querySelector('[data-vacp-ligne="ebay:principal"][data-vacp-ligne-etat="fait"]') ? true : null; }, null, 40000) && await pg.evaluate(lire);
+      s = await attendreQue(pg, () => { const x = [...document.querySelectorAll('[data-vacances-partout]')].find((e) => e.getBoundingClientRect().height > 0); return x && x.getAttribute('data-vacances-partout') === 'parti' && x.querySelector('[data-vacp-ligne="ebay:principal"][data-vacp-ligne-etat="fait"]') ? true : null; }, null, 40000) && await pg.evaluate(lire);
       dit(s && s.phase === 'parti', 'C1 « Oui » ⇒ parti', s && s.phase);
       const c1 = commandes().map((r) => r.data || {});
       dit(c1.length === 1 && c1[0].compte === A && c1[0].site === 'vinted' && c1[0].args && c1[0].args.vacances === true && c1[0].confirme === true, 'C2 UNE commande : boutique_a (l’onglet), en vacances, confirmée ; rien au nom de atelier_b', JSON.stringify(c1.map((c) => ({ compte: c.compte, geste: c.geste, args: c.args, confirme: c.confirme }))));
@@ -169,20 +180,20 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       const cA = commandes()[0]; if (cA) cA.data = { ...cA.data, etat: 'fait' };
       lb.data.etats = { [LBC]: { demandeAt: lb.data.demandes[LBC].at, voulu: 'pause', pausees: ['9001'], reprises: [], incertaines: [], refusees: [], finiAt: Date.now() } };
       await attendre(2500); await ext(pg);
-      await pg.locator(`[data-vacp-dit="vestiaire:${VC}"]`).click().catch(() => {});
-      s = await attendreQue(pg, (k) => { const x = document.querySelector('[data-vacances-partout]'); return x && ['vinted:' + k.A, 'leboncoin:' + k.LBC, 'vestiaire:' + k.VC].every((i) => { const e = x.querySelector(`[data-vacp-ligne="${i}"]`); return e && e.getAttribute('data-vacp-ligne-etat') === 'fait'; }) ? true : null; }, { A, LBC, VC }, 30000) && await pg.evaluate(lire);
+      await pg.locator(`[data-vacp-dit="vestiaire:${VC}"]:visible`).click().catch(() => {});
+      s = await attendreQue(pg, (k) => { const x = [...document.querySelectorAll('[data-vacances-partout]')].find((e) => e.getBoundingClientRect().height > 0); return x && ['vinted:' + k.A, 'leboncoin:' + k.LBC, 'vestiaire:' + k.VC].every((i) => { const e = x.querySelector(`[data-vacp-ligne="${i}"]`); return e && e.getAttribute('data-vacp-ligne-etat') === 'fait'; }) ? true : null; }, { A, LBC, VC }, 30000) && await pg.evaluate(lire);
       dit(s && s.L[`vinted:${A}`] === 'fait' && s.L[`leboncoin:${LBC}`] === 'fait' && s.L[`vestiaire:${VC}`] === 'fait', 'D1 relu en vacances (Vinted), fini (Leboncoin), « C’est fait » (Vestiaire) ⇒ fait', s && JSON.stringify(s.L));
       dit(s && s.L[`vinted:${B}`] === 'afaire', 'D2 atelier_b, jamais relu en vacances, reste « à faire » (pas su ≠ fait)', s && s.L[`vinted:${B}`]);
       const orange = await pg.evaluate(ORANGE).catch(() => null);
       dit(orange === false, 'D3 aucun orange', orange);
       await photo(pg, `vacances-partout-fait-${nom}`);
       // ── E : « Je suis rentré »
-      await pg.locator('[data-vacp-rentrer]').click();
+      await pg.locator('[data-vacp-rentrer]:visible').click();
       const confr = await attendreQue(pg, () => { const f = document.querySelector('[data-vacp-conf="retour"]'); return f ? [...f.querySelectorAll('[data-vacp-conf-ligne]')].map((x) => x.getAttribute('data-vacp-conf-ligne')) : null; }, null, 10000);
       dit(confr && ['vinted', 'leboncoin', 'ebay'].every((k) => confr.includes(k)), 'E1 la confirmation du retour dit chaque site', JSON.stringify(confr));
       const n0 = commandes().length;
-      await pg.locator('[data-vacp-oui="retour"]').click();
-      s = await attendreQue(pg, () => { const x = document.querySelector('[data-vacances-partout]'); return x && x.getAttribute('data-vacances-partout') === 'rentre' && x.querySelector('[data-vacp-ligne="ebay:principal"][data-vacp-ligne-etat="fait"]') ? true : null; }, null, 40000) && await pg.evaluate(lire);
+      await pg.locator('[data-vacp-oui="retour"]:visible').click();
+      s = await attendreQue(pg, () => { const x = [...document.querySelectorAll('[data-vacances-partout]')].find((e) => e.getBoundingClientRect().height > 0); return x && x.getAttribute('data-vacances-partout') === 'rentre' && x.querySelector('[data-vacp-ligne="ebay:principal"][data-vacp-ligne-etat="fait"]') ? true : null; }, null, 40000) && await pg.evaluate(lire);
       const c2 = commandes().slice(n0).map((r) => r.data || {});
       dit(s && s.phase === 'rentre', 'E2 « Je suis rentré » ⇒ rentré', s && s.phase);
       dit(c2.length === 1 && c2[0].compte === A && c2[0].args && c2[0].args.vacances === false && c2[0].confirme === true, 'E3 UNE commande « rouvrir » pour boutique_a ; rien pour atelier_b (lu ouvert)', JSON.stringify(c2.map((c) => ({ compte: c.compte, args: c.args }))));
@@ -205,8 +216,8 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       dit(r === auj, 'R1 Aujourd’hui, le jour de fin : « Tu rentres aujourd’hui »', r);
       await pg.evaluate(() => { const e = document.querySelector('[data-vacp-rappel-journee]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
       await photo(pg, 'vacances-partout-rappel-390-sombre');
-      await pg.locator('[data-vacp-rappel-ouvrir]').first().click().catch(() => {});
-      const o = await attendreQue(pg, () => { const x = document.querySelector('[data-vacances-partout]'); return x ? x.getAttribute('data-vacances-partout') + ':' + ((x.querySelector('[data-vacp-rentrer]') || { getAttribute: () => '' }).getAttribute('data-vacp-rappel-du-jour')) : null; }, null, 30000);
+      await pg.locator('[data-vacp-rappel-ouvrir]:visible').first().click().catch(() => {});
+      const o = await attendreQue(pg, () => { const x = [...document.querySelectorAll('[data-vacances-partout]')].find((e) => e.getBoundingClientRect().height > 0); return x ? x.getAttribute('data-vacances-partout') + ':' + ((x.querySelector('[data-vacp-rentrer]') || { getAttribute: () => '' }).getAttribute('data-vacp-rappel-du-jour')) : null; }, null, 30000);
       dit(o === 'parti:1', 'R2 un toucher ouvre Mode vacances, « Je suis rentré » en avant', o);
       dit(!commandes().length, 'R3 rien n’est envoyé depuis le rappel', commandes().length);
       await ctx.close();
