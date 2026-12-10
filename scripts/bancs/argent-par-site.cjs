@@ -222,6 +222,8 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
           // (mesuré dans la vue d'Argent : la ligne « Vérification de tes données » de la coque, AU-DESSUS de la vue, n'est pas de ce lot)
           dit(tops.length > 1 && uniques.length === 1, 'P5 · dans la vue, « Ce qui sort » ne bouge pas au chargement (ni quand « Par site » arrive)', `${uniques.join(',')} sur ${tops.length} images`);
           // ── MOIS ──
+          // (10 déc. après-midi) le voile de révélation de la coque (visibility: hidden quelques centaines de ms) : lire une fois VU.
+          await pg.waitForFunction(() => { const e = document.querySelector('[data-arg-v4] [data-arg-site]'); return e && getComputedStyle(e).visibility === 'visible'; }, null, { timeout: 10000 }).catch(() => {});
           const V = await lireVue(pg, racine);
           console.log('   mois', JSON.stringify({ ...V, tout: undefined }));
           const s = Object.fromEntries((V ? V.sites : []).map((x) => [x.site, x]));
