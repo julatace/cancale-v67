@@ -232,6 +232,11 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const lu = await pg.evaluate((R) => ({ val: (document.querySelector(R + ' .n-v4a-gr-zone .n-v4-touche-val') || {}).textContent || '', h: Math.round(document.querySelector(R + ' [data-arg-heros]').getBoundingClientRect().height + document.querySelector(R + ' .n-v4a-gr').getBoundingClientRect().height) }), RACINE);
         dit(/€/.test(lu.val) && lu.h === avantH, 'G8 · une barre touchée/survolée écrit sa valeur et sa date ; rien ne bouge', `${lu.val.replace(/[  ]/g, ' ')} · ${avantH}→${lu.h}`);
         if (tel) await zone.dispatchEvent('pointercancel').catch(() => {}); else await pg.mouse.move(2, 2);
+        // G8 bis : au clavier (flèches), la valeur s'écrit ; l'écran reste Argent (aucune flèche ne change d'onglet).
+        await pg.focus(RACINE + ' .n-v4a-gr-zone').catch(() => {}); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(200);
+        const clav = await pg.evaluate((R) => { const z = document.querySelector(R + ' .n-v4a-gr-zone'); return { z: !!z, i: z ? z.getAttribute('data-v4-touche') : null, val: z ? (z.querySelector('.n-v4-touche-val') || {}).textContent || '' : '', actif: document.activeElement ? document.activeElement.className : '', url: location.search, titre: (document.querySelector('h1') || {}).textContent || '' }; }, RACINE);
+        dit(clav.z && clav.i !== '' && clav.i != null && clav.val.length > 0 && clav.url === '', 'G8 · au clavier : les flèches choisissent une barre et écrivent sa valeur (un jour à venir : « — »), l’écran reste Argent', JSON.stringify(clav));
+        await pg.keyboard.press('Escape');
         if (CAP) {
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
           await pg.screenshot({ path: path.join(CAP, `${nomCap}-mois-haut.png`), fullPage: false }).catch(() => {});
@@ -285,14 +290,14 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
       } catch (e) { dit(false, T.nom, String(e.message || e).slice(0, 200)); }
     }
     // ── LES CAS EXTRÊMES (390 sombre ; 1512 clair pour 200 ventes) ──
-    const casExtreme = async (nom, main, regler, juger, iMode = 0) => {
+    const casExtreme = async (nom, main, regler, juger, iMode = 0, sansVentes = false) => {
       if (seuls.length && !seuls.includes(4)) return;
       console.log(`\n══ cas : ${nom}`);
       const garde = rows.map((r) => ({ ...r, data: r.data })); regler();
       const T = MODES[iMode];
       try {
         const { ctx, pg, errs } = await page(b, T, { main: { ...main, vinted_dark: !!T.sombre } });
-        await publier(pg);
+        if (!sansVentes) await publier(pg);
         await aller(pg, 'compta');
         await pg.waitForSelector(RACINE + ' [data-arg-graphe]', { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
@@ -332,6 +337,11 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
       dit(V && V.graphe && V.graphe.total === '24000000' && memeTotal(V.graphe), '200 ventes : 240 000 € écrits = la somme des barres', V && V.graphe && `${V.graphe.ecrit} · ${V.graphe.total}/${V.graphe.somme}`);
       dit(V && /200 ventes/.test(V.tout), '200 ventes : le nombre est écrit à côté du total', '');
     };
+    // Jamais publié (Ventes jamais ouvert sur cet appareil) : « — » et le geste qui le calcule, jamais un squelette sans fin.
+    await casExtreme('jamais publie', MAIN0, () => {}, async (V) => {
+      dit(V && V.graphe && V.graphe.total === '' && /Ouvre Ventes une fois/.test(V.graphe.vide) && V.graphe.pleines === 0 && V.graphe.ecrit === '—', 'jamais publié : le graphique dit « — » et « Ouvre Ventes une fois », aucune barre inventée', V && V.graphe && JSON.stringify(V.graphe));
+      dit(V && V.heros && V.heros.cents === '', 'jamais publié : le bénéfice « — »', V && V.heros && V.heros.texte);
+    }, 0, true);
     await casExtreme('200 ventes', MAIN0, deuxCents, juger200);
     await casExtreme('200 ventes', MAIN0, deuxCents, juger200, 3);
   } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 160)); }

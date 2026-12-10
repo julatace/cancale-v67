@@ -52,5 +52,6 @@ export default {
   "v4g.annuleesPasLu": {"one": "{n} importo non letto", "other": "{n} importi non letti"},
   "v4g.vide": "Nessuna vendita conclusa a {p}",
   "v4g.rienNote": "niente annotato",
+  "v4g.pasPublie": "Apri Vendite una volta: il grafico si calcola lì.",
   "v4g.choixMois": "Scegli il mese",
 };

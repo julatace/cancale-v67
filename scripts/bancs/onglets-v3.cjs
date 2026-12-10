@@ -373,7 +373,10 @@ function avecRetraits(b) {
 // voisins) ; la barre touchée blanche, les autres grises ; la souris partie ⇒ l'état normal ; les flèches au clavier.
 async function jouerGraphe(pg, onglet) {
   const pb = [];
-  const sel = onglet === 'journee' ? '.n-v4-graphe' : '.n-v4-barres';
+  // (10 déc. après-midi) Argent : le graphique de ce qui est vendu (`.n-v4a-gr-zone`, src/natif/ecrans/ArgentGraphe.jsx) — le même geste.
+  // Le graphique VIVANT (une copie gardée d'un écran, inerte et cachée, porte le même dessin) : marqué pour le banc.
+  if (onglet !== 'journee') await pg.evaluate(() => { const z = [...document.querySelectorAll('[data-arg-v4-vue] .n-v4a-gr-zone')].find((e) => e.getClientRects().length && !e.closest('[inert],[hidden],[aria-hidden="true"]')); if (z) z.setAttribute('data-banc-graphe', ''); });
+  const sel = onglet === 'journee' ? '.n-v4-graphe' : '[data-banc-graphe]';
   const n = await pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return 0; e.scrollIntoView({ block: 'center' }); return 1; }, sel);
   if (!n) return ['aucun graphique (' + sel + ')'];
   await pg.waitForTimeout(300);
@@ -383,7 +386,7 @@ async function jouerGraphe(pg, onglet) {
   await pg.mouse.move(r.x + r.w * 0.02, r.y + r.h / 2);
   await pg.waitForTimeout(150);
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
-    const barres = [...g.querySelectorAll(':scope > div i')].map((i) => getComputedStyle(i).backgroundColor);
+    const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
     return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres }; }, sel);
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
@@ -399,7 +402,9 @@ async function jouerGraphe(pg, onglet) {
   await pg.mouse.move(r.x + r.w / 2, r.y - 200); await pg.waitForTimeout(150);
   const e2 = await etat();
   if (e2.i !== '' || e2.val) pb.push('la souris partie, la valeur reste');
+  if (process.env.BANC_TRACE) console.log('   sonde avant', JSON.stringify(await pg.evaluate((s) => { const z = document.querySelector(s); return z ? { html: z.outerHTML.slice(0, 200), inert: !!z.closest('[inert]') } : null; }, sel)));
   await pg.focus(sel); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100);
+  if (process.env.BANC_TRACE) console.log('   sonde clavier', JSON.stringify(await pg.evaluate(() => ({ url: location.href, actif: document.activeElement && document.activeElement.outerHTML.slice(0, 160), vue: !!document.querySelector('[data-arg-v4-vue]'), zone: document.querySelectorAll('.n-v4a-gr-zone').length, texte: document.body.innerText.slice(0, 300) }))));
   const e3 = await etat();
   if (e3.i == null || e3.i === '' || !e3.val) pb.push('les flèches au clavier ne choisissent rien');
   await pg.keyboard.press('Escape');

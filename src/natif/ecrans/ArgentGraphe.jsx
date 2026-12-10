@@ -50,7 +50,7 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
         <EmplacementValeur valeur={t ? valeurPoint(t, i) || '—' : ''} date={t ? dateLongue(t) : ''}/>
         <div className="n-v4a-gr-plot" style={{ '--gr-zero': (E.zero * 100).toFixed(2) + '%' }}>
           <span className="n-v4a-gr-base" aria-hidden="true"/>
-          {vide && !somme ? <span className="n-v4a-gr-vide" data-arg-graphe-vide="">{vide}</span> : null}
+          {vide && (!somme || totalCts == null) ? <span className="n-v4a-gr-vide" data-arg-graphe-vide="">{vide}</span> : null}
           <div className="n-v4a-gr-barres" aria-hidden="true">
             {P.map((p, k) => {
               const h = p.futur || !(p.c > 0) || E.max <= E.min ? 0 : (E.y(p.c) - E.zero) * 100;

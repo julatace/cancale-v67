@@ -4474,7 +4474,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // sort, à venir, annulées. AUCUNE règle neuve : `beneficePeriode` (Bn du mois en cours, `beneficeDuMoisPub` d'un mois choisi),
   // `herosBenefice` (src/argentGraphes.js : la notion des rangées d'hier), `barreDe` (le reçu daté au VERSEMENT), la publication
   // `vrm_benefice_jours` rangée en barres (`serieJours`, `serieMois`) — le total écrit = `B.ca` = la somme des barres, au centime.
-  const [pubG] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
+  const [pubG, pubPret] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const [comptaG] = useLigneSynchro('vrm_compta', lireComptaSynchro);
   const ymNow = ymCourant();
   const [ymSel, setYmSel] = React.useState(ymNow);
@@ -4522,7 +4522,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
       heros: herosDe(BS, etatS),
       recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
-      graphe: pubG ? { points: serieJours(pubG.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : undefined,
+      graphe: pubG ? { points: serieJours(pubG.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : pubPret && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
       R: RS, sorties: sorties(BS), aVenir: aVenirL,
       annulees: pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
     // ANNÉE (l'année civile en cours) : les douze mois vendus, et la petite courbe du bénéfice de chaque mois (la notion du héros ;
@@ -4536,7 +4536,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
       heros: herosDe(BA2, annee.etatB),
       recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
-      graphe: pubG ? { points: serieMois(pubG.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : undefined,
+      graphe: pubG ? { points: serieMois(pubG.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : pubPret && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
       annulees: pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
     return { mois, annee: an };
