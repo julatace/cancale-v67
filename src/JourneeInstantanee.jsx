@@ -12,7 +12,7 @@ import React from 'react';
 import { instantaneMontrable } from './journeeInstantanee.js';
 import { PileVignettes } from './design/PileVignettes.jsx';
 import { GrandChiffre } from './design/CarteMois.jsx';
-import { BarreObjectif } from './design/CarteStats.jsx';
+import { BarreObjectif } from './design/BarreObjectif.jsx';
 import { SqLignes } from './Squelette.jsx';
 // (9 nov., soir) Le rendu commun des instantanés (Ma journée, Colis, Ventes).
 import { useInerte, useMaintenant, MentionInstantane, CasesInstantanees, progObjectif } from './InstantaneCommun.jsx';

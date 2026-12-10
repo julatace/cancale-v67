@@ -1,0 +1,39 @@
+/* ── src/natif/v4-dialogue.css — le dialogue v4 (10 déc. 2026, lot « Pop-ups v4 ») ───────────────────────────────────────
+   Sombre par défaut (jetons --n-v3-* : valeurs v4), le clair par les mêmes jetons. Aucune bordure, un rond pour l'icône,
+   titre 20/700, une phrase 15 gris, LE bouton blanc v4 (54, pleine largeur), une secondaire en texte de 44. */
+@layer vrm-v3 {
+  :root:root body .n-feuille.n-v4d { background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-encre, var(--n-encre)); border: 0 !important; border-radius: 28px 28px 0 0 !important; }
+  :root:root body .n-feuille.n-v4d .n-feuille-barre { min-height: 30px; padding-top: 8px; }
+  :root:root body .n-feuille.n-v4d .n-feuille-corps { padding: 0 0 calc(18px + var(--n-bas-sur, env(safe-area-inset-bottom, 0px))); }
+  .n-v4d-corps { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0 22px; text-align: center; }
+  .n-v4d-icone { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 0 0 14px; border-radius: 999px;
+    background: var(--n-v3-surface-2, var(--n-carte-2)); color: var(--n-v3-encre, var(--n-encre)); }
+  .n-v4d-titre { margin: 0 0 8px; max-width: 100%; font: 700 20px/26px var(--n-police); letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .n-v4d-texte { margin: 0 0 20px; max-width: 34em; white-space: pre-line; font: 400 15px/21px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); overflow-wrap: anywhere; }
+  .n-v4d-plus { align-self: stretch; margin: 0 0 20px; text-align: left; }
+  .n-v4d-actions { align-self: stretch; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  :root:root body .n-v4d-actions .n-v4-plein { width: 100% !important; margin: 0 !important; }
+  .n-v4d-secondaire, .n-v4d-tertiaire { appearance: none; -webkit-appearance: none; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: 22px; background: transparent;
+    font: 500 16px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .n-v4d-tertiaire { font-size: 14px; color: var(--n-v3-gris, var(--n-encre-2)); }
+  .n-v4d-secondaire:hover, .n-v4d-tertiaire:hover { background: var(--n-v3-surface-2, var(--n-appui)); }
+  .n-v4d-secondaire:focus-visible, .n-v4d-tertiaire:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
+  /* Les étapes d'un guide posées dans le dialogue (« Mettre à jour » : télécharger, remplacer, recharger). */
+  .n-v4d-etapes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: n4d; }
+  .n-v4d-etape { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 18px; background: var(--n-v3-surface-2, var(--n-carte-2)); counter-increment: n4d; }
+  .n-v4d-etape::before { content: counter(n4d); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px;
+    background: var(--n-v3-encre, var(--n-encre)); color: var(--n-v3-fond, var(--n-fond)); font: 700 14px/1 var(--n-police); }
+  .n-v4d-etape b { display: block; font: 600 15px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }
+  .n-v4d-etape span { display: block; font: 400 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); overflow-wrap: anywhere; }
+  .n-v4d-etape a { color: inherit; font-weight: 600; text-decoration: none; }
+  /* L'ordinateur : une carte centrée de 440 px au plus, sans poignée (le voile, Échap et la croix ferment). */
+  @media (min-width: 1024px) {
+    :root:root body .n-feuille.n-v4d { left: 50% !important; right: auto !important; top: 50% !important; bottom: auto !important; width: min(440px, calc(100vw - 48px)) !important;
+      max-height: calc(100dvh - 64px) !important; border-radius: 28px !important; transform: translate3d(-50%, -46%, 0) scale(.98); opacity: 0;
+      transition: transform var(--n-duree-lente, .3s) var(--n-courbe, ease), opacity .2s ease; }
+    :root:root body .n-feuille-couche[data-n-etat="ouverte"] .n-feuille.n-v4d { transform: translate3d(-50%, -50%, 0); opacity: 1; }
+    :root:root body .n-feuille.n-v4d .n-feuille-poignee-trait { display: none; }
+    :root:root body .n-feuille.n-v4d .n-feuille-corps { padding-bottom: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { :root:root body .n-feuille.n-v4d { transition: none !important; } }
+}

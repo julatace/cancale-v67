@@ -145,6 +145,7 @@ import ecran_argent from './it/argent.js';
 import ecran_fiche from './it/fiche.js';
 import ecran_ergonomie from './it/ergonomie.js';
 import ecran_tarifs from './it/tarifs.js';
+import ecran_argent_par_site from './it/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
 import ecran_nouveaux from './it/nouveaux.js';
 import ecran_plus from './it/plus.js';
 import ecran_plateformes from './it/plateformes.js';
@@ -264,6 +265,7 @@ export default {
   ...ecran_ergonomie,
   ...ecran_fraiscarte,
   ...ecran_tarifs,
+  ...ecran_argent_par_site,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,

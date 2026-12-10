@@ -35,11 +35,11 @@ export function AnneauObjectif({ o, montant, nombre = (x) => String(x) }) {
     <div className="n-agv-obj" data-agv-objectif={su ? 'lu' : 'passu'} data-agv-objectif-pct={su ? String(o.pct) : ''} data-agv-objectif-cible={String(Math.round(Number(o.cible) * 100))}
       data-agv-anime={neuf ? '1' : undefined} style={{ '--n-agv-c': (2 * Math.PI * 28.5).toFixed(2) }}>
       <Anneau valeur={su ? o.pct : null} total={su ? 100 : null} taille={64} epaisseur={7} fait={!!o.atteint}
-        centre={su ? <span className="n-agv-obj-pct">{(o.partiel ? '≥' : '') + o.pct}<small>%</small></span> : TIRET}
+        centre={su ? <span className="n-agv-obj-pct">{o.pct}<small>%</small></span> : TIRET}
         libelle={su ? tr('agv.objectifAria', { pct: o.pct, cible }) : tr('agv.objectifPasSu')}/>
       <span className="n-agv-obj-txt" aria-hidden="true">
         <span className="n-agv-obj-lib">{o.atteint ? tr('agv.atteint') : tr('agv.objectif')}</span>
-        <span className="n-agv-obj-cible">{tr('agv.sur', { cible })}</span>
+        <span className="n-agv-obj-cible">{tr('agv.sur', { cible })}{su && o.partiel ? <span data-arg-couverture="">{' · ' + tr('v4ns.partiel')}</span> : null}</span>
       </span>
     </div>
   );
@@ -81,7 +81,7 @@ function Jauge({ nom, cle, pct, seuil, etat, partiel, marque = null, montant, ne
       role="img" aria-label={su ? tr('agv.jaugeAria', { nom, pct: String(pct).replace('.', ','), seuil: montant(seuil) }) : tr('agv.jaugePasSu', { nom })}>
       <div className="n-agv-jauge-tete" aria-hidden="true">
         <span className="n-agv-jauge-nom">{nom}{etatTxt ? <b className="n-agv-jauge-etat">{' · ' + etatTxt}</b> : null}</span>
-        <span className="n-agv-jauge-pct">{su ? (partiel ? '≥ ' : '') + pctTexte(pct) : TIRET}</span>
+        <span className="n-agv-jauge-pct">{su ? pctTexte(pct) : TIRET}</span>
       </div>
       <div className="n-agv-jauge-piste" aria-hidden="true">
         {su && w > 0 ? <span className={'n-agv-jauge-plein' + (neuf ? ' n-agv-pousse' : '')} style={{ width: w.toFixed(2) + '%', ...(neuf ? { animationDelay: retard(rang) + 'ms' } : {}) }}/> : null}
@@ -103,7 +103,7 @@ export function JaugesSeuils({ J, annee, montant, etat = 'lu' }) {
     <Carte titre={tr('agv.seuils', { annee: String(annee) })} className="n-agv-seuils" attrs={{ 'data-agv-seuils': etat === 'encours' ? 'encours' : J ? 'lu' : 'passu', 'data-agv-ca': J ? String(Math.round(J.ca * 100)) : '' }}>
       <div className="n-agv-seuils-ca" data-agv-anime={neuf ? '1' : undefined}>
         <span className="n-agv-seuils-ca-lib">{tr('agv.recuAnnee', { annee: String(annee) })}</span>
-        <span className="n-agv-seuils-ca-v" data-arg-montant="" data-n-vide={J ? undefined : '1'}>{J ? (J.partiel ? tr('journee.moins') + ' ' : '') + montant(J.ca) : TIRET}</span>
+        <span className="n-agv-seuils-ca-v" data-arg-montant="" data-n-vide={J ? undefined : '1'}>{J ? montant(J.ca) : TIRET}{J && J.partiel ? <small className="n-agv-seuils-couv" data-arg-couverture="">{' · ' + tr('v4ns.partiel')}</small> : null}</span>
       </div>
       {etat === 'encours' ? <div className="n-agv-squelette-jauges" aria-hidden="true"><i/><i/></div> : (<>
         <Jauge cle="plafond" nom={nomP} pct={J ? J.plafond.pct : null} seuil={J ? J.plafond.seuil : 0} etat={J ? J.plafond.etat : ''} partiel={!!(J && J.partiel)} montant={montant} neuf={neuf} rang={0}/>
