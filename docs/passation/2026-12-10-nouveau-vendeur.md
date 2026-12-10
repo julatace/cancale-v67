@@ -46,13 +46,23 @@ Méthode : un inconnu joue TOUT le parcours sur un serveur inventé (jamais la p
   mentions légales, page `/statut`).
 - **Confidentialité** : lignes eBay Inc. et API Recherche d'entreprises ; date 10 déc.
 - **Monde de paiement** (`scripts/_monde-paiement.cjs`) : coupons Stripe à la vraie forme (GET `coupons/{id}`, POST `coupons`).
+- **Design v4 (relecture du coordinateur)** : la vitrine passe au noir v4 (page #0B0B0D, cartes #17171A, filet #26262B, encre
+  #F5F5F7, gris #A1A1A8 ; plein BLANC, secondaire sombre ; « VRM » du titre en gris neutre, plus l'ardoise bleutée) ; la ligne du prix dit
+  les DEUX offres et ce qu'elles comprennent (« Ensuite Solo 16,99 €/mois (un compte vendeur par site) ou Pro 19,99 €/mois (comptes
+  illimités · bientôt), sans engagement » — elle remplace « puis 16,99 €/mois » : le même prix n'est plus écrit deux fois) ; les quatre
+  sites sur UNE ligne au téléphone ; FAQ « Je vends seulement sur eBay » et lien « Est-ce risqué… » sous la question du blocage.
+  Bien démarrer : plein = pilule blanche de 54 px, « Passer cette étape » en texte gris, rond à cocher sur les sites, fins segments
+  de progression sous la barre, cartes #17171A. Ventes vide (sans Vinted) : UNE action, « Publier une annonce » (ouvre l'Atelier).
+  Logos des sites : restés **monochromes** (règle de `src/plateformes/Marque.jsx` et de la page publique : « jamais une couleur de
+  marque », une seule couleur d'accent) — pas mis en couleur malgré la demande.
 - « Quoi de neuf » : `bien-demarrer-court`. CLAUDE.md §9 : une ligne (la plus ancienne déplacée dans `historique-divers.md`).
 
 ## 3. Les preuves
 
 | contrôle | branche | origin/main |
 |---|---|---|
-| banc `nouveau-vendeur-parcours` (V vitrine 390/1512 sombre/clair + 5 langues · I inscription : faible, pris, créé · P trois profils · E écrans vides) | **445 verts, 0 rouge** | 14 rouges (F1–F4) |
+| banc `nouveau-vendeur-parcours` (V vitrine 390/1512 sombre/clair + 5 langues, noir v4, sites sur une ligne · I inscription : faible, pris, créé · P trois profils, pilule v4 · E écrans vides) | **499 verts, 0 rouge** | rouge (F1–F4, ardoise, plein non v4) |
+| banc `accueil` | 2 rouges (entrée 36,2 Ko > 26 ; film) | les MÊMES 2 rouges (36,0 Ko) |
 | `audit-parcours-nouveau` (4 contrôles neufs) | 48 verts | mutation `etapesMontrees` = toutes ⇒ 2 rouges |
 | `demarrage-parcours` P et D (mis à 4 étapes) | verts | — |
 | `audit-traduction`, `audit-quoi-de-neuf`, `audit-centre-aide`, `audit-aide-client`, `audit-abonnement`, `audit-plans-solo-pro`, `audit-lancement`, `audit-abonnement-propre` | verts | — |
@@ -68,6 +78,12 @@ Captures regardées : `scratchpad/captures-10dec/nouveau-vendeur/` (107 images :
 sombre ; `avant-main/` pour comparer).
 
 ## 4. Ce qui reste vu, pas corrigé (à dire)
+
+- **L'aperçu du produit sur la vitrine** : les captures servies (`public/accueil/*.webp`, registre `captures.json`) montrent encore
+  l'ANCIEN Aujourd'hui (graphite, bouton vert), téléphone incliné. Les refaire en v4 demande `node scripts/accueil-captures.cjs` sur
+  un build (mode exemple) puis de redresser la scène — pas fait dans ce lot (machine chargée, un build à la fois).
+- Le banc `accueil` : le fichier d'entrée pèse 36,2 Ko compressés (plafond du banc 26 Ko) ; **déjà 36,0 Ko sur main** (+0,2 Ko ici :
+  la ligne des deux offres et la question eBay). Aucun plafond relevé.
 
 - **Achats vide** (tous les profils) : l'ancien écran sous la coque v4 — titre « Achats » écrit deux fois, la bulle de visite
   « Une question ? » posée sur le contenu. Même chose sur main. Relève du lot v4-écrans.
