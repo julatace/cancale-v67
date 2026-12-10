@@ -114,6 +114,9 @@ async function ouvrirVacances(pg) {
     if (v === 'chercher') {
       const champ = pg.locator('input[type="search"]:visible, input[placeholder*="réglage"]:visible').first();
       if (await champ.count().catch(() => 0)) await champ.fill('vacances').catch(() => {});
+      await attendre(500);
+      // Le résultat « Mode de vacances · dans … » : un toucher l'ouvre.
+      await pg.locator('button:visible, [role="button"]:visible, a:visible').filter({ hasText: /vacances/i }).filter({ hasNotText: /^vacances$/ }).first().click({ timeout: 3000 }).catch(() => {});
     }
     await attendre(800);
   }
