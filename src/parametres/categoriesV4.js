@@ -1,0 +1,106 @@
+// ── src/parametres/categoriesV4.js — la disposition v4 des Réglages (9 déc.), venue de src/parametres/categories.js ──
+// (10 déc., budget de vitesse) categories.js est importé par App au démarrage (LIENS_PROFONDS) : ces rangements ne servent
+// qu'à Réglages (chargé à la demande) et partent maintenant avec lui. Contenu déplacé tel quel.
+// ═══════════════════════════════════════════════════════════════════════════
+// LA DISPOSITION v4 (9 déc., maquettes 25 à 45 VALIDÉES par Julien : « fais exactement ça »)
+// ═══════════════════════════════════════════════════════════════════════════
+// Les MÊMES rangées (leurs `id`, leurs `data-*`, leurs panneaux) que `CATEGORIES`, rangées comme les maquettes :
+// chaque page = des groupes (un titre court ou aucun) ; « @id » = une SOUS-PAGE (une rangée qui ouvre une liste groupée
+// de rangées, comme « Connexion et sécurité » dans « Mon compte »). Une rangée de la catégorie qu'aucune page v4 ne nomme
+// n'est JAMAIS perdue : elle part dans un dernier groupe de sa catégorie (`dispositionV4`). Rendu : src/ecrans/Reglages.jsx.
+// La catégorie `securite-donnees` est la fusion « Sécurité des données » + données (Reglages.jsx, `catsV2`).
+export const ORDRE_V4 = ['plateformes', 'extension', 'ventes', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+// La valeur dite à droite d'une catégorie sur le premier écran v4 (maquette 25) : celle d'UNE rangée, telle qu'elle est dite sur sa ligne.
+export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparence' };
+export const PAGES_V4 = {
+  compte: [
+    { items: ['@mon-profil'] },
+    { items: ['abonnement', '@connexion-securite', 'equipe', 'lien-aide', 'parrainage-v4'] },
+    { items: ['deconnexion'] },
+    { items: ['fermer'] },
+  ],
+  plateformes: [
+    { items: ['liens', 'mes-plateformes', 'historique'] },
+    { titre: 'v4.pm.g.lit', items: ['adresse-vrm', 'adresses', 'sms-colis', 'import'] },
+    { items: ['ebay'] },
+  ],
+  extension: [
+    { items: ['connexionsext', 'adistance', 'capte'] },
+    { titre: 'v4.pm.g.auto', items: ['automatisations-ext', 'ebay-automatismes', 'offres-auto-sites', 'ebay-recherches'] },
+    { items: ['@prudence'] },
+  ],
+  ventes: [
+    { titre: 'v4.pm.g.colis', items: ['imprimante', 'carte-merci'] },
+    { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
+    { titre: 'v4.pm.g.annonces', items: ['modeles'] },
+  ],
+  argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
+  notifications: [{ items: ['push', 'alertes', 'rappels', 'agenda'] }],
+  apparence: [
+    { items: ['langue', 'taille-texte', 'zoom'] },
+    { titre: 'v4.pm.g.ecrans', items: ['affichage-mode', 'ma-journee', 'atelier'] },
+    { items: ['@quand-filmes', '@raccourcis'] },
+  ],
+  'securite-donnees': [
+    { items: ['securite'] },
+    { titre: 'v4.pm.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'] },
+    { titre: 'v4.pm.g.fichiers', items: ['donnees', 'copieannonces', 'importer', 'tes-donnees', 'journal-vrm', 'conditions'] },
+  ],
+  aide: [
+    { items: ['toutvabien'] },
+    { items: ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
+    { items: ['quoi-de-neuf', 'mon-avis', 'version'] },
+    { items: ['@aide-revoir', '@aide-admin'] },
+  ],
+};
+// Rangées du premier écran qui ne sont dans AUCUNE liste v4 : le thème est la rangée de pilules en tête d'« Apparence » (maquette 40),
+// et « Mode sombre » y est la pilule « Sombre » (elle porte `data-reglage-sombre`) : pas de rangée en double.
+export const HORS_LISTE_V4 = new Set(['apparence', 'sombre']);
+// Les sous-pages (« @id ») : leur catégorie, leur icône (ICON_PATHS), leur nom (tr), le titre de leur page et leurs groupes.
+export const SOUS_PAGES_V4 = {
+  'mon-profil': { cat: 'compte', ic: 'compte', titre: 'v4.pm.l.mon-profil', titrePage: 'v4.pm.t.profil', groupes: [{ items: ['prenom'] }] },
+  'connexion-securite': { cat: 'compte', ic: 'lock', titre: 'v4.pm.l.connexion-securite', titrePage: 'v4.pm.t.connexion', groupes: [
+    { items: ['email', 'motdepasse', 'google'] }, { items: ['double', 'appareils', 'code-local', 'connexion-qr'] }] },
+  prudence: { cat: 'extension', ic: 'shield', titre: 'v4.pm.l.prudence', groupes: [{ items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] }] },
+  'quand-filmes': { cat: 'apparence', ic: 'stream', titre: 'v4.pm.l.quand-filmes', groupes: [{ items: ['presentation', 'stream-on', 'stream'] }] },
+  raccourcis: { cat: 'apparence', ic: 'spark', titre: 'v4.pm.l.raccourcis', groupes: [{ items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] }] },
+  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] }] },
+  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },
+};
+// Sous un panneau, ses rangées sœurs (maquette 45 : « Tout va bien ? » puis les quatre vérifications).
+// « État des actions » (l'ancienne tuile du Menu, son panneau monté dans la coque) les suit.
+export const APRES_PANNEAU_V4 = { toutvabien: ['verifier', 'connexions', 'sante', 'statut', 'etat-actions-v4'] };
+// La page qui contient une rangée (sous-page ou panneau) : le retour y ramène, pas à la catégorie.
+export const PARENT_V4 = (() => {
+  const m = {};
+  for (const [p, d] of Object.entries(SOUS_PAGES_V4)) for (const g of d.groupes) for (const id of g.items) m[id] = p;
+  for (const [p, ids] of Object.entries(APRES_PANNEAU_V4)) for (const id of ids) m[id] = p;
+  return m;
+})();
+// Les noms courts des maquettes (`v4.pm.l.<id>`) ; une rangée dont le nom d'hier est celui de la maquette garde le sien.
+export const NOMS_V4 = ['abonnement', 'email', 'motdepasse', 'mes-plateformes', 'adresses', 'connexionsext', 'capte', 'automatisations-ext',
+  'ebay-automatismes', 'ebay-recherches', 'imprimante', 'etiquetage', 'modeles', 'prixachat', 'push', 'agenda', 'ma-journee', 'restaurer',
+  'tes-donnees', 'version', 'parrainage-v4', 'organisation-v4'];
+
+// Une catégorie au rangement v4 : ses groupes de rangées (les objets de `items`), les sous-pages remplacées par leur
+// rangée (`{ id, v4page: true }`), puis le filet (ce que la catégorie contient et qu'aucune page v4 ne nomme).
+// `items` : Map id ⇒ rangée (celles qui EXISTENT ici). `ids` : les rangées de la catégorie (`c.ids`).
+export function dispositionV4(catId, ids, items) {
+  const page = PAGES_V4[catId];
+  if (!page) return null;
+  const dits = new Set(HORS_LISTE_V4);
+  const nommer = (id) => { dits.add(id); const sp = id.startsWith('@') ? SOUS_PAGES_V4[id.slice(1)] : null; if (sp) for (const g of sp.groupes) for (const x of g.items) dits.add(x); if (APRES_PANNEAU_V4[id]) for (const x of APRES_PANNEAU_V4[id]) dits.add(x); };
+  for (const g of page) for (const id of g.items) nommer(id);
+  const groupes = page.map((g, i) => ({ id: `v4-${catId}-${i}`, titreCle: g.titre || null, items: g.items.map((id) => {
+    if (id.startsWith('@')) { const k = id.slice(1), sp = SOUS_PAGES_V4[k]; if (!sp) return null; const n = sp.groupes.reduce((s, x) => s + x.items.filter((y) => items.has(y)).length, 0); return n ? { id: k, v4page: true } : null; }
+    return items.get(id) || null;
+  }).filter(Boolean) })).filter((g) => g.items.length);
+  const reste = (ids || []).filter((id) => !dits.has(id) && items.has(id)).map((id) => items.get(id));
+  if (reste.length) groupes.push({ id: `v4-${catId}-reste`, titreCle: null, items: reste });
+  return groupes;
+}
+// Les groupes d'une sous-page v4 (les rangées qui existent ici).
+export function groupesSousPageV4(k, items) {
+  const sp = SOUS_PAGES_V4[k]; if (!sp) return [];
+  return sp.groupes.map((g, i) => ({ id: `v4-sp-${k}-${i}`, titreCle: g.titre || null, items: g.items.map((id) => items.get(id)).filter(Boolean) })).filter((g) => g.items.length);
+}

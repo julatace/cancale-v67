@@ -1,0 +1,61 @@
+/* ── src/natif/v4-menu.css — LE MENU AU DESSIN v4 (9 déc., maquette 23 VALIDÉE par Julien) ──────────────────────────────────────
+   Recopié de maquettes-onglets.html (écran 23) : marges 22 ; la carte du compte (70, rayon 22, avatar rond 44) ; « Outils » et
+   « Aide » en grilles de TROIS cases (gap 10, rayon 20, icône 22 au-dessus du nom 13/600) ; les trois interrupteurs dans UNE liste
+   groupée (pastille d'icône 30 rayon 9, nom 16, interrupteur 51 × 31). Aucun contour, aucune ombre, aucune couleur d'accent.
+   Même couche que la v3/v4 (`vrm-v3`), un cran plus précise. Chargé avec App.jsx (le Menu en fait partie) : petit exprès. */
+
+@layer vrm-v3 {
+
+:root:root body .n-menu.n-menu-v4 { padding: 28px 0 34px !important; }
+
+/* La carte du compte. */
+:root:root body .n-menu-v4 .n-carte-compte { box-sizing: border-box !important; width: calc(100% - 44px) !important; min-height: 70px !important; margin: 0 22px 28px !important; padding: 0 16px !important; gap: 13px !important;
+  border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-menu-v4 .n-carte-compte-avatar { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 50% !important; overflow: hidden !important; }
+:root:root body .n-menu-v4 .n-carte-compte-avatar > * { width: 44px !important; height: 44px !important; border-radius: 50% !important; }
+:root:root body .n-menu-v4 .n-carte-compte-nom { font: 400 16px/21px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-menu-v4 .n-carte-compte-sous { margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-menu-v4 .n-carte-compte-fin { color: var(--n-v3-faible) !important; }
+:root:root body .n-menu-v4 .n-carte-compte:active { background: var(--n-v3-surface-2) !important; }
+:root:root body .n-menu-v4 .n-carte-compte:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+
+/* Les grilles « Outils » et « Aide » : trois cases. */
+:root:root body .n-menu-v4 .n-grille-menu { margin: 0 22px 28px !important; }
+:root:root body .n-menu-v4 .n-grille-menu-titre { margin: 0 0 10px !important; padding: 0 !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-menu-v4 .n-grille-menu-pied { display: none !important; }
+:root:root body .n-menu-v4 .n-grille-menu-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+:root:root body .n-menu-v4 .n-tuile-menu { position: relative !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important;
+  gap: 10px !important; min-height: 78px !important; margin: 0 !important; padding: 14px 10px !important; overflow: hidden !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important;
+  color: var(--n-v3-encre) !important; text-align: left !important; }
+:root:root body .n-menu-v4 .n-tuile-menu::before { display: none !important; }
+:root:root body .n-menu-v4 .n-tuile-menu:active { background: var(--n-v3-surface-2) !important; }
+:root:root body .n-menu-v4 .n-tuile-menu[aria-current="page"] { background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-menu-v4 .n-tuile-menu:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .n-menu-v4 .n-tuile-menu-icone { flex: 0 0 22px !important; width: 22px !important; height: 22px !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-menu-v4 .n-tuile-menu-icone svg { width: 22px !important; height: 22px !important; }
+:root:root body .n-menu-v4 .n-tuile-menu-libelle { flex: 0 0 auto !important; width: 100% !important; font: 600 13px/17px var(--n-police) !important; color: var(--n-v3-encre) !important;
+  white-space: normal !important; overflow-wrap: break-word !important; hyphens: manual !important; overflow: visible !important; text-overflow: clip !important; letter-spacing: -.01em !important; display: block !important; -webkit-line-clamp: unset !important; }
+/* (10 déc., iphone-reprise B3 : « Une question ? » et « Automatismes… » dépassaient leur tuile à 375–390) le libellé passe à la ligne
+   (la tuile grandit, la rangée garde une hauteur) ; un mot trop long se coupe plutôt que de déborder. */
+:root:root body .n-menu-v4 .n-tuile-menu[data-n-plus-entree="automatisations-ext"] .n-tuile-menu-libelle { font-size: 12.5px !important; }
+:root:root body .n-menu-v4 .n-tuile-menu-pastille { position: absolute !important; top: 10px !important; right: 10px !important; }
+:root:root body .n-menu-v4 .n-tuile-menu-pastille > * { min-width: 17px !important; height: 17px !important; padding: 0 5px !important; box-sizing: border-box !important; border-radius: 9px !important;
+  background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 700 11px/17px var(--n-police) !important; box-shadow: none !important; border: 0 !important; }
+:root:root body .n-menu-v4 .n-tuile-menu-valeur { display: none !important; }
+
+/* Les trois interrupteurs : une liste groupée v4. */
+:root:root body .n-menu-v4 .n-groupe { margin: 0 22px 28px !important; }
+:root:root body .n-menu-v4 .n-groupe-carte { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 16px !important; }
+:root:root body .n-menu-v4 .n-groupe .n-rangee, :root:root body .n-menu-v4 .n-groupe .n-rangee-corps { background: transparent !important; }
+:root:root body .n-menu-v4 .n-groupe .n-rangee-corps { min-height: 54px !important; padding: 8px 0 !important; gap: 13px !important; }
+:root:root body .n-menu-v4 .n-groupe .n-rangee + .n-rangee::before { left: 0 !important; border-top-color: var(--n-v3-trait) !important; }
+:root:root body .n-menu-v4 .n-groupe .n-rangee-icone { flex: 0 0 30px !important; width: 30px !important; height: 30px !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-menu-v4 .n-groupe .n-rangee-icone svg { width: 17px !important; height: 17px !important; }
+:root:root body .n-menu-v4 .n-groupe .n-rangee-titre { font: 400 16px/21px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-menu-v4 .n-interrupteur { width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; }
+:root:root body .n-menu-v4 .n-interrupteur::after { top: 3px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
+:root:root body .n-menu-v4 .n-interrupteur:checked { background: var(--n-v3-actif) !important; }
+:root:root body .n-menu-v4 .n-interrupteur:checked::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-v3-fond) !important; }
+:root:root body .n-menu-v4 .n-interrupteur:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+
+}
