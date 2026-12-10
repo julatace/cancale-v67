@@ -63,8 +63,8 @@ async function scene(nav, cfg, theme, photos) {
     const e0 = await t.pg.evaluate(LIRE);
     dit(!!e0 && e0.hote === 'none' && e0.bot === 30 && !e0.parle, `${nom} · R1 au repos : le petit visage de 30 px, l'hôte ne prend aucun clic`, JSON.stringify(e0));
     await photo('1-repos');
-    const e1 = await attendre(t.pg, (e) => /allumé sur Vinted, compte shop_sophie\./.test(e.dit));
-    dit(!!e1 && /^Je suis allumé sur Vinted, compte shop_sophie\.$/.test(e1.dit), `${nom} · R2 bonjour à la première page`, e1 && e1.dit);
+    const e1 = await attendre(t.pg, (e) => /Allumé sur Vinted · shop_sophie/.test(e.dit));
+    dit(!!e1 && /^Allumé sur Vinted · shop_sophie$/.test(e1.dit), `${nom} · R2 bonjour à la première page`, e1 && e1.dit);
     await photo('2-bonjour');
     await attendre(t.pg, (e) => !e.parle, 12000);
     // R3 : un lot du fond (le fond ne le pose qu'après une écriture ACCEPTÉE) ; la fiche est relue dans la base.
@@ -91,7 +91,7 @@ async function scene(nav, cfg, theme, photos) {
     // R6 : un bandeau.
     await sl.set({ vrmBandeaux: [{ id: 'banc:' + Date.now(), at: Date.now(), ton: 'ok', ligne: '' }] });
     const e5 = await attendre(t.pg, (e) => e.bandeaux.length === 1, 3000);
-    dit(!!e5 && /Fait/.test(e5.bandeaux[0] || '') && /action demandée dans VRM est faite/.test(e5.bandeaux[0] || ''), `${nom} · R6 le bandeau descend`, e5 && JSON.stringify(e5.bandeaux));
+    dit(!!e5 && /Fait/.test(e5.bandeaux[0] || '') && /Action de VRM faite\./.test(e5.bandeaux[0] || ''), `${nom} · R6 le bandeau descend`, e5 && JSON.stringify(e5.bandeaux));
     await t.pg.waitForTimeout(450); await photo('6-bandeau');
     const e6 = await attendre(t.pg, (e) => e.bandeaux.length === 0, 6000);
     dit(!!e6 && e6.bandeaux.length === 0, `${nom} · R6 le bandeau repart seul`);
@@ -107,13 +107,13 @@ async function sceneOutil(nav) {
   const m = await P.monde({ url: 'https://kops.gg/purchases', store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
   const t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, robot: true, url: 'https://kops.gg/purchases' });
   try {
-    const e1 = await attendre(t.pg, (e) => /allumé sur Kops\.$/.test(e.dit));
-    dit(!!e1 && e1.dit === 'Je suis allumé sur Kops.', '390 · R8 Kops : « Je suis allumé sur Kops. »', e1 && e1.dit);
+    const e1 = await attendre(t.pg, (e) => /Allumé sur Kops\.$/.test(e.dit));
+    dit(!!e1 && e1.dit === 'Allumé sur Kops.', '390 · R8 Kops : « Allumé sur Kops. »', e1 && e1.dit);
     await photo390(t.pg, 'kops-1-bonjour');
     await attendre(t.pg, (e) => !e.parle, 9000);
     await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 12 }, maj: 0, anomalies: [] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
-    const e2 = await attendre(t.pg, (e) => /je les envoie à VRM\.$/.test(e.dit));
-    dit(!!e2 && e2.dit === '12 achats captés ici, je les envoie à VRM.', '390 · R8 Kops : « 12 achats captés ici, je les envoie à VRM. »', e2 && e2.dit);
+    const e2 = await attendre(t.pg, (e) => /captés ici\.$/.test(e.dit));
+    dit(!!e2 && e2.dit === '12 achats captés ici.', '390 · R8 Kops : « 12 achats captés ici. »', e2 && e2.dit);
     await photo390(t.pg, 'kops-2-achats');
     const e3 = await attendre(t.pg, (e) => /C’est dans VRM\./.test(e.dit) && e.coche, 6000);
     dit(!!e3, '390 · R8 Kops : « C’est dans VRM. »');
@@ -138,7 +138,7 @@ async function sceneGarde(nav) {
     const owner = (await sl.get('vrmSession')).vrmSession;
     await sl.set({ vrmFileCaptures: [{ id: 'cbanc', owner: String((owner && owner.user_id) || P.OWNER), at: T0, exp: T0 + 3600000, essais: 0, rows: [{ id: `harvest_${P.UID}_orders_sold`, data: { capturedAt: new Date().toISOString() } }] }] });
     const e2 = await attendre(t.pg, (e) => /garde.*répond\.$/.test(e.dit), 5000);
-    dit(!!e2 && /^Je la garde ici, je la renvoie dès que VRM répond\.$/.test(e2.dit), '390 · R4 lecture gardée : « Je la garde ici… »', e2 && e2.dit);
+    dit(!!e2 && /^Gardé ici, renvoyé plus tard\.$/.test(e2.dit), '390 · R4 lecture gardée : « Gardé ici, renvoyé plus tard. »', e2 && e2.dit);
     await t.pg.waitForTimeout(2800);
     const e3 = await t.pg.evaluate(LIRE);
     dit(!/C’est dans VRM/.test((e3 && e3.dit) || ''), '390 · R4 jamais « C’est dans VRM » sans écriture acceptée', e3 && e3.dit);

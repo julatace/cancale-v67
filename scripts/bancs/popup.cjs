@@ -167,7 +167,7 @@ const base = (r, nom) => {
         base(r, nom);
         // 10 déc. (Julien : « UN bouton “Se connecter avec VRM” », remplace « les deux chemins à égalité » du 21 nov.) : la phrase
         //    qui dit à quoi sert l'extension, LE plein « Se connecter avec VRM » (la liaison par vrm.center), l'e-mail replié.
-        dit(r.etat === 'deconnecte' && /data-se-connecter/.test(r.pleinAttr) && r.plein === 'Se connecter avec VRM' && /lit tes ventes, achats, messages et annonces/.test(r.sert), `${nom} : la phrase « à quoi sert l’extension » et LE plein « Se connecter avec VRM »`, `${r.etat} ${r.pleinAttr} ${r.plein} ${r.sert}`);
+        dit(r.etat === 'deconnecte' && /data-se-connecter/.test(r.pleinAttr) && r.plein === 'Se connecter avec VRM' && /Envoie tes ventes, achats et messages à VRM\./.test(r.sert), `${nom} : la phrase « à quoi sert l’extension » et LE plein « Se connecter avec VRM »`, `${r.etat} ${r.pleinAttr} ${r.plein} ${r.sert}`);
         dit(r.replie === 'replie' && !r.champs.length, `${nom} : « Me connecter ici avec mon e-mail » replié dessous (rien de retiré)`, `${r.replie} ${r.champs}`);
         dit(!r.ouverts.length && !r.ferme, `${nom} : rien ne s’ouvre tout seul`, JSON.stringify(r.ouverts));
       }

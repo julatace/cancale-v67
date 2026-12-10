@@ -5,12 +5,12 @@
 //  bien capté, qu'est-ce que l'extension a capté depuis la dernière fois […] On doit bien voir l'état de la connexion. »
 //  La VRAIE fenêtre de l'icône (popup.html + vrm-accueil.js) et le VRAI grand panneau (vrm-badge.js), reliés au VRAI fond
 //  (background.js en vm, `_pont-panneau.cjs`), base inventée. On juge les data-* et les nombres rendus :
-//   A1  connecté : le lien (« Connecté à VRM », le compte, le dernier envoi), Vinted et son compte, « Depuis ta dernière
+//   A1  connecté : le lien (« Connecté », le compte, le dernier envoi), Vinted et son compte, « Depuis ta dernière
 //       visite » compte ce que le JOURNAL a rangé après la visite d'avant (2 ventes, 3 messages), « Reste à capter » nomme
 //       les achats Vinted jamais lus avec la page qui les fait venir ;
 //   A2  tout lu depuis < 24 h ⇒ « Tout est à jour », daté ;
 //   A3  la base ne répond pas ⇒ « Pas su », JAMAIS « Tout est à jour » (§5) ;
-//   A4  VRM a refusé le dernier envoi et une lecture attend ici ⇒ dit, avec « rien n'est perdu » ;
+//   A4  VRM a refusé le dernier envoi et une lecture attend ici ⇒ dit en une ligne courte chacun (10 déc. soir : moins de texte) ;
 //   A5  pas connecté : la page de connexion dit à quoi sert l'extension en une phrase, UN plein « Se connecter avec VRM »,
 //       les trois sites, le formulaire e-mail replié ;
 //   A6  la connexion arrive pendant que la fenêtre est ouverte ⇒ « C'est relié » ;
@@ -115,11 +115,11 @@ const PHOTO = async (pg, nom) => { if (!PHOTOS) return; fs.mkdirSync(SORTIE, { r
       let m = await P.monde({ store: STORE(T0, { vrmApparence: theme }) });
       let t = await P.ouvrirFenetre(nav, m, { largeur: 390, hauteur: 900, scheme: theme === 'sombre' ? 'dark' : 'light' });
       let e = await attendre(t.pg, (x) => !!x.lien && !x.charge && x.reste != null);
-      dit(e && e.lien === 'connecte' && /Connecté à VRM/.test(e.lienTexte) && /banc@vrm\.test/.test(e.lienTexte) && /dernier envoi à \d\d:\d\d/.test(e.lienTexte), `${theme} · A1 le lien : connecté, le compte, l'heure du dernier envoi accepté`, e && e.lienTexte);
+      dit(e && e.lien === 'connecte' && /Connecté/.test(e.lienTexte) && /banc@vrm\.test/.test(e.lienTexte) && /envoyé à \d\d:\d\d/.test(e.lienTexte), `${theme} · A1 le lien : connecté, le compte, l'heure du dernier envoi accepté`, e && e.lienTexte);
       const vin = e && e.sites.find((s) => s[0] === 'vinted');
       dit(vin && vin[1] === 'oui' && /Connecté · shop_sophie/.test(vin[3]) && e.sites.length === 3 && e.ebay, `${theme} · A1 les sites : Vinted · shop_sophie, Leboncoin, Vestiaire, la ligne eBay`, e && JSON.stringify(e.sites));
       const tu = Object.fromEntries((e && e.tuiles || []).map((x) => [x[0], x[1]]));
-      dit(e && e.depuis === '5' && tu.ventes === 2 && tu.messages === 3 && /Ta dernière visite/.test(e.visite) && !(e.tuiles || []).some((x) => x[2]), `${theme} · A1 depuis ta dernière visite : 2 ventes, 3 messages (l'entrée d'avant la visite écartée), rien d'animé au premier dessin`, e && JSON.stringify([e.depuis, e.tuiles, e.visite]));
+      dit(e && e.depuis === '5' && tu.ventes === 2 && tu.messages === 3 && /Dernière visite/.test(e.visite) && !(e.tuiles || []).some((x) => x[2]), `${theme} · A1 depuis ta dernière visite : 2 ventes, 3 messages (l'entrée d'avant la visite écartée), rien d'animé au premier dessin`, e && JSON.stringify([e.depuis, e.tuiles, e.visite]));
       dit(e && e.reste === '1' && e.manques.length === 1 && e.manques[0][0] === 'vinted:achats' && e.manques[0][1] === 'https://www.vinted.fr/my_orders/purchased', `${theme} · A1 reste à capter : les achats Vinted, jamais lus, et la page qui les fait venir`, e && JSON.stringify([e.reste, e.manques]));
       await PHOTO(t.pg, `390-${theme}-fenetre-accueil`);
       // ── A8 : l'animation (une capture qui arrive pendant que la fenêtre est ouverte)
@@ -136,7 +136,7 @@ const PHOTO = async (pg, nom) => { if (!PHOTOS) return; fs.mkdirSync(SORTIE, { r
       m = await P.monde({ store: STORE(T0, { vrmApparence: theme }), lignes: { [`harvest_${P.UID}_orders_purchased`]: { type: 'orders_purchased', capturedAt: iso(T0 - 30 * MIN), payload: { my_orders: [] } } } });
       t = await P.ouvrirFenetre(nav, m, { largeur: 390, hauteur: 900, scheme: theme === 'sombre' ? 'dark' : 'light' });
       e = await attendre(t.pg, (x) => x.reste != null && !x.charge);
-      dit(e && e.reste === 'a-jour' && /Tout est à jour/.test(e.resteTexte) && /vérifié à \d\d:\d\d/.test(e.resteTexte), `${theme} · A2 tout lu < 24 h : « Tout est à jour », daté`, e && e.resteTexte);
+      dit(e && e.reste === 'a-jour' && /Tout est à jour/.test(e.resteTexte) && /Vérifié à \d\d:\d\d/.test(e.resteTexte), `${theme} · A2 tout lu < 24 h : « Tout est à jour », daté`, e && e.resteTexte);
       await PHOTO(t.pg, `390-${theme}-fenetre-tout-a-jour`);
       await t.fermer();
       // ── A3 : la base ne répond pas ⇒ « pas su »
@@ -151,14 +151,14 @@ const PHOTO = async (pg, nom) => { if (!PHOTOS) return; fs.mkdirSync(SORTIE, { r
         vrmFileCaptures: [{ id: 'cbanc', owner: 'owner-banc', at: T0, exp: T0 + H, essais: 1, rows: [{ id: `harvest_${P.UID}_inbox`, data: { capturedAt: iso(T0 - 9 * MIN) } }] }] }) });
       t = await P.ouvrirFenetre(nav, m, { largeur: 390, hauteur: 900, scheme: theme === 'sombre' ? 'dark' : 'light' });
       e = await attendre(t.pg, (x) => !!x.lien && !x.charge);
-      dit(e && /VRM a refusé le dernier envoi à \d\d:\d\d : il repart tout seul\./.test(e.lienTexte) && /1 lecture\(s\) gardée\(s\) ici, envoyée\(s\) dès que VRM répond\. Rien n’est perdu\./.test(e.lienTexte), `${theme} · A4 refus et lecture gardée : dits, « rien n'est perdu »`, e && e.lienTexte);
+      dit(e && /Envoi refusé à \d\d:\d\d · réessai seul/.test(e.lienTexte) && /1 lecture\(s\) en attente ici/.test(e.lienTexte), `${theme} · A4 refus et lecture gardée : dits, « rien n'est perdu »`, e && e.lienTexte);
       await PHOTO(t.pg, `390-${theme}-fenetre-refus`);
       await t.fermer();
       // ── A5, A6 : pas connecté, puis la connexion arrive
       m = await P.monde({ store: { __sansSession: true, vrmApparence: theme } });
       t = await P.ouvrirFenetre(nav, m, { largeur: 390, hauteur: 760, scheme: theme === 'sombre' ? 'dark' : 'light' });
       e = await attendre(t.pg, (x) => !!x.cx);
-      dit(e && e.cx === 'deconnecte' && e.cxSert === 'L’extension lit tes ventes, achats, messages et annonces sur Vinted, Leboncoin et Vestiaire, et les envoie à VRM.' && e.pleins.length === 1 && e.pleins[0] === 'Se connecter avec VRM' && e.sitesCx === 3 && e.autre,
+      dit(e && e.cx === 'deconnecte' && e.cxSert === 'Envoie tes ventes, achats et messages à VRM.' && e.pleins.length === 1 && e.pleins[0] === 'Se connecter avec VRM' && e.sitesCx === 3 && e.autre,
         `${theme} · A5 la connexion : la phrase, UN plein « Se connecter avec VRM », les trois sites, l'e-mail replié`, e && JSON.stringify([e.cx, e.cxSert, e.pleins, e.sitesCx, e.autre]));
       await PHOTO(t.pg, `390-${theme}-connexion`);
       await m.f.ctx.chrome.storage.local.set({ vrmSession: { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 864e5 } });
@@ -170,7 +170,7 @@ const PHOTO = async (pg, nom) => { if (!PHOTOS) return; fs.mkdirSync(SORTIE, { r
       m = await P.monde({ store: { __sansSession: true, vrmApparence: theme, vrmLiaison: { demandeAt: T0 - 20 * MIN } } });
       t = await P.ouvrirFenetre(nav, m, { largeur: 390, hauteur: 760, scheme: theme === 'sombre' ? 'dark' : 'light' });
       e = await attendre(t.pg, (x) => !!x.cx);
-      dit(e && e.cx === 'echec' && /n’a pas abouti/.test(e.cxEtat) && /Réessaie/.test(e.cxEtat) && e.pleins[0] === 'Se connecter avec VRM', `${theme} · A7 l'échec : la raison et le geste`, e && JSON.stringify([e.cx, e.cxEtat]));
+      dit(e && e.cx === 'echec' && /Pas abouti/.test(e.cxEtat) && /réessaie/.test(e.cxEtat) && e.pleins[0] === 'Se connecter avec VRM', `${theme} · A7 l'échec : la raison et le geste`, e && JSON.stringify([e.cx, e.cxEtat]));
       await PHOTO(t.pg, `390-${theme}-connexion-echec`);
       await t.fermer();
       // ── A9 : le grand panneau, 390 et 1512
@@ -180,7 +180,7 @@ const PHOTO = async (pg, nom) => { if (!PHOTOS) return; fs.mkdirSync(SORTIE, { r
         await t.montrer();
         e = await attendre(t.pg, (x) => !!x.lien && x.reste != null && !x.charge);
         dit(e && e.lien === 'connecte' && e.depuis === '5' && e.reste === '1', `${theme} ${cfg.largeur} · A9 le panneau montre le même Accueil`, e && JSON.stringify([e.lien, e.depuis, e.reste]));
-        dit(e && e.boutonsReparer.every(Boolean) && (!e.boutonsReparer.length || /Cette page était ouverte avant l’extension\. Réparer la recharge pour moi\./.test(e.reparerTexte)), `${theme} ${cfg.largeur} · A9 « Réparer » jamais sans sa cause (dans sa carte)`, e && JSON.stringify([e.boutonsReparer, e.reparerTexte]));
+        dit(e && e.boutonsReparer.every(Boolean) && (!e.boutonsReparer.length || /Page à recharger/.test(e.reparerTexte) && /Ouverte avant l’extension\./.test(e.reparerTexte)), `${theme} ${cfg.largeur} · A9 « Réparer » jamais sans sa cause (dans sa carte)`, e && JSON.stringify([e.boutonsReparer, e.reparerTexte]));
         if (PHOTOS) { await t.pg.waitForTimeout(300); fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-panneau-accueil.png`) }); }
         dit(t.erreurs.length === 0, `${theme} ${cfg.largeur} · aucune erreur de page`, t.erreurs.join(' | '));
         await t.fermer();

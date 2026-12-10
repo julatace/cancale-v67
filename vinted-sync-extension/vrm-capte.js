@@ -38,7 +38,7 @@
     dans_vrm: { fr: 'C’est dans VRM.', en: 'It’s in VRM.', es: 'Ya está en VRM.', it: 'È in VRM.', de: 'Es ist in VRM.' },
     garde: { fr: 'Gardé ici, renvoyé plus tard.', en: 'Kept here, resent later.', es: 'Guardado aquí, reenvío luego.', it: 'Tenuto qui, rinvio dopo.', de: 'Hier behalten, später gesendet.' },
     reparti: { fr: 'Renvoyé : c’est dans VRM.', en: 'Resent: it’s in VRM.', es: 'Reenviado: está en VRM.', it: 'Rinviato: è in VRM.', de: 'Gesendet: in VRM.' },
-    reste: { fr: '{f} pas encore lues.', en: '{f} not read yet.', es: '{f} aún sin leer.', it: '{f} non ancora lette.', de: '{f} noch nicht gelesen.' },
+    reste: { fr: 'À lire : {f}.', en: 'To read: {f}.', es: 'Por leer: {f}.', it: 'Da leggere: {f}.', de: 'Zu lesen: {f}.' },
     ouvrir: { fr: 'Ouvrir', en: 'Open', es: 'Abrir', it: 'Apri', de: 'Öffnen' },
     fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     robot: { fr: 'Le robot VRM', en: 'The VRM robot', es: 'El robot de VRM', it: 'Il robot VRM', de: 'Der VRM-Roboter' },

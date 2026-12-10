@@ -176,3 +176,32 @@ qui sert la vraie forme, puis le robot et « Ajouté à VRM » parlent de V-tool
   `audit-couleur-panneau` C4 (décision du 1er déc.) ; à trancher avant de le grandir.
 - La connexion du panneau flouté (code à 6 chiffres par e-mail) n'a pas encore le dessin de la fenêtre.
 - Les autres pages (Annonces, Ventes, Messages, Automatisations, Republier) et l'écran plein : seulement les mots ci-dessus.
+
+## 10. Suite du 10 déc. (soir) — après les captures montrées à Julien
+Ses mots : ordinateur « c'est bien » (gardé tel quel, moins de texte) ; iPhone « c'est de la merde », « tu ne peux pas faire
+les favoris sur l'extension iPhone », « je veux comme d'hab, juste que tu améliores le design », « à chaque fois on doit voir
+ce qu'on est capable de faire », « trop d'écriture ». Puis, sur les nouvelles captures : « ok c'est bien, mets en ligne ».
+
+- **L'iPhone à part** (`VRM_UI.telephone()` : vrai seulement dans le paquet Orion, qui pose `__vrmOrionCompat` avant tout
+  script ; sur Mac Orion prend le paquet Chrome). Preuve tirée du code : `manifesteOrion` (scripts/zip-extension.cjs) — fond
+  MV2 `persistent: false` (iOS le gèle), ni `scripting`, ni `power`, ni `downloads`. Décidé fonction par fonction :
+  · barre d'origine de la 5.592 : Accueil · Favoris · Commandes · Messagerie · Plus (`PAGES_TEL10`) ;
+  · Accueil : lien avec VRM, « Ici, je peux », sites, depuis la dernière visite, reste à capter, Aujourd'hui, retraits — rien
+    qui lance une série (publier ailleurs, republication à reprendre, file, jauge) ;
+  · Favoris Vinted : la liste LUE (photo, N°, titre, qui, quand ; l'état seulement s'il n'est pas « à contacter »), aucune
+    case, aucun « Envoyer », aucun envoi automatique ; « L'envoi se fait depuis ton ordinateur » + « Envoyer depuis
+    l'ordinateur » = `vrm.center/?tab=favoris` (l'écran de VRM qui dépose `cmd_dist_*` geste `favoris` pour l'ordinateur ;
+    l'extension n'écrit pas elle-même la commande : le fond de l'iPhone la prendrait s'il a le même compte ouvert) ;
+  · Vestiaire « J'aime » et Leboncoin « Leur écrire » : en lecture, la même ligne, sans bouton (aucun relais pour l'écriture
+    Leboncoin ; pas d'écran de VRM prouvé pour les J'aime) ;
+  · Articles : ni le choix d'action ni les cases (republier, baisser, masquer… en série).
+- **« Ici, je peux »** (`vrm-accueil.js`, `peux`) en tête de l'Accueil, par site et appareil : Vinted lire ✓ répondre ✓
+  favoris / republier / imprimer ; Leboncoin lire, répondre, écrire aux intéressés, publier ; Vestiaire lire, répondre, offre
+  aux J'aime, publier. À l'ordinateur tout ✓ (une rangée compacte) ; à l'iPhone les séries « — depuis l'ordinateur ». Jamais
+  un bouton. Pas montré si l'extension n'est pas reliée.
+- **Moins de texte** : connexion, Accueil, bulles du robot (≤ 6 mots), carte « Page à recharger » + « Recharger » (seulement
+  quand c'est vrai : le banc sert maintenant le script de page, `canalEtat`), favoris Vestiaire sans les trois paragraphes,
+  « Relire » et « Réglages » en pilules (plus pliés dans un rond).
+- Preuves : `scripts/bancs/extension-iphone.cjs` — 32 verts (390 iPhone et 1512, sombre et clair ; aucun texte visible de plus
+  de 12 mots) ; rouge sur le code d'avant (8 rouges) ; `--prouve` 4/4. Images : `scratchpad/captures-10dec/extension/soir/`.
+- Pas vérifiable sans un vrai iPhone : le rendu réel dans Orion (zones sûres, police), la durée réelle avant que iOS gèle le fond.
