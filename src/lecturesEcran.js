@@ -96,9 +96,13 @@ export const RETENUES = [
   { lot: 'veille', id: /^vrm_(veille_chiffres|controle_nuit|controle_installation)$/ },
   // Les relances de Ventes (`RelancesVentes`).
   { lot: 'relances', id: /^vrm_relances_/ },
+  // « Depuis ta dernière visite » (src/capteNotif/FeuilleArrivee.jsx) : une FEUILLE posée par-dessus l'écran ouvert, lue une
+  // fois l'écran montré. Aujourd'hui le montre aussi dans sa carte « Sur tes annonces aujourd'hui » (src/aujourdhui/) : là, tout de suite.
+  { lot: 'arrivee', id: /^capte_journal_/ },
 ];
 LECTURES_ECRAN.veille = ['journee', 'settings'];
 LECTURES_ECRAN.relances = ['ventes'];
+LECTURES_ECRAN.arrivee = ['journee'];
 
 // Le filtre d'id d'une adresse `app_data?…` (ce qui suit `/rest/v1/`) : la valeur du SEUL paramètre `id`
 // (`eq.x` ⇒ x ; `like.x_*` ⇒ x_*). Plusieurs filtres, `or=`, `in.(…)` : null (jamais retenu).

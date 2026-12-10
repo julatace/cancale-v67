@@ -12,9 +12,8 @@
 //    · L2 · ces lectures partent quand même ensuite (rien n'est perdu : la cloche est calculée, les têtes lues) ;
 //  et il RAPPORTE : lectures parties avant « montré », total jusqu'au calme, temps jusqu'à « montré ».
 //
-//  ⚠️ Les adresses qui ne sont lues QUE par un lot (signatures) : `vinted_lbc_posted` (select=data, la cloche) et
-//  `lbc_accounts` (select=data, la cloche) ; `mr_colis_*` (les têtes, Mondial Relay — Aujourd'hui, Ventes, Achats).
-//  Une adresse partagée avec l'écran lui-même ne prouverait rien : elle n'est pas une signature.
+//  ⚠️ Les adresses qui ne sont lues QUE par un lot (signatures, mesurées sur la base du banc) : `SIGNATURES`. Une adresse
+//  partagée avec l'écran lui-même ne prouverait rien : elle n'est pas une signature.
 //
 //    npm run build && node scripts/bancs/lectures-ouverture.cjs   (ECRANS=journee,ventes · OUVERTURES=neuf,deuxieme
 //      · BANC_DIST=<dist> · LECTURES_DETAIL=1 · JSON=<fichier>)
@@ -30,7 +29,11 @@ if (!process.env.BANC_PORT) process.env.BANC_PORT = String(24000 + Math.floor(Ma
 const V = require('./vitesse.cjs');
 
 const SIGNATURES = {
-  cloche: [/^app_data\?id=eq\.vinted_lbc_posted&select=data$/, /^app_data\?id=eq\.lbc_accounts&select=data$/],
+  // La cloche : sa pastille (`push_journal`) et SA lecture des commandes (achats d'abord — le préchargement lit les ventes d'abord).
+  cloche: [/^app_data\?id=eq\.push_journal(_lu)?&/, /^app_data\?id=in\.\(harvest_\d+_orders_purchased,harvest_\d+_orders_sold/],
+  veille: [/^app_data\?id=eq\.vrm_(veille_chiffres|controle_nuit|controle_installation)&/],
+  relances: [/^app_data\?id=like\.vrm_relances_/],
+  arrivee: [/^app_data\?id=like\.capte_journal_/],
   tetesJournee: [/^app_data\?id=like\.mr_colis_/],
 };
 // Recopie de src/lecturesEcran.js (vérifiée au lancement : le banc lit le module).
