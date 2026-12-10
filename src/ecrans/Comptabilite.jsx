@@ -18845,9 +18845,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const ctx = { hors, registre: reg, cleNum };
       // (9 déc., lot message-vente-source) Le compte Vinted qui a ACHETÉ : lu sur l'achat (`_acc`) relié par SON n° de
       // transaction (`buyFromId`), seulement quand TOUS les comptes d'achats sont lus ; sinon '' (pas su, jamais deviné).
-      const achatsLus = Array.isArray(buys.items) && !(Array.isArray(buys.failedUids) ? buys.failedUids : []).some((u) => !acctOff(u));
-      const accDeTx = new Map(achatsLus ? buys.items.filter((x) => x && x.transaction_id != null && x._acc && x._acc.vinted_user_id != null).map((x) => [String(x.transaction_id), x._acc]) : []);
-      const compteDe = (e, src) => { if (!src || src.cle !== 'vinted' || !e) return {}; const acc = accDeTx.get(String(e.buyFromId || '')); return acc ? { compte: String(acc.vinted_user_id), compteNom: accNameOf(acc) || '' } : {}; };
+      const accDeTx = new Map();
+      if (Array.isArray(buys.items) && !(buys.failedUids || []).some((u) => !acctOff(u))) for (const x of buys.items) if (x && x._acc && x._acc.vinted_user_id != null) accDeTx.set(String(x.transaction_id), x._acc);
+      const compteDe = (e, src) => { const a = src && src.cle === 'vinted' && e && accDeTx.get(String(e.buyFromId)); return a ? { compte: String(a.vinted_user_id), compteNom: accNameOf(a) } : {}; };
       const lignes = [];
       for (const o of sales.items) {
         if (!o || isHidden(o) || o.transaction_id == null || classifyOrderStatus(o.status) !== 'completed') continue;
