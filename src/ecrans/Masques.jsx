@@ -1,6 +1,8 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { useState, useEffect } from 'react';
+import { tr } from '../i18n/index.js';
+import { Vide } from '../natif/Vide.jsx';
 import { Bouton, C, Icon, PhotoVinted, ScreenHead, VENTES_MASQUEES_AUCUNE, _acctCache, _persistAcctCache, achatsMasques, dateFr, ecrireAchatsMasques, fetchHarvestOrders, onCloudReady, orderPhoto, save, toast } from '../App.jsx';
 
 
@@ -49,11 +51,11 @@ function EcranMasques({ comptes, ordi }) {
       <ScreenHead icon="eyeOff" title="Masqués" desc="Les achats que tu as retirés de la compta — réaffiche-les d'un clic."/>
       {/* (30 oct.) Une pastille seule (« Achats masqués ») ne filtrait rien : un
           seul onglet n'est pas un choix. Le nombre reste dit, en clair. */}
-      <div data-masques-n={aMasq.length} style={{ fontSize: 13, color: C.muted }}>{aMasq.length} achat{aMasq.length > 1 ? 's' : ''} masqué{aMasq.length > 1 ? 's' : ''}</div>
+      {/* (10 déc., v4-suite-masques) Rien de masqué : l'état vide v4 (une icône, une phrase, une ligne courte), plus de « 0 achat
+          masqué » au-dessus d'une carte qui redit la même chose. Le nombre n'est dit que s'il y en a. */}
+      {liste.length ? <div data-masques-n={aMasq.length} style={{ fontSize: 13, color: C.muted }}>{tr(aMasq.length > 1 ? 'masques.n.p' : 'masques.n.s', { n: aMasq.length })}</div> : null}
       {!liste.length ? (
-        <div style={{ border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '18px 16px', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>
-          {onglet === 'ventes' ? "Aucune vente masquée. Le ✕ d'une vente, sur l'écran Ventes, la range ici." : "Aucun achat masqué. L'icône « œil barré » d'un achat, sur l'écran Achats, le range ici."}
-        </div>
+        <Vide className="vrm-masques-vide" icone={<Icon name="eyeOff" size={40}/>} phrase={tr('masques.vide')} detail={tr('masques.videDetail')}/>
       ) : (
         <>
           {det === null && <div style={{ fontSize: 12, color: C.muted }}>Détail pas relu : la liste est juste, seuls photos, titres et montants manquent.</div>}
