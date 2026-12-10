@@ -230,6 +230,9 @@ Stock « Menu » qui glisse de 4–10 px / « Tout » sélectionné tard, Annonc
 | `reperes-fixes` (Chromium) | 1 défaut | 0 |
 | `budget-vitesse` | — | 112 contrôles, 0 rouge, aucun plafond relevé (une passe intermédiaire rouge : `vrm_room` lu deux fois sur Stock, corrigé par `vrmFond`) |
 | `chargement-stable` | — | 2 rouges : `ventes · retour · S1` (y385→0, intermittent, déjà sur main d'après 2026-12-10-chargement-stable.md) et `plat_ebay · retour · S1 0,0014` (non instruit) |
+| Suite 4 · `styles-identiques` (12 écrans × 390/1024/1512 × sombre/clair, propriétés calculées + pixels A/B moins bruit A/A) | — | 69 identiques, 3 rouges, 199 633 éléments comparés ; pixels A/B : 0 partout ; propriétés : rouges seulement sur du texte qui dépend de l'heure (Achats 390 : « il y a 4 min » ⇒ « 5 min », même largeur 138,281 ⇒ 138,734 px mesurée sous les DEUX feuilles ; Achats 1024 : `vrm-rpf-delai-plein`, largeur en style en ligne `d.pct` calculée sur l'heure) ; A/A (avant contre avant) vert ; `MUTATION=1` : 341 propriétés rouges |
+| Suite 4 · `feuilles-differees` | F1 rouge | 3 OK ; `MUTATION=activation` : F2 rouge |
+| Suite 4 · CI « Vitesse d'ouverture » (une passe chacune, inclut aussi ce que main a apporté) | f9b676c1cb : froid 14 885 ms (1er rendu 2 352), chaud 5 412 / 4 944, calcul 3 333 ms | d053ec462c : froid 14 318 ms (1er rendu 2 328), chaud 3 924 / 3 535, calcul 3 143 ms — toujours au-dessus des 3 000 ms visés |
 | `audit-lectures-partagees`, `audit-lecture-bornee`, `audit-tdz`, `audit-variables`, `audit-traduction`, `audit-quoi-de-neuf`, `audit-attente-copie`, `audit-chargement-sans-vide`, `audit-retirer-partout(-auto)`, `copie-ecran.test` | — | verts |
 
 Lectures parties AVANT que l'écran soit montré (base de volume, 390, CPU ×1, une passe, machine à une charge de 20 à 30) :
