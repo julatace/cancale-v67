@@ -35,8 +35,14 @@ if (process.argv.includes('--prouve')) {
     ['publication pas refaite (v: 2 gardé)', 'src/ecrans/Comptabilite.jsx', 'if (!(avant && Number(avant.v) === 3 && ', 'if (!(avant && '],
     ['Leboncoin « — » sans sa raison', 'src/natif/ecrans/ArgentParSite.jsx', "{raisons.map((t) => ' ' + t).join('')}", ''],
     ['Année sans « avant tes dépenses »', 'src/ecrans/Compta.jsx', "avantDepenses: !!(BA && BA.depenses === 'jamais' && isCloudReady()),", ''],
+    ['« ≥ » remis devant le reçu du mois', 'src/natif/ecrans/ArgentMois.jsx', "valeur={!lu ? undefined : valeur == null ? null : nb(valeur)} unite=", "valeur={!lu ? undefined : valeur == null ? null : (partiel ? '≥ ' : '') + nb(valeur)} unite="],
+    ['le reçu partiel de l’année sans sa couverture', 'src/natif/ecrans/ArgentV4.jsx', "sous={lu && A.recu != null && A.partiel ? <LigneCouverture texte={A.couverture || tr('v4ns.partiel')}/> : ''}", "sous=''"],
+    ['Achats partiels sans « prix connu k/n »', 'src/natif/ecrans/ArgentMois.jsx', "    if (R && R.n > 0 && R.nCout > 0 && R.nCout < R.n) lignes[1] = couvrir(", "    if (false) lignes[1] = couvrir("],
+    ['la part comptée sur le premier site seulement', 'src/natif/ecrans/ArgentParSite.jsx', 'const total = tous ? L.reduce((t, x) => t + Number(x.ca), 0) : 0;', 'const total = tous ? Number(L[0].ca) : 0;'],
+    ['la marge sur toutes les ventes (pas celles au prix connu)', 'src/natif/ecrans/ArgentParSite.jsx', 'const base = x.caCouv != null ? Number(x.caCouv) : null;', 'const base = x.ca != null ? Number(x.ca) : null;'],
+    ['une perte remplit le trait', 'src/natif/ecrans/ArgentParSite.jsx', 'const rempli = marge != null && marge > 0 ? Math.min(1, marge) : 0;', 'const rempli = marge != null ? Math.min(1, Math.abs(marge)) : 0;'],
     ['un « ≥ » posé sur le bénéfice des ventes connues', 'src/natif/ecrans/ArgentV4.jsx', "<span className=\"n-v4a-benef\">{principal == null ? '—' : principal}", "<span className=\"n-v4a-benef\">{principal == null ? '—' : '≥ ' + principal}"],
-    ['Année : le bénéfice écrit deux fois (sous le reçu)', 'src/natif/ecrans/ArgentV4.jsx', '        sous="" ecart={ecart}', "        sous={B != null ? tr('v4.benefice', { m: montant(Math.abs(B)) }) : ''} ecart={ecart}"],
+    ['Année : le bénéfice écrit deux fois (sous le reçu)', 'src/natif/ecrans/ArgentV4.jsx', '        sous={lu && A.recu != null && A.partiel ? <LigneCouverture', "        sous={B != null ? tr('v4.benefice', { m: montant(Math.abs(B)) }) : lu && A.recu != null && A.partiel ? <LigneCouverture"],
   ];
   process.exit(prouver(__filename, MUT, R) ? 0 : 1);
 }
@@ -150,13 +156,19 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     const L = lignesParSite({ parSite: M.parSite, parEur: M.parEur, saisirPrix: saisir }, eur);
     const t = Object.fromEntries(L.map((l) => [l.cle, { texte: rendre(l.valeur), clic: l.onClick }]));
     dit(L.length === 4, 'écran : quatre rangées', L.length);
-    dit(t.Vinted && t.Vinted.texte === '160,00 € bénéfice 45,60 € · prix connu 1/2', 'écran · Vinted : « 160 € · bénéfice 45,60 € · prix connu 1/2 » (jamais « ≥ » : pas un plancher)', t.Vinted && t.Vinted.texte);
+    dit(t.Vinted && t.Vinted.texte === 'Vinted 46 % 160,00 € bénéfice 45,60 € · marge 46 % prix connu 1/2', 'écran · Vinted : part 46 %, 160 €, bénéfice 45,60 €, marge sur les ventes au prix connu (45,60 ÷ 100), « prix connu 1/2 » — jamais « ≥ »', t.Vinted && t.Vinted.texte);
     dit(t.Vinted && t.Vinted.clic === saisir, 'écran · Vinted : la rangée ouvre la saisie des prix (le chiffre faux est la porte)');
-    dit(t.eBay && t.eBay.texte === '80,00 € bénéfice 40,08 €' && !t.eBay.clic, 'écran · eBay : complet, sans « sur », pas une porte', t.eBay && t.eBay.texte);
-    dit(t.Leboncoin && t.Leboncoin.texte === '40,00 € bénéfice —' && t.Leboncoin.clic === saisir, 'écran · Leboncoin : « bénéfice — » (jamais 0), porte de la saisie', t.Leboncoin && t.Leboncoin.texte);
-    dit(t.Vestiaire && t.Vestiaire.texte === '70,00 € bénéfice −28,68 €', 'écran · Vestiaire : le négatif écrit avec son signe', t.Vestiaire && t.Vestiaire.texte);
+    dit(t.eBay && t.eBay.texte === 'eBay 23 % 80,00 € bénéfice 40,08 € · marge 50 %' && !t.eBay.clic, 'écran · eBay : complet, sans couverture, pas une porte', t.eBay && t.eBay.texte);
+    dit(t.Leboncoin && t.Leboncoin.texte === 'Leboncoin 11 % 40,00 € bénéfice — prix connu 0/1' && t.Leboncoin.clic === saisir, 'écran · Leboncoin : « bénéfice — » (jamais 0), sa couverture, porte de la saisie', t.Leboncoin && t.Leboncoin.texte);
+    dit(t.Vestiaire && t.Vestiaire.texte === 'Vestiaire 20 % 70,00 € perte 28,68 €', 'écran · Vestiaire : la perte écrite en mots', t.Vestiaire && t.Vestiaire.texte);
+    // Le visuel : les parts font 100 %, le trait de marge = la marge (bornée à 100 %), une perte ne remplit rien.
+    const sp = L.reduce((x, l) => x + Number(l.part), 0);
+    dit(Math.abs(sp - 1) < 1e-9 && L.map((l) => Math.round(l.part * 1000)).join(',') === '457,114,229,200', 'visuel · les parts de la barre empilée = ventes ÷ total (350 €), 100 % en tout', L.map((l) => l.part).join(','));
+    const rp = Object.fromEntries(L.map((l) => [l.cle, l.rempli]));
+    dit(Math.abs(rp.Vinted - 0.456) < 1e-9 && Math.abs(rp.eBay - 0.501) < 1e-9 && rp.Vestiaire === 0 && rp.Leboncoin === 0, 'visuel · le trait de marge : 45,6 % Vinted, 50,1 % eBay, rien pour une perte ni pour « — »', JSON.stringify(rp));
+    dit(L.map((l) => l.rang).join(',') === '1,2,3,4', 'visuel · le gris suit le SITE (ordre fixe), jamais son rang de vente', L.map((l) => l.rang).join(','));
     const Lav = lignesParSite({ parSite: Mav.parSite, parEur: false }, eur);
-    dit(Lav.length === 4 && Lav.every((l) => /^— bénéfice —$/.test(rendre(l.valeur))), 'écran · publication d’avant : « — » partout', Lav.map((l) => rendre(l.valeur)).join(' | '));
+    dit(Lav.length === 4 && Lav.every((l) => /^\S+ — bénéfice —( prix connu \d\/\d)?$/.test(rendre(l.valeur)) && l.part == null), 'écran · publication d’avant : « — » partout', Lav.map((l) => rendre(l.valeur)).join(' | '));
     dit(lignesParSite({ parSite: Mun.parSite }, eur).length === 0, 'écran · une seule plateforme : aucune rangée (ses chiffres seraient ceux de « Ventes »)');
     // « bénéfice — » dit POURQUOI sous « Pourquoi ? » (la même source que la rangée), site par site.
     const rM = raisonsPasSu ? raisonsPasSu({ parSite: M.parSite }) : [];
@@ -169,6 +181,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     const pq = ParSite ? rendre(React.createElement(ParSite, { R: { parSite: M.parSite, parEur: true }, montant: eur })) : '';
     dit(/Leboncoin : bénéfice — \(aucun prix d’achat connu/.test(pq), '« Pourquoi ? » rendu dit la raison du « — » de Leboncoin', pq.slice(-160));
     const gros = lignesParSite({ parSite: [{ site: 'Vinted', n: 900, nCout: 900, ca: 123456.7, net: 45678.9, complet: true }, { site: 'eBay', n: 1, nCout: 0, ca: 0.5, net: null, complet: false }] }, (x) => Math.round(x).toLocaleString('fr-FR') + ' €');
+    dit(gros.length === 2 && !/(^|\s)(100|0) %/.test(rendre(gros[0].valeur) + ' ' + rendre(gros[1].valeur)) && /99,9\s%/.test(rendre(gros[0].valeur)), 'visuel · une part presque totale ou minuscule ne s’écrit ni « 100 % » ni « 0 % »', rendre(gros[0].valeur) + ' | ' + rendre(gros[1].valeur));
     dit(gros.length === 2 && /123\s457 €/.test(rendre(gros[0].valeur)), 'écran · six chiffres : le montant entier, jamais coupé par la règle', rendre(gros[0].valeur));
   }
 
@@ -185,6 +198,15 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   dit(valB && !/≥|journee\.moins|auMoins/.test(valB) && /data-arg-prix-ligne/.test(valB) && /netAvantDepenses/.test(valB), 'la rangée Bénéfice : montant, puis « N prix manquants » et « avant tes dépenses » chacun sur sa ligne, jamais « ≥ » ajouté');
   dit(/valeurBenefice\(/.test(anneeV4) && /valeurBenefice\(/.test(MOIS), 'Mois et Année : la MÊME rangée Bénéfice (`valeurBenefice`)');
   dit(/avantDepenses: !!\(BA && BA\.depenses === 'jamais'/.test(COMPTA) && /A\.avantDepenses/.test(anneeV4), 'Année dit « avant tes dépenses » comme Mois (même condition)');
+  // (10 déc., décision de Julien : « fais pas le inférieur ou égal ») AUCUN « ≥ » sur Argent — et la couverture TOUJOURS dite à la place.
+  const VIS = lire('src/natif/ecrans/ArgentVisuel.jsx'), PS = lire('src/natif/ecrans/ArgentParSite.jsx');
+  const avecGe = [['ArgentMois.jsx', MOIS], ['ArgentV4.jsx', V4], ['ArgentVisuel.jsx', VIS], ['ArgentParSite.jsx', PS]].filter(([, t]) => /≥/.test(t)).map(([f]) => f);
+  dit(avecGe.length === 0, 'Argent n’écrit plus jamais « ≥ » (Mois, Année, Déclarer, seuils, objectif, par site)', avecGe.join(', '));
+  dit(/sous=\{lu && valeur != null && partiel \? <LigneCouverture texte=\{couvertureRecu \|\| tr\('v4ns\.partiel'\)\}/.test(MOIS), 'Mois : un reçu partiel dit sa couverture sous le grand chiffre (la note de SA règle)');
+  dit(/A\.partiel \? <LigneCouverture texte=\{A\.couverture \|\| tr\('v4ns\.partiel'\)\}/.test(V4) && /couverture: partiel \? \[/.test(COMPTA), 'Année : un reçu partiel dit sa couverture (ventes à dater, mois pas lus)');
+  dit([MOIS, anneeV4].every((t) => /R\.nCout < R\.n\) lignes\[1\] = couvrir\(lignes\[1\], tr\('v4ns\.prixConnus'/.test(t) && /lignes\[2\] = couvrir\(lignes\[2\], tr\('v4ns\.fraisPasLus'/.test(t)), 'Mois et Année : Achats et Frais partiels disent « prix connu k/n », « N frais pas lus » (Achats ouvre la saisie)');
+  dit(/D\.partiel \? <LigneCouverture/.test(V4), 'Déclarer : un CA partiel dit sa couverture (ventes à dater)');
+  dit(/o\.partiel \? <span data-arg-couverture/.test(VIS), 'Objectif : un pourcentage partiel dit « une partie pas encore lue »');
   dit(!/encaiss/i.test(fs.readFileSync(path.join(R, 'src/i18n/langues/fr/argentParSite.js'), 'utf8')), 'jamais « encaissé »');
 
   console.log(ko ? `\n❌ argent-par-site : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ argent-par-site : ${ok} vert(s), 0 rouge(s)`);

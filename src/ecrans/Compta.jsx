@@ -4461,9 +4461,12 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       prix: manqueA > 0 ? { n: manqueA, sur: BA.n, onClick: versSaisiePrix } : null,
       // (10 déc., revue) « avant tes dépenses » à l'Année comme au Mois (la même condition : aucune dépense jamais notée).
       avantDepenses: !!(BA && BA.depenses === 'jamais' && isCloudReady()),
+      // (10 déc., décision de Julien : plus de « ≥ ») Le reçu partiel de l'année dit POURQUOI dessous : ventes à dater, mois pas lus.
+      couverture: partiel ? [moisA.reduce((t, x) => t + (Number(x.aDater) || 0), 0), passes.length - connus.length]
+        .map((n, i) => (n > 0 ? tr(i ? 'v4ns.moisPasLus' : 'v4ns.aDater', { n }) : '')).filter(Boolean).join(' · ') : '',
       repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [], parEur: BA.parEur !== false, saisirPrix: versSaisiePrix } : null };
   })();
-  return <ArgentMoisV2Vue vsMois={vsMois} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
+  return <ArgentMoisV2Vue couvertureRecu={qR.partiel ? (qR.note || '') : ''} vsMois={vsMois} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}

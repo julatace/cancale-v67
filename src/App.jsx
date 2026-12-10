@@ -10263,7 +10263,7 @@ const beneficeParSite = (v, taux, urssaf = true) => {
     const P = v.par[s], e = E ? E[s] : null;
     const cotis = !e ? null : !urssaf ? 0 : aPayerUrssaf(e.caCouvert, taux);
     const net = e && P.nCout > 0 && !(e.fraisInconnus > 0) && cotis != null ? Math.round((e.caCouvert - e.cout - e.fraisCouverts - cotis) * 100) / 100 : null;
-    return { site: s, n: P.n, nCout: P.nCout, ca: e ? e.ca : null, net, complet: P.nCout === P.n };
+    return { site: s, n: P.n, nCout: P.nCout, ca: e ? e.ca : null, caCouv: e ? e.caCouvert : null, net, complet: P.nCout === P.n };   // caCouv : la base de la marge (ventes au prix connu)
   });
 };
 // La couverture par plateforme, dite en une phrase (seulement les plateformes

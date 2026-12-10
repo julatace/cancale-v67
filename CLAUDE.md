@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **10 déc. · Argent : plus de signe ≥, la couverture dite dessous (décision de Julien)** : « prix connu 4/6 », « N ventes à dater », « N mois pas lus »… à la place ; « Par site » en barre empilée + trait de marge. `2026-12-10-argent-benefice.md`. Geste : aucun.
 - **10 déc. · Argent : bénéfice et ventes par site (Mois, Année)** : base dite (« au jour de la vente »), « Par site » Vinted/Leboncoin/eBay/Vestiaire avec bénéfice ou « — » et couverture, `vrm_benefice_jours` v3 (même propriétaire), Achats « — » sans prix. `2026-12-10-argent-benefice.md`. Geste : aucun.
 - **10 déc. · Passation de la nuit** : en prod design v4 complet (#1917), main au vert (#1921) ; ~30 PR prêtes en file de CI, ordre des versions d'extension 1920 → 1919 → 1884 → 1895. `2026-12-10-passation-nuit.md`. Geste : installer l'extension quand annoncée.
 - **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h ; budget-vitesse : feuille du « ? » et support à la demande (`AideEcranFeuille.jsx`). `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.

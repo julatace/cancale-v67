@@ -159,6 +159,19 @@ const lireBenef = (pg, racine) => pg.evaluate((racine) => {
     prixSousLigne: !!(prix && yP != null && Math.round(prix.getBoundingClientRect().top) > yP + 4), bouton: r.tagName === 'BUTTON' && r.getAttribute('data-v2-porte') === 'prix', h: Math.round(r.getBoundingClientRect().height),
     dedans: (() => { const q = r.getBoundingClientRect(); const c = (b.querySelector('.n-v4a-benef') || b).getBoundingClientRect(); return c.top >= q.top - 1 && c.bottom <= q.bottom + 1; })() };
 }, racine);
+// (10 déc., décision de Julien) Plus de « ≥ » : ce que la vue écrit, et les lignes de couverture qui le remplacent.
+const lireGe = (pg, racine) => pg.evaluate((racine) => {
+  const R = document.querySelector(racine); if (!R) return null;
+  const vis = (e) => !!e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const heros = R.querySelector('[data-arg-panneau]');
+  const achats = [...R.querySelectorAll('[data-arg-repartition] .n-v4-r')].find((x) => /^Achats/.test(x.innerText));
+  const parts = R.querySelector('[data-arg-par-site-parts]');
+  return { ge: /≥/.test(R.innerText), auMoins: /au moins/i.test(R.innerText),
+    herosPartiel: !!(heros && heros.getAttribute('data-arg-partiel') === '1'), herosCouv: heros && heros.querySelector('[data-arg-couverture]') ? heros.querySelector('[data-arg-couverture]').textContent : null,
+    achatsCouv: achats ? achats.getAttribute('data-arg-couverture') : null, achatsPorte: !!(achats && achats.tagName === 'BUTTON'),
+    segs: parts && vis(parts) ? [...parts.querySelectorAll('.n-v4a-ps-seg')].map((x) => Math.round(x.getBoundingClientRect().width)) : [],
+    marges: [...R.querySelectorAll('[data-arg-site]')].map((x) => x.getAttribute('data-arg-site') + ':' + x.getAttribute('data-arg-site-marge') + ':' + Math.round(((x.querySelector('.n-v4a-ps-marge > i') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width))) };
+}, racine);
 const sommeOk = (V) => V && V.sites.length && V.sites.every((s) => s.ca !== '');
 const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (vus.get(x) || 0) + 1); return [...vus].filter(([, n]) => n > 1).map(([x]) => x); };
 
@@ -225,6 +238,11 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (
           const BM = await lireBenef(pg, racine);
           console.log('   bénéfice mois', JSON.stringify(BM));
           dit(BM && BM.bouton && BM.prix === '2 prix manquants' && BM.prixSousLigne && BM.dedans && !/≥|au moins/.test(BM.texte), 'P8 · Mois · Bénéfice : le montant, puis « 2 prix manquants » sur sa ligne (jamais « ≥ » : pas un plancher), la rangée est la porte, rien ne déborde de la rangée', BM && `${BM.texte} · h ${BM.h} · dedans ${BM.dedans}`);
+          const GM = await lireGe(pg, racine);
+          console.log('   sans ≥ mois', JSON.stringify(GM));
+          dit(GM && !GM.ge && GM.achatsCouv === 'prix connu 4/6' && GM.achatsPorte, 'P12 · Mois : aucun « ≥ » ; Achats partiels disent « prix connu 4/6 » dessous et ouvrent la saisie', JSON.stringify(GM && { ge: GM.ge, achats: GM.achatsCouv }));
+          dit(GM && GM.segs.length === 3 && GM.segs.every((w) => w >= 4) && GM.segs[0] > GM.segs[2] && GM.segs[2] > GM.segs[1], 'P13 · Mois : la barre empilée montre la part de chaque site (Vinted 269 > eBay 208,80 > Leboncoin 47)', GM && GM.segs.join(','));
+          dit(GM && GM.marges.some((m) => /^eBay:44\.5:[1-9]/.test(m)) && GM.marges.some((m) => /^Leboncoin::0$/.test(m)), 'P13 · le trait de marge : eBay 44,5 % rempli, Leboncoin « — » vide', GM && GM.marges.join(' '));
           const pq = await pg.evaluate(() => (document.querySelector('[data-arg-v4] [data-arg-par-site-pourquoi]') || {}).textContent || '');
           dit(/Leboncoin : bénéfice — \(aucun prix d’achat connu/.test(pq), 'P9 · « Pourquoi ? » dit pourquoi Leboncoin est à « — »', pq.slice(-140));
           if (CAP) {
@@ -252,6 +270,9 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (
           console.log('   bénéfice année', JSON.stringify(BA));
           dit(BA && BA.bouton && /^\d+ prix manquants?$/.test(BA.prix || '') && BA.prixSousLigne && BA.dedans && !/≥|au moins/.test(BA.texte), 'P8 · Année · Bénéfice : la même rangée qu’au Mois (montant, « N prix manquants » sur sa ligne, porte)', BA && BA.texte);
           dit(BM && BA && !!BM.av === !!BA.av && !!BA.av, 'P10 · « avant tes dépenses » dit au Mois ET à l’Année (aucune dépense notée)', `${BM && BM.av} / ${BA && BA.av}`);
+          const GA = await lireGe(pg, '[data-arg-v4-annee]');
+          console.log('   sans ≥ année', JSON.stringify(GA));
+          dit(GA && !GA.ge && (!GA.herosPartiel || !!GA.herosCouv) && GA.achatsCouv && /^prix connu \d+\/\d+$/.test(GA.achatsCouv), 'P12 · Année : aucun « ≥ » ; un reçu partiel dit sa couverture sous le grand chiffre, Achats aussi', JSON.stringify(GA && { ge: GA.ge, partiel: GA.herosPartiel, couv: GA.herosCouv, achats: GA.achatsCouv }));
           const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-arg-v4-annee] [data-arg-site] b, [data-arg-v4-annee] [data-arg-site] small')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
           dit(coupe.length === 0, 'les montants des sites ne sont pas coupés (six chiffres compris)', coupe.join(' | '));
           if (CAP) {
@@ -282,6 +303,8 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (
           console.log('   duo', JSON.stringify(D));
           dit(D.length === 2 && D[0].sites.length === 3 && D[1].sites.length === 3 && D[0].x < D[1].x, 'P7 · 1512 : « Par site » du mois et de l’année côte à côte', JSON.stringify(D));
           dit(D.length === 2 && D[0].sites.includes('eBay:20880') && /Par site · /.test(D[0].titre), 'P7 · 1512 : les mêmes chiffres qu’au téléphone (eBay 208,80 €)', D[0] && D[0].sites.join(' '));
+          const GD = await pg.evaluate(() => { const r = document.querySelector('[data-v2-argent-mois]'); return r ? { ge: /≥/.test(r.innerText), segs: [...document.querySelectorAll('[data-arg-par-site-duo] .n-v4a-ps-seg')].length } : null; });
+          dit(GD && !GD.ge && GD.segs === 6, 'P12 · 1512 : aucun « ≥ » dans Argent ; deux barres empilées (mois, année)', JSON.stringify(GD));
           if (CAP) {
             await pg.locator('[data-arg-par-site-duo]').scrollIntoViewIfNeeded().catch(() => {});
             await pg.screenshot({ path: path.join(CAP, `argent-gagne-${nomCap}.png`), fullPage: false }).catch(() => {});

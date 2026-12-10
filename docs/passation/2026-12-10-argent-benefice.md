@@ -93,3 +93,46 @@ Propriétaire unique inchangé : `vrm_benefice_jours`, publié par l'écran Vent
   de vente pas lus, ou montants par site pas encore calculés. Au bureau, les raisons du mois sont dites sous la carte
   de l'année (une seule « Pourquoi ? »).
 - Captures du haut d'écran (héros + liste) ajoutées au banc (`argent-haut-mois-*`, `argent-haut-annee-*`).
+
+## Deuxième demande de Julien (10 déc.) : du visuel, et plus de « ≥ »
+
+Ses mots : « pour les bénéfices, eBay, Vinted et tout, essaye de faire des choses visuelles, parce que là, c'est pas
+exceptionnel. Et fais pas le inférieur ou égal. »
+
+### Décision : plus de signe « ≥ » sur Argent (décision de Julien du 10 déc.)
+Le signe est retiré PARTOUT sur Argent : grand chiffre « Reçu » (Mois, Année), Achats, Frais, Déclarer (CA et
+cotisations), jauges des seuils, anneau de l'objectif. La franchise de §5 reste, par une ligne de COUVERTURE à la place :
+- Reçu du mois partiel : la note de SA règle (`qR.note` : « N à dater », « sans … »), sinon « une partie pas encore lue » ;
+- Reçu de l'année partiel : « N ventes à dater · N mois pas lus » (`couverture`, `Compta.jsx`) ;
+- Achats partiels : « prix connu 4/6 » sous le montant, la rangée ouvre la saisie en série ; Frais : « N frais pas lus » ;
+- Déclarer : « N ventes à dater » (ou « une partie pas encore lue ») après les cotisations ;
+- Seuils de l'année et objectif : « · une partie pas encore lue » (le « au moins » du montant des seuils aussi retiré).
+Les bancs/audits qui EXIGEAIENT « ≥ » exigent maintenant la nouvelle règle (aucun « ≥ » ET la ligne de couverture
+présente quand le total est partiel, rouge si elle disparaît) : `visuel-argent` (S CA partiel), `audit-argent-par-site`
+(sources sans « ≥ », couvertures Mois/Année/Achats/Frais/Déclarer/objectif, mutations « ≥ remis », « couverture retirée »),
+banc `argent-par-site` P12 (aucun « ≥ » dans Mois, Année et Argent au bureau).
+
+**Encore avec « ≥ » ou « au moins » hors de ce lot (non modifiés, à trancher)** :
+- Aujourd'hui : `src/natif/ecrans/Aujourdhui.jsx` (`auMoinsCourt` « ≥ » sur le reçu, bulles du graphique),
+  `src/natif/ecrans/AujourdhuiV4Plus.jsx` (`valCh`) ;
+- anneau d'objectif de Ventes : `src/anneauObjectif.js` ; trafic eBay : `src/ebay/EspaceEbay.jsx` (affichages, vues) ;
+  CA par compte : `src/ecrans/Comptabilite.jsx` (`v.pasLu ? '≥ '`) ;
+- le texte « au moins » (pas le signe) dans les anciens panneaux d'Argent au bureau (`ArgentMois.jsx` questions,
+  `Compta.jsx` : récap, « À venir », cotisations) ; le widget (`api/widget.js`) n'écrit pas « ≥ ».
+
+### Le visuel « Par site »
+Méthode dataviz (la forme d'abord, la couleur en dernier, l'accent rare) :
+- **barre empilée** en haut de la carte = la part de chaque site dans les ventes ; gris d'encre à pas fixes PAR SITE
+  (Vinted le plus foncé… Vestiaire le plus clair — la couleur suit le site, jamais son rang), 2 px de surface entre
+  segments ; `role="img"` + `aria-label` qui écrit les parts ;
+- par site : **monogramme** dans le même gris que son segment, nom, part (« 51 % »), montant ; un **trait fin = la
+  marge** (bénéfice ÷ ventes AU PRIX CONNU — la base de ce bénéfice), à l'encre ; une perte ne remplit rien et s'écrit
+  « perte 28,68 € » ; « — » laisse la piste vide ; dessous « bénéfice 46,18 € · marge 25 % » et la couverture
+  « prix connu 2/3 » (à l'encre quand la rangée ouvre la saisie) ;
+- chaque valeur est écrite en texte (aucune ne se lit à la couleur seule) ; une part minuscule ne s'écrit jamais
+  « 0 % » ni une presque totale « 100 % » (un chiffre significatif de plus : « 0,04 % », « 99,8 % »).
+- Le validateur de palette du skill dataviz vise des teintes catégorielles : ici ce sont des gris (règle VRM : une seule
+  couleur d'accent, rare) ; l'identité est portée par le nom ET la position, le gris n'est qu'un lien visuel barre ↔ rangée.
+- Non fait (proposé par le coordinateur, pas indispensable) : courbe du bénéfice par mois à l'Année, carte héros de la
+  marge globale. La donnée existe (`vrm_benefice_jours`) : un lot suivant peut l'ajouter.
+- Poids : morceau `ArgentParSite` 4,5 kB, toujours à la demande ; budget-vitesse Argent inchangé.
