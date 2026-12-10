@@ -926,6 +926,7 @@ const StockVinted = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({
 const Inventory = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.Inventory })));
 import { createPortal, flushSync } from "react-dom";
 import { etatLectureEbay } from './ebay/santeConnexion.js';   // (30 nov., lot ebay-complet-lecture)
+import { numerosDeSkuLot } from './ebay/skuLot.js';   // (9 déc., lot ebay-lot-boite-defauts) les N° d'un lot vendu sur eBay
 import { useZoneMessages, usePlaceBas, poserPlaceBas } from './natif/zoneMessages.js';   // (19 nov., fiche directe) les messages DANS la fiche, jamais par-dessus
 // (5 nov., chantier B) Les composants partagés et l'écriture unique des euros (docs/passation/2026-11-05-chantier-b.md).
 import { montant, fmt as fmtMontant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from "./format.js";
@@ -4421,6 +4422,7 @@ const SYNC_KEYS = [
   'vrm_ebay_couts',
   'vrm_ebay_vue',             // l'onglet eBay : « Tous les comptes » ou UN compte (9 octobre)
   'vrm_ebay_compte_pub',      // le dernier compte eBay choisi pour publier / programmer
+  'vrm_ebay_details',         // (9 déc.) par N° : boîte et accessoires cochés, SES défauts (src/ebay/lotDetails.js), écrits sur SON geste
   // Offres marquées « traité » à la main (tu as répondu) → disparaissent de
   // « Ma journée ». Clé = receivedAt|article. Synchronisé entre appareils.
   'vinted_offers_done',
@@ -23563,7 +23565,7 @@ function useEbayPaires(comptes) {
         const marque = String(marqueMap[String(id)] || cf.brand || '').trim();
         const etatV = String(etatMap[String(id)] || cf.etat || '').trim();
         const tailleV = String(tailleMap[String(id)] || cf.size || '').trim();
-        out.push({ id: String(id), num: n, photoK: f.photoK || null, title: titreP, taille: tailleV || extractSize(titreP) || '', tailleVinted: tailleV, marque, etat: etatV, cover, photos, desc, nPhotos: nPhotosMap[String(id)], prix: prixMap[String(id)] ?? null, uid: compteMap[String(id)] || '',
+        out.push({ id: String(id), num: n, min: f.min != null && String(f.min).trim() !== '' ? f.min : null, photoK: f.photoK || null, title: titreP, taille: tailleV || extractSize(titreP) || '', tailleVinted: tailleV, marque, etat: etatV, cover, photos, desc, nPhotos: nPhotosMap[String(id)], prix: prixMap[String(id)] ?? null, uid: compteMap[String(id)] || '',
           // (15 nov.) la catégorie Vinted lue sur la page de l'annonce est aussi rangée sous `codes.catalog_id` (mesuré : 56 fiches sur 330 l'ont, AUCUNE `catalogId`).
           catalogId: catMap[String(id)] ?? (details[id] && details[id].catalogId) ?? (details[id] && details[id].codes && details[id].codes.catalog_id != null && details[id].codes.catalog_id !== '' ? String(details[id].codes.catalog_id) : null) ?? null, couleur: couleurMap[String(id)] || '', cree: creeMap[String(id)] ?? null,
           ...(chezMoi.has(String(id)) ? { chezMoi: true, prix: prixMap[String(id)] ?? (f.price != null && f.price !== '' ? f.price : null), uid: compteMap[String(id)] || String(f.accountId || '') } : {}) });
@@ -29978,7 +29980,7 @@ function aRetirerDeLbcVinted({ posted, numeros, enLigne, vendus, itemsLbc, liens
 function numerosVendusEbay(cmds) {
   if (!Array.isArray(cmds)) return null;
   const out = new Set();
-  for (const o of cmds) { if (!commandeEbayEngagee(o)) continue; for (const li of (Array.isArray(o.lineItems) ? o.lineItems : [])) { const k = cleNum(numLigneEbay(o, li)); if (k) out.add(k); } }
+  for (const o of cmds) { if (!commandeEbayEngagee(o)) continue; for (const li of (Array.isArray(o.lineItems) ? o.lineItems : [])) for (const n of numerosLigneEbay(o, li)) { const k = cleNum(n); if (k) out.add(k); } }
   return out;
 }
 // (1er nov., audit A1) Les N° VENDUS sur Vestiaire, par IDENTITÉ (annonce créée
@@ -30327,6 +30329,14 @@ const numEbayLu = (sku, itemId, dateMs, depuis) => {
 };
 // ⟦→ ecrans/Ebay.jsx #28⟧
 const numLigneEbay = (o, li) => numEbayLu(li && li.sku, li && (li.legacyItemId || li.itemId), Date.parse((o && o.creationDate) || ''));
+// (9 déc., lot ebay-lot-boite-defauts) Les N° qu'une ligne de commande eBay VEND : un LOT (`VRM-LOT-12-15`, posé par VRM à
+// la publication) en vend plusieurs, chacun relu par la MÊME règle qu'un SKU `VRM-{n°}` (une seule fiche le porte…) —
+// un N° « pas su » n'est pas vendu. Sinon, le N° de la ligne (`numLigneEbay`). Les chemins « vendu » passent par elle.
+const numerosLigneEbay = (o, li) => {
+  const lot = numerosDeSkuLot(li && li.sku);
+  if (lot) { const d = Date.parse((o && o.creationDate) || ''); return lot.map((n) => numEbayLu('VRM-' + n, null, d)).filter(Boolean); }
+  const n = numLigneEbay(o, li); return n ? [n] : [];
+};
 // Une commande eBay qui ENGAGE la paire : ni annulée, ni remboursée, ni en
 // paiement échoué. Un paiement en attente engage déjà : l'acheteur s'est engagé.
 // ⚠️ (revue argent, 19 oct.) « CANCEL_REJECTED » = eBay a REFUSÉ l'annulation :
@@ -30778,7 +30788,7 @@ function numerosDejaVendus({ numeros, autres, enLigne, vendusVinted, commandes, 
   else if (!Array.isArray(commandes)) pasSu.push('tes ventes eBay');
   else for (const o of commandes) {
     if (!commandeEbayEngagee(o)) continue;
-    for (const li of (Array.isArray(o.lineItems) ? o.lineItems : [])) pose(numLigneEbay(o, li), 'eBay');
+    for (const li of (Array.isArray(o.lineItems) ? o.lineItems : [])) for (const n of numerosLigneEbay(o, li)) pose(n, 'eBay');
   }
   if (ventesLbc === undefined) enCours = true;
   else if (!ventesLbc || typeof ventesLbc !== 'object') pasSu.push('tes ventes Leboncoin');
@@ -30862,9 +30872,7 @@ function doublesVenteEbay({ annonces, commandes, numeros, enLigne, vendusVinted,
   }
   if (enLigne) for (const o of (Array.isArray(commandes) ? commandes : [])) {
     if (!commandeEbayEngagee(o)) continue;
-    for (const li of (Array.isArray(o.lineItems) ? o.lineItems : [])) {
-      const n = numLigneEbay(o, li);
-      if (!n) continue;
+    for (const li of (Array.isArray(o.lineItems) ? o.lineItems : [])) for (const n of numerosLigneEbay(o, li)) {
       const ids = parNum.get(n) || [];
       const vendueVinted = vendusVinted ? ids.filter((id) => vendusVinted.has(id)) : [];
       const surVinted = ids.filter((id) => enLigne.has(id) && !vendueVinted.includes(id));
