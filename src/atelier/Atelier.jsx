@@ -109,7 +109,7 @@ function Vignette({ src, className = '', children = null, attrs = null }) {
 }
 
 // La BANDE de toutes les photos, sous la grande : la 1re « Couverture », toucher = la montrer, glisser = ranger, × = retirer.
-function Bande({ photos, choisie, onChoisir, onRanger, onRetirer, plus = null, coches = null }) {
+function Bande({ photos, choisie, onChoisir, onRanger, onRetirer, onReessayer = null, plus = null, coches = null }) {
   const ref = React.useRef(null);
   const glisse = React.useRef(null);
   const [tire, setTire] = React.useState(null);   // { cle, dx }
@@ -142,11 +142,15 @@ function Bande({ photos, choisie, onChoisir, onRanger, onRetirer, plus = null, c
         <div key={p.cle} role="listitem" className={'atv-bande-place' + (tire && tire.cle === p.cle ? ' is-tiree' : '')}
           style={tire && tire.cle === p.cle ? { transform: `translateX(${tire.dx}px) scale(1.08)` } : undefined}>
           <button type="button" className={'atv-bande-photo' + (p.cle === choisie ? ' is-choisie' : '')} data-atv-photo={p.cle} data-etat={p.etat}
-            aria-label={i === 0 ? tr('atv.photoCouv', { n: i + 1 }) : tr('atv.photoN', { n: i + 1 })}
-            onClick={() => onChoisir && onChoisir(p.cle)} onKeyDown={(e) => clavier(e, i)}
+            aria-label={p.etat === 'erreur' ? tr('atv.rate', { n: i + 1 }) : p.etat === 'file' ? tr('atv.prepare', { n: i + 1 }) : i === 0 ? tr('atv.photoCouv', { n: i + 1 }) : tr('atv.photoN', { n: i + 1 })}
+            onClick={() => { if (p.etat === 'erreur' && onReessayer) onReessayer(p.cle); if (onChoisir) onChoisir(p.cle); }} onKeyDown={(e) => clavier(e, i)}
             onPointerDown={(e) => debut(e, i, p.cle)} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={fin}>
             <img src={p.img || p.apercu} alt="" draggable="false"/>
             {i === 0 ? <span className="atv-couv">{tr('atv.couverture')}</span> : null}
+            {/* (10 déc., v4 « plus-photos ») L'état de CHAQUE photo à sa place, sans rien déplacer : un anneau qui tourne tant
+                qu'elle se prépare (mise au format sur l'appareil), « Pas lue » + réessayer si elle a raté. */}
+            {p.etat === 'file' ? <span className="atv-etat atv-etat-file" aria-hidden="true" data-atv-etat="file"><i/></span> : null}
+            {p.etat === 'erreur' ? <span className="atv-etat atv-etat-erreur" aria-hidden="true" data-atv-etat="erreur"><Glyphe nom="sync" taille={16}/></span> : null}
             {coches ? (coches(p, i) ? <span className="atv-coche" data-atv-coche=""><Glyphe nom="check" taille={12}/></span> : null) : null}
           </button>
           {onRetirer && i > 0 ? <button type="button" className="atv-bande-x" onClick={() => onRetirer(p.cle)} aria-label={tr('atv.retirerN', { n: i + 1 })} data-atv-retirer={p.cle}><Glyphe nom="close" taille={10}/></button> : null}
@@ -402,6 +406,21 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   }, [ouverte, depart, M]);
 
   const ranger = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); refPhotos.current = l; return l; });
+  // (10 déc., plus-photos) Une photo ratée se relance d'un toucher ; « Reprendre » remplace la photo montrée À SA PLACE (même rang,
+  // la couverture reste la couverture). Rien n'est écrit : la mise au format reste en mémoire, comme à l'ajout.
+  const reessayer = (cle) => {
+    const maj = (x) => (x.cle === cle ? { ...x, etat: 'file' } : x);
+    refPhotos.current = refPhotos.current.map(maj); setPhotos((o) => o.map(maj));
+    if (!file.current.includes(cle)) file.current.push(cle);
+    analyser();
+  };
+  const remplacer = (cle, liste) => {
+    const f = [...(liste || [])].filter(estImage)[0]; if (!f) return;
+    const u = URL.createObjectURL(f); urls.current.add(u);
+    const neuve = { cle: nouvelleCle(), source: f, apercu: u, etat: 'file', img: '', empreinte: null, heure: null, signature: null };
+    refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? neuve : x)); setPhotos(refPhotos.current);
+    setChoisie(neuve.cle); file.current.push(neuve.cle); analyser();
+  };
   const retirer = (cle) => setPhotos((o) => { const l = o.filter((p) => p.cle !== cle); refPhotos.current = l; if (choisie === cle) setChoisie(l[0] ? l[0].cle : ''); return l; });
 
   // « Continuer » (A5) : SON geste réserve le N° et pose la marque, photo par photo.
@@ -464,7 +483,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   let corps = null;
 
   if (etape === 'photos') {
-    const sous = !n ? tr('atv.couvSous') : n === 1 ? tr('atv.uneSous') : tr('atv.plusieursSous', { n });
+    const nPretes = photos.filter((p) => p.etat === 'pret').length;
+    const sous = !n ? tr('atv.couvSous') : nPretes < n && photos.some((p) => p.etat === 'file') ? tr('atv.prete', { n: nPretes, t: n }) : n === 1 ? tr('atv.uneSous') : tr('atv.plusieursSous', { n });
     const boutons = (
       <>
         <BoutonFichier appareil plein onFichiers={ajouter} attrs={{ 'data-atv-photo-bouton': '' }}><Glyphe nom="camera" taille={16}/>{tr('atv.photo')}</BoutonFichier>
@@ -483,11 +503,29 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
               <input type="file" accept="image/*" multiple className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; ajouter(l); }}/>
             </label>
           ) : (
-            <div className="atv-grande" data-atv-grande="">
-              {vue ? <img src={vue.img || vue.apercu} alt=""/> : <span className="atv-grande-vide"><Glyphe nom="camera" taille={30}/></span>}
+            <div className="atv-grande" data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
+              {vue ? <img src={vue.img || vue.apercu} alt=""/> : (
+                <span className="atv-grande-vide" data-atv-vide="">
+                  <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
+                  <b>{tr('atv.vide.titre')}</b><small>{tr('atv.vide.sous')}</small>
+                </span>)}
+              {vue && vue.etat === 'erreur' ? (
+                <button type="button" className="atv-grande-rate" onClick={() => reessayer(vue.cle)} data-atv-reessayer={vue.cle}>
+                  <Glyphe nom="sync" taille={18}/><span>{tr('atv.rate.court')} · {tr('atv.reessayer')}</span>
+                </button>) : null}
+              {vue ? (
+                <span className="atv-grande-gestes">
+                  <label className="atv-grande-geste" data-atv-reprendre={vue.cle}>
+                    <Glyphe nom="camera" taille={16}/><span>{tr('atv.reprendre')}</span>
+                    <input type="file" accept="image/*" capture="environment" className="atv-fichier" aria-label={tr('atv.reprendre')}
+                      onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; remplacer(vue.cle, l); }}/>
+                  </label>
+                  {n > 1 ? <button type="button" className="atv-grande-geste" onClick={() => retirer(vue.cle)} data-atv-retirer-grande={vue.cle}>
+                    <Glyphe nom="trash" taille={16}/><span>{tr('atv.retirer')}</span></button> : null}
+                </span>) : null}
             </div>)}
           {n || !ordinateur ? (
-            <Bande photos={photos} choisie={vue ? vue.cle : ''} onChoisir={setChoisie} onRanger={n > 1 ? ranger : null} onRetirer={retirer}
+            <Bande photos={photos} choisie={vue ? vue.cle : ''} onChoisir={setChoisie} onRanger={n > 1 ? ranger : null} onRetirer={retirer} onReessayer={reessayer}
               plus={<button type="button" className="atv-bande-plus" onClick={() => setImporter(true)} aria-label={tr('atv.ajouter')} data-atv-plus=""><Glyphe nom="plus" taille={18}/></button>}/>) : null}
           {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
         </div>

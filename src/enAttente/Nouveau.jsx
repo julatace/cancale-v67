@@ -150,35 +150,43 @@ export default function Nouveau({ ouverte, onFermer, actions = [], load = null, 
   React.useEffect(() => { signalerNouveau(ouverte); }, [ouverte]);
   React.useEffect(() => () => signalerNouveau(false), []);
   if (forme.current === 'ile') return <IleNouveau ouverte={ouverte} onFermer={onFermer} actions={actions} nAttente={nAttente} onEnAttente={onEnAttente} choisir={choisir} choisirFichiers={choisirFichiers}/>;
+  // ⚠️ (10 déc., v4 — Julien : « Fais un meilleur design pour le plus, quand on ajoute des photos ») LA FEUILLE v4 : en haut, LE
+  // geste du « + » — « Photos », un seul plein blanc de 54 —, dessous « Depuis mes photos » (la galerie, plusieurs d'un coup) sur la
+  // surface ; puis une liste groupée v4 (Publier, Scanner, Relier, Mes N° en attente). Les mêmes actions, les mêmes repères
+  // (`data-nv-action`), rien d'inventé ; entrée en cascade ≤ 120 ms, mouvement réduit : la feuille seule.
+  const principal = actions.filter((a) => a.principal);
+  const fichiers = actions.filter((a) => !a.principal && a.fichiers);
+  const autres = actions.filter((a) => !a.principal && !a.fichiers);
+  const nom = (a) => (a.sous ? `${a.libelle} — ${a.sous}` : a.libelle);
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('nv.titre')} className="nv-feuille" attrs={{ 'data-nv-feuille': String(actions.length) }}>
-      <div className="nv-grille" role="list">
-        {actions.map((a, i) => (
-          <div key={a.cle} role="listitem" className={a.principal ? 'nv-place is-principal' : 'nv-place'}>
-            {a.fichiers ? (
-              <label className="nv-tuile" style={{ '--i': i }} data-nv-action={a.cle} {...(a.attrs || {})}>
-                <span className="nv-tuile-icone" aria-hidden="true">{a.icone}</span>
-                <span className="nv-tuile-textes" aria-hidden="true"><span className="nv-tuile-titre">{a.libelle}</span>{a.sous ? <span className="nv-tuile-sous">{a.sous}</span> : null}</span>
-                <input type="file" accept="image/*" multiple className="nv-fichier" aria-label={a.sous ? `${a.libelle} — ${a.sous}` : a.libelle} onChange={choisirFichiers(a)} data-nv-fichiers=""/>
-              </label>
-            ) : (
-            <button type="button" className={a.principal ? 'nv-tuile is-principal' : 'nv-tuile'} style={{ '--i': i }} onClick={choisir(a)}
-              aria-label={a.sous ? `${a.libelle} — ${a.sous}` : a.libelle} data-nv-action={a.cle} {...(a.attrs || {})}>
-              <span className="nv-tuile-icone" aria-hidden="true">{a.icone}</span>
-              <span className="nv-tuile-textes" aria-hidden="true">
-                <span className="nv-tuile-titre">{a.libelle}</span>
-                {a.sous ? <span className="nv-tuile-sous">{a.sous}</span> : null}
-              </span>
-            </button>)}
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('nv.titre')} className="nv-feuille nv-v4" attrs={{ 'data-nv-feuille': String(actions.length), 'data-nv-v4': '' }}>
+      <div className="nv-v4-haut" role="list">
+        {principal.map((a, i) => (
+          <div key={a.cle} role="listitem" className="nv-v4-place" style={{ '--i': i }}>
+            <button type="button" className="nv-v4-plein" onClick={choisir(a)} aria-label={nom(a)} data-nv-action={a.cle} {...(a.attrs || {})}>
+              <span className="nv-v4-ic" aria-hidden="true">{a.icone}</span><span className="nv-v4-mot" aria-hidden="true">{a.libelle}</span>
+            </button>
+            {a.sous ? <p className="nv-v4-sous" aria-hidden="true">{a.sous}</p> : null}
+          </div>
+        ))}
+        {fichiers.map((a, i) => (
+          <div key={a.cle} role="listitem" className="nv-v4-place" style={{ '--i': principal.length + i }}>
+            <label className="nv-v4-second" data-nv-action={a.cle} {...(a.attrs || {})}>
+              <span className="nv-v4-ic" aria-hidden="true">{a.icone}</span><span className="nv-v4-mot" aria-hidden="true">{a.libelle}</span>
+              <input type="file" accept="image/*" multiple className="nv-fichier" aria-label={nom(a)} onChange={choisirFichiers(a)} data-nv-fichiers=""/>
+            </label>
           </div>
         ))}
       </div>
-      {onEnAttente ? (
-        <Groupe attrs={{ 'data-nv-en-attente': nAttente == null ? '' : String(nAttente) }}>
+      <Groupe className="nv-v4-liste" attrs={{ 'data-nv-en-attente': nAttente == null ? '' : String(nAttente) }}>
+        {autres.map((a) => (
+          <Rangee key={a.cle} titre={a.libelle} sousTitre={a.sous || ''} icone={a.icone} fin="chevron" onClick={choisir(a)} attrs={{ 'data-nv-action': a.cle, ...(a.attrs || {}) }}/>
+        ))}
+        {onEnAttente ? (
           <Rangee titre={tr('nv.enAttente')} sousTitre={nAttente ? tr('nv.enAttenteSous') : tr('nv.enAttenteVide')} icone={<Glyphe nom="box" taille={22}/>}
             valeur={nAttente ? String(nAttente) : null} fin="chevron" onClick={() => { onFermer(); setTimeout(onEnAttente, 0); }} attrs={{ 'data-nv-action': 'en-attente' }}/>
-        </Groupe>
-      ) : null}
+        ) : null}
+      </Groupe>
     </Feuille>
   );
 }

@@ -185,4 +185,13 @@ export default {
   "atvp.champ.couleur": "Color",
   "atvp.champ.pointure": "Número",
   "atvp.champ.autre": "Un detalle",
+  "atv.vide.titre": "Añade tus fotos",
+  "atv.vide.sous": "La 1.ª será la portada. Arrastra para cambiar el orden.",
+  "atv.prepare": "Foto {n} en preparación",
+  "atv.rate": "Foto {n} no leída · toca para reintentar",
+  "atv.rate.court": "No leída",
+  "atv.reessayer": "Reintentar",
+  "atv.reprendre": "Repetir",
+  "atv.retirer": "Quitar",
+  "atv.prete": "{n} de {t} listas",
 };

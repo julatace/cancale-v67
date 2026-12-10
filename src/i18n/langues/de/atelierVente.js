@@ -185,4 +185,13 @@ export default {
   "atvp.champ.couleur": "Farbe",
   "atvp.champ.pointure": "Schuhgröße",
   "atvp.champ.autre": "Ein Detail",
+  "atv.vide.titre": "Füge deine Fotos hinzu",
+  "atv.vide.sous": "Das 1. ist das Titelbild. Zum Ordnen ziehen.",
+  "atv.prepare": "Foto {n} wird vorbereitet",
+  "atv.rate": "Foto {n} nicht gelesen · tippen zum Wiederholen",
+  "atv.rate.court": "Nicht gelesen",
+  "atv.reessayer": "Erneut versuchen",
+  "atv.reprendre": "Neu aufnehmen",
+  "atv.retirer": "Entfernen",
+  "atv.prete": "{n} von {t} bereit",
 };

@@ -185,4 +185,13 @@ export default {
   "atvp.champ.couleur": "Colour",
   "atvp.champ.pointure": "Shoe size",
   "atvp.champ.autre": "A detail",
+  "atv.vide.titre": "Add your photos",
+  "atv.vide.sous": "The 1st one is the cover. Drag to change the order.",
+  "atv.prepare": "Photo {n} being prepared",
+  "atv.rate": "Photo {n} not read · tap to retry",
+  "atv.rate.court": "Not read",
+  "atv.reessayer": "Retry",
+  "atv.reprendre": "Retake",
+  "atv.retirer": "Remove",
+  "atv.prete": "{n} of {t} ready",
 };
