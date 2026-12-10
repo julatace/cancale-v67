@@ -321,7 +321,7 @@ const RetoursAVerifier = aLaDemandeDiscret(() => chargerRetours().then((m) => ({
 // ⟦← App.jsx #27⟧
 import { lireBordereauRetour, lireDemandeRetourAchat, estBordereauRetour, PREFIXE_DEMANDE_RETOUR } from '../../api/_lib/retour-email.js';   // (15 nov., lot retours) LA règle du serveur, relue ici
 import { pasAPasVente } from "../retourPasAPas.js";
-import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie } from "../litigesEcran.js";
+import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie, litigesDuSite, NOM_SITE as NOM_SITE_LITIGE } from "../litigesEcran.js";
 // ⟦← App.jsx #28⟧
 import {centimes,coutsVente,beneficePaire,champsCharges,poserForfaitEmballage,forfaitEmballagePose} from "../beneficePaire.js";
 import { coutReelVente, netDeVenteRangee, ficheDeLaRegle } from "../coutReel.js";   // (21 nov., lot rentabilite) le coût réel de chaque vente
@@ -617,7 +617,9 @@ import { suiviRetourVente, suiviRetourAutreSite, numerosPartages, retoursEnRoute
 const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
 const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
 import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
-import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';   // (22 nov., intégration finale)
+import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
+import { CarteRetraits, nCarteRetraits, remettreEbayAnnulees } from '../retrait/FeuilleRetrait.jsx';   // (9 déc.) « Retirée partout »
+import { NUM_RETRAIT_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale)
 import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration finale)
 import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } from '../TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
@@ -5903,7 +5905,8 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
   })();
   return <AujourdhuiV2 {...reste} onNav={onNav} calculer={calculer} outils={OUTILS_AUJOURDHUI} porteMonnaie={porteMonnaie}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}
-    onMessages={() => { if (onNav) onNav('messages'); }} onJournal={() => { if (onNav) onNav('settings'); }}/>;
+    onMessages={() => { if (onNav) onNav('messages'); }} onJournal={() => { if (onNav) onNav('settings'); }}
+    onReglage={(id) => { DEMANDE_REGLAGE_SOUS.id = id; if (onNav) onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }}/>;
 }
 // ⟦← App.jsx #250⟧
 // (31 oct.) Plus d'interrupteur dans Réglages → Affichage (sa décision) : le
@@ -6711,7 +6714,7 @@ function PointsRelaisAchats({ v3 = false } = {}) {
 }
 // (5 déc., A2) L'identité du compte d'un achat Vinted (« vinted:{uid} », celui sous lequel SA lecture l'a rangé) : la clé du filtre Comptes.
 const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {}); return id ? 'vinted:' + id : ''; };
-function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
+function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
@@ -14949,7 +14952,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // le bouton de Ventes) — le plein « Imprimer N » du disque de la barre du bas dit ce nombre-là, jamais un autre.
       try { const r = resumeLot(lignesLotTous()); if (r && Number.isFinite(r.partent)) v.lot = r.partent; } catch (_) {}
       const avant = load('vrm_colis_prets', null);
-      if (!avant || avant.prets !== v.prets || avant.aImprimer !== v.aImprimer || avant.total !== v.total || avant.lot !== v.lot) save('vrm_colis_prets', v);
+      // (9 déc., capture de Julien : Aujourd'hui v4 « Aucun bordereau à imprimer » alors que Ventes en avait de prêts) Et une fois
+      // l'heure même sans changement, comme `vrm_colis_aposter` : Aujourd'hui ne croit qu'une publication de moins de 12 h
+      // (`publicationColisFraiche`) — un nombre stable gardait la date de sa première écriture et passait pour périmé.
+      const vieille = !avant || !Number.isFinite(Number(avant.at)) || Date.now() - Number(avant.at) > 3600000;
+      if (vieille || avant.prets !== v.prets || avant.aImprimer !== v.aImprimer || avant.total !== v.total || avant.lot !== v.lot) save('vrm_colis_prets', v);
     } catch (_) {}
   /* eslint-disable-next-line */ }, [sub, labelsPrets, sales.items, emailBords, labelsCaptes, numeros, bordsPrinted, shipDone]);
   // Identité certaine des ventes (transaction → annonce). Une seule lecture, en
@@ -23259,6 +23266,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         compteNom: ad.accountName || nomL(compte),
         titre: ad.subject || ad.title,
         photo: ad.images?.[0],
+        prix: ad.price,   // (9 déc.) le guide « Retirée partout » montre le prix de CETTE annonce (lu, jamais deviné)
         capture: ad.seenAt,
         active: !annonceLbcEnVente(ad, venduesL)
           ? false
@@ -23300,6 +23308,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         compteNom: a._compteNom || a._compte || "eBay",
         titre: a.title,
         photo: a.photo,
+        prix: a.price,
         capture:
           Number(
             ea.lignes?.find((l) => l.compte.ref === (a._compte || "principal"))
@@ -23355,6 +23364,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           compteNom: accNameOf(it._acc || {}),
           titre: it.title,
           photo: it.photo,
+          prix: it.price,
+          taille: it.size_title || it.size || '',
           capture: listings.lues?.[String(it._acc?.vinted_user_id)],
           active: !ventesVintedProuvees.has(String(it.id)),
           lien: /^\d+$/.test(String(it.id))
@@ -23362,12 +23373,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             : null,
           onglet: "cat_annonces",
         });
+    // (9 déc.) Le prix de la vente (lu sur SA commande, en euros ; sinon rien) : « Vendue sur Vinted · 58 € » du guide.
+    const montantVinted = new Map();
+    for (const o of sales.items || []) if (txnItem[String(o.transaction_id)]) { const m = montantCommandeLu(o); if (m != null && m > 0) montantVinted.set(String(txnItem[String(o.transaction_id)]), m); }
     for (const id of ventesVintedProuvees)
       ventes.push({
         id: String(id),
         numero: numeros[id]?.numero,
         plateforme: "Vinted",
         engagee: true,
+        ...(montantVinted.has(String(id)) ? { montant: montantVinted.get(String(id)) } : {}),
       });
     for (const o of sales.items || [])
       if (
@@ -23435,13 +23450,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const t = setTimeout(async () => {
       let l;
       let rp;
-      try { const data = await chargerRetraitsMulti(); l = listeMasquerAilleurs(data, articlesVendusAilleurs(data)); rp = listeRetirerPartout(data); }
+      let dataRp = null;
+      try { const data = await chargerRetraitsMulti(); dataRp = data; l = listeMasquerAilleurs(data, articlesVendusAilleurs(data)); rp = listeRetirerPartout(data); }
       catch (_) { l = listeMasquerAilleurs(null, null); rp = listeRetirerPartout(null); }
       // (22 nov., « beaucoup plus fluide ») Republiées à chaque passage avec une heure neuve (`at`), ces deux listes rendaient les
       // écrans gardés périmés à CHAQUE changement d'onglet (banc fluidite-generale : `vinted_masquer_ailleurs`,
       // `vrm_retirer_partout` avant chaque toucher ⇒ Ventes, Achats, Ma journée remontés, 1 à 4 s). Le même contenu n'est
       // réécrit qu'une fois l'heure (l'extension les juge fraîches 48 h : MASQ_AGE_MAX_MS, RP_AGE_MAX_MS) ; un contenu changé part tout de suite.
-      if (vivant) { publierSiNeuf(MASQUER_CLE, l); publierSiNeuf(RETIRER_CLE, rp); }   // (21 nov., ext. 5.426) les AUTRES sites aussi : Leboncoin, Vestiaire, eBay (src/retirerPartout.js)
+      if (vivant) { publierSiNeuf(MASQUER_CLE, l); publierSiNeuf(RETIRER_CLE, rp); }
+      // (9 déc.) Vente annulée ⇒ l'annonce eBay mise en PAUSE par VRM revient à sa quantité (liste complète, annonce VUE, plus vendue).
+      if (vivant && dataRp) remettreEbayAnnulees(dataRp, rp).catch(() => {});   // (21 nov., ext. 5.426) les AUTRES sites aussi : Leboncoin, Vestiaire, eBay (src/retirerPartout.js)
     }, 6000);
     return () => { vivant = false; clearTimeout(t); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -25357,8 +25375,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const nListe = resteAF.length + (trancherVu ? 1 : 0);
               // (15 nov., retrait-ailleurs) « À retirer ailleurs » EN TÊTE, au-dessus des autres alertes d'argent.
               const raTete = articlesTeteRA().length > 0;
-              const alertesHaut = alertesAF.length || raTete ? (
+              // (9 déc.) « Retirée partout » : une carte par vente prouvée encore en ligne ailleurs, en tout premier (src/retrait/).
+              const rpTete = nCarteRetraits() > 0 || !!NUM_RETRAIT_LIEN;
+              const alertesHaut = alertesAF.length || raTete || rpTete ? (
                 <section className="sj-alertes" ref={retenirAlertesHaut} aria-label={tr('sj.alertes')} data-sj-alertes={alertesAF.length}>
+                  {rpTete ? <CarteRetraits/> : null}
                   {raTete ? blocRetirerAilleurs(true) : null}
                   {alertesAF.length ? <div className="vrm-day-task-list" data-alertes-argent="">{alertesAF}</div> : null}
                 </section>
@@ -25603,7 +25624,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 let srcV = null; if (o) { try { srcV = photosVenteVintedCandidates(o, an ? [an] : (listings.items || []), item, photosVentesArchivees, photosVentesTransactions, fiche)[0] || null; } catch (_) { srcV = null; } }
                 const photo = (o ? orderPhoto(o) : null) || (o && o.transaction_id != null ? photoVenteParTx.get(String(o.transaction_id)) : null) || srcV
                   || (x.plateforme === 'Vinted' && x.tx ? photoVentePubliee(String(x.tx)) : null) || (an ? orderPhoto(an) : null) || (fiche && fiche.photo) || null;
-                return { cle: x.cle, tx: x.tx != null ? String(x.tx) : '', site: x.plateforme, ts: x.ts, prix: montant(x.eur), titre, photo, num,
+                // (9 déc., Aujourd'hui v4 — capture de Julien : deux carrés gris vides) La marque de CETTE vente (sa commande, son annonce,
+                // sa fiche : par identité) : sans photo, la vignette porte le N°, sinon l'initiale de la marque — jamais un carré vide.
+                const marque = String((o && (o.brand_title || o.brand)) || (an && (an.brand_title || an.brand)) || (fiche && (fiche.brand || fiche.marque)) || '').trim();
+                return { cle: x.cle, tx: x.tx != null ? String(x.tx) : '', site: x.plateforme, ts: x.ts, prix: montant(x.eur), titre, photo, num, marque,
                   ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} } : () => { if (onNav) onNav('cat_ventes'); } };
               });
               return { etat: 'lu', lignes };
@@ -25619,7 +25643,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 ouvrir: () => { demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null}
               photoDouble={photoDouble && photoDouble.groupes.length ? { n: photoDouble.groupes.length, groupes: photoDouble.groupes,
                 ouvrir: () => { demanderVue('photodouble'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'photodouble' })); } catch (_) {} if (onNav) onNav('cat_annonces'); } } : null}
-              haut={!baseKO ? <><RepriseAppareil titreDe={(id) => { const f = ficheUniqueDuNumero(numeros, cleNum(id)); if (!f) return ''; const t = String(f.title || '').trim(), z = String(f.size || '').trim(); return t && z && !t.includes(z) ? tr('af.rep.taille', { titre: t, taille: z }) : t; }}
+              retrait={!baseKO ? <CarteRetraits/> : null}
+              haut={!baseKO ? <><CarteRetraits marge/><RepriseAppareil titreDe={(id) => { const f = ficheUniqueDuNumero(numeros, cleNum(id)); if (!f) return ''; const t = String(f.title || '').trim(), z = String(f.size || '').trim(); return t && z && !t.includes(z) ? tr('af.rep.taille', { titre: t, taille: z }) : t; }}
                 onOuvrir={(id) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(id) })); } catch (_) {} }}/><BienDemarrerApp comptes={accounts} comptesLus={!!accountsReady} onNav={onNav}
                 lecture={(Array.isArray(listings.items) && listings.items.length > 0) || (Array.isArray(sales.items) && sales.items.length > 0) ? true : null}/></> : null}
               pret={baseKO || [xE, xR, xM, xP].every((x) => !!x && !x.pasSu)}
@@ -25629,7 +25654,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               colis={nE ? colisJournee.map((c) => ({ ...c, fl: attrsFicheLigne({ contexte: 'journee', site: c.site, cle: 'j' + c.cle, nums: c.num ? [String(c.num)] : [], tx: c.site === 'vinted' ? String(c.cle).slice(2) : '', item: c.idAnnonce || '', photo: typeof c.photo === 'string' ? c.photo : '', titre: c.titre || '', prix: c.prix || '' }) })) : []}
               retraits={{ n: nR, pasSu: nR == null, points: pointsJ, nPoints: Math.max(1, pointsJ.length), premier: premierJ, prevision: lu(xR) && xR.t.prevision ? xR.t.prevision : null }}
               groupes={baseKO ? null : groupesJ} alerte={alerteJ} ventes={dernieresJ}
-              plein={nPrets > 0 ? { n: nPrets, exact: !(em && em.exact === false), txt: tr('v2.imprimerCourt'), faire: () => { poserPendingBordPrint('imprimer'); if (onNav) onNav(xE.tab); } } : null}
+              plein={nPrets > 0 ? { n: nombreAImprimer(nPrets, em && em.nRetours), exact: !(em && em.exact === false), txt: tr('v2.imprimerCourt'), faire: () => { poserPendingBordPrint('imprimer'); if (onNav) onNav(xE.tab); } } : null}
+              // (9 déc., v4) Les bordereaux prêts : SUS (0 compris) · pas sus (ni lus ici, ni publiés frais par Ventes) · en lecture
+              // (undefined). « Aucun bordereau à imprimer » ne se dit que sur « su » (§5 : « pas su » ne vaut pas « aucun »).
+              pretsSu={!lu(xE) ? (xE && xE.pasSu ? false : undefined) : nE === 0 || xE.t.pretsSu !== false || nPrets > 0}
+              allerBordereaux={onNav ? () => onNav(xE && xE.tab ? xE.tab : 'cat_ventes') : null}
               onScanner={() => ouvrirRetrouver('journee')}
               // (27 nov., lot scan-ce-matin) « CE MATIN » : la liste ordonnée de Julien. Chaque nombre vient de SON propriétaire
               // (aucun recompté ici) : la case « Messages » (`xM`), les bordereaux PRÊTS d'« À envoyer » (`nPrets`, le même que
@@ -26073,7 +26102,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       )}
 
       {/* (23 nov., lot litiges-retours) « Litiges et retours » : TOUS les sites, ventes ET retours d'achat (src/litigesTousSites.js). */}
-      {curSub==='litiges' && <LitigesEnCours r={litigesVentesEcran} bi={retoursModeles} ra={litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<ScreenHead icon="alert" title={tr('lit2.titre')}/>}/>}
+      {/* (9 déc., lot espace-ebay) Venu de l'onglet eBay : filtré sur eBay (`litigesDuSite`) ; les retours d'ACHAT (Vinted) ne
+          s'y montrent pas ; « Tout voir » retire le filtre. */}
+      {curSub==='litiges' && <LitigesEnCours r={siteLitiges ? litigesDuSite(litigesVentesEcran, siteLitiges) : litigesVentesEcran} bi={retoursModeles} ra={siteLitiges ? null : litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<><ScreenHead icon="alert" title={tr('lit2.titre')}/>{siteLitiges ? <div className="vrm-lit-filtre" data-litiges-filtre={siteLitiges} style={{ padding: '0 16px 8px' }}><Natif.Bouton variante="texte" onClick={() => onSiteLitiges && onSiteLitiges(null)} attrs={{ 'data-litiges-tout-voir': '' }}>{tr('ebe.litiges.filtre', { site: NOM_SITE_LITIGE[siteLitiges] || siteLitiges })}</Natif.Bouton></div> : null}</>}/>}
       {/* (11 nov., lot retours-litiges) La feuille « Pas à pas » d'une carte (src/retourPasAPas.js) : recalculée à
           chaque rendu — « Paire revenue » passe par `remettreDepuisCarte` (SON N°, conflit DEMANDÉ). */}
       {curSub==='litiges' && papCle && (() => {
@@ -28764,8 +28795,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}
         {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats"/></div>)}
         {/* (14 nov., lot messages-achats-plus) Même annonce achetée deux fois (131), carnet des vendeurs (125),
-            liste de recherche (111) : sous la liste, comme les sources (la liste d'abord). */}
-        {secV3('plus', tr('av3.pourAcheter'), dansPlateforme && !modeRetraits && !baseKO && apresListePret && <div className="vrm-pour-acheter-bloc" style={{ margin: '0 16px' }}><AchatsPlus achats={buysBase} carte={carteAchetees} achatParTx={achatParTxPlus}
+            liste de recherche (111) : sous la liste, comme les sources (la liste d'abord).
+            (9 déc., onglets-v3 achats 1512) `flow-root` : la marge de sa carte reste DEDANS — quand son morceau arrivait (squelette
+            ⇒ lignes), la marge passait à travers le bloc et « Pour acheter » descendait de 12 px. */}
+        {secV3('plus', tr('av3.pourAcheter'), dansPlateforme && !modeRetraits && !baseKO && apresListePret && <div className="vrm-pour-acheter-bloc" style={{ margin: '0 16px', display: 'flow-root' }}><AchatsPlus achats={buysBase} carte={carteAchetees} achatParTx={achatParTxPlus}
           nomCompte={(u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === String(u)); return a ? accNameOf(a) : ''; }}
           lireVendeurs={lireVendeursAchats} lireBilan={() => lireMeilleures(AUTH.user?.id || '')} estAnnule={achatAnnule}
           montant={(o) => { const d = o && o.price && o.price.currency_code; return d && d !== 'EUR' ? null : montantCommandeLu(o); }}
