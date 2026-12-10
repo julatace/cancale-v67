@@ -413,6 +413,15 @@
   :root:root body .vrm-main [data-mail-tete-v2] { display: none !important; }
 
   :root:root body .vrm-main .vrm-fav-tous { padding: 0 22px !important; }
+
+  /* ═══ (10 déc., v4-suite) Les autres écrans ouverts du Menu et « Ma semaine » : la même tête que Messages (rond de retour, grand titre
+     34/700 SOUS la barre, gouttière 22) ; le titre que l'écran posait lui-même (ScreenHead, le même mot) est caché — le « ? » et les
+     boutons de sa ligne restent. Un en-tête vide ne garde aucune hauteur. ═══ */
+  :root:root body [data-v4-page] + .n-v3-titre-ligne { padding: 4px 22px 20px !important; }
+  :root:root body [data-v4-page] + .n-v3-titre-ligne > h1.n-v3-titre-dessous { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main .vrm-screen-head-doublon .vrm-display, :root:root body .vrm-main .vrm-screen-head-doublon .vrm-screen-repere { display: none !important; }
+  :root:root body .vrm-main header.vrm-tache-tete[data-titre-ecran-grand] > h1 { display: none !important; }   /* Communauté : la tête générique d'App, le même mot */
+  :root:root body .vrm-main .vrm-screen-head-doublon:not(:has(.vrm-screen-actions, .vrm-phrase-ecran, [data-sous-titre], [data-date-tete])) { display: none !important; }
 }
 }
 
