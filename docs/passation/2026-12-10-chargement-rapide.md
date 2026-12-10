@@ -175,6 +175,52 @@ Les 25 fichiers d'`App.css` qui pèsent le plus de règles inutiles au premier �
   démarrage.
 - Statique : `/assets/*` est servi `public, max-age=31536000, immutable` (vercel.json) ; Vercel compresse en brotli.
 
+### Suite 4 (10 déc. nuit) : CSS mort retiré, feuilles différées
+
+**Chiffres.** `App-*.css` : 2 931,24 Ko (gzip 413,46) → **2 591,49 Ko (gzip 370,20)**, −11,6 % ; sources CSS 3 707 → 3 358 Ko ;
+`index-*.css` inchangé (33,55 Ko). 122 fichiers retouchés, un commit chacun (« CSS mort : … ») ; aucun fichier vidé, donc aucun import retiré.
+
+**Méthode.**
+- `scripts/_css-selecteurs.cjs` découpe chaque règle des sources et « élargit » son sélecteur pour qu'il réponde dès que le
+  composant est rendu, quel que soit son état (pseudo-classes, `:not`, `:has`, combinateurs `+ ~ >`, attributs retirés ; une classe
+  par composé ; classes posées par `classList`/`className`/`setAttribute`/`dataset` jamais exigées ; préfixes construits ⇒
+  `[class*="x-"]` ; sélecteur illisible ⇒ `*`, gardé).
+- `scripts/bancs/_css-collecte.cjs` (préchargé par `-r` sur n'importe quel banc) injecte les sélecteurs pas encore vus et les teste
+  après chaque mutation du DOM ; union dans un JSON.
+- `scripts/bancs/balayage-css.cjs` : chaque racine `?tab=`, défilement, toucher de chaque élément touchable, feuilles et sous-pages
+  en profondeur ; vues 390/1024/1512, sombre et clair ; modes `api-muette`, `api-en-panne`, `sans-abonnement`, `sans-session`,
+  `injoignable`, `hors-ligne`. Plus les robots existants (popups-propre, abonnement-propre, connexion-claire, stock-v4,
+  ebay-visuel, achats-vitrine, stats-vitrine…) et une passe `styles-identiques UNE_FOIS=1` sous le collecteur.
+- Union vue : 4 250 sélecteurs élargis sur 12 406.
+- `scripts/css-morte.cjs --ecrire` retire. **Politique sûre (après deux versions trop agressives, voir leçons)** :
+  design en service et fichiers de fonction : une règle ne part que si elle est morte au balayage ET « morte au texte » (une
+  classe exigée n'apparaît dans aucun jeton du code) ; liste explicite des fichiers de designs abandonnés (`ANCIENNES` :
+  styles-mineral, -premium, -design-2026, -captures, -visuel(-2), -vitrine, -finition, -systeme, -listes…, design/fusion,
+  jetons, studio-*, verre-*) : morte au balayage suffit, SAUF si elle exige une classe écrite dans le code mais jamais vue
+  (`composantJamaisVu` — composant vivant que le balayage n'a pas rendu). Les blocs `@layer` ne sont jamais retirés (la 1re
+  apparition fixe l'ordre des couches) ; une liste de sélecteurs n'est raccourcie que sans préfixe moteur.
+
+**Leçons.**
+- 1re version (retrait dynamique partout) : 1 998 Ko, mais `styles-identiques` rouge — `.vrm-colis-resume` 4 → 10 px de marge
+  (une règle de `styles-listes.css` vue seulement dans l'état « abonnement pas su ») ⇒ modes `api-muette`/`api-en-panne` ajoutés.
+- 2e version (anciens designs seulement) : 2 056 Ko, mais retirait tout `studio-achats-relier.css` (`vrm-aar-*`, la carte
+  `AchatsARelier` de Comptabilite.jsx, vivante, qui n'apparaît qu'avec des données précises) ⇒ garde `composantJamaisVu`.
+- Reste jamais vu mais GARDÉ par prudence : ~1 311 Ko de sources (familles vrm-ann, vrm-fu, vrm-ledger, vrm-colis, vrm-fiche,
+  vrm-chat, vrm-fp, vrm-msg…). Pour aller plus loin : un rendu ciblé de chaque composant (données qui l'allument), puis relancer
+  `css-morte --rapport`.
+
+**Feuilles différées (tranche 2).** `src/chargementSur.js` : un préchargement d'onglet au repos (`prechargerSansStyle`) télécharge
+le morceau et sa feuille sans l'appliquer (`media="not all"` + `data-vrm-differee`) ; la feuille s'active au 1er rendu d'un composant
+`lazySur`, au 1er geste, ou à `vrm:aller`/`popstate` (`activerFeuillesDifferees`). `copieEcran` ignore les feuilles différées.
+Banc `feuilles-differees` : F1 (4 feuilles téléchargées et inactives au démarrage : AchatsTableau, AnnoncesEgalite, RetraitsPoints,
+FilsTous), F2 (45 feuilles actives après Messages puis Achats) ; rouge sur le code d'avant (F1) et sous `MUTATION=activation` (F2).
+Pas fait : `stats.css` reste chargée au démarrage (dépendance statique du morceau `Comptabilite`, `ArgentARevenir`) ;
+FichePaire se charge après le 1er geste (inchangé).
+
+**Pas fait** : la découpe contiguë de la feuille (greffon Vite + chargeur), le cran de `budget-vitesse` (la mesure locale du `js`
+varie de 1 513 à 1 973 Ko pour un même build sur la machine chargée : aucun gain prouvé à reporter, plafonds laissés tels quels),
+Stock « Menu » qui glisse de 4–10 px / « Tout » sélectionné tard, Annonces −3 px vers 5–10 s.
+
 ## Preuves
 
 | contrôle | avant (chargement-stable) | après |
