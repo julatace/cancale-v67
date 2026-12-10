@@ -9106,7 +9106,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (la publication `vusTx` : le widget n'ajoute jamais un achat que l'app a vu, quelle que soit sa décision).
   // Pas su (bordereaux pas lus) ⇒ rien n'est écarté.
   const txRetourAchat = useMemo(() => txAchatsEnRetour(retoursAchatLus ? retoursAchatLus.bords : null, { demandes: retoursAchatLus ? retoursAchatLus.demandes : null, achats: buysBase }), [retoursAchatLus, buysBase]);
-  const auRelaisVus = useMemo(() => buysBase.filter(o => isAtRelayStatus(o.status) && !pickupDone[String(o.transaction_id)]), [buysBase, pickupDone]);
+  const auRelaisVus = useMemo(() => buysBase.filter(o => isAtRelayStatus(o.status) && !achatAnnule(o) && !pickupDone[String(o.transaction_id)]), [buysBase, pickupDone]);   // (10 déc.) un achat annulé (SON champ machine) n'est jamais au point relais
   const vintedToPickup = useMemeContenu(useMemo(() => auRelaisVus.filter(o => !achatEnRetour(o, txRetourAchat)), [auRelaisVus, txRetourAchat]));
   // (23 oct.) LES ACHATS QUI PEUVENT RELIER UN COLIS D'E-MAIL À SA COMMANDE (le
   // n° de suivi lu dans la transaction, une identité, §5) : ceux au point relais
@@ -9206,7 +9206,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // un état terminal : 450 finalisée, ≥ 500 annulée, expédition « non réclamée ».
   // (revue du 23 oct., n° 3) La règle vit dans api/_lib/suivi-colis.js
   // (`finDeCommandeAchat`) : le rappel du matin la lit aussi (§11).
-  const finCommandeAchat = (o) => (o ? finDeCommandeAchat({ statut: o.status, etat: etatTxn(o.transaction_id), auRelais: isAtRelayStatus(String(o.status || '')), retour: achatEnRetour(o, txRetourAchat) }) : null);
+  const finCommandeAchat = (o) => (o ? finDeCommandeAchat({ statut: o.status, etat: etatTxn(o.transaction_id), auRelais: isAtRelayStatus(String(o.status || '')), retour: achatEnRetour(o, txRetourAchat), annule: achatAnnule(o) }) : null);
   // (5 nov.) LES LIGNES DE SUIVI DES COLIS À RETIRER = les e-mails + les colis lus dans
   // ses comptes Mondial Relay (src/retraitQr.js), de la MÊME forme, reliés par le n° de
   // suivi seulement (§5). Toute la règle d'en dessous s'applique telle quelle (§11) :
@@ -15481,7 +15481,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // lieu, le code et le QR de retrait (ils ne s'affichent qu'à l'étape 3) —
   // 4 achats ce jour-là. `phaseReception` avait déjà la parade ; l'étiquette
   // ne l'avait jamais reprise.
-  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) || '' });   // la règle : niveau module (§11)
+  // (10 déc. après-midi, quatre cases) Un colis « reparti » que SEULE l'annulation de SA commande dit (preuve 'vinted' posée par
+  // `finDeCommandeAchat({ annule })`, sans phrase « non réclamée / retournée » ni transporteur) n'est pas un retour : l'achat reste
+  // « Annulé » (case Annulés). Un colis que le transporteur, l'e-mail ou la phrase de Vinted disent reparti reste un retour.
+  //   (Écrit DANS `achatStage` : la règle est extraite telle quelle par les audits — loi 8, un helper hors d'elle n'y existe pas.)
+  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '' });   // la règle : niveau module (§11)
   // (1er déc., lot achats-suivi-complet — « fais vraiment le suivi du retour, ainsi que de l'argent dont je vais me faire rembourser »)
   // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
   // transporteur de SON n°, la preuve de la règle des retraits) et son argent (payé lu, remboursement LU par e-mail sous SON n°).
@@ -23708,7 +23712,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     {id:'messages-vinted',libelle:'Conversations Vinted',onglet:'cat_msg',comptes:accounts.filter(a=>!acctOff(a.vinted_user_id)).map(a=>({uid:String(a.vinted_user_id),nom:accNameOf(a)})),items:Array.isArray(convs.items)?convs.items.map(c=>({id:c.id,compte:String(c._acc?.vinted_user_id||''),titre:c.description||c.title||c.opposite_user?.login,valeurs:[c.last_message,c.updated_at,c.unread]})):null,charge:convs.loading,erreur:convs.error,echecs:(convs.ko||[]).map(a=>String(a.vinted_user_id)),partiel:true,revision:accounts.map(a=>_harvestSeen[`${a.vinted_user_id}_inbox`])}
   ];
   // (5 déc.) « Annulées » : la liste de VentesToutes, comme « Toutes ».
-  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && ongletColis !== 'toutes' && ongletColis !== 'annulees';
+  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && !['toutes', 'annulees', 'terminees', 'retours'].includes(ongletColis);
   return (
     // (11 nov., lot ventes-achats-visuel) En SECTION de Ventes / Achats (`colisDans`), le bas de 40 px de l'ancien
     // écran Colis laissait un trou avant la suite de l'écran : 12 px suffisent ; les outils de « À retirer »
@@ -28588,13 +28592,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const libMois = (() => { const t = m0v.toLocaleDateString(localeCourante(), { month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
               const nPaires = luV ? moisV.reduce((t, o) => t + Math.max(1, Number(nArticlesTx && nArticlesTx[String(o.transaction_id)]) || 1), 0) : null;
               const aRelierV = new Set((buysBase || []).filter(achatLibreSerie).map((o) => String(o.transaction_id)));
-              return <AchatsVitrine mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV}
+              return <AchatsVitrine mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
                 onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
                 onRelier={() => ouvrirGlisser()} onCalculette={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }}
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} onListe={() => poserVueAchats('tableau')}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
-                argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)}/>}/>;
+                txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour').map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
+                argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''}/>}/>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
@@ -31072,8 +31077,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // liste au téléphone (le scanner dans le champ ; posée sur la ligne du titre, la coque n'y a plus de loupe) et la
                 // feuille « ⋯ » des gestes (Choisir, Format, Préparer, Je dépose, la tournée, Emballer, Scanner).
                 if (!achatsSec) {
-                  const toutesSeules = ongletColis === 'toutes' || ongletColis === 'annulees';   // (5 déc.) « Annulées » : la même liste (VentesToutes), réduite
-                  const ongletListe = ongletColis === 'annulees' ? 'annulees' : 'toutes';
+                  const toutesSeules = ['toutes', 'annulees', 'terminees', 'retours'].includes(ongletColis);   // (10 déc.) + Terminées, Retours et litiges · (5 déc.) « Annulées » : la même liste (VentesToutes), réduite
+                  const ongletListe = toutesSeules ? ongletColis : 'toutes';
                   const filtreActif = filtreEnvoyer && filtreEnvoyer !== 'tous';
                   const ecV = ecartEnvoyer();
                   const nCochesV = resumeLot(Ltous, cochesEffectives(Ltous, cochesVentes)).partent;
@@ -31097,7 +31102,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         exclus: (() => { const vus = new Set(); const hors = rangsNV.filter((r) => r && r.site === 'vinted' && !(r.coche && r.coche.cle)).map((r) => ({ cle: r.cle, num: r.num, titre: r.titre, raison: 'sansBordereau' }));
                           const X = [...hors, ...resumeLot(Ltous, choixNV).exclus].filter((x) => x && !vus.has(x.cle) && vus.add(x.cle)); return X.length ? texteExclus(tr, X) : ''; })(),
                         bordsPasSu: !!(voitSite('vinted') && emailBordsKO && emailBords === null) },
-                      route: onglet === 'envoyes' && !toutesSeules ? routeNatif() : null },
+                      route: routeNatif() },   // (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
                     g: { onglet: (v) => onOngletColis && onOngletColis(v),
                       basculer: (cle) => setCochesVentes((c) => basculerCoche(Ltous, c, cle)), basculerRetour: (cle) => setCochesRetours((c) => basculerCoche(Lret, c, cle)),
                       // LE PLEIN : rien touché ⇒ le lot d'office (le PDF préparé d'avance part dans CE toucher) ; une case changée ⇒ SA sélection.
@@ -31147,7 +31152,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} avantRoute={avantRouteN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                        Generer={BoutonGenererNatif} avantRoute={avantRouteN} retoursBloc={retoursN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }

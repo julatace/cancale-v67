@@ -154,6 +154,30 @@
   :root:root body .av3-v4 .av3-groupe:last-of-type { margin-bottom: 28px !important; }
 }
 
+/* ═══ (10 déc. après-midi) Les QUATRE cases d'Achats et de Ventes au téléphone : deux rangées de deux, le nom entier de chaque
+   case (« Retours et litiges », cinq langues), la case choisie en blanc ; hauteur fixe (rien ne bouge quand les nombres arrivent). ═══ */
+@media (max-width: 759px) {
+  :root:root body .n-v3-tuiles.n-cases4, :root:root body .av3-v4 .av3-tuiles.n-v3-tuiles.n-cases4 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; margin: 0 22px 28px !important; }
+  :root:root body .n-cases4 .n-v3-tuile, :root:root body .av3-v4 .av3-tuiles.n-cases4 .n-v3-tuile { box-sizing: border-box !important; height: 76px !important; min-width: 0 !important; padding: 9px 16px 10px !important; border: 0 !important; border-radius: 20px !important; text-align: left !important; }
+  :root:root body .n-cases4 .n-v3-tuile-corps, :root:root body .av3-v4 .av3-tuiles.n-cases4 .n-v3-tuile-corps { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; min-width: 0 !important; width: 100% !important; }
+  :root:root body .n-cases4 .n-v3-tuile-valeur, :root:root body .av3-v4 .av3-tuiles.n-cases4 .n-v3-tuile-valeur { order: -1 !important; height: 34px !important; font: 700 26px/34px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-cases4 .n-v3-tuile-libelle, :root:root body .av3-v4 .av3-tuiles.n-cases4 .n-v3-tuile-libelle { height: 19px !important; font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+  :root:root body .n-cases4 .n-v3-tuile.is-actif .n-v3-tuile-libelle { color: #444448 !important; }
+  :root:not([data-theme="dark"]):root body .n-cases4 .n-v3-tuile.is-actif .n-v3-tuile-libelle { color: #C4C4CA !important; }
+  :root:root body .vq-cases-tel { padding-top: 28px !important; }
+  :root:root body .vq-cases-tel > .n-cases4 { margin-bottom: 22px !important; }
+  :root:root body .vq-retours-bloc { padding: 0 16px 8px !important; }
+  /* « Toutes les ventes · N » sous les quatre cases : un lien de 44, à droite, sans soulignement. */
+  :root:root body .vq-toutes-ligne { display: flex; justify-content: flex-start; margin: -16px 22px 10px; }   /* à gauche : le nombre qui arrive ne déplace rien */
+  :root:root body .n-vt-segment.vq-cases-tel .vq-toutes-ligne { margin: -16px 6px 10px; }
+  :root:root body .vq-toutes { appearance: none; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--n-v3-gris); font: 500 15px/20px var(--n-police); cursor: pointer; }
+  :root:root body .vq-toutes[aria-pressed="true"] { color: var(--n-v3-encre); font-weight: 600; }
+  :root:root body .vq-toutes:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; border-radius: 8px; }
+  /* Sous Terminées · Annulées · Retours, la liste vit dans la colonne de 16 : les cases gardent la gouttière de 22 (16 + 6), à la même place qu'En cours. */
+  :root:root body .n-vt-segment.vq-cases-tel { padding: 28px 0 0 !important; }
+  :root:root body .n-vt-segment.vq-cases-tel > .n-cases4.n-v3-tuiles { margin: 0 6px 22px !important; }
+}
+
 /* ═══ Les pièces d'avant au dessin v4 (téléphone) ═══ */
 @media (max-width: 759px) {
   /* La barre du haut : titre 34/700 à 22 px, deux ronds de 38 au plus (fond carte, sans contour), 10 entre deux, le dernier à 22 du bord. */
@@ -367,3 +391,6 @@
   :root:root body .vrm-main .vrm-fav-tous { padding: 0 22px !important; }
 }
 }
+
+/* (10 déc. après-midi, onglets-v3 V1 à 1512) Les quatre compteurs d'Achats réservent 3 chiffres : « — » puis « 280 » décalait les suivants. */
+@layer vrm-v3 { :root:root body .av3-compteurs .n-v3-compteur-n { min-width: 3ch !important; } }

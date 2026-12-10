@@ -272,7 +272,7 @@ function juger({ W, sombre, onglet }) {
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
     const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
-    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles .n-v3-tuile', 20, 'case d’Achats'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
+    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles .n-v3-tuile, .n-cases4 .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
       const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
       ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
@@ -345,7 +345,7 @@ async function jouerGlisse(pg, onglet) {
   const pb = [];
   const attr = onglet === 'ventes' ? 'data-vn-glisse' : 'data-av-glisse';
   await pg.evaluate(() => { window.__glisse = []; window.addEventListener('vrm:v4-glisse-fait', (e) => window.__glisse.push(String(e.detail || ''))); });
-  if (onglet === 'achats') { await pg.click('[data-av3-tuile="retirer"]').catch(() => {}); await pg.waitForTimeout(600); }
+  if (onglet === 'achats') { await pg.click('[data-av3-tuile="cours"]').catch(() => {}); await pg.waitForTimeout(600); }   // (10 déc.) les colis à retirer en tête d'« En cours »
   const n = await pg.evaluate((a) => document.querySelectorAll('[' + a + ']').length, attr);
   if (!n) return ['aucune ligne avec l’action (' + attr + ')'];
   const tous = await pg.evaluate(() => document.querySelectorAll('[data-v4-glisse]').length);
@@ -416,9 +416,10 @@ async function jouerGraphe(pg, onglet) {
   return pb;
 }
 async function allerRetirer(pg) {
-  // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
-  await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
-  const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
+  // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé) ; (10 déc.) les colis à retirer
+  // sont en tête de « En cours » (trois cases, src/achats/troisEtats.js)
+  await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-v3-achats="cours"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
+  const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-v3-achats="cours"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
   await pg.waitForTimeout(fait ? 1400 : 200);
   return fait;
 }
@@ -511,9 +512,9 @@ async function allerRetirer(pg) {
         }
         // (9 déc., v4) Aujourd'hui et Achats n'ont plus de pilules (maquettes 01, 09) : chargé = le grand chiffre / les cases posés.
         // Au téléphone seulement (la v4 n'y est encore que là) ; à l'ordinateur, ses pilules ou ses blocs v4.
-        const vuV4 = onglet === 'journee' ? (r.vus.v4 || r0.vus.v4) : onglet === 'achats' ? (r.vus.blocs || r0.vus.blocs) : false;
+        const vuV4 = onglet === 'journee' ? (r.vus.v4 || r0.vus.v4) : onglet === 'achats' || onglet === 'ventes' ? (r.vus.blocs || r0.vus.blocs) : false;   // (10 déc. après-midi) Ventes : les quatre cases (tuiles), plus de pilules
         const vuPil = r.vus.pilules || r0.vus.pilules || onglet === 'retirer';
-        if (tel ? !(onglet === 'journee' || onglet === 'achats' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        if (tel ? !(onglet === 'journee' || onglet === 'achats' || onglet === 'ventes' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
         // V15 · GLISSER POUR AGIR (9 déc., validé par Julien) : Ventes « À envoyer » → Imprimer, Achats « À retirer » → Retiré.
         if (tel && sombre && (onglet === 'ventes' || onglet === 'achats') && process.env.GLISSE !== '0') {
           const g = await jouerGlisse(o.pg, onglet);

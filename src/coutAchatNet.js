@@ -23,7 +23,7 @@
 // Module PUR, exécuté par scripts/audit-relier-retires.cjs (avec mutations).
 
 const str = (v) => String(v == null ? '' : v);
-const RE_SANS_COUT = /annul|rembours|refus/i;       // la règle de « Dépensé » (src/registres.js `achatAnnule`)
+const RE_SANS_COUT = /annul|rembours|refus|cancel|refund/i;       // la règle de « Dépensé » (src/registres.js `achatAnnule`)
 const RE_NON_RECLAME = /non\s+r[ée]clam/i;
 const arrondi = (x) => Math.round(x * 100) / 100;
 

@@ -61,7 +61,7 @@ async function main() {
   // ── B. Le branchement ──
   const C = lire('src/ecrans/Comptabilite.jsx'), V = lire('src/natif/ecrans/AchatsVitrine.jsx');
   dit(/<AnnulesRetours d=\{baseKO \? undefined : annulesRetoursD\}/.test(C) && !/<ArgentARevenirCourt/.test(C) && !/<RetoursAnciensLien/.test(C), 'B1 Achats pose « Annulés et retours » à la place de la carte et du lien');
-  dit(/txHors=\{/.test(C) && /filter\(\(c\) => c && !hors\(c\.tx\)\)/.test(V) && /txRetirer\.has\(tx\) \|\| hors\(tx\)/.test(V), 'B2 ses n° sortent d’« À retirer » et d’« En route »');
+  dit(/txHors=\{/.test(C) && /filter\(\(c\) => c && !hors\(c\.tx\)\)/.test(V) && /annulesTx: txHors, retoursTx: txRetours \}/.test(V), 'B2 ses n° sortent d’« À retirer » et d’« En cours » (10 déc. : les cases « Annulés » et « Retours et litiges », src/achats/troisEtats.js)');
 }
 
 function prouver() {
@@ -70,7 +70,7 @@ function prouver() {
     ['src/annulesRetours.js', "lignes.sort((a, b) => (a.etat === 'rembourse') - (b.etat === 'rembourse') || ", 'lignes.sort((a, b) => '],
     ['src/annulesRetours.js', 'l.recent = l.etat !== \'rembourse\' || (l.at != null && l.at >= depuis)', 'l.recent = true'],
     ['src/annulesRetours.js', 'montantC: lu ?? payeC', 'montantC: payeC'],
-    ['src/natif/ecrans/AchatsVitrine.jsx', 'txRetirer.has(tx) || hors(tx)', 'txRetirer.has(tx)'],
+    ['src/natif/ecrans/AchatsVitrine.jsx', 'annulesTx: txHors }', 'annulesTx: null }'],
   ];
   let bon = 0;
   for (const [f, a, b] of MUT) {
