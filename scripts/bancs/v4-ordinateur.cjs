@@ -20,7 +20,8 @@
 //         ronds de la tête, boutons d'outils, pilules, capsules, cases, tuiles du Menu, le plein) fait 44 × 44 au moins ;
 //    O4 · le grand titre de l'écran : 34/700, sur UNE ligne, jamais coupé (scrollWidth ≤ clientWidth) ;
 //    O5 · aucune carte cerclée (groupes, cartes, tuiles du Menu : aucun bord visible) — v4 « aucune bordure » ;
-//    O6 · aucune erreur de page.
+//    O6 · aucune erreur de page ;
+//    O7 · le téléphone ne paie rien : à 390 la feuille src/natif/v4-ordinateur.css n'est jamais demandée, à 1512 une fois.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -124,7 +125,7 @@ function juger({ sombre }) {
         await P.pret(o.pg);
         // CSS_ESSAI=<fichier> : une feuille posée par-dessus le build (essayer une règle sans reconstruire ; jamais en CI).
         if (process.env.CSS_ESSAI) await o.pg.addStyleTag({ content: fs.readFileSync(process.env.CSS_ESSAI, 'utf8') });
-        await o.pg.waitForTimeout(1500);
+        await o.pg.waitForTimeout(4000);   // les blocs « fond » d'Aujourd'hui arrivent après la première lecture
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${nom}-${vue}.png`) }).catch(() => {}); }
         const r = await o.pg.evaluate(juger, { sombre });
         juges++;
@@ -139,6 +140,16 @@ function juger({ sombre }) {
         }
         await o.ctx.close().catch(() => {});
       }
+    }
+    // O7 · le téléphone ne paie rien : à 390 la feuille de l'ordinateur n'est jamais demandée ; à 1512, elle l'est (une fois).
+    if (process.env.TELEPHONE !== '0') for (const W of [390, 1512]) {
+      const o = await P.ouvrir(nav, { W, sombre: true, b: P.base(), url: '/manifest.webmanifest', api: B.apiVolume, ls: { vrm_design_v2: '1' } });
+      const vus = []; o.pg.on('request', (q) => { if (/v4-ordinateur/.test(q.url())) vus.push(q.url()); });
+      await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+      const ok = W < 760 ? vus.length === 0 : vus.length === 1;
+      dire(ok, `${W} · O7 la feuille de l’ordinateur ${W < 760 ? 'jamais téléchargée au téléphone' : 'téléchargée une fois'} (${vus.length})`);
+      if (!ok) defauts.push({ nom: 'telephone', vue: String(W), quoi: 'O7' });
+      await o.ctx.close().catch(() => {});
     }
   } finally { await nav.close(); P.srv.close(); }
   console.log(`\n${defauts.length ? '❌' : '✅'} v4 à l’ordinateur : ${juges} écrans jugés, ${defauts.length} défaut(s)`);
