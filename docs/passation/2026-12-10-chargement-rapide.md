@@ -208,6 +208,10 @@ Les 25 fichiers d'`App.css` qui pèsent le plus de règles inutiles au premier �
 - Reste jamais vu mais GARDÉ par prudence : ~1 311 Ko de sources (familles vrm-ann, vrm-fu, vrm-ledger, vrm-colis, vrm-fiche,
   vrm-chat, vrm-fp, vrm-msg…). Pour aller plus loin : un rendu ciblé de chaque composant (données qui l'allument), puis relancer
   `css-morte --rapport`.
+- 3e erreur, vue par la CI (`audit-cout-vente` E5) : une classe d'ÉTAT construite (`is-${x.cle}` de CascadeVente.jsx) n'est pas
+  un jeton du code, donc « morte au texte » ⇒ `.vrm-cv-seg.is-benefice` (et is-frais, is-emballage, is-versement d'ArgentARevenir…)
+  retirées à tort. Corrigé : une classe d'état (`ETAT` de `_css-selecteurs.cjs`) ne décide plus ; les 122 fichiers refaits depuis
+  leur version de main avec le même balayage ⇒ 30 règles rendues. App.css final **2 593,85 Ko (gzip 370,66)**.
 
 **Feuilles différées (tranche 2).** `src/chargementSur.js` : un préchargement d'onglet au repos (`prechargerSansStyle`) télécharge
 le morceau et sa feuille sans l'appliquer (`media="not all"` + `data-vrm-differee`) ; la feuille s'active au 1er rendu d'un composant
@@ -216,6 +220,9 @@ Banc `feuilles-differees` : F1 (4 feuilles téléchargées et inactives au déma
 FilsTous), F2 (45 feuilles actives après Messages puis Achats) ; rouge sur le code d'avant (F1) et sous `MUTATION=activation` (F2).
 Pas fait : `stats.css` reste chargée au démarrage (dépendance statique du morceau `Comptabilite`, `ArgentARevenir`) ;
 FichePaire se charge après le 1er geste (inchangé).
+Correction (CI rouge, `tout-va-bien-sondes`) : le filet s'appliquait à l'APPUI (`pointerdown`) ; une feuille posée entre l'appui et
+le relâcher déplaçait la cible, et « Pourquoi ? » ne s'ouvrait plus (1 à 2 rouges sur 4 vues avec, 0 sans — mesuré sur deux builds).
+Il s'applique au RELÂCHER (`pointerup`) : la cible du clic est déjà fixée ; deux passes vertes (128).
 
 **Pas fait** : la découpe contiguë de la feuille (greffon Vite + chargeur), le cran de `budget-vitesse` (la mesure locale du `js`
 varie de 1 513 à 1 973 Ko pour un même build sur la machine chargée : aucun gain prouvé à reporter, plafonds laissés tels quels),

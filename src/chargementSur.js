@@ -309,7 +309,9 @@ export function activerFeuillesDifferees() {
 export function sansAppliquerStyle(fn) {
   if (typeof Node === 'undefined' || typeof document === 'undefined') return fn();
   // Filet : au premier geste, ou à un changement d'écran, tout ce qui est différé s'applique aussi.
-  if (!sansAppliquerStyle.filet) { sansAppliquerStyle.filet = true; try { for (const g of ['pointerdown', 'keydown', 'vrm:aller', 'popstate']) window.addEventListener(g, () => activerFeuillesDifferees(), { capture: true, passive: true }); } catch (_) {} }
+  // (10 déc. nuit) au RELÂCHER, jamais à l'appui : une feuille appliquée entre l'appui et le relâcher peut déplacer la cible, et le
+  // clic tombe ailleurs (tout-va-bien-sondes : « Pourquoi ? » ne s'ouvrait plus). Au relâcher, la cible du clic est déjà fixée.
+  if (!sansAppliquerStyle.filet) { sansAppliquerStyle.filet = true; try { for (const g of ['pointerup', 'keydown', 'vrm:aller', 'popstate']) window.addEventListener(g, () => activerFeuillesDifferees(), { capture: true, passive: true }); } catch (_) {} }
   const a0 = Node.prototype.appendChild;
   Node.prototype.appendChild = function (n) {
     try { if (this === document.head && n && n.tagName === 'LINK' && n.rel === 'stylesheet' && !n.media) { n.setAttribute('media', 'not all'); n.setAttribute('data-vrm-differee', ''); DIFFEREES.add(n); } } catch (_) {}
