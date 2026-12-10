@@ -57,6 +57,13 @@ const DANS = () => {
   const base = B.pire(B.fabriquer({ volumeReel: true, qr: true, ventes: 260, achats: 160, annonces: 200 }));
   await B.bordereauxLisibles(base).catch(() => 0);
   let n = 0, finRacine = Infinity;
+  // Un toucher a pu quitter l'app (un lien vers /aide, une page légale) ou la laisser sans écran : on la rouvre sur l'onglet.
+  const ICI_ = ICI;
+  const allerSur = async (pg, r, ms) => {
+    const ok = await essai(() => pg.evaluate(() => location.pathname === '/' && !!document.querySelector('#vrm-contenu')));
+    if (!ok) { await essai(() => pg.goto(`${ICI_}/?tab=${r}`, { waitUntil: 'domcontentloaded' })); await pg.waitForTimeout(5000); return; }
+    await B.aller(pg, r, ms);
+  };
   const PAR_RACINE = Number(process.env.PAR_RACINE || 300) * 1000;
   const essai = async (fn) => { try { return await fn(); } catch (e) { return null; } };
   async function session(mode) {
@@ -101,7 +108,7 @@ const DANS = () => {
     for (let k = 0; k < 3; k++) { const c = await essai(() => pg.evaluate(() => window.__bz.couches())); const e = await essai(() => pg.evaluate(() => window.__bz.ecran())); if (e === ecran0 && c === c0) return; if (c > (c0 || 0)) { await essai(() => pg.keyboard.press('Escape')); await pg.waitForTimeout(250); } else break; }
     const e = await essai(() => pg.evaluate(() => window.__bz.ecran())); const c = await essai(() => pg.evaluate(() => window.__bz.couches()));
     if (e === ecran0 && c === c0 && ecran0 !== undefined) return;
-    await B.aller(pg, racine, 900);
+    await allerSur(pg, racine, 900);
     for (const sig of chemin) {
       const els = (await essai(() => pg.evaluate((m) => window.__bz.recenser(m), PAR_ETAT))) || [];
       const j = els.findIndex((x) => x.sig === sig); if (j < 0) return;
@@ -117,7 +124,7 @@ const DANS = () => {
     for (const r of RACINES) {
       if (Date.now() > FIN) break;
       const t0 = Date.now(); finRacine = t0 + PAR_RACINE;
-      await B.aller(pg, r, 1400);
+      await allerSur(pg, r, 1400);
       await essai(() => pg.evaluate(() => window.__bz.defiler()));
       await explorer(pg, r, [], 1);
       console.log(`[${VUE}] ${r} : ${Math.round((Date.now() - t0) / 1000)} s, ${n} touchers`);
