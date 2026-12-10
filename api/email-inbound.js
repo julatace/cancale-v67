@@ -2345,8 +2345,9 @@ async function titreAchatDuColis(track) {
     const suivi = String((track && track.suivi) || ''), code = codeColisNorm(track && track.code);
     if (!suivi && !code) return '';
     const [sv, sm, rel] = await Promise.all([
-      suivi ? lireLignes('id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,sv:meta->>suivisVinted,sl:meta->>suivisLusAt') : [],
-      suivi ? lireLignes('id=like.colis_suivi_*&select=id,suivi:meta->>suivi,tx:meta->>tx,uid:meta->>uid') : [],
+      // (10 déc., revue de logique) Par PAGES (§4.5) : au-delà de 1 000 lignes, un lien rangé après la 1 000e ne se lisait pas.
+      suivi ? lirePagine('id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,sv:meta->>suivisVinted,sl:meta->>suivisLusAt') : [],
+      suivi ? lirePagine('id=like.colis_suivi_*&select=id,suivi:meta->>suivi,tx:meta->>tx,uid:meta->>uid') : [],
       code ? supabaseLireRow('panel_colis_relais') : { lu: true, data: {} },
     ]);
     const liens = liensDesLignes(sv, sm);
