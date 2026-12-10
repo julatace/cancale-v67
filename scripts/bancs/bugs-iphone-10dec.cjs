@@ -23,6 +23,7 @@ const URL = () => `http://localhost:${P.PORT}`;
 let ko = 0;
 const dire = (ok, l) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}`); };
 const att = (pg, ms) => pg.waitForTimeout(ms);
+const cap = async (o, theme, nom) => { if (process.env.SHOTS) await o.pg.screenshot({ path: path.join(process.env.SHOTS, `390-${theme}-${nom}.png`) }).catch(() => {}); };
 
 async function ouvrir(nav, sombre) {
   const o = await P.ouvrir(nav, { W: 390, sombre, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2, contexte: { userAgent: IPHONE.userAgent, deviceScaleFactor: 2 },
@@ -45,12 +46,14 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       // B2
       const route = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-route] .n-v3-sous-texte')].map((e) => e.textContent));
       dire(route.length > 0 && !route.some((t) => /^En route · /.test(t)), `${v} · B2 Ventes · rangées en route sans « En route · » répété (${route.length} rangées${route.length ? ', ex. « ' + route[0] + ' »' : ''})`);
+      await o.pg.locator('[data-vn-route]').first().scrollIntoViewIfNeeded().catch(() => {}); await cap(o, theme, 'ventes-route');
       // B1
       await aller(o, 'messages');
       await o.pg.waitForSelector('.vg-ms-liste .vg-fil b.vrm-sensible', { timeout: 20000 }).catch(() => {});
       const noms = await o.pg.evaluate(() => [...document.querySelectorAll('.vg-ms-liste .vg-fil-1 > b')].filter((b) => !(b.nextElementSibling && b.nextElementSibling.matches('.vg-fil-v4-ti')))
         .map((b) => ({ t: b.textContent, coupe: b.scrollWidth > b.clientWidth + 1 })));
       dire(noms.length > 0 && !noms.some((n) => n.coupe), `${v} · B1 Messages · pseudo seul entier (${noms.length} fils, ${noms.filter((n) => n.coupe).length} coupés)`);
+      await cap(o, theme, 'messages');
       // B4 — Aujourd'hui publie « À régler », puis Argent
       await aller(o, 'journee'); await att(o.pg, 1500);
       await aller(o, 'compta');
@@ -59,10 +62,11 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       const arg = await o.pg.evaluate(() => { const r = document.querySelector('[data-v2-regler]'); const b = document.querySelector('[data-arg-v4-barre]');
         return { regler: !!(r && !r.closest('.n-feuille')), barreY: b ? Math.round(b.getBoundingClientRect().y) : null }; });
       dire(!arg.regler, `${v} · B4 Argent · « À régler » pas au-dessus de l'écran (barre Mois · Année à y=${arg.barreY})`);
+      await cap(o, theme, 'argent');
       await o.pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 5000 }).catch(() => {});
       await att(o.pg, 1200);
       await o.pg.waitForSelector('.n-feuille [data-v2-regler]', { timeout: 8000 }).catch(() => {});
-      if (process.env.DEBUG) console.log(await o.pg.evaluate(() => JSON.stringify({ ronds: [...document.querySelectorAll('[data-v4-rond]')].map((e) => e.getAttribute('data-v4-rond')), feuilles: [...document.querySelectorAll('.n-feuille')].map((f) => f.innerText.slice(0, 300)), regler: [...document.querySelectorAll('[data-v2-regler]')].length })));
+      await cap(o, theme, 'argent-feuille');
       const dansFeuille = await o.pg.evaluate(() => !!document.querySelector('[data-arg-v4-feuille] [data-v2-regler], .n-feuille [data-v2-regler]'));
       dire(dansFeuille, `${v} · B4 Argent · « À régler » dans la feuille « ⋯ »`);
       // B3 — les lectures de la base TENUES : le squelette d'Achats, puis la liste
@@ -71,6 +75,7 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       await o.pg.goto(`${URL()}/?tab=achats`, { waitUntil: 'domcontentloaded' });
       await o.pg.waitForSelector('[data-av-attente] .n-groupe-carte', { timeout: 20000 }).catch(() => {});
       const sq = await o.pg.evaluate(() => { const e = document.querySelector('[data-av-attente] .n-groupe-carte'); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+      await cap(o, theme, 'achats-attente');
       delete process.env.BANC_LENT;
       dire(!!sq && sq[0] === 22 && sq[1] === 368, `${v} · B3 Achats · squelette à la gouttière de 22 (${sq ? sq.join('..') : 'pas vu'})`);
       // B6 — la fiche d'un achat finalisé
@@ -83,7 +88,7 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       const fiche = await o.pg.evaluate(() => { const f = document.querySelector('.n-poussee.n-fiche'); if (!f) return null; const h = f.querySelector('.n-herite[data-fiche-actions]');
         if (!h) return { vide: false, vu: false }; const r = h.getBoundingClientRect(); const ligne = h.querySelector('[data-fiche-actions-ligne]'); return { vide: !!ligne && !ligne.childElementCount, vu: r.height > 0 }; });
       dire(!!fiche && !(fiche.vide && fiche.vu), `${v} · B6 Fiche d'un achat · aucun bloc « Actions » vide à l'écran (${fiche ? JSON.stringify(fiche) : 'fiche pas ouverte'})`);
-      if (process.env.SHOTS) await o.pg.screenshot({ path: path.join(process.env.SHOTS, `390-${theme}-fiche-achat.png`) }).catch(() => {});
+      await cap(o, theme, 'fiche-achat');
       // B5 — une feuille : Préparer mes photos (Menu → Photos)
       await aller(o, 'menu');
       await o.pg.getByText('Photos', { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
@@ -92,6 +97,7 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver]'); return b ? getComputedStyle(b).backgroundColor : null; });
       const attendu = sombre ? 'rgb(245, 245, 247)' : 'rgb(22, 24, 29)';
       dire(plein === attendu, `${v} · B5 Feuille · bouton plein ${plein || 'pas vu'} (attendu ${attendu})`);
+      await cap(o, theme, 'feuille-photos');
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
