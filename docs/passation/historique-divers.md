@@ -3054,6 +3054,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 déplacée le 10 déc. après-midi (fusion de main dans v4-ecrans, CLAUDE.md à 60 Ko)
 
 ## Ligne §9 de CLAUDE.md déplacée le 10 déc. (après-midi, quatre cases), telle quelle
+## Ligne §9 de CLAUDE.md déplacée le 10 déc. (après-midi, lot argent-benefice), telle quelle
+
+- **9 déc. · Atelier : publier sur N sites d'un bouton (ext. 5.589.0)** : « Où vendre » (comptes, prix gardé, N°), Vinted par la file → dépôt existant, Leboncoin/Vestiaire par la file, eBay par l'API ; « En ligne » seulement VU. `2026-12-09-atelier-publier.md`. Geste : installer 5.589.0.
 
 - **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h ; budget-vitesse : feuille du « ? » et support à la demande (`AideEcranFeuille.jsx`). `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.
 - **9 déc. · eBay : vendre un lot, boîte et accessoires, défauts** (SKU `VRM-LOT-…` = les N° du lot, chaque N° vendu à la vente ; plancher = somme des prix mini ; défauts en tête + ConditionDescription, jamais inventés). `2026-12-09-ebay-lot-boite-defauts.md`. Geste : aucun.
@@ -3062,3 +3065,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **9 déc. · Rien ne bouge au chargement** : banc `rien-ne-bouge` ; Paramètres tient sa rangée d'alerte dès la 1re image · `2026-12-09-rien-ne-bouge.md` · geste : aucun.
 - **10 déc. · Passation de la nuit** : en prod design v4 complet (#1917), main au vert (#1921) ; ~30 PR prêtes en file de CI, ordre des versions d'extension 1920 → 1919 → 1884 → 1895. `2026-12-10-passation-nuit.md`. Geste : installer l'extension quand annoncée.
 - **10 déc. · La v4 à l'ordinateur et sur l'iPad (≥ 760 px), sombre = le NOIR du téléphone (Julien : « le design en noir comme sur iPhone sur l'ordinateur »)** : jetons et fonds v4, barre latérale, titres 34/700 sur une ligne, contrôles de 44, aucune carte cerclée — `src/natif/v4-ordinateur.css` (chargée à la demande, jamais au téléphone), banc `v4-ordinateur`. `2026-12-10-v4-ordinateur.md`. Geste : aucun.
+## Ligne §9 de CLAUDE.md déplacée le 10 déc. (soir, fusion de main dans argent-benefice), telle quelle
+- **10 déc. · Argent v4 : bénéfice et marge en tête, graphique du vendu, par site** (Julien : « graphiques hyper simples » ; plus AUCUN « ≥ », couverture en ligne touchable, bénéfice partiel jamais « au moins ») : mois au choix, barres par jour / par mois + courbe du bénéfice, total écrit = somme des barres, ce qui sort, à venir, annulées à part ; même vue à l'ordinateur sur deux colonnes. `2026-12-10-argent-benefice.md`. Geste : aucun.

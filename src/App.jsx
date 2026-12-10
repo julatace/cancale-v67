@@ -10259,12 +10259,20 @@ const lireMontantSaisi = (t) => {
 // (4 déc., chasse chiffres) + nVc/nCoutVc (Vestiaire), nAi/nCoutAi (vendu ailleurs), EN FIN : ils étaient
 //   comptés « Vinted » (« Vinted 2/3 » pour un prix d'achat qui manquait sur Vestiaire). Un jour publié
 //   avant n'en a pas (0) : ses ventes Vestiaire/ailleurs restent dans Vinted jusqu'à sa republication.
-const BENEF_CHAMPS = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus', 'nL', 'nCoutL', 'nE', 'nCoutE', 'nVc', 'nCoutVc', 'nAi', 'nCoutAi'];
-const beneficeVide = () => ({ n: 0, ca: 0, frais: 0, nCout: 0, cout: 0, caCouvert: 0, fraisCouverts: 0, fraisInconnus: 0, nL: 0, nCoutL: 0, nE: 0, nCoutE: 0, nVc: 0, nCoutVc: 0, nAi: 0, nCoutAi: 0 });
+// (10 déc., argent-benefice — Julien : « le bénéfice ici, l'argent généré au total et par plateforme ») + les EUROS de chaque
+//   site autre que Vinted, EN FIN (vente, vente au prix d'achat connu, achats, frais de ces ventes, frais pas sus) : la MÊME
+//   vente, le MÊME prix d'achat, posés dans la case de SON site par `ajouterVenteBenefice`. Vinted = le total − les autres.
+//   Un jour publié avant (16 champs) qui porte une vente d'un autre site n'a pas ses euros par site : `parInconnu` le
+//   compte, et la répartition par site se tait (« — »), jamais tout rangé chez Vinted.
+//   Les 16 premiers champs restent ceux d'avant (une publication d'avant se relit telle quelle).
+const BENEF_CHAMPS = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus', 'nL', 'nCoutL', 'nE', 'nCoutE', 'nVc', 'nCoutVc', 'nAi', 'nCoutAi',
+  'caL', 'caCouvL', 'coutL', 'fraisCouvL', 'fiL', 'caE', 'caCouvE', 'coutE', 'fraisCouvE', 'fiE', 'caVc', 'caCouvVc', 'coutVc', 'fraisCouvVc', 'fiVc', 'caAi', 'caCouvAi', 'coutAi', 'fraisCouvAi', 'fiAi'];
+const beneficeVide = () => Object.fromEntries(BENEF_CHAMPS.map((k) => [k, 0]));
 // ⟦→ ecrans/Comptabilite.jsx #158⟧
 const cumulerBenefice = (acc, b) => {
   if (!b) return acc;
   BENEF_CHAMPS.forEach((k, i) => { acc[k] = (acc[k] || 0) + (Number(Array.isArray(b) ? b[i] : b[k]) || 0); });
+  if (Array.isArray(b) && b.length < BENEF_CHAMPS.length && [8, 10, 12, 14].some((i) => Number(b[i]) > 0)) acc.parInconnu = (acc.parInconnu || 0) + 1;
   return acc;
 };
 // Le résumé en euros : brut et net en DÉCOULENT (jamais stockés à part).
@@ -10276,7 +10284,31 @@ const resumeBenefice = (acc) => {
   const nVc = acc.nVc || 0, nCoutVc = acc.nCoutVc || 0, nAi = acc.nAi || 0, nCoutAi = acc.nCoutAi || 0;
   return { n: acc.n, nCout: acc.nCout, ca: acc.ca / 100, frais: acc.frais / 100, cout: acc.cout / 100,
     caCouvert: acc.caCouvert / 100, fraisCouverts: acc.fraisCouverts / 100, brut: brut / 100, net, fraisInconnus: fi,
-    par: { Vinted: { n: acc.n - nL - nE - nVc - nAi, nCout: acc.nCout - nCoutL - nCoutE - nCoutVc - nCoutAi }, Leboncoin: { n: nL, nCout: nCoutL }, eBay: { n: nE, nCout: nCoutE }, Vestiaire: { n: nVc, nCout: nCoutVc }, Ailleurs: { n: nAi, nCout: nCoutAi } } };
+    par: { Vinted: { n: acc.n - nL - nE - nVc - nAi, nCout: acc.nCout - nCoutL - nCoutE - nCoutVc - nCoutAi }, Leboncoin: { n: nL, nCout: nCoutL }, eBay: { n: nE, nCout: nCoutE }, Vestiaire: { n: nVc, nCout: nCoutVc }, Ailleurs: { n: nAi, nCout: nCoutAi } },
+    // (10 déc.) Les euros de chaque site (centimes → euros) ; `parEur` faux ⇔ un jour publié avant n'a pas les siens.
+    parEur: !((acc.parInconnu || 0) > 0), parEuros: (() => {
+      const de = (s) => ({ ca: acc['ca' + s] || 0, caCouvert: acc['caCouv' + s] || 0, cout: acc['cout' + s] || 0, fraisCouverts: acc['fraisCouv' + s] || 0, fraisInconnus: acc['fi' + s] || 0 });
+      const o = { Leboncoin: de('L'), eBay: de('E'), Vestiaire: de('Vc'), Ailleurs: de('Ai') };
+      const moins = (k, tot) => tot - ['Leboncoin', 'eBay', 'Vestiaire', 'Ailleurs'].reduce((t, p) => t + o[p][k], 0);
+      o.Vinted = { ca: moins('ca', acc.ca), caCouvert: moins('caCouvert', acc.caCouvert), cout: moins('cout', acc.cout), fraisCouverts: moins('fraisCouverts', acc.fraisCouverts), fraisInconnus: moins('fraisInconnus', fi) };
+      for (const p of Object.keys(o)) for (const k of ['ca', 'caCouvert', 'cout', 'fraisCouverts']) o[p][k] = o[p][k] / 100;
+      return o;
+    })() };
+};
+// (10 déc., argent-benefice) LE BÉNÉFICE PAR SITE d'une période : la règle du « bénéfice des ventes connues » (`netConnu`
+// de `beneficePeriode`) appliquée aux ventes de CHAQUE site — vente − prix d'achat − frais de vente − l'URSSAF de ces
+// ventes, sur les seules ventes au prix d'achat connu (couverture `nCout` sur `n`, jamais « au moins »). Les dépenses ne
+// sont rangées sous aucun site : elles restent dans le bénéfice total. Frais pas sus ⇒ `net` null (« — ») ; aucun prix
+// connu ⇒ null ; euros par site pas publiés (`parEur` faux) ⇒ `ca` et `net` null. Ordre fixe ; un site sans vente n'y est pas.
+const beneficeParSite = (v, taux, urssaf = true) => {
+  if (!v || !v.par) return [];
+  const E = v.parEur && v.parEuros ? v.parEuros : null;
+  return ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire', 'Ailleurs'].filter((s) => v.par[s] && v.par[s].n > 0).map((s) => {
+    const P = v.par[s], e = E ? E[s] : null;
+    const cotis = !e ? null : !urssaf ? 0 : aPayerUrssaf(e.caCouvert, taux);
+    const net = e && P.nCout > 0 && !(e.fraisInconnus > 0) && cotis != null ? Math.round((e.caCouvert - e.cout - e.fraisCouverts - cotis) * 100) / 100 : null;
+    return { site: s, n: P.n, nCout: P.nCout, ca: e ? e.ca : null, caCouv: e ? e.caCouvert : null, net, complet: P.nCout === P.n };   // caCouv : la base de la marge (ventes au prix connu)
+  });
 };
 // La couverture par plateforme, dite en une phrase (seulement les plateformes
 // qui ont des ventes sur la période) : « Vinted 3/4 · eBay 1/1 ».
@@ -28908,7 +28940,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
   // l'écran, jamais « au moins » : une paire au prix inconnu peut être à perte). Quand tout est connu, c'est `netFinal`.
   const cotisConnu = !urssaf ? 0 : aPayerUrssaf(v.caCouvert, taux);
   const netConnu = v.nCout > 0 && v.net != null && cotisConnu != null && !rien ? Math.round((v.net - charges - cotisConnu) * 100) / 100 : null;
-  return { ...v, libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
+  return { ...v, parSite: beneficeParSite(v, taux, urssaf), libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
 };
 // (20 oct.) UNE lecture du bénéfice pour DEUX écrans (§11) : la carte de
 // Comptabilité et celle de Ma journée passent par ce crochet — mêmes entrées

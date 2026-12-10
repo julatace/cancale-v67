@@ -1883,11 +1883,20 @@ const ajouterVenteBenefice = (acc, eur, achat, frais, plateforme) => {
   // (4 déc., chasse chiffres) Vestiaire et « vendu ailleurs » à part : jamais comptés « Vinted ».
   else if (plateforme === 'Vestiaire') { acc.nVc = (acc.nVc || 0) + 1; if (connu) acc.nCoutVc = (acc.nCoutVc || 0) + 1; }
   else if (plateforme === 'Ailleurs') { acc.nAi = (acc.nAi || 0) + 1; if (connu) acc.nCoutAi = (acc.nCoutAi || 0) + 1; }
+  // (10 déc., argent-benefice) Les euros de CETTE vente aussi dans la case de SON site (Vinted = le total − les autres).
+  const s = { Leboncoin: 'L', eBay: 'E', Vestiaire: 'Vc', Ailleurs: 'Ai' }[plateforme];
+  if (s) {
+    const plus = (k, x) => { acc[k + s] = (acc[k + s] || 0) + x; };
+    plus('ca', v);
+    if (connu) { plus('caCouv', v); plus('cout', Math.round(Number(achat) * 100)); plus('fraisCouv', f); if (fInconnu) plus('fi', 1); }
+  }
   return acc;
 };
 // Un jour publié est un tableau (dans l'ordre de BENEF_CHAMPS) : la ligne `main`
 // est lue partout, on ne l'alourdit pas de noms de clés répétés.
-const jourBeneficeEnTableau = (b) => BENEF_CHAMPS.map((k) => b[k] || 0);
+// (10 déc.) Un jour qui n'a que des ventes Vinted garde ses 16 champs d'avant (ses euros par site sont nuls) ; un jour qui
+// porte une vente d'un autre site les a tous : `cumulerBenefice` reconnaît ainsi un jour publié avant (16 champs, autre site).
+const jourBeneficeEnTableau = (b) => { const t = BENEF_CHAMPS.map((k) => b[k] || 0); return [8, 10, 12, 14].some((i) => t[i] > 0) ? t : t.slice(0, 16); };
 // ⟦← App.jsx #159⟧
 // (11 nov., famille « une règle par notion ») `frais(fiche, plateforme)` : les frais SAISIS sur la fiche
 //    (emballage, port payé par le vendeur, autres…) — la règle de `beneficePaire` (src/beneficePaire.js),
@@ -16824,7 +16833,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // pas sûr sont hors du bénéfice et publiées en NOMBRE (`horsVestiaire`) :
       // la case Bénéfice le dit (« sans N vente Vestiaire »), jamais tues.
       const horsVestiaire = ventesVc === null ? null : vcHorsBenefice(ventesVc, excluAutre);
-      if (!(avant && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire)) save('vrm_benefice_jours', { v: 2, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, horsVestiaire, at: Date.now() });
+      if (!(avant && Number(avant.v) === 3 && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees))) save('vrm_benefice_jours', { v: 3, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, horsVestiaire, at: Date.now() });   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
       // (31 oct.) LE RELEVÉ VENTE PAR VENTE, pour les marges par marque, modèle,
       // taille, plateforme et compte de Statistiques : les MÊMES ventes et le
       // même prix d'achat que les jours ci-dessus (finalisées, hors masquées,
