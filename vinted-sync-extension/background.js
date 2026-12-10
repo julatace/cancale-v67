@@ -1775,7 +1775,7 @@ const FILE_CAPTURES = 'vrmFileCaptures';
 const FILE_CAPTURES_MAX = 40;
 const FILE_CAPTURES_OCTETS = 2500000;
 const FILE_CAPTURES_MS = 24 * 3600000;
-const RE_FILE_CAPTURE = /^(?:harvest_\d+_(?:profile|listings|orders_sold|orders_purchased|inbox|billing|label_\d+|txn_\d+|feedbacks|enligne)|vc_(?:ventes|listings|messages|achats|session|label_\d+)|lbc_(?:listings|ventes|messages))$/;
+const RE_FILE_CAPTURE = /^(?:harvest_\d+_(?:profile|listings|orders_sold|orders_purchased|inbox|notifications|billing|label_\d+|txn_\d+|conv_\d+|litige_\d+|ship_\d+|feedbacks|enligne)|vc_(?:ventes|listings|messages|achats|session|label_\d+)|lbc_(?:listings|ventes|messages))$/;
 const STATUT_REJOUABLE = /^(?:reseau|sans_session|408|425|429|5\d\d)$/;
 let _rejeuCaptures = false;
 let _idsFileCaptures = null;   // ids en file (cache du worker ; null = pas encore lu)
@@ -4600,7 +4600,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       (async () => { const l = (await lireLiaison()) || {}; await ecrireLiaison(Object.assign({}, l, { demandeAt: 0, retour: null })); return etatConnexion(); })().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
-    if (msg && msg.from === 'cancale-popup' && msg.action === 'renouvelerMaintenant') {
+    if (msg && (msg.from === 'cancale-popup' || msg.from === 'vrm-badge') && msg.action === 'renouvelerMaintenant') {
       renouvelerMaintenant().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
@@ -4870,6 +4870,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteListes') {
       carteListes(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // 5.594 (`accueiletat`) : l'Accueil en un coup d'œil (fenêtre de l'icône et grand panneau) ; la visite déplacée.
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup' || msg.from === 'vrm-capte') && msg.action === 'accueilEtat') {
+      accueilEtat().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'accueilVu') {
+      accueilVisite(true).then((v) => sendResponse({ ok: !!v }), () => sendResponse({ ok: false }));
+      return true;
+    }
+    // 5.594 (`captevol`) : la pastille des trois sites — le compte de L'ONGLET (sender.tab), jamais celui du message.
+    if (msg && msg.from === 'vrm-capte' && (msg.action === 'capteIci' || msg.action === 'capteLot' || msg.action === 'capteVu')) {
+      const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
+      const p = msg.action === 'capteIci' ? capteIci(u, tid) : msg.action === 'capteLot' ? capteLotVol(u, tid) : capteLotVu(u, tid, msg.lot);
+      p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'capteVu') {
@@ -35419,6 +35435,183 @@ async function etatPourApp() {
       avecDelai(etatDirectPourApp(uid && !vintedPasSu ? String(uid) : ''), 250, null).catch(() => null).then((direct) => ({ direct })),
     ])));
 }
+// ══ 5.594 (10 déc., `accueiletat`) — L'ACCUEIL EN UN COUP D'ŒIL ═══════════════════════════════════════════════════════
+// Julien, 10 déc. : « Dès qu'on l'allume, dès qu'on se connecte dessus, on voit s'il reste des choses à capter, si tout est
+// bien capté, qu'est-ce que l'extension a capté depuis la dernière fois […] On voit quel compte est connecté, si c'est sur
+// Vinted, Leboncoin […] On doit bien voir l'état de la connexion. » UNE réponse, lue dans CE navigateur, pour la fenêtre
+// de l'icône ET l'Accueil du grand panneau (vrm-accueil.js dessine les deux) :
+//   · `lien`   : la session VRM (la règle `etatConnexion`), le dernier envoi ACCEPTÉ par la base (`vrmFlux.*.okAt`), le
+//                dernier refus s'il est plus récent, et ce qui attend dans CE navigateur (captures et gestes en file) ;
+//   · `sites`  : Vinted, Leboncoin, Vestiaire — onglets ouverts ici, le compte connecté (cookie / session de l'onglet,
+//                jamais deviné) ; eBay n'y est pas (il se relie dans VRM) ;
+//   · `depuis` : ce que l'extension a RANGÉ depuis la visite d'avant (le journal `vrmCapteJournal` : une écriture
+//                réussie, nouveau par identité) — compté par sorte ; `accueilVu` déplace la visite ;
+//   · `reste`  : par site et par famille, quand la base a reçu sa dernière lecture (projection `meta->>capturedAt`,
+//                §4.4) — jamais lue ⇒ « à capter », plus de 24 h ⇒ « ancienne », avec la page du site qui la fait venir ;
+//                une lecture ratée ⇒ `etat: null` (« pas su » ≠ « tout est à jour », §5) ;
+//   · `vrm`    : une action demandée par VRM en cours dans CE navigateur (`_distEnCours`), ce qui en retient.
+// Aucune requête Vinted, Leboncoin ou Vestiaire ; aucun garde-fou touché ; aucune écriture hors de `vrmAccueilVu`.
+const ACCUEIL_VU = 'vrmAccueilVu';            // { precedent, courant } (ms)
+const ACCUEIL_VISITE_MS = 30 * 60000;         // une nouvelle visite : plus de 30 min après la dernière ouverture
+const ACCUEIL_ANCIEN_MS = 24 * 3600000;
+const ACCUEIL_PAGES_VINTED = { ventes: '/my_orders/sold', achats: '/my_orders/purchased', messages: '/inbox', annonces: '/member/{uid}' };
+const ACCUEIL_TYPES_VINTED = { ventes: 'orders_sold', achats: 'orders_purchased', messages: 'inbox', annonces: 'listings' };
+async function accueilVisite(marquer) {
+  let v = {}; try { v = (await chrome.storage.local.get(ACCUEIL_VU))[ACCUEIL_VU] || {}; } catch (_) { return null; }
+  const t = Date.now(), courant = Number(v.courant) || 0, precedent = Number(v.precedent) || 0;
+  if (!marquer) return { precedent: courant && t - courant >= ACCUEIL_VISITE_MS ? courant : precedent, courant };
+  const neuf = !courant || t - courant >= ACCUEIL_VISITE_MS ? { precedent: courant, courant: t } : { precedent, courant: t };
+  try { await chrome.storage.local.set({ [ACCUEIL_VU]: neuf }); } catch (_) {}
+  return neuf;
+}
+async function accueilDepuis() {
+  const vis = await accueilVisite(false);
+  let j; try { j = (await chrome.storage.local.get(CAPTE_JOURNAL))[CAPTE_JOURNAL]; } catch (_) { return null; }
+  const depuis = vis && vis.precedent ? vis.precedent : Date.now() - 24 * 3600000;
+  const n = {}, parSite = {};
+  let total = 0;
+  for (const e of (Array.isArray(j) ? j : []).map(entreeCapteJournal).filter(Boolean)) {
+    if (e.t <= depuis || e.s === 'refus') continue;
+    n[e.s] = (n[e.s] || 0) + 1; total++;
+    parSite[e.p] = (parSite[e.p] || 0) + 1;
+  }
+  return { depuis, premiere: !(vis && vis.precedent), n, parSite, total };
+}
+// La dernière lecture RANGÉE, par famille, du compte Vinted de l'onglet (une projection, jamais `select=data`).
+async function accueilResteVinted(uid) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return [];
+  const ids = Object.values(ACCUEIL_TYPES_VINTED).map((ty) => `harvest_${uid}_${ty}`);
+  const rows = await avecDelai(sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt`), 2500, null).catch(() => null);
+  return Object.keys(ACCUEIL_TYPES_VINTED).map((f) => {
+    const url = 'https://www.vinted.fr' + ACCUEIL_PAGES_VINTED[f].replace('{uid}', String(uid));
+    if (!Array.isArray(rows)) return { site: 'vinted', famille: f, etat: null, lu: null, url };
+    const r = rows.find((x) => String(x.id) === `harvest_${uid}_${ACCUEIL_TYPES_VINTED[f]}`);
+    const lu = r ? Date.parse(String(r.c || '')) || null : null;
+    return { site: 'vinted', famille: f, etat: !lu ? 'jamais' : Date.now() - lu > ACCUEIL_ANCIEN_MS ? 'ancien' : 'ok', lu, url };
+  });
+}
+function accueilResteLocal(site, lus, pages) {
+  return Object.keys(pages).map((f) => {
+    const lu = lus && Number(lus[f]) > 0 ? Number(lus[f]) : null;
+    return { site, famille: f, etat: lus === null ? null : !lu ? 'jamais' : Date.now() - lu > ACCUEIL_ANCIEN_MS ? 'ancien' : 'ok', lu, url: pages[f] };
+  });
+}
+async function accueilEtat() {
+  const t = Date.now();
+  let local = null; try { local = await chrome.storage.local.get(['vrmLbcCompte', 'vrmLbcLecture', 'vrmVcCapte', VC_ONGLETS, DIST_RETENUES, 'vrmToutArrete']); } catch (_) { local = null; }
+  const [cx, flux, fileC, fileR, ici, depuis] = await Promise.all([
+    avecDelai(etatConnexion(), 3000, null).catch(() => null),
+    lireLocal('vrmFlux'),
+    avecDelai(lireFileCaptures(), 400, null).catch(() => null),
+    avecDelai(lireFileReseau(), 400, null).catch(() => null),
+    avecDelai(etatIciPourApp(''), 900, null).catch(() => null),
+    avecDelai(accueilDepuis(), 600, null).catch(() => null),
+  ]);
+  // Le lien avec VRM : la session, le dernier envoi ACCEPTÉ, le dernier refus s'il est plus récent.
+  let okAt = 0, ko = null;
+  for (const p of Object.keys(flux || {})) { const f = flux[p] || {}; if (Number(f.okAt) > okAt) okAt = Number(f.okAt); if (Number(f.koAt) > 0 && (!ko || Number(f.koAt) > ko.at)) ko = { at: Number(f.koAt), statut: f.koStatut == null ? null : String(f.koStatut) }; }
+  const lien = cx ? { etat: cx.etat, email: cx.email || '', pauseJusqua: Number(cx.pauseJusqua) || 0, dernierEnvoi: okAt || null,
+    refus: ko && ko.at > okAt ? ko : null, attente: { captures: Array.isArray(fileC) ? fileC.reduce((s, e) => s + e.rows.length, 0) : null, gestes: Array.isArray(fileR) ? fileR.length : null } } : null;
+  // Les sites ouverts ICI et leur compte.
+  const l = local || {};
+  const vin = cx && cx.vinted ? cx.vinted : null;
+  const lbc = l.vrmLbcCompte && l.vrmLbcCompte.v === 2 && l.vrmLbcCompte.id ? { id: cleCompteCapte(l.vrmLbcCompte.id), nom: String(l.vrmLbcCompte.name || '') } : null;
+  const vcs = Object.values(l[VC_ONGLETS] || {}).filter((x) => x && x.compte && t - Number(x.at || 0) < 6 * 3600000).sort((a, b) => Number(b.at) - Number(a.at));
+  const vc = vcs[0] ? { id: String(vcs[0].compte), nom: String(vcs[0].nom || vcs[0].login || '') } : null;
+  const ong = ici && ici.onglets ? ici.onglets : null;
+  const sites = [
+    { site: 'vinted', onglets: ong ? ong.vinted : null, compte: vin && vin.uid ? { id: vin.uid, nom: vin.login || '' } : null, deux: !!(ici && Array.isArray(ici.comptesOnglets) && ici.comptesOnglets.length > 1) },
+    { site: 'leboncoin', onglets: ong ? ong.leboncoin : null, compte: lbc },
+    { site: 'vestiaire', onglets: ong ? ong.vestiaire : null, compte: vc },
+  ];
+  // Ce qui reste à capter (seulement avec une session : sans elle, rien ne part de toute façon).
+  let reste = null;
+  if (cx && cx.etat === 'connecte') {
+    const rv = vin && vin.uid ? await accueilResteVinted(vin.uid) : [];
+    const lecLbc = local === null ? null : l.vrmLbcLecture && lbc && l.vrmLbcLecture.comptes ? l.vrmLbcLecture.comptes[lbc.id] : undefined;
+    const rl = lbc ? accueilResteLocal('leboncoin', lecLbc === null ? null : { annonces: lecLbc && lecLbc.at }, { annonces: 'https://www.leboncoin.fr/compte/part/mes-annonces' }) : [];
+    const v = l.vrmVcCapte || {};
+    const rc = vc ? accueilResteLocal('vestiaire', local === null ? null : { ventes: v.ventes && v.ventes.at, annonces: v.annonces && v.annonces.at, messages: v.messages && v.messages.at },
+      { ventes: 'https://fr.vestiairecollective.com/account/sales/', annonces: 'https://fr.vestiairecollective.com/account/items-for-sale/', messages: 'https://fr.vestiairecollective.com/messages/' }) : [];
+    reste = [...rv, ...rl, ...rc];
+  }
+  const retenues = Array.isArray(l[DIST_RETENUES]) ? l[DIST_RETENUES].length : 0;
+  return { ok: true, v: 1, t, code: CODE_VERSION, lien, sites, depuis, reste, vrm: { enCours: !!_distEnCours, retenues } };
+}
+// ══ 5.594 (10 déc., `captevol`) — « VRM EST ALLUMÉ ICI » ET LE VOL VERS VRM, SUR LES TROIS SITES ══════════════════════
+// Julien, 10 déc. : « Quand je connecte l'extension à Vestiaire Collective, ça me dit “l'extension est allumée sur Vestiaire
+// Collective et j'ai capté une vente” avec un petit pop-up. Et après on voit une animation qui envoie la vente vers le logo
+// de VRM. » La pastille de vrm-capte.js (Vinted, Leboncoin, Vestiaire) lit ici, pour L'ONGLET qui demande :
+//   · `capteIci`    : le site, le compte de l'onglet (jamais nommé par le message), et si c'est la première fois depuis
+//                     4 h sur CE site (`vrmCapteAllume`) — la pastille « VRM est allumé sur … » ne revient pas à chaque page ;
+//   · `capteLot`    : le lot de la 5.377 (une écriture RÉUSSIE : « Envoyé à VRM » ne se dit jamais avant), plus, pour ses
+//                     identités, le titre, le prix et la photo RANGÉS (lus dans la base, projetés, 5 au plus) ;
+//   · `garde`       : combien de lectures de CE site attendent dans CE navigateur (la file des captures, §5 « rien de
+//                     perdu ») — la pastille dit « Gardé ici, renvoyé dès que VRM répond », puis « Envoyé » quand elle se vide.
+const CAPTE_ALLUME = 'vrmCapteAllume';
+const CAPTE_ALLUME_MS = 4 * 3600000;
+const PREFIXE_FILE_SITE = { vinted: /^harvest_/, leboncoin: /^lbc_/, vestiaire: /^vc_/ };
+async function gardeIciPour(p) {
+  const l = await avecDelai(lireFileCaptures(), 400, null).catch(() => null);
+  if (!Array.isArray(l)) return null;
+  const re = PREFIXE_FILE_SITE[p]; if (!re) return 0;
+  return l.reduce((s, e) => s + e.rows.filter((r) => re.test(String(r.id))).length, 0);
+}
+async function capteIci(url, tabId) {
+  const o = await compteOngletCapte(url, tabId).catch(() => ({ p: plateformeDe(url), id: '' }));
+  if (!CAPTE_PLATEFORMES.includes(o.p)) return { ok: true, site: null };
+  const cx = await avecDelai(authEtatRapide(1200), 1500, null).catch(() => null);
+  let premier = false;
+  try {
+    const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {};
+    const t = Date.now();
+    if (!(t - Number(m[o.p] || 0) < CAPTE_ALLUME_MS)) { premier = true; m[o.p] = t; await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); }
+  } catch (_) { premier = false; }
+  const nom = o.id ? await nomCompteCapte(o.p, o.id).catch(() => '') : '';
+  return { ok: true, site: o.p, compte: o.id || '', nom, relie: !!(cx && cx.connecte === true), premier, garde: await gardeIciPour(o.p), coupe: await capteCoupe() };
+}
+// Le titre, le prix et la photo RANGÉS de quelques identités nouvelles (jamais lus sur le site, jamais devinés).
+async function detailsCapte(p, compte, ids) {
+  const out = [];
+  try {
+    const v = ids && Array.isArray(ids.ventes) ? ids.ventes.slice(-3) : [];
+    const a = ids && Array.isArray(ids.achats) ? ids.achats.slice(-3) : [];
+    if (p === 'vinted' && /^\d{1,20}$/.test(String(compte))) {
+      for (const [sorte, type, liste] of [['ventes', 'orders_sold', v], ['achats', 'orders_purchased', a]]) {
+        if (!liste.length) continue;
+        const sel = Array.from({ length: 20 }, (_, i) => `t${i}:data->payload->my_orders->${i}->>transaction_id,n${i}:data->payload->my_orders->${i}->>title,p${i}:data->payload->my_orders->${i}->price->>amount,f${i}:data->payload->my_orders->${i}->photo->>url`).join(',');
+        const r = await avecDelai(sbGet(`app_data?id=eq.harvest_${compte}_${type}&select=${sel}`), 2000, null).catch(() => null);
+        const row = Array.isArray(r) && r[0] ? r[0] : null;
+        if (!row) continue;
+        for (let i = 0; i < 20; i++) if (liste.includes(String(row['t' + i]))) out.push({ sorte, id: String(row['t' + i]), titre: String(row['n' + i] || '').slice(0, 90), prix: Number(row['p' + i]) > 0 ? Number(row['p' + i]) : null, photo: /^https:\/\/[\w.-]*vinted\.net\//.test(String(row['f' + i] || '')) ? String(row['f' + i]) : '' });
+      }
+    } else if (p === 'vestiaire' && v.length) {
+      const sel = v.filter((id) => /^[\w-]{1,40}$/.test(id)).map((id, i) => `v${i}:data->ventes->${id}`).join(',');
+      const r = sel ? await avecDelai(sbGet(`app_data?id=eq.vc_ventes&select=${sel}`), 2000, null).catch(() => null) : null;
+      const row = Array.isArray(r) && r[0] ? r[0] : null;
+      if (row) v.forEach((id, i) => { const x = row['v' + i]; if (x && typeof x === 'object') { const pv = prixVenteVc(x.prixVente); out.push({ sorte: 'ventes', id, titre: String(x.titre || '').slice(0, 90), prix: pv ? pv.valeur : null, photo: /^https:\/\//.test(String(x.photo || '')) ? String(x.photo) : '' }); } });
+    }
+  } catch (_) {}
+  return out.slice(0, 3);
+}
+// Les BANDEAUX des pages (vrm-capte.js) : ce que l'extension a FAIT pour VRM (une action finie ou refusée, sa raison) — une
+// liste courte dans CE navigateur (`vrmBandeaux`, 6 au plus) ; l'onglet visible la dit une fois, les autres l'ignorent après 30 s.
+async function poserBandeau(id, ton, ligne) {
+  try {
+    const l = (await chrome.storage.local.get('vrmBandeaux')).vrmBandeaux;
+    const liste = (Array.isArray(l) ? l : []).filter((x) => x && Date.now() - Number(x.at || 0) < 600000).slice(-5);
+    liste.push({ id: String(id).slice(0, 80) + ':' + Date.now().toString(36), at: Date.now(), ton: ton === 'ok' ? 'ok' : 'geste', ligne: String(ligne || '').slice(0, 160) });
+    await chrome.storage.local.set({ vrmBandeaux: liste });
+    return true;
+  } catch (_) { return false; }
+}
+async function capteLotVol(url, tabId) {
+  const r = await capteLotPourOnglet(url, tabId);
+  const p = plateformeDe(url);
+  const garde = CAPTE_PLATEFORMES.includes(p) ? await gardeIciPour(p) : null;
+  if (r && r.lot) r.lot.details = await detailsCapte(r.lot.p, r.lot.compte, r.lot.ids).catch(() => []);
+  return Object.assign({}, r, { garde });
+}
 // ══ CE NAVIGATEUR, POUR LA PAGE « EXTENSION » DE L'APP (5.409, 19 nov., demande H) ════════
 // Julien : « on ne sait pas quand ton compte Vinted est ouvert, quelles actions on peut faire […] des
 // fois c'est marqué trop d'onglets / de comptes ouverts, vraiment pas clair ». L'app disait les refus
@@ -36914,6 +37107,7 @@ async function finirDist(id, moi, d, etat, res, cond) {
   if (etat === 'attente') delete v2[id]; else v2[id] = { at: (v2[id] && v2[id].at) || Date.now(), ecrit: true };
   await ecrireDistVus(v2);
   if (etat !== 'attente' && etat !== 'pris') distanceAvertir(id);
+  if (etat === 'fait' || etat === 'refuse') sansRejet(poserBandeau(id, etat === 'fait' ? 'ok' : 'geste', etat === 'fait' ? '' : String((res && res.raison) || '')), 'bandeau');   // 5.594 (`captevol`)
   return ok;
 }
 async function viderDistIssues(moi) {

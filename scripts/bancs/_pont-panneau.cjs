@@ -176,7 +176,7 @@ async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, o
       tabs: { create(o) { window.__ouverts.push('tabs.create:' + (o && o.url)); } },
     };
     for (const js of fichiers) { if (!js) continue; const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); }
-  }, { version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-badge.js')] });
+  }, { version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-accueil.js'), lireExt('vrm-badge.js')] });
   await pg.waitForTimeout(350);
   t.montrer = async () => {
     const b = await pg.evaluate(() => { const h = document.getElementById('vrm-badge'); const x = h && h.shadowRoot && h.shadowRoot.querySelector('.btn'); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });

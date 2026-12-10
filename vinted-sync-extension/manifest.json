@@ -251,6 +251,8 @@
         "vrm-ui.js",
         "vrm-mots.js",
         "vrm-depot.js",
+        "vrm-accueil.js",
+        "vrm-capte.js",
         "vrm-badge.js"
       ],
       "run_at": "document_idle",

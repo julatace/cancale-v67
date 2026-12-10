@@ -2123,6 +2123,14 @@ function vrmVerifVisible(sel) {
   const carte = ombre.querySelector('.carte');
   const contenu = carte.querySelector('.contenu');
   const connexion = carte.querySelector('.connexion');
+  // 5.594 (`accueiletat`) : les deux gestes de l'état en un coup d'œil (« Réessayer », « Se connecter avec VRM »).
+  contenu.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac-reessayer], [data-ac-connecter]') : null;
+    if (!b) return;
+    b.disabled = true;
+    const action = b.hasAttribute('data-ac-reessayer') ? 'renouvelerMaintenant' : 'lierAvecVRM';
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action }, () => { void chrome.runtime.lastError; b.disabled = false; try { lireAccueil(true); } catch (_) {} }); } catch (_) { b.disabled = false; }
+  });
   const question = ombre.querySelector('.question');
 
   // ══ 5.332 : LE CADRE (dans l'iframe de l'extension) ══════════════════════
@@ -7080,6 +7088,45 @@ function vrmVerifVisible(sel) {
       return `<div class="rg6" data-moderation-item="${esc(m.a)}" data-moderation-raison="${esc(m.r ? (m.c || 'autre') : 'inconnue')}"><span><b>${esc(TU('md_masquee', { a: art }))}</b><small>${esc(raison)}</small><small>${esc(TU('md_que_faire', { c: conseil }))}${m.r ? '' : ' ' + esc(TU('md_prudence'))}</small></span><span class="v6 md6-g"><a class="vu-btn vu-sec" href="https://www.vinted.fr/items/${esc(m.a)}" target="_top" data-moderation-ouvrir="${esc(m.a)}">${esc(TU('md_ouvrir'))}</a><a class="vu-lien" href="https://www.vinted.fr/items/${esc(m.a)}/edit" target="_top" data-moderation-modifier="${esc(m.a)}">${esc(TU('md_modifier'))}</a><a class="vu-lien" href="https://www.vinted.fr/help" target="_blank" rel="noopener" data-moderation-contacter="${esc(m.a)}">${esc(TU('md_contacter'))}</a></span></div>`;
     }).join('')}</section>`;
   }
+  // ══ 5.594 (`accueiletat`) — L'ÉTAT EN UN COUP D'ŒIL, lu au fond (`accueilEtat`), dessiné par vrm-accueil.js ══════════
+  //  `accueilV` : undefined = jamais lu · null = le fond n'a pas répondu (« pas su », dit) · la réponse. `accueilAvant` : la
+  //  réponse déjà DESSINÉE (l'animation ne joue que pour un compteur qui MONTE, jamais au premier dessin).
+  let accueilV, accueilAvant = null, accueilLuAt = 0, accueilVuEnvoye = false, accueilMinut = null;
+  function lireAccueil(force) {
+    if (accueilV === 'lecture') return;
+    if (!force && accueilV !== undefined && Date.now() - accueilLuAt < 20000) return;
+    const garde = accueilV; accueilV = garde === undefined ? 'lecture' : garde;
+    accueilLuAt = Date.now();
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilEtat' }, (r) => {
+        void chrome.runtime.lastError;
+        accueilV = r && r.ok ? r : null;
+        if (!accueilVuEnvoye && r && r.ok) { accueilVuEnvoye = true; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilVu' }, () => { void chrome.runtime.lastError; }); } catch (_) {} }
+        if (ongletListe === 'accueil') rendre();
+      });
+    } catch (_) { accueilV = null; }
+  }
+  function accueilEtatHtml() {
+    const A = globalThis.VRM_ACCUEIL;
+    if (!A) return '';
+    lireAccueil(false);
+    const style = `<style>${A.CSS}.acc6>.ac{margin:4px 16px 8px}</style>`;
+    if (accueilV === undefined || accueilV === 'lecture') {
+      if (accueilAvant) return style + A.html(accueilAvant, accueilAvant);
+      return style + '<div class="ac" data-ac-accueil data-ac-charge aria-busy="true" style="min-height:420px"></div>';
+    }
+    const e = accueilV || { t: Date.now(), lien: null, sites: [], depuis: null, reste: null };
+    const h = style + A.html(e, accueilAvant || e);
+    accueilAvant = e;
+    return h;
+  }
+  try {
+    chrome.storage.onChanged.addListener((ch, zone) => {
+      if (zone !== 'local' || !(ch.vrmCapteJournal || ch.vrmFlux || ch.vrmFileCaptures || ch.vrmSession || ch.vrmLbcCompte || ch.vrmVcCapte)) return;
+      clearTimeout(accueilMinut);
+      accueilMinut = setTimeout(() => { if (ongletListe === 'accueil' && carte.classList.contains('on')) lireAccueil(true); }, 400);
+    });
+  } catch (_) {}
   function accueilHtml(e) {
     const l = listes || {};
     const site = (e && e.site) || {};
@@ -7096,16 +7143,18 @@ function vrmVerifVisible(sel) {
     const capte = l.notifications && Array.isArray(l.notifications.liste) ? l.notifications.liste.filter((x) => !l.notifications.vu || Number(x.t) > Number(l.notifications.vu))
       .filter((x, i, t) => !(x.s === 'refus' && t.slice(0, i).some((y) => y.s === 'refus' && Math.abs(Number(y.t) - Number(x.t)) < 120000))).slice(0, 5) : null;
     const nomCompte = (l.compte && l.compte.nom) || site.nom || '—';
+    // 5.594 (`accueiletat`) : en tête, l'état en un coup d'œil (vrm-accueil.js, le MÊME dessin que la fenêtre de l'icône) —
+    //    le lien avec VRM, les sites de ce navigateur et leur compte, ce qui est arrivé depuis la dernière visite, ce qui reste
+    //    à capter. « Comptes détectés » (compte de l'onglet, e-mail VRM, numéro de version) y est remplacé ; la note de santé
+    //    descend sous « Aujourd'hui ». Le reste de l'Accueil est inchangé.
+    void nomCompte; void v;
     return `<div class="acc6" data-accueil-page>${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${fileAccueilHtml()}
-      <section class="sec6"><h3>${esc(TU('v6_comptes'))}</h3>
-        <div class="rg6"><span><b>${esc(nomCompte)}</b><small>${esc(NOM_SITE[e.plateforme] || '')} · ${esc(TU('v6_compte_onglet'))}</small></span><span class="v6">${etiquette5('lie', TU(v && v.connecte ? 'v6_lie' : 'v6_pas_lie'), v && v.connecte ? '' : 'ambre')}</span></div>
-        <div class="rg6"><span><b>${esc((v && v.email) || '—')}</b><small>${esc(TU('v6_compte_vrm'))}</small></span><span class="v6">${esc(e && e.version ? 'VRM ' + e.version : '')}</span></div>
-        ${e && e.plateforme === 'vinted' ? noteAccueilHtml() : ''}
-      </section>
+      ${accueilEtatHtml()}
       <section class="sec6"><h3>${esc(TU('v6_aujourdhui'))}</h3><div class="tuiles6">
         ${tuile('v6_ventes_jour', ventesJour, 'ventes')}${tuile('v6_a_expedier', aExpedier, 'ventes', aExpedier ? 'ambre' : '')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}
       </div>${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>
+      ${e && e.plateforme === 'vinted' ? `<section class="sec6">${noteAccueilHtml()}</section>` : ''}
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
       <section class="sec6"><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
         // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
@@ -7516,6 +7565,7 @@ function vrmVerifVisible(sel) {
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
     rendreCarte();
     try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
+    try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }
     rendreQuestion();
   }
@@ -9096,6 +9146,7 @@ function vrmVerifVisible(sel) {
   }
   function demanderCapte() {
     if (CADRE || LISTES || !vivant() || capteDemande || document.visibilityState !== 'visible') return;
+    if (window.__vrmRobot) return;   // 5.594 (`captevol`) : le robot (vrm-capte.js) le dit sur les trois sites — jamais deux fois
     if (carte.classList.contains('on') || question.classList.contains('on')) return;   // jamais par-dessus la carte
     capteDemande = true;
     try {
