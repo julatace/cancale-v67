@@ -212,4 +212,6 @@ export default {
   "vide.comptes.pourquoi": "Installiere die Erweiterung und öffne vinted.fr angemeldet: das Konto verknüpft sich selbst.",
   "vide.comptes.geste": "Meine Installation prüfen ›",
   "vide.ventesSites.pourquoi": "Sobald ein Artikel auf einer deiner Seiten verkauft ist, erscheint der Verkauf hier mit seinem Paket.",
+  "vide.achatsSites.titre": "Noch keine Einkäufe",
+  "vide.achatsSites.pourquoi": "Einkäufe auf deinen Seiten erscheinen hier; einer vom Flohmarkt oder aus dem Laden wird von Hand hinzugefügt („⋯“).",
 };

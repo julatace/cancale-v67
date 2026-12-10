@@ -280,7 +280,7 @@ async function partieInscription(nav, W, sombre) {
   dit((p.err || p.tout).trim().length > 5 && !anglais.test(p.corps), `${etq} e-mail déjà pris : une phrase claire, jamais l'anglais du serveur`, p.err || p.tout);
   await shot(pg, `${W}-${sombre ? 'sombre' : 'clair'}-04-inscription-pris`);
   const o = await essayer('ok', 'Un-mot-de-passe-solide-42');
-  dit(/(confirm|e-mail|lien)/i.test(o.tout) && o.tout.includes(EMAIL), `${etq} compte créé : « confirme ton e-mail » (avec SON adresse)`, (o.tout || o.corps).slice(0, 200));
+  dit(/confirm/i.test(o.tout) && o.corps.includes(EMAIL), `${etq} compte créé : « confirme ton e-mail », SON adresse écrite`, (o.tout || o.corps).slice(0, 200));
   // Un inconnu qui vient de créer son compte ne lit pas « Content de te revoir » (mesuré : c'était le titre avant le 10 déc.).
   const titre = await pg.locator('.vrm-cx-titre').innerText().catch(() => '');
   dit(!/revoir/i.test(titre) && (await pg.getAttribute('.vrm-cx-titre', 'data-cx-titre').catch(() => '')) === 'presque', `${etq} compte créé : le titre dit « Plus qu'une étape », jamais « Content de te revoir »`, titre);
@@ -371,9 +371,14 @@ async function partieProfil(nav, profil, W, sombre) {
       const v = await pg.evaluate(() => {
         const zone = document.querySelector('.vrm-main, main') || document.body;
         const t = zone.innerText || '';
-        return { t, n: t.replace(/\s+/g, ' ').trim().length, parcours: !!document.querySelector('[data-parcours-nouveau]'), deborde: document.documentElement.scrollWidth > innerWidth + 1 };
+        // Le texte du CORPS seulement : ni la barre d'onglets, ni le titre, ni les ronds du haut (un squelette sans fin n'a pas de texte).
+        const hors = (el) => !!el.closest('nav, header, [role="tablist"], [role="navigation"], h1, button[aria-label]');
+        const w = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+        let corps = '';
+        for (let x = w.nextNode(); x; x = w.nextNode()) { const el = x.parentElement; if (!el || hors(el)) continue; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight) continue; corps += ' ' + x.textContent; }
+        return { t, n: corps.replace(/\s+/g, ' ').trim().length, parcours: !!document.querySelector('[data-parcours-nouveau]'), deborde: document.documentElement.scrollWidth > innerWidth + 1 };
       });
-      dit(v.n >= 20, `${etq} ${nom} vide : jamais un écran blanc`, v.n);
+      dit(v.n >= 20, `${etq} ${nom} vide : jamais un écran blanc ni un squelette sans fin (du texte dans le corps)`, v.n);
       dit(!RAW.test(v.t), `${etq} ${nom} vide : ni « undefined », ni clé brute`, (v.t.match(RAW) || [''])[0]);
       dit(!v.deborde, `${etq} ${nom} vide : rien ne déborde`);
       if (profil === 'ebay') dit(!/installe[rz]? (l[’']|ton |ta )?extension|ouvr(e|ir) vinted|vinted\.fr/i.test(v.t), `${etq} ${nom} vide : n'exige ni l'extension ni Vinted d'un vendeur eBay`, (v.t.match(/.{0,50}(extension|vinted\.fr|ouvr(e|ir) vinted).{0,50}/i) || [''])[0]);

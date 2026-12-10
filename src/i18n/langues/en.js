@@ -612,7 +612,7 @@ export default {
   "auth.marque.bienvenue": "Welcome to VRM.",
   "auth.marque.espace": "Your reseller space.",
   "auth.marque.presque": "One more step.",
-  "auth.marque.confirme": "Open the link we just emailed you.",
+  "auth.marque.confirme": "Confirm your email.",
   "auth.marque.revoir": "Good to see you again.",
   "auth.mdp.afficherLabel": "Show password",
   "auth.mdp.masquerLabel": "Hide password",

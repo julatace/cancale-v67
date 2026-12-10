@@ -195,7 +195,8 @@ export default function Demarrage({
   React.useEffect(() => { setErreur(''); try { if (corpsRef.current) corpsRef.current.scrollTop = 0; titreRef.current && titreRef.current.focus({ preventScroll: true }); } catch (_) {} }, [etape]);
   React.useEffect(() => { if (plateformesDepart && plateformesDepart.length) setChoix(plateformesDepart); }, [plateformesDepart && plateformesDepart.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const A_FAIRE = etapesMontrees(etats);
+  // Sur « Tu vends où ? », le compte suit SON choix en direct (eBay seul coché ⇒ « Étape 1 sur 3 ») : jamais « sur 4 » puis « 2 sur 3 ».
+  const A_FAIRE = etape === 'plateformes' ? etapesPourSites(choix) : etapesMontrees(etats);
   const ebaySeul = sites.length > 0 && sites.every((x) => x === 'ebay');
   // Une page qui ne sert pas à ce vendeur (arrivé par une position rangée, ou ses sites ont changé) : on passe à la suivante.
   const inutileIci = !!(etape && etape !== 'pret' && etats[etape] && etats[etape].etat === 'inutile');

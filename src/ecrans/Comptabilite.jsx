@@ -22794,7 +22794,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   });
   // (10 déc., nouveau-vendeur) Un vendeur qui ne vend PAS sur Vinted (eBay seul…) : « Aucun compte Vinted lié » et « installe
   // l'extension, ouvre vinted.fr » ne le concernent pas (§2.11). Même règle que la carte du porte-monnaie (plateformesAffichees).
-  const NoAcc = () => !noAcc || !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted') ? null : (baseKO
+  const NoAcc = () => !noAcc ? null : !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted')
+    // Achats d'un vendeur sans Vinted et sans rien lu : une phrase des autres sites (jamais un squelette sans fin).
+    ? (curSub === 'achats' && !baseKO ? <div className="vrm-noacc" data-vide-sans-vinted="achats" style={{marginBottom:12}}><EmptyState icon="bag" title={tr('vide.achatsSites.titre')} vide="achatsSites"/></div> : null)
+    : (baseKO
     ? <LignePanne>Je n'ai pas pu lire tes comptes Vinted — ce n'est pas « aucun compte lié ».</LignePanne>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title="Aucun compte Vinted lié" vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>

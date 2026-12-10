@@ -212,4 +212,6 @@ export default {
   "vide.comptes.pourquoi": "Installa l’estensione, poi apri vinted.fr con l’accesso: l’account si collega da solo.",
   "vide.comptes.geste": "Verifica la mia installazione ›",
   "vide.ventesSites.pourquoi": "Appena un articolo si vende su uno dei tuoi siti, la vendita compare qui con il suo pacco.",
+  "vide.achatsSites.titre": "Nessun acquisto per ora",
+  "vide.achatsSites.pourquoi": "I tuoi acquisti sui tuoi siti arrivano qui; uno fatto in un mercatino o in negozio si aggiunge a mano («⋯»).",
 };

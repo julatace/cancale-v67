@@ -212,4 +212,6 @@ export default {
   "vide.comptes.pourquoi": "Install the extension, then open vinted.fr signed in: the account links itself.",
   "vide.comptes.geste": "Check my setup ›",
   "vide.ventesSites.pourquoi": "As soon as an item sells on one of your sites, the sale shows up here with its parcel.",
+  "vide.achatsSites.titre": "No purchases yet",
+  "vide.achatsSites.pourquoi": "Purchases on your sites arrive here; one from a flea market or a shop is added by hand (“⋯”).",
 };

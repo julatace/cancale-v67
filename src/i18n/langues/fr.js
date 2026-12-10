@@ -617,7 +617,7 @@ export default {
   "auth.marque.bienvenue": "Bienvenue sur VRM.",
   "auth.marque.espace": "Ton espace de revendeur.",
   "auth.marque.presque": "Plus qu’une étape.",
-  "auth.marque.confirme": "Ouvre le lien reçu par e-mail.",
+  "auth.marque.confirme": "Confirme ton e-mail.",
   "auth.marque.revoir": "Content de te revoir.",
   "auth.mdp.afficherLabel": "Afficher le mot de passe",
   "auth.mdp.masquerLabel": "Masquer le mot de passe",
