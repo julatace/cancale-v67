@@ -117,7 +117,7 @@ async function un(nav, { W, theme, pire }) {
     if (W < 800) await capture(pg, nom('ventes-page'), true);
     // S2 « rien ne bouge au chargement » : à la DEUXIÈME ouverture (le même appareil), la première vente d'« À envoyer » et le
     // groupe ne bougent plus une fois posés — la place du groupe (arrivé ~1,5 s après la liste, morceau chargé à la demande) est
-    // tenue dès la première image. Relevé à chaque image pendant 9 s, depuis le tout début du chargement.
+    // tenue dès la première image. Relevé à chaque image depuis le tout début du chargement, jusqu'à 9 s après l'arrivée de la liste.
     if (!pire) {
       await pg.addInitScript(() => {
         const rel = window.__vemReleves = [];
@@ -125,17 +125,19 @@ async function un(nav, { W, theme, pire }) {
         const tic = () => {
           const doc = (e) => (e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null);
           const r = document.querySelector('[data-vn-rang]');
-          const gq = document.querySelector('[data-ventes-email-sites]'); rel.push({ t: Math.round(performance.now() - t0), rang: doc(r), groupe: doc(gq), hg: gq ? Math.round(gq.getBoundingClientRect().height) : null });
-          if (performance.now() - t0 < 9000) requestAnimationFrame(tic);
+          const gq = document.querySelector('[data-ventes-email-sites]'); rel.push({ t: Math.round(performance.now() - t0), rang: doc(r), groupe: doc(gq), hg: gq ? Math.round(gq.getBoundingClientRect().height) : null, txt: gq ? [...gq.querySelectorAll('[data-vem-ligne]')].map((x) => x.getAttribute('data-vem-ligne') + ':' + x.getAttribute('data-vem-issue')).join(',') : '' });
+          if (r && window.__vemVu == null) window.__vemVu = performance.now();
+          const fin = window.__vemVu != null ? window.__vemVu + 9000 : t0 + 30000;
+          if (performance.now() < fin) requestAnimationFrame(tic); else window.__vemFini = true;
         };
         requestAnimationFrame(tic);
       });
       await pg.reload();
-      await pg.waitForTimeout(9500);
+      await pg.waitForFunction(() => window.__vemFini === true, null, { timeout: 45000 }).catch(() => {});
       const rel = await pg.evaluate(() => window.__vemReleves || []);
       const sauts = (k) => { const v = rel.filter((x) => x[k] != null); const out = []; for (let i = 1; i < v.length; i++) if (Math.abs(v[i][k] - v[i - 1][k]) > 1) out.push(`${v[i - 1][k]}→${v[i][k]} à ${v[i].t} ms`); return { vu: v.length, out }; };
       const r = sauts('rang'), gg = sauts('groupe'); const hg = sauts('hg');
-      dit(r.vu > 0 && !r.out.length && !gg.out.length && !hg.out.length, `S2 ${T} · 2e ouverture : la 1re vente d'À envoyer et le groupe ne bougent pas pendant le chargement`, JSON.stringify({ rang: r, groupe: gg, hauteur: hg }));
+      dit(r.vu > 0 && !r.out.length && !gg.out.length && !hg.out.length, `S2 ${T} · 2e ouverture : la 1re vente d'À envoyer et le groupe ne bougent pas pendant le chargement`, JSON.stringify({ rang: r, groupe: gg, hauteur: hg, rangees: [...new Set(rel.map((x) => x.txt).filter(Boolean))] }));
     }
   }
   dit(!o.journal.erreurs.length, `${T} · Ventes : aucune erreur JS`, o.journal.erreurs.join(' ¦ '));

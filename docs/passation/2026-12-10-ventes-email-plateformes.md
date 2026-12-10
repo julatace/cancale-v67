@@ -128,3 +128,25 @@ Un faisceau d'indices indépendants de la mise en page, lus sur le texte nettoy�
   - état par site : « Aucun e-mail reçu pour l'instant » → « 1er e-mail reçu le … ✓ » (ligne `email_sites_vus`, écrite une fois par site par le serveur d'un expéditeur exact / signé / relayé ; repli : le plus ancien e-mail du journal de réception) ;
   - son adresse VRM à copier, les gestes iCloud (4) et Gmail (4, filtre à copier).
 - Preuves : `audit-ventes-email-sites` (règle, « peut-être déjà », colis, Dernières ventes, état du guide ; `--prouve` 11), `audit-colis-ventes-email` §5 (widget = rappels = bilan, exécutés ; mutations `widget-sans-email-sites`, `rappels-sans-email-sites`), `audit-ventes-email-plateformes` M1–M4 (premier e-mail noté), banc `ventes-email-sites` (guide, statut, date limite, « déjà dans tes ventes ? »).
+
+## 9. Reprise du 10 déc. soir (moins de texte, rien ne bouge, #1927)
+
+- **Moins de texte** (Julien : « trop d'écriture ») : sous le groupe, UNE ligne de 8 mots au plus (« Détail et bordereau : ouvre
+  eBay et Leboncoin. ») ; « À confirmer · hors totaux » et « En double ? · hors totaux » sur SA rangée (plus de phrase « hors des
+  totaux » sous le groupe) ; le guide en TROIS lignes courtes par messagerie (iCloud, Gmail), plus de paragraphe ; « Quoi de neuf »
+  en 10 mots. Banc `ventes-email-sites` T : rouge si un texte visible du groupe ou du guide (iCloud ET Gmail) dépasse 12 mots
+  (le titre d'une annonce, donnée du vendeur, n'est pas compté).
+- **Rien ne bouge au chargement** : mesuré, le groupe arrivait ~2 s après la liste et poussait « À envoyer » de 272 px (puis
+  +143, −24). Corrigé : (1) la place du groupe est TENUE dès la première image (`PlaceVentesEmail`, Comptabilite.jsx : la hauteur
+  qu'il avait à la dernière ouverture, `vrm_vem_place_tel|_ordi`) ; (2) le groupe ne porte plus `n-v4a-liste` (style d'Argent,
+  chargé plus tard : la police des rangées changeait, −24 px) ; (3) une capture déjà lue reste la dernière lue pendant une
+  relecture ou un remontage de l'écran (`_derniersVem`, App.jsx : les rangées eBay disparaissaient 100 ms à l'ordinateur).
+  Banc S2 : 2e ouverture, position de la 1re vente d'À envoyer, du groupe et sa hauteur relevées à CHAQUE image pendant 9 s ;
+  rouge avant (sauts 466→738→881→857), vert après.
+- **#1927 (quatre cases) fusionnée LOCALEMENT** (pas poussée) : le groupe se place en tête d'« En cours », sous le bouton
+  d'impression, au téléphone et à l'ordinateur (banc vert). Conflits : `CLAUDE.md` §9 et `historique-divers.md` (garder les deux),
+  `src/nouveautes.js` (les deux entrées), `Comptabilite.jsx` (props de `VentesNatif` : `retoursBloc` de #1927 + `emailSites`),
+  `Ventes.jsx` (#1927 déplace `VentesBureau` dans `VentesBureau.jsx` : y reporter `emailSites`, le Statut « Reçue par e-mail » et
+  le groupe dans `haut` ; dans `Ventes.jsx`, le marqueur `data-vn-par-email`, la prop, le groupe avant « À envoyer · N » et « rien
+  à envoyer » tu quand le groupe est là). À noter : le nombre de la case « En cours » de #1927 ne compte pas les ventes reçues
+  par e-mail (le groupe dit le sien).

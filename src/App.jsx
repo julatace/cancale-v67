@@ -8973,6 +8973,7 @@ const lireVentesEmailSites = (garde = 60000) => {
 };
 // `vc`, `lbc`, `ebay` : les ventes CAPTURÉES (null/undefined = pas su ⇒ rien de ce site). Rend `undefined` (lecture),
 // `null` (pas su) ou { sures, aConfirmer, vendu } (`vendu` : les sûres dans la forme de VENDU, entrée `importees`).
+const _derniersVem = {};
 function useVentesEmailSites({ vc, lbc, ebay } = {}) {
   const [rows, setRows] = useState(undefined);
   const [regle, setRegle] = useState(null);
@@ -8986,12 +8987,19 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     window.addEventListener('focus', auRetour); document.addEventListener('visibilitychange', auRetour);
     return () => { mort = true; clearTimeout(t); stop(); window.removeEventListener('focus', auRetour); document.removeEventListener('visibilitychange', auRetour); };
   }, []);
+  // (10 déc. soir — « rien ne bouge ») Une relecture d'une capture (Leboncoin, eBay, Vestiaire) repasse un instant par « pas su » :
+  // le groupe perdait ses rangées 90 ms puis les retrouvait. Une capture déjà lue reste la dernière lue tant que la relecture n'a
+  // pas rendu la suivante (jamais inventée : avant la PREMIÈRE lecture, « pas su » reste « pas su »).
+  // Gardée au niveau du module : l'écran se remonte (ordinateur ⇄ téléphone, retour sur l'onglet) et repartait de « pas su ».
+  const D = _derniersVem;
+  const garde = (k, v) => { if (v != null) D[k] = v; return v != null ? v : D[k] != null ? D[k] : v; };
+  const vcG = garde('vc', vc), lbcG = garde('lbc', lbc), ebayG = garde('ebay', ebay);
   return useMemo(() => {
     if (!regle || rows === undefined) return undefined;
     if (rows === null) return null;
-    const l = regle.ventesEmailSites({ lignes: rows, vc, lbc, ebay });
+    const l = regle.ventesEmailSites({ lignes: rows, vc: vcG, lbc: lbcG, ebay: ebayG });
     return { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
-  }, [regle, rows, vc, lbc, ebay]);
+  }, [regle, rows, vcG, lbcG, ebayG]);
 }
 function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
   const [mails, setMails] = useState(undefined);
