@@ -42,6 +42,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-par-site', date: '2026-12-10', titre: 'Argent : ventes et bénéfice par site', phrase: 'Vinted, eBay, Leboncoin, Vestiaire, au mois et à l’année.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») un rond « grille » en haut de chaque onglet ouvre le Menu.
   { id: 'menu-en-haut', date: '2026-12-10', titre: 'Le Menu revient en haut', phrase: 'Le rond grille en haut à droite ouvre tous les écrans.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., lot « Pop-ups v4 » — Julien : « fais un vrai pop-up beau ») la mise à jour de l'extension en dialogue v4.
+  { id: 'popups-v4', date: '2026-12-10', titre: 'Mise à jour de l’extension, plus claire', phrase: 'Tes versions dites, un bouton, trois étapes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., extension-magnifique, ext. 5.594.0) Julien : « une extension magnifique […] on voit ce qu'elle a capté » — robot, Accueil d'un coup d'œil.
   { id: 'extension-magnifique', date: '2026-12-10', titre: 'L’extension dit tout d’un coup d’œil', phrase: 'Lien avec VRM, comptes, ce qui est capté et ce qui reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
