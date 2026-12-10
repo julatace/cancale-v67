@@ -120,7 +120,7 @@
     const table = vus.length ? `<div class="table6 fav6-table" data-vf-table="${vus.length}">${enTete}<ul class="rangs" data-vf-liste="${vus.length}">${vus.slice(0, 400).map(ligne).join('')}</ul></div>`
       : `<div class="val gris vide6" data-vf-vide>${esc(T(d.total ? 'vf_vide_filtre' : 'vf_vide'))}</div>`;
     const k = [...sel].length;
-    // 5.596 (10 déc., Julien : « j'appuie sur Envoyer et ça fait rien ») : la question s'écrivait SOUS la liste (des dizaines de
+    // 5.598 (10 déc., Julien : « j'appuie sur Envoyer et ça fait rien ») : la question s'écrivait SOUS la liste (des dizaines de
     //    J'aime ⇒ hors de l'écran) pendant que la barre collée disparaissait. Elle prend la place de la barre, collée en bas,
     //    toujours à l'écran (banc favoris-envoyer-visible) ; rien ne part toujours avant « Confirmer l'envoi ».
     const conf = confirme && k ? `<div class="fav6-bas vf6-conf-bas" data-vf-conf-bas style="flex-direction:column;align-items:stretch;padding:0"><div class="conf5" role="alertdialog" style="margin:0" data-vf-confirmer="${k}"><p><b>${esc(T(k === 1 ? 'vf_conf_q1' : 'vf_conf_q', { n: k }))}</b></p><p class="note5">${esc(T('vf_conf_detail', { v: (reg.versions || []).length, r: T(reg.rythme === 'prudent' ? 'vf_rythme_prudent' : 'vf_rythme_normal') }))}</p>${reg.offrePct != null ? `<p class="note5" data-vf-conf-offre>${esc(T('vf_offre_dite', { pct: reg.offrePct }))}</p>` : ''}<div class="outils"><button type="button" class="vu-btn vu-plein" data-vf-confirmer-oui${enVol ? ' disabled' : ''}>${esc(T('vf_confirmer'))}</button><button type="button" class="vu-btn" data-vf-confirmer-non>${esc(T('ra_annuler'))}</button></div></div></div>` : '';
