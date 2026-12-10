@@ -34,8 +34,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-accompagnement', date: '2026-12-09', titre: 'eBay pas à pas, avec un aperçu', phrase: 'Premier article guidé, aide la première fois, mode simple.', tab: 'ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., espace-ebay) L'onglet eBay : le tableau du jour, puis annonces, offres, commandes, argent, acheteurs, retours, automatismes.
   { id: 'espace-ebay', date: '2026-12-09', titre: 'Un onglet eBay : tout eBay ensemble', phrase: 'Commandes, offres, argent, acheteurs et retours au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
-  // (9 déc., espace-ebay) L'onglet eBay : le tableau du jour, puis annonces, offres, commandes, argent, acheteurs, retours, automatismes.
-  { id: 'espace-ebay', date: '2026-12-09', titre: 'Un onglet eBay : tout eBay ensemble', phrase: 'Commandes, offres, argent, acheteurs et retours au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-instantane) Vente eBay notifiée ⇒ relue ⇒ la paire part des autres sites ; la pub eBay mesurée.
   { id: 'ebay-instantane', date: '2026-12-09', titre: 'Vente eBay : retirée ailleurs en secondes', phrase: 'Et la pub eBay : ventes amenées, frais, bénéfice.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
