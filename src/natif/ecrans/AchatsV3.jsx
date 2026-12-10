@@ -132,19 +132,24 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
   const [verifOuvert, setVerifOuvert] = React.useState(false);
   // Retoucher l'onglet Achats revient à la première case (comme les autres onglets reviennent en haut).
   React.useEffect(() => {
-    const f = (e) => { if (e && e.detail === 'achats') setChoix(''); };
+    const f = (e) => { if (e && e.detail === 'achats') { setChoix(''); setFige(''); } };
     window.addEventListener('vrm:onglet-retouche', f); return () => window.removeEventListener('vrm:onglet-retouche', f);
   }, []);
 
   const nRet = vintedVu ? nRetirer : null;
   const auto = nRet ? 'retirer' : nRoute ? 'route' : nRelier ? 'relier' : 'retirer';
-  const vue = choix || auto;
+  // La case d'office, une fois décidée, est FIGÉE (10 déc., chargement-stable) : mesuré, la lecture des colis à retirer se republiait
+  // (lus → en relecture → lus) et la case pleine basculait « À retirer » ↔ « En route » deux fois en 2 s, la liste remplacée à chaque
+  // fois. Seul SON choix la change (retoucher l'onglet Achats la redécide).
+  const [fige, setFige] = React.useState('');
+  const vue = choix || fige || auto;
   // (10 déc., chargement-stable — Julien : « ça bouge encore ») Mesuré à 390 × CPU ×4 : la liste « En route » s'affichait (case
   // choisie d'office), puis ~0,5 s plus tard les colis à retirer lus faisaient passer la case d'office à « À retirer » — la case
   // pleine changeait et la liste entière était remplacée. Tant que la case d'office n'est pas DÉCIDÉE (Vinted vu, colis à retirer
   // pas encore lus, aucun choix du vendeur), aucune case n'est pleine et la liste garde sa place en rangées d'attente.
   // La vitrine dit l'attente (`retEnAttente` : colis à retirer pas lus, au plus 15 s — jamais une liste qui reste en attente).
-  const indecis = !choix && !!retEnAttente;
+  const indecis = !choix && !fige && !!retEnAttente;
+  React.useLayoutEffect(() => { if (!fige && !indecis) setFige(auto); }, [fige, indecis, auto]);
   const choisir = (v) => { setChoix(v); setVoir(PAR_PAGE); };
 
   const vus = tuiles.filter(duSite);

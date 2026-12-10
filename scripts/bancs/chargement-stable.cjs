@@ -11,10 +11,11 @@
 //  (CDP), chaque réponse de la base retenue BANC_LENT ms (150 par défaut). Deux profils : « neuf » (rien sur l'appareil) et
 //  « retour » (l'app a déjà tourné : Ventes puis cet onglet, puis on la rouvre). Base de démonstration INVENTÉE
 //  (`_base-demo-v4.cjs`), garde réseau : rien ne sort. Onglets : Aujourd'hui, Annonces, Ventes, Achats, Argent, eBay.
-//  Dans la page, à CHAQUE image, de la première à BANC_DUREE (10 s) :
+//  Dans la page, à CHAQUE image, de la première à BANC_DUREE (14 s) :
 //    S1 · aucun `layout-shift` (somme 0, hors geste) ;
-//    S2 · la case ou la pilule PLEINE d'un écran ne change pas seule : une fois une case pleine montrée, aucune autre ne prend sa
-//         place sans un geste (jugé par les attributs data-* de la case, jamais son libellé) ;
+//    S2 · la case ou la pilule PLEINE d'un écran ne change pas seule : une fois une case pleine montrée, elle ne cède sa place à
+//         aucune autre sans un geste (jugé par les attributs data-* de la case, jamais son libellé ; une rangée qui ARRIVE dans sa
+//         place réservée n'est pas un changement, S1 juge sa place) ;
 //    S3 · aucun voile de lancement (`[data-vrm-revele]`) au-dessus de 0,5 d'opacité : l'écran dessous est lisible dès la 1re image ;
 //    S4 · une fois quelque chose montré sous le titre (attente, copie ou contenu), l'écran ne redevient jamais vide plus de 100 ms.
 //  Et les temps (rapportés, pas jugés) : fin de l'écran de démarrage, premier contenu, écran prêt, premier écran sans brique d'attente.
@@ -34,7 +35,7 @@ const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
 const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,compta,plat_ebay').split(',').filter(Boolean);
 const PROFILS = String(process.env.PROFILS || 'neuf,retour').split(',').filter(Boolean);
 const CPU = Number(process.env.CPU || 4);
-const DUREE = Number(process.env.BANC_DUREE || 10000);
+const DUREE = Number(process.env.BANC_DUREE || 14000);
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 
 function sonde() {
@@ -44,7 +45,8 @@ function sonde() {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; S.cls += e.value;
     if (S.shifts.length < 6) S.shifts.push(Math.round(e.startTime) + 'ms ' + (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return (n && n.nodeType === 1 ? n.tagName.toLowerCase() + '.' + String(n.className || '').split(' ')[0] : '#texte') + ` y${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}`; }).join(' ; ')); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const CASES = '.n-v3-pilule, .n-v3-capsule-choix, .n-v3-tuile, [data-av3-tuile], [data-n-pilule], .n-segmente-choix, [data-n-puce]';
-  const vu = (e) => { if (!e.getClientRects().length || e.closest('[hidden],[inert],.vrm-attente-cache,.n-feuille,[role="dialog"]')) return false; let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) { op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) return false; } const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  // (une COPIE d'écran est inerte mais MONTRÉE : elle compte pour S4 ; S2 ne juge que l'écran vrai)
+  const vu = (e, copieAussi = false) => { if (!e.getClientRects().length || e.closest(copieAussi ? '[hidden],.vrm-attente-cache,.n-feuille,[role="dialog"]' : '[hidden],[inert],.vrm-attente-cache,.n-feuille,[role="dialog"]')) return false; let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) { op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) return false; } const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
   const cleCase = (e) => [...e.attributes].filter((a) => a.name.startsWith('data-') && !/-n$|valeur|compte|vu|entree/.test(a.name)).map((a) => a.name + '=' + a.value).sort().join(' ') || (e.className && String(e.className).split(' ')[0]);
   const tour = () => {
     const t = Math.round(performance.now() - t0);
@@ -64,7 +66,7 @@ function sonde() {
         for (const e of main.querySelectorAll('section, article, ul, li, img, h2, h3, p, .n-os, .vrm-sq-barre, [class*="n-v3-"], [class*="n-v4-"], [class*="av3"], [data-squelette] *')) {
           if (e.closest('.n-barre-titre, .n-onglets')) continue;
           const r = e.getBoundingClientRect(); if (r.width * r.height < 2000 || r.top < bas - 1 || r.top > innerHeight) continue;
-          if (!vu(e)) continue;
+          if (!vu(e, true)) continue;
           const cs = getComputedStyle(e);
           const peint = (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || e.tagName === 'IMG' || (e.textContent || '').trim();
           if (peint) { quelque = true; break; }
@@ -73,7 +75,7 @@ function sonde() {
         else if (S.montre != null && S.videDebut == null) S.videDebut = t;
         // S2 · la case pleine
         const actives = [...main.querySelectorAll(CASES)].filter((e) => (e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true' || e.classList.contains('is-actif')) && vu(e)).map(cleCase).sort().join(' | ');
-        if (actives) { if (S.actif && S.actif !== actives && !S.geste && S.changes.length < 5) S.changes.push(`${t} ms : « ${S.actif} » → « ${actives} »`); S.actif = actives; }
+        if (actives) { const avant = S.actif ? S.actif.split(' | ') : [], maint = actives.split(' | '); if (S.actif && avant.some((k) => !maint.includes(k)) && !S.geste && S.changes.length < 5) S.changes.push(`${t} ms : « ${S.actif} » → « ${actives} »`); S.actif = actives; }
         if (S.pret == null && document.querySelector('.vrm-attente[data-attente="pret"], .vrm-attente[data-attente="plafond"]')) S.pret = t;
         if (S.utile == null && S.pret != null) {
           const os = [...main.querySelectorAll('.n-os, .vrm-sq-barre, [data-squelette]')].some((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > bas && !b.closest('[hidden],.vrm-attente-cache'); });
@@ -111,7 +113,7 @@ function sonde() {
         const m = await o.pg.evaluate(() => { const S = window.__cs; if (S.videDebut != null) S.vide.push(`${S.videDebut}→… ms`); return S; });
         juges++;
         const T = `${onglet} · ${profil}`;
-        console.log(`   ⏱  ${T} : démarrage ${m.demarrage ?? '—'} ms · premier contenu ${m.montre ?? '—'} ms · prêt ${m.pret ?? '—'} ms · sans attente ${m.utile ?? '—'} ms`);
+        console.log(`   ⏱  ${T} : démarrage ${m.demarrage ?? '—'} ms · premier contenu dans l'app ${m.montre ?? '—'} ms · prêt ${m.pret ?? '—'} ms · sans attente ${m.utile ?? '—'} ms`);
         dire(m.cls === 0, `${T} · S1 aucun layout-shift${m.cls ? ` — ${m.cls.toFixed(4)} (${m.shifts.join(' | ')})` : ''}`);
         dire(!m.changes.length, `${T} · S2 la case pleine ne change pas seule${m.changes.length ? ' — ' + m.changes.join(' ; ') : ''}`);
         dire(m.voileMax <= 0.5, `${T} · S3 aucun voile opaque sur l'écran peint${m.voileMax > 0.5 ? ` — voile à ${m.voileMax.toFixed(2)}` : ''}`);
