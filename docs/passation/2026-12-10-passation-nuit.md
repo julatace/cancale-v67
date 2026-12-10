@@ -79,3 +79,51 @@ Ses mots : « je veux un achat finalisé, achat en cours et achat annulé. Ce n'
 - Causes mesurées : trois squelettes successifs (index.html, app, instantané) avant le vrai écran ; voile de révélation 450 ms à chaque ouverture ; Achats qui saute d'« En route » à « À retirer » ; Aujourd'hui/Argent : vrai écran à 8–9 s ; Ventes attend sa propre carte de stats (~6,7 s) ; 120+ lectures en 8 vagues ; tâches longues 1–2 s au montage.
 - À faire : un seul squelette à la forme du vrai écran, plus de voile, Ventes sans attente, un banc qui juge les échanges de blocs image par image (layout-shift ne les compte pas).
 - Le saut d'Achats est réglé par 6.1 (case par défaut stable).
+
+## 7. Point du 10 déc., fin de matinée — ce qu'un agent qui reprend doit savoir
+
+### 7.1 En production depuis la §1
+- #1920 Vestiaire (vente captée à la visite, feuille « Nouvelle vente », bordereau dans Ventes), #1919 extension en design v4,
+  #1884 « Retirée partout » à la demande. **Extension servie : 5.592.0** — Julien doit l'installer (une seule fois, elle contient
+  5.590 + 5.591 + 5.592). La prochaine version d'extension doit être > 5.592.0 (#1895 portait 5.587/5.588 : à remonter).
+
+### 7.2 PR prêtes ou en finition — ordre de fusion voulu
+| ordre | PR | branche | état | note |
+|---|---|---|---|---|
+| 1 | #1918 | `claude/v4-ecrans` | prête (7ca1bec5d) | v4 Annonces, Messages, Stock, Réglages ; budget rendu sans plafond relevé ; rouge budget A (double lecture `actions_compte_*` sur Ma journée 2e ouverture) présent aussi sur main — à vérifier |
+| 2 | #1926 | `claude/chargement-stable-10dec` | prête | voile 0,45, plus d'écran vide, bandeau « Porte-monnaie » qui ne pousse plus, banc `chargement-stable` (S1–S5) ; détail `2026-12-10-chargement-stable.md` |
+| 3 | #1927 | `claude/achats-trois-etats` | retouches en cours, **dirty** (fusionner main) | En cours / Finalisés / Annulés ; cause trouvée : statut anglais « Canceled. Refund processed. » et `transaction_user_status` failed jamais lus comme annulés ; touche `achats-v3.css` comme #1926 (en-tête « Annulés et retours » au gouttière 22 : prendre les valeurs de #1926) ; retouches demandées : même vignette de chaussure partout, « ●●● » devant « Remboursé » à clarifier |
+| 4 | #1925 | `claude/argent-benefice` | **EN REFONTE, ne pas fusionner** | voir 7.3 |
+| 5 | #1922 | `claude/alerte-unique-10dec` | dirty | alertes en double (portail d'un écran gardé gelé) |
+| 6 | #1888 puis #1894 | espace eBay, onglets au choix | unstable | nécessaires à l'onglet eBay (6.3) |
+| 7 | #1895 | `claude/ebay-instantane` | version d'extension à remonter > 5.592.0 | |
+| ensuite | #1908, #1910, #1916, #1913, #1915, #1911, PR eBay #1889–#1914, #1883, #1886 | | | |
+
+### 7.3 Argent — décisions de Julien du 10 déc. (à respecter)
+- Il veut sur Argent : **le bénéfice, l'argent généré au total et par plateforme**, « toujours avec le même design ».
+- Puis : **« essaye de faire des choses visuelles, là c'est pas exceptionnel »** — barre empilée de la part de chaque site,
+  par site montant + barre fine de marge, petite courbe du bénéfice par mois en Année, bénéfice mis en avant avec sa marge %.
+  Accent rare, valeurs écrites à côté des barres (jamais la couleur seule), 390 et 1512, sombre et clair, poids paresseux.
+- **« Fais pas le inférieur ou égal » : PLUS AUCUN signe « ≥ » sur Argent** (héros « Reçu », Achats, bénéfice, partout).
+  La couverture reste dite par une ligne courte dessous (« 2 prix manquants », « 3 ventes à dater »), touchable pour compléter ;
+  le contrôle doit rester rouge si cette ligne disparaît. Les autres écrans qui gardent « ≥ » (Aujourd'hui, widget) sont listés
+  dans `2026-12-10-argent-benefice.md`, pas changés.
+- Le bénéfice partiel n'est **pas** un minimum (une paire au prix inconnu peut être vendue à perte) : jamais « au moins ».
+- `vrm_benefice_jours` reste l'unique source ; v3 ajoute les champs par site ; copie serveur par `--recopie`.
+
+### 7.4 Ordinateur
+- Julien : « Est-ce que tu as aussi mis le design sur l'ordi ? Fais tout parfaitement. » — le v4 n'a jamais été vérifié écran
+  par écran à 1512 et sur iPad. Lot `claude/v4-ordinateur` : inventaire de tous les écrans à 1512 et 1024 (sombre, clair),
+  liste dans `2026-12-10-v4-ordinateur.md`, corrections en CSS ordinateur seulement, banc `v4-ordinateur`.
+
+### 7.5 Autres lots en cours
+- `claude/menu-en-haut` (6.2) puis `claude/onglet-ebay-barre` (6.3), même agent que #1927.
+- `claude/messages-v4-alignement` (empilée sur #1918) : 4 défauts de Messages (en-tête qui bouge, titre sous la barre,
+  gouttière 16 px) ; `onglets-v3 ONGLETS=messages` doit passer au vert.
+- `claude/chargement-rapide-10dec` (empilée sur #1926) : ~120 lectures en ~8 vagues et tâches longues de 0,9–2,2 s au montage ;
+  doublons de lecture, ce qui peut attendre l'inactivité ; prouver par budget-vitesse sans toucher aux plafonds.
+
+### 7.6 Exigence permanente de Julien (10 déc.)
+« Fais bien », « fais tout parfaitement », « montre-moi les captures » : **aucune mise en ligne d'un écran visible sans lui avoir
+montré les captures** (390 sombre au moins, 1512 si l'écran existe à l'ordinateur), regardées d'abord par l'agent ; pires cas
+essayés (0, 200 éléments, noms longs, montants à 6 chiffres) ; rien qui bouge au chargement.
