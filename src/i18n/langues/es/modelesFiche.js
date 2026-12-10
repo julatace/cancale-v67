@@ -1,0 +1,25 @@
+// es · Modèles par site et fiche depuis la photo (9 déc., lot modeles-fiche-photo) — src/modelesSite.js, src/fichePhoto/.
+export default {
+  "mfs.porteeSite": "por defecto en {s}",
+  "mfs.defautSur": "Por defecto en",
+  "mfs.defautResume": "por defecto: {l}",
+  "mfs.pose": "Plantilla de {s} añadida.",
+  "mfs.poseManques": "Plantilla de {s} añadida · por completar: {l}",
+  "fp.titre": "Desde una foto",
+  "fp.absente": "IA del navegador no disponible en este dispositivo.",
+  "fp.choisis": "Elige una foto.",
+  "fp.photoN": "Foto {n}",
+  "fp.proposer": "Proponer",
+  "fp.photoIlisible": "Foto ilegible: elige otra.",
+  "fp.rien": "Nada seguro en esta foto.",
+  "fp.aucunePhoto": "Ninguna foto para este artículo.",
+  "fp.champ.marque": "Marca",
+  "fp.champ.type": "Tipo",
+  "fp.champ.couleur": "Color",
+  "fp.champ.titre": "Título",
+  "fp.propose": "Propuesto",
+  "fp.valide": "Validado",
+  "fp.valider": "Validar",
+  "fp.validerChamp": "Validar: {c}",
+  "fp.pourquoi": "La IA de tu navegador mira la foto en el dispositivo: no se envía nada, sin clave. Solo propone: cada campo espera tu «Validar». Nunca un precio, nunca una talla, y el artículo no se vincula a nada por parecido."
+};
