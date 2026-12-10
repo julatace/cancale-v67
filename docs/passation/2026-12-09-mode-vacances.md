@@ -13,8 +13,9 @@ jamais deviné. Jamais rien de supprimé. Chaque site dit « fait / à faire / p
 - Le séjour : clé synchronisée `vrm_vacances_sejour` (dans `SYNC_KEYS`, App.jsx) :
   `{ du, au, message, sites:{vinted,leboncoin,ebay,vestiaire:[ids]}, parti:{at, avant:{vinted:{uid:bool|null}}, lbc:{c:at}, cmd:{uid:id}}, rentre:{at,cmd,lbc}, mains:{'site:id:sens':at} }`.
 - Aujourd'hui, le jour de fin (et après, tant qu'il n'est pas rentré) : une rangée « Tu rentres aujourd'hui » dans
-  « N choses à régler » (`src/vacances/RappelRetour.jsx`, `<AlerteGroupee cle="vacances">` dans
-  `src/aujourdhui/Branche.jsx`) qui ouvre Réglages → Mode vacances. Rien n'est envoyé d'ici.
+  « N choses à régler » (`src/vacances/RappelRetour.jsx`, monté par `src/vacances/RappelSiParti.jsx` — morceau
+  chargé seulement pendant un séjour parti — dans `src/aujourdhui/Branche.jsx` et, téléphone en design v4, dans
+  Messages de `src/App.jsx`, où vit « N choses à régler ») qui ouvre Réglages → Mode vacances. Rien n'est envoyé d'ici.
 
 ## Par site
 
