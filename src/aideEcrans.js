@@ -25,6 +25,8 @@ export const ARTICLES_AIDE = {
   signaler: 'Signaler un problème',
   // (15 nov., parcours nouveau) les écrans d'aujourd'hui
   'premiers-pas': 'Tes premières minutes sur VRM',
+  // (10 déc., nouveau-vendeur) la question que se pose tout nouveau vendeur Vinted
+  'compte-vinted': 'Est-ce risqué pour mon compte Vinted ?',
   parametres: 'Paramètres : où trouver quoi',
   stock: 'Le Stock en étagères',
   'retirer-ailleurs': 'Vendue ? La retirer des autres sites',

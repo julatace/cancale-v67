@@ -2,7 +2,7 @@
 export default {
   "dm.titre": "Get started",
   "dm.titrePrenom": "Welcome, {prenom}",
-  "dm.phrase": "Five steps, about 5 minutes. You can skip one and come back whenever you like.",
+  "dm.phrase": "VRM brings your sales, parcels and bookkeeping together in one place. {n} short steps to start; you can skip one.",
   "dm.rang": "Step {n} of {total}",
   "dm.plusTard": "Later",
   "dm.continuer": "Continue",
@@ -125,4 +125,9 @@ export default {
   "tvb.g.ouvrir": "Open {site}",
   "tvb.g.installerV": "Install {v}",
   "tvb.g.relire": "Check again",
+  "dm.pret.seul": "What VRM does on its own",
+  "dm.comptes.titreEbay": "Link your eBay account",
+  "dm.comptes.phraseEbay": "eBay links through its own sign-in page: no extension, no password given to VRM.",
+  "dm.sommaire.comptesEbay": "Through eBay’s official sign-in",
+  "dm.comptes.relierEbay": "Link my eBay account",
 };

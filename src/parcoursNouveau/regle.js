@@ -157,7 +157,32 @@ export function progression(etape, etats) {
   const faites = ETAPES_NOUVEAU.filter((e) => etats && etats[e] && (etats[e].etat === 'fait' || etats[e].etat === 'inutile')).length;
   return { rang: i + 1, total: ETAPES_NOUVEAU.length, faites };
 }
-export const etapeSuivante = (etape) => ETAPES_NOUVEAU[Math.min(ETAPES_NOUVEAU.length - 1, ETAPES_NOUVEAU.indexOf(etape) + 1)] || null;
+// ── (10 déc., nouveau-vendeur-parfait) QUATRE ÉTAPES AU PLUS, SEULEMENT CELLES QUI SERVENT ─────────────
+// Julien : « tout le monde doit pouvoir comprendre », « des personnes qui prennent VRM juste pour eBay ».
+// Mesuré avant : « 1 sur 5 » pour TOUT le monde — un vendeur eBay seul passait par « Installe l'extension »
+// (« Pas besoin ») et « Le premier import » (« Pas pour toi »), deux pages sans geste. Désormais :
+//  · on ne MONTRE et ne COMPTE que les étapes à faire pour CE vendeur (une étape `inutile` disparaît) ;
+//  · le premier import n'est plus une étape : il se fait seul (l'extension le lit) et son avancement est dit
+//    sur « Tout est prêt » (une rangée, jamais comptée). Une position rangée sur « historique » reste lisible.
+// eBay seul ⇒ 3 étapes (sites · relier eBay · étiquetage) ; un site de l'extension ⇒ 4.
+export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'extension', 'comptes', 'etiquetage']);
+export function etapesMontrees(etats) {
+  return ETAPES_A_FAIRE.filter((e) => !(etats && etats[e] && etats[e].etat === 'inutile'));
+}
+// Les mêmes étapes, à partir des seuls sites choisis (la carte de Ma journée n'a pas les preuves) :
+// eBay seul ⇒ aucune extension (eBay passe par sa connexion officielle).
+export function etapesPourSites(sites) {
+  const s = Array.isArray(sites) && sites.length ? sites : ['vinted'];
+  const ebaySeul = s.every((x) => x === 'ebay');
+  return ETAPES_A_FAIRE.filter((e) => !(e === 'extension' && ebaySeul));
+}
+// La page qui suit `etape` parmi les étapes montrées ; après la dernière (ou l'import) : « Tout est prêt ».
+export function suivanteMontree(etape, etats) {
+  const l = etapesMontrees(etats);
+  const i = l.indexOf(etape);
+  return i < 0 ? 'pret' : (l[i + 1] || 'pret');
+}
+export const etapeSuivante = (etape) =>ETAPES_NOUVEAU[Math.min(ETAPES_NOUVEAU.length - 1, ETAPES_NOUVEAU.indexOf(etape) + 1)] || null;
 export const etapePrecedente = (etape) => ETAPES_NOUVEAU[Math.max(0, ETAPES_NOUVEAU.indexOf(etape) - 1)] || null;
 export const estDerniere = (etape) => ETAPES_NOUVEAU.indexOf(etape) === ETAPES_NOUVEAU.length - 1;
 

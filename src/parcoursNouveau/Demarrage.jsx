@@ -15,7 +15,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js';
 import MarquePlateforme from '../plateformes/Marque.jsx';
-import { ETAPES_NOUVEAU, SITES_PARCOURS, LIENS_EXTENSION } from './regle.js';
+import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
 import './demarrage.css';
 
 // Des noms propres, jamais traduits.
@@ -23,8 +23,8 @@ const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vesti
 const DOMAINE = { vinted: 'vinted.fr', leboncoin: 'leboncoin.fr', vestiaire: 'vestiairecollective.com', ebay: 'ebay.fr' };
 const LIEN_SITE = { vinted: 'https://www.vinted.fr', leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: 'https://www.vestiairecollective.com/' };
 const NOM_NAV = { chrome: 'Chrome', edge: 'Edge', brave: 'Brave', opera: 'Opera', vivaldi: 'Vivaldi', 'orion-iphone': 'Orion', 'orion-mac': 'Orion', 'safari-iphone': 'Safari', 'safari-mac': 'Safari', firefox: 'Firefox', android: '', autre: '' };
-// Les étapes comptées « 1 sur 5 » : « Tout est prêt » n'est pas une étape à faire.
-const A_FAIRE = ETAPES_NOUVEAU.filter((e) => e !== 'pret');
+// (10 déc.) Les étapes comptées « 1 sur N » : SEULEMENT celles qui servent à CE vendeur (eBay seul : 3, sinon 4) —
+// `etapesMontrees` (./regle.js). « Tout est prêt » n'est pas une étape ; le premier import non plus (il se fait seul).
 
 const ouvrir = (url) => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} };
 const fait = (x) => !!x && (x.etat === 'fait' || x.etat === 'inutile');
@@ -39,12 +39,12 @@ function EtatEtape({ x }) {
 }
 
 // ── Le sommaire : les cinq étapes, leur état, et l'exemple ─────────────────────────────────
-function Sommaire({ etats, onAller, onExemple }) {
+function Sommaire({ etats, aFaire, ebaySeul = false, onAller, onExemple }) {
   return (
     <>
       <Groupe titre={tr('dm.sommaire.groupe')} attrs={{ 'data-dm-sommaire': '' }}>
-        {A_FAIRE.map((e, i) => (
-          <Rangee key={e} titre={tr('dm.court.' + e)} sousTitre={tr('dm.sommaire.' + e)} pastille={<EtatEtape x={etats[e]}/>} fin="chevron"
+        {aFaire.map((e, i) => (
+          <Rangee key={e} titre={tr('dm.court.' + e)} sousTitre={tr(e === 'comptes' && ebaySeul ? 'dm.sommaire.comptesEbay' : 'dm.sommaire.' + e)} pastille={<EtatEtape x={etats[e]}/>} fin="chevron"
             icone={<span className="dm-num" aria-hidden="true">{i + 1}</span>}
             onClick={() => onAller(e)} attrs={{ 'data-dm-etape': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
         ))}
@@ -155,14 +155,25 @@ function PageHistorique({ h }) {
 }
 
 // ── 6. Tout est prêt ───────────────────────────────────────────────────────────────────────
-function PagePret({ etats, onAller }) {
+function PagePret({ etats, aFaire, onAller }) {
+  const h = etats.historique;
+  const import12 = h && h.etat !== 'inutile';
   return (
-    <Groupe titre={tr('dm.pret.groupe')} attrs={{ 'data-dm-pret': A_FAIRE.filter((e) => !fait(etats[e])).length }}>
-      {A_FAIRE.map((e) => (
-        <Rangee key={e} titre={tr('dm.court.' + e)} pastille={<EtatEtape x={etats[e]}/>} fin={fait(etats[e]) ? null : 'chevron'}
-          onClick={fait(etats[e]) ? null : () => onAller(e)} attrs={{ 'data-dm-reste': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
-      ))}
-    </Groupe>
+    <>
+      <Groupe titre={tr('dm.pret.groupe')} attrs={{ 'data-dm-pret': aFaire.filter((e) => !fait(etats[e])).length }}>
+        {aFaire.map((e) => (
+          <Rangee key={e} titre={tr('dm.court.' + e)} pastille={<EtatEtape x={etats[e]}/>} fin={fait(etats[e]) ? null : 'chevron'}
+            onClick={fait(etats[e]) ? null : () => onAller(e)} attrs={{ 'data-dm-reste': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
+        ))}
+      </Groupe>
+      {/* (10 déc.) Le premier import se fait seul : dit ici, jamais compté comme une étape. */}
+      {import12 ? (
+        <Groupe titre={tr('dm.pret.seul')}>
+          <Rangee titre={tr('dm.court.historique')} sousTitre={tr('dm.sommaire.historique')} sousLignes={2} pastille={<EtatEtape x={h}/>} fin="chevron"
+            onClick={() => onAller('historique')} attrs={{ 'data-dm-import': h.etat }}/>
+        </Groupe>
+      ) : null}
+    </>
   );
 }
 
@@ -184,8 +195,13 @@ export default function Demarrage({
   React.useEffect(() => { setErreur(''); try { if (corpsRef.current) corpsRef.current.scrollTop = 0; titreRef.current && titreRef.current.focus({ preventScroll: true }); } catch (_) {} }, [etape]);
   React.useEffect(() => { if (plateformesDepart && plateformesDepart.length) setChoix(plateformesDepart); }, [plateformesDepart && plateformesDepart.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const A_FAIRE = etapesMontrees(etats);
+  const ebaySeul = sites.length > 0 && sites.every((x) => x === 'ebay');
+  // Une page qui ne sert pas à ce vendeur (arrivé par une position rangée, ou ses sites ont changé) : on passe à la suivante.
+  const inutileIci = !!(etape && etape !== 'pret' && etats[etape] && etats[etape].etat === 'inutile');
+  React.useEffect(() => { if (inutileIci) aller(suivanteMontree(etape, etats)); }, [inutileIci, etape]); // eslint-disable-line react-hooks/exhaustive-deps
   const i = etape ? A_FAIRE.indexOf(etape) : -1;
-  const suivante = etape ? (ETAPES_NOUVEAU[ETAPES_NOUVEAU.indexOf(etape) + 1] || null) : null;
+  const suivante = etape ? (etape === 'pret' ? null : suivanteMontree(etape, etats)) : null;
   const aller = (e) => { if (onAller) onAller(e); };
   const premiere = A_FAIRE.find((e) => !fait(etats[e])) || 'pret';
   // Sur un téléphone sans extension (Safari, Chrome d'Android), ouvrir un site d'ici ne capte rien : la rangée ne mène nulle part.
@@ -198,7 +214,8 @@ export default function Demarrage({
     if (!choix.length) { setErreur(tr('dm.plateformes.aucun')); return; }
     setOccupe(true); const ok = onChoisirPlateformes ? await onChoisirPlateformes(choix) : true; setOccupe(false);
     if (ok === false) { setErreur(tr('dm.pasEcrit')); return; }
-    aller(suivante);
+    // (10 déc.) La suite se juge sur les sites QU'IL VIENT de choisir (eBay seul ⇒ pas d'extension), pas sur l'état d'avant.
+    aller(etapesPourSites(choix)[1] || 'pret');
   } };
   if (etape === 'extension' && !fait(ext)) {
     if (navExt && navExt.geste === 'brancher' && onBrancher) plein = { libelle: tr('dm.ext.brancher'), faire: onBrancher };
@@ -211,14 +228,19 @@ export default function Demarrage({
     const manque = sites.find((s) => s !== 'ebay' && captes[s] && captes[s].etat === 'afaire');
     if (manque) plein = { libelle: tr('dm.comptes.ouvrir', { domaine: DOMAINE[manque] }), href: LIEN_SITE[manque], nouvel: true };
   }
+  // (10 déc.) eBay à relier et rien d'autre à ouvrir : LE geste de la page est « Relier mon compte eBay » (jamais « Continuer »).
+  if (etape === 'comptes' && !plein.href && onEbay && sites.includes('ebay') && captes.ebay && captes.ebay.etat === 'afaire') {
+    plein = { libelle: tr('dm.comptes.relierEbay'), faire: onEbay, geste: true };
+  }
   if (etape === 'pret') plein = { libelle: tr('dm.pret.ouvrir'), faire: () => onFin && onFin() };
 
   const titre = !etape ? (prenom ? tr('dm.titrePrenom', { prenom }) : tr('dm.titre'))
     : etape === 'pret' ? tr(A_FAIRE.every((e) => fait(etats[e])) ? 'dm.pret.titre' : 'dm.pret.titrePresque')
-      : tr('dm.' + etape + '.titre');
-  const phrase = !etape ? tr('dm.phrase') : etape === 'pret' ? '' : tr('dm.' + etape + '.phrase');
+      : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : tr('dm.' + etape + '.titre');
+  const phrase = !etape ? tr('dm.phrase', { n: A_FAIRE.length }) : etape === 'pret' ? ''
+    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : tr('dm.' + etape + '.phrase');
   // « Passer » : toujours là sur une étape (jamais bloquant), sauf quand le plein fait déjà la même chose (« Continuer »).
-  const passer = etape && etape !== 'pret' && (plein.href || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
+  const passer = etape && etape !== 'pret' && (plein.href || plein.geste || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
     ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : tr('dm.passer')}</Bouton>
     : null;
 
@@ -238,13 +260,13 @@ export default function Demarrage({
         <div className="dm-colonne">
           <h1 id="dm-titre" className="dm-titre" tabIndex={-1} ref={titreRef}>{titre}</h1>
           {phrase ? <p className="dm-phrase">{phrase}</p> : null}
-          {!etape ? <Sommaire etats={etats} onAller={aller} onExemple={onExemple}/> : null}
+          {!etape ? <Sommaire etats={etats} aFaire={A_FAIRE} ebaySeul={ebaySeul} onAller={aller} onExemple={onExemple}/> : null}
           {etape === 'plateformes' ? <PagePlateformes choix={choix} setChoix={setChoix} erreur={erreur}/> : null}
           {etape === 'extension' ? <PageExtension ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension}/> : null}
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}
-          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} onAller={aller}/> : null}
+          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller}/> : null}
         </div>
       </div>
       <footer className="dm-pied">

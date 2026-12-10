@@ -611,6 +611,8 @@ export default {
   "auth.marque.attend": "Tu tienda te espera.",
   "auth.marque.bienvenue": "Bienvenido a VRM.",
   "auth.marque.espace": "Tu espacio de revendedor.",
+  "auth.marque.presque": "Solo un paso más.",
+  "auth.marque.confirme": "Abre el enlace que te hemos enviado por correo.",
   "auth.marque.revoir": "Qué bien verte de nuevo.",
   "auth.mdp.afficherLabel": "Mostrar la contraseña",
   "auth.mdp.masquerLabel": "Ocultar la contraseña",
