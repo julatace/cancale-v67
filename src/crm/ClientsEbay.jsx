@@ -20,7 +20,8 @@ const datesAchats = (dates) => { const l = (Array.isArray(dates) ? dates : []).s
 const ilYa = (t) => { const ms = Date.now() - (typeof t === 'number' ? t : Date.parse(t || '')); if (!Number.isFinite(ms)) return '—'; const m = Math.round(ms / 60000); return m < 60 ? dateRelative(-m, 'minute') : m < 1440 ? dateRelative(-Math.round(m / 60), 'hour') : dateRelative(-Math.round(m / 1440), 'day'); };
 const NOM_SITE = { ebay: 'eBay', vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 const AUTO = [
-  { cle: 'apresVente', titre: 'crm.auto.apresVente', sous: 'crm.auto.apresVenteSous', defauts: ['crm.defaut.apresVente', 'crm.defaut.apresVente2'] },
+  // (9 déc., lot message-vente-source) « après la vente » : SON texte, VIDE par défaut (aucun texte proposé) — rien ne part sans lui.
+  { cle: 'apresVente', titre: 'crm.auto.apresVente', sous: 'crm.auto.apresVenteSous', defauts: [] },
   { cle: 'expedition', titre: 'crm.auto.expedition', sous: 'crm.auto.expeditionSous', defauts: ['crm.defaut.expedition'] },
   { cle: 'livraison', titre: 'crm.auto.livraison', sous: 'crm.auto.livraisonSous', defauts: ['crm.defaut.livraison'], delai: true },
   { cle: 'demandeEval', titre: 'crm.auto.demandeEval', sous: 'crm.auto.demandeEvalSous', defauts: ['crm.defaut.demandeEval'], delai: true },
@@ -61,7 +62,7 @@ function FeuilleAuto({ def, reglage, ouverte, onFermer, onEnregistrer }) {
   const [textes, setTextes] = React.useState([]), [sujet, setSujet] = React.useState(''), [delai, setDelai] = React.useState('0');
   React.useEffect(() => {
     if (!ouverte || !def) return;
-    setTextes(reglage && reglage.textes.length ? reglage.textes : def.defauts.map((k) => tr(k)));
+    setTextes(reglage && reglage.textes.length ? reglage.textes : def.defauts.length ? def.defauts.map((k) => tr(k)) : ['']);
     setSujet((reglage && reglage.sujet) || tr('crm.defaut.sujet.' + def.cle));
     setDelai(String(reglage ? reglage.delaiJ : 0));
   }, [ouverte, def && def.cle]);
@@ -93,6 +94,7 @@ function Automatismes({ headers, compte, confirm }) {
   const basculer = (def) => (v) => {
     const r = reg[def.cle];
     const textes = r.textes.length ? r.textes : def.defauts.map((k) => tr(k));
+    if (v && !textes.length) { setEdit(def); return; }   // rien d'écrit : on ouvre SON texte, rien ne s'allume
     regler(def, { actif: v, textes, sujet: def.cle === 'evalAuto' ? undefined : (r.sujet || tr('crm.defaut.sujet.' + def.cle)) });
   };
   const rangee = (def) => { const r = reg[def.cle]; return <Rangee key={def.cle} titre={tr(def.titre)} sousTitre={r.actif ? tr('crm.auto.allume', { date: jour(r.depuis) }) : tr(def.sous, { n: r.delaiJ })}
@@ -100,7 +102,7 @@ function Automatismes({ headers, compte, confirm }) {
   const lignes = Array.isArray(d.journal) ? d.journal : null;
   return <>
     <Groupe titre={tr('crm.auto.titre')} pied={tr('crm.auto.pied')}>{AUTO.map(rangee)}</Groupe>
-    <Groupe titre={tr('crm.auto.textes')}>{[...AUTO, EVAL].map((def) => <Rangee key={def.cle} titre={tr(def.titre)} sousTitre={(reg[def.cle].textes[0] || tr(def.defauts[0])).slice(0, 80)} fin="chevron" onClick={() => setEdit(def)} attrs={{ 'data-crm-modifier': def.cle }}/>)}</Groupe>
+    <Groupe titre={tr('crm.auto.textes')}>{[...AUTO, EVAL].map((def) => <Rangee key={def.cle} titre={tr(def.titre)} sousTitre={(reg[def.cle].textes[0] || (def.defauts[0] ? tr(def.defauts[0]) : tr('eauto.mv.vide'))).slice(0, 80)} fin="chevron" onClick={() => setEdit(def)} attrs={{ 'data-crm-modifier': def.cle }}/>)}</Groupe>
     <Groupe titre={tr('crm.auto.evalAuto')} pied={tr('crm.auto.evalPied')}>{rangee(EVAL)}</Groupe>
     <Groupe titre={tr('crm.journal.titre')} pied={d.dernierPassage ? tr('crm.journal.dernier', { quand: ilYa(d.dernierPassage.le), n: d.dernierPassage.envoyes }) : ''} attrs={{ 'data-crm-journal': lignes ? lignes.length : '' }}>
       {lignes === null ? <Rangee titre={tr('crm.passu')}/> : lignes.length ? lignes.slice(0, 20).map((x) => <Rangee key={[x.le, x.quoi, x.acheteur, x.version].join('|')} titre={tr(NOM_AUTO[x.quoi] || 'crm.auto.titre')} sousTitre={tr('crm.journal.ligne', { acheteur: x.acheteur, v: x.version })} detailValeur={tr('crm.etat.' + (x.etat === 'envoye' ? 'envoye' : x.etat === 'refuse' ? 'refuse' : 'incertain'))} valeur={ilYa(x.le)} ton={x.etat === 'incertain' ? 'ambre' : 'neutre'}/>) : <Rangee titre={tr('crm.journal.vide')}/>}
