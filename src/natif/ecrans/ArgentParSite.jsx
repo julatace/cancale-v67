@@ -7,7 +7,8 @@
 //  (les mêmes ventes que la rangée « Ventes » au-dessus : finalisées, au jour de la vente, comptes sélectionnés).
 //  · une seule plateforme a vendu ⇒ rien (ses chiffres seraient ceux de « Ventes » et « Bénéfice », écrits deux fois) ;
 //  · `ca` null (une publication d'avant sans les euros par site) ⇒ « — », jamais tout rangé chez Vinted ;
-//  · bénéfice : « — » sans aucun prix d'achat connu ou avec des frais pas lus ; sinon le montant, et « k sur n » quand des
+//  · bénéfice : « — » sans aucun prix d'achat connu ou avec des frais pas lus (la raison, site par site, sous « Pourquoi ? ») ;
+//    sinon le montant, et « prix connu k/n » quand des
 //    prix manquent (jamais « au moins » : une paire au prix inconnu peut être vendue à perte) ; la ligne est alors la porte
 //    de la saisie en série (§5 « le chiffre faux est la porte pour le corriger »).
 //  Les mêmes rangées que la liste d'au-dessus (`ListeChiffres`), le même titre de section (`Lab`), « Pourquoi ? » replié.
@@ -40,7 +41,17 @@ export function lignesParSite(R, montant) {
   });
 }
 
-export default function ParSite({ R, montant, titre = '', pourquoi = true }) {
+// Pourquoi un site dit « bénéfice — » (la même source que la rangée) : aucun prix d'achat connu, montants pas publiés, sinon
+// des frais de vente pas lus (les seules causes d'un `net` null dans `beneficeParSite`).
+export function raisonsPasSu(R) {
+  const L = R && Array.isArray(R.parSite) ? R.parSite : [];
+  return L.filter((x) => x.net == null).map((x) => tr('v4ps.pourquoiSite', { site: x.site === 'Ailleurs' ? tr('v4ps.ailleurs') : x.site,
+    raison: tr(!(x.nCout > 0) ? 'v4ps.raisonPrix' : x.ca == null ? 'v4ps.raisonPublie' : 'v4ps.raisonFrais') }));
+}
+
+export default function ParSite({ R, montant, titre = '', pourquoi = true, aussi = null }) {
+  // `aussi` : au bureau, la carte du mois (sans « Pourquoi ? ») dont les raisons sont dites ici, une fois.
+  const raisons = [...new Set([...raisonsPasSu(aussi), ...raisonsPasSu(R)])];
   const lignes = lignesParSite(R, montant);
   const n = R && Array.isArray(R.parSite) ? R.parSite.length : 0;
   if (!lignes.length) return <span hidden data-arg-par-site={n === 1 ? 'un' : 'aucun'}/>;
@@ -48,7 +59,7 @@ export default function ParSite({ R, montant, titre = '', pourquoi = true }) {
     <div className="n-v4a-par-site" data-arg-par-site={String(lignes.length)} data-arg-par-site-eur={R.parEur === false ? 'avant' : 'lu'}>
       <Lab attrs={{ 'data-arg-par-site-titre': '' }}>{titre || tr('v4ps.titre')}</Lab>
       <ListeChiffres lignes={lignes} attrs={{ 'data-arg-par-site-liste': '' }}/>
-      {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-site-pourquoi': '' }}>{tr('v4ps.pourquoi')}{R.parEur === false ? ' ' + tr('v4ps.pasPublie') : ''}</Pourquoi> : null}
+      {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-site-pourquoi': '' }}>{tr('v4ps.pourquoi')}{R.parEur === false ? ' ' + tr('v4ps.pasPublie') : ''}{raisons.map((t) => ' ' + t).join('')}</Pourquoi> : null}
     </div>
   );
 }

@@ -4459,6 +4459,8 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       benefice: vbA && vbA.valeur != null ? vbA.valeur : null,
       beneficeConnu: vbA && vbA.valeur == null && manqueA > 0 && BA.netConnu != null ? BA.netConnu : null,
       prix: manqueA > 0 ? { n: manqueA, sur: BA.n, onClick: versSaisiePrix } : null,
+      // (10 déc., revue) « avant tes dépenses » à l'Année comme au Mois (la même condition : aucune dépense jamais notée).
+      avantDepenses: !!(BA && BA.depenses === 'jamais' && isCloudReady()),
       repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [], parEur: BA.parEur !== false, saisirPrix: versSaisiePrix } : null };
   })();
   return <ArgentMoisV2Vue vsMois={vsMois} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}

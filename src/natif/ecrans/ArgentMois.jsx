@@ -33,7 +33,7 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
+import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
@@ -261,7 +261,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
     {/* (10 déc., argent-benefice) Dès 760 px : « Par site » du mois et de l'année côte à côte (au téléphone : sous Mois / Année). */}
     {ordi || large ? <div className="n-v4a-par-site-duo" data-arg-par-site-duo="">
       <ParSiteLazy R={repartition} montant={montant} titre={tr('v4ps.titreDe', { p: moisLong })} pourquoi={false}/>
-      <ParSiteLazy R={annee ? annee.repartition : null} montant={montant} titre={tr('v4ps.titreDe', { p: String(annee ? annee.annee : new Date().getFullYear()) })}/>
+      <ParSiteLazy aussi={repartition} R={annee ? annee.repartition : null} montant={montant} titre={tr('v4ps.titreDe', { p: String(annee ? annee.annee : new Date().getFullYear()) })}/>
     </div> : null}
     {depenses}
   </>);
@@ -454,19 +454,18 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
     // (9 déc., §5 « le chiffre faux est la porte pour le corriger ») Des prix d'achat manquent : la ligne Bénéfice le dit
     // (« — · N prix manquants », ou « au moins X € · N prix manquants » si une partie est connue) et c'est la porte de la saisie en série.
     const nPrixV4 = geste && Number(geste.n) > 0 ? Number(geste.n) : 0;
+    // (10 déc., argent-benefice) La même rangée qu'à l'Année (`valeurBenefice`) : le montant, puis « N prix manquants » et
+    // « avant tes dépenses » chacun sur sa ligne (règle du 22 oct. : aucune dépense jamais notée ⇒ dit).
+    const avDepV4 = !!(B && !B.pasSu && B.avantDepenses);
     if (nPrixV4 && B) {
       const manque = tr('jour.prixManquantsN', { n: nPrixV4 });
-      lignes[3] = { ...lignes[3], valeur: <span className="n-v4a-porte-prix">{B.pasSu || bV == null ? '—' : (B.auMoins ? tr('journee.moins') + ' ' : '') + B.v}<i>{' · ' + manque}</i></span>,
+      const principal = B.pasSu || bV == null ? null : (B.auMoins ? tr('journee.moins') + ' ' : '') + B.v;
+      lignes[3] = { ...lignes[3], valeur: valeurBenefice(principal, manque, avDepV4),
         bon: false, onClick: geste.onClick || lignes[3].onClick,
-        attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
-    }
-    // (9 déc., règle du 22 oct.) Aucune dépense jamais notée : la ligne Bénéfice le DIT (« avant tes dépenses »), comme la case
-    // Bénéfice d'hier — Aujourd'hui v4 n'a plus de tuile Net, c'est ici que la phrase vit au téléphone.
-    if (B && !B.pasSu && B.avantDepenses) {
-      const av = tr('v2.stats.netAvantDepenses');
-      const l3 = lignes[3];
-      lignes[3] = { ...l3, valeur: <span className="n-v4a-avdep">{l3.valeur == null ? '—' : l3.valeur}<small>{av}</small></span>,
-        attrs: { ...(l3.attrs || {}), 'data-v2-avant-depenses': '' } };
+        attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), ...(avDepV4 ? { 'data-v2-avant-depenses': '' } : {}), ...lignesBenefice(true, avDepV4),
+          'aria-label': tr('v4.r.benefice') + ' : ' + [principal == null ? '—' : principal, manque].join(' · ') } };
+    } else if (avDepV4) {
+      lignes[3] = { ...lignes[3], valeur: valeurBenefice(lignes[3].valeur, null, true), attrs: { ...(lignes[3].attrs || {}), 'data-v2-avant-depenses': '', ...lignesBenefice(false, true) } };
     }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);

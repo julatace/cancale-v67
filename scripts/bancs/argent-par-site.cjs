@@ -148,6 +148,17 @@ const lireVue = (pg, racine) => pg.evaluate((racine) => {
     montants, tout, parSite: (R.querySelector('[data-arg-par-site]') || { getAttribute: () => null }).getAttribute('data-arg-par-site'),
     repTop: rep ? Math.round(rep.getBoundingClientRect().top + window.scrollY) : null };
 }, racine);
+// La rangée Bénéfice : le montant en ligne principale, « N prix manquants » et « avant tes dépenses » chacun sur SA ligne.
+const lireBenef = (pg, racine) => pg.evaluate((racine) => {
+  const r = [...document.querySelectorAll(racine + ' [data-arg-repartition] .n-v4-r')].find((x) => /^(Bénéfice|Profit)/.test(x.innerText));
+  if (!r) return null;
+  const b = r.querySelector('b') || r; const prix = r.querySelector('[data-arg-prix-ligne]'); const av = r.querySelector('[data-arg-avant-dep]');
+  const principal = b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.textContent : (b.querySelector('.n-v4a-benef') || b).firstChild ? ((b.querySelector('.n-v4a-benef') || b).firstChild.textContent || '') : '';
+  const yP = (() => { const rg = document.createRange(); const n = (b.querySelector('.n-v4a-benef') || b).firstChild; if (!n) return null; rg.selectNode(n); return Math.round(rg.getBoundingClientRect().top); })();
+  return { texte: r.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | '), principal: principal.replace(/[\u00a0\u202f]/g, ' '), prix: prix ? prix.textContent : null, av: av ? av.textContent : null,
+    prixSousLigne: !!(prix && yP != null && Math.round(prix.getBoundingClientRect().top) > yP + 4), bouton: r.tagName === 'BUTTON' && r.getAttribute('data-v2-porte') === 'prix', h: Math.round(r.getBoundingClientRect().height),
+    dedans: (() => { const q = r.getBoundingClientRect(); const c = (b.querySelector('.n-v4a-benef') || b).getBoundingClientRect(); return c.top >= q.top - 1 && c.bottom <= q.bottom + 1; })() };
+}, racine);
 const sommeOk = (V) => V && V.sites.length && V.sites.every((s) => s.ca !== '');
 const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (vus.get(x) || 0) + 1); return [...vus].filter(([, n]) => n > 1).map(([x]) => x); };
 
@@ -211,6 +222,15 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (
           dit(V && dbl.length === 0, 'P4 · Mois : aucun montant écrit deux fois', dbl.join(', ') + ' · ' + (V ? V.montants.join(' ; ') : ''));
           dit(V && !/encaiss/i.test(V.tout), 'P4 · jamais « encaissé »');
           dit(V && V.sites.every((x) => x.h >= 44), 'cibles ≥ 44 px (rangées des sites)', V && V.sites.map((x) => x.h).join(','));
+          const BM = await lireBenef(pg, racine);
+          console.log('   bénéfice mois', JSON.stringify(BM));
+          dit(BM && BM.bouton && BM.prix === '2 prix manquants' && BM.prixSousLigne && BM.dedans && !/≥|au moins/.test(BM.texte), 'P8 · Mois · Bénéfice : le montant, puis « 2 prix manquants » sur sa ligne (jamais « ≥ » : pas un plancher), la rangée est la porte, rien ne déborde de la rangée', BM && `${BM.texte} · h ${BM.h} · dedans ${BM.dedans}`);
+          const pq = await pg.evaluate(() => (document.querySelector('[data-arg-v4] [data-arg-par-site-pourquoi]') || {}).textContent || '');
+          dit(/Leboncoin : bénéfice — \(aucun prix d’achat connu/.test(pq), 'P9 · « Pourquoi ? » dit pourquoi Leboncoin est à « — »', pq.slice(-140));
+          if (CAP) {
+            await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll("*")) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(400);
+            await pg.screenshot({ path: path.join(CAP, `argent-haut-mois-${nomCap}.png`), fullPage: false }).catch(() => {});
+          }
           if (CAP) {
             await pg.locator('[data-arg-par-site-liste]').first().scrollIntoViewIfNeeded().catch(() => {});
             await pg.screenshot({ path: path.join(CAP, `argent-mois-${nomCap}.png`), fullPage: false }).catch(() => {});
@@ -228,14 +248,28 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) vus.set(x, (
           dit(A && !/bénéfice/i.test(A.heros), 'P6 · Année : le bénéfice n’est plus redit sous le reçu', A && A.heros);
           const dblA = A ? doublons(A.montants) : ['?'];
           dit(A && dblA.length === 0, 'P4 · Année : aucun montant écrit deux fois', dblA.join(', ') + ' · ' + (A ? A.montants.join(' ; ') : ''));
+          const BA = await lireBenef(pg, '[data-arg-v4-annee]');
+          console.log('   bénéfice année', JSON.stringify(BA));
+          dit(BA && BA.bouton && /^\d+ prix manquants?$/.test(BA.prix || '') && BA.prixSousLigne && BA.dedans && !/≥|au moins/.test(BA.texte), 'P8 · Année · Bénéfice : la même rangée qu’au Mois (montant, « N prix manquants » sur sa ligne, porte)', BA && BA.texte);
+          dit(BM && BA && !!BM.av === !!BA.av && !!BA.av, 'P10 · « avant tes dépenses » dit au Mois ET à l’Année (aucune dépense notée)', `${BM && BM.av} / ${BA && BA.av}`);
           const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-arg-v4-annee] [data-arg-site] b, [data-arg-v4-annee] [data-arg-site] small')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
           dit(coupe.length === 0, 'les montants des sites ne sont pas coupés (six chiffres compris)', coupe.join(' | '));
           if (CAP) {
             await pg.locator('[data-arg-v4-annee] [data-arg-par-site-liste]').first().scrollIntoViewIfNeeded().catch(() => {});
             await pg.screenshot({ path: path.join(CAP, `argent-annee-${nomCap}.png`), fullPage: false }).catch(() => {});
             await pg.locator('[data-arg-v4-annee]').screenshot({ path: path.join(CAP, `argent-annee-entier-${nomCap}.png`) }).catch(() => {});
+            await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll("*")) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(400);
+            await pg.screenshot({ path: path.join(CAP, `argent-haut-annee-${nomCap}.png`), fullPage: false }).catch(() => {});
           }
-          await pg.locator('[data-arg-pilules] [data-section="resume"]').first().click().catch(() => {});
+          // P11 : toucher la rangée Bénéfice (« N prix manquants ») ouvre la saisie des prix d'achat (la vraie : Annonces + la feuille).
+          const etat = () => pg.evaluate(() => ({ argent: !!document.querySelector('[data-arg-v4-annee]:not([hidden])') && !!document.querySelector('[data-arg-v4-annee]').getClientRects().length,
+            saisie: !!document.querySelector('[data-fillbuy-feuille], [data-cout-serie], [data-saisie-serie], [data-prix-achat-serie]'), ecran: (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') }));
+          const e0 = await etat();
+          const porteB = pg.locator('[data-arg-v4-annee] [data-arg-repartition] [data-v2-porte="prix"][data-v2-prix-manquants]').first();
+          if (await porteB.count()) { await porteB.scrollIntoViewIfNeeded().catch(() => {}); await porteB.click().catch(() => {}); }
+          await pg.waitForFunction(() => !!document.querySelector('[data-fillbuy-feuille], [data-cout-serie], [data-saisie-serie], [data-prix-achat-serie]'), null, { timeout: 8000 }).catch(() => {});
+          const e1 = await etat();
+          dit(e0.argent && !e0.saisie && e1.saisie, 'P11 · toucher « N prix manquants » (Année) ouvre la saisie des prix d’achat', JSON.stringify({ e0, e1 }));
         } else {
           // ── 1512 : « Gagné », le mois et l'année côte à côte ──
           await pg.waitForSelector('[data-v2-argent-mois] [data-arg-q="gagne"]', { timeout: 30000 }).catch(() => {});

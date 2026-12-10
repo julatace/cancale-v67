@@ -33,6 +33,9 @@ if (process.argv.includes('--prouve')) {
     ['Année ne reçoit pas les sites', 'src/ecrans/Compta.jsx', "fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [],", 'fraisInconnus: BA.fraisInconnus || 0, parSite: [],'],
     ['Mois ne reçoit pas les sites', 'src/ecrans/Compta.jsx', "fraisInconnus: Bn.fraisInconnus || 0, parSite: Bn.parSite || [],", 'fraisInconnus: Bn.fraisInconnus || 0, parSite: [],'],
     ['publication pas refaite (v: 2 gardé)', 'src/ecrans/Comptabilite.jsx', 'if (!(avant && Number(avant.v) === 3 && ', 'if (!(avant && '],
+    ['Leboncoin « — » sans sa raison', 'src/natif/ecrans/ArgentParSite.jsx', "{raisons.map((t) => ' ' + t).join('')}", ''],
+    ['Année sans « avant tes dépenses »', 'src/ecrans/Compta.jsx', "avantDepenses: !!(BA && BA.depenses === 'jamais' && isCloudReady()),", ''],
+    ['un « ≥ » posé sur le bénéfice des ventes connues', 'src/natif/ecrans/ArgentV4.jsx', "<span className=\"n-v4a-benef\">{principal == null ? '—' : principal}", "<span className=\"n-v4a-benef\">{principal == null ? '—' : '≥ ' + principal}"],
     ['Année : le bénéfice écrit deux fois (sous le reçu)', 'src/natif/ecrans/ArgentV4.jsx', '        sous="" ecart={ecart}', "        sous={B != null ? tr('v4.benefice', { m: montant(Math.abs(B)) }) : ''} ecart={ecart}"],
   ];
   process.exit(prouver(__filename, MUT, R) ? 0 : 1);
@@ -125,7 +128,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   dit((Mun.parSite || []).length === 1, 'une seule plateforme : un seul site dans la règle', (Mun.parSite || []).length);
 
   // ── L'écran : les rangées (`lignesParSite`, rendues par React) ─────────────
-  let lignesParSite = null, rendre = null;
+  let lignesParSite = null, rendre = null, raisonsPasSu = null, ParSite = null;
   try {
     const esbuild = require(path.join(R, 'node_modules', 'esbuild'));
     let src = fs.readFileSync(path.join(R, 'src/natif/ecrans/ArgentParSite.jsx'), 'utf8');
@@ -135,8 +138,9 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     const React = require(path.join(R, 'node_modules', 'react'));
     const tr = (k, v = {}) => String(fr[k] == null ? k : fr[k]).replace(/\{(\w+)\}/g, (_, x) => (v[x] == null ? '' : String(v[x])));
     const mod = { exports: {} };
-    new Function('module', 'exports', 'React', 'tr', 'Lab', 'ListeChiffres', 'Pourquoi', out)(mod, mod.exports, React, tr, () => null, () => null, () => null);
-    lignesParSite = mod.exports.lignesParSite;
+    new Function('module', 'exports', 'React', 'tr', 'Lab', 'ListeChiffres', 'Pourquoi', out)(mod, mod.exports, React, tr, () => null, () => null, (p) => React.createElement('div', null, p.children));
+    ParSite = mod.exports.default;
+    lignesParSite = mod.exports.lignesParSite; raisonsPasSu = mod.exports.raisonsPasSu;
     const RDS = require(path.join(R, 'node_modules', 'react-dom', 'server'));
     rendre = (el) => RDS.renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   } catch (e) { dit(false, 'src/natif/ecrans/ArgentParSite.jsx se charge', e.message); }
@@ -146,7 +150,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     const L = lignesParSite({ parSite: M.parSite, parEur: M.parEur, saisirPrix: saisir }, eur);
     const t = Object.fromEntries(L.map((l) => [l.cle, { texte: rendre(l.valeur), clic: l.onClick }]));
     dit(L.length === 4, 'écran : quatre rangées', L.length);
-    dit(t.Vinted && t.Vinted.texte === '160,00 € bénéfice 45,60 € · 1 sur 2', 'écran · Vinted : « 160 € · bénéfice 45,60 € · 1 sur 2 »', t.Vinted && t.Vinted.texte);
+    dit(t.Vinted && t.Vinted.texte === '160,00 € bénéfice 45,60 € · prix connu 1/2', 'écran · Vinted : « 160 € · bénéfice 45,60 € · prix connu 1/2 » (jamais « ≥ » : pas un plancher)', t.Vinted && t.Vinted.texte);
     dit(t.Vinted && t.Vinted.clic === saisir, 'écran · Vinted : la rangée ouvre la saisie des prix (le chiffre faux est la porte)');
     dit(t.eBay && t.eBay.texte === '80,00 € bénéfice 40,08 €' && !t.eBay.clic, 'écran · eBay : complet, sans « sur », pas une porte', t.eBay && t.eBay.texte);
     dit(t.Leboncoin && t.Leboncoin.texte === '40,00 € bénéfice —' && t.Leboncoin.clic === saisir, 'écran · Leboncoin : « bénéfice — » (jamais 0), porte de la saisie', t.Leboncoin && t.Leboncoin.texte);
@@ -154,6 +158,16 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     const Lav = lignesParSite({ parSite: Mav.parSite, parEur: false }, eur);
     dit(Lav.length === 4 && Lav.every((l) => /^— bénéfice —$/.test(rendre(l.valeur))), 'écran · publication d’avant : « — » partout', Lav.map((l) => rendre(l.valeur)).join(' | '));
     dit(lignesParSite({ parSite: Mun.parSite }, eur).length === 0, 'écran · une seule plateforme : aucune rangée (ses chiffres seraient ceux de « Ventes »)');
+    // « bénéfice — » dit POURQUOI sous « Pourquoi ? » (la même source que la rangée), site par site.
+    const rM = raisonsPasSu ? raisonsPasSu({ parSite: M.parSite }) : [];
+    dit(rM.length === 1 && /^Leboncoin : bénéfice — \(aucun prix d’achat connu/.test(rM[0]), 'Pourquoi · Mois : Leboncoin « — » parce qu’aucun prix d’achat n’est connu', rM.join(' | '));
+    const rA = raisonsPasSu ? raisonsPasSu({ parSite: A.parSite }) : [];
+    dit(rA.some((x) => /^eBay : bénéfice — \(frais de vente pas encore lus\)/.test(x)), 'Pourquoi · Année : eBay « — » parce que des frais ne sont pas lus', rA.join(' | '));
+    const rAv = raisonsPasSu ? raisonsPasSu({ parSite: Mav.parSite }) : [];
+    dit(rAv.length > 0 && rAv.every((x) => /montants par site pas encore calculés|aucun prix/.test(x)), 'Pourquoi · publication d’avant : « pas encore calculés » (jamais « frais »)', rAv.join(' | '));
+    const React = require(path.join(R, 'node_modules', 'react'));
+    const pq = ParSite ? rendre(React.createElement(ParSite, { R: { parSite: M.parSite, parEur: true }, montant: eur })) : '';
+    dit(/Leboncoin : bénéfice — \(aucun prix d’achat connu/.test(pq), '« Pourquoi ? » rendu dit la raison du « — » de Leboncoin', pq.slice(-160));
     const gros = lignesParSite({ parSite: [{ site: 'Vinted', n: 900, nCout: 900, ca: 123456.7, net: 45678.9, complet: true }, { site: 'eBay', n: 1, nCout: 0, ca: 0.5, net: null, complet: false }] }, (x) => Math.round(x).toLocaleString('fr-FR') + ' €');
     dit(gros.length === 2 && /123\s457 €/.test(rendre(gros[0].valeur)), 'écran · six chiffres : le montant entier, jamais coupé par la règle', rendre(gros[0].valeur));
   }
@@ -167,6 +181,10 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   const anneeV4 = (V4.match(/export function AnneeV4[\s\S]*?\n}\n/) || [''])[0];
   dit(anneeV4 && !/tr\('v4\.benefice'/.test(anneeV4), 'Année : le bénéfice n’est plus écrit deux fois (sous le reçu ET dans la liste)');
   dit(/React\.lazy\(\(\) => import\('\.\/ArgentParSite\.jsx'\)\)/.test(V4) && !/^import[^\n]*ArgentParSite/m.test(V4 + MOIS + COMPTA), '« Par site » est un morceau à la demande (rien au démarrage)');
+  const valB = (V4.match(/export const valeurBenefice[\s\S]*?\n(?=export )/) || [''])[0];
+  dit(valB && !/≥|journee\.moins|auMoins/.test(valB) && /data-arg-prix-ligne/.test(valB) && /netAvantDepenses/.test(valB), 'la rangée Bénéfice : montant, puis « N prix manquants » et « avant tes dépenses » chacun sur sa ligne, jamais « ≥ » ajouté');
+  dit(/valeurBenefice\(/.test(anneeV4) && /valeurBenefice\(/.test(MOIS), 'Mois et Année : la MÊME rangée Bénéfice (`valeurBenefice`)');
+  dit(/avantDepenses: !!\(BA && BA\.depenses === 'jamais'/.test(COMPTA) && /A\.avantDepenses/.test(anneeV4), 'Année dit « avant tes dépenses » comme Mois (même condition)');
   dit(!/encaiss/i.test(fs.readFileSync(path.join(R, 'src/i18n/langues/fr/argentParSite.js'), 'utf8')), 'jamais « encaissé »');
 
   console.log(ko ? `\n❌ argent-par-site : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ argent-par-site : ${ok} vert(s), 0 rouge(s)`);

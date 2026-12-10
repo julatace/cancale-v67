@@ -76,3 +76,20 @@ Propriétaire unique inchangé : `vrm_benefice_jours`, publié par l'écran Vent
   quand toutes leurs ventes sont du mois : deux périodes, pas un doublon de notion.
 - Le bandeau « Porte-monnaie en cours de lecture » s'insère AU-DESSUS d'Argent pendant le
   chargement et décale toute la section (~70 px) : pas de ce lot, signalé au coordinateur.
+
+## Revue du coordinateur (10 déc., après l'ouverture de la PR)
+
+- **Rangée Bénéfice, la même au Mois et à l'Année** (`valeurBenefice`, `src/natif/ecrans/ArgentV4.jsx`) : le montant,
+  puis « N prix manquants » sur sa propre ligne (à l'encre ; la rangée entière ouvre la saisie en série — banc P11 :
+  le toucher à l'Année ouvre la feuille de saisie), puis « avant tes dépenses » en gris. La hauteur suit le nombre de
+  lignes (`data-arg-benef-lignes`, 54 / 64 / 82 px) : plus rien ne déborde de la rangée.
+- **Pas de « ≥ » devant le bénéfice partiel** (demandé, refusé avec raison) : c'est le bénéfice des ventes au prix
+  connu, PAS un plancher — une paire au prix inconnu peut être vendue à perte (`src/beneficeNoms.js`, App.jsx
+  `netConnu` : « jamais au moins »). Écrire « ≥ » affirmerait un minimum faux. Le manque est NOMMÉ dessous à la place
+  (§5 « le manque nommé ») ; l'audit refuse un « ≥ » ajouté (mutation).
+- **« 3 sur 4 » ⇒ « prix connu 3/4 »** par site ; « Pourquoi ? » dit que ce n'est pas un minimum.
+- **« avant tes dépenses » à l'Année aussi** (même condition que Mois, `avantDepenses` dans `Compta.jsx`).
+- **« bénéfice — » expliqué** sous « Pourquoi ? », site par site (`raisonsPasSu`) : aucun prix d'achat connu, frais
+  de vente pas lus, ou montants par site pas encore calculés. Au bureau, les raisons du mois sont dites sous la carte
+  de l'année (une seule « Pourquoi ? »).
+- Captures du haut d'écran (héros + liste) ajoutées au banc (`argent-haut-mois-*`, `argent-haut-annee-*`).

@@ -21,6 +21,14 @@ export function ParSiteLazy(props) {
   return <React.Suspense fallback={null}><ParSiteMorceau {...props}/></React.Suspense>;
 }
 // Le titre de la liste Ventes · Achats · Frais · Bénéfice : la BASE de ses chiffres (vendu ≠ reçu, §5), sous le reçu du héros.
+// (10 déc., argent-benefice, revue du coordinateur) LA rangée Bénéfice, la même au Mois et à l'Année : le montant en ligne
+// principale ; dessous, chacune sur SA ligne, « N prix manquants » (la rangée entière est la porte de la saisie en série) et
+// « avant tes dépenses » quand aucune dépense n'a jamais été notée. Le bénéfice des ventes connues n'est PAS un plancher
+// (une paire au prix inconnu peut être à perte, src/beneficeNoms.js) : jamais « ≥ » devant, le manque est NOMMÉ dessous.
+export const valeurBenefice = (principal, manque, avantDep) => (!manque && !avantDep ? principal
+  : <span className="n-v4a-benef">{principal == null ? '—' : principal}{manque ? <small data-arg-prix-ligne="">{manque}</small> : null}{avantDep ? <small data-arg-avant-dep="">{tr('v2.stats.netAvantDepenses')}</small> : null}</span>);
+// Le nombre de lignes de la rangée (la hauteur suit : 54 px pour une, plus haut pour deux ou trois — jamais un texte qui déborde).
+export const lignesBenefice = (manque, avantDep) => ({ 'data-arg-benef-lignes': String(1 + (manque ? 1 : 0) + (avantDep ? 1 : 0)) });
 export const LabBaseVentes = () => <Lab attrs={{ 'data-arg-base': 'vente' }}>{tr('v4ps.base')}</Lab>;
 
 // ── LA VUE D'ARGENT (Mois · Année) : partagée entre l'écran Mois (src/natif/ecrans/ArgentMois.jsx) et les pilules de Déclarer
@@ -86,9 +94,13 @@ export function AnneeV4({ A, montant }) {
   if (PX) {
     const C = A.beneficeConnu != null && Number.isFinite(Number(A.beneficeConnu)) ? Number(A.beneficeConnu) : null;
     const manque = tr('jour.prixManquantsN', { n: PX.n });
-    lignes[3] = { ...lignes[3], valeur: <span className="n-v4a-porte-prix">{C == null ? '—' : (C < 0 ? '−' : '') + montant(Math.abs(C))}<i>{' · ' + manque}</i></span>,
+    lignes[3] = { ...lignes[3], valeur: valeurBenefice(C == null ? null : (C < 0 ? '−' : '') + montant(Math.abs(C)), manque, !!A.avantDepenses && C != null),
       bon: false, onClick: PX.onClick || null,
-      attrs: { 'data-arg-benefice-annee': cents(C), 'data-arg-benefice-connu': C == null ? '' : '1', 'data-v2-prix-manquants': String(PX.n), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(PX.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
+      attrs: { 'data-arg-benefice-annee': cents(C), 'data-arg-benefice-connu': C == null ? '' : '1', 'data-v2-prix-manquants': String(PX.n), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(PX.sur || ''),
+        ...(A.avantDepenses && C != null ? { 'data-v2-avant-depenses': '' } : {}), ...lignesBenefice(true, !!A.avantDepenses && C != null),
+        'aria-label': tr('v4.r.benefice') + ' : ' + [C == null ? '—' : (C < 0 ? '−' : '') + montant(Math.abs(C)), manque].join(' · ') } };
+  } else if (A && A.avantDepenses && B != null) {
+    lignes[3] = { ...lignes[3], valeur: valeurBenefice(lignes[3].valeur, null, true), attrs: { ...lignes[3].attrs, 'data-v2-avant-depenses': '', ...lignesBenefice(false, true) } };
   }
   // « +31 % vs 2025 au 9 déc. » : la comparaison au même point (src/comparaisonMemePoint.js, calculée par l'écran) ; pas sûre ⇒ rien.
   const E = A && A.vs && A.vs.texte ? A.vs : null;

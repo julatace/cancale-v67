@@ -150,4 +150,12 @@
   /* À l'ordinateur, Argent garde ses cartes (`.n-carte-corps`) : la liste en prend la matière, rien de neuf. */
   :root:root body .n-v4a-par-site-duo .n-v4-rep { background: var(--n-carte) !important; border: 1px solid var(--n-bord) !important; border-radius: var(--n-r-carte) !important; box-shadow: var(--n-ombre-carte) !important; }
 }
+  /* (10 déc., argent-benefice, revue) La rangée Bénéfice, la même au Mois et à l'Année : le montant, puis chaque précision sur sa
+     ligne ; « N prix manquants » à l'encre (la rangée entière ouvre la saisie), « avant tes dépenses » en gris. */
+  :root:root body .n-v4a-benef { display: block !important; text-align: right !important; }
+  :root:root body .n-v4a-benef small { display: block !important; font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
+  :root:root body .n-v4-r[data-arg-benef-lignes="2"] { height: 64px !important; }
+  :root:root body .n-v4-r[data-arg-benef-lignes="3"] { height: 82px !important; }
+  :root:root body .n-v4-r[data-arg-benef-lignes] > b { white-space: nowrap !important; overflow: visible !important; }
+  :root:root body .n-v4a-benef small[data-arg-prix-ligne] { font-weight: 600 !important; color: var(--n-v3-encre) !important; }
 }
