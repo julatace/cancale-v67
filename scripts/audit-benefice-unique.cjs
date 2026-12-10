@@ -95,7 +95,7 @@ function extraire(src, nom) {
 
   const NOMS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
     'ymCourant', 'debutPeriode', 'decalerPeriode', 'MOIS_COMPTA', 'libellePeriodeCa', 'echeancesAbonnement', 'chargeAbonnement', 'comptaChargesMois', 'comptaChargesAnnee',
-    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficePeriode'];
+    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode'];
   const ctx = { Date, Math, Number, String, Object, Array, JSON, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, console };
   vm.createContext(ctx);
   const absents = [];

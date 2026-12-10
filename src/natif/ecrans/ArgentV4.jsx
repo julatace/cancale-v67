@@ -15,6 +15,14 @@ import { cx } from '../outils.js';
 import '../v4-argent.css';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
 
+// (10 déc., argent-benefice) « Par site » : un morceau à part (src/natif/ecrans/ArgentParSite.jsx), demandé par Mois et Année.
+const ParSiteMorceau = React.lazy(() => import('./ArgentParSite.jsx'));
+export function ParSiteLazy(props) {
+  return <React.Suspense fallback={null}><ParSiteMorceau {...props}/></React.Suspense>;
+}
+// Le titre de la liste Ventes · Achats · Frais · Bénéfice : la BASE de ses chiffres (vendu ≠ reçu, §5), sous le reçu du héros.
+export const LabBaseVentes = () => <Lab attrs={{ 'data-arg-base': 'vente' }}>{tr('v4ps.base')}</Lab>;
+
 // ── LA VUE D'ARGENT (Mois · Année) : partagée entre l'écran Mois (src/natif/ecrans/ArgentMois.jsx) et les pilules de Déclarer
 // (une autre partie de l'écran), pour qu'« Année » touché sur Déclarer ouvre l'année. Une variable de module + un événement :
 // rien d'écrit, rien de synchronisé (un choix d'affichage, revenu à « Mois » au rechargement).
@@ -69,8 +77,19 @@ export function AnneeV4({ A, montant }) {
     { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
     { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },
     { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
-    { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B == null ? null : (B < 0 ? '−' : '') + montant(Math.abs(B)), bon: B != null && B > 0 },
+    { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B == null ? null : (B < 0 ? '−' : '') + montant(Math.abs(B)), bon: B != null && B > 0,
+      attrs: { 'data-arg-benefice-annee': cents(B) } },
   ];
+  // (10 déc., argent-benefice — la règle de Mois) Des prix d'achat manquent : « bénéfice des ventes connues · N prix manquants »
+  // (`beneficeConnu`, sinon « — »), et la rangée ouvre la saisie en série (§5 : le chiffre faux est la porte).
+  const PX = A && A.prix && Number(A.prix.n) > 0 ? A.prix : null;
+  if (PX) {
+    const C = A.beneficeConnu != null && Number.isFinite(Number(A.beneficeConnu)) ? Number(A.beneficeConnu) : null;
+    const manque = tr('jour.prixManquantsN', { n: PX.n });
+    lignes[3] = { ...lignes[3], valeur: <span className="n-v4a-porte-prix">{C == null ? '—' : (C < 0 ? '−' : '') + montant(Math.abs(C))}<i>{' · ' + manque}</i></span>,
+      bon: false, onClick: PX.onClick || null,
+      attrs: { 'data-arg-benefice-annee': cents(C), 'data-arg-benefice-connu': C == null ? '' : '1', 'data-v2-prix-manquants': String(PX.n), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(PX.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
+  }
   // « +31 % vs 2025 au 9 déc. » : la comparaison au même point (src/comparaisonMemePoint.js, calculée par l'écran) ; pas sûre ⇒ rien.
   const E = A && A.vs && A.vs.texte ? A.vs : null;
   const ecart = E ? { texte: E.texte, suite: E.suite, bon: E.bon } : null;
@@ -78,10 +97,12 @@ export function AnneeV4({ A, montant }) {
     <div className="n-v4-col" data-arg-v4-annee="">
       <GrandChiffre libelle={tr('v4.recuAnnee', { annee: String(A ? A.annee : new Date().getFullYear()) })}
         valeur={!lu ? undefined : A.recu == null ? null : (A.partiel ? '≥ ' : '') + nb(A.recu)} unite="€"
-        sous={B != null ? tr('v4.benefice', { m: (B < 0 ? '−' : '') + montant(Math.abs(B)) }) : ''} ecart={ecart}
+        sous="" ecart={ecart}
         attrs={{ 'data-arg-panneau': 'annee', 'data-arg-recu-annee': cents(A && A.recu), 'data-arg-partiel': A && A.partiel ? '1' : undefined, 'data-arg-vs': E ? String(E.pct) : '', 'data-arg-vs-raison': A && A.vs ? A.vs.raison || '' : 'absent' }}/>
       <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? String(A.annee) : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
+      <LabBaseVentes/>
       <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': 'annee' }}/>
+      <ParSiteLazy R={R} montant={montant}/>
     </div>
   );
 }

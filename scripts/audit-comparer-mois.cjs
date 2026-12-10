@@ -61,7 +61,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   const N = await charger(lire('src/beneficeNoms.js'), 'noms');
   const NOMS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
     'ymCourant', 'debutPeriode', 'decalerPeriode', 'MOIS_COMPTA', 'libellePeriodeCa', 'echeancesAbonnement', 'chargeAbonnement', 'comptaChargesMois', 'comptaChargesAnnee',
-    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficePeriode', 'bilanLignes', 'beneficeDuMoisPub'];
+    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode', 'bilanLignes', 'beneficeDuMoisPub'];
   const ctx = { Date, Math, Number, String, Object, Array, JSON, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: () => true, console,
     moisCouvertParPublication: N.moisCouvertParPublication, finDuMois: N.finDuMois };
   vm.createContext(ctx);

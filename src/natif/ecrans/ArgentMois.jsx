@@ -33,7 +33,7 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { PilulesArgentV4, AnneeV4, useVueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
+import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
@@ -258,6 +258,11 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
       </div>
       {C ? <span hidden data-v2-argent-fait="couts" data-v2-argent-valeur={C.cents}/> : null}
     </Carte>
+    {/* (10 déc., argent-benefice) Dès 760 px : « Par site » du mois et de l'année côte à côte (au téléphone : sous Mois / Année). */}
+    {ordi || large ? <div className="n-v4a-par-site-duo" data-arg-par-site-duo="">
+      <ParSiteLazy R={repartition} montant={montant} titre={tr('v4ps.titreDe', { p: moisLong })}/>
+      <ParSiteLazy R={annee ? annee.repartition : null} montant={montant} titre={tr('v4ps.titreDe', { p: String(annee ? annee.annee : new Date().getFullYear()) })}/>
+    </div> : null}
     {depenses}
   </>);
 
@@ -473,7 +478,9 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
             sous="" ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>
           <BarresMois libelle={tr('v4.mois6')} mois={barres.slice(-6).map((b, i, a) => ({ cle: b.cle, libelle: moisCourt(b.cle), v: b.v, courant: i === a.length - 1 }))}/>
+          <LabBaseVentes/>
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>
+          <ParSiteLazy R={R} montant={montant}/>
         </div>}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
           {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,

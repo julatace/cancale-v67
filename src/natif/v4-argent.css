@@ -130,4 +130,22 @@
 @media (min-width: 760px) {
   :root:root body .n-gc-v4-point, :root:root body .n-gc-v4-sous, :root:root body .n-gc-v4-coche { display: none !important; }
 }
+
+/* (10 déc., argent-benefice) La BASE de la liste (« Ventes finalisées, au jour de la vente ») collée à sa liste ; « Par site » : la MÊME
+   liste (`.n-v4-rep`), le montant des ventes puis, dessous, le bénéfice du site en gris 13 (la phrase « avant tes dépenses »). */
+:root:root body .n-v4-lab[data-arg-base] { margin: 30px 0 10px !important; }
+:root:root body .n-v4-lab[data-arg-base] + .n-v4-rep, :root:root body .n-v4a-par-site .n-v4-lab + .n-v4-rep { margin-top: 0 !important; }
+:root:root body .n-v4a-par-site { margin: 30px 0 0 !important; }
+:root:root body .n-v4a-par-site .n-v4-lab { margin: 0 0 10px !important; }
+:root:root body .n-v4a-par-site .n-v4-r { height: 60px !important; gap: 12px !important; }
+:root:root body .n-v4a-par-site .n-v4-r > span { flex: none !important; }
+:root:root body .n-v4a-par-site .n-v4-r > b { min-width: 0 !important; text-align: right !important; }
+:root:root body .n-v4a-site { display: block !important; white-space: nowrap !important; }
+:root:root body .n-v4a-site small { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
+:root:root body .n-v4a-par-site .n-pourquoi { padding: 4px 0 0 !important; }
+:root:root body .n-v4a-par-site .n-pourquoi-texte { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; padding: 0 0 8px !important; }
+@media (min-width: 760px) {
+  :root:root body .n-v4a-par-site-duo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px !important; align-items: start !important; }
+  :root:root body .n-v4a-par-site-duo > .n-v4a-par-site { margin: 16px 0 0 !important; }
+}
 }

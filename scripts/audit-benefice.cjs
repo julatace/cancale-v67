@@ -82,7 +82,7 @@ for (const n of ast.program.body) {
   if (d.type === 'FunctionDeclaration' && d.id) decl.set(d.id.name, src.slice(d.start, d.end));
   if (d.type === 'VariableDeclaration') for (const v of d.declarations) if (v.id && v.id.name) decl.set(v.id.name, `${d.kind} ${src.slice(v.start, v.end)};`);
 }
-const VOULUS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'beneficeDesJours', 'caVintedDuMois', 'beneficePeriode',
+const VOULUS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'beneficeDesJours', 'caVintedDuMois', 'beneficeParSite', 'beneficePeriode',
   'ventesAutresBenefice', 'numeroLbcIdentite', 'numLigneEbay', 'couvertureBenefice', 'caBeneficeDuMois', 'comptaDepensesJour'];
 const manquants = VOULUS.filter((k) => !decl.has(k));
 dit(!manquants.length, 'les fonctions du bénéfice existent dans App.jsx', manquants.join(', '));
