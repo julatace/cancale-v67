@@ -4232,7 +4232,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 //   · disponible et en attente : `valeurChiffre('dispo' | 'attente')` (le porte-monnaie lu, l'argent à venir) ;
 //   · les versements du mois : le livre des recettes (`recettesDe`, la lecture de « Registres »), daté au versement.
 // Rien n'est recalculé ; aucun chiffre n'est écrit deux fois sur l'écran.
-function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null }) {
+function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
   const { P } = usePrevisionUrssaf();
@@ -4541,7 +4541,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       annulees: pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
     return { mois, annee: an };
   })();
-  return <ArgentMoisV2Vue vsMois={vsMois} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
+  return <ArgentMoisV2Vue aRegler={aRegler} vsMois={vsMois} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
@@ -5501,8 +5501,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       <div className="vrm-argent-partie" data-argent-vue="resume" hidden={vue !== 'resume'}>
         {/* (17 nov., nouveau design · phase 2) Allumé : « Mois » (src/designV2/ArgentMois.jsx) à la place des réponses, de
             « À venir » et des six mois — qui restent MONTÉS, cachés (mêmes lectures, mêmes data-*). Éteint : rien ne change. */}
-        {designV2 ? <ARegler onglet="argent" Icon={Icon}/> : null}
-        {designV2 ? <ArgentMoisV2 liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} comptesLus={comptesLus}
+        {/* (10 déc., bugs iPhone) Au téléphone (v4), « À régler · N » n'est plus posé AU-DESSUS d'Argent : arrivé après la publication
+            d'Aujourd'hui, il poussait tout l'écran de 72 px (et sa gouttière de 38 n'était pas celle de la v4). Il est dans le « ⋯ »
+            d'Argent, comme « À régler et retours » de Ventes ; ordinateur et iPad : inchangé. */}
+        {designV2 && !telV4 ? <ARegler onglet="argent" Icon={Icon}/> : null}
+        {designV2 ? <ArgentMoisV2 aRegler={telV4 ? <ARegler onglet="argent" Icon={Icon} ouvertDefaut/> : null} liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} comptesLus={comptesLus}
           depenses={<DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
           lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}

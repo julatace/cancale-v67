@@ -148,7 +148,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -495,6 +495,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
           {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
               dans la feuille ; la refermer le rendait introuvable. */}
+          {aRegler}
           <Groupe>
             {QUESTIONS_ARGENT.map((id) => <Rangee key={id} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => choisir(id)} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
           </Groupe>
