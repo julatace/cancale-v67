@@ -20,6 +20,19 @@ import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { Pastille } from './Pastille.jsx';
 
+// (10 déc., v4 à l'ordinateur) La feuille de la v4 des écrans larges (src/natif/v4-ordinateur.css, ≥ 760 px) : demandée dès que ce
+// module est lu, SEULEMENT si l'écran est large (ou le devient) — le téléphone ne la télécharge jamais (budget-vitesse à 390).
+(() => {
+  try {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 760px)');
+    let fait = false;
+    const charger = () => { if (fait || !mq.matches) return; fait = true; import('./v4-ordinateur.css').catch(() => { fait = false; }); };
+    charger();
+    if (!fait) { if (mq.addEventListener) mq.addEventListener('change', charger); else if (mq.addListener) mq.addListener(charger); }
+  } catch (_) {}
+})();
+
 export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir, pied = null, libelle = '', className = '', attrs = null, reduite = false, onReduire = null, icone = null }) {
   const clavier = (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
