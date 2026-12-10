@@ -5,6 +5,8 @@
 //  corrigé (docs/passation/2026-12-10-bugs-ordinateur.md), chacune ROUGE sur le build d'avant sa correction :
 //    N1 · le noir partout (1512, 1920, 2560 sombre) : aucune surface visible ≥ 1 500 px² peinte d'un gris qui n'est pas un jeton
 //         v4 (#0B0B0D page, #17171A carte, #202024 surface, #26262B filet, #2A2A30, le plein #F5F5F7) ;
+//    N2 · la fiche d'une paire ouverte d'Annonces (portail hors de .vrm-main) : le même noir (N1) et aucune carte cerclée d'un
+//         filet (box-shadow 0 0 0 1px visible) ;
 //    E1 · E-mails à l'ordinateur : chaque rangée commence à gauche (le sujet à moins de 120 px du bord de la rangée), jamais
 //         poussée vers la droite par la tuile d'icône du téléphone ;
 //    E9 · aucune erreur de page.
@@ -28,6 +30,7 @@ const CAS = [];
 const ECRANS_NOIR = ['journee', 'annonces', 'ventes', 'achats', 'compta', 'dashboard', 'messages', 'cat_bord', 'garage', 'plat_ebay', 'favoris', 'settings', 'menu', 'emails', 'extension', 'communaute'];
 for (const e of ECRANS_NOIR) CAS.push(['N1', e, ['1512-sombre', '1920-sombre', '2560-sombre']]);
 CAS.push(['E1', 'emails', ['1512-sombre', '1920-sombre', '1512-clair']]);
+CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
   const out = [];
@@ -37,7 +40,7 @@ function juger({ quoi }) {
   const nom = (el) => { const c = typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '';
     return `${el.tagName.toLowerCase()}${c ? '.' + c : ''} « ${(el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24)} »`; };
   const rgba = (s) => { const m = String(s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
-  if (quoi === 'N1') {
+  if (quoi === 'N1' || quoi === 'N2') {
     const PAL = [[11, 11, 13], [23, 23, 26], [32, 32, 36], [38, 38, 43], [42, 42, 48], [245, 245, 247], [0, 0, 0]];
     for (const el of document.querySelectorAll('body *')) {
       if (out.length > 10) break;
@@ -47,6 +50,16 @@ function juger({ quoi }) {
       const lum = (b.r + b.g + b.b) / 3; if (lum < 8 || lum >= 120) continue;
       if (PAL.some(([x, y, z]) => Math.abs(b.r - x) <= 2 && Math.abs(b.g - y) <= 2 && Math.abs(b.b - z) <= 2)) continue;
       out.push(`${nom(el)} ${getComputedStyle(el).backgroundColor} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    }
+  }
+  if (quoi === 'N2') {
+    const f = document.querySelector('.n-fiche[data-fiche-paire][data-n-etat="ouverte"]');
+    if (!f || !vis(f)) out.push('la fiche ne s’est pas ouverte');
+    else for (const el of f.querySelectorAll('*')) {
+      if (out.length > 10) break;
+      if (!vis(el)) continue; const r = el.getBoundingClientRect(); if (r.width < 200) continue;
+      const m = getComputedStyle(el).boxShadow.match(/rgba?\([^)]+\) 0px 0px 0px 1px/);
+      if (m && !/, 0\)$/.test(m[0].split(' 0px')[0])) out.push(`${nom(el)} cerclée (${m[0]})`);
     }
   }
   if (quoi === 'E1') {
@@ -68,7 +81,7 @@ function juger({ quoi }) {
   const dire = (ok, l) => console.log(`${ok ? '✅' : '❌'} ${l}`);
   const VUES = process.env.VUES ? String(process.env.VUES).split(',') : null;
   try {
-    for (const [quoi, tab, vues] of CAS) {
+    for (const [quoi, tab, vues, clic] of CAS) {
       if (!VERIFS.includes(quoi)) continue;
       for (const vue of vues) {
         if (VUES && !VUES.includes(vue)) continue;
@@ -78,6 +91,11 @@ function juger({ quoi }) {
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
         await o.pg.waitForTimeout(4000);
+        if (clic) {   // la machine peut être lente : on attend l'élément, on touche, puis on attend que la fiche soit ouverte
+          await o.pg.locator(clic).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+          await o.pg.locator(clic).first().click({ timeout: 15000 }).catch(() => {});
+          await o.pg.waitForSelector('[data-n-etat="ouverte"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
+        }
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
         const r = await o.pg.evaluate(juger, { quoi });
         juges++;

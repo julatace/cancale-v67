@@ -50,6 +50,12 @@
   /* ── 2 · LES FONDS : la coque, l'écran et le volet de détail sur la page v4 ; la barre latérale du même noir, un filet à droite. ── */
   html:root body .vrm-app-shell, html:root:root:root:root:root:root:root:root body .vrm-app-shell > .vrm-main.vrm-main.vrm-main,
   html:root body .n-coque-detail { background: var(--n-v3-fond) !important; background-image: none !important; }
+  /* (10 déc., bugs-ordi, Julien : « applique le design noir à l'app ordi car là c'est encore gris ») La fiche d'une paire ouverte
+     d'Annonces (portail, hors de .vrm-main) : premium-ecrans.css lui pose l'ardoise #22262B en dur et un filet autour de chaque
+     carte ; le bandeau « Vinted : ouvre-le avec l'extension » restait #2E3339. Noir v4, aucune bordure (banc ordi-bugs-10dec N2). */
+  html:root[data-theme="dark"] body .n-fiche[data-fiche-paire] { background-color: var(--n-v3-fond) !important; --pr-filet: 0 0 0 0 transparent !important; --pr-ombre: 0 0 0 0 transparent !important; }
+  html:root[data-theme="dark"] body .gp-bandeau { background: var(--n-v3-surface) !important; box-shadow: none !important; }
+  html:root[data-theme="dark"] body .gp-puce-cadenas { background: var(--n-v3-surface) !important; }
   html:root body nav.n-laterale { background: var(--n-v3-fond) !important; background-image: none !important; border-right: 1px solid var(--n-v3-trait) !important; box-shadow: none !important; }
   /* Les ardoises d'avant posées EN LIGNE par le thème `C` (src/themeMineral.js) : la même correspondance qu'au téléphone. */
   html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background-color: #0B0B0D !important; }
