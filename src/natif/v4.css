@@ -427,3 +427,9 @@
 
 /* (10 déc. après-midi, onglets-v3 V1 à 1512) Les quatre compteurs d'Achats réservent 3 chiffres : « — » puis « 280 » décalait les suivants. */
 @layer vrm-v3 { :root:root body .av3-compteurs .n-v3-compteur-n { min-width: 3ch !important; } }
+/* (10 déc., nouveau-vendeur) Ventes vide : le geste unique est le plein blanc v4, centré sous la phrase, 320 px au plus. Dans la
+   couche ; une largeur FIXE (un pourcentage d’un parent ajusté au contenu se résolvait à rien : à 1512, 40 px sans texte). */
+@layer vrm-v3 {
+  :root:root body .vrm-vide-plein { display: block !important; width: 320px !important; max-width: 100% !important; margin: 6px auto 0 !important; }
+  :root:root body .vrm-vide-plein .n-v4-plein { margin: 0 !important; width: 100% !important; }
+}

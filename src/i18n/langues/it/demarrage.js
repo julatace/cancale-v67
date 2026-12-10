@@ -2,7 +2,7 @@
 export default {
   "dm.titre": "Per iniziare",
   "dm.titrePrenom": "Benvenuto, {prenom}",
-  "dm.phrase": "Cinque passaggi, circa 5 minuti. Puoi saltarne uno e tornare quando vuoi.",
+  "dm.phrase": "VRM riunisce vendite, pacchi e contabilità in un solo posto. {n} passaggi brevi per iniziare; puoi saltarne uno.",
   "dm.rang": "Passaggio {n} di {total}",
   "dm.plusTard": "Più tardi",
   "dm.continuer": "Continua",
@@ -125,4 +125,9 @@ export default {
   "tvb.g.ouvrir": "Apri {site}",
   "tvb.g.installerV": "Installa la {v}",
   "tvb.g.relire": "Verifica di nuovo",
+  "dm.pret.seul": "Quello che VRM fa da solo",
+  "dm.comptes.titreEbay": "Collega il tuo account eBay",
+  "dm.comptes.phraseEbay": "eBay si collega dalla sua pagina di accesso: nessuna estensione, nessuna password data a VRM.",
+  "dm.sommaire.comptesEbay": "Con l’accesso ufficiale di eBay",
+  "dm.comptes.relierEbay": "Collega il mio account eBay",
 };
