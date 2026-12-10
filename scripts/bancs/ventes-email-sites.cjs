@@ -57,13 +57,14 @@ const LIGNES = (pire) => [
 ];
 
 // « Trop d'écriture, ça marche pas » (10 déc.) : un texte visible de plus de 12 mots (hors feuille « ? ») est ROUGE. Les mots sont
-// comptés par élément porteur de texte (les flèches, puces et signes seuls ne sont pas des mots).
+// comptés par élément porteur de texte (les flèches, puces et signes seuls ne sont pas des mots). Le titre d'une annonce est SA donnée
+// (écrite par le vendeur, tronquée sur une ligne), pas un texte de VRM : il n'entre pas dans le compte.
 const MESURE = `
   var mots = function (t) { return String(t || '').split(/\\s+/).filter(function (w) { return /[\\p{L}\\p{N}]/u.test(w); }).length; };
   var textesLongs = function (racine) {
     if (!racine) return [];
     var out = [], vus = new Set(), it = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), n;
-    while ((n = it.nextNode())) { var e = n.parentElement; if (!e || vus.has(e) || !e.getClientRects().length || e.closest('[data-aide-feuille]')) continue; vus.add(e);
+    while ((n = it.nextNode())) { var e = n.parentElement; if (!e || vus.has(e) || !e.getClientRects().length || e.closest('[data-aide-feuille]') || e.closest('[data-vem-ligne] .n-v3-ligne-titre')) continue; vus.add(e);
       var t = [].filter.call(e.childNodes, function (c) { return c.nodeType === 3; }).map(function (c) { return c.textContent; }).join(' ').replace(/\\s+/g, ' ').trim();
       if (mots(t) > 12) out.push(t.slice(0, 120)); }
     return out;
@@ -100,7 +101,7 @@ async function un(nav, { W, theme, pire }) {
     await pg.waitForTimeout(1500);
     const b = await etat(pg);
     dit(a.n === 4 && a.lignes.length === 4, `G ${T} · quatre ventes : Leboncoin, eBay sûres, une eBay à confirmer, une Leboncoin « peut-être déjà » — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
-    dit(a.lignes.some((x) => x.issue === 'probable' && /déjà dans tes ventes/i.test(x.texte) && /hors totaux/.test(x.texte)), `D ${T} · même montant, même jour qu'une vente captée : « Déjà dans tes ventes ? · hors totaux »`, JSON.stringify(a.lignes.map((x) => x.texte)));
+    dit(a.lignes.some((x) => x.issue === 'probable' && /en double/i.test(x.texte) && /hors totaux/.test(x.texte)), `D ${T} · même montant, même jour qu'une vente captée : « En double ? · hors totaux »`, JSON.stringify(a.lignes.map((x) => x.texte)));
     dit(a.lignes.every((x) => x.logo), `G ${T} · chaque rangée porte le logo de SON site`);
     dit(a.lignes.some((x) => x.issue === 'probable' && /confirmer|confirm/i.test(x.texte) && /—/.test(x.texte)), `G ${T} · « à confirmer · hors des totaux », montant pas lu ⇒ « — »`, JSON.stringify(a.lignes));
     dit(a.gesteFois === 1 && /Leboncoin/.test(a.geste) && /eBay/.test(a.geste) && a.gesteMots <= 8, `G ${T} · la phrase du geste, une fois, nomme les sites, 8 mots au plus`, `${a.geste} (${a.gesteMots} mots)`);
@@ -137,11 +138,12 @@ async function un(nav, { W, theme, pire }) {
     dit(g && e.sites.length === 3 && e.sites.find((x) => x[0] === 'ebay')[1] === 'oui' && /1er e-mail reçu le/.test(e.sites.find((x) => x[0] === 'ebay')[2]) && /Aucun e-mail reçu pour/.test(e.sites.find((x) => x[0] === 'vestiaire')[2]), `GV ${T} · l'état : eBay « 1er e-mail reçu le … ✓ », Vestiaire « aucun e-mail reçu pour l'instant »`, JSON.stringify(e.sites));
     dit(e.etapes === 3 && !e.deborde, `GV ${T} · trois gestes iCloud, rien ne déborde`, JSON.stringify(e));
     dit(!e.longs.length, `T ${T} · le guide : aucun texte de plus de 12 mots`, JSON.stringify(e.longs));
+    await capture(p.pg, nom('guide'));
     await p.pg.locator('[data-guide-ventes-email] button:has-text("Gmail"), [data-guide-ventes-email] [role="radio"]:has-text("Gmail")').first().click().catch(() => {});
     await p.pg.waitForTimeout(500);
     const gm = await p.pg.evaluate(`(() => { ${MESURE} return { n: document.querySelectorAll('[data-gve-etapes="gmail"] [data-gve-etape]').length, longs: textesLongs(document.querySelector('[data-guide-ventes-email]')) }; })()`);
     dit(gm.n === 3 && !gm.longs.length, `GV ${T} · Gmail : trois gestes, aucun texte de plus de 12 mots`, JSON.stringify(gm));
-    await capture(p.pg, nom('guide'));
+    await capture(p.pg, nom('guide-gmail'));
   }
   dit(!p.journal.erreurs.length, `GV ${T} · aucune erreur JS`, p.journal.erreurs.join(' ¦ '));
   await p.ctx.close();

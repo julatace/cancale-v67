@@ -11,7 +11,7 @@ export default {
   "vem.ouvrir": "Open the sale {titre} on {site}",
   "nv.venteEmailSites.titre": "Sales read from your e-mails",
   "nv.venteEmailSites.texte": "Vestiaire, Leboncoin, eBay: the sale arrives with its e-mail.",
-  "vem.peutEtre": "Already in your sales? · not counted",
+  "vem.peutEtre": "Duplicate? · not counted",
   "gve.titre": "Get your sales by e-mail",
   "gve.desc": "Forwarding, step by step.",
   "gve.etat": "What VRM received",

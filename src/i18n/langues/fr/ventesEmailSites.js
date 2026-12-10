@@ -11,7 +11,7 @@ export default {
   "vem.ouvrir": "Ouvrir la vente {titre} sur {site}",
   "nv.venteEmailSites.titre": "Ventes lues dans tes e-mails",
   "nv.venteEmailSites.texte": "Vestiaire, Leboncoin, eBay : la vente arrive dès son e-mail.",
-  "vem.peutEtre": "Déjà dans tes ventes ? · hors totaux",
+  "vem.peutEtre": "En double ? · hors totaux",
   "gve.titre": "Recevoir tes ventes par e-mail",
   "gve.desc": "Le transfert, pas à pas.",
   "gve.etat": "Ce que VRM a reçu",
