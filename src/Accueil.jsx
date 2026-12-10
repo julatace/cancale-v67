@@ -61,7 +61,7 @@ const TEL = { w: 780, h: 1688 };
 // (7 déc., accueil-design) Un écran n'est JAMAIS un rectangle noir : tant que la capture n'est pas là (pas encore
 // demandée, en route sur un réseau lent), on voit l'esquisse de l'app (barres grises, décor) ; si elle ne se charge
 // pas, on le DIT et on propose l'app en exemple. `data-ecran` = attente · ok · rate (lu par le banc accueil-design).
-function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = false, pret = true }) {
+function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = false, pret = true, sombre = false }) {
   const [etat, setEtat] = React.useState('attente');
   const img = React.useRef(null);
   // Une image déjà en cache peut être prête avant que React n'écoute : on la lit une fois montée. « Ratée » ne se
@@ -72,8 +72,8 @@ function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = fals
       <span className="av-esquisse" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
       {pret && etat !== 'rate' && (
         <picture data-capture={nom}>
-          <source srcSet={`/accueil/${nom}-sombre.webp`} media="(prefers-color-scheme: dark)" type="image/webp" />
-          <img ref={img} src={`/accueil/${nom}-clair.webp`} alt={alt} width={taille.w} height={taille.h}
+          {!sombre && <source srcSet={`/accueil/${nom}-sombre.webp`} media="(prefers-color-scheme: dark)" type="image/webp" />}
+          <img ref={img} src={`/accueil/${nom}-${sombre ? 'sombre' : 'clair'}.webp`} alt={alt} width={taille.w} height={taille.h}
             loading={paresseuse ? 'lazy' : 'eager'} decoding="async" {...(prioritaire ? { fetchpriority: 'high' } : {})}
             onLoad={() => setEtat('ok')} onError={() => setEtat('rate')} />
         </picture>
@@ -325,7 +325,7 @@ export default function Accueil({ onEntrer }) {
               {/* (10 déc., revue du coordinateur) L'aperçu : UN téléphone droit, entier, avec le vrai Aujourd'hui v4 (mode exemple,
                   scripts/accueil-captures.cjs). Ni inclinaison, ni ordinateur derrière, rien de rogné. */}
               <span className="av-scene-plateau">
-                <span className="av-tel av-tel-haut"><Capture nom="journee" paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
+                <span className="av-tel av-tel-haut"><Capture nom="journee" sombre paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
               </span>
               <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>
             </figure>

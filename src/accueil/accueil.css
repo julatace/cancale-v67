@@ -578,3 +578,8 @@
   .av-benef-ligne{grid-column:2;margin-top:4px}
   .av-benef .av-ic{grid-row:1 / 3}
 }
+/* (10 déc., revue) Les deux offres : la même carte v4, sans bordure ; le coin de l'écran du téléphone ne mange plus la barre du bas. */
+.av .av-offre,.av .av-offre-solo,.av .av-offre-pro{background:var(--carte);border-color:transparent}
+.av .av-scene .av-tel-haut{border-radius:42px}
+.av .av-scene .av-tel-haut .av-ecran{border-radius:34px}
+@media (max-width:759px){.av .av-scene .av-tel-haut{border-radius:38px}.av .av-scene .av-tel-haut .av-ecran{border-radius:31px}}

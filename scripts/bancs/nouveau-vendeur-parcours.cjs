@@ -228,7 +228,7 @@ async function partieVitrine(nav, W, sombre) {
     const cta = [...document.querySelectorAll('[data-cta="inscription"], [data-cta-nav="inscription"]')].find(dansEcran);
     const prix = document.querySelector('[data-prix-ligne]');
     // Le texte du PREMIER écran seulement (ce qu'on lit en 5 secondes).
-    const t = [...hero.querySelectorAll('h1, p, span, a, li, div')].filter((e) => e.children.length === 0 && dansEcran(e)).map((e) => e.textContent).join(' ');
+    const t = [...hero.querySelectorAll('h1, p, span, a, li, div')].filter((e) => e.children.length === 0 && dansEcran(e)).map((e) => e.textContent).concat([...hero.querySelectorAll('.av-marque-site')].filter(dansEcran).map((e) => e.textContent)).concat([...hero.querySelectorAll('[role="img"][aria-label]')].filter(dansEcran).map((e) => e.getAttribute('aria-label'))).join(' ');   // un logo (eBay) se lit par son nom
     // (v4) Les quatre sites sur UNE ligne (même haut, à 2 px près) ; le fond de page noir v4 (#0B0B0D).
     const sites = [...document.querySelectorAll('.av-marque-site')].map((e) => Math.round(e.getBoundingClientRect().top));
     const uneLigne = sites.length >= 4 && Math.max(...sites) - Math.min(...sites) <= 2;
@@ -236,7 +236,7 @@ async function partieVitrine(nav, W, sombre) {
     return { uneLigne, fond, h1: dansEcran(hero.querySelector('h1')), cta: !!cta, prix: dansEcran(prix), prixTxt: prix ? prix.textContent : '', t, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
   });
   dit(vu.h1, `${etq} À QUOI SERT VRM : le titre est dans le premier écran`);
-  dit(/eBay/.test(vu.t) && /Vinted/.test(vu.t), `${etq} POUR QUI : les sites (dont eBay) se lisent sans défiler`, vu.t.slice(0, 160));
+  dit(/eBay/.test(vu.t) && /Vinted/.test(vu.t), `${etq} POUR QUI : les sites (dont eBay) se lisent sans défiler`, vu.t.slice(-200));
   dit(vu.prix && vu.prixTxt.includes(R.PRIX_MOIS), `${etq} COMBIEN : « ${R.PRIX_MOIS} € » dans le premier écran`, vu.prixTxt);
   dit(vu.cta, `${etq} COMMENT COMMENCER : « Essayer » visible sans défiler`);
   dit(!vu.deborde, `${etq} rien ne déborde`);
@@ -248,7 +248,9 @@ async function partieVitrine(nav, W, sombre) {
   const v4 = await pg.evaluate(() => {
     const rendu = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden'; };
     // Un texte LU : chaque bloc de texte rendu (un <details> fermé ne rend pas sa réponse : c'est le « ? »).
-    const longs = [...document.querySelectorAll('.av p, .av li, .av h1, .av h2, .av h3, .av figcaption, .av summary, .av .av-prereq')]
+    // Un bloc de texte = un élément dont les enfants sont tous en ligne (un conteneur de blocs n'est pas un paragraphe).
+    const enLigne = (e) => [...e.children].every((c) => /^inline/.test(getComputedStyle(c).display) && !/^(P|DIV|UL|OL|LI|H[1-6])$/.test(c.tagName));
+    const longs = [...document.querySelectorAll('.av p, .av li, .av h1, .av h2, .av h3, .av figcaption, .av summary, .av .av-prereq, .av [data-prix-ligne-offre]')].filter(enLigne)
       .filter(rendu).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t.split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length > 12);
     const tel = document.querySelector('[data-scene-haut] .av-tel-haut'); const ts = tel && getComputedStyle(tel); const tr = tel && tel.getBoundingClientRect();
     const ecran = document.querySelector('[data-scene-haut] [data-ecran]');
