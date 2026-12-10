@@ -44,6 +44,8 @@ export function useEntreeEcran(tab, racineId = 'vrm-contenu') {
 // LA RÉVÉLATION AU LANCEMENT : un disque clair grandit depuis le coin haut-gauche sur le fond sombre, puis le voile
 // s'efface (dès le départ) — une fois par lancement (pas à chaque onglet), 450 ms, transform et opacité DU VOILE seulement
 // (le contenu dessous est là et transparaît dès la première image ; le voile ne capte aucun toucher).
+// L'opacité du voile à sa première image (le contenu dessous reste lisible) — banc chargement-stable S3.
+export const VOILE_DEPART = 0.45;
 let _reveleFaite = false;
 export function revelerLancement(doc = typeof document !== 'undefined' ? document : null) {
   if (_reveleFaite || !doc || !doc.body || mouvementCoupe()) { _reveleFaite = true; return false; }
@@ -56,8 +58,12 @@ export function revelerLancement(doc = typeof document !== 'undefined' ? documen
     const d = Math.hypot(window.innerWidth || 0, window.innerHeight || 0) * 2.1;
     disque.style.width = disque.style.height = d + 'px';
     disque.animate([{ transform: 'translate(-50%, -50%) scale(0)' }, { transform: 'translate(-50%, -50%) scale(1)' }], { duration: REVELATION_MS * 0.7, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
-    // Le voile s'efface DÈS le départ (450 ms, courbe qui accélère) : le contenu transparaît tout de suite, jamais caché.
-    const a = voile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVELATION_MS * 0.9, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
+    // Le voile s'efface DÈS le départ : le contenu transparaît tout de suite, jamais caché.
+    // (10 déc., chargement-stable — Julien : « ça prend du temps au chargement et ça bouge encore ») Mesuré à 390 × CPU ×4 : le voile
+    // partait OPAQUE (1) sur une courbe qui accélère, l'écran déjà peint restait caché ~250 ms sous un aplat, puis « réapparaissait »
+    // (src/CLAUDE.md : un contenu connu n'attend jamais une animation). Il part maintenant de VOILE_DEPART (le contenu lisible dès la
+    // première image) et s'efface en décélérant, en REVELATION_MS / 2. Le disque, lui, est inchangé.
+    const a = voile.animate([{ opacity: VOILE_DEPART }, { opacity: 0 }], { duration: REVELATION_MS * 0.5, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
     a.onfinish = () => { try { voile.remove(); } catch (_) {} };
     setTimeout(() => { try { voile.remove(); } catch (_) {} }, REVELATION_MS + 400);   // filet : jamais un voile qui reste
     return true;
