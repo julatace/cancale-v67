@@ -17,14 +17,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
-import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee } from '../natif/index.js';
+import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { Pilule } from '../natif/v3.jsx';   // (8 déc., v3) « Ajouter un compte » : le grand bouton de la v3, à la même place (le bas de l'écran)
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) l'état de chaque compte : la règle de « Brancher VRM »
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
+import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, save, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
 import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
 import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion de Kops et VTools
 import { OUTILS } from '../outilSuivi.js';
@@ -51,6 +51,7 @@ import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coch
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
+import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
@@ -469,7 +470,18 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
 }
 
 // `comptesVinted` : la table `vinted_accounts` du vendeur (undefined = on lit) ; `ecarte(uid)` : un compte retiré de ses totaux.
-export default function EcranADistance({ comptesVinted, ecarte = () => false, onNav = null, setComptesVinted = null, baseKO = false }) {
+export default function EcranADistance({ comptesVinted, ecarte = () => false, onNav = null, setComptesVinted = null, baseKO = false, vue = '' }) {
+  // (9 déc., maquette v4 30 « Mes comptes ») Ouvert depuis Paramètres : les comptes seuls, en deux listes groupées (Vinted · dans
+  // les totaux ; Autres sites), un rond de taille fixe + le pseudo, l'interrupteur « dans les totaux ». L'onglet « À distance »
+  // (`vue` vide) garde tout le reste : ordinateurs, file, suivi des outils — rien ne disparaît.
+  const comptesV4 = vue === 'comptes';
+  const [masquesTot, setMasquesTot] = React.useState(() => new Set((load('vinted_accounts_hidden', []) || []).map(String)));
+  const [exclusTot, setExclusTot] = React.useState(() => { const v = load(CLE_COMPTES_EXCLUS, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
+  const dansTotaux = (site, id) => (site === 'vinted' ? !masquesTot.has(String(id)) : !estExclu(exclusTot, site, id));
+  const basculerTotaux = (site, id) => {
+    if (site === 'vinted') { setMasquesTot((prev) => { const n = new Set(prev); const k = String(id); if (n.has(k)) n.delete(k); else n.add(k); save('vinted_accounts_hidden', [...n]); return n; }); return; }
+    setExclusTot((prev) => { const n = basculerExclu(prev, site, id); save(CLE_COMPTES_EXCLUS, n); return n; });
+  };
   if (!iconePosee()) poserIcone(Icon);
   const maintenant = useMaintenant();
   const rt = useTempsReel();
@@ -645,15 +657,41 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       attrs={{ 'data-adist-ordi': p.id, 'data-adist-allume': p.allume ? '1' : '0' }}/>;
   };
 
+  // (9 déc., maquette v4 30) Les comptes en deux listes : Vinted (dans les totaux) et les autres sites. Le rond (taille fixe,
+  // `data-compte-rond`) porte la photo de profil de la pièce commune (AvatarCompte, src/natif/CompteV4.jsx ; sans photo : l'initiale).
+  const ligneCompteV4 = (r) => {
+    const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
+    const nom = (c && (c.nom || c.id)) || r.nom || r.id || '—';
+    const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
+    const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
+    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
+    const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
+    const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '' };
+    if (r.statut !== 'connecte' || achats) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} valeur={r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null} fin="chevron" onClick={ouvrir} attrs={aj}/>;
+    return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
+      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
+  };
+  const groupesComptesV4 = () => {
+    if (comptesVinted === undefined) return <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
+    const vinted = toutes.filter((r) => r.site === 'vinted'), autresS = toutes.filter((r) => r.site !== 'vinted');
+    return <>
+      <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
+        {vinted.length ? vinted.map(ligneCompteV4) : <Rangee titre={tr('aj.vide.titre')}/>}
+        {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
+      </Groupe>
+      {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
+    </>;
+  };
   const liste = g[seg] || [];
   const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return (x && x.nom) || c.compte; };
   return (
-    <Page titre={tr('adist.titre')} plein={<Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule>}
+    <Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={<Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{comptesV4 ? tr('v4.comptes.relier') : tr('aj.ajouter')}</Pilule>}
       attrs={{ 'data-ecran-adistance': '', 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
       {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
           la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
       {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée
           par compte : vu par l'extension (son étiquette de « Brancher VRM ») ou ajouté à la main (« Pas encore connecté »). */}
+      {comptesV4 ? groupesComptesV4() : <>
       <div className="n-adist-segment n-aj-onglets" data-aj-onglets="">
         <Segmente forme="pilules" libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}
           options={['tous', 'connecte', 'attente', 'averifier'].map((k) => ({ cle: k, libelle: tr('aj.seg.' + k), n: comptesVinted === undefined ? undefined : nComptes[k], attrs: { 'data-aj-seg': k, 'data-aj-n': String(nComptes[k]) } }))}/>
@@ -694,6 +732,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p></Pourquoi>
       </Groupe>
 
+      </>}
+      {comptesV4 ? null : <>
       {OUTILS.map((o) => <SuiviOutil key={o.code} outil={o} suivi={suiviOutils} resume={resumesOutils ? resumesOutils[o.code] : resumesOutils} liens={liensOutils} Icon={Icon} maintenant={maintenant}/>)}
       <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon}/>
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
@@ -727,10 +767,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {/* (2 déc., « je ne veux plus de texte ») la règle des 24 h : sous « Pourquoi ? », plus en phrase sous le groupe. */}
         <Pourquoi attrs={{ 'data-adist-file-pourquoi': '' }}><p>{tr('adist.file.pied')}</p></Pourquoi>
       </Groupe>
+      </>}
 
 
       {/* En bas : ce qui vaut pour tous les comptes (masqués, déjà reliés ailleurs, l'accueil des comptes reliés). */}
-      {setComptesVinted && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><ReglagesVinted mode="global" accounts={comptesVinted} setAccounts={setComptesVinted} baseKO={!!baseKO}/></React.Suspense> : null}
+      {!comptesV4 && setComptesVinted && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><ReglagesVinted mode="global" accounts={comptesVinted} setAccounts={setComptesVinted} baseKO={!!baseKO}/></React.Suspense> : null}
       <PageCompte reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres} onRetour={() => setOuvert(null)}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
 
       <Feuille ouverte={!!aAccepter} onFermer={() => setAAccepter(null)} titre={aAccepter ? tr('adist.offre.confirmeTitre', { prix: eur(aAccepter.prix) }) : ''}

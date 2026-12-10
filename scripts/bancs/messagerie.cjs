@@ -265,6 +265,9 @@ async function rendre(b, { version, tel = false, lignes = rows, offresKO = false
         try{
           const champ=r.pg.locator('input[data-msg-recherche]');
           await r.pg.locator(FIL('111','301')).waitFor({state:'attached'});
+          // (9 déc., v4 — maquettes validées par Julien) Au téléphone, la recherche s'ouvre par la loupe de la barre
+          // (`[data-v4-chercher]`) : le champ n'est posé qu'après ce toucher. Les mêmes garanties sont jugées ensuite.
+          if(!(await champ.count())){ await r.pg.locator('[data-v4-chercher]').first().click().catch(()=>{}); await champ.waitFor({state:'attached',timeout:8000}).catch(()=>{}); }
           const tous=await filsVus(r.pg);
           dit(tous.length===3,'sans recherche : les fils des DEUX comptes',JSON.stringify(tous));
           await champ.fill('acheteur_2');await r.pg.waitForFunction(()=>document.querySelectorAll('[data-fil]').length===1,null,{timeout:5000}).catch(()=>{});

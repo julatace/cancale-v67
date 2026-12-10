@@ -58,7 +58,12 @@ import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, RED
 // ⟦← App.jsx #2⟧
 import { AccAvant, AccApres, AccEchec } from '../ui/Accompagne.jsx';
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';   // (15 nov.) l'empreinte de la photo PRODUITE (registre)
-import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';   // (14 nov.) les quatre moments du geste
+import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';
+import '../natif/v4-annonces.css';
+import { useOrdinateur, Bouton as BoutonN, BoutonIcone } from '../natif/index.js';
+import { CompteV4 } from '../natif/CompteV4.jsx';
+import { GroupeV4, RangV4, FeuilleV4, IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
+import { BoutonBlanc, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
 
 // ── ÉDITEUR DE PHOTO (recadrer / zoomer / redresser / éclaircir) ──────────────
 // Julien choisit une photo DEPUIS SON TÉLÉPHONE (sa photo d'origine, meilleure
@@ -1909,6 +1914,8 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
   // on commence à l'étape d'après — « Retour » ramène au choix, rien n'est perdu.
   const [etape, setEtape] = useState(() => (programme ? 'envoi' : depart && Array.isArray(reprise) && reprise.length ? depart : 'choix'));
   const [sel, setSel] = useState(() => new Set(Array.isArray(reprise) ? reprise.map(String) : []));
+  const ordiV4 = useOrdinateur();   // (9 déc., maquette v4 47) le choix au téléphone
+  const [v4Compte, setV4Compte] = useState(false);
   const [q, setQ] = useState('');
   // (6 nov.) Les réglages (photos, prix, titre) de « Republier » et « En ligne →
   // brouillon » sont CEUX de « Republier à la main » (`useReglagesRepub`, synchronisés) :
@@ -2287,6 +2294,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
     </label>
   );
   const fermer = () => { if (mode === 'run') return; onClose(); };
+  const v4 = !ordiV4 && etape === 'choix' && mode === 'idle';
   const champ = { border: `1px solid ${C.border}`, borderRadius: 12, padding: '9px 10px', fontSize: 15, background: C.card, color: C.text, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', minHeight: 44 };
   const maj = { display: 'block', fontSize: 11, color: C.muted, textTransform:'none', letterSpacing:'normal', fontWeight: 600, marginBottom: 5 };
   const summ = { display: 'flex', alignItems: 'center', minHeight: 44, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: C.text };
@@ -2344,7 +2352,11 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
     <VoileAtelier onClick={fermer}>
       <FermeAuRetour fermer={fermer} />
       <div onClick={(ev) => ev.stopPropagation()} data-republier data-republier-action={action} data-republier-etape={etape} data-republier-mode={mode} style={{ background: C.bg, width: '100%', maxWidth: 640, maxHeight: '94dvh', borderRadius: '14px 14px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '12px 16px', borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
+        {v4 ? <div className="v4r-tete" data-republier-v4="">
+          <BoutonIcone className="v4r-rond" libelle={tr('natif.retour')} icone={<IcoV4 nom="retour" taille={20}/>} onClick={fermer}/>
+          <h2 className="v4r-titre">{A.titre}</h2>
+        </div> : null}
+        {!v4 && <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '12px 16px', borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{A.titre}</div>
             {/* (30 oct.) Où j'en suis, en un coup d'œil : l'étape en cours pleine,
@@ -2360,13 +2372,73 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
             </ol>
           </div>
           <button type="button" onClick={fermer} aria-label="Fermer" disabled={mode === 'run'} title={mode === 'run' ? 'Mets en pause pour fermer' : undefined} style={{ border: 'none', background: 'transparent', fontSize: 20, color: C.muted, cursor: mode === 'run' ? 'default' : 'pointer', minWidth: 44, minHeight: 44 }}>×</button>
-        </div>
+        </div>}
         {/* (2 nov.) L'avancée HORS de la zone qui défile : la paire en cours, son étape,
             la barre, « N sur M » et le temps avant la suivante se voient toujours,
             sans défiler, quelle que soit la longueur de la liste en dessous. */}
         {blocAvancement && <div data-republier-avancee style={{ flexShrink: 0, padding: '10px 16px', borderBottom: `1px solid ${C.border}`, background: C.bg, maxHeight: '45dvh', overflowY: 'auto' }}>{blocAvancement}</div>}
         <div style={{ overflowY: 'auto', padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12, flex: 1, minHeight: 0 }}>
-          {etape === 'choix' && <>
+          {etape === 'choix' && v4 && (() => {
+            // (9 déc., MAQUETTE v4 47 — Julien : « tout doit être parfait ») Le choix, au téléphone : « Republier » en 34, deux pilules
+            // (le compte ouvert : sa photo et son pseudo ⌄ · « N choisies »), le bouton blanc « Republier N », la liste (vignette,
+            // « Modèle · taille », plaque N°, âge, coche ronde), puis Espacement et Photos. La recherche, le tri, la jauge et « et mes
+            // autres comptes » passent dans la feuille du compte ; « N choisies » coche / décoche tout. L'ordre des gestes (coffre →
+            // brouillon → suppression → mise en ligne), les réglages et les gardes ne changent pas : « Republier N » mène aux mêmes
+            // étapes qu'avant (réglages, puis l'envoi et sa confirmation).
+            const dispo = liste.filter((a) => !a.bloque);
+            const tous = dispo.length > 0 && dispo.every((a) => sel.has(a.id));
+            const suivante = action === 'enLigne' ? 'envoi' : 'modif';
+            const espTxt = espMode === 'fixe' ? tr('v4a.rep.toutesN', { n: repubClamp(esp) }) : tr('v4a.rep.hasard');
+            return <>
+              <div className="v4r-pilules">
+                <BoutonN variante="teinte" ajuste bloc="contenu" className="v4r-pilule" onClick={() => setV4Compte(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-republier-v4-compte': compteUid || '' }}>
+                  {compteUid ? <CompteV4 compte={{ uid: compteUid, login: nomCompte, site: 'vinted' }} taille={24} site={false}/> : <span className="v4r-pilule-t">{tr('v4a.rep.aucunCompte')}</span>}
+                  <svg className="v4r-chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1 1.5l5 5 5-5"/></svg>
+                </BoutonN>
+                <BoutonN variante="teinte" ajuste bloc="contenu" className="v4r-pilule" onClick={() => dispo.length && (tous ? setSel(new Set()) : setSel(new Set(dispo.map((a) => a.id))))} attrs={{ 'aria-pressed': tous ? 'true' : 'false', 'data-republier-tout': tous ? undefined : '', 'data-republier-rien': tous ? '' : undefined }}>
+                  <span className="v4r-pilule-t">{tr('v4a.rep.choisies', { n: sel.size })}</span>
+                </BoutonN>
+              </div>
+              <BoutonBlanc icone={<IcoV4 nom="sync" taille={20}/>} onClick={sel.size ? () => setEtape(suivante) : null} attrs={{ 'data-republier-suivant': '' }}>{tr('v4a.rep.republierN', { n: sel.size })}</BoutonBlanc>
+              <div className="v4r-liste" data-republier-liste="">
+                {liste.length === 0 ? <p className="v4r-vide">{annonces.length ? tr('v4a.rep.aucune') : tr('v4a.rep.rien')}</p> : null}
+                {liste.map((a) => {
+                  const coche = sel.has(a.id) && !a.bloque;
+                  const sous = [a.age != null ? tr('v4a.rep.jours', { n: a.age }) : null, recree && recente(a) ? tr('v4a.rep.recente') : null, a.bloque || null].filter(Boolean).join(' · ');
+                  return (
+                    <label key={a.id} className="v4r-r" data-republier-paire={a.id} data-republier-bloque={a.bloque ? 'oui' : undefined} data-republier-place={a.place || undefined} data-republier-compte-paire={action === 'enLigne' ? (a.uid || '') : undefined} data-republier-recente={recree && recente(a) ? a.id : undefined}>
+                      <VignetteV4 src={a.photo || ''} taille={50} rayon={14}/>
+                      <span className="v4r-corps">
+                        <span className="v4r-t">{a.titre ? titreTaille(a.titre, a.taille || a.size || '') : '—'}</span>
+                        <span className="v4r-d">{a.numero ? <span className="v4r-num">{a.numero}</span> : null}{sous ? <span className="v4r-age">{sous}</span> : null}</span>
+                      </span>
+                      <input type="checkbox" className="v4r-coche" disabled={!!a.bloque} checked={coche} onChange={() => toggle(a.id)} aria-label={a.titre || String(a.numero || a.id)}/>
+                    </label>
+                  );
+                })}
+              </div>
+              <GroupeV4 attrs={{ 'data-republier-v4-reglages': '' }}>
+                <RangV4 t={tr('v4a.rep.espacement')} val={espTxt} onClick={sel.size ? () => setEtape('envoi') : null} desactive={!sel.size} attrs={{ 'data-republier-v4-esp': espMode }}/>
+                {action !== 'enLigne' ? <RangV4 t={tr('v4a.rep.photos')} val={regNeutre ? tr('v4a.rep.tellesQuelles') : tr('v4a.rep.retouchees')} onClick={sel.size ? () => setEtape('modif') : null} desactive={!sel.size} attrs={{ 'data-republier-v4-photos': regNeutre ? 'neutre' : 'reglees' }}/> : null}
+              </GroupeV4>
+              <FeuilleV4 ouverte={v4Compte} onFermer={() => setV4Compte(false)} titre={tr('v4a.compte')} attrs={{ 'data-republier-v4-feuille': '' }}>
+                <div className="v4r-feuille">
+                  <div data-republier-compte={compteUid || (compteVinted === null ? 'aucun' : 'passu')} className="v4r-compte">
+                    {compteUid ? <CompteV4 compte={{ uid: compteUid, login: nomCompte, site: 'vinted' }} taille={28}/> : <span>{compteVinted === null ? tr('v4a.rep.ouvrirVinted') : tr('v4a.rep.pasConnu')}</span>}
+                    {compteUid && horsCompte > 0 ? <p className="v4r-note">{tr('v4a.rep.autresComptes', { n: horsCompte })}</p> : null}
+                  </div>
+                  {compteUid ? <JaugeActions uid={compteUid} /> : null}
+                  <input className="v4r-champ" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={tr('v4a.chercher')} aria-label={tr('v4a.chercher')}/>
+                  {action !== 'enLigne' ? <select className="v4r-champ" data-republier-tri value={tri} onChange={(ev) => setTri(ev.target.value)} aria-label={tr('v4a.trierPar')}>
+                    <option value="anciennes">{tr('v4a.tri.anciennes')}</option>
+                    <option value="vues">{tr('v4a.rep.moinsVues')}</option>
+                    <option value="favoris">{tr('v4a.rep.moinsFavoris')}</option>
+                  </select> : null}
+                </div>
+              </FeuilleV4>
+            </>;
+          })()}
+          {etape === 'choix' && !v4 && <>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Chercher un titre, un N°" aria-label="Chercher un article" style={{ ...champ, flex: 1, minWidth: 0 }} />
               {/* (30 oct.) « Tout » et « Aucune » faisaient deux boutons pour un geste : un seul, qui bascule. */}
@@ -2651,8 +2723,8 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
         {mode === 'fini' && (() => { const nF = aFaire.filter((a) => { const x = st[a.id] || {}; return x.etat === 'fait' || x.etat === 'planifiee'; }).length;
           const r1 = aFaire.map((a) => st[a.id] || {}).find((x) => x.etat === 'echec' && x.raison);
           return <div style={{ padding: '0 16px' }}>{nF ? <AccApres geste="republier" vars={{ n: nF }} onEnsuite={(suite) => { onClose(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: suite.lien })); } catch (_) {} }}/> : <AccEchec geste="republier" erreur={r1 ? (r1.code ? { raison: r1.raison, status: r1.code === 'vinted-pause' ? 429 : undefined } : r1.raison) : ''}/>}</div>; })()}
-        <div className="vrm-b-rangee" style={{ padding: '10px 16px 12px', borderTop: `1px solid ${C.border}`, flexShrink: 0, flexWrap: 'nowrap' }}>
-          {etape === 'choix' && <Bouton variante="primaire" data-republier-suivant disabled={!sel.size} title={!sel.size ? 'Choisis au moins un article' : undefined} onClick={() => setEtape(action === 'enLigne' ? 'envoi' : 'modif')}>Continuer ({sel.size})</Bouton>}
+        <div className="vrm-b-rangee" data-republier-pied={v4 ? 'v4' : undefined} style={{ padding: '10px 16px 12px', borderTop: `1px solid ${C.border}`, flexShrink: 0, flexWrap: 'nowrap' }}>
+          {etape === 'choix' && !v4 && <Bouton variante="primaire" data-republier-suivant disabled={!sel.size} title={!sel.size ? 'Choisis au moins un article' : undefined} onClick={() => setEtape(action === 'enLigne' ? 'envoi' : 'modif')}>Continuer ({sel.size})</Bouton>}
           {etape === 'modif' && <>
             <Bouton variante="discret" onClick={() => setEtape('choix')}>Retour</Bouton>
             <Bouton variante="primaire" data-republier-suivant disabled={!aFaire.length} title={!aFaire.length ? 'Rien à changer sur ces articles' : undefined} onClick={() => setEtape('envoi')}>Continuer ({aFaire.length})</Bouton>

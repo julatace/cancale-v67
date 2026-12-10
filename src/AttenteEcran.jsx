@@ -98,6 +98,14 @@ export function photosEnRoute(el) {
 export function hoteRempli(el) {
   try { return el.scrollHeight > 0; } catch (_) { return true; }
 }
+// (10 déc., chargement stable) Au plafond, l'écran vrai n'est montré que s'il a QUELQUE CHOSE à montrer : Ma journée s'ouvrait
+// au plafond sur un hôte qui n'avait encore que son cadre (padding, `input` cachés : son morceau pas arrivé) — 0,3 à 1,7 s
+// d'écran vide entre la copie et l'écran vrai (banc chargement-stable S4). Un texte, une image, un dessin, un os suffisent.
+export function hoteMontrable(el) {
+  try { if (!el || !hoteRempli(el)) return false; return !!(el.textContent || '').trim() || !!el.querySelector('img, svg, canvas, video, .n-os, [data-squelette]'); } catch (_) { return true; }
+}
+// Borne : au-delà, l'écran est montré même sans rien (un écran qui n'a vraiment rien à dire ne garde pas la copie).
+const PLAFOND_HOTE_VIDE_MS = 4000;
 const Ctx = React.createContext(null);
 // (6 nov., v36-raccords) L'écran est-il MONTRÉ ? Faux tant qu'il attend (monté, caché) :
 // un conseil (src/Conseils.jsx) ne se décide pas sur un écran que personne ne voit encore.
@@ -210,7 +218,8 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // (20 nov., affichage instantané) Une lecture RATÉE (base injoignable, hors ligne) avec une copie à montrer : la copie
   // RESTE (« Pas à jour · Réessayer », src/CopieEcran.jsx) au lieu d'un écran vide qui dirait sa panne.
   const garde = !!instantane && !!garderInstantane && !ouvert && MUTATION_COPIE !== 'panne';
-  const visible = !garde && enfants && (ouvert || (tout && peint) || (plafond && (!enLecture || plafondLong)));
+  const [hotePlein, setHotePlein] = React.useState(false);
+  const visible = !garde && enfants && (ouvert || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
   // Ouvert par ses données (pas par le plafond) : la prochaine fois, il revient sans squelette.
@@ -274,6 +283,17 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     return () => { clearTimeout(t); clearTimeout(t2); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, avecInstantane]);
+  // Au plafond : l'hôte a-t-il quelque chose à montrer ? (sinon ce qui est montré — copie, os — reste, borné)
+  React.useEffect(() => {
+    if (ouvert || hotePlein || !plafond || !enfants) return undefined;
+    const el = hoteVrai.current;
+    if (!el || typeof MutationObserver === 'undefined' || hoteMontrable(el)) { setHotePlein(true); return undefined; }
+    let obs = null, image = 0;
+    const voir = () => { image = 0; if (hoteMontrable(el)) setHotePlein(true); };
+    try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true, characterData: true }); } catch (_) {}
+    const borne = setTimeout(() => setHotePlein(true), PLAFOND_HOTE_VIDE_MS);
+    return () => { clearTimeout(borne); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
+  }, [ouvert, hotePlein, plafond, enfants]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
   const manquent = visible ? [] : attendus.filter((n) => !la(n));
   return <div className="vrm-attente" data-attente={visible ? (tout ? 'pret' : 'plafond') : (avecInstantane ? 'instantane' : 'attente')} data-attente-ecran={ecran} data-attente-manque={manquent.join(' ') || undefined} data-attente-instantane={vuInstantane.current ? '1' : undefined}>

@@ -1,0 +1,28 @@
+// fr · le Stock visuel au téléphone (9 déc., maquettes v4 17a–18) — src/stockV2/StockV4.jsx
+export default {
+  "v4st.numero": "N° {num}",
+  "v4st.hors": "Hors service",
+  "v4st.libre": "Libre",
+  "v4st.surN": "{n} sur {t}",
+  "v4st.toutRange": "Tout est rangé",
+  "v4st.num": "N° {num}",
+  "v4st.posee": "Posée en {c}",
+  "v4st.poser": "Poser",
+  "v4st.autre": "Autre case",
+  "v4st.crochetX": "{m} · crochet {n}",
+  "v4st.caseX": "{m} · case {n}",
+  "v4st.aRanger": "À ranger",
+  "v4st.crochetLibre": "{n} crochet libre",
+  "v4st.crochetsLibres": "{n} crochets libres",
+  "v4st.caseLibre": "{n} case libre",
+  "v4st.casesLibres": "{n} cases libres",
+  "v4st.ouvrir": "Ouvrir {nom}",
+  "v4st.toutStock": "Tout le stock",
+  "v4st.mesMeubles": "Mes meubles",
+  "v4st.desc.portant": "{n} crochets",
+  "v4st.desc.portantN": "{b} barres · {n} crochets",
+  "v4st.desc.etagere": "{r} niveaux · {n} cases",
+  "v4st.chercher": "N° ou modèle",
+  "v4st.rien": "Rien trouvé",
+  "v4st.ranger": "Ranger"
+};
