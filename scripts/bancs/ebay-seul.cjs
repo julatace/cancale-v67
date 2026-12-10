@@ -24,7 +24,7 @@ const { ecranPret } = require('./_ecran-pret.cjs');
 //   E4  Ventes montre les ventes eBay (chaque titre) ;
 //   E5  Annonces montre les annonces eBay (des titres) ;
 //   E6  Stock connaît les N° posés par le SKU VRM-{n°} des annonces eBay ;
-//   E7  Argent : un chiffre d'affaires lu des ventes eBay (jamais « — » seul ni 0 €) ;
+//   E7  Argent : un chiffre d'affaires lu des ventes eBay (jamais « — » seul ni 0 €) — (10 déc.) en euros ronds aussi (« 378 € », Argent v4) ;
 //   E8  Messages montre la question eBay ;
 //   Q   aucun NaN/undefined/null, rien ne déborde, cibles 44 px au doigt, aucune erreur JS.
 //  `ECRANS=journee,ventes` / `LARGEURS=390` / `THEMES=clair` restreignent.
@@ -272,7 +272,7 @@ async function tournee(nav, { W, sombre }) {
   if (vu.ventes) { const manque = titresCmd.filter((x) => !t('ventes').includes(x.slice(0, 24))); dit(!manque.length, `${T} E4 Ventes : chaque vente eBay`, manque.join(' ¦ ')); }
   if (vu.annonces) { const n = ANNONCES.filter((a) => t('annonces').includes(a.title.slice(0, 24))).length; dit(n >= 6, `${T} E5 Annonces : les annonces eBay (${n}/12 titres vus)`, t('annonces').slice(0, 200).replace(/\s+/g, ' ')); }
   if (vu.garage) dit(ANNONCES.slice(0, 8).some((a) => t('garage').includes(a.title)) || /\b8\b[^\n]{0,30}(paires?|articles?)/.test(t('garage')), `${T} E6 Stock : les N° des SKU VRM-{n°} des annonces eBay`, t('garage').slice(0, 300).replace(/\s+/g, ' '));
-  if (vu.compta) { const s = t('compta'); dit(/\d[\d\s ]*,\d\d\s*€/.test(s) && !/\b0,00\s*€\s*\n?\s*(?:vendu|chiffre)/i.test(s), `${T} E7 Argent : un chiffre lu des ventes eBay`, s.slice(0, 300).replace(/\s+/g, ' ')); }
+  if (vu.compta) { const s = t('compta'); dit(/[1-9][\d\s  ]*(?:,\d\d)?\s*€/.test(s) && !/\b0,00\s*€\s*\n?\s*(?:vendu|chiffre)/i.test(s), `${T} E7 Argent : un chiffre lu des ventes eBay`, s.slice(0, 300).replace(/\s+/g, ' ')); }
   // Les corrections du 9 déc. (chacune rouge sur le code d'avant) :
   //   (E3 ci-dessus : Aujourd'hui n'est plus l'écran vide du « premier jour » d'un compte neuf)
   //   E10 Argent ne renvoie pas vers « ouvre Ventes » / « pas calculé » quand les ventes eBay sont lues ;
