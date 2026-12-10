@@ -42,7 +42,7 @@ export const CATEGORIES = [
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
     { id: 'comptes', items: ['liens', 'mes-plateformes', 'ebay', 'historique'] },
-    { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'adresses', 'sms-colis', 'import'] },
+    { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
