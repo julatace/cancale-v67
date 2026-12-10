@@ -241,7 +241,7 @@ const ARTICLES = [
       ] },
       'Ensuite, VRM travaille seul : une fois Vinted ouvert, il lit tes 12 derniers mois de ventes et d’achats, petit à petit ; l’écran **Tout est prêt** dit où il en est.',
       { titre: 'Reprendre plus tard', id: 'reprendre' },
-      'Touche **Plus tard** : le parcours revient dans trois jours, et la carte **Démarrer avec VRM** d’**Aujourd’hui** le rouvre à l’étape où tu t’es arrêté, sur n’importe quel appareil. Tu le retrouves aussi dans **Paramètres → Aide → Bien démarrer**.',
+      'Touche **Plus tard** : le parcours revient dans trois jours, et la carte **Démarrer avec VRM** d’**Aujourd’hui** le rouvre à l’étape où tu t’es arrêté, sur n’importe quel appareil. Tu le retrouves aussi dans **Paramètres → Aide et « Tout va bien ? » → Bien démarrer**.',
       { note: 'Tu veux d’abord voir ? **Essayer avec des exemples** ouvre la vraie app sur des données inventées, marquées « Exemple ». Rien n’est écrit dans ton compte.', titreNote: 'À savoir.' },
     ],
     voir: ['extension', 'compte-vinted', 'abonnement'],

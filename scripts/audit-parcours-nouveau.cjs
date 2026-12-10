@@ -92,7 +92,14 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   dit(e1b.extension.etat === 'passu' && e1b.comptes.etat === 'passu', 'un état illisible de l’arrivée vaut « pas su », jamais « fait »');
   const e2 = R.etatsEtapes({ session: true, plateformes: { sites: ['ebay'] }, route: { cle: 'ebay' }, arrivee: undefined, numerotation: {}, imports: {}, abonnement: undefined });
   dit(e2.extension.etat === 'inutile' && e2.historique.etat === 'inutile' && e2.numeros.etat === 'afaire' && e2.plateformes.etat === 'fait', 'eBay seul : ni extension ni import demandés');
-  const e3 = R.etatsEtapes({ session: true, imports: { '1': { etat: 'encours', ventes: { lus: 40, total: 100 }, achats: { lus: 10, total: 20 } } } });
+  // (10 déc., nouveau-vendeur-parfait) Quatre étapes au plus, seulement celles qui servent ; l'import n'en est plus une.
+  if (typeof R.etapesMontrees === 'function') {
+    dit(R.etapesMontrees(e2).join() === 'plateformes,comptes,etiquetage', 'eBay seul : TROIS étapes montrées (ni extension, ni import)', R.etapesMontrees(e2).join());
+    dit(R.etapesMontrees(e1).join() === 'plateformes,extension,comptes,etiquetage', 'Vinted : QUATRE étapes au plus (« pas su » reste montré)', R.etapesMontrees(e1).join());
+    dit(R.etapesPourSites(['ebay']).length === 3 && R.etapesPourSites(['vinted', 'ebay']).length === 4 && R.etapesPourSites([]).length === 4 && R.etapesPourSites(['leboncoin']).includes('extension'), 'la carte d’Aujourd’hui compte les mêmes étapes selon les sites (eBay seul : 3)');
+    dit(R.suivanteMontree('plateformes', e2) === 'comptes' && R.suivanteMontree('etiquetage', e1) === 'pret' && R.suivanteMontree('historique', e1) === 'pret', 'la page suivante saute ce qui ne sert pas ; après l’étiquetage (ou l’import) : « Tout est prêt »');
+  } else dit(false, 'quatre étapes au plus : `etapesMontrees` absente (le parcours compte encore « sur 5 » pour tous)');
+  const e3 = R.etatsEtapes({ session: true, imports:{ '1': { etat: 'encours', ventes: { lus: 40, total: 100 }, achats: { lus: 10, total: 20 } } } });
   dit(e3.historique.etat === 'encours' && e3.historique.n === 50 && e3.historique.N === 120, 'l’import se dit lu : 50 sur 120');
   const at = '2026-11-15T10:00:00.000Z';
   const pc = R.reglageNumerotation('cartons', at), rc = CN.reponseCartons(true, at);
