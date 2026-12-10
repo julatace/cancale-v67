@@ -1635,7 +1635,9 @@ import { comptesARelier, boitesQuiArrivent, phraseARelier } from "./relierCompte
 // ⟦→ ecrans/Comptabilite.jsx #76⟧
 import './design/carte-pages.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/ui.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa place (son écran est chargé à la demande)
-import CarteStats from "./design/CarteStats.jsx";
+// (10 déc., budget-main-vert) La carte des chiffres (CarteStats, son anneau, son calendrier) n'est plus au démarrage : elle
+// arrive quand un écran la MONTRE (rien pendant le chargement : un bloc discret) ; cachée (CacheSiV2), elle n'est plus rendue.
+const CarteStats = aLaDemandeDiscret(() => import("./design/CarteStats.jsx"));
 // ⟦→ ecrans/Stats.jsx #5⟧
 import { poserPastilleIcone } from "./pastilleIcone.js";
 import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, valeurChiffre, sansCompteSur, valeursCarte } from "./design/carteChiffres.js";
@@ -29355,6 +29357,7 @@ function CarteStatsApp({ page, liveStats, sel = null, locaux = null, ici = null,
   const attendNoms = [...new Set(attend)].join(' ');
   useEssentiel(React.useContext(CacheV2Ctx) ? null : 'carte', attendNoms ? undefined : true);
   const attrsCarte = React.useMemo(() => ({ ...(attrs || {}), 'data-carte-attend': attendNoms || undefined }), [attrs, attendNoms]);
+  if (React.useContext(CacheV2Ctx)) return null;   // (10 déc., budget-main-vert) cachée : rien à dessiner (elle n'écrit que sur un geste)
   return <CarteStats owner={AUTH.user?.id||''} page={page} sel={sel || { site: 'toutes', compte: null, periode: null }} sources={sources} regles={REGLES_CARTE} reglage={reglage} poser={poser} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} FermeAuRetour={FermeAuRetour} extra={{ ici, attrs: attrsCarte, pile, tete, bande }} {...rest}/>;
 }
 // (15 nov., maquette « Verre dépoli ») Le N° de chaque vente Vinted à venir : PAR IDENTITÉ seulement (transaction →
