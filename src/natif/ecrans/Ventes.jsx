@@ -509,13 +509,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // litige ») LES QUATRE CASES : En cours (à envoyer, puis en route, puis les autres en cours) · Terminées · Annulées · Retours et
   // litiges. La règle : src/ventes/quatreCases.js (publiée par la liste, `NL`) ; « En cours » compte ce qu'il MONTRE (à envoyer +
   // en route + les autres en cours publiés), jamais un nombre d'une autre source. Pas su ⇒ « — » (la case garde sa place).
-  // (11 déc.) UNE vente, UNE place sous En cours : une vente « autre » (état de la liste ni à envoyer ni en route — ex. Leboncoin, dont
-  // la liste ne dit que « En cours ») déjà MONTRÉE comme rangée à envoyer ou en route n'est pas redite ni recomptée (le banc
-  // ventes-email-sites trouvait « En cours 3 » à côté de « Toutes · 2 » : la vente Leboncoin comptée deux fois). Identité `site:n°`
-  // (la clé de la rangée sans son préfixe : `l:`, `v:`, `p:`, `vc:`, `e:compte:`), jamais le titre.
+  // (11 déc.) UNE vente, UNE place sous En cours : la liste publie TOUTES ses ventes En cours ; celles déjà MONTRÉES comme rangées à
+  // envoyer ou en route (ou dans le groupe « Reçues par e-mail ») ne sont ni redites ni recomptées, le reste est dit sous « autres ».
+  // Avant : « En cours 3 » à côté de « Toutes · 2 » (la vente Leboncoin, « En cours » dans la liste, comptée deux fois), et une vente
+  // « Livrée » absente des rangées n'était comptée nulle part (somme des cases ≠ Toutes). Identité `site:n°` (la clé de la rangée sans
+  // son préfixe : `l:`, `v:`, `p:`, `vc:`, `e:compte:`), jamais le titre.
   const idRangV = (r) => (r && r.site && r.cle ? r.site + ':' + String(r.cle).split(':').pop() : '');
   const montresV = new Set([...(E.rangs || []), ...((R && R.rangs) || [])].map(idRangV).filter(Boolean));
-  const autresNL = Array.isArray(NL.autres) ? NL.autres.filter((x) => !montresV.has(String(x.cle))) : null;
+  const autresNL = Array.isArray(NL.autres) ? NL.autres.filter((x) => !montresV.has(String(x.cle)) && !x.emailBloc) : null;
   const nAutresV = autresNL ? autresNL.length : null;
   // Les ventes SÛRES connues par e-mail seulement (le groupe « Reçues par e-mail », pas encore parties) : dans « Toutes » (la liste les
   // range « À envoyer »), donc aussi dans En cours — comptées ici, montrées dans leur groupe. Même filtre que la liste.

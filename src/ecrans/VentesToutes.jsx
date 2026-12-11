@@ -355,8 +355,13 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // Ventes les dit sous En cours, jamais cachées.
   const Q = React.useMemo(() => quatreCases(lignesF), [lignesF]);
   const nToutesSC = enCours ? null : Q.total, nAnnulSC = enCours ? null : Q.n.annulees;
-  const autresSC = React.useMemo(() => (enCours ? null : Q.cours.filter((l) => Q.aVerifier.includes(l) || !['envoyer', 'route'].includes(categorieVente(l.etat ? motEtatVente(l.etat) : '')))
-    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l) }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (11 déc.) TOUTES les lignes de la case En cours sont publiées (avant : seulement celles dont l'état n'était ni « à envoyer » ni « en
+  // route ») : Ventes retire celles qu'il MONTRE déjà comme rangées (par identité `site:n°`) et dit le reste sous En cours. Avant, une
+  // vente « Livrée » (catégorie route) absente des rangées En route n'était ni montrée ni comptée : la somme des cases (168) ne
+  // faisait pas « Toutes » (180) — banc ventes-tableau Q. `emailBloc` : la vente SÛRE reçue par e-mail, montrée dans son groupe.
+  const autresSC = React.useMemo(() => (enCours ? null : Q.cours
+    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l),
+      emailBloc: !!l.parEmail && l.etat === L.aEnvoyer }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, autres: autresSC,
     barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length } }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length]);
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
