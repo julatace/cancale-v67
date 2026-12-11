@@ -31,8 +31,13 @@ Aucun pseudo, aucun contenu d'acheteur relevé. Aucune ligne écrite.
   la capture native (`capture="environment"`) reste pour qui refuse la caméra ; reprise si l'app se ferme (photos gardées) ;
 - « Enregistrer N photos » ⇒ une feuille : **VRM numérote** (rien à remplir) ou **Je numérote** (N° déjà servi ⇒ refusé et
   dit), note facultative ; rien n'est créé avant SON « Enregistrer » ;
-- **la gravure** : chaque photo filigranée s'affiche en grand, balayage de lumière (380 ms) puis le N° qui s'estampe
-  (ressort, fini à 620 ms) ; « Passer » finit tout ; mouvement réduit ⇒ fondu de 220 ms seul ;
+- **la gravure** (refaite le 11 déc. au soir, 860 ms par photo) : la photo filigranée en grand ; le motif du code
+  scintille (140–460 ms) ; un balayage de lumière franc la traverse (120–560 ms) ; le N° arrive 2,4 fois plus grand et se
+  pose avec un petit ressort (400–720 ms), puis un éclair sur sa plaque (680–860 ms). « Passer » finit tout ; mouvement
+  réduit ⇒ fondu de 200 ms seul, sans balayage ni éclair. Images arrêtées regardées : 0, 120, 220 … 860 ms (banc) ;
+- **le guide de la vue** (silhouette pointillée) est au CENTRE du cadre aux quatre coins, à sa taille (84 %), sous aucune
+  pastille, à 390 et à 1512 px. Il était collé en haut et petit : la règle `.pg-cadre` de `en-attente.css` n'est dans
+  aucune couche CSS et gagnait sur celle du studio (`@layer vrm-natif`) ; une règle hors couche la remplace ;
 - l'image montrée pendant la gravure EST la photo filigranée écrite au dossier (octet pour octet) et sa marque se relit
   (preuve au banc, §4) ;
 - le dossier enregistré montre le parcours du N° : d'où il vient (par VRM / par toi), N° posé, filigrane n/n ;
@@ -104,17 +109,52 @@ change aucun N° (la vraie photo de l'annonce, lue par l'extension, fait foi).
 **Décision pour Julien** : accepter un filigrane plus visible (PSNR ~39–41, visible sur un fond uni en regardant de
 près) pour gagner la miniature à haute qualité — même alors, 150 px q60 resterait sous 100 %. Recommandation : garder 44.
 
+### 3 bis. L'identité à la publication (le cas « Publier » depuis un dossier VRM)
+
+Demandé le 11 déc. au soir : quand « Publier » part d'un dossier VRM, l'identifiant rendu par le site doit être relié au
+dossier et à son N° au moment de la création. **Cela existait déjà ; vérifié et désormais tenu par un audit (R10)** :
+- **Vinted** : à la création du brouillon (`creerFicheVinted`, background.js), dès que Vinted rend l'identifiant,
+  `lierNumeroFiche(draftId, numero, uid, ficheId)` écrit `panel_num_reserves.items[draftId] = { numero, uid, fiche }`
+  (comparer-et-échanger ; un N° déjà relié ailleurs ⇒ rien). Le brouillon publié garde cet identifiant ; la numérotation
+  (Comptabilité) lit `reservesNum.parItem[item]` **AVANT** toute reconnaissance par filigrane. Une annonce publiée par VRM
+  n'a donc jamais besoin du filigrane pour retrouver son N°.
+- **Leboncoin / Vestiaire** : la tâche « faite » avec l'identifiant rendu ⇒ `relierLbcFiche` / `relierVcFiche` (`Publier.jsx`).
+- **eBay** : le SKU `VRM-{n°}` posé à la publication (`skuDe`, api/ebay.js).
+- Mutations prouvées : appel retiré, lecture de la réserve retirée, liaison Leboncoin retirée ⇒ l'audit rougit.
+
+Le filigrane ne sert donc qu'aux annonces publiées HORS de VRM avec des photos du studio (enregistrées puis déposées à la
+main). C'est là, et seulement là, qu'une lecture ratée peut donner un N° neuf à tort.
+
+### 3 ter. La « trace » d'un début de code : essayée, mesurée, RETIRÉE
+
+Demandé : ne jamais conclure « sans filigrane » sur une annonce dont une photo porte un début de code de CE vendeur. Codé
+(synchronisation de SA clé ≥ seuil ⇒ relire, jamais de N° neuf), puis mesuré — **le signal ne se distingue pas du bruit** :
+- synchronisation : photo VRM manquée 3,52–5,12 (méd. 4,09) ; photo SANS marque 3,09–5,01 ; photo d'une AUTRE clé jusqu'à
+  **5,63** — une autre clé passait le seuil de 5,5, une photo VRM manquée jamais ;
+- z du décodeur sous le seuil de décision (8) : photo SANS marque, 180 lectures sur 3 clés : médiane 6,01, p95 6,93,
+  p99 7,11, **max 7,5** ; photo VRM juste sous le seuil : médiane 6,77.
+Tout seuil de « trace » soit ne voit aucune photo manquée, soit bloque une bonne part des annonces SANS marque (à z ≥ 6,5,
+15 % des photos ; sur 20 photos, presque toutes les annonces) — elles n'auraient jamais de N°. C'est mathématique : le seuil
+de décision (z ≥ 8, écart 1,5) est posé juste au-dessus du bruit ; ce qui est dessous EST du bruit. Le code a été retiré
+(rien de mort ne reste) ; ce qui combine vraiment les photos d'une annonce, c'est l'**accord** (coefficients sommés sur
+les photos, `accordMarques`), déjà en place.
+
+Renforcer la lecture WebP 70 à 800 px jusqu'à 100 % sans baisser le PSNR 44 : non atteint. Un décodage par candidats
+gagne ~0,4 z (mesuré avant) ; plus de redondance à énergie égale répartit le même budget. Seul un filigrane plus fort
+(PSNR ~41) l'atteindrait — décision de Julien (§3).
+
 ## 4. Preuves
 
-- `scripts/audit-studio-reconnaissance.cjs` — R1–R9 ; `--prouve` : 9/9 mutations rougissent.
+- `scripts/audit-studio-reconnaissance.cjs` — R1–R10 (R10 : l'identité à la publication) ; `--prouve` : 12/12 mutations rougissent.
 - `scripts/audit-identite.cjs` §19 (50 identiques : 50 neuves, 0 question), `audit-etagere-a-poster` A6.
 - `scripts/audit-marque-cle-lue.cjs` K8 réécrit à la règle 5.603 (la 1re photo filigranée décide ; une 1re sans marque ⇒
   la 2e décide une fois lue ; aucune marque ⇒ rien).
 - `scripts/bancs/studio-marque-100.cjs` — ROUGE honnête sur la clé 2 (WebP 70 à 800 px : 23/24) ; `--mutation=code` (identifiant ^1) ⇒ ROUGE.
 - `scripts/bancs/atelier-studio.cjs` — rendu 390 tactile et 1512, clair et sombre, « je numérote », mouvement réduit ; la
-  fausse caméra de Chromium ; gravure image par image (0 → 620 ms) ; image de la gravure = photo écrite = marque relue ;
-  `--prouve` : gravure sur une image retouchée, création avant Enregistrer, caméra jamais arrêtée, mouvement réduit
-  ignoré ⇒ chaque mutation rougit.
+  fausse caméra de Chromium ; gravure image par image (0 → 860 ms : balayage, motif, estampe, éclair, puis plus rien
+  par-dessus) ; image de la gravure = photo écrite = marque relue ; guide au centre du cadre sur les deux axes et à sa
+  taille ; 184 verts ; `--prouve` : gravure sur une image retouchée, création avant Enregistrer, caméra jamais arrêtée,
+  guide replacé en haut, mouvement réduit ignoré ⇒ chaque mutation rougit (5/5).
 - Audits au nouveau parcours : `audit-atelier-paquets` (P8), `audit-rafale-plus` (J2), `coherence`, `extension-zip`,
   `traduction`, `icones`, `boutons`, `quoi-de-neuf`, `relais-change`.
 - Captures AVANT (`origin/main`, banc `atelier-vente`) et APRÈS : scratchpad de la session, non versionnées.
