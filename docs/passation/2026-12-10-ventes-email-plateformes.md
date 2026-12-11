@@ -150,3 +150,22 @@ Un faisceau d'indices indépendants de la mise en page, lus sur le texte nettoy�
   le groupe dans `haut` ; dans `Ventes.jsx`, le marqueur `data-vn-par-email`, la prop, le groupe avant « À envoyer · N » et « rien
   à envoyer » tu quand le groupe est là). À noter : le nombre de la case « En cours » de #1927 ne compte pas les ventes reçues
   par e-mail (le groupe dit le sien).
+
+## 10. Fusion avec le train B et main, quatre cases justes (11 déc.)
+
+- Vrai merge de `claude/train-10dec-b` puis de `main` (eb03edbe9a). Conflits : `Ventes.jsx` (le tableau de l'ordinateur sorti
+  dans `VentesBureau.jsx`, chargé à la demande : `emailSites` et « Reçue par e-mail » y sont reportés), `Comptabilite.jsx`
+  (`retoursBloc` + `emailSites`), `nouveautes.js` et récits (les deux côtés), CLAUDE.md (< 60 Ko, deux lignes §9 déplacées).
+- **« En cours 3 » à côté de « Toutes · 2 »** (capture 390 du banc) : deux causes. (1) La vente Leboncoin capturée était comptée
+  DEUX fois : rangée « À envoyer » ET « autre » (la liste ne dit que « En cours » pour Leboncoin). (2) Les ventes SÛRES reçues
+  par e-mail (Leboncoin, eBay) n'étaient dans aucune case ni dans « Toutes ». Correction : `VentesToutes` range chaque vente sûre
+  par e-mail (identité `site:n° de commande`, « À envoyer », jamais si la capture l'a) — une vente reçue par e-mail rend son site
+  présent ; la liste publie TOUTE la case En cours et Ventes retire par identité ce qu'il montre déjà (rangées, groupe e-mail).
+  Les « à confirmer » / « en double ? » restent hors totaux. Résultat du banc : En cours 4, Toutes 4.
+- Le portage de `ventes-tableau` sur les quatre cases a trouvé un 3ᵉ défaut, d'avant ce lot : sur la base de volume, la somme des
+  cases (168) ne faisait pas « Toutes » (180) — 12 ventes « Livrée » ni à envoyer ni en route n'étaient ni montrées ni comptées.
+  Elles sont maintenant sous « Autres en cours · 12 » (somme = Toutes). Le groupe est chargé avec le tableau (sinon repoussé hors
+  de l'écran à son arrivée : onglets-v3) et garde la dernière liste lue pendant une relecture.
+- Preuves : banc `ventes-email-sites` C (rouge sur le code d'avant : `{toutes:2, coursMontre:3}` ; mutation « autres sans
+  retrait par identité » ⇒ rouge), banc `ventes-tableau` porté (Q : somme = Toutes, En cours ≤ Toutes, nombre écrit = attribut ;
+  rouge 168 ≠ 180 avant), `audit-ventes-quatre-cases` B4/B5 à la nouvelle règle.
