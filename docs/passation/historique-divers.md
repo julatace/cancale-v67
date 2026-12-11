@@ -3203,6 +3203,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne(s) de §9 déplacée(s) le 11 déc. (train des oubliés, CLAUDE.md à 60 Ko), telle(s) quelle(s)
 - **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
+### Lignes de §9 déplacées le 11 déc. (lot entete-fixe, CLAUDE.md à 60 Ko)
+
 
 ### Lignes de §9 déplacées le 10 déc. soir (fusion de train-10dec-b dans ebay-onglet-integration)
 - **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
@@ -3223,3 +3225,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **10 déc. · Chargement rapide** : l'écran ouvert lit d'abord (`src/lecturesEcran.js`, plafond 8 s, banc `lectures-ouverture`) ; CSS mort retiré (`scripts/css-morte.cjs`, App.css −330 Ko) ; feuilles des onglets préchargées sans s'appliquer. `2026-12-10-chargement-rapide.md`. Geste : aucun.
 - **11 déc. · eBay après la vente (ebay-apres-vente)** : Ce matin dit « À répondre sur eBay » (date LUE) et « Vendues ailleurs, encore sur eBay » ; argent par vente. `2026-12-11-ebay-apres-vente.md`. Geste : aucun.
 - **11 déc. · Train des oubliés (`claude/train-oublies-11dec`)** : 8 PR finies du 7-9 déc. entrées par vrais merges sur la v4 — #1869 vendue payée « À vérifier » (une case : En cours), #1851 notifs serveur (soir de main + « ce soir »), #1868 prix mini à l'ordinateur, #1862 scanner, #1861 relier en colonnes, #1860 feuille Argent à venir, #1883 thermique, #1886 QR de dépôt · lignes : `historique-divers.md` (fin) · geste : aucun.
+- **11 déc. · Bandeau du haut fixe (entete-fixe)** : plus d'élastique sur `<main>`, la fiche et le volet (`overscroll-behavior: none`) ; titre sous la barre collé avec elle (`n-v3-bloc`) ; filet quand le contenu passe dessous ; banc `entete-fixe`. `2026-12-11-entete-fixe.md`. Geste : aucun.
+- **11 déc. · E-mails dans la DA de VRM, en blanc et carrés (emails-da-vrm, PR #1959 brouillon, + fix-mails-cycle #1850)** : UN gabarit (`api/_lib/mail-verre.js`, `mail-gabarit.js`) ; ⚠️ décisions de Julien : **e-mails en BLANC seulement — ne pas remettre le sombre** ; « carrés, propres et classe » (rayon 0, carte 560 à filet, icône + VRM, sur-titre, bouton noir rectangulaire) ; code d'un bloc, centré, en tête du pré-en-tête · `2026-12-11-emails.md` · geste : recoller les 12 modèles (`docs/emails/supabase/LISEZMOI.md`).

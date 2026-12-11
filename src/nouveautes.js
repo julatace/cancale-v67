@@ -40,6 +40,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-apres-vente', date: '2026-12-11', titre: 'eBay : retours et litiges dans Ce matin', phrase: 'La date lue chez eBay ; vendue ailleurs, retirée d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., article-pas-paire — Julien : « Et dit article pas paires. ») un seul mot pour tout ce qu'il vend.
   { id: 'article-pas-paire', date: '2026-12-11', titre: 'VRM dit « article » partout', phrase: 'Un même mot pour tout ce que tu vends, sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (11 déc., entete-fixe — Julien : le bandeau « Annonces » ne bouge pas quand on glisse) docs/passation/2026-12-11-entete-fixe.md.
+  { id: 'entete-fixe', date: '2026-12-11', titre: 'Le titre reste en place quand tu glisses', phrase: 'Plus d’élastique sous le bandeau du haut, sur chaque écran.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
