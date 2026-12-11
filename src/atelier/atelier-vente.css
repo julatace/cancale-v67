@@ -447,3 +447,6 @@
     .stu-eclair { animation-duration: .12s; }
   }
 }
+/* (11 déc.) Le guide de la vue DANS le cadre aux quatre coins. Hors couche, exprès : `.pg-cadre` (en-attente.css) n'est dans
+   aucune couche et gagnerait sur toute règle de `@layer vrm-natif` (il posait le guide en haut, à 76 px, petit). */
+.stu-cadre > .pg-cadre { left: 8%; top: 8%; width: 84%; height: 84%; }

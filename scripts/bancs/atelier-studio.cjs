@@ -16,7 +16,7 @@
 //   P  « Publier » : la liste des dossiers enregistrés, le choix ouvre la fiche ;
 //   +  cibles ≥ 44, aucun débordement, ni orange ni violet, aucune erreur de page.
 //  `--prouve` : mutations (gravure sur une image RETOUCHÉE ; création avant Enregistrer ; caméra jamais arrêtée ; mouvement
-//  réduit ignoré) ⇒ le banc DOIT rougir. Captures : SHOTS (390 tactile et 1512, clair et sombre) — regardées.
+//  réduit ignoré ; guide replacé en haut, petit) ⇒ le banc DOIT rougir. Captures : SHOTS (390 tactile et 1512, clair et sombre) — regardées.
 // ═══════════════════════════════════════════════════════════
 'use strict';
 require('./_garde-reseau.cjs');
@@ -38,6 +38,7 @@ const MUTATIONS = {
   'gravure-retouchee': ['src/atelier/Studio.jsx', '<img src={src} alt="" draggable="false" data-stu-grave-img=""/>', '<img src={src} alt="" draggable="false" data-stu-grave-img="" style={{ filter: \'brightness(1.08)\' }} ref={(el) => { if (el && el.src && !el.dataset.x) { el.dataset.x = 1; const c = document.createElement(\'canvas\'); const i = new Image(); i.onload = () => { c.width = i.width; c.height = i.height; const g = c.getContext(\'2d\'); g.filter = \'blur(1px)\'; g.drawImage(i, 0, 0); el.src = c.toDataURL(\'image/jpeg\', 0.7); }; i.src = el.src; } }}/>'],
   'cree-avant': ['src/atelier/Atelier.jsx', "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); };", "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); M.creerArticleEnAttente({ photos: [], marquer: false }); };"],
   'camera-vivante': ['src/atelier/Studio.jsx', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop());', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) void 0;'],
+  'guide-en-haut': ['src/atelier/atelier-vente.css', '.stu-cadre > .pg-cadre { left: 8%; top: 8%; width: 84%; height: 84%; }', ''],
   'reduit-ignore': ['src/atelier/Studio.jsx', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = mouvementReduit();', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = false;'],
 };
 
@@ -55,6 +56,11 @@ function construire(mutation) {
       let s = fs.readFileSync(a.path, 'utf8');
       if (mutation) { const [f, de, vers] = MUTATIONS[mutation]; if (a.path.endsWith(f.split('/').pop())) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation); s = s.split(de).join(vers); } }
       return { contents: s, loader: 'jsx' };
+    });
+    b.onLoad({ filter: /src[\\/]atelier[\\/]atelier-vente\.css$/ }, (a) => {
+      let s = fs.readFileSync(a.path, 'utf8');
+      if (mutation && MUTATIONS[mutation][0].endsWith('.css')) { const [, de, vers] = MUTATIONS[mutation]; if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation); s = s.split(de).join(vers); }
+      return { contents: s, loader: 'css' };
     });
   } };
   return esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'atelier-vente', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
@@ -113,12 +119,16 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   await page.waitForTimeout(300);
   // Le guide de la vue est DANS le cadre aux quatre coins, centré avec lui, et ne passe sous aucune pastille du haut.
   const guide = await page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
-    const c = r('[data-stu-cadre]'), p = r('[data-stu-cadre] [data-pg-cadre] path'), hauts = [...document.querySelectorAll('.stu-haut > *, .stu-vue, .stu-vue *')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 1);
+    const c = r('[data-stu-cadre]'), p = r('[data-stu-cadre] [data-pg-cadre] path'), g = r('[data-stu-cadre] [data-pg-cadre]'), hauts = [...document.querySelectorAll('.stu-haut > *, .stu-vue, .stu-vue *')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 1);
     if (!c || !p) return { c, p };
     const dedans = p.l >= c.l - 1 && p.r <= c.r + 1 && p.t >= c.t - 1 && p.b <= c.b + 1;
-    const centre = Math.abs((p.l + p.r) / 2 - (c.l + c.r) / 2) < 0.08 * (c.r - c.l);
+    // Centré sur les DEUX axes (la boîte du guide), et à la taille du cadre (le tracé ≥ 30 % de sa hauteur) : un guide collé
+    // en haut ou réduit à une vignette n'est pas « dans le cadre ».
+    const cw = c.r - c.l, ch = c.b - c.t;
+    const centre = !!g && Math.abs((p.l + p.r) / 2 - (c.l + c.r) / 2) < 0.08 * cw && Math.abs((g.t + g.b) / 2 - (c.t + c.b) / 2) < 0.04 * ch
+      && Math.abs((g.l + g.r) / 2 - (c.l + c.r) / 2) < 0.04 * cw && (g.b - g.t) >= 0.8 * ch && (p.b - p.t) >= 0.3 * ch;
     const sous = hauts.some((b) => !(b.right <= p.l || b.left >= p.r || b.bottom <= p.t || b.top >= p.b));
-    return { dedans, centre, sous, c, p }; });
+    return { dedans, centre, sous, c, p, g }; });
   dit(guide.dedans && guide.centre && !guide.sous, `${nom} V le guide de cadrage est DANS le cadre, centré, sous aucune pastille`, guide);
   await shot('01-viseur');
   for (let i = 1; i <= 3; i++) {
