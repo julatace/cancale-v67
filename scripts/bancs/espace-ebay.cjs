@@ -469,6 +469,7 @@ async function moisPlein(b, vp, sombre, nom) {
   try {
     if (process.env.BANC_SEUL === '390') { await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
     if (process.env.BANC_SEUL === '390-tous') { await parcours(b, { width: 390, height: 844 }, false, '390-clair'); await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
+    if (process.env.BANC_SEUL === '1512-tous') { await parcours(b, { width: 1512, height: 982 }, false, '1512-clair'); await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre'); return; }
     if (process.env.BANC_SEUL === 'plein') { await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre'); await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre'); await moisPlein(b, { width: 1024, height: 768 }, true, '1024-sombre'); return; }
     await parcours(b, { width: 390, height: 844 }, false, '390-clair');
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');

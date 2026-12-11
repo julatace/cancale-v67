@@ -157,3 +157,23 @@ Place des fonctions que construit `claude/ebay-tout-dans-vrm` (messages acheteur
 annulation, évaluation, règles d'expédition) : Ventes → « En cours » (expédier, suivi, annuler), « Retours · litiges »
 (répondre), « Terminées » (évaluer) ; Messages → « Messages » (acheteurs) ; « ⋯ » → Réglages (règles d'expédition).
 Aucun renvoi « sur eBay » mis en avant.
+
+## 8. L'accueil de l'onglet eBay (11 déc. nuit — Julien : « l'onglet eBay est nul et incompréhensible »)
+
+Critère : à l'ouverture, comprendre en 3 secondes (1) ce qui est en ligne, (2) ce qu'il y a à faire, (3) comment publier.
+
+- **La vue par défaut est l'ACCUEIL** (`useChoixSession('vrm_ebe_partie', 'accueil', VUES)`, `src/ecrans/EspaceEbay.jsx`) :
+  titre · ligne du robot · les 4 cases (À envoyer · Offres et messages · Versé ce mois · En ligne) · **UN bouton plein
+  « Publier un article »** · des rangées Annonces · Ventes · Offres et messages · Chiffres · Réglages (la feuille du « ⋯ »).
+  Chaque rangée porte `data-ebe-partie-choix` : les gestes du robot y mènent toujours en un toucher.
+- **Une partie s'ouvre SEULE** (plus le tableau répété au-dessus, qui poussait le contenu à 1,5 écran) : « ‹ eBay » ramène à
+  l'accueil, la capsule des parties reste pour passer de l'une à l'autre.
+- **Sans jargon** (5 langues, valeurs seulement, clés inchangées) : « SKU » ⇒ « référence » (recherche, retour sans fiche,
+  « eBay relié »), « politique » ⇒ « règle (de vente, de retours, de livraison) » (robot, réglages de vente, « eBay relié »).
+  Restent ailleurs (hors onglet) : `ebayEurope.*`, `ea.*`, `eauto.*`, `compta.*`, `ap.ec.*`, `rech.code.aucun` — à reprendre.
+- **Robot** : à urgence égale, une vente à envoyer passe avant les offres (`poids` de `REGLES_EBAY`) ; avant, le moteur
+  départageait par le nombre de la preuve (2 offres devant 1 colis dont le délai court). Audit `poids` + mutation.
+- Contrôles : `audit-espace-ebay` V3c (+ mutation `accueil`), banc `espace-ebay` J3 (accueil d'abord), J6 (UN plein, aucune
+  partie dessous), J7 (une partie seule avec « ‹ eBay »), S4 sans compter les boutons de la ligne du robot.
+- Encore à trancher : « Pour bien réussir » reste sous les cases tant qu'un point se lit (il est sans redite depuis la
+  1re passe) — le garder, ou le laisser au robot seul ?
