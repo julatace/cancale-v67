@@ -27,5 +27,7 @@ export default {
   "v4st.desc.etagere": "{r} niveles · {n} casillas",
   "v4st.chercher": "N.º o modelo",
   "v4st.rien": "Nada encontrado",
-  "v4st.ranger": "Guardar"
+  "v4st.ranger": "Guardar",
+  "v4st.resultat": "{n} resultado",
+  "v4st.resultats": "{n} resultados"
 };
