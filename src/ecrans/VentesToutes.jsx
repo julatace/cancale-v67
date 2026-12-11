@@ -45,7 +45,8 @@ import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc
 
 // ⟦← App.jsx #1⟧
 // (21 nov., ventes-lisibles) Terminées au téléphone : la rangée native de Ventes (vignette 64, titre entier, l'achat en un toucher).
-const VentesListeTel = aLaDemande(() => import('../natif/ecrans/VentesTableau.jsx').then((m) => ({ default: m.VentesListeTel })));
+import { ListeGroupee, LigneListe } from '../natif/v3.jsx';   // (10 déc., bugs iPhone) la liste du téléphone en rangées v4
+import { titreTaille } from '../natif/v4.jsx';
 const FiltreSeulVentes = aLaDemandeDiscret(() => import('../natif/ecrans/VentesTableau.jsx').then((m) => ({ default: m.FiltreSeul })));
 // ⟦← App.jsx #6⟧
 // (1er déc., « Vestiaire nickel », repris le 5 déc. — #1576) Le tout des ventes Vestiaire (en cours · finalisées · annulées, vendu,
@@ -470,7 +471,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     );
   }
   return (
-    <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'} style={{ padding: '4px 16px 16px' }}>
+    <div className="vrm-ventes-toutes vt-v4-tel" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'}>
       {/* (5 déc.) « Statut » sous la barre Plateformes · Comptes (rien sous « Annulées » : la liste n'a qu'un statut). */}
       {resumeVc}
       {caseL ? null : <div className="n-vt-compte-tel" data-ventes-statut-tel={vFiltre}><FiltreSeulVentes filtre={filtreStatutTel}/></div>}
@@ -496,9 +497,14 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
                 taille ») La rangée native de Ventes (src/natif/ecrans/VentesTableau.jsx `VentesListeTel`) : vignette de 64, le titre
                 ENTIER, « logo · N° · Marque · T42 », prix · étiquette · transporteur · date, et l'achat (Relier, prix d'achat) au pied.
                 Les mêmes lignes, le même ordre, le même toucher (SA fiche, `ficheToutes`). */}
-            <VentesListeTel lignes={lignesTel.slice(0, n)} avant={(il) => (il === sansDateT.i ? <LigneSansDate n={sansDateT.n}/> : null)} prix={prix} motEtat={motEtatVente} jour={jour}
-              nomSite={(x) => NOM[x] || x} logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={22}/> : null)} Plaque={Natif.Plaque} Photo={PhotoVinted} Icon={Icon}
-              achatDe={achatToutes} factureDe={factureDe ? (l) => factureDe(l, 'rangee') : null} onOuvrir={ouvrirToutes} attrsDe={(l) => ({ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined })}/>
+            {/* (10 déc., bugs iPhone) Au téléphone : LES MÊMES RANGÉES que les autres cases de Ventes (À envoyer, En route —
+                src/natif/ecrans/Ventes.jsx `RangeeV3Vente`) : vignette de 50, « Modèle · taille », le prix à droite, puis la plaque N° et
+                « état · date ». Avant : la rangée de l'ancien design (« taille 43 », le lien bleu, une carte dans la carte). L'achat
+                (Relier, prix d'achat) et la facture restent dans SA fiche (le même toucher, `ficheToutes`). */}
+            <ListeGroupee attrs={{ 'data-vt-liste-tel': String(Math.min(n, lignesTel.length)), 'data-vt-v4': '' }}>
+              {lignesTel.slice(0, n).map((l) => <RangeeToutesV4 key={l.cle} l={l} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
+                attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined }}/>)}
+            </ListeGroupee>
             {lignesTel.slice(0, n).map((l) => (ficheToutes(l)['data-fiche-ligne'] ? <DansFiche key={'df:' + l.cle} cle={ficheToutes(l)['data-fiche-ligne']} place="actions" seulementFiche>
                 <Bouton variante="secondaire" data-toutes-gestes={l.id} onClick={() => { fermerLigne(); onOuvrir(l); }}>{tr('ventes.gestesVinted')}</Bouton>
               </DansFiche> : null))}
@@ -512,9 +518,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         <details className="vrm-toutes-repli vrm-toutes-annulees" data-toutes-annulees={String(lignesAnnul.length)}>
           <summary className="vrm-toutes-repli-tete"><span className="vrm-toutes-repli-txt">{tr('annul.groupeN', { n: lignesAnnul.length })}</span><span className="vrm-toutes-repli-chevron" aria-hidden="true">›</span></summary>
           <div className="vrm-toutes-liste vrm-toutes-annulees-liste">
-            <VentesListeTel lignes={lignesAnnul.slice(0, nAnnul)} prix={prix} motEtat={motEtatVente} jour={jour}
-              nomSite={(x) => NOM[x] || x} logoTransporteur={() => null} Plaque={Natif.Plaque} Photo={PhotoVinted} Icon={Icon}
-              onOuvrir={ouvrirToutes} attrsDe={(l) => ({ ...ficheToutes(l), 'data-annul-motif': l.annul.motif })}/>
+            <ListeGroupee attrs={{ 'data-vt-liste-tel': String(Math.min(nAnnul, lignesAnnul.length)), 'data-vt-v4': '' }}>
+              {lignesAnnul.slice(0, nAnnul).map((l) => <RangeeToutesV4 key={l.cle} l={l} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
+                attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul.motif }}/>)}
+            </ListeGroupee>
             {lignesAnnul.length > nAnnul && <Bouton variante="secondaire" plein data-toutes-annulees-plus="" onClick={() => React.startTransition(() => setNAnnul((x) => x + 30))} style={{ marginTop: 12 }}>{tr('annul.voirPlus', { n: Math.min(30, lignesAnnul.length - nAnnul) })}</Bouton>}
           </div>
         </details>
@@ -523,6 +530,18 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
       <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
       {feuilleEbay}
     </div>
+  );
+}
+// (10 déc., bugs iPhone) LA RANGÉE v4 D'UNE VENTE DE LA LISTE (téléphone) — la même que `RangeeV3Vente` (src/natif/ecrans/Ventes.jsx).
+function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs }) {
+  const photo = typeof l.photo === 'string' ? l.photo : '';
+  const mot = l.etat ? motEtatVente(l.etat) : '';
+  const p = prix(l);
+  return (
+    <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
+      titre={titreTaille(l.titre, l.taille)} valeur={p || null} onClick={() => onOuvrir(l)} className="n-vt-rang"
+      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte">{[mot, jour(l.t)].filter(Boolean).join(' · ')}</span></span>}
+      attrs={{ 'data-vt-rang': l.cle, 'data-vt-prix': p || '', ...(attrs || {}) }}/>
   );
 }
 export { VentesToutes };
