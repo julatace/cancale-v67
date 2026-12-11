@@ -272,3 +272,8 @@
 @layer vrm-v3 {
   :root:root body [data-ad-v4] .n-segmente .n-segmente-choix .n-segmente-n.n-segmente-n-place { display: inline-block !important; min-width: 3ch !important; font-variant-numeric: tabular-nums !important; text-align: left !important; }
 }
+/* (10 déc., bugs iPhone) Les trois segments d'Annonces (« En ligne 214 · Brouillons · Toutes ») finissaient à 372,5 px, au-delà de
+   la gouttière de 368 (les cases de nombre réservées) : 13 px de marge intérieure au lieu de 15 ⇒ 337 px sur 346. */
+@layer vrm-v3 {
+  @media (max-width: 759px) { :root:root body [data-ad-v4] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix { padding: 0 13px !important; } }
+}

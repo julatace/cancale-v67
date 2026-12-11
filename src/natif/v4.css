@@ -465,3 +465,13 @@
     :root:root body .vt-v4-tel .vrm-toutes-liste > .n-bouton-bloc, :root:root body .vt-v4-tel .vrm-toutes-liste > button { display: flex !important; width: calc(100% - 44px) !important; margin: 14px 22px 0 !important; }
   }
 }
+/* (10 déc., bugs iPhone, point 6) Le champ de « Une question ? » (Menu) et de l'aide : 44 px au doigt et sans cadre propre
+   (il était à 26, un cadre dans le cadre) ; l'anneau de focus reste celui du champ entier (`:focus-within`, aide-ecran.css). */
+@layer vrm-v3 {
+  :root:root body .vrm-aide-cherche input { height: 44px !important; min-height: 44px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; outline: none !important; }
+}
+/* (10 déc., bugs iPhone) Ce qu'un écran garde monté mais caché (Argent : les rapports, vides, d'un vendeur sans compte) — une règle
+   d'Argent v2 le posait en `display:flex !important`. */
+@layer vrm-v3 { :root:root body [data-compta-cache] { display: none !important; } }
+/* (10 déc., bugs iPhone) « Toutes · N » sous les quatre cases de Ventes : le texte à la gouttière de 22 (il était à 30). */
+@layer vrm-v3 { @media (max-width: 759px) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes { padding-left: 0 !important; } } }
