@@ -991,3 +991,51 @@ connexion de la page fermée ⇒ celle de VRM ; Stream jamais vu ⇒ rien ne par
 annoncée dans le texte et que les bornes ne se lisent pas, le message ne part pas (« Offre pas faite (bornes-pas-lues) »).
 **Leboncoin** : le site ne dit pas QUI a mis en favori — VRM écrit seulement aux « Intéressés » (personnes qui ont écrit).
 **Geste de Julien** : installer 5.562.0 ; sur vestiairecollective.com, panneau → Favoris → « Relire la cloche », envoyer à UNE personne.
+
+## 10 déc. · « L'extension lit mal les ventes sur Vestiaire » — ext. 5.597.0 (branche `claude/vestiaire-ventes-10dec`)
+**La demande** (Julien, 10 déc.) : « l'extension lit mal les ventes sur Vestiaire Collective, tu dois corriger ce bug » — une
+vraie vente Vestiaire que VRM ne montre pas, ou montre mal ; aucun autre détail. Aucune lecture de sa base dans cette session :
+relecture complète du chemin (page `vc-inject.js` → relais `vc.js` → fond `background.js` → `vc_ventes` → app), sur les
+formes MESURÉES déjà dans le dépôt (`scripts/_vc-vente-orion.cjs` : `/ots/sales?status=…` → `data.products[]`,
+`awaiting-shipping-items?…&limit=10&offset=0` → `data[]`, `meta.{limit,offset,count}` ; adresses `apiv2` avec `isoCountry`,
+`x-siteid`, `x-language`, `x-currency`, protocole du 28 nov.).
+
+**Le chemin, en bref.** La page lit ce qu'elle charge (et la veille 5.590 relit l'adresse exacte qu'elle a demandée) :
+« Mes ventes » (`ots/sales`, un onglet par `status` : ACTION_NEEDED, IN_PROGRESS, COMPLETED, CANCELLED mesurés comme
+`etat`) et « articles à expédier ». Par vente : identité = `productId` (jamais le titre), `etat` = `status`, date = `soldDate`
+(Paris, fuseau posé par le fond), `montant` = `sellerEarning` (ce que Vestiaire verse, en euros écrits), `prixVente` =
+`sellerPrice`, photo, limite, bordereau par la frise (`contents/timeline/seller`). Rangé dans `vc_ventes` (ligne dédiée,
+jamais `main`, lire-fusionner-réécrire, une écriture à la fois, lecture ratée ⇒ rien). L'app relit `select=ventes:data->ventes`
+(une ligne, pas de pagination), `ventesVcDe`/`venteVcFraiche`, preuve `venteVcProuvee`, argent `montantRecuVc`/`vcArgentVerse`.
+
+**Défauts prouvés (vrai code exécuté, `scripts/audit-vc-ventes-lecture.cjs`, 13 rouges sur `origin/main`) et corrigés :**
+1. **Les paramètres de langue pris pour des filtres** (`vc-inject.js`, `sansFiltreVentes`) : `x-siteid`, `x-language`,
+   `x-currency` (sur CHAQUE appel apiv2) faisaient de toute liste de ventes une liste « filtrée » : `total: null`, jamais
+   entière (c'est exactement ce que la base montrait le 15 nov. et le 1er déc.). ⇒ une vente expédiée ou annulée restait
+   « à expédier » pour toujours (seule une frise plus fraîche la sortait). Neutres pour les listes de VENTES ; `status=`
+   reste un filtre. ⚠️ Même cause, NON touchée : annonces (`product-listings`), messages, achats (`complet: false` mesuré
+   le 1er déc.) — une liste d'annonces entière REMPLACE `vc_listings` : à décider à part, avec sa mesure.
+2. **Une vente finie lue dans « Mes ventes » restait « à envoyer »** (`rangerVcVentesMaintenant`, `finieLue`) : CANCELLED,
+   COMPLETED (`VC_ETAT_FINI`) ⇒ plus à expédier, `plusAExpedierDepuis` gardé ; IN_PROGRESS ne prouve rien ; une liste
+   « à expédier » relue après la remet.
+3. **La veille chassait la liste des nouvelles ventes** (`noterModeleVeilleVc`, `listeNouvellesVentesVc`) : les deux modèles
+   gardés étaient les plus RÉCENTS — ouvrir les onglets « en cours » et « terminées » chassait « à expédier » et ACTION_NEEDED,
+   la vente du jour n'était plus relue. Gardées d'abord : « à expédier », « Mes ventes » sans onglet ou ACTION_NEEDED.
+4. **La frise d'une vente en cours n'était jamais suivie** si elle n'était pas dans la liste relue (`ventesRangeesASuivreVc`) :
+   une vente en contrôle ou en livraison (hors ACTION_NEEDED) ne voyait jamais son paiement ni sa date de versement. Ventes
+   RANGÉES de CE compte, prouvées, ni finies, ni payées, ni versées ; mêmes gardes (6 h, 2 par passage, budget, pause 401/403/429).
+5. **Trace de forme** (`vc_ventes.traces`, 8 au plus) : chemin, NOMS des paramètres, onglet (mot MAJUSCULE), offset/limit/page,
+   clés de `meta`, annoncé (`count`), lu — rebâtie champ par champ dans la page, le relais et le fond ; aucune valeur.
+
+**Inconnu faute de forme réelle** : la PAGINATION de « Mes ventes » (`meta.limit` 10 ; jamais vu de page 2) — au-delà de 10
+ventes dans un onglet, seules celles que la page a chargées sont lues ; la trace le dira (`count` > `lus`, paramètres de la
+page 2). La forme d'une vente REMBOURSÉE / RETOURNÉE (mot jamais vu, rangé par `VC_ETAT_FINI` s'il le dit).
+
+**Preuves** : `node scripts/audit-vc-ventes-lecture.cjs` 24 verts (L1-L6, F1-F5, M1-M2, S1-S3, T1-T4) ; sur `origin/main`
+(git archive, `--racine`) 13 rouges ; `--prouve` 10/10 mutations tuées (langue = filtre, status neutre, finie ignorée,
+IN_PROGRESS = finie, modèles par date seule, rangées pas suivies, autre compte suivi, payée suivie, trace brute rangée,
+trace pas rangée). Audits voisins verts : vc-vente-orion, vestiaire-vente-complete, capture-vc-lbc, vestiaire-a-expedier,
+vestiaire-argent, vestiaire-partout.
+**Geste de Julien** : installer la 5.597.0 (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`) ;
+sur vestiairecollective.com ouvrir « Mes ventes » (onglet « À envoyer » puis les autres), puis « Articles à expédier » ;
+si la vente manque encore, dire à la session laquelle (date, onglet où Vestiaire la montre) : `vc_ventes.traces` dira la forme.
