@@ -141,7 +141,7 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
   const vp = { width: 390, height: 844 };
   await essaie('indispo', async () => {
     const { ctx, pg, envois } = await ouvrir(b, vp, false, { pret: false, actif: false });
-    await attendre(pg, '[data-edirect="indispo"]');
+    await pg.waitForSelector('[data-edirect="indispo"]', { state: 'attached', timeout: 20000 });
     await pg.waitForTimeout(700);
     const s = await lire(pg);
     // (11 déc.) pas servi ⇒ AUCUN groupe, aucun interrupteur (il ne ferait rien) ; rien envoyé.

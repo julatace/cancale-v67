@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.
+  { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (10 déc. soir, Julien : « une connexion absolument parfaite dans l'application VRM pour eBay ») Sans extension, minimaliste.
   { id: 'ebay-connexion-minimale', date: '2026-12-10', titre: 'Connecter eBay : un titre, un bouton', phrase: 'Sans extension ; chaque erreur dit quoi faire.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.

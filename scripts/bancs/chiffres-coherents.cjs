@@ -273,7 +273,9 @@ async function widget() {
           // (9 déc., maquette v4 01) Aujourd'hui v4 porte de nouveau LE bouton blanc « Imprimer N bordereaux » : N = les reçus pas
           // encore imprimés, exact, le MÊME que Ventes (I) ; « à envoyer » n'y est toujours pas (il est dans Ventes, jugé plus bas).
           const v4 = await pg.evaluate(() => !!document.querySelector('[data-v4-rond]'));
-          if (v4) await attendre(pg, () => { const a = document.querySelector('[data-v2-principal]'); return !!a; }, null, 20000);
+          // (11 déc., CI de la PR #1934 : {"n":"2","ex":"0"} sous charge) « exact » arrive avec les bordereaux LUS : on attend l'état
+          // RÉEL (§6.5), comme à 1512 — resté « 0 » au bout du délai, le contrôle ci-dessous reste rouge.
+          if (v4) await attendre(pg, () => { const a = [...document.querySelectorAll('[data-v2-principal]')].find((x) => x.getClientRects().length); return !!a && a.getAttribute('data-v2-principal-exact') === '1'; }, null, 40000);
           const vu = await pg.evaluate(([AI, ENV]) => { const vis = (x) => x.getClientRects().length > 0; const a = [...document.querySelectorAll(AI)].filter(vis);
             return { ai: a.length, n: a[0] ? a[0].getAttribute('data-v2-principal') : null, ex: a[0] ? a[0].getAttribute('data-v2-principal-exact') : null, env: [...document.querySelectorAll(ENV)].filter(vis).length }; }, [AI, ENV]);
           if (v4) dit(vu.ai === 1 && vu.n === String(ATT.imprimer) && vu.ex === '1' && vu.env === 0, `${T} I Ma journée (téléphone, maquette v4) : « Imprimer ${ATT.imprimer} » exact, une fois ; « à envoyer » dit dans Ventes`, JSON.stringify(vu));
