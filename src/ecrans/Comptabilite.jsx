@@ -21509,7 +21509,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(dem && typeof dem==='object' && dem.num){
         const voulu=cleNum(String(dem.num)); let L0=[]; try{ L0=lignesLotTous()||[]; }catch(_){ L0=[]; }
         const siens=L0.filter((l)=>l && (cleNum(String(l.num||''))===voulu || (Array.isArray(l.nums) && l.nums.some((x)=>cleNum(String(x))===voulu))));
-        if(siens.length && imprimerLotRef.current){ try{ imprimerLotRef.current(new Set(siens.map((l)=>l.cle))); }catch(_){} return; }
+        if(siens.length && imprimerLotRef.current){ try{ imprimerLotRef.current(new Set(siens.map((l)=>l.cle)), { retours: new Set() }); }catch(_){} return; }   // SON bordereau seul : aucun retour coché d'office
         toast(tr('tableau.imprimer.aucunPret'));
       }
       try{ if(direct && imprimerDOfficeRef.current && imprimerDOfficeRef.current()) return; ouvrirLotRef.current && ouvrirLotRef.current(); }catch(_){} }, 400);

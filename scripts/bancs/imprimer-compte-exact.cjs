@@ -187,12 +187,13 @@ const quiCouvre = (pg, sel) => pg.evaluate((s) => {
   const pile = []; for (let e = ici; e && pile.length < 6; e = e.parentElement) pile.push(nomDe(e) + ' z=' + getComputedStyle(e).zIndex + ' pe=' + getComputedStyle(e).pointerEvents);
   return { rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], vue: [innerWidth, innerHeight], dedans: !!ici && (ici === b || b.contains(ici)), ici: pile, inert, desactive: b.disabled, pe: getComputedStyle(b).pointerEvents };
 }, sel);
-// Le bouton se touche-t-il PARTOUT ? Cinq points (le centre et les quatre coins rentrés de 6 px) : ce qui est au point doit être
-// le bouton ou un de ses enfants. Rend la liste de ce qui le recouvre (vide = touchable partout).
+// Le bouton se touche-t-il PARTOUT ? Cinq points (le centre, les milieux des bords haut et bas rentrés de 4 px, les milieux des
+// côtés rentrés d'une demi-hauteur — un bouton rond ne se touche pas dans ses coins) : ce qui est au point doit être le bouton ou
+// un de ses enfants. Rend la liste de ce qui le recouvre (vide = touchable partout).
 const recouvert = (pg, sel) => pg.evaluate((s) => {
   const b = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!b) return ['(pas de bouton)'];
-  const r = b.getBoundingClientRect(), m = 6;
-  const pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + m, r.top + m], [r.right - m, r.top + m], [r.left + m, r.bottom - m], [r.right - m, r.bottom - m]];
+  const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = Math.min(r.height / 2, r.width / 4);
+  const pts = [[cx, cy], [cx, r.top + 4], [cx, r.bottom - 4], [r.left + d, cy], [r.right - d, cy]];
   const out = [];
   for (const [x, y] of pts) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) out.push(e ? (e.tagName.toLowerCase() + '.' + String(e.className || '').trim().split(/\s+/).slice(0, 2).join('.') + (e.closest('[role="status"]') ? '[status]' : '')) : '(hors écran)'); }
   return [...new Set(out)];
