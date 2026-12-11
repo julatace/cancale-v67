@@ -153,7 +153,7 @@ function FeuilleNouvelle({ regles, compte, headers, confirm, onFermer, onFait })
       pied={<Bouton variante="plein" large indisponible={!pret} chargement={envoi} onClick={creer} attrs={{ 'data-eexp-creer': '' }}>{tr('eexp.creer')}</Bouton>}>
       <Groupe titre={tr('eexp.nom')}>
         <div className="eexp-champ"><input className="n-champ-saisie" maxLength={64} aria-label={tr('eexp.nom')} placeholder={tr('eexp.nomExemple')} value={nom}
-          onChange={(e) => setNom(e.target.value)} data-eexp-copie-nom=""/></div>
+          onChange={(e) => setNom(e.target.value)} style={{ width: '100%' }} data-eexp-copie-nom=""/></div>
       </Groupe>
       <Groupe titre={tr('eexp.depuis')}>
         {regles.map((x) => <Rangee key={x.id} titre={tr('eexp.livraison', { nom: x.nom || x.id })} selectionnee={x.id === depuis} fin={x.id === depuis ? 'coche' : null}
