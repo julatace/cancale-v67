@@ -15,7 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
-import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';
+import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille, VideV4 } from '../natif/v4.jsx';
 import { Pilule, RangeePilules, ListeGroupee, LigneListe, IconeV3 } from '../natif/v3.jsx';
 import { cx } from '../natif/outils.js';
 import { lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
@@ -258,6 +258,9 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         { cle: 'paires', valeur: lit ? undefined : (nAffiche == null ? null : nombre(nAffiche)), libelle: s.mots.Noms, attrs: { 'data-v4st-paires': nAffiche == null ? '' : String(nAffiche) } },
         { cle: 'aranger', valeur: lit ? undefined : nombre(aRangerCles.length), libelle: tr('v4st.aRanger'), onClick: aRangerCles.length ? lancerRanger : null, attrs: { 'data-v4st-a-ranger': String(aRangerCles.length) } },
       ]}/>
+      {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les deux cases (ni phrase ni geste). L'état vide v4 et SON geste. */}
+      {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
+        icone={<IconeV3 nom="plus" taille={18}/>} onClick={s.creerMeuble} attrs={{ 'data-v4-vide': 'stock', 'data-creer-meuble': '' }}/> : null}
       {s.meubles.map((m) => {
         const lettre = lettres.get(String(m.id)); const portant = estPortant(m);
         const n = casesLibres(m, nArtDe(m.id));

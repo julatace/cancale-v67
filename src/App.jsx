@@ -16163,7 +16163,7 @@ const generateAchatJustificatif = async (o, opts = {}) => {
 // s'ils existent ; un montant absent s'écrit « — » (avant : `fmt(null)` = « 0,00 € »).
 const fmt  = fmtMontant;
 // ⟦→ ecrans/Comptabilite.jsx #181⟧
-const prixCourt = (n) => { const v = Number(n); if (n == null || n === '' || !isFinite(v)) return '—'; const c = Math.round(v * 100) / 100; return (Number.isInteger(c) ? String(c) : c.toFixed(2).replace('.', ',')) + '\u00a0€'; };
+const prixCourt = (n) => { const v = Number(n); if (n == null || n === '' || !isFinite(v)) return '—'; const c = Math.round(v * 100) / 100; return c.toFixed(2).replace('.', ',') + '\u00a0€'; };   // (10 déc.) toujours deux décimales (« 28,00 € »)
 // ⟦→ ecrans/Compta.jsx #13⟧
 const uid  = () => Math.random().toString(36).slice(2,9);
 const tod  = () => new Date().toLocaleDateString('fr-FR');

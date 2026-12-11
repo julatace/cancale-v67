@@ -440,3 +440,43 @@
   :root:root body .vrm-vide-plein { display: block !important; width: 320px !important; max-width: 100% !important; margin: 6px auto 0 !important; }
   :root:root body .vrm-vide-plein .n-v4-plein { margin: 0 !important; width: 100% !important; }
 }
+
+/* (10 déc., bugs iPhone) LE PLEIN DES FEUILLES : une feuille vit dans un portail, hors de `.vrm-main` — son bouton plein gardait
+   l’ardoise d’avant la v4 (#C9D6E3, « Réserver le N° » de Préparer mes photos, la nuit). Le plein est le même partout : blanc la
+   nuit, encre le jour (comme dans les écrans, v4-ordinateur.css §5). */
+@layer vrm-v3 {
+  :root:root body .n-feuille .n-bouton[data-n-variante="plein"]:not(:disabled) { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; border-color: transparent !important; box-shadow: none !important; }
+}
+
+/* (10 déc., bugs iPhone) L'ÉTAT VIDE v4 (`VideV4`, src/natif/v4.jsx) : un titre 22/700, une ligne grise 15, le bouton blanc.
+   Posé à la gouttière de l'écran qui le porte ; sa hauteur est fixe dès la première image (rien n'arrive après). */
+@layer vrm-v3 {
+  :root:root body .n-v4-vide { display: block !important; padding: 28px 0 0 !important; }
+  :root:root body .n-v4-vide-titre { margin: 0 0 6px !important; font: 700 22px/28px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -0.2px !important; }
+  :root:root body .n-v4-vide-ligne { margin: 0 0 24px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+}
+/* (10 déc., bugs iPhone, point 4) « Toutes · N » de Ventes au téléphone : la liste en rangées v4 (src/ecrans/VentesToutes.jsx
+   `RangeeToutesV4`) ; ce qui l'entoure (le filtre de statut, l'état des sites, les replis, « Afficher les N suivantes ») sur la
+   gouttière de 22, gris, sans carte. */
+@layer vrm-v3 {
+  @media (max-width: 759px) {
+    :root:root body .vt-v4-tel .n-vt-compte-tel { display: flex !important; justify-content: flex-start !important; padding: 0 22px !important; margin: 0 0 14px !important; }
+    :root:root body .vt-v4-tel .n-vt-compte-tel .n-tt-filtre-seul { position: static !important; width: auto !important; }
+    :root:root body .vt-v4-tel .n-v3-sous-texte .n-vr-etat, :root:root body .vt-v4-tel .n-v3-sous-texte .n-vr-mot { display: inline !important; font: inherit !important; color: inherit !important; }
+    :root:root body .vt-v4-tel .n-vt-compte-tel .n-tt-bouton { min-height: 44px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; }
+    :root:root body .vt-v4-tel :is(.vrm-toutes-etats, .vrm-toutes-repli, .vrm-toutes-vide) { margin-left: 22px !important; margin-right: 22px !important; }
+    :root:root body .vt-v4-tel .vrm-toutes-repli > summary { min-height: 44px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+    :root:root body .vt-v4-tel .vrm-toutes-repli .vrm-toutes-liste { margin: 0 -22px !important; }
+    :root:root body .vt-v4-tel .vrm-toutes-liste > .n-bouton-bloc, :root:root body .vt-v4-tel .vrm-toutes-liste > button { display: flex !important; width: calc(100% - 44px) !important; margin: 14px 22px 0 !important; }
+  }
+}
+/* (10 déc., bugs iPhone, point 6) Le champ de « Une question ? » (Menu) et de l'aide : 44 px au doigt et sans cadre propre
+   (il était à 26, un cadre dans le cadre) ; l'anneau de focus reste celui du champ entier (`:focus-within`, aide-ecran.css). */
+@layer vrm-v3 {
+  :root:root body .vrm-aide-cherche input { height: 44px !important; min-height: 44px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; outline: none !important; }
+}
+/* (10 déc., bugs iPhone) Ce qu'un écran garde monté mais caché (Argent : les rapports, vides, d'un vendeur sans compte) — une règle
+   d'Argent v2 le posait en `display:flex !important`. */
+@layer vrm-v3 { :root:root body [data-compta-cache] { display: none !important; } }
+/* (10 déc., bugs iPhone) « Toutes · N » sous les quatre cases de Ventes : le texte à la gouttière de 22 (il était à 30). */
+@layer vrm-v3 { @media (max-width: 759px) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes { padding-left: 0 !important; } } }
