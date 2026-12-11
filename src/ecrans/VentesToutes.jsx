@@ -540,9 +540,9 @@ function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs }) {
   return (
     <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
       titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className="n-vt-rang"
-      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte">{mot ? <span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span> : null}{mot && jour(l.t) ? ' · ' : ''}{jour(l.t)}</span></span>}
+      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte">{mot ? <span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span> : null}{[mot ? '' : null, l.compte || null, jour(l.t) || null].filter((x) => x != null).join(' · ')}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
-      attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(mot), ...(attrs || {}) }}/>
+      attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(mot), ...(attrs || {}) }}/>
   );
 }
 export { VentesToutes };
