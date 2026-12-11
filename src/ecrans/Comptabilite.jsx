@@ -18971,6 +18971,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sales.items, sales.failedUids, buys.items, buys.failedUids, numeros, saleOv, buyByNum, offBuys, registreFo, autresBenefice, hiddenSales, hiddenAccts]);
+  // (11 déc., vestiaire-finitions — coordinateur : « “ouvre Achats pour les calculer”, absurde sur Achats ») La VRAIE raison
+  // pour laquelle « Tes meilleures sources » n'est pas encore publiée ici : les mêmes portes que l'effet ci-dessous, dans
+  // son ordre (ventes Vinted, achats Vinted, ventes des autres sites). `null` = rien ne manque (le calcul arrive).
+  const raisonSourcesPasSu = !Array.isArray(sales.items) || (Array.isArray(sales.failedUids) ? sales.failedUids : []).some((u) => !acctOff(u)) ? 'ventes'
+    : !Array.isArray(buys.items) || (Array.isArray(buys.failedUids) ? buys.failedUids : []).some((u) => !acctOff(u)) ? 'achats'
+    : !Array.isArray(autresBenefice) ? 'autres' : null;
   // ── (11 nov.) TES MEILLEURES SOURCES — publiées pour Argent et Achats (src/meilleuresSources.js) ──
   // Les ACHATS (Vinted lus, hors annulés — la règle de « Dépensé » ; hors plateforme ; en gros chez
   // un fournisseur QU'IL a créé), et les ventes prouvées pas annulées, rattachées à LEUR achat par
@@ -28960,7 +28966,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov.) Où acheter ce qui se revend le mieux : la carte lit la publication faite plus haut
             (`publierMeilleures`), la même qu'Argent → Statistiques. (Intégration colis, demande g) APRÈS la liste :
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}
-        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats"/></div>)}
+        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats" raisonPasSu={raisonSourcesPasSu}/></div>)}
         {/* (14 nov., lot messages-achats-plus) Même annonce achetée deux fois (131), carnet des vendeurs (125),
             liste de recherche (111) : sous la liste, comme les sources (la liste d'abord).
             (9 déc., onglets-v3 achats 1512) `flow-root` : la marge de sa carte reste DEDANS — quand son morceau arrivait (squelette

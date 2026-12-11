@@ -101,6 +101,28 @@ function useFeuilleOuverte(actif) {
   }, [actif]);
   return oui;
 }
+// (11 déc., vestiaire-finitions — coordinateur : « le bandeau couvre la rangée de l'achat Vestiaire ») La ligne FLOTTANTE ne
+// cache jamais la fin de l'écran : tant qu'une ligne flotte ET se voit (un écran gardé caché n'en compte aucune), la racine
+// porte `data-etat-flotte` et `--vrm-etat-flotte-h` (sa hauteur) ; la feuille ajoute alors cet espace au bas du défilement
+// (src/natif/v3.css), comme `data-serie-ouverte`. Plusieurs instances : un registre, l'attribut tant qu'UNE se voit.
+const FLOTTANTES = new Map();
+function poserEspaceFlottant() {
+  try {
+    const root = document.documentElement; let h = 0;
+    for (const v of FLOTTANTES.values()) if (v > h) h = v;
+    if (h > 0) { root.setAttribute('data-etat-flotte', ''); root.style.setProperty('--vrm-etat-flotte-h', Math.ceil(h) + 'px'); }
+    else { root.removeAttribute('data-etat-flotte'); root.style.removeProperty('--vrm-etat-flotte-h'); }
+  } catch (_) {}
+}
+function useEspaceFlottant(ref, actif) {
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    const cle = {};
+    const voir = () => { const el = ref.current; const r = el && el.getClientRects().length ? el.getBoundingClientRect() : null; const h = r && r.height > 0 ? r.height : 0; if ((FLOTTANTES.get(cle) || 0) !== h) { FLOTTANTES.set(cle, h); poserEspaceFlottant(); } };
+    voir(); const t = setInterval(voir, 250);
+    return () => { clearInterval(t); FLOTTANTES.delete(cle); poserEspaceFlottant(); };
+  }, [ref, actif]);
+}
 export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
   const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
@@ -132,6 +154,8 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
   }, [ecran, cleComptes, comptesPasLus]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [ouvert, setOuvert] = React.useState(false);
   const couverte = useFeuilleOuverte(flotte);
+  const refFlotte = React.useRef(null);
+  useEspaceFlottant(refFlotte, !!(flotte && etat && !couverte));
   if (!etat) return null;
   // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et
   // « Pourquoi › » (src/natif/v3.jsx `LigneAlerte`). Le toucher déplie la phrase entière (les comptes nommés) et le geste
@@ -141,7 +165,7 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
   const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
   const plus = a !== t || geste;
   return (
-    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type} data-etat-lecture-flottante={flotte ? '' : undefined} data-etat-lecture-sous-feuille={flotte && couverte ? '' : undefined}>
+    <div ref={refFlotte} className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type} data-etat-lecture-flottante={flotte ? '' : undefined} data-etat-lecture-sous-feuille={flotte && couverte ? '' : undefined}>
       <LigneAlerte icone={<Glyphe nom="info" taille={15}/>} texte={<span data-etat-lecture-raison="">{a}</span>} lien={plus ? 'pourquoi' : ''}
         onClick={plus ? () => setOuvert((o) => !o) : null} attrs={{ 'aria-expanded': plus ? (ouvert ? 'true' : 'false') : undefined, 'data-etat-lecture-geste': plus ? '' : undefined }}/>
       {ouvert ? <div className="n-v3-alerte-detail" data-etat-lecture-detail="">

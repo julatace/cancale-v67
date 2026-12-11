@@ -9,6 +9,14 @@
 //   V  Ventes → Annulées : la vente Vestiaire annulée y est ; « En cours » : la vente à expédier, son bordereau ;
 //   A  Achats → Vestiaire : l'achat inventé, avec sa photo ;
 //   G  aucune erreur JS, rien ne déborde, les rangées du compte font 44 px au moins.
+//   F  (11 déc., vestiaire-finitions — relecture des captures par le coordinateur) les FINITIONS d'Achats et de Ventes, mesurées
+//      sur les données Vestiaire ET sur des données Vinted seulement (le jeu du banc `nouveau-vendeur`) :
+//      F1 aucune pilule de site tranchée net (entière, ou la rangée dit qu'elle défile : `data-fsc-deborde`) ; toutes à la même
+//         hauteur ; F2 défilé jusqu'en bas : la rangée des sites ne passe pas sous la barre du titre, l'en-tête de la liste
+//         (Filtres) ne dépasse pas de dessous elle ; F3 « Tes meilleures sources » au bord des autres blocs, son texte dans sa
+//         surface, et jamais « ouvre Achats » sur Achats ; F4 la fin de l'écran défile au-dessus de la ligne flottante « en cours
+//         de lecture » ; F5 « Achats hors plateforme » jamais coupé ; F6 Ventes → Annulées : pas de « Litiges et retours », et
+//         « Tous les sites N » = le nombre de la case (la même règle qu'Achats : le nombre de la liste montrée).
 //  390 px tactile et 1512 px, clair et sombre. `SHOTS=dossier` : une capture par temps (à REGARDER, §6.2).
 //  `LARGEURS`, `THEMES` restreignent. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -73,6 +81,84 @@ async function ouvrir(nav, W, sombre, tab) {
   return o;
 }
 
+
+// ── F · les finitions (mesurées, jamais un libellé) ──────────────────────────────────────────────────────────────────────
+const mesurePuces = (pg, ecran) => pg.evaluate((ecran) => {
+  const f = document.querySelector(`[data-fsc="${ecran}"]`) || document.querySelector('[data-fsc]');
+  if (!f || !f.getClientRects().length) return null;
+  const d = f.querySelector('.n-fsc-defile'); const dr = d.getBoundingClientRect();
+  const puces = [...f.querySelectorAll('.n-ad-puce')].map((p) => { const r = p.getBoundingClientRect(); return { t: (p.getAttribute('aria-label') || p.textContent).trim().slice(0, 30), g: r.left, dr: r.right, c: r.top + r.height / 2, dansDefile: d.contains(p) }; });
+  const tranchees = puces.filter((p) => p.dansDefile && p.g < dr.right - 1 && p.dr > dr.right + 1).map((p) => p.t);
+  const centres = puces.map((p) => p.c);
+  return { tranchees, fondu: f.getAttribute('data-fsc-deborde') === 'milieu', ecartCentres: Math.max(...centres) - Math.min(...centres), options: f.getAttribute('data-fsc-options') || '' };
+}, ecran);
+const verifPuces = (T, quoi, m) => {
+  if (!m) { dit(false, `${T} F1 · ${quoi} : la rangée des sites est là`); return; }
+  dit(!m.tranchees.length || m.fondu, `${T} F1 · ${quoi} : aucune pilule de site tranchée net (entière, ou un fondu dit que la rangée défile)`, JSON.stringify(m));
+  dit(m.ecartCentres <= 1.5, `${T} F1 · ${quoi} : les pilules sont alignées (même milieu)`, JSON.stringify(m));
+};
+async function finitionsAchats(pg, T) {
+  await pg.waitForTimeout(800);
+  verifPuces(T, 'Achats', await mesurePuces(pg, 'achats'));
+  const r = await pg.evaluate(async () => {
+    const out = {};
+    const main = document.querySelector('.vrm-main');
+    // F5 « Achats hors plateforme » entier
+    const ent = document.querySelector('[data-achats-hors-entete]');
+    const nom = ent ? [...ent.querySelectorAll('span')].find((x) => !x.children.length && /plateforme|platform|piattaforma|plataforma|Plattform/i.test(x.textContent)) : null;
+    out.hors = nom ? { coupe: nom.scrollWidth > nom.clientWidth + 1 || getComputedStyle(nom).textOverflow === 'ellipsis' && nom.scrollWidth > nom.clientWidth, t: nom.textContent } : null;
+    // F3 « Tes meilleures sources »
+    const carte = document.querySelector('.vrm-achats-sources [data-stats-carte="meilleures-sources"]');
+    const blocHors = document.querySelector('[data-achats-hors]');
+    if (carte && carte.getClientRects().length) {
+      const cr = carte.getBoundingClientRect(); const corps = carte.querySelector('.n-carte-corps'); const kr = corps ? corps.getBoundingClientRect() : cr;
+      const titres = [...carte.querySelectorAll('.n-rangee-titre, .n-rangee-sous-texte, .vrm-ms-chiffre')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect());
+      out.sources = { gauche: Math.round(cr.left), horsGauche: blocHors && blocHors.getClientRects().length ? Math.round(blocHors.getBoundingClientRect().left) : null,
+        texteDedans: titres.every((t) => t.left >= kr.left + 12 && t.right <= kr.right - 8), passu: (carte.querySelector('[data-ms-passu]') || {}).getAttribute ? carte.querySelector('[data-ms-passu]').getAttribute('data-ms-passu') : '',
+        etat: (carte.querySelector('[data-ms-etat]') || { getAttribute: () => '' }).getAttribute('data-ms-etat') };
+    }
+    // F2 / F4 : défiler jusqu'en bas
+    main.scrollTop = 1e6; await new Promise((ok) => setTimeout(ok, 700)); main.scrollTop = 1e6; await new Promise((ok) => setTimeout(ok, 400));
+    const tete = [...document.querySelectorAll('[data-n-tete]')].find((x) => x.getClientRects().length && x.getBoundingClientRect().height > 0);
+    const fsc = document.querySelector('.n-fsc-colle'); const tt = document.querySelector('.n-tt-colle');
+    const R = (e) => (e && e.getClientRects().length ? e.getBoundingClientRect() : null);
+    const th = R(tete), fr = R(fsc), tr2 = R(tt);
+    out.colle = { tete: th && Math.round(th.bottom), fsc: fr && [Math.round(fr.top), Math.round(fr.bottom)], tt: tr2 && [Math.round(tr2.top), Math.round(tr2.bottom)] };
+    out.sousTete = !!(th && fr && fr.top < th.bottom - 1 && fr.bottom > th.bottom);
+    out.ttDessous = !!(fr && tr2 && tr2.top < fr.bottom - 2 && tr2.bottom > fr.bottom + 2);
+    const ban = document.querySelector('[data-etat-lecture-flottante]'); const br = R(ban);
+    if (br && getComputedStyle(ban).display !== 'none') {
+      const mr = main.getBoundingClientRect(); let bas = 0;
+      for (const e of main.querySelectorAll('*')) { if (ban.contains(e) || e.closest('[data-etat-lecture], .n-fsc-colle, .n-tt-colle, [data-n-tete], nav')) continue; if (!e.children.length && (e.textContent || '').trim() || e.tagName === 'IMG') { const r = e.getBoundingClientRect(); if (r.height > 0 && r.top < mr.bottom && r.bottom > mr.top) bas = Math.max(bas, r.bottom); } }
+      out.bandeau = { haut: Math.round(br.top), basContenu: Math.round(bas) };
+    }
+    return out;
+  });
+  dit(!r.hors || !r.hors.coupe, `${T} F5 · « Achats hors plateforme » se lit en entier`, JSON.stringify(r.hors));
+  if (r.sources) {
+    if (W_COURANT < 760) dit(r.sources.horsGauche == null || Math.abs(r.sources.gauche - r.sources.horsGauche) <= 1, `${T} F3 · « Tes meilleures sources » au bord des autres blocs`, JSON.stringify(r.sources));
+    dit(r.sources.texteDedans, `${T} F3 · son texte reste dans sa surface (jamais collé au bord)`, JSON.stringify(r.sources));
+    dit(r.sources.etat !== 'passu' || (r.sources.passu && r.sources.passu !== 'ouvrir'), `${T} F3 · sur Achats, jamais « ouvre Achats » : la vraie raison`, JSON.stringify(r.sources));
+  }
+  dit(!r.sousTete, `${T} F2 · défilé : la rangée des sites ne passe pas sous la barre du titre`, JSON.stringify(r.colle));
+  dit(!r.ttDessous, `${T} F2 · défilé : l'en-tête de la liste ne dépasse pas de dessous la rangée des sites`, JSON.stringify(r.colle));
+  if (r.bandeau) dit(r.bandeau.basContenu <= r.bandeau.haut + 1, `${T} F4 · tout en bas, la dernière rangée défile AU-DESSUS de la ligne « en cours de lecture »`, JSON.stringify(r.bandeau));
+}
+async function finitionsVentes(pg, T) {
+  const cas = pg.locator('[data-colis-onglet-choix="annulees"]').first();
+  await cas.click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(1200);
+  verifPuces(T, 'Ventes · Annulées', await mesurePuces(pg, 'ventes'));
+  const r = await pg.evaluate(() => {
+    const lit = [...document.querySelectorAll('[data-entree-litiges]')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height > 0).length;
+    const c = document.querySelector('[data-colis-onglet-choix="annulees"]');
+    const f = document.querySelector('[data-fsc="ventes"]');
+    const t = f ? /(?:^|\|)toutes:(\d*)/.exec(f.getAttribute('data-fsc-options') || '') : null;
+    return { lit, caseN: c ? c.getAttribute('data-colis-onglet-n') : null, toutes: t ? t[1] : null, f: !!f };
+  });
+  dit(!r.lit, `${T} F6 · Ventes → Annulées : pas de « Litiges et retours »`, JSON.stringify(r));
+  if (r.f && r.toutes !== '' && r.caseN != null) dit(r.toutes === r.caseN, `${T} F6 · « Tous les sites N » = le nombre de la case Annulées (la liste montrée)`, JSON.stringify(r));
+}
+let W_COURANT = 390;
 async function passe(nav, { W, theme }) {
   const sombre = theme === 'sombre', T = `[${W}px ${theme}]`, k = `${W}-${theme}`;
   // ── C · Mes comptes → le compte Vestiaire ───────────────────────────────
@@ -180,8 +266,26 @@ async function passe(nav, { W, theme }) {
     await pg.waitForTimeout(500);
   }
   await capture(pg, `${k}-5-achats`);
+  W_COURANT = W;
+  await finitionsAchats(pg, T + ' [Vestiaire]');
+  await capture(pg, `${k}-5b-achats-bas`);
   dit(!o.journal.erreurs.length, `${T} G · aucune erreur JS (ventes, achats)`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
+  o = await ouvrir(nav, W, sombre, 'ventes'); pg = o.pg;
+  await pg.waitForSelector('text=Nouvelle vente', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600); await o.fermerFeuille();
+  await finitionsVentes(pg, T + ' [Vestiaire]');
+  await capture(pg, `${k}-3b-ventes-annulees-finitions`);
+  await o.ctx.close();
+  // Les mêmes finitions sur des données Vinted SEULEMENT (le jeu du banc nouveau-vendeur) : rien ne doit régresser hors Vestiaire.
+  for (const [tab, f] of [['achats', finitionsAchats], ['ventes', finitionsVentes]]) {
+    const ov = await NV.ouvrir(nav, { W, sombre, base: { lignes: JSON.parse(JSON.stringify(NV.JEU_LIGNES)), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab });
+    await ov.pg.waitForTimeout(2500);
+    for (let i = 0; i < 3; i++) { const x = ov.pg.locator('.n-feuille-couche .n-feuille-croix').first(); if (await x.isVisible().catch(() => false)) { await x.click().catch(() => {}); await ov.pg.waitForTimeout(400); } else break; }
+    await f(ov.pg, T + ' [Vinted seul]');
+    await capture(ov.pg, `${k}-9-vinted-seul-${tab}`);
+    dit(!ov.journal.erreurs.length, `${T} [Vinted seul] G · aucune erreur JS (${tab})`, ov.journal.erreurs.join(' ¦ '));
+    await ov.ctx.close();
+  }
 }
 
 (async () => {
