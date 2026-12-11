@@ -168,7 +168,7 @@ import { ouvrirLigne, lireLigne, toucheLeCorps, attrsFicheLigne } from '../fiche
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
 import { CLE_PRIX_LUS, noterPrixLus } from '../historiquePrix.js';
 import { CLE_EMBALLAGES, colisFaits as colisFaitsEmb } from '../emballages.js';
-import ModeRelais from '../ModeRelais.jsx';
+// (11 déc., demarrage-30ko) « Au comptoir » arrive avec son toucher : `ModeRelais` est posé plus bas, après les emprunts à la coque.
 import { redirigerOnglet } from '../navigationTache.js';
 import { questionsArgent } from '../argent.js';
 import { attrCible } from '../cibleNotif.js';
@@ -212,6 +212,7 @@ import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
+const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
@@ -636,7 +637,10 @@ import { variantesLues } from "../variantesMessage.js";
 import { creerMagasinPartage } from "../magasinPartage.js";
 // ⟦← App.jsx #118⟧
 import { fusionnerVersements, garderDatesConnues } from "../versementsConnus.js";
-import { verifierAvantEcriture } from "../collerPrixAchat.js";
+// (11 déc., demarrage-30ko) src/collerPrixAchat.js (et ce qu'il tire : la recherche, la lecture d'un fichier d'achats) arrive avec
+// la feuille « Coller un tableau » (son morceau le porte déjà) : `verifierCollage`, posé quand elle s'ouvre — plus au démarrage.
+let _verifierCollage = null;
+const chargerVerifierCollage = () => import("../collerPrixAchat.js").then((m) => { _verifierCollage = m.verifierAvantEcriture; return _verifierCollage; });
 import { raisonsProposition, propositionsPourAchat, etatLot } from '../relierPropositions.js';   // (22 nov., intégration finale)
 import { pistesArticle } from '../liaisonAchat.js';   // (22 nov., intégration finale)
 import { achatDisponible } from '../suggestionsAchat.js';   // (22 nov., intégration finale)
@@ -19502,11 +19506,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // L'écriture est celle d'un prix TAPÉ (`ecriturePrixSaisi`, comme la saisie en série), en UNE
   // fois : relue sur les fiches du moment (comparer-et-échanger), jamais sans base chargée.
   const [collerOuvert, setCollerOuvert] = useState(false);
+  useEffect(() => { if (collerOuvert && !_verifierCollage) chargerVerifierCollage().catch(() => {}); }, [collerOuvert]);
   const fichesCollage = React.useCallback((cle) => Object.entries(numeros || {})
     .filter(([, e]) => e && e.numero != null && String(e.numero).trim() && cleNum(e.numero) === cle)
     .map(([k, e]) => ({ key: k, numero: String(e.numero).trim(), prix: prixAchatDe(e, buyByNum), titre: String(e.title || ''), photo: e.photo || '' })), [numeros, buyByNum]);
   const enregistrerCollage = (ecritures) => {
     if (!isCloudReady()) { toast(tr('ac.coller.pasLu')); return null; }
+    // La feuille porte le même module : il est là dès qu'elle s'affiche. Pas encore (réseau coupé à l'ouverture) ⇒ rien n'est écrit, c'est dit.
+    const verifierAvantEcriture = _verifierCollage;   // (11 déc., demarrage-30ko) arrivé avec la feuille « Coller un tableau »
+    if (!verifierAvantEcriture) { chargerVerifierCollage().catch(() => {}); toast(tr('geste.morceauRate')); return null; }
     const { garder, changees } = verifierAvantEcriture(ecritures, fichesCollage);
     const lus = garder.map((w) => ({ w, e: ecriturePrixSaisi(w.prix) })).filter((x) => x.e.etat === 'ok');
     if (lus.length) {
@@ -21521,7 +21529,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (19 nov., audit d'utilité : « Imprimer N bordereaux » d'Aujourd'hui doit IMPRIMER) La demande `'imprimer'` (le plein
     // d'Aujourd'hui) fait le geste du plein de Ventes — `imprimerLot()` (l'aperçu de ce qui part d'office, puis « Imprimer »),
     // ou la feuille du choix s'il n'y a rien d'office ; les autres demandes (extension, notification) ouvrent la feuille.
-    const t=setTimeout(()=>{ if(!_pendingBordPrint || !prendImpression()) return; const direct=_pendingBordPrint==='imprimer'; poserPendingBordPrint(false);
+    const t=setTimeout(()=>{ if(!_pendingBordPrint || !prendImpression()) return; const dem=_pendingBordPrint; const direct=_pendingBordPrint==='imprimer'; poserPendingBordPrint(false);
+      // (11 déc.) « Imprimer le bordereau » de la feuille « Retirée partout » : le bordereau de CETTE paire, par son N° (une identité,
+      // §5 — jamais le titre) ; l'aperçu de ce seul bordereau, puis « Imprimer ». Pas prêt ⇒ dit, la feuille du choix s'ouvre.
+      if(dem && typeof dem==='object' && dem.num){
+        const voulu=cleNum(String(dem.num)); let L0=[]; try{ L0=lignesLotTous()||[]; }catch(_){ L0=[]; }
+        const siens=L0.filter((l)=>l && (cleNum(String(l.num||''))===voulu || (Array.isArray(l.nums) && l.nums.some((x)=>cleNum(String(x))===voulu))));
+        if(siens.length && imprimerLotRef.current){ try{ imprimerLotRef.current(new Set(siens.map((l)=>l.cle)), { retours: new Set() }); }catch(_){} return; }   // SON bordereau seul : aucun retour coché d'office
+        toast(tr('tableau.imprimer.aucunPret'));
+      }
       try{ if(direct && imprimerDOfficeRef.current && imprimerDOfficeRef.current()) return; ouvrirLotRef.current && ouvrirLotRef.current(); }catch(_){} }, 400);
     return ()=>clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
