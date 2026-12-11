@@ -34,6 +34,7 @@
 // (20 nov., iphone-rapide) La clé vit dans src/nouveautesCle.js : la coque la lit au démarrage sans emporter la liste.
 export { CLE_NOUVEAUTES_VUES } from './nouveautesCle.js';
 import { TRADUCTIONS_NOUVEAUTES } from './nouveautesLangues.js';
+import { jourParis } from './dateParis.js';
 export const POUR = Object.freeze(['tous', 'sneakers', 'autre', 'pro', 'proprietaire']);
 export const MODES = Object.freeze(['tous', 'complet']);
 export const TITRE_MOTS_MAX = 8;
@@ -1625,7 +1626,7 @@ export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) {
 // (7 déc., revue n° 46) La carte et la feuille : les CARTE_JOURS derniers jours, CARTE_MAX au plus, les plus récentes d'abord.
 export function nouveautesCarte(aVoir, maintenant = Date.now()) {
   const t = Number(maintenant);
-  const depuis = Number.isFinite(t) ? new Date(t - CARTE_JOURS * 864e5).toISOString().slice(0, 10) : '';
+  const depuis = Number.isFinite(t) ? jourParis(t - CARTE_JOURS * 864e5) : '';   // jour de Paris (audit-dates-paris)
   return (Array.isArray(aVoir) ? aVoir : []).filter((n) => n && (!depuis || n.date >= depuis))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, CARTE_MAX);
 }
