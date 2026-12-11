@@ -48,6 +48,8 @@ const MUTATIONS = {
   'route-sans-ligne': [['api/email-inbound.js', "        const ok = await supabaseUpsert([{ id: rowId, data: ligneRecue(", "        const ok = true || await supabaseUpsert([{ id: rowId, data: ligneRecue("]],
   'route-par-titre': [['api/email-inbound.js', "        const rowId = cleRecue(lu, mail.messageId);", "        const rowId = 'email_recu_titre-' + lu.titre;"]],
   'finalisee-autre-tx': [[DV, '    const fz = ctx.finalisees instanceof Map ? ctx.finalisees.get(t) : null;', '    const fz = ctx.finalisees instanceof Map ? [...ctx.finalisees.values()][0] : null;']],
+  'vc-envoi-attendu-ignore': [['api/_lib/vestiaire-regle.js', '  if (v.aExpedier !== true) return envoiAttenduVc(v);', '  if (v.aExpedier !== true) return false;']],
+  'vc-mot-ignore': [['api/_lib/vestiaire-regle.js', '  if (!objet(v) || expeditionVc(v).prouvee || etapeMotVc(v)) return false;', "  if (!objet(v) || expeditionVc(v).prouvee || etapeMotVc(v) === 'annulee') return false;"]],
   'retrait-transporteur-ignore': [['api/_lib/suivi-colis.js', "    if (f.retire) return 'retire';\n", '']],
 };
 if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS); return; }
@@ -260,6 +262,22 @@ const jour = (j) => new Date(Date.UTC(2026, 11, j, 10)).toISOString();
     dit(lus.some((q) => /^id=like\.email_inconnu_\*/.test(q) && /ilike\.\*Commande%20mise\*/.test(q) && /re%C3%A7u%20sa%20commande/.test(q)), 'G3 la relecture ne lit QUE les « Commande mise à jour … reçu sa commande » (projection, bornée)', lus.join(' | '));
     const ko2 = await RA.lireRecuesAcheteur(async () => null);
     dit(ko2.lignes === null, 'G4 lecture ratée ⇒ null (pas su), jamais une liste vide');
+  });
+
+  // ── VC : la vente Vestiaire qui dit elle-même attendre l'envoi (11 déc., le sac) ─────────────
+  await essaie('VC — Vestiaire', async () => {
+    const VR = await charge('api/_lib/vestiaire-regle.js'), ST = await charge('api/_lib/statut-commande.js');
+    // La FORME mesurée le 11 déc. (valeurs inventées) : arrivée par « Mes ventes » (veille 5.590), jamais par la liste « à expédier ».
+    const sac = { productId: '70000001', etat: 'ACTION_NEEDED', statutVc: 'shipmentInProgress', aExpedier: false, sources: ['ventes'], suivi: 'XU100000001JF',
+      etapesVc: { sellerSale: 'done', sellerPayment: 'upcoming', sellerDelivery: 'upcoming', sellerShipment: 'pending', sellerConformity: 'upcoming' }, etapesAt: '2026-12-11T12:16:36.390Z', date: '2026-12-07T17:23:22+01:00' };
+    dit(VR.aExpedierVc(sac) === true, 'VC1 frise « envoi en attente », jamais lue dans la liste « à expédier » ⇒ À EXPÉDIER');
+    dit(ST.statutVenteVc && ST.statutVenteVc(sac, {}) === 'a_expedier', 'VC2 le statut partagé (panneau de l’extension, app) dit « à expédier »', ST.statutVenteVc && ST.statutVenteVc(sac, {}));
+    dit(!VR.aExpedierVc({ ...sac, etat: 'CANCELLED', statutVc: 'shipmentComplete', etapesVc: { sellerSale: 'done', sellerShipment: 'cancelled' } }), 'VC3 annulée ⇒ jamais à expédier');
+    dit(!VR.aExpedierVc({ ...sac, etat: 'COMPLETED' }), 'VC4 le mot de Vestiaire d’une étape d’après (terminée) gagne ⇒ rien');
+    dit(!VR.aExpedierVc({ ...sac, etapesVc: { ...sac.etapesVc, sellerShipment: 'done' }, statutVc: 'deliveryInProgress' }), 'VC5 envoi fait (frise) ⇒ plus à expédier');
+    dit(!VR.aExpedierVc({ productId: '70000002', etat: '', aExpedier: false, sources: ['ventes'] }), 'VC6 frise pas lue (« pas su ») ⇒ rien de déduit');
+    const bg = require('fs').readFileSync(path.join(R, 'vinted-sync-extension/background.js'), 'utf8');
+    dit(/function envoiAttenduVc\(v\)/.test(bg) && /if \(v\.aExpedier !== true\) return envoiAttenduVc\(v\);/.test(bg), 'VC7 l’extension porte la MÊME règle (copie refabriquée)');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-colis-deduits : ${ok} vert(s), ${ko} rouge(s)`);
