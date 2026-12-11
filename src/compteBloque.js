@@ -123,7 +123,9 @@ export function cartesComptesBloques({ choix, etats, comptes, annonces = {}, mai
 export function choixPose(choix, etat, n, maintenant = Date.now()) {
   if (!CB_CHOIX.includes(choix)) return null;
   const ep = etat && typeof etat.depuis === 'string' && etat.depuis ? etat.depuis : null;
-  return { choix, at: new Date(maintenant).toISOString(), episode: ep, n: Number.isFinite(Number(n)) && n != null ? Number(n) : null };
+  // Le nombre d'annonces : un nombre lu, ou « pas su » (null). '', false, [] ne valent jamais 0 (10 déc.).
+  const nLu = typeof n === 'number' ? n : typeof n === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(n) ? Number(n) : NaN;
+  return { choix, at: new Date(maintenant).toISOString(), episode: ep, n: Number.isFinite(nLu) ? nLu : null };
 }
 // « OK » après « débloqué » : le choix est clos (jamais effacé — l'histoire reste).
 export function choixClos(avant, maintenant = Date.now()) {

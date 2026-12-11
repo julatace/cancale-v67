@@ -241,7 +241,20 @@ const vieillirOuverture = (S) => { const o = S.fond.store.vrmOuverture && S.fond
 const apprendre = (S, rec = capt.rec) => S.fond.envoyer({ from: 'cancale-vc', action: 'vcOffreAppris', recette: rec }, { tab: { id: 41, url: ORIGINE + '/chat/' } });
 // Vestiaire répond à une offre par la négociation de CETTE personne (sa forme mesurée).
 const repondre = (S, statut = 200, toutes = null) => { let n = 0; S.heures = []; S.ch.routes[`POST ${URL_NEGO}`] = (init) => { n++; S.heures.push(S.fond.ctx.Date.now()); const b = JSON.parse(init.body || '{}'); const s = typeof statut === 'function' ? statut(n) : statut; return s >= 200 && s < 300 ? { status: s, body: nego('91' + String(n).padStart(7, '0'), String(b.buyerId), [ev('offer', 'seller', b.price && b.price.cents)]) } : { status: s, body: { message: 'non' } }; }; };
-const finEnvoi = async (S, max = 400) => { for (let i = 0; i < max; i++) { const e = S.fond.lignes.vc_aimes && S.fond.lignes.vc_aimes.envoi; if (e && e.fin) return e; await attendre(10); } return S.fond.lignes.vc_aimes && S.fond.lignes.vc_aimes.envoi; };
+// §6.5 : la fin de la série est ATTENDUE, pas devinée par un délai : tant que la série avance (l'horloge virtuelle tenue, une offre
+// partie, son suivi), on attend ; seule une série immobile 3 s réelles (ou 2 min au total) rend la main — une machine chargée
+// ralentit la série, elle ne la fait plus échouer.
+const finEnvoi = async (S, calmeMs = 3000, maxMs = 120000) => {
+  const lire = () => S.fond.lignes.vc_aimes && S.fond.lignes.vc_aimes.envoi;
+  const t0 = Date.now(); let trace = null, depuis = t0;
+  for (;;) {
+    const e = lire(); if (e && e.fin) return e;
+    const t = JSON.stringify([S.tenu.ms, posts(S).length, e || null, S.fond.store.vrmVcAimesFile || null]);
+    if (t !== trace) { trace = t; depuis = Date.now(); } else if (Date.now() - depuis > calmeMs) return e;
+    if (Date.now() - t0 > maxMs) return e;
+    await attendre(10);
+  }
+};
 const posts = (S) => S.ch.appels.filter((a) => a.m === 'POST' && a.u === URL_NEGO);
 
 async function a2a6() {
