@@ -49206,7 +49206,7 @@ function tracesVentesVc(prev, t, source, now) {
   return { traces: Object.fromEntries(Object.entries(tout).sort((a, b) => String((b[1] && b[1].at) || '').localeCompare(String((a[1] && a[1].at) || ''))).slice(0, 8)) };
 }
 // 5.600 : un mot d'action de Vestiaire (`action.type`) rebâti, sinon ''.
-const motActionVc = (t) => { const s = typeof t === 'string' ? t.trim() : ''; return /^[A-Za-z][\w.-]{0,39}$/.test(s) ? s : ''; };
+function motActionVc(t) { const s = typeof t === 'string' ? t.trim() : ''; return /^[A-Za-z][\w.-]{0,39}$/.test(s) ? s : ''; }
 let _vcVentesChaine = Promise.resolve();
 function rangerVcVentes(m) {
   const run = _vcVentesChaine.then(() => rangerVcVentesMaintenant(m)).catch(() => false);
