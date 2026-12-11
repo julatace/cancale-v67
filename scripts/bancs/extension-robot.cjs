@@ -7,7 +7,7 @@
 //  stockage), jamais un délai fixe : chaque étape est attendue sur ce qu'elle montre.
 //   R1  au repos : le petit visage (30 px) dans le coin, l'hôte ne prend aucun clic (le site reste touchable) ;
 //   R2  première page d'un site : « Je suis allumé sur Vinted, compte shop_sophie. » ; page suivante : silence ;
-//   R3  un lot du fond (écriture ACCEPTÉE) : « Bravo, 1 vente captée ! » + la fiche RANGÉE (titre, 60 €), le vol, puis
+//   R3  un lot du fond (écriture ACCEPTÉE) : « Vente lue » (5.607 ; « Vente lue · N° x » quand le N° est prouvé) + la fiche RANGÉE (titre, 60 €), le vol, puis
 //       « C'est dans VRM. » avec la coche ; le lot est marqué vu (jamais redit) ;
 //   R4  sans lot mais une lecture gardée dans la file : « Je la garde ici… », JAMAIS « C'est dans VRM » ;
 //   R5  « Le robot parle : non » : un lot n'est pas dit ;
@@ -69,8 +69,10 @@ async function scene(nav, cfg, theme, photos) {
     await attendre(t.pg, (e) => !e.parle, 12000);
     // R3 : un lot du fond (le fond ne le pose qu'après une écriture ACCEPTÉE) ; la fiche est relue dans la base.
     await sl.set({ vrmCapteLots: { [`vinted:${P.UID}`]: LOT({ ventes: 1 }, { ventes: ['11100000'] }) } });
-    const e2 = await attendre(t.pg, (e) => /Bravo.*!$/.test(e.dit) && e.fiches.length > 0);
-    dit(!!e2 && e2.dit === 'Bravo, 1 vente captée !' && /Nike Air Max 90 blanches 42/.test(e2.fiches[0] || '') && /60\s?€/.test(e2.fiches[0] || ''), `${nom} · R3 « Bravo, 1 vente captée ! » + la fiche rangée`, e2 && JSON.stringify(e2));
+    // 5.607 (`robotrelie`, Julien 11 déc. : « Vente lue · N° 234 ») : une vente se dit court ; ici sans N° prouvé (la base du
+    //   banc ne relie pas cette transaction à une fiche numérotée) ⇒ « Vente lue », jamais un N° deviné.
+    const e2 = await attendre(t.pg, (e) => /^Vente lue/.test(e.dit) && e.fiches.length > 0);
+    dit(!!e2 && e2.dit === 'Vente lue' && /Nike Air Max 90 blanches 42/.test(e2.fiches[0] || '') && /60\s?€/.test(e2.fiches[0] || ''), `${nom} · R3 « Vente lue » + la fiche rangée`, e2 && JSON.stringify(e2));
     await photo('3-bravo');
     const e3 = await attendre(t.pg, (e) => e.vol > 0, 5000);
     dit(!!e3 && e3.vol > 0, `${nom} · R3 la fiche vole vers le robot`);
@@ -83,8 +85,10 @@ async function scene(nav, cfg, theme, photos) {
     if (cfg.largeur === 390) {
       await attendre(t.pg, (e) => !e.parle, 8000);
       await sl.set({ vrmCapteLots: { [`vinted:${P.UID}`]: LOT({ ventes: 3, messages: 2 }, { ventes: ['11100000', '11100001', '11100002'] }) } });
-      const ep = await attendre(t.pg, (e) => /Bravo.*!$/.test(e.dit) && e.fiches.length > 0);
-      dit(!!ep && ep.dit === 'Bravo, 3 ventes captées, 2 nouveaux messages !' && ep.fiches.length === 3, `${nom} · R3 plusieurs : une pile de 3 fiches et la phrase groupée`, ep && JSON.stringify(ep));
+      const ep = await attendre(t.pg, (e) => /ventes lues$/.test(e.dit) && e.fiches.length > 0);
+      dit(!!ep && ep.dit === '3 ventes lues' && ep.fiches.length === 3, `${nom} · R3 plusieurs : une pile de 3 fiches et « 3 ventes lues »`, ep && JSON.stringify(ep));
+      const eq = await attendre(t.pg, (e) => /^Bravo, 2 nouveaux messages !$/.test(e.dit), 6000);
+      dit(!!eq, `${nom} · R3 … puis le reste du lot : « Bravo, 2 nouveaux messages ! »`, eq && eq.dit);
       await photo('3b-pile');
       await attendre(t.pg, (e) => !e.parle, 8000);
     }
@@ -147,7 +151,7 @@ async function sceneGarde(nav) {
     await sl.set({ vrmCapteLots: { [`vinted:${P.UID}`]: LOT({ ventes: 2 }, { ventes: ['11100000', '11100001'] }) } });
     await t.pg.waitForTimeout(1500);
     const e4 = await t.pg.evaluate(LIRE);
-    dit(!/Bravo/.test((e4 && e4.dit) || '') && !(e4 && e4.parle && /vente/.test(e4.dit)), '390 · R5 « Le robot parle : non » ⇒ rien de dit', e4 && e4.dit);
+    dit(!/Bravo|Vente lue/.test((e4 && e4.dit) || '') && !(e4 && e4.parle && /vente/i.test(e4.dit)), '390 · R5 « Le robot parle : non » ⇒ rien de dit', e4 && e4.dit);
   } finally { await t.fermer(); }
 }
 

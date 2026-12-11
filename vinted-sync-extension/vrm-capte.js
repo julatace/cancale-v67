@@ -266,7 +266,8 @@
     if (!r || r.ok === false) return;
     // Gardé ici (la base n'a pas pris l'écriture) puis reparti : dit une fois chacun.
     if (Number.isFinite(r.garde)) {
-      if (r.garde > 0 && !(gardeAvant > 0) && reglage !== 'non') dire([{ texte: T('garde'), ms: 2600 }]);
+      // 5.607 : un BORDEREAU gardé a sa propre phrase (`vrmRobotDits`, avec son N°) : la phrase générale ne le redit pas.
+      if (r.garde > 0 && !(gardeAvant > 0) && reglage !== 'non') setTimeout(() => { try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const l = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; if (!l.some((d) => d && d.issue === 'garde' && ici && d.p === ici.site && Date.now() - Number(d.at || 0) < 120000)) dire([{ texte: T('garde'), ms: 2600 }]); }); } catch (_) { dire([{ texte: T('garde'), ms: 2600 }]); } }, 3000);
       if (r.garde === 0 && gardeAvant > 0 && reglage !== 'non') dire([{ texte: T('reparti'), coche: true, ms: 1800 }]);
       gardeAvant = r.garde;
     }
