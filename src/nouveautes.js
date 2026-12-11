@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., favoris-envoi, ext. 5.598.0) Julien : « favori Vestiaire, j'appuie sur Envoyer et ça fait rien » — la confirmation restait sous la liste.
+  { id: 'favoris-vestiaire-envoi', date: '2026-12-10', titre: 'J’aime Vestiaire : « Envoyer » confirme à l’écran', phrase: 'La confirmation reste en bas, à portée de doigt.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (10 déc., ext. 5.597.0) Julien : « l'extension lit mal les ventes sur Vestiaire Collective » — liste « à expédier » lue en entier, vente finie, veille.
+  { id: 'ext-5597-ventes-vestiaire', date: '2026-12-10', titre: 'Ventes Vestiaire mieux lues', phrase: 'Une vente envoyée ou annulée n’est plus « à envoyer ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.
   // (10 déc. après-midi — « des onglets pour chaque cas ; retour va avec litige ») la quatrième case, Achats et Ventes.
   { id: 'ventes-quatre-cases', date: '2026-12-10', titre: 'Ventes : en cours, terminées, annulées, retours', phrase: 'Une case par cas ; les retours et les litiges ensemble.', tab: 'ventes', pour: 'tous', mode: 'tous' },
