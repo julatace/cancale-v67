@@ -2956,6 +2956,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · Ventes et achats lus par la boîte, comme Vintex, ext. 5.570.0** (boîte → détail ; état = code machine, inconnu jamais deviné) · `2026-12-07-ventes-achats-vintex.md` · geste : installer 5.570.0.
 
+
 ### Déplacé tel quel de CLAUDE.md §9 (8 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (« tout comme Vintex, juste le délai aléatoire » ; remplace l'onglet épinglé et les 8–20 s) : SON onglet adopté, suite et écarts de Vintex, refus 403 noté · `historique-favoris-messages.md` · geste : installer 5.568.0.
 

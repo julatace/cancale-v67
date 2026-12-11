@@ -4244,3 +4244,60 @@ Banc `scripts/bancs/pilules-contour.cjs` (390 px tactile, sombre et clair ; juge
 filet, neutralité, fond, police, poids, plein choisi, chevron) : rouge sur le build de main, vert après.
 Nom : la branche parallèle `claude/achats-entete-propre` n'avait rien poussé ; `Pastille` existait déjà (un compte ou un état
 court, non cliquable) — d'où `Puce` pour la pilule qu'on touche.
+## 8 déc. — Scanner plein écran (capture iPhone de Julien : « Regarde c'est pas ouf et ne mets pas le logo en haut de la caméra »)
+
+**Ce qu'il voyait** (`src/ScannerRetrouver.jsx`, ouvert par le disque « + », la barre du haut, Colis) : la vidéo dans une
+boîte étroite (~64 % de la largeur) entourée de noir, des coins bien plus larges que la vidéo, le titre « Scanner » sur la
+caméra, une phrase « Vise le code-barres du colis ou du bordereau. », un « 2× » en bulle blanche pleine.
+
+**Ce qui mentait** : la zone lue par le lecteur WebAssembly / ZXing était fixée en fractions de l'IMAGE (`{x .15, y .3, l .7,
+h .4}`), sans lien avec l'écran : caméra paysage sur un téléphone en portrait, la zone lue allait de −330 à +720 px (hors de
+l'écran), haute de 338 px pour des coins de 250 px. Et l'affichage plein écran ne reposait que sur `object-fit: cover`.
+
+- La boîte de la vidéo est CALCULÉE (`couvertureDe` : l'image agrandie au plus petit facteur qui couvre l'écran, centrée,
+  posée en style ; `object-fit` reste le filet) — mesurée sur `loadedmetadata`/`resize` de la vidéo et de la fenêtre.
+- UNE fenêtre en paysage (`fenetreDe` : largeur écran − 56 px, ≤ 520 px, hauteur 0,46 × largeur, centre à 46 % ; plus haut
+  quand une fiche est montrée). La zone lue est recalculée À CHAQUE lecture (`zonesDe`, getter `opts.zone`) : la fenêtre,
+  son milieu agrandi ×2 (code tenu loin, banc scan-instantane), puis l'écran entier — jamais hors de l'écran.
+  `BarcodeDetector` (Android, Chrome) lit toujours l'image entière (inchangé).
+- Voile = l'ombre de la fenêtre (dehors sombre, dedans net) ; coins 3,5 px ; ligne qui balaie, discrète.
+- Tête : la croix seule (titre retiré, le dialogue garde son `aria-label`). Aide : « Code-barres du colis » (5 langues ;
+  l'arrivée : « Étiquette ou code de retrait »).
+- Bas : pilules CALMES (consigne du 8 déc. : « simples et beaux », le style du bouton « compacter la session » de Claude) —
+  fond à 10 %, filet fin, texte adouci, sans ombre ; actif = enfoncé + diode, plus de bulle blanche. Lampe et zoom
+  seulement si la caméra les a (inchangé). Pas de bouton « changer de caméra » : le rond à deux carrés est la RAFALE.
+- Code trouvé (fiche, choix, ou ligne de rafale) : la fenêtre s'allume à l'ardoise claire 650 ms (`data-scan-r-flash`),
+  avec la vibration courte (`vibrer(40)`, là où l'appareil sait) et le bip d'avant. Règles d'identité intactes.
+
+**Preuve** : banc `scripts/bancs/scanner-plein-ecran.cjs` (caméra de test Chromium nourrie d'un Y4M portrait 720 × 1280 et
+paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) : rouge sur origin/main, vert après.
+
+**Suite du 8 déc. (reprise de la branche interrompue)** — consigne : les pilules dans le style « Contour actif » de Julien.
+- Pilules (croix, rafale, lampe, 2×, « Taper le n° ») : un CONTOUR (filet 1,5 px blanc à 62 %, fond `rgb(0 0 0 / .16)`
+  pour rester lisible sur une image claire, toujours rondes : `border-radius: 999px !important`, la croix sortait en carré
+  arrondi sous une règle globale) ; l'ACTIVE remplie à l'encre du mode sombre (`#F4F4F5`, texte `#15171A`) — la diode et
+  le creux sont retirés.
+- Le banc ne dépend plus de la caméra de test de Chromium : `getUserMedia` rend le flux d'un canvas (même image), le même
+  chemin sous WebKit (l'iPhone) ; ajouté au job « Bancs sous WebKit » de `verifier.yml` (390 px). Contrôles en plus :
+  P9 « Contour actif » (inactive = fond ≤ 25 %, filet ≥ 1 px à ≥ 40 % ; active = fond opaque), P10 la croix (en haut à
+  droite, entière, rien par-dessus, la toucher ferme), P11 les zones sûres (règles `.vrm-rtv-tete` haut + droite,
+  `.vrm-rtv-bas` bas, lues dans le CSSOM). Ce conteneur ne peut pas télécharger WebKit : rouge/vert mesurés ici sous
+  Chromium, WebKit par la CI de la PR.
+
+**Suite du 8 déc. (2ᵉ reprise) — pilules exactement comme la maquette v3 validée (`boutons10/v3.html`, « Contour actif »).**
+- Le BOUTON est la zone de toucher (44 × 44 px, transparent, sans bord) ; la pilule visible `.vrm-rtv-pil` est dessinée
+  dedans : 34 px, `border-radius: 999px`, filet 1 px `rgb(255 255 255 / .30)` (discret), voile `rgb(18 18 20 / .24)` +
+  flou pour rester lisible sur une image claire, texte 13 px graisse 600, icônes 15–16 px. Active : `#F4F4F6`, texte
+  `#141416` (les valeurs de la maquette). Croix, rafale, lampe, 2× et « Taper le n° » : la même pilule. Rien ne bouge
+  quand une pilule s'allume (seules les couleurs changent).
+- Tête et bas de l'ordinateur (≥ 900 px) gardent `env(safe-area-inset-*)` (la règle d'avant les écrasait).
+- Banc : P9 resserré (filet = 1 px, opacité 20–50 %), P9b (pilule visible 34 px, ronde, 13 px, croix comprise), P12
+  aucun décalage (vidéo, fenêtre, croix, pilules : mêmes boîtes 1,5 s après, et lampe + 2× allumés ; mesuré à la main,
+  WebKit n'a pas l'API layout-shift). WebKit ne se télécharge toujours pas ici : la CI de la PR le lance.
+- La croix sortait de 2 px au-dessus de l'écran : la règle globale des croix « Fermer » (`src/styles-boutons.css` §3,
+  `margin: -8px !important`, spécificité d'id par `:not(#root)`) la touchait ; la croix du scanner (`.vrm-rtv-rond`) en
+  est exclue. Banc P10 rouge avant (t = −2), vert après. Mesures (Chromium, build `--minify false` faute de mémoire dans
+  le conteneur) : origin/main 22 ✅ 18 ❌ ; branche 40 ✅ 0 ❌.
+- CI de la PR #1862 (job « Bancs sous WebKit », 390 px) : `scanner-plein-ecran` **40 ✅ 0 ❌ sous WebKit** (commit b560308).
+  Sous WebKit le banc prend la caméra factice du moteur quand le flux de canvas manque (`captureStream`) ; une
+  permission « camera » posée sur le contexte fait échouer l'ouverture de page sous WebKit : ne pas la remettre.

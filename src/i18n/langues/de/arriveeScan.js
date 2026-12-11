@@ -6,7 +6,7 @@ export default {
   "arv.action": "Ein Paket kommt an",
   "arv.actionSous": "Etikett scannen: seine N°, sein Fach",
   "arv.scan.titre": "Ein Paket kommt an",
-  "arv.scan.aide": "Richte die Kamera auf das Etikett oder den Abholcode.",
+  "arv.scan.aide": "Etikett oder Abholcode",
   "arv.scan.ouvrir": "Ankunft öffnen",
   "arv.scan.aucun": "Zu prüfen: kein Kauf mit dieser Nummer",
   "arv.scan.sansAchat": "Zu prüfen: mit keinem Kauf verknüpft",

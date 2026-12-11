@@ -59,7 +59,7 @@ export default {
   "scan.r.retour.enRoute": "On its way to the seller",
   "scan.r.retour.recuVendeur": "Received by the seller",
   "scan.r.retour.rembourse": "Refunded",
-  "acc.colis.retrouver.avant": "Aim at the barcode of the parcel or the label.",
+  "acc.colis.retrouver.avant": "Parcel barcode",
   "acc.colis.retrouver.pas": "Nothing is ticked, nothing is sent.",
   "acc.colis.retrouver.apres": "Parcel found",
   "acc.colis.retrouver.pasReconnu": "This code carries no known tracking number. Type the number printed under the barcode.",

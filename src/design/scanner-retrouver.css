@@ -24,9 +24,21 @@
   --rtv-ambre: #3D4B5B;
   --rtv-vert-fond: #DDF4E6; --rtv-vert-bord: #C3EAD2; --rtv-vert: #17744A;
   --rtv-filet: rgb(28 28 32 / .10);
+  /* (8 déc.) L'accent sur la caméra (toujours sombre, clair comme sombre) : l'ardoise claire de VRM, pour la fenêtre
+     qui s'allume au code trouvé. */
+  --rtv-accent: #C9D6E3;
+  /* (8 déc., Julien : « c'est pas ouf » ; son style « Contour actif » validé, scratchpad boutons10/v3.html) : des
+     pilules CALMES — 34 px, rondes (999 px), un filet de 1 px discret, texte 13 px, aucune ombre ; sur la caméra un voile
+     sombre léger sous le filet pour rester lisible sur une image claire. L'ACTIVE est REMPLIE À L'ENCRE (#F4F4F6,
+     texte #141416), comme dans la maquette. La zone de toucher reste de 44 px (le bouton), la pilule est dessinée dedans. */
+  --rtv-rond: rgb(18 18 20 / .24);
+  --rtv-rond-bord: rgb(255 255 255 / .30);
+  --rtv-rond-texte: #EDEDF0;
+  --rtv-encre-cam: #F4F4F6;
+  --rtv-sur-encre-cam: #141416;
   position: fixed; inset: 0; z-index: 18000;
   display: flex; flex-direction: column;
-  background: var(--rtv-fond); color: var(--rtv-clair);
+  background: #000; color: var(--rtv-clair);
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-tap-highlight-color: transparent; overscroll-behavior: contain;
   overflow: hidden;
@@ -38,65 +50,83 @@
 }
 .vrm-rtv *, .vrm-rtv *::before, .vrm-rtv *::after { box-sizing: border-box; }
 
-/* La caméra et son voile (le dégradé de la coque, très transparent au centre). */
-.vrm-rtv-vue { position: absolute; inset: 0; overflow: hidden; }
-.vrm-rtv-vue video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
-.vrm-rtv-voile { position: absolute; inset: 0; pointer-events: none;
-  background:
-    linear-gradient(180deg, rgb(45 45 51 / .78) 0%, rgb(45 45 51 / .10) 22%, rgb(45 45 51 / 0) 40%, rgb(16 16 18 / .0) 58%, rgb(16 16 18 / .72) 100%); }
-.vrm-rtv.sans-camera .vrm-rtv-voile, .vrm-rtv.sans-camera .vrm-rtv-vue video { display: none; }
+/* (8 déc., scanner plein écran) LA CAMÉRA COUVRE TOUT L'ÉCRAN, bord à bord, sous la barre d'état. Sa boîte est
+   calculée (src/ScannerRetrouver.jsx `couvertureDe` : l'image agrandie au plus petit facteur qui couvre l'écran,
+   centrée, posée en style) ; `object-fit: cover` reste le filet tant que l'image n'a pas de taille. Aucun voile en
+   dégradé : le seul voile est AUTOUR de la fenêtre (son ombre), l'intérieur reste net. */
+.vrm-rtv-vue { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.vrm-rtv-vue video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; object-fit: cover; background: #000; }
+.vrm-rtv.sans-camera .vrm-rtv-vue video { display: none; }
 .vrm-rtv.sans-camera { background:
   radial-gradient(120% 60% at 15% 0%, rgb(244 244 245 / .10) 0%, transparent 55%),
   linear-gradient(170deg, #16181D 0%, #16181D 45%, #2D2D33 100%); }
 :root[data-theme="dark"] .vrm-rtv.sans-camera { background: linear-gradient(170deg, #36363D 0%, #242428 45%, #101012 100%); }
 
-/* La tête : le titre et la croix (verre fumé). */
-.vrm-rtv-tete { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 8px; }
-.vrm-rtv-h { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--rtv-clair); text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
-.vrm-rtv-rond { width: 44px; height: 44px; flex: none; border-radius: 999px; border: 1px solid var(--rtv-verre-bord); display: inline-grid; place-items: center;
-  background: var(--rtv-verre); color: var(--rtv-clair); cursor: pointer; padding: 0;
-  -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); transition: transform .12s ease, background .2s ease; }
-.vrm-rtv-rond:active { transform: scale(.94); }
-.vrm-rtv-rond.is-actif { background: var(--rtv-clair); color: #1C1C20; }
-.vrm-rtv-rond:focus-visible, .vrm-rtv-touche:focus-visible, .vrm-rtv-plein:focus-visible, .vrm-rtv-lien:focus-visible, .vrm-rtv-rangee:focus-visible { outline: 2px solid #F4F4F5; outline-offset: 2px; }
+/* La tête : la croix seule (aucun titre, aucun logo sur la caméra — Julien, 8 déc.). */
+.vrm-rtv-tete { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) calc(env(safe-area-inset-right, 0px) + 10px) 6px calc(env(safe-area-inset-left, 0px) + 16px); }
+/* Les pilules « Contour actif » (croix, rafale, lampe, zoom, « Taper le n° ») : le BOUTON est la zone de toucher
+   (44 px, transparent, sans bord) ; la pilule visible (`.vrm-rtv-pil`, 34 px) est dessinée au centre. Rien ne bouge
+   quand une pilule s'allume : seules les couleurs changent (même taille, même graisse). */
+.vrm-rtv-rond, .vrm-rtv-touche.is-verre { position: relative; flex: none; min-width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 !important;
+  border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+  display: inline-grid; place-items: center; cursor: pointer; color: var(--rtv-rond-texte); font: inherit; }
+.vrm-rtv-rond { width: 44px; }
+.vrm-rtv-pil { height: 34px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--rtv-rond-bord); background: var(--rtv-rond); color: var(--rtv-rond-texte);
+  font-size: 13px; font-weight: 600; letter-spacing: -0.1px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: saturate(140%) blur(14px); backdrop-filter: saturate(140%) blur(14px);
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
+.vrm-rtv-rond .vrm-rtv-pil { width: 34px; padding: 0; }
+.vrm-rtv-pil svg { flex: none; }
+.vrm-rtv-rond:active .vrm-rtv-pil, .vrm-rtv-touche.is-verre:active .vrm-rtv-pil { transform: scale(.94); }
+/* L'active (rafale, lampe, 2×) : remplie à l'encre, le filet de la même encre. */
+.vrm-rtv-rond.is-actif .vrm-rtv-pil { background: var(--rtv-encre-cam); border-color: var(--rtv-encre-cam); color: var(--rtv-sur-encre-cam); }
+.vrm-rtv-rond:focus-visible, .vrm-rtv-touche.is-verre:focus-visible { outline: none; }
+.vrm-rtv-rond:focus-visible .vrm-rtv-pil, .vrm-rtv-touche.is-verre:focus-visible .vrm-rtv-pil { outline: 2px solid #F4F4F6; outline-offset: 2px; }
+.vrm-rtv-touche:focus-visible, .vrm-rtv-plein:focus-visible, .vrm-rtv-lien:focus-visible, .vrm-rtv-rangee:focus-visible { outline: 2px solid #F4F4F5; outline-offset: 2px; }
 
-/* Le viseur : quatre coins, une ligne qui balaie (rien si l'on préfère moins de mouvement). */
-.vrm-rtv-viseur { position: absolute; z-index: 1; left: 50%; top: 42%; transform: translate(-50%, -50%);
-  width: min(86vw, 560px); height: min(30vh, 250px); pointer-events: none; transition: transform .25s cubic-bezier(.2, .9, .3, 1.2); }
-.vrm-rtv-viseur > i { position: absolute; width: 34px; height: 34px; border: 3px solid var(--rtv-clair); filter: drop-shadow(0 1px 2px rgb(0 0 0 / .4)); }
-.vrm-rtv-viseur > i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
-.vrm-rtv-viseur > i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
-.vrm-rtv-viseur > i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
-.vrm-rtv-viseur > i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
-.vrm-rtv-ligne { position: absolute; inset: 0 6%; will-change: transform; animation: vrm-rtv-balaye 1.8s ease-in-out infinite alternate; }
-.vrm-rtv-ligne::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgb(188 196 207 / .95), transparent); box-shadow: 0 0 12px rgb(188 196 207 / .8); }
+/* LA FENÊTRE DE LECTURE (8 déc.) : un rectangle en paysage (la forme d'un code-barres), posé en pixels par
+   src/ScannerRetrouver.jsx `fenetreDe` — la MÊME boîte que la zone découpée pour la lecture. Dehors, le voile (son
+   ombre) ; dedans, la caméra nette ; quatre coins ; une ligne discrète qui balaie. */
+.vrm-rtv-viseur { position: absolute; z-index: 1; left: 28px; top: 40%; width: calc(100% - 56px); height: 160px; pointer-events: none; border-radius: 20px;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / .46); transition: transform .25s cubic-bezier(.2, .9, .3, 1.2), top .28s cubic-bezier(.2, .9, .3, 1.05), box-shadow .3s ease, background-color .3s ease; }
+.vrm-rtv-viseur > i { position: absolute; width: 30px; height: 30px; border: 3.5px solid var(--rtv-clair); transition: border-color .2s ease; }
+.vrm-rtv-viseur > i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 20px; }
+.vrm-rtv-viseur > i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 20px; }
+.vrm-rtv-viseur > i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 20px; }
+.vrm-rtv-viseur > i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 20px; }
+.vrm-rtv-ligne { position: absolute; inset: 14px 10%; will-change: transform; animation: vrm-rtv-balaye 2.2s ease-in-out infinite alternate; }
+.vrm-rtv-ligne::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1.5px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .7), transparent); box-shadow: 0 0 8px rgb(255 255 255 / .35); }
 /* Le balayage se fait en transform (composité : aucune mise en page à chaque image, la lecture garde le processeur). */
-@keyframes vrm-rtv-balaye { from { transform: translateY(12%); } to { transform: translateY(88%); } }
-.vrm-rtv-viseur.is-trouve { transform: translate(-50%, -50%) scale(.96); }
+@keyframes vrm-rtv-balaye { from { transform: translateY(0); } to { transform: translateY(calc(100% - 2px)); } }
+.vrm-rtv-viseur.is-trouve { transform: scale(.97); }
 .vrm-rtv-viseur.is-trouve .vrm-rtv-ligne { animation: none; opacity: 0; }
-.vrm-rtv.a-resultat .vrm-rtv-viseur { top: 30%; height: min(22vh, 200px); }
+/* UN CODE TROUVÉ : la fenêtre s'allume à l'accent (650 ms), en même temps que la vibration courte. */
+.vrm-rtv-viseur.is-flash { background-color: rgb(201 214 227 / .26); box-shadow: 0 0 0 200vmax rgb(0 0 0 / .58), inset 0 0 0 2px var(--rtv-accent), 0 0 28px rgb(201 214 227 / .55); }
+.vrm-rtv-viseur.is-flash > i { border-color: var(--rtv-accent); }
+.vrm-rtv-viseur.is-flash .vrm-rtv-ligne { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .vrm-rtv-ligne { animation: none; transform: translateY(50%); }
-  .vrm-rtv-viseur, .vrm-rtv-rond, .vrm-rtv-plein, .vrm-rtv-feuille { transition: none !important; animation: none !important; }
+  .vrm-rtv-viseur, .vrm-rtv-pil, .vrm-rtv-plein, .vrm-rtv-feuille { transition: none !important; animation: none !important; }
 }
 
-/* L'aide sous le viseur (une ligne, jamais un paragraphe). */
-.vrm-rtv-aide { position: absolute; z-index: 2; left: 16px; right: 16px; top: calc(42% + min(15vh, 125px) + 18px); display: flex; justify-content: center; pointer-events: none; }
+/* L'aide sous la fenêtre : quelques mots, petits (sa hauteur posée par src/ScannerRetrouver.jsx, sous la fenêtre). */
+.vrm-rtv-aide { position: absolute; z-index: 2; left: 16px; right: 16px; top: 62%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.vrm-rtv-aide button { pointer-events: auto; }
 .vrm-rtv.a-resultat .vrm-rtv-aide { display: none; }
-.vrm-rtv-aide-txt { margin: 0; max-width: 340px; text-align: center; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--rtv-clair); text-shadow: 0 1px 3px rgb(0 0 0 / .55); }
+.vrm-rtv-aide-txt { margin: 0; max-width: 340px; text-align: center; font-size: 14px; font-weight: 500; letter-spacing: -0.005em; line-height: 1.35; color: rgb(255 255 255 / .88); text-shadow: 0 1px 3px rgb(0 0 0 / .5); }
 .vrm-rtv-aide-txt.is-indice { padding: 8px 14px; border-radius: 999px; background: rgb(28 28 32 / .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); text-shadow: none; }
 .vrm-rtv.sans-camera .vrm-rtv-aide { top: 30%; }
 .vrm-rtv.sans-camera .vrm-rtv-aide-txt { font-size: 17px; max-width: 380px; }
 
 /* Le bas : outils (lampe, saisie) ou la feuille du résultat. */
-.vrm-rtv-bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; justify-content: center; }
-.vrm-rtv-outils { width: min(100%, 520px); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.vrm-rtv-bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0 calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 18px) calc(env(safe-area-inset-left, 0px) + 12px); display: flex; justify-content: center; }
+.vrm-rtv-outils { width: min(100%, 520px); display: flex; align-items: center; justify-content: center; gap: 4px; }
 .vrm-rtv-touche { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer;
   font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--rtv-filet); background: var(--rtv-porcelaine-2); color: var(--rtv-encre); transition: transform .12s ease; }
 .vrm-rtv-touche:active { transform: scale(.97); }
-.vrm-rtv-touche.is-verre { border-color: var(--rtv-verre-bord); background: var(--rtv-verre); color: var(--rtv-clair); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
 .vrm-rtv-saisie { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 999px; border: 1px solid var(--rtv-verre-bord);
   background: var(--rtv-verre); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
 .vrm-rtv-saisie input { flex: 1 1 auto; min-width: 0; height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--rtv-porcelaine); color: var(--rtv-encre);
@@ -170,10 +200,8 @@
 
 /* L'ordinateur : la feuille et les outils un peu plus hauts, le viseur plus grand. */
 @media (min-width: 900px) {
-  .vrm-rtv-tete { padding: 18px 24px 8px; }
-  .vrm-rtv-h { font-size: 20px; }
-  .vrm-rtv-viseur { width: min(56vw, 640px); height: min(32vh, 300px); }
-  .vrm-rtv-bas { padding-bottom: 28px; }
+  .vrm-rtv-tete { padding: calc(env(safe-area-inset-top, 0px) + 18px) calc(env(safe-area-inset-right, 0px) + 24px) 8px calc(env(safe-area-inset-left, 0px) + 24px); }
+  .vrm-rtv-bas { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 }
 
 /* Scanner ouvert : l'app dessous n'est plus dessinée (le scanner la couvre entièrement) — le processeur et la

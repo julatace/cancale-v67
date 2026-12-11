@@ -6,7 +6,7 @@ export default {
   "arv.action": "Llega un paquete",
   "arv.actionSous": "Escanea la etiqueta: su N°, su casilla",
   "arv.scan.titre": "Llega un paquete",
-  "arv.scan.aide": "Apunta a la etiqueta o al código de recogida.",
+  "arv.scan.aide": "Etiqueta o código de recogida",
   "arv.scan.ouvrir": "Abrir la llegada",
   "arv.scan.aucun": "A revisar: ninguna compra con este número",
   "arv.scan.sansAchat": "A revisar: sin compra vinculada",
