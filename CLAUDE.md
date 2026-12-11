@@ -479,7 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **11 déc. · Vestiaire comme Vinted (ext. 5.610.0, vestiaire-egalite-11dec)** : N° repris du filigrane du studio avant un N° neuf, plaque N° (+ mini) sur les pages Vestiaire (lecture seule), référence « 12 » reconnue par le fond ; inventaire des écarts. `2026-12-11-vestiaire-egalite.md`. Geste : installer 5.610.0.
+- **11 déc. · Vestiaire comme Vinted (ext. 5.610.0, vestiaire-egalite-11dec)** : N° repris du filigrane du studio avant un N° neuf, plaque N° (+ mini) sur les pages Vestiaire (lecture seule), référence « 12 » reconnue par le fond, photo de l’acheteur par SON identifiant (sinon initiales) ; inventaire des écarts. `2026-12-11-vestiaire-egalite.md`. Geste : installer 5.610.0.
 - **11 déc. · Vestiaire en entier (ext. 5.604.0)** : robot « Allumé sur Vestiaire Collective · pseudo », photo par `seller/stats`, carte du compte (infos, messages, offres, ventes, achats), achats `ots/orders`. `2026-12-11-vestiaire-tout.md`. Geste : installer 5.604.0, ouvrir « Mes ventes » et « Mes achats » sur Vestiaire.
 - **11 déc. · Factures Pro dès l'e-mail** : e-mail Vinted Pro SIGNÉ ⇒ facture envoyée sans app ni extension ; Automatique (défaut dès le 11 déc.) ou « Me demander » par compte. `2026-12-11-factures-pro.md`. Geste : aucun.
 - **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.

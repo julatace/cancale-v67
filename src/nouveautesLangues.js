@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'vestiaire-egalite': {
-    en: ['Vestiaire: the No. on your items', 'No. plate on Vestiaire, No. taken from the studio watermark.'],
-    es: ['Vestiaire: el N.º en tus artículos', 'Placa N.º en Vestiaire, N.º tomado de la marca del estudio.'],
-    it: ['Vestiaire: il N° sui tuoi articoli', 'Targhetta N° su Vestiaire, N° preso dalla filigrana dello studio.'],
-    de: ['Vestiaire: die Nr. auf deinen Artikeln', 'Nr.-Schild auf Vestiaire, Nr. aus dem Studio-Wasserzeichen.'],
+    en: ['Vestiaire: the No. and the buyer', 'No. plate, No. from the watermark, buyer photo.'],
+    es: ['Vestiaire: el N.º y el comprador', 'Placa N.º, N.º de la marca, foto del comprador.'],
+    it: ['Vestiaire: il N° e l’acquirente', 'Targhetta N°, N° dalla filigrana, foto dell’acquirente.'],
+    de: ['Vestiaire: die Nr. und der Käufer', 'Nr.-Schild, Nr. aus dem Wasserzeichen, Foto des Käufers.'],
   },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],

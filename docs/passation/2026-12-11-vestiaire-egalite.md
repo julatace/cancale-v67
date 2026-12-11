@@ -70,15 +70,52 @@ Limites honnêtes : la forme des pages Vestiaire pour la plaque (`a[href*=".shtm
 regardée** ; si Vestiaire change ses liens, la plaque ne s'affiche pas (rien de faux). Les gestes
 d'offre par la page exigent un clic appris une fois.
 
+## 3 bis. La photo de profil de l'acheteur (signalée par Julien, vente du sac du 7 déc.)
+
+**Mesure (lecture seule, scalaires, 11 déc.)** : `vc_ventes` ne portait RIEN de l'acheteur ;
+`vc_messages.conversations[].photo` est la photo de l'ARTICLE (`/produit/`). Mais les réponses que la
+page Vestiaire reçoit déjà le donnent (40 lignes brutes `vc_brut_*` de novembre) :
+- la frise d'une vente : `steps.sellerShipment.actions.contact.customerId` = l'identifiant de
+  l'acheteur (vérifié : la conversation `{cet id}-{l'article}` existe) ; `awaiting-shipping` porte
+  `id_client` = le vendeur lui-même (jamais pris) ;
+- une conversation (`chat/channel/…`) : `data.buyer.{id, username, picture.path}` ;
+- la cloche (`notification-feed`) : `profileLink.path` « /membres/profil-{id}.shtml » + `profilePicture.url` ;
+- 107 adresses de photo, toutes `https://images.vestiairecollective.com/profil/{id}-{hash}.jpg`,
+  dont 89 « missing_avatar.gif » (pas de photo).
+- La clé d'une conversation est `{id de la personne}-{id de l'article}`.
+
+**Fait (ext. 5.610.0, capacité `vcacheteur`)** : `vc-inject.js` prend l'identifiant de l'acheteur sur
+la frise (`acheteurDeFrise` : jamais le compte lui-même, jamais une frise d'un autre article) et la
+photo + le pseudo PAR IDENTIFIANT dans la cloche, les conversations et les offres (`notePersonnesVc`),
+**sans aucune requête neuve** ; le fond range `vc_ventes.ventes[pid].acheteurId` et
+`vc_personnes.personnes[id] = {photo, pseudo, at, compte}` (lu-fusionné-réécrit : une lecture ratée
+n'écrit rien ; photo seulement sous images.vestiairecollective.com/…/profil/ ; 2 000 personnes au plus).
+L'app (`src/vestiaire/acheteurVc.js`) relie par identifiant seulement : Messages (photo de profil +
+pseudo ; « missing_avatar » ⇒ initiales ; inconnue ⇒ la photo de l'article comme avant) et la fiche
+d'une vente « à envoyer » (photo/initiales + pseudo ; sans identifiant ⇒ « — »). Jamais par le titre.
+
+**Limites** : à l'ordinateur, la liste Messages montre la photo de l'ARTICLE en tuile pour tous les
+sites (choix existant, Vinted compris) : la photo de profil s'y voit au téléphone et dans la fiche
+de la vente. La photo de l'acheteur du sac n'apparaîtra qu'après que l'extension 5.610 a vu la frise
+de cette vente ET une réponse qui porte sa photo (ouvrir sa conversation ou la cloche sur Vestiaire).
+Les offres (`negotiations`) : la présence de `buyer.id` n'a pas été mesurée (pris seulement s'il y est).
+Ce que VRM garde : identifiant, pseudo public, adresse de la photo publique — jamais un nom réel,
+un e-mail ou une adresse postale (la coupe de 5.323 reste).
+
 ## 4. Preuves
 
-- `scripts/audit-vestiaire-egalite.cjs` : 48 verts (règle, câblage App, vrai `background.js` par
+- `scripts/audit-vestiaire-egalite.cjs` : 74 verts (48 avant la section F) (règle, câblage App, vrai `background.js` par
   `_fond-vm.cjs`, `vc-infos.js` sans clic ni requête, offres jamais sous le mini, moteur éteint par
   défaut, tampon N°) ; sur `origin/main` : 19 rouges ; `--mutations` : 12 mutations, toutes tuées.
 - `scripts/bancs/vestiaire-egalite.cjs` : 60 OK à 390 et 1512 px, clair et sombre (Annonces :
   N° 37 repris du filigrane, 12 par la référence, N° neufs distincts ; page Vestiaire inventée avec
   le vrai `vc-infos.js` et le vrai fond : plaques 37 et 41 · mini 95 €, rien pour l'autre vendeur,
   aucune requête vers Vestiaire). Captures regardées.
+- Acheteur : `audit-vestiaire-egalite.cjs` section F (26 contrôles, dont le vrai `vc-inject.js` et le
+  vrai fond) ; sur l'arbre d'avant : 11 rouges ; 5 mutations de plus (pid ignoré, missing_avatar pris pour
+  une photo, le compte pris pour l'acheteur, photo d'un autre hôte, écriture sur lecture ratée), toutes
+  tuées (17/17 au total). Banc `scripts/bancs/vestiaire-acheteur.cjs` : 390 et 1512, clair et sombre,
+  Messages (photo, initiales MD, inconnue, mauvais article) et fiche de vente (photo / « — »). Captures regardées.
 - Voisins verts : coherence, extension-zip, identite, moteur-offres, offres-auto-sites,
   vc-accepter-offre, numeros-vestiaire, traduction, quoi-de-neuf, vocabulaire-article,
   vestiaire-tout, garde-prix ; `npm run build`.

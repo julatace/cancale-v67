@@ -640,8 +640,23 @@
         // (`sellerPayment.status === 'done'`), le texte de Vestiaire tel quel (`displayDate`, ≤ 40 car. ; l'app le lit par
         // `dateEcriteVc`). Pas fait, ou pas de date ⇒ rien (jamais une date estimée à sa place).
         verseLe: st.sellerPayment && typeof st.sellerPayment === 'object' && st.sellerPayment.status === 'done' && typeof st.sellerPayment.displayDate === 'string' ? st.sellerPayment.displayDate.trim().slice(0, 40) : '',
-        moi: moiId, retour });
+        acheteurId: acheteurDeFrise(st, pid), moi: moiId, retour });
     } catch (_) {}
+  }
+  // 5.610 (11 déc., vestiaire-egalite — Julien : « la photo de l'acheteur n'apparaît pas » sur sa vente Vestiaire) L'IDENTIFIANT
+  // de l'acheteur, tel que la frise le porte pour « Contacter l'acheteur » (`steps.sellerShipment.actions.contact.customerId`,
+  // MESURÉ le 11 déc. : c'est la première moitié de la clé de SA conversation `{acheteur}-{article}`). Seulement s'il nomme CET
+  // article (`tracking.productId`, quand il est là), n'est pas le compte lui-même, et a la forme d'un identifiant. Rien d'autre
+  // de l'acheteur (ni nom, ni adresse) : sa photo et son pseudo viennent de `notePersonnesVc`, par cet identifiant.
+  function acheteurDeFrise(st, pid) {
+    try {
+      const ct = st && st.sellerShipment && st.sellerShipment.actions && st.sellerShipment.actions.contact;
+      if (!ct || typeof ct !== 'object') return '';
+      const id = typeof ct.customerId === 'string' || typeof ct.customerId === 'number' ? String(ct.customerId) : '';
+      const tp = ct.tracking && (typeof ct.tracking.productId === 'number' || typeof ct.tracking.productId === 'string') ? String(ct.tracking.productId) : '';
+      if (!/^\d{3,12}$/.test(id) || (moiId && id === String(moiId)) || (tp && tp !== String(pid))) return '';
+      return id;
+    } catch (_) { return ''; }
   }
   // 5.365 : la source d'une liste de ventes d'après son CHEMIN ('' = pas une liste de ventes).
   function sourceVentes(u) {
@@ -1179,6 +1194,58 @@
       let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
       const d = obj && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data) ? obj.data : obj;
       posterAvatarVc(stats ? (d && d.userInfo && typeof d.userInfo === 'object' ? d.userInfo : null) : d);
+    } catch (_) {}
+  }
+  // 5.610 (11 déc., vestiaire-egalite) — LA PHOTO DE PROFIL DES PERSONNES QUI TE PARLENT, par leur IDENTIFIANT Vestiaire, lue
+  // dans ce que la page a DÉJÀ reçu (aucune requête de VRM) ; formes MESURÉES le 11 déc. :
+  //   · la cloche (`notification-feed`, `…/v2`) : `data[].profileLink.path` = « /membres/profil-{id}.shtml » et
+  //     `data[].profilePicture.url` (la photo de CETTE personne) — pas de pseudo pris ici (le nom affiché n'est pas prouvé le sien) ;
+  //   · une conversation (`chat/channel/…`) : `data.buyer.{id, username, picture.path}` (l'autre personne ; `seller` = toi, ignoré) ;
+  //   · les offres (`…/negotiations`) : `buyer.{id, username, picture.path}` quand l'id y est.
+  // « missing_avatar » ⇒ `photo: ''` dit (pas de photo : l'app montre ses initiales). Jamais le compte lui-même ; jamais un nom
+  // réel, un e-mail, une adresse. Un identifiant qui n'a pas la forme ⇒ rien.
+  const personnesVcVues = new Map();
+  function photoPersonneVc(p) {
+    let v = typeof p === 'string' ? p.trim() : '';
+    if (!v) return null;
+    if (/missing_avatar|default_avatar|avatar_default/i.test(v)) return '';
+    if (/^\/?profil\/[\w.-]{1,120}$/.test(v)) v = 'https://images.vestiairecollective.com/' + v.replace(/^\//, '');
+    return /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(v) ? v : null;
+  }
+  function personneVcDe(id0, photo0, pseudo0) {
+    const id = typeof id0 === 'string' || typeof id0 === 'number' ? String(id0) : '';
+    if (!/^\d{3,12}$/.test(id) || (moiId && id === String(moiId))) return null;
+    const photo = photoPersonneVc(photo0);
+    const ps = typeof pseudo0 === 'string' ? pseudo0.trim() : '';
+    const pseudo = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(ps) ? ps : '';
+    if (photo == null && !pseudo) return null;
+    return { id, ...(photo != null ? { photo } : {}), ...(pseudo ? { pseudo } : {}) };
+  }
+  function notePersonnesVc(url, texte) {
+    try {
+      let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+      if (!DE_VC(url)) return;
+      const cloche = /\/notification-feed(?:\/v\d+)?\/?$/i.test(u.pathname);
+      const canal = /\/chat\/channel(?:\/[\w-]{0,60})?\/?$/i.test(u.pathname);
+      const negos = /\/negotiations\/?$/i.test(u.pathname);
+      if (!cloche && !canal && !negos) return;
+      let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
+      const d = obj && typeof obj === 'object' ? obj.data : null;
+      const out = [];
+      const pic = (b) => (b && b.picture && typeof b.picture === 'object' ? b.picture.path : (b && typeof b.picturePath === 'string' ? b.picturePath : ''));
+      if (cloche && Array.isArray(d)) {
+        for (const e of d.slice(0, 200)) {
+          const m = e && e.profileLink && typeof e.profileLink.path === 'string' ? /^\/membres\/profil-(\d{3,12})\.shtml$/.exec(e.profileLink.path) : null;
+          const ph = e && e.profilePicture && typeof e.profilePicture === 'object' ? (e.profilePicture.url || e.profilePicture.path) : '';
+          const p = m ? personneVcDe(m[1], ph, '') : null; if (p) out.push(p);
+        }
+      } else if (canal && d && typeof d === 'object') {
+        for (const c of (Array.isArray(d) ? d : [d]).slice(0, 100)) { const b = c && c.buyer; const p = b ? personneVcDe(b.id, pic(b), b.username) : null; if (p) out.push(p); }
+      } else if (negos && d) {
+        for (const c of (Array.isArray(d) ? d : [d]).slice(0, 100)) { const b = c && c.buyer; const p = b ? personneVcDe(b.id, pic(b), b.username) : null; if (p) out.push(p); }
+      }
+      const neufs = out.filter((p) => { const k = p.id + '|' + (p.photo == null ? '?' : p.photo) + '|' + (p.pseudo || ''); if (personnesVcVues.get(p.id) === k) return false; personnesVcVues.set(p.id, k); return true; });
+      if (neufs.length) post({ kind: 'vcpersonnes', personnes: neufs.slice(0, 200), moi: moiId });
     } catch (_) {}
   }
   function noteMoi(url, texte) {
@@ -2553,7 +2620,7 @@
             // 5.299 : une réponse d'ERREUR (401, 404, 500…) n'est ni une liste, ni un compte, ni un schéma.
             // 5.364 : TON changement de prix à la main (réponse JSON ou non) ⇒ la recette du prix.
             if (DE_VC(url) && res.status >= 200 && res.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(meth)) && !/json/i.test(String(ct || ''))) notePrixManuel(url, meth, res.status, corpsEnvoye, ent, '');
-            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
+            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
           } catch (_) {}
         }).catch(() => {});
       } catch (_) {}
@@ -2580,7 +2647,7 @@
             if ((DE_VC(url) || DE_STREAM(url)) && /^(POST|PUT)$/i.test(String(this.__vcMeth || ''))) noteEnvoi(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH);
             if (t && DE_STREAM(url) && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) noteStream(url, this.__vcMeth, this.status, t);
             if (DE_VC(url) && this.status >= 200 && this.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) notePrixManuel(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t && /json/i.test(String(ct || '')) ? t : '');
-            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
+            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
           } catch (_) {}
         });
       } catch (_) {}

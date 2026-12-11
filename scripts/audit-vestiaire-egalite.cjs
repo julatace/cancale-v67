@@ -61,6 +61,16 @@ const MUTATIONS = {
   // Le bordereau Vestiaire n'est plus tamponné de SON N°.
   'tampon-sans-num': { app: (s) => rem(s, "annotateAndDownloadBordereau(num||'',titre||'',bytes,null,{avantOuverture:verifier,site:'vestiaire'})", "annotateAndDownloadBordereau('',titre||'',bytes,null,{avantOuverture:verifier,site:'vestiaire'})", 'tampon-sans-num') },
   // La page Vestiaire clique (l'extension n'est plus en lecture seule).
+  // (F) La personne d'une conversation est prise même quand la clé désigne un AUTRE article.
+  'conv-pid-ignore': { ach: (s) => rem(s, "  if (p && p !== m[2]) return '';", "", 'conv-pid-ignore') },
+  // (F) L'image « pas de photo » de Vestiaire passe pour une photo (au lieu des initiales).
+  'avatar-manquant': { ach: (s) => rem(s, " && !/missing_avatar|default_avatar|avatar_default/i.test(txt(p.photo))", "", 'avatar-manquant') },
+  // (F) La frise rend le compte LUI-MÊME comme acheteur.
+  'frise-moi': { inj: (s) => rem(s, "if (!/^\\d{3,12}$/.test(id) || (moiId && id === String(moiId)) || (tp && tp !== String(pid))) return '';", "if (!/^\\d{3,12}$/.test(id)) return '';", 'frise-moi') },
+  // (F) Le fond range une photo venue d'un autre hôte.
+  'personnes-hote': { bg: (s) => rem(s, "const photo = ph === '' ? '' : ph && /^https:\\/\\/images\\.vestiairecollective\\.com\\/(?:[\\w=,.%-]{1,60}\\/){0,6}profil\\/[\\w.-]{1,120}$/i.test(ph) ? ph : null;\n    const ps = x && typeof x.pseudo", "const photo = ph === '' ? '' : ph && /^https:\\/\\//i.test(ph) ? ph : null;\n    const ps = x && typeof x.pseudo", 'personnes-hote') },
+  // (F) Une lecture ratée de `vc_personnes` écrit quand même (elle effacerait les personnes déjà rangées).
+  'personnes-lecture-ko': { bg: (s) => rem(s, "    const rows = await sbGet('app_data?id=eq.vc_personnes&select=data');\n    if (rows === null) return false;", "    const rows = await sbGet('app_data?id=eq.vc_personnes&select=data');", 'personnes-lecture-ko') },
   'page-clique': { infos: (s) => rem(s, "  const bientot = () =>", "  try { document.querySelector('button') && document.querySelector('button').click(); } catch (_) {}\n  const bientot = () =>", 'page-clique') },
 };
 if (args.includes('--mutations')) {
@@ -270,6 +280,88 @@ const charger = async (rel, nom, transforme, remplacements = {}) => {
     dit(/annotateAndDownloadBordereau\(num\|\|'',titre\|\|'',bytes,null,\{avantOuverture:verifier,site:'vestiaire'\}\)/.test(f), 'E1 le bordereau Vestiaire est tamponné de SON N° par LA fonction des bordereaux Vinted');
     dit(/imprimerBordereauVc\(\{bordId:v\.bordereau\.id,num:v\.num,titre:v\.titre,venteId:v\.id,original\}\)/.test(APP), 'E2 « Imprimer » passe le N° de LA vente (`v.num`, par identité)');
     dit(/const annotateAndDownloadBordereau = async/.test(APP) && /site: 'leboncoin'/.test(APP) && /await annotateAndDownloadBordereau\(numero, title, pdfBuf, pos, opts \|\| \{\}\)/.test(APP), 'E3 la même fonction sert Vinted, Leboncoin et Vestiaire');
+  });
+
+  // ── F. L'ACHETEUR VESTIAIRE : SA PHOTO DE PROFIL, PAR SON IDENTIFIANT (11 déc., Julien : « la pp n'apparaît pas ») ──
+  console.log('\nF. L’acheteur Vestiaire : photo de profil ou initiales, par SON identifiant seulement');
+  const ach = await essaie('src/vestiaire/acheteurVc.js chargé', () => charger('src/vestiaire/acheteurVc.js', 'ach', M && M.ach));
+  if (ach) await essaie('F-app', () => {
+    const P = 'https://images.vestiairecollective.com/profil/37559730-0123456789abcdef0123456789abcdef.jpg';
+    const pers = { 37559730: { photo: P, pseudo: 'lucie_b' }, 11111111: { photo: 'https://images.vestiairecollective.com/profil/missing_avatar.gif', pseudo: 'anna' },
+      22222222: { photo: 'https://exemple.com/profil/x.jpg', pseudo: '' }, 33333333: { photo: P } };
+    dit(ach.personneIdConvVc('37559730-72987282', '72987282') === '37559730', 'F1 la personne d’une conversation = la 1re moitié de SA clé (l’article concorde)');
+    dit(ach.personneIdConvVc('37559730-72987282', '99999999') === '', 'F2 la clé désigne un AUTRE article ⇒ personne (jamais devinée)', ach.personneIdConvVc('37559730-72987282', '99999999'));
+    dit(ach.personneIdConvVc('Même titre', '72987282') === '' && ach.personneIdConvVc('', '') === '', 'F3 une clé d’une autre forme (un titre…) ⇒ personne');
+    const a = ach.acheteurVenteVc({ acheteurId: '37559730', titre: 'Même titre' }, pers);
+    dit(a && a.photo === P && a.pseudo === 'lucie_b', 'F4 la vente porte l’identifiant lu sur SA frise ⇒ sa photo et son pseudo', JSON.stringify(a));
+    const m = ach.personneVc('11111111', pers);
+    dit(m && m.photo === null && m.pseudo === 'anna', 'F5 l’image « pas de photo » de Vestiaire (missing_avatar) ⇒ pas de photo : ses initiales', JSON.stringify(m));
+    dit(ach.personneVc('22222222', pers) === null, 'F6 une photo d’un autre hôte, sans pseudo ⇒ rien (aucun faux visage)');
+    dit(ach.acheteurVenteVc({ titre: 'Même titre' }, pers) === null && ach.acheteurVenteVc({ acheteurId: '37559730' }, null) === null, 'F7 vente sans identifiant, ou personnes pas lues ⇒ rien (jamais par le titre)');
+  });
+  await essaie('F-page', () => {
+    let s = lire('vinted-sync-extension/vc-inject.js'); if (M && M.inj) s = M.inj(s);
+    const morceau = (nom) => { const x = new RegExp('  function ' + nom + '\\([\\s\\S]*?\\n  \\}\\n').exec(s); if (!x) throw new Error(nom + ' introuvable'); return x[0]; };
+    const postes = [];
+    const ctx = { moiId: '50000001', location: { origin: 'https://fr.vestiairecollective.com' }, URL, post: (m) => postes.push(m), personnesVcVues: new Map() };
+    vm.createContext(ctx);
+    vm.runInContext("const DE_VC = (url) => { try { return /(^|\\.)vestiairecollective\\.com$/i.test(new URL(url, location.origin).hostname); } catch (_) { return false; } };\n"
+      + ['acheteurDeFrise', 'photoPersonneVc', 'personneVcDe', 'notePersonnesVc'].map(morceau).join('\n') + '\n;globalThis.__F = { acheteurDeFrise, notePersonnesVc };', ctx);
+    const { acheteurDeFrise, notePersonnesVc } = ctx.__F;
+    const st = (id, pid) => ({ sellerShipment: { actions: { contact: { customerId: id, tracking: { productId: pid } } } } });
+    dit(acheteurDeFrise(st(37559730, 72987282), '72987282') === '37559730', 'F8 la frise d’une vente : l’acheteur = `contact.customerId` (forme mesurée)');
+    dit(acheteurDeFrise(st('50000001', 72987282), '72987282') === '', 'F9 l’identifiant du compte lui-même n’est jamais pris pour l’acheteur');
+    dit(acheteurDeFrise(st(37559730, 11111111), '72987282') === '', 'F10 la frise d’un AUTRE article ⇒ rien');
+    notePersonnesVc('https://fr.vestiairecollective.com/api/notification-feed/v2', JSON.stringify({ data: [
+      { profileLink: { path: '/membres/profil-37559730.shtml' }, profilePicture: { url: 'https://images.vestiairecollective.com/profil/37559730-0123456789abcdef0123456789abcdef.jpg' }, title: 'Nom affiché' },
+      { profileLink: { path: '/membres/profil-11111111.shtml' }, profilePicture: { url: 'https://images.vestiairecollective.com/profil/missing_avatar.gif' } },
+      { profileLink: { path: '/membres/profil-50000001.shtml' }, profilePicture: { url: 'https://images.vestiairecollective.com/profil/moi.jpg' } },
+      { profileLink: { path: '/ailleurs' }, profilePicture: { url: 'https://images.vestiairecollective.com/profil/z.jpg' } }] }));
+    const p1 = (postes[0] && postes[0].personnes) || [];
+    dit(p1.length === 2 && p1[0].id === '37559730' && /profil\/37559730-/.test(p1[0].photo) && !p1[0].pseudo && p1[1].photo === '', 'F11 la cloche : la photo PAR le lien du profil ; « missing_avatar » dit « pas de photo » ; ni le compte, ni un lien d’une autre forme, ni le nom affiché', JSON.stringify(p1));
+    notePersonnesVc('https://fr.vestiairecollective.com/api/chat/channel/abc', JSON.stringify({ data: { buyer: { id: 22222222, username: 'marc.d', picture: { path: 'https://images.vestiairecollective.com/profil/22222222-aa.jpg' } }, seller: { id: 50000001 } } }));
+    const p2 = (postes[1] && postes[1].personnes) || [];
+    dit(p2.length === 1 && p2[0].id === '22222222' && p2[0].pseudo === 'marc.d', 'F12 une conversation : `buyer.{id, username, picture}` (l’autre personne)', JSON.stringify(p2));
+    const n0 = postes.length;
+    notePersonnesVc('https://exemple.com/api/chat/channel/abc', JSON.stringify({ data: { buyer: { id: 33333333, username: 'x' } } }));
+    notePersonnesVc('https://fr.vestiairecollective.com/api/products/1', JSON.stringify({ data: { buyer: { id: 33333333, username: 'x' } } }));
+    dit(postes.length === n0, 'F13 hors de Vestiaire, ou une autre adresse ⇒ rien n’est pris');
+    const code = morceau('notePersonnesVc').replace(/\/\/[^\n]*/g, '');
+    dit(!/fetch\(|XMLHttpRequest|\.click\(/.test(code) && (s.match(/notePersonnesVc\(url, t\)/g) || []).length >= 2, 'F14 aucune requête neuve : lu dans les réponses que la page a déjà reçues');
+  });
+  await essaie('F-fond', async () => {
+    const { faireFond } = require(path.join(__dirname, '_fond-vm.cjs'));
+    const src = path.join(tmp, 'background-f.js'); fs.writeFileSync(src, BG);
+    const P = 'https://images.vestiairecollective.com/profil/37559730-0123456789abcdef0123456789abcdef.jpg';
+    const lignes = { vc_personnes: { personnes: { 44444444: { photo: 'https://images.vestiairecollective.com/profil/44444444-bb.jpg', pseudo: 'ancien', at: '2026-12-01T00:00:00Z' } } } };
+    let lectureKO = false;
+    const URL_VC = 'https://fr.vestiairecollective.com/messages';
+    const fond = faireFond({ src, lignes, lectureKO: () => lectureKO, store: { vrmVcOnglets: { 8: { compte: 'vc1', at: Date.now() } } }, onglets: [{ id: 8, url: URL_VC, status: 'complete' }] });
+    const vc = { tab: { id: 8, url: URL_VC }, frameId: 0, url: URL_VC };
+    const r = await fond.envoyer({ from: 'cancale-vc', action: 'vcPersonnes', personnes: [{ id: '37559730', photo: P }, { id: '11111111', photo: '', pseudo: 'anna' }, { id: '22222222', photo: 'https://exemple.com/profil/x.jpg' }, { id: 'abc', pseudo: 'x' }] }, vc);
+    const pe = (lignes.vc_personnes && lignes.vc_personnes.personnes) || {};
+    dit(!!r && r.ok === true && pe['37559730'] && pe['37559730'].photo === P, 'F15 le fond range la photo PAR identifiant (`vc_personnes`)', JSON.stringify([r, pe['37559730']]));
+    dit(pe['11111111'] && pe['11111111'].photo === '' && pe['11111111'].pseudo === 'anna', 'F16 « pas de photo » rangé comme tel (initiales)', JSON.stringify(pe['11111111']));
+    dit(!pe['22222222'] && !pe.abc, 'F17 photo d’un autre hôte, identifiant d’une autre forme ⇒ rien rangé', JSON.stringify([pe['22222222'], pe.abc]));
+    dit(pe['44444444'] && pe['44444444'].pseudo === 'ancien', 'F18 les personnes déjà rangées restent (lu, fusionné, réécrit)');
+    lectureKO = true;
+    const avant = (fond.j.posts || []).length;
+    const ko2 = await fond.envoyer({ from: 'cancale-vc', action: 'vcPersonnes', personnes: [{ id: '55555555', pseudo: 'neuf' }] }, vc);
+    lectureKO = false;
+    dit(!!ko2 && ko2.ok === false && (fond.j.posts || []).length === avant, 'F19 lecture de la base ratée ⇒ AUCUNE écriture (rien d’effacé)', JSON.stringify([ko2, (fond.j.posts || []).length - avant]));
+    const ailleurs = await fond.envoyer({ from: 'cancale-vc', action: 'vcPersonnes', personnes: [{ id: '66666666', pseudo: 'x' }] }, { tab: { id: 8, url: 'https://www.vinted.fr/inbox' }, frameId: 0, url: 'https://www.vinted.fr/inbox' });
+    const cadre = await fond.envoyer({ from: 'cancale-vc', action: 'vcPersonnes', personnes: [{ id: '66666666', pseudo: 'x' }] }, { ...vc, frameId: 2 });
+    dit(ailleurs && ailleurs.ok === false && cadre && cadre.ok === false && !pe['66666666'] && !((lignes.vc_personnes.personnes || {})['66666666']), 'F20 hors de vestiairecollective.com, ou depuis un cadre ⇒ refus');
+    dit(!(fond.j.ailleurs || []).some((u) => /vestiaire/i.test(String(u && u.url || u))), 'F21 aucune requête vers Vestiaire');
+  });
+  await essaie('F-ecrans', () => {
+    const regleS = lire('api/_lib/vestiaire-regle.js');
+    dit(/acheteurId: typeof v\.acheteurId === 'string' && \/\^\\d\{3,12\}\$\/\.test\(v\.acheteurId\) \? v\.acheteurId : ''/.test(regleS), 'F22 la vente « à envoyer » garde l’identifiant de SON acheteur (`colisVcAPoster`)');
+    dit(/acheteurVenteVc\(v, vcEtat && vcEtat\.personnes\)/.test(APP) && /vc_personnes\)&select=[^`]*personnes:data->personnes/.test(APP), 'F23 Ventes : l’acheteur d’une vente Vestiaire par SON identifiant (`vc_personnes` projeté)');
+    dit(/personneVc\(personneIdConvVc\(conv, pid\), personnes\)/.test(APP) && /id=eq\.vc_personnes&select=p:data->personnes/.test(APP), 'F24 Messages : la personne d’une conversation Vestiaire par la clé de SA conversation');
+    const V = lire('src/natif/ecrans/Ventes.jsx');
+    dit(/r\.site === 'vestiaire' && \(r\.acheteurPhoto \|\| r\.acheteur\) \? <AvatarPersonne photo=\{r\.acheteurPhoto\}/.test(V) && /acheteurPhoto: photoAcheteur\(f\.acheteurPhoto\)/.test(lire('src/ventes/modeleVentes.js')), 'F25 la fiche de la vente montre la photo, sinon les initiales, sinon « — »');
+    dit(/vcacheteur: '5\.\d+\.\d+'/.test(APP) && /vcacheteur:'rangerVcPersonnes'/.test(lire('scripts/audit-coherence.cjs')), 'F26 capacité `vcacheteur` déclarée (EXT_CAPACITES, audit-coherence)');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);

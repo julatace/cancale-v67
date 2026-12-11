@@ -5407,6 +5407,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
     }
     // 5.586 (9 déc.) : la PHOTO DE PROFIL du compte Vestiaire de CET onglet, lue par la page (aucune requête de VRM).
+    // 5.610 (11 déc., vestiaire-egalite) : la photo de profil des personnes qui te parlent sur Vestiaire, par identifiant.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcPersonnes') {
+      (async () => {
+        try {
+          let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+          if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) { sendResponse({ ok: false }); return; }
+          const compteOnglet = await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi);
+          sendResponse({ ok: (await rangerVcPersonnes(msg.personnes, compteOnglet)) === true });
+        } catch (e) { sendResponse({ ok: false, error: String(e) }); }
+      })();
+      return true;
+    }
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcAvatar') {
       (async () => {
         try {
@@ -49628,12 +49640,55 @@ async function rangerVcTimeline(m, compte) {
         suivi: /^[A-Z0-9]{6,40}$/i.test(String(m.retour.suivi || '')) ? String(m.retour.suivi) : ((prev.retourVc && prev.retourVc.suivi) || ''),
         transporteur: String(m.retour.transporteur || (prev.retourVc && prev.retourVc.transporteur) || '').slice(0, 40), at: (prev.retourVc && prev.retourVc.at) || new Date().toISOString() } } : {}),
       ...(bord ? { bordereau: bord } : {}),
+      // 5.610 (11 déc., vestiaire-egalite) l'IDENTIFIANT de l'acheteur que la frise porte (`contact.customerId`) : gardé d'une
+      // lecture à l'autre, jamais effacé par une frise qui ne le dit pas. Rien d'autre de l'acheteur.
+      ...(/^\d{3,12}$/.test(String(m.acheteurId || '')) ? { acheteurId: String(m.acheteurId) } : prev.acheteurId ? { acheteurId: prev.acheteurId } : {}),
       compte: prev.compte || (compte && /^[\w-]{1,40}$/.test(compte) ? compte : '') };
     const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ...cur, ventes } }], 'id');
     if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
     return ok === true;
   });
   _vcVentesChaine = run.then(() => {}, () => {});
+  return run;
+}
+// ── 5.610 (11 déc., vestiaire-egalite) LES PERSONNES VESTIAIRE (photo de profil, pseudo public), PAR IDENTIFIANT ──
+// `vc_personnes.data.personnes[id] = { photo, pseudo, at, compte }` : lu, fusionné, réécrit (une lecture ratée n'écrit RIEN).
+// `photo: ''` = Vestiaire dit « pas de photo » ; une photo absente de la lecture garde la précédente. 2 000 personnes au plus
+// (les plus anciennes sortent). Une écriture à la fois (`_vcPersonnesChaine`). Le compte ne vient que de l'onglet.
+const VC_PERSONNES_MAX = 2000;
+let _vcPersonnesChaine = Promise.resolve();
+function personnesVcFusion(cur, liste, compte, at) {
+  const pers = Object.assign({}, cur && typeof cur === 'object' ? cur : {});
+  let change = 0;
+  for (const x of (Array.isArray(liste) ? liste : []).slice(0, 200)) {
+    const id = String((x && x.id) || '');
+    if (!/^\d{3,12}$/.test(id)) continue;
+    const ph = x && typeof x.photo === 'string' ? x.photo : null;
+    const photo = ph === '' ? '' : ph && /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(ph) ? ph : null;
+    const ps = x && typeof x.pseudo === 'string' ? x.pseudo.trim() : '';
+    const pseudo = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(ps) ? ps : '';
+    if (photo == null && !pseudo) continue;
+    const prev = pers[id] && typeof pers[id] === 'object' ? pers[id] : {};
+    const suiv = { photo: photo != null ? photo : (typeof prev.photo === 'string' ? prev.photo : null), pseudo: pseudo || prev.pseudo || '', at, compte: prev.compte || (compte && /^[\w-]{1,40}$/.test(compte) ? compte : '') };
+    if (suiv.photo === prev.photo && suiv.pseudo === prev.pseudo && prev.at) continue;
+    pers[id] = suiv; change++;
+  }
+  const ids = Object.keys(pers);
+  if (ids.length > VC_PERSONNES_MAX) ids.sort((a, b) => String(pers[a].at || '').localeCompare(String(pers[b].at || ''))).slice(0, ids.length - VC_PERSONNES_MAX).forEach((k) => { delete pers[k]; change++; });
+  return { personnes: pers, change };
+}
+function rangerVcPersonnes(liste, compte) {
+  const run = _vcPersonnesChaine.then(async () => {
+    const rows = await sbGet('app_data?id=eq.vc_personnes&select=data');
+    if (rows === null) return false;
+    const cur = (rows && rows[0] && rows[0].data) || {};
+    const { personnes, change } = personnesVcFusion(cur.personnes, liste, compte, new Date().toISOString());
+    if (!change) return true;
+    const ok = await supabaseUpsert('app_data', [{ id: 'vc_personnes', data: { ...cur, personnes, capturedAt: new Date().toISOString() } }], 'id');
+    if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
+    return ok === true;
+  }).catch(() => false);
+  _vcPersonnesChaine = run.then(() => {}, () => {});
   return run;
 }
 let _vcAnnoncesChaine = Promise.resolve();
