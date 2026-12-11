@@ -35,5 +35,6 @@ export default {
   "ad.dort.prixPasSaisi": "kein Preis erfasst",
   "ad.dort.meubleSansNom": "Möbel",
   "ad.dort.horsMeuble": "Noch nicht eingeräumt",
+  "ad.dort.partielCourt": "eine Lesung fehlt",
   "ad.dort.partiel": "Eine Lesung von Anzeigen oder Daten fehlt: die Beträge sind Mindestwerte.",
 };

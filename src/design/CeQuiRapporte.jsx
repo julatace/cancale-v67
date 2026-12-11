@@ -48,7 +48,7 @@ export default function CeQuiRapporte({ lignes, Segmente, fmt, etat }) {
                   {phrase ? <span className="vrm-cr-sous vrm-cr-delai">{phrase}</span> : null}
                   {/* (16 nov., lot aide-decision) La rentabilité RÉELLE : ce qui reste par vente (après achat et frais
                       notés, emballage compris s'il est saisi) et les jours MOYENS en ligne — avec leur couverture. */}
-                  <span className="vrm-cr-sous vrm-cr-reste" data-cr-reste="">
+                  <span className="vrm-cr-sous vrm-cr-reste" data-cr-reste="" data-cr-regle-reste="" title={tr('ad.reste.regle')}>
                     <span className="vrm-cr-bloc">{g.resteMoyen == null ? tr('ad.reste.pasSu') : tr('ad.reste.moyen', { prix: fmt(g.resteMoyen) })}</span>
                     {g.resteMoyen != null && g.nNet < g.n ? <> · <span className="vrm-cr-bloc" data-cr-reste-couv={`${g.nNet}/${g.n}`}>{tr('ad.reste.couv', { n: g.nNet, total: g.n })}</span></> : null}
                     {g.joursMoyen != null ? <> · <span className="vrm-cr-bloc">{tr('ad.reste.jours', { n: String(Math.round(g.joursMoyen)) })}</span></> : null}
@@ -100,7 +100,6 @@ export default function CeQuiRapporte({ lignes, Segmente, fmt, etat }) {
         <h2 className="vrm-display vrm-cr-titre">Ce qui rapporte le plus</h2>
         {C && C.n > 0 ? <span className="vrm-cr-note" data-cr-couv={`${C.nCout}/${C.n}`}>prix d’achat connus {C.nCout}/{C.n}</span> : null}
       </div>
-      <p className="vrm-cr-note vrm-cr-regle" data-cr-regle-reste="">{tr('ad.reste.regle')}</p>
       <Segmente label="Classer par" className="vrm-cr-axes" value={axe} onChange={choisir} options={Object.entries(AXES_RAPPORTE).map(([v, l]) => ({ v, l, data: { 'data-cr-choix': v } }))}/>
       {corps}
     </section>

@@ -72,22 +72,22 @@ export default function ArgentDort({ owner = '' }) {
   const A = useMemo(() => (pub && meubles && slots ? argentDortParMeuble({ meubles, slots, lignes: pub.lignes, cle: cleNum }) : null), [pub, meubles, slots]);
   const [ouvert, setOuvert] = useState(null);
   const tete = <div className="vrm-sv-carte-tete"><h2 className="vrm-display vrm-sv-carte-titre">{tr('ad.dort.titre')}</h2><span className="vrm-sv-note">{tr('ad.dort.note')}</span></div>;
+  // (11 déc., reprise #1832, v4) Une carte dont la seule valeur serait « — » n'est pas montrée (pas publiée, meubles pas lus,
+  // aucun meuble) : rien n'est perdu, elle apparaît dès qu'Annonces a publié et qu'un meuble existe.
+  if (!A || !meubles.length) return null;
   let corps;
-  if (!A) corps = <p className="vrm-ad-vide" data-ad-etat="passu">{!pub ? tr('ad.dort.pasPublie') : tr('ad.dort.meublesPasLus')}</p>;
-  else if (!meubles.length) corps = <p className="vrm-ad-vide" data-ad-etat="lu" data-ad-meubles="0">{tr('ad.dort.aucunMeuble')}</p>;
-  else {
+  {
     const h = A.horsMeuble;
     corps = (
       <div data-ad-etat="lu" data-ad-total={A.centimes == null ? '' : A.centimes} data-ad-n={A.n} data-ad-nprix={A.nPrix} data-ad-partiel={pub.partiel ? '1' : undefined}>
         <div className="vrm-ad-tout">
           <b className="vrm-display">{(A.nPrix < A.n || pub.partiel) && A.centimes != null ? tr('ad.dort.auMoins', { montant: eurosStock(A.centimes) }) : eurosStock(A.centimes)}</b>
-          <span>{tr('ad.dort.tout', { n: A.n })}{A.nPrix < A.n ? ' · ' + tr('ad.dort.sansPrix', { n: A.n - A.nPrix }) : ''}</span>
+          <span>{tr('ad.dort.tout', { n: A.n })}{A.nPrix < A.n ? ' · ' + tr('ad.dort.sansPrix', { n: A.n - A.nPrix }) : ''}{pub.partiel ? <> · <span data-ad-manque="lecture">{tr('ad.dort.partielCourt')}</span></> : null}</span>
         </div>
         <ol className="vrm-ad-liste">
           {A.meubles.map((m) => <Ligne key={m.id} id={m.id} nom={m.nom || tr('ad.dort.meubleSansNom')} g={m} ouvert={ouvert === m.id} basculer={() => setOuvert(ouvert === m.id ? null : m.id)}/>)}
           {h.n ? <Ligne id="_hors" nom={tr('ad.dort.horsMeuble')} g={h} ouvert={ouvert === '_hors'} basculer={() => setOuvert(ouvert === '_hors' ? null : '_hors')}/> : null}
         </ol>
-        {pub.partiel ? <p className="vrm-ad-note" data-ad-manque="lecture">{tr('ad.dort.partiel')}</p> : null}
       </div>
     );
   }

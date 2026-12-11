@@ -51,7 +51,7 @@ export default function VitesseEnvoi({ owner = '', maintenant = null }) {
           ))}
         </ol>
         {Rl && Rl.length ? Rl.map((r) => (
-          <p key={r.cle || '?'} className="vrm-ve-ralenti" role="status" data-ve-ralenti={r.cle} data-ve-avant={r.avant} data-ve-maintenant={r.maintenant}>
+          <p key={r.cle || '?'} className="vrm-ve-ralenti" data-ve-ralenti={r.cle} data-ve-avant={r.avant} data-ve-maintenant={r.maintenant}>
             {tr('ad.envoi.ralenti', { nom: r.nom || tr('ad.envoi.compte'), maintenant: texteDuree(r.maintenant), avant: texteDuree(r.avant) })}
           </p>
         )) : null}

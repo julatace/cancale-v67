@@ -24,34 +24,37 @@ export function PartageAidant({ appel, vue, Bouton, Segmente }) {
   const v = vue();
   const n = v && Array.isArray(v.items) ? v.items.length : 0;
   const date = (ms) => dateLoc(new Date(ms), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  // (11 déc., reprise #1832) v4 : une méta courte (12), des rangées de 56 (date d'expiration + lien sur une ligne coupée),
+  // deux contrôles au contour fin ; « Révoquer » n'est plus « danger » (ambre : interdit, src/CLAUDE.md) ; un seul plein.
+  const meta = { margin: 0, font: '400 12px/16px var(--n-police)', color: 'var(--n-encre-2)' };
   return (
     <div className="vrm-aidant-reglage" data-partage-aidant={E === undefined ? 'encours' : E === null ? 'passu' : String(E.liens.length)}>
-      <p className="vrm-aide" style={{ margin: '0 0 10px' }}>{tr('aidant.reglage.ce')}</p>
-      {E === undefined ? <p role="status">{tr('aidant.reglage.lecture')}</p> : E === null ? <p data-aidant-passu="">{tr('aidant.reglage.passu')}</p> : (
+      <p style={{ ...meta, marginBottom: 12 }}>{tr('aidant.reglage.ce')}</p>
+      {E === undefined ? <p role="status" style={meta}>{tr('aidant.reglage.lecture')}</p> : E === null ? <p data-aidant-passu="" style={meta}>— · {tr('aidant.reglage.passu')}</p> : (
         <>
-          {!n ? <p data-aidant-vide="">{tr('aidant.reglage.vide')}</p> : null}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>
+          {!n ? <p data-aidant-vide="" style={meta}>{tr('aidant.reglage.vide')}</p> : null}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0 16px' }}>
             <Segmente label={tr('aidant.reglage.duree')} value={String(heures)} onChange={(x) => setHeures(Number(x))}
               options={[{ v: '24', l: tr('aidant.reglage.h24'), data: { 'data-aidant-duree': 24 } }, { v: '168', l: tr('aidant.reglage.j7'), data: { 'data-aidant-duree': 168 } }]}/>
             <Bouton variante="primaire" data-aidant-creer="" occupe={occupe === 'creer'} disabled={!n || !!occupe} onClick={() => faire('creer', { heures, vue: v })}>{tr('aidant.reglage.creer')}</Bouton>
           </div>
-          <p style={{ fontWeight: 600, margin: '12px 0 6px' }} data-aidant-actifs={E.liens.length}>{E.liens.length ? tr('aidant.reglage.actifs', { n: E.liens.length }) : tr('aidant.reglage.aucun')}</p>
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <h3 style={{ margin: '0 0 4px', font: '700 15px/20px var(--n-police)', color: 'var(--n-encre)' }} data-aidant-actifs={E.liens.length}>{E.liens.length ? tr('aidant.reglage.actifs', { n: E.liens.length }) : tr('aidant.reglage.aucun')}</h3>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column' }}>
             {E.liens.map((l) => (
-              <li key={l.id} data-aidant-lien={l.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <code style={{ fontSize: 12, wordBreak: 'break-all' }} data-aidant-url="">{l.url}</code>
-                <span style={{ fontSize: 13 }} data-aidant-exp={l.exp || ''}>{tr('aidant.reglage.expire', { date: l.exp ? date(l.exp) : '—' })}</span>
-                <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Bouton variante="secondaire" data-aidant-copier={l.id} onClick={async () => { try { await navigator.clipboard.writeText(l.url); setCopie(l.id); setTimeout(() => setCopie(''), 2000); } catch (_) {} }}>{copie === l.id ? tr('aidant.reglage.copie') : tr('aidant.reglage.copier')}</Bouton>
-                  <Bouton variante="danger" data-aidant-couper={l.id} occupe={occupe === 'couper' + l.id} disabled={!!occupe} onClick={() => faire('couper', { id: l.id })}>{tr('aidant.reglage.couper')}</Bouton>
+              <li key={l.id} data-aidant-lien={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 56, borderTop: '1px solid var(--n-bord)' }}>
+                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' }}>
+                  <span style={{ font: '500 14px/20px var(--n-police)', color: 'var(--n-encre)' }} data-aidant-exp={l.exp || ''}>{tr('aidant.reglage.expire', { date: l.exp ? date(l.exp) : '—' })}</span>
+                  <span style={{ ...meta, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} data-aidant-url="">{l.url}</span>
                 </span>
+                <Bouton variante="secondaire" data-aidant-copier={l.id} onClick={async () => { try { await navigator.clipboard.writeText(l.url); setCopie(l.id); setTimeout(() => setCopie(''), 2000); } catch (_) {} }}>{copie === l.id ? tr('aidant.reglage.copie') : tr('aidant.reglage.copier')}</Bouton>
+                <Bouton variante="secondaire" data-aidant-couper={l.id} occupe={occupe === 'couper' + l.id} disabled={!!occupe} onClick={() => faire('couper', { id: l.id })}>{tr('aidant.reglage.couper')}</Bouton>
               </li>
             ))}
           </ul>
-          {E.liens.length && n ? <div style={{ marginTop: 10 }}><Bouton variante="secondaire" data-aidant-publier={n} occupe={occupe === 'publier'} disabled={!!occupe} onClick={() => faire('publier', { vue: v })}>{tr('aidant.reglage.publier', { n })}</Bouton></div> : null}
+          {E.liens.length && n ? <div style={{ marginTop: 12 }}><Bouton variante="secondaire" data-aidant-publier={n} occupe={occupe === 'publier'} disabled={!!occupe} onClick={() => faire('publier', { vue: v })}>{tr('aidant.reglage.publier', { n })}</Bouton></div> : null}
         </>
       )}
-      {erreur ? <p role="alert" data-aidant-erreur="" style={{ color: 'var(--n-ambre)' }}>{tr('aidant.reglage.erreur')}</p> : null}
+      {erreur ? <p role="alert" data-aidant-erreur="" style={{ ...meta, color: 'var(--n-encre)', marginTop: 8 }}>{tr('aidant.reglage.erreur')}</p> : null}
     </div>
   );
 }

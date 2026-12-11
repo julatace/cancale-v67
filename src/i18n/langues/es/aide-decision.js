@@ -35,5 +35,6 @@ export default {
   "ad.dort.prixPasSaisi": "precio no anotado",
   "ad.dort.meubleSansNom": "Mueble",
   "ad.dort.horsMeuble": "Aún sin guardar",
+  "ad.dort.partielCourt": "falta una lectura",
   "ad.dort.partiel": "Falta una lectura de anuncios o fechas: los importes son mínimos.",
 };
