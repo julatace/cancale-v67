@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
+  // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
+  { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.

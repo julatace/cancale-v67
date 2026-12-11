@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_robot_conseiller from './de/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './de/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './de/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './de/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -249,6 +250,7 @@ import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
   ...ecran_retrait_guide,
+  ...ecran_robot_conseiller,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
