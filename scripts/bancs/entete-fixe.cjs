@@ -205,6 +205,8 @@ function outils() {
       for (const fx of [0.03, 0.25, 0.5, 0.75, 0.97]) {
         const x = r.left + r.width * fx;
         const e = document.elementFromPoint(x, y);
+        // L'île (les messages passagers, src/natif/Ile.jsx) passe AU-DESSUS de tout par dessein : un point sous elle ne compte pas.
+        if (e && e.closest('.n-ile')) continue;
         if (!e || !(h.contains(e) || e === h)) rates.push(`${Math.round(x)},${Math.round(y)} : ${decrire(e)}`);
       }
       return { ok: !rates.length, rate: rates.join(' | ') };
@@ -251,7 +253,9 @@ async function geste(pg, cdp, W, dy) {
     let reste = dy;
     while (Math.abs(reste) > 2) {
       const pas = Math.max(-560, Math.min(560, reste));
-      const y0 = pas > 0 ? 700 : 180, y1 = y0 - pas, x = 200;
+      // Le doigt dans la gouttière de droite (hors des rangées : aucun toucher de rangée, aucun « glisser pour relier »),
+      // loin du bord gauche (le balayage « retour »).
+      const y0 = pas > 0 ? 700 : 180, y1 = y0 - pas, x = 382;
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] }).catch(() => {});
       const n = Math.max(2, Math.ceil(Math.abs(pas) / 16));
       for (let i = 1; i <= n; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (y1 - y0) * i / n }] }).catch(() => {});
