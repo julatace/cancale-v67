@@ -75,10 +75,10 @@ async function fabriquer(racine) {
     'preuve-adresse': { m: essai(() => PA.emailConfirmation('demo.vendeur@exemple.test', 'https://vrm.center/?confirmer-adresse=demonstration')) },
     // Un lien reçu en http (une adresse mal recopiée) : il n'est JAMAIS posé.
     'bilan-lien-http': { m: essai(() => BM.texteBilanMois({ libelle: 'octobre 2026', vendu: { etat: 'su', n: 1, eur: 50 }, recu: { etat: 'su', eur: 50 }, benefice: { etat: 'su', brut: 20, n: 1, nCout: 1, manque: [] }, meilleure: null }, { lien: 'http://vrm.center/api/compte?mode=bilan-mois&d=demonstration' })) },
-    'facture': { m: essai(() => FR.emailFacture({}, facture(), { via: 'vrm' })), facture: { c: facture(), montant: '74,90 €', libelle: 'Net à payer', fichier: 'Facture-FA-2026-0007.pdf' } },
-    'facture-tva': { m: essai(() => FR.emailFacture({}, facture({ regime: 'normal', taux: 20, totaux: { ht: 6242, tva: 1248, ttc: 7490 } }), { via: 'boite' })), facture: { montant: '74,90 €', libelle: 'Total TTC', fichier: 'Facture-FA-2026-0007.pdf' } },
-    'avoir': { m: essai(() => FR.emailFacture({}, facture({ type: 'avoir', numero: 'AV-2026-0002', origine: 'FA-2026-0007', totaux: { ht: -7490, tva: null, ttc: -7490 } }), { via: 'vrm' })), facture: { montant: '-74,90 €', libelle: 'Montant à rembourser', fichier: 'Avoir-AV-2026-0002.pdf' } },
-    'facture-anglais': { m: essai(() => FR.emailFacture({}, facture({ anglais: { mentions: [], paiement: '' } }), { via: 'vrm' })), facture: { montant: '74,90 €', libelle: 'Net à payer', fichier: 'Facture-FA-2026-0007.pdf' } },
+    'facture': { m: essai(() => FR.emailFacture({}, facture(), { via: 'vrm' })), facture: { c: facture(), montant: '74,90 €', libelle: 'Total payé', fichier: 'Facture-FA-2026-0007.pdf' } },
+    'facture-tva': { m: essai(() => FR.emailFacture({}, facture({ regime: 'normal', taux: 20, totaux: { ht: 6242, tva: 1248, ttc: 7490 } }), { via: 'boite' })), facture: { montant: '74,90 €', libelle: 'Total payé', fichier: 'Facture-FA-2026-0007.pdf' } },
+    'avoir': { m: essai(() => FR.emailFacture({}, facture({ type: 'avoir', numero: 'AV-2026-0002', origine: 'FA-2026-0007', totaux: { ht: -7490, tva: null, ttc: -7490 } }), { via: 'vrm' })), facture: { montant: '74,90 €', libelle: 'Montant remboursé', fichier: 'Avoir-AV-2026-0002.pdf' } },
+    'facture-anglais': { m: essai(() => FR.emailFacture({}, facture({ anglais: { mentions: [], paiement: '' } }), { via: 'vrm' })), facture: { montant: '74,90 €', libelle: 'Total payé', fichier: 'Facture-FA-2026-0007.pdf' } },
     'boite-factures': { m: essai(() => ({ sujet: 'Essai d’envoi de tes factures', ...FP.mailBoiteEssai() })) },
     'mail-essai': { m: essai(() => ME.mailEssai()) },
     'avis-suppression': { m: essai(() => CP.mailAvis({ quand: '11/12/2026' })) },
@@ -190,7 +190,7 @@ const MUTATIONS = [
   ['logo VRM distant revenu', 'api/_lib/mail-verre.js', 'color:${VERRE.encre}">VRM</span>`;', 'color:${VERRE.encre}"><img src="https://vrm.center/vrm-logo-v5-192.png" width="32" height="32" alt="VRM"></span>`;'],
   ['lien http accepté', 'api/_lib/mail-gabarit.js', "/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
   ['« via VRM » dans la facture', 'src/facturePro/regle.js', "    marque: { nom },\n  });", "    marque: { nom },\n  });\n  html = html.replace('</h1>', '</h1><p style=\"font-size:16px\">Envoyée via VRM</p>');"],
-  ['montant retiré de la facture', 'src/facturePro/regle.js', '      ...(total ? [total] : []),', ''],
+  ['montant retiré de la facture', 'src/facturePro/regle.js', '      ...lignesMontant,', ''],
   ['gris doux trop pâle', 'api/_lib/mail-verre.js', "gris: '#6B6B73', phrase", "gris: '#A2A2AA', phrase"],
   ['carte large et rigide', 'api/_lib/mail-verre.js', 'style="width:100%;max-width:${L}px"', 'style="width:640px"'],
 ];

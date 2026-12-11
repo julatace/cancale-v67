@@ -162,6 +162,9 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., revue textes/boutons) docs/passation/historique-interface-stock.md : l'offre aux J'aime Vestiaire demande d'abord
   // (prix, nombre de personnes) ; feuilles, rappels, synchronisation, Leboncoin, alertes dans la langue affichée.
   { id: 'revue-textes-boutons', date: '2026-12-07', titre: 'Offre aux J’aime : confirmée avant envoi', phrase: 'Le prix et le nombre de personnes, avant que rien ne parte.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
+  // (7 déc., fix-mails-cycle) historique-compta-urssaf-abonnement.md : conseils par e-mail pour tout compte, pages et liens
+  // dans ta langue, « sites de vente » plutôt que Vinted seul, factures Pro en pause si l'abonnement est coupé.
+  { id: 'mails-cycle-justes', date: '2026-12-07', titre: 'E-mails de VRM : justes et dans ta langue', phrase: 'Conseils réglables par tous, factures et liens plus clairs.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },

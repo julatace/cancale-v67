@@ -37,6 +37,31 @@ place le sujet « français seul » indiqué sous chaque onglet.
 | 5 | **Reset Password** | `{{- $en := eq (printf "%v" .Data.langue) "en" -}}{{ if $en }}Choose a new VRM password{{ else }}Choisis un nouveau mot de passe VRM{{ end }}` — français seul : `Choisis un nouveau mot de passe VRM` | `supabase/templates/recovery.html` |
 | 6 | **Reauthentication** | `{{- $en := eq (printf "%v" .Data.langue) "en" -}}{{ if $en }}Your VRM confirmation code{{ else }}Ton code de confirmation VRM{{ end }}` — français seul : `Ton code de confirmation VRM` | `supabase/templates/reauthentication.html` |
 
+## Les six notifications de sécurité (7 déc.)
+
+Supabase les range à part : **Authentication → Emails → onglet « Security »** (pas dans les
+onglets ci-dessus). Chacune a un **interrupteur** : tant qu'il est éteint, l'e-mail ne part
+pas, même avec le modèle collé. Pour chacune : **allumer**, coller le sujet (ligne `sujet`
+de `supabase/templates/sujets.json`) et le contenu :
+
+| onglet « Security » | contenu à coller |
+|---|---|
+| **Password changed** | `supabase/templates/password_changed.html` |
+| **Email address changed** | `supabase/templates/email_changed.html` |
+| **Identity linked** | `supabase/templates/identity_linked.html` |
+| **Identity unlinked** | `supabase/templates/identity_unlinked.html` |
+| **MFA method added** | `supabase/templates/mfa_factor_enrolled.html` |
+| **MFA method removed** | `supabase/templates/mfa_factor_unenrolled.html` |
+
+`node scripts/configurer-auth-production.mjs --appliquer` (avec `SUPABASE_ACCESS_TOKEN`
+dans ton terminal, jamais dans un chat) fait les six d'un coup : clés
+`mailer_subjects_<id>_notification`, `mailer_templates_<id>_notification_content` et
+`mailer_notifications_<id>_enabled = true`.
+
+« Email address changed » : le bouton « Ce n'est pas moi » **écrit à VRM** (l'adresse de
+`src/contact.js`) depuis l'ancienne adresse, l'ancienne et la nouvelle dans le message — la
+personne n'a plus accès au compte, Réglages ne l'aiderait pas.
+
 ## Ce que fait chaque e-mail
 
 - **Confirm signup** (29 nov., extension 5.460) : le **code à 6 chiffres** (`{{ .Token }}`)

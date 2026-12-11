@@ -59,7 +59,8 @@ function regles(id, src) {
       // (1er déc., v4) Deux liens : le bouton VML d'Outlook et le bouton HTML — plus de lien brut de secours.
       const hrefs = [...bloc.matchAll(/href="([^"]+)"/g)].map((x) => x[1]).filter((h) => h !== 'https://vrm.center');
       // (7 déc., accueil-parfait) Le lien de récupération porte la langue de SON bloc (`&amp;l=<langue>`) : la page s'ouvre dans la langue de l'e-mail.
-      const lienAttendu = m.id === 'recovery' ? `${m.lien}&amp;l=${nom}` : m.lien;
+      // (7 déc., fix-mails-cycle) « Ton adresse a changé » : le mailto de CE bloc (sujet dans sa langue), fabriqué par modeles-email.cjs.
+      const lienAttendu = m.id === 'recovery' ? `${m.lien}&amp;l=${nom}` : m.id === 'email_changed' ? (/href="(mailto:[^"]+)"/.exec(bloc) || [])[1] : m.lien;
       exige(hrefs.length === 2 && hrefs.every((h) => h === lienAttendu), `${nom} : le bouton (VML + HTML) doit pointer sur ${lienAttendu}`);
       exige(new RegExp(`data-vv="plein"[^>]*bgcolor="${VERRE.plein}"`).test(bloc) && new RegExp(`line-height:${VERRE.hauteurBouton}px`).test(bloc) && (bloc.match(/data-vv="plein"/g) || []).length === 1, `${nom} : UN bouton de ${VERRE.hauteurBouton} px absent`);
       exige(/<v:roundrect\b[^>]*href="/.test(bloc), `${nom} : le bouton à toute épreuve d’Outlook (VML) absent`);
@@ -82,6 +83,9 @@ function regles(id, src) {
   }
   if (id === 'recovery') exige(m.lien === LIEN_RECUPERATION && src.includes('https://vrm.center/recuperation.html#token_hash={{ .TokenHash }}&amp;type=recovery'), 'le lien de récupération n’a plus la forme qui marche');
   // (1er déc.) Les notifications de sécurité : « Ce n'est pas moi » ouvre Réglages → Appareils connectés (aucun jeton).
+  // (7 déc., fix-mails-cycle) « Ton adresse a changé » : la victime n'a plus le compte — le bouton ÉCRIT à VRM (mailto de
+  // src/contact.js) avec l'ancienne et la nouvelle adresse, jamais Réglages.
+  else if (id === 'email_changed') exige(/href="mailto:[^"@]+@[^"?]+\?subject=[^"]+&amp;body=\{\{ \.OldEmail \}\}[^"]*\{\{ \.Email \}\}"/.test(src) && !src.includes(LIEN_SECURITE) && !/ConfirmationURL|TokenHash|\.Token\b/.test(src), 'adresse changée : « Ce n’est pas moi » doit écrire à VRM (mailto, ancienne et nouvelle adresse), pas ouvrir Réglages');
   else if (m.securite) exige(m.lien === LIEN_SECURITE && src.includes(LIEN_SECURITE) && !/ConfirmationURL|TokenHash|\.Token\b/.test(src), 'notification de sécurité : le bouton doit ouvrir Réglages → Appareils (aucun jeton)');
   else if (m.lien) exige(src.includes('{{ .ConfirmationURL }}') && !src.includes('TokenHash'), 'le lien n’est pas {{ .ConfirmationURL }}');
   if (id === 'magic_link') exige(!!(m.code && m.lien), 'le lien de connexion doit porter le code {{ .Token }} ET le bouton (extension 5.330)');
@@ -129,7 +133,7 @@ if (go) {
         && ['sans-langue', 'sans-donnees', 'sans-cle'].every((c) => lire(c) === fr)
         && !/\{\{|\}\}/.test(fr + en)
         && (!m.code || [fr, en].every((h) => /data-vv="chiffres"[^>]*>482913<\/div>/.test(h) && /display:none;max-height:0[^>]*>[^<]{0,30}482913/.test(h)))   // (11 déc.) le code d'UN bloc, et tôt dans le pré-en-tête
-        && (!m.lien ? true : m.securite ? fr.includes('section=appareils') && !fr.includes('no value') : m.id === 'recovery' ? fr.includes('recuperation.html#token_hash=0123456789abcdef') : fr.includes('lgonxzrzjcqthjtbdpzo.supabase.co/auth/v1/verify'))
+        && (!m.lien ? true : m.securite ? (m.id === 'email_changed' ? fr.includes('mailto:') : fr.includes('section=appareils')) && !fr.includes('no value') : m.id === 'recovery' ? fr.includes('recuperation.html#token_hash=0123456789abcdef') : fr.includes('lgonxzrzjcqthjtbdpzo.supabase.co/auth/v1/verify'))
         && sujets[m.id].fr === m.sujet.fr && sujets[m.id].en === m.sujet.en && sujets[m.id]['sans-cle'] === m.sujet.fr;
       if (!ok) { console.error(`✗ ${m.id} : le rendu Go ne donne pas FR par défaut / EN si "en" / sujet par langue`); rouge++; }
     }

@@ -580,19 +580,30 @@ const SECOURS = { fr: 'Le bouton ne marche pas ? Copie ce lien dans ton navigate
 // (11 déc.) Le code s'écrit d'UN bloc, `{{ .Token }}` seul : aucun espace ni morceau (un appui long copie « 123456 »),
 // l'écart entre les chiffres est dessiné par codeVerre (letter-spacing). Ne pas remettre « 482 913 » en deux morceaux.
 const CODE = '{{ .Token }}';
+// (7 déc., fix-mails-cycle) « Ton adresse a changé » : la victime n'a PLUS accès au compte (l'adresse et souvent le mot
+// de passe sont à l'autre) — « Ce n'est pas moi » vers Réglages était une impasse. Le bouton ÉCRIT à VRM depuis l'ancienne
+// adresse (celle qui reçoit cet e-mail), l'ancienne et la nouvelle dans le message. L'adresse : src/contact.js, la seule
+// source ; vide ⇒ le bouton garde Réglages (jamais une adresse inventée, §2.3).
+const CONTACT = (() => { try { const s = fs.readFileSync(path.join(__dirname, '..', 'src', 'contact.js'), 'utf8'); const m = /export const CONTACT_EMAIL = '([^'@\s]+@[^'\s]+\.[^'\s]+)'/.exec(s); return m ? m[1] : ''; } catch (_) { return ''; } })();
+const SUJET_VOL = { fr: 'Mon adresse VRM a été changée sans moi', en: 'My VRM email was changed without me', es: 'Cambiaron mi dirección de VRM sin mí', it: 'Il mio indirizzo VRM è stato cambiato senza di me', de: 'Meine VRM-Adresse wurde ohne mich geändert' };
+const NOTE_VOL = { fr: 'Pas toi ? Le bouton nous écrit depuis cette adresse. Garde cet e-mail.', en: 'Not you? The button writes to us from this address. Keep this email.', es: '¿No has sido tú? El botón nos escribe desde esta dirección. Guarda este correo.', it: 'Non sei stato tu? Il pulsante ci scrive da questo indirizzo. Conserva questa e-mail.', de: 'Warst du das nicht? Der Button schreibt uns von dieser Adresse. Behalte diese E-Mail.' };
+const lienVol = (l) => `mailto:${CONTACT}?subject=${encodeURIComponent(SUJET_VOL[l])}&amp;body={{ .OldEmail }}%20-%3E%20{{ .Email }}`;   // les variables restent lisibles par le moteur de Supabase
 const bloc = (m, l) => {
   // (11 déc., lot emails-da-vrm) LA FORME v4 de l'app (api/_lib/mail-verre.js), la même que les e-mails que VRM envoie :
   // le mot VRM, le titre, UNE phrase, le CODE en grand sur sa plaque (un e-mail de code), LE bouton plein, la note ; le
   // pied sous la carte. Aucun visuel, aucun chapitre : un e-mail de compte reste COURT.
   const t = m[l], P = VERRE.police;
   const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
+  // (7 déc., fix-mails-cycle) « Ton adresse a changé » : le bouton ÉCRIT à VRM depuis l'ancienne adresse (voir lienVol).
+  const vol = m.id === 'email_changed' && CONTACT;
+  if (vol) t.note = NOTE_VOL[l];
   const ins = (x) => x.replace(/ ([?!:;»])/g, '\u00A0$1');
   const haut = teteVerre({ titreHtml: t.titre, surtitreHtml: surtitreDe(m, l) })
     + phraseVerre(ins(t.texte))
     + (m.code ? rang(codeVerre({ codeHtml: CODE, libelleHtml: t.libelle, validiteHtml: t.validite }), '26px 32px 0') : '')
     // (7 déc., accueil-parfait) Le lien de récupération porte la langue de CE bloc (`l=`) : la page /recuperation.html
     // s'ouvre dans la langue de l'e-mail (public/recuperation.textes.js), même sur un appareil où VRM n'a jamais tourné.
-    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), `${m.code ? '24px' : '26px'} 32px 0`) : '');
+    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : vol ? lienVol(l) : m.lien, motHtml: t.bouton }), `${m.code ? '24px' : '26px'} 32px 0`) : '');
   const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:14px;line-height:20px;color:${VERRE.gris}">${ins(t.note)}</p>`, '20px 32px 0') : '';
   const piedCarte = piedCarteVerre({ raisonHtml: ins(t.pied), liens: [['https://vrm.center', OUVRIR[l]]] });
   const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:13px;line-height:19px;color:${VERRE.gris}">${SIGNATURE[l]} · <a href="https://vrm.center" style="color:${VERRE.gris};text-decoration:underline">vrm.center</a></p>`;

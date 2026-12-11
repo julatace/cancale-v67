@@ -180,13 +180,20 @@ export function reserverDemande(d, { owner, id, maintenant = Date.now() }) {
   if (recentes.length >= MAX_DEMANDES_VENDEUR_JOUR) return { refus: 'trop-demandes' };
   return { data: { owner: String(owner || '').trim(), demandes: [...recentes, { id, at: new Date(maintenant).toISOString() }] } };
 }
-// La boîte VRM demande `n` liens à envoyer : combien en reste-t-il aujourd'hui
-// (jour UTC) pour toute l'installation ? Rend `{ k, data }`.
-export function reserverEnvois(d, { n, maintenant = Date.now() }) {
+// (7 déc., fix-mails-cycle) Un lien se compte quand il est ENVOYÉ, plus quand il est réservé :
+// la réservation d'avant (20 d'un coup, AVANT l'envoi) se perdait au premier refus de Gmail,
+// et deux passages ratés grillaient les 40 liens du jour pour 0 e-mail parti.
+//   liensRestants(d) : combien peuvent encore partir aujourd'hui (jour UTC), sans rien écrire ;
+//   compterEnvoi(d)  : le compteur après UN lien vraiment parti (`preuve-envoyee`).
+export function liensRestants(d, { maintenant = Date.now() } = {}) {
   const jour = new Date(maintenant).toISOString().slice(0, 10);
   const deja = d && d.jour === jour && Number.isSafeInteger(d.n) && d.n >= 0 ? d.n : 0;
-  const k = Math.max(0, Math.min(Number(n) || 0, PLAFOND_LIENS_JOUR - deja));
-  return { k, data: { jour, n: deja + k } };
+  return Math.max(0, PLAFOND_LIENS_JOUR - deja);
+}
+export function compterEnvoi(d, { maintenant = Date.now() } = {}) {
+  const jour = new Date(maintenant).toISOString().slice(0, 10);
+  const deja = d && d.jour === jour && Number.isSafeInteger(d.n) && d.n >= 0 ? d.n : 0;
+  return { jour, n: deja + 1 };
 }
 
 // L'email de confirmation (le serveur l'écrit, le script Gmail l'envoie tel quel).

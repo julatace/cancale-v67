@@ -20032,6 +20032,7 @@ async function confirmerAdresseParLien() {
   const etat = r && r.ok && j && j.ok ? (j.deja ? 'deja' : 'ok')
     : r && r.status === 410 ? 'perime'
     : r && r.status === 404 ? 'inconnu'
+    : r && r.status === 409 && j && j.raison === 'change' ? 'remplace'   // (7 déc.) l'ancien e-mail d'avant un « Renvoyer »
     : r && (r.status === 409 || r.status === 400) ? 'refus'
     : 'passu';
   poserConfAdr({ ...c, etat, adresse: (j && j.adresse) || '', message: (j && j.message) || '' });
@@ -20088,7 +20089,8 @@ function BandeauConfirmationAdresse({ onVoir }) {
     : c.etat === 'ok' ? <>Adresse <b>{c.adresse || 'de réception'}</b> confirmée ✓ : ses e-mails sont à toi.{voir}</>
     : c.etat === 'deja' ? <>Cette adresse{c.adresse ? <> (<b>{c.adresse}</b>)</> : null} était déjà confirmée ✓ — rien à faire.</>
     : c.etat === 'perime' ? <>Ce lien a expiré (il vaut 72 heures) : demande-en un nouveau.{voir}</>
-    : c.etat === 'inconnu' ? <>Lien d'un autre compte : ouvre-le connecté avec le compte qui a ajouté l'adresse.</>
+    : c.etat === 'inconnu' ? <>{tr('mcy.adr.inconnu')}{voir}</>
+    : c.etat === 'remplace' ? <>{tr('mcy.adr.remplace')}{voir}</>
     : c.etat === 'refus' ? <>{c.message || "Ce lien n'a pas pu servir."}{voir}</>
     : <>Adresse pas confirmée (serveur muet), rien n'est perdu. <button type="button" onClick={() => confirmerAdresseParLien()} style={{ border: 'none', background: 'transparent', color: C.accentTexte, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, padding: 0 }}>Réessayer</button></>;
   const fermable = c.etat !== 'attente' && c.etat !== 'encours';

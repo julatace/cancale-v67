@@ -49,7 +49,7 @@ import { modifierLigneCas } from './_lib/cas.js';   // (11 nov.) le journal par 
 // (9 nov.) Solo : la vente d'un compte hors offre ne sonne pas (api/_lib/plan-regle.js).
 import { venteHorsPlanServeur } from './_lib/plan-vendeur.js';
 import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
-import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, reserverEnvois, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
+import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, liensRestants, compterEnvoi, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
 import { sbCle } from './_lib/cle.js';
@@ -2425,13 +2425,15 @@ export async function modeScript(mode, req, res) {
     if (lignes === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
     const pretes = lignes.filter((l) => l && /^vrm_email_preuve_[0-9a-f]{40}$/.test(String(l.id || '')) && l.data && l.data.adresse && l.data.nonce && Date.parse(l.data.expire) > maintenant);
     // Le plafond de TOUTE l'installation : la boîte VRM envoie aussi les
-    // factures Pro, sur un quota Gmail partagé. Réservé par comparer-et-échanger
-    // AVANT de rendre les liens ; illisible ⇒ rien ne part (« pas su »).
+    // factures Pro, sur un quota Gmail partagé ; illisible ⇒ rien ne part (« pas su »).
+    // (7 déc., fix-mails-cycle) LU ici, plus réservé : le compteur monte dans `preuve-envoyee`, quand
+    // un lien est vraiment parti. Avant, 20 réservations perdues au premier refus de Gmail, deux fois,
+    // grillaient les 40 liens du jour pour 0 e-mail envoyé.
     let k = 0;
     if (pretes.length) {
-      const resa = await modifierNeutre(ID_LIENS_JOUR, (d) => { const r = reserverEnvois(d, { n: pretes.length, maintenant }); return r.k ? { data: r.data, valeur: r.k } : { valeur: 0 }; });
-      if (!resa) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-      k = resa.valeur || 0;
+      const lu = await modifierNeutre(ID_LIENS_JOUR, (d) => ({ valeur: Math.min(pretes.length, liensRestants(d, { maintenant })) }));
+      if (!lu) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
+      k = lu.valeur || 0;
     }
     const envois = pretes.slice(0, k)
       .map((l) => { const lien = lienConfirmation(l.id, jetonLien(cle, l.id, l.data.nonce, l.data.expire)); return { id: l.id, adresse: l.data.adresse, ...emailConfirmation(l.data.adresse, lien, l.data.langue) }; });
@@ -2496,7 +2498,10 @@ export async function modeScript(mode, req, res) {
       if (r.ok) { const j = await r.json(); if (Array.isArray(j)) n = j.length; }
     } catch (_) { n = null; }
     if (n === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-    res.status(200).json({ ok: true, ...(n ? {} : { deja: true }) });
+    // (7 déc., fix-mails-cycle) Le lien est PARTI : c'est maintenant qu'il compte dans les 40 du jour.
+    // Un compteur pas écrit ne défait rien (l'e-mail est parti, la demande est marquée) : il est dit.
+    const compte = n ? await modifierNeutre(ID_LIENS_JOUR, (d) => ({ data: compterEnvoi(d), valeur: true })) : null;
+    res.status(200).json({ ok: true, ...(n ? {} : { deja: true }), ...(n && !compte ? { compteur: 'pas-su' } : {}) });
     return;
   }
   if (!proprietaireCourant() && cloisonneeScript) { res.status(503).json({ ok: false, error: 'vendeur-inconnu', message: "VRM_OWNER_UID n'est pas réglé : je ne sais pas à quelle boutique appartient cette boîte." }); return; }

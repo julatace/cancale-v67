@@ -89,7 +89,8 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
       exige((h.match(/data-vv="plein"/g) || []).length <= 1, `G4 ${m.nom} : plus d’un bouton plein`);
       exige(!/<img\b|\bsrc=|url\(/i.test(h), `G5 ${m.nom} : ressource chargée (${(h.match(/<img\b[^>]*>|\bsrc="[^"]*"|url\([^)]*\)/i) || [''])[0].slice(0, 60)})`);
       const hrefs = [...h.matchAll(/href="([^"]*)"/g)].map((x) => x[1]);
-      exige(hrefs.every((x) => /^https:\/\//.test(x) || x === '{{ .ConfirmationURL }}'), `G5 ${m.nom} : lien pas https (${hrefs.filter((x) => !/^https:\/\//.test(x)).join(' ')})`);
+      // (7 déc., fix-mails-cycle) « Ton adresse a changé » : le bouton ÉCRIT à VRM (mailto, src/contact.js) — là seulement.
+      exige(hrefs.every((x) => /^https:\/\//.test(x) || x === '{{ .ConfirmationURL }}' || (/^supabase email_changed /.test(m.nom) && /^mailto:[^\s"<>@?]+@[^\s"<>?]+\?subject=/.test(x))), `G5 ${m.nom} : lien pas https (${hrefs.filter((x) => !/^https:\/\//.test(x)).join(' ')})`);
       exige(Buffer.byteLength(h) < 100 * 1024, `G6 ${m.nom} : ${Math.round(Buffer.byteLength(h) / 1024)} Ko`);
       // G8 (11 déc., Julien : « Mail que en blanc ») AUCUNE variante sombre — ne pas la remettre : ni media query sombre, ni
       // règle Outlook (`[data-ogsc]`/`[data-ogsb]`), ni « light dark » ; « clair seulement » déclaré (meta + color-scheme).

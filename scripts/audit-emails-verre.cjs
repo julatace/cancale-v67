@@ -102,7 +102,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     const sans = MV.sansSigne(html);
     exige(!/<img\b|\bsrc=|url\(/i.test(sans), `F4 ressource chargée : ${(sans.match(/<img\b[^>]*>|\bsrc="[^"]*"|url\([^)]*\)/i) || [''])[0].slice(0, 80)}`);
     const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((x) => x[1]);
-    exige(hrefs.every((h) => /^https:\/\//.test(h) || /^\{\{ \.ConfirmationURL \}\}$/.test(h)), `F4 lien qui n’est pas https : ${hrefs.filter((h) => !/^https:\/\//.test(h)).join(' ')}`);
+    // (7 déc., fix-mails-cycle) « Ton adresse a changé » : le bouton peut ÉCRIRE à VRM (mailto vers l'adresse de src/contact.js).
+    exige(hrefs.every((h) => /^https:\/\//.test(h) || /^\{\{ \.ConfirmationURL \}\}$/.test(h) || (modele && modele.id === 'email_changed' && /^mailto:[^\s"<>@?]+@[^\s"<>?]+\?subject=/.test(h))), `F4 lien qui n’est pas https : ${hrefs.filter((h) => !/^https:\/\//.test(h)).join(' ')}`);
     exige(!/src="data:|url\(data:/i.test(html), 'F4 image en base64');
     exige(Buffer.byteLength(html) < 100 * 1024, `F5 poids ${Math.round(Buffer.byteLength(html) / 1024)} Ko`);
     // F6 (11 déc., « Mail que en blanc ») : les e-mails n'existent qu'EN CLAIR — aucune variante sombre (ne pas la remettre).
@@ -121,7 +122,9 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     if (modele) {
       // (1er déc. soir) l'adresse seulement là où elle EST le sujet (changement d'adresse) : un e-mail de code n'en a pas besoin.
       const att = ['email_change', 'email_changed'].includes(modele.id) ? ['{{ .Email }}'] : [];
-      if (modele.lien) att.push(modele.lien);
+      // (7 déc., fix-mails-cycle) Hors français, plus de capture de l'app (elle est en français) ; « Ton adresse a changé »
+      // écrit à VRM (mailto) au lieu d'ouvrir Réglages.
+      if (modele.lien) att.push(modele.id === 'email_changed' ? 'href="mailto:' : modele.lien);
       if (modele.code) att.push('{{ .Token }}');
       if (modele.id === 'email_change') att.push('{{ .NewEmail }}');
       for (const a of att) exige(html.includes(a), `F7 variable ${a} absente`);

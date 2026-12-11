@@ -95,6 +95,7 @@ import ecran_kops_capte from './de/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './de/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_ventesEmailSites from './de/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './de/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './de/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './de/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './de/fiched.js';
 import ecran_vente_mail from './de/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -606,9 +607,9 @@ export default {
   "auth.lienAide.4": " kopiere den Link",
   "auth.lienAide.5": " (lange drücken → Link kopieren) und füge ihn hier ein — den Rest machen wir.",
   "auth.lienAide.confirmer": "Mit diesem Link bestätigen",
-  "auth.lienAide.label": "Bestätigungslink aus der E-Mail",
-  "auth.lienAide.placeholder": "E-Mail-Link hier einfügen",
-  "auth.lienAide.q": "Bestätigungslink öffnet sich nicht?",
+  "auth.lienAide.label": "6-stelliger Code oder Link aus der E-Mail",
+  "auth.lienAide.placeholder": "6-stelliger Code oder E-Mail-Link",
+  "auth.lienAide.q": "Code aus der E-Mail eingeben",
   "auth.lienConnexion": "Anmeldelink erhalten",
   "auth.lier.extension": "Melde dich hier an: Die Erweiterung in {navigateur} meldet sich mit an, nichts zu tippen.",
   "auth.parrain.offertPar": "Ein Geschenk von {nom}",
@@ -2676,6 +2677,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,

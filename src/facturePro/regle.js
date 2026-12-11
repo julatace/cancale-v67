@@ -1,6 +1,6 @@
 import { gabaritMail } from '../../api/_lib/mail-gabarit.js';
 import { traductionContenu, MESSAGE_DEFAUT_EN } from './anglais.js';
-import { langueFactureValide, traductionContenuL, MESSAGE_DEFAUT_L, biL, langueDe, mot, detailsPropres } from './langues.js';
+import { langueFactureValide, traductionContenuL, MESSAGE_DEFAUT_L, MESSAGE_DEFAUT_AVOIR_L, biL, langueDe, mot, detailsPropres } from './langues.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  LA FACTURE PRO — la règle (2 novembre)
 // ════════════════════════════════════════════════════════════════════════════
@@ -313,10 +313,14 @@ export function messageEmail(cfg, contenu) {
   // (10 nov.) Facture en anglais : le message par défaut est anglais PUIS français ;
   // un message écrit par le vendeur reste le sien, jamais traduit.
   const lg = langueDe(contenu);
-  const defautL = lg === 'en' ? MESSAGE_DEFAUT_EN : MESSAGE_DEFAUT_L[lg] || '';
-  const modele = String((cfg && cfg.message) || '').trim() || (defautL ? `${defautL}\n\n—\n\n${MESSAGE_DEFAUT}` : MESSAGE_DEFAUT);
-  const r = { numero: contenu.numero, acheteur: contenu.acheteur.nom, article: (contenu.lignes[0] || {}).designation || '', boutique: contenu.vendeur.nom };
-  const corps = modele.replace(/\{(numero|acheteur|article|boutique)\}/g, (_, k) => r[k] || '').slice(0, 3000);
+  // (7 déc., fix-mails-cycle) Un AVOIR sans message écrit par le vendeur : SON texte par défaut (« l'avoir …, qui annule
+  // la facture … »), jamais « la facture AV-… pour votre achat ».
+  const avoir = contenu.type === 'avoir';
+  const baseFr = avoir ? MESSAGE_DEFAUT_AVOIR_L.fr : MESSAGE_DEFAUT;
+  const defautL = avoir ? (lg !== 'fr' ? MESSAGE_DEFAUT_AVOIR_L[lg] || '' : '') : lg === 'en' ? MESSAGE_DEFAUT_EN : MESSAGE_DEFAUT_L[lg] || '';
+  const modele = String((cfg && cfg.message) || '').trim() || (defautL ? `${defautL}\n\n—\n\n${baseFr}` : baseFr);
+  const r = { numero: contenu.numero, acheteur: contenu.acheteur.nom, article: (contenu.lignes[0] || {}).designation || '', boutique: contenu.vendeur.nom, origine: contenu.origine || '' };
+  const corps = modele.replace(/\{(numero|acheteur|article|boutique|origine)\}/g, (_, k) => r[k] || '').slice(0, 3000);
   const libDoc = contenu.type === 'avoir' ? 'Avoir' : 'Facture';
   const sujet = `${lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc} ${contenu.numero} — ${contenu.vendeur.nom}`.slice(0, 200);
   return { sujet, corps };
@@ -468,13 +472,22 @@ export function emailFacture(cfg, contenu, { via = 'vrm', lien = '' } = {}) {
   // Le texte brut reste exactement SON message (l'aperçu « Message » de l'app).
   const total = totalDocument(contenu);
   const en = (fr) => (lg !== 'fr' ? `${fr} / ${mot(fr, lg)}` : fr);   // deux mots que le PDF n'a pas
+  // (7 déc., fix-mails-cycle) Dans l'E-MAIL, le montant dit ce qu'il est : une facture est DÉJÀ payée (« Total payé » et
+  // « Payée le <date> via <plateforme> », lus dans la mention de paiement du document), un avoir dit « Montant remboursé »
+  // en valeur positive. Avant : « Total à payer 85,00 € » sous un gros bouton. Le PDF (`totalDocument`) ne change pas.
+  const T = contenu.totaux;
+  const montant = total && T && Number.isInteger(T.ttc) ? euros(Math.abs(T.ttc)) : null;
+  const paye = contenu.type !== 'avoir' ? /payée le (\d{2}\/\d{2}\/\d{4})(?: via ([^.]+))?/.exec(String(contenu.paiement || '')) : null;
+  const lignesMontant = !montant ? []
+    : contenu.type === 'avoir' ? [[en('Montant remboursé'), montant]]
+    : [[en('Total payé'), montant], ...(paye ? [[en('Payée le'), paye[2] ? `${paye[1]} · ${paye[2]}` : paye[1]]] : [])];
   const { html } = gabaritMail({
     titre: `${doc} ${contenu.numero}`,
     preentete: `${doc} ${contenu.numero} en pièce jointe (PDF)${lg !== 'fr' ? ` / ${mot('en pièce jointe (PDF)', lg)}` : ''}.`,
     paras: corps.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean),
     chiffres: [
       [en('Numéro'), String(contenu.numero)],
-      ...(total ? [total] : []),
+      ...lignesMontant,
     ],
     apres: `${en('Pièce jointe')} : ${nomFichier(contenu)}`,
     ...(/^https:\/\/vrm\.center\/f\/[A-Za-z0-9_.-]{40,80}$/.test(String(lien || '')) ? { bouton: { mot: en('Voir ma facture'), url: lien } } : {}),

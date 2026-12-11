@@ -95,6 +95,7 @@ import ecran_kops_capte from './en/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './en/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_ventesEmailSites from './en/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './en/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './en/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
 import ecran_vente_mail from './en/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -606,9 +607,9 @@ export default {
   "auth.lienAide.4": " copy the link",
   "auth.lienAide.5": " (long press → Copy link) and paste it here — we’ll handle the rest.",
   "auth.lienAide.confirmer": "Confirm with this link",
-  "auth.lienAide.label": "Confirmation link from the email",
-  "auth.lienAide.placeholder": "Paste the email link here",
-  "auth.lienAide.q": "Confirmation link won’t open?",
+  "auth.lienAide.label": "6-digit code or link from the email",
+  "auth.lienAide.placeholder": "6-digit code or email link",
+  "auth.lienAide.q": "Enter the code from the email",
   "auth.lienConnexion": "Get a sign-in link",
   "auth.lier.extension": "Sign in here: the {navigateur} extension signs in too, nothing to type.",
   "auth.parrain.offertPar": "A gift from {nom}",
@@ -2676,6 +2677,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,

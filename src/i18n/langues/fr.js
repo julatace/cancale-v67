@@ -100,6 +100,7 @@ import ecran_kops_capte from './fr/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './fr/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_ventesEmailSites from './fr/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './fr/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './fr/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './fr/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './fr/fiched.js';
 import ecran_vente_mail from './fr/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -611,9 +612,9 @@ export default {
   "auth.lienAide.4": " copie le lien",
   "auth.lienAide.5": " (appui long → Copier le lien) et colle-le ici — on s'occupe du reste.",
   "auth.lienAide.confirmer": "Confirmer avec ce lien",
-  "auth.lienAide.label": "Lien de confirmation reçu par e-mail",
-  "auth.lienAide.placeholder": "Colle le lien du mail ici",
-  "auth.lienAide.q": "Le lien de confirmation ne s’ouvre pas ?",
+  "auth.lienAide.label": "Code à 6 chiffres ou lien reçu par e-mail",
+  "auth.lienAide.placeholder": "Code à 6 chiffres ou lien du mail",
+  "auth.lienAide.q": "Saisir le code de l’e-mail",
   "auth.lienConnexion": "Recevoir un lien de connexion",
   "auth.lier.extension": "Connecte-toi ici : l'extension {navigateur} se connecte aussi, rien à taper.",
   "auth.parrain.offertPar": "Offert par {nom}",
@@ -2681,6 +2682,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,

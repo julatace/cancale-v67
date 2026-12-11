@@ -95,6 +95,7 @@ import ecran_kops_capte from './es/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './es/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_ventesEmailSites from './es/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './es/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './es/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './es/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './es/fiched.js';
 import ecran_vente_mail from './es/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -606,9 +607,9 @@ export default {
   "auth.lienAide.4": " copia el enlace",
   "auth.lienAide.5": " (pulsación larga → Copiar enlace) y pégalo aquí — nosotros nos encargamos del resto.",
   "auth.lienAide.confirmer": "Confirmar con este enlace",
-  "auth.lienAide.label": "Enlace de confirmación recibido por e-mail",
-  "auth.lienAide.placeholder": "Pega aquí el enlace del correo",
-  "auth.lienAide.q": "¿El enlace de confirmación no se abre?",
+  "auth.lienAide.label": "Código de 6 cifras o enlace recibido por correo",
+  "auth.lienAide.placeholder": "Código de 6 cifras o enlace del correo",
+  "auth.lienAide.q": "Introduce el código del correo",
   "auth.lienConnexion": "Recibir un enlace de inicio de sesión",
   "auth.lier.extension": "Inicia sesión aquí: la extensión de {navigateur} también se conecta, nada que escribir.",
   "auth.parrain.offertPar": "Un regalo de {nom}",
@@ -2676,6 +2677,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,

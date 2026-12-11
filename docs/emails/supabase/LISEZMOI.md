@@ -1,9 +1,11 @@
-# Coller les e-mails de compte dans Supabase (11 déc. 2026, forme v4)
+# Coller les e-mails de compte dans Supabase (11 déc. 2026, forme v4 « carrée », en blanc)
 
 Ces 12 fichiers sont les e-mails que **Supabase** envoie à tes utilisateurs (inscription, code de connexion, mot de
-passe oublié…). Ils ont la même forme que les e-mails que VRM envoie lui-même : une carte unie, « VRM » en haut, un
-titre, une phrase, le code ou UN bouton noir (blanc la nuit), un pied court. Aucune image : rien ne reste vide quand la
-boîte bloque les images.
+passe oublié…). Ils ont la même forme que les e-mails que VRM envoie lui-même (11 déc., « carrés, propres et classe », EN BLANC
+SEULEMENT) : une carte blanche carrée sur une page gris très clair, en haut l'icône de VRM et le mot « VRM », un petit
+sur-titre en capitales, le titre, une phrase, le code (en grand, centré entre deux filets, copiable d'un bloc) et/ou UN
+bouton noir rectangulaire, puis le pied (pourquoi tu le reçois, « Ouvrir VRM ») et la signature. La seule image est
+l'icône de VRM (hébergée sur vrm.center) ; bloquée, elle laisse un carré noir « VRM ».
 
 Ne les modifie pas à la main : ils sont fabriqués par `scripts/modeles-email.cjs` (les mêmes octets que
 `supabase/templates/`). Je ne peux pas les poser dans Supabase moi-même : c'est ton geste, sans terminal.
@@ -54,8 +56,12 @@ Templates → Terminology », vérifiée le 11 déc.). Le rendu par le vrai mote
 
 ## Vérifier après avoir collé
 
-Depuis vrm.center, « Mot de passe oublié » avec ton adresse : l'e-mail arrive avec la carte blanche (noire si ton
-téléphone est en mode sombre), « VRM » en haut, le bouton « Changer mon mot de passe ».
+Depuis vrm.center, « Mot de passe oublié » avec ton adresse : l'e-mail arrive avec la carte blanche (blanche aussi
+si ton téléphone est en mode sombre : les e-mails n'existent qu'en clair), l'icône et « VRM » en haut, le bouton
+« Changer mon mot de passe ».
+
+« Ton adresse a changé » : si `src/contact.js` porte ton adresse de contact, son bouton « Ce n'est pas moi » écrit à VRM
+depuis l'ancienne adresse (la victime n'a plus accès au compte).
 
 ## Plus vite (facultatif, avec un terminal)
 
