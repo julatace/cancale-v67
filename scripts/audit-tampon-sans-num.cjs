@@ -25,7 +25,7 @@ const MUTATIONS = [
   ['src/impression/tampons.js', "titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true }", "titre: String(sansNum == null ? '' : sansNum).trim(), sansNum: true }", 'S1b état imprimé case N° éteinte'],
   ['src/lotSelection.js', "      annonceId: String((x.x && x.x.itemId) || o.itemId || '') };", "      annonceId: '' };", 'S3 Leboncoin sans identité'],
   ['src/impression/ApercuAvantImpression.jsx', "{!attenteVinted(itCourant) && NOM_SITE_APX[itCourant.site] ? (", "{NOM_SITE_APX[itCourant.site] || itCourant.site === 'vinted' ? (", 'S4 « Relier » sur Vinted'],
-  ['src/App.jsx', "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site) });", "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });", 'S5 chemin A4 sans état'],
+  ['src/ecrans/Impression.js', "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site) });", "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });", 'S5 chemin A4 sans état'],
 ];
 
 let ok = 0, ko = 0;
@@ -48,7 +48,8 @@ async function principal() {
   dit(lbc.annonceId === '3200000001' && vc.annonceId === 'p77' && eb.annonceId === '12345', 'S3 chaque ligne d’un autre site porte l’identité de SON annonce', { lbc: lbc.annonceId, vc: vc.annonceId, eb: eb.annonceId });
   const ap = sans(lire('src/impression/ApercuAvantImpression.jsx'));
   dit(/\{!attenteVinted\(itCourant\) && NOM_SITE_APX\[itCourant\.site\] \? \(/.test(ap) && /ouvrirLiaison\(id \? \{ site: NOM_SITE_APX\[itCourant\.site\], id \}/.test(ap) && /itCourant\.ligne && itCourant\.ligne\.annonceId/.test(ap), 'S4 « Relier » hors Vinted seulement, sur l’identité de l’annonce');
-  const app = sans(lire('src/App.jsx')), eq = sans(lire('src/ecrans/Equipe.jsx'));
+  // (11 déc., demarrage-30ko) Le texte de l'app RECOLLÉ (scripts/_source-app.cjs) : l'impression vit dans src/ecrans/Impression.js.
+  const app = sans(require('./_source-app.cjs').sourceAppCode(SRC)), eq = sans(lire('src/ecrans/Equipe.jsx'));
   const appels = [...app.matchAll(/texteDuCartouche\([^;]*\);/g)].map((m) => m[0]).concat([...eq.matchAll(/texteDuCartouche\([^;]*\);/g)].map((m) => m[0]));
   dit(appels.length >= 4 && appels.every((x) => /sansNum:/.test(x)), `S5 chaque chemin d’impression passe l’état à texteDuCartouche (${appels.filter((x) => /sansNum:/.test(x)).length}/${appels.length})`, appels.filter((x) => !/sansNum:/.test(x)));
 }
@@ -58,6 +59,7 @@ function prouver() {
   for (const [f, de, vers, nom] of MUTATIONS) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsn-'));
     for (const g of ['src/impression/tampons.js', 'src/lotSelection.js', 'src/impression/ApercuAvantImpression.jsx', 'src/App.jsx', 'src/ecrans/Equipe.jsx']) { fs.mkdirSync(path.dirname(path.join(tmp, g)), { recursive: true }); fs.copyFileSync(path.join(R, g), path.join(tmp, g)); }
+    fs.cpSync(path.join(R, 'src/ecrans'), path.join(tmp, 'src/ecrans'), { recursive: true });   // (11 déc.) l'app recollée lit ses écrans
     const p = path.join(tmp, f), s = fs.readFileSync(p, 'utf8');
     if (!s.includes(de)) { console.log(`❌ mutation introuvable : ${nom}`); continue; }
     fs.writeFileSync(p, s.replace(de, vers));
