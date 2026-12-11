@@ -26,7 +26,7 @@ export function relireAuRetour(cacheDepuis, maintenant) {
 
 // Branche la relecture sur la page : `relire()` au retour (ou `plusTard()` si l'écran est gardé caché).
 // Rend la fonction qui débranche.
-export function brancherRelectureRetour({ relire, estCache = () => false, plusTard = null, doc = (typeof document !== 'undefined' ? document : null), horloge = Date.now }) {
+export function brancherRelectureRetour({ relire, estCache = () => false, plusTard = null, doc = (typeof document !== 'undefined' ? document : null), horloge = () => Date.now() }) {
   if (!doc || typeof relire !== 'function') return () => {};
   let cacheDepuis = 0;
   const vis = () => {

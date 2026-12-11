@@ -70,6 +70,11 @@ async function juger(dir, muet) {
   dit(N(L5, null) === 2 && C.rondSelection(R5[3]).rond && C.rondSelection(R5[3]).on, 'A bordereau arrivé ⇒ N°250 coché d’office, « Imprimer 2 bordereaux »', N(L5, null));
   dit(R5[3].echeance && R5[3].echeance.sorte === 'lue', 'A sa date devient LUE (« avant le 15 déc. »)', R5[3].echeance);
 
+  const c5 = V.basculerCoche(L4, V.basculerCoche(L4, null, '24671030233'), '24671030233');
+  dit(N(L5, c5) === 2 && V.cochesEffectives(L5, c5).has('25090145006'), 'A arrivé APRÈS ses touchers : coché d’office quand même (son choix ne vaut que pour ce qu’il a vu)', [...V.cochesEffectives(L5, c5)]);
+  const c6 = V.basculerCoche(L5, c5, '25090145006');
+  dit(!V.cochesEffectives(L5, c6).has('25090145006') && N(L5, c6) === 1, 'A une fois vu et décoché, il le reste', [...V.cochesEffectives(L5, c6)]);
+
   // B — eBay et lecture
   const eb = M.rangeeEnvoyer({ cle: 'e:1', site: 'ebay', autreSite: true, ligneLot: L.ligneLotAutre({ __autre: 'eb', key: 'e:1', x: { orderId: '1' } }, 0), coches: new Set() });
   dit(!C.rondSelection(eb).rond && C.rondSelection(eb).raison === 'ebay' && C.motChoix(eb) === 'bc.sans.ebay', 'B eBay sans étiquette : pas de rond, « étiquette dans eBay » (jamais achetée, §2.8)', C.rondSelection(eb));
@@ -124,6 +129,7 @@ const MUTATIONS = [
   ['eBay sans étiquette dit « pas encore là »', 'ventes/choixBordereaux.js', "if (r.site === 'ebay') return 'ebay';", ''],
   ['estimation « en retard »', 'ventes/modeleVentes.js', "if (estimee && code === 'retard') code = 'estimee-depassee';", ''],
   ['la sélection ne change plus N', 'ventesVerre.js', 'if (s.has(cle)) s.delete(cle); else s.add(cle);', ''],
+  ['un bordereau arrivé après le choix n’est pas coché', 'ventesVerre.js', 'if (choix.vues instanceof Set) for (const c of cochesParDefaut(lignes)) if (!choix.vues.has(c)) s.add(c);', ''],
   ['relu même sans délai', 'relireBordereauxRetour.js', 'return b - a >= RETOUR_MIN_MS;', 'return true;'],
   ['écran caché relu tout de suite', 'relireBordereauxRetour.js', "if (estCache()) { if (typeof plusTard === 'function') plusTard(); return; }", ''],
   ['relecture au retour débranchée', 'ecrans/Comptabilite.jsx', "const offVisBord = brancherRelectureRetour({ relire, estCache: cache, plusTard: () => { aRelire = true; } });", 'const offVisBord = () => {};'],
