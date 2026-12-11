@@ -196,6 +196,14 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         const h1 = await pg.evaluate(() => { const z = document.querySelector('[data-ligne-temps="7"]'); return z ? [...z.querySelectorAll('[data-lt-quoi]')].map((e) => e.getAttribute('data-lt-quoi')) : null; });
         // ⚠️ Au téléphone, la fiche v4 ne déplie pas la ligne de temps sous « Tout voir » (constat du 11 déc., hors de ce lot) : H1 à 1512 seulement.
         if (!T.isMobile) dit(!!h1 && h1.includes('vendue') && h1.includes('versement'), 'H1 la frise de N°7 : vendue, versement', JSON.stringify(h1));
+        // H2 — chaque rangée « site · compte » de la fiche tient DANS sa carte : un nom de compte long se coupe par « … » (rouge
+        // avant : à 390, « Vinted · atelier_sneakers_paris_officiel » poussait l'état hors de la carte).
+        const h2 = await pg.evaluate(() => [...document.querySelectorAll('[data-fiche-site]')].filter((r) => r.getClientRects().length).map((r) => {
+          const g = r.closest('.n-v4a-g') || r.parentElement; const a = r.getBoundingClientRect(), c = g.getBoundingClientRect();
+          const t = r.querySelector('.n-v4a-t'), v = r.querySelector('.n-v4a-val'); const vr = v ? v.getBoundingClientRect() : null;
+          return { site: r.getAttribute('data-fiche-site'), deborde: Math.round(a.right - c.right), valDehors: vr ? Math.round(vr.right - c.right) : 0, coupe: t ? t.scrollWidth > t.clientWidth : false }; }));
+        if (h2.length) dit(h2.every((x) => x.deborde <= 1 && x.valDehors <= 1) && (!T.isMobile || h2.some((x) => x.coupe)), 'H2 les rangées « site · compte » tiennent dans leur carte (le nom long finit par « … »)', JSON.stringify(h2));
+        else if (T.isMobile) dit(false, 'H2 les rangées « site · compte » de la fiche sont rendues', 'aucune [data-fiche-site]');
         if (CAP) { const f = pg.locator('[data-ligne-temps="7"]').first(); await f.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(CAP, `frise-${nomCap}.png`) }).catch(() => {}); }
         // ── S1 : Stock › Articles › Choisir ⇒ trois articles cochés, la barre de série ; « Déplacer » compte 3/3 ──
         await aller(pg, 'garage', null, 3000);
@@ -227,6 +235,12 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
           const chemin = (n) => { const out = []; for (let e = n; e && out.length < 6; e = e.parentElement) out.push((e.tagName || '').toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '')); return out.join('<'); };
           return { dessus: !!(el && bar.contains(el)), dansEcran: r.bottom <= innerHeight + 1 && r.top >= 0, r: [Math.round(r.top), Math.round(r.bottom)], n: document.querySelectorAll('[data-v2-serie]').length, barre: chemin(bar), dessusEst: chemin(el) }; });
         dit(!!vue && vue.dessus && vue.dansEcran, 'S1c la barre de série est visible, au-dessus de tout', JSON.stringify(vue));
+        // S1d — la pastille « N changements en attente » (les écritures du banc restent en file) ne se pose JAMAIS sur la barre de
+        // série : elle monte au-dessus d'elle (rouge avant, à 1512). Absente ⇒ rouge : le contrôle ne mesurerait rien.
+        const s1d = await pg.evaluate(() => { const p = document.querySelector('[data-file-envoi]'), bar = document.querySelector('[data-v2-serie]'); if (!p || !bar) return { p: !!p, bar: !!bar };
+          const a = p.getBoundingClientRect(), b = bar.getBoundingClientRect(); const croise = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          return { p: true, bar: true, croise, pastille: [Math.round(a.top), Math.round(a.bottom)], barre: [Math.round(b.top), Math.round(b.bottom)] }; });
+        dit(s1d.p && s1d.bar && !s1d.croise, 'S1d la pastille « changements en attente » ne recouvre pas la barre de série', JSON.stringify(s1d));
         if (CAP) await pg.screenshot({ path: path.join(CAP, `stock-serie-${nomCap}.png`) }).catch(() => {});
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, 'aucun débordement horizontal', `${deb}px`);
