@@ -25,14 +25,14 @@
 /* ── (11 déc., ebay-incroyable) « Photos préparées dans VRM » en tête du bloc Photos du formulaire eBay (src/ebay/ChoixPhotosVrm.jsx).
    v4 : la surface des listes, l'encre, aucune couleur d'accent ; une photo choisie = contour d'encre + son rang (« Principale » pour
    la 1re). Cibles 44 (la vignette 88, les flèches 44) ; la grille passe à la ligne, rien ne déborde à 390. */
-.ephv { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0 0 14px; padding: 12px; border-radius: 16px;
+.ephv { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0 0 14px; padding: 12px 8px; border-radius: 16px;
   background: var(--n-v3-surface-2, var(--n-carte-2, transparent)); }
-.ephv-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.ephv-tete { padding: 0 4px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
 .ephv-titre { font: 600 15px/20px var(--n-police, inherit); color: var(--n-v3-encre, var(--n-encre)); min-width: 0; overflow-wrap: anywhere; }
 .ephv-compte { flex: none; font: 400 13px/18px var(--n-police, inherit); color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
 .ephv-ligne { margin: 0; font: 400 13px/18px var(--n-police, inherit); color: var(--n-v3-gris, var(--n-encre-2)); }
 .ephv-msg { color: var(--n-v3-encre, var(--n-encre)); font-weight: 600; }
-.ephv-grille { display: grid; grid-template-columns: repeat(auto-fill, 88px); gap: 8px; min-width: 0; }
+.ephv-grille { display: grid; grid-template-columns: repeat(auto-fill, 88px); gap: 6px; min-width: 0; }
 .ephv-tuile { display: flex; flex-direction: column; width: 88px; min-width: 0; }
 .ephv-vignette { position: relative; width: 88px; height: 88px; min-height: 44px; padding: 0; margin: 0; border: 2px solid transparent; border-radius: 12px;
   overflow: hidden; background: var(--n-carte, transparent); cursor: pointer; }
