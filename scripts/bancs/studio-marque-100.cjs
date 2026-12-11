@@ -32,7 +32,11 @@ const VIGNETTE_SURE = 300;   // la boîte (petit côté) à partir de laquelle l
 const sans = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/^export /gm, '').replace(/^import [^\n]*\n/gm, '');
 const bloc = (f, noms) => `const __${noms[0]} = (() => {\n${sans(f)}\nreturn { ${noms.join(', ')} };\n})();\nconst { ${noms.join(', ')} } = __${noms[0]};`;
 const src = [sans('src/enAttente/filigraneCle.js'), bloc('src/photoEmpreinte.js', ['empreinteDepuisPixels', 'distanceEmpreintes', 'SEUIL_PHOTO']), bloc('src/atelier/reconnaissance.js', ['registreDe', 'reconnaitreAnnonce', 'photoDansArticle'])].join('\n;\n');
-const CLES = Array.from({ length: 2 }, () => crypto.randomBytes(32).toString('hex'));
+// `--cle=N` : les deux clés tirées de N (reproductible) ; sans lui, deux clés au hasard. La lecture DÉPEND de la clé (mesuré le
+// 11 déc. : d'une clé à l'autre, la même chaîne passe de 24/24 à 18/24) : un résultat se donne sur PLUSIEURS clés.
+const GRAINE = (process.argv.find((a) => a.startsWith('--cle=')) || '').split('=')[1] || '';
+const CLES = Array.from({ length: 2 }, (_, i) => GRAINE ? crypto.createHash('sha256').update(`vrm-banc-cle-${GRAINE}-${i}`).digest('hex') : crypto.randomBytes(32).toString('hex'));
+const SORTIE = (process.argv.find((a) => a.startsWith('--sortie=')) || '').split('=')[1] || '';
 
 (async () => {
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-gpu', '--disable-accelerated-2d-canvas'] });
@@ -134,7 +138,7 @@ const CLES = Array.from({ length: 2 }, () => crypto.randomBytes(32).toString('he
   console.log(`— F : ${res.faux} faux (sans filigrane ${res.sansTotal}, autre clé ${res.autreTotal}, identiques ${res.identiques.justes}/${res.identiques.total})`);
   if (res.erreurs.length) console.log(res.erreurs.slice(0, 10).join('\n'));
   const vert = lS === tS && res.faux === 0 && res.identiques.justes === res.identiques.total && vSure.every(([, c]) => c.lus === c.total) && !Object.keys(res.photoAutre).length;
-  if (!MUT) fs.writeFileSync(path.join(RACINE, 'docs', 'passation', '2026-12-11-studio-marque-100.resultat.json'), JSON.stringify({ articles: NA, photos: NA * 3, S: res.S, totalS: [lS, tS], M: res.M, vignetteSure: VIGNETTE_SURE, faux: res.faux, sans: res.sansTotal, autre: res.autreTotal, identiques: res.identiques, photoExacte: [res.photoJuste, res.photoTotal], photoAucune: res.photoRien, photoAutre: res.photoAutre }, null, 1));
+  if (!MUT) fs.writeFileSync(SORTIE || path.join(RACINE, 'docs', 'passation', '2026-12-11-studio-marque-100.resultat.json'), JSON.stringify({ cle: GRAINE || 'hasard', articles: NA, photos: NA * 3, S: res.S, totalS: [lS, tS], M: res.M, vignetteSure: VIGNETTE_SURE, faux: res.faux, sans: res.sansTotal, autre: res.autreTotal, identiques: res.identiques, photoExacte: [res.photoJuste, res.photoTotal], photoAucune: res.photoRien, photoAutre: res.photoAutre }, null, 1));
   console.log(vert ? `studio-marque-100${MUT ? ' (mutation ' + MUT + ')' : ''} : VERT` : `studio-marque-100${MUT ? ' (mutation ' + MUT + ')' : ''} : ROUGE`);
   process.exit(vert ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });
