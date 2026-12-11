@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
+  { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.
   // (10 déc. après-midi — « des onglets pour chaque cas ; retour va avec litige ») la quatrième case, Achats et Ventes.
   { id: 'ventes-quatre-cases', date: '2026-12-10', titre: 'Ventes : en cours, terminées, annulées, retours', phrase: 'Une case par cas ; les retours et les litiges ensemble.', tab: 'ventes', pour: 'tous', mode: 'tous' },

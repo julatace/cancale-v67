@@ -68,7 +68,7 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       // B10 — « Toutes · N » : les mêmes rangées v4 que les autres cases (vignette, « Modèle · taille », prix à droite), à la gouttière
       await aller(o, 'ventes');
       await o.pg.locator('[data-vq-toutes]').first().click({ timeout: 8000 }).catch(() => {});
-      await o.pg.waitForSelector('[data-vt-rang]', { timeout: 15000 }).catch(() => {});
+      await o.pg.waitForFunction(() => { const r = document.querySelector('[data-vt-rang]'); return r && r.getBoundingClientRect().height > 0; }, null, { timeout: 20000 }).catch(() => {});   // peinte, pas seulement montée (machine chargée)
       await att(o.pg, 800);
       const vt = await o.pg.evaluate(() => { const rs = [...document.querySelectorAll('[data-vt-rang]')]; const l = rs[0] ? rs[0].closest('.n-v3-liste') : null; const r = l ? l.getBoundingClientRect() : null;
         const h = rs[0] ? Math.round(rs[0].getBoundingClientRect().height) : 0; const ancien = !!document.querySelector('.vrm-ventes-toutes .n-vl-tel, .vrm-ventes-toutes [data-vl-rang]');
@@ -132,6 +132,31 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const attendu = sombre ? 'rgb(245, 245, 247)' : 'rgb(22, 24, 29)';
       dire(plein === attendu, `${v} · B5 Feuille · bouton plein ${plein || 'pas vu'} (attendu ${attendu})`);
       await cap(o, theme, 'feuille-photos');
+      // B13 — Menu → Photos, À distance, Extension : aucun bloc VISIBLE de plus de 12 mots (le détail est derrière « Pourquoi ? »)
+      const longs = () => o.pg.evaluate(() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const vus = new Set(); let n;
+        while ((n = w.nextNode())) { const e = n.parentElement; if (!e || vus.has(e) || e.closest('style,script,[hidden],[aria-hidden="true"]')) continue; vus.add(e); const r = e.getBoundingClientRect(); if (!r.height || !r.width) continue;
+          const mots = (e.innerText || '').trim().split(/\s+/).filter((m) => /[\p{L}\d]/u.test(m)).length; if (mots > 12 && e.childElementCount < 3) out.push(mots + ' : ' + e.innerText.trim().slice(0, 50)); } return out; });
+      const lg = { photos: await longs() };
+      for (const [nom, lib] of [['distance', 'À distance'], ['extension', 'Extension']]) {
+        await aller(o, 'menu'); await o.pg.getByText(lib, { exact: true }).first().click({ timeout: 8000 }).catch(() => {}); await att(o.pg, 2500);
+        await o.pg.evaluate(() => window.scrollTo(0, 1e6)); await att(o.pg, 400); lg[nom] = await longs();
+      }
+      dire(Object.values(lg).every((l) => !l.length), `${v} · B13 Menu · Photos, À distance, Extension : aucun texte visible de plus de 12 mots (${JSON.stringify(lg).slice(0, 300)})`);
+      // B14 — Menu : le « ? » de « Une question ? » ne passe pas seul à la ligne ; son champ fait 44 px
+      await aller(o, 'menu'); await att(o.pg, 800);
+      const q = await o.pg.evaluate(() => { const t = [...document.querySelectorAll('.n-tuile-menu-libelle')].find((e) => /question/i.test(e.textContent)); if (!t || !t.firstChild) return null;
+        const tx = t.firstChild; const L = tx.textContent.length; const r = (i) => { const g = document.createRange(); g.setStart(tx, i); g.setEnd(tx, i + 1); return Math.round(g.getBoundingClientRect().top); };
+        return { seul: r(L - 1) !== r(L - 3) }; });
+      await o.pg.locator('[data-question-ouvrir]').first().click({ timeout: 8000 }).catch(() => {});
+      await o.pg.waitForSelector('[data-question-champ]', { timeout: 10000 }).catch(() => {}); await att(o.pg, 600);
+      const hq = await o.pg.evaluate(() => { const c = document.querySelector('[data-question-champ]'); return c ? Math.round(c.getBoundingClientRect().height) : 0; });
+      dire(!!q && !q.seul && hq >= 44, `${v} · B14 Menu · « Une question ? » sur sa ligne (${JSON.stringify(q)}), champ ${hq} px`);
+      await cap(o, theme, 'une-question');
+      // B15 — les prix : deux décimales partout (« 53,00 € »), Ventes · À envoyer comme « Toutes »
+      await aller(o, 'ventes');
+      await o.pg.waitForSelector('[data-vn-rang]', { timeout: 15000 }).catch(() => {}); await att(o.pg, 800);
+      const pv = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang] .n-v3-ligne-valeur')].map((e) => e.textContent.trim()).filter((t) => /€/.test(t)).slice(0, 8));
+      dire(pv.length > 0 && pv.every((t) => /\d,\d\d[   ]€$/.test(t)), `${v} · B15 Ventes · prix à deux décimales (${pv.slice(0, 4).join(' | ') || 'pas vus'})`);
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
@@ -150,7 +175,9 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
           const geste = v ? v.querySelector('[data-v4-vide-geste]') : null; const ligne = v ? v.querySelector('.n-v4-vide-ligne') : null;
           return { vu: !!(r && r.height > 0), geste: geste ? geste.innerText.trim() : '', mots: ligne ? ligne.innerText.trim().split(/\s+/).length : 0, gauche: r ? Math.round(r.left) : null,
             attente: !!document.querySelector('.vrm-main [data-v2-chiffres], .vrm-main [data-arg-v4-barre]'), paragraphe: !!document.querySelector('[data-compta-pas-calcule]') }; });
-        dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
+        // (et rien de l'ancien design sous lui : les replis « Gains et versements… » d'Argent, vides, restent cachés)
+        e.replis = await o.pg.evaluate(() => { const d = document.querySelector('[data-compta-q="detail"]'); return !!(d && d.getBoundingClientRect().height > 0); });
+        dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe && !e.replis, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
         await cap(o, 'sombre', tab + '-sans-compte');
       }
       // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer une étagère »

@@ -25,6 +25,33 @@ Paramètres, le « + », feuilles et fiches, base vide, base de 1 000 articles.
 Captures avant/après : `scratchpad/captures-10dec/bugs-iphone/{avant,apres}/390-{sombre,clair}-*.png`
 (hors dépôt).
 
+## Deuxième passe (10–11 déc., « fais tout, tout ce que tu peux améliorer »)
+
+Même branche, un commit par point ; banc `bugs-iphone-10dec.cjs` étendu (B7 à B15), rouge sur le
+build d'avant, vert après. Captures : `scratchpad/captures-10dec/bugs-iphone/apres-2/` (hors dépôt).
+
+| # | point | cause / geste | preuve |
+|---|---|---|---|
+| B7 | Ventes (1 000 articles) : 48 + 912 + 30 + 0 = 990 contre « Toutes · 1 002 » | la liste En route s'arrête à 45 jours (`LIMITE_ENVOYES_J`) : 12 ventes « en acheminement » plus anciennes n'étaient dans aucune case. « En cours » compte maintenant à envoyer + en route + TOUTES les autres en cours (`autresEnCours`, src/ventes/quatreCases.js, par identité `site:tx`) | avant 990 ≠ 1 002, après 60 + 912 + 30 + 0 = 1 002 ; Achats 240 = 240 avant et après ; audit-ventes-quatre-cases V6 + 3 mutations |
+| B8 | fiche d'un achat « Sans N° » : « — » à côté des 28,00 € de la liste | la fiche ne lisait que l'achat relié ; elle prend le prix de LA LIGNE (même source que la liste) | B8 |
+| B9 | nouveau vendeur sans compte : Ma journée et Argent en squelette pour toujours | `src/aucunCompte.js` (les quatre sites LUS et aucun compte) ⇒ `VideV4` : titre, une ligne, « Relier un compte » ; les rapports vides d'Argent cachés | B9 |
+| B10 | « Toutes · N » de Ventes : l'ancienne liste | `RangeeToutesV4` : les mêmes rangées que À envoyer / En route, filtre et replis à la gouttière | B10 |
+| B11 | feuille « ⋯ » d'une vente : l'ancienne feuille | `DetailVentePlusV4` : listes groupées v4 ; « Relier un achat » est une rangée de 64 px (30 avant) | B11 |
+| — | cibles < 44 px | poignée des feuilles v4a 44 (23) ; champ de « Une question ? » 44 (26) | B11, B14 |
+| B12 | Stock sans étagère : rien | `VideV4` + « Créer une étagère » (ouvre la création, type étagère) | B12 |
+| B13 | textes longs de Menu → Photos, À distance, Extension | déjà derrière « Pourquoi ? » sur le code actuel : aucun bloc visible de plus de 12 mots ; le banc le garde | B13 (vert avant aussi : rien à corriger) |
+| B15 | prix « 53 € » à côté de « 28,00 € » | `montant()` (src/format.js) écrit TOUJOURS les centimes ; `centimes: 'auto'` / `'jamais'` restent demandables (axes, anneaux d'objectif, sommes ≥ 1 000 €) ; `prixCourt` aussi | B15, audit-composants mis à jour |
+| — | « ≥ » devant l'argent de Ma journée ; « au moins » sur « Vendu cette semaine » | la couverture est NOMMÉE : « En attente · 2/3 comptes », « Vendu cette semaine · pas tout lu » | — |
+| — | mineurs | « Une question ? » : le « ? » ne passe plus seul ; segments d'Annonces dans la gouttière ; « Toutes · N » à 22 | B14 |
+
+### Restent (ici, pas faits)
+- « Litiges et retours » (l'entrée) reste sous « Toutes » alors que la case « Retours et litiges » existe : le banc
+  `litiges-ecran` attend l'entrée à 390 px ; la retirer est une décision (garder l'entrée ou la case).
+- Scanner (bouton fermer en verre), titre coupé de la feuille « Carnet et liste de recherche » d'Achats, trois
+  styles de titre de feuille, « Annulées et retours » d'Argent (pas reproduit sur la base de démo).
+- Sommes ≥ 1 000 € et anneaux d'objectif restent arrondis à l'euro (`centimes: 'jamais'`, appels explicites) :
+  à trancher (« partout » ou pas sur les grands chiffres).
+
 ## Trouvés, PAS corrigés (demandent un lot ou une décision)
 
 ### Décisions de Julien
