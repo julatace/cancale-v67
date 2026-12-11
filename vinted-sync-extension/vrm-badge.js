@@ -481,11 +481,13 @@ function vrmVerifVisible(sel) {
   .fav-haut-c { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--vu-muet); }
   .fav-haut-c b { color: var(--vu-encre); font-weight: 700; font-variant-numeric: tabular-nums; }
   .fav-haut-pq { font-size: 13px; color: var(--vu-muet); }
-  .fav-haut-pq > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; color: var(--vu-sur-2); }
+  .fav-haut-pq > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--vu-sur-2); }
   .fav-haut-pq > summary:focus-visible { outline: 2px solid var(--vu-encre); outline-offset: 2px; border-radius: 6px; }
   .fav-haut-pq p { margin: 4px 0 0; }
   .fav-haut-g { display: grid; gap: 8px; }
   .fav-haut-g .outils { margin: 0; }
+  .fav-haut-g .outils .vu-btn { width: 100%; min-height: 44px; }
+  .fav-haut-g [data-fav-lc-aide] { display: none; }   /* l'explication est sous « Pourquoi ? » : une phrase visible par bloc (§7) */
   .fav-haut-b { width: 100%; min-height: 44px; }
   .fav .b { margin-top: 12px; }
   .plaque { box-shadow: inset 0 .5px 1px rgb(var(--o) / .26), inset 0 0 0 .5px rgb(var(--o) / .08), 0 .5px 0 rgb(255 255 255 / .6); }
