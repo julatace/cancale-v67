@@ -27,7 +27,7 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
     <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
       <div className="n-v4-gros" data-v4-gros="">
-        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? '—' : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
       </div>
       <div className="n-v4-sous">
         {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}

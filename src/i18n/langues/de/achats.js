@@ -389,4 +389,9 @@ export default {
   "achats.serie.titre": { one: "{n} Kauf angekommen, ohne Verkauf", other: "{n} Käufe angekommen, ohne Verkauf" },
   "achats.serie.sous": "Nacheinander verknüpfen",
   "achats.calculette": "Rechner",
+  "achats.ms.attente.tout": "alles weiterverkauft",
+  "achats.ms.attente.n": "{n} nicht verkauft · Ø {j} T",
+  "achats.ms.attente.n1": "{n} nicht verkauft · Ø {j} T",
+  "achats.ms.attente.sans": "{n} nicht verkauft",
+  "achats.ms.attente.max": " · max. {k} T",
 };

@@ -146,6 +146,11 @@
   :root:root body .vrm-app-shell .vrm-main:is([data-ecran="dashboard"], [data-ecran="settings"], [data-ecran="achats"], [data-ecran="messages"], [data-ecran="compta"], [data-ecran="communaute"]):not([data-vrm-d10]) > :not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]):not(.vrm-recherche-volets) {
     max-width: var(--vrm-largeur-contenu, 760px) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; width: 100% !important;
   }
+  /* (11 déc., bugs-ordi X2) Le squelette de Messages prend déjà la largeur des volets : borné à la colonne tant que
+     `.vrm-message-workspace` (d10) n'était pas là, il s'élargissait d'un coup à son arrivée (décalage 0,08 à 1920). */
+  :root:root body .vrm-app-shell .vrm-main[data-ecran="messages"]:not([data-vrm-d10]) > .vrm-attente:not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]):not(.vrm-recherche-volets) {
+    max-width: none !important;
+  }
 }
 
 /* ── 10. LA BARRE DU HAUT : l'icône de synchronisation reste grise au repos ── */
