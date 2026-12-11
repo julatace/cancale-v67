@@ -3174,3 +3174,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 10 déc. soir (fusion de train-10dec-b dans ebay-onglet-integration)
 - **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
 
+
+<!-- déplacé tel quel de CLAUDE.md §9 le 11 déc. (numeros-sans-suggestion), pour rester sous 60 Ko -->
+- **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
