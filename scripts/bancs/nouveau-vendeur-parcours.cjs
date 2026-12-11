@@ -508,30 +508,35 @@ async function partieAccueil(nav, W, sombre) {
   dit(await attendre(pg, async () => !!(main(base).vrm_parcours_nouveau && main(base).vrm_parcours_nouveau.plusTard), 8000), `${etq} A2 écarté : noté dans SA base`, JSON.stringify(main(base).vrm_parcours_nouveau));
   await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(9000);
-  const apres = await pg.evaluate(() => ({ parcours: !!document.querySelector('[data-parcours-nouveau]'), carte: !!document.querySelector('[data-pn-carte]'), corps: (document.querySelector('.vrm-main, main') || document.body).innerText.length }));
+  const apres = await pg.evaluate(() => ({ parcours: !!document.querySelector('[data-parcours-nouveau]'), carte: !!document.querySelector('[data-pn-carte]'), bulle: [...document.querySelectorAll('[data-visite]')].some((e) => e.getClientRects().length), corps: (document.querySelector('.vrm-main, main') || document.body).innerText.length }));
   dit(apres.corps > 20 && !apres.parcours, `${etq} A2 rechargé : le parcours ne se rouvre PAS`, JSON.stringify(apres));
   dit(!apres.carte, `${etq} A2 rechargé : plus de carte « Continuer » sur Ma journée`, JSON.stringify(apres));
+  dit(!apres.bulle, `${etq} A2 écarté : aucune bulle de visite ne surgit derrière`, JSON.stringify(apres));
   await shot(pg, `${nomVue}-A2-journee-apres-ecarte`);
   // A3 — Réglages dit où il en est.
-  await pg.goto(ORIGINE + '/?tab=settings', { waitUntil: 'domcontentloaded' });
-  let ou = null;
+  await pg.goto(ORIGINE + '/?tab=settings', { waitUntil: 'domcontentloaded' }).catch(() => {});
+  // Une page qui ne répond plus ne doit pas figer le banc : chaque lecture a sa limite (rouge, jamais suspendu).
+  const borne = (p, ms = 8000) => Promise.race([p, new Promise((r) => setTimeout(() => r('__fige'), ms))]);
+  let ou = null, fige = 0;
   for (let k = 0; k < 12 && !ou; k++) {
     await pg.waitForTimeout(900);
-    ou = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pn-ou]')].find((x) => x.getClientRects().length); return e ? { cle: e.getAttribute('data-pn-ou'), etape: e.getAttribute('data-pn-ou-etape'), texte: e.innerText } : null; });
+    ou = await borne(pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pn-ou]')].find((x) => x.getClientRects().length); return e ? { cle: e.getAttribute('data-pn-ou'), etape: e.getAttribute('data-pn-ou-etape'), texte: e.innerText } : null; }));
+    if (ou === '__fige') { ou = null; fige++; continue; }
     if (ou) break;
-    const cle = await pg.evaluate(() => {
+    const cle = await borne(pg.evaluate(() => {
       const vis = (x) => x.getClientRects().length;
       const sous = [...document.querySelectorAll('[data-sous-ouvrir="aide-revoir"]')].find(vis);
       if (sous) { sous.click(); return 'sous'; }
       const cat = [...document.querySelectorAll('[data-categorie-ouvrir]')].find((x) => vis(x) && / (bien-demarrer|aide-revoir) /.test(x.getAttribute('data-categorie-contient') || ''));
       if (cat) { cat.click(); return 'cat'; }
       return '';
-    });
-    void cle;
+    }));
+    if (cle === '__fige') fige++;
   }
+  dit(fige === 0, `${etq} A3 Réglages répond (aucune lecture figée)`, fige);
   dit(ou && ou.cle === 'ecarte' && ou.etape === 'extension' && /extension/i.test(ou.texte), `${etq} A3 Réglages → Bien démarrer : « Mis de côté : L'extension »`, JSON.stringify(ou));
-  if (ou) { await pg.$eval('[data-pn-ou]', (e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await pg.waitForTimeout(300); }
-  await shot(pg, `${nomVue}-A3-reglages-ou`);
+  if (ou) { await borne(pg.$eval('[data-pn-ou]', (e) => e.scrollIntoView({ block: 'center' })).catch(() => {})); await pg.waitForTimeout(300); }
+  await borne(shot(pg, `${nomVue}-A3-reglages-ou`), 15000);
   dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));
   await ctx.close();
 }
