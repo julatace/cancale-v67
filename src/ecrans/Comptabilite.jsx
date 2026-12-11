@@ -14698,7 +14698,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const emp = (() => { try { const e = empreintesVinted && empreintesVinted[`vinted:${uid}`]; return itemId && e && e[itemId] ? empreintesDe(e[itemId]) : []; } catch (_) { return []; } })();
       const quand = tsCommande(o) || null;
       const candidats = identite ? [] : candidatsEnAttente({ cible: { creeMs: quand, uid, marqueArticle: '', empreintes: emp }, ouvertes: libres, prises: eaPrisesV, estVente: true });
-      const lire = !identite && !!itemId && attendLectureEA({ cible: { creeMs: quand, uid }, ouvertes: libres, lecture: eaMarquesSans && eaMarquesSans.traces && eaMarquesSans.traces.has(itemId) ? 'trace' : eaMarquesSans && eaMarquesSans.has(itemId) ? 'sans' : undefined });
+      const lire = !identite && !!itemId && attendLectureEA({ cible: { creeMs: quand, uid }, ouvertes: libres, lecture: eaMarquesSans && eaMarquesSans.has(itemId) ? 'sans' : undefined });
       return decisionEnAttente({ identite, candidats, reponse: eaReponsesV[cibleVenteEA(tid)], ouvertes: libres, porteAilleurs: porte, cle: cleNum, lire });
     };
     // ⚠️ CHANGEMENT (juillet 2026) : on n'INVENTE plus JAMAIS de numéro pour une
@@ -16054,7 +16054,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const libres = eaOuvertes.filter((f) => !eaPrises.has(String(f.id)) && !porte(cleNum(f.numero)));
       const candidats = identite ? [] : candidatsEnAttente({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid, marqueArticle: it.brand || '', empreintes: empreintesDe(empRep(uid, it.id)) }, ouvertes: libres, prises: eaPrises });
       // (11 déc., studio-photo) Ses photos pas encore lues alors qu'un dossier FILIGRANÉ l'attend peut-être : « pas su », aucun N° à ce passage.
-      const lire = !identite && attendLectureEA({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid }, ouvertes: libres, lecture: eaMarquesSans && eaMarquesSans.traces && eaMarquesSans.traces.has(String(it.id)) ? 'trace' : eaMarquesSans && eaMarquesSans.has(String(it.id)) ? 'sans' : undefined });
+      const lire = !identite && attendLectureEA({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid }, ouvertes: libres, lecture: eaMarquesSans && eaMarquesSans.has(String(it.id)) ? 'sans' : undefined });
       return decisionEnAttente({ identite, candidats, reponse: eaReponses[cibleAnnonceEA(it.id)], ouvertes: libres, porteAilleurs: porte, cle: cleNum, lire });
     };
     const eaAttente = [], eaReconnues = [];
