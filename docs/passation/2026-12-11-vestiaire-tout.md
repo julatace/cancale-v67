@@ -49,6 +49,12 @@ Appareils de Julien vus par la présence : 5.476 → 5.598 (la capacité photo d
 - **App** : `src/vestiaire/compteVc.js` (règles pures), `src/vestiaire/CompteVestiaire.jsx` (la carte, dans Mes comptes →
   le compte Vestiaire), pseudo dans Mes comptes / Messages / Réglages du compte, photo dans Réglages du compte
   (`comptesVcLies`), « Ventes annulées » → Ventes → Annulées, mot de l'état d'un achat (`src/achats/AchatsSite.jsx`).
+  Relecture du 11 déc. (coordination, « tout doit être parfait ») : la page du compte Vestiaire dit l'identité UNE fois
+  (titre de la barre = le site, pseudo + photo en tête de carte), ses réglages en rangées (« Dans les totaux », « Ouvrir sur
+  Vestiaire ») au lieu de la carte de Réglages qui répétait pseudo et photo, plus de « Ce compte » + Messages/Annonces (doublon
+  de « Tout voir », où « Annonces » est ajoutée), et le retour dit « Comptes » (« Mes comptes » se coupait à 390 px, pour
+  tous les sites). Le robot garde la même formule « Allumé sur {site} · {compte} » sur Vinted, Leboncoin et Vestiaire ;
+  eBay n'a pas de robot (aucune page eBay lue par l'extension).
   Textes : `src/i18n/langues/*/vestiaireTout.js` (5 langues). Quoi de neuf : « Vestiaire : ton compte en entier ».
 - Capacités : `vcprofil`, `vcachatsots`, `robotcompte` (5.604.0).
 
@@ -57,7 +63,7 @@ Appareils de Julien vus par la présence : 5.476 → 5.598 (la capacité photo d
 - `node scripts/audit-vestiaire-tout.cjs` — 42 vérifications (lecteurs de page extraits tels quels, **vrai** `background.js`
   en vm, règles de l'app) ; `--mutations` : 14/14 tuées ; sur l'arbre d'avant (`origin/main`) : 16 rouges.
 - `scripts/bancs/vestiaire-tout.cjs` — l'app entière, 390 tactile et 1512, clair et sombre, base inventée servie à la
-  forme réelle : 76 verts (carte du compte, Mes comptes, Ventes → Annulées, feuille Nouvelle vente avec bordereau,
+  forme réelle : 92 verts (carte du compte, identité une fois, réglages en rangées, retour jamais coupé, Mes comptes, Ventes → Annulées, feuille Nouvelle vente avec bordereau,
   Messages, Achats avec photo et mot d'état).
 - `scripts/bancs/extension-robot.cjs` R9 — le VRAI `vrm-capte.js` relié au VRAI fond sur une page Vestiaire : pseudo,
   sinon n° ; rouge sur l'extension d'avant.
