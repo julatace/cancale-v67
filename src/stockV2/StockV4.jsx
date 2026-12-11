@@ -22,6 +22,7 @@ import { lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, case
 import { caseUtilisable } from '../stockPlaces.js';
 import '../natif/v4-stock.css';
 
+const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
 const teinte = (cle) => { let h = 0; const t = String(cle || ''); for (let k = 0; k < t.length; k++) h = (h * 31 + t.charCodeAt(k)) >>> 0; return h % 6; };
 const CHAUSSURE = 'M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z';
@@ -46,19 +47,23 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
     const hors = !caseUtilisable(m, i);
     const lib = libelleCase(lettre, i);
     const etat = i === vise ? 'vise' : arts.length ? (i === choisie ? 'choisie' : 'pleine') : hors ? 'hors' : (i === choisie ? 'choisie-libre' : 'libre');
+    // (11 déc., stock-400-v4) DEUX PAIRES PRÉSENTES SOUS UN N° (`double`, lu chez l'appelant : `vrm_num_doublons`) : la case est
+    // cerclée de ROUGE — le seul rouge de l'app (§5, §7). Avant, le Stock du téléphone ne le montrait nulle part.
+    const dbl = arts.some((a) => a && a.double);
     const attrs = { key: i, 'data-v4st-case': lib, 'data-v4st-i': String(i), 'data-v4st-etat': etat, 'data-v4st-n': String(arts.length),
-      ...(onCase ? { type: 'button', onClick: () => onCase(i), 'aria-label': [lib, arts.length ? arts.map((a) => tr('v4st.numero', { num: String(a.num) })).join(', ') : tr(hors ? 'v4st.hors' : 'v4st.libre')].join(' · '), 'aria-pressed': i === choisie || i === vise ? 'true' : 'false', disabled: hors && !arts.length ? true : undefined } : {}) };
+      'data-v4st-nums': arts.length ? arts.map((a) => String(a.num)).join(',') : undefined, 'data-v4st-doublon': dbl ? '' : undefined,
+      ...(onCase ? { type: 'button', onClick: () => onCase(i), 'aria-label': [lib, arts.length ? arts.map((a) => tr('v4st.numero', { num: String(a.num) })).join(', ') : tr(hors ? 'v4st.hors' : 'v4st.libre'), dbl ? tr('sm.case.double') : ''].filter(Boolean).join(' · '), 'aria-pressed': i === choisie || i === vise ? 'true' : 'false', disabled: hors && !arts.length ? true : undefined } : {}) };
     const sils = arts.slice(0, 3).map((a) => <Silhouette key={a.cle} cle={a.cle} pendue={portant}/>);
     if (portant) {
       return (
-        <Tag className={cx('v4st-crochet', 'is-' + etat)} {...attrs}>
+        <Tag className={cx('v4st-crochet', 'is-' + etat, dbl && 'is-doublon')} {...attrs}>
           <b className="v4st-lib">{lib}</b>{CROCHET}
           {etat === 'vise' ? <span className="v4st-vise-txt">{lib}</span> : arts.length ? <span className="v4st-habits">{sils}</span> : hors ? <span className="v4st-creux is-hors"/> : <span className="v4st-creux"/>}
         </Tag>
       );
     }
     return (
-      <Tag className={cx('v4st-case', 'is-' + etat)} {...attrs}>
+      <Tag className={cx('v4st-case', 'is-' + etat, dbl && 'is-doublon')} {...attrs}>
         {etat === 'vise' ? <span className="v4st-vise-txt">{lib}</span> : <span className="v4st-sils" data-n={String(Math.min(3, arts.length))}>{sils}</span>}
       </Tag>
     );
@@ -164,6 +169,8 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   React.useEffect(() => () => publierTitre(''), [publierTitre]);
   React.useEffect(() => { setChoisie(vue && vue.m && vue.choisie != null ? vue.choisie : null); }, [vue && vue.m, vue && vue.choisie]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrirChercher = React.useCallback(() => setVue({ chercher: true }), []);
+  const [nRes, setNRes] = React.useState(RES_PAR_PAGE);   // les résultats montrés (30, puis « Voir N de plus »)
+  React.useEffect(() => { setNRes(RES_PAR_PAGE); }, [s.q]);
   // Le rond « retour » de la tête : d'un meuble ouvert ou de Ranger, retour à la vue d'ensemble (sinon la tête ramène au Menu).
   React.useEffect(() => {
     const f = (e) => { if (e && e.detail && e.detail.tab === 'garage' && vue) { e.preventDefault(); setVue(null); } };
@@ -190,19 +197,24 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   };
   if (vue && vue.chercher) {
     const exact = s.qEstNum ? s.resultats.filter((f) => s.exactNum(f)) : [];
-    const L = s.resultats.slice(0, 30);
+    // (11 déc., stock-400-v4) À 400 paires, un modèle en porte des dizaines (§5 : 50 au même titre) : le NOMBRE est dit et
+    // « Voir N de plus » ouvre les suivants — avant, la liste s'arrêtait à 30 sans le dire (des paires introuvables).
+    const L = s.resultats.slice(0, nRes);
+    const reste = s.resultats.length - L.length;
     return (
       <section className="v4st" data-v4st-vue="chercher" data-v4st-resultats={String(s.resultats.length)}>
         <form className="v4st-champ" role="search" onSubmit={(e) => { e.preventDefault(); const un = exact.length === 1 ? exact[0] : (s.resultats.length === 1 ? s.resultats[0] : null); if (un) montrerPaire(un); }}>
           <IconeV3 nom="loupe" taille={17}/>
           <input autoFocus type="search" enterKeyHint="search" autoComplete="off" value={s.q} onChange={(e) => s.setQ(e.target.value)} placeholder={tr('v4st.chercher')} aria-label={tr('v4st.chercher')} data-v4st-cherche=""/>
         </form>
+        {s.q.trim() && L.length ? <div className="v4st-sec"><Lab attrs={{ 'data-v4st-res-total': String(s.resultats.length) }}>{tr(s.resultats.length === 1 ? 'v4st.resultat' : 'v4st.resultats', { n: nombre(s.resultats.length) })}</Lab></div> : null}
         {s.q.trim() && L.length ? (
           <ListeGroupee attrs={{ 'data-v4st-res': String(L.length) }}>
             {L.map((f) => { const k = s.cleDe(f); const ou = s.ouEst(f); const adr = ou && ou.meuble ? libelleCase(lettres.get(String(ou.meuble.id)), ou.i) : '';
               return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr('v4st.aRanger'))}
                 plaque={adr} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger' }}/>; })}
           </ListeGroupee>) : null}
+        {s.q.trim() && reste > 0 ? <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => setNRes((n) => n + RES_PAR_PAGE)} data-v4st-res-plus={String(reste)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE, reste)) })}</button></p> : null}
         {s.q.trim() && !L.length ? <Lab attrs={{ 'data-v4st-rien': '' }}>{tr('v4st.rien')}</Lab> : null}
       </section>
     );
