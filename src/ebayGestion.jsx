@@ -40,7 +40,6 @@ import {BoutonBase} from './composants/Bouton.jsx';
 import {ouvrirFicheAcheteur} from './crm/api.js';
 import ModelesReponse from './crm/ModelesReponse.jsx';
 // (9 déc., ebay-fiche-texte) Les réponses remplies avec les infos certaines de CETTE paire ; un toucher remplit, rien ne part seul.
-import { lazySur } from './chargementSur.js';
 const ReponsesQuestion = lazySur(() => import('./ebay/ReponsesQuestion.jsx'));
 
 // (6 nov., vitesse 2) Le portail des conversations vit dans ChatPortal.jsx : Messages
