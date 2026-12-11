@@ -15,6 +15,10 @@
 :root:root body .n-v4-heros { margin: 0 0 28px !important; padding: 0 !important; background: none !important; }
 :root:root body .n-v4-gros { display: flex !important; align-items: baseline !important; height: 64px !important; margin: 0 !important;
   font: 700 64px/64px var(--n-police) !important; letter-spacing: -.04em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; }
+/* (11 déc., décision de Julien) Un chiffre pas su est un « — » d'encre grise à la taille du texte, jamais une grande barre blanche
+   (le tiret à 64 px gras se lisait comme un trait plein) ; la hauteur de la pièce ne change pas. */
+:root:root body .n-v4a-gr-total b[data-v4-inconnu] { font-weight: 400 !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-v4-gros .n-v4-inconnu { font: 400 34px/64px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
 :root:root body .n-v4-gros small { margin-left: 2px !important; font: 600 28px/1 var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
 :root:root body .n-v4-sous { height: 22px !important; margin-top: 8px !important; font: 400 15px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .n-v4-sous b { font-weight: 600 !important; color: var(--n-v3-gris) !important; }

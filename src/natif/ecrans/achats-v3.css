@@ -100,7 +100,14 @@
 :root body .av3-outils-ordi .av3-cherche { height: 42px !important; padding: 0 16px !important; gap: 10px !important; }
 :root body .av3-outils-ordi .av3-cherche input { font-size: 14px !important; }
 :root body .av3-outils-ordi .av3-tri { height: 42px !important; min-height: 42px !important; padding: 0 16px !important; font-size: 14px !important; border-color: var(--n-v3-bord) !important; }
+/* Ordinateur étroit (1024) : la recherche tombait à 46 px (un rond vide, sans loupe ni champ) et la colonne
+   « À retirer » à 344 px (« Adidas S… », « Jusqu'au 14 d ») — la barre passe à la ligne, la colonne de droite maigrit. */
+@media (max-width: 1279px) {
+  :root body .av3-outils.av3-outils-ordi { flex-wrap: wrap !important; }
+  :root body .av3-outils-ordi .av3-cherche { flex: 1 1 240px !important; min-width: 200px !important; }
+}
 :root body .av3-colonnes { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px !important; gap: 20px !important; align-items: start !important; }
+@media (max-width: 1279px) { :root body .av3-colonnes { grid-template-columns: minmax(0, 1fr) 260px !important; } }
 :root body .av3-ordi .n-v3-liste { margin: 0 0 12px !important; }
 :root body .av3-ordi .av3-point { padding: 6px 4px 8px !important; }
 :root body .av3-ordi .av3-point-sous { padding-left: 25px !important; }

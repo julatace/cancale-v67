@@ -389,4 +389,9 @@ export default {
   "achats.serie.titre": { one: "{n} compra recibida sin venta", other: "{n} compras recibidas sin venta" },
   "achats.serie.sous": "Vincúlalas en serie, una a una",
   "achats.calculette": "Calculadora",
+  "achats.ms.attente.tout": "todo revendido",
+  "achats.ms.attente.n": "{n} sin revender · {j} d de media",
+  "achats.ms.attente.n1": "{n} sin revender · {j} d de media",
+  "achats.ms.attente.sans": "{n} sin revender",
+  "achats.ms.attente.max": " · máx. {k} d",
 };
