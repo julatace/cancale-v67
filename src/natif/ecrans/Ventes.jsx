@@ -516,7 +516,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // son préfixe : `l:`, `v:`, `p:`, `vc:`, `e:compte:`), jamais le titre.
   const idRangV = (r) => (r && r.site && r.cle ? r.site + ':' + String(r.cle).split(':').pop() : '');
   const montresV = new Set([...(E.rangs || []), ...((R && R.rangs) || [])].map(idRangV).filter(Boolean));
-  const autresNL = Array.isArray(NL.autres) ? NL.autres.filter((x) => !montresV.has(String(x.cle)) && !x.emailBloc) : null;
+  // Attendu tant que les rangées à envoyer ET en route ne sont pas lues : sinon une vente pas encore montrée passait un instant sous
+  // « autres » puis en sortait (banc onglets-v3 : « Autres en cours · 12 » apparu puis retiré, l'écran sautait).
+  const autresNL = Array.isArray(NL.autres) && E.lu && R && R.lu ? NL.autres.filter((x) => !montresV.has(String(x.cle)) && !x.emailBloc) : null;
   const nAutresV = autresNL ? autresNL.length : null;
   // Les ventes SÛRES connues par e-mail seulement (le groupe « Reçues par e-mail », pas encore parties) : dans « Toutes » (la liste les
   // range « À envoyer »), donc aussi dans En cours — comptées ici, montrées dans leur groupe. Même filtre que la liste.
