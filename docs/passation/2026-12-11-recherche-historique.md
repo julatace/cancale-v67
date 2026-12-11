@@ -85,8 +85,13 @@ gagne que quelques lignes, sans import neuf. Aucune fonction `api/`.
   pseudo EXACT ⇒ « Acheteurs », 2 ventes, jamais le pseudo voisin ; H1 la frise de N°7 (1512) ; S1 Stock › Articles ›
   « Choisir » ⇒ 3 cochés ; S1c la barre de série SE VOIT — rouge sur la 1re version (au téléphone elle était sous la feuille
   « Tout le stock », couche 19000 : corrigé par un portail au-dessus).
-- Constats hors de ce lot (non corrigés) : au téléphone, le banc n'a pas trouvé la ligne de temps de la fiche v4 sous
-  « Tout voir » (le banc ne la cherche qu'à 1512) ; la rangée « Vinted · nom de compte long » de la fiche v4 déborde à 390.
+- Deux défauts vus sur les captures, CORRIGÉS (demande du coordinateur) :
+  - H2 — fiche v4, 390 : « Vinted · atelier_sneakers_paris_officiel » élargissait la rangée hors de sa carte (la colonne de la
+    grille `.n-v4a-g` n'était pas bornée) ⇒ `grid-template-columns: minmax(0, 1fr)` (src/natif/v4-annonces.css), le nom finit
+    par « … ». `MUTATION=colonne` (même couche vrm-v3) ⇒ rouge (68 px dehors).
+  - S1d — 1512 : la pastille « N changements en attente » (z 8900) recouvrait la barre de série ⇒ une barre ouverte
+    (`html[data-serie-ouverte]`, `--vrm-serie-h`) la fait monter au-dessus d'elle (src/natif/v4.css). `MUTATION=pastille` ⇒ rouge.
+- Constat restant (non corrigé) : au téléphone, le banc ne cherche la ligne de temps de la fiche v4 qu'à 1512.
 - Captures : voir le rapport de session (390 tactile / 1512, clair et sombre).
 
 ## 4. Décisions pour Julien
