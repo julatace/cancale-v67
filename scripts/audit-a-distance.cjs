@@ -53,6 +53,8 @@ async function chargerApp(texte) {
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(path.join(dir, 'aDistance.js'), texte);
   fs.copyFileSync(path.join(RACINE, 'src', 'compatSafari.js'), path.join(dir, 'compatSafari.js'));   // (24 nov.) son seul import
+  fs.mkdirSync(path.join(dir, 'retourAction'));   // (11 déc., ext. 5.599) le retour à plat d'une commande (règle pure, sans import)
+  fs.copyFileSync(path.join(RACINE, 'src', 'retourAction', 'aMontrer.js'), path.join(dir, 'retourAction', 'aMontrer.js'));
   try { return await import(pathToFileURL(path.join(dir, 'aDistance.js')).href); }
   finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 }
