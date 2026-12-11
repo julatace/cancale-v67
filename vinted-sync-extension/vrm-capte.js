@@ -331,6 +331,116 @@
       } catch (_) {}
     });
   } catch (_) {}
+  // ══ 5.599 (`retourrassurant`, 11 déc. — Julien : « quand une action ne réussit pas […] un pop-up qui rassure »,
+  //    « quand une action réussit, on reçoit le pop-up ou une info », « mets le petit robot ») — LE RETOUR D'UNE ACTION ════
+  //  La même carte noire que les bandeaux (du haut, ressort), avec le robot à la place du sigle :
+  //   · RÉUSSI : une ligne (« Prix passé à 49 € »), 3 s, elle s'efface seule (UNE par série, jamais une par message) ;
+  //   · ÉCHEC : 3 lignes — ce qui n'a pas marché · l'état RÉEL d'après (prouvé par le fond, jamais un texte fixe) · UN plein
+  //     (« Réessayer », « Reprendre », « Ouvrir Vinted ») + « Fermer ». Elle reste jusqu'à son toucher (un échec = un pop-up).
+  //  Source : `vrmRetours` (le fond, <retour-action-regle>) ; un retour AUTOMATIQUE (`auto`, une règle) n'est jamais dit ici ;
+  //  un retour est dit UNE fois (`retourVu`) dans l'onglet visible, seulement s'il a moins de 2 min.
+  const hoteR = document.createElement('vrm-retour');
+  hoteR.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;';
+  const ombreR = hoteR.attachShadow({ mode: 'closed' });
+  ombreR.innerHTML = `<style>
+    :host{all:initial}
+    *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    .pile{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(400px,calc(100vw - 24px));pointer-events:none}
+    .carte{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:22px;background:rgba(11,11,13,.96);color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.32);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);touch-action:pan-y}
+    .carte[data-retour="ok"]{align-items:center}
+    .tete{flex:none;width:34px;height:34px;display:block;overflow:visible}
+    [data-humeur]{flex:none;width:34px;height:34px;display:block}
+    .txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+    .txt b{display:block;font-size:14px;line-height:1.35;font-weight:600}
+    .txt small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
+    .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+    button{min-height:44px;padding:0 16px;border:0;border-radius:22px;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    button:active{transform:scale(.97)}
+    button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
+    .plein{background:#F5F5F7;color:#000}
+    .doux{background:#202024;color:#F5F5F7}
+    .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms cubic-bezier(0.32,0.72,0,1),opacity 160ms ease}
+    .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
+    @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+    .joie{opacity:0;transition:opacity 160ms ease}
+    [data-humeur="content"] .yeux{opacity:0}[data-humeur="content"] .joie{opacity:1}
+    [data-humeur="souci"] .yeux{transform:scaleY(.45)}[data-humeur="souci"] .oeil{animation:none}
+    [data-humeur="doute"] .yeux{opacity:.38}[data-humeur="doute"] .oeil{animation:none}
+    @media (prefers-reduced-motion: reduce){.oeil{animation:none}.yeux,.joie{transition:none}}
+    @media (prefers-reduced-motion: reduce){button{transition:none}}
+  </style><div class="pile" data-retours></div>`;
+  const pileR = ombreR.querySelector('[data-retours]');
+  const poserR = () => { if (!hoteR.isConnected || hoteR.nextSibling) (document.documentElement || document.body).appendChild(hoteR); };
+  const UI = () => window.VRM_UI || null;
+  const RETOURS_DITS = new Set();
+  function partirR(b) {
+    if (!b || !b.isConnected) return;
+    const a = !reduit() && b.animate ? b.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-130%)', opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' }) : null;
+    if (a) a.finished.then(() => b.remove(), () => b.remove()); else b.remove();
+  }
+  function ouvrirSite(x) {
+    const site = (x.vars && x.vars.site) || 'vinted';
+    const u = site === 'leboncoin' ? 'https://www.leboncoin.fr/compte/part/mes-annonces' : site === 'vestiaire' ? 'https://www.vestiairecollective.com/'
+      : /^\d{1,20}$/.test(String(x.uid || '')) ? 'https://' + (/(^|\.)vinted\.[a-z.]+$/i.test(location.hostname) ? location.hostname : 'www.vinted.fr') + '/member/' + x.uid : 'https://www.vinted.fr/';
+    try { if (new URL(u).hostname === location.hostname) location.href = u; else window.open(u, '_blank', 'noopener'); } catch (_) {}
+  }
+  function carteRetour(x) {
+    const ui = UI(); if (!ui || typeof ui.retour !== 'function') return null;
+    const m = ui.retour(x); if (!m) return null;
+    poserR();
+    while (pileR.children.length >= 3) pileR.firstElementChild.remove();
+    const b = document.createElement('div'); b.className = 'carte';
+    b.setAttribute('data-retour', m.issue); if (m.etat) b.setAttribute('data-retour-etat', m.etat);
+    b.setAttribute('data-retour-action', x.action); b.setAttribute('data-retour-phrase', x.phrase);
+    b.setAttribute('role', m.issue === 'echec' ? 'alertdialog' : 'status'); b.setAttribute('aria-live', m.issue === 'echec' ? 'assertive' : 'polite');
+    const tete = document.createElement('span'); tete.setAttribute('data-humeur', m.humeur); tete.setAttribute('aria-hidden', 'true'); tete.innerHTML = bot.innerHTML;
+    const txt = document.createElement('span'); txt.className = 'txt';
+    const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); txt.appendChild(l1);
+    if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); txt.appendChild(l2); }
+    if (m.issue === 'echec') {
+      b.setAttribute('aria-label', m.quoi);
+      const acts = document.createElement('span'); acts.className = 'acts';
+      if (m.geste) {
+        const g = document.createElement('button'); g.type = 'button'; g.className = 'plein'; g.textContent = m.geste; g.setAttribute('data-retour-geste', m.cleGeste);
+        g.addEventListener('click', () => {
+          g.disabled = true;
+          if (m.cleGeste === 'ouvrir') { envoyer('retourVu', { id: x.id }); ouvrirSite(x); partirR(b); return; }
+          if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} partirR(b); return; }
+          envoyer('retourGeste', { id: x.id, geste: m.cleGeste }).then(() => partirR(b));
+        });
+        acts.appendChild(g);
+      }
+      const f = document.createElement('button'); f.type = 'button'; f.className = m.geste ? 'doux' : 'plein'; f.textContent = m.fermer; f.setAttribute('data-retour-fermer', '');
+      f.addEventListener('click', () => partirR(b));
+      acts.appendChild(f); txt.appendChild(acts);
+    }
+    b.append(tete, txt);
+    pileR.appendChild(b);
+    if (!reduit() && b.animate) b.animate([{ transform: 'translateY(-130%)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    // Glisser vers le haut ⇒ il part (comme les bandeaux).
+    let y0 = null;
+    b.addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('button')) return; y0 = e.clientY; });
+    b.addEventListener('pointerup', (e) => { if (y0 != null && e.clientY - y0 < -24) partirR(b); y0 = null; });
+    if (m.issue !== 'echec') {
+      let tenu = false; b.addEventListener('pointerenter', () => { tenu = true; }); b.addEventListener('pointerleave', () => { tenu = false; });
+      const fin = Date.now() + 3200;
+      const t2 = setInterval(() => { if (!b.isConnected) { clearInterval(t2); return; } if (Date.now() > fin && !tenu) { clearInterval(t2); partirR(b); } }, 200);
+    } else { try { (b.querySelector('[data-retour-geste]') || b.querySelector('[data-retour-fermer]')).focus({ preventScroll: true }); } catch (_) {} }
+    return b;
+  }
+  function lireRetoursPage(liste) {
+    if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
+    for (const x of liste.slice(-3)) {
+      if (!x || !x.id || x.vu || RETOURS_DITS.has(x.id) || x.origine === 'auto' || x.issue === 'cours' || !(Date.now() - Number(x.at || 0) < 120000)) continue;
+      RETOURS_DITS.add(x.id);
+      if (carteRetour(x)) envoyer('retourVu', { id: x.id });
+    }
+  }
+  try {
+    chrome.storage.local.get('vrmRetours', (g) => { void chrome.runtime.lastError; setTimeout(() => lireRetoursPage(g && g.vrmRetours), 700); });
+    chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmRetours) lireRetoursPage(ch.vrmRetours.newValue); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chrome.storage.local.get('vrmRetours', (g) => { void chrome.runtime.lastError; lireRetoursPage(g && g.vrmRetours); }); });
+  } catch (_) {}
   // Pour les bancs : le même chemin que le stockage.
   window.addEventListener('vrm:robot-relire', () => { lireLot(); });
 })();

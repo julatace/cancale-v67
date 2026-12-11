@@ -1,0 +1,12 @@
+/* ── src/retourAction/retour-action.css — le retour d'une action (ext. 5.599) : le robot, la ligne « réussi » ──────────── */
+.n-robot { display: inline-block; flex: none; line-height: 0; }
+.n-robot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.n-v4d-icone .n-robot { width: 34px; height: 34px; }
+.n-retour-ok { position: fixed; z-index: 2147483000; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  max-width: min(400px, calc(100vw - 24px)); min-height: 44px; padding: 10px 18px 10px 12px; border-radius: 22px; background: rgba(11, 11, 13, .96); color: #F5F5F7;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .10), 0 14px 36px rgba(0, 0, 0, .32); font: 600 14px/20px var(--n-police, -apple-system, system-ui, sans-serif); cursor: default;
+  animation: n-retour-arrive .42s cubic-bezier(.23, 1, .32, 1) both; transition: opacity .24s ease, transform .24s ease; }
+.n-retour-ok[data-retour-part] { opacity: 0; transform: translate(-50%, -130%); }
+@keyframes n-retour-arrive { from { opacity: 0; transform: translate(-50%, -130%); } to { opacity: 1; transform: translateX(-50%); } }
+.n-retour-phrase { display: block; margin-top: 2px; color: var(--n-v3-gris, var(--n-encre-2)); }
+@media (prefers-reduced-motion: reduce) { .n-retour-ok { animation: none; transition: opacity .2s linear; } .n-retour-ok[data-retour-part] { transform: translateX(-50%); } }
