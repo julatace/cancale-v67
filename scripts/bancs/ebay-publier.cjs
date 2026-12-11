@@ -218,17 +218,24 @@ async function livraisonEtRecap(b, vp, sombre, nom) {
       const garde = bloc.querySelector('[data-ebay-liv-garder]');
       return { regles, doublon: !!bloc.querySelector('[data-ebay-liv-acheteur]'),
         interrupteur: !!(garde && (garde.getAttribute('role') === 'switch' || garde.querySelector('[role="switch"]') || garde.closest('[role="switch"]') || garde.type === 'checkbox')),
-        gauche: g && seg ? Math.round(g.getBoundingClientRect().left - seg.getBoundingClientRect().left) : null };
+        gauche: (() => { const t = g && g.querySelector('.n-groupe-titre, .n-groupe-tete'); const r1 = bloc.querySelector('[data-ebay-liv-regle] .n-rangee-titre'); return t && r1 && seg ? Math.max(Math.abs(Math.round(r1.getBoundingClientRect().left - t.getBoundingClientRect().left)), Math.abs(Math.round(g.getBoundingClientRect().left - seg.getBoundingClientRect().left))) : null; })() };
     });
     const brut = v.regles.filter((t) => /L[’']acheteur choisit|étranger :|—|Colissimo Label|\(point relais\)/.test(t));
     dit(v.regles.length === 2 && !brut.length && v.regles.some((t) => /Mondial Relay relais 4,90/.test(t) && /Colissimo domicile 7,50/.test(t) && /\+ étranger/.test(t) && /2 j/.test(t)), `L7 ${nom}. une ligne courte par règle, noms lisibles (« Colissimo domicile »), « + étranger »`, JSON.stringify(v.regles));
     dit(!v.doublon, `L8 ${nom}. aucun paragraphe ne répète la règle choisie sous la liste`);
     dit(v.interrupteur, `L9 ${nom}. « Garder pour ce compte » : un interrupteur`);
-    dit(v.gauche !== null && Math.abs(v.gauche) <= 2, `L10 ${nom}. le bloc aligné sur le choix du mode (pas de marge doublée)`, String(v.gauche));
+    dit(v.gauche !== null && Math.abs(v.gauche) <= 2, `L10 ${nom}. le texte des règles aligné sur le titre du bloc, le bloc sur le choix du mode`, String(v.gauche));
     await pg.$eval('[data-ebay-livraison-choix]', (x) => x.scrollIntoView({ block: 'start' }));
     await pg.mouse.move(2, 2).catch(() => {}); await pg.waitForTimeout(200);   // pas de survol figé sur la capture
     await capt(pg, `${nom}-livraison-regles`);
     if (vp.width < 600) dit((await horiz(pg)) <= 0, `G1 ${nom}. formulaire : aucun défilement horizontal`);
+    // F1–F2 (11 déc.) Le bas du formulaire : UN bouton plein (« Publier sur eBay »), « Vérifier sans publier » en lien ;
+    //  la meilleure heure dit ce qui manque, jamais « il en faut 20 ».
+    const f = await pg.evaluate(() => { const v = document.querySelector('[data-ebay-bloc="verif"]'); const p = document.querySelector('[data-publier-ebay="1"]'); const ve = document.querySelector('[data-ebay-verifier]');
+      const r = document.querySelector('[data-ebh-rien]');
+      return { pleins: v ? v.querySelectorAll('[data-n-variante="plein"]').length : -1, pub: p && p.getAttribute('data-n-variante'), ver: ve && ve.getAttribute('data-n-variante'), heure: r ? r.innerText : '' }; });
+    dit(f.pleins === 1 && f.pub === 'plein' && f.ver === 'texte', `F1 ${nom}. un seul bouton plein (« Publier sur eBay »), « Vérifier » en lien`, JSON.stringify(f));
+    dit(!/il en faut/.test(f.heure), `F2 ${nom}. la meilleure heure dit ce qui manque, pas « il en faut N »`, f.heure);
     // Le récapitulatif.
     const n0 = envois.filter((x) => x.action === 'publish').length;
     await vu(pg, '[data-publier-ebay="1"]').click();

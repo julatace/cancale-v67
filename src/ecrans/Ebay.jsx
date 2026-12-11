@@ -1972,8 +1972,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                   <span style={{ display: 'block', fontSize: 12, color: C.muted, marginTop: 2, lineHeight: 1.4 }}>{tr('ebh.programmer.quand', { quand: quandTr(prochaineHeure.ms), ventes: tr('ebh.nVentes', { n: analyseHeures.meilleureHeure.n }), h: analyseHeures.meilleureHeure.heure })}</span>
                 </span>
               </label>)
-              : <div data-ebh-rien={analyseHeures.assez ? 'aucune' : 'peu'} data-ebh-n={analyseHeures.n} style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{analyseHeures.assez ? tr('ebh.aucune') : tr('ebh.peu', { n: analyseHeures.n, min: analyseHeures.min })}</div>) : null}
-            {garde && <div data-publier-garde={garde.k} style={{ fontSize: 13, color: (garde.k === 'en-cours' || garde.k === 'photos-envoi') ? C.muted : C.warn, lineHeight: 1.5 }}>{garde.t}</div>}
+              : <div data-ebh-rien={analyseHeures.assez ? 'aucune' : 'peu'} data-ebh-n={analyseHeures.n} style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{analyseHeures.assez ? tr('ebh.aucune') : tr('ebh.peuForm', { n: Math.max(1, analyseHeures.min - analyseHeures.n) })}</div>) : null}
             {/* (9 déc., ebay-accompagnement) AVANT de publier ou de modifier un brouillon : l'annonce comme l'acheteur la verra, faite
                 de l'item EXACT que « Publier » enverrait (`buildItem`), jamais du formulaire. Rien ne part d'ici. */}
             <BoutonNatif variante="texte" onClick={() => { const b = buildItem(); setApercuAch(b.err ? { err: b.err } : { item: b.item }); }} attrs={{ 'data-ebay-apercu-acheteur': '' }}>{tr('ebay.apercu.ouvrir')}</BoutonNatif>
@@ -1981,10 +1980,15 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               {apercuAch && apercuAch.err ? <p data-ebay-apercu-err="" style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>{apercuAch.err}</p>
                 : apercuAch ? <ApercuAcheteur modele={apercuDe(apercuAch.item, { etats: cat && cat.conditions, categorie: cat && cat.categoryName })}/> : null}
             </Natif.Feuille>
-            <div className="vrm-rangee" data-ebay-bloc="verif" style={{ display: 'flex', gap: 10, scrollMarginTop: 12 }}>
-              <button type="button" onClick={verifier} disabled={verif || busy} style={{ flex: 1, border: 'none', background: C.card2, color: C.text, borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: (verif || busy) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (verif || busy) ? 0.6 : 1 }}>{verif ? 'eBay vérifie…' : 'Vérifier sans publier'}</button>
-              <button type="button" data-publier-ebay="1" onClick={() => { setRes(null); setRecapOuvert(true); }} disabled={busy || verif || !!garde} style={{ flex: 1, border: 'none', background: C.accent, color:C.onAccent, borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: (busy || verif || garde) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (busy || verif || garde) ? 0.45 : 1 }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</button>
+            {/* (11 déc., ebay-publier) UN bouton plein (le jeton d'encre) : « Publier sur eBay », qui ouvre le récapitulatif ;
+                éteint, sa raison dessous. « Vérifier sans publier » : un lien, plus discret. */}
+            <div data-ebay-bloc="verif" style={{ display: 'grid', gap: 4, scrollMarginTop: 12 }}>
+              <BoutonNatif variante="plein" large chargement={busy} indisponible={busy || verif || !!garde}
+                raison={garde ? '' : (verif ? tr('epubl.recap.raisonVerif') : '')}
+                onClick={() => { setRes(null); setRecapOuvert(true); }} attrs={{ 'data-publier-ebay': '1' }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</BoutonNatif>
+              <BoutonNatif variante="texte" indisponible={verif || busy} onClick={verifier} attrs={{ 'data-ebay-verifier': '' }}>{verif ? 'eBay vérifie…' : 'Vérifier sans publier'}</BoutonNatif>
             </div>
+            {garde && <div data-publier-garde={garde.k} style={{ fontSize: 13, color: (garde.k === 'en-cours' || garde.k === 'photos-envoi') ? C.muted : C.warn, lineHeight: 1.5, textAlign: 'center' }}>{garde.t}</div>}
           </>)}
           {/* ENREGISTRER EN BROUILLON (5 octobre) : rien ne part chez eBay. Il
               le retrouve dans « Brouillons », pour le reprendre ou le

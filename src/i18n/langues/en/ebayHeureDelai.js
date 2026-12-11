@@ -11,6 +11,7 @@ export default {
   "ebd.pied": "Dates read on eBay, soonest first.",
   "ebh.titre": "Your eBay sales hours",
   "ebh.peu": { "one": "{n} eBay sale, {min} needed.", "other": "{n} eBay sales, {min} needed." },
+  "ebh.peuForm": {"one": "Best hour offered after {n} more eBay sale.", "other": "Best hour offered after {n} more eBay sales."},
   "ebh.creneau": "{de}:00 – {a}:00",
   "ebh.nVentes": { "one": "{n} sale", "other": "{n} sales" },
   "ebh.meilleureHeure": "Best hour",

@@ -11,6 +11,7 @@ export default {
   "ebd.pied": "Bei eBay gelesene Daten, die nächste zuerst.",
   "ebh.titre": "Deine eBay-Verkaufszeiten",
   "ebh.peu": { "one": "{n} eBay-Verkauf, {min} nötig.", "other": "{n} eBay-Verkäufe, {min} nötig." },
+  "ebh.peuForm": {"one": "Beste Uhrzeit nach {n} weiteren eBay-Verkauf.", "other": "Beste Uhrzeit nach {n} weiteren eBay-Verkäufen."},
   "ebh.creneau": "{de}–{a} Uhr",
   "ebh.nVentes": { "one": "{n} Verkauf", "other": "{n} Verkäufe" },
   "ebh.meilleureHeure": "Beste Uhrzeit",

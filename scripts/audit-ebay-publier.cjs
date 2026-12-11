@@ -204,7 +204,9 @@ async function sectionE() {
 async function sectionU() {
   const eb = sansCommentaires(lire('src/ecrans/Ebay.jsx'));
   const rc = sansCommentaires(lire('src/ebay/RecapPublierEbay.jsx'));
-  const ib = eb.indexOf('data-publier-ebay="1"'); const bouton = ib < 0 ? '' : eb.slice(ib, eb.indexOf('disabled=', ib));
+  // (11 déc.) Le bouton est un bouton natif : on lit TOUT son élément, de « <BoutonNatif » à « </BoutonNatif> ».
+  const ib = eb.indexOf("'data-publier-ebay': '1'"); const db = ib < 0 ? -1 : eb.lastIndexOf('<BoutonNatif', ib);
+  const bouton = db < 0 ? '' : eb.slice(db, eb.indexOf('</BoutonNatif>', ib));
   dit(/setRecapOuvert\(true\)/.test(bouton) && !/publier\(\)/.test(bouton), 'U1 « Publier sur eBay » OUVRE le récapitulatif (il ne publie pas seul)', bouton.slice(0, 160));
   dit(/indisponible=\{!recap\.pret/.test(rc) && /if \(!recap \|\| !recap\.pret\) return;/.test(eb), 'U2 « Publier » du récap éteint tant qu\'un blocage reste, et ne part pas même forcé');
   dit(/variante="plein"/.test(rc) && (rc.match(/variante="plein"/g) || []).length === 1, 'U3 un seul bouton plein dans le récapitulatif');
