@@ -120,5 +120,11 @@ export default {
   "av3.ar.pAnnules": "Gli acquisti annullati o rimborsati, senza reso. Vinted rimborsa un ordine annullato.",
   "av3.ar.pRetours": "I pacchi non ritirati o rispediti, di ritorno al venditore. Sono rimborsati al loro arrivo (e-mail «… è stato rimborsato»). Un reso rimborsato resta qui.",
   "a3.aRelier": "{n} da collegare a una vendita",
-  "a3.aRetirer": "Da ritirare · {n}"
+  "a3.aRetirer": "Da ritirare · {n}",
+  "vpr.ligne": "Vendite di {nom} lette il {date} · apri Le mie vendite",
+  "vpr.autres": {"one": "e {n} altro account", "other": "e altri {n} account"},
+  "vpr.titre": "Elenco vendite non riletto",
+  "vpr.texte": "L’elenco delle vendite di {nom} è stato letto l’ultima volta il {date}. Le vendite successive sono note solo dalle e-mail: «Ultime vendite» e «Da spedire» possono essere incompleti.",
+  "vpr.email": {"one": "{n} vendita ricevuta via e-mail da allora.", "other": "{n} vendite ricevute via e-mail da allora."},
+  "vpr.geste": "Sul computer, nel browser con l’estensione VRM, collegato a questo account: apri Vinted › I miei ordini › Venduti. VRM lo rilegge da solo."
 };

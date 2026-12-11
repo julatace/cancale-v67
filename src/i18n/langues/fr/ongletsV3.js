@@ -120,5 +120,11 @@ export default {
   "av3.ar.pAnnules": "Les achats annulés ou remboursés, sans retour. Vinted rembourse une commande annulée.",
   "av3.ar.pRetours": "Les colis pas retirés ou renvoyés, repartis chez le vendeur. Ils sont remboursés à leur retour (e-mail « … a été remboursé »). Un retour remboursé reste ici.",
   "a3.aRelier": "{n} à relier à une vente",
-  "a3.aRetirer": "À retirer · {n}"
+  "a3.aRetirer": "À retirer · {n}",
+  "vpr.ligne": "Ventes de {nom} lues le {date} · ouvre Mes ventes",
+  "vpr.autres": {"one": "et {n} autre compte", "other": "et {n} autres comptes"},
+  "vpr.titre": "Liste des ventes pas relue",
+  "vpr.texte": "La liste des ventes de {nom} a été lue pour la dernière fois le {date}. Les ventes arrivées depuis ne sont connues que par leurs e-mails : « Dernières ventes » et « À envoyer » peuvent être incomplets.",
+  "vpr.email": {"one": "{n} vente reçue par e-mail depuis.", "other": "{n} ventes reçues par e-mail depuis."},
+  "vpr.geste": "Sur ton ordinateur, dans le navigateur de l’extension VRM, connecté à ce compte : ouvre Vinted › Mes commandes › Ventes. VRM la relit toute seule."
 };
