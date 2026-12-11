@@ -90,7 +90,7 @@ const ecouter = async (s) => { await new Promise((r) => s.listen(0, '127.0.0.1',
       return { verts: [...new Set(verts)].slice(0, 8), orphelines, deborde: document.documentElement.scrollWidth - innerWidth, solo: /16,99\s?€/.test(texte), pro: /19,99\s?€/.test(texte) };
     });
     assert.deepEqual(m.verts, [], 'du vert peint sur l’accueil (5 déc. : ardoise, vert = hausse seule)');
-    assert.deepEqual(m.orphelines, [], 'ponctuation seule en début de ligne');
+    assert.deepEqual(m.orphelines, [], 'ponctuation seule en début de ligne : ' + JSON.stringify(m.orphelines));
     assert.ok(m.deborde <= 0, `la page déborde de ${m.deborde} px`);
     assert.ok(m.solo && m.pro, 'les deux prix exacts (16,99 € et 19,99 €)');
     assert.deepEqual(erreurs, []);
