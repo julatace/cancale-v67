@@ -21,7 +21,7 @@ export function quand(at, maintenant = Date.now()) {
   if (!Number.isFinite(at)) return '';
   // « 14 h 12 » en français (l'heure écrite comme Julien l'écrit) ; les autres langues gardent leur forme.
   const h0 = heureLoc(at, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
-  const h = langueCourante() === 'fr' ? String(h0).replace(/^0?(\d{1,2}):(\d{2})$/, '$1 h $2') : h0;
+  const h = langueCourante() === 'fr' ? String(h0).replace(/^0?(\d{1,2}):(\d{2})$/, '$1\u00a0h\u00a0$2') : h0;
   const jour = (t) => { try { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date(t)); } catch (_) { return ''; } };
   if (jour(at) === jour(maintenant)) return tr('dec.aHeure', { h });
   if (jour(at) === jour(maintenant - 864e5)) return tr('dec.hier', { h });

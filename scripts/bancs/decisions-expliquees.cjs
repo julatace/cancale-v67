@@ -12,14 +12,16 @@ require('./_porte-banc.cjs');
 //    9900006 aucune preuve ⇒ rien (une absence ne dit jamais « parti ») ;
 //    + le journal du serveur : une annonce masquée sur Vinted (vendue ailleurs) et une annonce eBay retirée (SKU VRM-315) ;
 //    + une pause Leboncoin (`vrm_retraits_partout`) ; + un N° réattribué (`vrm_numeros_journal`, doublon).
-//  Jugé (data-* et nombres rendus) :
-//    A  UNE feuille, groupes colis_parti · retraits · numeros · a_verifier, 3 partis (9900001-9900003), 1 à vérifier (9900004) ;
-//    B  chaque colis dit SA source (data-dec-pourquoi : suivi · vinted · email · email-vinted) ;
-//    C  le n° de suivi est caché, montré au toucher de la ligne ;
-//    D  « Pas parti ? » sur chaque colis, « Voir » sur chaque retrait / N° ; AUCUN bouton d'action écrivant (pas de « Je dépose ») ;
-//    E  OK ferme ; rechargé, la feuille ne revient pas (mémo `vrm_decisions_vues`) ;
-//    F  réglage éteint (`vrm_decisions_pop`) ⇒ aucune feuille ;
-//    Z  44 px au doigt, aucun débordement, aucune erreur de page.
+//  (11 déc., soir) Julien refuse la feuille plein écran : les décisions passent par L'ÎLE du haut (src/natif/Ile.jsx), celle qu'il
+//  adore, avec son animation d'apparition. Jugé (data-* et nombres rendus) :
+//    A  aucune feuille, aucun dialogue ; les îles arrivent à la suite, une par famille : colis_parti (3, groupée) · retraits (3,
+//       groupée) · numeros (1) · a_verifier (1) — ni 9900005 (5 jours), ni 9900006 (sans preuve), ni le refus eBay, ni 90 h ;
+//    B  dépliée au toucher : une ligne par colis, SA source (suivi · vinted · email), « Suivi Chronopost · déposé à HH h MM » ;
+//    C  le n° de suivi est caché, montré par un APPUI LONG sur sa ligne ;
+//    D  « Pas parti ? » discret sur chaque colis ; aucun geste de dépôt, aucune confirmation ;
+//    E  rechargé, rien ne revient (mémo `vrm_decisions_vues`) ;  F  réglage éteint ⇒ aucune île de décision ;
+//    Z  44 px au doigt, rien hors de l'écran, aucune erreur de page.
+//  Captures : l'île qui entre (3 images), le groupe, le détail, le n° montré, une île seule.
 //  390 tactile et 1512, clair et sombre. `SHOTS=dossier` garde les captures. Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -97,15 +99,6 @@ const JOURNAL = [
 let journalLu = 0;
 const api = (u) => { if (/mode=journal/.test(u)) { journalLu++; return { ok: true, evenements: JOURNAL }; } return null; };
 const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast')) t.click(); }).catch(() => {}); };
-const mesurer = (pg) => pg.evaluate(() => {
-  const d = document.querySelector('[data-decisions]'); if (!d) return null;
-  const vw = window.innerWidth;
-  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const petites = [...d.querySelectorAll('button')].filter(vis).map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height < 43.5).map(([e, r]) => `${Math.round(r.height)}px « ${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 24)} »`);
-  const hors = [...d.querySelectorAll('*')].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).map((e) => String(e.className || e.tagName).slice(0, 30));
-  return { petites, hors: hors.slice(0, 5), deb: Math.max(document.documentElement.scrollWidth - vw, 0) };
-});
-
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   await new Promise((r) => srv.listen(PORT, r));
@@ -124,63 +117,85 @@ const mesurer = (pg) => pg.evaluate(() => {
           return r.fallback();
         };
         await pg.route('**/rest/v1/**', ecritMain); await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, ecritMain);
+        const nf = `${W}-${theme}`;
+        const haut = { x: 0, y: 0, width: W, height: tel ? 330 : 380 };
+        const ileDe = (g) => `.n-ile[data-dec-ile="${g}"]`;
+        const etat = (g) => pg.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect();
+          return { phase: e.getAttribute('data-n-ile-phase'), n: e.getAttribute('data-dec-n'), cles: e.getAttribute('data-dec-cles'), t1: ((e.querySelector('.n-ile-t1') || {}).innerText || '').trim(), t2: ((e.querySelector('.n-ile-t2') || {}).innerText || '').trim(),
+            deplie: e.getAttribute('data-n-ile-deplie'), lignes: [...e.querySelectorAll('[data-n-ile-detail] .n-ile-ligne')].map((l) => ({ cle: l.getAttribute('data-dec-cle'), pq: l.getAttribute('data-dec-pourquoi'), t2: ((l.querySelector('.n-ile-t2') || {}).innerText || '').trim(), t3: !!l.querySelector('[data-n-ile-t3]'), geste: (l.querySelector('[data-dec-geste]') || {}).getAttribute ? l.querySelector('[data-dec-geste]').getAttribute('data-dec-geste') : '' })),
+            texte: e.innerText, gauche: r.left, droite: r.right, vw: window.innerWidth,
+            petites: [...e.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().height < 43.5).map((b) => Math.round(b.getBoundingClientRect().height) + 'px ' + (b.innerText || '').trim().slice(0, 20)) }; }, ileDe(g));
+        const feuilles = () => pg.evaluate(() => document.querySelectorAll('[data-decisions], [role="dialog"][aria-modal="true"]').length);
         try {
-          const vue = await attendre(pg, () => !!document.querySelector('[data-decisions]'), 60000);
-          dit(vue, 'A la feuille « VRM a décidé » s’ouvre seule');
-          await pg.waitForTimeout(900); await sansToasts(pg);
-          const r = await pg.evaluate(() => {
-            const d = document.querySelector('[data-decisions]'); if (!d) return null;
-            const lignes = [...d.querySelectorAll('[data-dec-ligne]')].map((l) => ({ type: l.getAttribute('data-dec-ligne'), cle: l.getAttribute('data-dec-cle'), pq: (l.querySelector('[data-dec-pourquoi]') || {}).getAttribute ? l.querySelector('[data-dec-pourquoi]').getAttribute('data-dec-pourquoi') : '', pqT: (l.querySelector('[data-dec-pourquoi]') || {}).textContent || '', geste: (l.querySelector('[data-dec-geste]') || {}).getAttribute ? l.querySelector('[data-dec-geste]').getAttribute('data-dec-geste') : '', suiviVisible: !!l.querySelector('[data-dec-suivi]') }));
-            return { n: document.querySelectorAll('[data-decisions]').length, groupes: d.getAttribute('data-dec-groupes'), lignes, boutons: [...d.querySelectorAll('button:not([data-dec-montrer-suivi])')].map((x) => (x.innerText || x.getAttribute('aria-label') || '').trim()).filter(Boolean), t: d.innerText };
-          });
-          if (!r) throw new Error('feuille absente');
-          const cles = r.lignes.map((l) => l.cle);
-          dit(r.n === 1 && r.groupes === 'colis_parti retraits numeros a_verifier', 'A UNE feuille, quatre groupes dans l’ordre', r.groupes);
-          const partis = r.lignes.filter((l) => l.type === 'colis_parti').map((l) => l.cle).sort();
-          dit(partis.join() === 'colis:9900001:p,colis:9900002:p,colis:9900003:p', 'A trois colis partis (9900001 suivi, 9900002 Vinted, 9900003 e-mail)', partis);
-          dit(r.lignes.filter((l) => l.type === 'colis_a_verifier').map((l) => l.cle).join() === 'colis:9900004:v' && !cles.includes('colis:9900004:p'), 'A la preuve FAIBLE (n° de transaction seul) va dans « à vérifier », jamais « parti »', cles);
-          dit(!cles.some((c) => /9900005|9900006/.test(c)), 'A ni le dépôt d’il y a 5 jours, ni la vente sans preuve', cles);
-          dit(r.lignes.filter((l) => l.type === 'annonce_masquee' || l.type === 'ebay_retrait' || l.type === 'lbc_pause_auto').length === 3 && !/VRM-399|89011/.test(cles.join()), 'A trois retraits (masquée Vinted, eBay, pause Leboncoin) — ni le refus, ni celui de 90 h', cles);
-          dit(r.lignes.filter((l) => l.type === 'numero_reattribue').length === 1 && /N°\s*321|321/.test(r.t), 'A le N° réattribué (321)', cles);
-          const src = Object.fromEntries(r.lignes.filter((l) => /^colis/.test(l.type)).map((l) => [l.cle.split(':')[1], l.pq]));
-          dit(src['9900001'] === 'suivi' && src['9900002'] === 'vinted' && src['9900003'] === 'email' && src['9900004'] === 'email-vinted', 'B chaque colis dit SA source', src);
-          const l1 = r.lignes.find((l) => l.cle === 'colis:9900001:p');
-          dit(l1 && /Chronopost/.test(l1.pqT) && /\d{1,2}\s*h\s*\d{2}/.test(l1.pqT), 'B « Suivi Chronopost · déposé à HH h MM » (heure lue chez le transporteur)', l1 && l1.pqT);
-          dit(r.lignes.every((l) => !l.suiviVisible) && !/XW500000001TS|73456789/.test(r.t), 'C le n° de suivi est caché');
-          dit(r.lignes.filter((l) => /^colis/.test(l.type)).every((l) => l.geste === 'pas-parti') && r.lignes.filter((l) => !/^colis/.test(l.type)).every((l) => l.geste === 'voir'), 'D « Pas parti ? » sur chaque colis, « Voir » ailleurs');
-          dit(!r.boutons.some((x) => /d[ée]pos|exp[ée]di|annuler|confirmer/i.test(x)), 'D aucun geste de dépôt, aucune confirmation', r.boutons);
-          const m = await mesurer(pg);
-          dit(m && m.deb <= 1 && !m.hors.length, 'Z aucun débordement', m);
-          if (tel) dit(m && !m.petites.length, 'Z cibles de 44 px', m && m.petites);
-          await pg.screenshot({ path: path.join(SHOTS, `decisions-${W}-${theme}.png`) });
-          // Le bas de la liste (retraits, N°, à vérifier) : regardé aussi.
-          await pg.locator('[data-dec-groupe="a_verifier"]').scrollIntoViewIfNeeded().catch(() => {});
+          // A + l'animation : l'île des colis entre (capsule ⇒ ressort) — trois images.
+          const vue = await attendre(pg, (sel) => !!document.querySelector(sel), 70000, ileDe('colis_parti'));
+          dit(vue, 'A l’île « colis partis » arrive seule');
+          for (const [k, ms] of [[1, 0], [2, 140], [3, 330]]) { if (ms) await pg.waitForTimeout(ms - (k === 2 ? 0 : 140)); await pg.screenshot({ path: path.join(SHOTS, `ile-${nf}-entree-${k}.png`), clip: haut }); }
+          await attendre(pg, (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('data-n-ile-phase') === 'ouvert'; }, 4000, ileDe('colis_parti'));
+          if (!tel) await pg.hover(ileDe('colis_parti'));   // le temps s'arrête sous la souris
+          await pg.waitForTimeout(700); await sansToasts(pg);
+          const g = await etat('colis_parti');
+          dit(g && g.n === '3' && g.cles.split(' ').sort().join() === 'colis:9900001:p,colis:9900002:p,colis:9900003:p' && /3/.test(g.t1), 'A UNE île groupée « 3 colis partis » (9900001 suivi, 9900002 Vinted, 9900003 e-mail)', g && [g.n, g.cles, g.t1]);
+          dit(g && /301/.test(g.t2) && !g.lignes.length, 'A fermée : les N° dessous, le détail caché', g && g.t2);
+          dit(await feuilles() === 0, 'A aucune feuille, aucun dialogue');
+          await pg.screenshot({ path: path.join(SHOTS, `ile-${nf}-groupe.png`), clip: haut });
+          // B : un toucher la déplie.
+          await pg.locator(ileDe('colis_parti') + ' .n-ile-toucher').click();
+          await pg.waitForTimeout(650);
+          const d = await etat('colis_parti');
+          const src = d ? Object.fromEntries(d.lignes.map((l) => [l.cle.split(':')[1], l.pq])) : {};
+          dit(d && d.deplie === '1' && d.lignes.length === 3 && src['9900001'] === 'suivi' && src['9900002'] === 'vinted' && src['9900003'] === 'email', 'B dépliée au toucher : une ligne par colis, chacune SA source', src);
+          const l1 = d && d.lignes.find((l) => l.cle === 'colis:9900001:p');
+          dit(l1 && /Chronopost/.test(l1.t2) && /\d{1,2}\s*h\s*\d{2}/.test(l1.t2), 'B « Suivi Chronopost · déposé à HH h MM »', l1 && l1.t2);
+          dit(d && d.lignes.every((l) => !l.t3) && !/XW500000001TS|73456789/.test(d.texte), 'C le n° de suivi est caché');
+          dit(d && d.lignes.every((l) => l.geste === 'pas-parti') && !/d[ée]pos(e|er)\b|Exp[ée]dier|Confirmer|Annuler/.test(d.texte.replace(/déposé/g, '')), 'D « Pas parti ? » discret sur chaque colis ; aucun geste de dépôt, aucune confirmation');
+          dit(d && d.droite <= d.vw + 1 && d.gauche >= -1, 'Z rien hors de l’écran', d && [d.gauche, d.droite, d.vw]);
+          if (tel) dit(d && !d.petites.length, 'Z cibles de 44 px', d && d.petites);
+          await pg.screenshot({ path: path.join(SHOTS, `ile-${nf}-detail.png`), clip: { ...haut, height: tel ? 560 : 600 } });
+          // C : appui long sur la ligne ⇒ son n° de suivi.
+          const ligne = pg.locator(`${ileDe('colis_parti')} [data-dec-cle="colis:9900001:p"] .n-ile-ligne-toucher`);
+          const bb = await ligne.boundingBox();
+          await pg.mouse.move(bb.x + 20, bb.y + bb.height / 2); await pg.mouse.down(); await pg.waitForTimeout(650); await pg.mouse.up();
           await pg.waitForTimeout(250);
-          await pg.screenshot({ path: path.join(SHOTS, `decisions-${W}-${theme}-bas.png`) });
-          await pg.locator('[data-dec-cle="colis:9900001:p"]').scrollIntoViewIfNeeded().catch(() => {});
-          // C : toucher la ligne montre SON n° de suivi.
-          await pg.locator('[data-dec-cle="colis:9900001:p"] [data-dec-montrer-suivi]').click();
-          await pg.waitForTimeout(250);
-          const s = await pg.evaluate(() => { const l = document.querySelector('[data-dec-cle="colis:9900001:p"]'); const x = l && l.querySelector('[data-dec-suivi]'); return x ? x.textContent : ''; });
-          dit(/XW500000001TS/.test(s), 'C touché, la ligne montre son n° de suivi', s);
-          await pg.locator('[data-dec-cle="colis:9900001:p"]').scrollIntoViewIfNeeded().catch(() => {});
-          await pg.screenshot({ path: path.join(SHOTS, `decisions-${W}-${theme}-suivi.png`) });
-          // E : OK ferme ; le mémo est posé ; rechargé, rien ne revient.
-          await pg.locator('[data-dec-ok]').click();
-          const ferme = await attendre(pg, () => !document.querySelector('[data-decisions]'), 5000);
+          const d2 = await etat('colis_parti');
+          const l1b = d2 && d2.lignes.find((l) => l.cle === 'colis:9900001:p');
+          dit(l1b && l1b.t3 && /XW500000001TS/.test(d2.texte) && !!(await pg.$(ileDe('colis_parti'))), 'C appui long : la ligne montre SON n° de suivi (et l’île reste)');
+          await pg.screenshot({ path: path.join(SHOTS, `ile-${nf}-suivi.png`), clip: { ...haut, height: tel ? 560 : 600 } });
+          await pg.keyboard.press('Escape');
+          // Les familles suivantes, à la suite : retraits (groupée), N° (seule), à vérifier (seule).
+          const vuR = await attendre(pg, (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('data-n-ile-phase') === 'ouvert'; }, 12000, ileDe('retraits'));
+          const r = vuR ? await etat('retraits') : null;
+          dit(r && r.n === '3' && !/VRM-399|89011/.test(r.cles), 'A puis UNE île « 3 annonces retirées ailleurs » (masquée Vinted, eBay, pause Leboncoin) — ni le refus, ni 90 h', r && r.cles);
+          await pg.keyboard.press('Escape');
+          const vuN = await attendre(pg, (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('data-n-ile-phase') === 'ouvert'; }, 12000, ileDe('numeros'));
+          const n = vuN ? await etat('numeros') : null;
+          dit(n && n.n === '1' && /300/.test(n.t1) && /321/.test(n.t1) && n.t2, 'A puis le N° réattribué, seul : « N° 300 → 321 » et sa raison', n && [n.t1, n.t2]);
+          await pg.keyboard.press('Escape');
+          const vuV = await attendre(pg, (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('data-n-ile-phase') === 'ouvert'; }, 12000, ileDe('a_verifier'));
+          if (!tel && vuV) await pg.hover(ileDe('a_verifier'));
+          await pg.waitForTimeout(500);
+          const v = vuV ? await etat('a_verifier') : null;
+          dit(v && v.cles === 'colis:9900004:v' && /304/.test(v.t1) && v.t2, 'A la preuve FAIBLE : une île « à vérifier », jamais dans « partis »', v && [v.cles, v.t1, v.t2]);
+          dit(v && /Pas parti/.test(v.texte), 'D « Pas parti ? » sur l’île seule');
+          await pg.screenshot({ path: path.join(SHOTS, `ile-${nf}-seule.png`), clip: haut });
+          const toutes = await pg.evaluate(() => [...document.querySelectorAll('.n-ile[data-dec-cles]')].map((e) => e.getAttribute('data-dec-cles')).join(' '));
+          dit(!/9900005|9900006/.test(toutes), 'A ni le dépôt d’il y a 5 jours, ni la vente sans preuve');
+          await pg.keyboard.press('Escape');
+          // E : le mémo ; rechargé, rien ne revient.
+          await pg.waitForTimeout(600);
           const memo = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_decisions_vues') || 'null'); } catch (_) { return null; } });
-          dit(ferme && memo && memo['colis:9900001:p'] && memo['colis:9900004:v'], 'E OK ferme, le mémo garde chaque décision dite', memo && Object.keys(memo));
+          dit(memo && memo['colis:9900001:p'] && memo['colis:9900004:v'] && memo['num:89013:321'], 'E le mémo garde chaque décision dite', memo && Object.keys(memo));
           await pg.reload({ waitUntil: 'domcontentloaded' });
           await pg.waitForTimeout(16000);
-          dit(await pg.locator('[data-decisions]').count() === 0, 'E rechargé : jamais redit');
-        } catch (e) { dit(false, 'la feuille a pu être jugée', String(e && e.message).slice(0, 200)); }
+          dit(await pg.locator('.n-ile[data-dec-cles]').count() === 0 && await feuilles() === 0, 'E rechargé : jamais redit');
+        } catch (e) { dit(false, 'les îles ont pu être jugées', String(e && e.message).slice(0, 200)); }
         dit(erreurs.length === 0, 'Z aucune erreur de page', erreurs.join(' | '));
         await ctx.close(); }
       if (theme === 'clair') { const b = laBase({ reglageOff: true });
         const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b, url: '/', api });
         try {
           await pg.waitForTimeout(20000);
-          dit(await pg.locator('[data-decisions]').count() === 0, 'F réglage éteint : aucune feuille');
+          dit(await pg.locator('.n-ile[data-dec-cles], [data-decisions]').count() === 0, 'F réglage éteint : aucune île de décision');
         } catch (e) { dit(false, 'F jugé', String(e && e.message).slice(0, 200)); }
         dit(erreurs.length === 0, 'Z aucune erreur de page (réglage éteint)', erreurs.join(' | '));
         await ctx.close(); }
