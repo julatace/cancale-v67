@@ -57,4 +57,11 @@ export default {
   "v4g.avantDep": "utile prima delle tue spese",
   "v4g.memeQueVendu": "come il venduto",
   "v4g.choixMois": "Scegli il mese",
+  // (11 déc., lot confiance-argent) Argent « Par compte ».
+  "v4pc.titre": "Per account",
+  "v4pc.titreDe": "Per account · {p}",
+  "v4pc.pourquoi": "Le stesse vendite di «Per sito», raggruppate per account, con la stessa regola di profitto. Un account escluso dai totali non compare. Leboncoin, eBay e Vestiaire non dicono quale account ha venduto: restano in «Per sito».",
+  "v4pc.pourquoiCompte": "{compte}: profitto — ({raison}).",
+  "v4pc.pasPublie": "Apri Vendite una volta: lì si calcolano gli importi per account.",
+  "v4pc.repartAria": "Quota delle vendite per account: {liste}",
 };
