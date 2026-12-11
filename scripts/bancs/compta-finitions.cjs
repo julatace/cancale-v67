@@ -256,7 +256,7 @@ async function mode(b, vp, sombre) {
       const t = await texteSegment(pg, 'declarer', '[data-revision-ligne], [data-v2-revision] .n-rangee, [data-revision] li');
       const norm = t.replace(/[\u202f\u00a0]/g, ' ');
       const compte = (x) => (norm.match(new RegExp('(?<![\\d,])(?<!\\d )' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
-      check(compte('300 €') === 1 && compte('37,20 €') === 1, `${nom} — J la période ouverte : « 300 € » et « 37,20 € » écrits une fois chacun (${compte('300 €')} · ${compte('37,20 €')})`);
+      check(compte('300,00 €') === 1 && compte('37,20 €') === 1, `${nom} — J la période ouverte : « 300,00 € » et « 37,20 € » écrits une fois chacun (${compte('300,00 €')} · ${compte('37,20 €')})`);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Déclarer : aucun orange rendu`, o);
     });
     // ── R : « Rapport comptable », depuis Déclarer → Récap du mois.

@@ -28,7 +28,7 @@ const mesure = (pg) => pg.evaluate(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0'; };
   // (24 nov., main-vert) Ventes natif : une vente est une RANGÉE native — « À envoyer » (`data-vn-num`, src/natif/ecrans/Ventes.jsx)
   // et « Terminées » (`data-toutes-vente`, VentesListeTel). Le pseudo est dans le sous-titre, l'état est sa pastille.
-  const rows = [...document.querySelectorAll('.vrm-main .vrm-sale-row, .vrm-main .n-rangee[data-vn-num], .vrm-main .n-rangee[data-toutes-vente]')].filter(vis).slice(0, 12);
+  const rows = [...document.querySelectorAll('.vrm-main .vrm-sale-row, .vrm-main .n-rangee[data-vn-num], .vrm-main .n-rangee[data-toutes-vente], .vrm-main [data-vt-rang][data-toutes-vente]')].filter(vis).slice(0, 12);
   const chevauche = [], rognes = [];
   for (const row of rows) {
     // Les morceaux de texte visibles de la ligne (un rectangle par ligne de texte).
