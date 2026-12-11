@@ -52,6 +52,8 @@ const MUTATIONS = {
   'fond-autre-compte': { bg: (s) => rem(s, "    if (!aLui) continue;\n    const num = numeroAnnonceVc(", "    const num = numeroAnnonceVc(", 'fond-autre-compte') },
   // Une lecture ratée de la base est prise pour « aucun N° » au lieu de « pas su ».
   'fond-pas-su': { bg: (s) => rem(s, "  if (!Array.isArray(la) || !Array.isArray(lv) || !m) return { ok: false };", "  if (!Array.isArray(la) || !Array.isArray(lv) || !m) return { ok: true, portee: 'compte', infos: {} };", 'fond-pas-su') },
+  // La référence rangée (« 44 », sans « VRM- ») n'est plus reconnue : plancher et plaque perdus (le défaut d'avant).
+  'ref-forme-ancienne': { bg: (s) => rem(s, "const r = /^(?:VRM-?)?([A-Z]{0,3}\\d{1,6})$/i.exec(", "const r = /^VRM-?([A-Z]?\\d{1,6})$/i.exec(", 'ref-forme-ancienne') },
   // Le moteur d'offres s'allume par défaut.
   'offres-allume': { bg: (s) => rem(s, "    accepter: { actif: a.actif === true,", "    accepter: { actif: a.actif !== false,", 'offres-allume') },
   // Une offre sous le prix mini est acceptée (le seuil oublie le plancher).
@@ -143,7 +145,7 @@ const charger = async (rel, nom, transforme, remplacements = {}) => {
     });
     await essaie('A5', () => {
       // Une IDENTITÉ (référence VRM-12) GARDE son N° même si sa photo porte le filigrane d'un AUTRE dossier.
-      const p = passe({ items: { 81000001: it({ ref: 'VRM-12' }) }, marques: { 81000001: 'k4243' }, sans: {} });
+      const p = passe({ items: { 81000001: it({ ref: '12' }) }, marques: { 81000001: 'k4243' }, sans: {} });
       dit(!p.ids.includes('81000001') && !p.carte['81000001'], 'A5 référence VRM-12 : aucune nouvelle attribution (l’identité garde SON N°, jamais 38)', JSON.stringify(p.carte));
       const deja = passe({ items: { 81000002: it() }, auto: { 81000002: { numero: '5', auto: true } }, marques: { 81000002: 'k4242' }, sans: {} });
       dit(deja.carte['81000002'] === '5' && !deja.f.filigrane.length, 'A6 un N° déjà donné n’est JAMAIS changé par un filigrane lu ensuite', JSON.stringify(deja.carte));
@@ -187,8 +189,8 @@ const charger = async (rel, nom, transforme, remplacements = {}) => {
     const src = path.join(tmp, 'background.js'); fs.writeFileSync(src, BG);
     const lignes = {
       main: { vinted_annonce_numeros: { 9001: { numero: '44', min: '80' } }, vrm_vc_numeros: { 84000001: { numero: '37', par: 'filigrane' }, 84000002: { numero: '41', auto: true }, 84000009: { numero: '50', auto: true } }, vrm_vc_liens: {}, vrm_articles_sites: { 'Vestiaire:84000002': { min: '95' } } },
-      vc_listings: { items: { 84000001: { titre: 'Même titre', compte: 'vc1' }, 84000002: { titre: 'Même titre', compte: 'vc1' }, 84000003: { titre: 'Même titre', compte: 'vc1' }, 84000004: { titre: 'Même titre', compte: 'vc1', ref: 'VRM-44' }, 84000009: { titre: 'Même titre', compte: 'vc2' } }, liens: {} },
-      vc_ventes: { ventes: { v1: { productId: '84000005', compte: 'vc1', ref: 'VRM-12' } } },
+      vc_listings: { items: { 84000001: { titre: 'Même titre', compte: 'vc1' }, 84000002: { titre: 'Même titre', compte: 'vc1' }, 84000003: { titre: 'Même titre', compte: 'vc1' }, 84000004: { titre: 'Même titre', compte: 'vc1', ref: '44' }, 84000009: { titre: 'Même titre', compte: 'vc2' } }, liens: {} },
+      vc_ventes: { ventes: { v1: { productId: '84000005', compte: 'vc1', ref: '12' } } },
     };
     let lectureKO = false;
     const URL_VC = 'https://fr.vestiairecollective.com/women-shoes/sneakers/marque/baskets-84000001.shtml';
@@ -200,7 +202,7 @@ const charger = async (rel, nom, transforme, remplacements = {}) => {
     dit(!!r && r.ok === true, 'C1 le fond répond à la page Vestiaire (`vcInfos`)', JSON.stringify(r));
     dit(I['84000001'] && I['84000001'].num === '37', 'C2 l’annonce numérotée par filigrane : plaque « 37 »', JSON.stringify(I['84000001']));
     dit(I['84000002'] && I['84000002'].num === '41' && I['84000002'].miniC === 9500, 'C3 N° 41 et SON prix mini (95 €) — prix mini posé sur l’annonce Vestiaire', JSON.stringify(I['84000002']));
-    dit(I['84000004'] && I['84000004'].num === '44' && I['84000004'].miniC === 8000, 'C4 référence VRM-44 : N° 44, prix mini de la fiche du N°', JSON.stringify(I['84000004']));
+    dit(I['84000004'] && I['84000004'].num === '44' && I['84000004'].miniC === 8000, 'C4 référence VRM-44 (rangée « 44 », la forme réelle) : N° 44, prix mini de la fiche du N° — aussi pour le plancher des offres', JSON.stringify(I['84000004']));
     dit(I['84000005'] && I['84000005'].num === '12', 'C5 une VENTE du compte (annonce plus listée) : son N° par sa référence', JSON.stringify(I['84000005']));
     dit(!I['84000003'], 'C6 même titre, aucune identité ⇒ aucune plaque (jamais par titre)', JSON.stringify(I['84000003']));
     dit(!I['84000009'] && !I['99999999'], 'C7 l’article d’un AUTRE compte Vestiaire, ou d’un autre vendeur ⇒ aucune plaque', JSON.stringify([I['84000009'], I['99999999']]));

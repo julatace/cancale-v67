@@ -38542,7 +38542,9 @@ function numeroAnnonceVc(id, it, m, liensListe) {
   if (l && typeof l === 'object' && l.numero != null && String(l.numero).trim()) return String(l.numero).trim();
   const p = liensListe && liensListe[id] != null ? String(liensListe[id]).trim() : '';
   if (p) return p;
-  const r = /^VRM-?([A-Z]?\d{1,6})$/i.exec(String((it && it.ref) || '').trim());
+  // 5.610 (vestiaire-egalite) : la référence RANGÉE est le N° seul (vc-inject.js `refDe` garde « 12 » de « VRM-12 », mesuré :
+  // `vc_listings.items[id].ref`) — elle n'était jamais reconnue ici (plancher et plaque perdus) ; les deux formes sont lues.
+  const r = /^(?:VRM-?)?([A-Z]{0,3}\d{1,6})$/i.exec(String((it && it.ref) || '').trim());
   if (r) return r[1].toUpperCase();
   const a = m && m.vrm_vc_numeros && typeof m.vrm_vc_numeros === 'object' ? m.vrm_vc_numeros[id] : null;
   if (a == null) return '';
