@@ -75,6 +75,14 @@ async function sectionL() {
   dit(reg.autre && reg.pro && reg.pro.mode === 'politique' && L.livraisonCompte(reg, 'pro').politique === r.id && L.livraisonCompte(reg, 'autre').mode === 'geree', 'L11 un défaut PAR compte eBay, gardé sans toucher aux autres comptes', JSON.stringify(reg));
   const a1 = L.livraisonAuto({ mode: 'geree' }), a2 = L.livraisonAuto({ mode: 'politique', politique: o.id }, pols), a3 = L.livraisonAuto({ mode: 'politique', politique: r.id }, null);
   dit(a1.ok && !a2.ok && a2.raison === 'livraison-offerte' && !a3.ok && a3.raison === 'livraison-pas-su', 'L12 la publication automatique : jamais une règle qui offre le port, jamais sur « pas su »', JSON.stringify([a1, a2, a3]));
+  // L14 (11 déc.) LE NOM À L'ÉCRAN, partagé avec la feuille Colissimo : transporteur + sorte, jamais le libellé brut ;
+  //  « relais » seulement si le code le dit ; un transporteur inconnu garde les mots du code (rien d'inventé).
+  { const n = (c) => L.nomServiceLisible(c);
+    dit(n('FR_ColissimoLabel') === 'Colissimo domicile' && n('FR_MondialRelay') === 'Mondial Relay relais' && n('FR_ChronopostShop2Shop') === 'Chronopost relais'
+      && n('FR_ColissimoInternational') === 'Colissimo international' && n('FR_Chronopost') === 'Chronopost domicile' && n('FR_TransporteurInconnu') === 'Transporteur Inconnu'
+      && L.nomServiceLisible('FR_MondialRelay', { relais: 'pickup point' }) === 'Mondial Relay pickup point',
+      'L14 nom de service lisible et partagé : « Colissimo domicile », « Mondial Relay relais », jamais le libellé brut',
+      ['FR_ColissimoLabel', 'FR_MondialRelay', 'FR_ChronopostShop2Shop', 'FR_TransporteurInconnu'].map(n).join(' | ')); }
   dit(!/freeShipping\s*[:=]\s*true|FreeShipping>true/.test(sansCommentaires(lire('src/ebay/livraisonEbay.js')).replace("sv.freeShipping === true", '')), 'L13 aucune règle de VRM n\'écrit « livraison gratuite » (seulement la lire)');
 }
 

@@ -98,3 +98,10 @@
     background: transparent !important; color: var(--n-encre-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord-controle) !important;
   }
 }
+/* (11 déc., ebay-publier) Le bloc Livraison s'aligne sur les autres blocs du formulaire : ses groupes n'ajoutent pas
+   leur marge latérale à celle du bloc (elle doublait). */
+/* La v4 (v4.css, couche vrm-v3, !important) pose 22 px de chaque côté à tout groupe de l'écran : la règle vit dans la
+   même couche, plus précise. */
+@layer vrm-v3 {
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe { margin: 0 !important; }
+}
