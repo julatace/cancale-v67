@@ -22,6 +22,8 @@ export default {
   "uxr.nouveau.titre": "Novità",
   "uxr.nouveau.plusTard": "Più tardi",
   "uxr.nouveau.voirTout": "Vedi tutto",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "Nuovo",
   "uxr.bd.titre": "Per iniziare",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "Nascondi « Per iniziare »",

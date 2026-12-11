@@ -16,7 +16,7 @@ import { usePeutAgir, useCompteAgir, envoyerGeste, useSuiviCommande, agirOuPanne
 import { NOMS_SITES_AGIR } from './peutAgir.js';
 import { motsNavigateur } from '../navigateurExtension.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (28 nov., messages-parfaits) l'extension ne sait pas recevoir le geste d'ici ⇒ son panneau, sur CETTE conversation
-import { gardePrixRegle } from '../gardePrix.js';   // (29 nov., 5.463 `accepteroffre`) la garde du prix, à la main, AVANT d'accepter
+import { jugerPrixMain, prixAReconfirmer } from './gardeApp.js';   // (29 nov., 5.463) la garde du prix, à la main, AVANT d'accepter — (7 déc., revue n° 51) avec SON seuil, comme l'extension
 import { lazySur } from '../chargementSur.js';
 import { cleCourte, familleCourte } from './court.js';
 import { useTelephoneV4 } from '../messages/v4Messages.js';   // (9 déc., v4 maquette 20) le champ « Message » et le rond d'envoi, au téléphone
@@ -353,6 +353,12 @@ export function useOffreTranchee(oid) {
 }
 // Rendu conditionnel dans une boucle (le fil) : `children(t)` reçoit l'offre tranchée ici, sinon null.
 export function OffreTrancheeIci({ oid, children }) { const t = useOffreTranchee(oid); return children(t); }
+// (7 déc., revue n° 51) LE FILET : l'extension a refusé le geste par SA garde du prix (« garde-confirmer » : un seuil ou
+// un plancher que cet appareil n'avait pas encore relu). SON toucher sur « Confirmer N € » redépose le MÊME geste avec
+// `confirmeC` = ce prix exact (src/agir/gardeApp.js) — jamais un autre chiffre, jamais rejoué seul.
+export function BoutonReconfirmer({ prixC, onClick }) {
+  return <Bouton variante="teinte" onClick={onClick} attrs={{ 'data-agir-reconfirmer': String(prixC) }}>{tr('popups.garde.reconfirmer', { prix: eur(prixC / 100) })}</Bouton>;
+}
 export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, decrit = '', plancher = null, affiche = null, item = null, avisNote = null }) {
   const [issue, setIssue] = React.useState(null);
   const [confirmer, setConfirmer] = React.useState(false);
@@ -367,11 +373,13 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   // REMPLACE les boutons (plus rien à trancher) ; tant que ce n'est pas fait, les boutons restent, éteints pendant l'envoi.
   const [dernier, setDernier] = React.useState('');
   const [fini, setFini] = React.useState(false);
-  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); if (v.etat === 'fait') setFini(true); }, []);
+  const [vueA, setVueA] = React.useState(null);
+  const [reconf, setReconf] = React.useState(false);   // (7 déc., n° 51) « Confirmer N € » rouvre LA feuille « Accepter » : SON « Oui » part avec confirmeC = ce prix   // (7 déc., revue n° 51) la dernière issue relue : un refus « confirme ce prix » ⇒ « Confirmer N € »
+  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVueA(v); setEnCours(!suiviTermine(v)); if (v.etat === 'fait') setFini(true); }, []);
   React.useEffect(() => { if (fini) poserOffreTranchee(oid, dernier); }, [fini, oid, dernier]);
-  const partir = async (distGeste, args, confirme = false) => { if (enCours) return; setEnCours(true); setDernier(distGeste); const r = await envoyerGeste({ site: 'vinted', compte, geste: distGeste === 'accepter' ? 'accepter' : 'offre', distGeste, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
+  const partir = async (distGeste, args, confirme = false) => { if (enCours) return; setEnCours(true); setDernier(distGeste); setVueA(null); const r = await envoyerGeste({ site: 'vinted', compte, geste: distGeste === 'accepter' ? 'accepter' : 'offre', distGeste, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
   const prixC = Math.round(Number(prix) * 100);
-  const gardeA = gardePrixRegle({ prixC, actuelC: Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null, plancher: plancher && Number.isInteger(plancher.c) ? plancher : null, mode: 'main' });
+  const gardeA = jugerPrixMain({ prixC, actuelC: Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null, plancher });
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const ecartPct = Number(affiche) > 0 && Number(prix) > 0 && Number(prix) < Number(affiche) ? Math.round((1 - Number(prix) / Number(affiche)) * 100) : null;
   const ids = { tx: String(tx), oid: String(oid), ...(conv != null ? { conv: String(conv) } : {}) };
@@ -387,8 +395,9 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
         envoyer={(prixC, confirmeC) => envoyerGeste({ site: 'vinted', compte, geste: 'contre', distGeste: 'contreOffre', args: { tx: String(tx), oid: String(oid), prix: prixC / 100, vuC: prixC0, ...(conv != null ? { conv: String(conv) } : {}), ...(item != null && /^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}), ...(confirmeC ? { confirmeC } : {}) } })}/> : null}
       {!vOffre.ok && vPanneau.ok && conv != null ? <BoutonPanneauConv site="vinted" compte={compte} conv={conv} action="offre" libelle={tr('mparf.panneau.offre')}/> : null}
       <IssueOuSuivi issue={issue} onVue={surVue} cles={CLES_GESTE_OFFRE[dernier] || null} beau={{ forme: 'geste', vars: { prix: eur(prix) }, neutre: dernier === 'refuser' }}/>
+      {dernier === 'accepter' && prixAReconfirmer(vueA, prixC) ? <BoutonReconfirmer prixC={prixC} onClick={() => { setReconf(true); setConfirmer(true); }}/> : null}
       {confirmer && vAccepter.ok ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: eur(prix) })} onFermer={() => setConfirmer(false)}
-        pied={<Bouton variante="plein" onClick={() => { setConfirmer(false); partir('accepter', { ...ids, prix, ...(item != null && /^\d{4,15}$/.test(String(item)) ? { item: String(item) } : {}), ...(aConfirmer ? { confirmeC: prixC } : {}) }, true); }}
+        pied={<Bouton variante="plein" onClick={() => { setConfirmer(false); partir('accepter', { ...ids, prix, ...(item != null && /^\d{4,15}$/.test(String(item)) ? { item: String(item) } : {}), ...(aConfirmer || reconf ? { confirmeC: prixC } : {}) }, true); setReconf(false); }}
           attrs={{ 'data-agir-accepter-confirmer': '', ...(aConfirmer ? { 'data-agir-garde': String(prixC) } : {}) }}>{aConfirmer ? tr('agir.offre.ouiA', { prix: eur(prix) }) : tr('agir.offre.confirmerOui')}</Bouton>}>
         <p className="vrm-agir-feuille-p" data-agir-vend={String(prixC)}><b>{tr('agir.offre.vend', { prix: eur(prix) })}</b></p>
         {aConfirmer ? <p className="vrm-agir-feuille-p" data-agir-garde-raison={gardeA.raisons.join(' ')}>{gardeA.raisons.includes('plancher') && gardeA.plancherC ? tr('agir.offre.sousPlancher', { plancher: eur(gardeA.plancherC / 100) }) : tr('agir.offre.chute', { n: gardeA.chutePct != null ? gardeA.chutePct : '—' })}</p> : null}
@@ -451,11 +460,14 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
   const [confirmer, setConfirmer] = React.useState(false);
   const vAccepter = usePeutAgir('leboncoin', compte, 'accepter', 'file');
   const [enCours, setEnCours] = React.useState(false);
-  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
+  const [vueA, setVueA] = React.useState(null);
+  const [reconf, setReconf] = React.useState(false);   // (7 déc., n° 51) « Confirmer N € » rouvre LA feuille « Accepter » : SON « Oui » part avec confirmeC = ce prix   // (7 déc., revue n° 51) le filet « Confirmer N € »
+  const [dernier, setDernier] = React.useState('');
+  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVueA(v); setEnCours(!suiviTermine(v)); }, []);
   const ids = { conv: String(conv), offre: String(offre), prix };
-  const partir = async (verbe, args, confirme = false) => { if (enCours) return; setEnCours(true); const r = await envoyerGeste({ site: 'leboncoin', compte, geste: verbe === 'accepter' ? 'accepter' : 'offre', distGeste: verbe, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
+  const partir = async (verbe, args, confirme = false) => { if (enCours) return; setEnCours(true); setDernier(verbe); setVueA(null); const r = await envoyerGeste({ site: 'leboncoin', compte, geste: verbe === 'accepter' ? 'accepter' : 'offre', distGeste: verbe, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
   const prixC = Math.round(Number(prix) * 100);
-  const gardeA = gardePrixRegle({ prixC, actuelC: Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null, plancher: plancher && Number.isInteger(plancher.c) ? plancher : null, mode: 'main' });
+  const gardeA = jugerPrixMain({ prixC, actuelC: Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null, plancher });
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const base = { site: 'leboncoin', compte, decrit };
   return (
@@ -467,8 +479,9 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
       <GesteContreOffre site="leboncoin" compte={compte} offre={prix} affiche={affiche} plancher={plancher} appris={apprisContre} decrit={decrit}
         envoyer={(c, confirmeC) => envoyerGeste({ site: 'leboncoin', compte, geste: 'contre', distGeste: 'contreOffre', args: { conv: String(conv), offre: String(offre), prix: c / 100, vuC: prixC, ...(confirmeC ? { confirmeC } : {}) } })}/>
       <IssueOuSuivi issue={issue} onVue={surVue} cles={CLES_SUIVI_LBC}/>
+      {dernier === 'accepter' && prixAReconfirmer(vueA, prixC) ? <BoutonReconfirmer prixC={prixC} onClick={() => { setReconf(true); setConfirmer(true); }}/> : null}
       {confirmer && vAccepter.ok ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: eur(prix) })} onFermer={() => setConfirmer(false)}
-        pied={<Bouton variante="plein" onClick={() => { setConfirmer(false); partir('accepter', { ...ids, ...(aConfirmer ? { confirmeC: prixC } : {}) }, true); }}
+        pied={<Bouton variante="plein" onClick={() => { setConfirmer(false); partir('accepter', { ...ids, ...(aConfirmer || reconf ? { confirmeC: prixC } : {}) }, true); setReconf(false); }}
           attrs={{ 'data-agir-accepter-confirmer': '', ...(aConfirmer ? { 'data-agir-garde': String(prixC) } : {}) }}>{aConfirmer ? tr('agir.offre.ouiA', { prix: eur(prix) }) : tr('agir.offre.confirmerOui')}</Bouton>}>
         <p className="vrm-agir-feuille-p" data-agir-vend={String(prixC)}><b>{tr('agir.offre.vend.art', { prix: eur(prix) })}</b></p>
         {aConfirmer ? <p className="vrm-agir-feuille-p" data-agir-garde-raison={gardeA.raisons.join(' ')}>{gardeA.raisons.includes('plancher') && gardeA.plancherC ? tr('agir.offre.sousPlancher', { plancher: eur(gardeA.plancherC / 100) }) : tr('agir.offre.chute', { n: gardeA.chutePct != null ? gardeA.chutePct : '—' })}</p> : null}
