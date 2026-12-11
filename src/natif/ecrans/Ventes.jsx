@@ -714,8 +714,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
       {!comptesPrets ? attenteBureau
       : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe}
-        filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/></React.Suspense>}
-      {comptesPrets && caseActive === 'cours' ? groupeAutres(true) : null}
+        filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
+        {/* (10 déc.) « Autres en cours » DANS le même Suspense que le tableau : posé sous l'attente, il était poussé hors de l'écran à son arrivée. */}
+        {caseActive === 'cours' ? groupeAutres(true) : null}</React.Suspense>}
       {children}
       {feuilles}
     </>;
