@@ -216,7 +216,7 @@ async function parcours(b, vp, sombre, nom) {
     const forte = !!(await pg.$('[data-ebe-partie-choix="ventes"] [data-ebe-valeur-forte]'));
     dit(val.annonces === '3' && val.ventes === '1' && val.echanges === '2' && !val.chiffres && forte, `J2 ${nom} : au bout des rangées : 3 en ligne · 1 à envoyer (gras) · 2 offres (ce qui expire d'abord)`, JSON.stringify(val));
     const gst = await pg.$$eval('[data-ebe-envoyer]', (l) => l.map((x) => x.getAttribute('data-ebe-envoyer')));
-    dit(gst.join() === '07-11111-22222', `J9 ${nom} : le geste du moment : « Envoyer cette vente » (la vente à envoyer), avant « Publier un article »`, gst.join());
+    dit(gst.join() === '07-11111-22222', `J9 ${nom} : le geste du moment : « Imprimer le bordereau » (la vente à envoyer), avant « Publier un article »`, gst.join());
     const tr0 = await pg.$$eval('[data-ebe-tuiles] [data-v4-trace]', (l) => l.length);
     dit(tr0 === 0, `K1 ${nom} : aucune petite courbe dans les cases (elle n'apprenait rien)`, tr0);
     dit(premiere === 'accueil', `J3 ${nom} : l'ACCUEIL d'abord (cases, Publier, rangées), aucune partie dépliée dessous`, premiere);
@@ -245,11 +245,11 @@ async function parcours(b, vp, sombre, nom) {
     dit(!redit.some((c) => /^ebay-(envoyer|offres)$/.test(c)), `C1 ${nom} : la ligne du robot ne redit ni la vente à envoyer ni les offres (l'accueil les montre)`, JSON.stringify(redit));
     const deux = { lignes: await vis('[data-robot-ligne]'), econ: await vis('[data-econ]'), places: await pg.$$eval('[data-robot-ici="ebay"]', (l) => l.length), robots: await vis('.econ, [data-econ-portes]') };
     dit(deux.lignes <= 1 && deux.econ === 0 && deux.robots === 0 && deux.places <= 1, `C0 ${nom} : au plus UNE ligne de conseil (aucune ligne eBay à part, une seule place)`, JSON.stringify(deux));
-    // « Envoyer cette vente » ouvre CETTE vente (sa commande seule), et « ‹ eBay » ramène.
+    // « Imprimer le bordereau » ouvre CETTE vente (sa commande seule), et « ‹ eBay » ramène.
     await pg.click('[data-ebe-envoyer]');
     await attendre(pg, '[data-ebe-partie="ventes"] [data-ebay-vente="07-11111-22222"]');
     const seules = await pg.$$eval('[data-ebe-partie="ventes"] [data-ebay-vente]', (l) => l.map((x) => x.getAttribute('data-ebay-vente')));
-    dit(seules.join() === '07-11111-22222', `J10 ${nom} : « Envoyer cette vente » ouvre CETTE vente`, seules.join());
+    dit(seules.join() === '07-11111-22222', `J10 ${nom} : « Imprimer le bordereau » ouvre CETTE vente`, seules.join());
     await capt(pg, nom + '-envoyer-vente');
     await accueil(pg);
     const dessous = await pg.$$eval('[data-ebe-rubrique]', (l) => l.filter((x) => x.getClientRects().length).length);
