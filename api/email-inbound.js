@@ -89,6 +89,7 @@ import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adres
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
+import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
 import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -549,6 +550,12 @@ function parseSaleEmail({ subject, text, html, attachments }) {
   }
   const emailMatch = cleanBody.match(/Adresse\s*e-mail\s*:\s*([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i);
   if (emailMatch) data.email = emailMatch[1].trim();
+  // (11 déc., lot factures-pro-11dec) Le bloc « Coordonnées de l'acheteur » porte l'adresse en lien `mailto:` : quand le texte
+  // ne la donne pas (HTML seul), celle du lien qui SUIT le libellé « Adresse e-mail » — jamais une autre adresse du message.
+  if (!data.email && typeof html === 'string') {
+    const m = /Adresse\s*e-mail\s*:?[\s\S]{0,400}?mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i.exec(html);
+    if (m) data.email = m[1].trim();
+  }
   // Pro seulement sur la MENTION de Vinted, jamais déduit de la seule présence
   // d'une adresse email dans le texte (une phrase de l'acheteur citée en
   // contiendrait une). Le numéro de transaction est l'identité de la facture.
@@ -3575,7 +3582,14 @@ export async function traiterEmail(req, res) {
       const key = idVente.slice('email_sale_'.length);
       { const jn = await numeroDEmail(data.numero, data.designation);
         data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; }
-      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: now } }]);
+      // (11 déc., lot factures-pro-11dec) L'AUTHENTICITÉ de l'e-mail, rangée avec la vente : 'authentifie' (domaine Vinted exact ET
+      // signé DKIM/DMARC « pass »), 'relais' (relais d'Apple signé, forme exacte), sinon autre chose. Seul un e-mail authentique
+      // peut, à lui seul, prouver l'acheteur d'une facture Pro (src/facturePro/rattachement.js, 3e chemin) : un e-mail forgé ne
+      // fait jamais partir une facture. Et l'adresse de RÉCEPTION (celle du vendeur qui l'a reçu, §5 « Les emails »).
+      let expediteur = '';
+      try { const v = verdictExpediteurSite(mail.from, enteteAuthentification(corpsBrut), { sujet: subject, texte: corpsTexte }); expediteur = v.site === 'vinted' ? String(v.verdict || '') : (v.site ? 'autre-site' : ''); } catch (_) { expediteur = ''; }
+      const recue = (() => { const st = contexteVendeur.getStore(); const a = st && st.reception && Array.isArray(st.reception.adresses) ? st.reception.adresses : []; return a.length === 1 ? String(a[0]).toLowerCase().slice(0, 200) : ''; })();
+      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: now, ...(data.pro ? { expediteur, ...(recue ? { adresseReception: recue } : {}) } : {}) } }]);
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
@@ -3597,9 +3611,27 @@ export async function traiterEmail(req, res) {
         console.warn('email-inbound : brouillon de facture Pro', e && e.name);
         marquerEcritureRatee();
       }
+      // (11 déc., lot factures-pro-11dec — Julien : « envoyer la facture à l'acheteur sans avoir même vu la vente sur Vinted. Tout
+      // doit être en automatique ») LA FACTURE PART DÈS L'E-MAIL : vente Pro authentique, brouillon gardé ⇒ le passage
+      // automatique pour CETTE transaction seulement (api/_lib/factures-auto.js : mode du compte, mentions complètes, preuve relue
+      // par le serveur, numéro par comparer-et-échanger, « en cours » avant l'envoi, journal). Un échec ici ne fait jamais
+      // rejouer l'e-mail (la vente est rangée) : le passage de 30 min reprend la vente, et l'app la DEMANDE si un compte l'exige.
+      let factureEnvoi = null;
+      if (facture && data.pro && ['authentifie', 'relais'].includes(expediteur)) {
+        try {
+          const { factureAutoVendeur } = await import('./_lib/factures-auto.js');
+          const r = await factureAutoVendeur(proprietaireCourant(), { seulement: [data.transaction] });
+          factureEnvoi = r ? { fait: !!r.fait, envoyees: r.envoyees || 0, refusees: r.refusees || 0, ...(r.pause ? { pause: r.pause } : {}), ...(r.eteint ? { eteint: true } : {}) } : null;
+        } catch (e) { console.warn('email-inbound : envoi de la facture', e && e.name); factureEnvoi = { fait: false }; }
+      }
+      // L'adresse de réception ⇒ le compte Pro (« E-mail de ce compte pro », Argent → Factures) : seulement d'un e-mail
+      // authentique ; une adresse vue avec DEUX comptes est dite partagée, jamais tranchée. Un confort (rien n'est rejoué).
+      if (data.pro && recue && acc.uid && ['authentifie', 'relais'].includes(expediteur)) {
+        try { await modifierCas('vrm_facture_adresses', (cur) => { const d = { ...((cur && cur.adresses) || {}) }; const e = d[recue] || { uids: {} }; const uids = { ...(e.uids || {}), [acc.uid]: { n: ((e.uids && e.uids[acc.uid] && e.uids[acc.uid].n) || 0) + 1, login: String(acc.login || '').slice(0, 80), at: now } }; d[recue] = { uids }; return { v: 1, adresses: Object.fromEntries(Object.entries(d).slice(-50)) }; }); } catch (_) { /* confort */ }
+      }
       { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: data.designation }; }
       await logEmail({ type: 'vente', subject, from: mail.from, prix: data.prix, numero: data.numero, facture: facture ? facture.number : null });
-      await repondre(res, 200, { ok: true, type: 'vente', pseudo: data.pseudo, prix: data.prix, numero: data.numero, facture, ...(data.verification ? { verification: true } : {}),
+      await repondre(res, 200, { ok: true, type: 'vente', pseudo: data.pseudo, prix: data.prix, numero: data.numero, facture, ...(factureEnvoi ? { factureEnvoi } : {}), ...(data.verification ? { verification: true } : {}),
         // (10 déc.) Ce que le classeur sans gabarit en dit (Vinted : dit seulement, la lecture reste celle d'au-dessus).
         classeur: { site: clsVente.site || '', evenement: clsVente.evenement || '', issue: clsVente.issue || '' } });
       return;
