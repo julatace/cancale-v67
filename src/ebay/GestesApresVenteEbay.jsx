@@ -59,10 +59,10 @@ export function ReclamationsEbay({ compte = 'principal', headers, confirm }) {
       {(l || []).map((x) => {
         const kS = 's:' + x.id, kR = 'r:' + x.id, s = x.suivi, iS = etats[kS], iR = etats[kR];
         const suiviTxt = s && typeof s === 'object' ? tr('etv.rec.suivi', { t: s.transporteur, n: s.numero }) : s === 'aucun' ? tr('etv.rec.sansSuivi') : s === 'plusieurs' ? tr('etv.rec.plusieurs') : tr('etv.rec.suiviPasSu');
-        const sous = [x.montant ? tr('etv.rec.montant', { m: somme(x.montant) }) : '', x.limite ? tr('etv.rec.avant', { d: jour(x.limite) }) : '', suiviTxt].filter(Boolean).join(' · ');
+        const sous = [x.montant ? tr('etv.rec.montant', { m: somme(x.montant) }) : '', x.limite ? tr('etv.rec.avant', { d: jour(x.limite) }) : ''].filter(Boolean).join(' · ');
         const fin = texteIssue(iS, tr('etv.rec.suiviFait')) || texteIssue(iR, tr('etv.rec.rembFait'));
         return (
-          <Rangee key={x.id} titre={tr('etv.rec.commande', { id: x.orderId || x.id })} sousTitre={sous} sousLignes={3} lignes={2}
+          <Rangee key={x.id} titre={tr('etv.rec.commande', { id: x.orderId || x.id })} sousTitre={sous} sousLignes={2} lignes={2} note={suiviTxt}
             attrs={{ 'data-etv-reclamation': x.id, 'data-etv-suivi': s && typeof s === 'object' ? 'un' : String(s), 'data-etv-issue': (iS || iR || {}).etat || '' }}
             pied={fin ? <span role="status" data-etv-dit="">{fin}</span> : <span className="ss-ret-gestes">
               {s && typeof s === 'object' && <Bouton variante="teinte" indisponible={occupe} attrs={{ 'data-etv-geste': 'suivi' }}
