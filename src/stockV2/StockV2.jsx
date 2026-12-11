@@ -41,7 +41,6 @@ import { AFFICHAGES, COULEURS_MEUBLE, reglagesDe, couleurMeuble } from '../etage
 import { ouvrirLigne, fermerLigne, attrsFicheLigne } from '../ficheLigne.js';   // (19 nov., fiche directe) la fiche d'un article est LA fiche de la paire
 import DansFiche from '../DansFiche.jsx';
 import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 nov., lot agent-rangement) l'assistant : une conversation, puis le plan
-import { createPortal } from 'react-dom';
 import './stock-v2.css';
 import './meubles.css';
 import './pont.css';
@@ -1026,9 +1025,9 @@ export default function StockV2({ s }) {
           {s.blocs.aFaire}
           {s.blocs.importees}{s.blocs.aPart}{s.blocs.ecartes}
           {s.blocs.plus}
-          {/* Au téléphone, cette page vit dans la feuille « Tout le stock » (couche 19000) : la barre de série passe AU-DESSUS d'elle
-              (portail), sinon elle serait dessous, invisible (banc recherche-historique, 390). */}
-          {ordreSerie.length ? (ordinateur ? barreSerie : createPortal(<div className="sm-serie-dessus" data-sm-serie-dessus="">{barreSerie}</div>, document.body)) : null}
+          {/* Au téléphone, cette page vit dans la feuille « Tout le stock » (couche 19000) : la barre (déjà en portail sur <body>) passe
+              AU-DESSUS d'elle par sa couche (stock-v2.css, `data-serie-barre="stock-articles"`), sinon invisible (banc recherche-historique, 390). */}
+          {ordreSerie.length ? barreSerie : null}
         </>}
       </> : null}
   </>);

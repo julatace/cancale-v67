@@ -217,7 +217,8 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         // La barre se VOIT : le point au centre de la barre lui appartient (rouge sur la 1re version : au téléphone, sous la feuille).
         const vue = await pg.evaluate(() => { const bar = document.querySelector('[data-v2-serie]'); if (!bar) return null; const r = bar.getBoundingClientRect();
           const x = r.left + r.width / 2, y = r.top + r.height / 2; const el = document.elementFromPoint(x, y);
-          return { dessus: !!(el && bar.contains(el)), dansEcran: r.bottom <= innerHeight + 1 && r.top >= 0, r: [Math.round(r.top), Math.round(r.bottom)] }; });
+          const chemin = (n) => { const out = []; for (let e = n; e && out.length < 6; e = e.parentElement) out.push((e.tagName || '').toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '')); return out.join('<'); };
+          return { dessus: !!(el && bar.contains(el)), dansEcran: r.bottom <= innerHeight + 1 && r.top >= 0, r: [Math.round(r.top), Math.round(r.bottom)], n: document.querySelectorAll('[data-v2-serie]').length, barre: chemin(bar), dessusEst: chemin(el) }; });
         dit(!!vue && vue.dessus && vue.dansEcran, 'S1c la barre de série est visible, au-dessus de tout', JSON.stringify(vue));
         if (CAP) await pg.screenshot({ path: path.join(CAP, `stock-serie-${nomCap}.png`) }).catch(() => {});
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
