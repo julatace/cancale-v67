@@ -58,7 +58,10 @@ const code = [
     dit((await f(['51'])) === false && demandes.length === 1 && /deux paires/.test(demandes[0].title), 'N°51 porté par deux fiches : on DEMANDE, « Annuler » n\'imprime pas', `${demandes.length} question(s)`);
     fiches = { a: { numero: '90', auto: true, numberedAt: '2026-10-20T10:00:00Z', title: 'Samba', reattribue: { de: '51', vers: '90', at: '2026-10-20T10:00:00Z' } } };
     demandes = []; reponse = false;
-    dit((await f(['90'])) === false && demandes.length === 1 && /90/.test(demandes[0].title), 'N°90 neuf pas encore écrit sur le carton : on DEMANDE', `${demandes.length} question(s)`);
+    // (11 déc., « N° sans suggestion », décision de Julien : « pas la suggestion de les écrire ») Un N° changé par la règle
+    // des doublons n'appelle plus « écris-le » : ni liste, ni question à l'impression. Le N° porté par DEUX fiches (au-dessus)
+    // et le N° « à vérifier » de la panne (plus bas) DEMANDENT toujours.
+    dit((await f(['90'])) === true && demandes.length === 0, 'N°90 changé (doublon réglé), pas « écrit » : aucune suggestion d’écrire, aucune question', `${demandes.length} question(s)`);
     fiches.a.reattribue.ecrit = '2026-10-20T11:00:00Z'; demandes = [];
     dit((await f(['90'])) === true && demandes.length === 0, '… « C\'est écrit » fait : aucune question');
     // 1er nov. (X5) : la paire N°12 republiée par VRM — l'ancienne fiche (annonce
