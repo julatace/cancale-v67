@@ -68,16 +68,23 @@ const code = [
     dit((await f(['51'])) === false && demandes.length === 1 && /deux paires/.test(demandes[0].title), 'N°51 porté par deux fiches : on DEMANDE, « Annuler » n\'imprime pas', `${demandes.length} question(s)`);
     fiches = { a: { numero: '90', auto: true, numberedAt: '2026-10-20T10:00:00Z', title: 'Samba', reattribue: { de: '51', vers: '90', at: '2026-10-20T10:00:00Z' } } };
     demandes = []; reponse = false;
-    dit((await f(['90'])) === false && demandes.length === 1 && /90/.test(demandes[0].title), 'N°90 neuf pas encore écrit sur le carton : on DEMANDE', `${demandes.length} question(s)`);
-    // (7 déc., revue n° 52) « Oui, c'est écrit » se RETIENT : un geste sur CETTE fiche (reattribue.ecrit + cartonVerifie),
-    // jamais le N° ; la question ne revient pas au bordereau suivant.
-    demandes = []; reponse = true; gestes = [];
-    const okE = await f(['90']);
-    const op = gestes[0] && gestes[0].ops && gestes[0].ops[0];
-    dit(okE === true && gestes.length === 1 && op && op.id === 'a' && op.k === 'vinted_annonce_numeros' && op.apres && op.apres.reattribue && op.apres.reattribue.ecrit && op.apres.cartonVerifie && !('numero' in op.apres),
-      '« Oui, c\'est écrit » à l\'impression est RETENU sur la fiche (geste annulable, N° intact)', JSON.stringify(op && op.apres));
-    if (op) { Object.assign(fiches.a, op.apres); demandes = []; reponse = false; dit((await f(['90'])) === true && demandes.length === 0, '… et la question ne revient PAS au bordereau suivant', `${demandes.length} question(s)`); }
-    fiches = { a: { numero: '90', auto: true, numberedAt: '2026-10-20T10:00:00Z', title: 'Samba', reattribue: { de: '51', vers: '90', at: '2026-10-20T10:00:00Z' } } };
+    // (11 déc., « N° sans suggestion », décision de Julien : « pas la suggestion de les écrire ») Un N° changé par la règle
+    // des doublons n'appelle plus « écris-le » : ni liste, ni question à l'impression. Le N° porté par DEUX fiches (au-dessus)
+    // et le N° « à vérifier » de la panne (plus bas) DEMANDENT toujours.
+    dit((await f(['90'])) === true && demandes.length === 0, 'N°90 changé (doublon réglé), pas « écrit » : aucune suggestion d’écrire, aucune question', `${demandes.length} question(s)`);
+    // (7 déc., revue n° 52) « J'ai vérifié » se RETIENT : un geste sur CETTE fiche (cartonVerifie), jamais le N° ; la question
+    // ne revient pas au bordereau suivant. (La moitié « Oui, c'est écrit » est partie avec sa question, 11 déc.)
+    {
+      const sauveV = fiches;
+      fiches = { p: { numero: '15', auto: true, numberedAt: '2026-10-15T10:00:00Z', title: 'Samba' } };
+      demandes = []; reponse = true; gestes = [];
+      const okV = await f(['15']);
+      const op = gestes[0] && gestes[0].ops && gestes[0].ops[0];
+      dit(okV === true && demandes.length === 1 && gestes.length === 1 && op && op.id === 'p' && op.k === 'vinted_annonce_numeros' && op.apres && op.apres.cartonVerifie && !('numero' in op.apres) && !('reattribue' in op.apres),
+        '« J\'ai vérifié » à l\'impression est RETENU sur la fiche (geste annulable, N° intact)', JSON.stringify(op && op.apres));
+      if (op) { Object.assign(fiches.p, op.apres); demandes = []; reponse = false; dit((await f(['15'])) === true && demandes.length === 0, '… et la question ne revient PAS au bordereau suivant', `${demandes.length} question(s)`); }
+      fiches = sauveV;
+    }
     fiches.a.reattribue.ecrit = '2026-10-20T11:00:00Z'; demandes = [];
     dit((await f(['90'])) === true && demandes.length === 0, '… « C\'est écrit » fait : aucune question');
     // 1er nov. (X5) : la paire N°12 republiée par VRM — l'ancienne fiche (annonce

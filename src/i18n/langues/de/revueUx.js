@@ -30,6 +30,6 @@ export default {
   "ru.rep.voir": "Die {n} möglichen ansehen",
   "ru.rep.relie": "Verknüpft: Nr. {num} folgt der neuen Anzeige",
   "ru.rep.relieSans": "Mit der neuen Anzeige verknüpft",
-  "ru.rep.ecris": "Schreibe Nr. {vers} statt Nr. {de}",
+  "ru.rep.ecris": "Nr. geändert: {de} → {vers}",
   "ru.rep.pourquoi": "Eine ähnliche Anzeige erschien kurz danach auf diesem Konto. VRM verknüpft nie allein: tippe „Ja“, wenn es derselbe Artikel ist.",
 };

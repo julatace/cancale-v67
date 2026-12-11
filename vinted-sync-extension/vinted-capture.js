@@ -244,7 +244,7 @@
     if (resa && resa.raison === 'ecrit') { if (deja) deja.remove(); return; }
     if (deja && b && deja.previousElementSibling === b) return;
     if (deja) deja.remove();
-    const texte = resa && resa.ok && resa.numero ? `N°${resa.numero} — écris-le sur le carton` : 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM';
+    const texte = resa && resa.ok && resa.numero ? `N°${resa.numero} réservé` : 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM';
     const e = pilule(texte, resa && resa.ok ? 'Ce numéro est réservé pour cette annonce : VRM le lui donnera après la publication.' : '');
     e.setAttribute('data-vrm-num-depot', resa && resa.ok ? String(resa.numero) : 'pas-su');
     e.style.whiteSpace = 'normal'; e.style.maxWidth = 'min(100%, 320px)'; e.style.lineHeight = '1.3';

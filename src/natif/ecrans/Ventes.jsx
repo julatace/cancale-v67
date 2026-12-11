@@ -651,7 +651,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
     <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString() })}</Lab></div>
     <ListeGroupee attrs={{ 'data-vn-liste': 'autres' }}>
-      {autresV.map((x) => <LigneListe key={x.cle} icone={<LogoSite site={x.site} taille={ordi ? 18 : 22} nom={Logo && Logo.nom ? Logo.nom(x.site) : x.site}/>} titre={x.titre || tr('vq.sansTitre')}
+      {/* (11 déc., Julien : une vente Vestiaire sans photo sous « Autres en cours ») La photo de l'ARTICLE de la vente (celle que sa
+          lecture porte, identité de la vente), sinon le logo du site comme avant. */}
+      {autresV.map((x) => <LigneListe key={x.cle} image={x.photo && Photo ? <Photo src={x.photo} alt="" loading="lazy" decoding="async"/> : null} icone={<LogoSite site={x.site} taille={ordi ? 18 : 22} nom={Logo && Logo.nom ? Logo.nom(x.site) : x.site}/>} titre={x.titre || tr('vq.sansTitre')}
         sous={joint(x.etat, x.aVerifier ? tr('vq.aVerifier') : '')} valeur={x.prix || ''} attrs={{ 'data-vq-autre': x.cle, 'data-vq-a-verifier': x.aVerifier ? '1' : undefined }}/>)}
     </ListeGroupee>
   </div> : null);

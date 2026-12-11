@@ -109,7 +109,7 @@ export default {
   "rg.num.fin": "à la fin de la description",
   "rg.num.sans": "Pas de N° à écrire dans l’annonce.",
   "rg.num.refus": "N° pas posé : {raison}.",
-  "rg.num.archive": "Le N°{num} est un ancien numéro : il ne se redonne pas. La nouvelle annonce recevra un N° neuf, à écrire là où l’article est rangé.",
+  "rg.num.archive": "Le N°{num} est un ancien numéro : il ne se redonne pas. La nouvelle annonce recevra un N° neuf.",
   "rg.num.venteSans": "Cette vente n’a pas de N° : la nouvelle annonce en recevra un, comme toute annonce.",
   "rg.num.sansNouvelle": "Cette annonce n’a pas de N° : la nouvelle en recevra un, comme toute annonce.",
   "rg.prixTitre.resume": "Prix et titre : gardés · Changer",
