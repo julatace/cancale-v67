@@ -27,6 +27,7 @@ const MUTATIONS = {
   'prix-servi': [L, "    items.push({ num, lieu: txt(it.lieu, 120), titre: txt(it.titre, 90), photo });", "    items.push({ num, lieu: txt(it.lieu, 120), titre: txt(it.titre, 90), photo, prix: it.prix, buyPrice: it.buyPrice });"],
   'tout-servi': [L, "    const vue = vueAidant(ligne.v) || { items: [] };\n    return { status: 200,", "    const vue = ligne.v || { items: [] };\n    return { status: 200,"],
   'photo-libre': [L, "    const photo = typeof it.photo === 'string' && RE_PHOTO.test(it.photo) ? it.photo : '';", "    const photo = typeof it.photo === 'string' ? it.photo : '';"],
+  'photo-hote-large': [L, "vinted\\.(?:net|fr|com|de|es|it|be|nl|pl|pt|lt|cz|sk|at|lu|se|fi|dk|ro|hu|hr|gr|ie|co\\.uk)", "vinted\\.net|vinted\\.[a-z.]+"],
   'public-post': [L, "    if (methode !== 'GET') return { status: 405, body: { erreur: 'GET seulement' } };\n    if (deps.debit", "    if (deps.debit"],
   'sans-debit': [L, "    if (deps.debit && deps.debit(String(deps.jeton).slice(0, 32)) === false) return { status: 429, body: { erreur: 'trop-vite' } };\n", ''],
   'base-vide': [L, "    if (ligne === undefined) return { status: 503, body: { erreur: 'base' } };\n    const present", "    const present"],
@@ -104,6 +105,7 @@ if (arg.includes('--prouve')) {
   const vue = { items: [
     { num: '124', lieu: 'Garage · Étagère B · case 3', titre: 'Jordan 1 Mid Chicago 42', photo: 'https://images1.vinted.net/t/a/f800/1.jpeg', ...INTERDITS },
     { num: 'B12', lieu: 'Bureau · Carton 4', titre: 'Asics Gel', photo: 'javascript:alert(1)', ...INTERDITS },
+    { num: 'B13', lieu: 'Bureau · Carton 5', titre: 'Asics Gel 2', photo: 'https://img.vinted.inventee.test/x.jpeg' },
   ], ...INTERDITS };
   const urlJeton = (r) => (r.body.liens[0] && r.body.liens[0].url ? r.body.liens[0].url.split('/a/')[1] : '');
 
@@ -118,10 +120,11 @@ if (arg.includes('--prouve')) {
     const avant = journal.ecritures;
     const g = await aidant(jA, T0 + H);
     const corps = JSON.stringify(g.body);
-    dit(g.status === 200 && g.body.vue.items.length === 2 && g.body.vue.items[0].num === '124' && g.body.vue.items[0].lieu === 'Garage · Étagère B · case 3', 'l’aidant lit le stock : N°, lieu', g.body);
+    dit(g.status === 200 && g.body.vue.items.length === 3 && g.body.vue.items[0].num === '124' && g.body.vue.items[0].lieu === 'Garage · Étagère B · case 3', 'l’aidant lit le stock : N°, lieu', g.body);
     dit(g.body.vue.items.every((it) => Object.keys(it).sort().join() === 'lieu,num,photo,titre'), 'chaque ligne : num, lieu, titre, photo — RIEN d’autre', g.body.vue.items.map((it) => Object.keys(it)));
     dit(!Object.values(INTERDITS).some((x) => corps.includes(String(x))), 'aucun champ interdit dans la réponse (prix, montant, pseudo, adresse, acheteur, compte, e-mail)', corps.slice(0, 200));
     dit(g.body.vue.items[1].photo === '' && g.body.vue.items[0].photo.startsWith('https://images1.vinted.net/'), 'photo : une adresse d’image https seulement (javascript: retiré)');
+    dit(g.body.vue.items[2].photo === '', 'photo : un hôte qui ne fait que COMMENCER par « vinted. » est retiré (domaines nommés)', g.body.vue.items[2]);
     dit(journal.ecritures === avant, 'la lecture publique n’écrit RIEN (pas même un journal)', journal.ecritures - avant);
     const p = await A.traiterAidant({ ...base, methode: 'POST', jeton: jA, corps: { action: 'couper' }, maintenant: T0 });
     dit(p.status === 405 && journal.ecritures === avant, 'par le lien, aucune écriture possible (POST ⇒ 405)', p.status);

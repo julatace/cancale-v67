@@ -67,7 +67,9 @@ export const idLien = (jeton) => crypto.createHash('sha256').update(`lien:${Stri
 
 // ── LA LISTE BLANCHE ────────────────────────────────────────────────────────
 const txt = (v, n = 90) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-const RE_PHOTO = /^https:\/\/[a-z0-9.-]+\.(?:vinted\.net|vinted\.[a-z.]+|leboncoin\.fr|vestiairecollective\.com|ebayimg\.com|supabase\.co)\/[^\s"'<>]{1,500}$/i;
+// (11 déc., reprise #1832) Les domaines de Vinted sont NOMMÉS : `vinted\.[a-z.]+` laissait passer un hôte qui ne fait que
+// commencer par « vinted. » (l'image d'un autre serveur aurait vu l'adresse de l'aidant). Tenu par audit-partage-aidant.
+const RE_PHOTO = /^https:\/\/[a-z0-9.-]+\.(?:vinted\.(?:net|fr|com|de|es|it|be|nl|pl|pt|lt|cz|sk|at|lu|se|fi|dk|ro|hu|hr|gr|ie|co\.uk)|leboncoin\.fr|vestiairecollective\.com|ebayimg\.com|supabase\.co)\/[^\s"'<>]{1,500}$/i;
 // `d` : { items: [{ num, lieu, titre, photo }] } (src/aidantStock.js). Tout autre champ est ignoré.
 export function vueAidant(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.items)) return null;
