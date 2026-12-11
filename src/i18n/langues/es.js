@@ -448,6 +448,7 @@ export default {
   "commun.retour": "Volver",
   // ── visuels (11 nov., lot visuels-reseaux)
   "visuels.titre": "Visual redes",
+  "geste.morceauRate": "No se pudo abrir: revisa la conexión y vuelve a intentarlo.",
   "visuels.titreLot": "Novedades de la semana",
   "visuels.format": "Formato",
   "visuels.format.carre": "Cuadrado",

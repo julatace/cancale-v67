@@ -29,7 +29,8 @@ function sources() {
   const parcourir = (d) => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const r = path.join(d, e.name); if (e.isDirectory()) { if (!/i18n|node_modules/.test(e.name)) parcourir(r); } else if (/\.(jsx?|mjs)$/.test(e.name)) s[r] = lire(r); } };
   parcourir('src');
   for (const l of LANGUES) { s[`i18n:${l}`] = lire(`src/i18n/langues/${l}/thermiqueImprimante.js`); s[`impr:${l}`] = lire(`src/i18n/langues/${l}/impression.js`); s[`index:${l}`] = lire(`src/i18n/langues/${l}.js`); }
-  s.app = lire('src/App.jsx');
+  // (11 déc., train des oubliés) la mise en page des étiquettes a quitté App.jsx pour src/ecrans/Impression.js (demarrage-30ko) : les deux sont lus.
+  s.app = lire('src/App.jsx') + '\n' + lire('src/ecrans/Impression.js');
   s.nouveautes = lire('src/nouveautes.js');
   return s;
 }
