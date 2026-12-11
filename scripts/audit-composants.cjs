@@ -116,7 +116,8 @@ function categorie(nom, v, avant, apres, M) {
   if (/ (€|[A-Z]{3})$/.test(a) && /\u00a0(€|[A-Z]{3})$/.test(apres)) { a = a.replace(/ (€|[A-Z]{3})$/, '\u00a0$1'); cats.push('espace insécable avant la devise'); }
   if (/^-0(,00)?\u00a0€$/.test(a)) { a = a.replace(/^-/, ''); cats.push('« -0 » ⇒ « 0 »'); }
   if (/^-?\d{4,}/.test(a) && a.replace(/\B(?=(\d{3})+(?!\d))(?=\d*[,\u00a0])/g, '\u202f') !== a) { const g = a.replace(/^(-?)(\d+)/, (m, sg, d) => sg + d.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')); if (g !== a) { a = g; cats.push('milliers groupés'); } }
-  if (/,00\u00a0€$/.test(a)) { a = a.replace(/,00\u00a0€$/, '\u00a0€'); cats.push('centimes inutiles'); }
+  if (/,00\u00a0€$/.test(a) && !/,00\u00a0€$/.test(apres)) { a = a.replace(/,00\u00a0€$/, '\u00a0€'); cats.push('centimes inutiles'); }   // (10 déc.) les centimes restent écrits par défaut
+  if (/^-?[\d ]+ €$/.test(a) && apres === a.replace(/ €$/, ',00 €')) { a = apres; cats.push('centimes toujours écrits (10 déc.)'); }
   return a === apres && cats.length ? cats.join(' + ') : null;
 }
 
@@ -127,17 +128,19 @@ async function audit(M, bavard) {
   const NB = ' ';
 
   // ── 1. montant() ──────────────────────────────────────────────────────────
+  // (10 déc., bugs iPhone — Julien : « fais tout ») Deux décimales PARTOUT par défaut (« 12,00 € ») ; « auto » (centimes seulement
+  // s'ils existent) et « jamais » (axes de graphique) restent demandables.
   const CAS = [
-    [[12], '12 €'], [[12.5], '12,50 €'], [[12.34], '12,34 €'], [[0], '0 €'], [[1234.5], `1${NB}234,50 €`], [[1234567], `1${NB}234${NB}567 €`],
-    [[1250, { enCentimes: true }], '12,50 €'], [[1200, { enCentimes: true }], '12 €'],
+    [[12], '12,00 €'], [[12.5], '12,50 €'], [[12.34], '12,34 €'], [[0], '0,00 €'], [[1234.5], `1${NB}234,50 €`], [[1234567], `1${NB}234${NB}567,00 €`],
+    [[1250, { enCentimes: true }], '12,50 €'], [[1200, { enCentimes: true }], '12,00 €'],
     [[null], '—'], [[undefined], '—'], [[''], '—'], [['  '], '—'], [[NaN], '—'], [[Infinity], '—'], [['abc'], '—'], [[true], '—'], [[[]], '—'], [[{}], '—'],
     [[null, { vide: 'sans prix' }], 'sans prix'],
-    [['88.0'], '88 €'], [['95.0'], '95 €'], [['12,5'], '12,50 €'], [['158.99'], '158,99 €'],
-    [[{ amount: '95.0', currency_code: 'EUR' }], '95 €'], [[{ amount: '12.5', currency_code: 'GBP' }], '12,50 GBP'],
-    [[{ amount: '12.5', currency_code: 'GBP' }, { etrangere: 'ecarter' }], '—'], [[12, { devise: 'usd' }], '12 USD'], [[12, { devise: 'USD', etrangere: 'ecarter' }], '—'],
-    [[-0.001], '0 €'], [[-0.4, { centimes: 'jamais' }], '0 €'], [[-12.5], '-12,50 €'], [[5, { signe: true }], '+5 €'], [[0, { signe: true }], '0 €'], [[-5, { signe: true }], '-5 €'],
-    [[12, { centimes: 'toujours' }], '12,00 €'], [[12.3, { centimes: 'toujours' }], '12,30 €'], [[1234.6, { centimes: 'jamais' }], `1${NB}235 €`],
-    [[1234, { milliers: false }], '1234 €'], [[12.999], '13 €'], [[0.001], '0 €'], [[1.005, { arrondi: 'decimal' }], '1,01 €'], [[1.005], '1 €'],
+    [['88.0'], '88,00 €'], [['95.0'], '95,00 €'], [['12,5'], '12,50 €'], [['158.99'], '158,99 €'],
+    [[{ amount: '95.0', currency_code: 'EUR' }], '95,00 €'], [[{ amount: '12.5', currency_code: 'GBP' }], '12,50 GBP'],
+    [[{ amount: '12.5', currency_code: 'GBP' }, { etrangere: 'ecarter' }], '—'], [[12, { devise: 'usd' }], '12,00 USD'], [[12, { devise: 'USD', etrangere: 'ecarter' }], '—'],
+    [[-0.001], '0,00 €'], [[-0.4, { centimes: 'jamais' }], '0 €'], [[-12.5], '-12,50 €'], [[5, { signe: true }], '+5,00 €'], [[0, { signe: true }], '0,00 €'], [[-5, { signe: true }], '-5,00 €'],
+    [[12, { centimes: 'auto' }], '12 €'], [[12.3, { centimes: 'auto' }], '12,30 €'], [[1234.6, { centimes: 'jamais' }], `1${NB}235 €`],
+    [[1234, { milliers: false }], '1234,00 €'], [[12.999], '13,00 €'], [[0.001], '0,00 €'], [[1.005, { arrondi: 'decimal' }], '1,01 €'], [[1.005], '1,00 €'],
   ];
   // 6 nov. (v36-finition) : l'espace avant la devise est INSÉCABLE (U+00A0) — « € » ne passe
   // jamais seul à la ligne. Les attentes s'écrivent à l'espace ordinaire, lue ici insécable.
@@ -149,7 +152,7 @@ async function audit(M, bavard) {
   dit(F.valeurMontant(null) === null && F.valeurMontant('x') === null && F.valeurMontant('12.5') === 12.5 && F.valeurMontant(1250, { enCentimes: true }) === 12.5,
     'valeurMontant : null pour un montant pas su, le nombre sinon (jamais 0 pour « pas su »)');
   // « Au moins 0,00 € » ne se dit jamais : en mode auto, aucun « ,00 € ».
-  const avecZeros = CORPUS.map((v) => F.montant(v)).filter((s) => /,00\s/.test(s));
+  const avecZeros = CORPUS.map((v) => F.montant(v, { centimes: 'auto' })).filter((s) => /,00\s/.test(s));
   dit(avecZeros.length === 0, 'aucun « ,00 € » écrit en mode auto', avecZeros.join(' | '));
 
   // ── 2. Les quatre alias contre les écritures d'avant ─────────────────────
