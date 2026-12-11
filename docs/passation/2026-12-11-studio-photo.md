@@ -113,7 +113,7 @@ près) pour gagner la miniature à haute qualité — même alors, 150 px q60 re
 
 Demandé le 11 déc. au soir : quand « Publier » part d'un dossier VRM, l'identifiant rendu par le site doit être relié au
 dossier et à son N° au moment de la création. **Cela existait déjà ; vérifié et désormais tenu par un audit (R10)** :
-- **Vinted** : à la création du brouillon (`creerFicheVinted`, background.js), dès que Vinted rend l'identifiant,
+- **Vinted** : à la création du brouillon (`creerVintedFiche`, background.js), dès que Vinted rend l'identifiant,
   `lierNumeroFiche(draftId, numero, uid, ficheId)` écrit `panel_num_reserves.items[draftId] = { numero, uid, fiche }`
   (comparer-et-échanger ; un N° déjà relié ailleurs ⇒ rien). Le brouillon publié garde cet identifiant ; la numérotation
   (Comptabilité) lit `reservesNum.parItem[item]` **AVANT** toute reconnaissance par filigrane. Une annonce publiée par VRM
