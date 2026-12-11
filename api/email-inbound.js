@@ -90,6 +90,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque ap
 import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
+import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 // ⚠️ CLÉ DE SERVICE QUAND ELLE EXISTE. Ces routes tournent sur le serveur, sans
@@ -1013,6 +1014,31 @@ async function findNumeroByTitle(title) {
 // Aucune remise à zéro ⇒ exactement comme avant.
 async function marqueurVendeur() {
   return lireMarqueur(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=mk:data->vrm_numerotation`), { ...sbCle(SUPABASE_KEY) });
+}
+// (2 déc., vente-email-marque ; reporté le 11 déc.) La marque de la photo d'un e-mail de vente, pour CE vendeur (l'adresse de
+// réception) : SA clé et SES fiches lues en projection (jamais `select=data`), UNE image, délai et taille bornés. Rend { etat, … }.
+async function marqueDeLaPhoto(photo) {
+  try {
+    const owner = proprietaireCourant();
+    if (!owner || owner === PROPRIETAIRE_NEUTRE || !photo) return { etat: 'sans-photo' };
+    const lireMain = async (select) => {
+      const r = await fetchAvecDelai(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=${select}`), { headers: { ...sbCle(SUPABASE_KEY) } });
+      if (!r.ok) return undefined;
+      const rows = await r.json();
+      return Array.isArray(rows) ? rows : undefined;
+    };
+    return await numeroParMarqueBorne(photo, {
+      lireCle: async () => { const rows = await lireMain('cle:data->vrm_cle_marque->>cle'); return rows === undefined ? null : String((rows[0] && rows[0].cle) || ''); },
+      lireFiches: async () => { const rows = await lireMain('f:data->vrm_fiches_neuves'); if (rows === undefined) return null; const f = rows[0] ? rows[0].f : null; return f && typeof f === 'object' && !Array.isArray(f) ? f : {}; },
+      telecharger: async (url) => {
+        const r = await fetchAvecDelai(url, { headers: { Accept: 'image/jpeg' } }, MARQUE_EMAIL_DELAI_MS);
+        if (!r.ok) return null;
+        if (Number(r.headers.get('content-length')) > MARQUE_EMAIL_OCTETS_MAX) return null;
+        const b = Buffer.from(await r.arrayBuffer());
+        return b.length > MARQUE_EMAIL_OCTETS_MAX ? null : b;
+      },
+    });
+  } catch (_) { return { etat: 'pas-su' }; }
 }
 async function fichesVendeur() {
   try {
@@ -3580,13 +3606,17 @@ export async function traiterEmail(req, res) {
       const key = idVente.slice('email_sale_'.length);
       { const jn = await numeroDEmail(data.numero, data.designation);
         data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; }
+      // (2 déc., vente-email-marque ; reporté le 11 déc.) La MARQUE de la photo de l'e-mail : SON N° quand elle désigne UN
+      // dossier (api/_lib/vente-marque-email.js). Jamais bloquant : « pas su » ⇒ la vente est rangée exactement comme avant.
+      Object.assign(data, champsMarque(await marqueDeLaPhoto(data.photo)));
+      const numeroSuites = numeroDesSuites(data.numero, data.numeroMarque);
       await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: now } }]);
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
       if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
-      await retirerDEbayServeur({ site: 'vinted', numeroLu: data.numero, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
-      await notifierDoubleVente(data.numero, data.designation);
+      await retirerDEbayServeur({ site: 'vinted', numeroLu: numeroSuites, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
+      await notifierDoubleVente(numeroSuites, data.designation);
       // Vente PRO (la mention de Vinted) avec l'e-mail de l'acheteur et sa
       // transaction : on garde le formulaire de retour pour la facture que le
       // vendeur émettra d'un clic sur la vente (api/_lib/facture-pro.js). Un
