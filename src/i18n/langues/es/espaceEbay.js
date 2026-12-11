@@ -221,4 +221,5 @@ export default {
   "ebe.accueil.messages": {"one": "{n} mensaje", "other": "{n} mensajes"},
   "ebe.accueil.neuf.titre": "Vende tu primer artículo en eBay",
   "ebe.accueil.neuf.sous": "Fotos, precio, envío: todo se prepara aquí.",
+  "ebe.v.toutes": "‹ Todas las ventas",
 };

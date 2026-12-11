@@ -270,7 +270,8 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const valeurs = {
       annonces: r.enLigne && r.enLigne.n > 0 ? tr('ebe.accueil.enligne', { n: r.enLigne.n }) : null,
       ventes: n > 0 ? <b data-ebe-valeur-forte="">{tr('ebe.accueil.aenvoyer', { n })}</b> : null,
-      echanges: of > 0 || ms > 0 ? [of > 0 ? tr('ebe.accueil.offres', { n: of }) + (r.offres.auMoins ? '+' : '') : '', ms > 0 ? tr('ebe.accueil.messages', { n: ms }) + (r.messages.auMoins ? '+' : '') : ''].filter(Boolean).join(' · ') : null,
+      // Ce qui attend le plus (les offres, elles expirent), sinon les messages : une valeur courte, le titre reste lisible à 390.
+      echanges: of > 0 ? tr('ebe.accueil.offres', { n: of }) + (r.offres.auMoins ? '+' : '') : ms > 0 ? tr('ebe.accueil.messages', { n: ms }) + (r.messages.auMoins ? '+' : '') : null,
       chiffres: null,
     };
     return (
@@ -282,7 +283,8 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
           </ListeGroupee>
         ) : null}
         {neuf ? <div className="vrm-ebe-neuf" data-ebe-neuf=""><p className="vrm-ebe-neuf-titre">{tr('ebe.accueil.neuf.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.accueil.neuf.sous')}</p></div> : r.cases}
-        {r.reussir}
+        {/* Un vendeur neuf : la phrase EST le départ (« Pour bien réussir » redirait « aucune annonce »). */}
+        {neuf ? null : r.reussir}
         {onPublier ? <div className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}>{tr('eba.entree')}</Bouton></div> : null}
         <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties="accueil">
           <ListeGroupee attrs={{ 'data-ebe-accueil': '', 'aria-label': tr('ebe.accueil.libelle') }}>

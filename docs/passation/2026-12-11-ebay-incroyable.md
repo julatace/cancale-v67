@@ -177,3 +177,22 @@ Critère : à l'ouverture, comprendre en 3 secondes (1) ce qui est en ligne, (2)
   partie dessous), J7 (une partie seule avec « ‹ eBay »), S4 sans compter les boutons de la ligne du robot.
 - Encore à trancher : « Pour bien réussir » reste sous les cases tant qu'un point se lit (il est sans redite depuis la
   1re passe) — le garder, ou le laisser au robot seul ?
+
+## 9. L'accueil, 2e tour (11 déc. nuit — Julien : « c'est mieux, tu peux faire encore mieux mais c'est pas mal »)
+
+- **Chaque nombre une fois (§7)**. Ce qui attend s'écrit au bout de SA rangée : Annonces « 3 en ligne », Ventes
+  « **1 à envoyer** » (gras), Offres et messages « 2 offres » (ou les messages s'il n'y a pas d'offre). Les cases ne
+  portent que ce qu'aucune rangée ne dit : **À venir** (le solde LU chez eBay, « gardé par eBay »), **Versé ce mois**
+  (lu), **Observateurs**, et seulement ce qui est su et non nul, deux au plus. Plus de « — Versé · rien lu ».
+  Plus de petite courbe.
+- **Le geste du moment** : une vente à envoyer ⇒ la rangée « Envoyer cette vente » (son titre) en tête. Elle ouvre
+  CETTE commande dans Ventes (par son n° et son compte, `opts.cible` de `rendre('ventes')`), avec « ‹ Toutes les
+  ventes » pour revenir. Plusieurs ventes ⇒ « Envoyer tes ventes ». « Publier un article » reste le seul plein.
+- **Robot** : `ebay-envoyer`, `ebay-offres` et `ebay-premiere-annonce` ont `ecrans: []`. Ils ne parlent plus que sur
+  Ma journée, car l'accueil les montre déjà. Sur l'onglet, le robot garde les autres conseils (titres courts, règles de
+  vente, santé…). Audit : mutation `redit-envoyer`.
+- **Vendeur neuf** (aucune annonce, rien à envoyer) : « Vends ton premier article sur eBay », une phrase, puis le
+  plein. Ni cases, ni « Pour bien réussir », ni valeurs inventées au bout des rangées. Banc `BANC_SEUL=neuf`.
+- Fusionné : la dernière tête de `claude/ebay-publier-11dec` (5a86dd8b0f).
+- Pas fait : « Imprimer le bordereau » au lieu de « Envoyer cette vente ». VRM n'imprime pas lui-même l'étiquette
+  eBay ; la vente ouverte porte ses gestes. À trancher.

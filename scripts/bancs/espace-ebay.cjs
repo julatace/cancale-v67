@@ -214,7 +214,7 @@ async function parcours(b, vp, sombre, nom) {
     dit(Object.keys(ch).join(',') === 'avenir,observateurs' && ch.avenir === '85.4' && !Object.values(ch).includes('pas-su'), `J1 ${nom} : deux cases, ce qu'aucune rangée ne dit : À venir 85,40 € (lu) · Observateurs ; aucune case « — »`, JSON.stringify(ch));
     const val = await pg.$$eval('[data-ebe-accueil] [data-ebe-partie-choix]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-partie-choix'), ((x.querySelector('.n-v3-ligne-valeur') || {}).textContent || '').replace(/\D+/g, ',').replace(/^,|,$/g, '')])));
     const forte = !!(await pg.$('[data-ebe-partie-choix="ventes"] [data-ebe-valeur-forte]'));
-    dit(val.annonces === '3' && val.ventes === '1' && val.echanges === '2,3' && !val.chiffres && forte, `J2 ${nom} : au bout des rangées : 3 en ligne · 1 à envoyer (gras) · 2 offres · 3 messages`, JSON.stringify(val));
+    dit(val.annonces === '3' && val.ventes === '1' && val.echanges === '2' && !val.chiffres && forte, `J2 ${nom} : au bout des rangées : 3 en ligne · 1 à envoyer (gras) · 2 offres (ce qui expire d'abord)`, JSON.stringify(val));
     const gst = await pg.$$eval('[data-ebe-envoyer]', (l) => l.map((x) => x.getAttribute('data-ebe-envoyer')));
     dit(gst.join() === '07-11111-22222', `J9 ${nom} : le geste du moment : « Envoyer cette vente » (la vente à envoyer), avant « Publier un article »`, gst.join());
     const tr0 = await pg.$$eval('[data-ebe-tuiles] [data-v4-trace]', (l) => l.length);
@@ -440,9 +440,9 @@ async function neuf(b, vp, sombre, nom) {
     await attendre(o2.pg, '[data-ebe-neuf]');
     await o2.pg.waitForTimeout(800);
     const z = await o2.pg.evaluate(() => ({ pleins: [...document.querySelectorAll('[data-espace-ebay] [data-n-variante="plein"], [data-espace-ebay] .sb-btn-plein')].filter((x) => x.getClientRects().length).length,
-      publier: !!document.querySelector('[data-ebe-publier-plein] [data-ebe-publier]'), cases: document.querySelectorAll('[data-ebe-tuiles]').length, geste: document.querySelectorAll('[data-ebe-geste]').length,
+      publier: !!document.querySelector('[data-ebe-publier-plein] [data-ebe-publier]'), cases: document.querySelectorAll('[data-ebe-tuiles]').length, geste: document.querySelectorAll('[data-ebe-geste]').length, reussir: document.querySelectorAll('[data-ebe-reussir]').length,
       valeurs: [...document.querySelectorAll('[data-ebe-accueil] .n-v3-ligne-valeur')].map((x) => x.textContent) }));
-    dit(z.publier && z.pleins === 1 && z.cases === 0 && z.geste === 0 && !z.valeurs.length, `Z1 ${nom} : vendeur neuf ⇒ une phrase, UN plein « Publier un article », aucune case vide, rien d'inventé au bout des rangées`, JSON.stringify(z));
+    dit(z.publier && z.pleins === 1 && z.cases === 0 && z.geste === 0 && z.reussir === 0 && !z.valeurs.length, `Z1 ${nom} : vendeur neuf ⇒ une phrase, UN plein « Publier un article », aucune case vide, rien d'inventé au bout des rangées`, JSON.stringify(z));
     await capt(o2.pg, nom + '-neuf-accueil');
     await partie(o2.pg, 'ventes');
     await attendre(o2.pg, '[data-ebe-ventes-vide="encours"]');
