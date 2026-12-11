@@ -12,6 +12,7 @@
 //   J  Aujourd'hui s'ouvre sans erreur (VENDU compte les sûres) ;
 //   S  rien ne bouge : la place du groupe ne saute pas une fois posé (deux relevés à 1,5 s d'écart).
 //   S2 2e ouverture : la 1re vente d'« À envoyer » et le groupe ne bougent pas du tout pendant le chargement (place tenue) ;
+//   C  les quatre cases : chaque vente (rangée ou SÛRE par e-mail) dans UNE case et dans « Toutes », la somme = Toutes (11 déc.) ;
 //   T  « trop d'écriture » (10 déc.) : aucun texte visible de plus de 12 mots (groupe, guide iCloud et Gmail), la phrase sous le groupe ≤ 8 mots.
 //  390 px tactile et 1512 px, sombre et clair (`THEMES`, `LARGEURS`), captures dans `SHOTS`. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -112,6 +113,13 @@ async function un(nav, { W, theme, pire }) {
     dit(a.top === b.top, `S ${T} · le groupe ne bouge plus une fois posé`, JSON.stringify([a.top, b.top]));
     if (W < 800) dit(/e-mail/i.test(a.vcRang) && /\d/.test(a.vcRang), `R ${T} · la vente Vestiaire dans À envoyer : sa date limite et « Reçue par e-mail » sur sa rangée`, a.vcRang);
     if (W >= 800) { const st = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-col="statut"]')].map((x) => x.innerText.trim())); dit(st.some((x) => /e-mail/i.test(x)), `R ${T} · tableau : Statut « Reçue par e-mail » pour la vente Vestiaire`, JSON.stringify(st)); }
+    // C (11 déc., coordinateur : « un total ne peut pas être plus petit qu'une de ses cases ») chaque vente dans UNE case et dans
+    // « Toutes » : les 2 ventes captées/rangées (Vestiaire, Leboncoin) + les 2 SÛRES reçues par e-mail (Leboncoin, eBay) = 4 ;
+    // les « à confirmer » / « en double ? » hors totaux. La vente Leboncoin capturée (à envoyer) n'est pas recomptée parmi les « autres ».
+    const C = await pg.waitForFunction(() => { const v = window.__vrmVq; return v && v.toutes != null && v.coursMontre != null ? v : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+    const casesN = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].map((x) => [x.getAttribute('data-vq-case'), Number(x.getAttribute('data-colis-onglet-n'))])));
+    const sommeC = ['cours', 'terminees', 'annulees', 'retours'].reduce((t, k) => t + (Number.isFinite(casesN[k]) ? casesN[k] : NaN), 0);
+    dit(!!C && C.toutes === 4 && casesN.cours === 4 && sommeC === C.toutes && C.autres === 0, `C ${T} · Toutes = 4 (2 rangées + 2 sûres par e-mail), En cours = 4, somme des cases = Toutes, aucune vente comptée deux fois`, JSON.stringify({ vq: C, cases: casesN }));
     if (pire) dit(a.lignes.some((x) => /123\s?456/.test(x.texte)), `P ${T} · montant à 6 chiffres écrit entier`, JSON.stringify(a.lignes.map((x) => x.texte)));
     await capture(pg, nom('ventes'));
     if (W < 800) await capture(pg, nom('ventes-page'), true);
@@ -174,7 +182,8 @@ async function un(nav, { W, theme, pire }) {
   await p.ctx.close();
 }
 
-(async () => {
+module.exports = { LIGNES };
+if (require.main === module) (async () => {
   await new Promise((okk) => NV.srv.listen(NV.PORT, okk));
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   for (const W of LARGEURS) for (const theme of THEMES) {
