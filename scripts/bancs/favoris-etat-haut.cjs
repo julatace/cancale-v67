@@ -45,7 +45,7 @@ const ETATS = {
   pret: { etat: 'pret', total: 8, nonProuves: 0, ecartes: 0, selection: FAVS.map((x) => x.id), liste: FAVS, tous: FAVS, totalTous: 8, retires: 0, max: 15, message: MESSAGE, reglages: { version: 1, message: 'Bonjour {pseudo}', pourcentage: 5, offreMode: 'pct' } },
 };
 const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, offres: [], annonces: { lu: T0 - 20 * MIN, aConfirmer: false, total: 0, liste: [], toutes: [], nTous: 0, statuts: {} }, automatisations: null, notifications: { vu: T0, liste: [] }, ventes: { lu: T0, total: 0, liste: [] }, messages: { lu: T0, liste: [] }, autres: null };
-const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.606.0', code: '5.606.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.fr', cloisonne: true },
+const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.607.0', code: '5.607.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'shop_banc', choix: 'oui', jauge: { h: 3, maxH: 50, j: 10, maxJ: 200, complet: true }, favoris: { apercu: { at: T0 - MIN, etat: 'rien', total: 0 }, file: null } },
   secu: { niveau: 'ok', texte: 'Tout va bien sur ce compte' }, toutArrete: false, flux: { okAt: T0 - 3 * MIN }, liens: [], capteCoupe: false };
 
