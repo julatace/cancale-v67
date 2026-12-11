@@ -1984,7 +1984,7 @@ import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from
 import { trj, useLangue } from './i18n/react.js';
 // ⟦→ ecrans/Comptabilite.jsx #119⟧
 // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes, un écran plein (src/parcoursNouveau/).
-import { CLE_PARCOURS_NOUVEAU, parcoursNouveauAOuvrir, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from "./parcoursNouveau/regle.js";
+import { CLE_PARCOURS_NOUVEAU, parcoursNouveauAOuvrir, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, reglagePlateformes, ETAPES_NOUVEAU, etapesPourSites, installationIci, etatExtensionDirect, comptesCaptes } from "./parcoursNouveau/regle.js";
 // ⟦→ ecrans/Feuilles.jsx #6⟧   // (20 nov.) l'état de la page Extension, dans « Bien démarrer »
 import { bacASableActif, bacASableEtape, bacASableAppareil } from "./modeExemple.js";
 // (19 nov., lot compte-bloque) « Vinted a bloqué {compte} » : ses annonces en pause sur SON choix (src/compteBloque.js).
@@ -19406,7 +19406,15 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   const stockV4 = !ordi && tab === 'garage';
   const titreStock = stockV4 && titreV3 && titreV3.tab === 'garage' ? titreV3 : null;
   const retourStock = () => { let pris = false; try { const ev = new CustomEvent('vrm:v4-retour', { cancelable: true, detail: { tab: 'garage' } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {} if (!pris) retourMenu(); };
-  const gaucheV3 = sousV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tab === 'emails' ? tr('menu.titre') : tab === 'litiges' ? tr('nav.ventes') : tr('nav.journee.court') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourV4}
+  // ⚠️ (10 déc., v4-suite — Julien : « applique le design à tout ») Tout AUTRE écran ouvert du Menu au téléphone (Communauté, Brancher VRM,
+  // Parrainage, Mes comptes à distance, Automatismes, Leboncoin…) et « Ma semaine » (une page d'Aujourd'hui) portent la tête v4 : le rond de
+  // retour à gauche, AUCUN autre rond (le scanner, le « + », Messages et la photo sont sur les onglets et dans le Menu), le grand titre
+  // SOUS la barre. Le titre que l'écran pose lui-même (ScreenHead) est alors un doublon : caché au téléphone (`vrm-screen-head-doublon`).
+  const pageV4 = !ordi && !reglagesV3 && !stockV4 && !sousV4 && tab !== 'menu' && (depuisMenu || tab === 'semaine') ? tab : '';
+  const retourPageV4 = () => { if (tab === 'semaine') { revenirSurOnglet(); if (setTab) setTab('journee'); return; } retourMenu(); };
+  const gaucheV3 = pageV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tab === 'semaine' ? tr('nav.journee.court') : tr('menu.titre') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourPageV4}
+    attrs={{ 'data-v3-retour': '', 'data-v4-page': tab, 'data-n-retour-menu': tab === 'semaine' ? undefined : '' }}/>
+    : sousV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tab === 'emails' ? tr('menu.titre') : tab === 'litiges' ? tr('nav.ventes') : tr('nav.journee.court') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourV4}
     attrs={{ 'data-v3-retour': '', 'data-v4-retour': tab, 'data-n-retour-menu': tab === 'emails' ? '' : undefined }}/>
     : stockV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: titreStock ? tr('nav.garage') : tr('menu.titre') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourStock}
     attrs={{ 'data-v3-retour': '', 'data-v4st-retour': '' }}/>
@@ -19431,7 +19439,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // La loupe n'y est plus (la v3 n'en a pas ; Annonces, Ventes et Achats ont leur recherche dans l'écran).
   // (8 déc., « aucun ancien design » — Julien : « Je ne dois avoir aucun ancien design dans l'application ») Messages porte aussi la
   // tête v3 (son grand titre DANS la barre, plus une ligne de titre sous elle) ; sa bulle n'y est pas (on y est déjà).
-  const v3 = !ordi && (!depuisMenu || reglagesV3 || stockV4 || !!sousV4);   // (9 déc., maquette v4 23) le Menu aussi : son titre dans la barre, la croix à droite
+  const v3 = !ordi && (!depuisMenu || reglagesV3 || stockV4 || !!sousV4 || !!pageV4);   // (9 déc., maquette v4 23) le Menu aussi : son titre dans la barre, la croix à droite
   // (8 déc., Achats v3 — Julien : « vas-y applique ça ») Sur Achats (la vitrine), la tête porte SES trois ronds : Calculette, Relier,
   // « ⋯ » (la feuille d'Achats : Ajouter, Retrouver un colis — le scanner —, Arrivée, Points relais, le compte, l'aide). Messages et
   // le Menu restent sur chaque autre onglet. Les mêmes gestes que leurs boutons d'hier.
@@ -19494,7 +19502,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     attrs={{ 'data-v3-retour': '', 'data-v4-retour-argent': pageArg }}/> : null;
   const actionsArg = pageArg === 'factures' ? <Natif.BoutonIcone libelle={tr('v4a.fac.nouvelle')} icone={<Icon name="plus" size={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:fac-v4-nouvelle')); } catch (_) {} }}
     attrs={{ 'data-v4-rond': 'plus', 'data-fac-v4-nouvelle': '' }}/> : pageArg ? <span aria-hidden="true"/> : null;
-  const actions = ordi ? null : reglagesV3 ? null : menuV4 ? actionsMenuV4 : actionsArg || actionsV4 || (<>
+  const actions = ordi ? null : reglagesV3 || pageV4 ? null : menuV4 ? actionsMenuV4 : actionsArg || actionsV4 || (<>
     {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La loupe est la PREMIÈRE de l'île et sa place est toujours
         tenue (cachée quand l'écran a sa propre recherche) : elle naissait au milieu de l'île après l'écran et poussait le scanner et
         le « + » de 44 px. */}
@@ -19512,7 +19520,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('v4.retours.titre') : titre)} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-sous': sousV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
+    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('v4.retours.titre') : titre)} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!pageV4 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-sous': sousV4 || undefined, 'data-v4-page': pageV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
@@ -21763,23 +21771,26 @@ function gesteCarteParcours(c, sansSouris) {
   if (!c || c.etat !== 'afaire') return null;
   if (c.cle === 'leboncoin' || c.cle === 'vestiaire') return ouGesteParcours(sansSouris) === NAV.dansNu ? { libelle: c.geste, href: LIENS_SITE_PARCOURS[c.cle] } : null;
   if (c.cle === 'ebay') return null;
-  if (c.cle === 'vinted') return ouGesteParcours(sansSouris) === NAV.dansNu ? { libelle: 'Ouvrir vinted.fr', href: 'https://www.vinted.fr' } : null;
-  if (c.cle === 'extension' && c.detail === 'absente') { const lien = lienInstallerIci(sansSouris); return lien ? { libelle: 'Télécharger l’extension', href: lien, telecharger: /\.zip(\?|$)/.test(lien) } : null; }
+  if (c.cle === 'vinted') return ouGesteParcours(sansSouris) === NAV.dansNu ? { libelle: tr('dm.comptes.ouvrir', { domaine: 'vinted.fr' }), href: 'https://www.vinted.fr' } : null;
+  if (c.cle === 'extension' && c.detail === 'absente') { const lien = lienInstallerIci(sansSouris); return lien ? { libelle: tr('dm.ext.telecharger'), href: lien, telecharger: /\.zip(\?|$)/.test(lien) } : null; }
   return null;
 }
 // (15 nov., parcours nouveau) La carte de Ma journée d'un parcours commencé : l'étape où il
 // s'est arrêté, les huit segments, « Reprendre » (rouvre l'écran plein à cette étape).
 function CarteParcoursNouveau({ pos }) {
   useLangue();
-  const i = Math.max(0, ETAPES_NOUVEAU.indexOf(pos.etape));
+  // (10 déc.) Les étapes de CE vendeur (eBay seul : 3, sinon 4), comme l'écran plein — plus « 1 sur 6 » pour tous.
+  const pf = isCloudReady() ? lirePlateformes(load(CLE_PLATEFORMES, null)) : null;
+  const etapesIci = etapesPourSites(pf && pf.sites);
+  const i = Math.max(0, etapesIci.includes(pos.etape) ? etapesIci.indexOf(pos.etape) : etapesIci.length - 1);
   return (
     <section className="vrm-choix-plateformes vrm-pn-carte" data-pn-carte={pos.etape} aria-label={tr('pn.dialogue')}>
       <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:12}}>
         <h2 style={{fontSize:20,letterSpacing:-0.4,margin:0}}>{tr('pn.dialogue')}</h2>
-        <span style={{fontSize:13,fontWeight:600,fontVariantNumeric:'tabular-nums',opacity:.75}}>{tr('pn.rang', { n: i + 1, total: ETAPES_NOUVEAU.length })}</span>
+        <span style={{fontSize:13,fontWeight:600,fontVariantNumeric:'tabular-nums',opacity:.75}}>{tr('pn.rang', { n: i + 1, total: etapesIci.length })}</span>
       </div>
-      <div aria-hidden="true" style={{display:'grid',gridTemplateColumns:`repeat(${ETAPES_NOUVEAU.length},1fr)`,gap:5,margin:'12px 0 10px'}}>
-        {ETAPES_NOUVEAU.map((e, k) => <span key={e} style={{height:5,borderRadius:999,background:'currentColor',opacity:k < i ? .8 : k === i ? 1 : .18}}/>)}
+      <div aria-hidden="true" style={{display:'grid',gridTemplateColumns:`repeat(${etapesIci.length},1fr)`,gap:5,margin:'12px 0 10px'}}>
+        {etapesIci.map((e, k) => <span key={e} style={{height:5,borderRadius:999,background:'currentColor',opacity:k < i ? .8 : k === i ? 1 : .18}}/>)}
       </div>
       <p className="vrm-cp-note" style={{margin:'0 0 10px'}}>{tr('pn.court.' + pos.etape)}</p>
       <Bouton variante="primaire" data-pn-reprendre="" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: pos.etape })); } catch (_) {} }}>{tr('pn.continuer')}</Bouton>

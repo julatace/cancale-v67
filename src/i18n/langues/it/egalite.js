@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Tutta la scheda",
   "egalite.pasSu": "VRM non è riuscito a leggere i tuoi annunci — non si è perso nulla, è la lettura che non è riuscita.",
   "egalite.videRecherche": "Nessun annuncio corrisponde.",
-  "egalite.vide.enligne": "Nessun annuncio online ancora letto. Apri il tuo sito con l'estensione: i tuoi annunci arrivano qui.",
+  "egalite.vide.enligne": "Ancora nessun annuncio online.",
   "egalite.vide.apublier": "Niente da pubblicare.",
   "egalite.vide.dorment": "Nessun annuncio dorme.",
   "egalite.vide.vendues": "Nessun annuncio venduto letto.",
