@@ -18,6 +18,8 @@
 //    P1 · Paramètres à 820 (iPad) : la page ouverte à droite garde au moins 260 px (126 px avant : « A… », « Se d… ») ;
 //    I1 · Annonces sur iPad (820) : le grand titre n'est pas mangé par le masque de 32 px de la barre collée, et chaque cœur de la
 //         liste garde sa petite taille (≤ 20 px ; des cœurs de 40 px posés sur les prix avant) ;
+//    C1 · panneau des notifications : jamais un squelette visible ET « Rien pour l'instant » en même temps (relevé toutes les
+//         150 ms pendant 6 s dès l'ouverture) ;
 //    E9 · aucune erreur de page.
 //    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -31,7 +33,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1').split(',').filter(Boolean);
 const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768], 1440: [1440, 900], 820: [820, 1180] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
@@ -46,6 +48,7 @@ CAS.push(['A1', 'achats', ['1024-sombre', '1024-clair']]);
 CAS.push(['L1', 'journee', ['1024-sombre', '1440-clair']]);
 CAS.push(['P1', 'settings', ['820-sombre', '1024-clair']]);
 CAS.push(['I1', 'annonces', ['820-sombre', '820-clair']]);
+CAS.push(['C1', 'journee', ['1512-sombre', '1920-clair'], 'button[aria-label*="otification"]']);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -136,6 +139,13 @@ function juger({ quoi }) {
     const gros = coeurs.filter((s) => s.getBoundingClientRect().height > 20);
     if (gros.length) out.push(`${gros.length} cœur(s) de ${Math.round(gros[0].getBoundingClientRect().height)} px`);
   }
+  if (quoi === 'C1') {
+    const p = document.querySelector('[data-centre-notifs]');
+    if (!p) return ['le panneau des notifications ne s’est pas ouvert'];
+    const os = [...p.querySelectorAll('.n-os, [data-centre-attente]')].filter(vis).filter((e) => getComputedStyle(e).visibility !== 'hidden');
+    const vide = [...p.querySelectorAll('[data-centre-vide]')].filter(vis);
+    if (os.length && vide.length) out.push(`squelette (${nom(os[0])}) ET « Rien pour l’instant » ensemble`);
+  }
   return out;
 }
 
@@ -156,6 +166,17 @@ function juger({ quoi }) {
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
         await o.pg.waitForTimeout(4000);
+        if (clic && quoi === 'C1') {   // relevé serré dès le toucher : l'état transitoire est celui qui compte
+          await o.pg.locator(clic).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+          await o.pg.locator(clic).first().click({ timeout: 15000 }).catch(() => {});
+          const vus = new Set();
+          for (let i = 0; i < 40; i++) { for (const x of await o.pg.evaluate(juger, { quoi })) vus.add(x); await o.pg.waitForTimeout(150); }
+          if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
+          juges++; const u = [...vus];
+          dire(!u.length, `${quoi} · ${tab} · ${vue}${u.length ? ' — ' + u.slice(0, 3).join(' ; ') : ''}`);
+          if (u.length) defauts.push({ quoi, tab, vue, n: u.length });
+          await o.ctx.close().catch(() => {}); continue;
+        }
         if (clic) {   // la machine peut être lente : on attend l'élément, on touche, puis on attend que la fiche soit ouverte
           await o.pg.locator(clic).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
           await o.pg.locator(clic).first().click({ timeout: 15000 }).catch(() => {});
