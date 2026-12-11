@@ -34,14 +34,14 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
           pied={choix && choix.etat === 'a-choisir' ? <span data-ebay-liv-bloque="choisir">{tr('epubl.bloque.livraison.choisir.geste')}</span> : null}
           attrs={{ 'data-ebay-liv-regles': Array.isArray(politiques) ? String(politiques.length) : politiques === null ? 'passu' : 'lecture' }}>
           {choix && choix.blocage && choix.etat !== 'a-choisir' ? (
-            <Rangee titre={tr('epubl.bloque.livraison.' + choix.blocage.cle)} sousTitre={tr('epubl.bloque.livraison.' + choix.blocage.cle + '.geste')} ton="ambre"
+            <Rangee titre={tr('epubl.bloque.livraison.' + choix.blocage.cle)} sousTitre={tr('epubl.bloque.livraison.' + choix.blocage.cle + '.geste')} ton="ambre" lignes={2} sousLignes={2}
               fin={choix.etat === 'pas-su' || choix.etat === 'introuvable' || choix.etat === 'aucune' ? 'chevron' : null}
               onClick={choix.etat === 'pas-su' || choix.etat === 'introuvable' || choix.etat === 'aucune' ? onRelire : null} attrs={{ 'data-ebay-liv-bloque': choix.blocage.cle }}/>
           ) : null}
           {(Array.isArray(politiques) ? politiques : []).map((p) => (
             <Rangee key={p.id} titre={p.nom || p.id} lignes={2} fin={politique && politique.id === p.id ? 'coche' : null}
               sousTitre={texteAcheteur({ cle: (p.services || []).length ? 'politique' : 'politiqueVide', services: (p.services || []).filter((s) => !s.international).slice(0, 4), etranger: !!p.international }, p.nom) + (p.delai != null ? ' · ' + tr('epubl.liv.delai', { n: String(p.delai) }) : '')}
-              sousLignes={3} onClick={() => onPolitique && onPolitique(p.id)}
+              sousLignes={2} onClick={() => onPolitique && onPolitique(p.id)}
               attrs={{ 'data-ebay-liv-regle': p.id, 'data-ebay-liv-offert': p.portOffert ? '1' : '0', 'aria-pressed': politique && politique.id === p.id ? 'true' : 'false' }}/>
           ))}
         </Groupe>

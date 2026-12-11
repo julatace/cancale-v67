@@ -88,7 +88,7 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
       ) : null}
       <Groupe titre={tr('epubl.recap.lignes')} attrs={{ 'data-ebay-recap-groupe': 'lignes' }}>
         {recap.lignes.map((l) => (
-          <Rangee key={l.cle} titre={tr('epubl.ligne.' + l.cle)} sousTitre={valeurLigne(l)} sousLignes={3} lignes={2}
+          <Rangee key={l.cle} titre={tr('epubl.ligne.' + l.cle)} sousTitre={valeurLigne(l)} sousLignes={2} lignes={2}
             ton={l.etat === 'manque' ? 'ambre' : 'neutre'} fin={l.cle === 'frais' ? null : 'chevron'}
             onClick={l.cle === 'frais' ? null : () => onAller && onAller(l.bloc)}
             attrs={{ 'data-ebay-recap-ligne': l.cle, 'data-ebay-recap-ligne-etat': l.etat }}/>
