@@ -24,7 +24,7 @@ if (process.argv.includes('--prouve')) {
     ['une source pas lue rendue vide (« rien lu » = « rien »)', 'src/journalVrmPlus.js', '  if (!Array.isArray(rows)) return null;\n  const out = [];', '  if (!Array.isArray(rows)) return [];\n  const out = [];'],
     ['les factures lues en entier (select=data, PDF compris)', 'src/ecrans/Reglages.jsx', 'select=numero:data->>number,transaction:data->>transaction,envoi:data->envoi', 'select=id,data'],
     ['les e-mails lus sans borne de date', 'src/ecrans/Reglages.jsx', '&data->>at=gte.${encodeURIComponent(depuisSeptJours())}', ''],
-    ['« pas lu » plus dit sous la liste', 'src/ecrans/Reglages.jsx', "const pasLuPlus = ['factures', 'numeros', 'emails'].filter((k) => plus[k] === null);", 'const pasLuPlus = [];'],
+    ['« pas lu » plus dit sous la liste', 'src/ecrans/Reglages.jsx', "const pasLuPlus = ['factures', 'numeros', 'emails', 'colis', 'retraits'].filter((k) => plus[k] === null);", 'const pasLuPlus = [];'],
   ];
   process.exit(prouver(__filename, MUT, R) ? 0 : 1);
 }
@@ -92,7 +92,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   dit(lectures.length === 2 && lectures.every((q) => !/select=(id,)?data(&|`|,|$)/.test(q) && /select=[a-z]+:data->/.test(q)), 'écran : factures et e-mails lus PROJETÉS (jamais select=data, jamais le PDF)', lectures.join(' | '));
   dit(/email_reception_\*&data->>at=gte\.\$\{encodeURIComponent\(depuisSeptJours\(\)\)\}/.test(jv), 'écran : les e-mails bornés aux 7 derniers jours');
   dit(/load\(CLE_JOURNAL_NUMEROS_VU, \[\]\)/.test(jv) && !/save\(/.test(jv), 'écran : le journal des N° est LU (aucun second registre, rien écrit)');
-  dit(/const pasLuPlus = \['factures', 'numeros', 'emails'\]\.filter\(\(k\) => plus\[k\] === null\);/.test(jv) && /data-journal-pas-lu-plus/.test(jv), 'écran : une source pas lue est nommée sous la liste');
+  dit(/const pasLuPlus = \['factures', 'numeros', 'emails', 'colis', 'retraits'\]\.filter\(\(k\) => plus\[k\] === null\);/.test(jv) && /data-journal-pas-lu-plus/.test(jv), 'écran : une source pas lue est nommée sous la liste');
   dit(/PERIODES_JOURNAL\.map/.test(jv) && /useState\('semaine'\)/.test(jv), 'écran : la période (aujourd’hui · 7 jours · tout), 7 jours d’abord');
   console.log(ko ? `\n❌ journal-vrm-plus : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ journal-vrm-plus : ${ok} vert(s), 0 rouge(s)`);
   process.exit(ko ? 1 : 0);

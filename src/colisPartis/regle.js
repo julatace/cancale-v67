@@ -58,7 +58,7 @@ export function evenementsColisPartis(ventes) {
     const force = forceDepart(v.raison);
     if (!force) continue;
     deja.add(tx);
-    const at = Number.isFinite(v.raison.at) ? v.raison.at : null;
+    const at = v.raison && Number.isFinite(v.raison.at) ? v.raison.at : null;
     out.push({ at, type: force === 'sur' ? 'colis_parti' : 'colis_a_verifier', site: 'vinted', compte: /^\d{1,20}$/.test(String(v.compte || '')) ? String(v.compte) : null,
       cle: { tx }, resultat: 'ok', auto: true, source: 'depart', depart: sourceDepart(v.raison),
       num: String(v.num || ''), titre: String(v.titre || '').slice(0, 120), photo: String(v.photo || ''), suivi: String(v.suivi || (v.raison && v.raison.suivi) || '') });
