@@ -153,6 +153,7 @@ async function ouvrir(b, vp, sombre) {
         '07-55555-66666': { net: 40, frais: 5, devise: 'GBP', versement: '2026-11-10T03:00:00.000Z', statut: 'SUCCEEDED', rembourse: false, sur: true, autresFrais: 0 },
         '07-77777-88888': { net: 60, frais: 8, devise: 'EUR', versement: '2026-11-10T03:00:00.000Z', statut: 'SUCCEEDED', rembourse: true, sur: false, autresFrais: 0 },
       }, horsVente: { EUR: { total: 3.2, n: 1, types: { AD_FEE: 3.2 } }, GBP: { total: 1.5, n: 1, types: { AD_FEE: 1.5 } } } });
+    if (body.action === 'paiements') return j({ ok: true, devise: 'EUR', retenu: { v: 0, c: 'EUR' }, dispo: ARGENT.solde.dispo, enCours: ARGENT.solde.enCours, retenues: [], couverture: { n: 0, somme: 0, total: 0, sansMontant: 0, complet: true, entiere: true }, prochain: { id: 'P2', date: ARGENT.versements[0].date, montant: ARGENT.versements[0].montant, statut: 'INITIATED' }, derniers: [ARGENT.versements[1]], apart: [], ko: { versements: null, retenues: null } });
     if (body.action === 'trafic') return SC.scope ? j({ ok: false, reason: 'scope', error: 'droit' }) : j({ ok: true, ...TRAFIC(SC.mille ? 1000 : 0) });
     if (body.action === 'sante') return j({ ok: true, ...SANTE });
     if (body.action === 'litiges') return j({ ok: true, ...LITIGES });
@@ -306,9 +307,12 @@ const mesures = (pg) => pg.evaluate(() => {
       dit(/VRM-12/.test(txt) && /Couleur Blanc/.test(txt) && !/Pointure 42/.test(txt), 'G5. « Compléter les évidentes » : la liste est montrée AVANT (VRM-12 : Couleur Blanc ; pas la Pointure, eBay propose deux valeurs)', txt.replace(/\s+/g, ' ').slice(0, 160));
       await pg.locator('.vrm-confirmation').getByRole('button', { name: 'Annuler', exact: true }).click();
       await aller(pg, 'tab=plat_ebay&section=argent');
-      await attendre(pg, '[data-ebt-calendrier]');
-      const cal = await pg.$$eval('[data-ebt-cal]', (l) => l.map((x) => x.getAttribute('data-ebt-cal')));
-      dit(cal.join() === 'en-route,prochain,arrive', 'G6. calendrier : en route (14 nov.), au prochain versement (disponible), arrivé (10 nov.)', cal.join());
+      // (9 déc., lot ebay-paiements-fideles) Le calendrier d'Argent · eBay est remplacé par « Paiements en attente » (le même argent,
+      // jamais deux fois sur l'écran) : prochain versement daté, derniers arrivés — détail dans scripts/bancs/ebay-paiements-fideles.cjs.
+      await attendre(pg, '[data-ebp="lu"]');
+      const cal = await pg.$$eval('[data-ebt-cal]', (l) => l.length);
+      const pro = await pg.getAttribute('[data-ebp-prochain]', 'data-ebp-prochain');
+      dit(cal === 0 && pro === '2026-11-14', 'G6. Argent : « Paiements en attente » (prochain versement le 14 nov.) remplace le calendrier, rien en double', JSON.stringify({ cal, pro }));
       await capt(pg, '390-calendrier');
       await aller(pg, 'tab=journee');
       await attendre(pg, '[data-ebt-journee]');

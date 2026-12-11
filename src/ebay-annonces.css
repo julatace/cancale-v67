@@ -45,6 +45,27 @@
 .vrm-eb-photos-case img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; background: var(--vrm-card2); border: 1px solid var(--vrm-line); display: block; }
 .vrm-eb-photos-couv { font-size: 12px; font-weight: 600; color: var(--vrm-ink); min-height: 44px; display: flex; align-items: center; justify-content: center; }
 .vrm-eb-photos-msg { font-size: 13px; color: var(--vrm-ink); margin-top: 8px; line-height: 1.4; }
+/* (9 déc., ebay-photos-sante) Le rang comme eBay le montrera, les flèches 44 px, la photo prise au glisser. */
+.vrm-eb-photos-cadre { position: relative; display: block; }
+.vrm-eb-photos-rang { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px;
+  background: var(--vrm-surface, var(--vrm-card2)); color: var(--vrm-ink); border: 1px solid var(--vrm-line); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.vrm-eb-photos-fleches { display: flex; gap: 2px; }
+.vrm-eb-photos-fleches > * { flex: 1 1 0; min-width: 44px; min-height: 44px; }
+.vrm-eb-photos-case[draggable="true"] { cursor: grab; }
+.vrm-eb-photos-case[data-prise] { opacity: .5; }
+/* La santé de l'annonce (src/ebay/SanteAnnonce.jsx) : le score, puis un fait par rangée, son geste à droite. */
+.vrm-eb-sante { margin: 4px 0 12px; padding: 10px 0 4px; border-bottom: 1px solid var(--vrm-line); }
+.vrm-eb-sante-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.vrm-eb-sante-score { font-size: 28px; font-weight: 700; letter-spacing: -.02em; color: var(--vrm-ink); font-variant-numeric: tabular-nums; line-height: 1; }
+.vrm-eb-sante-score small { font-size: 13px; font-weight: 600; color: var(--vrm-muted); margin-left: 2px; }
+.vrm-eb-sante-titres { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--vrm-muted); line-height: 1.3; }
+.vrm-eb-sante-titres b { color: var(--vrm-ink); font-size: 15px; font-weight: 600; }
+.vrm-eb-sante-liste { list-style: none; margin: 0; padding: 0; }
+.vrm-eb-sante-fait { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--vrm-line); font-size: 14px; }
+.vrm-eb-sante-nom { flex: 1 1 140px; color: var(--vrm-ink); min-width: 0; }
+.vrm-eb-sante-val { color: var(--vrm-muted); font-variant-numeric: tabular-nums; }
+.vrm-eb-sante-val[data-faible] { color: var(--vrm-ink); font-weight: 600; }
+.vrm-eb-sante-aspects { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 8px; }
 @media (max-width: 600px) {
   .vrm-eb-tete { gap: 10px; padding: 10px 6px 10px 14px; }
   .vrm-eb-ouvrir { gap: 10px; }
@@ -89,3 +110,11 @@
 .vrm-main .vrm-ebay-annonces .vrm-eb-vendre [data-poster="ebay"] > span:last-child { color: var(--vrm-muted); font-size: 20px; }
 /* « … » : un geste discret, à l'encre secondaire — l'accent reste rare (§7). */
 .vrm-main .vrm-eb-gestes .vrm-b[data-ebay-carte-plus] { color: var(--vrm-muted) !important; }
+
+/* (9 déc., lot ebay-retour-video) « Vidéo » d'une annonce en ligne (src/ebay/VideoAnnonce.jsx). */
+.vrm-eb-video { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--vrm-line); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vrm-eb-video-choix { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-eb-video-nom { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.vrm-eb-video-meta, .vrm-eb-video-note { font-size: 12px; line-height: 1.45; color: var(--vrm-muted); overflow-wrap: anywhere; }
+.vrm-eb-video-avance { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--vrm-muted); }
+.vrm-eb-video-avance progress { width: 100%; height: 6px; accent-color: currentColor; }
