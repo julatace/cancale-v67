@@ -47,7 +47,13 @@
           titre: String((x && x.titre) || '').slice(0, 140),
           photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,60}$/i.test(String((x && x.photo) || '')) ? String(x.photo) : '' }));
     // 5.374 : `origine` — '' (vue au vol) · 'page' (portée par la page, toujours PARTIELLE) · 'relue' (rattrapée).
-    return Object.assign({ source: d.source === 'a-expedier' ? 'a-expedier' : 'ventes', origine: d.origine === 'page' || d.origine === 'relue' ? d.origine : '', ventes, cleRequete: /^[\w .:{}\/-]{0,80}$/.test(String(d.cleRequete || '')) ? String(d.cleRequete || '') : '', offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
+    // 5.597 : la trace de FORME de la liste (noms, mots MAJUSCULES de Vestiaire, nombres — aucune valeur personnelle).
+    const tr0 = d.trace && typeof d.trace === 'object' && !Array.isArray(d.trace) ? d.trace : null;
+    const nb = (x) => (Number.isInteger(x) && x >= 0 && x < 1e6 ? x : null);
+    const noms = (a, re, n) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string' && re.test(s)).slice(0, n) : []);
+    const trace = tr0 ? { chemin: /^\/[\w/{}.-]{0,79}$/.test(String(tr0.chemin || '')) ? String(tr0.chemin) : '', params: noms(tr0.params, /^[\w.-]{1,30}$/, 20), status: noms(tr0.status, /^[A-Z][A-Z_]{1,29}$/, 4),
+      offset: nb(tr0.offset), limit: nb(tr0.limit), page: nb(tr0.page), meta: noms(tr0.meta, /^[\w.-]{1,30}$/, 20), count: nb(tr0.count), metaOffset: nb(tr0.metaOffset), metaLimit: nb(tr0.metaLimit), lus: nb(tr0.lus) } : null;
+    return Object.assign({ source: d.source === 'a-expedier' ? 'a-expedier' : 'ventes', origine: d.origine === 'page' || d.origine === 'relue' ? d.origine : '', ventes, ...(trace ? { trace } : {}), cleRequete: /^[\w .:{}\/-]{0,80}$/.test(String(d.cleRequete || '')) ? String(d.cleRequete || '') : '', offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
   };
   const achatsNets = (d) => {
         const achats = (Array.isArray(d.achats) ? d.achats : []).slice(0, 200).map((x) => ({
