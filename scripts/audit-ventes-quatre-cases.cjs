@@ -97,7 +97,7 @@ async function main() {
     // le reste sous « autres » : rien n'est caché, rien n'est compté deux fois (somme des cases = Toutes : banc ventes-tableau Q).
     dit(/autresSC = React\.useMemo\(\(\) => \(enCours \? null : Q\.cours\s*\.map\(/.test(VT) && /NL\.autres\.filter\(\(x\) => !montresV\.has\(String\(x\.cle\)\) && !x\.emailBloc\)/.test(VN) && /groupeAutres\(false\)/.test(VN), 'B5 toute vente en cours qui n’est pas déjà une rangée est dite sous En cours, jamais cachée, jamais comptée deux fois');
     dit(/useState\(\(\)=>\(reprise0&&reprise0\.colis\)\|\|ongletVentesDepart\(\)\)/.test(AP) && /ecrireCaseVentes\(caseDOnglet\(v\)\)/.test(AP) && !/ongletVentesDepart\(\)[^;]*nEnv/.test(AP), 'B6 la case de départ = SON choix ou « En cours » ; aucun nombre ne la choisit');
-    dit(/route: routeNatif\(\) \}/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
+    dit(/route: routeNatif\(\)[,}]/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
     const argent = ['src/registres.js', 'api/_lib/urssaf-regle.js', 'api/_lib/ventes-regle.js'].map(lire).join('\n');
     dit(!/quatreCases|caseVente/.test(argent), 'B8 l’argent (vendu, reçu, URSSAF) ne lit PAS ces cases : sa règle des annulées reste la sienne');
     { const mem = { vrm_ventes_case: 'retours' }; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: () => {} };

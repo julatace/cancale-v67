@@ -3806,7 +3806,7 @@ function ligneCommandes(r) {
   const data = {};
   if (r.cap != null) data.capturedAt = r.cap;
   if (r.supprime != null) data.supprime = r.supprime;
-  if (r.payload != null) data.payload = payloadStatutFr(r.payload);
+  if (r.payload != null) data.payload = (typeof payloadStatutFr === 'function' ? payloadStatutFr(r.payload) : r.payload);
   return { id: r.id, updated_at: r.updated_at, cap: r.cap, data };
 }
 // (11 déc., urgence ventes) Les commandes lues : leur statut ramené au français (src/statutVinted.js) — la nouvelle liste
@@ -9745,7 +9745,7 @@ const fetchHarvestOrders = async (uid, side, opts = {}) => {
     // Même principe : une moisson datée s'affiche au lieu de disparaître.
     const maxAge = opts.maxAgeMs != null ? opts.maxAgeMs : 0;
     if (maxAge > 0 && !isNaN(ts) && (Date.now() - ts) > maxAge) return null;
-    return payloadStatutFr(r.data?.payload) || null;
+    return (typeof payloadStatutFr === 'function' ? payloadStatutFr(r.data?.payload) : r.data?.payload) || null;
   }
   return null;
 };

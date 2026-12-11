@@ -99,6 +99,7 @@ const COUPLES = {
   // (8 déc., onglets v3) des liens ouverts d'un clic : « Ouvrir Vinted » d'un état de lecture, le porte-monnaie, les ventes.
   'src/EtatLecture.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » sous « Pourquoi » d’une lecture pas faite (8 déc.)'],
   'src/natif/ecrans/Aujourdhui.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mon porte-monnaie » quand rien n’est lu (8 déc.)'],
+  'src/ventes/NoteVentesPasRelues.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Mes ventes » de la note « Ventes de … lues le … » (11 déc., urgence ventes)'],
   'src/natif/ecrans/Ventes.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mes ventes » de l’alerte « à confirmer » (8 déc.)'],
   'src/AlerteModeration.jsx|www.vinted.fr': ['lien', LIEN + ' — l’annonce masquée par Vinted, ou la messagerie'],
   'src/messages/StatutExtension.jsx|www.vinted.fr': ['lien', LIEN + ' — Messages : la ligne d’état de l’extension, « Ouvrir Vinted » quand aucun onglet ne répond (1er déc., debutant-2)'],
