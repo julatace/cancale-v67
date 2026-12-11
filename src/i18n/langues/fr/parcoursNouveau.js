@@ -80,7 +80,7 @@ export default {
   "pn.numeros.phrase": "Le N° écrit sur la boîte retrouve la paire en une seconde. Un N° n’est jamais redonné.",
   "pn.numeros.phrase.art": "Le N° écrit sur son rangement retrouve l’article en une seconde. Un N° n’est jamais redonné.",
   "pn.numeros.vrm": "VRM numérote",
-  "pn.numeros.vrm.desc": "Chaque nouvelle annonce reçoit un N° à écrire sur sa boîte.",
+  "pn.numeros.vrm.desc": "Chaque nouvelle annonce reçoit un N°.",
   "pn.numeros.moi": "Je numérote moi-même",
   "pn.numeros.moi.desc": "Termine ta description par « N° 123 » : VRM lit le tien.",
   "pn.numeros.cartons": "J’ai déjà mes N° sur mes cartons",

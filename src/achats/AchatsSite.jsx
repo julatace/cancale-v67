@@ -19,6 +19,13 @@ import { useVueAchatsVitrine } from './vitrineRetraits.js';
 import { motifDuMot, MOTIFS_RETOUR } from '../ventesAnnulees.js';
 import { Icon, ilYaCourt, fmt, lbcEuro, lbcAnnulee, lbcFinalisee, lbcExpediee, dateCourteVc } from '../App.jsx';
 
+// (11 déc.) La page « Mes achats » de Vestiaire (`ots/orders`) dit un CODE (« COMPLETED », « CANCELLED »…) : jamais affiché tel
+// quel, il devient le mot de l'app (annulé · arrivé · en route) ; un mot lu en clair (« Livré ») reste tel quel.
+const motAchatVc = (v) => {
+  const e = String((v && v.etat) || '').trim();
+  if (!e || !/^[A-Z][A-Z_ -]{2,40}$/.test(e)) return e;
+  return /CANCEL|REFUND|RETURN/.test(e) ? tr('av.etat.annule') : /DELIVER|COMPLET|RECEIV/.test(e) ? tr('av.etat.arrive') : tr('av.etat.route');
+};
 function Liste({ site, etat, maj = null, geste = '', enRoute = [], recus = [], annules = [] }) {
   const nom = nomPlateforme(site);
   const rang = (l) => <Rangee key={l.cle} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || tr('achats.site.sansTitre')} lignes={2}
@@ -70,7 +77,7 @@ function tuilesDe(site, lbcVentes, d, floute) {
   const annuleVc = (v) => /annul|cancel|rembours|refund/i.test(String(v.etat || ''));   // (10 déc.) la case d'Achats (src/achats/troisEtats.js)
   return Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ cle: String(id), titre: v.nom || '', photo: v.photo || '',
     prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : '', prixN: v.montant ? prixN(v.montant.valeur) : null,
-    etat: v.etat || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', etat3: enRetour(v.etat) ? 'retours' : annuleVc(v) ? 'annules' : recuVc(v) ? 'finalises' : 'cours', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));
+    etat: motAchatVc(v) || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', etat3: enRetour(v.etat) ? 'retours' : annuleVc(v) ? 'annules' : recuVc(v) ? 'finalises' : 'cours', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));
 }
 
 // `floute(o)` : la ligne d'un AUTRE compte que celui ouvert (lbcFloute / vcFloute de l'écran) — estompée, inerte.
@@ -110,7 +117,7 @@ export default function AchatsSite({ site, lbcVentes = null, d = undefined, flou
   const liste = d && d.achats ? ordreRecent(Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object' && voitCompte(comptesC, compteDe('vestiaire', v))).map(([id, v]) => ({ id, ...v })), quandVestiaire) : [];
   const recu = (v) => /livr|reçu|recu|delivered|completed|termin/i.test(String(v.etat || ''));
   const ligne = (v) => ({ cle: v.id, titre: v.nom || '', photo: v.photo || '', prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : null,
-    sous: [v.etat || '', dateCourteVc(v.date) || '', v.suivi ? (v.transporteur || '') : ''].filter(Boolean).join(' · '), attrs: { 'data-vc-achat': v.id }, flou: !!floute(v) });
+    sous: [motAchatVc(v), dateCourteVc(v.date) || '', v.suivi ? (v.transporteur || '') : ''].filter(Boolean).join(' · '), attrs: { 'data-vc-achat': v.id }, flou: !!floute(v) });
   return <Liste site="vestiaire" etat={etat} maj={d && d.lecture ? d.lecture.at : null} geste={tr('achats.site.gesteVc')}
     enRoute={liste.filter((v) => !recu(v)).map(ligne)} recus={liste.filter(recu).map(ligne)}/>;
 }

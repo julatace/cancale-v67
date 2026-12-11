@@ -80,7 +80,7 @@ export default {
   "pn.numeros.phrase": "The number written on the box finds the pair in a second. A number is never reused.",
   "pn.numeros.phrase.art": "The number written where it is stored finds the item in a second. A number is never reused.",
   "pn.numeros.vrm": "VRM numbers them",
-  "pn.numeros.vrm.desc": "Each new listing gets a number to write on its box.",
+  "pn.numeros.vrm.desc": "Each new listing gets a number.",
   "pn.numeros.moi": "I number them myself",
   "pn.numeros.moi.desc": "End your description with “N° 123”: VRM reads yours.",
   "pn.numeros.cartons": "My numbers are already on my boxes",
