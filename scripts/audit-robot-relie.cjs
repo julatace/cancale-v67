@@ -248,6 +248,50 @@ async function juger(src, opts = {}) {
     const usages = sansCom.split("T('pas_relie'").length - 1;
     dit(usages === 1 && /r\.relie === false \? \{ texte: T\('pas_relie'\)/.test(sansCom), `M2 la page dit « Pas relié » sur relie === false seulement (${usages} usage)`);
   }
+  {
+    // ── K (5.607 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté » sur Kops) : le VRAI fond range une passe,
+    //  le bilan porte les comptes nouveaux et les achats PAR compte ; écriture refusée ⇒ aucun nombre (null) ; la page
+    //  (phrasesOutil, extraite de vrm-capte.js) dit chaque chose écrite et rien d'un « pas su ».
+    const OWN = '00000000-0000-4000-8000-0000000000b7';
+    const sess = () => Object.assign(SESSION_OK(), { user_id: OWN });
+    const paquet = (f) => f.ctx.tiersPaquet({ achats: [
+      { tx: '6100001', items: ['61001'], compte: 'achat_lea', compteId: '7101', prixC: 1500, totalC: 1700 },
+      { tx: '6100002', items: ['61002'], compte: 'achat_lea', compteId: '7101', prixC: 900, totalC: 1100 },
+      { tx: '6100003', items: ['61003'], compte: 'achat_max', compteId: '7102', prixC: 2000, totalC: 2300 }] });
+    const f = monde(src, { session: sess() });
+    if (f.ctx.tiersBattement) f.ctx.tiersBattement = async () => ({ lis: true });
+    const r = await sansErreur(() => f.ctx.tiersRangerAchats('t3', paquet(f)));
+    const b = r && r.bilan ? await sansErreur(() => f.ctx.bilanNet(r.bilan)) : null;
+    const pc = b && Array.isArray(b.parCompte) ? b.parCompte.map((x) => `${x.nom}:${x.nouveaux}/${x.maj}`).join(',') : '';
+    dit(b && b.comptesNouveaux === 2 && JSON.stringify(b.nomsNouveaux) === '["achat_lea","achat_max"]', `K1 deux comptes jamais rangés ⇒ comptesNouveaux 2, leurs pseudos (rendu : ${b && b.comptesNouveaux} ${b && JSON.stringify(b.nomsNouveaux)})`);
+    dit(pc === 'achat_lea:2/0,achat_max:1/0', `K1 les achats ajoutés PAR compte (rendu : ${pc || '—'})`);
+    const r2 = await sansErreur(() => f.ctx.tiersRangerAchats('t3', paquet(f)));
+    const b2 = r2 && r2.bilan ? await sansErreur(() => f.ctx.bilanNet(r2.bilan)) : null;
+    dit(b2 && b2.comptesNouveaux === 0 && Array.isArray(b2.parCompte) && !b2.parCompte.length, `K2 la même passe relue ⇒ 0 compte nouveau, aucun achat par compte (rendu : ${b2 && b2.comptesNouveaux})`);
+    const fk = monde(src, { session: sess(), ecritureKO: (id) => /_achats_tiers_/.test(id) });
+    if (fk.ctx.tiersBattement) fk.ctx.tiersBattement = async () => ({ lis: true });
+    const rk = await sansErreur(() => fk.ctx.tiersRangerAchats('t3', paquet(fk)));
+    const bk = rk && rk.bilan ? await sansErreur(() => fk.ctx.bilanNet(rk.bilan)) : null;
+    dit(bk && bk.comptesNouveaux === null && bk.parCompte === null && bk.complements === null && bk.nouveaux.achats === null, `K3 écriture refusée ⇒ aucun nombre (comptes ${bk && bk.comptesNouveaux}, par compte ${bk && JSON.stringify(bk.parCompte)})`);
+    if (r && r.bilan) { await sansErreur(() => f.ctx.poserBilanLecture(r.bilan)); await new Promise((ok) => setTimeout(ok, 150)); }   // la ligne de l'app part après
+    const ligneBase = Object.entries(f.lignes || {}).find(([k]) => /^bilan_lecture_/.test(k));
+    dit(!!ligneBase && !/achat_lea|achat_max/.test(JSON.stringify(ligneBase[1])) && ligneBase[1].comptesNouveaux === 2, 'K4 la ligne de l\'app : des nombres seulement (aucun pseudo)');
+    // La page : phrasesOutil, évaluée avec SES mots.
+    const capte = fs.readFileSync(opts.capte || path.join(path.dirname(src), 'vrm-capte.js'), 'utf8');
+    const mm = /const MOTS = (\{[\s\S]*?\n {2}\});/.exec(capte);
+    const fp = /const phrasesOutil = (\(b\) => \{[\s\S]*?\n {2}\});/.exec(capte);
+    let phrases = null;
+    try { const MOTS = Function('return ' + mm[1])(); const T = (k, v) => { const m = MOTS[k] || {}; let t = m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; }; phrases = Function('T', 'return ' + fp[1])(T); } catch (_) { phrases = null; }
+    const dits = (x) => (phrases && x ? phrases(x).map((e) => e.texte) : []);
+    const vus = dits(b);
+    dit(JSON.stringify(vus) === JSON.stringify(['2 nouveaux comptes : achat_lea, achat_max', 'achat_lea · 2 achats ajoutés', 'achat_max · 1 achat ajouté', 'En tout : 3 achats ajoutés']), `K5 la page dit chaque chose écrite (rendu : ${JSON.stringify(vus)})`);
+    dit(phrases && !dits(b2).length, `K5 rien de neuf ⇒ rien (rendu : ${JSON.stringify(dits(b2))})`);
+    dit(phrases && !dits({ source: 't3', nouveaux: { achats: null }, maj: null, comptesNouveaux: null, parCompte: null, complements: null, anomalies: [] }).length, 'K5 « pas su » ⇒ aucun nombre dit');
+    const MOTS2 = (() => { try { return Function('return ' + mm[1])(); } catch (_) { return null; } })();
+    const cles = ['k_comptes', 'k_comptes_n', 'k_ajoutes', 'k_maj', 'k_sans_compte', 'k_autres', 'k_total', 'k_complets', 'k_prix'];
+    const manque = MOTS2 ? cles.filter((k) => !MOTS2[k] || ['fr', 'en', 'es', 'it', 'de'].some((l) => !MOTS2[k][l])) : cles;
+    dit(!manque.length && !cles.some((k) => MOTS2 && /\bpaires?\b/i.test(JSON.stringify(MOTS2[k]))), `K6 les phrases Kops en 5 langues, sans « paire » (manque : ${manque.join(', ') || '—'})`);
+  }
   return ko;
 }
 
@@ -266,6 +310,9 @@ async function juger(src, opts = {}) {
       ['ko-sans-dit', 'bg', "await robotBordereauPasRange('vinted', uid, tx ? `harvest_${uid}_label_${tx}` : `harvest_${uid}_label_latest`, tx).catch(() => false); return false; }", "return false; }"],
       ['num-autre-compte', 'bg', "if (n && m.cTx && m.cTx[tx] === String(lot.compte)) out[tx] = String(n);", "if (n) out[tx] = String(n);"],
       ['ebay-nom-devine', 'bg', "  if (l.length !== 1) return '';", "  if (!l.length) return '';"],
+      ['kops-pas-su-compte', 'bg', "comptesNouveaux: rate ? null : (trace.comptesNouveaux || []).length", "comptesNouveaux: (trace.comptesNouveaux || []).length"],
+      ['kops-pseudo-en-base', 'bg', "const { premier: _p, nomsNouveaux: _nn, parCompte: _pc, ...data } = n;", "const { premier: _p, ...data } = n;"],
+      ['kops-page-autre-compte', 'capte', "for (const x of pc.slice(0, MAX)) out.push({ texte: (x.nom || T('k_sans_compte'))", "for (const x of pc.slice(0, MAX)) out.push({ texte: (pc[0].nom || T('k_sans_compte'))"],
       ['page-pas-relie-sur-null', 'capte', "r.relie === false ? { texte: T('pas_relie')", "r.relie !== true ? { texte: T('pas_relie')"],
     ];
     let rouge = 0;
