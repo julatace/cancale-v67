@@ -31,7 +31,9 @@ async function ouvrir(nav, sombre) {
     ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
   return o;
 }
-async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg); }
+async function aller(o, tab) {   // une navigation interrompue (une feuille qui se referme pousse l'historique) : rejouée une fois
+  await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }).catch(() => o.pg.waitForTimeout(600).then(() => o.pg.goto(`${URL()}/?tab=${tab}`, { waitUntil: 'domcontentloaded' })));
+  await P.pret(o.pg); }
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
@@ -48,6 +50,31 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       const route = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-route] .n-v3-sous-texte')].map((e) => e.textContent));
       dire(route.length > 0 && !route.some((t) => /^En route · /.test(t)), `${v} · B2 Ventes · rangées en route sans « En route · » répété (${route.length} rangées${route.length ? ', ex. « ' + route[0] + ' »' : ''})`);
       await o.pg.locator('[data-vn-route]').first().scrollIntoViewIfNeeded().catch(() => {}); await cap(o, theme, 'ventes-route');
+      // B11 — la feuille « ⋯ » d'une vente : le corps v4 (listes groupées à la gouttière), « Relier un achat » est une rangée de 44 et plus
+      await o.pg.evaluate(() => window.scrollTo(0, 0));
+      await o.pg.locator('[data-vn-rang]').first().click({ timeout: 8000 }).catch(() => {});
+      await o.pg.waitForSelector('[data-vn-v4-plus-fiche]', { timeout: 15000 }).catch(() => {});
+      await o.pg.locator('[data-vn-v4-plus-fiche]').first().click({ timeout: 8000 }).catch(() => {});
+      await o.pg.waitForSelector('[data-vn-v4-plus-feuille]', { timeout: 15000 }).catch(() => {});
+      await att(o.pg, 1200);
+      const pl = await o.pg.evaluate(() => { const f = document.querySelector('[data-vn-v4-plus-feuille]'); if (!f) return null; const c = f.querySelector('[data-vn-v4-plus-corps]');
+        const l = c ? [...c.querySelectorAll(':scope > .n-v3-liste')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }) : [];
+        const rel = f.querySelector('[data-vl-relier-achat]'); const cible = rel ? (rel.closest('button') || rel) : null; const po = f.closest('.n-feuille') ? f.closest('.n-feuille').querySelector('.n-feuille-poignee') : f.querySelector('.n-feuille-poignee');
+        return { corps: !!c, listes: l, relier: cible ? Math.round(cible.getBoundingClientRect().height) : null, poignee: po ? Math.round(po.getBoundingClientRect().height) : null }; });
+      dire(!!pl && pl.corps && pl.listes.length > 0 && pl.listes.every(([g, d]) => g === 22 && d === 368) && (pl.relier == null || pl.relier >= 44) && (pl.poignee == null || pl.poignee >= 44),
+        `${v} · B11 Ventes · feuille « ⋯ » d'une vente en v4 (${JSON.stringify(pl)})`);
+      await cap(o, theme, 'vente-plus');
+      await o.pg.keyboard.press('Escape').catch(() => {}); await att(o.pg, 500); await o.pg.keyboard.press('Escape').catch(() => {});
+      // B10 — « Toutes · N » : les mêmes rangées v4 que les autres cases (vignette, « Modèle · taille », prix à droite), à la gouttière
+      await aller(o, 'ventes');
+      await o.pg.locator('[data-vq-toutes]').first().click({ timeout: 8000 }).catch(() => {});
+      await o.pg.waitForSelector('[data-vt-rang]', { timeout: 15000 }).catch(() => {});
+      await att(o.pg, 800);
+      const vt = await o.pg.evaluate(() => { const rs = [...document.querySelectorAll('[data-vt-rang]')]; const l = rs[0] ? rs[0].closest('.n-v3-liste') : null; const r = l ? l.getBoundingClientRect() : null;
+        const h = rs[0] ? Math.round(rs[0].getBoundingClientRect().height) : 0; const ancien = !!document.querySelector('.vrm-ventes-toutes .n-vl-tel, .vrm-ventes-toutes [data-vl-rang]');
+        const f = document.querySelector('.vt-v4-tel .n-tt-bouton'); return { n: rs.length, liste: r ? [Math.round(r.left), Math.round(r.right)] : null, h, ancien, filtre: f ? Math.round(f.getBoundingClientRect().left) : null }; });
+      dire(vt.n > 0 && vt.liste && vt.liste[0] === 22 && vt.liste[1] === 368 && vt.h >= 44 && !vt.ancien && (vt.filtre == null || vt.filtre === 22), `${v} · B10 Ventes · « Toutes » en rangées v4 (${JSON.stringify(vt)})`);
+      await cap(o, theme, 'ventes-toutes');
       // B1
       await aller(o, 'messages');
       await o.pg.waitForSelector('.vg-ms-liste .vg-fil b.vrm-sensible', { timeout: 20000 }).catch(() => {});
@@ -126,6 +153,14 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
         dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
         await cap(o, 'sombre', tab + '-sans-compte');
       }
+      // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer une étagère »
+      await aller(o, 'garage');
+      await o.pg.waitForSelector('[data-v4-vide="stock"]', { timeout: 15000 }).catch(() => {});
+      await att(o.pg, 800);
+      const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="stock"]'); const r = v ? v.getBoundingClientRect() : null; const g = v ? v.querySelector('[data-v4-vide-geste]') : null;
+        return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null }; });
+      dire(st.vu && st.geste === 'Créer une étagère' && st.h >= 44 && st.gauche === 22, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
+      await cap(o, 'sombre', 'stock-vide');
       if (o.erreurs.length) dire(false, `390 sombre vide · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
