@@ -79,7 +79,7 @@ COMPTAGES en lecture seule (aucun pseudo, aucun titre, aucun n° réel dans ce d
 - La preuve `recue` est une preuve SÛRE (identité : conversation ou pseudo unique). La PR #1983 (« île » des
   décisions) n'est pas sur `main` au moment de ce lot : **à sa fusion, ajouter le type `recue` à sa liste des
   preuves sûres** et publier l'évènement « sortie d'À envoyer : reçue par l'acheteur ».
-- Extension inchangée (aucune version montée) : l'e-mail suffit.
+- Extension 5.609.0 pour la seule règle Vestiaire ci-dessous (§7) ; rien d'autre ne change dans l'extension.
 
 ## 4. Preuves
 
@@ -95,3 +95,25 @@ COMPTAGES en lecture seule (aucun pseudo, aucun titre, aucun n° réel dans ce d
 - Un vrai e-mail entrant après le déploiement (la route est jouée par l'audit sur un faux PostgREST).
 - Les 13 e-mails non reliés de la base restent non reliés tant que leurs ventes ne sont pas lues.
 - Leboncoin, eBay, Vestiaire : aucun e-mail « reçu » observé, donc rien de fait.
+
+## 7. Le sac Vestiaire (11 déc., « il en manque 2 et le sac »)
+
+Mesuré en lecture seule (formes et nombres seulement) :
+- La vente Vestiaire du 7 déc. EST lue (`vc_ventes`) : `etat` ACTION_NEEDED, `statutVc` shipmentInProgress, frise
+  `sellerShipment: pending`, bordereau Chronopost capté le 11 déc. (`vc_label_{produit}`, PDF présent, même produit,
+  même n° de suivi, même compte, `bordereau.id` de la vente = l'id du bordereau) — **mais `aExpedier: false`**.
+- Cause : seule la liste Vestiaire « articles à expédier » posait `aExpedier: true` ; elle n'est plus relue depuis le
+  28 nov. (la veille 5.590 lit « Mes ventes » et la frise). `aExpedierVc` rendait donc faux : le sac n'était dans
+  aucun « À envoyer », ni Colis, ni « Imprimer N bordereaux » — d'où « pas de bordereau » : le bordereau était relié,
+  mais aucun écran d'envoi ne montrait la vente.
+- Règle (`envoiAttenduVc`, api/_lib/vestiaire-regle.js, recopiée dans l'extension 5.609.0) : sans `aExpedier: true`,
+  la frise de CETTE vente qui dit l'envoi du vendeur « pending » (ou le statut mesuré « shipmentInProgress »), sans
+  preuve d'expédition, sans mot d'une étape d'après, et rien de dit annulé/remboursé/retourné (statut ou frise) ⇒
+  à expédier. Le lot vestiaire-egalite pose une règle sœur (`attendEnvoiLuVc`, `etat` ACTION_NEEDED) : à la fusion,
+  garder les DEUX (ou), relancer `--recopie`.
+- Preuves : audit-colis-deduits §VC (VC1–VC8, 3 mutations), audit-statut-commandes 46 verts ; banc colis-deduits :
+  le sac dans « À envoyer », « Imprimer le bordereau » allumé, une vente dite annulée par son statut absente.
+- Ventes Vinted du compte principal : sa liste n'est plus relue depuis le 21 nov. ; ses ventes récentes vivent en
+  lignes `email_sale_tx*`. Quatre n'ont aucune preuve de départ (suivi jamais lu chez le transporteur, ou bordereau
+  sans n° de suivi) et restent « À envoyer » par la règle. « 1 qui n'est pas dans VRM » : probablement un compte dont
+  ni la liste ni les e-mails n'arrivent — introuvable dans la base.

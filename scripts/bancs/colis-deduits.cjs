@@ -44,6 +44,11 @@ const LIGNES = [
   recue('conv-1700057003', { pseudo: 'acheteur_un', conv: '1700057003', emailAt: il(3 * H) }),
   recue('conv-1700058006', { pseudo: 'acheteur_quatre', conv: '1700058006', emailAt: RECUE_1700008006 }),
   recue('mid-abc', { pseudo: 'acheteur_deux', conv: '', emailAt: il(2 * H) }),
+  // (11 déc.) LE SAC : la forme mesurée d'une vente Vestiaire lue par « Mes ventes » et sa frise, jamais par la liste
+  // « à expédier » (`aExpedier: false`) — données inventées. 71000092 : la même, dite annulée par son statut.
+  { id: 'vc_ventes', data: { capturedAt: cap, lectures: { ventes: { at: cap } }, ventes: {
+    71000091: { productId: '71000091', etat: 'ACTION_NEEDED', statutVc: 'shipmentInProgress', etapesVc: { sellerSale: 'done', sellerShipment: 'pending' }, aExpedier: false, sources: ['ventes'], date: il(4 * J), compte: '37000001', titre: 'Sac inventé', vuAt: cap, bordereau: { id: 'vc_label_71000091', at: cap }, suivi: 'XX000000091FR', transporteur: 'Chronopost' },
+    71000092: { productId: '71000092', etat: '', statutVc: 'saleCancelled', etapesVc: { sellerSale: 'cancelled', sellerShipment: 'pending' }, aExpedier: false, sources: ['ventes'], date: il(4 * J), compte: '37000001', titre: 'Pochette inventée', vuAt: cap } } } },
 ];
 
 let ko = 0, ok = 0;
@@ -97,6 +102,8 @@ const ouvrir = async (b, vp, sombre) => {
     const passe = (r) => filtres.every(([, k, non]) => (r.data[k] == null) === !non);
     const eq = /[?&]id=eq\.([^&]*)/.exec(u);
     if (eq) return j(LIGNES.filter((r) => r.id === eq[1] && passe(r)).map(forme));
+    const dans = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (dans) { const ids = dans[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(LIGNES.filter((r) => ids.includes(r.id) && passe(r)).map(forme)); }
     const lk = /[?&]id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$'); return j(LIGNES.filter((r) => re.test(r.id) && passe(r)).map(forme)); }
     return j([]);
@@ -192,6 +199,15 @@ const ouvrirFiche = async (pg, tx) => {
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
       pgCourante = pg;
       const nf = nom.replace(/\s+/g, '-');
+      // (11 déc.) La feuille « Nouvelle vente » du sac : son bordereau rangé (`vc_label_…`, relié par SON produit) s'imprime.
+      await essaie('Nouvelle vente', async () => {
+        const f = pg.locator('[data-vente-arrivee][data-va-site="vestiaire"]:visible').first();
+        await f.waitFor({ state: 'visible', timeout: 12000 });
+        await pg.waitForTimeout(900);
+        dit(await f.locator('[data-va-imprimer="pret"]').count() === 1 && !(await f.locator('[data-va-sans-bordereau]').count()), 'le sac : « Imprimer le bordereau » allumé (le bordereau capté, relié par son produit)');
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `sac-nouvelle-vente-${nf}.png`) });
+      });
+      for (let i = 0; i < 4 && await pg.locator('[data-vente-arrivee]:visible').count(); i++) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); }
       await essaie('À envoyer', async () => {
         await pg.locator('[data-vq-sous="envoyer"], [data-colis-onglet-choix="envoyer"]').first().click({ timeout: 5000 }).catch(() => {});
         await pg.locator('button, [role="radio"], [role="tab"]').filter({ hasText: /^(À envoyer|À expédier)/ }).first().click({ timeout: 5000 }).catch(() => {});
@@ -202,6 +218,8 @@ const ouvrirFiche = async (pg, tx) => {
         dit(L.includes('v:1700007002'), '1700007002 sans preuve reste dans « À envoyer »', JSON.stringify(L));
         dit(!L.includes('v:1700007003'), '1700007003 « reçue par l’acheteur » (conversation de SON lien) sort d’« À envoyer »', JSON.stringify(L));
         dit(L.includes('v:1700007004') && L.includes('v:1700007005'), '1700007004 et 1700007005 : même acheteur, deux ventes en cours ⇒ rien de relié, les deux restent', JSON.stringify(L));
+        dit(L.includes('vc:71000091'), 'le sac Vestiaire (frise « envoi en attente », jamais dans la liste « à expédier ») est dans « À envoyer »', JSON.stringify(L));
+        dit(!L.includes('vc:71000092'), 'la vente Vestiaire dite annulée par son statut n’est pas dans « À envoyer »', JSON.stringify(L));
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         dit(deb <= 1, 'À envoyer : aucun débordement horizontal', `${deb}px`);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `a-envoyer-${nf}.png`) });
