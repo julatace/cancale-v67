@@ -1,0 +1,86 @@
+# 11 déc. 2026 — eBay « incroyable » (branche `claude/ebay-incroyable`, PR en brouillon)
+
+Julien : « pour eBay, vraiment, tout doit être incroyable. On va pouvoir choper des utilisateurs. Juste pour eBay. »
+« une connexion absolument parfaite… de beau design, minimaliste, en accord avec l'application ».
+Puis, sur sa capture `ebay-direct-390-sombre-page.png` (écran « Compte eBay relié ») : neuf défauts à refaire en priorité ;
+puis « fais un robot qui conseille » ; puis (décision du 11 déc.) « dis article, pas paires ».
+
+Partie de `origin/claude/ebay-onglet-integration` (#1934, fusionnée dans `main` depuis). Fusions faites par de VRAIS `git merge` :
+#1893 `claude/ebay-fiche-texte`, #1890 `claude/ebay-europe`, `claude/robot-conseiller-11dec` (le robot et le moteur), puis `main`.
+
+## 1. La revue (phase 1) — les défauts, du pire au moindre
+
+Captures « avant » : bancs `ebay-direct`, `ebay-connexion-belle`, `espace-ebay`, `ebay-seul-parcours` sur le dist d'avant
+(scratchpad de la session, `captures-11dec/ebay-incroyable/avant/`, et celles du 10 déc. `captures-10dec/ebay/`).
+
+| # | défaut | où | état |
+|---|---|---|---|
+| 1 | Le build TOMBAIT après la fusion de #1893 : `lazySur` importé deux fois dans `src/ebayGestion.jsx` (esbuild : « already declared ») | fusion | corrigé |
+| 2 | « Aucune vente eBay encore » affiché à côté d'une vente directe de 95 € : « rien lu » disait « rien » (§5) | Compte eBay relié, Argent | corrigé : « Aucune vente » seulement quand les commandes de CHAQUE compte sont lues en entier (`complet`), sinon « Ventes pas encore lues · — » |
+| 3 | L'en-tête collant passait à moitié sur le contenu au défilement (capture de Julien) | Compte eBay relié | corrigé : il ne colle plus (la barre de titre fixe est l'affaire de la coque, `claude/entete-fixe-11dec`) |
+| 4 | « Lecture indisponible · Pas relu… » sec, et contradictoire avec « En direct · Allumé » | Lectures | corrigé : l'état vrai, l'heure de la dernière lecture réussie, le geste (relire CE compte) |
+| 5 | Deux « Actualiser » (texte en tête + rangée), en-tête lourd (logo, titre, phrase de 2 lignes, bouton texte) | Compte eBay relié | corrigé : titre court « eBay relié » / « N comptes eBay », UN rond v4 (icône `sync`) qui tourne pendant la lecture |
+| 6 | Hiérarchie à l'envers : l'état technique d'abord, l'argent ensuite | Compte eBay relié | corrigé : le robot, l'Argent, les comptes, la publication ; Lectures et « En direct » en bas |
+| 7 | « masquée sur Vinted (1) · retirée de Leboncoin (1) » : jargon et parenthèses | En direct | corrigé : « masquée sur Vinted, retirée de Leboncoin » ; le nombre seulement s'il dépasse 1 |
+| 8 | Paragraphe en pied + « Allumé : eBay prévient VRM tout de suite » répété | En direct | corrigé : une ligne (« Ventes, offres et questions dès qu'elles arrivent » / « Éteint · relu toutes les 15 min ») |
+| 9 | Titres de section qui répètent « eBay » sur l'écran eBay | Compte eBay relié | corrigé : « Argent », « Lectures », « En direct » |
+| 10 | Messages de synchronisation en français en dur (`setRetour('…')`) | Compte eBay relié | corrigé : `tr('ecx.sync.*')` en 5 langues ; un succès ne dit rien (le chiffre change) |
+| 11 | Deux remises « au plancher » concurrentes après la fusion de #1890 (Soldes, Europe) et du marketing (Promotion) sur la même action `poserremise` | api/_lib/ebay-remises.js | réconcilié : `strict:true` (Soldes : tout ou rien, plancher relu en direct, 409 `exclues`) sinon le chemin marketing (écartés dits, le reste posé). Les DEUX écrans restent : décision pour Julien (§4) |
+| 12 | `ConnexionEbayGuidee` importé par #1890 alors que le fichier n'existe plus | src/ecrans/Ebay.jsx | import retiré |
+| 13 | Le crayon « Titres eBay » (#1893) en bouton carré dans la barre d'onglets v4 | onglet eBay | rangé en rangée dans « Réglages eBay » quand l'écran est un onglet |
+| 14 | Aucun conseil : l'espace montre des chiffres mais ne dit jamais quoi faire d'abord | espace eBay | fait : le robot qui conseille (§2) |
+
+Ce qui reste vu mais pas touché (hors de ce lot ou décision à prendre) :
+- Espace eBay, case « Versé · rien lu » à « — » : vraie règle §5 (pas su = —), mais une carte au « — » contredit la direction
+  « une carte sans valeur n'est pas montrée » (skill vrm-design, AJOUT 3). À trancher avec Julien.
+- Messages → Offres : bouton texte « Actualiser » et « pages chargées uniquement » (même motif que le n° 5, autre écran) ;
+  « Accepter » plein ×2 sur un écran (un seul plein par écran).
+- « Pour bien réussir » liste « Questions · 3 sans réponse » : écran existant d'un autre lot ; le robot, lui, n'en parle JAMAIS
+  (refus du 11 oct. : rappel des messages sans réponse).
+
+## 2. Le robot qui conseille, côté eBay
+
+- Règles PURES dans `src/ebay/conseils.js` (aucune IA, aucune clé, aucune requête — §2.9) : `JUGES_EBAY`, dans l'ordre
+  presse → vend → entretien : ventes à envoyer (avec la date limite LUE), offres en attente, accès eBay qui expire,
+  aucune annonce en ligne, politique de retour / d'envoi manquante, annonces « à corriger » selon eBay, titres de moins de
+  40 caractères sur 80, niveau vendeur sous le standard. Chaque conseil a SA preuve (`n`, l'écran qui montre ces n éléments)
+  et SON geste (un toucher mène à l'écran du geste).
+- « Pas su » ⇒ le robot se tait ; « Rien à faire, tout est à jour » seulement quand TOUT est lu (`toutLu`).
+- « Pas maintenant » : caché tant que le fait n'a pas changé (empreinte `id:n`), et jamais remontré le jour même.
+- Refusés (§3, 11 oct.) et absents : prix conseillé, bonne affaire, saisonnalité, acheteurs fidèles, rappel des messages
+  sans réponse, rappel des évaluations, argent bloqué, achat jamais arrivé. (Le moteur commun les refuse aussi : `INTERDITS`.)
+- Deux lignes, UNE source de vérité :
+  · l'espace eBay (`src/ebay/ConseilEbay.jsx`, en tête, et sur « eBay relié » pour l'accès qui expire) ;
+  · Ma journée, par le moteur commun (`src/conseils/LigneConseil.jsx` charge `REGLES_EBAY` + `donneesEbay` par
+    `import.meta.glob`) : l'espace PUBLIE ses conseils jugés (`publierChiffre('ebay.conseils', { at, conseils })`), Ma journée
+    les relit 30 min au plus (un fait vieux ne se redit pas comme frais), les phrases nomment eBay (`econ.j.*`), chaque geste
+    ouvre l'onglet eBay ET sa partie (`clic` sur `data-ebe-partie-choix`, ou le bouton `data-econ-ouvrir` de la ligne de l'espace).
+    `requis:false`, `ecrans:[]` : jamais un « encours » qui empêche « Tout est à jour » ailleurs.
+- Pluriels `{ one, other }` (contrat du moteur) en 5 langues ; « article », jamais « paire ».
+- Preuve : `node scripts/audit-ebay-conseils.cjs` (55 verts, exécute aussi `src/conseils/moteur.js`) ;
+  `--mutation` : 11/11 rougissent (pas su compté 0, offres en panne, ordre, « tout à jour » sans tout lu, écarté le jour même,
+  titre pas lu, jeton ok, fait vieux, pas su publié, `requis`, geste sans partie).
+
+## 3. Ce qui ne peut pas être vérifié sans un vrai compte eBay
+
+- Le parcours OAuth réel (consentement eBay, retour `?ebay=connecte`) : bancs sur réponses inventées seulement.
+- Les vraies commandes : le champ `complet` de `ebay_orders` vient de `api/_lib/ebay-commandes-pages.js` (pagination) ; le banc
+  sert cette forme, pas une réponse eBay réelle.
+- Les notifications « En direct » réelles (clé de signature eBay côté serveur) et les remises `strict` / marketing chez eBay.
+- Le niveau vendeur `BELOW_STANDARD` et la liste « à corriger » : formes lues dans le code de la route, jamais vues sur un compte réel.
+
+## 4. Décisions pour Julien
+
+1. Soldes (#1890, tout ou rien) et Promotion (marketing, les écartés dits) posent tous deux une remise au plancher : garder
+   les deux écrans, ou un seul ?
+2. La case « Versé · rien lu — » de l'espace eBay : la garder (règle « pas su = — ») ou la cacher tant que rien n'est lu ?
+3. Le robot sur Ventes / Annonces / Messages pour les conseils eBay (aujourd'hui : Ma journée et l'espace eBay seulement) —
+   il faudrait que ces écrans attendent la lecture eBay, ou acceptent de ne rien dire d'eBay tant qu'elle n'est pas faite.
+
+## 5. Bancs touchés
+
+- `scripts/bancs/ebay-direct.cjs` : la vente directe de 95 € est AUSSI dans `ebay_orders` (`complet:true`, vraie forme) ; contrôles
+  ajoutés (jamais « Aucune vente » à côté d'une vente ; l'en-tête ne colle pas ; UN Actualiser ; aucun « (1) » ; l'argent avant
+  « En direct ») et le cas « pas encore lues ».
+- `scripts/bancs/ebay-connexion-belle.cjs` : le contrôle « l'en-tête reste collé » (11 déc. matin) est INVERSÉ (refusé par Julien
+  sur sa capture) : il ne colle pas, rien par-dessus, le nombre de comptes écrit une fois.
