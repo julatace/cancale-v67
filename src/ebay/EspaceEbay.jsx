@@ -361,7 +361,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
           : <div className="ebt-vide">{tr('ebt.argent.aucunVersement')}</div>}
       </Groupe> : null}
       {rc ? <Groupe titre={tr('ebe.recu.titre')} n={rc.lignes.length} large attrs={{ 'data-ebe-recu': rc.lignes.length, 'data-ebe-recu-total': rc.total, 'data-ebe-recu-partiel': rc.partiel ? '1' : '0' }}
-        pied={tr(rc.partiel ? 'ebe.recu.piedPartiel' : 'ebe.recu.pied', { net: monnaie(rc.total), frais: monnaie(rc.frais), n: rc.ecartees.length })}>
+        pied={tr(rc.partiel ? 'ebe.recu.piedPartiel' : 'ebe.recu.pied', { net: monnaie(rc.total), frais: rc.lignes.some((x) => x.frais == null) ? '—' : monnaie(rc.frais), n: rc.ecartees.length })}>
         {rcVus.length ? rcVus.map((x) => <Rangee key={x.id} nom={titreDe(x.o, x.id)} detail={detailVente(x)} valeur={monnaie(x.eur)} attrs={attrsVente(x)}/>)
           : <div className="ebt-vide">{tr('ebt.argent.aucuneVente')}</div>}
         {!tout && rc.lignes.length > 30 ? <div className="ebt-plus"><button type="button" className="ebt-lien" onClick={() => setTout(true)}>{tr('ebt.toutAfficher', { n: rc.lignes.length })}</button></div> : null}
