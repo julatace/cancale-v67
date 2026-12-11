@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il guadagno di ogni account, accanto ai siti', 'Soldi mostra quanto rende ogni account Vinted, copertura inclusa.'],
     de: ['Der Gewinn jedes Kontos, neben den Seiten', 'Geld zeigt, was jedes Vinted-Konto einbringt, mit Abdeckung.'],
   },
+  'coherence-donnees': {
+    en: ['Doubtful data is flagged “to check”', 'English “completed” sales now count in what you received.'],
+    es: ['Los datos dudosos se marcan «a revisar»', 'Las ventas inglesas «completed» cuentan en lo recibido.'],
+    it: ['I dati dubbi sono segnati «da verificare»', 'Le vendite inglesi «completed» contano nel ricevuto.'],
+    de: ['Zweifelhafte Daten heißen „zu prüfen“', 'Englische „completed“-Verkäufe zählen jetzt zum Erhaltenen.'],
+  },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],
     es: ['Vestiaire: tu cuenta entera', 'Seudónimo, foto, datos, mensajes, ofertas, ventas y compras.'],
