@@ -4468,7 +4468,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       // (10 déc., décision de Julien : plus de « ≥ ») Le reçu partiel de l'année dit POURQUOI dessous : ventes à dater, mois pas lus.
       couverture: partiel ? [moisA.reduce((t, x) => t + (Number(x.aDater) || 0), 0), passes.length - connus.length]
         .map((n, i) => (n > 0 ? tr(i ? 'v4ns.moisPasLus' : 'v4ns.aDater', { n }) : '')).filter(Boolean).join(' · ') : '',
-      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [], parEur: BA.parEur !== false, saisirPrix: versSaisiePrix } : null,
+      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [], parCompte: BA.parCompte || null, parEur: BA.parEur !== false, saisirPrix: versSaisiePrix } : null,
       B: BA, etatB: vbA ? vbA.etat : undefined };
   })();
   // ── (10 déc. après-midi — Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ») LA VUE
@@ -4519,7 +4519,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const options = [];
     for (let k = 0; ; k++) { const de = new Date(yNow, d0.getMonth() - k, 1); const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`; if (ym < `${yNow - 1}-01`) break; options.push({ cle: ym, libelle: maj(nomMois(ym, true)) }); }
     const pM = nomMois(ymSel, ys !== yNow);
-    const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
+    const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parCompte: BS.parCompte || null, parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
     const mois = { mode: 'mois', cle: ymSel, periode: pM,
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
       heros: herosDe(BS, etatS),
@@ -4550,7 +4550,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}
     // (9 déc., v4) Ventes · Achats · Frais du mois : le cumul du bénéfice (`resumeBenefice`, déjà calculé pour la case Bénéfice).
-    repartition={Bn ? { ca: Bn.ca, cout: Bn.cout, frais: Bn.frais, n: Bn.n, nCout: Bn.nCout, fraisInconnus: Bn.fraisInconnus || 0, parSite: Bn.parSite || [], parEur: Bn.parEur !== false, saisirPrix: versSaisiePrix } : null}
+    repartition={Bn ? { ca: Bn.ca, cout: Bn.cout, frais: Bn.frais, n: Bn.n, nCout: Bn.nCout, fraisInconnus: Bn.fraisInconnus || 0, parSite: Bn.parSite || [], parCompte: Bn.parCompte || null, parEur: Bn.parEur !== false, saisirPrix: versSaisiePrix } : null}
     vendu={qV ? { valeur: qV.valeur, partiel: qV.partiel, note: qV.note, onClick: () => { if (onNav) onNav('stats'); } } : null}/>;
 }
 // (15 nov., extension 5.390) Julien : « Enlève les 1741 ventes à dater, cela n'a aucun sens.
