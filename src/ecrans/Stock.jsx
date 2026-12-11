@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
+import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { quandLectureLbc } from '../enLigneLbc.js';
 import { useEssentiel } from '../AttenteEcran.jsx';
 import { unParArticle, planchesCases, planchesRangees } from '../stockRegles.js';
@@ -2615,7 +2616,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
       const buf = await file.arrayBuffer();
       await annotateAndDownloadBordereau(pair.numero, pair.title, buf);
     } catch (err) {
-      if (!estTamponAnnule(err)) toast('Impossible d\'annoter ce PDF : ' + String(err));
+      if (!estTamponAnnule(err)) toast(messageErreurPdf(err));
     }
   };
 

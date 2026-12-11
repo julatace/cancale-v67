@@ -1,5 +1,7 @@
 import React,{useState,useEffect} from 'react';
 import {signalDelai} from '../compatSafari.js';
+import {tr} from '../i18n/index.js';
+import {messageErreur} from '../erreurLisible.js';   // (7 déc., revue n° 60) jamais « Failed to fetch » à l'écran
 import {createPortal} from 'react-dom';
 import {choisirAvatar} from './identiteProfil.js';
 import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
@@ -40,7 +42,7 @@ export const useProfilCompte=usePhoto;
 export function useNomMasque(owner,headers){const p=usePhoto(owner,headers);return p&&p.lu?p.nomMasque===true:undefined;}
 export async function poserNomMasque(owner,headers,masque){
  const r=await fetch('/api/compte?mode=profil-avatar',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({nomMasque:!!masque}),signal:signalDelai(20000)});
- const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Error(j.message||'Le réglage n’est pas confirmé. Réessaie.');
+ const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Error(j.message||tr('popups.profil.reglagePasConfirme'));
  publier(owner,{image:j.image||'',hash:j.hash||'',partageCarte:j.partageCarte===true,nomMasque:j.nomMasque===true,lu:true});return j.nomMasque===true;
 }
 // La photo à montrer et sa source (data-avatar-source : televersee · discord · google · initiale).
@@ -86,7 +88,7 @@ function Recadrage({source,theme:t,onAnnuler,onValider}){
    {err&&<p role="alert" style={{fontSize:13,margin:0}}>{err}</p>}
    <div style={{display:'flex',gap:10,width:'100%'}}>
     <BoutonBase variante="discret"  style={{flex:1}} disabled={busy} onClick={onAnnuler}>Annuler</BoutonBase>
-    <BoutonBase variante="primaire"  style={{flex:1}} data-recadrage-valider="" disabled={busy} onClick={async()=>{setBusy(true);setErr('');try{await onValider(rendreCarre(img,{zoom,...pos}));}catch(e){setErr(e.message);setBusy(false);}}}>{busy?'Enregistrement…':'Enregistrer'}</BoutonBase>
+    <BoutonBase variante="primaire"  style={{flex:1}} data-recadrage-valider="" disabled={busy} onClick={async()=>{setBusy(true);setErr('');try{await onValider(rendreCarre(img,{zoom,...pos}));}catch(e){setErr(messageErreur(e));setBusy(false);}}}>{busy?'Enregistrement…':'Enregistrer'}</BoutonBase>
    </div>
   </div>
  </div>,document.body);
@@ -96,7 +98,7 @@ export function ChoixPhoto({owner,headers,theme,surFait,compact=false}){
  const p=usePhoto(owner,headers),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[source,setSource]=useState(null);const t=theme;
  useEffect(()=>()=>{if(source)URL.revokeObjectURL(source.objet);},[source]);
  async function enregistrer(image,partageCarte,retirer=false){
-  setBusy(true);setMsg('');try{const r=await fetch('/api/compte?mode=profil-avatar',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({image,partageCarte,retirer}),signal:signalDelai(25000)});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.message||'L’enregistrement de la photo n’est pas confirmé. Réessaie.');publier(owner,{image:j.image||'',hash:j.hash||'',partageCarte:j.partageCarte===true,nomMasque:j.nomMasque===true,lu:true});setMsg(retirer?'Photo retirée.':'Photo enregistrée.');surFait?.();}catch(e){setMsg(e.name==='TimeoutError'?'L’enregistrement n’est pas confirmé. Rouvre cet écran pour vérifier avant de recommencer.':e.message);throw e;}finally{setBusy(false);}
+  setBusy(true);setMsg('');try{const r=await fetch('/api/compte?mode=profil-avatar',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({image,partageCarte,retirer}),signal:signalDelai(25000)});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.message||'L’enregistrement de la photo n’est pas confirmé. Réessaie.');publier(owner,{image:j.image||'',hash:j.hash||'',partageCarte:j.partageCarte===true,nomMasque:j.nomMasque===true,lu:true});setMsg(retirer?'Photo retirée.':'Photo enregistrée.');surFait?.();}catch(e){setMsg(e.name==='TimeoutError'?'L’enregistrement n’est pas confirmé. Rouvre cet écran pour vérifier avant de recommencer.':messageErreur(e));throw e;}finally{setBusy(false);}
  }
  return <>
   <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>

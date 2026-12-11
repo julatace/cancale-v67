@@ -304,7 +304,7 @@ function PorteMfa({ session }) {
   return (
     <div data-porte-mfa={etat} data-mfa-passu={passu ? '1' : '0'} style={{minHeight:'100vh',background:C.bg,display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 20px'}}>
       <div style={{width:'100%',maxWidth:380}}>
-        <div style={{textAlign:'center',marginBottom:22}}><VrmLogo size={64}/></div>
+        <div style={{textAlign:'center',marginBottom:22}}><VrmLogo size={64} style={{margin:'0 auto',color:C.text}}/></div>
         <form onSubmit={envoyer} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'20px 18px',boxShadow:C.shadow||'none'}}>
           {etat === 'verifier' ? (<>
             <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:6}}>{passu ? tr('cx.mfa.impossible') : tr('cx.mfa.enCours')}</div>
@@ -657,7 +657,7 @@ function AuthScreen() {
         </figure>
         <div className="vrm-cx-haut">
           <a href="/" className="vrm-cx-logo" aria-label={tr('auth.logoAccueil')}>
-            <img src="/vrm-logo-v5-192.png" alt="" width="36" height="36"/><b>VRM</b>
+            <VrmLogo size={44}/>
           </a>
           {/* Retour vers la page d'accueil publique (main.jsx l'affiche à qui n'a
               pas de session) : sans lui, l'écran de connexion est un cul-de-sac. */}

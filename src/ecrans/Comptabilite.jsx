@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
+import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { ModaleAccessible } from '../natif/modaleAccessible.js';
 import AchatsAVerifier from '../natif/AchatsAVerifier.jsx';   // (29 nov., lot achats-plus) « À vérifier avant la date limite »
 import { achatsAVerifier, livraisonsDeLignes, SELECT_SUIVIS_VINTED } from '../achatsAVerifier.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
@@ -38,7 +39,8 @@ async function republierAgir(annonces, panneau) {
 import { lienAnnonceLeboncoin, etatAnnonceLeboncoin } from '../etatAnnonceLeboncoin.js';
 import { planRetirerAilleurs } from '../retirerAilleurs.js';
 import { fusionPlan, aReprendre, alerteCouverte } from '../aRetirerAilleurs.js';
-import { MASQUER_CLE, listeMasquerAilleurs, plancherBaisse } from '../reglesAuto.js';
+import { MASQUER_CLE, listeMasquerAilleurs } from '../reglesAuto.js';
+import { plancherGardeApp } from '../agir/gardeApp.js';   // (7 déc., revue n° 51) le plancher avec la table des achats par N°, comme l'extension
 import { publierSiNeuf as publierSiNeufPur } from '../publierSiNeuf.js';
 import { montantSeuil } from '../offresSures.js';
 import { jugerBrouillon } from '../brouillonsProposables.js';
@@ -105,7 +107,7 @@ import { L, Lbas, VERBES, PAS_SU } from '../libelles.js';
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from '../republieTelephone.js';
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, listeNumeros, demandesNumero } from '../numerosNouvelles.js';
 import { ChiffreConseil } from '../Conseils.jsx';
-import { accompagner } from '../accompagnement.js';
+import { accompagner, publierChiffre, retirerChiffre } from '../accompagnement.js';
 import { AccAvant, AccApres, AccEchec, AccVide } from '../ui/Accompagne.jsx';
 import { exempleActif } from '../modeExemple.js';
 import { AIDE_ECRANS } from '../aideEcrans.js';
@@ -503,6 +505,7 @@ import { fusionEntreeVente, parcoursPaire } from "../fichePaire.js";
 // ⟦← App.jsx #81⟧
 import { PaireAvantHote, clicAvant, ouvrirFicheDe } from '../paires/PaireAvant.jsx';
 import { cascadeVente, valeurStock, publierValeurStock } from "../coutVente.js";
+import { lignesArgentDort, publierArgentDort } from "../argentDort.js";   // (16 nov., lot aide-decision) l’argent qui dort, par meuble
 // ⟦← App.jsx #83⟧
 import { conseilBaisse, derniereBaisseLue, baisseProportion, noterConseils, fusionConseils, CLE_CONSEIL_PRIX } from "../conseilPrix.js";
 // (15 nov., vendre plus) La baisse intelligente (règle pure), sa feuille, la relance des favoris au bon moment.
@@ -11036,6 +11039,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offresConv, lectureOffres, vcEtat, listings.items, numeros, accountUids, hiddenAccts, panelAcctOff]);
+  // (11 déc., robot-conseiller) Le NOMBRE publié pour le robot qui conseille (src/conseils/regles.js, « offres-attente ») :
+  // la même liste, rien de recompté. En cours ⇒ rien ; pas su ⇒ null.
+  useEffect(() => {
+    const v = offresSR === undefined || (offresSR && offresSR.etat === 'encours') ? undefined : offresSR && offresSR.etat === 'lu'
+      ? { n: Number(offresSR.n) || 0, sig: (offresSR.lignes || []).map((l) => String((l && (l.id || l.conv || l.offre)) || '')).join(',').slice(0, 300) } : null;
+    publierChiffre('robot.offres', v);
+  }, [offresSR]);
+  useEffect(() => () => retirerChiffre('robot.offres'), []);
   // Le toucher : la conversation dans le PANNEAU de l'extension (page « offres », l'identifiant de la conversation ou de
   // l'offre Vestiaire) — c'est là qu'il accepte, refuse ou fait une contre-offre (§3). Rien ne part d'ici.
   // (1er déc., agir-connecte-partout) La porte du compte de CETTE offre (le panneau de l'extension d'ici) : sinon éteinte d'avance.
@@ -13865,6 +13876,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stockDort, listings, listingDatesLu, annBase]);
+  // (16 nov., lot aide-decision) « L'ARGENT QUI DORT, PAR MEUBLE » : les MÊMES paires que « Valeur du
+  // stock » (`annoncesPresentes`), le MÊME prix d'achat (règle du bénéfice) et le MÊME âge (`listedAgeDays`),
+  // par N° (`cleNum`). Cet écran publie `vrm_argent_dort` ; Statistiques le lit avec les meubles du Stock.
+  // Annonces pas lues (ou en erreur) ⇒ rien publié (pas su ≠ 0).
+  const argentDortLignes = useMemo(() => {
+    if (!Array.isArray(listings.items) || listings.error) return null;
+    return lignesArgentDort(annoncesPresentes.map((it) => { const f = numeros[it.id]; const k = f && f.numero ? cleNum(f.numero) : '';
+      return { cle: k, achat: k ? beneficePaire(null, fusionEntreeVente(f || {}, null, buyByNum)).achat : null, age: listingDatesLu === true ? listedAgeDays(it) : null }; }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [annoncesPresentes, listings.items, listings.error, numeros, buyByNum, listingDates, listingDatesLu]);
+  useEffect(() => {
+    if (!argentDortLignes || !AUTH.user?.id) return;
+    publierArgentDort(argentDortLignes, { owner: AUTH.user.id, partiel: !!listings.incomplet || listingDatesLu !== true });
+  }, [argentDortLignes, listings.incomplet, listingDatesLu]);
   // ── RENUMÉROTER À LA SUITE ────────────────────────────────────────────────
   // Le numéro sert à retrouver un carton sur l'étagère : avec 116 paires en ligne
   // il ne devrait pas monter à 172. Au fil des ventes, la séquence se troue et
@@ -20074,7 +20099,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const r = await annotateAndDownloadBordereau(numero, title, pdfBuf, pos, opts || {});
       setBordResult({ ...r, numero, title, pdfBuf, key, w:width, h:height });
       return true;
-    } catch(err){ libererOngletPdf(); if (!estTamponAnnule(err)) toast('Impossible de lire ce PDF : '+String(err)); return false; }
+    } catch(err){ libererOngletPdf(); if (!estTamponAnnule(err)) toast(messageErreurPdf(err)); return false; }
   };
   // ── FACTURE liée à un bordereau (comptes PRO uniquement) ────────────────────
   // La facture vient des emails que l'app reçoit (pipeline Gmail/Apps Script §3) :
@@ -20453,7 +20478,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!buf) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
       const numero = numForBord(b), title = b.modele || b.article || '';
       if (numero && !(await assurerVersionNumerotation())) { libererOngletPdf(); toast(NUMEROS_PERIMES_IMPRESSION); return; }
-      if (numero && !(await confirmerNumerosAVerifier([numero]))) { libererOngletPdf(); toast(NUM_A_VERIFIER_ANNULE); return; }
+      if (numero && !(await confirmerNumerosAVerifier([numero]))) { libererOngletPdf(); toast(String(NUM_A_VERIFIER_ANNULE)); return; }
       const { width, height } = await readPdfFirstPageSize(buf);
       const pos = posForFormat(width, height);
       const inv = invForBord(b);
@@ -20483,7 +20508,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const printed = ouvrirPdfOnglet(url);
       setBordResult({ url, bytes, filename, numero, title, pdfBuf: buf, key: bordereauFormatKey(width, height), w:width, h:height, withInvoice: joined, printed,
                       thermique: imprMode(imprimante) === 'thermique', isoles: thermiqueOK ? 1 : 0, ...bilanThermique(r1.details), entiers: thermiqueOK ? [] : (thermiqueRaison ? [{ titre: title || '', raison: thermiqueRaison }] : []) });
-    } catch(err){ libererOngletPdf(); if (!estTamponAnnule(err)) toast('Erreur impression : '+String(err)); }
+    } catch(err){ libererOngletPdf(); if (!estTamponAnnule(err)) toast(messageErreurPdf(err)); }
   };
   // Le N° d'un bordereau reçu par email : celui de l'email, sinon retrouvé via le
   // titre dans les annonces numérotées (si le titre n'est pas ambigu).
@@ -21821,11 +21846,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         montrerApres(e.res, mobile ? 'bouton' : ouvrirPdfLot(e.res, { geste: false, titre: tr('impr.titrePdf') }), sig, garder);
       } catch (err) {
         libererOngletPdf();
-        const annule = estTamponAnnule(err) || (err && err.message === NUM_A_VERIFIER_ANNULE);
+        const annule = estTamponAnnule(err) || (err && err.message === String(NUM_A_VERIFIER_ANNULE));
         if (annule) acc.oublier();
         else if (err && (err.message === NUMEROS_PERIMES_IMPRESSION || err.message === tr('impr.change'))) acc.echec({ message: err.message });
         else acc.echec(err, { reessayer });
-        if (err && err.message === NUM_A_VERIFIER_ANNULE) toast(err.message);
+        if (err && err.message === String(NUM_A_VERIFIER_ANNULE)) toast(err.message);
       } finally { setImprBusy(null); if (imprAccRef.current === acc) imprAccRef.current = null; }
     })();
   };
@@ -21894,7 +21919,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const adjustBordPlacement = async () => {
     const r = bordResult; if (!r?.pdfBuf) return;
     try { const r2 = await annotateAndDownloadBordereau(r.numero, r.title, r.pdfBuf, null, { apercu: 'force' }); setBordResult({ ...r2, numero: r.numero, title: r.title, pdfBuf: r.pdfBuf, key: r.key, w: r.w, h: r.h }); }
-    catch (err) { libererOngletPdf(); if (!estTamponAnnule(err)) toast('Erreur : ' + String(err)); }
+    catch (err) { libererOngletPdf(); if (!estTamponAnnule(err)) toast(messageErreurPdf(err)); }
   };
 
   const startBordereau = async (numero, title, acc, tx) => {
@@ -21933,7 +21958,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const title = (await askText({ desc: `Titre / description (${exemplesActuels().achat}) :`, value: '' }) || '').trim();
       ctx = { numero, title };
     }
-    try { await processBordereau(ctx.numero, ctx.title, await f.arrayBuffer()); } catch(err){ toast('Erreur : '+String(err)); }
+    try { await processBordereau(ctx.numero, ctx.title, await f.arrayBuffer()); } catch(err){ toast(messageErreurPdf(err)); }
   };
 
   const fmtE = fmtEMontant;   // (5 nov.) alias de `montant()`, src/format.js
@@ -23066,7 +23091,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       <div className="vrm-chat-offre-traiter vrm-mp-offre-fil" data-cible="offre" data-offre="attente" data-offre-au-dessus-mini={auDessusMini?String(Math.round(mini)):undefined} data-offre-mini={mini!=null?String(mini):undefined} data-offre-contre={contreMini!=null?String(contreMini):undefined}>
         <CarteOffre qui={openConv.header?.login||''} offre={off.prix} affiche={afficheCompare} mini={mini} fmt={fmtE} quand={evt&&evt.ts||null}
           plancher={<LignePlancher plancher={plancherDeItem(itemF,pc?.devise)} puce offre={off.prix} mini={mini} ambre={C.warn} onSaisir={annonceParId.get(String(itemF))?()=>saisirPrixAnnonce(annonceParId.get(String(itemF))):null}/>}
-          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherBaisse(numeros[String(itemF)]||null,null):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/></div>}/>
+          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/></div>}/>
         {offreMsg && (offreMsg.err ? <AccEchec geste="offre.vinted" erreur={offreMsg.err}/> : <AccApres geste="offre.vinted" texte={offreMsg.ok} ensuite={null}/>)}
       </div>) };
   };
@@ -23082,7 +23107,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const pA=Number(ann.price); const uid=String(openConv.acc?.vinted_user_id||'');
     return <div className="vrm-chat-faire-offre" data-cible="faire-offre" data-faire-offre-fil={String(openConv.convId||'')}>
       <GesteFaireOffreVinted compte={uid} tx={String(t.id)} conv={String(openConv.convId||'')} item={String(t.item_id)} affiche={isFinite(pA)&&pA>0?pA:null}
-        plancher={plancherBaisse(numeros[String(t.item_id)]||null,null)} decrit={idBandeau('vinted',openConv.convId)}
+        plancher={plancherGardeApp(numeros[String(t.item_id)]||null)} decrit={idBandeau('vinted',openConv.convId)}
         avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/>
     </div>;
   };
