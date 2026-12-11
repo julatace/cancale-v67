@@ -4,7 +4,7 @@ export default {
   "fsc.libelle": "Nach Plattform und Konto filtern",
   "fsc.plateformes": "Plattformen",
   "fsc.comptes": "Konten",
-  "fsc.toutes": "Alle",
+  "fsc.toutes": "Alle Seiten",
   "fsc.tous": "Alle",
   "fsc.nComptes": {"one": "{n} Konto", "other": "{n} Konten"},
   "fsc.toutesPlateformes": "Alle Plattformen",

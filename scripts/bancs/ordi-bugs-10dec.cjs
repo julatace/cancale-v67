@@ -27,6 +27,13 @@
 //    X2 · E-mails et Messages (base de 1 000 articles) : rien ne saute à l'ouverture, décalage cumulé < 0,02 sur 14 s (0,2 sur
 //         E-mails : « E-mails à rattacher » posés avant la liste, poussés hors de l'écran ; 0,05 à 0,08 sur Messages : la barre
 //         du haut grandissait de 8 px à l'arrivée de la pastille de l'extension) ;
+//    H1 · haut d'écran = UN modèle (décision du 11 déc.) : une cloche, sur la ligne du titre (centres à ≤ 24 px), aucune barre
+//         en bande au-dessus du titre, aucun bouton sous la cloche (Aujourd'hui pose déjà la sienne ; Menu, sans titre, à part) ;
+//    E2 · E-mails sous 1 100 px (décision du 11 déc.) : chaque rangée = expéditeur, sujet, date ; ni nature, ni N°, ni compte,
+//         ni commande, ni code à côté (coupés en « Re… », « dé… » avant) ;
+//    R1 · Argent (décision du 11 déc.) : Mois et Statistiques portent la MÊME rangée (Mois · Année · Statistiques · Déclarer ·
+//         Factures) ; un chiffre pas su (« — ») n'est jamais dessiné en grand gras (≥ 40 px, ≥ 600 : une barre blanche) ;
+//    D1 · Ventes : UN seul choix « Toutes » (décision du 11 déc. ; le choix des sites dit « Tous les sites ») ;
 //    E9 · aucune erreur de page.
 //    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -40,7 +47,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1,K1,X1,X2').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1,K1,X1,X2,D1,H1,R1,E2').split(',').filter(Boolean);
 // La base de 1 000 articles (3 comptes, 1 000 annonces, 1 000 ventes, 600 achats), inventée (`_base-volume.cjs`).
 function baseMille() {
   const { fabriquer } = require('./_base-volume.cjs'); const AT = new Date().toISOString();
@@ -68,6 +75,12 @@ CAS.push(['K1', 'ventes', ['1920-clair']]);
 CAS.push(['X1', 'dashboard', ['1512-sombre', '1920-clair', '1024-sombre']]);
 CAS.push(['X2', 'emails', ['1920-sombre', '1512-clair']]);
 CAS.push(['X2', 'messages', ['1920-sombre', '1512-sombre']]);
+for (const e of ['annonces', 'ventes', 'achats', 'compta', 'messages', 'garage', 'settings', 'emails', 'extension', 'communaute']) CAS.push(['H1', e, ['1512-sombre', '1920-clair']]);
+for (const e of ['journee', 'ventes', 'achats', 'compta']) CAS.push(['H1', e, ['820-sombre']]);   // iPad : le même modèle, le même seuil que la coque
+CAS.push(['E2', 'emails', ['1024-sombre', '1024-clair']]);
+CAS.push(['R1', 'compta', ['1512-sombre', '1920-clair']]);
+CAS.push(['R1', 'dashboard', ['1512-sombre', '1024-clair']]);
+CAS.push(['D1', 'ventes', ['1512-sombre', '1920-clair']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -171,6 +184,49 @@ function juger({ quoi }) {
     for (const c of cibles) { const r = c.getBoundingClientRect();
       if (r.width < 44 || r.height < 44) { out.push(`cible de case ${Math.round(r.width)} × ${Math.round(r.height)}`); break; }
       const e = document.elementFromPoint(r.left + 3, r.top + 3); if (!e || !c.contains(e)) { out.push('le coin de la cible ne touche pas la case'); break; } }
+  }
+  if (quoi === 'D1') {   // Ventes : UN seul choix « Toutes » à l'écran (décision de Julien, 11 déc.)
+    const b = [...document.querySelectorAll('.vrm-main button, .vrm-main [role="radio"], .vrm-main [role="tab"]')].filter(vis)
+      .filter((e) => /^(toutes|tous)\b/i.test((e.innerText || '').trim()) && !/^(tous|toutes) les\b/i.test((e.innerText || '').trim()));
+    if (b.length !== 1) out.push(`${b.length} choix « Toutes » : ${b.map(nom).join(' · ')}`);
+  }
+  if (quoi === 'E2') {   // E-mails sous 1 100 px : expéditeur, sujet, date — rien d'autre sur la rangée
+    const l = [...document.querySelectorAll('.vrm-main .n-mail-ligne')].filter(vis).slice(0, 10);
+    if (!l.length) out.push('aucune rangée d’e-mail');
+    for (const r of l) {
+      const de = r.querySelector('.n-mail-avatar, .n-mail-marque'), su = r.querySelector('.n-mail-de'), da = r.querySelector('.n-mail-date time, .n-mail-v4-2');
+      if (!vis(de) || !vis(su) || !da || !vis(da)) { out.push(`rangée sans expéditeur, sujet ou date : ${nom(r)}`); break; }
+      const autres = [...r.querySelectorAll('.n-mail-milieu, .n-mail-ref')].filter(vis);
+      if (autres.length) { out.push(`méta encore sur la rangée : ${autres.map(nom).join(' · ')}`); break; }
+    }
+    const codes = [...document.querySelectorAll('.vrm-main .n-mail-code')].filter(vis);
+    if (codes.length) out.push(`${codes.length} code(s) posé(s) à côté des rangées`);
+  }
+  if (quoi === 'R1') {   // Argent : la même rangée sur Mois et Statistiques ; un chiffre pas su n'est jamais une grande barre
+    const rg = [...document.querySelectorAll('.vrm-main [data-arg-pilules]')].filter(vis)
+      .map((r) => [...r.querySelectorAll('button, [role="radio"]')].filter(vis).map((b) => (b.innerText || '').trim()).filter(Boolean).join('|'));
+    const attendu = ['Mois', 'Année', 'Statistiques', 'Déclarer', 'Factures'].join('|');
+    if (!rg.includes(attendu)) out.push(`navigation d’Argent « ${rg.join(' / ') || 'absente'} » (attendu ${attendu})`);
+    const barres = [...document.querySelectorAll('.vrm-main *')].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === '—'))
+      .filter((e) => { const cs = getComputedStyle(e); return parseFloat(cs.fontSize) >= 40 && Number(cs.fontWeight) >= 600; });
+    if (barres.length) out.push(`« — » dessiné en grande barre : ${barres.map(nom).join(' · ')}`);
+  }
+  if (quoi === 'H1') {   // haut d'écran = UN modèle : la cloche sur la ligne du titre, rien ne la chevauche
+    const cl = [...document.querySelectorAll('[data-tete-cloche]')].filter(vis);
+    // le grand titre : le premier texte visible de ≥ 24 px en haut de l'écran (Paramètres garde son h1 pour le lecteur d'écran)
+    const t = [...document.querySelectorAll('.vrm-main h1, .vrm-main h2, .vrm-main [class*="titre"]')].filter((e) => vis(e) && e.getBoundingClientRect().width > 20
+      && e.getBoundingClientRect().top < 220 && parseFloat(getComputedStyle(e).fontSize) >= 24 && (e.textContent || '').trim())[0];
+    if (cl.length !== 1) out.push(`${cl.length} cloche(s) visibles`);
+    else if (!t) out.push('aucun titre visible');
+    else {
+      const c = cl[0].getBoundingClientRect(), r = t.getBoundingClientRect();
+      const ecart = Math.abs((c.top + c.bottom) / 2 - (r.top + r.bottom) / 2);
+      if (ecart > 24) out.push(`cloche hors de la ligne du titre (centres à ${Math.round(ecart)} px)`);
+      const b = cl[0].closest('.vrm-barre-haut'); if (b && b.getBoundingClientRect().bottom <= r.top - 4) out.push('la barre du haut est une bande au-dessus du titre');
+      const autres = [...document.querySelectorAll('.vrm-main button, .vrm-main a[href], .vrm-main [role="button"]')].filter((e) => vis(e) && !cl[0].contains(e) && !e.contains(cl[0]));
+      const ch = autres.filter((e) => { const x = e.getBoundingClientRect(); return x.left < c.right - 2 && x.right > c.left + 2 && x.top < c.bottom - 2 && x.bottom > c.top + 2; });
+      if (ch.length) out.push(`la cloche chevauche ${ch.map(nom).join(' · ')}`);
+    }
   }
   if (quoi === 'X1' || quoi === 'X2') {
     const ls = (window.__ls || []); const t = ls.reduce((a, x) => a + x.v, 0);
