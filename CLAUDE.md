@@ -482,8 +482,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **11 déc. · E-mails dans la DA de VRM, en blanc et carrés (emails-da-vrm, PR #1959 brouillon, + fix-mails-cycle #1850)** : UN gabarit (`api/_lib/mail-verre.js`, `mail-gabarit.js`) ; ⚠️ décisions de Julien : **e-mails en BLANC seulement — ne pas remettre le sombre** ; « carrés, propres et classe » (rayon 0, carte 560 à filet, icône + VRM, sur-titre, bouton noir rectangulaire) ; code d'un bloc, centré, en tête du pré-en-tête · `2026-12-11-emails.md` · geste : recoller les 12 modèles (`docs/emails/supabase/LISEZMOI.md`).
+- **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
 - **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
-- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
 - **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
