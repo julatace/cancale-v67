@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » relié à SA vente par identité — docs/passation/2026-12-11-colis-deduits.md
+  { id: 'colis-recu-acheteur', date: '2026-12-11', titre: 'Colis reçu par l’acheteur : VRM le sait', phrase: 'L’e-mail de Vinted sort la vente de « À envoyer ».', tab: 'colis', pour: 'tous', mode: 'tous' },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
   { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.

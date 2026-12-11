@@ -44,6 +44,7 @@
 import { normaliserSuivi } from './etat-colis-email.js';
 import { departProuve, suivisAmbigus, jourCourtParis, TOLERANCE_AVANT_VENTE_MS } from './depart-colis.js';
 import { nomTransporteur } from './transporteurs.js';
+import { relierRecues, REQ_RECUES, REQ_ACHETEURS } from './commande-recue.js';
 
 const msDe = (v) => { if (Number.isFinite(v)) return v; const x = Date.parse(String(v || '')); return Number.isFinite(x) ? x : null; };
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -189,6 +190,8 @@ export function phraseRaison(r) {
   if (r.type === 'email-tx') return `E-mail Vinted « ${MOT_ETAT[r.status] || 'en route'} »${du}`;
   if (r.type === 'finalisee') return `Vente finalisée${le}`;
   if (r.type === 'vinted') return `Expédiée d’après Vinted${le}`;
+  // (11 déc., colis-deduits) L'e-mail Vinted « <acheteur> a reçu sa commande », relié par identité.
+  if (r.type === 'recue') return `Reçue par l’acheteur${le}`;
   if (r.type === 'email') {
     const nom = NOM_EMAIL[String(r.carrier || '').toLowerCase()] || '';
     if (r.depot) return `E-mail de dépôt${nom ? ' ' + nom : ''}${du}`;
@@ -236,6 +239,11 @@ export function raisonDepartVente(tx, bord, ctx = {}) {
     // (1er déc.) Le détail de CETTE transaction, lu côté vendeur, dit le colis parti (`expedieesParVinted`).
     const vx = ctx.expediees instanceof Map ? ctx.expediees.get(t) : null;
     if (vx && !avantVente(vx.at)) return out({ type: 'vinted', at: vx.at, ss: vx.ss });
+    // (11 déc., colis-deduits) L'ACHETEUR A REÇU SA COMMANDE : l'e-mail Vinted relié à CETTE vente par son
+    // n° de transaction, sa conversation ou le pseudo unique de l'acheteur (api/_lib/commande-recue.js
+    // `relierRecues`). Le colis est arrivé chez lui : il est parti. Daté avant la vente ⇒ rien.
+    const rx = ctx.recues instanceof Map ? ctx.recues.get(t) : null;
+    if (rx && !avantVente(rx.at)) return out({ type: 'recue', at: rx.at, par: rx.par });
   }
   return null;
 }
@@ -264,7 +272,15 @@ export function bordsAvecEtiquettes(bordsParTx, etiquettes) {
   }
   return out || bp;
 }
-export function ventesPartiesParPreuve({ txs = null, bordsParTx = {}, shipDone = {}, bordsShipped = {}, panelBordsDone = {}, lignesEmail = null, departs = null, ventesMs = null, entrants = null, etiquettes = null, finalisees = null, expediees = null } = {}) {
+// (11 déc., colis-deduits) `recues` : Map tx → { at, par } déjà reliée (`relierRecues`), ou, pour le serveur,
+// `recuesLignes` (les lignes `email_recu_*`), `acheteurs` (le détail des transactions en cours) et `convParTx`
+// ({ tx → conversation } de la liste des ventes) : la MÊME règle les relie ici, `txs` = les ventes en attente.
+export function recuesDe({ recues = null, recuesLignes = null, acheteurs = null, convParTx = null, enAttente = null } = {}) {
+  if (recues instanceof Map) return recues;
+  const r = relierRecues(recuesLignes, { acheteurs, convParTx, enAttente });
+  return r ? r.parTx : null;
+}
+export function ventesPartiesParPreuve({ txs = null, bordsParTx = {}, shipDone = {}, bordsShipped = {}, panelBordsDone = {}, lignesEmail = null, departs = null, ventesMs = null, entrants = null, etiquettes = null, finalisees = null, expediees = null, recues = null, recuesLignes = null, acheteurs = null, convParTx = null } = {}) {
   const bp = bordsAvecEtiquettes(bordsParTx, etiquettes);
   // (11 nov., lot DJ3) Le n° de SON bordereau : celui de l'e-mail, sinon celui lu sur SON étiquette (PDF).
   const liste = Object.entries(bp).map(([tx, b]) => ({ cle: tx, suivi: suiviDuBord(b) }));
@@ -272,7 +288,8 @@ export function ventesPartiesParPreuve({ txs = null, bordsParTx = {}, shipDone =
   const preuvesEmail = preuvesEmailParSuivi(lignesEmail);
   const preuvesEmailTx = preuvesEmailParTx(lignesEmail);
   const fin = finaliseesParTx(finalisees);
-  const ctx = { shipDone, bordsShipped, panelBordsDone, preuvesEmail, departs, ambigus, preuvesEmailTx, finalisees: fin, expediees: expediees instanceof Map ? expediees : null };
+  const rec = recuesDe({ recues, recuesLignes, acheteurs, convParTx, enAttente: txs == null ? null : [...txs].map(String) });
+  const ctx = { shipDone, bordsShipped, panelBordsDone, preuvesEmail, departs, ambigus, preuvesEmailTx, finalisees: fin, expediees: expediees instanceof Map ? expediees : null, recues: rec };
   // (28 nov.) `txs` absent : les transactions qui ont un bordereau, une marque, ou une date de vente connue —
   // un n° de transaction lu dans un e-mail ne fabrique jamais une vente (il ne sert qu'à celle qu'on a déjà).
   const tous = txs == null ? new Set([...Object.keys(objet(shipDone)), ...Object.keys(objet(bordsShipped)), ...Object.keys(objet(panelBordsDone)), ...Object.keys(bp), ...Object.keys(objet(ventesMs))]) : new Set([...txs].map(String));
@@ -346,11 +363,13 @@ export const REQ_FINALISEES = 'app_data?id=like.email_final_*&meta->>transaction
 // lecture a raté : la preuve correspondante manque, le colis RESTE à envoyer.
 export async function lirePreuvesDepart(lireToutes, relire = (x) => x) {
   const sur = async (p) => { try { const r = await lireToutes(p); return Array.isArray(r) ? r : null; } catch (_) { return null; } };
-  const [em, pa, en, et, fi] = await Promise.all([sur(REQ_PREUVES_EMAIL), sur(REQ_PANNEAU), sur(REQ_ENTRANTS), sur(REQ_ETIQUETTES), sur(REQ_FINALISEES)]);
+  const [em, pa, en, et, fi, rc, ac] = await Promise.all([sur(REQ_PREUVES_EMAIL), sur(REQ_PANNEAU), sur(REQ_ENTRANTS), sur(REQ_ETIQUETTES), sur(REQ_FINALISEES), sur(REQ_RECUES), sur(REQ_ACHETEURS)]);
   const lignesEmail = em ? em.map((x) => { try { return relire(x) || x; } catch (_) { return x; } }).filter(Boolean) : null;
   const panelBordsDone = pa ? objet(pa[0] && pa[0].data) : null;
   const entrants = en ? new Set(en.map((r) => { const m = /^transp_[a-z]+_([A-Z0-9]+)$/.exec(String((r && r.id) || '')); return m ? m[1] : ''; }).filter(Boolean)) : null;
   const etiquettes = et ? objet(et[0] && et[0].pdf) : null;
   const finalisees = fi ? fi.map((r) => ({ tx: r && r.tx, at: r && r.at })) : null;
-  return { lignesEmail, panelBordsDone, entrants, etiquettes, finalisees };
+  // (11 déc., colis-deduits) les e-mails « <acheteur> a reçu sa commande » et le pseudo de l'acheteur des ventes
+  // en cours (null = pas su : la preuve manque, la vente reste à envoyer).
+  return { lignesEmail, panelBordsDone, entrants, etiquettes, finalisees, recues: rc, acheteurs: ac };
 }
