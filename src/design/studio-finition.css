@@ -193,6 +193,7 @@
   :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"])) > .vrm-barre-haut::after { display: none !important; }
   :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"])) > .vrm-barre-haut > * { pointer-events: auto; }
   :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"], [data-ecran="messages"])) :is(.v2-titre-ligne, .sm-tete, .vrm-tete-row, .n-grand-titre) { padding-right: 56px !important; box-sizing: border-box !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"], [data-ecran="messages"])) :is(.vrm-tache-tete, .v2-tete-tache) > .vrm-tache-retrouver { right: 72px !important; }
 }
 /* Sous 1 024 px la barre du haut n'existe QUE dans la coque de l'ordinateur (src/App.jsx : `ordi && …`), et la tête
    d'Aujourd'hui « tablette » aussi : la largeur seule suffit, sans recopier la règle de la coque (audit-coque-tablette). */
@@ -205,6 +206,7 @@
   :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"])) > .vrm-barre-haut::after { display: none !important; }
   :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"])) > .vrm-barre-haut > * { pointer-events: auto; }
   :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"], [data-ecran="messages"])) :is(.v2-titre-ligne, .sm-tete, .vrm-tete-row, .n-grand-titre) { padding-right: 56px !important; box-sizing: border-box !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"], [data-ecran="messages"])) :is(.vrm-tache-tete, .v2-tete-tache) > .vrm-tache-retrouver { right: 72px !important; }
   /* Annonces et Ventes (écran du téléphone) : leur grand titre est plus bas — la cloche se pose sur SA ligne. */
   :root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) > .vrm-barre-haut { top: 69px !important; }
   /* Aujourd'hui : la tête de l'ordinateur sur une ligne (titre · relire · loupe · cloche) ; « Mis à jour » se tait faute de place. */
