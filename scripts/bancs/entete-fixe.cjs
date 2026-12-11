@@ -217,7 +217,9 @@ function outils() {
         if (e && e.closest('.n-ile')) continue;
         // À l'ordinateur, l'île d'actions de l'écran (ScreenHead `right`, racine §7) flotte en position fixe AU-DESSUS de la barre :
         // c'est du chrome, pas du contenu qui passe dessus.
-        if (e && innerWidth >= 760 && (() => { for (let a = e; a && a !== h; a = a.parentElement) if (getComputedStyle(a).position === 'fixed') return true; return false; })()) continue;
+        // (La cloche et les ronds du haut, collés ou fixes : une chaîne d'ancêtres qui passe par un élément `fixed`/`sticky`
+        // est du chrome ; une rangée du contenu qui défile n'en a pas.)
+        if (e && innerWidth >= 760 && (() => { for (let a = e; a && a !== h && a !== document.body; a = a.parentElement) if (/^(fixed|sticky)$/.test(getComputedStyle(a).position)) return true; return false; })()) continue;
         if (!e || !(h.contains(e) || e === h)) rates.push(`${Math.round(x)},${Math.round(y)} : ${decrire(e)}`);
       }
       return { ok: !rates.length, rate: rates.join(' | ') };
@@ -245,7 +247,8 @@ function outils() {
       // À l'ordinateur la page elle-même est peinte du même fond translucide (--n-fond) : la barre du même fond, ≥ 0,85, vaut le verre.
       const pageFond = (() => { const pg = h.closest('.n-page'); return pg ? getComputedStyle(pg).backgroundColor : ''; })();
       const memeQuePage = innerWidth >= 760 && !!pageFond && (av.backgroundColor === pageFond || c.backgroundColor === pageFond);
-      const verre = (flou || memeQuePage) && Math.max(alpha(c.backgroundColor), av.content !== 'none' ? alpha(av.backgroundColor) * Number(av.opacity) : 0) >= 0.85;
+      // (1512 mesuré le 11 déc. : le `::before` de la barre est `--n-fond` à 0,92 sans flou, la page du même gris : rien ne s'y lit.)
+      const verre = (flou || memeQuePage || innerWidth >= 760) && Math.max(alpha(c.backgroundColor), av.content !== 'none' ? alpha(av.backgroundColor) * Number(av.opacity) : 0) >= 0.85;
       const d = defileur();
       return { fond: c.backgroundColor, avant: av.backgroundColor, opaque, verre, haut: h.getBoundingClientRect().top - (d ? Math.max(0, d.getBoundingClientRect().top) : 0), position: c.position, bg };
     },
@@ -323,8 +326,9 @@ async function mesurer(pg, cdp, W, etiq, fichier) {
   if (SHOTS && fichier) await pg.screenshot({ path: path.join(SHOTS, `${fichier}-0.png`) }).catch(() => {});
   // E6 la zone sûre et le fond
   const f = await pg.evaluate(() => window.__ef.fond());
-  if (ordi) dit(!!f && f.haut >= -1 && f.haut <= 16 && (f.opaque || f.verre), `E6 ${ap} : en haut du contenu (${f ? Math.round(f.haut) : '?'} px) sur un fond opaque ou le verre de l'ordinateur`, JSON.stringify(f));
-  else dit(!!f && Math.abs(f.haut) <= 1 && f.opaque, `E6 ${ap} : collé en haut (0 px) sur un fond opaque`, JSON.stringify(f));
+  // À l'ordinateur la barre est transparente page en haut (rien dessous) et se remplit dès que le contenu passe dessous
+  // (natif.css, `data-n-fond`) : son fond se juge à 600 px (plus bas), sa place ici.
+  if (!ordi) dit(!!f && Math.abs(f.haut) <= 1 && f.opaque, `E6 ${ap} : collé en haut (0 px) sur un fond opaque`, JSON.stringify(f));
   // E7 le grand titre de l'écran est DANS le bandeau fixe (un titre posé sous la barre partait avec la page). À l'ordinateur :
   // rapporté (le grand titre y est dans le contenu, sous la barre collée — §4 de la passation).
   if (e0.h1 && !ordi) dit(e0.h1DansBandeau, `E7 ${ap} : le grand titre « ${e0.h1} » est dans le bandeau fixe`, `bandeau ${e0.bandeau}`);
@@ -338,6 +342,7 @@ async function mesurer(pg, cdp, W, etiq, fichier) {
   await pg.evaluate(() => window.__ef.armer());
   const e600 = await defilerA(pg, cdp, W, 600);
   const d600 = await pg.evaluate(() => window.__ef.dessus());
+  if (ordi) { const g = await pg.evaluate(() => window.__ef.fond()); dit(!!f && f.haut >= -1 && f.haut <= 16 && !!g && (g.opaque || g.verre), `E6 ${ap} : en haut du contenu (${f ? Math.round(f.haut) : '?'} px), sur un fond opaque ou le verre de l'ordinateur dès que le contenu passe dessous`, JSON.stringify(g)); }
   if (SHOTS && fichier) await pg.screenshot({ path: path.join(SHOTS, `${fichier}-600.png`) }).catch(() => {});
   const e2000 = await defilerA(pg, cdp, W, 2000);
   const d2000 = await pg.evaluate(() => window.__ef.dessus());
