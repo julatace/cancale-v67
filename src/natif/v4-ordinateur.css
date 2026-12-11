@@ -60,6 +60,12 @@
   /* ── 3 · LA BARRE LATÉRALE (maquettes 50–53) : entrées de 44, l'active sur la carte #17171A sans pastille d'encre, les nombres en
      gris simples (plus de pastille blanche), le « + Nouveau » en rond discret. ── */
   html:root body .n-laterale .n-laterale-entree { min-height: 44px !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
+  /* (11 déc., ebay-onglet sur le train) un compte eBay relié ajoute « eBay » en tête de colonne (src/ongletsChoix.js) : sous 961 px
+     de haut et à la SOURIS seulement, 44 → 42 px par entrée (un écran tactile garde 44) ; toute la colonne se voit encore à 900 px
+     (banc navigation-tache J). */
+  @media (max-height: 960px) and (hover: hover) and (pointer: fine) {
+    html:root body .n-laterale .n-laterale-entree { min-height: 42px !important; }
+  }
   html:root body .n-laterale .n-laterale-entree:hover { background: var(--n-v3-surface) !important; }
   html:root body .n-laterale .n-laterale-entree[aria-current="page"], html:root body .n-laterale .n-laterale-entree.is-actif { background: var(--n-v3-surface) !important; font-weight: 600 !important; }
   html:root body .n-laterale .n-laterale-entree .n-pastille { background: transparent !important; color: var(--n-v3-gris) !important; box-shadow: none !important; border: 0 !important; font-weight: 500 !important; }

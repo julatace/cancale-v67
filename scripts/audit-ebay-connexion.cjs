@@ -127,7 +127,10 @@ async function verifier(mutation) {
   const vu = visible(html);
   dit(compte(html, /data-ecx-pourra-ligne=/g) === 4, 'B1 accueil : ce que VRM pourra, en 4 rangées à icône', String(compte(html, /data-ecx-pourra-ligne=/g)));
   const jam = (html.match(/data-ecx-jamais-ligne="([a-z]+)"/g) || []).map((x) => x.split('"')[1]);
-  dit(jam.join(',') === 'etiquette,gratuite,accepter' && /étiquette/i.test(vu) && /livraison gratuite/i.test(vu) && /offre sans toi/i.test(vu), 'B1 accueil : ce qu’il ne fera JAMAIS — acheter une étiquette, poser la livraison gratuite, accepter sans toi', jam.join(','));
+  // (10 déc. soir, Julien : « minimaliste ») les promesses vivent sous le « ? » (`<details>`), après le bouton : on les lit dans le HTML
+  // de ce « ? », pas à l'écran d'arrivée.
+  const sousQ = ((/<details[\s\S]*<\/details>/.exec(html) || [''])[0]).replace(/<[^>]+>/g, ' ');
+  dit(jam.join(',') === 'etiquette,gratuite,accepter' && /étiquette/i.test(sousQ) && /livraison gratuite/i.test(sousQ) && /offre sans toi/i.test(sousQ) && /data-ecx-jamais-ligne/.test((/<details[\s\S]*<\/details>/.exec(html) || [''])[0]), 'B1 accueil : ce qu’il ne fera JAMAIS — acheter une étiquette, poser la livraison gratuite, accepter sans toi (sous « ? »)', jam.join(','));
   dit(compte(html, /class="n-v4-plein[ "]/g) === 1 && /data-ebay-connecter=""/.test(html) && /Connecter eBay/.test(vu), 'B1 accueil : UN seul bouton plein (le blanc de la v4), « Connecter eBay »', String(compte(html, /class="n-v4-plein[ "]/g)));
   dit(/ecx-titre/.test(html) && /<details/.test(html), 'B1 accueil : un titre, une phrase, le reste sous « Pourquoi ? »');
   const CPT = [
@@ -151,7 +154,7 @@ async function verifier(mutation) {
   const r2 = rend(CB.RetourEbay, { retour: { statut: 'connecte', compte: 'atelier berlin', nouveau: true }, comptes: undefined, onFermer() {} });
   dit(/n-v4-os ecx-os/.test(r2) && !/Particulier|—/.test(visible(r2)), 'B3 comptes en lecture : la place gardée (squelette), jamais « — » ni un statut', visible(r2));
   const r3 = rend(CB.RetourEbay, { retour: { statut: 'erreur', raison: 'demande expirée ou faite dans un autre navigateur' }, comptes: CPT, onFermer() {}, onReessayer() {} });
-  dit(/data-ebay-retour="navigateur"/.test(r3) && /dans ce navigateur, en moins de 30 min/.test(visible(r3)) && /data-ebay-retour-reessayer/.test(r3) && !/autre navigateur/.test(visible(r3).replace(/un autre navigateur\./, '')), 'B3 retour raté : la phrase traduite, son geste, « Réessayer »', visible(r3));
+  dit(/data-ebay-retour="navigateur"/.test(r3) && /dans ce navigateur, (en moins de|sous) 30 min/.test(visible(r3)) && /data-ebay-retour-reessayer/.test(r3) && !/autre navigateur/.test(visible(r3).replace(/un autre navigateur\./, '')), 'B3 retour raté : la phrase traduite, son geste, « Réessayer »', visible(r3));
   const r4 = rend(CB.RetourEbay, { retour: { statut: 'erreur', raison: 'clés absentes' }, comptes: CPT, onFermer() {}, onReessayer() {} });
   dit(/data-ebay-retour="cles"/.test(r4) && !/data-ebay-retour-reessayer/.test(r4), 'B3 eBay pas activé : pas de « Réessayer » inutile');
   const g = rend(CB.GuideEbay, { depart: d1, onDepart() {}, onFermer() {}, comptes: CPT, listings: L, onImporter() {}, lirePolitiques: () => null, lireAutomatismes: () => null, onAnnonces() {}, onAutomatismes() {} });

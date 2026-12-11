@@ -199,9 +199,12 @@ async function controles(M, T) {
     dit(/CLE_PREMIERE_VENTE_EBAY/.test(sync), 'F8 le marqueur est synchronisé (vu sur un appareil, vu partout)');
     const carte = (/function CarteFeteEbay\([\s\S]{0,700}?\n\}/.exec(sApp) || [''])[0];
     const sFete0 = sansCommentaires(T.fete);
-    dit(!!carte && !/SheetShell|GardeEcran|Feuille|createPortal/.test(carte + sFete0) && !/<GardeEcran nom="premiere-vente-ebay"/.test(sApp)
+    // (10 déc. soir) la carte est devenue une BANDE d'une ligne flottant en bas (portail sur <body>, `.sj-alertes[data-ebay-fete-place]`) :
+    // un portail est admis pour CETTE bande seulement — jamais une feuille (SheetShell, GardeEcran, Feuille) qui s'ouvre seule.
+    const portailBande = /createPortal\(<div className="sj-alertes" data-ebay-fete-place="">/.test(carte) && (carte.match(/createPortal/g) || []).length === 1;
+    dit(!!carte && !/SheetShell|GardeEcran|Feuille/.test(carte + sFete0) && !/createPortal/.test(sFete0) && (!/createPortal/.test(carte) || portailBande) && !/<GardeEcran nom="premiere-vente-ebay"/.test(sApp)
       && /<CarteFeteEbay onNav=\{onNav\}\/>\s*\{AF\.alertes \|\| null\}/.test(sansCommentaires(T.journee)),
-      'F10 une CARTE dans Aujourd\'hui, jamais une feuille qui s\'ouvre seule (règle « aucune feuille ne s\'ouvre seule »)');
+      'F10 une CARTE (ou sa bande flottante) dans Aujourd\'hui, jamais une feuille qui s\'ouvre seule (règle « aucune feuille ne s\'ouvre seule »)');
     const sFete = sFete0;
     dit(/prefers-reduced-motion/.test(lire('src/ebay/espace-ebay.css')) && /onEtiquette/.test(sFete) && !/appelEbay|fetch\(/.test(sFete), 'F9 mouvement réduit respecté ; « Imprimer l\'étiquette eBay » mène à SES ventes (aucun achat d\'étiquette)');
   }
