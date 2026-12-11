@@ -200,6 +200,7 @@ import ecran_arrivee from './es/arrivee.js';   // (15 nov.) atelier d'arrivée, 
 import ecran_stock_rangement from './es/stockRangement.js';
 import ecran_arrivee_scan from './es/arriveeScan.js';
 import ecran_ce_matin from './es/ceMatin.js';
+import ecran_ebay_apres_vente from './es/ebayApresVente.js';   // (11 déc., lot ebay-apres-vente)
 import ecran_achats_plus from './es/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './es/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './es/prioRecherche.js';   // (21 nov., lot prio-recherche)
@@ -2668,6 +2669,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_ebay_apres_vente,
   ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,

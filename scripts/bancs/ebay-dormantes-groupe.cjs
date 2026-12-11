@@ -27,6 +27,7 @@ const ANNONCES = [
 ];
 
 let ko = 0, ok = 0;
+let TRAFIC = 'normal';   // (11 déc., ebay-apres-vente) 'zero' : la 2e annonce sans vue ; 'ko' : eBay ne rend pas le rapport
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { dit(false, quoi, 'a levé : ' + String((e && e.message) || e).split('\n')[0].slice(0, 200)); return null; } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
@@ -65,7 +66,7 @@ async function ouvrir(b, vp, sombre) {
     envois.push(body);
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: '', pseudo: 'banc_ebay', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' } }] });
     if (body.action === 'dormantes') return j({ ok: true, jours: body.jours, annonces: ANNONCES, enLigne: 3, complet: true, planchers: 'ok', numerotation: 'ok' });
-    if (body.action === 'trafic') return j({ ok: true, annonces: [{ itemId: '140000000001', vues: 12, affichages: 300 }, { itemId: '140000000002', vues: 4, affichages: 80 }] });
+    if (body.action === 'trafic') return TRAFIC === 'ko' ? j({ ok: false, reason: 'scope', error: 'pas de droit' }, 403) : j({ ok: true, annonces: [{ itemId: '140000000001', vues: 12, affichages: 300 }, { itemId: '140000000002', vues: TRAFIC === 'zero' ? 0 : 4, affichages: 80 }] });
     if (body.action === 'recreer') return body.itemId === '140000000001' ? j({ ok: true, ancien: body.itemId, itemId: '140000000901', num: body.numero, verifie: true, observateursPerdus: 3 }) : j({ ok: false, reason: 'prix-change', error: 'Le prix a changé' }, 409);
     if (body.action === 'groupelire') {
       const a = ANNONCES.find((x) => x.itemId === body.itemId);
@@ -89,6 +90,9 @@ const etatPage = (pg) => pg.evaluate(() => {
 const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-dorm] button, [data-dorm] a, [data-dorm] input, [data-dorm] textarea, [data-dorm] select, [data-dorm] [role=radio]')]
   .filter((e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden').map((e) => { const x = ((e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT') && e.closest('label')) || e; const r = x.getBoundingClientRect(); return { t: (e.innerText || e.getAttribute('aria-label') || e.tagName).slice(0, 30), h: Math.round(r.height) }; })
   .filter((c) => c.h > 0 && c.h < 44));
+// (11 déc.) Le signal est REPOSÉ toutes les 2 s tant que la page n'est pas ouverte : sur une machine chargée, l'app pose son écouteur
+// après les 2,5 s d'attente et le signal unique se perdait (12 KO sans aucun défaut de l'écran).
+const ouvrirVue = async (pg, vue) => { for (let k = 0; k < 20; k++) { await pg.evaluate((v) => window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: v } })), vue); if (await pg.waitForSelector(`[data-dorm-vue="${vue}"]`, { timeout: 2000 }).then(() => true, () => false)) return; } };
 const cocher = async (pg, id) => pg.click(`[data-dorm-annonce="${id}"] input[type=checkbox], [data-dorm-annonce="${id}"] .n-rangee-case`, { force: true });
 
 (async () => {
@@ -100,7 +104,7 @@ const cocher = async (pg, id) => pg.click(`[data-dorm-annonce="${id}"] input[typ
       const { ctx, pg, errs, envois } = await ouvrir(b, vp, sombre);
       await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(2500);
-      await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'dormantes' } })));
+      await ouvrirVue(pg, 'dormantes');
       await pg.waitForSelector('[data-dorm="pret"]', { timeout: 30000 });
       await pg.waitForTimeout(800);
       const s = await etatPage(pg);
@@ -133,11 +137,35 @@ const cocher = async (pg, id) => pg.click(`[data-dorm-annonce="${id}"] input[typ
       dit(!errs.length, nom + ' : aucune erreur de page (qui dorment)', errs.slice(0, 2).join(' | '));
       await ctx.close();
     });
+    // (11 déc., lot ebay-apres-vente) « Sans vue ni observateur depuis 30 jours » : seulement les vues ET les observateurs LUS à 0 ;
+    // rapport de vues absent ⇒ « Vues pas lues · — », jamais une liste « sans vue ».
+    await essaie(nom + ' sans vue', async () => {
+      for (const m of ['zero', 'ko']) {
+        TRAFIC = m;
+        const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+        try {
+          await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForTimeout(2500);
+          await ouvrirVue(pg, 'dormantes');
+          await pg.waitForSelector('[data-dorm="pret"]', { timeout: 30000 });
+          await pg.click('[data-dorm-c="vues"]');
+          await pg.waitForFunction(() => { const e = document.querySelector('[data-dorm-critere="vues"]'); return !!e && e.getAttribute('data-sv-etat') !== 'lecture'; }, null, { timeout: 15000 });
+          await pg.waitForTimeout(500);
+          const e = await pg.evaluate(() => { const r = document.querySelector('[data-dorm-critere="vues"]'); return { etat: r && r.getAttribute('data-sv-etat'), passu: r && r.getAttribute('data-sv-passu'), ids: [...document.querySelectorAll('[data-dorm-annonce]')].map((x) => x.getAttribute('data-dorm-annonce')), pasLues: !!document.querySelector('[data-sv-vues-pas-lues]') }; });
+          if (m === 'zero') dit(e.etat === 'lu' && e.ids.join(',') === '140000000002', nom + ' : « sans vue ni observateur » = la seule annonce aux vues ET observateurs lus à 0', JSON.stringify(e));
+          else dit(e.etat === 'pas-su' && e.pasLues && e.ids.length === 0, nom + ' : vues pas rendues par eBay ⇒ « — », aucune annonce dite « sans vue »', JSON.stringify(e));
+          const s3 = await etatPage(pg);
+          dit(s3.sw <= s3.cw + 1, nom + ' : sans vue : aucun débordement', s3.sw + '/' + s3.cw);
+          await pg.screenshot({ path: path.join(CAPT, nom + '-sans-vue-' + m + '.png'), fullPage: true });
+          dit(!errs.length, nom + ' : aucune erreur de page (sans vue)', errs.slice(0, 2).join(' | '));
+        } finally { await ctx.close(); TRAFIC = 'normal'; }
+      }
+    });
     await essaie(nom + ' plusieurs', async () => {
       const { ctx, pg, errs, envois } = await ouvrir(b, vp, sombre);
       await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(2500);
-      await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'groupe' } })));
+      await ouvrirVue(pg, 'groupe');
       await pg.waitForSelector('[data-dorm="pret"][data-dorm-vue="groupe"]', { timeout: 30000 });
       await pg.waitForTimeout(600);
       const s = await etatPage(pg);

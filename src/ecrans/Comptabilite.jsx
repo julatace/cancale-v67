@@ -651,6 +651,9 @@ const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesAp
 const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
 import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
 import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
+import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 déc., lot ebay-apres-vente) « Ce matin » eBay
+import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
+import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFeuilles.jsx';
 import { LIGNE_VENDU_DIRECT, fusionnerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
 import { NUM_RETRAIT_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale)
 // (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
@@ -1539,6 +1542,8 @@ const fetchCapturedLabelMetas = async (uid) => {
 // ⟦← App.jsx #151⟧
 // Les retours eBay lus sur Colis (10 min, une fois pour toutes les ouvertures).
 const RETOURS_EBAY_CACHE = { v: undefined, at: 0 };
+const APRES_VENTE_EBAY_CACHE = { litiges: undefined, encore: undefined, n: undefined, at: 0 };   // (11 déc., lot ebay-apres-vente)
+const SEL_EBAY_ANNONCES_COMPLET = 'items:data->items,capturedAt:data->>capturedAt,complet:data->complet';
 // (21 nov., lot 77) Les lignes du colis RETOUR rangées par l'extension (5.431, `harvest_{uid}_retour_{tx}`) : 2 min.
 const LIGNES_RETOUR_CACHE = { v: undefined, at: 0, p: null };
 // (26 nov., vitesse-webkit) LES LECTURES DE « VENDUS AILLEURS » (`chargerRetraitsMulti`) : la garde des offres, « masquer
@@ -13227,7 +13232,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [retoursEbayLus, setRetoursEbayLus] = useState(undefined);
   useEffect(() => {
     // (10 nov., lot BB) + l'écran « Litiges en cours » : les retours eBay y sont des litiges de vente.
-    if (only !== 'bordereaux' && only !== 'litiges') return;
+    // (11 déc., lot ebay-apres-vente) + Ma journée : « Ce matin » dit ce qu'eBay attend de toi (src/ebay/apresVente.js).
+    if (only !== 'bordereaux' && only !== 'litiges' && only !== 'journee') return;
     let vivant = true;
     (async () => {
       const c = RETOURS_EBAY_CACHE;
@@ -13264,6 +13270,47 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [only]);
+  // ── (11 déc., lot ebay-apres-vente) eBAY APRÈS LA VENTE SUR MA JOURNÉE ──────────────────────────────────────────
+  // Deux lectures, seulement sur Ma journée, une fois par 10 min (cache de module) : les LITIGES de chaque compte eBay relié
+  // (la route existante `litiges`) et le contrôle « vendue ailleurs, encore achetable sur eBay » (la liste publiée
+  // `vrm_retirer_partout` × la DERNIÈRE lecture `ebay_listings` de chaque compte × le journal `ebay_retraits_auto`).
+  // Trois états : undefined (on lit) · null (pas su) · la valeur. Sans compte eBay : `{ sansEbay: true }`. Règles :
+  // src/ebay/apresVente.js. Rien n'est écrit ici ; le retrait part de SON toucher (src/ebay/ApresVenteFeuilles.jsx).
+  const [litigesEbayLus, setLitigesEbayLus] = useState(undefined);
+  const [encoreEbayLu, setEncoreEbayLu] = useState(undefined);
+  const [ebayComptesN, setEbayComptesN] = useState(undefined);
+  const [feuilleEav, setFeuilleEav] = useState(null);   // 'repondre' | 'encore' | null
+  const [eavTour, setEavTour] = useState(0);
+  useEffect(() => {
+    if (only !== 'journee') return;
+    let vivant = true;
+    (async () => {
+      const c = APRES_VENTE_EBAY_CACHE;
+      if (eavTour === 0 && c.at && Date.now() - c.at < 10 * 60 * 1000) { if (vivant) { setLitigesEbayLus(c.litiges); setEncoreEbayLu(c.encore); setEbayComptesN(c.n); } return; }
+      let litiges = null, encore = null, n = null;
+      try {
+        const lec = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES_COMPLET, 'items');
+        if (lec) {
+          n = (lec.comptes || []).length;
+          const relies = (lec.lignes || []).filter((l) => l && l.ligne);
+          const lectures = (lec.lignes || []).map((l) => ({ compte: l.compte.ref, items: l.ligne && Array.isArray(l.ligne.items) ? l.ligne.items.map((a) => (a && typeof a === 'object' ? { ...a } : a)) : (l.ligne === null ? [] : undefined),
+            at: l.ligne ? Date.parse(String(l.ligne.capturedAt || '')) : NaN, complet: !!(l.ligne && l.ligne.complet === true) }));
+          const [lit, jr] = await Promise.all([
+            Promise.all(relies.map((l) => appelerEbay('litiges', corpsCompteEbay(l.compte.ref), enTeteSession).then((j) => ({ compte: l.compte.ref, litiges: j }), () => ({ compte: l.compte.ref, litiges: null })))),
+            lireEbayTous('ebay_retraits_auto', 'items:data->items', 'items').catch(() => null),
+          ]);
+          litiges = n === 0 ? [] : lit;
+          const liste = load(RETIRER_CLE, null);
+          encore = n === 0 ? { ecarts: [], aVerifier: [], pasSurs: [], ok: 0 } : !jr || jr.illisibles.length ? null : encoreSurEbay({ liste, lectures, journal: journalEbayParId(jr.items) });
+        }
+      } catch (_) { /* pas su */ }
+      c.litiges = litiges; c.encore = encore; c.n = n; c.at = Date.now();
+      if (vivant) { setLitigesEbayLus(litiges); setEncoreEbayLu(encore); setEbayComptesN(n); }
+    })();
+    return () => { vivant = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [only, eavTour]);
+  const aRepondreEbayLu = useMemo(() => aRepondreEbay({ retours: retoursEbayLus, litiges: litigesEbayLus }), [retoursEbayLus, litigesEbayLus]);
   // ── (21 nov., lot 77 « Suivi des retours ») LE COLIS RETOUR DE CHAQUE VENTE EN RETOUR ──
   // Ce que l'extension (5.431, `capterSuivisRetours`) a lu du suivi Vinted d'une vente en retour, rangé par compte et
   // par transaction (`harvest_{uid}_retour_{tx}`), en scalaires (`meta`) + ses étapes (30 au plus). TROIS états :
@@ -25844,6 +25891,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 offres: offresSR === undefined || (offresSR && offresSR.etat === 'encours') ? undefined : offresSR && offresSR.etat === 'lu' ? { n: Number(offresSR.n) || 0,
                   ouvrir: () => { demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null,
                 verifications: verifCeMatin === undefined ? undefined : verifCeMatin === null ? null : { n: verifCeMatin, ouvrir: () => { if (onNav) onNav('extension'); } },
+                // (11 déc., lot ebay-apres-vente) ce qu'eBay attend de toi (date LUE chez eBay) ; vendue ailleurs, encore achetable sur eBay.
+                ebayRepondre: ebayComptesN === 0 ? { n: 0 } : aRepondreEbayLu === undefined ? undefined : aRepondreEbayLu === null ? null
+                  : { n: aRepondreEbayLu.n, quand: aRepondreEbayLu.limite || '', sansDate: aRepondreEbayLu.sansDate > 0, ouvrir: () => setFeuilleEav('repondre') },
+                ebayEncore: ebayComptesN === 0 ? { n: 0 } : encoreEbayLu === undefined ? undefined : encoreEbayLu === null ? null
+                  : { n: encoreEbayLu.ecarts.length, ouvrir: () => setFeuilleEav('encore') },
               }}
               // « Relier » : Achats et sa feuille « Relier achats et ventes » (la même que son bouton). (1er déc., rafale-plus) « Publier »
               // est dans la feuille du « + » de la barre (src/enAttente/Nouveau.jsx), plus sur Ma journée.
@@ -25852,6 +25904,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               onColis={() => { if (onNav && xE) onNav(xE.tab); }}
               onVentes={() => { if (onNav) onNav('cat_ventes'); }}
               onRetraits={() => { if (onNav) onNav('retraits'); }}/>
+            {feuilleEav === 'repondre' ? <FeuilleARepondreEbay donnees={aRepondreEbayLu || null} onFermer={() => setFeuilleEav(null)}/> : null}
+            {feuilleEav === 'encore' ? <FeuilleEncoreSurEbay donnees={encoreEbayLu || null} onFermer={() => { setFeuilleEav(null); setEavTour((t) => t + 1); }} entetes={enTeteSession}
+              corpsCompte={(ref) => corpsCompteEbay(ref)} confirmer={({ titre, desc, ok }) => askConfirm({ title: titre, desc, ok })}/> : null}
           </>);
         }
         return (
