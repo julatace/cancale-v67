@@ -1067,7 +1067,7 @@ import {annoncesVcEnLigne,stockVestiaire,retraitsVestiaire,VC_VENTE_ETAPES,VC_AN
 // ⟦→ ecrans/VentesToutes.jsx #2⟧
 import {SELECT_DEPART_META,departsParSuivi,txVintedParties,mrSansCodePostal} from '../api/_lib/depart-colis.js';
 // ⟦→ ecrans/Comptabilite.jsx #54⟧
-import {publierDepartsVinted,raisonDepartPubliee} from './departVente.js';
+import {publierDepartsVinted,raisonDepartPubliee,douteEnvoiPublie} from './departVente.js';
 // ⟦→ ecrans/Comptabilite.jsx #55⟧
 import {CLE_COMPTES_EXCLUS,SANS_COMPTE_VC,excluAutreDe,estExclu,basculerExclu,compteDeVente,exclusNormes} from '../api/_lib/comptes-exclus.js';
 import {PLATEFORMES_COMPTES,etatCompteLie,ageLecture,comptesLbcLies,comptesVcLies,comptesEbayLies,refDeLigneEbay,nomCompteLie,LIBELLE_ETAT} from './comptesLies.js';
@@ -11076,6 +11076,15 @@ const aExpedier = (o) => {
 // Sortie des composants le 16 octobre : la recherche globale (dans la coque)
 // affichait le statut BRUT de Vinted pendant que les cartes disaient « À
 // expédier ». Les deux lisent maintenant ces fonctions.
+// (8 déc.) La phrase d'une vente « à vérifier » : la MÊME source que la décision (`cause`, `limiteAt`, `luAt`).
+function texteDouteEnvoi(d) {
+  if (!d) return '';
+  const jour = (ms) => (Number.isFinite(ms) ? dateLangueCR(ms, { day: 'numeric', month: 'short' }) : '');
+  const lim = jour(d.limiteAt), lu = jour(d.luAt);
+  const tete = lim ? tr('envoi.doute.limite', { jour: lim }) : tr('envoi.doute.sansLimite');
+  const corps = d.cause === 'jamais-relue' ? tr('envoi.doute.jamais') : tr('envoi.doute.lu', { jour: lu || '—' });
+  return `${tete} ${corps} ${tr('envoi.doute.geste')}`;
+}
 function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   const s = o.status || ''; const tus = tusDe(o);
   // (6 nov.) Vue par e-mail, pas encore dans la liste lue chez Vinted (src/venteEmailFraiche.js) :
@@ -11116,6 +11125,10 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
     if (poste(o)) return { label: 'Posté', color: C.blue || C.accent, step: 2, aide: "Tu l'as marqué posté : Vinted confirmera l'envoi au premier passage chez le transporteur." };
     const rd = raisonDepartPubliee(o.transaction_id);
     if (rd) return { label: rd.type === 'colis-fait' ? 'Posté' : 'Envoyée', color: C.blue || C.accent, step: 2, depart: rd.type, aide: `${rd.phrase}. Vinted ne l'a pas encore relu : il confirmera l'envoi à ta prochaine visite.` };
+    // (8 déc., « vendu, payé, pas à envoyer ») Limite d'envoi passée et Vinted pas relu depuis (api/_lib/depart-vente.js
+    // `douteEnvoi`, publiée par Colis) : ni « à expédier », ni « partie » — « à vérifier », avec la raison.
+    const dv = douteEnvoiPublie(o.transaction_id);
+    if (dv) return { label: tr('envoi.doute.label'), color: C.warn, step: 1, doute: dv.cause, aide: texteDouteEnvoi(dv) };
     return { label: 'À expédier', color: C.warn, step: 1 };
   }
   if (isAtRelayStatus(s)) return { label: 'Au relais', color: C.blue || C.accent, step: 3 };
@@ -17885,7 +17898,7 @@ function rechercheParNumero(q, numData, comptes) {
     numVcAnnonce: (it, id) => numeroVcIdentite(id, it, nd.vcLiens || null),
     etatLbc: (ad) => etatAnnonceLeboncoin(ad, [], lbcSortieDe).etat,
     etatVc: (it) => etatAnnonceVcBrut(it, false, null),
-    aPoster: (o) => aExpedier(o) && !shipDone[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id),
+    aPoster: (o) => aExpedier(o) && !shipDone[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id) && !douteEnvoiPublie(o.transaction_id),
     // Posté = le colis est parti (transit, relais, livré, finalisé) — la
     // même étiquette que la carte de la vente (`etapeVente`, §11).
     expediee: (o) => etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).step >= 2,
@@ -35421,7 +35434,7 @@ function AppCoeur() {
           // Repli seulement (la ligne publiée par Ma journée passe devant, plus
           // bas) — mais avec la MÊME règle qu'elle : `aExpedier`, hors ventes
           // masquées à la main, hors colis cochés « posté ».
-          toShipCount += sold.my_orders.filter(o=>aExpedier(o) && !shipDoneN[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id) && !ventesMasqueesN.has(String(o.transaction_id))).length;
+          toShipCount += sold.my_orders.filter(o=>aExpedier(o) && !shipDoneN[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id) && !douteEnvoiPublie(o.transaction_id) && !ventesMasqueesN.has(String(o.transaction_id))).length;
         }
         // Annonces en ligne (moisson, 0 requête) : compte celles qui DORMENT
         // (≥30 j → baisser le prix, action GRATUITE) et celles SANS numéro.

@@ -123,6 +123,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
   { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « j'en peux plus d'avoir une paire marquée à envoyer alors que j'ai reçu l'argent ») `douteEnvoi`.
+  { id: 'envoi-a-verifier', date: '2026-12-08', titre: 'Plus de vente payée « à envoyer »', phrase: 'Limite passée sans relecture Vinted : « À vérifier », hors du compte.', tab: 'cat_ventes', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,

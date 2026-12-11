@@ -115,7 +115,7 @@ import { colisEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
-import { publierDepartsVinted } from '../departVente.js';
+import { publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
 import { quandRelu } from '../fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J } from '../fraicheur.js';
 import { venduesParMail, annonceDeVente, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (2 déc.) plus de « Relier à l'annonce » : le lien vente ↔ annonce est AUTOMATIQUE (identité)
@@ -10434,7 +10434,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const preuves = preuvesFriseVinted({ vente: o, bord, label, suiviPdf: (pdf && pdf.s) || '', depart: partisVinted.get(tx) || null, departs: vcLoc0.departs,
       emails: suivi && emailsParSuiviFrise ? (emailsParSuiviFrise.get(suivi) || []) : null, ambigus: ambigusFrise, etat, versement: versements ? (versements[tx] || null) : null, horsParcours: !!bif });
     // Le geste attendu de LUI (la règle de la ligne : à expédier, pas encore parti).
-    const aExp = !isHidden(o) && !annulee && aExpedier(o) && !estParti(o);
+    const aExp = !isHidden(o) && !annulee && aExpedier(o) && !estParti(o) && !estDouteEnvoi(o);
     const geste = aExp ? (preuves.bordereau.lu ? { cle: 'deposee', libelle: 'à déposer' } : { cle: 'bordereau', libelle: 'à générer' }) : null;
     const frise = friseProuvee({ preuves, bifurcation: bif, geste, verification: !bif && auCentreDeVerification(o) });
     const verse = annulee ? null : preuves.versee.lu ? 'date' : preuves.finalisee.lu ? 'oui' : 'non';
@@ -10493,7 +10493,39 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return isBordDone(b) || partiParPreuve(partisVinted.get(tx)) || txnBloqueEnvoi(tx) || txnPartiPlusFrais(tx, o); };
   // (8 nov.) Une vente vue par e-mail est-elle un colis « à envoyer » (son bordereau là, pas partie,
   // pas cochée) ? La règle de Colis (`colisVentesEmail`), pour le filtre de Ventes.
-  const estColisEmail = (o) => !!(o && o._venteEmail) && !isShipDone(o) && colisVentesEmail({ ventesEmail: [o], bordsParTx: bordsParTransaction(emailBords, isBordHidden), connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie }).length > 0;
+  const estColisEmail = (o) => !!(o && o._venteEmail) && !isShipDone(o) && colisVentesEmail({ ventesEmail: [o], bordsParTx: bordsParTransaction(emailBords, isBordHidden), connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie }).length > 0 && !doutesEnvoi.has(String(o.transaction_id));
+  // ── (8 déc., « vendu, payé, pas à envoyer ») LES VENTES « À VÉRIFIER » — la règle `douteEnvoi` (api/_lib/depart-vente.js) ──
+  // Julien : « j'en peux plus d'avoir une paire marquée à envoyer alors que j'ai reçu l'argent ». Une vente « à expédier »
+  // qu'aucune preuve ne dit partie, dont la limite d'envoi est passée et que Vinted n'a pas relue depuis (la liste de SON
+  // compte, le détail de SA transaction : le plus frais), n'est plus « à envoyer » : « à vérifier », avec la raison. Les
+  // MÊMES ventes que `toShip` et `expeditions` (même ordre des sorties), calculées une fois ici et publiées (`etapeVente`).
+  const luVenteVinted = (o) => {
+    const tx = o && o.transaction_id != null ? String(o.transaction_id) : '';
+    const liste = o && !o._venteEmail && o._acc ? _harvestSeen[`${o._acc.vinted_user_id}_orders_sold`] : null;
+    const e = tx ? etatTxn(tx) : null;
+    const det = tx && envoisVinted && envoisVinted.lus instanceof Map ? envoisVinted.lus.get(tx) : null;
+    return luVintedDe(liste, e && e.cap, det);
+  };
+  const doutesEnvoi = useMemo(() => {
+    const m = new Map(), maintenant = Date.now();
+    const parTxn = bordsParTransaction(emailBords, isBordHidden);
+    const voir = (o, b) => { const d = douteEnvoi({ limite: limiteExpedition(o, b, maintenant), vintedLuAt: luVenteVinted(o), maintenant }); if (d) m.set(String(o.transaction_id), d); };
+    for (const o of (sales.items || [])) {
+      if (!o || o.transaction_id == null) continue;
+      const tx = String(o.transaction_id);
+      if (hiddenSales.has(tx) || !aExpedier(o) || isShipDone(o)) continue;
+      const b = parTxn[tx] || null;
+      if ((b && isBordDone(b)) || partiParPreuve(partisVinted.get(tx))) continue;
+      voir(o, b);
+    }
+    for (const x of colisVentesEmail({ ventesEmail: colisEmailSources, bordsParTx: parTxn, connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie })) {
+      if (!isShipDone(x.o)) voir(x.o, x.b);
+    }
+    publierDoutesEnvoi(m);
+    return m;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sales.items, hiddenSales, shipDone, emailBords, bordsHidden, bordsShipped, panelBordsDone, partisVinted, colisEmailSources, soldByTxn, envoisVinted, versionMemoire(), Math.floor(Date.now() / 600000)]);
+  const estDouteEnvoi = (o) => !!(o && o.transaction_id != null && doutesEnvoi.has(String(o.transaction_id)));
 
   // ── LES COLIS À ENVOYER VIENNENT DE LA MOISSON, PAS DES EMAILS ───────────
   // Avant, l'écran Bordereaux était construit sur les lignes `email_bord_*`.
@@ -10555,7 +10587,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       .filter(e => !(e.b && isBordDone(e.b)))             // colis déjà parti : il sort tout seul
       // (11 nov., lot DJ3) …même sans bordereau e-mail : la preuve de SA transaction (e-mail de dépôt du n° de
       // son étiquette, prise en charge, panneau, expédié à la main). « Colis fait » garde sa carte « posté ».
-      .filter(e => !partiParPreuve(partisVinted.get(e.txn)));
+      .filter(e => !partiParPreuve(partisVinted.get(e.txn)))
+      // (8 déc.) « À vérifier » (`doutesEnvoi`) : ni à envoyer, ni à imprimer.
+      .filter(e => !doutesEnvoi.has(e.txn));
     // (8 nov.) LA VENTE VUE PAR E-MAIL ET SON BORDEREAU (src/bordereauVenteEmail.js) : le même n°
     //    de transaction (l'identité) ⇒ un colis à envoyer, prêt à imprimer, sans attendre que
     //    l'extension relise Vinted. La liste Vinted, dès qu'elle porte le n°, la remplace.
@@ -10565,7 +10599,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     //    liste (la règle du départ `partisVinted` : détail relu « parti », transporteur, e-mail de dépôt, finalisée…) et sur
     //    l'état de SA transaction relue (finalisée, annulée, litige, colis parti) — par son n° de transaction, rien d'autre.
     for (const x of colisVentesEmail({ ventesEmail: colisEmailSources, bordsParTx: parTxn, connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie }))
-      items.push({ key: 'v' + x.txn, o: x.o, b: x.b, txn: x.txn, venteEmail: true });
+      if (!doutesEnvoi.has(x.txn)) items.push({ key: 'v' + x.txn, o: x.o, b: x.b, txn: x.txn, venteEmail: true });
     // 2) ⚠️ IL NE PEUT PAS Y AVOIR DE BORDEREAU SANS VENTE (règle posée par
     //    Julien, vérifiée sur les données : 72 des 73 bordereaux retrouvent leur
     //    vente, le 73ᵉ était une ligne de test). Donc un bordereau qu'on ne
@@ -11999,7 +12033,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // envoyer, compté par Colis (src/bordereauVenteEmail.js) — le filtre montre le même colis.
       if (o._venteEmail && vFilter === 'aexpedier') return estColisEmail(o);
       if (o._venteEmail && vFilter === 'transit') return false;
-      if (vFilter === 'aexpedier') return aExpedier(o) && !estParti(o);
+      if (vFilter === 'aexpedier') return aExpedier(o) && !estParti(o) && !estDouteEnvoi(o);
+      if (vFilter === 'averifier') return estDouteEnvoi(o);
       if (vFilter === 'transit') return (st === 'pending' || revient) && !(aExpedier(o) && !estParti(o));
       if (vFilter === 'encours') return st === 'pending';
       if (vFilter === 'finalisees') return st === 'completed';
@@ -17533,18 +17568,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (b && isBordDone(b)) continue;
       // (11 nov., lot DJ3) La même sortie que « Tout imprimer » : la preuve de SA transaction, sans e-mail de bordereau aussi.
       if (partiParPreuve(partisVinted.get(String(o.transaction_id)))) continue;
+      // (8 déc.) Limite passée et Vinted pas relu depuis : « à vérifier », jamais « à envoyer » (`doutesEnvoi`).
+      if (doutesEnvoi.has(String(o.transaction_id))) continue;
       out.push({ o, ...limiteExpedition(o, b) });
     }
     // (8 nov.) La vente vue par e-mail dont le bordereau est là : la MÊME règle que Colis
     // (`colisVentesEmail`, src/bordereauVenteEmail.js) — Ma journée, la cloche et Colis disent un nombre.
     for (const x of colisVentesEmail({ ventesEmail: colisEmailSources, bordsParTx: bordParTxn, connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie })) {
-      if (isShipDone(x.o)) continue;
+      if (isShipDone(x.o) || doutesEnvoi.has(x.txn)) continue;
       out.push({ o: x.o, ...limiteExpedition(x.o, x.b) });
     }
     out.sort((a, b) => (a.daysLeft ?? 999) - (b.daysLeft ?? 999));
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, hiddenSales, hiddenAccts, shipDone, bordsParTxn, tracking, bordsShipped, panelBordsDone, partisTransp, partisVinted, ventesEmail, colisEmailSources]);
+  }, [sales.items, hiddenSales, hiddenAccts, shipDone, bordsParTxn, tracking, bordsShipped, panelBordsDone, partisTransp, partisVinted, ventesEmail, colisEmailSources, doutesEnvoi]);
   // (8 nov.) Les ventes vues par e-mail qui sont dans « à envoyer » (bordereau là, pas parties) :
   // leur ligne de Ventes porte « Imprimer » (le même colis que Colis, src/bordereauVenteEmail.js).
   const toShipEmailTx = useMemo(() => new Set(toShip.filter((t) => t.o && t.o._venteEmail).map((t) => String(t.o.transaction_id))), [toShip]);
@@ -17595,7 +17632,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const v = { total: toShip.length + (eb ? eb.length : 0) + (lb ? lb.length : 0) + (vc ? vc.length : 0),
         enRetard: toShip.filter(t => t.retard).length + (eb ? eb.filter(x => x.jours != null && x.jours < 0).length : 0) + (vc ? vc.filter(x => x.jours != null && x.jours < 0).length : 0),
         vinted: toShip.length, ebay: eb ? eb.length : null, leboncoin: lb ? lb.length : null, vestiaire: vc ? vc.length : null,
-        nePasPoster: colisEb ? colisEb.nePasPoster.length : null, at: Date.now() };
+        nePasPoster: colisEb ? colisEb.nePasPoster.length : null, aVerifier: doutesEnvoi.size, at: Date.now() };
       // (16 nov., lot ecrans-restes) + LA LISTE des colis Vinted à expédier et leur date limite (la règle de Colis,
       // `limiteExpedition` : l'e-mail du bordereau, sinon estimée) — la loupe la lit (« colis à expédier demain »).
       // Sur CET appareil seulement (clé non synchronisée) ; le N° d'un lot est celui de son tampon (`lotDeVente`).
@@ -17611,12 +17648,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (6 nov., onglets A) Et une fois l'heure même sans changement : le badge et la carte ne croient
       // qu'une publication de moins de 12 h (`publicationColisFraiche`) — un nombre stable restait
       // daté de la veille alors que l'écran qui le compte était ouvert.
-      if (!avant || avant.total !== v.total || avant.enRetard !== v.enRetard || avant.ebay !== v.ebay || avant.leboncoin !== v.leboncoin || avant.vestiaire !== v.vestiaire || avant.nePasPoster !== v.nePasPoster || avant.sigListe !== v.sigListe || JSON.stringify(avant.parCompte || null) !== JSON.stringify(v.parCompte || null) || !(Date.now() - (Number(avant.at) || 0) < 3600000)) {
+      if (!avant || avant.total !== v.total || avant.enRetard !== v.enRetard || avant.ebay !== v.ebay || avant.leboncoin !== v.leboncoin || avant.vestiaire !== v.vestiaire || avant.nePasPoster !== v.nePasPoster || avant.aVerifier !== v.aVerifier || avant.sigListe !== v.sigListe || JSON.stringify(avant.parCompte || null) !== JSON.stringify(v.parCompte || null) || !(Date.now() - (Number(avant.at) || 0) < 3600000)) {
         save('vrm_colis_aposter', v);
         try { window.dispatchEvent(new CustomEvent('vrm:colis')); } catch (_) {}
       }
     } catch (_) {}
-  }, [toShip, sales.items, emailBords, colisEb, colisAutres, lotsTx]);
+  }, [toShip, sales.items, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi]);
   // ── MA JOURNÉE HORS LIGNE : LA PHOTO, APRÈS UNE LECTURE COMPLÈTE (21 oct.) ──
   // Ce que Ma journée montre — colis à expédier, colis à retirer avec leurs
   // codes et QR — rangé SUR L'APPAREIL, au nom de CE vendeur
@@ -22914,6 +22951,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(only==='annonces' && prendreVue('sansachat')) setAnnSort('sansachat');
       if(only==='annonces' && prendreVue('nonum')) setAnnSort('nonum');   // (14 nov., 133) « N annonces sans N° » → la vue « Sans numéro »
       if(only==='ventes' && prendreVue('annulees')) setVFilter('annulees');
+      // (8 déc.) Ma journée « N ventes à vérifier sur Vinted › » ⇒ Ventes · Toutes, filtrée sur les ventes `douteEnvoi`.
+      //   Ici le segment seul (la demande n'est PAS prise) : la liste « Toutes » (VentesToutes) la prend et pose SON filtre.
+      if(only==='bordereaux' && colisDans==='ventes' && DEMANDE_VUE.quoi==='averifier' && Date.now()-DEMANDE_VUE.at<30000 && onOngletColis) onOngletColis('toutes');
       // (12 nov., finitions) Comme « offresauto » : le fil « Tous » (sans section Favoris) ne PREND pas la demande —
       // monté le premier, il la consommait et Messages · Vinted restait sur « Conversations » (banc navigation-fusion L).
       if(only==='messages' && prendreVue('favoris')) setZoneMessages('favoris');   // (5 déc.) Messages · Tous aussi : Conversations · Favoris
@@ -23895,6 +23935,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const pasLus = [lbA === null && 'Leboncoin', vcA === null && 'Vestiaire'].filter(Boolean);
           if (pasLus.length) tuiles.envoyer = { ...tuiles.envoyer, sub: `${tuiles.envoyer.n ? tuiles.envoyer.sub + ' · ' : ''}ventes ${pasLus.join(' et ')} pas lues` };
         }
+        // (8 déc., « vendu, payé, pas à envoyer ») Les ventes « à vérifier » (`doutesEnvoi`) : hors du nombre, dites à côté.
+        if (doutesEnvoi.size) tuiles.envoyer = { ...tuiles.envoyer, aVerifier: doutesEnvoi.size, sub: `${tuiles.envoyer.n ? tuiles.envoyer.sub + ' · ' : ''}${tr('envoi.doute.compte', { n: doutesEnvoi.size })}` };
         // « NE POSTE PAS » : l'acheteur eBay a demandé l'annulation. Un colis
         // posté quand même, c'est une paire perdue — ça passe en tête.
         if (colisEb && colisEb.nePasPoster.length) {
@@ -25906,7 +25948,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   attrs: { ...attrsCase(xE), 'data-sj-titre': `${n} colis ${Lbas.aEnvoyer}`, 'data-sj-geste': em && em.n > 0 ? VERBES.imprimer : VERBES.voir }, vide: !xE.pasSu && n === 0,
                   tasse: { n: xE.pasSu ? '—' : String(n), l: tr('sj.t.aEnvoyer') },
                   face: (<>
-                    <b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b>
+                    {/* (8 déc., revue visuelle) Le nombre est déjà dans le titre (« À envoyer · 1 ») : le grand chiffre ne s'écrit que
+                        quand le titre ne le dit pas (pas su), et ne chevauche plus la pile (§7 : un nombre, une fois). */}
+                    {xE.pasSu ? <b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b> : null}
                     {n > 0 ? <PileVignettes className="sj-pile" srcs={photosCase.envoyer} n={n} Photo={PhotoVinted} mortes={imgMortes} onMorte={noterImgMorte} icone={<Icon name="truck" size={20}/>}/> : null}
                     {/* (15 nov., refonte-journee) Les plaques N° des premiers colis (par identité) et la date du plus pressé. */}
                     {n > 0 && plaquesE.length ? <span className="sj-v-plaques" data-sj-plaques={String(plaquesE.length)}>{plaquesE.map((c) => <PlaqueJ key={c.cle} num={c.num}/>)}</span> : null}
@@ -25922,11 +25966,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       </span>; })}</span> : null}
                     {n > 0 && premier ? <span className="sj-v-premier" data-sj-premier="">{premier.e.date ? <>{tr('sj.v.premierAvant', { d: '' }).replace(/\s*$/, ' ')}<b className="sj-v-am">{premier.e.txt}</b></> : <>{tr('sj.v.premierQuand', { q: '' }).replace(/\s*$/, ' ')}<b className="sj-v-am">{premier.e.txt}</b></>}</span> : null}
                     <span className="sj-sous">
-                      {xE.pasSu ? pasSuTexte(xE) : <span className="sj-sous-l">{n === 0 ? tr('sj.rienAEnvoyer') : em ? tr(em.exact === false ? 'sj.pretsAuMoins' : 'sj.prets', { n: em.n }) : tr('sj.colis', { n })}</span>}
+                      {xE.pasSu ? pasSuTexte(xE) : (() => {
+                        // Tous prêts : « Prêts à imprimer », sans redire le nombre du titre ; une partie : « 2 prêts à imprimer ».
+                        const l = n === 0 ? tr('sj.rienAEnvoyer') : em ? (em.exact !== false && em.n === n ? tr('sj.tousPrets', { n }) : tr(em.exact === false ? 'sj.pretsAuMoins' : 'sj.prets', { n: em.n })) : '';
+                        return l ? <span className="sj-sous-l">{l}</span> : null; })()}
                       {forceDit(xE) || sous(xE)}
                     </span>
                   </>),
-                  plein,
+                  // (8 déc., vendu-payé-pas-à-envoyer) « N ventes à vérifier sur Vinted › » : une rangée qui ouvre Ventes → Toutes
+                  // filtrée sur elles (`douteEnvoi`, vue 'averifier'). Jamais cachées, jamais comptées dans « à envoyer ».
+                  plein: (xE.t && xE.t.aVerifier > 0) || plein ? (<>
+                    {xE.t && xE.t.aVerifier > 0 ? <button type="button" className="sb-lien sj-a-verifier" data-sj-a-verifier={String(xE.t.aVerifier)}
+                      onClick={() => { demanderVue('averifier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'averifier' })); } catch (_) {} if (onNav) onNav(xE.tab); }}>
+                      <span>{tr('envoi.doute.compte', { n: xE.t.aVerifier })}</span><Icon name="chevron" size={16}/></button> : null}
+                    {plein}</>) : null,
                   deplie: (<>
                     <div className="sj-deplie-affiche">
                       <div><b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b>
@@ -26538,7 +26591,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const deposeIci = !!(deposeVente.attente && deposeVente.attente.cle === txL);
             // (6 nov.) Une vente vue par e-mail, pas encore relue sur Vinted : aucun geste d'envoi
             // ici (ni « Déposé », ni bordereau) tant que Vinted n'a pas rendu son état.
-            const aDeposerVente = !o._venteEmail && !hidden && st!=='cancelled' && aExpedier(o) && !estParti(o) && o.transaction_id!=null;
+            const aDeposerVente = !o._venteEmail && !hidden && st!=='cancelled' && aExpedier(o) && !estParti(o) && !estDouteEnvoi(o) && o.transaction_id!=null;
             // (20 nov., chasse-bugs-2 — décision « 4 oui » du 19 nov.) Aucun geste « Déposé » : le dépôt est constaté par le suivi du
             // transporteur. `aDeposerVente` dit encore l'étape (« À déposer · à faire ») ; aucun bouton, aucun balayage ne la coche.
             const peutDeposer = false;
