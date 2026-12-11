@@ -19,7 +19,7 @@ const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
 
-export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp }) {
+export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp, emailSites = null }) {
   const [choisie, setChoisie] = React.useState(null);
   const [majLe, setMajLe] = React.useState(undefined);
   // (25 nov., « un filtre avec toutes les plateformes ») Le filtre « Site » du menu de filtres du tableau est LE filtre de
@@ -79,7 +79,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     const sousR = sousDe(r);
     const sous = factorise && sousR === sousCommun ? '' : sousR;
     return { cle: r.cle, r, titre: r.titre, photo: r.photo || '', image: r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null,
-      sous: joint(marqueTaille(r), sous), statut: st, statutLibelle: motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
+      // (10 déc.) Une vente connue PAR E-MAIL seulement le dit dans la colonne Statut (ordinateur), comme sur la rangée du téléphone.
+      sous: joint(marqueTaille(r), sous), statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
       attrs: surEnvoyer
         ? { 'data-vn-rang': r.cle, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
@@ -144,7 +145,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           // (9 déc., lot photo-preuve) le geste facultatif de la ligne, comme le balayage au téléphone
           ...(l.r.preuve ? [{ cle: 'photo-colis', libelle: tr('ppc.titre'), onClick: () => gestePhotoPreuve(l.r.preuve) }] : []),
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
-        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/>{avant}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
+        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/>{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}

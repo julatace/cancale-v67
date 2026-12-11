@@ -3080,4 +3080,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 déplacée le 10 déc. (lot nouveau-vendeur-parfait, CLAUDE.md à 60 Ko)
 - **10 déc. · Nouveau vendeur (nouveau-vendeur-parfait)** : « Bien démarrer » = 4 étapes au plus, seulement celles qui servent (eBay seul : 3, ni extension ni import), Ventes/Achats vides sans « installe l’extension » pour un vendeur sans Vinted, vitrine v4 sobre (aperçu droit, Solo/Pro en 2 lignes, 3 · 3 · 3, aucun paragraphe). `2026-12-10-nouveau-vendeur.md` §6 (ses gestes pour ouvrir). Geste : ceux du §6.
+
+### Ligne(s) de §9 déplacée(s) le 10 déc. (fusion de train-10dec-b dans ventes-email-plateformes, CLAUDE.md à 60 Ko), telle(s) quelle(s)
+- **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
+- **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
 - **10 déc. · Revue des bugs de logique** : colis compté deux fois, date CSV impossible, retours non reclassés, lectures non paginées, achat à 0 € — corrigés. `2026-12-10-bugs-logique.md`. Geste : aucun.
+- **10 déc. · Ventes Vestiaire mieux lues (ext. 5.597.0)** : x-siteid/x-language/x-currency plus des filtres (« à expédier » entière fait foi), vente finie lue ⇒ plus à envoyer, veille garde les listes des nouvelles ventes et suit la frise des ventes en cours, trace de forme sans valeurs (pagination inconnue). `historique-vestiaire.md` (10 déc.). Geste : installer la 5.597.0, ouvrir « Mes ventes ».
+- **10 déc. · Favoris : « Envoyer fait rien » (ext. 5.598.0, contient 5.597)** : J'aime Vestiaire, la confirmation s'écrivait sous la liste, hors de l'écran ⇒ collée en bas (banc `favoris-envoyer-visible`) ; Vinted et Leboncoin vérifiés. `2026-12-10-favoris-envoi.md`. Geste : installer la 5.598.0 partout.
