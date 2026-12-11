@@ -4883,9 +4883,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.594 (`captevol`) : la pastille des trois sites — le compte de L'ONGLET (sender.tab), jamais celui du message.
-    if (msg && msg.from === 'vrm-capte' && (msg.action === 'capteIci' || msg.action === 'capteLot' || msg.action === 'capteVu')) {
+    if (msg && msg.from === 'vrm-capte' && (msg.action === 'capteIci' || msg.action === 'capteLot' || msg.action === 'capteVu' || msg.action === 'capteLien')) {
       const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
-      const p = msg.action === 'capteIci' ? capteIci(u, tid) : msg.action === 'capteLot' ? capteLotVol(u, tid) : capteLotVu(u, tid, msg.lot);
+      const p = msg.action === 'capteIci' ? capteIci(u, tid) : msg.action === 'capteLien' ? capteLien() : msg.action === 'capteLot' ? capteLotVol(u, tid) : capteLotVu(u, tid, msg.lot);
       p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
@@ -7023,7 +7023,7 @@ async function storeLabel(domain, url, b64) {
   if (tx) lignes.unshift({ id: `harvest_${uid}_label_${tx}`, data });
   // « capté » ne se dit que si la base l'a RANGÉ (comme `recupererLabel`).
   const range = await supabaseUpsert('app_data', lignes, 'id');
-  if (range === false) { await noterDiag('label_ecriture_ratee'); logActivity('⚠️ Bordereau lu, mais la base ne l\'a pas enregistré'); return false; }
+  if (range === false) { await noterDiag('label_ecriture_ratee'); logActivity('⚠️ Bordereau lu, mais la base ne l\'a pas enregistré'); await robotBordereauPasRange('vinted', uid, tx ? `harvest_${uid}_label_${tx}` : `harvest_${uid}_label_latest`, tx).catch(() => false); return false; }
   logActivity(tx ? '📎 Bordereau capté et relié à sa vente' : '📄 Bordereau capté (prêt à imprimer)');
   if (tx && range === true) await annoncerCapte('vinted', String(uid), 'bordereaux', [String(tx)]).catch(() => null);   // 5.377
   return true;
@@ -35581,20 +35581,57 @@ async function gardeIciPour(p) {
   const re = PREFIXE_FILE_SITE[p]; if (!re) return 0;
   return l.reduce((s, e) => s + e.rows.filter((r) => re.test(String(r.id))).length, 0);
 }
+// ══ 5.607 (11 déc., `robotrelie`) — LE ROBOT NE DIT PLUS « PAS RELIÉ » SANS PREUVE ═══════════════════════════════════
+// Julien (11 déc., 17:18, vinted.fr/inbox) : le robot disait « Pas relié à VRM. » alors que la pastille N°234 et le bouton VRM
+// étaient là. CAUSE MESURÉE : `capteIci` rendait `relie: !!(cx && cx.connecte === true)` — or `authEtatRapide` a TROIS états
+// et rend `connecte: null` (« pas su ») quand le jeton (une heure de vie) est à renouveler et que le renouvellement n'a pas
+// répondu dans ses 1,2 s (service worker réveillé à froid, réseau lent, renouvellement en pause), et l'enveloppe `avecDelai`
+// rendait `null` au-delà de 1,5 s. Les deux « pas su » devenaient « non ». La carte du logo (`etatSite` : `connecte !== null`)
+// et la page Extension (`etatPourApp`) les gardaient « pas su » — trois lectures du même état, deux règles.
+// <robot-lien-regle>
+//   relie: true  : le jeton de la session est valide (`authEtatRapide().connecte === true`) — la MÊME source que la carte du
+//                  logo (`etatSite`) et la page Extension de VRM (`etatPourApp`) ;
+//   relie: false : PROUVÉ, et seulement ainsi : le SERVEUR a refusé la session (`mort` : renouvellement refusé par Supabase),
+//                  ou la session est périmée SANS jeton de renouvellement, ou CE navigateur n'a AUCUNE session (le stockage
+//                  a été LU et ne porte rien — jamais une lecture ratée) ; `preuve` le dit, avec le geste « Me connecter » ;
+//   relie: null  : pas su (renouvellement en cours ou en pause, délai, stockage muet) : le robot ne dit RIEN, ou « Je vérifie… ».
+//   Rien n'est gardé en variable de module (§4.9) : chaque question relit le stockage (`vrmSession`).
+// </robot-lien-regle>
+async function lienVrmRobot(attenteMs = 3000) {
+  let brute;
+  try { const g = await chrome.storage.local.get(SESSION_STORE); brute = g ? g[SESSION_STORE] : undefined; } catch (_) { return { relie: null, preuve: 'stockage' }; }
+  if (!brute) return { relie: false, preuve: 'aucune-session' };
+  const e = await avecDelai(authEtatRapide(attenteMs), attenteMs + 600, null).catch(() => null);
+  if (!e) return { relie: null, preuve: 'delai' };
+  if (e.connecte === true) return { relie: true, preuve: 'jeton' };
+  if (e.connecte === null) return { relie: null, preuve: e.renouvellement === 'pause' ? 'pause' : 'renouvellement' };
+  if (e.mort) return { relie: false, preuve: 'serveur' };
+  if (e.expiree && !brute.refresh_token) return { relie: false, preuve: 'expiree' };
+  // `connecte: false` sans session relue (déconnecté entre-temps) : le stockage relu le dira à la question suivante.
+  return { relie: null, preuve: 'pas-su' };
+}
 async function capteIci(url, tabId) {
   // Les outils de ses comptes d'achat (Kops, V-tools) : le robot y dit bonjour et ce que la lecture a RANGÉ (bilan 5.584).
   let hote = ''; try { hote = new URL(String(url || '')).hostname; } catch (_) {}
   const outil = typeof tiersOutilDe === 'function' ? tiersOutilDe(hote) : null;
   if (outil) {
-    const cx = await avecDelai(authEtatRapide(1200), 1500, null).catch(() => null);
+    const lien = await lienVrmRobot();
     const site = outil.code === 't2' ? 'vtools' : 'kops';
     let premier = false;
     try { const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {}; if (!(Date.now() - Number(m[site] || 0) < CAPTE_ALLUME_MS)) { premier = true; m[site] = Date.now(); await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); } } catch (_) { premier = false; }
-    return { ok: true, site, outil: true, compte: '', nom: '', relie: !!(cx && cx.connecte === true), premier, garde: null, coupe: await capteCoupe() };
+    return { ok: true, site, outil: true, compte: '', nom: '', relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
   }
   const o = await compteOngletCapte(url, tabId).catch(() => ({ p: plateformeDe(url), id: '' }));
+  // 5.607 : eBay — l'extension y range l'étiquette prépayée d'une commande (sur la demande de VRM) ; le robot dit bonjour,
+  //   le lien, et ce qu'elle a envoyé (`vrmRobotDits`). Les ventes eBay arrivent dans VRM par eBay lui-même (pas par l'extension).
+  if (o.p === 'ebay') {
+    const lien = await lienVrmRobot();
+    let premier = false;
+    try { const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {}; if (!(Date.now() - Number(m.ebay || 0) < CAPTE_ALLUME_MS)) { premier = true; m.ebay = Date.now(); await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); } } catch (_) { premier = false; }
+    return { ok: true, site: 'ebay', compte: '', nom: '', relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
+  }
   if (!CAPTE_PLATEFORMES.includes(o.p)) return { ok: true, site: null };
-  const cx = await avecDelai(authEtatRapide(1200), 1500, null).catch(() => null);
+  const lien = await lienVrmRobot();
   let premier = false;
   try {
     const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {};
@@ -35602,7 +35639,65 @@ async function capteIci(url, tabId) {
     if (!(t - Number(m[o.p] || 0) < CAPTE_ALLUME_MS)) { premier = true; m[o.p] = t; await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); }
   } catch (_) { premier = false; }
   const nom = o.id ? await nomCompteCapte(o.p, o.id).catch(() => '') : '';
-  return { ok: true, site: o.p, compte: o.id || '', nom, relie: !!(cx && cx.connecte === true), premier, garde: await gardeIciPour(o.p), coupe: await capteCoupe() };
+  return { ok: true, site: o.p, compte: o.id || '', nom, relie: lien.relie, lien: lien.preuve, premier, garde: await gardeIciPour(o.p), coupe: await capteCoupe() };
+}
+// Le robot demande le lien À NOUVEAU (son toucher, ou « pas su » au bonjour) : relu à chaque fois, jamais gardé.
+async function capteLien() { const l = await lienVrmRobot(); return { ok: true, relie: l.relie, lien: l.preuve }; }
+// ══ 5.607 (`robotrelie`) — CE QUE L'EXTENSION A ENVOYÉ À VRM, DIT PAR LE ROBOT, SUR LES QUATRE SITES ═══════════════════
+// Julien (11 déc.) : « que le robot dise quand l'extension CAPTE quelque chose et quand elle ENVOIE les bordereaux à VRM :
+// “Vente lue · N° 234”, “Bordereau envoyé à VRM · N° 234” — court, juste et prouvé ».
+// <robot-dits-regle>
+//   · RÉUSSI : seulement le lot de la 5.377 (`annoncerCapte`), posé APRÈS une écriture que la base a ACCEPTÉE (Vinted :
+//     ventes, bordereaux ; Leboncoin : ventes ; Vestiaire : ventes, bordereaux — `vc_label_*`), ou `vrmRobotDits` issue 'ok'
+//     (eBay : l'étiquette rangée, `ebay_label_*`, réponse OK de la base).
+//   · LE N° : celui que la pastille montre sur la page (`numerosPourAffichage` : transaction → N°, par IDENTITÉ, du compte de
+//     l'onglet seulement) ; pas su ⇒ la phrase sans N° (« Vente lue »), jamais un N° deviné.
+//   · ÉCHEC d'un bordereau (la base n'a PAS pris l'écriture) : `vrmRobotDits` issue 'garde' (la ligne est dans la file des
+//     captures de CE navigateur, LUE : « gardé, renvoyé seul ») ou 'ko' (pas gardé : « pas envoyé · réessaie »).
+//   · Une entrée vit 2 min, 10 au plus ; le robot la dit UNE fois, dans l'onglet visible du MÊME site et du MÊME compte.
+// </robot-dits-regle>
+const ROBOT_DITS = 'vrmRobotDits';
+const ROBOT_DITS_MS = 2 * 60000;
+const ROBOT_DITS_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
+async function robotDit(d) {
+  try {
+    if (!d || !ROBOT_DITS_SITES.includes(d.p) || d.quoi !== 'bordereau' || !['ok', 'garde', 'ko'].includes(d.issue)) return false;
+    const t = Date.now();
+    const l = (await chrome.storage.local.get(ROBOT_DITS))[ROBOT_DITS];
+    const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_DITS_MS).slice(-9);
+    const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
+    liste.push(Object.assign({ id: 'd' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: d.p, compte: String(d.compte == null ? '' : d.compte).slice(0, 80), quoi: d.quoi, issue: d.issue }, num ? { num } : {}));
+    await chrome.storage.local.set({ [ROBOT_DITS]: liste });
+    return true;
+  } catch (_) { return false; }
+}
+// Le N° d'une vente Vinted, celui de la pastille (par identité, compte de la vente) ; pas su ⇒ ''.
+async function numeroVenteRobot(uid, tx) {
+  if (!/^\d{1,20}$/.test(String(tx || '')) || !/^\d{1,20}$/.test(String(uid || ''))) return '';
+  const m = await avecDelai(numerosPourAffichage(), 2500, null).catch(() => null);
+  if (!m || !m.parTx) return '';
+  const n = m.parTx[String(tx)];
+  return n && m.cTx && m.cTx[String(tx)] === String(uid) ? String(n) : '';
+}
+// Un bordereau que la base n'a PAS pris : gardé dans la file de CE navigateur (lu) ⇒ 'garde', sinon 'ko'.
+async function robotBordereauPasRange(p, compte, rowId, tx) {
+  const l = await lireFileCaptures().catch(() => null);
+  const garde = Array.isArray(l) && l.some((e) => e.rows.some((r) => String(r.id) === String(rowId)));
+  const num = p === 'vinted' && tx ? await numeroVenteRobot(compte, tx) : '';
+  return robotDit({ p, compte, quoi: 'bordereau', issue: garde ? 'garde' : 'ko', num });
+}
+// Les N° des ventes et bordereaux d'un lot Vinted (identités du lot, compte du lot) : { tx: N° }.
+async function numsLotRobot(lot) {
+  const out = {};
+  try {
+    if (!lot || lot.p !== 'vinted' || !lot.ids) return out;
+    const txs = [...(Array.isArray(lot.ids.ventes) ? lot.ids.ventes : []), ...(Array.isArray(lot.ids.bordereaux) ? lot.ids.bordereaux : [])].map(String).filter((x) => /^\d{1,20}$/.test(x));
+    if (!txs.length) return out;
+    const m = await avecDelai(numerosPourAffichage(), 2500, null).catch(() => null);
+    if (!m || !m.parTx) return out;
+    for (const tx of txs) { const n = m.parTx[tx]; if (n && m.cTx && m.cTx[tx] === String(lot.compte)) out[tx] = String(n); }
+  } catch (_) {}
+  return out;
 }
 // Le titre, le prix et la photo RANGÉS de quelques identités nouvelles (jamais lus sur le site, jamais devinés).
 async function detailsCapte(p, compte, ids) {
@@ -36020,6 +36115,7 @@ async function capteLotVol(url, tabId) {
   const p = plateformeDe(url);
   const garde = CAPTE_PLATEFORMES.includes(p) ? await gardeIciPour(p) : null;
   if (r && r.lot) r.lot.details = await detailsCapte(r.lot.p, r.lot.compte, r.lot.ids).catch(() => []);
+  if (r && r.lot) r.lot.nums = await numsLotRobot(r.lot);   // 5.607 : le N° de la pastille, par identité
   return Object.assign({}, r, { garde });
 }
 // ══ CE NAVIGATEUR, POUR LA PAGE « EXTENSION » DE L'APP (5.409, 19 nov., demande H) ════════
@@ -39922,7 +40018,8 @@ async function travailEtiquetteEbay({ orderId, domaine, pseudo, apprendre, appri
     let bin = ''; for (let i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
     let ok = false;
     try { ok = (await supabaseUpsert('app_data', [{ id: 'ebay_label_' + orderId, data: { type: 'etiquette-ebay', source: 'extension', orderId, pdfB64: btoa(bin), filename: `Etiquette-eBay-${orderId}.pdf`, capturedAt: Date.now(), version: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
-    if (!ok) { await finir('echec', 'ecriture'); return; }
+    if (!ok) { await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ko' }).catch(() => false); await finir('echec', 'ecriture'); return; }
+    await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ok' }).catch(() => false);   // 5.607 : la base a RANGÉ l'étiquette
     await poserEtatEtiqEbay((s) => {
       const t = Date.now();
       const faits = Object.assign({}, s.faits || {}); faits[orderId] = t;
@@ -42903,7 +43000,7 @@ async function recupererLabel(acc, uid, tx, connu) {
     // ⚠️ « Envoyé dans l'application » ne se dit que si la base l'a RANGÉ : une
     //    écriture ratée ne doit pas devenir un « fait » côté app (§ « on
     //    n'acquitte pas ce qu'on n'a pas rangé »).
-    if (range === false) { await noterDiag('label_ecriture_ratee'); return { ok: false, raison: "PDF récupéré mais la base ne l'a pas enregistré — il repart tout seul" }; }
+    if (range === false) { await noterDiag('label_ecriture_ratee'); await robotBordereauPasRange('vinted', uid, `harvest_${uid}_label_${tx}`, tx).catch(() => false); return { ok: false, raison: "PDF récupéré mais la base ne l'a pas enregistré — il repart tout seul" }; }
     await supabaseUpsert('app_data', [{ id: `harvest_${uid}_label_latest`, data }], 'id');   // gardée : d'anciens écrans la lisent
     if (range === true) await annoncerCapte('vinted', String(uid), 'bordereaux', [String(tx)]).catch(() => null);   // 5.377
     await noterUrlLabel(url, true);
@@ -49901,6 +49998,9 @@ async function rangerVcTimeline(m, compte) {
         let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
         const ok = await supabaseUpsert('app_data', [{ id: 'vc_label_' + pid, data: { productId: pid, at: new Date().toISOString(), taille: buf.length, suivi: m.suivi || '', transporteur: m.transporteur || '', compte: compte || '', b64: btoa(bin) } }], 'id');
         if (ok === true) bord = { id: 'vc_label_' + pid, at: new Date().toISOString() };
+        // 5.607 (`robotrelie`) : le robot de la page Vestiaire le dit — rangé (lot, identité du produit) ou pas rangé.
+        if (ok === true) await capteVc('bordereaux', compte, [{ id: pid }]).catch(() => null);
+        else { const cVc = await compteVcCapte(compte).catch(() => ''); await robotBordereauPasRange('vestiaire', cVc, 'vc_label_' + pid, '').catch(() => false); }
       } else noterDiag('vc_bordereau_illisible');
     } catch (_) { noterDiag('vc_bordereau_injoignable'); }
   }
