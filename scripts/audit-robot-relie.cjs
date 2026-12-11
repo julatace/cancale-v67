@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT : LE ROBOT NE DIT « PAS RELIÉ » QUE PROUVÉ, ET IL DIT CE QUE L'EXTENSION A ENVOYÉ À VRM
-//         (11 déc., ext. 5.607 `robotrelie`)
+//         (11 déc., ext. 5.615 `robotrelie`)
 //         node scripts/audit-robot-relie.cjs [--prouve] [--src <background.js>]
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (11 déc., 17:18, vinted.fr/inbox) : le robot affichait « Pas relié à VRM. » alors que la pastille N°234 et le bouton
@@ -249,7 +249,7 @@ async function juger(src, opts = {}) {
     dit(usages === 1 && /r\.relie === false \? \{ texte: T\('pas_relie'\)/.test(sansCom), `M2 la page dit « Pas relié » sur relie === false seulement (${usages} usage)`);
   }
   {
-    // ── K (5.607 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté » sur Kops) : le VRAI fond range une passe,
+    // ── K (5.615 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté » sur Kops) : le VRAI fond range une passe,
     //  le bilan porte les comptes nouveaux et les achats PAR compte ; écriture refusée ⇒ aucun nombre (null) ; la page
     //  (phrasesOutil, extraite de vrm-capte.js) dit chaque chose écrite et rien d'un « pas su ».
     const OWN = '00000000-0000-4000-8000-0000000000b7';
@@ -279,9 +279,9 @@ async function juger(src, opts = {}) {
     // La page : phrasesOutil, évaluée avec SES mots.
     const capte = fs.readFileSync(opts.capte || path.join(path.dirname(src), 'vrm-capte.js'), 'utf8');
     const mm = /const MOTS = (\{[\s\S]*?\n {2}\});/.exec(capte);
-    const fp = /const phrasesOutil = (\(b\) => \{[\s\S]*?\n {2}\});/.exec(capte);
+    const fp = /(function phrasesOutil\(b\) \{[\s\S]*?\n {2}\});/.exec(capte);
     let phrases = null;
-    try { const MOTS = Function('return ' + mm[1])(); const T = (k, v) => { const m = MOTS[k] || {}; let t = m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; }; phrases = Function('T', 'return ' + fp[1])(T); } catch (_) { phrases = null; }
+    try { const MOTS = Function('return ' + mm[1])(); const T = (k, v) => { const m = MOTS[k] || {}; let t = m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; }; phrases = Function('T', 'return (' + fp[1].replace(/;$/, '') + ')')(T); } catch (_) { phrases = null; }
     const dits = (x) => (phrases && x ? phrases(x).map((e) => e.texte) : []);
     const vus = dits(b);
     dit(JSON.stringify(vus) === JSON.stringify(['2 nouveaux comptes : achat_lea, achat_max', 'achat_lea · 2 achats ajoutés', 'achat_max · 1 achat ajouté', 'En tout : 3 achats ajoutés']), `K5 la page dit chaque chose écrite (rendu : ${JSON.stringify(vus)})`);

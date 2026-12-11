@@ -30,7 +30,10 @@
 //    Relay, suivis, bordereaux reçus par e-mail ; Ventes montre aussi les bordereaux, Achats les suivis.
 export const LECTURES_ECRAN = {
   cloche: ['journee'],
-  tetesJournee: ['journee', 'ventes', 'achats', 'cat_bord'],
+  // (11 déc., train A) Annonces lit AUSSI les bordereaux reçus par e-mail (Comptabilite, `curSub === 'annonces'`) : retenu là,
+  //   le préchargement repartait après l'écran prêt (~7 s à la 2ᵉ ouverture), une fois le premier lu oublié par `onCloudReady`
+  //   ⇒ les mêmes bordereaux lus DEUX fois (banc budget-vitesse, Annonces 2ᵉ ouverture). Ici, ils partent ensemble, une fois.
+  tetesJournee: ['journee', 'ventes', 'achats', 'cat_bord', 'annonces'],
 };
 export const PLAFOND_MS = 8000;
 export const REPOS_MS = 1500;   // le délai que `requestIdleCallback` accorde au plus après « prêt »

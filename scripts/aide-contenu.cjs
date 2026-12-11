@@ -97,7 +97,7 @@ const ARTICLES = [
       { titre: 'Ce qui peut changer un numéro', id: 'changer' },
       { liste: [
         'Une annonce **sans** numéro en reçoit un.',
-        'Deux paires sous le même numéro (un doublon) : VRM le règle seul et liste les **nouveaux numéros à écrire**, jusqu’à ce que tu touches **C’est écrit**.',
+        'Deux paires sous le même numéro (un doublon) : VRM le règle seul ; le **N° changé** se lit dans la fiche de l’article.',
         'Une paire republiée garde le numéro de l’ancienne annonce.',
       ] },
       { note: 'Deux paires présentes sous le même numéro, c’est le seul risque d’envoyer le mauvais article. C’est le seul endroit où VRM met du rouge : vérifie les deux, là où elles sont rangées.', titreNote: 'Le rouge.' },

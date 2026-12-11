@@ -1,4 +1,4 @@
-# 11 déc. 2026 — Le robot ne dit plus « Pas relié » sans preuve ; il dit ce que l'extension envoie à VRM (ext. 5.607.0, `robotrelie`)
+# 11 déc. 2026 — Le robot ne dit plus « Pas relié » sans preuve ; il dit ce que l'extension envoie à VRM (ext. 5.615.0, `robotrelie`)
 
 Branche `claude/robot-relie-11dec`, partie du train A (`claude/train-11dec-a`, PR #1986, ext. 5.606.0).
 
@@ -77,4 +77,4 @@ Aucune requête Vinted nouvelle, aucun plafond ni garde touché, aucune écritur
 ## 5. Pas vérifié
 
 Le vrai vinted.fr et le vrai Supabase (inaccessibles d'ici) : la durée réelle d'un renouvellement chez Julien. Geste de Julien :
-installer la 5.607.0, ouvrir vinted.fr/inbox ; le robot doit dire « Allumé sur Vinted · … » (ou rien), jamais « Pas relié ».
+installer la 5.615.0, ouvrir vinted.fr/inbox ; le robot doit dire « Allumé sur Vinted · … » (ou rien), jamais « Pas relié ».

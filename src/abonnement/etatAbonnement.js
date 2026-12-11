@@ -41,7 +41,12 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   if (!x || typeof x !== 'object') return { etat: 'pas-su' };
   const lectureSeule = x.acces === false && x.lecture === true;
   const prixAbo = x.prixAbonnement && typeof x.prixAbonnement.texte === 'string' && x.prixAbonnement.texte.trim() ? x.prixAbonnement.texte.trim() : null;
-  const base = { lectureSeule, acces: x.acces, prixAbonnement: prixAbo, finPeriode: x.finPeriode || null };
+  // (7 déc., revue n° 48) Le prix en CHAMPS (montant, devise, rythme), tels que le serveur les rend : la coque les dit dans
+  // la langue choisie (`texte` est en français, écrit par le serveur) ; illisibles ⇒ null (jamais un prix deviné).
+  const pa = x.prixAbonnement && typeof x.prixAbonnement === 'object' ? x.prixAbonnement : null;
+  const prixDetail = pa && Number.isFinite(Number(pa.montant)) && pa.montant != null && typeof pa.devise === 'string' && /^[a-z]{3}$/i.test(pa.devise)
+    ? { montant: Number(pa.montant), devise: pa.devise.toUpperCase(), intervalle: typeof pa.intervalle === 'string' ? pa.intervalle : '', nIntervalles: Number.isInteger(pa.nIntervalles) && pa.nIntervalles > 1 ? pa.nIntervalles : 1 } : null;
+  const base = { lectureSeule, acces: x.acces, prixAbonnement: prixAbo, prixDetail, finPeriode: x.finPeriode || null };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
   const statut = String(x.statut || '');
   if (statut === 'trialing') {
@@ -72,7 +77,8 @@ export function rappelEssai(e) {
     ? `Ton essai gratuit se termine ${quand}. Rien ne sera prélevé : tu l'as résilié.`
     : `Ton essai gratuit se termine ${quand}${e.finLe ? ` (le ${e.finLe})` : ''} : ${e.prixAbonnement ? `ensuite ${e.prixAbonnement}` : "ensuite l'abonnement démarre"}, sauf si tu résilies avant.`;
   // (4 déc., A4) Les morceaux, pour que la coque dise la même phrase dans la langue choisie (`tr`, abo.rappel.*).
-  return { seuil, jours: e.jours, texte, resilie: e.etat === 'essai-resilie', finLe: e.finLe || '', prix: e.prixAbonnement || '' };
+  // (7 déc., revue n° 48) + la date BRUTE (`finIso`) et le prix en champs (`prixDetail`) : la coque les formate dans SA langue.
+  return { seuil, jours: e.jours, texte, resilie: e.etat === 'essai-resilie', finLe: e.finLe || '', prix: e.prixAbonnement || '', finIso: e.finPeriode || '', prixDetail: e.prixDetail || null };
 }
 
 // ── LA GARDE D'ÉCRITURE EN LECTURE SEULE ────────────────────────────────────

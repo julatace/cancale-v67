@@ -83,7 +83,7 @@ const essai = async (nom, reponses, attenduOk, attenduEssais) => {
         logActivity: (m) => { journal.push(String(m)); },
         // (16 nov.) 5.377 : un bordereau rangé est ANNONCÉ à l'app (`annoncerCapte`, hors de ce bloc) — servi ici, sans réseau.
         annoncerCapte: async () => null,
-        // (11 déc.) 5.607 : un bordereau PAS rangé est dit au robot de la page (`robotBordereauPasRange`, hors de ce bloc) — servi ici.
+        // (11 déc.) 5.615 : un bordereau PAS rangé est dit au robot de la page (`robotBordereauPasRange`, hors de ce bloc) — servi ici.
         robotBordereauPasRange: async () => false,
         // ⚠️ `_label_*` est un balayage de famille NON BORNÉ : le code le lit
         //    désormais en PAGINÉ (`sbGetTout`, §4.5). Le vm doit donc le fournir,

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.607.0';
+const CODE_VERSION = '5.615.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4885,7 +4885,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // 5.594 (`captevol`) : la pastille des trois sites — le compte de L'ONGLET (sender.tab), jamais celui du message.
     if (msg && msg.from === 'vrm-capte' && (msg.action === 'capteIci' || msg.action === 'capteLot' || msg.action === 'capteVu' || msg.action === 'capteLien')) {
       const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
-      const p = msg.action === 'capteIci' ? capteIci(u, tid) : msg.action === 'capteLien' ? capteLien() : msg.action === 'capteLot' ? capteLotVol(u, tid) : capteLotVu(u, tid, msg.lot);
+      const p = msg.action === 'capteIci' ? capteIci(u, tid, Number(msg.essai) || 0) : msg.action === 'capteLien' ? capteLien() : msg.action === 'capteLot' ? capteLotVol(u, tid) : capteLotVu(u, tid, msg.lot);
       p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
@@ -5405,7 +5405,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         try {
           let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
           if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) { sendResponse({ ok: false }); return; }
-          sendResponse(await surAvatarSiteVu('vestiaire', msg.id, msg.url, await compteVcCapture(sender && sender.tab && sender.tab.id, msg.id)));
+          sendResponse(await surAvatarSiteVu('vestiaire', msg.id, msg.url, await compteVcCapture(sender && sender.tab && sender.tab.id, msg.id), msg.nom));
         } catch (e) { sendResponse({ ok: false, error: String(e) }); }
       })();
       return true;
@@ -14463,7 +14463,7 @@ function bilanNet(b) {
   }
   if (Object.keys(n.ecartes).length && !n.anomalies.some((a) => a.code === 'ecartes')) n.anomalies.unshift({ code: 'ecartes', n: Object.values(n.ecartes).reduce((s, v) => s + v, 0) });
   n.pasSu = typeof b.pasSu === 'string' && /^[a-z-]{2,30}$/.test(b.pasSu) ? b.pasSu : '';
-  // 5.607 (`kopsbilan`) : sur l'outil, CE qui a été écrit — comptes nouveaux (leurs pseudos, pour la page seulement),
+  // 5.615 (`kopsbilan`) : sur l'outil, CE qui a été écrit — comptes nouveaux (leurs pseudos, pour la page seulement),
   //  achats ajoutés / mis à jour PAR compte, achats complétés. `null` = pas su (rien n'est dit comme écrit).
   if (b.source !== 'vinted') {
     const cn = bilanEntier(b.comptesNouveaux); n.comptesNouveaux = cn === undefined ? null : cn;
@@ -14521,7 +14521,7 @@ async function bilanEcrireBase(n) {
   const owner = ownerDeSession(await loadSession());
   if (!/^[0-9a-f-]{20,40}$/i.test(owner)) return false;
   const c = n.compte.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').slice(0, 40) || '_';
-  const { premier: _p, nomsNouveaux: _nn, parCompte: _pc, ...data } = n;   // 5.607 : les pseudos restent sur la page (la ligne : des nombres)
+  const { premier: _p, nomsNouveaux: _nn, parCompte: _pc, ...data } = n;   // 5.615 : les pseudos restent sur la page (la ligne : des nombres)
   return supabaseUpsert('app_data', [{ id: `bilan_lecture_${owner}_${n.source}_${c}`, data: { type: 'bilan_lecture', v: 1, version: CODE_VERSION, capturedAt: new Date(n.at).toISOString(), ...data } }], 'id');
 }
 async function bilanListe() {
@@ -34000,6 +34000,10 @@ async function nomCompteCapte(p, compte) {
   try {
     if (p === 'vinted') return (await loginDe(String(compte), { attendreMs: 0 }).catch(() => '')) || (await loginVu(String(compte))) || '';
     if (p === 'leboncoin') { const a = (await chrome.storage.local.get('vrmLbcCompte')).vrmLbcCompte; return a && cleCompteCapte(a.id) === String(compte) ? String(a.name || '') : ''; }
+    // 5.608 (11 déc., Julien : « le robot doit dire sur quel compte VC il est connecté ») : il n'y avait AUCUN cas Vestiaire ici
+    // — le robot disait « Allumé sur Vestiaire Collective. » sans compte. Le pseudo lu par la page (`vrmPseudosSites`), sinon
+    // le n° du compte (son identité, jamais un nom deviné).
+    if (p === 'vestiaire') { const m = (await chrome.storage.local.get(PSEUDOS_SITES))[PSEUDOS_SITES] || {}; const n = m['vestiaire:' + String(compte)]; return pseudoSiteValide(n) ? String(n) : (/^\d{1,15}$/.test(String(compte)) ? 'n°\u00a0' + String(compte) : ''); }
   } catch (_) {}
   return '';
 }
@@ -35121,7 +35125,7 @@ async function bordereauxUnPdf(msg, sender) {
 //  Vinted : ses lignes `vinted_accounts` (owner = sa session) ; Leboncoin : `lbc_accounts` (les comptes à lui, même règle
 //  que `comptesMiens`) ; Vestiaire : `vc_session.comptes` ; eBay : `ebay_comptes.comptes` (aucun jeton n'y est). Lectures
 //  PROJETÉES (jamais `select=data` entier). Rien n'agit d'ici : agir se fait sur le compte de l'onglet, comme toujours.
-// 5.607 — le nom de SON compte eBay pour le robot : un seul compte eBay relié dans VRM ⇒ son nom ; zéro, plusieurs ou
+// 5.615 — le nom de SON compte eBay pour le robot : un seul compte eBay relié dans VRM ⇒ son nom ; zéro, plusieurs ou
 //  lecture ratée ⇒ '' (le robot dit « Allumé sur eBay. »). Projection `data->comptes` seulement.
 async function nomEbayRobot() {
   let rows = null;
@@ -35563,6 +35567,8 @@ async function accueilEtat() {
   // La photo de profil déjà lue au passage (5.586 `avatarsites`, Leboncoin et Vestiaire) — jamais une requête de plus.
   const av = l.vrmAvatarsSites && typeof l.vrmAvatarsSites === 'object' ? l.vrmAvatarsSites : {};
   for (const [s, c] of [['leboncoin', lbc], ['vestiaire', vc]]) { const m = c && av[s + ':' + c.id]; if (m && /^https:\/\//.test(String(m.url || ''))) c.photo = String(m.url); }
+  // 5.608 : le pseudo Vestiaire lu par la page (`vrmPseudosSites`) — l'Accueil dit « Connecté · pseudo » comme pour Vinted.
+  if (vc && !vc.nom && av['vestiaire:' + vc.id] && pseudoSiteValide(av['vestiaire:' + vc.id].nom)) vc.nom = String(av['vestiaire:' + vc.id].nom);
   const sites = [
     { site: 'vinted', onglets: ong ? ong.vinted : null, compte: vin && vin.uid ? { id: vin.uid, nom: vin.login || '' } : null, deux: !!(ici && Array.isArray(ici.comptesOnglets) && ici.comptesOnglets.length > 1) },
     { site: 'leboncoin', onglets: ong ? ong.leboncoin : null, compte: lbc },
@@ -35601,7 +35607,7 @@ async function gardeIciPour(p) {
   const re = PREFIXE_FILE_SITE[p]; if (!re) return 0;
   return l.reduce((s, e) => s + e.rows.filter((r) => re.test(String(r.id))).length, 0);
 }
-// ══ 5.607 (11 déc., `robotrelie`) — LE ROBOT NE DIT PLUS « PAS RELIÉ » SANS PREUVE ═══════════════════════════════════
+// ══ 5.615 (11 déc., `robotrelie`) — LE ROBOT NE DIT PLUS « PAS RELIÉ » SANS PREUVE ═══════════════════════════════════
 // Julien (11 déc., 17:18, vinted.fr/inbox) : le robot disait « Pas relié à VRM. » alors que la pastille N°234 et le bouton VRM
 // étaient là. CAUSE MESURÉE : `capteIci` rendait `relie: !!(cx && cx.connecte === true)` — or `authEtatRapide` a TROIS états
 // et rend `connecte: null` (« pas su ») quand le jeton (une heure de vie) est à renouveler et que le renouvellement n'a pas
@@ -35630,7 +35636,10 @@ async function lienVrmRobot(attenteMs = 3000) {
   // `connecte: false` sans session relue (déconnecté entre-temps) : le stockage relu le dira à la question suivante.
   return { relie: null, preuve: 'pas-su' };
 }
-async function capteIci(url, tabId) {
+// 5.608 (11 déc.) `essai` : la page n'a pas encore dit son compte (Vestiaire : `vcmoi` arrive après le chargement) ⇒ le robot
+// redemande (3 essais, 2 s) SANS consommer le bonjour des 4 h — avant, le premier appel prenait le bonjour sans compte.
+const CAPTE_ESSAIS_COMPTE = 3;
+async function capteIci(url, tabId, essai = 0) {
   // Les outils de ses comptes d'achat (Kops, V-tools) : le robot y dit bonjour et ce que la lecture a RANGÉ (bilan 5.584).
   let hote = ''; try { hote = new URL(String(url || '')).hostname; } catch (_) {}
   const outil = typeof tiersOutilDe === 'function' ? tiersOutilDe(hote) : null;
@@ -35642,19 +35651,20 @@ async function capteIci(url, tabId) {
     return { ok: true, site, outil: true, compte: '', nom: '', relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
   }
   const o = await compteOngletCapte(url, tabId).catch(() => ({ p: plateformeDe(url), id: '' }));
-  // 5.607 : eBay — l'extension y range l'étiquette prépayée d'une commande (sur la demande de VRM) ; le robot dit bonjour,
+  // 5.615 : eBay — l'extension y range l'étiquette prépayée d'une commande (sur la demande de VRM) ; le robot dit bonjour,
   //   le lien, et ce qu'elle a envoyé (`vrmRobotDits`). Les ventes eBay arrivent dans VRM par eBay lui-même (pas par l'extension).
   if (o.p === 'ebay') {
     const lien = await lienVrmRobot();
     let premier = false;
     try { const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {}; if (!(Date.now() - Number(m.ebay || 0) < CAPTE_ALLUME_MS)) { premier = true; m.ebay = Date.now(); await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); } } catch (_) { premier = false; }
-    // 5.607 : « Allumé sur eBay · compte » — le NOM vient de SA base VRM (`ebay_comptes`, lecture projetée, aucune requête
+    // 5.615 : « Allumé sur eBay · compte » — le NOM vient de SA base VRM (`ebay_comptes`, lecture projetée, aucune requête
     //  vers eBay ni Vinted, aucune lecture de la page) et seulement s'il n'a qu'UN compte eBay relié : avec deux, la page ne
     //  dit pas lequel est ouvert, donc aucun nom (jamais deviné). Lien pas prouvé ⇒ rien lu.
     const nom = lien.relie === true ? await nomEbayRobot().catch(() => '') : '';
     return { ok: true, site: 'ebay', compte: '', nom, relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
   }
   if (!CAPTE_PLATEFORMES.includes(o.p)) return { ok: true, site: null };
+  if (!o.id && Number(essai) < CAPTE_ESSAIS_COMPTE) return { ok: true, site: o.p, attendre: true };
   const lien = await lienVrmRobot();
   let premier = false;
   try {
@@ -35667,7 +35677,7 @@ async function capteIci(url, tabId) {
 }
 // Le robot demande le lien À NOUVEAU (son toucher, ou « pas su » au bonjour) : relu à chaque fois, jamais gardé.
 async function capteLien() { const l = await lienVrmRobot(); return { ok: true, relie: l.relie, lien: l.preuve }; }
-// ══ 5.607 (`robotrelie`) — CE QUE L'EXTENSION A ENVOYÉ À VRM, DIT PAR LE ROBOT, SUR LES QUATRE SITES ═══════════════════
+// ══ 5.615 (`robotrelie`) — CE QUE L'EXTENSION A ENVOYÉ À VRM, DIT PAR LE ROBOT, SUR LES QUATRE SITES ═══════════════════
 // Julien (11 déc.) : « que le robot dise quand l'extension CAPTE quelque chose et quand elle ENVOIE les bordereaux à VRM :
 // “Vente lue · N° 234”, “Bordereau envoyé à VRM · N° 234” — court, juste et prouvé ».
 // <robot-dits-regle>
@@ -36139,7 +36149,7 @@ async function capteLotVol(url, tabId) {
   const p = plateformeDe(url);
   const garde = CAPTE_PLATEFORMES.includes(p) ? await gardeIciPour(p) : null;
   if (r && r.lot) r.lot.details = await detailsCapte(r.lot.p, r.lot.compte, r.lot.ids).catch(() => []);
-  if (r && r.lot) r.lot.nums = await numsLotRobot(r.lot);   // 5.607 : le N° de la pastille, par identité
+  if (r && r.lot) r.lot.nums = await numsLotRobot(r.lot);   // 5.615 : le N° de la pastille, par identité
   return Object.assign({}, r, { garde });
 }
 // ══ CE NAVIGATEUR, POUR LA PAGE « EXTENSION » DE L'APP (5.409, 19 nov., demande H) ════════
@@ -40043,7 +40053,7 @@ async function travailEtiquetteEbay({ orderId, domaine, pseudo, apprendre, appri
     let ok = false;
     try { ok = (await supabaseUpsert('app_data', [{ id: 'ebay_label_' + orderId, data: { type: 'etiquette-ebay', source: 'extension', orderId, pdfB64: btoa(bin), filename: `Etiquette-eBay-${orderId}.pdf`, capturedAt: Date.now(), version: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
     if (!ok) { await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ko' }).catch(() => false); await finir('echec', 'ecriture'); return; }
-    await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ok' }).catch(() => false);   // 5.607 : la base a RANGÉ l'étiquette
+    await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ok' }).catch(() => false);   // 5.615 : la base a RANGÉ l'étiquette
     await poserEtatEtiqEbay((s) => {
       const t = Date.now();
       const faits = Object.assign({}, s.faits || {}); faits[orderId] = t;
@@ -49936,6 +49946,7 @@ async function rangerVcAchatsMaintenant(m) {
       productId: x.productId || p.productId || '', nom: x.nom || p.nom || '',
       etat: x.etat || p.etat || '', date: x.date || p.date || '', montant: x.montant || p.montant || null,
       suivi: x.suivi || p.suivi || '', transporteur: x.transporteur || p.transporteur || '',
+      photo: (typeof x.photo === 'string' && /^https:\/\/images\.vestiairecollective\.com\//i.test(x.photo) ? x.photo : '') || p.photo || '',   // 5.608
       vuAt: now, premiereVue: p.premiereVue || now,
       compte: (m.compte && /^[\w-]{1,40}$/.test(String(m.compte))) ? String(m.compte) : (p.compte || ''),
     };
@@ -50022,7 +50033,7 @@ async function rangerVcTimeline(m, compte) {
         let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
         const ok = await supabaseUpsert('app_data', [{ id: 'vc_label_' + pid, data: { productId: pid, at: new Date().toISOString(), taille: buf.length, suivi: m.suivi || '', transporteur: m.transporteur || '', compte: compte || '', b64: btoa(bin) } }], 'id');
         if (ok === true) bord = { id: 'vc_label_' + pid, at: new Date().toISOString() };
-        // 5.607 (`robotrelie`) : le robot de la page Vestiaire le dit — rangé (lot, identité du produit) ou pas rangé.
+        // 5.615 (`robotrelie`) : le robot de la page Vestiaire le dit — rangé (lot, identité du produit) ou pas rangé.
         if (ok === true) await capteVc('bordereaux', compte, [{ id: pid }]).catch(() => null);
         else { const cVc = await compteVcCapte(compte).catch(() => ''); await robotBordereauPasRange('vestiaire', cVc, 'vc_label_' + pid, '').catch(() => false); }
       } else noterDiag('vc_bordereau_illisible');
@@ -57319,35 +57330,45 @@ const AVATAR_SITES_MEMO = 'vrmAvatarsSites';
 const AVATAR_SITES_REECRIRE_MS = 24 * 3600e3;
 const AVATAR_SITES_URL = {
   leboncoin: /^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\/[^\s"'<>\\]{1,400}$/i,
-  vestiaire: /^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i,
+  // 5.608 : aussi une adresse redimensionnée (`…/w=128,…/profil/…`), toujours sous images.vestiairecollective.com et `/profil/`.
+  vestiaire: /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i,
 };
+// 5.608 (11 déc.) LE PSEUDO PUBLIC du compte de l'onglet (Vestiaire : `username`, celui que voient ses acheteurs) — rangé à côté de
+// la photo (`profils_sites.vestiaire[id].nom`) et gardé dans CE navigateur (`vrmPseudosSites`) pour le robot : « Allumé sur
+// Vestiaire Collective · pseudo ». Jamais un prénom, jamais deviné, jamais effacé par du vide.
+const PSEUDOS_SITES = 'vrmPseudosSites';
+function pseudoSiteValide(n) { return /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(String(n == null ? '' : n)); }
 function avatarSiteValide(site, url) {
   const u = String(url == null ? '' : url), re = AVATAR_SITES_URL[site];
   return !!(re && re.test(u) && !/missing_avatar|default_avatar|avatar_default/i.test(u));
 }
-async function surAvatarSiteVu(site, compte, url, compteOnglet) {
+async function surAvatarSiteVu(site, compte, url, compteOnglet, nom) {
   const id = String(compte == null ? '' : compte);
   if (!compteOnglet || id !== String(compteOnglet)) return { ok: false, code: 'autre-compte' };
-  return noterAvatarSite(site, id, url);
+  return noterAvatarSite(site, id, url, nom);
 }
-async function noterAvatarSite(site, compte, url) {
+async function noterAvatarSite(site, compte, url, nom0) {
   const id = String(compte == null ? '' : compte);
   if (!AVATAR_SITES_URL[site] || !/^[\w-]{1,64}$/.test(id)) return { ok: false, code: 'compte' };
-  if (!avatarSiteValide(site, url)) return { ok: false, code: 'url' };          // jamais du vide, jamais une photo par défaut
+  // 5.608 : le pseudo (Vestiaire) arrive seul ou avec la photo ; une photo invalide ne part pas, le pseudo si.
+  const nom = site === 'vestiaire' && pseudoSiteValide(String(nom0 == null ? '' : nom0).trim()) ? String(nom0).trim() : '';
+  const photoOk = avatarSiteValide(site, url);
+  if (!photoOk && !nom) return { ok: false, code: 'url' };          // jamais du vide, jamais une photo par défaut
+  if (nom) { try { const p = (await chrome.storage.local.get(PSEUDOS_SITES))[PSEUDOS_SITES] || {}; if (p[site + ':' + id] !== nom) { p[site + ':' + id] = nom; await chrome.storage.local.set({ [PSEUDOS_SITES]: Object.fromEntries(Object.entries(p).slice(-40)) }); } } catch (_) {} }
   const cle = site + ':' + id;
   let memo = {};
   try { memo = (await chrome.storage.local.get(AVATAR_SITES_MEMO))[AVATAR_SITES_MEMO] || {}; } catch (_) { memo = {}; }
   const m = memo[cle];
-  if (m && m.url === url && Date.now() - Number(m.at || 0) < AVATAR_SITES_REECRIRE_MS) return { ok: true, deja: true };
+  if (m && (!photoOk || m.url === url) && (!nom || m.nom === nom) && Date.now() - Number(m.at || 0) < AVATAR_SITES_REECRIRE_MS) return { ok: true, deja: true };
   const lueLe = new Date().toISOString();
   const w = await modifierLigneCas(AVATAR_SITES_LIGNE, (d0) => {
     const d = d0 && typeof d0 === 'object' ? d0 : {};
     const s = Object.assign({}, d[site] && typeof d[site] === 'object' ? d[site] : {});
-    s[id] = Object.assign({}, s[id] && typeof s[id] === 'object' ? s[id] : {}, { photo: { url: String(url), lueLe } });
+    s[id] = Object.assign({}, s[id] && typeof s[id] === 'object' ? s[id] : {}, photoOk ? { photo: { url: String(url), lueLe } } : {}, nom ? { nom, nomLuLe: lueLe } : {});
     return Object.assign({}, d, { v: CODE_VERSION, [site]: s });
   });
   if (w !== true) return { ok: false, code: w === null ? 'lecture' : 'ecriture' };
-  memo[cle] = { url: String(url), at: Date.now() };
+  memo[cle] = { url: photoOk ? String(url) : (m && m.url) || '', nom: nom || (m && m.nom) || '', at: Date.now() };
   try { await chrome.storage.local.set({ [AVATAR_SITES_MEMO]: Object.fromEntries(Object.entries(memo).slice(-40)) }); } catch (_) {}
   try { notifierApp({ type: 'maj', quoi: 'avatars' }); } catch (_) {}
   return { ok: true };
@@ -58555,7 +58576,7 @@ function tiersBilan(code, o, q, trace, rate) {
   const prix = q.achats.filter((a) => a.montantIncertain === true).length;
   if (prix) anomalies.push({ code: 'prix-non-pose', n: prix });
   const ecartes = {}; for (const [k, v] of Object.entries(q.ecartes || {})) ecartes[k] = v;
-  // 5.607 (`kopsbilan`) : le nom d'un compte d'achat = son pseudo rangé (par identifiant), sinon celui de la rangée.
+  // 5.615 (`kopsbilan`) : le nom d'un compte d'achat = son pseudo rangé (par identifiant), sinon celui de la rangée.
   const nomDe = (x) => { const c = x.id ? (o.comptes || {})['id:' + x.id] : null; return String((c && c.pseudo) || x.pseudo || ''); };
   const parCompte = rate ? null : Object.values(trace.parCompte || {}).map((x) => ({ nom: nomDe(x), nouveaux: x.nouveaux, maj: x.maj })).sort((a, b) => (b.nouveaux + b.maj) - (a.nouveaux + a.maj));
   return { source: code, compte: '', vue: q.achats.length || !q.comptes.length ? 'achats' : 'comptes', lus: q.achats.length,
@@ -58594,7 +58615,7 @@ function tiersAppliquer(o, q, trace) {
     if (diff) change = true;
     // 5.584 (<bilan-lecture>) : CETTE passe, par identité — nouveau (jamais rangé), mis à jour, ou déjà identique.
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange'; if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
-      // 5.607 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
+      // 5.615 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
       if (trace.parCompte && (v === 'nouveau' || v === 'maj')) { const ck = neuf.compteId ? 'id:' + neuf.compteId : neuf.compte ? 'p:' + String(neuf.compte).toLowerCase() : ''; const e = trace.parCompte[ck] || (trace.parCompte[ck] = { id: neuf.compteId || '', pseudo: neuf.compte || '', nouveaux: 0, maj: 0 }); if (!e.pseudo && neuf.compte) e.pseudo = neuf.compte; e[v === 'nouveau' ? 'nouveaux' : 'maj']++; } }
     neuf.vuLe = maintenant;
     if (k && k !== neuf.cle) delete o.achats[k];
@@ -58611,7 +58632,7 @@ function tiersAppliquer(o, q, trace) {
     if (c.depasse === true && rec.depasse !== true) { rec.depasse = true; plus = true; }
     if (plus) { change = true; if (trace) trace.complements = (trace.complements || 0) + 1; }
   }
-  // 5.607 (`kopsbilan`) : les comptes JAMAIS rangés avant cette passe (un pseudo déjà connu qui reçoit son identifiant
+  // 5.615 (`kopsbilan`) : les comptes JAMAIS rangés avant cette passe (un pseudo déjà connu qui reçoit son identifiant
   //  n'est pas « nouveau » : le même compte).
   const comptesAvant = new Set(Object.keys(o.comptes)), pseudosAvant = new Set(Object.values(o.comptes).map((x) => String((x && x.pseudo) || '').toLowerCase()).filter(Boolean));
   for (const c of q.comptes) if (tiersPoserCompte(o, c, maintenant)) change = true;

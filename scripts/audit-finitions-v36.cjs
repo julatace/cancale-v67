@@ -33,7 +33,7 @@ const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? 
 const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
 const sur = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
 
-const FICHIERS = ['src/repriseNumero.js', 'src/themeMineral.js', 'api/_lib/transporteurs.js', 'src/App.jsx', 'src/design/fusion.css', 'src/styles-colis-colonnes.css', 'src/styles-annonces-ventes.css'];
+const FICHIERS = ['src/repriseNumero.js', 'src/themeMineral.js', 'api/_lib/transporteurs.js', 'src/App.jsx', 'src/numerosNouvelles.js', 'src/ecrans/Republier.jsx', 'src/i18n/langues/fr/republierGuide.js', 'src/design/fusion.css', 'src/styles-colis-colonnes.css', 'src/styles-annonces-ventes.css'];
 async function charger(mut) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'finitions-v36-'));
   const T = {};
@@ -73,7 +73,14 @@ function verifier(M, dit) {
   }
   dit(/numArchive:String\(paire\.numAffiche\)/.test(app), 'N', '« Remettre en vente » garde le N° d’archive dans son suivi (`vrm_repub_main.numArchive`)');
   dit(/archivesAEcrire\(\{ enLigneIds: items\.map\(\(x\) => x\.id\), recrees: recreesEff, numeros: nextNum, anciens: anciensArchive,/.test(app) && /reattribue: \{ de: ae\[nid\]\.de, vers: ae\[nid\]\.vers, at: new Date\(\)\.toISOString\(\), archive: true \}/.test(app), 'N', 'l’app pose `reattribue` (la liste « à écrire sur tes cartons » existante) — pas une seconde liste');
-  dit(/const reattribueAEcrire = \(f\) => !!\(f && f\.reattribue && !f\.reattribue\.ecrit && cleNum\(f\.numero\) === cleNum\(f\.reattribue\.vers\)\);/.test(app) && !/'Ancien numéro : il ne se redonne pas'/.test(app) && /export function changementNumeroPresent\(/.test(lire('src/numerosNouvelles.js')), 'N', 'la liste reste `reattribueAEcrire` ; (11 déc., décision de Julien) plus de carte « à écrire » : le N° changé n’est qu’une ligne passive (`changementNumeroPresent`)');
+  // (11 déc., « N° sans suggestion », décision de Julien) La liste « à écrire » est retirée : le N° changé (archive comprise) se dit
+  // dans la fiche d'un article PRÉSENT (`changementNumeroPresent`), et « il ne se redonne pas » se dit là où l'archive se remet en
+  // vente (Republier, `rg.num.archive`). La règle reste vérifiée, à sa nouvelle place.
+  const nn = sansCommentaires(T['src/numerosNouvelles.js'] || ''), rep = sansCommentaires(T['src/ecrans/Republier.jsx'] || ''), rgFr = T['src/i18n/langues/fr/republierGuide.js'] || '';
+  dit(/const reattribueAEcrire = \(f\) => !!\(f && f\.reattribue && !f\.reattribue\.ecrit && cleNum\(f\.numero\) === cleNum\(f\.reattribue\.vers\)\);/.test(app)
+    && /export function changementNumeroPresent\(fiche, \{ present = false, vendu = true/.test(nn) && /if \(present !== true \|\| vendu !== false\) return null;/.test(nn)
+    && /paire\.archive \? tr\('rg\.num\.archive'/.test(rep) && /"rg\.num\.archive": "[^"]*ancien numéro : il ne se redonne pas/.test(rgFr),
+    'N', '`reattribueAEcrire` reste ; le N° changé se dit dans la fiche d’un article présent ; « ancien numéro : il ne se redonne pas » est dit à la remise en vente');
   // ── C (point 4)
   dit(!/vrm-colis-fraicheur/.test(app), 'C', 'Colis : la ligne de fraîcheur du bas n’est plus rendue');
   // (9 nov., lot AG) La puce elle-même est partie : la seule voix est la ligne de fraîcheur UNIQUE du haut de l'app.
@@ -108,6 +115,8 @@ function verifier(M, dit) {
 }
 
 const MUTATIONS = [
+  ['N', 'le N° changé dit aussi pour un article vendu', 'src/numerosNouvelles.js', (t) => t.replace('if (present !== true || vendu !== false) return null;', 'if (present !== true) return null;')],
+  ['N', '« il ne se redonne pas » perdu à la remise en vente', 'src/i18n/langues/fr/republierGuide.js', (t) => t.replace('ancien numéro : il ne se redonne pas', 'ancien numéro')],
   ['N', 'tout l’historique ressorti (anciens ignorés : les fiches suffisent)', 'src/repriseNumero.js', (t) => t.replace("const de = String(anciens[a] == null ? '' : anciens[a]).trim();", "const de = String(anciens[a] == null ? ((numeros || {})[a] || {}).numero || '' : anciens[a]).trim();").replace("if (!recrees || typeof recrees !== 'object' || !anciens || typeof anciens !== 'object') return out;", "if (!recrees || typeof recrees !== 'object') return out; anciens = anciens || {};")],
   ['N', '« C’est écrit » oublié : la ligne revient', 'src/repriseNumero.js', (t) => t.replace('    if (f.reattribue) continue;                                // déjà dit (ou « C\'est écrit »)\n', '')],
   ['N', 'deux nouvelles : on devine', 'src/repriseNumero.js', (t) => t.replace('    if (parAncien[a].length !== 1) continue;                   // ambigu : on ne devine pas\n', '')],
