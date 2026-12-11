@@ -122,7 +122,7 @@ import { publierDepartsVinted } from '../departVente.js';
 import { quandRelu } from '../fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J } from '../fraicheur.js';
 import { venduesParMail, annonceDeVente, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (2 déc.) plus de « Relier à l'annonce » : le lien vente ↔ annonce est AUTOMATIQUE (identité)
-import { ventesPasRelues } from '../ventes/ventesPasRelues.js';   // (11 déc., urgence ventes)
+import { ventesPasRelues, publierPasRelues } from '../ventes/ventesPasRelues.js';   // (11 déc., urgence ventes)
 import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
 import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from '../venteEmailFraiche.js';
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
@@ -10735,6 +10735,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     ventesEmail, ecarte: acctOff, nomDe: accNameOf }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff]);
+  useEffect(() => { publierPasRelues(ventesPasReluesL); }, [ventesPasReluesL]);   // (11 déc.) le robot ne redit pas ces comptes
 
   // ⚠️ `entryByTitle` / `entryKeyByTitle` ont été SUPPRIMÉS : ils rendaient la
   // PREMIÈRE entrée au titre égal, donc une paire au hasard dès qu'il y en a

@@ -130,11 +130,12 @@ jobs:
           # 3 100 à 3 860 s de bancs (job 18 à 22 min) contre 2 300 à 2 600 pour les deux autres. aujourdhui-portes-27nov et
           # statut-fiscal passent en part 1, seuils-prevision et iphone-reprise en part 2 : les MÊMES bancs, mêmes réglages
           # (ci-controles.py : identiques).
+          # (11 déc., urgence ventes) + ventes-une-voix (part 2) : jamais deux messages sur la fraîcheur d'un compte (la note, le robot).
           # (11 déc., budget-stable) + francais-filet (Ma journée, Ventes, Messages, Achats) : chaque écran n'emporte que SA part du français.
           - part: 1
             lot: cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal
           - part: 2
-            lot: charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne
+            lot: charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne
           - part: 3
             lot: charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3
     steps:

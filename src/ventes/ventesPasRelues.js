@@ -39,3 +39,16 @@ export function ventesPasRelues({ comptes, lectures, annonces = null, ventesEmai
   }
   return out.sort((x, y) => x.lu - y.lu);
 }
+
+// ── (11 déc.) LES COMPTES QUE LA NOTE NOMME, PUBLIÉS pour le robot ─────────────────────────────────────────────────
+// L'écran Ventes (Comptabilite, propriétaire de la règle) publie les uid qu'il vient de nommer ; le robot (src/conseils/
+// LigneConseil.jsx) les lit et ne redit pas la fraîcheur de CES comptes sur Ventes et Ma journée (une seule voix).
+// Rien de publié ⇒ un ensemble vide (le robot parle comme avant). Un événement `vrm:ventes-pas-relues` dit le changement.
+let _publies = new Set();
+export function publierPasRelues(liste) {
+  const s = new Set((Array.isArray(liste) ? liste : []).map((x) => String((x && x.uid) || '')).filter(Boolean));
+  if (s.size === _publies.size && [...s].every((u) => _publies.has(u))) return;
+  _publies = s;
+  try { window.dispatchEvent(new Event('vrm:ventes-pas-relues')); } catch (_) {}
+}
+export function pasReluesPublies() { return _publies; }

@@ -77,6 +77,7 @@ const DUREES_CI = {
   'vestiaire-tout': 330, 'morceau-perime': 170, 'barre-achats': 141, 'statut-colis': 119, 'journee-coherence': 107, 'garde-ecrans': 59,
   'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
+  'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 90,   // (8 déc.) mesuré ici, 390 px clair et sombre : ~80 s
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s
   'choix-compte': 120,   // (4 déc., selecteur-comptes) mesuré ici par le lanceur, seul : 111 s

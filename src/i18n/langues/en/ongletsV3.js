@@ -121,7 +121,7 @@ export default {
   "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). A refunded return stays here.",
   "a3.aRelier": "{n} to link to a sale",
   "a3.aRetirer": "To pick up · {n}",
-  "vpr.ligne": "{nom}'s sales read on {date} · open My sales",
+  "vpr.ligne": "{nom} · sales read on {date}",
   "vpr.autres": {"one": "and {n} other account", "other": "and {n} other accounts"},
   "vpr.titre": "Sales list not read again",
   "vpr.texte": "{nom}'s sales list was last read on {date}. Sales since then are only known from their e-mails: “Latest sales” and “To send” may be incomplete.",

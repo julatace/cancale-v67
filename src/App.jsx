@@ -34077,9 +34077,12 @@ function AppCoeur() {
           // chez Julien jujuf38 (6 j) ET julatace35260 (3 j) — seul le premier
           // était nommé, et il ne savait pas qu'il fallait repasser sur l'autre
           // (la règle de la revue 5.165 : chaque compte nommé, avec son âge).
+          // (11 déc., urgence ventes) Ces âges sont ceux de la LISTE DES VENTES (`harvest_*_orders_sold`, la seule lue ici) : chaque
+          // compte porte son `uid` et la date `lu`, pour que le robot dise ce qui est vieux (« Ventes de X lues le … ») et se taise
+          // là où la note « Ventes de X lues le … · ouvre Mes ventes » le dit déjà (src/conseils/regles.js, compte-a-relire).
           const parUid={};
           for(const row of (Array.isArray(rows)?rows:[])){ const m=/^harvest_([^_]+)_/.exec(row&&row.id||''); if(!m||!uidsVivants.has(m[1])||ecartes.has(m[1])) continue; const t=Date.parse(row.cap||''); if(!isNaN(t)&&(parUid[m[1]]==null||t<parUid[m[1]])) parUid[m[1]]=t; }
-          dataAgeComptes=Object.entries(parUid).map(([u,t])=>({login:loginDe(u)||u,jours:Math.max(0,Math.round((Date.now()-t)/86400000))})).filter(x=>x.jours>1).sort((x,y)=>y.jours-x.jours);
+          dataAgeComptes=Object.entries(parUid).map(([u,t])=>({login:loginDe(u)||u,uid:u,lu:t,jours:Math.max(0,Math.round((Date.now()-t)/86400000))})).filter(x=>x.jours>1).sort((x,y)=>y.jours-x.jours);
         }
       }catch(_){/* pas su ⇒ null ⇒ rien d'affiché */}
       if(!stop && ok){

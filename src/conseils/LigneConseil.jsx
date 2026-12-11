@@ -21,6 +21,7 @@ import { lirePublications, CLE_A_TRANCHER } from '../aTrancher.js';
 import { ecouterSauvegarde } from '../ecouteCles.js';
 import { lectureSeuleActive } from '../abonnement/etatAbonnement.js';
 import './conseils.css';
+import { pasReluesPublies } from '../ventes/ventesPasRelues.js';   // (11 déc.) une seule voix sur la fraîcheur d'un compte
 
 // Les règles d'un site écrites ailleurs (eBay : src/ebay/conseils.js, `REGLES_EBAY` et, si besoin, `donneesEbay(ing, maintenant)`).
 // `import.meta.glob` : présent ⇒ chargé avec la ligne ; absent ⇒ rien (aucune erreur).
@@ -177,6 +178,9 @@ export default function LigneConseil({ ecran = 'journee', dansPlace = false, not
   const [sites, setSites] = React.useState(undefined);
   const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => { let vivant = true; chargerSites().then((m) => { if (vivant) setSites(m); }); return () => { vivant = false; }; }, []);
+  // (11 déc.) Les comptes que la note « Ventes de X lues le … » nomme déjà (publiés par l'écran Ventes) : le robot ne les redit pas.
+  const [pasRelues, setPasRelues] = React.useState(pasReluesPublies);
+  React.useEffect(() => { const f = () => setPasRelues(pasReluesPublies()); f(); window.addEventListener('vrm:ventes-pas-relues', f); return () => window.removeEventListener('vrm:ventes-pas-relues', f); }, []);
   const maintenant = Date.now();
   const res = React.useMemo(() => {
     let donnees = donneesRobot(ing, maintenant);
@@ -185,9 +189,9 @@ export default function LigneConseil({ ecran = 'journee', dansPlace = false, not
       if (m && typeof m.donneesEbay === 'function') { try { donnees = { ...donnees, ...m.donneesEbay(ing, maintenant) }; } catch (_) {} }
       if (m && Array.isArray(m.REGLES_EBAY)) regles = regles.concat(m.REGLES_EBAY.map((r) => ({ site: 'ebay', ...r })));
     }
-    return conseiller({ donnees, regles, ecran, memoire: memoire === undefined ? null : memoire, maintenant, contexte: { appareil: estOrdinateur() ? 'ordinateur' : 'telephone' } });
+    return conseiller({ donnees, regles, ecran, memoire: memoire === undefined ? null : memoire, maintenant, contexte: { appareil: estOrdinateur() ? 'ordinateur' : 'telephone', pasRelues } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ing, memoire, sites, ecran]);
+  }, [ing, memoire, sites, ecran, pasRelues]);
   // La place : téléphone (coque du téléphone, src/coque.js) ⇒ 60 px et la gouttière de 22 ; dans la place d'un écran ⇒ sans marge.
   const place = 'vrm-rc-place' + (estTelRc() ? ' is-tel' : '') + (dansPlace ? ' is-dans' : '');
   if (lectureSeuleActive()) return <div className={place} data-robot-ligne="" data-robot-etat="tait" aria-hidden="true"/>;
@@ -199,9 +203,10 @@ export default function LigneConseil({ ecran = 'journee', dansPlace = false, not
   const dit = res.liste.map((c) => c.bulle).filter(Boolean).join(' ');
   if (!premier) {
     // « Pas su » n'est dit qu'après la pose (les écrans propriétaires ont eu le temps de publier) : avant, la place reste vide.
-    const etat = res.etat === 'passu' && Date.now() - T0 < POSE_EXTENSION_MS ? 'encours' : res.etat;
+    // (11 déc.) 'ailleurs' : l'écran le dit lui-même ⇒ la place reste, vide (comme « en cours »), jamais « Tout est à jour ».
+    const etat = res.etat === 'ailleurs' ? 'encours' : res.etat === 'passu' && Date.now() - T0 < POSE_EXTENSION_MS ? 'encours' : res.etat;
     return (
-      <div className={place} data-robot-ligne="" data-robot-etat={etat} role="status">
+      <div className={place} data-robot-ligne="" data-robot-etat={res.etat === 'ailleurs' ? 'ailleurs' : etat} role="status">
         {etat === 'encours' ? null : <div className="vrm-rc-ligne is-calme" key={etat}>
           <div className="vrm-rc-corps"><Robot attitude={etat === 'ajour' ? 'bien' : 'passu'} taille={28}/><span className="vrm-rc-texte"><span>{tr(etat === 'ajour' ? 'rc.ajour' : 'rc.passu')}</span></span></div>
         </div>}

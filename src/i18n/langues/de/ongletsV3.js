@@ -121,7 +121,7 @@ export default {
   "av3.ar.pRetours": "Nicht abgeholte oder zurückgeschickte Pakete auf dem Weg zum Verkäufer. Sie werden bei Ankunft erstattet (E-Mail „… wurde erstattet“). Eine erstattete Rücksendung bleibt hier.",
   "a3.aRelier": "{n} mit einem Verkauf zu verknüpfen",
   "a3.aRetirer": "Abzuholen · {n}",
-  "vpr.ligne": "Verkäufe von {nom} gelesen am {date} · öffne Meine Verkäufe",
+  "vpr.ligne": "{nom} · Verkäufe gelesen am {date}",
   "vpr.autres": {"one": "und {n} weiteres Konto", "other": "und {n} weitere Konten"},
   "vpr.titre": "Verkaufsliste nicht neu gelesen",
   "vpr.texte": "Die Verkaufsliste von {nom} wurde zuletzt am {date} gelesen. Spätere Verkäufe sind nur aus ihren E-Mails bekannt: „Letzte Verkäufe“ und „Zu versenden“ können unvollständig sein.",

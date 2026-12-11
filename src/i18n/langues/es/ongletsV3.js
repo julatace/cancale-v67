@@ -121,7 +121,7 @@ export default {
   "av3.ar.pRetours": "Los paquetes no recogidos o devueltos, de vuelta al vendedor. Se reembolsan a su llegada (correo «… ha sido reembolsado»). Una devolución reembolsada se queda aquí.",
   "a3.aRelier": "{n} por vincular a una venta",
   "a3.aRetirer": "Por recoger · {n}",
-  "vpr.ligne": "Ventas de {nom} leídas el {date} · abre Mis ventas",
+  "vpr.ligne": "{nom} · ventas leídas el {date}",
   "vpr.autres": {"one": "y {n} cuenta más", "other": "y {n} cuentas más"},
   "vpr.titre": "Lista de ventas sin releer",
   "vpr.texte": "La lista de ventas de {nom} se leyó por última vez el {date}. Las ventas posteriores solo se conocen por sus correos: «Últimas ventas» y «Por enviar» pueden estar incompletos.",
