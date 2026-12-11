@@ -148,7 +148,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -474,11 +474,15 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
       lignes[3] = { ...lignes[3], valeur: valeurBenefice(lignes[3].valeur, null, true), attrs: { ...(lignes[3].attrs || {}), 'data-v2-avant-depenses': '', ...lignesBenefice(false, true) } };
     }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
-    const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
+    // (11 déc.) Dès 760 px Statistiques et Factures sont dans la rangée des pilules : la feuille « ⋯ » ne les redit pas.
+    const pages = v4Large ? [] : [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
       <section ref={racine} className="n-arg n-arg-mois n-arg-v4" data-v2-argent-mois="" data-arg-v4="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
+        {/* (10 déc., bugs iPhone) Aucun compte relié sur aucun site (src/aucunCompte.js, PROUVÉ) : l'état vide v4 à la place des
+            chiffres qui attendaient pour toujours (« — », « ouvre Ventes une fois », le paragraphe de l'ancien design). */}
+        {sansCompte ? <div className="n-v4-col" data-arg-v4-sans-compte="">{sansCompte}</div> : <>
         <div className="n-v4a-barre" data-arg-v4-barre="">
-          <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
+          <PilulesArgentV4 avecPages={v4Large} valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else if (k === 'stats') { if (allerStats) allerStats(); } else if (k === 'factures') { if (allerFactures) allerFactures(); } else poserVueV4(k); }}/>
           {/* (10 déc. après-midi) À l'ordinateur, la tête d'Argent n'a pas le « ⋯ » du téléphone : le même rond, à droite des pilules. */}
           {v4Large ? <BoutonIcone libelle={tr('v4.argent')} icone={<IconeV3 nom="points" taille={18}/>} onClick={() => setFeuilleV4(true)} attrs={{ 'data-arg-v4-plus': '' }}/> : null}
         </div>
@@ -492,9 +496,11 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>
           <ParSiteLazy R={R} montant={montant}/>
         </div>}
+        </>}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
           {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
               dans la feuille ; la refermer le rendait introuvable. */}
+          {aRegler}
           <Groupe>
             {QUESTIONS_ARGENT.map((id) => <Rangee key={id} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => choisir(id)} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
           </Groupe>

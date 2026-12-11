@@ -891,7 +891,7 @@ const Sales = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ defa
 // l'app ouverte (un à la fois, jamais pendant le démarrage) : le premier toucher d'un onglet ne passe plus par l'attente
 // d'un morceau — un squelette ou rien pendant une image, puis l'écran (src/chargementSur.js `lazySur`).
 let _ongletsPrecharges = false;
-function prechargerOnglets() {
+function prechargerOnglets(apresGeste) {
   if (_ongletsPrecharges || typeof window === 'undefined') return;
   _ongletsPrecharges = true;
   const liste = [ARegler, VentesNatif, AchatsTableau, RetoursVentes, AnnoncesEgaliteLazy, RetraitsPoints, RienARetirer, ComptaPro, FilsTous];   // (22 nov.) + « À régler » (en tête de Ventes, Achats, Annonces)
@@ -899,9 +899,13 @@ function prechargerOnglets() {
   // (10 déc., quatre cases — budget-vitesse) Ventes s'ouvre sur « En cours » : le tableau et la liste de Terminées · Annulées ·
   // Retours (./natif/ecrans/VentesTableau.jsx, avec TableauTravail ≈ 13 Ko) ne sont plus sur la première image. Préchargé au repos
   // APRÈS le premier geste de la personne (comme la fiche d'une paire) : jamais pendant l'ouverture, toujours avant son toucher.
-  const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
-  const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); repos(() => { try { VentesTableau.precharger && VentesTableau.precharger(); } catch (_) {} }); };
-  for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+  // (11 déc., budget-stable) Le tout part désormais APRÈS le premier geste (`apresGeste`) : le tableau vient en fin de file.
+  if (apresGeste) liste.push(VentesTableau);
+  else {
+    const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); repos(() => { try { VentesTableau.precharger && VentesTableau.precharger(); } catch (_) {} }); };
+    for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+  }
   const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.precharger ? c.precharger() : null; Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
   repos(() => suivant(0));
 }
@@ -1934,7 +1938,12 @@ import "./design/verre-argent.css";   // (16 nov., lot argent-mieux) Argent lisi
 import { useDesignV2, designV2Actif } from "./designV2/reglage.js";
 // ⟦→ ecrans/Comptabilite.jsx #109⟧
 // (21 nov., lot journee-stats) Statistiques · Pilotage et Finances (7 · 30 · 90 j) : le morceau et son modèle (src/aujourdhui/pilotage.js).
-const StatsPilotageV2 = aLaDemandeDiscret(() => import("./aujourdhui/StatsBranche.jsx"));   // l'écran + son modèle (src/aujourdhui/modele.js)
+// (11 déc., bugs-ordi) Pendant que son morceau arrive, le Pilotage tient SA place (un écran de haut au moins) : avant, rien n'était
+// posé (fallback null) et ~1 000 px arrivaient d'un coup au-dessus de la vitrine — la page sautait (CLS 0,38, banc ordi-bugs-10dec X1).
+const StatsPilotageV2Paresseux = lazySur(() => import("./aujourdhui/StatsBranche.jsx"));   // l'écran + son modèle (src/aujourdhui/modele.js)
+const StatsPilotageV2 = function StatsPilotageV2(props) {
+  return <Suspense fallback={<div className="n-ps-place" data-ps-place="" aria-hidden="true" style={{ minHeight: 'max(100vh, 1000px)' }}/>}><StatsPilotageV2Paresseux {...props}/></Suspense>;
+};
 // (19 nov.) « À régler » : chaque chose à faire dans SON onglet — le bloc à la demande, la publication (pastilles) au démarrage.
 const ARegler = aLaDemandeDiscret(() => import("./designV2/ARegler.jsx"));
 import { useARegler } from "./designV2/useARegler.js";
@@ -15057,7 +15066,7 @@ const mergeAndDownloadBordereaux = async (...a) => { try { return await mergeAnd
 // s'ils existent ; un montant absent s'écrit « — » (avant : `fmt(null)` = « 0,00 € »).
 const fmt  = fmtMontant;
 // ⟦→ ecrans/Comptabilite.jsx #181⟧
-const prixCourt = (n) => { const v = Number(n); if (n == null || n === '' || !isFinite(v)) return '—'; const c = Math.round(v * 100) / 100; return (Number.isInteger(c) ? String(c) : c.toFixed(2).replace('.', ',')) + '\u00a0€'; };
+const prixCourt = (n) => { const v = Number(n); if (n == null || n === '' || !isFinite(v)) return '—'; const c = Math.round(v * 100) / 100; return c.toFixed(2).replace('.', ',') + '\u00a0€'; };   // (10 déc.) toujours deux décimales (« 28,00 € »)
 // ⟦→ ecrans/Compta.jsx #13⟧
 const uid  = () => Math.random().toString(36).slice(2,9);
 const tod  = () => new Date().toLocaleDateString('fr-FR');
@@ -17696,7 +17705,9 @@ function ScreenHead({ icon, title, desc, right, principal, sous, phrase, date = 
   const Titre = React.useContext(DansEspacePlateforme) ? 'h2' : 'h1';
   // (20 nov., lot argent-natif) `titreCoque` : au téléphone, la COQUE pose le grand titre de l'écran (Argent) ; l'en-tête de
   // l'écran ne garde que ce qu'il porte dessous (la ligne comptes, le segmenté) — jamais deux titres « Argent ».
-  const ordiTete = Natif.useOrdinateur();
+  // (11 déc., « UN seuil cohérent ») le grand titre suit la COQUE (MQ_ORDINATEUR, iPad compris) : dans la coque de l'ordinateur
+  // personne d'autre ne le pose (Argent n'avait plus de titre entre 760 et 1023 px).
+  const ordiTete = useOrdinateur();
   if (titreCoque && !ordiTete) return sous || right ? (
     <div className="n-arg-tete" data-tete-coque="">
       {sous ? <div className="vrm-screen-head-sous" data-sous-titre="">{sous}</div> : null}
@@ -18268,6 +18279,8 @@ const CONTEXTE_COQUE_TITRE_ORDI = Object.freeze({ titreRendu: true, voletDetail:
 const ECRANS_TITRE_PAGE_ORDI = new Set(['extension', 'adistance', 'serveur', 'connexions']);
 // (21 nov., onglets-menu — audit du 20 nov. §1.3 « deux recherches sur le même écran ») Les écrans qui portent LEUR recherche :
 // la coque n'y pose pas sa loupe (une seule recherche à l'écran).
+// (11 déc.) La rangée d'Argent dès 760 px, la même sur chaque page d'Argent (voir ArgentNav).
+const ENTREES_ARGENT_LARGE = [['resume', 'v4.ar.mois'], ['annee', 'v4.ar.annee'], ['stats', 'v4.ar.stats'], ['declarer', 'v4.ar.declarer'], ['factures', 'v4.ar.factures']];
 const ECRANS_AVEC_RECHERCHE = new Set(['annonces', 'messages', 'achats', 'emails', 'settings', 'garage']);
 // (21 nov., onglets-menu — audit §1.2 « le grand titre au même endroit partout ») La coque dessine le GRAND TITRE de ces
 // écrans (au téléphone) ; les autres écrivent le leur juste sous la barre — la barre ne double alors jamais leur titre
@@ -21209,10 +21222,15 @@ function ArgentNav({ seg, setTab, comptes = null, panelOff = null }) {
             boutons qu'hier (Mois · Statistiques · Déclarer · Factures, même ordre, mêmes chemins `ONGLET_SEGMENT`) en pilules de la v3.
             Sur Mois, la rangée est posée par l'écran (ArgentMois) : ces quatre pages PUIS ses quatre questions, sur UNE ligne — plus
             deux segmentés empilés. Au téléphone, rien ne change ici (la capsule de la v3, ArgentMois ; cette tête se tait sur Mois). */}
-        {large && seg === 'resume' ? null : large ? <Natif.RangeePilules defile libelle={tr('v2.ar.segments')} attrs={{ 'data-arg-pilules': seg, 'data-v2-argent-seg': seg }}>
-          {SEGMENTS_ARGENT.map((x) => <Natif.Pilule key={x.id} actif={seg === x.id} presse={seg === x.id}
-            onClick={() => { if (x.id !== seg) setTab(ONGLET_SEGMENT[x.id] || 'argent'); }}
-            attrs={{ 'data-section': x.id, 'data-arg-pilule': 'page', 'aria-current': x.id === seg ? 'page' : undefined }}>{tr('v2.ar.seg.' + x.id)}</Natif.Pilule>)}
+        {/* (11 déc., décision de Julien : « même navigation pour Mois et Statistiques ») Les cinq entrées de la rangée de Mois
+            (src/natif/ecrans/ArgentV4.jsx `PilulesArgentV4 avecPages`), dans le même ordre : Mois · Année · Statistiques · Déclarer
+            · Factures. Mois et Année ouvrent Argent sur leur vue (la vue se pose avant d'y aller). */}
+        {large && seg === 'resume' ? null : large ? <Natif.RangeePilules defile libelle={tr('v2.ar.segments')} attrs={{ 'data-arg-pilules': seg, 'data-v2-argent-seg': seg, 'data-arg-nav-large': '' }}>
+          {ENTREES_ARGENT_LARGE.map(([id, cle]) => <Natif.Pilule key={id} actif={seg === id} presse={seg === id}
+            onClick={() => { if (id === seg) return;
+              if (id === 'resume' || id === 'annee') { import('./natif/ecrans/ArgentV4.jsx').then((m) => { m.poserVueArgentV4(id === 'annee' ? 'annee' : 'mois'); setTab(ONGLET_SEGMENT.resume); }, () => setTab(ONGLET_SEGMENT.resume)); return; }
+              setTab(ONGLET_SEGMENT[id] || 'argent'); }}
+            attrs={{ 'data-section': id, 'data-arg-pilule': 'page', 'aria-current': id === seg ? 'page' : undefined }}>{tr(cle)}</Natif.Pilule>)}
         </Natif.RangeePilules>
         : <SegmentV2 label={tr('v2.ar.segments')} value={seg} onChange={(id) => { if (id !== seg) setTab(ONGLET_SEGMENT[id] || 'argent'); }} attrs={{ 'data-v2-argent-seg': seg }}
           options={SEGMENTS_ARGENT.map((x) => ({ v: x.id, l: tr('v2.ar.seg.' + x.id), data: { 'data-section': x.id, 'aria-current': x.id === seg ? 'page' : undefined } }))}/>}
@@ -31635,11 +31653,19 @@ function AppCoeur() {
   // posé avant l'affichage (plus d'image pleine puis vide).
   // (21 nov., fluidité) Une fois le premier écran PRÊT (ou au plus 20 s), les morceaux des onglets principaux se
   // préchargent au repos (`prechargerOnglets`).
+  // (11 déc., budget-stable — Julien : « ne charger que ce qu'on voit ») ET seulement après le PREMIER GESTE de la
+  // personne (toucher, clavier, molette) : l'ouverture ne charge que l'écran montré ; le reste part au repos, avant
+  // son deuxième toucher. budget-vitesse ne mesure plus un préchargement tombé ou non dans sa fenêtre (bimodal).
   React.useEffect(() => {
-    let n = 0, t = 0;
-    const voir = () => { n++; let pret = false; try { pret = !!document.querySelector('.vrm-main [data-attente="pret"], .vrm-main [data-attente="plafond"]'); } catch (_) {} if (pret || n > 40) { t = setTimeout(prechargerOnglets, 1500); return; } t = setTimeout(voir, 500); };
+    // Sans aucun geste, au plus 60 s après l'écran prêt : hors de la fenêtre de budget-vitesse (≤ 50 s).
+    let n = 0, t = 0, t2 = 0, pret = false, geste = false, parti = false;
+    const GESTES = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'click'];
+    const lancer = () => { if (parti || !pret || !geste) return; parti = true; clearTimeout(t2); t = setTimeout(() => prechargerOnglets(true), 300); };
+    const auGeste = () => { geste = true; for (const g of GESTES) window.removeEventListener(g, auGeste, true); lancer(); };
+    for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+    const voir = () => { n++; let vu = false; try { vu = !!document.querySelector('.vrm-main [data-attente="pret"], .vrm-main [data-attente="plafond"]'); } catch (_) {} if (vu || n > 40) { pret = true; t2 = setTimeout(() => { geste = true; lancer(); }, 60000); lancer(); return; } t = setTimeout(voir, 500); };
     t = setTimeout(voir, 500);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); clearTimeout(t2); for (const g of GESTES) window.removeEventListener(g, auGeste, true); };
   }, []);
   React.useLayoutEffect(() => {
     const m = document.querySelector('.vrm-main');
@@ -36135,7 +36161,9 @@ function AppCoeur() {
             recherche (touche « / ») et la place des filtres de site de l'écran. */}
         {/* (19 nov.) Un écran natif porte sa recherche dans sa liste : pas de barre du haut d'avant au-dessus de lui. */}
         {/* (20 nov.) Ventes en tableau : sa recherche est dans sa barre d'outils (une seule recherche) ; ⌘K garde le panneau ci-dessous. */}
-        {ordi && !troisVolets && tab !== 'ventes' && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab)}/>} poserSlot={setSlotBarre}/>}
+        {/* (11 déc., décision de Julien : la cloche dans l'île du titre, sur CHAQUE écran) Ventes reçoit la sienne, sans loupe
+            (sa recherche est dans sa barre d'outils) ; à l'ordinateur la barre flotte sur la ligne du titre (src/natif/finitions.css). */}
+        {ordi && !troisVolets && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab) || tab === 'ventes'}/>} poserSlot={setSlotBarre}/>}
         {/* (1er déc., recherche vocale) Le micro ({micLoupe}) est dans CE champ : c'est la seule recherche montée à l'ordinateur
             (`champRechercheOrdi` n'est rendu nulle part) — sans lui, Chrome ordinateur n'avait plus de recherche à la voix. */}
         {/* (19 nov., intégration) Trois volets (Ventes, Annonces natifs) : pas de barre du haut, mais la recherche (⌘K, « / »,

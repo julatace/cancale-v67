@@ -187,9 +187,9 @@
   /* Annonces à l'ordinateur : le titre n'est plus rogné (le voile de la barre collante descendait de 32 px sur lui) et la cloche
      monte sur la ligne du titre, à droite (une île, §7) — plus de bande vide de 120 px avec une cloche seule. */
   @media (min-width: 1024px) {
-    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut::before { display: none !important; }
-    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut { margin-top: -58px !important; margin-left: auto !important; margin-right: 16px !important; width: max-content !important;
+    html:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) > .vrm-barre-haut::before { display: none !important; }
+    html:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) > .vrm-barre-haut { margin-top: -58px !important; margin-left: auto !important; margin-right: 16px !important; width: max-content !important;
       background: transparent !important; box-shadow: none !important; border: 0 !important; pointer-events: none; }
-    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut > * { pointer-events: auto; }
+    html:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) > .vrm-barre-haut > * { pointer-events: auto; }
   }
 }

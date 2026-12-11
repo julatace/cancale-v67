@@ -50,7 +50,7 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
       data-arg-graphe-n={String(P.filter((p) => !p.futur).length)}>
       <div className="n-v4a-gr-tete">
         <p className="n-v4-lab" data-arg-base="vente">{titre}</p>
-        <p className="n-v4a-gr-total" data-arg-graphe-ecrit=""><b>{totalCts == null ? '—' : eurC(totalCts, montant).replace(/\u202f/g, '\u00a0')}</b>{n != null ? <span>{tr('v4.ventes', { n })}</span> : null}</p>
+        <p className="n-v4a-gr-total" data-arg-graphe-ecrit=""><b data-v4-inconnu={totalCts == null ? '' : undefined}>{totalCts == null ? '—' : eurC(totalCts, montant).replace(/\u202f/g, '\u00a0')}</b>{n != null ? <span>{tr('v4.ventes', { n })}</span> : null}</p>
       </div>
       <div className={cx('n-v4a-gr-zone', t && 'is-touche')} role="img" {...tAttrs}
         aria-label={tr('v4g.aria', { titre, total: totalCts == null ? '—' : eurC(totalCts, montant) }) + (t ? ' · ' + dateLongue(t) + ' · ' + valeurPoint(t, i) : '')}>

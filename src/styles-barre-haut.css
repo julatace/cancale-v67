@@ -56,6 +56,9 @@
    recherche qui se resserre (banc scripts/bancs/ecrans-restes.cjs, C1). */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .vrm-main > .vrm-barre-haut > .vrm-barre-haut-droite { flex: 0 0 auto; }
+  /* (11 déc., bugs-ordi) Messages : la pastille d'état de l'extension (46 px) arrive après coup dans la barre — la barre passait
+     de 60 à 68 px et toute la page descendait de 8 px (CLS 0,05 à 0,08). Le créneau garde la hauteur des ronds (44). */
+  html body .vrm-app-shell .vrm-main[data-ecran="messages"] > .vrm-barre-haut > .vrm-barre-haut-droite { height: 44px !important; align-items: center !important; }
   .vrm-main > .vrm-barre-haut > .vrm-recherche { min-width: 140px; }
   .vrm-main > .vrm-barre-haut .vrm-barre-recherche { min-width: 0; }
 }

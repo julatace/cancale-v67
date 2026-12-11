@@ -16,7 +16,8 @@
 //   V4 LE PIED (2.30) — ni « Vendus ailleurs » ni le bilan des données sous Ventes ;
 //      « Compte qui vend le mieux » n'est plus dans Ventes (une place : Statistiques) ;
 //   V5 LES MOTS — ni « à poster », ni « à expédier », ni « en transit » dans Ventes ;
-//   V6 LES ZÉROS (3.5) — aucun « ,00 € » (centimes inutiles) dans Ventes ;
+//   V6 LES CENTIMES — (10 déc., « fais tout » : « 28,00 € » partout) aucun prix sans ses deux décimales dans Ventes
+//      (avant le 10 déc. : aucun « ,00 € ») ;
 //   V7 LES COMPOSANTS — vignette sans photo = `PhotoVide`, N° = `Numero` (jamais
 //      la pastille blanche en sombre) ;
 //   V8 LES COULEURS — aucun texte bleu en aplat d'accent (`C.accent`) ; aucun rouge ;
@@ -154,7 +155,7 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // V5 — les mots écartés (src/libelles.js), dans ce que Ventes écrit.
   const mots = (texteZones.match(/\bà poster\b|\bà expédier\b|\ben transit\b|\bexpédiés\b/gi) || []);
   // V6 — les zéros.
-  const zeros = (texteZones.match(/\d[\d   ]*,00\s?€/g) || []);
+  const zeros = (texteZones.match(/(?<![\d,])\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?€/g) || []).filter((m) => !/,\d\d[\u202f\u00a0 ]?€$/.test(m));   // (10 déc.) les prix SANS centimes
   // V7 — les composants.
   // (26 nov., natif) Une rangée de vente sans photo CHARGÉE porte la vignette vide commune (`Vignette`, `data-n-sans-photo`) —
   // jamais une image cassée ni un carré vide improvisé.
@@ -305,7 +306,7 @@ async function tournee(nav, { W, theme, scenario }) {
   if (scenario === 'jeu' || scenario === 'gros') {
     dit(!t.resultats, 'V3', `${T} Terminées : plus de « N sur N résultats »`, t.resultats);
     dit(!t.mots.length, 'V5', `${T} Terminées : aucun mot écarté`, t.mots.join(' ¦ '));
-    dit(!t.zeros.length, 'V6', `${T} Terminées : aucun « ,00 € »`, t.zeros.join(' ¦ '));
+    dit(!t.zeros.length, 'V6', `${T} Terminées : chaque prix à deux décimales`, t.zeros.join(' ¦ '));
     dit(!t.bleus.length && !t.rouges.length && !t.ambres.length, 'V8', `${T} Terminées : ni texte bleu, ni rouge, ni ambre sans geste`, JSON.stringify({ bleus: t.bleus.slice(0, 4), rouges: t.rouges.slice(0, 4), ambres: t.ambres.slice(0, 4) }));
     if (tel) dit(!t.petits.length, 'V9', `${T} Terminées : commandes de 44 px au doigt`, t.petits.slice(0, 8).join(' ¦ '));
     dit(!t.debord, 'G', `${T} Terminées : rien ne déborde`);
@@ -330,7 +331,7 @@ async function tournee(nav, { W, theme, scenario }) {
       const v = await MESURE(o.pg, { tel, sombre });
       await capture(o.pg, `e2-${scenario}-${W}-${theme}-${seg}`);
       dit(!v.mots.length, 'V5', `${T} ${seg} : aucun mot écarté`, v.mots.join(' ¦ '));
-      dit(!v.zeros.length, 'V6', `${T} ${seg} : aucun « ,00 € »`, v.zeros.join(' ¦ '));
+      dit(!v.zeros.length, 'V6', `${T} ${seg} : chaque prix à deux décimales`, v.zeros.join(' ¦ '));
       dit(v.nums >= 1 && !v.numsBlancs, 'V7', `${T} ${seg} : chaque N° est une plaque lisible (${v.nums}), encre/fond ≥ 4,5 en sombre`, JSON.stringify({ blancs: v.numsBlancs }));
       dit(!v.bleus.length && !v.rouges.length && !v.ambres.length, 'V8', `${T} ${seg} : ni texte bleu, ni rouge, ni ambre sans geste`, JSON.stringify({ bleus: v.bleus.slice(0, 4), rouges: v.rouges.slice(0, 4), ambres: v.ambres.slice(0, 4) }));
       if (tel) dit(!v.petits.length, 'V9', `${T} ${seg} : commandes de 44 px au doigt`, v.petits.slice(0, 8).join(' ¦ '));
