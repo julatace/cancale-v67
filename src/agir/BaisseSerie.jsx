@@ -13,6 +13,7 @@ import { useFaitsAgir, agirMaintenant, envoyerSerie } from './porte.js';
 import { texteRaison, IssueOuSuivi } from './Agir.jsx';
 import { bilanSerie } from './issueSerie.js';   // (11 déc., recherche-historique) l'issue de CHAQUE article, « fait » seulement relu
 import { gardePrixRegle } from '../gardePrix.js';
+import { seuilGardeApp } from './gardeApp.js';   // (7 déc., revue n° 51) SON seuil, celui que l'extension relit
 
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
 export const prixBaisse = (prix, pct) => { const p = Number(prix), x = Number(pct); if (!(p > 0) || !(x >= 1 && x <= 90)) return null; const c = Math.round(p * (100 - x)); return c >= 100 && c < Math.round(p * 100) ? c / 100 : null; };
@@ -32,7 +33,7 @@ export default function BaisseSerie({ annonces = [], onFermer, autres = null }) 
   const l = (annonces || []).filter((a) => a && a.id != null).map((a) => {
     const v = agirMaintenant('vinted', a.uid, 'baisser', 'file');
     const vers = x >= 1 && x <= 90 ? prixBaisse(a.prix, x) : cibleDe(a);
-    const g = vers == null ? null : gardePrixRegle({ prixC: Math.round(vers * 100), actuelC: Math.round(Number(a.prix) * 100), plancher: null, mode: 'main', confirmeC: confirme ? Math.round(vers * 100) : null });
+    const g = vers == null ? null : gardePrixRegle({ prixC: Math.round(vers * 100), actuelC: Math.round(Number(a.prix) * 100), plancher: null, seuil: seuilGardeApp(), mode: 'main', confirmeC: confirme ? Math.round(vers * 100) : null });
     return { a, v, vers, suspect: !!(g && !g.ok) };
   });
   const partent = l.filter((r) => r.v.ok && r.vers != null);

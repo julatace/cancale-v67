@@ -30,6 +30,7 @@ import ecran_accessibilite from './it/accessibilite.js';   // (17 nov.) audit d'
 import ecran_groupes from './it/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
 import ecran_groupesPro from './it/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_suivi_vente from './it/suiviVente.js';
+import ecran_aidant from './it/aidant.js';   // (16 nov.) partager le stock avec un aidant
 import ecran_envois from './it/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
 import ecran_perso from './it/perso.js';   // (16 nov.) « Modifier ma journée » simple
 import ecran_ventesVerre from './it/ventesVerre.js';   // (15 nov.) Ventes et Achats « Verre dépoli »
@@ -52,6 +53,7 @@ import ecran_ebayAccompagnement from './it/ebayAccompagnement.js';   // (9 déc.
 import ecran_ebayFicheTexte from './it/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
 import ecran_atelierVente from './it/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './it/photoPreuve.js';   // (9 déc., lot photo-preuve)
+import ecran_parcoursAttente from './it/parcoursAttente.js';   // (3 déc., lot photos-parcours)
 import ecran_avenir from './it/avenir.js';
 import ecran_journee_stats from './it/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './it/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
@@ -141,7 +143,9 @@ import ecran_parametres from './it/parametres.js';   // (15 nov.) Paramètres ra
 import ecran_numeros_nouvelles from './it/numeros-nouvelles.js';   // (15 nov.) Les nouvelles annonces sans N°
 import ecran_republie_telephone from './it/republie-telephone.js';   // (15 nov.) Republiée dans l'app Vinted   // (15 nov.) Les nouvelles annonces sans N°
 import ecran_securite_ventes from './it/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
+import ecran_aide_decision from './it/aide-decision.js';   // (16 nov.) Aide à la décision : contre-offre, reste, envoi, argent qui dort
 import ecran_parcours_nouveau from './it/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
+import ecran_satisfaction from './it/satisfaction.js';   // (16 nov.) satisfaction des clients
 import ecran_idees29 from './it/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
 import ecran_confiance_clients from './it/confiance.js';   // (16 nov.) confiance des clients
 import ecran_idees from './it/idees.js';   // (14 nov., idées 154, 157, 158) ligne de temps, autre taille, meilleure heure
@@ -193,6 +197,7 @@ import ecran_ceQuiManque from './it/ceQuiManque.js';   // (20 nov.) chantier « 
 import ecran_compteBloque from './it/compteBloque.js';
 import ecran_reglagesDonnees from './it/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './it/assistantLitige.js';   // (9 déc.) lot litige-assistant
+import ecran_popupsApp from './it/popupsApp.js';   // (7 déc.) lot fix-popups-app
 import ecran_annulees from './it/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './it/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './it/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -274,6 +279,7 @@ export default {
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_groupesPro,
+  ...ecran_aidant,
   ...ecran_perso,
   ...ecran_ventesVerre,
   ...ecran_studio_paires,
@@ -2598,6 +2604,7 @@ export default {
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,
   ...ecran_ebayAccompagnement,
+  ...ecran_parcoursAttente,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2684,6 +2691,7 @@ export default {
   ...ecran_numeros_nouvelles,
   ...ecran_republie_telephone,
   ...ecran_securite_ventes,
+  ...ecran_aide_decision,
   ...ecran_accompagnement_demarrage,
   ...ecran_litiges_tous,
   ...ecran_achats_hors_vinted,
@@ -2709,6 +2717,7 @@ export default {
   ...ecran_ebay_variations,
   ...ecran_ebay_europe,
   ...ecran_offres_photos,
+  ...ecran_satisfaction,
   ...ecran_parrainage20,
   ...ecran_une_question,
   ...ecran_avis_clients,
@@ -2771,4 +2780,5 @@ export default {
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,
+  ...ecran_popupsApp,
 };

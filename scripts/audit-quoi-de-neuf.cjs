@@ -39,6 +39,16 @@ async function verifier(racine, { muet = false } = {}) {
     if (m) for (const x of m[1].matchAll(/^\s*([a-z_]+):/gm)) onglets.add(x[1]);
   }
   dit(onglets.size > 20, `ONGLETS_LIENS lu (${onglets.size} écrans)`);
+  let S = null; try { S = await import(pathToFileURL(path.join(racine, "src/surbrillanceNouveaute.js")).href + "?v=" + Math.random()); } catch (_) { S = null; }
+  dit(!!S && typeof S.cibleSure === 'function', 'src/surbrillanceNouveaute.js se charge (la cible de la surbrillance)');
+  // Les attributs data-* posés dans src/ (JSX `data-x=`, attrs `'data-x'`, setAttribute).
+  const attrsSrc = new Set();
+  const parcourir = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'i18n') parcourir(p); } else if (/\.(jsx?|mjs)$/.test(f.name)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/['"\s{](data-[a-z0-9-]+)['"]?\s*[=:,]/g)) attrsSrc.add(m[1]); } };
+  try { parcourir(path.join(racine, 'src')); } catch (_) {}
+  if (S) {
+    dit(S.cibleSure('[data-a]') === '[data-a]' && S.cibleSure('[data-a="x"], [data-b]') === '[data-a="x"], [data-b]', 'cibleSure : attributs data-* acceptés');
+    dit(['.classe', 'div', '[title="Nike"]', '[data-a]:has(b)', '[data-a] span', '', null].every((x) => S.cibleSure(x) === null), 'cibleSure : classe, balise, titre, :has, descendant refusés');
+  }
   const L = N.NOUVEAUTES || [];
   dit(Array.isArray(L) && L.length >= 8, `au moins 8 nouveautés (${L.length})`);
   const ids = new Set(); let precedente = '9999';
@@ -53,6 +63,13 @@ async function verifier(racine, { muet = false } = {}) {
     dit(onglets.has(n.tab), `${q} : écran « ${n.tab} » ouvrable par ?tab=`);
     dit(N.POUR.includes(n.pour) && N.MODES.includes(n.mode), `${q} : pour/mode connus`, [n.pour, n.mode]);
     dit(N.lienDe(n) === `?tab=${n.tab}`, `${q} : lien ?tab=`);
+    // (8 déc., nouveautes-surbrillance) La cible de la surbrillance : des attributs `data-*` seulement (jamais un texte, un
+    // titre ni une classe), et chaque attribut posé quelque part dans src/ (sinon rien ne s'entoure jamais).
+    if (n.cible !== undefined) {
+      const c = S ? S.cibleSure(n.cible) : null;
+      const noms = c ? [...c.matchAll(/\[(data-[a-z0-9-]+)/g)].map((x) => x[1]) : [];
+      dit(!!c && noms.every((nm) => attrsSrc.has(nm)), `${q} : cible « ${n.cible} » sûre et posée dans src/`, noms.filter((nm) => !attrsSrc.has(nm)));
+    }
   }
   dit(N.motsDe('« Créé par VRM », seulement') === 4, 'motsDe : la ponctuation seule n’est pas un mot');
   dit(L.some((n) => n.date === '2026-11-11' && n.id === 'facture-siret') && L.some((n) => n.id === 'tu-vends-quoi') && L.some((n) => n.id === 'cree-par-vrm'), 'les nouveautés du 11 nov. y sont');
@@ -95,13 +112,28 @@ async function verifier(racine, { muet = false } = {}) {
   dit(!!fHook && /inscritLe:\s*AUTH\.user\?\.created_at/.test(fHook[1]), 'la date d’inscription vient du compte VRM (AUTH.user.created_at)');
   dit(!!fHook && /p\.mode === 'simple'/.test(fHook[1]) && /categories/.test(fHook[1]) && /regimeFiscal\(\)/.test(fHook[1]) && /save\(CLE_NOUVEAUTES_VUES/.test(fHook[1]), 'le contexte : Simple/Complet, ce qu’il vend, son statut ; « Vu » enregistré par save (synchronisé)');
   dit(!!fHook && /reg == null \? null/.test(fHook[1]), 'statut pas choisi ⇒ « pas su » (null), jamais « pas pro »');
-  dit(!!fHook && /aVoir: pret \? nouveautesAVoir\(ctx, vues\) : \[\]/.test(fHook[1]) && /const pret = p\.uid === \(AUTH\.user\?\.id \|\| ''\) && !!p\.uid && isCloudReady\(\);/.test(fHook[1]), 'profil pas posé ou nuage pas lu ⇒ aucune carte (pas un compte qui change sous ses yeux)');
+  dit(!!fHook && /aVoir: pret \? nouveautesCarte\(nouveautesAVoir\(ctx, vues\)\) : \[\]/.test(fHook[1]) && /const pret = p\.uid === \(AUTH\.user\?\.id \|\| ''\) && !!p\.uid && isCloudReady\(\);/.test(fHook[1]), 'profil pas posé ou nuage pas lu ⇒ aucune carte (pas un compte qui change sous ses yeux)');
   // (16 nov.) le titre passe par tr() et « À faire » se pose `… : AF.section}` (sur ordinateur dans sa colonne) : la règle reste « la carte avant À faire ».
   const jour = /<ScreenHead icon="soleilLevant" title=(?:"Ma journée"|\{tr\('reglages\.ma-journee\.lib'\)\})\/>([\s\S]*?)[{:] ?AF\.section\}/.exec(A);
   dit(!!jour && /<QuoiDeNeufJournee onNav=\{onNav\}\/>/.test(jour[1]), 'la carte est en haut de Ma journée (avant « À faire »)');
   const fJ = /function QuoiDeNeufJournee\(\{ onNav \}\) \{([\s\S]*?)\n\}/.exec(A);
   dit(!!fJ && /<QuoiDeNeufFeuille[^>]*SheetShell=\{SheetShell\}/.test(fJ[1]) && /\{ouvert && <QuoiDeNeufFeuille/.test(fJ[1]), 'la feuille passe par SheetShell (portail, FermeAuRetour), seulement sur son toucher');
   dit(!!fJ && /onNav && onNav\(n\.tab\)/.test(fJ[1]) && /q\.marquer\(\[n\.id\]\)/.test(fJ[1]), '« Voir » range la ligne et mène à l’écran');
+  // (8 déc., nouveautes-surbrillance) La feuille « Nouveau » et Paramètres → Quoi de neuf : la ligne touchée DEMANDE la surbrillance
+  // avant d'ouvrir l'écran ; la coque monte le composant qui l'entoure, avec l'écran ouvert.
+  // (8 déc., Julien : « Le pop-up, c'est vraiment de la grosse merde, ne le mettez pas […] les petits pop-up […] en haut de
+  // l'écran, un peu comme les iPhones ») La feuille « Nouveau » est REFUSÉE : jamais une feuille (ni `data-ux-nouveau` sur
+  // une feuille) dans l'app ; une ÎLE (montrerIle) par nouveauté À CIBLE ; la toucher demande la surbrillance puis ouvre l'écran.
+  const fF = /function IlesNouveauApp\(\{ onNav, retenu = false \}\) \{([\s\S]*?)\n\}/.exec(A);
+  dit(!/function FeuilleNouveauApp\b/.test(A) && !/'data-ux-nouveau': String/.test(A) && !/<FeuilleNouveauApp\b/.test(A), 'la feuille « Nouveau » n’existe plus (refusée le 8 déc.)');
+  dit(!!fF && !/<(?:Natif\.)?Feuille\b|<SheetShell\b/.test(fF[1]) && /montrerIle\(\{ cle: 'nouveau:' \+ n\.id/.test(fF[1]), '« Nouveau » : une île en haut par nouveauté, jamais une feuille');
+  dit(!!fF && /feuilleNouveau\(q\.aVoir\.filter\(\(n\) => !!n\.cible\)/.test(fF[1]), '« Nouveau » : sans cible, aucune île');
+  dit(!!fF && /ouvrir: \(\) => \{ q\.marquer\(\[n\.id\]\); demanderSurbrillance\(n\);[^}]*f\(n\.tab\)/.test(fF[1]), '« Nouveau » : l’île touchée demande la surbrillance puis ouvre son écran');
+  dit(/<IlesNouveauApp onNav=\{setTab\}/.test(A), 'la coque monte <IlesNouveauApp/>');
+  dit(!/vrm-surb-carte|data-vrm-surbrillance-carte/.test(sansCom(lire('src/SurbrillanceNouveaute.jsx'))), 'plus de carte d’explication (refusée avec la feuille)');
+  const fP = /export function QuoiDeNeufParametres\(\{ onNav \}\) \{([\s\S]*?)\n\}/.exec(A);
+  dit(!!fP && /demanderSurbrillance\(n\); onNav && onNav\(n\.tab\)/.test(fP[1]), 'Quoi de neuf (Paramètres) : « Voir » demande la surbrillance aussi');
+  dit(/<SurbrillanceNouveaute tab=\{tab\}\/>/.test(A), 'la coque monte <SurbrillanceNouveaute tab={tab}/>');
   const C = sansCom(lire('src/QuoiDeNeuf.jsx'));
   const carte = /export function QuoiDeNeufCarte[\s\S]*?\n\}/.exec(C);
   dit(!!carte && /<button type="button"/.test(carte[0]) && !/role="dialog"|aria-modal|createPortal/.test(carte[0]) && /if \(!Array\.isArray\(aVoir\) \|\| !aVoir\.length\) return null;/.test(carte[0]), 'la carte : un bouton discret, jamais une fenêtre ; rien à voir ⇒ rien');
@@ -111,6 +143,36 @@ async function verifier(racine, { muet = false } = {}) {
   const frApp = lire('src/i18n/langues/fr.js');
   dit(/id:'quoi-de-neuf'[^\n]*lib:(?:'Quoi de neuf'|tr\('reglages\.quoi-de-neuf\.lib'\))[^\n]*el:<QuoiDeNeufParametres onNav=\{setTab\}\/>/.test(R)
     && (/lib:'Quoi de neuf'/.test(R) || /"reglages\.quoi-de-neuf\.lib": "Quoi de neuf"/.test(frApp)), 'Paramètres → Aide → « Quoi de neuf »');
+  // ── S : ses sites, sa langue, la carte bornée (7 déc., lot fix-popups-app, revue nos 46-47) ──
+  const T = await import(pathToFileURL(path.join(racine, 'src/nouveautesLangues.js')).href + '?v=' + Math.random()).then((m) => m.TRADUCTIONS_NOUVEAUTES).catch(() => null);
+  const depuis = N.SITES_DEPUIS || '2026-12-06';
+  const recentes = N.NOUVEAUTES.filter((n) => n.date >= depuis);
+  const sansSites = recentes.filter((n) => !Array.isArray(n.sites) || !n.sites.length || n.sites.some((x) => !(N.SITES || []).includes(x))).map((n) => n.id);
+  dit(!!N.SITES && !sansSites.length, `chaque nouveauté depuis le ${depuis} dit ses sites (['tous'] ou vinted · leboncoin · ebay · vestiaire · extension)`, sansSites);
+  const sansTrad = recentes.filter((n) => !T || !['en', 'es', 'it', 'de'].every((l) => T[n.id] && Array.isArray(T[n.id][l]) && T[n.id][l][0] && T[n.id][l][1])).map((n) => n.id);
+  dit(!sansTrad.length, `chaque nouveauté depuis le ${depuis} a ses quatre traductions (src/nouveautesLangues.js)`, sansTrad);
+  const vc = { id: 'x-vc', date: '2099-01-01', titre: 'T', phrase: 'P', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vestiaire'] };
+  const ext = { ...vc, id: 'x-ext', sites: ['extension'] };
+  dit(typeof N.pourLui === 'function' && N.pourLui(vc, { plateformes: ['leboncoin'] }) === false && N.pourLui(vc, { plateformes: ['vestiaire', 'vinted'] }) === true
+    && N.pourLui(vc, { plateformes: null }) === false && N.pourLui({ ...vc, sites: ['tous'] }, { plateformes: null }) === true
+    && N.pourLui(ext, { plateformes: ['ebay'] }) === false && N.pourLui(ext, { plateformes: ['leboncoin'] }) === true,
+    'une nouveauté Vestiaire ne se montre pas à un vendeur Leboncoin seul ; plateformes pas sues ⇒ cachée ; « extension » = Vinted, Leboncoin ou Vestiaire');
+  const trad = typeof N.dansSaLangue === 'function' ? N.dansSaLangue : () => undefined;
+  const t1 = trad({ ...vc, id: 'fenetres-claires' }, 'en');
+  dit(trad(vc, 'fr') === vc && trad(vc, 'en') === null && !!t1 && T && t1.titre === T['fenetres-claires'].en[0] && !/[éèàç]/.test(t1.titre + t1.phrase),
+    'hors français : le titre et la phrase traduits ; sans traduction ⇒ cachée (jamais du français dans une autre langue)', t1);
+  const ctxEn = { inscritLe: '2026-01-01T00:00:00Z', mode: 'complet', vend: 'sneakers', categories: [], pro: false, proprietaire: false, plateformes: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], langue: 'en' };
+  const listeEn = typeof N.nouveautesDuCompte === 'function' ? N.nouveautesDuCompte(ctxEn) : [];
+  dit(listeEn.length > 0 && listeEn.every((n) => T && T[n.id] && n.titre === T[n.id].en[0]), 'la liste du compte en anglais : seulement des nouveautés traduites, dites en anglais', listeEn.slice(0, 3).map((n) => n.titre));
+  const maintenant = Date.parse('2026-12-07T12:00:00Z');
+  const beaucoup = Array.from({ length: 109 }, (_, i) => ({ id: 'n' + i, date: new Date(maintenant - i * 864e5 / 4).toISOString().slice(0, 10) }));
+  const carteN = typeof N.nouveautesCarte === 'function' ? N.nouveautesCarte(beaucoup, maintenant) : beaucoup;
+  dit(carteN.length === N.CARTE_MAX && N.CARTE_MAX <= 10 && carteN.every((n) => n.date >= '2026-11-30') && carteN[0].date === '2026-12-07'
+    && N.nouveautesCarte([{ id: 'v', date: '2026-11-01' }], maintenant).length === 0,
+    'la carte : 109 nouveautés ⇒ 10 au plus, des 7 derniers jours, les plus récentes d’abord (Paramètres garde tout)', carteN.length);
+  dit(!!fHook && /plateformes:\s*Array\.isArray\(p\.plateformes\)/.test(fHook[1]) && /langue:/.test(fHook[1]) && /useLangue\(\)/.test(fHook[1]), 'le contexte porte SES plateformes et SA langue (changée ⇒ relue)');
+  const Cq = sansCom(lire('src/QuoiDeNeuf.jsx'));
+  dit(!/>\s*(Nouveau|Voir|Tout vu|Rien de neuf[^<]*)\s*</.test(Cq) && !/titre="Quoi de neuf"/.test(Cq) && !/'janv\.'/.test(Cq) && /tr\('popups\.qdn\.n'/.test(Cq), 'la carte et la feuille parlent SA langue (libellés par tr(), date par date())');
   const cm = lire('CLAUDE.md');
   dit(/src\/nouveautes\.js/.test(cm) && /chaque lot visible ajoute sa ligne/i.test(cm), 'CLAUDE.md §9 : la règle pour la suite (chaque lot visible ajoute sa ligne)');
   return ko;
@@ -139,9 +201,23 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/App.jsx', 'carte retirée de Ma journée', '            {!baseKO && !premierJour && <QuoiDeNeufJournee onNav={onNav}/>}\n', ''],
     ['src/App.jsx', 'statut pas su ⇒ pas pro', "pro: reg == null ? null :", 'pro: reg == null ? false :'],
     ['src/App.jsx', 'carte avant le nuage', ' && !!p.uid && isCloudReady();', ' && !!p.uid;'],
-    ['src/App.jsx', 'carte avant le profil', 'aVoir: pret ? nouveautesAVoir(ctx, vues) : []', 'aVoir: nouveautesAVoir(ctx, vues)'],
+    ['src/App.jsx', 'carte avant le profil', 'aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : []', 'aVoir: nouveautesCarte(nouveautesAVoir(ctx, vues))'],
+    ['src/App.jsx', 'carte sans borne (109 nouveautés)', 'aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : []', 'aVoir: pret ? nouveautesAVoir(ctx, vues) : []'],
+    ['src/nouveautes.js', 'sites ignorés', '  if (!concerneSesSites(n, plateformes)) return false;\n', ''],
+    ['src/nouveautes.js', 'plateformes pas sues ⇒ montrée', '  if (!Array.isArray(plateformes)) return false;\n  const vises', '  if (!Array.isArray(plateformes)) return true;\n  const vises'],
+    ['src/nouveautes.js', 'français dans une autre langue', "phraseArt: undefined } : null;", "phraseArt: undefined } : n;"],
+    ['src/nouveautes.js', 'carte au-delà de 10', 'export const CARTE_MAX = 10;', 'export const CARTE_MAX = 200;'],
+    // (11 déc., interface-oublies) SITES_DEPUIS est passé au 11 déc. : la mutation vise une ligne de ce jour-là.
+    ['src/nouveautes.js', 'ligne du jour sans sites', "titre: 'L’ouverture : le mot VRM et un pourcentage', phrase: 'La barre dit où en est le chargement, sans attendre plus.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },", "titre: 'L’ouverture : le mot VRM et un pourcentage', phrase: 'La barre dit où en est le chargement, sans attendre plus.', tab: 'journee', pour: 'tous', mode: 'tous' },"],
+    ['src/QuoiDeNeuf.jsx', 'libellé en dur', "{tr('popups.qdn.toutVu')}", 'Tout vu'],
     ['src/App.jsx', 'feuille hors SheetShell', 'SheetShell={SheetShell} Bouton={Bouton}', 'SheetShell={(p) => <div>{p.children}</div>} Bouton={Bouton}'],
     ['src/QuoiDeNeuf.jsx', 'la carte devient une fenêtre', '<button type="button" className="vrm-qdn-carte"', '<button type="button" role="dialog" className="vrm-qdn-carte"'],
+    ['src/nouveautes.js', 'cible par un titre', "cible: '[data-fpm-ouvrir]'", "cible: '[title=\"Messages\"]'"],
+    ['src/nouveautes.js', 'cible jamais posée', "cible: '[data-fpm-ouvrir]'", "cible: '[data-fpm-nulle-part]'"],
+    ['src/App.jsx', 'l’île « Nouveau » ne demande plus la surbrillance', 'ouvrir: () => { q.marquer([n.id]); demanderSurbrillance(n);', 'ouvrir: () => { q.marquer([n.id]);'],
+    ['src/App.jsx', 'une île pour une nouveauté sans cible', 'feuilleNouveau(q.aVoir.filter((n) => !!n.cible), ', 'feuilleNouveau(q.aVoir, '],
+    ['src/App.jsx', 'la feuille revient', "montrerIle({ cle: 'nouveau:' + n.id,", "(() => <Natif.Feuille attrs={{ 'data-ux-nouveau': String(1) }}/>)(), montrerIle({ cle: 'nouveau:' + n.id,"],
+    ['src/App.jsx', 'surbrillance pas montée', '        <SurbrillanceNouveaute tab={tab}/>\n', ''],
     ['src/ecrans/Reglages.jsx', 'Paramètres sans « Quoi de neuf »', "el:<QuoiDeNeufParametres onNav={setTab}/> },", 'el:null },'],
   ];
   let rates = 0;

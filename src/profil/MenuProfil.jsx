@@ -2,6 +2,7 @@ import { tr } from '../i18n/index.js';
 import React,{useState} from 'react';
 import {AvatarCompte,ChoixPhoto,useNomMasque,poserNomMasque} from './AvatarPersonnel.jsx';
 import {nomAffiche,initialeAffichee,emailMasque} from './identiteProfil.js';
+import {messageErreur} from '../erreurLisible.js';   // (7 déc., revue n° 60) jamais « Failed to fetch » à l'écran
 // ═══════════════════════════════════════════════════════════════════════════
 // LE MENU DU PROFIL (11 nov., lot DJ6)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -31,7 +32,7 @@ export function useNomCoque({owner,headers,nom,email}){
 export default function MenuProfil({owner,headers,email,nom,offre,theme:C,Feuille,Icon,onFermer,onParametres,onAppareils,onDeconnexion,enPlus=null,ecrans=null}){
  const masque=useNomMasque(owner,headers);
  const [occupe,setOccupe]=useState(false),[msg,setMsg]=useState(''),[photo,setPhoto]=useState(false);
- const basculer=async()=>{setOccupe(true);setMsg('');try{await poserNomMasque(owner,headers,!masque);}catch(e){setMsg(e.message);}finally{setOccupe(false);}};
+ const basculer=async()=>{setOccupe(true);setMsg('');try{await poserNomMasque(owner,headers,!masque);}catch(e){setMsg(messageErreur(e));}finally{setOccupe(false);}};
  const ligne=(id,icone,lib,onClick,extra={})=><button type="button" className="vrm-profil-ligne" data-profil-menu={id} onClick={onClick} {...extra}>
   <span className="vrm-profil-ligne-ic" aria-hidden="true"><Icon name={icone} size={18}/></span><span className="vrm-profil-ligne-lib">{lib}</span><span aria-hidden="true" className="vrm-profil-ligne-fin"><Icon name="chevron" size={15}/></span></button>;
  const nomVu=masque===false?nomAffiche({masque:false,nom,email}):tr('profil.nomMasque');
