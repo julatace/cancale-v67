@@ -40,6 +40,9 @@ const PERMIS = [
   ['src/Accueil.jsx', /seulement pour les baskets \?/, 'la question de l’accueil, dont la réponse est « Non : tout article »'],
   // (11 nov., lot traduction) La même question, déplacée dans les dictionnaires (clé `accueil.faq.baskets.q`).
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}-accueil.js`, /^"accueil\.faq\.baskets\.q"/, 'la question de l’accueil (traduite), dont la réponse est « tout article »', 'ligne']),
+  // (9 déc., photos-guidees) le nom de la vue « semelle » : montrée SEULEMENT dans la liste des vues Sneakers (src/photosGuidees.js
+  // `VUES_PAR_CATEGORIE.sneakers`) ; les autres vendeurs ont leurs vues, jamais une semelle (audit-photos-guidees C).
+  ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/enAttente.js`, /^"pg\.vue\.semelle"/, 'la vue « semelle » des seules photos guidées Sneakers', 'ligne']),
   ['src/ebayRecherche.jsx', /^(>Pointure<|"Pointure")$/, 'critère de recherche eBay (veille) : la donnée elle-même s’appelle pointure (2 chiffres)'],
   ['src/operations/Operations.jsx', /Pointure/, 'le même critère de veille eBay (Organisation, retirée du menu)'],
   ['src/operations/metier.js', /Pointure attendue/, 'la validation du critère de veille eBay'],
@@ -61,6 +64,7 @@ const PERMIS = [
   ['src/publier/tables.js', /./, 'catégories VRM neutres ⇄ catégories des sites (familles chaussures/vêtements/…), données de correspondance'],
   ['src/publier/listes.js', /./, 'listes COMPLÈTES du catalogue de dépôt Vestiaire et des marques Leboncoin (relevées sur le site)'],
   ['src/publier/agent.js', /^'Pointure EU'$/, 'nom du champ LU dans l’annonce eBay (`localizedAspects`) : une clé du site, jamais affichée'],
+  ['src/ebay/analyse.js', /^'Pointure( EU)?'$/, 'noms des caractéristiques eBay (Taxonomy) de la famille « taille » que la fiche peut remplir ; données de correspondance, jamais affichées seules (9 déc., lot ebay-analyse)'],
   ['src/publierPartout.js', /^'Pointure'$/, 'nom du champ Leboncoin, seulement quand la catégorie LBC est une catégorie chaussure (`/chaussure/` sur la même ligne)'],
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/publierAgent.js`, /^"agent\.(type\.[\w-]+|champ\.pointure)"/, 'nom d’une catégorie VRM (famille chaussures parmi les autres) et le champ « Pointure » d’un article de cette catégorie (PublierAgent ne le liste hors Sneakers que si l’article en porte une)', 'ligne']),
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/arrivee.js`, /^"arr\.cat\.baskets"/, 'une des catégories proposées à l’arrivée d’un achat (Baskets, Vêtements, Sacs, Accessoires, Autre) : un choix, comme « Sneakers » dans Réglages', 'ligne']),

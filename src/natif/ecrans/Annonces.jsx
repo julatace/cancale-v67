@@ -309,6 +309,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     // (20 nov., « téléphone bâclé ») Les outils propres d'un site.
     ...(onEcranSite ? ecransMenu : []).map((sx) => <Rangee key={'site-' + sx} titre={tr('egalite.ecranSite', { site: nomSite(sx) })} sousTitre={tr('egalite.ecranSite.sous')} fin="chevron"
       onClick={() => { setMenuAvance(false); onEcranSite(sx); }} attrs={{ 'data-eg-ecran-site': sx }}/>),
+    // (9 déc., lot espace-ebay) L'ONGLET eBay (tout eBay au même endroit), joignable sans la barre du bas : eBay relié ou filtré.
+    onEcranSite && ecransMenu.includes('ebay') ? <Rangee key="espace-ebay" icone={icone('shop')} titre={tr('ebe.entreeAnnonces')} sousTitre={tr('ebe.entreeAnnonces.sous')} fin="chevron"
+      onClick={() => { setMenuAvance(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=ebay' })); } catch (_) {} }} attrs={{ 'data-eg-espace-ebay': '' }}/> : null,
   ].filter(Boolean);
   const [gestesDe, setGestesDe] = React.useState('');
   const [reglerTel, setReglerTel] = React.useState(false);      // la clé de l'article dont la feuille des gestes est ouverte

@@ -648,6 +648,11 @@
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; display: block !important;
 }
 :root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-ms-sous * { color: inherit !important; font: inherit !important; }
+/* (9 déc., ebay-seul) Le « + note » de la sous-ligne (`NotePaireCoque ajout rangee`) : posé EN LIGNE, haut de 18 px comme la ligne
+   (son ::after garde 44 px au doigt). Avant, sa boîte de 32 px agrandissait la ligne et la sous-ligne tombait sous la rangée, coupée. */
+:root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-ms-sous .vrm-note-rangee { display: inline !important; margin: 0 !important; }
+:root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-ms-sous .vrm-note-ajout { height: 18px !important; width: 24px !important; vertical-align: top !important; }
+:root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-ms-sous .vrm-note-ajout::after { inset: -13px -10px !important; }
 :root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-ms-geste {
   grid-column: 4 !important; grid-row: 1 / 3 !important; min-height: 44px !important; padding: 0 4px !important; background: transparent !important; border: 0 !important; box-shadow: none !important;
   color: var(--sbp-lien) !important; font: 600 14px/1 var(--sbp-texte) !important; white-space: nowrap !important;

@@ -186,7 +186,9 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
     // le mot reste pour le lecteur d'écran seulement.
     !r.num && r.numAttendu ? numAPoser(r) : '', sansBordereau(r) ? (sansDit ? <span key="sans" className="n-lu-seul" data-vt-sans-dit="">{tr('vt.sansBordMeta')}</span> : tr('vt.sansBordMeta')) : '',
     ech ? (echPoint ? <PointDit key="limite" texte={ech} ambre={!!(r.echeance && r.echeance.ambre)} attrs={{ 'data-vt-limite-rangee': '', 'data-vt-limite-point': '', 'data-vt-ambre': r.echeance && r.echeance.ambre ? '1' : undefined }}/>
-      : <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span>) : '', relieMorceau(r)];
+      : <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span>) : '',
+    // (9 déc., lot ebay-heure-delai) eBay : le temps qui reste jusqu'à la date LUE (« Reste 1 j 4 h ») ; pas lue ⇒ rien ici.
+    r.delai && r.delai.lu ? <span key="delai" className="n-vt-limite" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : '', relieMorceau(r)];
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
@@ -228,7 +230,7 @@ function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
     <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{ech}{r.parEmail ? (ech ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech}{r.parEmail ? ((ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
@@ -281,6 +283,8 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           <Fait libelle={tr('vv.fiche.vendu')} valeur={(route ? r.prix : d.vendu) || null}/>
           <Fait libelle={tr('vv.fiche.pourToi')} valeur={(route ? (r.pourToi ? r.prix : '') : d.pourToi) || null} detail={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : ''}/>
           {!route ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
+          {/* (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à SA date limite lue ; pas lue ⇒ « — ». */}
+          {!route && r.delai ? <Fait libelle={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : null} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
           {!route ? <Fait libelle={tr('vv.col.ou')} valeur={textePlace(r.place) || null}/> : null}
           <Fait libelle={tr('vv.col.transport')} valeur={r.transporteur || null} detail={route ? (r.envoi ? '' : r.suivi) : texteBordereau(r.bordereau)}/>   {/* (24 nov.) la piste dit le n° (un nombre une fois, §7) */}
           <Fait libelle={tr('vn.f.acheteur')} valeur={r.acheteur || null}/>
@@ -451,10 +455,16 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
           attrs={{ 'data-vn-v4-prix': r.prix || '', 'data-vn-v4-marge': marge == null ? '' : String(marge) }}/>
       </div>
       {!route ? <div className="n-v4-col n-vn-v4-geste">
-        <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={imprimer ? (ev) => imprimer(ev) : null} attrs={{ 'data-vn-geste': 'imprimer', 'data-vn-v4-imprimer': imprimer ? '1' : '0' }}>{tr('v4v.imprimer')}</BoutonBlanc>
+        {/* (10 déc. soir, eBay sans extension) aucun bordereau à imprimer mais une page d'envoi (eBay : l'étiquette prépayée se prend
+            chez eBay, §2.8) ⇒ le bouton y mène d'un toucher, au lieu d'un « Imprimer » éteint. */}
+        {!imprimer && G.lien && G.lien.url
+          ? <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(G.lien.url, '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-vn-geste': 'lien', 'data-href': G.lien.url, 'data-vn-v4-imprimer': 'lien' }}>{tr('vn.g.lien.' + G.lien.sorte)}</BoutonBlanc>
+          : <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={imprimer ? (ev) => imprimer(ev) : null} attrs={{ 'data-vn-geste': 'imprimer', 'data-vn-v4-imprimer': imprimer ? '1' : '0' }}>{tr('v4v.imprimer')}</BoutonBlanc>}
       </div> : null}
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-vn-v4-faits': r.cle }}>
         {!route ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
+        {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
+        {!route && r.delai ? <LigneListe titre={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
         <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
         <LigneListe titre={tr('vn.f.acheteur')} valeur={r.acheteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
         <LigneListe titre={tr('v4v.suivi')} fin={suivi ? 'chevron' : null} onClick={suivi ? () => { try { window.open(suivi, '_blank', 'noopener'); } catch (_) {} } : null} attrs={{ 'data-vn-geste': 'suivre-v4', 'data-vn-v4-suivi': suivi ? '1' : '0' }}/>

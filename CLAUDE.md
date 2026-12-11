@@ -482,6 +482,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **11 déc. · Train des oubliés (`claude/train-oublies-11dec`)** : 8 PR finies du 7-9 déc. entrées par vrais merges sur la v4 — #1869 vendue payée « À vérifier » (une case : En cours), #1851 notifs serveur (soir de main + « ce soir »), #1868 prix mini à l'ordinateur, #1862 scanner, #1861 relier en colonnes, #1860 feuille Argent à venir, #1883 thermique, #1886 QR de dépôt · lignes : `historique-divers.md` (fin) · geste : aucun.
+- **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
 - **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 - **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
 - **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.

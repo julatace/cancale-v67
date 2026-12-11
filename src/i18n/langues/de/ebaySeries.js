@@ -82,5 +82,6 @@ export default {
   "ebayPhotos.fait": "✓ Fotos auf eBay geändert ({n})",
   "ebayPhotos.incertain": "Keine Antwort: Angebot aktualisieren, bevor du es erneut versuchst.",
   "ebayPhotos.refus": "eBay hat abgelehnt — nichts wurde geändert.",
-  "ebt.journal.photosannonce": "Fotos geändert"
+  "ebt.journal.photosannonce": "Fotos geändert",
+  "ebaySeries.offres.message": "Nachricht an den Käufer (optional)",
 };

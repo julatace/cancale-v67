@@ -123,10 +123,12 @@ export function texteSource(g) {
 // ── LA PUBLICATION (un propriétaire : l'écran Ventes ; un lecteur : Statistiques) ──
 export const CLE_SOURCES = 'vrm_sources_ventes';
 export const EVT_SOURCES = 'vrm:sources-ventes';
-// lignes : [{ id, ts, cle, libelle, benefice, partiel }] ; partiel : une plateforme pas lue.
+// lignes : [{ id, ts, cle, libelle, benefice, partiel, compte?, compteNom? }] ; partiel : une plateforme pas lue.
+// (9 déc., lot message-vente-source) `compte` / `compteNom` EN FIN de ligne : le compte Vinted qui a ACHETÉ la paire
+// (`_acc` de l'achat LU, relié par SON n° de transaction `buyFromId`) — '' quand l'achat n'est pas lu ici (jamais deviné).
 export function publierSources(lignes, { owner = '', partiel = false } = {}) {
   if (!Array.isArray(lignes)) return;
-  const l = lignes.map((x) => [str(x.id), Number(x.ts) || 0, x.cle || '', x.libelle || '', Number.isSafeInteger(x.benefice) ? x.benefice : null, x.partiel ? 1 : 0]);
+  const l = lignes.map((x) => [str(x.id), Number(x.ts) || 0, x.cle || '', x.libelle || '', Number.isSafeInteger(x.benefice) ? x.benefice : null, x.partiel ? 1 : 0, str(x.compte), str(x.compteNom).slice(0, 40)]);
   const p = { v: 1, owner: str(owner), partiel: !!partiel, l };
   try {
     const avant = localStorage.getItem(CLE_SOURCES);
@@ -141,6 +143,6 @@ export function lireSources(owner = '') {
   try {
     const p = JSON.parse(localStorage.getItem(CLE_SOURCES) || 'null');
     if (!p || p.v !== 1 || str(p.owner) !== str(owner) || !Array.isArray(p.l)) return null;
-    return { partiel: !!p.partiel, at: p.at || null, lignes: p.l.map(([id, ts, cle, libelle, benefice, partiel]) => ({ id, ts, cle: cle || null, libelle, benefice: Number.isSafeInteger(benefice) ? benefice : null, partiel: !!partiel })) };
+    return { partiel: !!p.partiel, at: p.at || null, lignes: p.l.map(([id, ts, cle, libelle, benefice, partiel, compte, compteNom]) => ({ id, ts, cle: cle || null, libelle, benefice: Number.isSafeInteger(benefice) ? benefice : null, partiel: !!partiel, compte: str(compte), compteNom: str(compteNom) })) };
   } catch (_) { return null; }
 }
