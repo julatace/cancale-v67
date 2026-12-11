@@ -34,7 +34,7 @@ const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_a', domain: 'ww
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d && !c ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).replace(/\s+/g, ' ').slice(0, 400)); } };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).replace(/\s+/g, ' ').slice(0, 3000)); } };
 
 async function lignes() {
   const { PDFDocument, StandardFonts, rgb } = require(path.join(NM, 'pdf-lib'));
@@ -103,9 +103,13 @@ const projette = (row, sel) => {
 };
 const reDe = (motif) => new RegExp('^' + motif.replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$');
 
-async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = null, brut = null }) {
-  const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: sombre ? 'dark' : 'light', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+// `ios` : l'iPhone de Julien (Safari) — l'app y prend SES chemins (`estIOS` : aucune visionneuse réservée au toucher, le PDF
+// s'ouvre par le bouton de la modale).
+const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = null, brut = null, ios = false, retrait = null }) {
+  const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: sombre ? 'dark' : 'light', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}), ...(ios ? { userAgent: UA_IPHONE, deviceScaleFactor: 3 } : {}) });
   const pg = await ctx.newPage();
+  if (Number(process.env.IC_CPU) > 1) { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.IC_CPU) }); }
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const main = ROWS.find((r) => r.id === 'main').data;
   await pg.addInitScript(({ s, m, g, r }) => {
@@ -120,6 +124,9 @@ async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = n
     } catch (_) {}
     window.open = () => null; window.print = () => {};
   }, { s: sombre, m: main, g: graines, r: brut });
+  // (11 déc.) La liste « retirer partout » posée par le banc (la chaîne d'identité est jugée par audit-retirer-partout*) ; une
+  // publication de l'app ne la remplace pas.
+  if (retrait) await pg.addInitScript((l) => { try { const S = Storage.prototype, poser = S.setItem; S.setItem = function (k, v) { if (k === 'vrm_retirer_partout' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); }; poser.call(localStorage, 'vrm_retirer_partout', JSON.stringify(l)); localStorage.removeItem('vrm_retrait_fini_vu'); } catch (_) {} }, retrait);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /vinted\.(net|fr|com)/i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -170,6 +177,38 @@ const rougeIci = (pg, sel) => pg.evaluate((s) => {
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const shot = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ path: path.join(SHOTS, `imprimer-compte-${nom}.png`), fullPage: false, timeout: 60000 }); } catch (_) {} } };
 
+// Ce qui est au point du clic d'un bouton (le centre), et ses ancêtres `inert` / désactivés.
+const quiCouvre = (pg, sel) => pg.evaluate((s) => {
+  const b = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!b) return { bouton: null };
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const nomDe = (e) => e ? (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 4).join('.') : '') + [...e.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 4).map((a) => `[${a.name}=${a.value.slice(0, 30)}]`).join('')) : null;
+  const ici = document.elementFromPoint(x, y);
+  let inert = null; for (let e = b; e; e = e.parentElement) if (e.inert || e.hasAttribute('inert')) { inert = nomDe(e); break; }
+  const pile = []; for (let e = ici; e && pile.length < 6; e = e.parentElement) pile.push(nomDe(e) + ' z=' + getComputedStyle(e).zIndex + ' pe=' + getComputedStyle(e).pointerEvents);
+  return { rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], vue: [innerWidth, innerHeight], dedans: !!ici && (ici === b || b.contains(ici)), ici: pile, inert, desactive: b.disabled, pe: getComputedStyle(b).pointerEvents };
+}, sel);
+// Le bouton se touche-t-il PARTOUT ? Cinq points (le centre, les milieux des bords haut et bas rentrés de 4 px, les milieux des
+// côtés rentrés d'une demi-hauteur — un bouton rond ne se touche pas dans ses coins) : ce qui est au point doit être le bouton ou
+// un de ses enfants. Rend la liste de ce qui le recouvre (vide = touchable partout).
+const recouvert = (pg, sel) => pg.evaluate((s) => {
+  const b = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!b) return ['(pas de bouton)'];
+  const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = Math.min(r.height / 2, r.width / 4);
+  const pts = [[cx, cy], [cx, r.top + 4], [cx, r.bottom - 4], [r.left + d, cy], [r.right - d, cy]];
+  const out = [];
+  for (const [x, y] of pts) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) out.push(e ? (e.tagName.toLowerCase() + '.' + String(e.className || '').trim().split(/\s+/).slice(0, 2).join('.') + (e.closest('[role="status"]') ? '[status]' : '')) : '(hors écran)'); }
+  return [...new Set(out)];
+}, sel);
+// (11 déc.) Une pastille d'état (« 15 changements en attente », `role=status`, fixe) visible pendant que l'aperçu est ouvert :
+// au point de son centre, c'est l'aperçu (ou son voile) qu'on doit toucher, jamais la pastille. Rend ce qui est dessus.
+const pastilleDevant = (pg) => pg.evaluate(() => {
+  const out = [];
+  for (const p of document.querySelectorAll('.n-v4-pastille, .vrm-maj')) {
+    const r = p.getBoundingClientRect(); if (!r.width || getComputedStyle(p).visibility === 'hidden') continue;
+    const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (e && (e === p || p.contains(e))) out.push(p.className + ' « ' + p.textContent.trim().slice(0, 40) + ' »');
+  }
+  return out;
+});
 const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Number(m[1]) : null; };
 (async () => {
   let b;
@@ -218,7 +257,11 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         await bt.scrollIntoViewIfNeeded().catch(() => {});
         if (vp.width < 600) await bt.tap(); else await bt.click();
         const ap = await pg.waitForSelector('[data-impr-apercu="pret"] [data-impr-apercu-imprimer]:not([disabled])', { timeout: 60000 }).then(() => true).catch(() => false);
-        if (ap) await pg.click('[data-impr-apercu-imprimer]');
+        // (11 déc.) Un clic refusé DIT ce qui recouvre le bouton (l'élément au point du clic, `inert`, désactivé) — en CI on
+        // ne voyait que « visible, enabled and stable - s… ».
+        if (ap) { const pd = await pastilleDevant(pg); dit(!pd.length, `${nom} : C4 l’aperçu ouvert passe devant la pastille d’état (elle ne prend pas le doigt)`, JSON.stringify(pd)); }
+        if (ap) { const rc = await recouvert(pg, '[data-impr-apercu-imprimer]'); dit(!rc.length, `${nom} : C4 « Imprimer » de l’aperçu se touche partout (rien posé dessus)`, JSON.stringify(rc)); }
+        if (ap) { try { await pg.click('[data-impr-apercu-imprimer]', { timeout: 30000 }); } catch (e) { await shot(pg, `${nom}-clic-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, '[data-impr-apercu-imprimer]'))); } }
         await pg.waitForSelector('[data-visionneuse-pdf="pret"]', { timeout: 30000 }).catch(() => {});
         const b64 = await pg.evaluate(async () => { const f = document.querySelector('[data-visionneuse-cadre]'); if (!f) return null; const r = await fetch(f.src); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j++) s += String.fromCharCode(u[j]); return btoa(s); });
         dit(!!b64, `${nom} : C4 le PDF du lot s’ouvre`);
@@ -240,7 +283,7 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
       await j.ctx.close();
       {
         // Le design v4 (`vrm_design_v2`, posé comme chez Julien) en SOMBRE : l'écran qu'il a capturé.
-        const v4 = await ouvrir(b, { vp, ROWS, tab: 'journee', sombre: true, brut: { vrm_design_v2: '1' } });
+        const v4 = await ouvrir(b, { vp, ROWS, tab: 'journee', sombre: true, brut: { vrm_design_v2: '1' }, ios: vp.width < 600 });
         const j = v4;
         await v4.pg.waitForSelector('[data-v4-journee], .n-laterale', { timeout: 30000 }).catch(() => {}); await v4.pg.waitForTimeout(3000);
         if (vp.width < 600) {
@@ -258,9 +301,78 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         dit(vig.some((v) => /^N° 41$/.test(v.repli)), `${nom} : C7 la vente à la photo absente porte SON N° (41)`, JSON.stringify(vig));
         }
         await shot(v4.pg, `${nom}-v4-sombre`);
+        // C9 (11 déc., Julien sur iPhone, sombre : « le bouton imprimer dans ma journée ne marche pas ») LE parcours réel :
+        // Ma journée v4 → « Imprimer N bordereaux » → l'aperçu → « Imprimer » → le PDF des N étiquettes. Au doigt à 390.
+        await essaie(`${nom} : C9 Ma journée v4 sombre, « Imprimer » mène au PDF`, async () => {
+          const pg = v4.pg;
+          const selJ = vp.width < 600 ? '[data-v4-journee] button[data-v2-geste-jour="imprimer"]' : '[data-v2-geste-jour="imprimer"] [data-v2-principal], button[data-v2-geste-jour="imprimer"]';
+          await pg.evaluate(() => { const e = document.querySelector('.vrm-main, main'); if (e) e.scrollTop = 0; window.scrollTo(0, 0); });
+          const bj = pg.locator(selJ).filter({ visible: true }).first();
+          await bj.waitFor({ timeout: 20000 });
+          await bj.scrollIntoViewIfNeeded().catch(() => {});
+          try { if (vp.width < 600) await bj.tap({ timeout: 15000 }); else await bj.click({ timeout: 15000 }); }
+          catch (e) { await shot(pg, `${nom}-c9-journee-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, selJ))); }
+          const ap = await pg.waitForSelector('[data-impr-apercu="pret"] [data-impr-apercu-imprimer]:not([disabled])', { timeout: 60000 }).then(() => true).catch(() => false);
+          dit(ap, `${nom} : C9 l’aperçu s’ouvre prêt après le toucher de Ma journée`);
+          if (!ap) { await shot(pg, `${nom}-c9-sans-apercu`); return; }
+          await shot(pg, `${nom}-c9-apercu`);
+          const pd = await pastilleDevant(pg);
+          dit(!pd.length, `${nom} : C9 l’aperçu ouvert passe devant la pastille d’état`, JSON.stringify(pd));
+          const rc = await recouvert(pg, '[data-impr-apercu-imprimer]');
+          dit(!rc.length, `${nom} : C9 « Imprimer » de l’aperçu se touche partout (rien posé dessus)`, JSON.stringify(rc));
+          const bi = pg.locator('[data-impr-apercu-imprimer]').filter({ visible: true }).first();
+          try { if (vp.width < 600) await bi.tap({ timeout: 15000 }); else await bi.click({ timeout: 15000 }); }
+          catch (e) { await shot(pg, `${nom}-c9-clic-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, '[data-impr-apercu-imprimer]'))); }
+          // Ordinateur : la visionneuse dans VRM ; iPhone (`estIOS`) : la feuille « Ton PDF est prêt » et son « Ouvrir le PDF » (un lien).
+          const vu = await pg.waitForSelector('[data-visionneuse-pdf="pret"], a[data-impr-ouvrir][href]', { timeout: 30000 }).then(() => true).catch(() => false);
+          // (la feuille monte du bas : on attend qu'elle soit posée, le lien à l'écran, avant de juger)
+          if (vu && vp.width < 600) { await pg.locator('a[data-impr-ouvrir]').first().scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForFunction(() => { const a = document.querySelector('a[data-impr-ouvrir]'); if (!a) return false; const r = a.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400); }
+          if (vu && vp.width < 600) { const rc2 = await recouvert(pg, 'a[data-impr-ouvrir]'); dit(!rc2.length, `${nom} : C9 « Ouvrir le PDF » (iPhone) se touche partout`, JSON.stringify(rc2)); }
+          const b64 = vu ? await pg.evaluate(async () => { const f = document.querySelector('[data-visionneuse-cadre]') || document.querySelector('a[data-impr-ouvrir][href]'); if (!f) return null; const r = await fetch(f.src || f.href); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j++) s += String.fromCharCode(u[j]); return btoa(s); }) : null;
+          const pages = b64 ? await lirePdf(b64) : [];
+          const nEt = pages.filter((t) => /ETIQUETTE \S+/.test(t)).length;
+          dit(nEt === 4, `${nom} : C9 « Imprimer » de l’aperçu ouvre le PDF des 4 étiquettes`, JSON.stringify({ visionneuse: vu, etiquettes: nEt }));
+          await shot(pg, `${nom}-c9-pdf`);
+        });
         await v4.pg.evaluate(() => { const e = document.querySelector('.vrm-main, main'); if (e) e.scrollTop = 99999; window.scrollTo(0, 99999); }); await v4.pg.waitForTimeout(500);
         await shot(v4.pg, `${nom}-v4-sombre-bas`);
         await v4.ctx.close();
+      }
+      // C10 (11 déc., feuille « Retirée partout » de Julien) N°40 vendue sur Vinted, son annonce Leboncoin mise en pause : la carte
+      // de Ma journée ⇒ la feuille ⇒ « Imprimer le bordereau » IMPRIME le bordereau de CETTE paire (aperçu d'UN bordereau, puis le
+      // PDF de son étiquette) — avant, il menait à Colis sans rien imprimer.
+      {
+        const LISTE = { v: 1, at: Date.now(), complet: true, banc: true, ambigus: 0, pasSurs: [], items: [
+          { site: 'leboncoin', id: '2600000040', compte: 'aaaaaaaa-1111-4222-8333-444444444444', compteNom: 'Toto la sneaker du dimanche', num: '40', venduSur: 'Vinted', enLigne: false, titre: 'Asics Gel 1130', taille: '43', prixC: 7000, venteC: 7000, lien: 'https://www.leboncoin.fr/vi/2600000040.htm' }] };
+        const r = await ouvrir(b, { vp, ROWS, tab: 'journee', sombre: true, brut: { vrm_design_v2: '1' }, ios: vp.width < 600, retrait: LISTE });
+        await essaie(`${nom} : C10 « Retirée partout » ⇒ « Imprimer le bordereau »`, async () => {
+          const pg = r.pg;
+          const carte = pg.locator('[data-rpg-carte-num="40"]').filter({ visible: true }).first();
+          await carte.waitFor({ timeout: 20000 });
+          const ct = await carte.evaluate((e) => e.textContent.replace(/\s+/g, ' ').trim());
+          dit(/Vendue sur Vinted/.test(ct) && !/Retirée partout/.test(ct), `${nom} : C10 la carte de Ma journée dit « Vendue sur Vinted » (jamais « Retirée partout » seul)`, JSON.stringify(ct));
+          if (vp.width < 600) await carte.tap(); else await carte.click();
+          await pg.waitForSelector('[data-rpg-feuille="40"][data-rpg-fini="1"] [data-rpg-imprimer]', { timeout: 15000 });
+          await pg.waitForTimeout(900);
+          await shot(pg, `${nom}-c10-retiree`);
+          const bi = pg.locator('[data-rpg-imprimer]').filter({ visible: true }).first();
+          const rc = await recouvert(pg, '[data-rpg-imprimer]');
+          dit(!rc.length, `${nom} : C10 « Imprimer le bordereau » se touche partout`, JSON.stringify(rc));
+          if (vp.width < 600) await bi.tap(); else await bi.click();
+          const ap = await pg.waitForSelector('[data-impr-apercu="pret"] [data-impr-apercu-imprimer]:not([disabled])', { timeout: 60000 }).then(() => true).catch(() => false);
+          const nAp = ap ? await pg.evaluate(() => document.querySelectorAll('[data-impr-apercu-item]').length) : 0;
+          dit(ap && nAp === 1, `${nom} : C10 l’aperçu s’ouvre avec LE bordereau de N°40 seul`, JSON.stringify({ apercu: ap, bordereaux: nAp }));
+          if (!ap) { await shot(pg, `${nom}-c10-sans-apercu`); return; }
+          await shot(pg, `${nom}-c10-apercu`);
+          const bj = pg.locator('[data-impr-apercu-imprimer]').filter({ visible: true }).first();
+          if (vp.width < 600) await bj.tap({ timeout: 15000 }); else await bj.click({ timeout: 15000 });
+          const vu = await pg.waitForSelector('[data-visionneuse-pdf="pret"], a[data-impr-ouvrir][href]', { timeout: 30000 }).then(() => true).catch(() => false);
+          const b64 = vu ? await pg.evaluate(async () => { const f = document.querySelector('[data-visionneuse-cadre]') || document.querySelector('a[data-impr-ouvrir][href]'); if (!f) return null; const q = await fetch(f.src || f.href); const u = new Uint8Array(await q.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j++) s += String.fromCharCode(u[j]); return btoa(s); }) : null;
+          const pages = b64 ? await lirePdf(b64) : [];
+          const et = pages.map((t) => (/ETIQUETTE (\S+)/.exec(t) || [])[1]).filter(Boolean);
+          dit(et.length === 1 && et[0] === '9420', `${nom} : C10 le PDF porte l’étiquette de N°40 (9420), et elle seule`, JSON.stringify(et));
+        });
+        await r.ctx.close();
       }
       if (vp.width > 600) {
         // C8 (9 déc.) La publication des bordereaux prêts se RAFRAÎCHIT même sans changement : Ventes rouvert avec la même
