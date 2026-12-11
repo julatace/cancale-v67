@@ -7,7 +7,7 @@
 //
 // Base : N paires (PAIRES=400,1000), rangées dans des portants (24 × 3) et des étagères (10 × 6), ~4 % de places libres,
 // une paire sur 25 « à ranger », une sur 9 sans photo ; photos 300 × 400 servies avec 200–900 ms de retard ; 8 modèles
-// seulement (un modèle = N/8 paires au même titre, §5). Le N° 57 est porté par DEUX annonces présentes (`vrm_num_doublons`) :
+// seulement (un modèle = N/8 paires au même titre, §5). Le N° 58 est porté par DEUX annonces présentes (`vrm_num_doublons`) :
 // la seule place qui doit être rouge.
 //   O  temps d'ouverture (lien → l'écran rempli : toutes les cases / toutes les places dessinées), nœuds, images ;
 //   N  aucune paire absente : téléphone — chaque case dit SES articles (somme des `data-v4st-n` = les places notées servies,
@@ -15,8 +15,8 @@
 //      prise par N° noté (`data-case-num`), les N° rendus = les N° servis, un à un ;
 //   L  aucun décalage de mise en page (CLS = 0), de l'apparition du Stock au calme, puis pendant tout le défilement ;
 //   D  défilement jusqu'en bas : la plus longue tâche, le plus long écart entre deux images (rapportés ; > 200 ms ⇒ rouge) ;
-//   R  le doublon de N° en ROUGE (`--n-doublon`) et SEULEMENT lui : téléphone — la case de N°57 marquée et rouge, aucune autre ;
-//      ordinateur — la plaque de N°57 rouge, aucune autre plaque rouge ; et aucun autre rouge peint dans l'écran ;
+//   R  le doublon de N° en ROUGE (`--n-doublon`) et SEULEMENT lui : téléphone — la case de N°58 marquée et rouge, aucune autre ;
+//      ordinateur — la plaque de N°58 rouge, aucune autre plaque rouge ; et aucun autre rouge peint dans l'écran ;
 //   C  la recherche à 400 : un modèle (N/8 paires au même titre) ⇒ le nombre de résultats est DIT et chaque résultat se
 //      rejoint (« Voir les suivants » jusqu'au dernier) ; un N° exact (le dernier rangé) ⇒ SON meuble ouvert, SA case allumée ;
 //   Q  aucune erreur de page, aucun défilement de côté, aucun N° ni aucune place changés par l'affichage.
@@ -39,7 +39,7 @@ const FREIN = Number(process.env.FREIN || 4);
 const MUTATION = process.env.MUTATION || '';
 const AUJ = Date.now(), J = 86400000;
 const iso = (t) => new Date(t).toISOString();
-const DOUBLON = '57';
+const DOUBLON = '58';   // un N° RANGÉ (57 est « à ranger » : n % 25 === 7)
 
 function png(w, h, rgb) {
   const crcT = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
@@ -74,8 +74,8 @@ function fabriquer(N) {
     numeros[String(id)] = { numero: String(n), title: t, accountId: '111', numberedAt: iso(AUJ - 20 * J), photo };
     items.push({ id, title: t, is_closed: false, is_hidden: false, is_draft: false, price: { amount: '40.0', currency_code: 'EUR' }, photo: photo ? { url: photo } : null, description: '' });
   }
-  // Le doublon : une SECONDE annonce présente sous le N° 57 (deux paires sous un N°, §5 — le seul rouge).
-  const idD = 990057; const tD = MODELES[3] + ' 44';
+  // Le doublon : une SECONDE annonce présente sous le N° 58 (deux paires sous un N°, §5 — le seul rouge).
+  const idD = 990058; const tD = MODELES[3] + ' 44';
   numeros[String(idD)] = { numero: DOUBLON, title: tD, accountId: '111', numberedAt: iso(AUJ - 10 * J), photo: null };
   items.push({ id: idD, title: tD, is_closed: false, is_hidden: false, is_draft: false, price: { amount: '40.0', currency_code: 'EUR' }, photo: null, description: '' });
   const main = {
@@ -213,7 +213,7 @@ const rougesPeints = (pg) => pg.evaluate(() => {
 (async () => {
   if (SHOT) fs.mkdirSync(SHOT, { recursive: true });
   const srv = serveur(DIST); const port = await new Promise((ok) => srv.listen(Number(process.env.BANC_PORT) || 0, () => ok(srv.address().port)));
-  const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--js-flags=--max-old-space-size=1024'] });
+  const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const bilan = [];
   try {
     for (const N of PAIRES) {
@@ -261,13 +261,12 @@ const rougesPeints = (pg) => pg.evaluate(() => {
         }
         // R — le doublon en rouge, et lui seul
         const rg = await rougesPeints(pg);
-        const nums = [...new Set(rg.out.map((x) => x.num))];
-        if (r.tel) {
+                if (r.tel) {
           const c57 = await pg.evaluate((d) => { const c = [...document.querySelectorAll('[data-v4st-vue="ensemble"] [data-v4st-case]')].filter((x) => (x.getAttribute('data-v4st-nums') || '').split(',').includes(d)); const m = [...document.querySelectorAll('[data-v4st-doublon]')].map((x) => x.getAttribute('data-v4st-case')); return { c57: c.map((x) => x.getAttribute('data-v4st-case')), marques: m }; }, DOUBLON);
-          dit(c57.c57.length === 1 && JSON.stringify(c57.marques) === JSON.stringify(c57.c57) && nums.length === 1 && rg.out.length > 0 && rg.out.every((x) => x.num === c57.c57[0]),
+          dit(c57.c57.length === 1 && JSON.stringify(c57.marques) === JSON.stringify(c57.c57) && rg.out.length > 0 && rg.out.every((x) => String(x.num).split(',').includes(DOUBLON)),
             `${T} : R — la case de N°${DOUBLON} marquée et peinte en rouge, aucune autre (rouges : ${rg.out.length})`, JSON.stringify({ ...c57, rouges: rg.out.slice(0, 4) }));
         } else {
-          // l'étagère en photos : la plaque de N°57 rouge (amenée à l'écran), aucune autre
+          // l'étagère en photos : la plaque de N°58 rouge (amenée à l'écran), aucune autre
           await pg.evaluate((d) => { const e = document.querySelector(`[data-et-etagere] [data-case-num="${d}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, DOUBLON);
           await pg.waitForTimeout(500);
           const rg2 = await rougesPeints(pg); const nums2 = [...new Set(rg2.out.map((x) => x.num))];
