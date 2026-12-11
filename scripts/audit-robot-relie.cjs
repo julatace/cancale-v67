@@ -229,7 +229,7 @@ async function juger(src, opts = {}) {
     dit(!manque.length, `M1 les phrases du robot existent en 5 langues (manque : ${manque.join(', ') || '—'})`);
     const textes = MOTS ? cles.filter((k) => MOTS[k]).flatMap((k) => langues.flatMap((l) => [].concat(MOTS[k][l] || []))) : [];
     dit(textes.length && textes.every((t) => t.length <= 64) && !textes.some((t) => /\bpaires?\b/i.test(t)), 'M1 … courtes (≤ 64 signes), aucune ne dit « paire »');
-    dit(MOTS && MOTS.vente_num.fr === 'Vente lue · N° {num}' && MOTS.bord_num.fr === 'Bordereau envoyé à VRM · N° {num}' && MOTS.bord_ko.fr === 'Bordereau pas envoyé · réessaie', 'M1 … les mots de Julien : « Vente lue · N° 234 », « Bordereau envoyé à VRM · N° 234 », « Bordereau pas envoyé · réessaie »');
+    dit(!!(MOTS && MOTS.vente_num && MOTS.bord_num && MOTS.bord_ko) && MOTS.vente_num.fr === 'Vente lue · N° {num}' && MOTS.bord_num.fr === 'Bordereau envoyé à VRM · N° {num}' && MOTS.bord_ko.fr === 'Bordereau pas envoyé · réessaie', 'M1 … les mots de Julien : « Vente lue · N° 234 », « Bordereau envoyé à VRM · N° 234 », « Bordereau pas envoyé · réessaie »');
     // La page ne dit « Pas relié » QUE sur false (jamais sur un « pas su »).
     const sansCom = capte.replace(/\/\/[^\n]*/g, '');
     const usages = sansCom.split("T('pas_relie'").length - 1;
