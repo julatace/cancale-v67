@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pacco ricevuto dall’acquirente: VRM lo sa', 'L’e-mail di Vinted toglie la vendita da «Da spedire».'],
     de: ['Paket vom Käufer erhalten: VRM weiß es', 'Die E-Mail von Vinted nimmt den Verkauf aus „Zu versenden“.'],
   },
+  'coherence-donnees': {
+    en: ['Doubtful data is flagged “to check”', 'English “completed” sales now count in what you received.'],
+    es: ['Los datos dudosos se marcan «a revisar»', 'Las ventas inglesas «completed» cuentan en lo recibido.'],
+    it: ['I dati dubbi sono segnati «da verificare»', 'Le vendite inglesi «completed» contano nel ricevuto.'],
+    de: ['Zweifelhafte Daten heißen „zu prüfen“', 'Englische „completed“-Verkäufe zählen jetzt zum Erhaltenen.'],
+  },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],
     es: ['Vestiaire: tu cuenta entera', 'Seudónimo, foto, datos, mensajes, ofertas, ventas y compras.'],
