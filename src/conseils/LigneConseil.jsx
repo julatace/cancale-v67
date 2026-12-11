@@ -176,6 +176,8 @@ export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ing, memoire, sites, ecran]);
   if (lectureSeuleActive()) return <div className="vrm-rc-place" data-robot-ligne="" data-robot-etat="tait" aria-hidden="true"/>;
+  // La mémoire pas encore lue (ni copie ici) : un conseil écarté ne doit pas s'afficher une seconde puis disparaître.
+  if (memoire === undefined) return <div className="vrm-rc-place" data-robot-ligne="" data-robot-etat="encours" aria-hidden="true"/>;
   const [premier, ...reste] = res.liste;
   // Le conseil montré se tait dans la bulle d'accompagnement (src/accompagnement.js : `data-robot-dit`) — jamais deux fois.
   const dit = res.liste.map((c) => c.bulle).filter(Boolean).join(' ');
