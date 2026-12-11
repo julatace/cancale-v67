@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -266,6 +267,7 @@ import ecran_ebayConnexion from './fr/ebayConnexion.js';
 import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
+  ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
   ...ecran_revue_lbc,
@@ -793,6 +795,20 @@ export default {
   "reglages.je-vends.desc": "Ce que tu vends : les mots et les exemples suivent.",
   "reglages.je-vends.lib": "Je vends",
   "reglages.journal-vrm.lib": "Journal : ce que VRM a fait",
+  "journalPlus.facture": "Facture envoyée",
+  "journalPlus.numero": "N° réattribué (doublon)",
+  "journalPlus.emails": {"one": "{n} e-mail rangé", "other": "{n} e-mails rangés"},
+  "journalPlus.periode": "Période",
+  "journalPlus.periode.jour": "Aujourd’hui",
+  "journalPlus.periode.semaine": "7 jours",
+  "journalPlus.periode.tout": "Tout",
+  "journalPlus.filtre.factures": "Factures",
+  "journalPlus.filtre.numeros": "N°",
+  "journalPlus.filtre.emails": "E-mails",
+  "journalPlus.preuve.facture": "Noté sur la facture dans ta base",
+  "journalPlus.preuve.numero": "Noté au journal des N°",
+  "journalPlus.preuve.emails": "Noté par la réception des e-mails",
+  "journalPlus.pasLu": "Pas pu lire : {liste}.",
   "reglages.langue.chargement": "Chargement…",
   "reglages.langue.desc": "La langue de VRM, la même sur tous tes appareils.",
   "reglages.langue.rate": "Pas pu charger cette langue — réessaie.",

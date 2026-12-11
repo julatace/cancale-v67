@@ -732,6 +732,8 @@ const LigneAVerifierMessages = lazySur(() => import('./coherence/LigneAVerifier.
 const AccueilComptesReliesParesseux = lazySur(() => import('./CompteRelie.jsx').then((m) => ({ default: m.AccueilComptesRelies })));
 // (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » — la porte, à la demande (src/facturePro/DemandeFacturesPorte.jsx).
 const DemandeFacturesPorteParesseuse = lazySur(() => import('./facturePro/DemandeFacturesPorte.jsx'));
+// (11 déc., lot decisions-expliquees) « VRM a décidé » : chaque décision automatique dite une fois (src/decisions/DecisionsPorte.jsx).
+const DecisionsPorteParesseuse = lazySur(() => import('./decisions/DecisionsPorte.jsx'));
 // ⟦→ ecrans/Plateformes.jsx #5⟧
 // ⟦→ ecrans/Comptabilite.jsx #43⟧
 // (15 nov.) Scanner pour retrouver : le code-barres d'un colis ⇒ SA vente, SON achat, SON retour (à la demande).
@@ -4296,6 +4298,9 @@ const SYNC_KEYS = [
   'vrm_forfait_emballage',
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » : la plus récente capture qu'il a VUE dans la feuille d'arrivée ({ at }) — vue ici, vue partout (src/capteNotif/arrivee.js).
   'vrm_capte_vu',
+  // (11 déc., lot decisions-expliquees) « VRM a décidé » : ce qui a déjà été dit ({ clé: at }) et le réglage (Réglages →
+  // Notifications → « Me dire ce que VRM décide », allumé par défaut) — vus ici, vus partout (src/decisions/regle.js).
+  'vrm_decisions_vues', 'vrm_decisions_pop',
   // (17 nov., nouveau design) L'affichage des annonces : « Liste » (A, par défaut) ou « Détaillé » (C) — son choix, sur tous ses appareils.
   'vrm_annonces_affichage',
   'vrm_emails_ranges',   // (17 nov., nouveau design) les e-mails rangés (glisser à gauche), jamais supprimés
@@ -16293,6 +16298,7 @@ const ICON_PATHS = {
   pave: <><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/><circle cx="5" cy="19" r="1"/></>,
   invite: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></>,
   nouveauCompte: <><path d="M16 2v2"/><path d="M17.915 22a6 6 0 0 0-12 0"/><path d="M8 2v2"/><circle cx="12" cy="12" r="4"/><rect x="3" y="4" width="18" height="18" rx="2"/></>,
+  porteVoix: <><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1Z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></>,   // (11 déc.) « Me dire ce que VRM décide »
   ampoule: <><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></>,
   pile: <><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></>,
   // (9 déc., onglets-au-choix) Un téléphone et sa barre d'onglets en bas (Paramètres → « Onglets de la barre »).
@@ -27839,7 +27845,7 @@ const pctFr = (n) => `${String(n).replace('.', ',')}\u00a0%`;
 // ventes s'arrêtent à ce jour (un mois en cours comparé au même point).
 const beneficeDuMoisPub = ({ pub, compta, ligneUrssaf, regime }, ym, jusqua = null) => {
   if (!pub || !moisCouvertParPublication(ym)) return null;
-  return beneficePeriode({ jours: pub.jours, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
+  return beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
 };
 // ⟦→ ecrans/Compta.jsx #32⟧
 
@@ -28213,7 +28219,7 @@ const caBeneficeDuMois = (m, toutes) => {
 // (21 nov., lot journee-stats — Julien : « bénéfice dans Ma journée, brut et net du mois, et d'aujourd'hui ») `periode`
 // 'jour' : minuit → minuit, la MÊME règle (frais de vente, URSSAF de ces ventes) SANS les dépenses — elles se notent au
 // mois et ne se partagent pas entre les jours (`chargesAuMois: true`, l'écran le dit) ; jamais une dépense devinée.
-const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null }) => {
+const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null }) => {
   const auJour = periode === 'jour';
   const de = auJour ? (() => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); return d; })() : debutPeriode(maintenant, periode);
   const a = auJour ? new Date(de.getFullYear(), de.getMonth(), de.getDate() + 1) : decalerPeriode(de, periode, 1);
@@ -28257,7 +28263,23 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
   // l'écran, jamais « au moins » : une paire au prix inconnu peut être à perte). Quand tout est connu, c'est `netFinal`.
   const cotisConnu = !urssaf ? 0 : aPayerUrssaf(v.caCouvert, taux);
   const netConnu = v.nCout > 0 && v.net != null && cotisConnu != null && !rien ? Math.round((v.net - charges - cotisConnu) * 100) / 100 : null;
-  return { ...v, parSite: beneficeParSite(v, taux, urssaf), libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
+  // (11 déc., lot confiance-argent) LE BÉNÉFICE PAR COMPTE (Argent, à côté de « Par site ») : la publication de Ventes porte,
+  // par mois, une case par compte remplie par la MÊME règle que les jours (`ajouterVenteBenefice`, src/ventesJours.js) ; chaque
+  // compte a le bénéfice des ventes connues de `beneficeParSite` (vente − achat − frais connus − l'URSSAF de ces ventes), sa
+  // couverture `nCout` sur `n`, « — » sans prix d'achat ou avec des frais pas lus. Au mois et à l'année seulement (la case est
+  // au mois) ; publication d'avant sans `comptes`, coupe `jusqua` ⇒ null (rien affiché, jamais une répartition devinée).
+  // Les comptes exclus ne sont pas dans la publication : dans aucun compte, comme dans aucun total.
+  const parCompte = (!comptes || typeof comptes !== 'object' || auJour || jusqua != null || !(periode === 'mois' || periode === 'annee')) ? null : (() => {
+    const accs = {};
+    for (const ym of yms) for (const [cle, t] of Object.entries(comptes[ym] || {})) cumulerBenefice(accs[cle] || (accs[cle] = beneficeVide()), t);
+    return Object.entries(accs).map(([cle, acc]) => {
+      const r = resumeBenefice(acc), i = cle.indexOf('|');
+      const cot = !urssaf ? 0 : aPayerUrssaf(r.caCouvert, taux);
+      const net = r.nCout > 0 && r.net != null && cot != null ? Math.round((r.net - cot) * 100) / 100 : null;
+      return { cle, site: i < 0 ? 'Vinted' : cle.slice(0, i), compte: i < 0 ? cle : cle.slice(i + 1), n: r.n, nCout: r.nCout, ca: r.ca, caCouv: r.caCouvert, net, complet: r.nCout === r.n };
+    }).filter((x) => x.n > 0).sort((a2, b2) => b2.ca - a2.ca || String(a2.cle).localeCompare(String(b2.cle)));
+  })();
+  return { ...v, parSite: beneficeParSite(v, taux, urssaf), parCompte, libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
 };
 // (20 oct.) UNE lecture du bénéfice pour DEUX écrans (§11) : la carte de
 // Comptabilité et celle de Ma journée passent par ce crochet — mêmes entrées
@@ -28265,7 +28287,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
 // (3 nov.) La lecture, sortie du crochet : la carte des chiffres demande le
 // bénéfice de PLUSIEURS périodes à la fois (une case au mois, le grand à l'année),
 // par les mêmes entrées et la même `beneficePeriode`.
-const beneficeDe = ({ pub, compta, ligneUrssaf, regime }, periode) => (pub ? beneficePeriode({ jours: pub.jours, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null);
+const beneficeDe = ({ pub, compta, ligneUrssaf, regime }, periode) => (pub ? beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null);
 function useBeneficeCalcul(compta, periode) {
   const [pub, pret] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const ligneUrssaf = useLigneUrssaf();
@@ -30603,6 +30625,18 @@ function premiereLectureFaite({ comptes, liveStats, sitesLus, comptesEbay }) {
 }
 // (14 nov., n° 138) « Nouveau » lit la liste des écrans vus du compte (SYNC_KEYS).
 poserStockageEcransVus(() => load(CLE_ECRANS_VUS, null));
+// (11 déc., lot decisions-expliquees) Ce que « VRM a décidé » lit : le journal du serveur (le même que Réglages → Journal), les
+// registres synchronisés (mémo « déjà dit », réglage, N° réattribués) et une ligne projetée (`vrm_retraits_partout`).
+const lireJournalDecisions = async () => {
+  const controle = new AbortController(), delai = setTimeout(() => controle.abort(), 20000);   // pas d'AbortSignal.timeout (anciens Safari)
+  try {
+    const r = await fetch('/api/compte?mode=journal', { headers: enTeteSession(), signal: controle.signal });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    return j && Array.isArray(j.evenements) ? j.evenements : null;
+  } catch (_) { return null; } finally { clearTimeout(delai); }
+};
+const DEPS_DECISIONS = { load, save, lireTout, lireJournal: lireJournalDecisions };
 const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout, enTeteSession, askConfirm, toast: (m) => toast(m), chercherEntreprise, ouvrirPdfOnglet, FermeAuRetour, typeCompteVinted, lireProprietaire: () => lireProprietaire(), useVentesCoque, classifyOrderStatus, vendActuel: () => vendActuel(), exemples: () => exemplesActuels(),
   // (29 nov., lot factures-acheteur-2) La table des capacités de l'extension (la clé `factureconv` n'y est pas encore : « ne sait pas encore »).
   extCapacites: EXT_CAPACITES, extSait: (q) => extSait(q),
@@ -37044,6 +37078,12 @@ function AppCoeur() {
       {/* (11 déc., lot factures-pro-11dec) VENTE SUR UN COMPTE PRO : « Envoyer la facture à l'acheteur ? » UNE fois par vente (ou un
           pop-up groupé), jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne ou base injoignable. */}
       <GardeEcran nom="demande-factures"><Suspense fallback={null}><DemandeFacturesPorteParesseuse deps={DEPS_FACTURE}
+        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
+        silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
+      {/* (11 déc., lot decisions-expliquees) « VRM a décidé » : colis partis, annonces masquées / retirées ailleurs, N° changés —
+          UNE feuille groupée, une fois, rien de plus de 48 h ; jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne
+          ou base injoignable. Source : le journal « Ce que VRM a fait » (Réglages → Journal). */}
+      <GardeEcran nom="decisions-vrm"><Suspense fallback={null}><DecisionsPorteParesseuse deps={DEPS_DECISIONS}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
         silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* Les chiffres que la COQUE publie pour les conseils (la même règle que leurs bandeaux). */}

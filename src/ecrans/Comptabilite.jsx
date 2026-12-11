@@ -120,6 +120,7 @@ import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgent
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
 import { publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
+import { publierDepartsConstates } from '../colisPartis/regle.js';   // (11 déc., decisions-expliquees) les colis vus partir
 import { quandRelu } from '../fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J } from '../fraicheur.js';
 import { venduesParMail, annonceDeVente, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (2 déc.) plus de « Relier à l'annonce » : le lien vente ↔ annonce est AUTOMATIQUE (identité)
@@ -16962,6 +16963,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         statut: (o) => classifyOrderStatus(o.status), montant: montantCommandeLu,
         achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))),   // (11 nov.) un lot : UNE vente, le prix d'achat du LOT
         frais: (o) => chargesVente(entreeVenteLot(o, effEntry(o))),
+        compte: (o) => (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',   // (11 déc., confiance-argent) le bénéfice par compte d'Argent : la clé du relevé
         ajouter: ajouterVenteBenefice, vide: beneficeVide, enTableau: jourBeneficeEnTableau });
       const charge = pubJ.jours, chargeEnCours = pubJ.encours;
       const avant = chargerPublie('vrm_benefice_jours', null);   // (13 nov.) une publication en attente compte
@@ -16969,7 +16971,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // pas sûr sont hors du bénéfice et publiées en NOMBRE (`horsVestiaire`) :
       // la case Bénéfice le dit (« sans N vente Vestiaire »), jamais tues.
       const horsVestiaire = ventesVc === null ? null : vcHorsBenefice(ventesVc, excluAutre);
-      if (!(avant && Number(avant.v) === 3 && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees))) save('vrm_benefice_jours', { v: 3, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, horsVestiaire, at: Date.now() });   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
+      if (!(avant && Number(avant.v) === 3 && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees) && JSON.stringify(avant.comptes || null) === JSON.stringify(pubJ.comptes || null))) save('vrm_benefice_jours', { v: 3, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, comptes: pubJ.comptes, horsVestiaire, at: Date.now() });   // (11 déc.) + `comptes` : par mois, une case par compte (Argent · Par compte)   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
       // (31 oct.) LE RELEVÉ VENTE PAR VENTE, pour les marges par marque, modèle,
       // taille, plateforme et compte de Statistiques : les MÊMES ventes et le
       // même prix d'achat que les jours ci-dessus (finalisées, hors masquées,
@@ -17678,6 +17680,31 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     out.sort((a, b) => (b.limiteDepassee ? 1 : 0) - (a.limiteDepassee ? 1 : 0) || b.heures - a.heures);
     return out;
   }, [sales.items, hiddenSales, shipDone, bordsParTxn, shippedSuivis, partisTransp, partisVinted]);
+  // ── (11 déc., lot decisions-expliquees) LES COLIS VUS PARTIR, PUBLIÉS POUR « VRM A DÉCIDÉ » ─────────────────────
+  // Julien : « je veux un pop-up quand l'app pense que j'ai expédié les colis ». La MÊME règle que `toShip` (une vente
+  // que Vinted dit « à expédier », pas masquée, qui a une raison de départ `partisVinted`) : chaque vente qui SORT de
+  // « À envoyer » par une preuve, avec SON N° (le tampon du lot, sinon sa fiche), sa photo, le n° de SON bordereau.
+  // Le tri (preuve sûre ou faible, 48 h, une fois) est src/colisPartis/regle.js + src/decisions/regle.js. Ventes pas
+  // lues ⇒ rien publié (la coque se tait) ; jamais une absence : une vente sans raison n'y est pas.
+  useEffect(() => {
+    if (!Array.isArray(sales.items) || !(partisVinted instanceof Map)) return;
+    try {
+      const l = [];
+      for (const o of sales.items) {
+        if (!o || o.transaction_id == null) continue;
+        const k = String(o.transaction_id);
+        if (hiddenSales.has(k) || !aExpedier(o)) continue;
+        const r = partisVinted.get(k);
+        if (!r) continue;
+        const lot = lotDeVente(o); const e = effEntry(o) || {};
+        const ph = orderPhoto(o);
+        l.push({ tx: k, aExpedier: true, raison: r, titre: String(o.title || '').slice(0, 120), photo: typeof ph === 'string' ? ph : '',
+          num: String((lot && lot.lu ? lot.tampon : e.numero) || ''), compte: String((o._acc || {}).vinted_user_id || ''), suivi: suiviDuBord(bordsParTxn[k] || null) });
+      }
+      publierDepartsConstates(l);
+    } catch (_) {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sales.items, hiddenSales, partisVinted, bordsParTxn]);
   // ── « COLIS À POSTER » EST PUBLIÉ, LA CLOCHE LE CONSOMME (§11) ────────────
   // Même motif que `vrm_colis_retirer` : l'écran qui a toutes les sources
   // publie, le centre de notifications lit. Il recalculait de son côté (sans

@@ -126,7 +126,8 @@ async function etat(nav, theme, tel) {
     heure: document.getElementById('heure').textContent, essai: (document.getElementById('essai') || {}).textContent || '', pied: document.querySelector('.pied').textContent,
     m: Object.fromEntries([...document.querySelectorAll('[data-etat-morceau]')].map((l) => [l.getAttribute('data-etat-morceau'), l.getAttribute('data-etat') + ' · ' + l.querySelector('.mot').textContent])),
     point: getComputedStyle(document.querySelector('h1 .point')).backgroundColor, texte: document.body.innerText }));
-  const BLEU = theme === 'sombre' ? 'rgb(10, 132, 255)' : 'rgb(0, 113, 227)', AMBRE = theme === 'sombre' ? 'rgb(255, 179, 64)' : 'rgb(178, 80, 0)';
+  // (11 déc.) palette v4 : « fonctionne » = vert sapin, « en panne » = ardoise (ni orange ni ambre).
+  const BLEU = theme === 'sombre' ? 'rgb(63, 212, 154)' : 'rgb(15, 107, 76)', AMBRE = theme === 'sombre' ? 'rgb(213, 220, 228)' : 'rgb(61, 75, 91)';
   const pasDeFeuVert = (x) => x.g === 'inconnu' && x.titre === 'État inconnu' && !/Tout fonctionne|tout va bien/i.test(x.texte) && ['base', 'emails', 'notifications'].every((k) => x.m[k] === 'inconnu · Pas vérifié') && x.point !== BLEU && x.point !== AMBRE;
 
   await attendre('ok');
@@ -187,6 +188,38 @@ async function etat(nav, theme, tel) {
   await ctx.close();
 }
 
+// (11 déc.) La page en cinq langues : le choix de l'app (`vrm_langue`) gagne, sinon la
+// langue du navigateur ; la règle ne change pas (muet ⇒ « inconnu » dans chaque langue).
+async function langues(nav) {
+  const CAS = [
+    { nom: 'en (navigateur)', locale: 'en-US', init: null, ok: 'Everything works', mot: 'Working', inconnu: 'Status unknown', pasVerifie: 'Not checked', lien: 'Open VRM', lang: 'en' },
+    { nom: 'de (navigateur)', locale: 'de-DE', init: null, ok: 'Alles funktioniert', mot: 'Funktioniert', inconnu: 'Status unbekannt', pasVerifie: 'Nicht geprüft', lien: 'VRM öffnen', lang: 'de' },
+    { nom: 'it (choisie dans l’app, navigateur en anglais)', locale: 'en-US', init: '"it"', ok: 'Tutto funziona', mot: 'Funziona', inconnu: 'Stato sconosciuto', pasVerifie: 'Non verificato', lien: 'Apri VRM', lang: 'it' },
+    { nom: 'es (navigateur)', locale: 'es-ES', init: null, ok: 'Todo funciona', mot: 'Funciona', inconnu: 'Estado desconocido', pasVerifie: 'Sin comprobar', lien: 'Abrir VRM', lang: 'es' },
+  ];
+  for (const c of CAS) {
+    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: c.locale, timezoneId: 'Europe/Paris' });
+    if (c.init) await ctx.addInitScript((v) => { try { localStorage.setItem('vrm_langue', v); } catch (_) {} }, c.init);
+    let muet = false;
+    await ctx.route((u) => u.pathname === '/api/sante', (route) => muet ? route.abort('failed') : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SANTE({ base: 'ok', emails: 'ok', notifications: 'ok', verifieA: '2026-11-13T09:31:05.000Z' })) }));
+    const pg = await ctx.newPage();
+    const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+    await pg.clock.install({ time: new Date('2026-11-13T09:31:10Z') });
+    await pg.goto(`http://localhost:${PORT}/etat`, { waitUntil: 'domcontentloaded' });
+    await pg.waitForFunction(() => document.querySelector('main').getAttribute('data-etat-global') === 'ok', null, { timeout: 5000 }).catch(() => {});
+    const a = await pg.evaluate(() => ({ lang: document.documentElement.lang, titre: document.getElementById('titre').textContent, mot: document.querySelector('[data-etat-morceau="base"] .mot').textContent, lien: document.querySelector('.liens a').textContent, texte: document.body.innerText }));
+    dit(a.lang === c.lang && a.titre === c.ok && a.mot === c.mot && a.lien === c.lien && !/Fonctionne|Dernière vérification|Ouvrir VRM/.test(a.texte), `/etat ${c.nom} — tout traduit, aucun mot français resté`, a);
+    if (c.lang === 'en') await pg.screenshot({ path: path.join(SHOTS, 'etat-ok-en-390.png'), fullPage: true });
+    muet = true;
+    await pg.clock.runFor(61000);
+    await pg.waitForFunction(() => document.querySelector('main').getAttribute('data-etat-global') === 'inconnu', null, { timeout: 5000 }).catch(() => {});
+    const b = await pg.evaluate(() => ({ g: document.querySelector('main').getAttribute('data-etat-global'), titre: document.getElementById('titre').textContent, m: [...document.querySelectorAll('[data-etat-morceau]')].slice(0, 3).map((l) => l.querySelector('.mot').textContent) }));
+    dit(b.g === 'inconnu' && b.titre === c.inconnu && b.titre !== c.ok && b.m.every((x) => x === c.pasVerifie), `/etat ${c.nom} — muet : « ${c.inconnu} », jamais « ${c.ok} »`, b);
+    dit(await debordement(pg) <= 0 && !errs.length, `/etat ${c.nom} — aucun débordement, aucune erreur`, errs);
+    await ctx.close();
+  }
+}
+
 (async () => {
   const pub = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-confiance-'));
   for (const f of ['confiance.html', 'confiance.js', 'etat.html', 'etat.js', 'logo-vrm-96.png', 'vrm-icon-v4-192.png']) { const p = path.join(RACINE, 'public', f); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(pub, f)); }
@@ -196,6 +229,7 @@ async function etat(nav, theme, tel) {
   try {
     for (const theme of ['clair', 'sombre']) for (const tel of [true, false]) await confiance(nav, theme, tel);
     for (const theme of ['clair', 'sombre']) for (const tel of [true, false]) await etat(nav, theme, tel);
+    await langues(nav);
   } finally { await nav.close(); srv.close(); }
   ko += V.bilanCsp();
   console.log(`\nCaptures : ${SHOTS}`);

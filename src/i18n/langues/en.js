@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_robot_conseiller from './en/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -261,6 +262,7 @@ import ecran_ebayConnexion from './en/ebayConnexion.js';
 import ecran_fluide from './en/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_coherence from './en/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
+  ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
   ...ecran_revue_lbc,
@@ -788,6 +790,20 @@ export default {
   "reglages.je-vends.desc": "What you sell: the wording and examples follow.",
   "reglages.je-vends.lib": "I sell",
   "reglages.journal-vrm.lib": "Log: what VRM did",
+  "journalPlus.facture": "Invoice sent",
+  "journalPlus.numero": "No. reassigned (duplicate)",
+  "journalPlus.emails": {"one": "{n} email filed", "other": "{n} emails filed"},
+  "journalPlus.periode": "Period",
+  "journalPlus.periode.jour": "Today",
+  "journalPlus.periode.semaine": "7 days",
+  "journalPlus.periode.tout": "All",
+  "journalPlus.filtre.factures": "Invoices",
+  "journalPlus.filtre.numeros": "No.",
+  "journalPlus.filtre.emails": "Emails",
+  "journalPlus.preuve.facture": "Recorded on the invoice in your database",
+  "journalPlus.preuve.numero": "Recorded in the numbers log",
+  "journalPlus.preuve.emails": "Recorded by email reception",
+  "journalPlus.pasLu": "Could not read: {liste}.",
   "reglages.langue.chargement": "Loading…",
   "reglages.langue.desc": "VRM’s language, the same on all your devices.",
   "reglages.langue.rate": "Couldn’t load this language — try again.",

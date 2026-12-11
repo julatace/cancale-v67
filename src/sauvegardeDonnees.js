@@ -123,7 +123,7 @@ function lisezmoi(lu, quand) {
     '',
     'donnees/   tes lignes, rangées par catégorie (JSON lisible) : ventes, achats, annonces, colis, messages, compta, e-mails, réglages, autres.',
     'tableaux/  ventes.csv, achats.csv, annonces.csv (« ; », virgule décimale : Excel et Numbers les ouvrent).',
-    `bordereaux/ les PDF de bordereaux encore présents (${nPdf}).`,
+    lu.pdfSautes ? `bordereaux/ pas inclus : ${lu.pdfSautes} bordereau${lu.pdfSautes > 1 ? 'x' : ''} en base, laissé${lu.pdfSautes > 1 ? 's' : ''} de côté (case « Avec les bordereaux » pas cochée).` : `bordereaux/ les PDF de bordereaux encore présents (${nPdf}).`,
     '',
     'Ce qui ne part pas :',
     '  · les jetons et clés (Vinted, eBay, widget, Photoroom, téléphones) : un fichier ne doit jamais pouvoir ouvrir un compte ;',
@@ -143,10 +143,13 @@ const LOT = 40;
 const inListe = (ids) => `id=in.(${ids.map((x) => `"${String(x).replace(/"/g, '')}"`).map(encodeURIComponent).join(',')})`;
 // (1er déc., compte-tout-supprimer) `seulement(id)` : la copie d'UN compte (« Télécharger une copie d'abord »,
 // src/compteToutSupprimer.js) — les mêmes lectures, gardées aux seules lignes de ce compte.
-export async function lireSauvegarde({ lireTout, lirePdf, owner, surEtape = () => {}, parallele = 3, seulement = null }) {
+// (11 déc., lot confiance-argent) `avecPdf` : Sécurité des données → la case « Avec les bordereaux » (décochée par défaut :
+// une sauvegarde rapide, sans les PDF lourds) ; faux ⇒ AUCUN PDF n'est lu, leur nombre est dit (`pdfSautes`) dans LISEZMOI.txt.
+// Vrai par défaut ici : « Télécharger une copie d'abord » (avant de supprimer un compte) garde tout.
+export async function lireSauvegarde({ lireTout, lirePdf, owner, surEtape = () => {}, parallele = 3, seulement = null, avecPdf = true }) {
   const garde = typeof seulement === 'function' ? (id) => { try { return !!seulement(String(id)); } catch (_) { return false; } } : () => true;
   const o = owner ? `owner=eq.${encodeURIComponent(owner)}&` : '';
-  const out = { legeres: [], lourdes: [], pdfs: [], pdfAbsents: 0, pdfRates: 0, secrets: 0, manques: [] };
+  const out = { legeres: [], lourdes: [], pdfs: [], pdfAbsents: 0, pdfRates: 0, pdfSautes: 0, secrets: 0, manques: [] };
   surEtape('liste', 0, 0);
   const ids = await lireTout(`${o}select=id,updated_at`, { maxPages: 200 });
   if (!Array.isArray(ids)) { out.manques.push('la liste de tes lignes'); out.legeres = null; return out; }
@@ -172,6 +175,7 @@ export async function lireSauvegarde({ lireTout, lirePdf, owner, surEtape = () =
     if (!Array.isArray(l)) { out.manques.push(`les résumés ${m.replace(/\*/g, '…')}`); continue; }
     out.lourdes.push(...l.filter((x) => x && garde(x.id)));
   }
+  if (!avecPdf) { out.pdfSautes = bords.length; return out; }
   // Les PDF de bordereaux : une ligne à la fois (jamais `select=data`), `parallele` en même temps.
   let k = 0;
   const suivant = async () => {
