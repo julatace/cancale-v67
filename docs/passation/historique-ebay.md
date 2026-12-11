@@ -1998,3 +1998,6 @@ Le bordereau eBay DÉJÀ PAYÉ récupéré par l’extension sur SON toucher (`e
 ## Ligne §9 du CLAUDE.md déplacée telle quelle le 11 déc. (taille du CLAUDE.md)
 
 - **10 déc. · Onglet eBay dans la barre + espace eBay complet + VRM eBay seul** (branche `claude/ebay-onglet-integration` = #1888 + #1894 + #1898, et ce qu'elles portent : sans extension pour eBay, décision du 10 déc. soir) : eBay relié ⇒ barre Aujourd'hui · Annonces · Ventes · Achats · eBay ; 4 cases (petites tendances), 4 parties, ventes par état (`src/ebay/ventesEtats.js`) ; soir : aucun paragraphe, Chiffres = graphique d'Argent + Ventes · Frais · Reçu, Annonces en rangées v4, « Plus » derrière ⋯ ; connexion minimale (titre, ligne, un bouton ; chaque retour dit le geste) ; 11 déc. : relié en v4, vente eBay sue à l'instant ⇒ « vendue ailleurs ». `2026-12-10-ebay-onglet.md` §5-7. Geste : regarder les captures.
+
+### Ligne §9 de CLAUDE.md raccourcie le 11 déc. (fusion de main, 60 Ko), telle quelle
+- **10 déc. · Onglet eBay + espace eBay + VRM eBay seul, sans extension pour eBay** (`claude/ebay-onglet-integration`) ; 11 déc. : relié en v4, vente eBay sue à l'instant ⇒ « vendue ailleurs ». `2026-12-10-ebay-onglet.md` §5-7 ; ligne longue : `historique-ebay.md` (fin). Geste : regarder les captures.
