@@ -207,6 +207,9 @@ function outils() {
         const e = document.elementFromPoint(x, y);
         // L'île (les messages passagers, src/natif/Ile.jsx) passe AU-DESSUS de tout par dessein : un point sous elle ne compte pas.
         if (e && e.closest('.n-ile')) continue;
+        // À l'ordinateur, l'île d'actions de l'écran (ScreenHead `right`, racine §7) flotte en position fixe AU-DESSUS de la barre :
+        // c'est du chrome, pas du contenu qui passe dessus.
+        if (e && innerWidth >= 760 && (() => { for (let a = e; a && a !== h; a = a.parentElement) if (getComputedStyle(a).position === 'fixed') return true; return false; })()) continue;
         if (!e || !(h.contains(e) || e === h)) rates.push(`${Math.round(x)},${Math.round(y)} : ${decrire(e)}`);
       }
       return { ok: !rates.length, rate: rates.join(' | ') };
@@ -231,7 +234,10 @@ function outils() {
       // Le verre de l'ordinateur (NATIF.md : barre translucide floutée) : ≥ 0,85 d'opacité ET un flou.
       const alpha = (col) => { const m = /rgba?\(([^)]+)\)/.exec(col || ''); if (!m) return 0; const p = m[1].split(',').map((x) => parseFloat(x)); return p.length < 4 ? 1 : p[3]; };
       const flou = /blur/.test(av.backdropFilter || av.webkitBackdropFilter || '') || /blur/.test(c.backdropFilter || c.webkitBackdropFilter || '');
-      const verre = flou && Math.max(alpha(c.backgroundColor), av.content !== 'none' ? alpha(av.backgroundColor) * Number(av.opacity) : 0) >= 0.85;
+      // À l'ordinateur la page elle-même est peinte du même fond translucide (--n-fond) : la barre du même fond, ≥ 0,85, vaut le verre.
+      const pageFond = (() => { const pg = h.closest('.n-page'); return pg ? getComputedStyle(pg).backgroundColor : ''; })();
+      const memeQuePage = innerWidth >= 760 && !!pageFond && (av.backgroundColor === pageFond || c.backgroundColor === pageFond);
+      const verre = (flou || memeQuePage) && Math.max(alpha(c.backgroundColor), av.content !== 'none' ? alpha(av.backgroundColor) * Number(av.opacity) : 0) >= 0.85;
       const d = defileur();
       return { fond: c.backgroundColor, avant: av.backgroundColor, opaque, verre, haut: h.getBoundingClientRect().top - (d ? Math.max(0, d.getBoundingClientRect().top) : 0), position: c.position, bg };
     },
