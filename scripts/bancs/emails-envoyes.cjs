@@ -153,7 +153,7 @@ async function banc(racine, { captures = true, dire = true } = {}) {
         // Aucun réseau : une requête vers le dehors est NOTÉE (image distante = rouge).
         const dehors = [];
         // (11 déc. nuit) Sauf LE signe de VRM (sa seule image, vrm.center) : servi depuis public/, comme en production.
-        await page.route(/^https?:\/\//, (r) => (r.request().url() === SIGNE_URL ? r.fulfill({ path: path.join(RACINE, 'public', 'vrm-icon-v5-96.png'), contentType: 'image/png' }) : (dehors.push(r.request().url()), r.abort())));
+        await page.route(/^https?:\/\//, (r) => (r.request().url() === SIGNE_URL ? r.fulfill({ path: path.join(ICI, 'public', 'vrm-icon-v5-96.png'), contentType: 'image/png' }) : (dehors.push(r.request().url()), r.abort())));
         await page.goto(pathToFileURL(fichier).href);
         const x = await page.evaluate(MESURE);
         const ou = `${nom} ${largeur}px ${theme === 'light' ? 'clair' : 'sombre'}`;
@@ -188,7 +188,7 @@ const MUTATIONS = [
   ['pied revenu en 12 px', 'api/_lib/mail-gabarit.js', 'margin:0 0 4px;font-family:${P};font-size:13px', 'margin:0 0 4px;font-family:${P};font-size:11px'],
   ['bouton bleu clair (3,6:1)', 'api/_lib/mail-verre.js', "plein: '#16181D', pleinMot: '#FFFFFF'", "plein: '#0a84ff', pleinMot: '#FFFFFF'"],
   ['variante sombre remise (carte noire la nuit)', 'api/_lib/mail-verre.js', "+ `body{margin:0;padding:0;-webkit-text-size-adjust:100%}`", "+ `body{margin:0;padding:0;-webkit-text-size-adjust:100%}@media (prefers-color-scheme:dark){.vv-carte{background-color:#17171A!important}}`"],
-  ['logo VRM distant revenu', 'api/_lib/mail-verre.js', 'color:${VERRE.encre}">VRM</span>`;', 'color:${VERRE.encre}"><img src="https://vrm.center/vrm-logo-v5-192.png" width="32" height="32" alt="VRM"></span>`;'],
+  ['logo VRM distant revenu (autre que l’icône servie)', 'api/_lib/mail-verre.js', 'color:${VERRE.encre}">VRM</span></td>`', 'color:${VERRE.encre}"><img src="https://vrm.center/vrm-logo-v5-192.png" width="32" height="32" alt="VRM"></span></td>`'],
   ['lien http accepté', 'api/_lib/mail-gabarit.js', "/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
   ['« via VRM » dans la facture', 'src/facturePro/regle.js', "    marque: { nom },\n  });", "    marque: { nom },\n  });\n  html = html.replace('</h1>', '</h1><p style=\"font-size:16px\">Envoyée via VRM</p>');"],
   ['montant retiré de la facture', 'src/facturePro/regle.js', '      ...lignesMontant,', ''],
