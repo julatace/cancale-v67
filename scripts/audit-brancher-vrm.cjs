@@ -292,7 +292,9 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   }
   const mortes = [...cibles.keys()].filter((c) => !montes.has(c));
   dit(cibles.size >= 3 && !mortes.length, `N2 aucun appel de navigation vers un écran du sujet qui ne serait pas monté (${[...cibles.keys()].join(', ')})`, mortes.map((c) => `${c} ← ${cibles.get(c)[0]}`).join(' ; '));
-  const menu = (/function groupesMenu\(/.exec(app) ? app.slice(app.indexOf('function groupesMenu(')).slice(0, 6000) : '');
+  // (10 déc., onglet eBay) 9 000 caractères : la tête de colonne réglée par la barre (onglets au choix) allonge le début de la fonction ;
+  // à 6 000, la fenêtre s'arrêtait AVANT les tuiles du sujet et le contrôle rendait rouge une liste vide.
+  const menu = (/function groupesMenu\(/.exec(app) ? app.slice(app.indexOf('function groupesMenu(')).slice(0, 9000) : '');
   const tuiles = [...menu.matchAll(/tuile\('([a-z_]+)'\)/g)].map((m) => m[1]).filter((t) => FAMILLE.includes(t));
   dit(tuiles.length >= 2 && tuiles.every((t) => montes.has(t)), `N3 les tuiles du Menu du sujet mènent à un écran monté (${tuiles.join(', ')})`);
   const liens = /\{ id:'liens', type:'nav'[^\n]*onClick:\(\)=>setTab\('([a-z_]+)'\)/.exec(reg);

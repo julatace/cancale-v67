@@ -22,6 +22,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { trierRemise } from '../../src/ebay/marketing.js';   // (9 déc., lot ebay-marketing) LE PLANCHER, jamais franchi par une remise
 const ID = /^\d{6,19}$/;
 const ID_PROMO = /^[0-9A-Za-z_-]{1,40}$/;
 export const DUREE_MAX_JOURS = 30;
@@ -78,7 +79,7 @@ export function lirePromotions(data) {
   })).filter((p) => ID_PROMO.test(p.id));
 }
 
-export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnnonces, fetcher = (...a) => fetchAvecDelai(...a), maintenant = () => Date.now() }) {
+export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnnonces, devise = () => 'EUR', fetcher = (...a) => fetchAvecDelai(...a), maintenant = () => Date.now() }) {
   const MK = `${apiOrigin}/sell/marketing/v1`;
   const mk = () => (typeof marketplace === 'function' ? marketplace() : marketplace);
   const jeton = async (ctx) => { const r = await accessToken(ctx); return r.ok && r.token ? r : echec(r.error || 'Compte eBay indisponible.', r.status || 502, r.reason); };
@@ -103,19 +104,37 @@ export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnno
     const l = await lister(ctx, a.token); if (l.ko) return l.ko;
     return succes({ remises: l.liste.filter((p) => p.type === 'periode' || p.type === 'quantite') });
   }
+  // (9 déc., lot ebay-marketing) La demande relue PUIS triée contre SON plancher (prix mini, sinon achat + 10 %, la
+  // garde de src/gardePrix.js) : un article qui passerait dessous est ÉCARTÉ et dit, les autres partent. `lireAnnonces`
+  // rend ses annonces rangées avec { itemId, prixC, devise, num, plancher } (plancher undefined = pas su).
+  async function trier(b, ctx) {
+    let liste;
+    try { const l = await lireAnnonces(ctx); liste = Array.isArray(l) ? l : undefined; } catch (_) { liste = undefined; }
+    const d = demandeRemise(b, liste ? new Set(liste.map((x) => String(x.itemId))) : undefined, maintenant());
+    if (d.err) return { ko: echec(d.err, d.status || 400, d.reason) };
+    const pct = d.type === 'periode' ? d.remise : Math.max(...d.paliers);
+    const par = new Map(liste.map((x) => [String(x.itemId), x]));
+    const tri = trierRemise(d.ids.map((id) => par.get(id)), pct, devise());
+    return { d, tri, pct };
+  }
+  // Ce qui partirait, SANS rien envoyer (l'écran le dit avant SON « Oui »).
+  async function apercu(b, ctx) {
+    const t = await trier(b, ctx); if (t.ko) return t.ko;
+    return succes({ retenus: t.tri.retenus, ecartes: t.tri.ecartes, pct: t.pct });
+  }
   async function poser(b, ctx) {
     if (b.confirme !== true) return echec('Confirme la remise : rien n\'a été envoyé.', 400, 'confirmation');
-    let annonces;
-    try { const l = await lireAnnonces(ctx); annonces = Array.isArray(l) ? new Set(l.map((x) => String(x.itemId))) : undefined; } catch (_) { annonces = undefined; }
-    const d = demandeRemise(b, annonces, maintenant());
-    if (d.err) return echec(d.err, d.status || 400, d.reason);
+    const t = await trier(b, ctx); if (t.ko) return t.ko;
+    const { d, tri } = t;
+    if (!tri.retenus.length) return { status: 409, body: { ok: false, reason: 'plancher', error: 'Aucun article ne garde son prix plancher avec cette remise — rien n\'a été envoyé.', ecartes: tri.ecartes } };
+    d.ids = tri.retenus;
     const a = await jeton(ctx); if (!a.token) return a;
     const chemin = d.type === 'periode' ? 'item_price_markdown' : 'item_promotion';
     const r = await json(`${MK}/${chemin}`, a.token, { method: 'POST', body: corpsRemise(d, mk()) });
     if (r.coupure || r.status >= 500) return echec('eBay n\'a pas répondu — je ne sais pas si la remise est posée. Relis tes remises avant de recommencer.', 504, 'incertain');
     if (!r.ok) return echec(msg(r, 'eBay a refusé la remise.'), r.status >= 400 ? r.status : 502, 'refus');
     const id = String((r.headers && r.headers.get && r.headers.get('location') || '').split('/').pop() || '');
-    return succes({ id: ID_PROMO.test(id) ? id : null, type: d.type, fin: new Date(d.fin).toISOString(), n: d.ids.length });
+    return succes({ id: ID_PROMO.test(id) ? id : null, type: d.type, fin: new Date(d.fin).toISOString(), n: d.ids.length, ecartes: tri.ecartes });
   }
   async function retirer(b, ctx) {
     if (b.confirme !== true) return echec('Confirme le retrait : rien n\'a été envoyé.', 400, 'confirmation');
@@ -134,5 +153,5 @@ export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnno
     if (!r.ok) return echec(msg(r, 'eBay a refusé de retirer la remise.'), r.status >= 400 ? r.status : 502, 'refus');
     return succes({ geste: enCours ? 'pause' : 'supprimee' });
   }
-  return { remises, poser, retirer };
+  return { remises, apercu, poser, retirer };
 }

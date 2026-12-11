@@ -42,15 +42,26 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';
-import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
+import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
+import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 déc., ebay-impayes-frais) l'acheteur qui ne paie pas · les frais par vente
+import { creerPubEbay } from './_lib/ebay-pub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import { creerDormantesEbay } from './_lib/ebay-dormantes.js';   // (9 déc., lot ebay-dormantes-groupe)
+import { creerMarketingEbay } from './_lib/ebay-marketing.js';   // (9 déc., lot ebay-marketing) promotion gardée (éteinte, plafond), « rentable ? »
+import { planchersDit, plancherEbay, majorationDe } from '../src/ebay/automatismes.js';
+import { centimes as centimesEbay } from './_lib/ebay-relance.js';
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
+import { creerAnalyseEbay } from './_lib/ebay-analyse.js';   // (9 déc., lot ebay-analyse) entonnoir, niveau vendeur, caractéristiques de la catégorie
+import { creerControleRetourEbay } from './_lib/ebay-retour-controle.js';   // (9 déc., lot ebay-retour-video) le retour contrôlé à l'arrivée, la retenue SAISIE
+import { creerVideoEbay } from './_lib/ebay-video.js';   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media)
 import { cleSignature } from './_lib/ebay-signature.js';
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
 import { sbCle } from './_lib/cle.js';
-import { lireEtatJeton, keysReady, canConsent, ruName, authUrl, appToken, jetonApplication, oublierJetonApplication, hasRefresh, accessToken, storeData, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
+import { creerEbayPlus } from './_lib/ebay-plus.js';   // (9 déc., lot ebay-plus) ventes réussies, mode absence, code promo public
+import { lireProjection, lireEtatJeton, keysReady, canConsent, ruName, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, hasRefresh, accessToken, storeData, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
   lireComptes, comptesActifs, rangerConnexion, apprendrePrincipal, apprendreTypes, resoudreCompte, deconnecterCompte, suffixeCompte, normaliserRegistre, cleCompteDe,
   montantOk, valideRegleOffre, seuilTropBas } from './_lib/ebay.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -69,6 +80,8 @@ import { numeroExterne } from './_lib/numerotation.js';
 import { retraitEbayAllume, retirerOuPauser, remettreQuantite, pauseEnCours, lireRupture, XML_PREFERENCES_RUPTURE } from './_lib/ebay-pause.js';   // (9 déc.) en pause si on peut, sinon terminée
 import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay/lotDetails.js';   // (9 déc.) lot, boîte et défauts
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
+// (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes (un N° chacune) · plusieurs exemplaires d'un N°.
+import { preparerVariations, variationsXml, aspectsSansVariante, lireVariations, lireQuantite, skusDeVariantes } from './_lib/ebay-variations.js';
 
 // ── LECTURE des données eBay du vendeur (centraliser dans VRM) ───────────────
 // Julien : « capte absolument tout d'eBay ». C'est une LECTURE (comme la moisson
@@ -222,6 +235,9 @@ function extraireItem(blk) {
     vues: wc,
     observateurs: /^\d+$/.test(wc) ? Number(wc) : null,
     sku: g('SKU', sansVariantes),
+    // (9 déc.) Les variantes d'une annonce à variantes, chacune avec SON SKU (`VRM-{n°}`) et sa quantité :
+    // null pour une annonce simple. « Déjà en vente sur eBay » et le retrait serveur les lisent.
+    variantes: (lireVariations(blk) || null),
     photo: g('GalleryURL') || g('PictureURL'),
     // Pour une annonce PROGRAMMÉE, StartTime est l'heure de mise en ligne
     // retenue par eBay (KB 1473) — la vérité, pas l'heure qu'on a demandée.
@@ -745,13 +761,14 @@ function itemXml(it) {
     `<Title>${esc(String(it.title || '').slice(0, 80))}</Title>` + X.sousTitre +
     // L'identité de la paire (`VRM-{n°}`). ⚠️ Posée par `avecSku` à partir du
     // NUMÉRO, jamais recopiée d'un `sku` envoyé par le navigateur.
-    (it.sku ? `<SKU>${esc(it.sku)}</SKU>` : '') +
+    (it.sku && !it.variations ? `<SKU>${esc(it.sku)}</SKU>` : '') +
     // (2 nov., audit P13) Un « ]]> » dans la description fermait le CDATA et cassait le XML :
     // découpé en deux sections (]]]]><![CDATA[>), le texte publié reste identique.
     `<Description><![CDATA[${cdataSur(String(it.description || it.title || ''))}]]></Description>` +
     `<PrimaryCategory><CategoryID>${esc(it.categoryId)}</CategoryID></PrimaryCategory>` + X.categorie2 +
-    `<StartPrice>${Number(String(it.price).replace(',', '.')).toFixed(2)}</StartPrice>` +
-    `<Quantity>${parseInt(it.quantity || 1, 10)}</Quantity>` +
+    // (9 déc.) Une annonce À VARIANTES porte son prix et sa quantité PAR VARIANTE (`variationsXml`), jamais ici.
+    (it.variations ? '' : `<StartPrice>${Number(String(it.price).replace(',', '.')).toFixed(2)}</StartPrice>` +
+    `<Quantity>${parseInt(it.quantity || 1, 10)}</Quantity>`) +
     (X.type || '<ListingType>FixedPriceItem</ListingType><ListingDuration>GTC</ListingDuration>') +
     (it.scheduleTime ? `<ScheduleTime>${esc(it.scheduleTime)}</ScheduleTime>` : '') +
     `<Currency>${marcheCourant().devise}</Currency><Country>${marcheCourant().pays}</Country>` +
@@ -762,6 +779,7 @@ function itemXml(it) {
     (it.conditionDescription && String(it.conditionId || '3000') !== '1000' ? `<ConditionDescription>${esc(it.conditionDescription)}</ConditionDescription>` : '') +
     (pics ? `<PictureDetails>${pics}</PictureDetails>` : '') +
     (specs ? `<ItemSpecifics>${specs}</ItemSpecifics>` : '') +
+    (it.variations ? variationsXml(it.variations) : '') +
     `<DispatchTimeMax>${X.delai != null ? X.delai : parseInt(it.dispatchDays || 3, 10)}</DispatchTimeMax>` + (X.colis || '') +
     // ⚠️ LIVRAISON GÉRÉE PAR eBay. MESURÉ 3 fois à blanc sur son compte (27 sept.) :
     // eBay REFUSE tout <ShippingDetails> que VRM envoie — transporteur + coût ET
@@ -965,9 +983,10 @@ async function dejaChezEbay(ctx, tokenCourant, sku, verbe, mk) {
   const v = await comptesAVerifier(ctx, tokenCourant);
   if (!v.ok) return v.err;
   const plusieurs = v.liste.length > 1;
-  // (9 déc.) Un LOT (`VRM-LOT-12-15`) porte plusieurs N° : un N° déjà en vente seul OU dans un autre lot ne part pas.
+  // (9 déc.) Un LOT (`VRM-LOT-12-15`) porte plusieurs N° : un N° déjà en vente seul OU dans un autre lot ne part pas ;
+  // …ni s'il est une VARIANTE d'une annonce à variantes (son SKU est le même N°).
   const voulus=new Set(numerosDeSkuLot(sku)||[numDeSku(sku)].filter(Boolean));
-  const numsDe=x=>{const l=numerosDeSkuLot(x.sku);return l?l:[numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk)].filter(Boolean);};
+  const numsDe=x=>{const l=numerosDeSkuLot(x.sku);if(l)return l;return [numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk),...skusDeVariantes(x).map((s)=>numeroExterne(numDeSku(s),x.itemId,'ebayAnnonces',null,mk))].filter(Boolean);};
   const meme=x=>voulus.size>0 && numsDe(x).some(n=>voulus.has(n));
   for (const { compte, token } of v.liste) {
     const ou = plusieurs && nomCompte(compte) ? ` (compte eBay ${nomCompte(compte)})` : '';
@@ -1017,7 +1036,21 @@ async function handlePublish(b, ctx) {
   // (488) au lieu de créer une seconde annonce — un essai repris après un
   // résultat incertain ne peut plus doubler la paire. Jamais lu dans `item`.
   const uuidPub = UUID_EBAY.test(String(b.uuid || '')) ? String(b.uuid) : '';
-  const it = { ...s.item, regleOffre: ro.regle, uuid: uuidPub };
+  // (9 déc., lot ebay-heure-delai) « PROGRAMMER À LA MEILLEURE HEURE » (SON choix, éteint par défaut) passe par CETTE route :
+  // `scheduleTime` (ISO UTC) ⇒ <ScheduleTime>, eBay met l'annonce en ligne LUI-MÊME à cette heure. Les gardes de
+  // `programmer` : heure validée (15 min – 3 semaines), N° et état exigés, UUID exigé (un second envoi ne double rien),
+  // frais revérifiés à blanc juste avant (inconnus ⇒ refus, plus chers que vus ⇒ refus). Sans `scheduleTime` : rien
+  // ne change, la publication part tout de suite comme avant.
+  let quandPub = '';
+  if (b.scheduleTime != null && b.scheduleTime !== '') {
+    quandPub = heureProgrammation(b.scheduleTime);
+    if (!quandPub) return { status: 400, body: { ok: false, reason: 'heure', error: 'Heure de mise en ligne refusée : entre 15 minutes et 3 semaines à l\'avance. Rien n\'a été envoyé.' } };
+    if (!ETAT_OK.test(String(it00.conditionId || ''))) return { status: 400, body: { ok: false, reason: 'champs', error: 'L\'état de l\'article est nécessaire pour programmer : rien n\'a été envoyé.' } };
+    if (!s.item.sku) return { status: 400, body: { ok: false, reason: 'numero', error: `Pour programmer, ${MV().le} doit avoir son N° : rien n'a été envoyé.` } };
+    if (!uuidPub) return { status: 400, body: { ok: false, reason: 'uuid', error: 'Envoi mal formé (identifiant d\'envoi) : rien n\'a été envoyé.' } };
+    if (!(typeof b.fraisVus === 'number' && Number.isFinite(b.fraisVus) && b.fraisVus >= 0)) return { status: 400, body: { ok: false, reason: 'frais-vus', error: 'Vérifie d\'abord les frais : rien n\'a été envoyé.' } };
+  }
+  const it = { ...s.item, regleOffre: ro.regle, uuid: uuidPub, scheduleTime: quandPub };
   let num={ok:true,mk:null};
   if(it.sku){num=await numerotationVendeur(ctx.owner);const ref=numerotationRefus(b,num);if(ref)return ref;}
   const at = await jetonDe(ctx);
@@ -1030,6 +1063,15 @@ async function handlePublish(b, ctx) {
     const deja = await dejaChezEbay(ctx, at.token, it.sku, 'publié', num.mk);
     if (deja) return deja;
   }
+  let fraisProg = null;
+  if (quandPub) {
+    const v = await tradingVerifyAddFixedPriceItem(at.token, it);
+    if (v.status === 0) return { status: 503, body: { ok: false, error: 'eBay injoignable — rien n\'a été envoyé.' } };
+    if (!v.ok) return { status: 200, body: { ok: false, etape: 'verif', error: v.err || 'eBay refuserait cette annonce.', erreurs: v.erreurs } };
+    if (v.frais.total == null) return { status: 502, body: { ok: false, reason: 'frais-pas-su', error: 'eBay n\'a pas annoncé ses frais — je ne programme rien sans les connaître. Revérifie.' } };
+    if (v.frais.total > b.fraisVus + 0.005) return { status: 409, body: { ok: false, reason: 'frais', frais: v.frais, fraisVus: b.fraisVus, error: `Les frais ont changé depuis ta vérification (${v.frais.total.toFixed(2)} € au lieu de ${b.fraisVus.toFixed(2)} €) — rien n'a été envoyé.` } };
+    fraisProg = v.frais;
+  }
   const r = await tradingAddFixedPriceItem(at.token, it);
   if (sansAck(r)) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu clairement — je ne sais pas si l\'annonce a été créée. Rafraîchis depuis eBay avant de recommencer.' } };
   // ⚠️ L'API Trading renvoie HTTP 200 même sur un refus (l'erreur est dans le
@@ -1038,10 +1080,17 @@ async function handlePublish(b, ctx) {
   // réponse). Relue chez eBay, son SKU exigé (`confirmerDoublon`) : sinon
   // « incertain », jamais « publiée ».
   if (!r.ok && it.uuid && (r.erreurs || []).some((e) => e.code === '488')) {
-    const d = await confirmerDoublon(at.token, r, it, null);
+    const d = await confirmerDoublon(at.token, r, it, quandPub || null);
     return d.status === 200 ? { status: 200, body: { ...d.body, compte: ctx.compte.pseudo || '' } } : d;
   }
   if (!r.ok || !r.itemId) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: r.err || 'eBay a refusé la publication', ack: r.ack } };
+  // Programmée : la vérité rendue est celle d'eBay (StartTime), jamais l'heure demandée seule ; sa règle d'offre est rangée
+  // comme une programmation (`rangerRegleProgrammee`).
+  if (quandPub) {
+    const corps = resultatProgramme(r.itemId, it, quandPub, r.debut, r.fin, { frais: fraisProg, compte: ctx.compte.pseudo || '', avertissements: r.avertissements, programme: quandPub });
+    if (it.regleOffre) corps.offre = await rangerRegleProgrammee(ctx, at.token, corps, it, quandPub);
+    return { status: 200, body: corps };
+  }
   // (9 octobre) Publiée AVEC une règle d'offre : on relit chez eBay ce qu'il en
   // a gardé (une catégorie qui n'accepte pas le seuil le perd sans refuser
   // l'annonce [non mesuré]). Sans règle : aucun appel de plus.
@@ -1107,6 +1156,65 @@ async function handleVerify(b, ctx) {
   if (r.status === 0) return { status: 503, body: { ok: false, error: r.error || 'eBay injoignable' } };
   if (!r.ok) return { status: 200, body: { ok: false, error: r.err || 'eBay refuserait cette annonce', ack: r.ack, erreurs: r.erreurs } };
   return { status: 200, body: { ok: true, fees: r.frais.total, frais: r.frais, programme: quand || null, avertissements: r.avertissements } };
+}
+
+// ── UNE ANNONCE, PLUSIEURS VARIANTES (9 déc., lot ebay-variations-quantite) ──────
+// Requête : { action:'variantesverif' | 'variantespublier', item (le commun : titre, catégorie,
+// état, photos, caractéristiques — SANS numero), variantes: { nom, liste:[{ numero, valeur, prix }] },
+// [uuid], confirme:true (publier), numerotation, [compte] }.
+// Le MÊME chemin que la publication simple (`itemXml`, AddFixedPriceItem) : chaque variante
+// porte le SKU de SON N° (`preparerVariations`, jamais recopié du navigateur), quantité 1,
+// livraison gérée par eBay (§2.8 : jamais de port, jamais « gratuite »), aucune règle d'offre
+// (eBay n'en prend pas sur une annonce à variantes). Chaque N° est cherché sur TOUS ses
+// comptes eBay (`dejaChezEbay`) : un N° déjà en vente ⇒ rien ne part.
+const RAISONS_VARIANTES = { nom: 'Le nom de ce qui change (taille, couleur…) manque', 'trop-peu': 'Il faut au moins 2 variantes', trop: 'Trop de variantes pour une annonce', numero: 'Chaque variante doit avoir son N°', 'numero-double': 'Deux variantes portent le même N°', valeur: 'Une variante n\'a pas de valeur', 'valeur-double': 'Deux variantes ont la même valeur', prix: 'Un prix de variante est illisible' };
+async function handleVariantes(b, ctx, seulementVerifier) {
+  if (!seulementVerifier && b.confirme !== true) return { status: 400, body: { ok: false, reason: 'confirmation', error: 'Publication non confirmée — rien n\'a été publié.' } };
+  const it00 = b.item || {};
+  if (!it00.title || !it00.categoryId) return { status: 400, body: { ok: false, error: 'titre et catégorie requis' } };
+  if (it00.offre != null) return { status: 400, body: { ok: false, reason: 'offre', error: 'Pas de règle d\'offre sur une annonce à variantes : rien n\'a été envoyé à eBay.' } };
+  const v = preparerVariations(b.variantes || {});
+  if (!v.ok) return { status: 400, body: { ok: false, reason: 'variantes-' + v.raison, error: RAISONS_VARIANTES[v.raison] + ' : rien n\'a été envoyé à eBay.' } };
+  // Le commun passe par les MÊMES lectures que la publication simple (prix, port, réglages) ;
+  // son prix est celui de la 1re variante (il n'est pas émis), son N° est retiré.
+  const pp = prixEtPort({ ...it00, price: v.variantes[0].prix, numero: undefined });
+  if (pp.err) return { status: 400, body: { ok: false, reason: pp.reason, error: pp.err } };
+  const s = avecSku({ ...pp.item, numero: undefined, quantity: '1' }, ctx.compte);
+  if (s.err) return { status: 400, body: { ok: false, reason: s.reason || 'parametres', error: s.err } };
+  if (s.item.options && s.item.options.format === 'enchere') return { status: 400, body: { ok: false, reason: 'parametres', error: 'Une enchère ne peut pas avoir de variantes : rien n\'a été envoyé à eBay.' } };
+  const it = { ...s.item, sku: '', aspects: aspectsSansVariante(s.item.aspects, v.nom), variations: { nom: v.nom, variantes: v.variantes }, regleOffre: null,
+    uuid: !seulementVerifier && UUID_EBAY.test(String(b.uuid || '')) ? String(b.uuid) : '' };
+  const num = await numerotationVendeur(ctx.owner);
+  const ref = numerotationRefus(b, num);
+  if (ref && !seulementVerifier) return ref;
+  const at = await jetonDe(ctx);
+  if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
+  if (seulementVerifier) {
+    const r = await tradingVerifyAddFixedPriceItem(at.token, it);
+    if (r.status === 0) return { status: 503, body: { ok: false, error: r.error || 'eBay injoignable' } };
+    if (!r.ok) return { status: 200, body: { ok: false, error: r.err || 'eBay refuserait cette annonce', erreurs: r.erreurs } };
+    return { status: 200, body: { ok: true, fees: r.frais.total, frais: r.frais, variantes: v.variantes, avertissements: r.avertissements } };
+  }
+  // UN N°, UNE ANNONCE : chaque variante cherchée sur tous ses comptes (en ligne, programmée, en variante).
+  for (const x of v.variantes) { const deja = await dejaChezEbay(ctx, at.token, x.sku, 'publié', num.mk); if (deja) return deja; }
+  const r = await tradingAddFixedPriceItem(at.token, it);
+  if (sansAck(r)) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu clairement — je ne sais pas si l\'annonce a été créée. Rafraîchis depuis eBay avant de recommencer.' } };
+  if (!r.ok && it.uuid && (r.erreurs || []).some((e) => e.code === '488')) return { status: 504, body: { ok: false, reason: 'incertain', error: 'Cet envoi a peut-être déjà créé l\'annonce : rafraîchis depuis eBay avant de recommencer.' } };
+  if (!r.ok || !r.itemId) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: r.err || 'eBay a refusé la publication', ack: r.ack, erreurs: r.erreurs } };
+  return { status: 200, body: { ok: true, itemId: r.itemId, url: lienAnnonce(marcheCourant(), r.itemId), skus: v.variantes.map((x) => x.sku), compte: ctx.compte.pseudo || '', avertissements: r.avertissements } };
+}
+// ── LA QUANTITÉ RELUE CHEZ eBAY (lecture seule) ─────────────────────────────────
+// { action:'quantiteslire', itemId, [compte] } ⇒ { ok, quantite, vendus, dispo, variantes|null, statut } ;
+// lecture ratée ⇒ 503 « pas su » (jamais une quantité 0 inventée).
+async function handleQuantitesLire(b, ctx) {
+  const itemId = String(b.itemId || '');
+  if (!ID_EBAY.test(itemId)) return { status: 400, body: { ok: false, error: 'annonce mal désignée' } };
+  const at = await jetonDe(ctx);
+  if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
+  const r = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID>`, DELAI_EBAY_MS);
+  if (!r.ok) return { status: 503, body: { ok: false, reason: 'pas-su', error: 'eBay n\'a pas rendu cette annonce — rien n\'a changé.' } };
+  const q = lireQuantite(r.xml);
+  return { status: 200, body: { ok: true, itemId, statut: lireBalise(String(r.xml).replace(/<Variations>[\s\S]*?<\/Variations>/g, ''), 'ListingStatus') || null, ...q, variantes: lireVariations(r.xml), luA: Date.now() } };
 }
 
 // ── PROGRAMMER UNE ANNONCE (Trading AddFixedPriceItem + ScheduleTime) ────────
@@ -1473,6 +1581,19 @@ function texteOffre(m) {
   const t = String(m == null ? '' : m).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
   return t.length > 2000 ? null : t;
 }
+// (10 déc.) Le plancher d'une annonce eBay (centimes) : undefined = pas su · null = aucun plancher posé · { c, de }.
+async function plancherOffre(listingId, ctx) {
+  const [d, lv] = await Promise.all([lireDonnee(ligneDe('ebay_listings', ctx), ctx.owner), lectureVendeur({ owner: ctx.owner, lireReglageVendeur }).catch(() => ({}))]);
+  if (d === undefined || !lv || lv.mk === undefined || lv.planchers === undefined) return undefined;
+  const x = Array.isArray(d && d.items) ? d.items.find((it) => it && String(it.itemId) === String(listingId)) : null;
+  const num = x ? numDeAnnonce({ sku: x.sku, itemId: String(x.itemId), debut: x.depuis || '' }, lv.mk) : '';
+  if (!num) return null;
+  const pd = planchersDit(lv.planchers);
+  if (pd === 'perime') return undefined;
+  if (pd === 'absent') return null;
+  const maj = majorationDe(lv.majoration, ctx.compte && !ctx.compte.principal && ctx.compte.cle ? String(ctx.compte.cle) : 'principal');
+  return plancherEbay(lv.planchers, num, maj) || null;
+}
 async function handleOffre(b, ctx) {
   // ⚠️ Une offre acceptée VEND la paire : sans confirmation explicite, rien ne
   //    part — pas même la vérification chez eBay.
@@ -1504,6 +1625,16 @@ async function handleOffre(b, ctx) {
   if (sansAck(g) || !g.ok) return { status: 503, body: { ok: false, reason: 'pas-su', error: 'eBay n\'a pas rendu le prix de cette annonce — rien n\'a été envoyé.' } };
   const jg = jugerOffre(lireItemRelance(g.xml), { listingId, prixVu: b.prixVu, remise }, { devise: marcheCourant().devise });
   if (!jg.ok) return { status: jg.status, body: jg.body };
+  // ⚠️ (10 déc., Julien : « pareil pour eBay » — les messages et offres aux intéressés) LE PLANCHER : l'offre ne passe JAMAIS sous
+  //    son prix mini, sinon son prix d'achat + 10 % (la publication `vrm_planchers_ebay`, la même règle que la baisse par règle et le
+  //    code promo, majoration eBay comprise). Plancher pas relu (publication périmée, numérotation illisible) ⇒ rien ne part ;
+  //    aucun plancher posé pour ce N° (ni prix mini ni achat) ⇒ l'offre part au % qu'il a choisi (comme les favoris Vinted).
+  const pl = await plancherOffre(listingId, ctx);
+  if (pl === undefined) return { status: 503, body: { ok: false, reason: 'plancher-pas-su', error: 'Je n\'ai pas pu relire ton prix mini — rien n\'a été envoyé.' } };
+  if (pl && jg.offreCents < pl.c) {
+    const remiseMax = Math.floor((1 - pl.c / jg.prixCents) * 100);
+    return { status: 409, body: { ok: false, reason: 'sous-plancher', plancher: pl.c / 100, remiseMax: remiseMax >= 5 ? remiseMax : 0, error: remiseMax >= 5 ? `À ${remise} %, l'offre passerait sous ton plancher (${(pl.c / 100).toFixed(2).replace('.', ',')} €) : ${remiseMax} % au plus — rien n'a été envoyé.` : `Même à 5 %, l'offre passerait sous ton plancher (${(pl.c / 100).toFixed(2).replace('.', ',')} €) — rien n'a été envoyé.` } };
+  }
   const noter = (etat, envoyees) => modifierDonnee(ligneJ, ctx.owner, noterOffre({ listingId, at: new Date().toISOString(), remise, prixCents: jg.prixCents, offreCents: jg.offreCents, envoyees, etat })).catch(() => false);
   const corps = { allowCounterOffer: false, offerDuration: { unit: 'DAY', value: 2 }, offeredItems: [{ listingId, discountPercentage: String(remise), quantity: 1 }] };
   if (message) corps.message = message;
@@ -2190,9 +2321,23 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 // (28 nov., lot ebay-automatismes) Les automatismes eBay (api/_lib/ebay-automatismes.js). La modification en masse
 // passe par les MÊMES chemins que SON clic : `handleRevise` (prix vu relu, garde du prix, règle d'offre) et la fin
 // d'annonce (`terminerAnnonce` + sortie des règles d'offre).
-const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
+const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,lireProjection,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// (9 déc., lot mode-vacances) Le mode vacances eBay : le délai d'envoi de chaque annonce en ligne allongé, l'avant LU et
+// noté, puis remis au retour (api/_lib/ebay-vacances.js). Le même client Trading que les automatismes (SON jeton, SON marché).
+const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
+  client:async(ctx)=>{const at=await jetonDe(ctx);return at&&at.ok?{client:clientEbay({fetcher:(...a)=>fetchAvecDelai(...a),token:at.token,marche:marcheCourant(),origine:EBAY_API})}:{ko:at||{}};}});
+// (9 déc., lot ebay-dormantes-groupe) Recréer les annonces qui dorment, modifier plusieurs annonces : le prix passe par
+// `handleRevise` (le chemin de son clic), comme la modification en masse.
+const dormantesEbay=creerDormantesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
+  reviser:(b,ctx)=>handleRevise(b,ctx)});
+// (9 déc., lot ebay-plus) api/_lib/ebay-plus.js. Le code promo relit SES annonces en ligne chez eBay avec leur
+// plancher (la lecture des automatismes : prix vu, prix mini sinon achat + 10 %, majoration) — jamais sous le plancher.
+const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingCall,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
+  lireAnnoncesPlancher:async(ctx)=>{const r=await automatismesEbay.lire({annonces:true},ctx);const x=r&&r.body;if(!x||!x.ok)return undefined;
+    if(!Array.isArray(x.annonces))return {annonces:null,raison:x.raisonAnnonces||'pas-lu'};
+    return {annonces:x.annonces,planchers:x.planchers&&x.planchers.etat,enEuros:x.enEuros};}});
 // (9 déc., lot ebay-reglages-vente) Réglages de vente : la fin de l'annonce à prix fixe passe par le MÊME chemin que SON clic.
 const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),origine:EBAY_API,
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
@@ -2200,8 +2345,14 @@ const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:(
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
 // (11 nov., ebay-complet) Les REMISES (période, quantité) posées et retirées sur SON clic.
-const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,
-  lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||'')})).filter(x=>x.itemId):[];}});
+// (9 déc., lot ebay-marketing) Chaque annonce rangée vient AVEC son prix, sa devise, son N° (SKU `VRM-{n°}` traduit par
+// la numérotation 013) et SON plancher (prix mini, sinon achat + 10 %, remonté de la majoration eBay — publié par
+// l'app, `vrm_planchers_ebay`) : `plancher` undefined = pas su (publication absente ou périmée) ⇒ l'article est écarté.
+const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
+  lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;
+    const pd=lv.planchers===undefined?'pas-su':planchersDit(lv.planchers),maj=majorationDe(lv.majoration,ctx.compte&&!ctx.compte.principal&&ctx.compte.cle?String(ctx.compte.cle):'principal');
+    return Array.isArray(d?.items)?d.items.map(x=>{const itemId=String(x.itemId||'');const num=lv.mk===undefined?'':numDeAnnonce({sku:x.sku,itemId,debut:x.depuis||''},lv.mk);
+      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj)};}).filter(x=>x.itemId):[];}});
 const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),prix:x.price??null})).filter(x=>x.itemId):[];},
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);},
@@ -2209,9 +2360,20 @@ const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOri
   rangerAchats:(ctx,l)=>relireAchatsCompte({owner:ctx.owner,suffixe:ctx.compte.suffixe || '',force:true,deja:{achats:l,complet:false}},depsAchats()),
 });
 
+// (9 déc., ebay-impayes-frais) Annuler « l'acheteur n'a pas payé » (SON toucher, confirmé, relu avant/après ;
+// la commande rangée n'est marquée annulée que si eBay la dit CANCELED) et les frais détaillés par vente (lecture).
+const impayesFraisEbay=creerImpayesFraisEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+  marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
+
 // (15 nov., eBay complet 2) Lecture seule : argent (Finances API, apiz + signature), trafic,
 // santé, évaluations reçues, litiges. La date de versement de chaque commande est rangée
+// (9 déc., lot ebay-instantane) « La pub eBay rapporte-t-elle ? » : par annonce sponsorisée, ventes attribuées (frais de pub
+// lus dans les versements), argent reçu ; arrêter une campagne sur SON toucher confirmé (api/_lib/ebay-pub.js).
+const pubEbay=creerPubEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+  lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),sku:String(x.sku||'')})).filter(x=>x.itemId):[];}});
 // dans `ebay_versements{suffixe}` (dates et montants seulement, par n° de commande).
+const marketingEbay=creerMarketingEbay({lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
+  marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',signe:()=>cleSignature()});   // l'argent reste en euros (§3 International) : autre devise écartée et dite
 const tableauEbay=creerTableauEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_versements',ctx),ctx.owner,fn),
   lireMessages:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_messages',ctx),ctx.owner);return d&&typeof d==='object'?{nonLus:d.nonLus,complet:d.complet,capturedAt:d.capturedAt}:undefined;},
@@ -2219,7 +2381,14 @@ const tableauEbay=creerTableauEbay({accessToken:jetonDe,tradingCall,lireXml:lire
 
 // (15 nov., eBay complet 3) Les GESTES sur une annonce (diagnostic en lecture ; caractéristiques,
 // produit du catalogue, photos en écriture, confirmées, relues avant et après, journalisées).
+// (9 déc., lot ebay-retour-video) Le retour contrôlé (lecture + remboursement avec SA retenue) et la vidéo d'une annonce.
+const controleRetourEbay=creerControleRetourEbay({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature()});
+const videoEbay=creerVideoEbay({accessToken:jetonDe,tradingCall,marketplace:()=>marcheCourant().marketplace});
 const gestesEbay=creerGestesEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,jetonApplication,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
+// (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » : lectures,
+// et `completeraspects` (caractéristiques seulement, jamais un prix) sur SON toucher — api/_lib/ebay-analyse.js.
+const analyseEbay=creerAnalyseEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,langue:()=>marcheCourant().langue||'fr-FR',
+  lire:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),debut:x.depuis||'',photo:x.photo||'',sku:x.sku||'',titre:x.title||''})).filter(x=>x.itemId):[];}});
 // (28 nov., lot ebay-crm) api/_lib/ebay-crm.js — les commandes rangées de TOUS ses comptes, projetées.
 const lireCommandesCrm=lecteurCommandes({sbUrl:process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co',cle:()=>process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '',portee:porteeEbay,lireComptes,comptesActifs});
 const crmEbay=creerCrmEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,tradingCall,apiOrigin:EBAY_API,lireCommandes:lireCommandesCrm});
@@ -2455,16 +2624,29 @@ async function handleApp(req, res) {
       annulations:(ctx)=>apresVenteEbay.annulations(b,ctx),
       deciderretour:(ctx)=>apresVenteEbay.deciderRetour(b,ctx),
       rembourserretour:(ctx)=>apresVenteEbay.rembourserRetour(b,ctx),
+      retourcontrole:(ctx)=>controleRetourEbay.retourControle(b,ctx),
+      rembourserpartiel:(ctx)=>controleRetourEbay.rembourserPartiel(b,ctx),
+      videocreer:(ctx)=>videoEbay.creer(b,ctx),
+      videomorceau:(ctx)=>videoEbay.morceau(b,ctx),
+      videostatut:(ctx)=>videoEbay.statut(b,ctx),
+      videorattacher:(ctx)=>videoEbay.rattacher(b,ctx),
       decannulation:(ctx)=>apresVenteEbay.deciderAnnulation(b,ctx),
-      promotion:(ctx)=>apresVenteEbay.promotion(b,ctx),
-      promouvoir:(ctx)=>apresVenteEbay.promouvoir(b,ctx),
-      changertaux:(ctx)=>apresVenteEbay.changerTaux(b,ctx),
+      // (9 déc., lot ebay-marketing) La promotion passe par SA garde (éteinte par défaut, plafond) : api/_lib/ebay-marketing.js.
+      promotion:(ctx)=>marketingEbay.promotion(b,ctx),
+      promouvoir:(ctx)=>marketingEbay.promouvoir(b,ctx),
+      changertaux:(ctx)=>marketingEbay.changerTaux(b,ctx),
+      marketinglire:(ctx)=>marketingEbay.lire(b,ctx),
+      marketingregler:(ctx)=>marketingEbay.regler(b,ctx),
+      promorentable:(ctx)=>marketingEbay.rentable(b,ctx),
       arreterpromo:(ctx)=>apresVenteEbay.arreterPromotion(b,ctx),
+      pubrapport:(ctx)=>pubEbay.rapport(b,ctx),
+      pubarreter:(ctx)=>pubEbay.arreter(b,ctx),
       achats:(ctx)=>apresVenteEbay.achats(b,ctx),
       // (30 nov., lot ebay-complet-lecture) Ses favoris eBay (objets suivis, côté acheteur) : lecture seule.
       favoris:(ctx)=>apresVenteEbay.favoris(b,ctx),
       remises:(ctx)=>remisesEbay.remises(b,ctx),
       poserremise:(ctx)=>remisesEbay.poser(b,ctx),
+      remiseapercu:(ctx)=>remisesEbay.apercu(b,ctx),
       retirerremise:(ctx)=>remisesEbay.retirer(b,ctx),
       repondreoffre:(ctx)=>gestionEbay.repondreOffre(b,ctx),
       modifierannonce:(ctx)=>handleModifierAnnonceGestion(b,ctx),
@@ -2477,9 +2659,19 @@ async function handleApp(req, res) {
       pubinfo: (ctx) => handlePubInfo(b, ctx),
       parametres: (ctx) => handleParametres(b, ctx),
       pubverify: (ctx) => handleVerify(b, ctx),
+      // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes : vérifier à blanc, publier sur SON clic.
+      variantesverif: (ctx) => handleVariantes(b, ctx, true),
+      variantespublier: (ctx) => handleVariantes(b, ctx, false),
+      // La quantité (et celle de chaque variante) relue chez eBay : lecture seule.
+      quantiteslire: (ctx) => handleQuantitesLire(b, ctx),
       finances: (ctx) => handleFinances(ctx),
+      // (9 déc., ebay-impayes-frais) api/_lib/ebay-impayes-frais.js
+      annulerimpaye: (ctx) => impayesFraisEbay.annulerImpaye(b, ctx),
+      fraisventes: (ctx) => impayesFraisEbay.fraisVentes(b, ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
       argent: (ctx) => tableauEbay.argent(b, ctx),
+      // (9 déc., lot ebay-paiements-fideles) L'argent EN ATTENTE : retenu (raison, libération lue), prochain versement, derniers — lecture seule.
+      paiements: (ctx) => tableauEbay.paiements(b, ctx),
       trafic: (ctx) => tableauEbay.trafic(b, ctx),
       sante: (ctx) => tableauEbay.sante(b, ctx),
       evaluationsrecues: (ctx) => tableauEbay.evaluationsrecues(b, ctx),
@@ -2492,6 +2684,11 @@ async function handleApp(req, res) {
       ajouterphotos: (ctx) => gestesEbay.ajouterPhotos(b, ctx),
       // (4 déc., lot ebay-complet F2) Les photos d'une annonce en ligne, changées depuis sa fiche (retirer, ordre, ajout).
       photosannonce: (ctx) => gestesEbay.remplacerPhotos(b, ctx),
+      // (9 déc., lot ebay-analyse) api/_lib/ebay-analyse.js
+      entonnoir: (ctx) => analyseEbay.entonnoir(b, ctx),
+      niveauvendeur: (ctx) => analyseEbay.niveauvendeur(b, ctx),
+      aspectsannonces: (ctx) => analyseEbay.aspectsannonces(b, ctx),
+      completeraspects: (ctx) => analyseEbay.completeraspects(b, ctx),
       publish: (ctx) => handlePublish(b, ctx),
       // (5 nov.) Une photo prise ou choisie sur le téléphone, confiée à
       // l'hébergement d'images d'eBay : rend son adresse i.ebayimg.com, que
@@ -2534,9 +2731,28 @@ async function handleApp(req, res) {
       autolancer: (ctx) => automatismesEbay.lancer(b, ctx),
       masse: (ctx) => automatismesEbay.masse(b, ctx),
       similaire: (ctx) => automatismesEbay.similaire(b, ctx),
+      // (9 déc., lot ebay-dormantes-groupe) api/_lib/ebay-dormantes.js : les annonces qui dorment (lecture), RECRÉER une
+      // annonce (fin + remise en vente, SON toucher confirmé), et « Modifier plusieurs » UNE annonce à la fois (aperçu, puis SON toucher).
+      dormantes: (ctx) => dormantesEbay.dormantes(b, ctx),
+      recreer: (ctx) => dormantesEbay.recreer(b, ctx),
+      groupelire: (ctx) => dormantesEbay.groupelire(b, ctx),
+      groupe: (ctx) => dormantesEbay.groupe(b, ctx),
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
+      // (9 déc., lot mode-vacances) Réglages → Mode vacances : l'état, SON départ, SON retour (confirmés ici).
+      vacanceslire: (ctx) => vacancesEbay.lire(b, ctx),
+      vacancespartir: (ctx) => vacancesEbay.partir(b, ctx),
+      vacancesrentrer: (ctx) => vacancesEbay.rentrer(b, ctx),
+      // (9 déc., lot ebay-plus) api/_lib/ebay-plus.js — ventes réussies (des FAITS, aucun prix proposé), mode absence
+      // (boutique seulement, SON toucher), code promo PUBLIC (jamais privé, jamais sous le plancher, fin obligatoire).
+      ventesreussies: () => ebayPlus.ventesReussies(b),
+      absencelire: (ctx) => ebayPlus.absenceLire(b, ctx),
+      absenceregler: (ctx) => ebayPlus.absenceRegler(b, ctx),
+      codeslire: (ctx) => ebayPlus.codesLire(b, ctx),
+      codeverifier: (ctx) => ebayPlus.codeVerifier(b, ctx),
+      codecreer: (ctx) => ebayPlus.codeCreer(b, ctx),
+      codearreter: (ctx) => ebayPlus.codeArreter(b, ctx),
       // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente » (api/_lib/ebay-reglages-vente.js).
       ventelire: (ctx) => reglagesVente.lire(b, ctx),
       venteexigences: (ctx) => reglagesVente.exigences(b, ctx),
@@ -2555,14 +2771,14 @@ async function handleApp(req, res) {
     // illisible) ou pas géré par VRM est REFUSÉ : jamais publié en France à la
     // place.
     const marche=marcheDuCompte(rc.compte);
-    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','encherefrais','encherelancer']);
+    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','encherefrais','encherelancer','variantesverif','variantespublier','recreer']);
     if(creeAnnonce.has(action)&&(!marche||rc.compte.siteInconnu)){
       res.status(!marche?409:503).json({ok:false,reason:!marche?'marche-non-gere':'marche-pas-su',error:!marche
         ?'Ce compte eBay est inscrit sur un site eBay que VRM ne gère pas encore (VRM gère eBay.fr, eBay.co.uk, eBay.com, eBay.de, eBay.it, eBay.es) — rien n\'a été envoyé.'
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

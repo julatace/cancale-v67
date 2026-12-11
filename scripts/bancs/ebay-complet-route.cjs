@@ -64,7 +64,7 @@ const projette = (id, data, sel) => {
     if (src === 'id') { out[alias] = id; continue; }
     if (src === 'data') { out[alias] = data; continue; }
     const v = lire(data, src.replace(/^data(->>|->)/, ''));
-    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' ? String(v) : v);
+    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' ? (typeof v === 'object' ? JSON.stringify(v) : String(v)) : v);   // `->>` d'un objet = son JSON (PostgREST)
   }
   return out;
 };
@@ -156,7 +156,13 @@ async function verifier(racine, avant) {
   const essaie = async (q, f) => { try { await f(); } catch (e) { dit(false, q + ' (a levé)', String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); } };
   let h = null;
   try { h = await charger(racine); } catch (e) { dit(false, 'api/ebay.js se charge', e.message); return { ko, out }; }
-  const pub = async (parametres, extra = {}, compte) => { remettre(); const r = await h({ action: 'publish', confirme: true, item: { ...ITEM, ...extra, ...(parametres !== undefined ? { parametres } : {}) }, ...(compte ? { compte } : {}) }); return { r, a: dernier(/^(Verify)?Add/) }; };
+  // (11 déc.) Depuis le lot ebay-reglages-vente (9 déc.), une enchère ne part jamais sans plancher (api/_lib/ebay-reglages-vente.js
+  // `gardeCreation`) : les essais d'enchère portent SON plancher (50 €, sous le prix) ; « sans plancher ⇒ refus » est jugé en P0.
+  const pub = async (parametres, extra = {}, compte, plancherC = 5000) => { remettre(); const r = await h({ action: 'publish', confirme: true, item: { ...ITEM, ...extra, ...(parametres !== undefined ? { parametres } : {}) }, ...(compte ? { compte } : {}), ...(plancherC != null ? { plancherC } : {}) }); return { r, a: dernier(/^(Verify)?Add/) }; };
+  await essaie('P0', async () => {
+    const { r } = await pub({ format: 'enchere', dureeJours: 7, achatImmediat: '100' }, {}, undefined, null);
+    dit(r.code === 400 && r.corps && r.corps.reason === 'sans-plancher' && nTrading() === 0, 'P0. une enchère SANS plancher connu ⇒ 400 `sans-plancher`, zéro appel eBay', `HTTP ${r.code} ${r.corps && r.corps.reason}`);
+  });
 
   await essaie('X0', async () => {
     remettre();
@@ -269,32 +275,36 @@ async function verifier(racine, avant) {
   await essaie('R', async () => {
     const rest = (re, m) => appels.filter((a) => re.test(a.nom) && (!m || a.methode === m));
     const base = { listingIds: ['110000000001', '110000000002'], debut: new Date(MAINTENANT + 3600000).toISOString(), fin: new Date(MAINTENANT + 8 * JOUR).toISOString() };
-    remettre();
+    // (9 déc., lot ebay-marketing) Une remise ne part que sur une annonce à N° (SKU) dont le plancher publié tient
+    // (scripts/audit-ebay-marketing.cjs) : ici, deux annonces bien au-dessus de leur plancher.
+    const remettreR = () => { remettre(); ROWS.ebay_listings.items[0].sku = 'VRM-1'; ROWS.ebay_listings.items[1].sku = 'VRM-2';
+      ROWS.main = { vrm_planchers_ebay: { v: 1, at: MAINTENANT - 3600000, parNum: { 1: [3000, null], 2: [5000, null] }, presents: null } }; };
+    remettreR();
     const l = await h({ action: 'remises' });
     dit(l.code === 200 && (l.corps.remises || []).map((x) => x.id + ':' + x.type).join() === '9001:periode,9002:quantite', 'R. remises lues (période, quantité), avec leur fin ; un code promo n’est pas une remise VRM', JSON.stringify(l.corps.remises));
-    remettre();
+    remettreR();
     const r0 = await h({ action: 'poserremise', type: 'periode', remise: 10, ...base });
     dit(r0.code === 400 && appels.length === 0, '    sans confirmation ⇒ 400, rien demandé à eBay', `HTTP ${r0.code}`);
-    remettre();
+    remettreR();
     const r1 = await h({ action: 'poserremise', confirme: true, type: 'periode', remise: 10, ...base });
     const p1 = rest(/item_price_markdown$/, 'POST')[0];
     const c1 = (p1 && p1.corps) || {};
     dit(r1.code === 200 && r1.corps.fin === base.fin && c1.applyFreeShipping === false && c1.selectedInventoryDiscounts[0].discountBenefit.percentageOffItem === '10' && c1.endDate === base.fin && c1.selectedInventoryDiscounts[0].inventoryCriterion.listingIds.join() === base.listingIds.join(), '    remise sur une période : −10 %, ses annonces, date de fin, JAMAIS la livraison gratuite (§2.8)', JSON.stringify(c1).slice(0, 220));
-    remettre();
+    remettreR();
     const r2 = await h({ action: 'poserremise', confirme: true, type: 'quantite', paliers: [5, 10], ...base });
     const c2 = ((rest(/item_promotion$/, 'POST')[0] || {}).corps) || {};
     dit(r2.code === 200 && c2.promotionType === 'VOLUME_DISCOUNT' && c2.applyFreeShipping === false && c2.discountRules.map((x) => x.discountSpecification.minQuantity + ':' + x.discountBenefit.percentageOffOrder).join() === '1:0,2:5,3:10', '    remise par quantité : 2 ⇒ −5 %, 3 ⇒ −10 %', JSON.stringify(c2.discountRules));
     const refus = [];
     for (const [nom, extra] of [['annonce étrangère', { listingIds: ['110000000999'] }], ['40 jours', { fin: new Date(MAINTENANT + 41 * JOUR).toISOString() }], ['paliers décroissants', { type: 'quantite', paliers: [10, 5] }], ['remise 90 %', { remise: 90 }], ['début passé', { debut: new Date(MAINTENANT - JOUR).toISOString() }]]) {
-      remettre();
+      remettreR();
       const r = await h({ action: 'poserremise', confirme: true, type: 'periode', remise: 10, ...base, ...extra });
       if (!(r.code === 400 && rest(/marketing/).length === 0)) refus.push(`${nom} ⇒ ${r.code}`);
     }
     dit(refus.length === 0, '    annonce qui n’est pas à lui, 40 jours, paliers décroissants, 90 %, début passé ⇒ 400, rien envoyé', refus.join(' · '));
-    remettre(); ROWS.ebay_listings = 'PANNE';
+    remettreR(); ROWS.ebay_listings = 'PANNE';
     const r3 = await h({ action: 'poserremise', confirme: true, type: 'periode', remise: 10, ...base });
     dit(r3.code === 503 && rest(/marketing/).length === 0, '    annonces illisibles ⇒ 503 « pas su », rien envoyé', `HTTP ${r3.code}`);
-    remettre();
+    remettreR();
     const r4 = await h({ action: 'retirerremise', confirme: true, id: '9001' });
     const r5 = await h({ action: 'retirerremise', confirme: true, id: '9002' });
     const r6 = await h({ action: 'retirerremise', confirme: true, id: '9003' });
@@ -305,7 +315,10 @@ async function verifier(racine, avant) {
   await essaie('A', async () => {
     const P = await import(pathToFileURL(path.join(racine, 'src', 'ebay', 'parametres.js')).href + '?t=' + Math.random());
     const S = await import(pathToFileURL(path.join(racine, 'api', '_lib', 'ebay-parametres.js')).href + '?t=' + Math.random());
-    dit(P.parametresServeur(P.DEFAUTS_USINE) === null && P.parametresServeur(P.fusionner({}, {})) === null, 'A. réglage d’usine ⇒ rien n’est envoyé (l’annonce part comme avant)');
+    // (11 déc.) Depuis le 28 nov. (ebay-livraison), le réglage d'usine porte le COLIS par défaut (livraison gérée par eBay : eBay calcule
+    // le port, l'acheteur le paie, §2.8) — et rien d'autre.
+    const seulColis = (x) => !!x && Object.keys(x).join() === 'colis';
+    dit(seulColis(P.parametresServeur(P.DEFAUTS_USINE)) && seulColis(P.parametresServeur(P.fusionner({}, {}))), 'A. réglage d’usine ⇒ seul le colis par défaut est envoyé', JSON.stringify(P.parametresServeur(P.DEFAUTS_USINE)));
     const combos = [];
     for (const format of ['fixe', 'enchere']) for (const offres of [false, true]) for (const delaiEnvoi of [0, 3, 30]) for (const ret of [{ acceptes: true, jours: 14, payePar: 'Buyer' }, { acceptes: true, jours: 60, payePar: 'Seller' }, { acceptes: false }]) for (const pol of [{}, { paiement: '6200000001', expedition: '6200000009' }]) for (const type of ['pro', 'particulier'])
       combos.push({ r: { format, dureeJours: 10, offres, delaiEnvoi, retours: ret, politiques: pol, tva: '20', sponsorisee: true, tauxSponsor: '7.5', privee: offres, lieu: offres ? 'Lyon' : '', codePostal: '69001' }, type });

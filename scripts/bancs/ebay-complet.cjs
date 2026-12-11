@@ -48,7 +48,7 @@ const remettre = (sc = {}) => {
     { id: 'ebay_listings', data: { items: [{ itemId: '110000000044', title: 'Nike Air Max 90 taille 42', price: '95.0', sku: 'VRM-99' }], capturedAt: MAINTENANT } },
     { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_pro', type: 'pro', site: 'FR' }] } },
     // Une vente payée : l'acheteur a payé 106,50 € (port compris) ; dû au vendeur 105, frais eBay 5 ⇒ REÇU 100 €.
-    { id: 'ebay_orders', data: { orders: [{ orderId: '07-11111-22222', creationDate: '2026-11-10T10:00:00.000Z', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', lineItems: [{ sku: 'VRM-99', title: 'Nike Air Max 90 taille 42', quantity: 1 }], pricingSummary: { total: { value: '106.50', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '105.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '5.00', currency: 'EUR' } }], capturedAt: MAINTENANT } },
+    { id: 'ebay_orders', data: { orders: [{ orderId: '07-11111-22222', creationDate: '2026-11-10T10:00:00.000Z', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', lineItems: [{ sku: 'VRM-99', title: 'Nike Air Max 90 taille 42', quantity: 1 }], pricingSummary: { priceSubtotal: { value: '100.00', currency: 'EUR' }, total: { value: '106.50', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '105.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '5.00', currency: 'EUR' } }], capturedAt: MAINTENANT } },
   ];
   envois = [];
 };
@@ -133,6 +133,8 @@ async function ouvrir(b, vp, sombre) {
     if (body.action === 'promouvoir') return j({ ok: true, taux: body.taux, campagne: '1' });
     if (body.action === 'remises') return j({ ok: true, remises: [{ id: '9001', nom: 'Soldes', etat: 'RUNNING', type: 'periode', debut: '2026-11-01T00:00:00Z', fin: '2026-11-20T10:00:00Z' }] });
     if (body.action === 'poserremise') return j({ ok: true, id: '9100', type: body.type, fin: body.fin, n: (body.listingIds || []).length });
+    // (9 déc., lot ebay-marketing) l'aperçu du plancher avant SA confirmation : ici, rien n'est écarté.
+    if (body.action === 'remiseapercu') return j({ ok: true, retenus: body.listingIds || [], ecartes: [], pct: body.remise });
     if (body.action === 'messages') return j({ ok: true, page: 1, totalPages: 1, messages: [{ id: '5550001', itemId: '110000000044', titre: 'Nike Air Max 90 taille 42', sender: 'acheteur_x', subject: 'Question', body: 'Elle taille grand ?', responses: [], status: 'Unanswered', date: '2026-11-11T08:00:00Z', type: 'AskSellerQuestion' }] });
     if (body.action === 'repondre') return j({ ok: true });
     return j({ ok: true });
@@ -149,9 +151,13 @@ const ouvrirVendre = async (pg) => {
   await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
   const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
   const vu = (q) => pg.locator(q).filter({ visible: true }).first();
-  if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
+  // (11 déc., v4) Au téléphone, « Tout l'écran eBay » est une rangée de la feuille du « ⋯ » de la barre du haut (maquette 04) ;
+  // l'ancien chemin (puce eBay, ⋯ › Avancé) reste en repli.
+  const ecranVu = () => vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false);
+  if (tel && !(await ecranVu())) { await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }
+  if (tel && !(await ecranVu())) { await vu('[data-fp-site="ebay"]').click({ timeout: 3000 }).catch(() => {}); await vu('[data-eg-actions]').click({ timeout: 15000 }).catch(() => {}); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
   // (5 déc.) À l'ordinateur aussi, le site se choisit dans la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx).
-  else { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 15000 }); }
+  if (!tel && !(await ecranVu())) { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 5000 }).catch(() => {}); }
   await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
   await pg.click('[data-poster="ebay"]');
@@ -176,9 +182,11 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
       await garde('A', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=compte`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('[data-ebay-connexion-guidee]', { timeout: 25000 });
-        const n = await pg.$$eval('[data-ebay-cx-etape]', (l) => l.length);
+        // (9 déc.) La connexion belle : ce que VRM pourra faire (4) et ne fera jamais (3), dit AVANT.
+        const n = await pg.$$eval('[data-ecx-pourra-ligne]', (l) => l.length);
+        const nj = await pg.$$eval('[data-ecx-jamais-ligne]', (l) => l.map((e) => e.getAttribute('data-ecx-jamais-ligne')).join(','));
         const t = await pg.$eval('[data-ebay-connexion-guidee]', (e) => e.innerText);
-        dit(n === 3 && /mot de passe ne passe jamais par VRM/.test(t), 'A. non relié : trois étapes dites AVANT (le mot de passe ne passe pas par VRM)', t.replace(/\s+/g, ' ').slice(0, 160));
+        dit(n === 4 && nj === 'etiquette,gratuite,accepter', 'A. non relié : ce que VRM pourra faire et ne fera jamais, dit AVANT', nj + ' · ' + t.replace(/\s+/g, ' ').slice(0, 160));
         await pg.click('[data-ebay-connecter]');
         await pg.waitForTimeout(600);
         dit(action('authurl').length === 1, '   le bouton demande UNE adresse de connexion (`authurl`)', JSON.stringify(action('authurl')));
@@ -189,7 +197,7 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg.waitForSelector('[data-ebay-retour]', { timeout: 25000 }).catch(async (e) => { await capt(pg, `B-echec-${tag}`); console.log('    (B) url=' + pg.url() + ' section=' + !!(await pg.$('[data-ebay-compte-section]')) + ' guidee=' + !!(await pg.$('[data-ebay-connexion-guidee]'))); throw e; });
         const code = await pg.$eval('[data-ebay-retour]', (e) => e.getAttribute('data-ebay-retour'));
         const t = await pg.$eval('[data-ebay-retour]', (e) => e.innerText);
-        dit(code === 'navigateur' && /dans ce navigateur, en moins de 30 min/.test(t) && !/demande expirée ou faite/.test(t), 'B. retour raté : la phrase traduite et son geste, jamais le texte brut', t.replace(/\s+/g, ' '));
+        dit(code === 'navigateur' && /dans ce navigateur, (en moins de|sous) 30 min/.test(t) && !/demande expirée ou faite/.test(t), 'B. retour raté : la phrase traduite et son geste, jamais le texte brut', t.replace(/\s+/g, ' '));
         await capt(pg, `B-${tag}`);
         await pg.goto(`http://localhost:${PORT}/?ebay=connecte&compte=vendeur_pro&nouveau=1`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('[data-ebay-retour="connecte"]', { timeout: 25000 });
@@ -205,7 +213,7 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg2.waitForSelector('[data-ebay-compte-ligne="principal"]', { timeout: 25000 });
         const bientot = await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-jeton="bientot"]');
         const t = bientot ? await bientot.innerText() : '';
-        dit(!!bientot && /expire dans 18 jours/.test(t) && !!(await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-reconnecter]')), 'C. le jeton du compte pro expire dans 18 j : dit AVANT, avec « Reconnecter »', t);
+        dit(!!bientot && /[Ee]xpire dans 18 jours/.test(t) && !!(await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-reconnecter]')), 'C. le jeton du compte pro expire dans 18 j : dit AVANT, avec « Reconnecter »', t);
         dit(!!(await pg2.$('[data-ebay-compte-ligne="bbbbbbbbbbbbbbbb"] [data-ebay-jeton="ok"]')), '   l’autre compte dit sa date (pas d’alerte)');
         await pg2.click('[data-ebay-defauts-ouvrir]');
         await pg2.waitForSelector('[data-ebay-parametres="defauts"] [data-ebay-politiques="oui"]', { timeout: 10000 });
@@ -376,6 +384,15 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         const rang = '[data-vn-rang="e:principal:07-11111-22222"]';
         await pg2.waitForSelector(rang, { timeout: 25000 });
         await pg2.locator(rang).filter({ visible: true }).first().click({ timeout: 10000 });
+        // (11 déc., maquette v4 07) Au téléphone, la vente ouverte montre le prix de vente ; le détail d'avant (dont « Pour toi ») est
+        // derrière « ⋯ » de la fiche, tel quel — comme un vendeur, on le touche.
+        // La fiche ou le détail d'avant, rendus (§6.5 : l'état réel, jamais un délai) — puis on juge lequel.
+        await pg2.waitForFunction(() => /Pour toi/.test(document.body.innerText) || [...document.querySelectorAll('[data-vn-v4-plus-fiche]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
+        if (await pg2.locator('[data-vn-v4-plus-fiche]').filter({ visible: true }).count()) {
+          const heros = await pg2.$eval('[data-vn-v4-prix]', (e) => e.getAttribute('data-vn-v4-prix')).catch(() => null);
+          dit(/^100([,.]00)?\s?€?$/.test(String(heros || '').trim()), 'L. la vente ouverte (téléphone v4) dit le prix de vente (100 €, sans le port payé par l’acheteur)', heros);
+          await pg2.locator('[data-vn-v4-plus-fiche]').filter({ visible: true }).first().click({ timeout: 5000 });
+        }
         await pg2.waitForFunction(() => /Pour toi/.test(document.body.innerText), null, { timeout: 10000 });
         const t = await pg2.evaluate(() => { const x = document.body.innerText.replace(/\s+/g, ' '); const i = x.indexOf('Pour toi'); return { autour: x.slice(i, i + 24), tout: /106,50/.test(x) }; });
         dit(/^Pour toi 100(,00)?\s?€/.test(t.autour) && !t.tout, 'L. Ventes · eBay : « Pour toi » dit l’argent REÇU (100 €), jamais ce que l’acheteur a payé port compris (106,50 €)', JSON.stringify(t));
