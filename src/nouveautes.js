@@ -48,6 +48,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'benefice-par-compte', date: '2026-12-11', titre: 'Le bénéfice de chaque compte, près des sites', phrase: 'Argent montre ce que rapporte chaque compte Vinted, couverture comprise.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (11 déc., accueil-vendeurs) docs/passation/2026-12-11-accueil-vendeurs.md : importer en copier-coller, parcours écarté pour de bon.
   { id: 'accueil-vendeurs', date: '2026-12-11', titre: 'Importer ton stock en copier-coller', phrase: 'Colle les lignes de ton tableur ; aperçu, puis Annuler en un toucher.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (11 déc., recherche-historique — Julien : « fais tout ce que tu as dit ») acheteurs dans la loupe, vente Vestiaire dans la frise,
+  // gestes en série du Stock, issue par article.
+  { id: 'recherche-historique', date: '2026-12-11', titre: 'Cocher plusieurs articles du Stock, un geste', phrase: 'La loupe trouve un acheteur ; chaque article dit son résultat.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.

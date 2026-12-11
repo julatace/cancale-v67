@@ -23100,7 +23100,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(listings.items==null) return;
       const k=d.k, sel=d.sel||[]; d.k=null; d.sel=null;
       const idx=new Map((annSelectionnables||[]).map(a=>[String(a.uid)+':'+String(a.id), a]));
-      const choisies=sel.map(x=>idx.get(x.uid+':'+x.id)).filter(Boolean);
+      // (11 déc., recherche-historique) Une demande venue du Stock porte l'IDENTIFIANT de l'annonce sans son compte (`uid` vide) :
+      // l'annonce est retrouvée par cet identifiant exact (une identité Vinted, unique) — jamais par un titre (§5).
+      const parId=new Map((annSelectionnables||[]).map(a=>[String(a.id), a]));
+      const choisies=sel.map(x=>(x.uid ? idx.get(x.uid+':'+x.id) : parId.get(String(x.id)))).filter(Boolean);
       if(!choisies.length){ toast(tr('egalite.selection.aucune')); return; }
       const vc=vintedDeChrome();
       const r=actionsPossibles({ selection: choisies.map(a=>({ id:a.id, uid:a.uid, etat:a.etat })), chrome: vc === undefined ? undefined : (vc ? String(vc.uid||'') : null),
