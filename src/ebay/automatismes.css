@@ -24,6 +24,8 @@
 /* Le prix d'un mode : un chiffre posé sur la rangée, sans cadre ; le focus se voit par un trait dessous. */
 .eexp-prix .n-champ-saisie { border: 0; background: transparent; box-shadow: none; font-size: 17px; padding: 6px 0; }
 .eexp-prix .n-champ-saisie:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--n-encre); }
+:root:root body .n-feuille .eexp-prix .n-champ-saisie, :root:root body .n-feuille .eexp-prix .n-champ-saisie:focus, :root:root body .n-feuille .eexp-prix .n-champ-saisie:focus-visible { outline: none !important; border-color: transparent !important; background: transparent !important; box-shadow: inset 0 -2px 0 var(--n-bord-controle) !important; }
+:root:root body .n-feuille .eexp-prix .n-champ-saisie:focus-visible { box-shadow: inset 0 -2px 0 var(--n-encre) !important; }
 /* « Enregistrer », « Créer », « Valider » ÉTEINTS se lisent éteints (contour, pas l'aplat plein) — même règle, même couche que
    « Publier » (src/ebay-interface.css, lot ebay-publier) : le plein des feuilles (v4.css, vrm-v3, !important) vise `:not(:disabled)`. */
 @layer vrm-v3 {

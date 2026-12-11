@@ -214,6 +214,8 @@ const SEUL = process.env.BANC_SEUL || '';
         await pg.waitForSelector('[data-eexp-prix="D:FR_ColissimoLabelPointRetrait"]', { timeout: 8000 });
         dit((await pg.$$('[data-eexp-offrir]')).length === 0, nom + ' : compte du propriétaire ⇒ aucun « Offrir le port » (§2.8)');
         await pg.fill('[data-eexp-prix="D:FR_ColissimoLabelPointRetrait"]', '6,20');
+        const cadre = await pg.$eval('[data-eexp-prix="D:FR_ColissimoLabelPointRetrait"]', (x) => { const c = getComputedStyle(x); return [c.outlineStyle === 'none' || parseFloat(c.outlineWidth) === 0, ['Top', 'Right', 'Left'].every((k) => parseFloat(c['border' + k + 'Width']) === 0 || c['border' + k + 'Color'] === 'rgba(0, 0, 0, 0)'), c.outlineStyle + ' ' + c.outlineWidth + ' ' + c.borderTopWidth + ' ' + c.borderTopColor]; });
+        dit(cadre[0] && cadre[1], nom + ' : le prix posé sur la rangée, sans cadre flottant (un trait dessous au focus)', cadre[2]);
         await pg.waitForTimeout(700);
         if (CAPT) await pg.screenshot({ path: path.join(CAPT, `ebay-tout-expedition-prix-${nom}.png`) });
         await pg.click('[data-eexp-prix-ok]'); await pg.waitForTimeout(500);

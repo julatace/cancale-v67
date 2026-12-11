@@ -115,6 +115,10 @@ function FeuilleLivraison({ regle, compte, headers, confirm, offertPermis, onFer
 }
 
 // ── LE PRIX D'UN MODE (et « offert », seulement si le serveur le permet) ─────────────────────────────
+// Le prix se pose sur la rangée, sans le cadre de focus global (une couche v4 en !important le dessine) : seul un style posé
+// sur l'élément passe devant ; le focus reste visible par le trait dessous (automatismes.css).
+function sansCadre(el) { if (el) { el.style.setProperty('outline', 'none', 'important'); el.style.setProperty('border-color', 'transparent', 'important'); el.style.setProperty('background', 'transparent', 'important'); } }
+
 function FeuillePrix({ s, prixC, offert, offertPermis, onFermer, onValider }) {
   const [t, setT] = useState(prixC == null ? '' : (prixC / 100).toFixed(2).replace('.', ','));
   const [o, setO] = useState(!!offert);
@@ -125,7 +129,8 @@ function FeuillePrix({ s, prixC, offert, offertPermis, onFermer, onValider }) {
       <Groupe>
         {!o ? <Rangee titre={tr('eexp.prixAcheteur')} fin={<span className="eexp-prix">
           <input className="n-champ-saisie" inputMode="decimal" autoFocus maxLength={7} aria-label={tr('eexp.prixAcheteur')} value={t}
-            onChange={(e) => setT(e.target.value.replace(/[^\d.,]/g, '').slice(0, 7))} style={{ width: 88, textAlign: 'right' }} data-eexp-prix={cle(s)}/> €</span>}/> : null}
+            onChange={(e) => setT(e.target.value.replace(/[^\d.,]/g, '').slice(0, 7))} style={{ width: 88, textAlign: 'right' }} data-eexp-prix={cle(s)}
+            ref={sansCadre}/> €</span>}/> : null}
         {offertPermis && s.prixC != null || offertPermis && s.offert ? <Rangee titre={tr('eexp.offrir')} interrupteur={{ actif: o, onChange: (v) => setO(!!v), libelle: tr('eexp.offrir') }} attrs={{ 'data-eexp-offrir': cle(s) }}/> : null}
       </Groupe>
     </Feuille>
