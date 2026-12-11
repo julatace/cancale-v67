@@ -73,6 +73,10 @@ export const LIBELLES_TYPE = {
   moderation_disparue: 'Annonce disparue · peut-être retirée par Vinted',
   moderation_banni: 'Compte fermé par Vinted',
   moderation_restreint: 'Compte limité par Vinted',
+  // (11 déc., lot confiance-argent) lus dans leur registre par l'écran (src/journalVrmPlus.js) ; le texte affiché passe par tr()
+  facture_envoyee: 'Facture envoyée',
+  numero_reattribue: 'N° réattribué (doublon)',
+  emails_ranges: 'E-mails rangés',
 };
 export const LIBELLES_RESULTAT = { ok: 'Fait', refuse: 'Refusé', pause: 'En pause', verifier: 'À vérifier', en_cours: 'En cours' };
 // Les filtres de type (puces) : regroupés comme Julien les nomme.
@@ -85,6 +89,7 @@ const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
   : t === 'offre_acceptee' || t === 'offre_refusee' || t === 'offre_faite' || t === 'message_envoye' ? 'offres'
   : t === 'baisse_prix' || t === 'baisse_prix_attente' || t === 'annonce_modifiee' ? 'prix'
   : t === 'lbc_publication' ? 'leboncoin'
+  : t === 'facture_envoyee' ? 'factures' : t === 'numero_reattribue' ? 'numeros' : t === 'emails_ranges' ? 'emails'
   : /^moderation_/.test(String(t || '')) ? 'moderation' : t);
 
 export function filtrerJournal(evts, { compte = '*', type = 'tous' } = {}) {
@@ -102,6 +107,7 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   if (!article && c.ancien && numeroDeItem) { const n = numeroDeItem(c.ancien); if (n) article = 'N°' + n; }
   if (!article && c.sku) article = 'SKU ' + c.sku;
   if (!article && c.item) article = 'article ' + c.item;
+  if (!article && c.facture) article = c.facture;   // (11 déc.) la facture par SON numéro (FA-2026-0040)
   if (!article && c.tx) article = 'commande ' + c.tx;
   if (!article && c.lbc) article = 'annonce Leboncoin ' + c.lbc;
   const compte = e && e.compte ? ((nomCompte && nomCompte(e.compte)) || (e.compte === 'principal' ? 'compte eBay principal' : null)) : null;
@@ -112,10 +118,13 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   const eur = (n) => `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
   const px = e && e.prix && typeof e.prix === 'object' ? e.prix : null;
   const montant = px && Number.isFinite(px.de) && Number.isFinite(px.vers) ? `${eur(px.de)} → ${eur(px.vers)}` : px && Number.isFinite(px.p) ? eur(px.p) : null;
+  // (11 déc.) Le N° réattribué : l'article est dit par son N° ACTUEL (sa fiche) ; ici l'ancien, s'il est noté (jamais deviné).
+  const numeros = e && e.type === 'numero_reattribue' && e.de ? `avant N°${e.de}` : null;
+  if (!article && e && e.type === 'numero_reattribue' && e.num) article = 'N°' + e.num;
   // (8 nov.) La PREUVE : la ligne de sa base qui note ce geste (posée par le
   // serveur). Absente ⇒ « d'où vient cette ligne : pas su », jamais rien.
   const preuve = e && typeof e.preuve === 'string' && e.preuve ? e.preuve : null;
-  return { titre, article, montant, compte, preuve, resultat: LIBELLES_RESULTAT[e && e.resultat] || '—', aVerifier: !!e && (e.resultat === 'verifier' || e.resultat === 'refuse') };
+  return { titre, article, montant: montant || numeros, compte, preuve, resultat: LIBELLES_RESULTAT[e && e.resultat] || '—', aVerifier: !!e && (e.resultat === 'verifier' || e.resultat === 'refuse') };
 }
 
 // Les comptes présents dans le journal (pour les puces de compte), dans l'ordre
