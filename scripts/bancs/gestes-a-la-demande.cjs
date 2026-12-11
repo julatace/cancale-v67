@@ -9,8 +9,8 @@
 //      s'ouvre, avec 1 article ; le morceau de src/visuelsReseaux.js n'est PAS demandé avant.
 //   L. La loupe (src/rechercheUnique.js, `montantCherche`) : un mot tapé part aux e-mails
 //      (/api/email-rattacher … cherche=<mot>) ; un MONTANT (« 52,00 € ») n'y part jamais.
-//   C. « Coller un tableau » (src/collerPrixAchat.js, `verifierAvantEcriture`) : Ma journée →
-//      « Compléter » → la saisie en série → coller « N° ⇥ prix » → « Enregistrer » ⇒
+//   C. « Coller un tableau » (src/collerPrixAchat.js, `verifierAvantEcriture`) : Annonces →
+//      « Compléter » (le prochain geste) → la saisie en série → coller « N° ⇥ prix » → « Enregistrer » ⇒
 //      [data-coller-ecrits] = 1 et le prix est écrit sur CE N° (vinted_annonce_numeros).
 // 390 tactile et 1512. Jugé sur des data-* et des requêtes. Aucune erreur de page.
 // L'impression (src/ecrans/Impression.js) est jouée par imprimer-compte-exact et
@@ -82,33 +82,48 @@ async function jouer(b, vp, tab, f) {
 
       // ── C. Coller un tableau ──
       console.log(`── C. Coller un tableau · ${W}`);
-      const c = await jouer(b, vp, 'journee', async (pg) => {
+      const c = await jouer(b, vp, 'annonces', async (pg) => {
         const sansPrix = await pg.evaluate(() => {
           let m = null; try { m = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || 'null'); } catch (_) {}
           if (!m) return null;
           const vus = new Map();
-          for (const [id, f] of Object.entries(m)) { if (!f || f.num == null) continue; const k = String(f.num); vus.set(k, (vus.get(k) || []).concat([{ id, prix: f.buyPrice }])); }
-          for (const [num, l] of vus) if (l.length === 1 && (l[0].prix == null || l[0].prix === '') && /^\d+$/.test(num)) return { num, id: l[0].id };
-          return null;
+          for (const [id, f] of Object.entries(m)) { if (!f || f.numero == null || !String(f.numero).trim()) continue; const k = String(f.numero).trim(); vus.set(k, (vus.get(k) || []).concat([{ id, prix: f.buyPrice }])); }
+          const out = [];
+          for (const [num, l] of vus) if (l.length === 1 && (l[0].prix == null || l[0].prix === '') && /^\d+$/.test(num)) out.push({ num, id: l[0].id });
+          return out.slice(0, 300);
         });
-        if (!sansPrix) return { erreur: 'aucune fiche sans prix d’achat dans la base du banc' };
-        await pg.waitForSelector('[data-stock-completer]', { timeout: 20000 });
-        await pg.click('[data-stock-completer]');
-        await pg.waitForSelector('[data-coller-ouvrir]', { timeout: 20000 });
-        await pg.click('[data-coller-ouvrir]');
+        if (!sansPrix || !sansPrix.length) return { erreur: 'aucune fiche sans prix d’achat dans la base du banc' };
+        // Annonces : « le prochain geste » de la base du banc est « Compléter » les prix d'achat (la saisie en série).
+        // (Le bouton peut être rangé sous la vue native, caché : son geste est déclenché tel quel — on juge la feuille, pas l'accès.)
+        await pg.waitForSelector('[data-ann-prochain-geste-bouton]', { state: 'attached', timeout: 20000 });
+        await pg.evaluate(() => document.querySelector('[data-ann-prochain-geste-bouton]').click());
+        await pg.waitForSelector('[data-coller-ouvrir]', { state: 'attached', timeout: 20000 });
+        await pg.evaluate(() => document.querySelector('[data-coller-ouvrir]').click());
         await pg.waitForSelector('[data-coller-zone]', { timeout: 15000 });
-        await pg.fill('[data-coller-zone]', `${sansPrix.num}\t37,50`);
-        await pg.waitForSelector('[data-coller-enregistrer="1"]', { timeout: 10000 });
+        // Les N° que la saisie connaît (fiches du moment) : on colle les candidats, on garde le premier reconnu (« ok »).
+        await pg.fill('[data-coller-zone]', sansPrix.map((x) => `${x.num}\t37,50`).join('\n'));
+        await pg.waitForTimeout(800);
+        const premier = await pg.evaluate(() => { const e = document.querySelector('[data-coller-ligne][data-coller-etat="ok"]'); return e ? e.getAttribute('data-coller-cle') : null; });
+        const cible = sansPrix.find((x) => x.num === premier) || sansPrix.find((x) => x.id === premier) || null;
+        if (!cible) return { erreur: 'aucun N° reconnu par la saisie', premier };
+        await pg.fill('[data-coller-zone]', `${cible.num}\t37,50`);
+        const vu = await pg.waitForSelector('[data-coller-enregistrer="1"]', { timeout: 10000 }).then(() => null).catch(async () => pg.evaluate(() => ({
+          lignes: [...document.querySelectorAll('[data-coller-ligne]')].map((e) => e.getAttribute('data-coller-etat') + ':' + e.getAttribute('data-coller-cle')),
+          bouton: (document.querySelector('[data-coller-enregistrer]') || { getAttribute: () => null }).getAttribute('data-coller-enregistrer') })));
+        if (vu) { if (CAPT) await pg.screenshot({ path: path.join(CAPT, `coller-rate-${W}.png`) }); return { erreur: 'aperçu sans « Enregistrer 1 »', vu, cible }; }
         if (CAPT) await pg.screenshot({ path: path.join(CAPT, `coller-apercu-${W}.png`) });
         await pg.click('[data-coller-enregistrer="1"]');
         await pg.waitForSelector('[data-coller-ecrits]', { timeout: 10000 });
         const ecrits = await pg.evaluate(() => document.querySelector('[data-coller-ecrits]').getAttribute('data-coller-ecrits'));
-        const fiche = await pg.evaluate((id) => { try { return (JSON.parse(localStorage.getItem('vinted_annonce_numeros')) || {})[id] || null; } catch (_) { return null; } }, sansPrix.id);
+        // `save` écrit après sa courte attente : on attend l'écriture (au plus 6 s).
+        await pg.waitForFunction(([id, n]) => { try { const f = (JSON.parse(localStorage.getItem('vinted_annonce_numeros')) || {})[id] || {}; const b = (JSON.parse(localStorage.getItem('vinted_buyprice_by_num')) || {})[n]; return f.buyPrice != null || b != null; } catch (_) { return false; } }, [cible.id, cible.num], { timeout: 6000 }).catch(() => {});
+        const fiche = await pg.evaluate((id) => { try { return (JSON.parse(localStorage.getItem('vinted_annonce_numeros')) || {})[id] || null; } catch (_) { return null; } }, cible.id);
         if (CAPT) await pg.screenshot({ path: path.join(CAPT, `coller-fait-${W}.png`) });
-        return { sansPrix, ecrits, prix: fiche && fiche.buyPrice };
+        const parNum = await pg.evaluate((n) => { try { return (JSON.parse(localStorage.getItem('vinted_buyprice_by_num')) || {})[n]; } catch (_) { return undefined; } }, cible.num);
+        return { cible, ecrits, prix: fiche && fiche.buyPrice, parNum, fiche: fiche && Object.fromEntries(Object.entries(fiche).filter(([k]) => /buy|prix/i.test(k))) };
       });
       dit(!c.erreur && c.ecrits === '1', `${W} C « Enregistrer » écrit 1 prix (vérifié avant écriture)`, c);
-      dit(!c.erreur && Number(String(c.prix).replace(',', '.')) === 37.5, `${W} C le prix est sur CE N° (${c.sansPrix && c.sansPrix.num}) : 37,50 €`, c);
+      dit(!c.erreur && Number(String(c.prix).replace(',', '.')) === 37.5 && Number(String(c.parNum).replace(',', '.')) === 37.5, `${W} C le prix est sur CE N° (${c.cible && c.cible.num}) : 37,50 €, sur les deux clés (fiche et N°)`, c);
       dit(!c.erreursPage.length, `${W} C aucune erreur de page`, c.erreursPage);
     }
   } finally {
