@@ -233,9 +233,10 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {/* (8 déc., Achats v3 — coordinateur) Un SEUL site lu : sa pilule seule (allumée), « Toutes » ne double pas le même nombre. */}
         {unSeul ? null : <>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
-          attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
+          attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': (serre ? tr('fsc.toutesCourt') : tr('fsc.toutes')) + (nT == null ? '' : ' · ' + nT) }}>
           {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il
               arrivait avec la lecture et élargissait la puce de 24 px sous le doigt (banc cases-fixes, Annonces, Ventes, Achats). */}
+          {/* serrée : le nom accessible COMMENCE par le mot affiché (« Tous »), WCAG 2.5.3 — la barre dit déjà « sites » */}
           <span className="n-ad-puce-pilule"><span className="n-fsc-nom">{tr('fsc.toutes')}</span><span className="n-fsc-court" aria-hidden="true">{tr('fsc.toutesCourt')}</span>{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nT : '\u00a0'}</span></span>
         </Puce>
         </>}
