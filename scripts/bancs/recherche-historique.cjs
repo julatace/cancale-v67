@@ -212,7 +212,7 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
           return { l: e.textContent.trim(), dx: Math.round(((t.left + t.right) / 2 - (b.left + b.right) / 2) * 10) / 10, dy: Math.round(((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2) * 10) / 10,
             boite: [Math.round(b.width), Math.round(b.height)], display: cs.display, place: cs.placeItems || (cs.alignItems + ' ' + cs.justifyItems), ta: cs.textAlign }; }));
         if (h3.length) dit(h3.every((x) => Math.abs(x.dx) <= 2 && Math.abs(x.dy) <= 2 && x.boite[0] >= 28 && x.boite[1] >= 28), 'H3 les lettres des sites (L, e) sont centrées dans leur carré', JSON.stringify(h3));
-        else dit(false, 'H3 les lettres des sites sont rendues', 'aucune .n-v4a-site dans la fiche');
+        else if (T.isMobile) dit(false, 'H3 les lettres des sites sont rendues', 'aucune .n-v4a-site dans la fiche');   // à 1512 la fiche montre un tableau, sans carré à lettre
         if (h2.length) dit(h2.every((x) => x.deborde <= 1 && x.valDehors <= 1) && (!T.isMobile || h2.some((x) => x.coupe)), 'H2 les rangées « site · compte » tiennent dans leur carte (le nom long finit par « … »)', JSON.stringify(h2));
         else if (T.isMobile) dit(false, 'H2 les rangées « site · compte » de la fiche sont rendues', 'aucune [data-fiche-site]');
         if (CAP) { const f = pg.locator('[data-ligne-temps="7"]').first(); await f.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(CAP, `frise-${nomCap}.png`) }).catch(() => {}); }
