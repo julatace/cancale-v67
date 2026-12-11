@@ -75,7 +75,7 @@ export function recapPublication(e = {}) {
 
   const remplies = Object.entries(e.aspects || {}).filter(([, v]) => (Array.isArray(v) ? v.some((x) => String(x).trim()) : String(v == null ? '' : v).trim()));
   const pb = Array.isArray(e.problemes) ? e.problemes : [];
-  lignes.push({ cle: 'aspects', etat: pb.length ? 'manque' : 'ok', bloc: 'aspects', vars: { n: remplies.length, liste: remplies.slice(0, 6).map(([k, v]) => `${k} : ${Array.isArray(v) ? v.join(', ') : v}`) } });
+  lignes.push({ cle: 'aspects', etat: pb.length ? 'manque' : 'ok', bloc: 'aspects', vars: { n: remplies.length, liste: remplies.slice(0, 12).map(([k, v]) => `${k} : ${Array.isArray(v) ? v.join(', ') : v}`) } });
   for (const p of pb.slice(0, 3)) bloque(p.cle === 'manque' ? 'aspectManque' : 'aspect', 'aspects', { nom: String(p.nom || ''), cleAspect: String(p.cle || '') });
 
   const L = e.livraison || null;

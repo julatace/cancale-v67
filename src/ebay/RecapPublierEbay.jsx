@@ -24,7 +24,7 @@ function valeurLigne(l) {
     case 'prix': return v.prix == null ? (v.tape || '—') : tr('epubl.ligne.prix.v', { prix: eur(v.prix) });
     case 'etat': return v.etat || '—';
     case 'categorie': return v.nom || '—';
-    case 'aspects': return v.n ? tr('epubl.ligne.aspects.v', { n: v.n }) : '—';
+    case 'aspects': return v.n ? ((v.liste || []).length ? v.liste.join(' · ') : tr('epubl.ligne.aspects.v', { n: v.n })) : '—';
     case 'livraison': return v.mode === 'politique' ? (v.nom ? tr('epubl.ligne.livraison.politique', { nom: v.nom }) : '—') : tr('epubl.ligne.livraison.geree');
     case 'site': return v.compte ? tr('epubl.ligne.site.compte', { site: v.site, compte: v.compte }) : tr('epubl.ligne.site.v', { site: v.site || '—' });
     case 'offre': return tr('epubl.ligne.offre.v', { accepte: eur(v.accepte) }) + (v.refuse != null ? ' · ' + tr('epubl.ligne.offre.refuse', { refuse: eur(v.refuse) }) : '');
@@ -45,7 +45,7 @@ function phraseBlocage(b) {
 
 // recap : `recapPublication(...)` ; livraison : `choixLivraison(...)` ; revoir : [{ texte, geste }] (la vérification de VRM) ;
 // onAller(bloc) : ferme et amène au bloc du formulaire ; onPublier() ; onReessayer() : relance la vérification d'eBay.
-export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer }) {
+export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], reglages = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer }) {
   if (!recap) return null;
   const nb = recap.blocages.length;
   const premier = nb ? phraseBlocage(recap.blocages[0]) : null;
@@ -90,10 +90,17 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
             attrs={{ 'data-ebay-recap-ligne': l.cle, 'data-ebay-recap-ligne-etat': l.etat }}/>
         ))}
       </Groupe>
-      <Groupe titre={tr('epubl.recap.acheteur')} attrs={{ 'data-ebay-recap-groupe': 'acheteur' }}>
+      {/* Ce que verra l'acheteur : seulement une livraison prête (bloquée, c'est le blocage en haut qui parle). */}
+      {livraison && livraison.etat === 'pret' ? <Groupe titre={tr('epubl.recap.acheteur')} attrs={{ 'data-ebay-recap-groupe': 'acheteur' }}>
         <Rangee titre={texteAcheteur(livraison && livraison.ligne, livraison && livraison.politique && livraison.politique.nom)} lignes={3} sousTitre={colisTexte || undefined}
           onClick={() => onAller && onAller('livraison')} fin="chevron" attrs={{ 'data-ebay-recap-acheteur': (livraison && livraison.ligne && livraison.ligne.cle) || '' }}/>
-      </Groupe>
+      </Groupe> : null}
+      {/* Ses réglages eBay qui partent avec l'annonce (offres, retours…) et ce qu'ils coûtent (sponsorisée) : dits ici. */}
+      {reglages.length ? (
+        <Groupe titre={tr('epubl.recap.reglages')} attrs={{ 'data-ebay-recap-groupe': 'reglages' }}>
+          {reglages.map((t, i) => <Rangee key={i} titre={t} lignes={3} attrs={{ 'data-ebay-recap-reglage': String(i) }}/>)}
+        </Groupe>
+      ) : null}
       {revoir.length ? (
         <Groupe titre={tr('epubl.recap.revoir')} attrs={{ 'data-ebay-recap-groupe': 'revoir' }}>
           {revoir.slice(0, 6).map((r, i) => <Rangee key={i} titre={r.texte} sousTitre={r.geste || ''} sousLignes={2} lignes={2} attrs={{ 'data-ebay-recap-revoir': r.code || '' }}/>)}

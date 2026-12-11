@@ -115,4 +115,6 @@ export default {
   "ebay.err.expedition": "eBay rifiuta la spedizione dell’annuncio",
   "ebay.err.expedition.geste": "Controlla la tua regola di spedizione o passa a «Gestita da eBay».",
   "epubl.serie.refus": "«{titre}» rifiutato, gli altri sono partiti:",
+  "epubl.recap.reglages": "Le tue impostazioni eBay",
+  "epubl.recap.ebaySignale": "eBay segnala: {texte}",
 };

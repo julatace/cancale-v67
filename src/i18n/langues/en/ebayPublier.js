@@ -115,4 +115,6 @@ export default {
   "ebay.err.expedition": "eBay refuses the listing’s shipping",
   "ebay.err.expedition.geste": "Check your shipping policy, or switch to “Managed by eBay”.",
   "epubl.serie.refus": "“{titre}” refused, the rest went on:",
+  "epubl.recap.reglages": "Your eBay settings",
+  "epubl.recap.ebaySignale": "eBay notes: {texte}",
 };

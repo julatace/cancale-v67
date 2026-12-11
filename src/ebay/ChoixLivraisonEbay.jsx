@@ -22,7 +22,7 @@ export function texteAcheteur(ligne, nomRegle = '') {
   return tr('epubl.liv.acheteur.politique', { services }) + ' — ' + tr(ligne.etranger ? 'epubl.liv.acheteur.etranger.oui' : 'epubl.liv.acheteur.etranger.non');
 }
 
-export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '', parDefaut = false, onMode, onPolitique, onGarder, onRelire }) {
+export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '', parDefaut = false, noteGeree = null, pourquoiGeree = null, onMode, onPolitique, onGarder, onRelire }) {
   const mode = (choix && choix.mode) || 'geree';
   const politique = choix && choix.politique;
   return (
@@ -30,7 +30,9 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
       <Segmente libelle={tr('epubl.liv.mode')} valeur={mode} onChange={onMode}
         options={[{ cle: 'geree', libelle: tr('epubl.liv.mode.geree'), attrs: { 'data-ebay-liv-mode': 'geree' } }, { cle: 'politique', libelle: tr('epubl.liv.mode.politique'), attrs: { 'data-ebay-liv-mode': 'politique' } }]}/>
       {mode === 'politique' ? (
-        <Groupe titre={tr('epubl.liv.regles')} attrs={{ 'data-ebay-liv-regles': Array.isArray(politiques) ? String(politiques.length) : politiques === null ? 'passu' : 'lecture' }}>
+        <Groupe titre={tr('epubl.liv.regles')}
+          pied={choix && choix.etat === 'a-choisir' ? <span data-ebay-liv-bloque="choisir">{tr('epubl.bloque.livraison.choisir.geste')}</span> : null}
+          attrs={{ 'data-ebay-liv-regles': Array.isArray(politiques) ? String(politiques.length) : politiques === null ? 'passu' : 'lecture' }}>
           {choix && choix.blocage && choix.etat !== 'a-choisir' ? (
             <Rangee titre={tr('epubl.bloque.livraison.' + choix.blocage.cle)} sousTitre={tr('epubl.bloque.livraison.' + choix.blocage.cle + '.geste')} ton="ambre"
               fin={choix.etat === 'pas-su' || choix.etat === 'introuvable' || choix.etat === 'aucune' ? 'chevron' : null}
@@ -44,16 +46,20 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
           ))}
         </Groupe>
       ) : null}
-      <p className="vrm-eb-livraison-acheteur" data-ebay-liv-acheteur={(choix && choix.ligne && choix.ligne.cle) || ''}>
-        {texteAcheteur(choix && choix.ligne, politique && politique.nom)}
-      </p>
+      {/* La phrase de l'acheteur : seulement quand il y a quelque chose à lui dire (le blocage parle sinon, jamais un « — »). */}
+      {choix && choix.etat === 'pret' ? (
+        <p className="vrm-eb-livraison-acheteur" data-ebay-liv-acheteur={(choix.ligne && choix.ligne.cle) || ''}>
+          {texteAcheteur(choix.ligne, politique && politique.nom)}
+        </p>
+      ) : null}
+      {mode === 'geree' ? noteGeree : null}
       {politique && politique.portOffert ? <p className="vrm-eb-livraison-note" data-ebay-liv-offerte="">{tr('epubl.liv.offertTienne')}</p> : null}
       {mode === 'geree' || (politique && politique.calcule) ? <p className="vrm-eb-livraison-note" data-ebay-liv-colis="">{colisTexte || tr('epubl.liv.colisRegle')}</p> : null}
       <div className="vrm-eb-livraison-pied">
         {parDefaut
           ? <span className="vrm-eb-livraison-note" data-ebay-liv-defaut="1">{tr('epubl.liv.garde')}</span>
           : <Bouton variante="texte" indisponible={!(choix && choix.etat === 'pret')} onClick={onGarder} attrs={{ 'data-ebay-liv-garder': '' }}>{tr('epubl.liv.garder')}</Bouton>}
-        <Pourquoi>{tr('epubl.liv.pourquoi')}</Pourquoi>
+        {mode === 'geree' && pourquoiGeree ? pourquoiGeree : <Pourquoi>{tr('epubl.liv.pourquoi')}</Pourquoi>}
       </div>
     </div>
   );

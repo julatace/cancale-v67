@@ -115,4 +115,6 @@ export default {
   "ebay.err.expedition": "eBay lehnt den Versand des Angebots ab",
   "ebay.err.expedition.geste": "Prüfe deine Versandrichtlinie oder wechsle zu „Von eBay verwaltet“.",
   "epubl.serie.refus": "„{titre}“ abgelehnt, der Rest ging weiter:",
+  "epubl.recap.reglages": "Deine eBay-Einstellungen",
+  "epubl.recap.ebaySignale": "eBay meldet: {texte}",
 };

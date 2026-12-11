@@ -1598,7 +1598,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   };
   const reessayerPhoto = (e) => { setEnvois((l) => l.map((x) => (x.id === e.id ? { ...x, etat: 'envoi', raison: '' } : x))); enfilerPhoto(e); };
   const retirerEnvoi = (e) => { setEnvois((l) => l.filter((x) => x.id !== e.id)); try { URL.revokeObjectURL(e.apercu); } catch (_) {} };
-  const reset = () => { genEnvois.current++; pairCourante.current = null; setEnvois((l) => { l.forEach((x) => { try { URL.revokeObjectURL(x.apercu); } catch (_) {} }); return []; }); setPhotosMsg(''); setOuvert(false); setRes(null); setCheck(null); setTitre(''); setPrix(''); setCat(null); setAsp({}); setPhotos(''); setDesc(''); setPairId(null); setBrouillonId(null); setNumeroBrouillon(''); setBrouillonMsg(''); setOffreA(''); setOffreR(''); setOffreBasOk(false); setReglagesA({}); setBaseMajoree(null); setLotChoix(null); setLotPret(false); setHeureAuto(false); setLivA(null); setRecapOuvert(false); setVerifRecap({ cle: '', v: undefined }); };
+  const reset = () => { genEnvois.current++; pairCourante.current = null; setEnvois((l) => { l.forEach((x) => { try { URL.revokeObjectURL(x.apercu); } catch (_) {} }); return []; }); setPhotosMsg(''); setOuvert(false); setRes(null); setCheck(null); setTitre(''); setPrix(''); setCat(null); setAsp({}); setPhotos(''); setDesc(''); setPairId(null); setBrouillonId(null); setNumeroBrouillon(''); setBrouillonMsg(''); setOffreA(''); setOffreR(''); setOffreBasOk(false); setReglagesA({}); setBaseMajoree(null); setLotChoix(null); setLotPret(false); setLivA(null); setRecapOuvert(false); setVerifRecap({ cle: '', v: undefined }); setHeureAuto(false); };
   // (17 oct.) Une paire n'est proposée qu'UNE fois, même sous deux N° (même
   // photo exacte, `jumellesParPhoto`) : on garde celle déjà sur eBay, sinon
   // l'annonce la plus récente ; l'autre numéro est dit sur la ligne.
@@ -1614,7 +1614,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const verifierRecap = React.useCallback(async (item, cle) => {
     setVerifRecap({ cle, v: 'en-cours' });
     const { code, j } = await appelEbay({ action: 'pubverify', item, ...corpsCompteEbay(comptePub) });
-    if (j && j.ok) setVerifRecap({ cle, v: { ok: true, frais: j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null) } });
+    if (j && j.ok) setVerifRecap({ cle, v: { ok: true, frais: j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null), avertissements: Array.isArray(j.avertissements) ? j.avertissements.filter(Boolean).map(String) : [] } });
     else setVerifRecap({ cle, v: { err: (j && j.error) || '', reseau: !j || code === 0 || code === 504 || code >= 500, ebay: j && j.ok === false && code && code < 500 ? erreurEbay(j) : null } });
   }, [comptePub]);
   React.useEffect(() => {
@@ -1636,7 +1636,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       faits: { marque: val(/^(marque|brand)$/i) || (pairSel && pairSel.marque) || '', modele: val(/^(mod[eè]le|model)$/i), taille: val(/pointure|taille|size/i) || (pairSel && pairSel.taille) || '' },
     });
   }, [recapOuvert, itemRecap && JSON.stringify(itemRecap), verifRecap, urls.join('|'), titre, prix, cond, cat, comptePub, choixLiv.etat, ventes, dejaSurEbay, envois]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const revoirRecap = React.useMemo(() => (recap && itemRecap && itemRecap.item ? verifEbay(itemRecap.item).map((l) => ({ texte: l.texte, geste: l.geste, code: l.code })) : []), [recap]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const revoirRecap = React.useMemo(() => {
+    if (!(recap && itemRecap && itemRecap.item)) return [];
+    // (comme l'ancienne confirmation) ce qu'eBay signale à la vérification à blanc, puis les remarques de VRM.
+    const av = verifRecap.cle === cleRecap && verifRecap.v && Array.isArray(verifRecap.v.avertissements) ? verifRecap.v.avertissements : [];
+    return [...av.slice(0, 3).map((t) => ({ texte: tr('epubl.recap.ebaySignale', { texte: t }), geste: '', code: 'ebay' })), ...verifEbay(itemRecap.item).map((l) => ({ texte: l.texte, geste: l.geste, code: l.code }))];
+  }, [recap]);   // eslint-disable-line react-hooks/exhaustive-deps
   const allerAuBloc = (bloc) => {
     setRecapOuvert(false);
     setTimeout(() => { try { const el = racine.current && racine.current.querySelector(`[data-ebay-bloc="${bloc}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 280);
@@ -1901,7 +1906,10 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 colisTexte={(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return L.cle === 'ebpub.liv.geree' ? tr('epubl.liv.colis', L.vars) : ''; })()}
                 onMode={(m) => { setLivA(m === livCompte.mode ? null : { mode: m, politique: m === 'politique' ? livCompte.politique : '' }); setCheck(null); }}
                 onPolitique={(id) => { setLivA({ mode: 'politique', politique: id }); setCheck(null); }}
-                onGarder={garderLivraison} onRelire={relirePolitiques}/>
+                onGarder={garderLivraison} onRelire={relirePolitiques}
+                // §2.8 (son compte en livraison gérée) : la phrase reste À L'ÉCRAN ; le détail d'avant, sous « Pourquoi ? ».
+                noteGeree={<div className="vrm-aide" data-ebay-liv-jamais="">Tu ne paies jamais le port.</div>}
+                pourquoiGeree={<Pourquoi>Le transporteur (Mondial Relay, Chronopost, Colissimo…) se choisit dans eBay, et c'est eBay qui fixe le montant, l'encaisse et te fournit le bordereau. {tr('epubl.liv.pourquoi')}</Pourquoi>}/>
             </BlocEbay>
 
             {/* 5 — DESCRIPTION */}
@@ -1940,7 +1948,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             </Natif.Feuille>
             <div className="vrm-rangee" data-ebay-bloc="verif" style={{ display: 'flex', gap: 10, scrollMarginTop: 12 }}>
               <button type="button" onClick={verifier} disabled={verif || busy} style={{ flex: 1, border: 'none', background: C.card2, color: C.text, borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: (verif || busy) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (verif || busy) ? 0.6 : 1 }}>{verif ? 'eBay vérifie…' : 'Vérifier sans publier'}</button>
-              <button type="button" data-publier-ebay="1" onClick={() => { setRes(null); setRecapOuvert(true); }} disabled={busy || verif} style={{ flex: 1, border: 'none', background: C.accent, color:C.onAccent, borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: (busy || verif) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (busy || verif) ? 0.45 : 1 }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</button>
+              <button type="button" data-publier-ebay="1" onClick={() => { setRes(null); setRecapOuvert(true); }} disabled={busy || verif || !!garde} style={{ flex: 1, border: 'none', background: C.accent, color:C.onAccent, borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: (busy || verif || garde) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (busy || verif || garde) ? 0.45 : 1 }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</button>
             </div>
           </>)}
           {/* ENREGISTRER EN BROUILLON (5 octobre) : rien ne part chez eBay. Il
@@ -1960,7 +1968,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         : <div data-ebay-res-err="" style={{ fontSize: 13, color: C.warn, margin: '0 14px 14px', lineHeight: 1.5 }}>{res.err}</div>)}
       {feuilleReglages && <FeuilleParametresEbay Feuille={SheetShell} C={C} mode="annonce" valeurs={reglagesPub} onChange={(v) => { setReglagesA(v); setCheck(null); }} onClose={() => setFeuilleReglages(false)} compte={compteParamsPub} typeCompte={typeComptePub} devise={symboleEbayDeRef(comptePub)}
         onProgrammer={titre.trim() ? async () => { setFeuilleReglages(false); await enregistrerBrouillon(); setBrouillonMsg(tr('ebay.param.programmation.fait')); } : null}/>}
-      <RecapPublierEbay ouverte={recapOuvert} onFermer={() => setRecapOuvert(false)} recap={recap} livraison={choixLiv} revoir={revoirRecap} photo={urls[0] || ''} titre={titre}
+      <RecapPublierEbay ouverte={recapOuvert} onFermer={() => setRecapOuvert(false)} recap={recap} livraison={choixLiv} revoir={revoirRecap} reglages={recapOuvert ? lignesReglagesConfirmation().filter(Boolean) : []} photo={urls[0] || ''} titre={titre}
         colisTexte={(() => { const b = itemRecap && itemRecap.item; if (!b || b.livraison === 'politique') return ''; const L = livraisonPublication({ ebayGere: b.ebayGere !== false, colis: (b.parametres && b.parametres.colis) || null }); return tr(L.cle, L.vars); })()}
         occupe={busy} onAller={allerAuBloc} onPublier={publierDepuisRecap} onReessayer={() => { if (itemRecap && itemRecap.item) verifierRecap(itemRecap.item, cleRecap); }}/>
       {questionsPub && <QuestionsEbay questions={questionsPub} Feuille={SheetShell} C={C} titre={titre} onClose={fermerQuestions} onRepondre={repondreQuestion} onChercherCategorie={chercherCategorie}/>}

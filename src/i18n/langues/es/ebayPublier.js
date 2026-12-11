@@ -115,4 +115,6 @@ export default {
   "ebay.err.expedition": "eBay rechaza el envío del anuncio",
   "ebay.err.expedition.geste": "Revisa tu política de envío o pasa a «Gestionado por eBay».",
   "epubl.serie.refus": "«{titre}» rechazado, el resto siguió:",
+  "epubl.recap.reglages": "Tus ajustes de eBay",
+  "epubl.recap.ebaySignale": "eBay indica: {texte}",
 };
