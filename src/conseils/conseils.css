@@ -21,7 +21,7 @@ button.vrm-rc-corps { cursor: pointer; min-height: 44px; }
 .vrm-rc-ligne.is-calme .vrm-rc-texte { color: var(--n-encre-2, #555); font-weight: 400; }
 /* un geste attendu : le point « à faire » (--n-ambre : l'encre depuis le 23 nov.) ; rouge SEULEMENT pour deux articles sous un N° */
 .vrm-rc-point { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--n-ambre, #000); margin-right: 7px; vertical-align: 1px; }
-.vrm-rc-point.is-doublon { background: var(--n-doublon, #BF2A21); }
+.vrm-rc-point.is-doublon { background: var(--n-doublon); }
 .vrm-rc-geste { flex: none; display: grid; place-items: center; min-height: 36px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .vrm-rc-chevron { flex: none; display: none; color: var(--n-encre-2, #555); }
 .vrm-rc-ecarter { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; color: var(--n-encre-2, #555); background: transparent; border: 0; }
