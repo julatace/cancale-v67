@@ -1,4 +1,4 @@
-// fr · eBay › Publier : livraison choisie, récapitulatif avant « Publier », à compléter (11 déc., lot ebay-publier).
+// fr · eBay › Publier : livraison choisie, récapitulatif avant « Publier », à compléter (11 déc., lot ebay-publier).
 export default {
   // ── La livraison (src/ebay/ChoixLivraisonEbay.jsx) ──
   "epubl.liv.titre": "Livraison",
@@ -8,7 +8,7 @@ export default {
   "epubl.liv.mode.politique": "Mes règles eBay",
   "epubl.liv.acheteur.geree": "L’acheteur choisit l’envoi d’eBay et paie le port.",
   "epubl.liv.acheteur.politique": "L’acheteur choisit : {services}",
-  "epubl.liv.acheteur.politiqueVide": "L’acheteur voit ta règle « {nom} ».",
+  "epubl.liv.acheteur.politiqueVide": "L’acheteur voit ta règle « {nom} ».",
   "epubl.liv.acheteur.etranger.oui": "Envoi à l’étranger : oui",
   "epubl.liv.acheteur.etranger.non": "Envoi à l’étranger : non",
   "epubl.liv.acheteur.lecture": "Je lis tes règles d’expédition…",
@@ -31,13 +31,13 @@ export default {
   "epubl.liv.garde": "Par défaut sur ce compte ✓",
   "epubl.liv.relire": "Relire chez eBay",
   "epubl.liv.colis": "Colis : {poids} g · {l}×{la}×{h} cm",
-  "epubl.liv.colisRegle": "Colis : voir « Tous les réglages eBay ».",
-  "epubl.liv.pourquoi": "VRM ne pose jamais « livraison gratuite » et n’achète jamais d’étiquette. Gérée par eBay : eBay propose ses modes et fixe le port, l’acheteur le paie, eBay fournit l’étiquette. Tes règles : l’annonce part avec la règle que tu choisis, telle qu’eBay la décrit.",
+  "epubl.liv.colisRegle": "Colis : voir « Tous les réglages eBay ».",
+  "epubl.liv.pourquoi": "VRM ne pose jamais « livraison gratuite » et n’achète jamais d’étiquette. Gérée par eBay : eBay propose ses modes et fixe le port, l’acheteur le paie, eBay fournit l’étiquette. Tes règles : l’annonce part avec la règle que tu choisis, telle qu’eBay la décrit.",
   // ── Les blocages de livraison (choixLivraison) ──
   "epubl.bloque.livraison.lecture": "Je lis tes règles d’expédition",
   "epubl.bloque.livraison.lecture.geste": "Un instant.",
   "epubl.bloque.livraison.passu": "Tes règles d’expédition n’ont pas pu être lues",
-  "epubl.bloque.livraison.passu.geste": "Relis-les, ou choisis « Gérée par eBay ».",
+  "epubl.bloque.livraison.passu.geste": "Relis-les, ou choisis « Gérée par eBay ».",
   "epubl.bloque.livraison.aucune": "Ce compte eBay n’a aucune règle d’expédition",
   "epubl.bloque.livraison.aucune.geste": "Crée une règle sur eBay.",
   "epubl.bloque.livraison.choisir": "Choisis ta règle d’expédition",
@@ -73,10 +73,10 @@ export default {
   "epubl.ligne.aspects.v": { "one": "{n} remplie", "other": "{n} remplies" },
   "epubl.ligne.livraison": "Livraison",
   "epubl.ligne.livraison.geree": "Gérée par eBay",
-  "epubl.ligne.livraison.politique": "Ta règle « {nom} »",
+  "epubl.ligne.livraison.politique": "Ta règle « {nom} »",
   "epubl.ligne.site": "Site",
   "epubl.ligne.site.v": "{site}",
-  "epubl.ligne.site.compte": "{site} · compte « {compte} »",
+  "epubl.ligne.site.compte": "{site} · compte « {compte} »",
   "epubl.ligne.offre": "Offre directe",
   "epubl.ligne.offre.v": "Vendu seul dès une offre de {accepte}",
   "epubl.ligne.offre.refuse": "refusée sous {refuse}",
@@ -99,9 +99,9 @@ export default {
   "epubl.bloque.prix": "Il manque le prix",
   "epubl.bloque.prix.geste": "Écris ton prix, par exemple 74.",
   "epubl.bloque.categorie": "Il manque la catégorie eBay",
-  "epubl.bloque.categorie.geste": "Touche « Trouver la catégorie eBay ».",
+  "epubl.bloque.categorie.geste": "Touche « Trouver la catégorie eBay ».",
   "epubl.bloque.aspectManque": "Il manque : {nom}",
-  "epubl.bloque.aspectManque.geste": "Choisis la valeur dans « Caractéristiques ».",
+  "epubl.bloque.aspectManque.geste": "Choisis la valeur dans « Caractéristiques ».",
   "epubl.bloque.aspect": "À corriger : {nom}",
   "epubl.bloque.aspect.geste": "Choisis une valeur proposée par eBay.",
   "epubl.bloque.livraison": "Livraison à régler",
@@ -124,8 +124,8 @@ export default {
   "eauto.raison.livraison-offerte": "ta règle offre le port : publie toi-même",
   // ── Refus d'eBay : la livraison ──
   "ebay.err.expedition": "eBay refuse la livraison de l’annonce",
-  "ebay.err.expedition.geste": "Vérifie ta règle, ou « Gérée par eBay ».",
-  "epubl.serie.refus": "« {titre} » refusé, la suite part :",
+  "ebay.err.expedition.geste": "Vérifie ta règle, ou « Gérée par eBay ».",
+  "epubl.serie.refus": "« {titre} » refusé, la suite part :",
   "epubl.recap.reglages": "Tes réglages eBay",
   "epubl.recap.ebaySignale": "eBay signale : {texte}",
 };

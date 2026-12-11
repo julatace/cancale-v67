@@ -226,6 +226,7 @@ async function livraisonEtRecap(b, vp, sombre, nom) {
     dit(v.interrupteur, `L9 ${nom}. « Garder pour ce compte » : un interrupteur`);
     dit(v.gauche !== null && Math.abs(v.gauche) <= 2, `L10 ${nom}. le bloc aligné sur le choix du mode (pas de marge doublée)`, String(v.gauche));
     await pg.$eval('[data-ebay-livraison-choix]', (x) => x.scrollIntoView({ block: 'start' }));
+    await pg.mouse.move(2, 2).catch(() => {}); await pg.waitForTimeout(200);   // pas de survol figé sur la capture
     await capt(pg, `${nom}-livraison-regles`);
     if (vp.width < 600) dit((await horiz(pg)) <= 0, `G1 ${nom}. formulaire : aucun défilement horizontal`);
     // Le récapitulatif.
