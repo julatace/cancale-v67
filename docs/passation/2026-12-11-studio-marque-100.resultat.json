@@ -1,6 +1,77 @@
 {
- "note": "3 clés reproductibles (--cle=1,2,3), 8 articles × 3 photos inventées chacune ; rapport complet : 2026-12-11-studio-photo.md §3",
- "cles": {
+ "banc": "scripts/bancs/studio-marque-100.cjs --n=8 --cle=1..5",
+ "date": "2026-12-11",
+ "photos": [
+  1319,
+  1320
+ ],
+ "webp70_f800": [
+  119,
+  120
+ ],
+ "annoncesNeufVrm": [
+  0,
+  440
+ ],
+ "faux": 0,
+ "vignettes": {
+  "v150-q90": {
+   "lus": 107,
+   "total": 120,
+   "faux": 0
+  },
+  "v150-q80": {
+   "lus": 78,
+   "total": 120,
+   "faux": 0
+  },
+  "v150-q70": {
+   "lus": 48,
+   "total": 120,
+   "faux": 0
+  },
+  "v150-q60": {
+   "lus": 21,
+   "total": 120,
+   "faux": 0
+  },
+  "v200-q60": {
+   "lus": 77,
+   "total": 120,
+   "faux": 0
+  },
+  "v200-q70": {
+   "lus": 107,
+   "total": 120,
+   "faux": 0
+  },
+  "v200-q90": {
+   "lus": 120,
+   "total": 120,
+   "faux": 0
+  },
+  "v250-q70": {
+   "lus": 119,
+   "total": 120,
+   "faux": 0
+  },
+  "v300-q60": {
+   "lus": 120,
+   "total": 120,
+   "faux": 0
+  },
+  "v300-q70": {
+   "lus": 120,
+   "total": 120,
+   "faux": 0
+  },
+  "v300-q90": {
+   "lus": 120,
+   "total": 120,
+   "faux": 0
+  }
+ },
+ "parCle": {
   "1": {
    "cle": "1",
    "articles": 8,
@@ -135,6 +206,111 @@
     249,
     264
    ],
+   "annonces": {
+    "jpeg-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre2": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre3": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre4": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    }
+   },
+   "annoncesSans": {
+    "jpeg-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    }
+   },
+   "neufVrm": 0,
+   "relireVrm": 0,
+   "relireSans": 0,
+   "nSans": 32,
    "photoAucune": {
     "recadre5": 1,
     "recadre5-800-webp75": 3,
@@ -282,6 +458,111 @@
     220,
     263
    ],
+   "annonces": {
+    "jpeg-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre2": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre3": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre4": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    }
+   },
+   "annoncesSans": {
+    "jpeg-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    }
+   },
+   "neufVrm": 0,
+   "relireVrm": 0,
+   "relireSans": 0,
+   "nSans": 32,
    "photoAucune": {
     "800-q75": 4,
     "webp70-f800": 5,
@@ -429,6 +710,128 @@
     250,
     264
    ],
+   "annonces": {
+    "jpeg-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre2": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre3": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre4": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    }
+   },
+   "annoncesSans": {
+    "jpeg-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    }
+   },
+   "neufVrm": 0,
+   "relireVrm": 0,
+   "relireSans": 0,
+   "nSans": 32,
+   "confianceSousSeuil": {
+    "manquees": {
+     "n": 0
+    },
+    "sans": {
+     "n": 96,
+     "min": 0,
+     "med": 5.96,
+     "max": 7.09
+    },
+    "autre": {
+     "n": 96,
+     "min": 0,
+     "med": 5.96,
+     "max": 7.1
+    }
+   },
    "photoAucune": {
     "800-q60": 2,
     "webp80-f800": 1,
@@ -438,6 +841,544 @@
     "webp70-f800": 2,
     "jpeg-q60": 1,
     "recadre5": 1
+   },
+   "photoAutre": {}
+  },
+  "4": {
+   "cle": "4",
+   "articles": 8,
+   "photos": 24,
+   "S": {
+    "jpeg-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre2": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre3": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre4": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "totalS": [
+    264,
+    264
+   ],
+   "M": {
+    "v150-q90": {
+     "lus": 21,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q80": {
+     "lus": 12,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q70": {
+     "lus": 5,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q60": {
+     "lus": 0,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q60": {
+     "lus": 13,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q70": {
+     "lus": 22,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v250-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "vignetteSure": 300,
+   "faux": 0,
+   "sans": 60,
+   "autre": 36,
+   "identiques": {
+    "justes": 12,
+    "total": 12
+   },
+   "photoExacte": [
+    235,
+    264
+   ],
+   "annonces": {
+    "jpeg-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre2": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre3": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre4": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    }
+   },
+   "annoncesSans": {
+    "jpeg-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    }
+   },
+   "neufVrm": 0,
+   "relireVrm": 0,
+   "relireSans": 0,
+   "nSans": 32,
+   "confianceSousSeuil": {
+    "manquees": {
+     "n": 0
+    },
+    "sans": {
+     "n": 96,
+     "min": 0,
+     "med": 6.12,
+     "max": 6.9
+    },
+    "autre": {
+     "n": 96,
+     "min": 0,
+     "med": 6.07,
+     "max": 6.92
+    }
+   },
+   "photoAucune": {
+    "webp80-f800": 3,
+    "jpeg-q60": 2,
+    "800-q60": 3,
+    "webp70-f800": 4,
+    "recadre3": 3,
+    "recadre5": 4,
+    "recadre4": 3,
+    "recadre2": 3,
+    "recadre5-800-webp75": 4
+   },
+   "photoAutre": {}
+  },
+  "5": {
+   "cle": "5",
+   "articles": 8,
+   "photos": 24,
+   "S": {
+    "jpeg-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre2": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre3": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre4": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "totalS": [
+    264,
+    264
+   ],
+   "M": {
+    "v150-q90": {
+     "lus": 21,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q80": {
+     "lus": 17,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q70": {
+     "lus": 10,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q60": {
+     "lus": 4,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q60": {
+     "lus": 13,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q70": {
+     "lus": 21,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v250-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "vignetteSure": 300,
+   "faux": 0,
+   "sans": 60,
+   "autre": 36,
+   "identiques": {
+    "justes": 12,
+    "total": 12
+   },
+   "photoExacte": [
+    243,
+    264
+   ],
+   "annonces": {
+    "jpeg-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "800-q75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre2": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre3": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre4": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lu": 8,
+     "accord": 0,
+     "relire": 0,
+     "neuf": 0,
+     "faux": 0
+    }
+   },
+   "annoncesSans": {
+    "jpeg-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "800-q60": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "neuf": 8,
+     "relire": 0,
+     "faux": 0
+    }
+   },
+   "neufVrm": 0,
+   "relireVrm": 0,
+   "relireSans": 0,
+   "nSans": 32,
+   "confianceSousSeuil": {
+    "manquees": {
+     "n": 0
+    },
+    "sans": {
+     "n": 96,
+     "min": 0,
+     "med": 5.8,
+     "max": 6.6
+    },
+    "autre": {
+     "n": 96,
+     "min": 0,
+     "med": 6.09,
+     "max": 7.32
+    }
+   },
+   "photoAucune": {
+    "webp70-f800": 3,
+    "recadre2": 2,
+    "recadre3": 3,
+    "recadre5": 3,
+    "recadre5-800-webp75": 3,
+    "800-q60": 2,
+    "800-q75": 2,
+    "webp80-f800": 2,
+    "recadre4": 1
    },
    "photoAutre": {}
   }

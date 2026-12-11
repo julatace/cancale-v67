@@ -66,44 +66,41 @@ marque sur toutes ⇒ l'annonce est notée `sans` (pour la règle « neuf »). V
 ## 3. Ce que la reconnaissance lit vraiment — le chiffre honnête
 
 Banc `scripts/bancs/studio-marque-100.cjs` (Chromium, 8 articles × 3 photos inventées, la vraie marque). ⚠️ **La lecture
-DÉPEND DE LA CLÉ du vendeur** : un premier passage (une clé) donnait 264/264, un second (autre clé) 258/264. Le banc tourne
-donc sur 3 clés reproductibles (`--cle=1,2,3`, `resultat.json`) ; plus 2 passages à clé au hasard = **5 clés** :
+DÉPEND DE LA CLÉ du vendeur.** Mesure finale (11 déc. au soir) sur **5 clés reproductibles** (`--cle=1..5`, résultat
+réuni dans `2026-12-11-studio-marque-100.resultat.json`) :
 
-| chaîne (photo du studio : 1 200 px, filigrane, JPEG 0,84) | 5 clés réunies |
+| chaîne (photo du studio : 1 200 px, filigrane, JPEG 0,84) | 5 clés |
 |---|---|
 | JPEG q60 / q75, 800 px q60 / q75, WebP 80 à 800 px, recadrage 2 / 3 / 4 / 5 %, recadrage 5 % + 800 px + WebP 75 | **100 %** sur chaque clé |
-| **WebP q70 à 800 px** | **113/120 = 94,2 %** (24, 18, 24, 23, 24 sur 24) |
-| toutes chaînes | **1 313/1 320 = 99,5 %** |
-| faux (sans filigrane 60, autre clé 36, 12 photos identiques de 4 dossiers) × 5 clés | **0 faux**, identiques 12/12 à chaque fois |
+| **WebP q70 à 800 px** | **119/120** (clé 2 : 23/24) |
+| toutes chaînes | **1 319/1 320 = 99,92 %** |
+| **annonces d'un dossier VRM** (3 photos, une chaîne) jugées « neuf » à tort | **0/440** |
+| faux (sans filigrane 60, autre clé 36, 12 photos identiques de 4 dossiers) × 5 clés | **0 faux**, identiques 12/12 |
 
-**Les photos VRM ne sont donc PAS lues à 100 % dans tous les cas** : une photo ramenée à 800 px et recompressée en
-WebP 70 manque jusqu'à 1 fois sur 4 selon la clé. Un manque n'est jamais un faux. Mais par la règle « pas de filigrane ni
-d'identité ⇒ N° neuf », un article dont AUCUNE photo n'est lue recevrait un N° neuf. Garde-fous qui le rendent rare :
-- l'extension lit les 20 photos de l'annonce, et une seule photo lue suffit ;
-- on attend 72 h ;
-- l'identité (n° de transaction, photo par octets) passe avant.
+Avant (deux passages à clé TIRÉE au hasard, même code) : WebP 70 à 800 px 18/24 et 24/24. Sur les 10 clés mesurées en
+tout, WebP 70 à 800 px : 8 manques sur 240 photos (3,3 %), jusqu'à 25 % sur la pire clé ; toutes les autres chaînes 100 %.
 
-Rare n'est pas nul : avec 3 photos, 25 % de manque par photo et des manques indépendants, environ 1,6 % des articles
-sur la pire clé. Ce que Vinted fait réellement aux photos (format, taille, qualité) n'a pas pu être mesuré ici : son CDN
-est refusé par le proxy de la session. Le test de Julien (§5) le dira.
+**Taux résiduel d'un faux N° neuf** — il faut TOUT réunir : annonce publiée HORS de VRM (sinon l'identifiant de création
+la relie, §3 bis), photos passées par la pire chaîne (WebP 70 à 800 px), AUCUNE photo de l'annonce lue, et l'accord des
+photos (coefficients sommés) raté. Mesuré : **0 sur 440 annonces** (5 clés) ; estimé, manques indépendants : 3 photos à
+3,3 % ⇒ ~4 sur 100 000 annonces ; sur la pire clé (25 %) ⇒ ~1,6 % avec 3 photos, ~0,1 % avec 5, ~1e-12 avec 20 (l'extension
+lit les 20). Ce que Vinted fait réellement aux photos (format, taille, qualité) n'a pas pu être mesuré ici : son CDN est
+refusé par le proxy de la session. Le test de Julien (§5) le dira.
 
-La miniature des e-mails (150×210, JPEG), mêmes 3 clés (puis les 2 premiers passages) :
+La miniature des e-mails (150×210, JPEG), 5 clés réunies (sur 120) :
 
-| taille, qualité | clé 1 · clé 2 · clé 3 (sur 24) |
+| taille, qualité | lues |
 |---|---|
-| 150 px q90 | 22 · 19 · 24 |
-| 150 px q80 | 18 · 10 · 21 |
-| 150 px q70 | 15 · 2 · 16 |
-| 150 px q60 | 10 · 1 · 6 |
-| 200 px q60 / q70 / q90 | 17/23/24 · 12/17/24 · 22/24/24 |
-| 250 px q70 | 24 · 23 · 24 |
-| 300 px q60 / q70 / q90 | 24 chacune sur les 3 clés (un passage au hasard : q60 23/24) |
+| 150 px q90 / q80 / q70 / q60 | 107 · 78 · 48 · 21 |
+| 200 px q60 / q70 / q90 | 77 · 107 · 120 |
+| 250 px q70 | 119 |
+| 300 px q60 / q70 / q90 | **120 · 120 · 120** |
 
 **100 % sur la miniature de 150 px n'est PAS atteignable sous la garde d'invisibilité (PSNR 44).** Essayé et mesuré
 (scratchpad, non versionné) : une 2e couche grossière (cas de 9 à 15 px) lit MOINS bien à budget égal ; partager
 l'énergie entre v2 et une couche grossière affaiblit les deux ; monter l'amplitude à 4,5 (PSNR 41,5) ou 6 (PSNR 39) ne
 donne toujours pas 100 % à 150 px q60 ; un décodage par candidats ne gagne que ~0,4 z. **Taille minimale qui lit à 100 % :
-300 px à q70–q90** (q60 : 119/120 sur 5 clés). Rien n'est affaibli : une miniature pas lue reste « pas su », jamais un faux, et ne
+300 px** (q60 à q90, 120/120 sur 5 clés). Rien n'est affaibli : une miniature pas lue reste « pas su », jamais un faux, et ne
 change aucun N° (la vraie photo de l'annonce, lue par l'extension, fait foi).
 
 **Décision pour Julien** : accepter un filigrane plus visible (PSNR ~39–41, visible sur un fond uni en regardant de
@@ -149,7 +146,7 @@ gagne ~0,4 z (mesuré avant) ; plus de redondance à énergie égale répartit l
 - `scripts/audit-identite.cjs` §19 (50 identiques : 50 neuves, 0 question), `audit-etagere-a-poster` A6.
 - `scripts/audit-marque-cle-lue.cjs` K8 réécrit à la règle 5.603 (la 1re photo filigranée décide ; une 1re sans marque ⇒
   la 2e décide une fois lue ; aucune marque ⇒ rien).
-- `scripts/bancs/studio-marque-100.cjs` — ROUGE honnête sur la clé 2 (WebP 70 à 800 px : 23/24) ; `--mutation=code` (identifiant ^1) ⇒ ROUGE.
+- `scripts/bancs/studio-marque-100.cjs` — 5 clés : VERT sur 1, 3, 4, 5 ; ROUGE honnête sur la clé 2 (WebP 70 à 800 px : 23/24) ; une page tuée par manque de mémoire s’arrête rouge ; `--mutation=code` (identifiant ^1) ⇒ ROUGE.
 - `scripts/bancs/atelier-studio.cjs` — rendu 390 tactile et 1512, clair et sombre, « je numérote », mouvement réduit ; la
   fausse caméra de Chromium ; gravure image par image (0 → 860 ms : balayage, motif, estampe, éclair, puis plus rien
   par-dessus) ; image de la gravure = photo écrite = marque relue ; guide au centre du cadre sur les deux axes et à sa
