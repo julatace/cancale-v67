@@ -104,7 +104,7 @@ export function colisVentesEmail({ ventesEmail, bordsParTx, connues, cachee, par
 }
 
 // La mention d'un colis sans N° sûr, et d'un bordereau déjà imprimé sans N°.
-export const MENTION_SANS_NUM = 'Sans N° : à écrire à la main';
+export const MENTION_SANS_NUM = 'Sans N°';   // (11 déc., décision de Julien) plus « à écrire à la main »
 export const MENTION_IMPRIME_SANS_NUM = 'Imprimé sans N°';
 // Le registre des bordereaux imprimés sans N° (synchronisé) : { tx → date ISO }.
 export const CLE_IMPRIMES_SANS_NUM = 'vrm_bords_sans_num';
@@ -114,7 +114,7 @@ export function phraseImprimeSansNumero(registre, tx, numero) {
   const k = tx == null ? '' : String(tx);
   if (!k || !registre || typeof registre !== 'object' || !registre[k]) return '';
   const n = String(numero == null ? '' : numero).trim();
-  return n ? `${MENTION_IMPRIME_SANS_NUM} — écris N° ${n} sur l’étiquette` : `${MENTION_IMPRIME_SANS_NUM} — à écrire à la main`;
+  return n ? `${MENTION_IMPRIME_SANS_NUM} — c’est le N° ${n}` : MENTION_IMPRIME_SANS_NUM;   // (11 déc., décision de Julien) l'information, jamais « écris »
 }
 
 // ── (23 nov., bugs-totale §3.2) LE BORDEREAU REÇU D'UNE VENTE PAS ENCORE RELUE ─────────────────────────────────────────────

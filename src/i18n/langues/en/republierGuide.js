@@ -108,7 +108,7 @@ export default {
   "rg.num.fin": "at the end of the description",
   "rg.num.sans": "No number to write in the listing.",
   "rg.num.refus": "No. not placed: {raison}.",
-  "rg.num.archive": "No. {num} is an old number: it is never given again. The new listing will get a new No., to write where the item is stored.",
+  "rg.num.archive": "No. {num} is an old number: it is never given again. The new listing will get a new No.",
   "rg.num.venteSans": "This sale has no No.: the new listing will get one, like any listing.",
   "rg.num.sansNouvelle": "This listing has no No.: the new one will get one, like any listing.",
   "rg.prixTitre.resume": "Price and title: kept · Change",

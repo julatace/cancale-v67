@@ -108,7 +108,7 @@ export default {
   "rg.num.fin": "am Ende der Beschreibung",
   "rg.num.sans": "Keine Nr. in die Anzeige zu schreiben.",
   "rg.num.refus": "Nr. nicht gesetzt: {raison}.",
-  "rg.num.archive": "Die Nr. {num} ist eine alte Nummer: sie wird nie wieder vergeben. Die neue Anzeige bekommt eine neue Nr., die du dort aufschreibst, wo der Artikel liegt.",
+  "rg.num.archive": "Die Nr. {num} ist eine alte Nummer: sie wird nie wieder vergeben. Die neue Anzeige bekommt eine neue Nr.",
   "rg.num.venteSans": "Dieser Verkauf hat keine Nr.: die neue Anzeige bekommt eine, wie jede Anzeige.",
   "rg.num.sansNouvelle": "Diese Anzeige hat keine Nr.: die neue bekommt eine, wie jede Anzeige.",
   "rg.prixTitre.resume": "Preis und Titel: behalten · Ändern",

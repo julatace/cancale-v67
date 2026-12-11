@@ -84,7 +84,7 @@ export const AIDE_ECRANS = {
   ] },
   garage: { article: 'numeros', questions: [
     ['Comment retrouver une paire ?', 'Cherche son numéro : VRM te dit le meuble et la case.'],
-    ['Un numéro peut-il changer ?', 'Presque jamais. Une annonce sans numéro en reçoit un, et un doublon se règle. Les nouveaux numéros à écrire là où tes articles sont rangés restent listés jusqu’à « C’est écrit ».'],
+    ['Un numéro peut-il changer ?', 'Presque jamais. Une annonce sans numéro en reçoit un, et un doublon se règle. Un numéro changé se lit dans la fiche de l’article.'],
     ['Pourquoi du rouge ?', 'Deux paires présentes sous le même numéro : c’est le seul risque d’envoyer le mauvais article. Vérifie les deux là où ils sont rangés.'],
   ] },
   settings: { article: 'extension', questions: [
