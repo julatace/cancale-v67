@@ -149,7 +149,7 @@ const ouvrirLoupe = async (pg) => {
 // MUTATION=colonne | pastille | lettre : remet le défaut d'avant (preuve que H2 / S1d savent rougir), sur le build courant.
 const MUTATIONS = { colonne: '@layer vrm-v3{:root:root body .n-v4a-g{grid-template-columns:none!important}}',   // même couche que v4-annonces.css (un !important hors couche y perd)
   pastille: ':root:root[data-serie-ouverte] body .n-v4-pastille{bottom:24px!important}',
-  lettre: ':root:root body .n-v4a-site{display:block!important;white-space:nowrap!important}' };   // la règle d'Argent non bornée
+  lettre: '@layer vrm-v3{:root:root body .n-v4a-site{display:block!important;white-space:nowrap!important}}' };   // la règle d'Argent non bornée
 const sansAnim = (pg) => pg.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' + (MUTATIONS[process.env.MUTATION] || '') }).catch(() => {});
 const MODES = [
   { nom: '1512 clair', vp: { width: 1512, height: 950 }, sombre: false },
