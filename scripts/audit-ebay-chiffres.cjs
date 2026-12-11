@@ -62,7 +62,7 @@ async function juger(R, mut, journal = true) {
     lbcAnnulee: () => false, lbcFinalisee: () => true };
   vm.createContext(ctx);
   const absents = [];
-  for (const n of ['ymDeTs', 'indexDeclarations', 'moisDeclare', 'montantRecuEbay', 'commandeEbayEngagee', 'ventesDeclarables', 'caDeclarableParMois']) {
+  for (const n of ['ymDeTs', 'indexDeclarations', 'moisDeclare', 'montantRecuEbay', 'commandeEbayEngagee', 'classifyOrderStatus', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'caDeclarableParMois']) {
     const t = extraire(APP, n); if (!t) { absents.push(n); continue; }
     try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' (' + e.message + ')'); }
   }

@@ -76,7 +76,7 @@ function charge(noms) {
   for (const nom of noms) { if (!trouve[nom]) continue; try { vm.runInContext(trouve[nom] + `\nthis.${nom} = ${nom};`, ctx); } catch (_) {} }
   return ctx;
 }
-const APP = charge(['classifyOrderStatus', 'venteFinalisee', 'tsCommande', 'montantCommandeLu', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'ventesFaites', 'ventesDeclarables']);
+const APP = charge(['classifyOrderStatus', 'venteFinalisee', 'tsCommande', 'montantCommandeLu', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesFaites', 'ventesDeclarables']);
 
 (async () => {
   let M = null, F = null;

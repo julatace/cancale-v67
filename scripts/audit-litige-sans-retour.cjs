@@ -95,6 +95,8 @@ async function verifier(cheminRegle, cheminRetours, { muet = false } = {}) {
     dit(V.classifyOrderStatus(out[0].status) === 'completed' && out[1] === b, 'L6 deux ventes au même titre : seule celle dont le n° est versé change');
     const sansTx = { ...vente(72, 'Retour initié', 'waiting'), transaction_id: null, id: null };
     dit(auVers([sansTx], { 72: VERS })[0] === sansTx, 'L6 une vente sans n° de transaction ne change jamais');
+    const em = vente(74, 'Vendue — vue par e-mail, pas encore relue sur Vinted', null, { _venteEmail: true });
+    dit(auVers([em], { 74: VERS })[0] === em && !ligneRecu(decl([em], { 74: VERS }), 74), 'L6 une vente vue par e-mail seulement reste hors du CA déclaré (décision du 6 nov.)');
     const vs = [vente(73, 'Commande livrée !', 'waiting')];
     dit(auVers(vs, {}) === vs, 'L6 rien de versé ⇒ le même tableau (aucun rendu de plus)');
   }
@@ -121,6 +123,7 @@ const MUTATIONS = [
   ['Vendu sans la règle', (s) => s.replace(/const vinted = ventesAuVersement\(vintedListe, versements\);\n(\s*const lignes = \[\], vus)/, 'const vinted = vintedListe;\n$1')],
   ['Reçu sans la règle', (s) => s.replace(/const vinted = ventesAuVersement\(vintedListe, versements\);\n(\s*const lignes = \[\], aDater)/, 'const vinted = vintedListe;\n$1')],
   ['identité par titre', (s) => s.replace("const v = versements[String(tx)];", "const v = versements[String(tx)] || Object.values(versements)[0];")],
+  ['vente e-mail levée', (s) => s.replace('  if (o._venteEmail) return false;\n', '')],
   ['statut sans « finalisée »', (s) => s.replace("const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';", "const STATUT_FINALISEE_VERSEMENT = 'Argent versé';")],
 ];
 

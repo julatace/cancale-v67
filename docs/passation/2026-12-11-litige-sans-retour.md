@@ -43,7 +43,7 @@ une vente déjà dite finalisée, jamais pour dire qu'elle l'est.
   état de litige / suspension / « en cours » lu sur la liste est donc plus ancien, quel que soit l'ordre des lectures ⇒ la
   vente devient « Commande finalisée - argent versé » (`completed`), datée au versement pour le CA déclaré. La ligne garde
   `_statutListe`, `_tusListe`, `_finaliseeAuVersement`.
-- Jamais deviné : sans versement (litige ouvert), rien ne change. Un état DÉFINITIF (remboursée, annulée, paiement
+- Jamais deviné : sans versement (litige ouvert), rien ne change. Une vente vue par e-mail seulement (`_venteEmail`) n'est jamais touchée : elle reste hors du CA déclaré (décision du 6 nov.). Un état DÉFINITIF (remboursée, annulée, paiement
   échoué, non réclamée, `failed`) n'est jamais levé : retour constaté.
 - Branchée : dans `ventesDeclarables` et `ventesFaites` (nouvel argument facultatif `versements`), donc aussi côté serveur
   (`api/_lib/ventes-regle.js` refabriqué par `audit-bilan-semaine.cjs --recopie`, NOMS complétés ; le bilan de la
@@ -54,11 +54,15 @@ une vente déjà dite finalisée, jamais pour dire qu'elle l'est.
   Vendu ni Reçu) : aucune nouvelle version.
 
 ## Preuves
-- `scripts/audit-litige-sans-retour.cjs` : 45 contrôles (L1 litige puis versement ⇒ vendue, reçue au jour et au mois du
+- `scripts/audit-litige-sans-retour.cjs` : 46 contrôles (L1 litige puis versement ⇒ vendue, reçue au jour et au mois du
   versement, pas de retour en stock ; L2 retour constaté jamais levé ; L3 litige ouvert inchangé ; L4 finalisation qui
   reste malgré un 440 ou une liste « Retour initié » relus en retard ; L5 « livrée » figée versée ⇒ reçue ; L6 identité
-  par n° seulement ; L7 branchements). Sur `origin/main` (git archive) : **17 rouges**. `--prouve` : 8/8 mutations
+  par n° seulement ; L7 branchements). Sur `origin/main` (git archive) : **17 rouges**. `--prouve` : 9/9 mutations
   attrapées.
+- Audits mis à la règle (décision de Julien, aucun contrôle retiré) : `audit-retours-litiges` C2, `audit-retours-vente` §5 et
+  `audit-ventes-annulees` §5 donnaient une date de versement à une vente « Retour initié » et exigeaient qu'elle reste hors du
+  CA — c'est le cas même que Julien veut changer. Le retour EN COURS n'y a plus de versement (il reste dehors) ; C2 vérifie en plus
+  que, versée, elle compte au mois du versement. 16 audits qui extraient les règles d'App.jsx ont reçu les 4 noms nouveaux.
 - Voisins : voir la PR (bilan-semaine, identite, urssaf, coherence, flux-divers, colis-trois, fiabilite-1dec, litiges,
   preuve-vente, ventes-quatre-cases, statuts) ; `npm run build`.
 

@@ -10636,6 +10636,8 @@ const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';
 const ETAT_VENTE_DEFINITIF = /rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i;
 const finaliseeAuVersement = (o, versement) => {
   if (!o || typeof o !== 'object') return false;
+  // Une vente vue par e-mail seulement (src/venteEmailFraiche.js) n'entre JAMAIS dans le CA déclaré (décision du 6 nov.) : rien ici.
+  if (o._venteEmail) return false;
   if (classifyOrderStatus(o.status) === 'completed') return false;
   if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
   if (String(o.transaction_user_status || '') === 'failed') return false;
