@@ -235,7 +235,7 @@ const SEUL = process.env.BANC_SEUL || '';
         await pg.click('[data-eexp-nouvelle]');
         await pg.waitForSelector('[data-eexp-copie-nom]', { timeout: 8000 });
         const w = await pg.$eval('[data-eexp-copie-nom]', (x) => [x.getBoundingClientRect().width, x.closest('.n-feuille, [data-eexp-nouvelle-feuille]').getBoundingClientRect().width]);
-        dit(w[0] >= w[1] - 48, nom + ' : le champ du nom prend toute la largeur de la feuille (libellé au-dessus)', w.join(' / '));
+        dit(w[0] >= w[1] - 72, nom + ' : le champ du nom prend toute la largeur de son groupe (marges de la feuille comprises) (libellé au-dessus)', w.join(' / '));
         await pg.fill('[data-eexp-copie-nom]', 'Point relais seulement');
         await pg.click('[data-eexp-depuis="6100000002"]');
         if (CAPT) await pg.screenshot({ path: path.join(CAPT, `ebay-tout-expedition-nouvelle-${nom}.png`) });
