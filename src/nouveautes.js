@@ -34,6 +34,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'robot-relie', date: '2026-12-11', titre: 'Le robot dit ce qu’il envoie', phrase: '« Vente lue · N° 234 », « Bordereau envoyé à VRM », sur chaque site.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (11 déc., ext. 5.599 `retourrassurant`) docs/passation/2026-12-11-echecs-rassurants.md : chaque action dit son issue, l'état RÉEL relu.
   { id: 'retour-rassurant', date: '2026-12-11', titre: 'Action ratée : VRM dit ce qui reste', phrase: 'Le robot relit ton annonce et propose Réessayer ou Reprendre.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
+  { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
   // (11 déc., extension-oublies — report de #1666) docs/passation/2026-12-11-extension-oublies.md : la marque de la photo de l'e-mail relie la vente à son N°.
@@ -57,6 +59,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
   { id: 'chargement-ecran-dabord', date: '2026-12-10', titre: 'L’écran ouvert se charge en premier', phrase: 'Le reste se lit ensuite, sans ralentir ce que tu regardes.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite) Stock à l'ordinateur : la case choisie pleine, « Aucun meuble » centré.
+  { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
   { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc. soir, Julien : « une connexion absolument parfaite dans l'application VRM pour eBay ») Sans extension, minimaliste.

@@ -73,7 +73,7 @@ function verifier(M, dit) {
   }
   dit(/numArchive:String\(paire\.numAffiche\)/.test(app), 'N', '« Remettre en vente » garde le N° d’archive dans son suivi (`vrm_repub_main.numArchive`)');
   dit(/archivesAEcrire\(\{ enLigneIds: items\.map\(\(x\) => x\.id\), recrees: recreesEff, numeros: nextNum, anciens: anciensArchive,/.test(app) && /reattribue: \{ de: ae\[nid\]\.de, vers: ae\[nid\]\.vers, at: new Date\(\)\.toISOString\(\), archive: true \}/.test(app), 'N', 'l’app pose `reattribue` (la liste « à écrire sur tes cartons » existante) — pas une seconde liste');
-  dit(/const reattribueAEcrire = \(f\) => !!\(f && f\.reattribue && !f\.reattribue\.ecrit && cleNum\(f\.numero\) === cleNum\(f\.reattribue\.vers\)\);/.test(app) && /f\.reattribue\.archive \? 'Ancien numéro : il ne se redonne pas'/.test(app), 'N', 'la liste reste `reattribueAEcrire` ; la ligne dit « Ancien numéro : il ne se redonne pas »');
+  dit(/const reattribueAEcrire = \(f\) => !!\(f && f\.reattribue && !f\.reattribue\.ecrit && cleNum\(f\.numero\) === cleNum\(f\.reattribue\.vers\)\);/.test(app) && !/'Ancien numéro : il ne se redonne pas'/.test(app) && /export function changementNumeroPresent\(/.test(lire('src/numerosNouvelles.js')), 'N', 'la liste reste `reattribueAEcrire` ; (11 déc., décision de Julien) plus de carte « à écrire » : le N° changé n’est qu’une ligne passive (`changementNumeroPresent`)');
   // ── C (point 4)
   dit(!/vrm-colis-fraicheur/.test(app), 'C', 'Colis : la ligne de fraîcheur du bas n’est plus rendue');
   // (9 nov., lot AG) La puce elle-même est partie : la seule voix est la ligne de fraîcheur UNIQUE du haut de l'app.

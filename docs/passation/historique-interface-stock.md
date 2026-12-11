@@ -4355,3 +4355,161 @@ vente ↔ annonce n'est plus dit ici (il reste sur la fiche de la vente, `LiensV
 Aucune cible ne pouvant porter d'achat ici, il n'y a pas de « Délier » sur la carte choisie (délier reste dans la fiche, « Relié » touché).
 Preuve : `relier-colonnes.cjs` §I (ventes reliées à leur annonce, aucun achat) — rouge sur `origin/main` (« Annonce · Reliée ✓ »,
 vert), vert après ; `audit-ventes-relier-achat` R5 et `ventes-relier-achat.cjs` suivent l'attribut neuf.
+
+## 8 déc. 2026 — Stock pour 400 paires : les rangements en liste, un rangement ouvert par dizaines (branche `claude/stock-400`)
+
+**Demande (Julien)** : « Dans stock tu peux faire mieux, plus visuel », « ça bug juste », « imagine une personne qui a
+400 articles ». Maquette `stock-400.png` (style v3) : il a VALIDÉ l'écran de gauche (la liste des rangements) et REFUSÉ
+celui de droite (grille à 4 colonnes, « libre » en pointillés, ascenseur). Pour le rangement ouvert, deux variantes
+dessinées (`portant-alternatives.png` : A liste dense par dizaines, B cintres par dizaines) ; il a choisi **B** : « à
+droite le numéro groupé par dizaine, mais au pire tu mets un déroulant pour tout faire dérouler ».
+
+**Ce qui est livré.**
+- `src/stockV2/Rangements.jsx` + `rangements.css` (jetons `--n-*`, primitives `src/natif`, aucun orange) :
+  - `Tuiles400` : Paires · Places libres (capacité − cases occupées) · Dorment (la publication `vrm_paires_dorment`
+    d'Annonces, CONSOMMÉE, jamais recalculée ; « au moins » si des dates manquent).
+  - `ListeRangements` : une rangée par meuble — nom · pièce, occupé/capacité, la plaque de la plage de SES N° (plus
+    petit et plus grand RANGÉS : une description, jamais un N° déduit), 7 photos à taille fixe 30×30 (`loading=lazy`,
+    width/height posés : rien ne bouge quand elles arrivent ; sans photo ⇒ tuile neutre) + « +N », barre fine, chevron.
+    `content-visibility: auto` + `contain-intrinsic-size` : les rangées loin de l'écran ne sont pas dessinées.
+  - `RangementOuvert` (B) : les places dans l'ordre du meuble, barre par barre, par paquets de dix ; en-tête
+    « 69–78 · barre 1 · 9/10 » (bouton 44 px, chevron, `aria-expanded`) ; « Tout déplier / Tout replier ». État de
+    départ posé AVANT le premier dessin (aucun décalage) : tout ouvert jusqu'à 60 places, sinon les 3 premiers paquets.
+    Une place libre = cintre vide « libre », SANS N° (§5).
+- `src/ecrans/Stock.jsx` : `resumeMeuble(m)` (mémorisé par meuble) ; `sV2` porte `dorment` et `triNum`.
+- `src/stockV2/StockV2.jsx` : vue par défaut « Rangements » (`vrm_stock_vue` ; l'ancienne clé `vrm_stock_v2_vue`
+  relue : « meubles » ⇒ meubles, « articles » ⇒ Liste, le reste ⇒ Rangements) ; pilules Rangements · Grille · Liste +
+  entonnoir (les statuts) ; le scan est un bouton rond à côté du champ ; « À ranger » devient la pastille du « + » du titre
+  dans la vue Rangements (la liste reste dans Liste) ; la recherche (Entrée, ou un toucher sur un résultat) ouvre le
+  rangement de LA paire, déplie SA dizaine et la centre (`vise`, identité = la case, jamais un titre).
+- `src/App.jsx` `NumerosAEcrire` : « N° à réécrire sur les cartons » = UNE ligne d'alerte (`data-s4-a-reecrire`),
+  « Voir » déplie la liste existante. La carte d'Aujourd'hui est retirée par la branche `claude/cases-fixes`.
+- Textes : `src/i18n/langues/<l>/stock400.js` (5 langues) ; « Quoi de neuf » : `stock-400`.
+- Les bancs qui jugeaient la Grille par défaut posent maintenant `vrm_stock_vue = 'etagere'`.
+
+**Banc `scripts/bancs/stock-400.cjs`** (données INVENTÉES : 400 / 656 / 2 000 paires, portants 24×3 et étagères 10×6,
+4 % de places libres, une paire sur 9 sans photo, photos 600×800 servies avec 200–900 ms de retard) : C1 aucun décalage
+(CLS + position de chaque rangée image par image), C2/C3 défilement sans tâche longue > 200 ms (CPU ×4), R la rangée,
+T les tuiles, C4 cibles 44 px, C5 places libres sans N°, C6 recherche ⇒ SA dizaine dépliée, SA case à l'écran, C7
+l'alerte en une ligne, C8 replier / déplier / tout, Q aucune erreur, ni case ni N° changés. `REPRO=1` mesure sans juger.
+⚠️ WebKit ne se télécharge pas dans le conteneur (proxy 403) : mesuré sous Chromium émulant l'iPhone 13 (390 px, DPR 3,
+tactile, CPU ×4) ; `NAVIGATEUR=webkit` pour la CI.
+
+**Suite (même jour) — deux retours de Julien sur le Stock en production.**
+1. Capture : « Ici j'ai sélectionné Leboncoin et j'ai des articles de Vinted » (les meubles dessinés de #1834, filtre
+   Leboncoin). Cause : le filtre des sites (`BarreSitesComptes`) ne filtrait que la LISTE (`lignesV2`) ; les meubles
+   (`caseInfo`), la Grille et le rangement ouvert montraient tout. Règle posée UNE fois dans `src/ecrans/Stock.jsx`
+   (`garderCle`) : un N° rangé est gardé si SON article — par identité, `aa.articles` de `src/stockAnnonces.js` (son N°
+   ou l'autre N° de la même paire) — a une annonce sur le site choisi (`correspondFiltre`, le même que la liste et les
+   pilules). Sans annonce lue ⇒ seulement sous « Toutes ». `caseInfo` rend alors la place PRISE mais muette
+   (`hors` : ni N° ni photo, estompée, rien à toucher) — jamais « libre » ; une place libre reste libre. La liste
+   des rangements ne garde que les meubles qui ont une paire du site (photos et plage de CES paires). Mêmes défauts sur sa
+   capture : la Grille débordait à droite (places de 76 px en défilement de côté ⇒ jusqu'à 5 places la planche se
+   partage, au-delà les places passent à la ligne sous la même tringle, `auto-fill`) ; la pilule « Leboncoin » coupée
+   par le bouton des comptes (le site choisi est ramené entier dans sa rangée, le bord droit s'estompe) ; « ‹ Menu » seul
+   en haut une fois descendu (la barre montre « Stock », posé au-dessus de la grille de la barre : `titreReduit`). Une
+   paire VENDUE encore rangée reste (elle est physiquement là, à sortir, §5) et porte « Vendu · à sortir » ; sous un
+   site, elle n'a plus d'annonce ⇒ muette.
+2. « ça se restructure aussi au chargement » : la barre des sites arrivait après la lecture (50 px poussés vers le bas)
+   ⇒ sa place est gardée pendant la lecture (et si elle rate) ; une rangée de rangement a sa hauteur EXACTE avant d'être
+   dessinée (119 px, la bande de photos toujours là) ; les photos ont leur boîte. Le banc C9 TIENT la base, relève
+   chaque bloc, lâche la base, relève encore : rien ne bouge, somme des décalages = 0 (comptée depuis l'apparition de
+   l'écran Stock — le lien `?tab=garage` passe d'abord par l'accueil, dont les décalages ne sont pas ceux du Stock).
+
+**Mesures « ça bug » (main 7be5d419c, 656 paires, iPhone 13 émulé, CPU ×4)** : prêt en 19 s, 562 images dans la page
+(205 mégapixels décodables, ~0,8 Go une fois décodées), 5 446 nœuds, 6 images/s au défilement, 35 tâches longues
+(jusqu'à 762 ms), une image toutes les 1 083 ms au pire ; à 2 000 paires 1 709 images (597 Mpx), 4 images/s. Après :
+37 images (18 Mpx), ~690 nœuds, 50+ images/s. ⚠️ Le conteneur est partagé (charge 15 sur 4 cœurs, mémoire plafonnée) :
+le défilement est joué jusqu'à 3 fois et le meilleur passage compte (le bruit d'à côté n'ajoute que du temps) ; un
+« Target crashed » vient du plafond mémoire du conteneur (noyau : `Memory cgroup out of memory: Killed process … chrome`),
+pas de la page.
+3. Mesure au profileur (2 000 paires, 390 px, CPU ×4) : la tâche longue restante au défilement (200–280 ms) était un
+   re-rendu de TOUTE l'app au passage du seuil de 44 px — un état `defile` de l'app (`App.jsx`, « grand titre façon iOS »)
+   posé à chaque passage et lu nulle part. Retiré (la barre suit déjà le défilement par `Natif.TetePage`). Le banc ne
+   compte plus dans un passage les tâches d'un passage précédent, et sa sonde de la barre (lecture de taille à chaque
+   image) est retirée.
+4. Le petit titre « Stock » centré sur l'écran passait sous le scanner (« Stocl », capture du banc à 390 px) : il vit
+   maintenant dans la place LIBRE entre le retour et les gestes (`[data-n-titre-reduit]`, colonne `minmax(0, 1fr)`), ne
+   pousse personne quand il paraît ; C11 exige le mot entier, ni coupé ni sous un geste.
+5. Retour du coordinateur (le réel comparé à `boutons10/stock400.html`) — l'écran suit la maquette :
+   - UNE tête : le grand titre et trois ronds au trait (inventaire, « + » avec le nombre à ranger, Messages avec SA pastille —
+     le nombre que l'app publie, `vrm:msg-non-lus`). La barre de la coque se SUPERPOSE au Stock (`TetePage superpose`, aucune
+     place prise, ni « ‹ Menu » ni icônes) et ne paraît, opaque avec le petit titre, qu'une fois le grand titre sorti par le
+     haut. ⚠️ Conséquence assumée : depuis le Stock au téléphone, le Menu se rejoint par un onglet du bas (Julien a validé la
+     maquette sans « ‹ Menu »). « ⋯ » passe dans la rangée des vues.
+   - Rangement ouvert : SA tête (« ‹ Stock », son nom en grand titre, les trois ronds) ; la recherche, les tuiles et l'alerte
+     n'y sont plus ; la rangée des sites seulement si un site est choisi (elle dit pourquoi des places sont muettes).
+   - Ordre : tête, « N° à réécrire », recherche au trait (« N°, modèle, taille » — la taille est bien cherchée, un nombre seul
+     est aussi un mot du titre), tuiles, vues, sites.
+   - Pilule choisie à l'ENCRE (`--n-encre` / `--n-fond`) dans les vues et les filtres du rangement — plus la teinte pâle du
+     « plein » sombre (#C9D6E3).
+   - Sites à 390 px : les sites non choisis gardent logo + nombre (le nom est dans l'étiquette d'accès) ⇒ aucune pilule coupée.
+   - « Paires » EXACT ou « — » (un site pas lu ⇒ le total n'est pas su ; jamais « 400+ »). Même règle pour « Dorment ».
+   - Paire rangée sans photo : tuile neutre au trait plein avec une basket (`chaussure`, nouvelle icône) ET sa plaque de N° ;
+     une place libre reste en pointillés, sans N°.
+   Banc : C12 (une tête), C13 (encre), C14 (sites entiers), C15 (ordre), C16 (rangement ouvert), T exige le nombre exact.
+6. **Les rangements DESSINÉS selon leur type** (Julien : « mais fais quand même les portants », « ne mets pas en vrac les
+   articles, trie-les dans le portant », « tu fais étagères et portants bien sûr »). La carte d'un rangement montre son DÉBUT :
+   les 7 premières places de sa première barre (planche), DANS LEUR ORDRE (`apercuDe`, src/stockV2/Rangements.jsx ; une case
+   qui tient plusieurs paires les range par N° croissant, `placesBarre`), une place libre en pointillés à SA place, sans N°,
+   un petit N° (plaque sans « N° ») sous chaque paire, « +N » = les autres places du meuble. La forme vient de `m.type`
+   (`formeDe` : portant ⇒ tringle + crochets ; carton ⇒ une boîte ; tout le reste ⇒ paires posées sur la planche), jamais du
+   nom. La barre de remplissage de la carte est retirée (« n/t » reste). Rangée 124 px exacts (`contain-intrinsic-size`).
+   Sous un filtre de site, la fenêtre commence à la première paire de CE site (les autres places muettes).
+   Rangement ouvert : étagère = une planche sous chaque photo ; carton = une boîte, sans « étage ». La Grille ne coupe plus
+   une case de plus de 4 places (`data-et-ligne` : la planche entière, les places à la ligne) — trouvée par le banc.
+   Banc stock-400 : R refait (ordre exact des places, N° croissants, N° sous chaque paire, libres en pointillés, forme par
+   type, +N), C17 (étagère et carton ouverts : ordre, planche, boîte) ; la base du banc a un carton (17 paires sur 20).
+
+## 11 déc. 2026 — Le Stock v4 tenu à 400 et 1 000 paires : reprise de #1866 (branche `claude/stock-400-v4`)
+
+**Demande** : reprendre la PR #1866 `claude/stock-400` (31 commits du 8 déc., jamais fusionnée) sur le Stock de main, qui
+a été redessiné entre-temps (v4 du 9 déc. : étagères et portants vus de face, la loupe qui ouvre le meuble de LA paire ;
+Stock à l'ordinateur ; « Créer une étagère » ; plus de sélecteur de plateforme). Intégrer aussi #1942
+(`claude/v4-suite-stock-ordi`).
+
+**Ce que #1866 apportait, et ce que main fait déjà autrement.**
+- La liste des rangements (une rangée par meuble, plage de N°, 7 photos) et le rangement ouvert par dizaines : REMPLACÉS
+  par la vue d'ensemble v4 (chaque meuble vu de face, chaque case dessinée) et le meuble ouvert v4 (maquettes 17a–17c
+  validées le 9 déc. : « fais exactement ça »). Non repris.
+- La tête superposée du Stock (Page.jsx `superpose`/`titreReduit`, natif.css, TeteNative `stockSeul`) : remplacée par la
+  tête v3 des onglets. Non reprise. « N° à réécrire » en une ligne d'alerte : main le range dans « Tout le stock ». Non repris.
+- Les tuiles Places libres · Dorment : main a validé « Paires · À ranger ». Non reprises.
+- La recherche qui saute à la paire (SA case allumée) : main la fait déjà (StockV4 `montrerPaire`, par `vrm_slots`).
+- Le filtre des sites appliqué aux meubles (Stock.jsx `garderCle`, places « hors » muettes) : NON repris — au téléphone la
+  vue v4 n'a pas de rangée des sites (une case muette sans dire pourquoi) ; à décider à part (voir « Suite »).
+- La Grille sans défilement de côté (stock-v2.css `auto-fill`, carton > 4 places) : non reprise, la Grille de main garde
+  son défilement interne par meuble (rien d'absent, rien ne déborde de la page).
+- La vitesse au défilement : l'état `defile` d'App.jsx (lu nulle part) re-rendait TOUTE l'app au passage du seuil de 44 px
+  — toujours présent sur main : REPRIS (commit 338f6dbcfa de #1866).
+
+**Merge.** Vrai `git merge origin/claude/stock-400` : pour chaque fichier de code, la version de main est gardée ; les
+fichiers ajoutés par la branche (Rangements.jsx, rangements.css, `stock400.js` ×5, l'ancien banc) sont retirés ; son récit
+(ci-dessus, 8 déc.) est gardé. Puis `git merge origin/main`, puis `git merge origin/claude/v4-suite-stock-ordi` (#1942 :
+case de statut choisie pleine, cases sans bordure, « Aucun meuble » `justify-self: center` ; Quoi de neuf : les deux lignes).
+
+**Ce qui manquait réellement, mesuré par le banc (rouge sur main) et livré.**
+1. **Le N° en double au téléphone** : la vue v4 ne lisait pas `double` (`vrm_num_doublons`) — deux paires sous un N° ne se
+   voyaient nulle part dans le Stock du téléphone. La case (ou le crochet) est maintenant cerclée de `--n-doublon` (le seul
+   rouge, §5/§7 ; `audit-rouge-doublon` R7), `aria-label` « deux articles sous ce N° », `data-v4st-doublon`, `data-v4st-nums`.
+2. **La loupe à volume** : elle s'arrêtait à 30 résultats sans le dire (un modèle = 50 paires à 400, 125 à 1 000 : 20 à 95
+   paires introuvables). Le nombre est dit (« 50 résultats », `v4st.resultats` en 5 langues) et « Voir N de plus »
+   (`sr.liste.plus`) ouvre les suivants.
+3. **Le re-rendu de l'app au défilement** (`defile`, ci-dessus).
+
+**Banc `scripts/bancs/stock-400.cjs`** (refait pour v4 ; données INVENTÉES : 400 et 1 000 paires, portants 24 × 3 et
+étagères 10 × 6, ~4 % de places libres, 1 sur 25 à ranger, 8 modèles, photos en retard ; N° 58 porté par deux annonces) —
+390 tactile CPU ×4 et 1512, clair et sombre : O ouverture, N aucune paire absente (cases et paires dites = servies ;
+ordinateur : chaque N° rangé rendu), R le doublon en rouge et lui seul (couleur PEINTE lue, pas un libellé), L CLS = 0
+(chargement et défilement), D défilement (RAPPORTÉ : la tâche la plus longue varie de 0 à 700 ms sur le MÊME build dans ce
+conteneur partagé ; `JUGER_VITESSE=1` la juge ≤ 200 ms), C la loupe (nombre dit, tous rejoints ; un N° ⇒
+SON meuble, SA case), Q aucune erreur, aucun N° ni place changés. Une page tuée par la mémoire du conteneur est rejouée.
+Sur main (c8cbaaed5d) : R et C rouges au téléphone à 400 et 1 000 (clair et sombre), L 0,0004 à l'ordinateur
+(`.sr-cherche-ligne`, 2 fois sur 3, cause non établie, jamais vu après en 4 passages) ; D jusqu'à 1 102 ms (après : ≤ 183 ms,
+mais sans valeur de preuve vu le bruit). Après : tout vert, 8 configurations. Mutations dans le build
+(`.is-doublon` renommé ⇒ R rouge ; « Voir N de plus » retiré ⇒ C rouge).
+
+**Suite (pas faite).** (a) Un portant de 24 crochets défile de côté au téléphone (`is-large`) : un doublon hors de l'écran à
+droite ne se voit qu'en glissant — dire le doublon sur la ligne du meuble ? (b) Le filtre des sites sur les meubles de
+l'ordinateur (capture de Julien du 8 déc.) reste à décider pour la v4. (c) Temps d'ouverture : mesurés sous une charge de
+conteneur de 20 à 50 (8 agents), à ne lire qu'en ordre de grandeur.
