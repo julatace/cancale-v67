@@ -165,7 +165,8 @@ async function juger(ext, src, { navigateur = true } = {}) {
   ok(P0.passu === true && P0.relies === 0 && P0.recs === recs, 'C · e-mails pas lus ⇒ « pas su » (rien relié)');
   ok(em.emailsPropres({ achats: [], rembs: null, tracks: [] }) === null, 'C · une famille d’e-mails pas lue rendue comme vide');
   ok(!/select=data\b|data:data\b/.test(em.SELECT_EMAIL_ACHAT + em.SELECT_EMAIL_TRACK + em.SELECT_EMAIL_REMB) && !/pdfB64|texte/.test(em.SELECT_EMAIL_ACHAT), 'C · la lecture des e-mails n’est pas projetée (ligne lourde, pdfB64)');
-  const appSrc = lire(src, 'App.jsx');
+  // (11 déc., demarrage-30ko) Le texte de l'app RECOLLÉ (scripts/_source-app.cjs) : le reçu vit dans src/ecrans/Impression.js.
+  const appSrc = require('./_source-app.cjs').sourceAppCode(path.dirname(src));
   ok(/SELECT_EMAIL_ACHAT/.test(appSrc) && /relierEmailsTiers\(/.test(appSrc), 'C · l’app ne relie pas les achats de l’outil à leurs e-mails');
 
   // ── D : le suivi ─────────────────────────────────────────────────────────────────
