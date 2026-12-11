@@ -246,6 +246,19 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await toucher(pg, '[data-fp-geste="reprendre"]'); await attendre(1500);
       dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args.quoi === 'reprendre').length === 1, 'P3 Reprendre ⇒ UNE commande reprendre');
       await ctx.close();
+      // ── P6 (7 déc., revue n° 53) : la base REFUSE le dépôt ⇒ le refus est DIT sous les boutons (quoi, pourquoi, quoi
+      //    faire), aucune commande rangée ; avant : rien, l'écran restait figé comme si la reprise était partie.
+      semer({ presence: 'ok', vinted: false, pause: 'oui' });
+      ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
+      await pg.route(/\/rest\/v1\//, (r) => { const q = r.request(); const corps = q.postData() || ''; if (q.method() !== 'GET' && /cmd_dist_/.test(corps + q.url())) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"banc : base indisponible"}' }); return r.fallback(); });
+      await pret(pg, 'ok'); await attendre(900);
+      const avantP6 = commandes().filter((c) => c.args && c.args.quoi === 'reprendre').length;
+      await toucher(pg, '[data-fp-geste="reprendre"]');
+      const refus = await attendreQue(pg, () => { const e = document.querySelector('[data-fp-refus]'); return e ? { geste: e.getAttribute('data-fp-refus-geste'), raison: e.getAttribute('data-fp-refus'), texte: e.innerText, h: e.getBoundingClientRect().height } : null; }, null, 15000);
+      await photo(pg, `refus-${nom}`);
+      dit(refus && refus.geste === 'reprendre' && /reprise/i.test(refus.texte) && refus.texte.length > 20 && commandes().filter((c) => c.args && c.args.quoi === 'reprendre').length === avantP6,
+        'P6 la base refuse « Reprendre » : « La reprise n’est pas partie » + la raison, DIT sous les boutons, rien de rangé', JSON.stringify(refus));
+      await ctx.close();
       if (!COURT || true) {
         // ── P4 : pas d'extension
         semer({ presence: '' });

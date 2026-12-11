@@ -135,6 +135,16 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
               : tr('eimp.semaine.ventes', { n: M.ebay.ventes }) + (M.ebay.sansMontant ? ' · ' + tr('eimp.semaine.frais', { n: M.ebay.sansMontant }) : '')}
             onClick={onNav ? () => onNav('cat_ventes') : null}/>
         ) : null}
+        {/* (16 nov., satisfaction-clients, point 6) L'argent à venir (aujourd'hui, semaine en cours seulement) et le
+            temps gagné (estimation du calculateur sur SES ventes de la semaine). */}
+        {M.aVenir ? <Widget cle="avenir" l={tr('satisf.semaine.aVenir')} x={M.aVenir} t="eur" onClick={onNav ? () => onNav('compta') : null}/> : null}
+        {M.temps ? <div className="vrm-ms-w" data-ms-chiffre="temps">
+          <span className="vrm-ms-l">{tr('satisf.semaine.temps')}</span>
+          <b className={'vrm-ms-v' + (M.temps.valeur == null ? ' is-vide' : '')} data-ms-valeur={M.temps.valeur == null ? '' : String(M.temps.valeur)} data-partiel={M.temps.partiel ? '1' : undefined}>
+            {M.temps.valeur == null ? '—' : (M.temps.partiel ? tr('satisf.semaine.auMoinsMin', { n: M.temps.valeur }) : tr('satisf.semaine.min', { n: M.temps.valeur }))}
+          </b>
+          <small className="vrm-ms-sous">{tr('satisf.semaine.estimation')}</small>
+        </div> : null}
         {vitesse}
       </div>
       {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
