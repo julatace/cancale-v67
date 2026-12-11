@@ -75,7 +75,7 @@ Différentiel :
 
 ## Preuves
 
-Voir la PR (audits lancés, résultats, mutations).
+PR #1963. `audit-vente-email-marque` : 36 verts ; 13 rouges sur main d'avant ; `--prouve` 10/10 mutations attrapées. Verts : vente-email-fraiche, bordereau-des-email, colis-ventes-email, double-vente(-ailleurs), photo-vente-email, vente-mail-annonce, cloisonnement, email-*, coherence, extension-zip, identite, fonctions-api, traduction, quoi-de-neuf, marqueurs-conflit. `npm run build` : sur la CI (mémoire du conteneur).
 
 ## Non vérifié
 
