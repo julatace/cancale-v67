@@ -32,6 +32,22 @@ export function nomService(code) {
   return String(code == null ? '' : code).replace(/^[A-Z]{2}_/, '').replace(/[_]+/g, ' ')
     .replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/\s+/g, ' ').trim().slice(0, 60);
 }
+// (11 déc., lots ebay-tout-dans-vrm + ebay-publier — UNE fonction pour les deux) LE NOM LISIBLE d'un service, pour l'acheteur
+// et le vendeur : { transporteur, mode } — mode 'relais' · 'domicile' · 'lettre' · '' (pas dit). Le TEXTE se fait à l'écran par
+// tr() (« Point relais Colissimo », « Colissimo à domicile ») : ce fichier ne parle aucune langue. Transporteur inconnu ⇒
+// { transporteur: nomService(code), mode: '' } — les mots du code, jamais un transporteur deviné.
+const TRANSPORTEURS = [
+  [/colissimo|coliposte/i, 'Colissimo'], [/mondial ?relay/i, 'Mondial Relay'], [/relais ?colis/i, 'Relais Colis'], [/chronopost|chrono ?relais|shop2shop/i, 'Chronopost'],
+  [/lettre ?suivie|lettre/i, 'La Poste'], [/dpd/i, 'DPD'], [/\bups\b|_ups|ups_/i, 'UPS'], [/dhl/i, 'DHL'], [/\bgls\b|_gls/i, 'GLS'], [/fedex/i, 'FedEx'], [/colis ?prive/i, 'Colis Privé'],
+];
+const TOUJOURS_RELAIS = /mondial ?relay|relais ?colis|shop2shop/i;
+export function serviceLisible(code) {
+  const c = String(code == null ? '' : code), mots = nomService(c);
+  const t = TRANSPORTEURS.find(([re]) => re.test(c) || re.test(mots));
+  if (!t) return { transporteur: mots, mode: '' };
+  if (/lettre/i.test(c)) return { transporteur: t[1], mode: 'lettre' };
+  return { transporteur: t[1], mode: RELAIS.test(c) || TOUJOURS_RELAIS.test(c) ? 'relais' : 'domicile' };
+}
 // Point relais : SEULEMENT si le code d'eBay le dit (jamais deviné du transporteur).
 const RELAIS = /(relais|relay|point ?retrait|pointretrait|pickup ?point|parcel ?shop|shop2shop|locker|consigne|pickupdropoff)/i;
 const montantC = (m) => { const o = obj(m); if (!o) return null; const n = Number(String(o.value == null ? '' : o.value).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
