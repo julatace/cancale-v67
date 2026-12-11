@@ -1,25 +1,32 @@
 // ── src/ebay/ChoixLivraisonEbay.jsx — LA LIVRAISON CHOISIE dans « Vendre sur eBay » (11 déc., lot ebay-publier) ──────
 // Le bloc « Livraison » du formulaire : le mode (gérée par eBay · ses règles eBay), la règle choisie parmi celles LUES
-// chez eBay (services, prix ou « port offert », point relais, étranger oui/non), et UNE ligne « L'acheteur choisit : … ».
+// chez eBay (services, prix ou « port offert », point relais, étranger oui/non), et UNE ligne courte par règle.
 // Le choix par défaut du compte est repris seul ; changé ici, il ne vaut que pour CET article, sauf « Garder pour ce
 // compte ». Les règles : src/ebay/livraisonEbay.js. §2.8 : VRM ne pose jamais « livraison gratuite », n'achète rien.
 import React from 'react';
 import { tr, monnaie } from '../i18n/index.js';
-import { Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/index.js';
+import { ligneAcheteur, nomServiceLisible } from './livraisonEbay.js';
+import { Groupe, Rangee, Segmente, Pourquoi } from '../natif/index.js';
 
-// Ce que l'acheteur verra, en une phrase (le même texte dans le formulaire et le récapitulatif).
+// Ce que l'acheteur verra, en UNE ligne courte (la même dans la liste des règles et le récapitulatif) :
+// « Mondial Relay relais 4,90 € · Colissimo domicile 7,50 € · + étranger · 2 j ». Les noms : `nomServiceLisible`
+// (src/ebay/livraisonEbay.js, partagée), jamais le libellé brut d'eBay.
+const motsService = () => ({ relais: tr('epubl.liv.sorte.relais'), domicile: tr('epubl.liv.sorte.domicile'), international: tr('epubl.liv.sorte.international') });
 export function texteAcheteur(ligne, nomRegle = '') {
   if (!ligne) return '—';
   if (ligne.cle === 'geree') return tr('epubl.liv.acheteur.geree');
   if (ligne.cle === 'politiqueVide') return tr('epubl.liv.acheteur.politiqueVide', { nom: nomRegle || '—' });
   if (ligne.cle !== 'politique') return tr('epubl.liv.acheteur.' + ligne.cle);
-  const services = (ligne.services || []).map((s) => {
-    const nom = s.relais ? `${s.nom} (${tr('epubl.liv.service.relais')})` : s.nom;
+  const mots = motsService();
+  const morceaux = (ligne.services || []).slice(0, 3).map((s) => {
+    const nom = s.code ? nomServiceLisible(s.code, mots) : s.nom;
     if (s.offert) return tr('epubl.liv.service.offert', { nom });
     if (s.prixC == null) return tr('epubl.liv.service.calcule', { nom });
     return tr('epubl.liv.service.prix', { nom, prix: monnaie(s.prixC / 100, 'EUR') });
-  }).join(' · ');
-  return tr('epubl.liv.acheteur.politique', { services }) + ' — ' + tr(ligne.etranger ? 'epubl.liv.acheteur.etranger.oui' : 'epubl.liv.acheteur.etranger.non');
+  });
+  if (ligne.etranger) morceaux.push(tr('epubl.liv.etranger'));
+  if (ligne.delai != null) morceaux.push(tr('epubl.liv.delai', { n: String(ligne.delai) }));
+  return morceaux.join(' · ');
 }
 
 export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '', parDefaut = false, noteGeree = null, pourquoiGeree = null, onMode, onPolitique, onGarder, onRelire }) {
@@ -39,15 +46,15 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
               onClick={choix.etat === 'pas-su' || choix.etat === 'introuvable' || choix.etat === 'aucune' ? onRelire : null} attrs={{ 'data-ebay-liv-bloque': choix.blocage.cle }}/>
           ) : null}
           {(Array.isArray(politiques) ? politiques : []).map((p) => (
-            <Rangee key={p.id} titre={p.nom || p.id} lignes={2} fin={politique && politique.id === p.id ? 'coche' : null}
-              sousTitre={texteAcheteur({ cle: (p.services || []).length ? 'politique' : 'politiqueVide', services: (p.services || []).filter((s) => !s.international).slice(0, 4), etranger: !!p.international }, p.nom) + (p.delai != null ? ' · ' + tr('epubl.liv.delai', { n: String(p.delai) }) : '')}
+            <Rangee key={p.id} titre={p.nom || p.id} fin={politique && politique.id === p.id ? 'coche' : null}
+              sousTitre={texteAcheteur(ligneAcheteur(p), p.nom)}
               sousLignes={2} onClick={() => onPolitique && onPolitique(p.id)}
               attrs={{ 'data-ebay-liv-regle': p.id, 'data-ebay-liv-offert': p.portOffert ? '1' : '0', 'aria-pressed': politique && politique.id === p.id ? 'true' : 'false' }}/>
           ))}
         </Groupe>
       ) : null}
-      {/* La phrase de l'acheteur : seulement quand il y a quelque chose à lui dire (le blocage parle sinon, jamais un « — »). */}
-      {choix && choix.etat === 'pret' ? (
+      {/* La phrase de l'acheteur : en « Gérée par eBay » seulement (en « Mes règles », la règle cochée la dit déjà). */}
+      {mode === 'geree' && choix && choix.etat === 'pret' ? (
         <p className="vrm-eb-livraison-acheteur" data-ebay-liv-acheteur={(choix.ligne && choix.ligne.cle) || ''}>
           {texteAcheteur(choix.ligne, politique && politique.nom)}
         </p>
@@ -55,10 +62,13 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
       {mode === 'geree' ? noteGeree : null}
       {politique && politique.portOffert ? <p className="vrm-eb-livraison-note" data-ebay-liv-offerte="">{tr('epubl.liv.offertTienne')}</p> : null}
       {mode === 'geree' || (politique && politique.calcule) ? <p className="vrm-eb-livraison-note" data-ebay-liv-colis="">{colisTexte || tr('epubl.liv.colisRegle')}</p> : null}
+      {/* « Garder pour ce compte » : une rangée à interrupteur (allumé = ce choix est celui du compte). */}
+      <Groupe attrs={{ 'data-ebay-liv-garder-groupe': '' }}>
+        <Rangee titre={tr('epubl.liv.garder')} indisponible={!(choix && choix.etat === 'pret') || (parDefaut && mode === 'geree')}
+          interrupteur={{ actif: !!parDefaut, onChange: (v) => onGarder && onGarder(!!v), attrs: { 'data-ebay-liv-garder': parDefaut ? '1' : '0' } }}
+          attrs={{ 'data-ebay-liv-defaut': parDefaut ? '1' : '0' }}/>
+      </Groupe>
       <div className="vrm-eb-livraison-pied">
-        {parDefaut
-          ? <span className="vrm-eb-livraison-note" data-ebay-liv-defaut="1">{tr('epubl.liv.garde')}</span>
-          : <Bouton variante="texte" indisponible={!(choix && choix.etat === 'pret')} onClick={onGarder} attrs={{ 'data-ebay-liv-garder': '' }}>{tr('epubl.liv.garder')}</Bouton>}
         {mode === 'geree' && pourquoiGeree ? pourquoiGeree : <Pourquoi>{tr('epubl.liv.pourquoi')}</Pourquoi>}
       </div>
     </div>

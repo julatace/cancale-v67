@@ -98,3 +98,6 @@
     background: transparent !important; color: var(--n-encre-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord-controle) !important;
   }
 }
+/* (11 déc., ebay-publier) Le bloc Livraison s'aligne sur les autres blocs du formulaire : ses groupes n'ajoutent pas
+   leur marge latérale à celle du bloc (elle doublait). */
+.vrm-eb-livraison .n-groupe { margin-left: 0; margin-right: 0; margin-bottom: 0; }

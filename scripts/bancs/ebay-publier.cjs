@@ -186,7 +186,7 @@ async function ouvrirFormulaire(pg, { couleur = 'Bleu' } = {}) {
     set(/^marque/i, 'Maison inventée'); set(/^couleur/i, couleur); set(/^état/i, '3000'); }, couleur);
   await pg.waitForTimeout(400);
 }
-const etatLiv = (pg) => pg.$eval('[data-ebay-livraison-choix]', (x) => ({ mode: x.getAttribute('data-ebay-livraison-choix'), etat: x.getAttribute('data-ebay-livraison-etat'), regles: x.querySelectorAll('[data-ebay-liv-regle]').length, acheteur: ((x.querySelector('[data-ebay-liv-acheteur]') || {}).innerText || '').replace(/\s+/g, ' '), bloque: (x.querySelector('[data-ebay-liv-bloque]') || { getAttribute: () => '' }).getAttribute('data-ebay-liv-bloque') }));
+const etatLiv = (pg) => pg.$eval('[data-ebay-livraison-choix]', (x) => ({ mode: x.getAttribute('data-ebay-livraison-choix'), etat: x.getAttribute('data-ebay-livraison-etat'), regles: x.querySelectorAll('[data-ebay-liv-regle]').length, acheteur: ((x.querySelector('[data-ebay-liv-acheteur]') || x.querySelector('[data-ebay-liv-regle][aria-pressed="true"]') || {}).innerText || '').replace(/\s+/g, ' '), bloque: (x.querySelector('[data-ebay-liv-bloque]') || { getAttribute: () => '' }).getAttribute('data-ebay-liv-bloque') }));
 const pleins = (pg, racine) => pg.evaluate((r) => [...document.querySelectorAll((r ? r + ' ' : '') + '.sb-btn-plein, ' + (r ? r + ' ' : '') + '[data-variante="plein"]')].filter((b) => b.getBoundingClientRect().width > 0).length, racine);
 
 async function livraisonEtRecap(b, vp, sombre, nom) {
@@ -209,6 +209,22 @@ async function livraisonEtRecap(b, vp, sombre, nom) {
     await pg.waitForTimeout(300);
     l = await etatLiv(pg);
     dit(l.etat === 'pret' && /Mondial Relay/.test(l.acheteur) && /4,90/.test(l.acheteur) && /point relais|relais/i.test(l.acheteur), `L5 ${nom}. « L'acheteur choisit : Mondial Relay 4,90 € (point relais)… »`, l.acheteur);
+    // L7–L10 (11 déc., « Tes règles d'expédition » refait) : une ligne courte par règle, des noms lisibles, aucun doublon
+    //  sous la liste, « Garder pour ce compte » en interrupteur, le bloc aligné sur les autres.
+    const v = await pg.evaluate(() => {
+      const bloc = document.querySelector('[data-ebay-livraison-choix]');
+      const regles = [...bloc.querySelectorAll('[data-ebay-liv-regle]')].map((x) => x.innerText.replace(/\s+/g, ' ').trim());
+      const g = bloc.querySelector('[data-ebay-liv-regles]'); const seg = bloc.querySelector('[role="radiogroup"], .n-segmente') || bloc.firstElementChild;
+      const garde = bloc.querySelector('[data-ebay-liv-garder]');
+      return { regles, doublon: !!bloc.querySelector('[data-ebay-liv-acheteur]'),
+        interrupteur: !!(garde && (garde.getAttribute('role') === 'switch' || garde.querySelector('[role="switch"]') || garde.closest('[role="switch"]') || garde.type === 'checkbox')),
+        gauche: g && seg ? Math.round(g.getBoundingClientRect().left - seg.getBoundingClientRect().left) : null };
+    });
+    const brut = v.regles.filter((t) => /L[’']acheteur choisit|étranger :|—|Colissimo Label|\(point relais\)/.test(t));
+    dit(v.regles.length === 2 && !brut.length && v.regles.some((t) => /Mondial Relay relais 4,90/.test(t) && /Colissimo domicile 7,50/.test(t) && /\+ étranger/.test(t) && /2 j/.test(t)), `L7 ${nom}. une ligne courte par règle, noms lisibles (« Colissimo domicile »), « + étranger »`, JSON.stringify(v.regles));
+    dit(!v.doublon, `L8 ${nom}. aucun paragraphe ne répète la règle choisie sous la liste`);
+    dit(v.interrupteur, `L9 ${nom}. « Garder pour ce compte » : un interrupteur`);
+    dit(v.gauche !== null && Math.abs(v.gauche) <= 2, `L10 ${nom}. le bloc aligné sur le choix du mode (pas de marge doublée)`, String(v.gauche));
     await pg.$eval('[data-ebay-livraison-choix]', (x) => x.scrollIntoView({ block: 'start' }));
     await capt(pg, `${nom}-livraison-regles`);
     if (vp.width < 600) dit((await horiz(pg)) <= 0, `G1 ${nom}. formulaire : aucun défilement horizontal`);

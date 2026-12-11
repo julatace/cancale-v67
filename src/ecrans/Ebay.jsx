@@ -954,9 +954,14 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   }, [comptePub]);
   const veutPolitiques = ouvert && choixLiv.mode === 'politique' && politiquesExp.compte !== comptePub;
   React.useEffect(() => { if (veutPolitiques) relirePolitiques(); }, [veutPolitiques, relirePolitiques]);
-  const garderLivraison = () => {
+  // (11 déc.) L'interrupteur « Garder pour ce compte » : allumé ⇒ CE choix devient celui du compte ; éteint ⇒ le compte
+  //  revient à « Gérée par eBay » (le défaut), le choix de CET article reste à l'écran.
+  const garderLivraison = (garder = true) => {
     if (choixLiv.etat !== 'pret') return;
-    const n = avecLivraisonCompte(registreLiv, comptePub, { mode: choixLiv.mode, politique: choixLiv.politique ? choixLiv.politique.id : '' });
+    const n = garder
+      ? avecLivraisonCompte(registreLiv, comptePub, { mode: choixLiv.mode, politique: choixLiv.politique ? choixLiv.politique.id : '' })
+      : avecLivraisonCompte(registreLiv, comptePub, { mode: 'geree', politique: '' });
+    if (!garder) { setRegistreLiv(n); try { save(CLE_LIVRAISON_EBAY, n); } catch (_) {} setLivA({ mode: choixLiv.mode, politique: choixLiv.politique ? choixLiv.politique.id : '' }); return; }
     setRegistreLiv(n); try { save(CLE_LIVRAISON_EBAY, n); } catch (_) {}
     setLivA(null);
   };

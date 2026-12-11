@@ -27,13 +27,39 @@ export const ID_POLITIQUE = /^\d{6,19}$/;
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 
 // Un code de service eBay ⇒ un nom lisible (« FR_ColissimoLabelPointRetrait » ⇒ « Colissimo Label Point Retrait »).
-// Rien d'inventé : ce sont les mots du code d'eBay, découpés.
+// Rien d'inventé : ce sont les mots du code d'eBay, découpés. (Le nom À L'ÉCRAN : `nomServiceLisible`, plus bas.)
 export function nomService(code) {
   return String(code == null ? '' : code).replace(/^[A-Z]{2}_/, '').replace(/[_]+/g, ' ')
     .replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/\s+/g, ' ').trim().slice(0, 60);
 }
 // Point relais : SEULEMENT si le code d'eBay le dit (jamais deviné du transporteur).
 const RELAIS = /(relais|relay|point ?retrait|pointretrait|pickup ?point|parcel ?shop|shop2shop|locker|consigne|pickupdropoff)/i;
+// (11 déc., ebay-publier · PARTAGÉE avec la feuille Colissimo de claude/ebay-tout-dans-vrm) LE NOM D'UN SERVICE À L'ÉCRAN :
+// le transporteur, puis la sorte d'envoi — « FR_ColissimoLabel » ⇒ « Colissimo domicile », « FR_MondialRelay » ⇒
+// « Mondial Relay relais ». Jamais le libellé brut d'eBay. La SORTE vient du code seul (relais seulement si le code le
+// dit, `RELAIS`) ; un transporteur inconnu garde les mots du code. `mots` : les mots traduits (fr par défaut) — ce
+// fichier sert aussi le serveur, il n'appelle pas tr().
+const TRANSPORTEURS = [
+  [/mondial ?relay/i, 'Mondial Relay'], [/shop2shop/i, 'Chronopost'], [/chrono/i, 'Chronopost'],
+  [/colissimo|coliposte/i, 'Colissimo'], [/relais ?colis/i, 'Relais Colis'], [/colis ?priv/i, 'Colis Privé'],
+  [/lettre ?suivie|lettre ?recommand|lettre/i, 'Lettre suivie'], [/la ?poste/i, 'La Poste'],
+  [/\bups\b|^ups|_ups/i, 'UPS'], [/dhl/i, 'DHL'], [/dpd/i, 'DPD'], [/gls/i, 'GLS'], [/fedex/i, 'FedEx'], [/tnt/i, 'TNT'],
+];
+export const MOTS_SERVICE = Object.freeze({ relais: 'relais', domicile: 'domicile', international: 'international' });
+export function sorteService(code) {
+  const c = String(code == null ? '' : code);
+  if (/international|intl|world|europe|monde/i.test(c)) return 'international';
+  if (RELAIS.test(c)) return 'relais';
+  if (/lettre/i.test(c)) return '';
+  return 'domicile';
+}
+export function nomServiceLisible(code, mots = MOTS_SERVICE) {
+  const c = String(code == null ? '' : code);
+  const t = TRANSPORTEURS.find(([re]) => re.test(c));
+  if (!t) return nomService(c);
+  const sorte = sorteService(c);
+  return sorte ? `${t[1]} ${(mots && mots[sorte]) || MOTS_SERVICE[sorte]}` : t[1];
+}
 const montantC = (m) => { const o = obj(m); if (!o) return null; const n = Number(String(o.value == null ? '' : o.value).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
 
 // ── UNE RÈGLE D'EXPÉDITION, LUE (Account API `fulfillmentPolicies[]`) ───────
@@ -115,8 +141,8 @@ export function choixLivraison({ compte = null, article = null, politiques } = {
 // Ce que l'acheteur verra, d'une règle lue : ses services (nom, prix ou « offert », point relais), l'étranger oui/non.
 export function ligneAcheteur(p) {
   const dom = (p.services || []).filter((s) => !s.international);
-  const services = (dom.length ? dom : p.services || []).slice(0, 4).map((s) => ({ nom: s.nom || s.code, prixC: s.prixC, offert: !!s.offert, relais: !!s.relais }));
-  return { cle: services.length ? 'politique' : 'politiqueVide', services, etranger: !!p.international, offert: !!p.portOffert, calcule: !!p.calcule };
+  const services = (dom.length ? dom : p.services || []).slice(0, 4).map((s) => ({ code: s.code || '', nom: s.nom || s.code, prixC: s.prixC, offert: !!s.offert, relais: !!s.relais }));
+  return { cle: services.length ? 'politique' : 'politiqueVide', services, etranger: !!p.international, offert: !!p.portOffert, calcule: !!p.calcule, delai: p.delai == null ? null : p.delai };
 }
 // Ce que l'`item` porte vers la route (api/ebay.js `livraisonDe`) : rien de neuf en livraison gérée (l'item d'avant au
 // caractère près), sinon la règle choisie. Un choix qui n'est pas prêt ne rend RIEN (le récapitulatif bloque).
