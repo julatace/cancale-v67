@@ -389,4 +389,9 @@ export default {
   "achats.serie.titre": { one: "{n} purchase arrived, no sale linked", other: "{n} purchases arrived, no sale linked" },
   "achats.serie.sous": "Link them one after another",
   "achats.calculette": "Calculator",
+  "achats.ms.attente.tout": "everything resold",
+  "achats.ms.attente.n": "{n} not resold · {j} d on average",
+  "achats.ms.attente.n1": "{n} not resold · {j} d on average",
+  "achats.ms.attente.sans": "{n} not resold",
+  "achats.ms.attente.max": " · max {k} d",
 };

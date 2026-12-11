@@ -496,17 +496,31 @@ function decouperUneFois(R, fichier, src) {
 // (27 nov.) LE FRANÇAIS DES SECTIONS, AVEC ELLES. Le français du démarrage (scripts/_francais-differe.cjs) se juge
 // sur le Comptabilite LIVRÉ (sans ses sections) ; chaque morceau porte les clés que SON texte peut lire et que le
 // démarrage n'a pas (même règle « peut lire » : clé exacte, préfixe, suffixe). fr-reste les garde aussi (le filet).
-function francaisDesMorceaux(R, r, fr, base) {
+// (11 déc., budget-stable) `demarrage` (facultatif) : les modules du démarrage (analyser(...).demarrage). Une section lit
+// aussi les clés des modules qu'elle importe STATIQUEMENT et qui ne sont pas du démarrage (RelanceFavorisCarte.jsx,
+// importé par Comptabilite mais seulement utilisé par une section, partait avec elle sans son français : la carte
+// demandait ses clés au filet, qui téléchargeait TOUT le reste du français — ≈ 250 Ko — à l'ouverture de Ma journée).
+function francaisDesMorceaux(R, r, fr, base, demarrage) {
   const F = require(path.join(R, 'scripts', '_francais-differe.cjs'));
   const out = {};
   const textes = {};
   for (const [f, c] of Object.entries(r.morceaux)) textes[path.join(r.dirMorceau, f)] = c;
   const { lire } = F.creer(R);
+  const estDico = (f) => /[\\/]src[\\/]i18n[\\/]langues[\\/]/.test(f);
   for (const abs of Object.keys(textes)) {
-    const o = lire(abs, textes);
-    const P = [...o.prefixes], S = [...o.suffixes];
+    const ex = new Set(), pr = new Set(), su = new Set(), pa = new Set();
+    const vus = new Set(); const pile = [abs];
+    while (pile.length) {
+      const f = pile.pop(); if (vus.has(f)) continue; vus.add(f);
+      if (f !== abs && (estDico(f) || !demarrage || demarrage.has(f))) continue;
+      const o = lire(f, textes);
+      o.exacts.forEach((w) => ex.add(w)); o.prefixes.forEach((w) => pr.add(w)); o.suffixes.forEach((w) => su.add(w)); o.paires.forEach((w) => pa.add(w));
+      for (const g of o.stat) pile.push(g);
+    }
+    const P = [...pr], S = [...su], PA = [...pa].map((w) => w.split('\u0000'));
     const d = {};
-    for (const [k, v] of Object.entries(fr)) if (!(k in base) && (o.exacts.has(k) || P.some((x) => k.startsWith(x)) || S.some((x) => k.endsWith(x)))) d[k] = v;
+    for (const [k, v] of Object.entries(fr)) if (!(k in base) && (ex.has(k) || P.some((x) => k.startsWith(x)) || S.some((x) => k.endsWith(x))
+      || PA.some(([a, z]) => k.length >= a.length + z.length && k.startsWith(a) && k.endsWith(z)))) d[k] = v;
     for (const k of Object.keys(d)) if (fr[k + '.art'] != null && !(k + '.art' in base)) d[k + '.art'] = fr[k + '.art'];
     if (Object.keys(d).length) out[abs] = d;
   }

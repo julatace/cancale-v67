@@ -916,10 +916,12 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
       return <CarteCompteLie key={c.id} plateforme="vestiaire" id={c.id} nom={nomCompteLie(c)} etat={etat} age={ageLecture(c.lu, maintenant)}
         inclus={!estExclu(exclus, 'vestiaire', c.id)} onInclus={() => basculer('vestiaire', c.id)} action={ouvrir('vestiaire')}/>;
     })}
+    {/* (10 déc., Julien : « enlève à côté de compte lbc le lien ouvrir car si c'est pas le même navigateur ça sert à rien ») Plus de
+        lien « Ouvrir » leboncoin.fr à côté d'un compte Leboncoin (scripts/audit-lbc-sans-ouvrir.cjs). */}
     {groupe('leboncoin', lu.leboncoin, (c) => {
       const etat = etatCompteLie({ ouvert: c.ouvert, lu: c.lu, maintenant });
       return <CarteCompteLie key={c.id} plateforme="leboncoin" id={c.id} nom={nomCompteLie(c)} etat={etat} age={ageLecture(c.lu, maintenant)} type={c.type}
-        inclus={!estExclu(exclus, 'leboncoin', c.id)} onInclus={() => basculer('leboncoin', c.id)} action={ouvrir('leboncoin')}/>;
+        inclus={!estExclu(exclus, 'leboncoin', c.id)} onInclus={() => basculer('leboncoin', c.id)}/>;
     })}
     {groupe('ebay', lu.ebay, (c) => {
       const etat = etatCompteLie({ delie: c.delie, lu: c.lu, maintenant });

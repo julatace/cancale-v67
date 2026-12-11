@@ -19,7 +19,7 @@ import { lignesATrancher, lirePublications as lirePubsTrancher, CLE_A_TRANCHER }
 import { lireSources, EVT_SOURCES } from './sourceAchats.js';
 import { lireAVerifierEmails } from './JournalEmails.jsx';
 import { etatVersion } from '../api/_lib/garde-capture.js';
-import { useEtatCapture } from './ToutVaBien.jsx';
+import { useEtatCapture } from './etatCapture.js';
 import { AUTH, EXT_ATTENDUE, DEMANDE_REGLAGE_SOUS, load, sbAuth, useLigneSynchro, useMisDeCote, lireMisDeCote } from './App.jsx';
 import './styles-sante-donnees.css';
 
