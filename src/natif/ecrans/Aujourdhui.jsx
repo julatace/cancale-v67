@@ -829,7 +829,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
     const pm = porteMonnaie || null;
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
-    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : (pmPartiel ? '\u2265 ' : '') + montant(v));
+    // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
+    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v));
+    const libPm = (cle) => tr(cle) + (pmPartiel ? ' · ' + tr('v4.pm.sur', { n: pm.n, m: pm.m }) : '');
     const peutImprimer = !!(plein && plein.n > 0 && typeof plein.faire === 'function');
     // (9 déc., capture de Julien : « Aucun bordereau à imprimer » alors qu'il y en avait) « Aucun » ne se dit que SU (`pretsSu`
     // true) ; pas su ⇒ le bouton mène aux bordereaux de Ventes (là où ils se lisent), jamais « aucun » (§5).
@@ -852,8 +854,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>
           <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
-            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: tr('pm.attente'), attrs: { 'data-pm-case': 'attente' } },
-            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: tr('pm.dispo'), attrs: { 'data-pm-case': 'dispo' } },
+            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined } },
+            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined } },
           ]}/>
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
