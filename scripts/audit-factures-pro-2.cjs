@@ -197,8 +197,12 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     const depuis = iso(maintenant - 86400e3);
     const src = fs.readFileSync(path.join(racine, 'src', 'FacturePro.jsx'), 'utf8');
     const VIDE = /const VIDE = (\{[^\n]*\});/.exec(fs.readFileSync(path.join(racine, 'src', 'facturePro', 'fiche.js'), 'utf8'));   // (11 déc., budget-stable) la fiche vide vit dans src/facturePro/fiche.js
-    dit(VIDE && /envoiAuto: false/.test(VIDE[1]) && !REG.eligibleAuto(it, { cfg: {}, maintenant }), 'E1 ÉTEINT par défaut (fiche vide, `envoiAuto: false`)');
-    dit(!REG.eligibleAuto(it, { cfg: { envoiAuto: true }, maintenant }), 'E2 allumé sans date ⇒ éteint (jamais d’envoi sans SON geste daté)');
+    // (11 déc., lot factures-pro-11dec — décision de Julien : « Tout doit être en automatique ») Le DÉFAUT devient automatique,
+    // mais seulement pour les ventes arrivées depuis le changement de défaut (jamais une rafale sur les ventes d'avant) ; « Me
+    // demander » (SON choix, général ou par compte) n'envoie jamais rien seul.
+    const DEF = Date.parse('2026-12-11T00:00:00.000Z');
+    dit(VIDE && /envoiAuto: false/.test(VIDE[1]) && REG.eligibleAuto(it, { cfg: {}, maintenant }) === (Date.parse(it.venteLe) >= DEF) && !REG.eligibleAuto({ ...it, venteLe: '2026-12-01T10:00:00.000Z' }, { cfg: {}, maintenant: Date.parse('2026-12-01T12:00:00.000Z') }), 'E1 défaut AUTOMATIQUE, seulement depuis le changement de défaut (jamais les ventes d’avant)');
+    dit(!REG.eligibleAuto(it, { cfg: { envoiAutoChoix: 'demander' }, maintenant }) && !REG.eligibleAuto({ ...it, uid: '42' }, { cfg: { envoiComptes: { 'vinted:42': { mode: 'demander' } }, envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E2 « Me demander » (général, ou CE compte) ⇒ jamais envoyé seul');
     dit(REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E3 allumé + vente prouvée après ⇒ part');
     dit(!REG.eligibleAuto({ ...it, venteLe: iso(maintenant - 2 * 86400e3) }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E4 vente d’AVANT qu’il allume ⇒ ne part pas seule');
     dit(!REG.eligibleAuto({ ...it, envois: 1 }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }) && !REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, essai: { issue: 'refusee', at: iso(maintenant - 86400e3) }, maintenant }), 'E5 une tentative déjà faite (à la main ou seule) ⇒ jamais retentée seule');
@@ -222,7 +226,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
   const facture = (o, tx) => base.get(cle(o, 'email_invoice_tx' + tx));
   await essaie('S', async () => {
     base = new Map(); smtp.recus = []; poserSmtp(false);
-    base.set(cle(A, 'vrm_pro_facture'), { ...CFG });                                        // ÉTEINT
+    base.set(cle(A, 'vrm_pro_facture'), { ...CFG, envoiAutoChoix: 'demander' });            // « Me demander » (11 déc. : le défaut est automatique)
     base.set(cle(B, 'vrm_pro_facture'), { ...CFG, envoiAuto: true, envoiAutoDepuis: iso(maintenant - 86400e3) });
     semer(A, '7100000001');
     semer(B, '7200000001');                                                               // prouvée, après
@@ -249,7 +253,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     const n0 = requetes.length;
     const r3 = await passer();
     const vus = new Set(requetes.slice(n0).map((x) => x.owner).filter(Boolean));
-    dit(!vus.has(A) && !facture(A, '7100000001'), 'S3 vendeur qui n’a PAS allumé : jamais visité, rien émis', JSON.stringify([...vus].map((x) => x.slice(0, 2))));
+    dit(!facture(A, '7100000001') && !base.has(cle(A, 'vrm_facture_auto')) && !smtp.recus.some((x) => x.rcpt.some((y) => /client7100000001/.test(y))), 'S3 vendeur en « Me demander » : rien émis, rien envoyé, rien écrit', JSON.stringify([...vus].map((x) => x.slice(0, 2))));
     const f1 = facture(B, '7200000001');
     const m = smtp.recus[0] || { rcpt: [], data: '' };
     dit(f1 && f1.contenu && f1.envoi && f1.envoi.etat === 'envoyee' && f1.envoi.auto === true && smtp.recus.length === 1, 'S4 vente prouvée, après : émise ET envoyée, une fois, marquée « auto »', JSON.stringify(f1 && f1.envoi));
@@ -266,7 +270,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     await passer();
     dit(smtp.recus.length === 1, 'S10 passage suivant : la facture ne repart pas', `${smtp.recus.length} message(s)`);
     // Sélection muette ⇒ 503, personne visité.
-    pannes.add('envoiAuto=eq.true');
+    pannes.add('id=eq.vrm_pro_facture&select=owner');
     const n1 = requetes.length; const r4 = await passer();
     dit(r4.code === 503 && requetes.slice(n1).every((x) => !x.owner || x.owner === NEUTRE), 'S11 sélection muette ⇒ 503, aucun vendeur visité', String(r4.code));
     pannes.clear();
@@ -343,14 +347,15 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
   // ── --prouve : chaque mutation doit rendre l'audit rouge ──────────────────
   const MUTATIONS = [
     ['api/_lib/facture-pro.js', 'numéro réattribué (réémission ⇒ nouveau n°)', "  if (ligne && ligne.contenu) return repondre(res, 200, { ok: true, deja: true, facture: facturePublique(ligne, id) });\n", ''],
-    ['api/_lib/facture-pro.js', 'numéro réattribué (compteur qui ne monte pas)', '    const n = c.n + 1;', '    const n = Math.max(1, c.n);'],
+    ['api/_lib/facture-pro.js', 'numéro réattribué (compteur qui ne monte pas)', '    const n = repris ? der.n : c.n + 1;', '    const n = repris ? der.n : Math.max(1, c.n);'],
     ['api/_lib/facture-pro.js', 'facture supprimée (action « supprimer »)', "  if (action === 'avoir') return avoir(owner, corps, res);", "  if (action === 'avoir') return avoir(owner, corps, res);\n  if (action === 'supprimer') { await fetch(url(idFacture(corps.tx), owner), { method: 'DELETE', headers: enTetes() }); return repondre(res, 200, { ok: true }); }"],
     ['api/_lib/factures-auto.js', 'envoi sans adresse prouvée', '    if (!eligibleAuto(it, { cfg, essai: deja || null, maintenant })) {', "    if (!(it.etat === 'pas-prouvee' || eligibleAuto(it, { cfg, essai: deja || null, maintenant }))) {"],
     ['api/_lib/factures-auto.js', 'SMTP absent pas vérifié', "  if (!conf.pret) return { code: 'smtp'", "  if (false) return { code: 'smtp'"],
     ['api/_lib/factures-auto.js', 'fiche incomplète pas vérifiée', '  if (mv.length) return { code:', '  if (false) return { code:'],
-    ['src/facturePro/registre.js', 'auto allumé par défaut', "export const autoAllume = (cfg) => !!(cfg && cfg.envoiAuto === true && Number.isFinite(Date.parse(cfg.envoiAutoDepuis || '')));", 'export const autoAllume = (cfg) => !!cfg;'],
+    ['src/facturePro/modeEnvoi.js', '« Me demander » ignoré', "  if (cfg && cfg.envoiAutoChoix === 'demander') return { mode: 'demander', depuis: null, source: 'general' };", ''],
+    ['src/facturePro/modeEnvoi.js', 'défaut automatique sur les ventes d’avant', "export const DEFAUT_AUTO_DEPUIS = '2026-12-11T00:00:00.000Z';", "export const DEFAUT_AUTO_DEPUIS = '2020-01-01T00:00:00.000Z';"],
     ['src/facturePro/registre.js', 'ventes d’avant envoyées seules', '  if (!Number.isFinite(vente) || vente < depuis) return false;', ''],
-    ['src/facturePro/registre.js', 'facture renvoyée seule', '  if (it.envois > 0) return false;\n  if (essai && essai.issue !== \'pas-prouvee\') return false;', ''],
+    ['src/facturePro/registre.js', 'facture renvoyée seule', '  if (it.envois > 0) return false;\n  if (essai && essai.issue !== \'pas-prouvee\' && essai.repli !== true) return false;', ''],
     ['src/facturePro/registre.js', 'vente annulée facturée', "  if (annulee) return { ...base, etat: emise ? 'a-annuler' : 'annulee-sans-facture' };", ''],
     ['src/facturePro/registre.js', 'brouillon compté comme trou', "(estAvoir(x) ? series.avoir : series.facture).set(n, x.emiseLe ? 'emise' : 'brouillon');", "if (x.emiseLe) (estAvoir(x) ? series.avoir : series.facture).set(n, 'emise');"],
     ['src/facturePro/registre.js', 'reçu d’achat dans le registre', "const estPiece = (x) => !!(x && (x.type === 'facture_pro' || x.type === 'avoir_pro'));", 'const estPiece = (x) => !!x;'],
