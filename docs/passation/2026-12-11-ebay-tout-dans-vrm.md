@@ -169,3 +169,20 @@ Colonne « État » : (a) déjà faisable dans VRM · (b) VRM renvoie chez eBay 
 | `AjoutCompte.jsx`, `Reglages.jsx`, `modeVacances.js` | `ebay.fr/` | Le consentement OAuth se fait chez eBay |
 | Litige de paiement : contester | — | Il faut des pièces jointes (fichiers) ; pas dans ce lot |
 | Étiquette retour | — | Payée par le vendeur (`initiate_shipping_label`) : gelée (§2.8) |
+
+## Phase 3 — lisibilité et feuille « Tes livraisons » refaite (11 déc., retours de Julien)
+
+- **Rien de brut à l'écran** : l'état d'un retour se dit en mots (`etatRetourMots`, jamais `ITEM_SHIPPED`), en tête de son
+  sous-titre ; plus de « Comment faire ? », plus de phrase de pied, plus de « ? » seul au-dessus des onglets, un seul titre.
+- **Un retour = un geste principal** : « Article reçu » (touche), « Contrôler à l'arrivée » en lien ; un libellé ne se coupe
+  jamais en deux lignes (`site-soigne.css`, la rangée passe à la ligne).
+- **« Tes livraisons »** (`src/ebay/ReglesExpeditionEbay.jsx`) : la liste dit « Livraison · Colissimo », ses modes et leurs
+  prix ; la feuille d'une livraison : une rangée par mode (« Colissimo point relais 5,50 € »), le prix se touche et se pose
+  sur un trait (aucun cadre), « Expédié sous » 1/2/3 j, « L'acheteur paie le port. », UN plein « Enregistrer » éteint tant que
+  rien ne change (et qui SE LIT éteint : contour, règle en couche `vrm-v3` comme « Publier »). « + Nouvelle » est un geste à
+  part : le nom au-dessus de son champ, la livraison de départ choisie, « Créer ».
+- **Une seule fonction de noms** : `nomServiceLisible(code, mots)` de `src/ebay/livraisonEbay.js`, écrite par
+  `claude/ebay-publier-11dec` ; le fichier est repris ici **à l'identique** (aucun conflit à la fusion). La
+  `serviceLisible` d'un premier jet de ce lot est retirée.
+- Banc `ebay-tout-dans-vrm` : 132 contrôles verts à 390/1512, clair/sombre (dont : aucun code brut, prix sans cadre mesuré,
+  « Enregistrer » éteint mesuré, champ du nom en pleine largeur, captures prises après l'animation).
