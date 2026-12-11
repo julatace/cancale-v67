@@ -518,7 +518,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const montresV = new Set([...(E.rangs || []), ...((R && R.rangs) || [])].map(idRangV).filter(Boolean));
   // Attendu tant que les rangées à envoyer ET en route ne sont pas lues : sinon une vente pas encore montrée passait un instant sous
   // « autres » puis en sortait (banc onglets-v3 : « Autres en cours · 12 » apparu puis retiré, l'écran sautait).
-  const autresNL = Array.isArray(NL.autres) && E.lu && R && R.lu ? NL.autres.filter((x) => !montresV.has(String(x.cle)) && !x.emailBloc) : null;
+  const autresLus = Array.isArray(NL.autres) && E.lu && R && R.lu ? NL.autres.filter((x) => !montresV.has(String(x.cle)) && !x.emailBloc) : null;
+  // Une RELECTURE (la liste repasse un instant par « pas su ») ne retire pas le groupe déjà posé : la dernière liste lue reste jusqu'à
+  // la suivante (jamais inventée : avant la première lecture, « pas su » reste « pas su ») — banc onglets-v3, 1512 : le groupe
+  // « Autres en cours » disparaissait à ~11 s puis revenait.
+  const autresDernier = React.useRef(null);
+  if (autresLus) autresDernier.current = autresLus;
+  const autresNL = autresLus || autresDernier.current;
   const nAutresV = autresNL ? autresNL.length : null;
   // Les ventes SÛRES connues par e-mail seulement (le groupe « Reçues par e-mail », pas encore parties) : dans « Toutes » (la liste les
   // range « À envoyer »), donc aussi dans En cours — comptées ici, montrées dans leur groupe. Même filtre que la liste.
@@ -650,8 +656,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
       {!comptesPrets ? attenteBureau
       : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
-        filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/></React.Suspense>}
-      {comptesPrets && caseActive === 'cours' ? groupeAutres(true) : null}
+        filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
+        {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
+            était repoussé hors de l'écran à l'arrivée du tableau (banc onglets-v3, 1512 : « Autres en cours · 12 » 897 → hors vue). */}
+        {caseActive === 'cours' ? groupeAutres(true) : null}</React.Suspense>}
       {children}
       {feuilles}
     </>;
