@@ -125,6 +125,9 @@
 
 /* ═══ Ventes au téléphone (06-ventes.png) ═══ */
 :root:root body .n-v4-col { display: block !important; padding: 0 22px !important; }
+/* (10 déc., train-10dec, banc onglets-v3 V4) L'attente d'une colonne v4 (Achats « En cours » tant que les colis à retirer se lisent) :
+   la colonne porte déjà la gouttière de 22, le groupe d'attente n'en rajoute pas (il tombait à 44 px du bord). */
+:root:root body .vrm-main .n-v4-col > .n-attente .n-groupe.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
 :root:root body .n-segmente[data-v3-forme] .n-segmente-choix .n-segmente-n.n-segmente-n-place, :root:root body .n-segmente-n-place { display: inline-block !important; min-width: 2ch !important; text-align: left !important; }
 @media (max-width: 759px) {
   :root:root body [data-vn-v4] .n-vn-colle.n-v3-pilules.n-v3-defile { padding-top: 28px !important; margin-bottom: 0 !important; }
