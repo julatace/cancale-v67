@@ -77,7 +77,7 @@ const jetonDe = (ctx) => accessToken(ctx.owner, ctx.compte.suffixe);
 const ligneDe = (base, ctx) => base + (ctx.compte.suffixe || '');
 const nomCompte = (c) => (c && c.pseudo) ? `« ${c.pseudo} »` : (c && c.principal ? 'principal' : '');
 import { numeroExterne } from './_lib/numerotation.js';
-import { retraitEbayAllume, retirerOuPauser, remettreQuantite, pauseEnCours, lireRupture, XML_PREFERENCES_RUPTURE } from './_lib/ebay-pause.js';   // (9 déc.) en pause si on peut, sinon terminée
+import { retraitEbayAllume, retirerOuPauser, remettreQuantite, pauseEnCours, lireRupture, XML_PREFERENCES_RUPTURE, quantitesItem } from './_lib/ebay-pause.js';   // (9 déc.) en pause si on peut, sinon terminée
 import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay/lotDetails.js';   // (9 déc.) lot, boîte et défauts
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
 // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes (un N° chacune) · plusieurs exemplaires d'un N°.
@@ -1746,7 +1746,18 @@ async function handleRetirer(b, ctx) {
   if (enPause || b.terminer === true) {
     journalAvant = await lireDonnee(ligneJournal, ctx.owner);
     const deja = journalAvant && typeof journalAvant === 'object' ? pauseEnCours(journalAvant.items, itemId) : null;
-    if (deja && enPause) return { status: 200, body: { ok: true, deja: true, mode: 'pause', ...(auto ? { auto: true, journal: true } : {}) } };
+    // (11 déc., lot ebay-apres-vente) Le journal dit « en pause par VRM » — mais eBay a le dernier mot : une pause DÉFAITE chez
+    // eBay (quantité remise, annonce révisée) laissait l'annonce achetable pendant que VRM répondait « déjà fait ». La quantité
+    // est RELUE chez eBay (GetItem) : encore ≥ 1 disponible ⇒ le retrait repart (même chemin, mêmes gardes) ; 0 ⇒ déjà fait ;
+    // pas su ⇒ « déjà fait » comme avant, mais dit (`verifie: false`) — jamais un geste sur une lecture ratée.
+    if (deja && enPause) {
+      let xml = xmlItemLu;
+      if (!xml) { const g = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID>`); xml = g && g.ok ? g.xml : null; }
+      const q = xml ? quantitesItem(xml) : null;
+      const dispo = q ? q.total - q.vendus : null;
+      if (!(dispo != null && dispo >= 1)) return { status: 200, body: { ok: true, deja: true, mode: 'pause', verifie: dispo != null, ...(auto ? { auto: true, journal: true } : {}) } };
+      xmlItemLu = xml;
+    }
   }
   let r, mode = 'fin', rupture = null, quantiteAvant = null;
   if (enPause) {

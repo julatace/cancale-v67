@@ -37,7 +37,7 @@ const ECRANS = {
   settings: 'Réglages', vintedaccounts: 'Comptes liés', compta: 'Comptabilité', comptabilite: 'Comptabilité',
   dashboard: 'Statistiques', garage: 'Stock', emails: 'E-mails', communaute: 'Communauté',
   organisation: 'Organisation', inventory: 'Inventaire', catalog: 'Catalogue', sales: 'Ventes (ancien)',
-  stockvinted: 'Stock Vinted', masques: 'Masqués', fiche: 'Fiche d’une paire', prix: 'Le prix partout',
+  stockvinted: 'Stock Vinted', masques: 'Masqués', fiche: 'Fiche d’un article', prix: 'Le prix partout',
   publier: 'Publier ailleurs', bienvenue: 'Bienvenue', visite: 'Visite', sauvegarde: 'Sauvegarde',
   coque: 'la coque', recherche: 'Recherche',
 };

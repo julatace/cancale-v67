@@ -26,7 +26,9 @@ import { texteRappelRetrait } from './suivi-colis.js';
 import { notificationUrssaf } from './rappel-urssaf.js';
 import { texteBilan } from './bilan-semaine.js';
 // (11 nov., lot vocabulaire-article) Les aperçus sont lus par l'app (Paramètres) : le mot du vendeur connecté.
-import { motsVendeur } from '../../src/profilVendeur.js';
+import { motsArticle, MOT_DE_TOUS } from '../../src/profilVendeur.js';
+// (11 déc., article-pas-paire) « article » pour tous, serveur compris (sans source posée, `motsVendeur` dirait « paire »).
+const motsVendeur = () => motsArticle(MOT_DE_TOUS);
 import { notificationDoubleVente } from './double-vente.js';
 import { texteComptesARelire } from './comptes-a-relire.js';
 import { texteCompteRelie } from '../../src/compteRelie.js';

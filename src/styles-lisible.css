@@ -29,7 +29,6 @@ html[data-grand-texte] body .vrm-app-shell :is(.vrm-fu-surtitre, .vrm-js-titre, 
 /* Les rangées de boutons d'un en-tête et les segments « Boîte de réception · Relier ma
    boîte » passent à la ligne au lieu de sortir de l'écran ou de se chevaucher. */
 html[data-grand-texte] body .vrm-app-shell :is(.vrm-screen-head-sous, .vrm-boite-vues) { flex-wrap: wrap !important; max-width: 100% !important; }
-html[data-grand-texte] body .vrm-app-shell .vrm-boite-vues button { white-space: normal !important; flex: 1 1 auto !important; }
 
 /* ── CIBLES : 44 px au doigt (VoiceOver et pouce) ───────────────────────────── */
 /* « Voir » (Prochain geste, Annonces) et « choisir » (étiquette Vestiaire) faisaient 33 et 39 px de large. */

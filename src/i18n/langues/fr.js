@@ -104,6 +104,7 @@ import ecran_kops_capte from './fr/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './fr/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_ventesEmailSites from './fr/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './fr/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './fr/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './fr/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './fr/fiched.js';
 import ecran_vente_mail from './fr/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -204,6 +205,7 @@ import ecran_arrivee from './fr/arrivee.js';   // (15 nov.) atelier d'arrivée, 
 import ecran_stock_rangement from './fr/stockRangement.js';
 import ecran_arrivee_scan from './fr/arriveeScan.js';
 import ecran_ce_matin from './fr/ceMatin.js';
+import ecran_ebay_apres_vente from './fr/ebayApresVente.js';   // (11 déc., lot ebay-apres-vente)
 import ecran_achats_plus from './fr/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './fr/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './fr/prioRecherche.js';   // (21 nov., lot prio-recherche)
@@ -629,9 +631,9 @@ export default {
   "auth.lienAide.4": " copie le lien",
   "auth.lienAide.5": " (appui long → Copier le lien) et colle-le ici — on s'occupe du reste.",
   "auth.lienAide.confirmer": "Confirmer avec ce lien",
-  "auth.lienAide.label": "Lien de confirmation reçu par e-mail",
-  "auth.lienAide.placeholder": "Colle le lien du mail ici",
-  "auth.lienAide.q": "Le lien de confirmation ne s’ouvre pas ?",
+  "auth.lienAide.label": "Code à 6 chiffres ou lien reçu par e-mail",
+  "auth.lienAide.placeholder": "Code à 6 chiffres ou lien du mail",
+  "auth.lienAide.q": "Saisir le code de l’e-mail",
   "auth.lienConnexion": "Recevoir un lien de connexion",
   "auth.lier.extension": "Connecte-toi ici : l'extension {navigateur} se connecte aussi, rien à taper.",
   "auth.parrain.offertPar": "Offert par {nom}",
@@ -789,7 +791,6 @@ export default {
   "reglages.modeles.lib": "Mes modèles",
   "reglages.motdepasse.lib": "Changer mon mot de passe",
   "reglages.numeros.desc.articles": "Comment s’écrivent les numéros de tes prochains articles.",
-  "reglages.numeros.desc.paires": "Comment s’écrivent les numéros de tes prochaines paires.",
   "reglages.numeros.lib": "Numéros de rangement",
   "reglages.ma-journee.desc": "Montrer, cacher et ranger les cartes de Ma journée.",
   "reglages.ma-journee.lib": "Ma journée",
@@ -2672,6 +2673,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_ebay_apres_vente,
   ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,
@@ -2711,6 +2713,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,

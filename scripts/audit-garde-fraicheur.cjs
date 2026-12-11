@@ -453,7 +453,10 @@ function scene23nov() {
     const compta = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
     // (10 déc.) Le tableau de l'ordinateur vit dans VentesBureau.jsx (morceau à la demande) : les deux fichiers ensemble.
     const vn = fs.readFileSync(path.join(R, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8') + (fs.existsSync(path.join(R, 'src', 'natif', 'ecrans', 'VentesBureau.jsx')) ? fs.readFileSync(path.join(R, 'src', 'natif', 'ecrans', 'VentesBureau.jsx'), 'utf8') : '');
-    dit((vn.match(/<DonneesDu flux=\{\['ventes', 'commandes'\]\}/g) || []).length === 4 && /<DonneesDu flux=\{\['ventes', 'commandes'\]\}/.test(compta) && /<DonneesDu flux=\{\['achats'\]\}/.test(compta), 'A6 Ventes (téléphone v3, téléphone, ordinateur, chaque onglet) et Achats portent « données du … »');
+    // (11 déc., chargement-rapide) Au téléphone v3, « données du … » est dit par la ligne d'état EN TÊTE (`LigneEtatVentes`, place
+    // réservée : rien ne pousse la liste) : elle compte si elle est rendue ET lit la même date (`dateDonneesDu(l, ['ventes', 'commandes'])`).
+    const ligneEtat = /<LigneEtatVentes\b/.test(vn) && /function LigneEtatVentes[\s\S]{0,400}dateDonneesDu\(l, \['ventes', 'commandes'\]\)/.test(vn) ? 1 : 0;
+    dit((vn.match(/<DonneesDu flux=\{\['ventes', 'commandes'\]\}/g) || []).length + ligneEtat === 4 &&/<DonneesDu flux=\{\['ventes', 'commandes'\]\}/.test(compta) && /<DonneesDu flux=\{\['achats'\]\}/.test(compta), 'A6 Ventes (téléphone v3, téléphone, ordinateur, chaque onglet) et Achats portent « données du … »');
     const tvb = fs.readFileSync(path.join(R, 'src', 'ToutVaBien.jsx'), 'utf8');
     dit(/import\('\.\/DonneesDu\.jsx'\)/.test(tvb) && !/^import [^;]*DonneesDu/m.test(tvb) && /type === 'fraicheur'/.test(tvb), 'A7 « Tout va bien ? » dit l’incident (module chargé à la demande : le démarrage ne grossit pas)');
   });

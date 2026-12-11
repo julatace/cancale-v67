@@ -42,7 +42,6 @@
 
 /* Le filtre Site + Compte : la rangée de puces des autres onglets, le bouton « Compte » et « Relire eBay » dessous. */
 :root:root:root:root:root:root body .n-msg-filtres { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; min-width: 0; }
-:root:root:root:root:root:root body .n-msg-filtres-l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* L'aperçu du fil pendant sa lecture : la forme des bulles, puis l'offre et le dernier message connus. */
 :root:root:root:root:root:root body .vrm-fil-apercu { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }

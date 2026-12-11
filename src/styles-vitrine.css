@@ -56,8 +56,7 @@ html .vrm-app-shell, body > :not(#root) {
 html body { font-variant-numeric: normal; font-feature-settings: normal; }
 html :is(h1, h2, h3, .vrm-display) { font-family: var(--vrm-police) !important; font-weight: 700; letter-spacing: -.022em; }
 /* Les N° et les codes : la police à chasse fixe, comme une étiquette de carton. */
-html .vrm-app-shell :is(.vrm-colis-num, .vrm-apub-num, .vrm-tout-num-ligne, [data-edition="numero"], .vrm-pickup-code, .vrm-code-retrait),
-html .vrm-app-shell .vrm-fiche-num {
+html .vrm-app-shell :is(.vrm-colis-num, .vrm-apub-num, .vrm-tout-num-ligne, [data-edition="numero"], .vrm-pickup-code, .vrm-code-retrait) {
   font-family: var(--vrm-police-mono) !important; font-weight: 600 !important; letter-spacing: 0 !important;
   font-variant-numeric: tabular-nums;
 }
@@ -98,9 +97,6 @@ html .vrm-app-shell { --vrm-mobile-paper: var(--vrm-bg); --studio-paper: var(--v
   html .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-hello {
     font-size: 34px !important; font-weight: 700 !important; letter-spacing: -.025em !important; line-height: 1.05 !important; color: var(--vrm-ink) !important;
   }
-  html .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-date { color: var(--vrm-muted) !important; font-weight: 600; font-size: 15px !important; }
-  html .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-todo { color: var(--vrm-muted) !important; font-size: 15px !important; }
-  html .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-todo b { color: var(--vrm-ink) !important; }
 
   /* L'en-tête d'une plateforme (Vinted, eBay…) : plus de bande pétrole. */
   html .vrm-app-shell .vrm-main .vrm-market-space > :is(.vrm-platform-summary, .vrm-seg-cadre),
@@ -148,7 +144,6 @@ html .vrm-app-shell { --vrm-mobile-paper: var(--vrm-bg); --studio-paper: var(--v
 
 /* ── 4. LES TITRES D'ÉCRAN : grands, serrés ──────────────────────────────── */
 html .vrm-screen-head :is(h1, h2) { font-size: var(--vrm-t-title) !important; font-weight: 700 !important; letter-spacing: -.025em !important; line-height: 1.04 !important; }
-html .vrm-market-space .vrm-screen-head :is(h1, h2) { font-size: var(--vrm-t-section) !important; font-weight: 700 !important; letter-spacing: -.018em !important; }
 html .vrm-market-heading h1 { font-weight: 700 !important; letter-spacing: -.025em !important; }
 @media (min-width: 768px) {
   html .vrm-app-shell .vrm-day-layout .vrm-day-hello { font-size: 44px !important; font-weight: 700 !important; letter-spacing: -.025em !important; line-height: 1.02 !important; }
@@ -168,20 +163,12 @@ html .vrm-app-shell .vrm-main .vrm-day-layout .vrm-day-card { background-color: 
 html .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-photo,
 html .vrm-app-shell .vrm-main .vrm-shared-sale .vrm-sale-photo { background-image: none !important; background-color: var(--vrm-photo, var(--vrm-card2)) !important; box-shadow: none !important; border-radius: 12px !important; }
 /* La bande « à faire » (À envoyer, à retirer…) : des tuiles « surface ». */
-html .vrm-app-shell .vrm-day-layout .vrm-day-bar { background: transparent !important; border: 0 !important; }
-html .vrm-app-shell .vrm-day-layout .vrm-day-bar > button {
-  background: var(--vrm-surface) !important; border: 0 !important; border-radius: 12px !important; animation: none !important;
-}
-html .vrm-app-shell .vrm-day-layout .vrm-day-bar :is(.vrm-day-bar-n),
-html .vrm-app-shell .vrm-day-layout .vrm-day-bar > button { color: var(--vrm-ink) !important; }
 html .vrm-app-shell .vrm-day-layout .vrm-day-bar .vrm-day-bar-n { font-weight: 700 !important; }
 html .vrm-app-shell .vrm-day-layout .vrm-day-bar .vrm-day-bar-l { color: var(--vrm-muted) !important; }
 @media (hover: hover) and (pointer: fine) {
-  html .vrm-app-shell .vrm-day-layout .vrm-day-bar > button:hover { transform: none !important; background: var(--vrm-card2) !important; }
   html .vrm-app-shell .vrm-day-task:hover { background: var(--vrm-card2) !important; }
 }
-html .vrm-app-shell .vrm-day-layout .vrm-day-hero-n,
-html .vrm-app-shell .vrm-day-layout .vrm-day-recu-n { font-weight: 700 !important; letter-spacing: -.025em !important; }
+html .vrm-app-shell .vrm-day-layout .vrm-day-hero-n { font-weight: 700 !important; letter-spacing: -.025em !important; }
 
 /* La carte d'annonce : la PHOTO porte la carte — plus de cadre ni de fond
    autour ; titre et prix (800) dessous, l'état en atténué. (Sélecteurs plus
@@ -238,9 +225,6 @@ html .vrm-app-shell .vrm-day-layout .vrm-day-recu-n { font-weight: 700 !importan
   }
 }
 /* « À confirmer » : un contour ambre. */
-html .vrm-app-shell [data-ann-a-confirmer] {
-  color: var(--vrm-warn) !important; border: 1px solid var(--vrm-warn) !important; background: var(--vrm-bg) !important; border-radius: 12px !important;
-}
 /* Annonces au téléphone : deux colonnes à grandes photos (190 px). */
 @media (max-width: 600px) {
   :root body .vrm-app-shell .vrm-main .vrm-ann-grid.vrm-fiches.vrm-fiches { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 24px 12px !important; }
@@ -256,11 +240,7 @@ html .vrm-app-shell [data-ann-a-confirmer] {
 }
 
 /* ── 6. PLUS DE PAVÉS D'ICÔNES TEINTÉS DEVANT LES LIGNES ─────────────────── */
-html .vrm-app-shell .vrm-day-task > div:first-child:has(> svg) {
-  width: 22px !important; height: 22px !important; background: transparent !important; border: 0 !important;
-}
 html .vrm-app-shell .vrm-main .vrm-set-ic { background: transparent !important; width: 22px !important; height: 22px !important; color: var(--vrm-muted) !important; }
-html .vrm-app-shell .vrm-sheet-ic { background: transparent !important; }
 
 /* ── 7. LES ÉTIQUETTES : en minuscules, à une taille lisible ────────────── */
 /* Des dizaines d'étiquettes portent leurs capitales espacées EN LIGNE
@@ -275,16 +255,10 @@ html .vrm-app-shell .vrm-day-k {
   text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 400 !important;
   color: var(--vrm-muted);
 }
-html .vrm-app-shell .vrm-mobile-eyebrow { letter-spacing: 0; font-size: 12px; }
 /* … et celles qui les portent par leur classe. */
-html :is(.vrm-sheet-label, .vrm-sidebar-label, .vrm-achats-kpi-k, .vrm-msg-section, .vrm-chat-event-k,
-  .vrm-kpi-ventes-lib, .vrm-apub-groupe-titre, .vrm-reception-entete-liste strong) {
-  text-transform: none !important; letter-spacing: 0 !important;
-}
 html .vrm-app-shell .vrm-main .vrm-set-titre {
   text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 700; color: var(--vrm-ink) !important;
 }
-html .vrm-app-shell .vrm-achats .vrm-pickup-code > span { text-transform: none !important; letter-spacing: 0 !important; }
 /* Les graduations des courbes : 11 px au moins (elles étaient à 10). */
 html .vrm-app-shell svg[data-courbe-semaine] text,
 html .vrm-app-shell .vrm-chart-months svg text { font-size: 11px; }
@@ -372,7 +346,6 @@ html body .vrm-app-shell .vrm-main :is(.vrm-sales-workbar > .vrm-rangee, .vrm-sa
 /* Les icônes des cases « à faire » : à l'encre atténuée — le cobalt reste rare. */
 html .vrm-app-shell .vrm-day-layout .vrm-day-bar .vrm-day-bar-ic { color: var(--vrm-muted) !important; }
 /* Les dernières ventes de Ma journée : des aplats, sans cadre. */
-html .vrm-app-shell .vrm-day-recent .vrm-carrousel > button { border: 0 !important; background: var(--vrm-surface) !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden; }
 /* La bande pétrole dessinée DERRIÈRE l'en-tête d'une plateforme (téléphone). */
 html .vrm-app-shell .vrm-main .vrm-market-space::before { display: none !important; }
 /* « Imprimer » d'une ligne de vente ou de colis au téléphone : l'aplat neutre
@@ -487,11 +460,8 @@ html body .vrm-app-shell .vrm-main .vrm-ventes-liste > .vrm-sale-row {
 html body .vrm-app-shell .vrm-lbc-catalog {
   background: transparent; border: 0; border-radius: 0; color: var(--vrm-ink); font-size: 13px;
 }
-html body .vrm-app-shell .vrm-lbc-catalog header, html body .vrm-app-shell .vrm-lbc-catalog-filtres { padding-inline: 0; }
+html body .vrm-app-shell .vrm-lbc-catalog header { padding-inline: 0; }
 html body .vrm-app-shell .vrm-lbc-catalog > input { margin-inline: 0; width: 100%; background: var(--vrm-surface); border-color: transparent; border-radius: 12px; }
-html body .vrm-app-shell .vrm-lbc-catalog-filtres button { border-radius: 999px; }
-html body .vrm-app-shell .vrm-lbc-catalog-filtres button[aria-pressed=true] { background: var(--vrm-ink); border-color: var(--vrm-ink); color: var(--vrm-bg); }
-:root[data-theme="dark"] body .vrm-app-shell .vrm-lbc-catalog-filtres button[aria-pressed=true] { background: var(--vrm-card2); border-color: var(--vrm-ink); color: var(--vrm-ink); }
 html body .vrm-app-shell .vrm-lbc-catalog ul {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px 16px;
 }
@@ -503,31 +473,12 @@ html body .vrm-app-shell .vrm-lbc-catalog li > img,
 html body .vrm-app-shell .vrm-lbc-catalog li > .vrm-lbc-catalog-photo-empty {
   grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 12px; background: var(--vrm-photo, var(--vrm-card2)); object-fit: cover;
 }
-html body .vrm-app-shell .vrm-lbc-catalog-info { grid-column: 1; }
-html body .vrm-app-shell .vrm-lbc-catalog-info > strong {
-  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: 15px; font-weight: 700; line-height: 1.3; letter-spacing: -.005em;
-}
-html body .vrm-app-shell .vrm-lbc-catalog-info small { font-size: 13px; color: var(--vrm-muted); }
-html body .vrm-app-shell .vrm-lbc-catalog-info [data-etat] { font-size: 12px; background: transparent; padding: 0; color: var(--vrm-muted); font-weight: 600; }
-html body .vrm-app-shell .vrm-lbc-catalog-info [data-etat=active]::before { background: var(--vrm-ink); }
 html body .vrm-app-shell .vrm-lbc-catalog li > b { grid-column: 2; grid-row: 2; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
-html body .vrm-app-shell .vrm-lbc-catalog-gestes { grid-column: 1 / -1; flex-wrap: wrap; gap: 6px; }
-html body .vrm-app-shell .vrm-lbc-catalog-gestes :is(a, button) { background: var(--vrm-b-teinte); border-radius: 12px; padding: 0 12px; font-size: 13px; font-weight: 600; }
 @media (max-width: 600px) {
   html body .vrm-app-shell .vrm-lbc-catalog ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
   html body .vrm-app-shell .vrm-lbc-catalog li > b { grid-column: 1 / -1; grid-row: auto; font-size: 17px; }
-  html body .vrm-app-shell .vrm-lbc-catalog-info > strong { font-size: 15px; }
 }
 /* eBay : la photo de la carte plus grande, le titre en entier. */
-html body .vrm-app-shell .vrm-ebay-carte-tete > :first-child { width: 80px !important; height: 100px !important; border-radius: 12px !important; }
-html body .vrm-app-shell .vrm-ebay-carte-tete > div:nth-child(2) > div:first-child {
-  display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; font-size: 15px !important; line-height: 1.3 !important; overflow-wrap: anywhere;
-}
-html body .vrm-app-shell .vrm-ebay-carte-tete > div:nth-child(2) > div:nth-child(2) { font-size: 13px !important; }
-html body .vrm-app-shell .vrm-ebay-carte-tete [data-ebay-prix] { font-size: 17px !important; }
-@media (max-width: 600px) {
-  html body .vrm-app-shell .vrm-ebay-carte-tete > :first-child { width: 64px !important; height: 80px !important; }
-}
 /* ── NAVIGATION PAR TÂCHE (31 oct.) ─────────────────────────────────────────
    Badges des onglets (ambre discret : un geste à faire, §7), la rangée de
    filtres de site (les pastilles de l'app, en défilement si elles débordent),
@@ -538,16 +489,11 @@ html .vrm-app-shell .vrm-nav-badge-point { width: 8px; height: 8px; border-radiu
 html .vrm-app-shell .vrm-nav-badge-barre { position: absolute; top: -6px; left: calc(100% - 6px); }
 html .vrm-app-shell .vrm-nav-badge-barre.vrm-nav-badge-point { top: -1px; left: calc(100% - 3px); box-shadow: 0 0 0 2px var(--vrm-nav-bg, var(--vrm-bg)); }
 html .vrm-app-shell .vrm-sheet-row .vrm-nav-badge-feuille { margin-right: 4px; }
-html .vrm-app-shell .vrm-sheet-lib .vrm-sheet-desc { display: block; font-size: 12px; font-weight: 400; color: var(--vrm-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html .vrm-app-shell .vrm-tache .vrm-tache-tete { padding: 18px 16px 6px; }
 html .vrm-app-shell .vrm-tache .vrm-tache-tete h1 { margin: 0; font-size: 34px; line-height: 1.05; color: var(--vrm-ink); }
-html .vrm-app-shell .vrm-filtre-site { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 6px 0 10px; margin: 0; }
-html .vrm-app-shell .vrm-filtre-site::-webkit-scrollbar { display: none; }
-html .vrm-app-shell .vrm-filtre-site > button[aria-pressed] { flex-shrink: 0; min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 600; white-space: nowrap; border-radius: 999px !important; }
 html .vrm-app-shell .vrm-main .vrm-filtre-site > button[aria-pressed="true"] { background: var(--vrm-ink) !important; border-color: var(--vrm-ink) !important; color: var(--vrm-bg) !important; }
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html .vrm-app-shell .vrm-tache .vrm-tache-tete h1 { font-size: 38px; }
-  html .vrm-app-shell .vrm-filtre-site > button[aria-pressed] { min-height: 36px; padding: 0 14px; font-size: 13px; }
 }
 :root[data-theme="dark"] body .vrm-app-shell .vrm-main .vrm-filtre-site > button[aria-pressed="true"] { background: var(--vrm-ink) !important; color: var(--vrm-bg) !important; }
 /* LA COLONNE DE L'ORDINATEUR, COMME SA MAQUETTE (31 oct., soir : « fais

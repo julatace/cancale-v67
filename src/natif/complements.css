@@ -294,7 +294,6 @@
   .n-ne-ancien { color: var(--n-encre-2); text-decoration-thickness: 2px; }
   .n-ne-raison { color: var(--n-encre-2); }
   /* (29 nov., aujourdhui-leger) La carte repliée d'Aujourd'hui : une puce par N° (la plaque, l'ancien barré, ✓ à 44 px), « +N ». */
-  .n-ne-pied { margin: 0; padding: 4px 16px 12px; color: var(--n-encre-2); font: var(--n-t-second); }
 }
 
 /* (28 nov., boutons-donnees-2) LE RETOUR AU TOUCHER des boutons d'avant qui n'en avaient aucun (banc boutons-inventaire,

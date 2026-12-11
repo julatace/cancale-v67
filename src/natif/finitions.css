@@ -35,7 +35,7 @@
   :root:not([data-theme="dark"]) .n-action-ronde-disque { background: linear-gradient(180deg, #FFFFFF, var(--n-carte)); box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), var(--n-reflet), var(--n-relief); }
   :root:not([data-theme="dark"]) .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: var(--n-plein); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 1px 2px rgb(29 29 31 / .2); }
   .n-action-ronde:active .n-action-ronde-disque { filter: brightness(.95); }
-  .n-action-ronde-disque svg, .n-bouton-icone svg, .n-pop-ic svg { display: block; shape-rendering: geometricPrecision; }
+  .n-action-ronde-disque svg, .n-bouton-icone svg { display: block; shape-rendering: geometricPrecision; }
 
   /* Cartes : le même filet net et une ombre très douce (une feuille posée, pas un cadre). */
   :root:not([data-theme="dark"]) .n-carte-corps, :root:not([data-theme="dark"]) .n-tuiles-pied { border: 0; box-shadow: 0 0 0 var(--n-filet) var(--n-filet-c), 0 1px 3px rgb(29 29 31 / .05); }

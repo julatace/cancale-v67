@@ -233,7 +233,7 @@ const decoder = (brut) => {
     base.set(k(A, 'relances_essai'), { envois: { j1: { at: new Date(maintenant - 2 * JOUR).toISOString(), issue: 'envoye' } } });
     await lancerCron();
     const m3 = decoder(recus[0] ? recus[0].brut : '');
-    dit(/pas encore relié/.test(m3.sujet) && /compte Vinted/.test(m3.texte) && /notifications/i.test(m3.texte) && !/Tes e-mails Vinted/.test(m3.texte), 'S4 j3 : nomme ce qui n’est PAS relié (Vinted, notifications), pas ce qui l’est (e-mails)', m3.texte.slice(0, 300));
+    dit(/pas encore relié/.test(m3.sujet) && /compte de vente/.test(m3.texte) && !/Vinted/.test(m3.texte) && /notifications/i.test(m3.texte) && !/Tes e-mails de vente/.test(m3.texte), 'S4 j3 : nomme ce qui n’est PAS relié (compte de vente — sans dire Vinted, §2.11 —, notifications), pas ce qui l’est (e-mails)', m3.texte.slice(0, 300));
     const t = RE.texteRelance('j3', { fin: new Date(maintenant + 4 * JOUR).toISOString(), relie: { vinted: null, emails: true, notifications: null }, lien: 'https://vrm.center/x' });
     dit(!/compte Vinted :/.test(t.texte) && /Comptes liés/.test(t.texte), 'S5 « pas su » n’est jamais écrit « pas relié » (renvoi vers Comptes liés)');
     monde(); configurer(true);
@@ -298,7 +298,8 @@ const decoder = (brut) => {
     // dans le pied ; le texte brut commence par le même titre.
     const forme = tout.map((t) => {
       // (16 nov.) Le gabarit « Verre » (15 nov.) n'a plus de <hr> : le pied commence à `class="vv-pied"`.
-      const coupe = t.html.includes('<hr') ? t.html.indexOf('<hr') : t.html.indexOf('class="vv-pied"');
+      // (11 déc. nuit, emails-da-vrm) le pied commence DANS la carte (`data-vv="raison"` : pourquoi, liens), puis la signature.
+      const coupe = t.html.includes('data-vv="raison"') ? t.html.indexOf('data-vv="raison"') : t.html.includes('<hr') ? t.html.indexOf('<hr') : t.html.indexOf('class="vv-pied"');
       const corps = coupe >= 0 ? t.html.slice(0, coupe) : t.html, piedH = coupe >= 0 ? t.html.slice(coupe) : '';
       const h1 = (t.html.match(/<h1\b[^>]*>([^<]*)<\/h1>/g) || []);
       const titre = ((/<h1\b[^>]*>([^<]*)<\/h1>/.exec(t.html) || [])[1] || '').trim();
