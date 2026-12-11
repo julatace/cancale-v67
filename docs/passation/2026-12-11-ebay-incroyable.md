@@ -137,3 +137,23 @@ déjà quand il choisit l'article (inchangé).
 déjà les photos du dossier par l'extension (`src/annonceVinted.js`). NON étendu sans son accord.
 
 4. (décision) Héberger chez eBay au moment d'« Ajouter » (comme l'appareil aujourd'hui) ou seulement à « Publier » ?
+
+## 7. L'onglet eBay entier (11 déc. soir — Julien : « L'onglet eBay est vraiment pas ouf » ; « l'allure, trop de texte, l'organisation »)
+
+Captures 390 clair/sombre, AVANT (dist d'avant la branche) et APRÈS, banc `espace-ebay` (`BANC_SEUL=390-tous`), dossier de
+captures de la session `captures-11dec/ebay-incroyable/onglet/{avant,apres}/`. Fixtures du banc : 3 annonces, 4 ventes,
+2 offres, 3 messages (pas encore 40 / 6 / 3 : à faire pour la 2e série).
+
+| écran | 3 plus gros défauts (avant) | 1re passe |
+|---|---|---|
+| Accueil | 1. « Reçois tes ventes eBay par … » tronqué EN TÊTE + un « Plus tard » seul sur sa ligne (compte RELIÉ : l'API lit déjà les ventes) · 2. Les mêmes nombres dits trois fois (cases, « Pour bien réussir » Envois/Offres/Questions, robot) · 3. Ordre : « En ligne » d'abord, ce qu'il y a à FAIRE et ce qu'il a GAGNÉ après | 1. proposition retirée du tableau eBay (`App.jsx`) · 2. « Pour bien réussir » ne liste plus que les étapes de DÉPART (relier, politiques, 1re annonce, conformes) · 3. cases : À envoyer · Offres et messages · Versé ce mois · En ligne |
+| Toutes les parties | L'accueil entier (≈ 1,5 écran) est répété au-dessus de chaque partie : la liste arrive sous le pli | à faire (2e série) : bande de chiffres compacte ou parties en écrans propres |
+| Offres | 1. Bouton texte « Actualiser » seul sur sa ligne · 2. Deux « Accepter » PLEINS bleu-gris (un plein par écran au plus, pas de bleu) · 3. « pages chargées uniquement » dit même quand tout est lu ; « Trier par » en libellé | 1. rond ⟳ (`ss.cx.actualiser`) · 2. Accepter en touche, aucun plein · 3. dit seulement s'il reste des pages ; libellé retiré (nom accessible gardé) |
+| Messages | 1. « Actualiser » texte · 2. Segment Questions/Tout + panne + pied « 90 derniers jours » : trois lignes pour rien lu · 3. composant d'avant v4 (`ebayGestion.jsx`, français en dur) | 1. rond ⟳ ; 2-3 à refaire avec `Groupe`/`Rangee` (2e série) |
+| Annonces | « À faire · 1 », « Vinted pas lu · réessaie plus tard » au-dessus de la liste ; « Relier » en bouton sur chaque rangée ; « Réglages eBay » sous la liste | 2e série |
+| Chiffres | Correct (un héros 170,80 €, le graphique, trois nombres) ; « 2 ventes à part » sans geste | 2e série |
+
+Place des fonctions que construit `claude/ebay-tout-dans-vrm` (messages acheteurs, expédition/suivi, retours et litiges,
+annulation, évaluation, règles d'expédition) : Ventes → « En cours » (expédier, suivi, annuler), « Retours · litiges »
+(répondre), « Terminées » (évaluer) ; Messages → « Messages » (acheteurs) ; « ⋯ » → Réglages (règles d'expédition).
+Aucun renvoi « sur eBay » mis en avant.
