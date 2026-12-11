@@ -94,7 +94,7 @@ export default {
   "egalite.action.verifVinted": "Vinted prüft sie",
   "egalite.ecranSite": "Ganzer {site}-Bildschirm",
   "egalite.ecranSite.sous": "Die Werkzeuge dieser Seite",
-  "egalite.numerosDonnes": {"one": "{n} neue Nr. vergeben", "other": "{n} neue Nrn. vergeben"} neue Nr. für ihren Karton", other: "{n} neue Nrn. für ihre Kartons" },
+  "egalite.numerosDonnes": {"one": "{n} neue Nr. vergeben", "other": "{n} neue Nrn. vergeben"},
   "annonces.refaireDisparus": { one: "{n} Entwurf ist nicht mehr auf Vinted: er verlässt die Liste (VRM behält seine Kopie).", other: "{n} Entwürfe sind nicht mehr auf Vinted: sie verlassen die Liste (VRM behält ihre Kopie)." },
   "annonces.refairePasSu": { one: "{n} Entwurf: VRM weiß nicht, ob er noch auf Vinted ist (sein Kleiderschrank wurde nicht ganz neu gelesen). Öffne vinted.fr auf diesem Konto.", other: "{n} Entwürfe: VRM weiß nicht, ob sie noch auf Vinted sind (ihre Kleiderschränke wurden nicht ganz neu gelesen). Öffne vinted.fr auf diesen Konten." },
   "egalite.groupe.sansCompte": "Ohne Konto",
