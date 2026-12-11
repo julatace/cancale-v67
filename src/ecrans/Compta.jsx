@@ -33,6 +33,8 @@ import CalendrierFiscalCarte from '../composants/CalendrierFiscal.jsx';   // (16
 import { xlsxClasseur } from '../xlsxSimple.js';
 import { tr, localeCourante, nombre as nombreLoc } from '../i18n/index.js';
 import { comparaisonMemePoint } from '../comparaisonMemePoint.js';
+import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argentGraphes.js';   // (10 déc. après-midi) Argent : le graphique, le bénéfice en tête
+import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
@@ -4452,18 +4454,101 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       : { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsAnnee', { annee: String(C.anneePrev), date }), bon: C.pct > 0, pct: C.pct, raison: '' };
     const vbA = sansCompteSur(valeurChiffre('benefice', { id: 'benefice', p: 'annee' }, S, sel, REGLES_CARTE), S);
     const BA = vbA && vbA.B ? vbA.B : null;
+    // (10 déc., argent-benefice) Des prix d'achat manquent sur l'année : la MÊME règle que Mois — le bénéfice des ventes connues
+    // (`netConnu`), et la ligne est la porte de la saisie en série (« N prix manquants », la même source `BA`).
+    const manqueA = BA && BA.n > BA.nCout ? BA.n - BA.nCout : 0;
     return { annee: y, mois: moisA, recu, partiel, vs, lu: S.ligneUrssaf !== undefined,
       benefice: vbA && vbA.valeur != null ? vbA.valeur : null,
-      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0 } : null };
+      beneficeConnu: vbA && vbA.valeur == null && manqueA > 0 && BA.netConnu != null ? BA.netConnu : null,
+      prix: manqueA > 0 ? { n: manqueA, sur: BA.n, onClick: versSaisiePrix } : null,
+      // (10 déc., revue) « avant tes dépenses » à l'Année comme au Mois (la même condition : aucune dépense jamais notée).
+      avantDepenses: !!(BA && BA.depenses === 'jamais' && isCloudReady()),
+      // (10 déc., décision de Julien : plus de « ≥ ») Le reçu partiel de l'année dit POURQUOI dessous : ventes à dater, mois pas lus.
+      couverture: partiel ? [moisA.reduce((t, x) => t + (Number(x.aDater) || 0), 0), passes.length - connus.length]
+        .map((n, i) => (n > 0 ? tr(i ? 'v4ns.moisPasLus' : 'v4ns.aDater', { n }) : '')).filter(Boolean).join(' · ') : '',
+      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [], parEur: BA.parEur !== false, saisirPrix: versSaisiePrix } : null,
+      B: BA, etatB: vbA ? vbA.etat : undefined };
   })();
-  return <ArgentMoisV2Vue vsMois={vsMois} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
+  // ── (10 déc. après-midi — Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ») LA VUE
+  // v4 D'ARGENT : le bénéfice en tête (sa marge, son manque nommé), « Reçu », le graphique de ce qui est vendu, par site, ce qui
+  // sort, à venir, annulées. AUCUNE règle neuve : `beneficePeriode` (Bn du mois en cours, `beneficeDuMoisPub` d'un mois choisi),
+  // `herosBenefice` (src/argentGraphes.js : la notion des rangées d'hier), `barreDe` (le reçu daté au VERSEMENT), la publication
+  // `vrm_benefice_jours` rangée en barres (`serieJours`, `serieMois`) — le total écrit = `B.ca` = la somme des barres, au centime.
+  const [pubG, pubPret] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
+  const [comptaG] = useLigneSynchro('vrm_compta', lireComptaSynchro);
+  const ymNow = ymCourant();
+  const [ymSel, setYmSel] = React.useState(ymNow);
+  const vues = (() => {
+    const auj = jourVente(Date.now());
+    const d0 = new Date(), yNow = d0.getFullYear();
+    const nomMois = (ym, avecAn) => { const [y, m] = ym.split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(localeCourante(), avecAn ? { month: 'long', year: 'numeric' } : { month: 'long' }); return t; };
+    const maj = (t) => (t ? t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slice(1) : t);
+    const eurL = (x, s = '−') => (x == null || !Number.isFinite(Number(x)) ? null : (Math.round(Math.abs(Number(x)) * 100) ? s : '') + somme(Math.abs(Number(x))));   // §4.12 : jamais « −0 € »
+    const ligneCouv = (l, couv, onClick = null) => (!couv || l.valeur == null ? l : { ...l, valeur: <span className="n-v4a-benef">{l.valeur}<small data-arg-couverture={couv}>{couv}</small></span>, onClick: onClick || l.onClick || null,
+      attrs: { ...(l.attrs || {}), 'data-arg-couverture': couv, 'data-arg-benef-lignes': '2', ...(onClick ? { 'data-v2-porte': 'prix' } : {}), 'aria-label': `${l.libelle} : ${typeof l.valeur === 'string' ? l.valeur : ''} · ${couv}` } });
+    // Ce qui sort d'une période : achats, frais, dépenses, URSSAF (la même `B` que le bénéfice ; rien de recalculé).
+    const sorties = (B) => {
+      if (!B) return { lignes: [] };
+      const L = [];
+      const sansPrix = B.n > 0 && !(B.nCout > 0);
+      L.push(ligneCouv({ cle: 'achats', libelle: tr('v4.r.achats'), valeur: sansPrix ? null : eurL(B.cout), attrs: { 'data-arg-sortie': 'achats' } }, B.n > 0 && B.nCout > 0 && B.nCout < B.n ? tr('v4ns.prixConnus', { k: B.nCout, n: B.n }) : '', B.n > B.nCout ? versSaisiePrix : null));
+      L.push(ligneCouv({ cle: 'frais', libelle: tr('v4.r.frais'), valeur: eurL(B.frais), attrs: { 'data-arg-sortie': 'frais' } }, B.fraisInconnus > 0 ? tr('v4ns.fraisPasLus', { n: B.fraisInconnus }) : ''));
+      const jamais = B.depenses === 'jamais' && isCloudReady();
+      L.push(ligneCouv({ cle: 'depenses', libelle: tr('v4g.depenses'), valeur: jamais ? '—' : eurL(B.charges), onClick: () => ouvrirRepliCompta('compta-charges'), attrs: { 'data-arg-sortie': 'depenses', ...(jamais ? { 'data-v2-avant-depenses': '' } : {}) } }, jamais ? tr('v4g.avantDep') : ''));
+      if (!B.sansCotis) L.push({ cle: 'urssaf', libelle: tr('v4g.urssaf'), valeur: eurL(B.cotis), attrs: { 'data-arg-sortie': 'urssaf' } });
+      return { lignes: L };
+    };
+    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix });
+    // À venir (pas lié à la période) : l'argent en attente des ventes en cours, et ce qui doit revenir des achats.
+    const fA = faits.find((f) => f.id === 'attente');
+    const aVenirL = [];
+    if (fA) aVenirL.push({ cle: 'attente', libelle: fA.l, valeur: fA.pasSu ? null : fA.v, onClick: fA.onClick || null, attrs: { 'data-arg-avenir': 'attente', 'data-v2-argent-valeur': fA.cents } });
+    if (aRevenir && aRevenir.n > 0) aVenirL.push(ligneCouv({ cle: 'revenir', libelle: tr('v4g.aRevenir'), valeur: aRevenir.eurC == null ? null : somme(aRevenir.eurC / 100), onClick: onNav ? () => onNav('achats') : null,
+      attrs: { 'data-arg-avenir': 'revenir', 'data-rv-eur': aRevenir.eurC == null ? '' : String(aRevenir.eurC) } }, aRevenir.pasSu && aRevenir.eurC != null ? tr('v4ns.partiel') : ''));
+    // MOIS (le mois choisi ; le mois en cours par défaut).
+    const courant = ymSel === ymNow;
+    const [ys, ms] = ymSel.split('-').map(Number);
+    const BS = courant ? Bn : beneficeDuMoisPub({ pub: pubG, compta: comptaG, ligneUrssaf: S.ligneUrssaf, regime }, ymSel);
+    const etatS = courant ? (vb ? vb.etat : undefined) : (pubG ? 'lu' : 'encours');
+    const bS = courant ? null : barreDe(new Date(ys, ms - 1, 1), (yNow - ys) * 12 + d0.getMonth() - (ms - 1));
+    const recuLu = S.ligneUrssaf !== undefined || qR.valeur != null;
+    const recuM = courant ? { valeur: recuLu ? qR.valeur : undefined, partiel: !!qR.partiel, couverture: qR.valeur != null && qR.partiel ? (qR.note || tr('v4ns.partiel')) : '', vs: vsMois }
+      : { valeur: recuLu ? bS.v : undefined, partiel: !!bS.partiel, couverture: bS.v != null && bS.partiel ? (bS.aDater > 0 ? tr('v4ns.aDater', { n: bS.aDater }) : tr('v4ns.partiel')) : '', vs: null };
+    const options = [];
+    for (let k = 0; ; k++) { const de = new Date(yNow, d0.getMonth() - k, 1); const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`; if (ym < `${yNow - 1}-01`) break; options.push({ cle: ym, libelle: maj(nomMois(ym, true)) }); }
+    const pM = nomMois(ymSel, ys !== yNow);
+    const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
+    const mois = { mode: 'mois', cle: ymSel, periode: pM,
+      choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
+      heros: herosDe(BS, etatS),
+      recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
+      graphe: pubG ? { points: serieJours(pubG.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : pubPret && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
+      R: RS, sorties: sorties(BS), aVenir: aVenirL,
+      annulees: pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
+    // ANNÉE (l'année civile en cours) : les douze mois vendus, et la petite courbe du bénéfice de chaque mois (la notion du héros ;
+    // un « brut » ou un « — » coupe la courbe, jamais un point inventé).
+    const BA2 = annee.B;
+    const courbe = Array.from({ length: 12 }, (_, i) => {
+      const ym = `${yNow}-${String(i + 1).padStart(2, '0')}`; if (ym > ymNow) return null;
+      const h = herosBenefice(beneficeDuMoisPub({ pub: pubG, compta: comptaG, ligneUrssaf: S.ligneUrssaf, regime }, ym));
+      return h.valeur == null || h.notion === 'brut' ? null : Math.round(h.valeur * 100);
+    });
+    const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
+      heros: herosDe(BA2, annee.etatB),
+      recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
+      graphe: pubG ? { points: serieMois(pubG.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : pubPret && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true } : undefined,
+      R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
+      annulees: pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
+    return { mois, annee: an };
+  })();
+  return <ArgentMoisV2Vue vsMois={vsMois} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}
     // (9 déc., v4) Ventes · Achats · Frais du mois : le cumul du bénéfice (`resumeBenefice`, déjà calculé pour la case Bénéfice).
-    repartition={Bn ? { ca: Bn.ca, cout: Bn.cout, frais: Bn.frais, n: Bn.n, nCout: Bn.nCout, fraisInconnus: Bn.fraisInconnus || 0 } : null}
+    repartition={Bn ? { ca: Bn.ca, cout: Bn.cout, frais: Bn.frais, n: Bn.n, nCout: Bn.nCout, fraisInconnus: Bn.fraisInconnus || 0, parSite: Bn.parSite || [], parEur: Bn.parEur !== false, saisirPrix: versSaisiePrix } : null}
     vendu={qV ? { valeur: qV.valeur, partiel: qV.partiel, note: qV.note, onClick: () => { if (onNav) onNav('stats'); } } : null}/>;
 }
 // (15 nov., extension 5.390) Julien : « Enlève les 1741 ventes à dater, cela n'a aucun sens.
