@@ -12,7 +12,7 @@
 //    · `vc_ventes.ventes`            = { [productId]: … }        — une vente PROUVÉE (`venteVcProuvee`), jamais devinée ;
 //    · `vc_achats`                   = { achats, lecture }       — ligne absente = jamais lus (pas « aucun »).
 // ════════════════════════════════════════════════════════════════════════════
-import { venteVcProuvee, vcVenteAnnulee, etapeMotVc } from '../../api/_lib/vestiaire-regle.js';
+import { venteVcProuvee, vcVenteAnnulee, etapeMotVc, SOURCES_PREUVE_VC } from '../../api/_lib/vestiaire-regle.js';
 
 const objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 export const ID_COMPTE_VC = /^\d{1,15}$/;
@@ -62,7 +62,10 @@ export function ventesDuCompteVc(ventes, id, comptesConnus = 1) {
     const c = String(v.compte || '');
     if (c ? c !== String(id) : comptesConnus !== 1) continue;
     const x = { ...v, productId: v.productId || pid };
-    if (venteVcProuvee(x)) out.push(x);
+    // Écrite par Vestiaire (sa liste de ventes ou l'e-mail, par l'identifiant de l'article) : vendue PROUVÉE, ou annulée
+    // par SON mot (`venteVcProuvee` écarte les annulées : on les garde ici pour la case « Annulées », jamais comptées vendues).
+    const ecrite = /^\d{3,15}$/.test(String(x.productId)) && (Array.isArray(x.sources) ? x.sources : []).some((s) => SOURCES_PREUVE_VC.includes(s));
+    if (venteVcProuvee(x) || (ecrite && vcVenteAnnulee(x))) out.push(x);
   }
   return out;
 }
