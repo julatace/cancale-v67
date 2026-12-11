@@ -108,7 +108,24 @@ Repris par un second agent (l'arbre du premier n'existait plus : rien de non com
   ebay-regle-offre ; rouges ici seulement (mêmes clics v4 qui n'aboutissent plus) : ebay-heure-delai, ebay-import-reussite
   « l'import » 390, ebay-photos-sante, ebay-retour-video-ecran, ebay-variations, vacances-partout, onglets-choix (K4–K7).
 
+## 6. Nuit du 10 au 11 déc. (train `claude/train-10dec-b` fusionné ; Julien : « une connexion absolument parfaite », « minimaliste »)
+- **Train fusionné** (vrai `git merge`, commit 89c994c9) : Ventes v4 du train (tableau de bureau dans `VentesBureau.jsx`, où
+  le délai eBay a été reporté), onglets par état, Argent par site ; les deux comportements gardés.
+- **Connexion eBay** (`EbayConnexion`, `src/ebay/ConnexionEbayBelle.jsx`) : rien de relié ⇒ logo, titre, une ligne, UN bouton
+  « Connecter eBay » (ce qu'il pourra / ne fera jamais : derrière « ? ») ; retour OAuth réussi / refusé / expiré / réseau /
+  refus de la route : une ligne et le geste chacun (`raisonConnexion` : `reseau` ajouté) ; relié ⇒ compte, « depuis le … »
+  (`jeton.enregistreLe`, sinon `ajouteLe` : ce que `status` rend), « Déconnecter » discret et confirmé ; jeton expiré ⇒
+  « Reconnecter » d'un toucher (authurl `ajout:true`) ; plusieurs comptes. La liste tient dans 390 (grille `minmax(0,1fr)`).
+  Banc `ebay-connexion-belle` (134 verts), réponses d'`api/ebay` dans leur forme réelle.
+- **« Récupérer le bordereau » eBay retiré** (il fallait l'extension ; aucune API eBay ne rend le PDF d'une étiquette gérée
+  par eBay) : `recupererEbay: null`. À la place, sur la fiche d'une vente eBay sans bordereau (téléphone), le bouton blanc
+  mène d'un toucher à la page d'envoi eBay (`data-vn-geste="lien"`).
+- Bancs suivant la v4 du train : `ebay-seul` E4 (titre « Modèle · taille »), `espace-ebay` S4 (la grille du Menu est le
+  3ᵉ rond), `ebay-bordereau-extension` (le lot d'« Imprimer N » se lit sur `data-vn-coche-on` sans case au téléphone).
+
 ## Ce qui n'est PAS fait / limites
+- Écran relié : « Données et argent » (synchronisation par compte, solde et paramètres, avec du français en dur) et les groupes
+  « En direct » sous les comptes gardent leur dessin d'avant.
 - Un compte TOUT neuf qui n'a encore rien répondu (« Où vends-tu ? » vide, rien relié) voit le démarrage Vinted (« Installe
   l'extension ») : on ne sait pas encore qu'il vend sur eBay. Dès « eBay » choisi ou un compte eBay relié, plus rien.
 - Les écrans eBay montés dans les parties (liste des annonces, commandes, offres, messages) gardent leur dessin d'avant la v4.
