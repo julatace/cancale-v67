@@ -3,14 +3,13 @@ require('./_porte-banc.cjs');
 //  BANC « AIDE À LA DÉCISION » (16 nov., lot aide-decision) — 390 px tactile ET
 //  1512 px, clair ET sombre. Données INVENTÉES (le jeu de `nouveau-vendeur.cjs`),
 //  un faux pont d'extension 5.402 (compte de l'onglet : 111) qui NOTE toute commande.
-//   C. Offres auto : moteur allumé + « Contre-offre au prix mini » allumée ⇒ la ligne
-//      de l'option dit « allumée », l'offre de 35 € sur N°2 (refus sous 30, dès 45,
-//      annonce à 50 €) est dite « Contre-offre au mini · 45 € » ; rien n'est envoyé ;
+//   C. (retiré le 11 déc., reprise #1832) la contre-offre automatique a été remplacée le 22 nov. par la négociation
+//      intelligente (5.437) : sa partie du banc jugeait une option qui n'existe plus ;
 //   D. Statistiques → « L'argent qui dort, par meuble » : Annonces a PUBLIÉ la lecture
 //      (même base que la valeur du stock) ; Armoire (N°3, N°4 : 55 + 60 €) avant
 //      Étagère (N°1 : 45 €, N°2 sans prix NOMMÉ) ; toucher l'Armoire ⇒ ses N° ;
 //   R. « Ce qui rapporte le plus » : « reste … par vente » sur chaque ligne ;
-//   V. « Vitesse d'envoi » : la moyenne par compte et l'alerte douce (ambre) du
+//   V. « Vitesse d'envoi » : la moyenne par compte et la ligne neutre (ni ambre ni encart, v4) du
 //      compte qui ralentit (20 h → 60 h) ;
 //   F. aucun débordement, aucune erreur, aucun rouge sur les nouveaux blocs.
 //  §6.1 : sur origin/main, ni l'option ni la carte n'existent ⇒ rouge.
@@ -65,47 +64,17 @@ async function sain(pg, tag, sel) {
       const t = Date.now();
       const lignes = JSON.parse(JSON.stringify(NV.JEU_LIGNES));
       const main = lignes.find((l) => l.id === 'main').data;
-      main.vinted_offres_auto = true;
-      main.vinted_offres_contre = true;
-      Object.assign(main.vinted_annonce_numeros['51001'], { min: '45', refuse: '30' });
-      main.vinted_offres_garde = { v: 1, at: t, items: [], complet: true, manques: [], ambigus: 0 };
       // Les prix d'achat SAISIS (inventés) : N°1 45 €, N°3 55 €, N°4 60 € ; N°2 sans prix.
       Object.assign(main.vinted_annonce_numeros['51000'], { buyPrice: '45' });
       Object.assign(main.vinted_annonce_numeros['51002'], { buyPrice: '55' });
       Object.assign(main.vinted_annonce_numeros['51003'], { buyPrice: '60' });
       main.vrm_meubles = [{ id: 'm1', name: 'Étagère du garage', cols: 4, rows: 3 }, { id: 'm2', name: 'Armoire de la chambre', cols: 3, rows: 2 }];
       main.vrm_slots = { 1: { m: 'm1', i: 0 }, 2: { m: 'm1', i: 1 }, 3: { m: 'm2', i: 0 }, 4: { m: 'm2', i: 1 } };
-      lignes.push(offre(311, 51001, 'Adidas Samba OG noire taille 39', 35));
       const base = { lignes, comptes: NV.JEU_COMPTES, ecritures: 0 };
       const { ctx, pg, journal } = await NV.ouvrir(nav, { W, sombre, base, tab: 'journee' });
       await pg.route('**/api/compte?mode=favoris*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
       await pg.addInitScript(PONT, { version: '5.402.0' });
       try {
-        // ── C : Offres auto ──
-        await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' }); await attendre(1500);
-        await pg.waitForSelector('[aria-label="Outils des annonces"]', { timeout: 15000 }).catch(() => {});
-        await pg.click('[aria-label="Outils des annonces"]').catch(() => {});
-        await pg.waitForSelector('[data-offres-auto-regler]', { timeout: 6000 }).catch(() => {});
-        await pg.click('[data-offres-auto-regler]').catch(() => {});
-        await pg.waitForSelector('[data-offres-auto-ecran]', { timeout: 15000 }).catch(() => {});
-        await pg.waitForFunction((t0) => { try { return Number(JSON.parse(localStorage.getItem('vinted_offres_garde')).at) > t0; } catch (_) { return false; } }, t, { timeout: 15000 }).catch(() => {});
-        await pg.waitForSelector('[data-oa-offre="111_311"]', { timeout: 15000 }).catch(() => {});
-        await attendre(600);
-        const c = await pg.evaluate(() => {
-          const o = document.querySelector('[data-oa-contre]');
-          const l = document.querySelector('[data-oa-offre="111_311"]');
-          const sw = o && o.querySelector('[data-oa-contre-toggle]'); const r = sw ? sw.getBoundingClientRect() : null;
-          return { etat: o && o.getAttribute('data-oa-contre'), ext: o && o.getAttribute('data-oa-contre-ext'), t: o && o.innerText.replace(/\s+/g, ' '), dec: l && l.getAttribute('data-oa-decision'), lt: l && l.innerText.replace(/\s+/g, ' '), h: r && r.height, envois: (window.__envois || []).length };
-        });
-        dit(c.etat === 'on' && c.ext === 'ok' && /Contre-offre au prix mini/.test(c.t || ''), `C ${tag} : l’option « Contre-offre au prix mini » est là et dit « allumée » (extension 5.402)`, c);
-        // L'app REPUBLIE la garde des autres sites (src/offresGarde.js) : complète ⇒ « Contre-offre au mini · 45 € » ;
-        // un site pas relu ⇒ « Pas acceptée · un site pas relu » (une contre-offre prise VEND : même garde que l'acceptation).
-        const gComplet = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_offres_garde')).complet === true; } catch (_) { return null; } });
-        dit(gComplet ? (c.dec === 'contrer' && /Contre-offre au mini · 45/.test(c.lt || '')) : (c.dec === 'garde' && /Pas acceptée · un site pas relu/.test(c.lt || '')), `C ${tag} : 35 € sur N°2 (refus sous 30, dès 45, annonce 50 €) ⇒ ${gComplet ? '« Contre-offre au mini · 45 € »' : 'garde incomplète : « Pas acceptée · un site pas relu »'}`, c);
-        dit(c.envois === 0, `C ${tag} : rien n’est envoyé d’ici (aperçu)`, c);
-        await pg.evaluate(() => { const x = document.querySelector('[data-oa-contre]'); if (x) x.scrollIntoView({ block: 'center' }); });
-        await attendre(300); await pg.screenshot({ path: path.join(SHOTS, `aide-${tag}-1-offres.png`) });
-        await sain(pg, `${tag} offres`, '[data-oa-contre], [data-oa-offre]');
         // ── D, R, V : Statistiques ──
         await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' });
         const pub = await pg.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('vrm_argent_dort')); } catch (_) { return false; } }, null, { timeout: 25000 }).then(() => true, () => false);
@@ -139,6 +108,9 @@ async function sain(pg, tag, sel) {
         await pg.waitForSelector('[data-stats-carte="vitesse-envoi"] [data-ve-ralenti]', { timeout: 15000 }).catch(() => {});
         const v = await pg.evaluate(() => { const c = document.querySelector('[data-stats-carte="vitesse-envoi"]'); if (!c) return null; const r = c.querySelector('[data-ve-ralenti]'); return { ralenti: r && r.getAttribute('data-ve-ralenti'), t: r && r.innerText, moy: c.querySelectorAll('[data-ve-moyenne]').length, couleur: r && getComputedStyle(r).color }; });
         dit(v && v.ralenti === '111' && /envoie plus lentement/.test(v.t || '') && v.moy >= 1, `V ${tag} : la moyenne par compte et l’alerte douce du compte qui ralentit (20 h → 60 h)`, v);
+        // (11 déc., v4) Le ralentissement est une ligne NEUTRE : ni ambre ni orange (src/CLAUDE.md), gris ou encre.
+        const neutre = (() => { const m = /rgba?\(([^)]+)\)/.exec((v && v.couleur) || ''); if (!m) return false; const [r, g, b] = m[1].split(',').map(parseFloat); return Math.max(r, g, b) - Math.min(r, g, b) < 40; })();
+        dit(neutre, `V ${tag} : la ligne du compte qui ralentit est neutre (ni ambre ni orange)`, v && v.couleur);
         const cv = await pg.$('[data-stats-carte="vitesse-envoi"]');
         if (cv) { await cv.scrollIntoViewIfNeeded().catch(() => {}); await cv.screenshot({ path: path.join(SHOTS, `aide-${tag}-3-vitesse.png`) }).catch(() => {}); }
         const r = await pg.evaluate(() => { const c = document.querySelector('[data-stats-carte="sv-rapporte"]'); return c ? { regle: !!c.querySelector('[data-cr-regle-reste]'), lignes: c.querySelectorAll('[data-cr-reste]').length, repl: c.hasAttribute('data-sv-repliee') } : null; });
