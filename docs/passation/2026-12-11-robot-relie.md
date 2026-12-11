@@ -88,5 +88,8 @@ installer la 5.615.0, ouvrir vinted.fr/inbox ; le robot doit dire « Allumé sur
   achats ; deux comptes au même pseudo ⇒ on ne choisit pas). Audit `audit-kops-seul` S7 + 2 mutations ; banc `kops-seul`.
 - La rangée dit « N achats · Lu … » (`infosOutil`, par l’identité du compte DANS l’outil ; lignes pas lues ⇒ rien) ;
   l’étiquette « Kops · achats » reste seule à dire la source. « Pourquoi ? » en deux phrases, sans capitales.
-- Pas de moi : à 1512 px, « Mes comptes » s’ouvre défilé (titre caché) et l’île du haut chevauche le 1er interrupteur
-  (même chose avant ce lot).
+- 1512 px : « Mes comptes » (`tab=vintedaccounts`) s’ouvrait SANS titre (la coque ne le dessine pas à l’ordinateur et
+  l’onglet manquait à `ECRANS_TITRE_PAGE_ORDI`) : le contenu montait sous l’île, qui couvrait le 1er interrupteur. Ajouté ;
+  banc `kops-seul` : titre visible, l’île ne touche ni la 1re rangée ni un interrupteur (rouge sur l’avant, mesuré).
+- « Lu cette minute-ci » (Intl, 0 minute) ⇒ « à l’instant » dans les 5 langues, pour TOUT l’app : `dateRelative`
+  (src/i18n/index.js, `A_L_INSTANT`) ; test `scripts/tests/formats-i18n-gardes.test.mjs` (rouge sur l’avant).

@@ -75,7 +75,18 @@ const lire = (pg) => pg.evaluate(() => {
   const titreKops = gk ? ((gk.querySelector('h2, h3, [class*="titre"]') || {}).innerText || (gk.getAttribute('aria-label') || '') || '') : '';
   const titreGroupes = [...document.querySelectorAll('[data-v4-comptes]')].map((x) => (x.innerText || '').split('\n')[0]);
   const de = document.documentElement;
-  return { rangs, titreKops, titreGroupes, pourquoi: !!document.querySelector('[data-kops-seul-pourquoi]'), deborde: de.scrollWidth - de.clientWidth };
+  // (revue du 11 déc.) Le haut de l'écran : le titre « Mes comptes » visible (dans la fenêtre, pas couvert), et l'île du haut
+  // (les boutons posés en position fixe en haut à droite) ne touche ni la 1re rangée ni un interrupteur.
+  const h1 = [...document.querySelectorAll('h1')].find((x) => /Mes comptes/.test(x.innerText || '') && x.getBoundingClientRect().height > 0);
+  let titreVu = false;
+  if (h1) { const r = h1.getBoundingClientRect(); const el = document.elementFromPoint(r.left + Math.min(40, r.width / 2), r.top + r.height / 2); titreVu = r.top >= 0 && r.bottom <= innerHeight && !!el && (h1 === el || h1.contains(el)); }
+  // L'île = les boutons de la COQUE en haut à droite (hors de l'écran « Mes comptes » lui-même).
+  const ile = [...document.querySelectorAll('button, a[href]')].filter((x) => !x.closest('[data-ecran-adistance]')).map((x) => x.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0 && r.top < 110 && r.left > innerWidth * 0.7);
+  const inter = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const cibles = [document.querySelector('[data-v4-compte-rangee]'), ...document.querySelectorAll('[data-compte-totaux]')].filter(Boolean).map((x) => x.getBoundingClientRect());
+  const chevauche = ile.some((a) => cibles.some((b) => inter(a, b)));
+  return { rangs, titreKops, titreGroupes, titreVu, nIle: ile.length, chevauche, pourquoi: !!document.querySelector('[data-kops-seul-pourquoi]'), deborde: de.scrollWidth - de.clientWidth };
 }).catch(() => null);
 const attendreQue = async (pg, bon, ms = 40000) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lire(pg); if (e && bon(e)) return e; await attendre(250); } return e; };
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }); } catch (_) {} };
@@ -98,7 +109,6 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
       const e = await attendreQue(pg, (x) => x.rangs.some((r) => r.cle === `vinted:id:${LEA}` && r.ks));
       await attendre(600);
-      await pg.evaluate(() => { window.scrollTo(0, 0); for (const x of document.querySelectorAll('*')) if (x.scrollTop) x.scrollTop = 0; }).catch(() => {}); await attendre(200);
       await photo(pg, `kops-seul-${passe}`);
       const lea = e && e.rangs.find((r) => r.cle === `vinted:id:${LEA}`);
       dit(!!lea && lea.ks === 'kops' && /Kops · achats/.test(lea.txt) && /1 achat · Lu/.test(lea.txt) && !/Kops seul/.test(lea.txt), `${passe} : achat_lea (Kops seulement) ⇒ « Kops · achats » une fois, la rangée dit « 1 achat · Lu … »`, JSON.stringify(lea));
@@ -112,6 +122,8 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       const b = e && e.rangs.find((r) => r.cle === `vinted:id:${B}`);
       dit(!!b && !b.ks && !/Kops/.test(b.txt) && b.groupe === 'vinted', `${passe} : atelier_b reste le compte relié, sans étiquette Kops (rien n’est relié par le pseudo)`, JSON.stringify(b));
       dit(!!e && e.pourquoi, `${passe} : « Pourquoi ? » explique « Kops · achats »`);
+      dit(!!e && e.titreVu && !e.chevauche && (mobile || e.nIle > 0), `${passe} : l’écran s’ouvre en haut, titre « Mes comptes » visible, l’île du haut ne touche ni la 1re rangée ni un interrupteur`, JSON.stringify({ titre: e && e.titreVu, ile: e && e.nIle, chevauche: e && e.chevauche }));
+      dit(!!lea && /Lu à l’instant/.test(lea.txt) && !/cette minute/.test(lea.txt), `${passe} : « Lu à l’instant » (jamais « cette minute-ci »)`, lea && lea.txt);
       // Le « Pourquoi ? » ouvert : la phrase entière.
       const btn = pg.locator('[data-kops-seul-pourquoi] button, [data-kops-seul-pourquoi] summary').first();
       if (await btn.count()) { await btn.scrollIntoViewIfNeeded().catch(() => {}); await btn.click().catch(() => {}); await attendre(500); await photo(pg, `kops-seul-pourquoi-${passe}`); }
