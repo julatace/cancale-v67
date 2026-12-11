@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_robot_conseiller from './it/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './it/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './it/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './it/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -48,6 +49,7 @@ import ecran_enAttente from './it/enAttente.js';
 import ecran_ebayRetourVideo from './it/ebayRetourVideo.js';   // (9 déc., lot ebay-retour-video)
 import ecran_espaceEbay from './it/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_ebayAccompagnement from './it/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
+import ecran_ebayFicheTexte from './it/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
 import ecran_atelierVente from './it/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './it/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './it/avenir.js';
@@ -124,7 +126,8 @@ import ecran_ebayDirect from './it/ebayDirect.js';   // (4 déc., lot ebay-temps
 import ecran_ebayPlus from './it/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
 import ecran_ebayMarketing from './it/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
 import ecran_ebayImpayesFrais from './it/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
-import ecran_ebayPub from './it/ebayPub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import ecran_ebayPub from './it/ebayPub.js';
+import ecran_ebayPublier from './it/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import ecran_serie_selection from './it/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './it/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './it/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -213,6 +216,7 @@ import ecran_actions_ext from './it/actionsExt.js';
 import ecran_ebay_variations from './it/ebayVariations.js';   // (9 déc.) eBay : variantes et stock
 import ecran_ebay_series from './it/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_ebay_photos_sante from './it/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
+import ecran_ebay_europe from './it/ebayEurope.js';   // (9 déc.) eBay : Europe, soldes, authenticité
 import ecran_parrainage20 from './it/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './it/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './it/avisClients.js';   // (1er déc.) avis de vrais clients
@@ -249,6 +253,7 @@ import ecran_ebayConnexion from './it/ebayConnexion.js';
 import ecran_fluide from './it/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
   ...ecran_retrait_guide,
+  ...ecran_robot_conseiller,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -2569,6 +2574,7 @@ export default {
   ...ecran_modelesFiche,
   ...ecran_avant_publier,
   ...ecran_enAttente,
+  ...ecran_ebayFicheTexte,
   ...ecran_atelierVente,
   ...ecran_ebayRetourVideo,
   ...ecran_photoPreuve,
@@ -2612,6 +2618,7 @@ export default {
   ...ecran_ebayMarketing,
   ...ecran_ebayImpayesFrais,
   ...ecran_ebayPub,
+  ...ecran_ebayPublier,
   ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
@@ -2680,6 +2687,7 @@ export default {
   ...ecran_ebay_series,
   ...ecran_ebay_photos_sante,
   ...ecran_ebay_variations,
+  ...ecran_ebay_europe,
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_une_question,

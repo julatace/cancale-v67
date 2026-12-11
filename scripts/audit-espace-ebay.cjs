@@ -34,6 +34,7 @@ const MUTATIONS = {
   'litige-tout': ['src/litigesEcran.js', "  const du = (c) => c && (c.plateforme || 'vinted') === site;", '  const du = () => true;'],
   'rubrique-perdue': ['src/App.jsx', "          {sec==='retours'&&<div", "          {false&&<div"],
   'tete-site': ['src/App.jsx', "{!opts.aller && ['tableau'", "{['tableau'"],
+  'accueil': ['src/ecrans/EspaceEbay.jsx', "useChoixSession('vrm_ebe_partie', 'accueil', VUES)", "useChoixSession('vrm_ebe_partie', 'ventes', VUES)"],
   'sous-titre': ['src/ecrans/EspaceEbay.jsx', "titre={tr('ebe.r.' + r.cle)} fin=\"chevron\"", "titre={tr('ebe.r.' + r.cle)} sous={tr('ebe.r.' + r.cle)} fin=\"chevron\""],
 };
 
@@ -119,12 +120,23 @@ async function juger(racine) {
   dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse)', listees);
   const rubSrc = (tabSrc.match(/function Rubriques\([\s\S]*?\n}\n/) || [''])[0];   // (10 déc.) la règle vaut pour la LISTE des rubriques
   dit(/<LigneListe [^>]*fin="chevron"/.test(rubSrc) && !/sousTitre=|\bsous=\{/.test(rubSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
-  const casesV4 = (espSrc.match(/<DuoCases attrs=\{\{ 'data-ebe-tuiles': '' \}\} cases=\{\[([\s\S]*?)\]\}\/>/) || ['', ''])[1];
-  const clesCases = [...casesV4.matchAll(/\{ cle: '([a-z]+)'/g)].map((m) => m[1]);
-  // (10 déc., Julien : « un onglet eBay dédié ») En ligne · À envoyer · Offres et messages · Versé ce mois, chacune ouvre SA partie.
-  dit(JSON.stringify(clesCases) === JSON.stringify(['enligne', 'expedier', 'echanges', 'mois']) && (casesV4.match(/onClick: \(\) => espace\.onCase\('/g) || []).length === 4, 'V3 quatre cases v4 (en ligne · à envoyer · offres et messages · ce mois), chacune ouvre sa partie', clesCases);
+  // (11 déc. nuit, Julien : « tu peux faire encore mieux ») Chaque nombre UNE fois (§7) : à envoyer, en ligne, offres et messages
+  // sont au bout de LEUR rangée ; les cases ne portent que ce qu'aucune rangée ne dit (à venir, versé du mois, observateurs), SU et
+  // non nul, sans petite courbe ; jamais « Versé · rien lu ».
+  const brAcc = (espSrc.match(/if \(typeof espace\.accueil === 'function'\) \{([\s\S]*?)\n    \}\n/) || ['', ''])[1];
+  const clesCases = [...brAcc.matchAll(/cle: '([a-z]+)'/g)].map((m) => m[1]);
+  dit(brAcc && clesCases.length && clesCases.every((k) => ['avenir', 'mois', 'observateurs'].includes(k)) && !/trace:/.test(brAcc) && !/moisPasLu/.test(brAcc) && /tot > 0/.test(brAcc) && /vm\.eur > 0/.test(brAcc),
+    'V3 les cases de l’accueil : à venir · versé ce mois · observateurs, sus et non nuls, sans courbe — rien que les rangées disent déjà', clesCases);
   const parties = (tabSrc.match(/export const PARTIES = Object\.freeze\(\[([^\]]*)\]\)/) || ['', ''])[1].replace(/['\s]/g, '');
   dit(parties === 'annonces,ventes,echanges,chiffres' && /parEtat: true, retours: rendre\('retours'/.test(tabSrc), 'V3b quatre parties (Annonces · Ventes · Messages · Chiffres) ; Ventes par état, les retours et litiges dans leur case', parties);
+  // (11 déc. nuit, Julien : « nul et incompréhensible ») L'ACCUEIL d'abord : la vue par défaut, UN plein « Publier un article »,
+  // les rangées des parties ; une partie ouverte n'a plus le tableau au-dessus.
+  const accueilSrc = tabSrc.replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+  const vAcc = accueilSrc.slice(accueilSrc.indexOf("corps = partie === 'accueil' ? ("), accueilSrc.indexOf(') : (', accueilSrc.indexOf("corps = partie === 'accueil' ? (")));
+  const vPart = accueilSrc.slice(accueilSrc.indexOf(') : (', accueilSrc.indexOf("corps = partie === 'accueil' ? (")), accueilSrc.indexOf('else corps = ('));
+  const fnAcc = (accueilSrc.match(/const accueil = React\.useCallback\(\(r\) => \{([\s\S]*?)\n  \}, \[/) || ['', ''])[1];
+  dit(/useChoixSession\('vrm_ebe_partie', 'accueil', VUES\)/.test(tabSrc) && (fnAcc.match(/variante="plein"/g) || []).length === 1 && (vAcc.match(/variante="plein"/g) || []).length === 0 && /rendre\('tableau'/.test(vAcc) && /data-ebe-partie-choix/.test(fnAcc) && /valeur=\{valeurs\[k\]\}/.test(fnAcc) && /data-ebe-geste/.test(fnAcc) && !/rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
+    'V3c l’accueil par défaut : le geste du moment, les cases, UN plein « Publier », les rangées avec ce qui attend ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
   dit(/\{!opts\.aller && \['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
 
   // ── A : §3, aucune acceptation automatique ──

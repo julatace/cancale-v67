@@ -9,7 +9,7 @@ export default {
   "erv.annonce": "Anuncio {id}",
   "erv.pasSu": "Devolución no leída en eBay",
   "erv.sansNum": "Ningún N.º vinculado",
-  "erv.sansNumSous": "El SKU del anuncio no señala ninguna ficha: nada se adivina.",
+  "erv.sansNumSous": "La referencia del anuncio no señala ninguna ficha: nada se adivina.",
   "erv.photos.fiche": "Tu ficha",
   "erv.photos.annonce": "El anuncio de eBay",
   "erv.photos.colis": "El paquete",

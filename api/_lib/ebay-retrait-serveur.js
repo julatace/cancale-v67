@@ -79,12 +79,20 @@ export function numeroVenteVinted({ txn, fiches, numeroLu = '' }) {
 
 // ── CE QUI EST À RETIRER (pur) ────────────────────────────────────────────────
 // `ebay` : Map N° → [{ itemId, titre, ligne }] (`annoncesEbayParNumero`) ou null (pas su).
-export function jugerRetraitServeur({ numeros, ebay }) {
+// (9 déc., lot ebay-europe) `familles` : Map N° → Set(ItemID) des copies « Vendre en Europe » (src/ebay/europe.js,
+// `famillesParNumero`) — plusieurs annonces du MÊME N° ne sont permises que si TOUTES sont de la famille rangée à SA
+// publication (même paire, un site chacune) : alors chacune est retirée. Sinon, comme avant : « plusieurs-annonces ».
+export function jugerRetraitServeur({ numeros, ebay, familles = null }) {
   const faire = [], sautes = [];
   if (!ebay || typeof ebay.get !== 'function') return { faire, sautes: (numeros || []).map((numero) => ({ numero, raison: 'annonces-pas-su' })) };
   for (const n of numeros || []) {
     const hits = (ebay.get(n) || []).filter((a) => a && ID_EBAY.test(String(a.itemId || '')));
     if (!hits.length) continue;                                                                  // pas sur eBay : rien à faire
+    const fam = familles && typeof familles.get === 'function' ? familles.get(n) : null;
+    if (hits.length > 1 && fam && hits.every((h) => fam.has(String(h.itemId)))) {
+      for (const h of hits) faire.push({ numero: n, itemId: String(h.itemId), titre: String(h.titre || ''), ligne: String(h.ligne || 'ebay_listings') });
+      continue;
+    }
     if (hits.length > 1) { sautes.push({ numero: n, raison: 'plusieurs-annonces', itemIds: hits.map((h) => String(h.itemId)) }); continue; }
     faire.push({ numero: n, itemId: String(hits[0].itemId), titre: String(hits[0].titre || ''), ligne: String(hits[0].ligne || 'ebay_listings'), ...(hits[0].variante ? { variante: String(hits[0].variante) } : {}) });
   }
@@ -114,7 +122,9 @@ export async function retirerEbayServeur(deps, vente) {
     return { faits, echecs };
   }
   const venteMs = Number(vente.venteMs);
-  const j = jugerRetraitServeur({ numeros: vente.numeros, ebay: vente.ebay });
+  let familles = null;
+  if (typeof deps.lireFamillesEurope === 'function') { try { familles = await deps.lireFamillesEurope(owner); } catch (_) { familles = null; } }
+  const j = jugerRetraitServeur({ numeros: vente.numeros, ebay: vente.ebay, familles });
   for (const s of j.sautes) noter(s);
   if (j.faire.length && vente.mk === undefined) { for (const f of j.faire) noter({ numero: f.numero, itemId: f.itemId, raison: 'numerotation-pas-sue' }); j.faire = []; }
   let reg = null;

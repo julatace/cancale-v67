@@ -1,15 +1,15 @@
 // it · Réglages → eBay → « eBay en direct » (4 déc., lot ebay-temps-reel) — src/ebay/EnDirectEbay.jsx.
 export default {
-  "edirect.titre": "eBay in diretta",
-  "edirect.titre.compte": "eBay in diretta · {compte}",
+  "edirect.titre": "In diretta",
+  "edirect.titre.compte": "In diretta · {compte}",
   "edirect.lib": "Avvisato subito",
   "edirect.pied": "Vendite, offerte e domande eBay. Spento: riletto ogni 15 min.",
   "edirect.lecture": "Lettura da eBay…",
   "edirect.panne": "Non sono riuscito a leggere lo stato — nulla è cambiato",
   "edirect.indispo": "Non ancora pronto sul server: riletto ogni 15 min",
   "edirect.inconnu": "Stato su eBay non letto",
-  "edirect.actif": "Acceso: eBay avvisa VRM subito",
-  "edirect.eteint": "Spento: riletto ogni 15 min",
+  "edirect.actif": "Vendite, offerte e domande appena arrivano",
+  "edirect.eteint": "Spento · riletto ogni 15 min",
   "edirect.partiel": "Acceso in parte su eBay: riaccendilo",
   "edirect.envoi": "Invio a eBay…",
   "edirect.fait.on": "Acceso, verificato su eBay.",
@@ -22,8 +22,10 @@ export default {
   "edirect.sorte.offre": "Offerta",
   "edirect.sorte.message": "Domanda",
   "edirect.reessayer": "Riprova",
-  "edirect.retrait.vinted": "nascosta su Vinted ({n})",
-  "edirect.retrait.lbc": "ritirata da Leboncoin ({n})",
+  "edirect.retrait.vinted": "nascosto su Vinted",
+  "edirect.retrait.lbc": "rimosso da Leboncoin",
   "edirect.retrait.aucun": "nessun altro annuncio da ritirare",
-  "edirect.retrait.pasprouvee": "vendita non provata su eBay: niente ritirato"
+  "edirect.retrait.pasprouvee": "vendita non provata su eBay: niente ritirato",
+  "edirect.retrait.vintedN": "{n} nascosti su Vinted",
+  "edirect.retrait.lbcN": "{n} rimossi da Leboncoin",
 };

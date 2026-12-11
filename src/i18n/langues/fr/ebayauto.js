@@ -273,8 +273,8 @@ export default {
   "eauto.j.groupe.refuse": "{num} : eBay a refusé la modification",
   // (9 déc., lot vinted-vers-ebay) E8 · chaque nouvelle annonce Vinted publiée aussi sur eBay.
   "eauto.vinted.titre": "Vinted vers eBay",
-  "eauto.vinted.lib": "Publier sur eBay chaque nouvelle annonce Vinted",
-  "eauto.vinted.pied": "Seulement une annonce mise en ligne après l'allumage, avec un N°. Jamais deux fois, jamais sous ton plancher. Livraison gérée par eBay, payée par l'acheteur.",
+  "eauto.vinted.lib": "Publier seul sur eBay les nouveaux articles",
+  "eauto.vinted.pied": "Jamais deux fois, jamais sous ton plancher.",
   "eauto.vinted.resume.meme": "Au même prix que sur Vinted",
   "eauto.vinted.resume.plus": "Prix Vinted + {pct} %",
   "eauto.vinted.resume.gratuit": "{prix}, seulement sans frais",

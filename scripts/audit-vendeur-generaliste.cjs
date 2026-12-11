@@ -63,6 +63,7 @@ const PERMIS = [
   ['src/correspondances.js', /./, 'catalogues des sites (LBC_RUBRIQUES, LBC_VALEURS, TABLE_VINTED, requêtes eBay) : libellés exacts des sites'],
   ['src/publier/tables.js', /./, 'catégories VRM neutres ⇄ catégories des sites (familles chaussures/vêtements/…), données de correspondance'],
   ['src/publier/listes.js', /./, 'listes COMPLÈTES du catalogue de dépôt Vestiaire et des marques Leboncoin (relevées sur le site)'],
+  ['src/ebay/europe.js', /^'Pointure EU'$/, '(9 déc., ebay-europe) nom de la caractéristique eBay.fr dans la table de correspondance des sites (`NOMS_ASPECTS`) : une clé du site, jamais affichée'],
   ['src/publier/agent.js', /^'Pointure EU'$/, 'nom du champ LU dans l’annonce eBay (`localizedAspects`) : une clé du site, jamais affichée'],
   ['src/ebay/analyse.js', /^'Pointure( EU)?'$/, 'noms des caractéristiques eBay (Taxonomy) de la famille « taille » que la fiche peut remplir ; données de correspondance, jamais affichées seules (9 déc., lot ebay-analyse)'],
   ['src/publierPartout.js', /^'Pointure'$/, 'nom du champ Leboncoin, seulement quand la catégorie LBC est une catégorie chaussure (`/chaussure/` sur la même ligne)'],
@@ -88,6 +89,12 @@ const PERMIS = [
   ['src/sneakers/stockage.js', /./, 'rangement de la fiche Sneakers d’un N° (module pur, aucun texte affiché)'],
   ['src/aideFiches.js', /^'Tape la référence et la pointure\.'$/, 'fiche d’aide `seul: \'sneakers\'` (sneakers-cote) : montrée seulement à un vendeur de Sneakers (B7)'],
   ['src/nouveautes.js', /^'Référence, pointure et cote de tes ventes'$/, 'nouveauté `pour: \'sneakers\'` (sneakers-cote) : montrée seulement à un vendeur de Sneakers (`pourSonMot`)'],
+  // ── (9 déc., ebay-fiche-texte) Titres eBay, pointures par table de marque, réponses d'une paire (src/ebay/titre*.js, pointures*.js).
+  ...['src/ebay/pointuresReponses.js', 'src/ebay/titre.js', 'src/ebay/titreFeuille.jsx', 'src/ecrans/Ebay.jsx'].map((f) => [f, /^'(?:\.\.?\/)(?:ebay\/)?pointures\.js'$/, 'chemin du module des tables de pointures (un `import`, jamais affiché)']),
+  ['src/ebay/titreSources.js', /^'\.\.\/sneakers\/(?:stockage|reference)\.js'$/, 'chemin d’un module du lot Sneakers (un `import`, jamais affiché)'],
+  ['src/ebay/pointuresReponses.js', /^'Longueur de semelle intérieure : \{cm\} cm\.'$/, 'phrase de la semelle saisie : le champ n’existe que chez Sneakers (InfosPaire.jsx, `sn`) ; ReponsesQuestion.jsx retire « Semelle » hors Sneakers'],
+  ['src/i18n/langues/fr/ebayFicheTexte.js', /^"ebft\.rep\.(mesures|manque\.semelle)"/, 'clés appelées par leur nom calculé (`ebft.rep.` + id) : ReponsesQuestion.jsx retire le modèle « mesures » hors Sneakers', 'ligne'],
+  ['src/nouveautes.js', /^'eBay : titres au maximum, pointures exactes'$/, 'nouveauté `pour: \'sneakers\'` (ebay-fiche-texte) : montrée seulement à un vendeur de Sneakers (`pourSonMot`)'],
 ];
 const MOTS = /\b(chaussures?|baskets?|sneakers?|pointures?|semelles?|lacets?)\b/i;
 // Les exemples de baskets (S3) et les fichiers qui ne contiennent que des LISTES de lecture
@@ -199,6 +206,7 @@ async function verifier(racine, { muet = false } = {}) {
         { const k = cleDeLigneDico(rel, l); if (k && cleGardee(k)) continue; }
         if (lits.length >= 4 && !/placeholder|titre=|title=|setErreur/.test(l)) continue;   // une liste de lecture (marques, modèles)
         if (rel === 'src/liaisonAchat.js' && x === "'air jordan'" && /^US_EU\.jordan = US_EU\.nike; US_EU\['air jordan'\] = US_EU\.nike;$/.test(l.trim())) continue;   // (26 nov.) clé de la table des pointures US→EU par marque (lecture d'un titre), pas un exemple
+        if (rel === 'src/ebay/titre.js' && x === "'air jordan'" && /^const motsMarque = .*\['air jordan', 'jordan'\]/.test(l.trim())) continue;   // (9 déc.) mots de la marque RETIRÉS d'un titre (lecture), pas un exemple
         if (rel === 'src/FacturePro.jsx' && /^'Nike Air Max 90 — taille 42 \(exemple\)'$/.test(x) && /deps\.vendActuel\(\) !== 'sneakers'/.test(l0(f))) continue;   // remplacé hors Sneakers
         marques.push(`${rel}:${i + 1} ${x.slice(0, 90)}`);
       }

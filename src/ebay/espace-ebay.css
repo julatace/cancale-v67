@@ -129,6 +129,15 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
      ouverte. Les écrans eBay de l'app qu'une partie monte gardent leur dessin ; leur gouttière est ramenée à celle de la v4 (22),
      pour que tout tombe sur le bord des cases. « Plus » ferme l'écran. Rien n'a de hauteur qui dépend de la lecture. */
   :root:root body .vrm-ebe-parties { margin: 0 0 18px !important; scroll-margin-top: 72px; }
+  /* (11 déc. nuit) L'accueil : UN plein « Publier un article » entre les cases et les rangées, détaché des deux. */
+  :root:root body .vrm-ebe-publier { margin: 4px 0 18px !important; }
+  /* (11 déc. nuit) Le geste du moment (une vente à envoyer) en tête ; « 1 à envoyer » en gras au bout de la rangée Ventes. */
+  :root:root body .vrm-ebe [data-ebe-geste].n-v3-liste { margin: 0 0 18px !important; }
+  :root:root body .vrm-ebe [data-ebe-valeur-forte] { font-weight: 700; color: var(--n-v3-encre); }
+  /* Un vendeur NEUF : une phrase, puis le plein. */
+  :root:root body .vrm-ebe-neuf { margin: 10px 0 20px; }
+  :root:root body .vrm-ebe-neuf-titre { margin: 0; font: 700 24px/30px var(--n-police); color: var(--n-v3-encre); letter-spacing: -.01em; }
+  :root:root body .vrm-ebe-neuf-sous { margin: 6px 0 0; font-size: 15px; line-height: 21px; color: var(--n-v3-gris); }
   /* Les quatre parties tiennent sur UNE ligne à 390 (quatre parts égales, jamais un mot coupé ni une partie hors de l'écran). */
   :root:root body .vrm-ebe-parties .n-v3-capsule { margin: 0 !important; }
   :root:root body .vrm-ebe-parties .n-v3-capsule-choix { flex: 1 1 0 !important; min-width: 0 !important; padding: 0 4px !important; white-space: nowrap !important; }
@@ -351,7 +360,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
     :root:root body .vrm-ebe-titre-ordi { display: flex !important; align-items: baseline !important; gap: 14px !important; margin: 8px 0 22px !important; }
     :root:root body .vrm-ebe-titre-ordi h1 { margin: 0 !important; font: 700 34px/41px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -.01em; }
     :root:root body .vrm-ebe-titre-ordi > span { font-size: 15px !important; color: var(--n-v3-gris) !important; }
-    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: auto !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
+    /* (11 déc. nuit) le « ⋯ » juste après le nom du compte : à droite, l'île flottante de l'app (loupe, cloche) le couvrait. */
+    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: 4px !important; align-self: center !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
     :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
     /* « Plus » : une grille d'entrées, pas une longue pile. */
     :root:root body .vrm-ebe-plus [data-ebe-rubriques="principales"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 0 !important; }
@@ -484,9 +494,10 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   /* (10 déc. fin d'après-midi) À L'ORDINATEUR (≥ 1200) : les quatre cases (2 × 2) et « Pour bien réussir » côte à côte — les
      menus rangés à côté, la liste des ventes remonte sous la ligne de flottaison ; le « ⋯ » du titre est un ROND. */
   :root:root:root:root:root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { border-radius: 50% !important; width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; }
+  /* (11 déc. nuit) côte à côte seulement quand « Pour bien réussir » est là (départ pas fini) ; sinon les quatre cases sur une rangée. */
   @media (min-width: 1200px) {
-    :root:root body .vrm-ebe .vrm-ebe-jour { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 34px !important; align-items: start !important; margin: 0 0 30px !important; }
-    :root:root body .vrm-ebe .vrm-ebe-jour > [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
+    :root:root body .vrm-ebe .vrm-ebe-jour:has(> .ebr) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 34px !important; align-items: start !important; margin: 0 0 30px !important; }
+    :root:root body .vrm-ebe .vrm-ebe-jour:has(> .ebr) > [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
     :root:root body .vrm-ebe .vrm-ebe-jour > .ebr { margin: 0 !important; }
     :root:root body .vrm-ebe .vrm-ebe-jour > .ebr .ebr-tete { margin-top: 0 !important; }
   }
@@ -508,3 +519,38 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   @media (max-width: 420px) { :root:root body [data-ebay-fete-place] .efete-actions > :first-child .n-bouton-texte, :root:root body [data-ebay-fete-place] .efete-actions > :first-child > span:last-child { font-size: 14px; } }
   @media (min-width: 760px) { :root:root body .sj-alertes[data-ebay-fete-place] { left: auto !important; right: 24px !important; bottom: 24px !important; width: 520px !important; } }
 }
+/* ── (9 déc., eBay « de ouf ») Vendre en Europe · Soldes · Authenticité garantie (src/ebay/VendreEurope.jsx,
+   SoldesEbay.jsx, AuthenticiteEbay.jsx). Jetons natifs seulement ; aucun ambre ni orange (src/CLAUDE.md) : un geste à
+   faire = l'encre en gras ; « garantie » = la pastille verte (fait / prêt) ; un échec = l'encre en gras, jamais le rouge.
+   Cibles 44 px ; rien ne déborde (textes coupés ou repliés). */
+.ebt-ouf { display: grid; gap: 22px; min-width: 0; margin-top: 16px; }
+.ebt-ouf > section { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ebt-ouf > section > *, .ebt-soldes-reglages > * { min-width: 0; max-width: 100%; }
+.ebt-europe-feuille { display: grid; gap: 14px; padding: 4px var(--n-marge, 16px) 12px; min-width: 0; }
+.ebt-europe-trad, .ebt-europe-verif { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.ebt-europe-note, .ebt-europe-verif > span { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); }
+.ebt-europe-msg { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 700; color: var(--n-encre); }
+.ebt-europe-champ { display: grid; gap: 6px; min-width: 0; font-size: 13px; color: var(--n-encre-2); }
+.ebt-europe-champ .ebt-europe-saisie { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.4;
+  color: var(--n-encre); background: var(--n-carte-2); border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 10px; }
+textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
+.ebt-europe-champ .ebt-europe-saisie:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+.ebt-europe-aspects { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ebt-europe-aspects legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+.ebt-soldes-reglages { display: grid; gap: 12px; padding: 12px 16px; min-width: 0; }
+.ebt-soldes-prix { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ebt-soldes-prix s { color: var(--n-encre-2); font-weight: 400; margin-right: 4px; }
+.ebt-ag-badge { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: var(--n-vert); background: var(--n-vert-fond); box-shadow: inset 0 0 0 1px var(--n-vert-bord); white-space: nowrap; }
+.ebt-ag-parcours { display: grid; gap: 8px; margin: 8px var(--n-marge, 16px) 12px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte-2); min-width: 0; }
+.ebt-ag-parcours-titre { margin: 0; font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+.ebt-ag-parcours ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ebt-ag-parcours li { display: flex; align-items: center; gap: 10px; min-height: 28px; min-width: 0; font-size: 14px; color: var(--n-encre); }
+.ebt-ag-point { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--n-encre-3, var(--n-encre-2)); }
+.ebt-ag-parcours li[data-ag-etape-etat="fait"] .ebt-ag-point { background: var(--n-vert); box-shadow: none; }
+.ebt-ag-parcours li[data-ag-etape-etat="encours"] .ebt-ag-point { background: var(--n-teal); box-shadow: none; }
+.ebt-ag-parcours li[data-ag-etape-etat="echec"] .ebt-ag-point { background: var(--n-encre); box-shadow: none; }
+.ebt-ag-etape-nom { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ebt-ag-etape-etat { flex-shrink: 0; font-size: 13px; color: var(--n-encre-2); }
+.ebt-ag-parcours li[data-ag-etape-etat="echec"] .ebt-ag-etape-etat, .ebt-ag-resultat { font-weight: 700; color: var(--n-encre); }
+.ebt-ag-resultat { margin: 0; font-size: 13px; line-height: 1.4; }
