@@ -50,7 +50,9 @@ estampillée d'un autre compte ou dans le futur, deux paires présentes sous un 
   (`CoherencePanneau`). Journal sur l'appareil (`vrm_coherence`), aucune écriture en base.
 - Côté serveur : `api/_lib/coherence-base.js` (23 mesures, lectures projetées), greffé
   sur le contrôle de nuit (`api/_lib/controle-nuit.js`, contrôle `coherence-donnees`,
-  cron du matin — aucune fonction `api/` de plus). N'enregistre que « clé·nombre ».
+  cron du matin — aucune fonction `api/` de plus). N'enregistre que « clé·nombre ». La nuit, il ne lit PAS
+  les trois listes lourdes (ventes, achats, annonces entières : budget du cron, `audit-charge-milliers`,
+  `audit-rappels-paire`) — leurs mesures restent « pas su » la nuit, la mesure à la demande les lit.
 - Audit réel rejouable : `scripts/mesure-coherence-reelle.cjs` (clé de service en
   variable d'environnement, GET projetés seulement, n'imprime que des comptages). Le nom
   demandé `audit-donnees-reelles.cjs` était déjà pris (gardien des adresses, 2 déc.).

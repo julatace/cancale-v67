@@ -204,10 +204,14 @@ export function calculerCoherence(L, maintenant = Date.now()) {
 }
 
 // Les lectures. `lireTout(chemin)` rend un tableau, ou null (pas su).
-export async function lireCoherence({ lireTout }) {
-  const cles = Object.keys(LECTURES);
+// `leger` (le contrôle de nuit, dans le budget du cron du matin) : sans les trois listes lourdes (ventes,
+// achats, annonces entières) — leurs mesures restent « pas su » la nuit ; `scripts/mesure-coherence-reelle.cjs` les lit
+// à la demande. Le cron ne lit les achats que par `select=id,orders:…` (audit-rappels-paire) et tient ~21 Mo par gros vendeur.
+export const LOURDES = Object.freeze(['ventes', 'achats', 'annonces']);
+export async function lireCoherence({ lireTout, leger = false }) {
+  const cles = Object.keys(LECTURES).filter((k) => !leger || !LOURDES.includes(k));
   const res = await Promise.all(cles.map((k) => Promise.resolve().then(() => lireTout(LECTURES[k])).catch(() => null)));
-  return Object.fromEntries(cles.map((k, i) => [k, Array.isArray(res[i]) ? res[i] : null]));
+  return { ...Object.fromEntries(Object.keys(LECTURES).map((k) => [k, null])), ...Object.fromEntries(cles.map((k, i) => [k, Array.isArray(res[i]) ? res[i] : null])) };
 }
 
 // Pour le contrôle de nuit : les mesures en défaut, « clé·n » (des nombres seulement).

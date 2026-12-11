@@ -200,7 +200,7 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
   // 9. (11 déc., lot coherence-donnees) Les données qui se contredisent (api/_lib/coherence-base.js) : « clé·n ».
   valeurs['coherence-donnees'] = null;
   try {
-    const L = await lireCoherence({ lireTout });
+    const L = await lireCoherence({ lireTout, leger: true });
     valeurs['coherence-donnees'] = defautsCoherence(calculerCoherence(L, maintenant).mesures);
   } catch (_) { valeurs['coherence-donnees'] = null; }
   if (valeurs['coherence-donnees'] == null) raisons['coherence-donnees'] = 'tes données n’ont pas pu être lues';
