@@ -23,7 +23,7 @@ import { agirMaintenant, useFaitsAgir, envoyerSerie } from '../agir/porte.js';
 import { pauseLbcAgir } from '../agir/Agir.jsx';
 import { porteDe } from '../gestesSites.js';
 import { NUM_RETRAIT_LIEN } from './lien.js';
-import { AUTH, SUPABASE_URL, sbAuth, load, save, appelEbay, corpsCompteEbay, onCloudReady } from '../App.jsx';
+import { AUTH, SUPABASE_URL, sbAuth, load, save, appelEbay, corpsCompteEbay, onCloudReady, poserPendingBordPrint } from '../App.jsx';
 import './retrait.css';
 
 const eur = (c) => (Number.isInteger(c) && c > 0 ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '');
@@ -125,12 +125,13 @@ async function retirerUne(l, v) {
 }
 
 // ── LES PIÈCES ──────────────────────────────────────────────────────────────────────────────────────────────────────
-function Compte({ l }) {
+// `site` : le nom du site après le compte (la confirmation) ; sur la ligne d'une annonce, le site est déjà en tête de ligne.
+function Compte({ l, site = true }) {
   const nom = l.compteNom || NOM_SITE[l.site];
   return (
     <span className="rpg-compte" data-rpg-compte={l.site}>
       <span className="rpg-avatar" aria-hidden="true">{String(nom).trim().charAt(0).toUpperCase() || '?'}<span className="rpg-avatar-site">{LETTRE[l.site]}</span></span>
-      <span className="rpg-compte-txt"><b className="vrm-sensible">{nom}</b><small>{NOM_SITE[l.site]}</small></span>
+      <span className="rpg-compte-txt"><b className="vrm-sensible">{nom}</b>{site ? <small>{NOM_SITE[l.site]}</small> : null}</span>
     </span>
   );
 }
@@ -151,14 +152,22 @@ function Schema({ site }) {
 
 function motDe(l, envoi) {
   if (envoi === 'encours') return tr('rpg.etat.encours.' + l.site);
-  if (l.etat === 'vu') return tr('rpg.mot.' + l.mot);
+  if (l.etat === 'vu') return tr('rpg.ligne.' + l.mot);
   if (l.etat === 'note') return tr('rpg.etat.note');
   if (l.etat === 'verifier') return tr('rpg.etat.verifier');
   if (l.etat === 'pasSur') return tr('rpg.etat.pasSur');
   if (l.etat === 'aToi') return tr('rpg.etat.aToi');
-  // « Encore en ligne » est déjà l'en-tête du groupe (§7 : une phrase répétée sur chaque ligne n'en est qu'une) : le rond
-  // pointillé le montre ; le lecteur d'écran l'entend quand même.
-  return <span className="n-lu-seul">{tr('rpg.etat.enLigne')}</span>;
+  // (11 déc.) La ligne dit le SITE puis ce qui s'y passe (« Leboncoin · encore en ligne ») : sans le mot, « Leboncoin » seul
+  // à côté d'un prix se lisait « vendue sur Leboncoin » (capture de Julien).
+  return tr('rpg.ligne.enLigne');
+}
+// (11 déc.) L'en-tête dit, sans ambiguïté, où c'est vendu (le titre) et ce que VRM a fait ailleurs (la ligne dessous) :
+// « 55 € · annonce Leboncoin mise en pause » (une annonce), « 55 € · retirée de 3 autres sites » (plusieurs).
+function ceQuiEstFait(v) {
+  const vus = v.lignes.filter((l) => l.etat === 'vu');
+  if (!vus.length) return '';
+  if (vus.length === 1 && v.lignes.length === 1) return tr('rpg.tete.' + (vus[0].mot || 'retiree'), { site: NOM_SITE[vus[0].site] });
+  return tr('rpg.tete.n', { n: vus.length });
 }
 
 // UNE annonce : photo, « Modèle · taille », N°, compte, prix ; et, quand c'est à lui, le pas à pas.
@@ -171,13 +180,13 @@ function Ligne({ l, v, envoi, ouvert, onOuvrir, onFait, anime }) {
     <li className={'rpg-ligne' + (anime ? ' rpg-vient' : '')} data-rpg-ligne={l.site} data-rpg-id={l.id} data-rpg-etat={etat} data-rpg-porte={raisonPorte(l) || undefined} data-rpg-pas-sur={l.pasSur ? '1' : undefined}>
       <button type="button" className="rpg-ligne-tete" onClick={guide ? onOuvrir : undefined} aria-expanded={guide ? !!ouvert : undefined} disabled={!guide} aria-label={`${NOM_SITE[l.site]} · ${titreTaille(l.titre || v.titre, v.taille)} · ${motDe(l, enCours ? 'encours' : null)}`}>
         <span className="rpg-photo" aria-hidden="true">{l.photo || v.photo ? <img src={l.photo || v.photo} alt="" loading="lazy" decoding="async"/> : null}</span>
+        {/* (11 déc., Julien : « je l'ai pas vendu sur lbc mais sur Vinted ») Plus de PRIX sur la ligne d'un site où l'annonce est
+            retirée : le prix d'une annonce retirée se lisait comme une vente. D'abord le site et ce qui s'y passe, puis le compte
+            (en entier), puis le titre de CETTE annonce (pour savoir laquelle). */}
         <span className="rpg-ligne-milieu">
+          <span className="rpg-ligne-site"><b>{NOM_SITE[l.site]}</b><span aria-hidden="true"> · </span><span className="rpg-mot" data-rpg-mot={l.etat === 'vu' ? l.mot : l.etat}>{motDe(l, enCours ? 'encours' : null)}</span></span>
+          <Compte l={l} site={false}/>
           <span className="rpg-ligne-titre">{titreTaille(l.titre || v.titre, v.taille)}</span>
-          <Compte l={l}/>
-        </span>
-        <span className="rpg-ligne-droite">
-          {eur(l.prixC) ? <span className="rpg-prix">{eur(l.prixC)}</span> : null}
-          <span className="rpg-mot" data-rpg-mot="">{motDe(l, enCours ? 'encours' : null)}</span>
         </span>
         <Coche etat={etat}/>
       </button>
@@ -257,26 +266,29 @@ export function FeuilleRetrait({ num, onFermer }) {
   const premierAToi = aToi[0] || null;
   const surOrdi = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches;
   const pied = v.fini
-    ? <button type="button" className="sb-btn-plein rpg-plein" onClick={() => { onFermer(); aller('?tab=colis'); }} data-rpg-imprimer="">{tr('rpg.imprimer')}</button>
+    // (11 déc.) « Imprimer le bordereau » IMPRIME celui de CETTE paire (par son N°) : Ventes prend la demande (`num`) et ouvre
+    // l'aperçu de son seul bordereau ; avant, il menait à Colis sans rien imprimer.
+    ? <button type="button" className="sb-btn-plein rpg-plein" onClick={() => { poserPendingBordPrint({ num: v.num }); onFermer(); aller('?tab=ventes'); }} data-rpg-imprimer="">{tr('rpg.imprimer')}</button>
     : aMoi.length
       ? <button type="button" className="sb-btn-plein rpg-plein" onClick={() => setConfirme(true)} data-rpg-pour-moi={aMoi.length}>{tr('rpg.pourMoi')}</button>
       : lu && premierAToi && premierAToi.lien
         ? <a className="sb-btn-plein rpg-plein" href={premierAToi.lien} target="_blank" rel="noreferrer" data-rpg-ouvrir-site={premierAToi.site}>{tr('rpg.ouvrirSite', { site: NOM_SITE[premierAToi.site] })}</a>
         : <button type="button" className="sb-btn-plein rpg-plein" disabled aria-disabled="true" data-rpg-attente="">{tr('rpg.attente')}</button>;
   return (
-    <Feuille ouverte onFermer={onFermer} detente="pleine" className={'rpg-feuille' + (anime ? ' rpg-anime' : '')} attrs={{ 'data-rpg-feuille': v.num, 'data-rpg-fini': v.fini ? '1' : '0', 'data-rpg-fait': fait, 'data-rpg-total': v.total }} pied={pied}>
+    <Feuille ouverte onFermer={onFermer} detente="auto" className={'rpg-feuille' + (anime ? ' rpg-anime' : '')} attrs={{ 'data-rpg-feuille': v.num, 'data-rpg-fini': v.fini ? '1' : '0', 'data-rpg-fait': fait, 'data-rpg-total': v.total }} pied={pied}>
       {v.fini ? (
         <div className="rpg-fin" data-rpg-fin="">
           <span className="rpg-fin-coche" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
-          <h2 className="rpg-fin-titre">{tr('rpg.fini')}</h2>
-          <p className="rpg-fin-sous">{[titreTaille(v.titre, v.taille), tr('rpg.vendueSur', { site: v.venduSur || '—' }), eur(v.venteC)].filter(Boolean).join(' · ')}</p>
+          <h2 className="rpg-fin-titre">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}</h2>
+          <p className="rpg-fin-sous rpg-vendue">{[eur(v.venteC), ceQuiEstFait(v)].filter(Boolean).join(' · ')}</p>
+          <p className="rpg-fin-paire">{[titreTaille(v.titre, v.taille), v.num ? 'N°' + v.num : ''].filter(Boolean).join(' · ')}</p>
         </div>
       ) : (
         <div className="rpg-tete">
           <span className="rpg-grande-photo" aria-hidden="true">{v.photo ? <img src={v.photo} alt="" decoding="async"/> : null}</span>
           <span className="rpg-tete-txt">
-            <h2 className="rpg-titre">{titreTaille(v.titre, v.taille)}</h2>
-            <span className="rpg-vendue">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}{eur(v.venteC) ? <> · <b>{eur(v.venteC)}</b></> : null}</span>
+            <h2 className="rpg-titre">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}</h2>
+            <span className="rpg-vendue">{eur(v.venteC) ? <><b>{eur(v.venteC)}</b> · </> : null}{titreTaille(v.titre, v.taille)}</span>
             <Plaque numero={v.num}/>
           </span>
         </div>
@@ -331,8 +343,10 @@ export function CarteRetraits({ marge = false } = {}) {
             <button key={v.num} type="button" className="rpg-carte-l" onClick={() => setNum(v.num)} data-rpg-carte-num={v.num} data-rpg-carte-fini={v.fini ? '1' : '0'}>
               <span className="rpg-photo" aria-hidden="true">{v.photo ? <img src={v.photo} alt="" loading="lazy" decoding="async"/> : null}</span>
               <span className="rpg-ligne-milieu">
-                <span className="rpg-ligne-titre">{v.fini ? tr('rpg.fini') : tr('rpg.vendueSur', { site: v.venduSur || '—' })}</span>
-                <small className="rpg-carte-sous">{titreTaille(v.titre, v.taille)}</small>
+                {/* (11 déc.) La carte dit d'abord où c'est VENDU ; une fois fini, ce que VRM a fait ailleurs (jamais « Retirée partout »
+                    seul, qui se lisait comme une vente sur l'autre site). */}
+                <span className="rpg-ligne-titre">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}</span>
+                <small className="rpg-carte-sous">{[v.fini ? ceQuiEstFait(v) : '', titreTaille(v.titre, v.taille)].filter(Boolean).join(' · ')}</small>
               </span>
               <span className="rpg-carte-progres" data-rpg-carte-progres={`${v.fait}/${v.total}`}>{tr('rpg.progres', { fait: v.fait, total: v.total })}</span>
             </button>
