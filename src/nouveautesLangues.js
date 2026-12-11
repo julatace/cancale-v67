@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le novità arrivano in alto', 'Toccala: si apre la sua schermata, la novità evidenziata.'],
     de: ['Neuigkeiten erscheinen oben', 'Antippen: der Bildschirm öffnet sich, das Neue umrandet.'],
   },
+  'imprimer-retiree': {
+    en: ['Printing works, “sold on” is unambiguous', 'The Print button responds; the sheet says where it sold.'],
+    es: ['Imprimir funciona, «vendido en» sin ambigüedad', 'El botón Imprimir responde; la hoja dice dónde se vendió.'],
+    it: ['La stampa funziona, «venduto su» senza ambiguità', 'Il pulsante Stampa risponde; il foglio dice dove è venduto.'],
+    de: ['Drucken klappt, „verkauft auf“ ist eindeutig', 'Der Drucken-Knopf reagiert; das Blatt sagt, wo verkauft wurde.'],
+  },
   'ebay-relie-v4': {
     en: ['eBay connected: readings and money in rows', 'An eBay sale seen just now is removed elsewhere.'],
     es: ['eBay conectado: lecturas y dinero en filas', 'Una venta de eBay vista al instante se retira en otros sitios.'],
