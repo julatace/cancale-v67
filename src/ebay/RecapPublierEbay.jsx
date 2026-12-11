@@ -21,11 +21,15 @@ function valeurLigne(l) {
       const base = tr('epubl.ligne.titre.compte', { n: String(v.n), max: String(v.max) });
       return (v.manquants || []).length ? base + ' · ' + tr('epubl.ligne.titre.manque', { liste: v.manquants.map((m) => tr('epubl.ligne.titre.' + m.quoi, { v: m.valeur })).join(', ') }) : base;
     }
-    case 'prix': return v.prix == null ? (v.tape || '—') : tr('epubl.ligne.prix.v', { prix: eur(v.prix) });
+    case 'prix': {
+      if (v.prix != null) return tr('epubl.ligne.prix.v', { prix: eur(v.prix) });
+      const lu = Number(String(v.tape == null ? '' : v.tape).replace(',', '.'));
+      return String(v.tape || '').trim() && Number.isFinite(lu) && lu > 0 ? tr('epubl.ligne.prix.v', { prix: eur(lu) }) : (v.tape || '—');
+    }
     case 'etat': return v.etat || '—';
     case 'categorie': return v.nom || '—';
     case 'aspects': return v.n ? ((v.liste || []).length ? v.liste.join(' · ') : tr('epubl.ligne.aspects.v', { n: v.n })) : '—';
-    case 'livraison': return v.mode === 'politique' ? (v.nom ? tr('epubl.ligne.livraison.politique', { nom: v.nom }) : '—') : tr('epubl.ligne.livraison.geree');
+    case 'livraison': return v.mode === 'politique' ? (v.nom ? tr('epubl.ligne.livraison.politique', { nom: v.nom }) : tr('epubl.liv.mode.politique')) : tr('epubl.ligne.livraison.geree');
     case 'site': return v.compte ? tr('epubl.ligne.site.compte', { site: v.site, compte: v.compte }) : tr('epubl.ligne.site.v', { site: v.site || '—' });
     case 'offre': return tr('epubl.ligne.offre.v', { accepte: eur(v.accepte) }) + (v.refuse != null ? ' · ' + tr('epubl.ligne.offre.refuse', { refuse: eur(v.refuse) }) : '');
     case 'numero': return v.numero ? tr('epubl.ligne.numero.v', { numero: v.numero, sku: v.sku }) : tr('epubl.ligne.numero.aucun');
