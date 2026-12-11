@@ -445,6 +445,7 @@ export default {
   "commun.retour": "Zurück",
   // ── visuels (11 nov., lot visuels-reseaux)
   "visuels.titre": "Social-Bild",
+  "geste.morceauRate": "Konnte nicht geöffnet werden: Verbindung prüfen und erneut versuchen.",
   "visuels.titreLot": "Neu diese Woche",
   "visuels.format": "Format",
   "visuels.format.carre": "Quadrat",
