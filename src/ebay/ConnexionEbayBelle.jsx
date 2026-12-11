@@ -131,10 +131,11 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
         </span>
         <h3 className="ecx-retour-titre">{titre}</h3>
         <p className="ecx-phrase">{ok ? tr('ecx.ok.verifie') : tr('ebay.cx.err.' + code + '.geste')}</p>
-        {ok && pseudo && (marcheLu(lu) || cleType(lu)) ? (
+        {/* En lecture : la place gardée (squelette) ; lu : seulement ce qu'eBay a rendu (jamais « — »). */}
+        {ok && pseudo && (lu === undefined || marcheLu(lu) || cleType(lu)) ? (
           <div className="ecx-rep" data-ecx-retour-compte={pseudo}>
-            {marcheLu(lu) ? ligne('site', tr('ecx.site'), marcheLu(lu)) : null}
-            {cleType(lu) ? ligne('type', tr('ecx.statut'), tr(cleType(lu))) : null}
+            {lu === undefined || marcheLu(lu) ? ligne('site', tr('ecx.site'), marcheLu(lu)) : null}
+            {lu === undefined || cleType(lu) ? ligne('type', tr('ecx.statut'), cleType(lu) ? tr(cleType(lu)) : '') : null}
           </div>
         ) : null}
         {!ok && code === 'autre' && retour && retour.raison ? <Pourquoi><p>{tr('ebay.cx.err.detail', { detail: String(retour.raison).slice(0, 120) })}</p></Pourquoi> : null}

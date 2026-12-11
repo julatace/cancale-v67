@@ -52,6 +52,7 @@ const DELAI_EBAY = Number(process.env.BANC_EBAY_DELAI) || 0;
 const iB = process.argv.indexOf('--blocs');
 const BLOCS = iB > 0 ? new Set(process.argv[iB + 1].split(',').map(Number)) : null;
 const iT = process.argv.indexOf('--taille');
+const ANCIEN = process.env.BANC_REGLE_ANCIEN === '1';
 const TAILLES = [{ width: 390, height: 844 }, { width: 1512, height: 950 }].filter((v) => iT < 0 || String(v.width) === process.argv[iT + 1]);
 const CAPTURES = path.join(os.tmpdir(), 'banc-ebay-regle-offre');
 fs.mkdirSync(CAPTURES, { recursive: true });
@@ -352,6 +353,9 @@ async function ouvrirFiche(pg, id) {
   await pg.waitForSelector(`[data-ebay-fiche="${id}"]`, { timeout: 5000 });
 }
 async function ouvrirFiches(pg) {
+  // (11 déc., v4) « Fiche de l'annonce » ouvre la fiche de l'article (plein écran au téléphone, volet à l'ordinateur), UNE à la fois :
+  // on n'en ouvre aucune ici (le bloc 0 juge la règle dans la fiche, annonce par annonce).
+  if (!ANCIEN) return;
   for (let k = 0; k < 40; k++) {
     const bt = pg.locator('[data-ebay-carte-plus][aria-expanded="false"]');
     if (!(await bt.count())) break;
@@ -360,16 +364,18 @@ async function ouvrirFiches(pg) {
 }
 async function allerAnnonces(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' });
-  // (11 déc., v4) Au téléphone, l'écran eBay entier (annonces et leurs règles) s'ouvre par Annonces › « ⋯ » › « Tout l'écran eBay »
-  // (`?tab=plat_ebay` y mène aux Ventes) — le chemin d'un vendeur.
-  if ((pg.viewportSize() || { width: 1512 }).width < 700) {
+  // (11 déc., v4) L'écran eBay entier (annonces et leurs règles) s'ouvre par Annonces › « ⋯ » › « Tout l'écran eBay »
+  // (`?tab=plat_ebay` mène aux Ventes) — le chemin d'un vendeur.
+  {
     await pg.waitForTimeout(1200);
     if (!(await pg.$('#vrm-sel-compte-ebay'))) {
       await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
       await pg.waitForTimeout(1200);
       const vu = (q) => pg.locator(q).filter({ visible: true }).first();
-      if (!(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) { await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }
+      const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
+      if (tel && !(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) { await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }
+      if (!(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) { await vu('[data-eg-actions]').click({ timeout: 8000 }).catch(() => {}); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
       await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 }).catch(() => {});
     }
   }
@@ -379,6 +385,7 @@ async function allerAnnonces(pg) {
   // (6 nov.) La règle d'offre vit dans la FICHE de chaque annonce (« … ») : le
   // banc les ouvre toutes avant de lire, comme Julien touche « … ».
   await ouvrirFiches(pg);
+  if (!ANCIEN) return;   // (11 déc.) aucune fiche ouverte (voir ouvrirFiches)
   // (11 octobre) Le VERDICT des ventes, rendu — jamais un délai : tant que les
   // ventes ne sont pas vérifiées, l'app grise « Définir / Modifier » (à raison).
   // Une attente fixe de 1,2 s faisait cliquer un bouton encore grisé quand la
@@ -435,6 +442,27 @@ async function finPage(pg, errs, quoi) {
     const bloc = (n) => !BLOCS || BLOCS.has(n);
     for (const vp of TAILLES) {
       const T = `${vp.width} px`;
+      // ── 0. (11 déc., v4) La fiche d'UNE annonce dit SA règle (connue · aucune · pas su), au téléphone et à l'ordinateur. Les blocs
+      // 1-16 supposent toutes les fiches ouvertes à la fois dans la liste (le dessin d'avant la v4, rouge sur main depuis) : ils ne
+      // tournent qu'avec BANC_REGLE_ANCIEN=1, le temps d'être portés fiche par fiche.
+      if (!ANCIEN) {
+        for (const [k, attendu] of [['A1', 'connue'], ['A2', 'aucune'], ['A3', 'pas-su']]) await essaie(`[0] ${T} fiche ${k}`, async () => {
+          const { ctx, pg, errs } = await ouvrir(b, vp);
+          await allerAnnonces(pg);
+          await pg.locator(`[data-ebay-carte-plus="${A[k]}"]`).filter({ visible: true }).first().click({ timeout: 10000 });
+          await pg.waitForSelector(`[data-regle-offre-ligne="${A[k]}"]`, { timeout: 10000 });
+          await pg.waitForFunction(() => !document.querySelector('[data-regle-bloquee="en-cours"]'), null, { timeout: 30000 });
+          await pg.waitForTimeout(400);
+          const e = (await etats(pg))[A[k]] || null;
+          const vu = await pg.$eval(`[data-regle-offre-ligne="${A[k]}"]`, (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).catch(() => false);
+          const bon = k === 'A1' ? e && e.accepte === '72.00' && e.refuse === '60.00' : k === 'A2' ? e && !/€/.test(e.txt) : e && e.raison === 'jamais';
+          dit(!!e && e.etat === attendu && vu && bon, `[0] ${T} ${k} : la fiche de l'annonce dit SA règle (${attendu})`, JSON.stringify(e));
+          await pg.screenshot({ path: path.join(CAPTURES, `fiche-${k}-${vp.width}.png`) }).catch(() => {});
+          dit(!errs.length, `[0] ${T} ${k} : aucune erreur de page`, errs.slice(0, 2).join(' | '));
+          await ctx.close();
+        });
+        continue;
+      }
       // ── 1. TROIS ÉTATS ──────────────────────────────────────────────────
       if (bloc(1)) await essaie(`[1] ${T} trois états`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, vp);
