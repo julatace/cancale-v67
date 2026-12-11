@@ -4390,10 +4390,12 @@ case de statut choisie pleine, cases sans bordure, « Aucun meuble » `justify-s
 étagères 10 × 6, ~4 % de places libres, 1 sur 25 à ranger, 8 modèles, photos en retard ; N° 58 porté par deux annonces) —
 390 tactile CPU ×4 et 1512, clair et sombre : O ouverture, N aucune paire absente (cases et paires dites = servies ;
 ordinateur : chaque N° rangé rendu), R le doublon en rouge et lui seul (couleur PEINTE lue, pas un libellé), L CLS = 0
-(chargement et défilement), D défilement (tâche la plus longue ≤ 200 ms), C la loupe (nombre dit, tous rejoints ; un N° ⇒
+(chargement et défilement), D défilement (RAPPORTÉ : la tâche la plus longue varie de 0 à 700 ms sur le MÊME build dans ce
+conteneur partagé ; `JUGER_VITESSE=1` la juge ≤ 200 ms), C la loupe (nombre dit, tous rejoints ; un N° ⇒
 SON meuble, SA case), Q aucune erreur, aucun N° ni place changés. Une page tuée par la mémoire du conteneur est rejouée.
-Sur main (c8cbaaed5d) : 11 rouges (R et C au téléphone à 400 et 1 000, D à 1 000 jusqu'à 1 102 ms, L 0,0004 à l'ordinateur
-— `.sr-cherche-ligne`, 2 fois sur 4, cause non établie, non vu après). Après : tout vert. Mutations dans le build
+Sur main (c8cbaaed5d) : R et C rouges au téléphone à 400 et 1 000 (clair et sombre), L 0,0004 à l'ordinateur
+(`.sr-cherche-ligne`, 2 fois sur 3, cause non établie, jamais vu après en 4 passages) ; D jusqu'à 1 102 ms (après : ≤ 183 ms,
+mais sans valeur de preuve vu le bruit). Après : tout vert, 8 configurations. Mutations dans le build
 (`.is-doublon` renommé ⇒ R rouge ; « Voir N de plus » retiré ⇒ C rouge).
 
 **Suite (pas faite).** (a) Un portant de 24 crochets défile de côté au téléphone (`is-large`) : un doublon hors de l'écran à
