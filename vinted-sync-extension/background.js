@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.604.0';
+const CODE_VERSION = '5.608.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -33980,7 +33980,7 @@ async function nomCompteCapte(p, compte) {
   try {
     if (p === 'vinted') return (await loginDe(String(compte), { attendreMs: 0 }).catch(() => '')) || (await loginVu(String(compte))) || '';
     if (p === 'leboncoin') { const a = (await chrome.storage.local.get('vrmLbcCompte')).vrmLbcCompte; return a && cleCompteCapte(a.id) === String(compte) ? String(a.name || '') : ''; }
-    // 5.604 (11 déc., Julien : « le robot doit dire sur quel compte VC il est connecté ») : il n'y avait AUCUN cas Vestiaire ici
+    // 5.608 (11 déc., Julien : « le robot doit dire sur quel compte VC il est connecté ») : il n'y avait AUCUN cas Vestiaire ici
     // — le robot disait « Allumé sur Vestiaire Collective. » sans compte. Le pseudo lu par la page (`vrmPseudosSites`), sinon
     // le n° du compte (son identité, jamais un nom deviné).
     if (p === 'vestiaire') { const m = (await chrome.storage.local.get(PSEUDOS_SITES))[PSEUDOS_SITES] || {}; const n = m['vestiaire:' + String(compte)]; return pseudoSiteValide(n) ? String(n) : (/^\d{1,15}$/.test(String(compte)) ? 'n°\u00a0' + String(compte) : ''); }
@@ -35532,7 +35532,7 @@ async function accueilEtat() {
   // La photo de profil déjà lue au passage (5.586 `avatarsites`, Leboncoin et Vestiaire) — jamais une requête de plus.
   const av = l.vrmAvatarsSites && typeof l.vrmAvatarsSites === 'object' ? l.vrmAvatarsSites : {};
   for (const [s, c] of [['leboncoin', lbc], ['vestiaire', vc]]) { const m = c && av[s + ':' + c.id]; if (m && /^https:\/\//.test(String(m.url || ''))) c.photo = String(m.url); }
-  // 5.604 : le pseudo Vestiaire lu par la page (`vrmPseudosSites`) — l'Accueil dit « Connecté · pseudo » comme pour Vinted.
+  // 5.608 : le pseudo Vestiaire lu par la page (`vrmPseudosSites`) — l'Accueil dit « Connecté · pseudo » comme pour Vinted.
   if (vc && !vc.nom && av['vestiaire:' + vc.id] && pseudoSiteValide(av['vestiaire:' + vc.id].nom)) vc.nom = String(av['vestiaire:' + vc.id].nom);
   const sites = [
     { site: 'vinted', onglets: ong ? ong.vinted : null, compte: vin && vin.uid ? { id: vin.uid, nom: vin.login || '' } : null, deux: !!(ici && Array.isArray(ici.comptesOnglets) && ici.comptesOnglets.length > 1) },
@@ -35572,7 +35572,7 @@ async function gardeIciPour(p) {
   const re = PREFIXE_FILE_SITE[p]; if (!re) return 0;
   return l.reduce((s, e) => s + e.rows.filter((r) => re.test(String(r.id))).length, 0);
 }
-// 5.604 (11 déc.) `essai` : la page n'a pas encore dit son compte (Vestiaire : `vcmoi` arrive après le chargement) ⇒ le robot
+// 5.608 (11 déc.) `essai` : la page n'a pas encore dit son compte (Vestiaire : `vcmoi` arrive après le chargement) ⇒ le robot
 // redemande (3 essais, 2 s) SANS consommer le bonjour des 4 h — avant, le premier appel prenait le bonjour sans compte.
 const CAPTE_ESSAIS_COMPTE = 3;
 async function capteIci(url, tabId, essai = 0) {
@@ -49427,7 +49427,7 @@ async function rangerVcAchatsMaintenant(m) {
       productId: x.productId || p.productId || '', nom: x.nom || p.nom || '',
       etat: x.etat || p.etat || '', date: x.date || p.date || '', montant: x.montant || p.montant || null,
       suivi: x.suivi || p.suivi || '', transporteur: x.transporteur || p.transporteur || '',
-      photo: (typeof x.photo === 'string' && /^https:\/\/images\.vestiairecollective\.com\//i.test(x.photo) ? x.photo : '') || p.photo || '',   // 5.604
+      photo: (typeof x.photo === 'string' && /^https:\/\/images\.vestiairecollective\.com\//i.test(x.photo) ? x.photo : '') || p.photo || '',   // 5.608
       vuAt: now, premiereVue: p.premiereVue || now,
       compte: (m.compte && /^[\w-]{1,40}$/.test(String(m.compte))) ? String(m.compte) : (p.compte || ''),
     };
@@ -56808,10 +56808,10 @@ const AVATAR_SITES_MEMO = 'vrmAvatarsSites';
 const AVATAR_SITES_REECRIRE_MS = 24 * 3600e3;
 const AVATAR_SITES_URL = {
   leboncoin: /^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\/[^\s"'<>\\]{1,400}$/i,
-  // 5.604 : aussi une adresse redimensionnée (`…/w=128,…/profil/…`), toujours sous images.vestiairecollective.com et `/profil/`.
+  // 5.608 : aussi une adresse redimensionnée (`…/w=128,…/profil/…`), toujours sous images.vestiairecollective.com et `/profil/`.
   vestiaire: /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i,
 };
-// 5.604 (11 déc.) LE PSEUDO PUBLIC du compte de l'onglet (Vestiaire : `username`, celui que voient ses acheteurs) — rangé à côté de
+// 5.608 (11 déc.) LE PSEUDO PUBLIC du compte de l'onglet (Vestiaire : `username`, celui que voient ses acheteurs) — rangé à côté de
 // la photo (`profils_sites.vestiaire[id].nom`) et gardé dans CE navigateur (`vrmPseudosSites`) pour le robot : « Allumé sur
 // Vestiaire Collective · pseudo ». Jamais un prénom, jamais deviné, jamais effacé par du vide.
 const PSEUDOS_SITES = 'vrmPseudosSites';
@@ -56828,7 +56828,7 @@ async function surAvatarSiteVu(site, compte, url, compteOnglet, nom) {
 async function noterAvatarSite(site, compte, url, nom0) {
   const id = String(compte == null ? '' : compte);
   if (!AVATAR_SITES_URL[site] || !/^[\w-]{1,64}$/.test(id)) return { ok: false, code: 'compte' };
-  // 5.604 : le pseudo (Vestiaire) arrive seul ou avec la photo ; une photo invalide ne part pas, le pseudo si.
+  // 5.608 : le pseudo (Vestiaire) arrive seul ou avec la photo ; une photo invalide ne part pas, le pseudo si.
   const nom = site === 'vestiaire' && pseudoSiteValide(String(nom0 == null ? '' : nom0).trim()) ? String(nom0).trim() : '';
   const photoOk = avatarSiteValide(site, url);
   if (!photoOk && !nom) return { ok: false, code: 'url' };          // jamais du vide, jamais une photo par défaut

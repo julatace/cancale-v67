@@ -949,7 +949,7 @@
   function estListeAchats(u) {
     const ch = u.pathname;
     if (/current|cart|basket|checkout|sales|sold|awaiting-shipping|selling/i.test(ch)) return false;
-    // 5.604 (11 déc., Julien : « absolument tout voir », mesuré dans `vc_recon` le 11 déc.) : la page « Mes achats » demande
+    // 5.608 (11 déc., Julien : « absolument tout voir », mesuré dans `vc_recon` le 11 déc.) : la page « Mes achats » demande
     // `ots/orders` (le pendant de `ots/sales`, MÊME hôte apiv2) — jamais reconnue jusqu'ici, aucun achat Vestiaire n'était rangé.
     return /\/users\/me\/[\w-]*(orders|purchases|bought|buyings?)[\w-]*\/?$/i.test(ch) || /\/purchases\/?$/i.test(ch) || /^\/(?:v\d+\/)?ots\/orders\/?$/i.test(ch);
   }
@@ -972,7 +972,7 @@
         const prod = e.product && typeof e.product === 'object' ? e.product : (e.item && typeof e.item === 'object' ? e.item : null);
         const pid = prod && prod.id != null ? String(prod.id) : (e.productId != null ? String(e.productId) : (e.product_id != null ? String(e.product_id) : ''));
         const sc = scalairesAchat(e); const sv = suiviAchat(e);
-        // 5.604 : une rangée de `ots/orders` a la forme de `ots/sales` (`productId`, `productName`, `brandName`, `imageUrl`,
+        // 5.608 : une rangée de `ots/orders` a la forme de `ots/sales` (`productId`, `productName`, `brandName`, `imageUrl`,
         // `orderConfirmationDate` — forme de `ots/sales` mesurée ; celle d'`ots/orders` pas encore vue PLEINE) : son identité est
         // l'identifiant de l'ARTICLE acheté (aucun `id` à part). La photo : seulement une adresse d'images.vestiairecollective.com.
         const idA = e.id != null ? String(e.id) : (e.orderId != null ? String(e.orderId) : (pid && e.id == null ? pid : ''));
@@ -1144,7 +1144,7 @@
   // requête `user.user` de `__NEXT_DATA__` (`picture.path`, même forme). Le chemin `/profil/…` vit sous images.vestiairecollective.com ;
   // « missing_avatar » (pas de photo) ou une autre forme ⇒ rien ne part. Jamais la photo d'une autre personne.
   const avatarsVcVus = new Set();
-  // 5.604 (11 déc., Julien : « la photo de profil de son compte, toujours pas ») — MESURÉ dans `vc_recon` le 11 déc. : la photo
+  // 5.608 (11 déc., Julien : « la photo de profil de son compte, toujours pas ») — MESURÉ dans `vc_recon` le 11 déc. : la photo
   // n'était JAMAIS rangée (`profils_sites` absente de la base) : la page « Mes ventes » ne demande ni `users/me` ni `users/{id}` du
   // compte, et la requête `user.user` de la page n'a pas été vue portant `picture.path`. La page du vendeur demande `seller/stats`
   // (`data.userInfo.{id,username,picture}`, forme MESURÉE le 2 nov.) : son `userInfo` est le compte connecté — lu ici, seulement

@@ -1,11 +1,11 @@
-# 11 déc. 2026 — Vestiaire : « absolument tout voir » (ext. 5.604.0)
+# 11 déc. 2026 — Vestiaire : « absolument tout voir » (ext. 5.608.0)
 
 Julien (11 déc.) : quand il est connecté sur Vestiaire Collective, il veut **tout voir** dans VRM : le robot doit dire
 le compte, la photo de profil, toutes les infos du compte, les messages, les offres, les ventes (en cours, annulées) et
 leurs bordereaux, les achats. Règle §2.11 : mêmes informations et mêmes gestes que sur Vinted.
 
-Branche `claude/vestiaire-tout-11dec`, partie de #1979 (5.602.0) + `origin/main`. Extension **5.604.0** (5.603.0 est
-réservée au studio photo).
+Branche `claude/vestiaire-tout-11dec`, partie de #1979 (5.602.0) + `origin/main`. Extension **5.608.0** (5.603.0 à 5.607.0 sont
+réservées par d’autres lots en cours : studio photo, train A, robot relié).
 
 ## 1. Mesure sur la vraie base (lecture seule, formes seulement)
 
@@ -27,7 +27,7 @@ Appareils de Julien vus par la présence : 5.476 → 5.598 (la capacité photo d
 
 ## 2. Les 9 points — ce qui est capté, ce qui est montré, la cause du manque
 
-| # | point | capté avant | montré avant | cause mesurée | après (5.604.0) |
+| # | point | capté avant | montré avant | cause mesurée | après (5.608.0) |
 |---|---|---|---|---|---|
 | 1 | Le robot dit le compte | oui (n° du compte, `vcMoi`) | **non** (« Allumé sur Vestiaire Collective. ») | `nomCompteCapte` n'avait **aucun cas Vestiaire** ; et le 1er bonjour (`capteIci`) partait **avant** que la page ait dit son compte : il consommait le bonjour des 4 h sans compte | « Allumé sur Vestiaire Collective · pseudo » (sinon « · n° … », jamais un nom deviné) ; sans compte, le robot redemande 3 fois (2 s) sans consommer le bonjour |
 | 2 | Photo de profil | **non** | non | la page « Mes ventes » ne demande ni `users/me` ni `users/{id}` ; `__NEXT_DATA__` ne porte que l'id ; la photo n'arrive que par `seller/stats` (`userInfo.picture`, adresse **redimensionnée**) que la règle de 5.586 refusait | `seller/stats` lu (id = compte de l'onglet), adresse redimensionnée acceptée (hôte `images.vestiairecollective.com` seulement) ⇒ `profils_sites.vestiaire[id].photo` |
@@ -56,7 +56,7 @@ Appareils de Julien vus par la présence : 5.476 → 5.598 (la capacité photo d
   tous les sites). Le robot garde la même formule « Allumé sur {site} · {compte} » sur Vinted, Leboncoin et Vestiaire ;
   eBay n'a pas de robot (aucune page eBay lue par l'extension).
   Textes : `src/i18n/langues/*/vestiaireTout.js` (5 langues). Quoi de neuf : « Vestiaire : ton compte en entier ».
-- Capacités : `vcprofil`, `vcachatsots`, `robotcompte` (5.604.0).
+- Capacités : `vcprofil`, `vcachatsots`, `robotcompte` (5.608.0).
 
 ## 4. Preuves
 
@@ -81,4 +81,4 @@ Appareils de Julien vus par la présence : 5.476 → 5.598 (la capacité photo d
 
 ## 6. Geste de Julien
 
-Installer l'extension **5.604.0**, puis sur Vestiaire ouvrir « Mes ventes » (ou sa page vendeur) et « Mes achats » une fois.
+Installer l'extension **5.608.0**, puis sur Vestiaire ouvrir « Mes ventes » (ou sa page vendeur) et « Mes achats » une fois.

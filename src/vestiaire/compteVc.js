@@ -5,7 +5,7 @@
 //  §2.11 : les mêmes informations que Vinted. Ce module ne LIT rien : il range ce que l'écran a lu (projections).
 //  Les trois états partout : `undefined` en cours · `null` pas su (« — ») · valeur lue. « Rien lu » ne vaut jamais 0.
 //  Les sources (mesurées en lecture seule le 11 déc., formes seulement) :
-//    · `profils_sites.vestiaire[id]` = { photo: { url }, nom }   — écrit par l'extension 5.604 (photo + PSEUDO public) ;
+//    · `profils_sites.vestiaire[id]` = { photo: { url }, nom }   — écrit par l'extension 5.608 (photo + PSEUDO public) ;
 //    · `sante_sites.vestiaire[id]`   = { badge, vendus, passRate, vacances, at } — la page du compte, lue par l'extension ;
 //    · `vc_messages.compteurs[id]`   = { messages, at }          — les messages non lus que la page affiche ;
 //    · `vc_offres.offres`            = { [id]: … }               — les offres reçues lues dans la messagerie ;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  « ABSOLUMENT TOUT VOIR » DE VESTIAIRE (11 déc., ext. 5.604.0)
+//  « ABSOLUMENT TOUT VOIR » DE VESTIAIRE (11 déc., ext. 5.608.0)
 //  node scripts/audit-vestiaire-tout.cjs [--mutations] [--racine <arbre>]
 //
 //  Julien (11 déc.) : le robot doit dire sur quel compte Vestiaire il est connecté ; la photo de profil ; toutes les infos du
@@ -46,7 +46,7 @@ const MUTATIONS = {
   // la page « Mes achats » (`ots/orders`) ignorée
   'achats-ots-ignores': { [INJ]: (s) => remplace(s, " || /^\\/(?:v\\d+\\/)?ots\\/orders\\/?$/i.test(ch);", ';', 'achats-ots-ignores') },
   // la photo d'un achat perdue au rangement
-  'achat-photo-perdue': { [BG]: (s) => remplace(s, "      photo: (typeof x.photo === 'string' && /^https:\\/\\/images\\.vestiairecollective\\.com\\//i.test(x.photo) ? x.photo : '') || p.photo || '',   // 5.604\n", '', 'achat-photo-perdue') },
+  'achat-photo-perdue': { [BG]: (s) => remplace(s, "      photo: (typeof x.photo === 'string' && /^https:\\/\\/images\\.vestiairecollective\\.com\\//i.test(x.photo) ? x.photo : '') || p.photo || '',   // 5.608\n", '', 'achat-photo-perdue') },
   // l'app : achats jamais lus dits « 0 »
   'achats-pas-su-zero': { [CVC]: (s) => remplace(s, "else if (L.achats === null || L.achats === false || !objet(L.achats)) achats = null;", "else if (L.achats === null || L.achats === false || !objet(L.achats)) achats = 0;", 'achats-pas-su-zero') },
   // l'app : une vente d'un autre compte comptée
