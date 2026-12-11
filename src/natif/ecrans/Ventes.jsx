@@ -39,6 +39,7 @@ import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, us
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { BoutonBlanc, Lab, useGlisseAction, titreTaille, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 
@@ -216,18 +217,6 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
 // colonne de l'ordinateur (`r.coche`, le lot `cochesEffectives`, `g.basculer`) — cochée d'office si le bordereau est prêt et pas encore
 // imprimé (`cochesParDefaut`), décochée s'il est déjà imprimé, et toujours sélectionnable. Sans bordereau prêt : AUCUN rond, la rangée
 // dit pourquoi (`raisonSansRond`). Le bouton « Imprimer N bordereaux » compte la sélection (`pleinImprimer`).
-export function rondSelection(r) {
-  if (!r || !r.coche) return { rond: false, raison: '' };
-  if (r.coche.possible) return { rond: true, on: !!r.coche.on, raison: '' };
-  return { rond: false, raison: raisonSansRond(r) };
-}
-// La raison en UNE ligne courte : eBay sans étiquette (elle se prend chez eBay, §2.8), bordereaux encore en lecture, sinon pas encore là.
-export function raisonSansRond(r) {
-  if (!r || (r.coche && r.coche.possible)) return '';
-  if (r.coche && r.coche.attente) return 'lecture';
-  if (r.site === 'ebay') return 'ebay';
-  return 'attente';
-}
 function RondChoix({ r, g }) {
   const s = rondSelection(r);
   if (!s.rond) return <span className="n-v4-choix n-v4-choix-sans" aria-hidden="true" data-vn-choix-sans={s.raison || ''}/>;
@@ -252,8 +241,8 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
   // (11 déc.) Ce que la rangée dit de son bordereau, discret, après l'échéance : « imprimé » (elle RESTE à envoyer : elle ne sort que sur
   // preuve de dépôt, §3) ou, sans rond, pourquoi (« bordereau pas encore là », « étiquette dans eBay »).
   const sel = !route ? rondSelection(r) : null;
-  const motChoix = !sel ? '' : sel.rond ? (r.bordereau === 'imprime' ? tr('bc.imprime') : '') : sel.raison === 'ebay' ? tr('bc.sans.ebay') : sel.raison === 'attente' ? tr('bc.sans.attente') : '';
-  const etatChoix = motChoix ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.rond ? 'imprime' : sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + motChoix}</span> : null;
+  const cleMot = sel ? motChoix(r) : '';
+  const etatChoix = cleMot ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.rond ? 'imprime' : sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
