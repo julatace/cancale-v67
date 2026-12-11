@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., ext. 5.607 `robotrelie`) docs/passation/2026-12-11-robot-relie.md : plus de faux « Pas relié » ; ventes et bordereaux dits avec le N°.
+  { id: 'robot-relie', date: '2026-12-11', titre: 'Le robot dit ce qu’il envoie', phrase: '« Vente lue · N° 234 », « Bordereau envoyé à VRM », sur chaque site.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (11 déc., ext. 5.599 `retourrassurant`) docs/passation/2026-12-11-echecs-rassurants.md : chaque action dit son issue, l'état RÉEL relu.
   { id: 'retour-rassurant', date: '2026-12-11', titre: 'Action ratée : VRM dit ce qui reste', phrase: 'Le robot relit ton annonce et propose Réessayer ou Reprendre.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
