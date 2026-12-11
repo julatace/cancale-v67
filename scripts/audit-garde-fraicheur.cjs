@@ -339,9 +339,11 @@ function scene23nov() {
     scene23nov(); ecritKO = true;
     const r4 = await lancer();
     dit(pushes.length === 0 && ecritures.length === 1, 'S8d ligne pas écrite ⇒ rien envoyé', JSON.stringify(r4));
-    scene23nov(); poser('push_prefs', { familles: { rappels: false } });
+    // (11 déc., train des oubliés — #1851) La catégorie `capture` a sa propre famille « Pannes et arrêts »
+    // (api/_lib/notif-textes.js) : c'est elle qui, coupée, fait taire l'alerte ; couper « Rappels » ne la coupe plus.
+    scene23nov(); poser('push_prefs', { familles: { pannes: false } });
     const r5 = await lancer();
-    dit(pushes.length === 0 && cles() === 'casse:vinted:achats,casse:vinted:ventes', 'S8e famille « Rappels » coupée ⇒ ligne écrite (l’app le dit), rien envoyé', JSON.stringify(r5));
+    dit(pushes.length === 0 && cles() === 'casse:vinted:achats,casse:vinted:ventes', 'S8e famille « Pannes et arrêts » coupée ⇒ ligne écrite (l’app le dit), rien envoyé', JSON.stringify(r5));
   });
 
   await essaie('S9', async () => {
