@@ -330,7 +330,8 @@ async function versRetours(pg) {
         dit(!envois.some((e) => e.action === 'rembourserpartiel') && (await nDialogues()) === avantClic, `${T} RC3b sans SA saisie : aucune confirmation, rien ne part`);
         await champ.fill('12,50');
         await btn.click({ timeout: 5000 });
-        await dialogue(pg).waitFor({ timeout: 8000 });
+        // (11 déc.) La feuille du retour est elle-même un dialogue : on attend la CONFIRMATION (un dialogue de plus), jamais le premier venu.
+        await pg.waitForFunction((n) => document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length > n, avantClic, { timeout: 8000 }).catch(() => {});
         const conf = await dialogue(pg).innerText();
         dit(/80,00/.test(conf) && /12,50/.test(conf) && /67,50/.test(conf), `${T} RC3c la confirmation dit le prévu, SA retenue et ce qui part`, conf.replace(/\s+/g, ' ').slice(0, 220));
         await pg.screenshot({ path: path.join(SORTIE, `ebay-retour-confirmation-${suf}.png`) });

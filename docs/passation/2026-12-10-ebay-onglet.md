@@ -123,9 +123,22 @@ Repris par un second agent (l'arbre du premier n'existait plus : rien de non com
 - Bancs suivant la v4 du train : `ebay-seul` E4 (titre « Modèle · taille »), `espace-ebay` S4 (la grille du Menu est le
   3ᵉ rond), `ebay-bordereau-extension` (le lot d'« Imprimer N » se lit sur `data-vn-coche-on` sans case au téléphone).
 
+## 7. 11 déc. (train B fusionné ; coordinateur : « absolument tout le reste parfait »)
+- **Écran relié en v4** (`src/ecrans/Ebay.jsx`, `DonneesArgentEbay`) : groupes « Lectures eBay » (une rangée par compte, « Actualiser »,
+  « Lire plus de commandes »), « Argent eBay » (solde, reçu, « Mes versements chez eBay » vers ebay.fr/sh/fin), « Dernières ventes »
+  (5 au plus) ; tout par `tr()` (`ecx.don.*`, `ecx.arg.*`, 5 langues) ; plus aucun français en dur. `commandesSuite` porte un état
+  (`lecture`/`ok`/`erreur`), plus une phrase.
+- **Comptes** : la sous-ligne ne dit que ce qui est su (site lu, type lu, « depuis ») — plus de « — · — ». L'en-tête « N comptes eBay
+  reliés » reste collé sous la barre au défilement (66 px au téléphone, `--n-h-barre` à l'ordinateur) ; le nombre écrit une fois.
+- **En direct** : pas servi (`indispo`, clé absente sur le serveur) ⇒ AUCUN groupe ni interrupteur (`ebay-direct-hote` caché).
+- **`ebay_tokens_vendu_direct` a son lecteur** : `src/ebay/venduDirect.js` (`fusionnerVenduDirect`) ajoute aux listes « vendue
+  ailleurs » (`vinted_masquer_ailleurs`, `vrm_retirer_partout`) une vente eBay apprise à l'instant (< 48 h) dont la commande n'est
+  pas encore lue par l'app ; sans doublon. Audit `audit-ebay-vendu-direct` (13 verts, 3 mutations).
+- **Bancs suivis** : « Tout l'écran eBay » au téléphone est une rangée du « ⋯ » de la barre v4 (ebay-heure-delai, -import-reussite,
+  -photos-sante, -retour-video-ecran, -variations, -complet, -comptes) — le geste existe, seul le chemin a bougé ;
+  `ebay-retour-video-ecran` attend la confirmation (un dialogue de PLUS), `chiffres-coherents` attend « exact » (CI sous charge).
+
 ## Ce qui n'est PAS fait / limites
-- Écran relié : « Données et argent » (synchronisation par compte, solde et paramètres, avec du français en dur) et les groupes
-  « En direct » sous les comptes gardent leur dessin d'avant.
 - Un compte TOUT neuf qui n'a encore rien répondu (« Où vends-tu ? » vide, rien relié) voit le démarrage Vinted (« Installe
   l'extension ») : on ne sait pas encore qu'il vend sur eBay. Dès « eBay » choisi ou un compte eBay relié, plus rien.
 - Les écrans eBay montés dans les parties (liste des annonces, commandes, offres, messages) gardent leur dessin d'avant la v4.
