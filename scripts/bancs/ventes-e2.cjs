@@ -16,7 +16,8 @@
 //   V4 LE PIED (2.30) — ni « Vendus ailleurs » ni le bilan des données sous Ventes ;
 //      « Compte qui vend le mieux » n'est plus dans Ventes (une place : Statistiques) ;
 //   V5 LES MOTS — ni « à poster », ni « à expédier », ni « en transit » dans Ventes ;
-//   V6 LES ZÉROS (3.5) — aucun « ,00 € » (centimes inutiles) dans Ventes ;
+//   V6 LES CENTIMES — (10 déc., « fais tout » : « 28,00 € » partout) aucun prix sans ses deux décimales dans Ventes
+//      (avant le 10 déc. : aucun « ,00 € ») ;
 //   V7 LES COMPOSANTS — vignette sans photo = `PhotoVide`, N° = `Numero` (jamais
 //      la pastille blanche en sombre) ;
 //   V8 LES COULEURS — aucun texte bleu en aplat d'accent (`C.accent`) ; aucun rouge ;
@@ -154,7 +155,7 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // V5 — les mots écartés (src/libelles.js), dans ce que Ventes écrit.
   const mots = (texteZones.match(/\bà poster\b|\bà expédier\b|\ben transit\b|\bexpédiés\b/gi) || []);
   // V6 — les zéros.
-  const zeros = (texteZones.match(/\d[\d   ]*,00\s?€/g) || []);
+  const zeros = (texteZones.match(/(?<![\d,])\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?€/g) || []).filter((m) => !/,\d\d[\u202f\u00a0 ]?€$/.test(m));   // (10 déc.) les prix SANS centimes
   // V7 — les composants.
   // (26 nov., natif) Une rangée de vente sans photo CHARGÉE porte la vignette vide commune (`Vignette`, `data-n-sans-photo`) —
   // jamais une image cassée ni un carré vide improvisé.
@@ -163,7 +164,7 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   const sansPhotoVide = sansPhoto.filter((e) => !e.querySelector('[data-n-sans-photo]') || [...e.querySelectorAll('img')].some((i) => i.complete && i.naturalWidth === 0 && vis(i))).length;
   const pastillesMain = 0;
   // Les N° : la plaque native (`Plaque`, `.n-plaque`) des rangées de Ventes.
-  const nums = [...document.querySelectorAll('[data-tache="ventes"] .n-plaque')].filter(vis);
+  const nums = [...document.querySelectorAll('[data-tache="ventes"] :is(.n-plaque, .n-v3-n)')].filter(vis);
   // (16 nov., bancs-rouges-a) « Verre dépoli » (15 nov., maquette 9 choisie par Julien, studio-verre.css §10) : la plaque N°
   // est une plaquette BLANCHE en relief, l'encre sombre — partout, la nuit aussi. La règle d'avant (« jamais blanc en
   // sombre ») visait une pastille blanche au texte clair, illisible ; ce qui est jugé maintenant : le N° se LIT, encre
@@ -204,7 +205,11 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   const debord = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 || [...document.querySelectorAll('[data-tache="ventes"] *')].some((e) => vis(e) && e.getBoundingClientRect().right > innerWidth + 1 && !(() => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) return true; return false; })());
   const videEl = [...document.querySelectorAll('[data-toutes-vide], [data-tache="ventes"] .n-vide, [data-tache="ventes"] [data-tt-vide]')].find(vis);
   const videTxt = ((videEl || {}).innerText || '').trim();
-  return { aVenir, etats, jamaisOuverts, replis, resultats: resultats ? resultats[0] : '', pied, mots, zeros, sansPhoto: sansPhoto.length, sansPhotoVide, pastillesMain, nums: nums.length, numsBlancs, bleus, rouges, ambres, petits, alertes, lignesToutes, plus, plusN, ttNombre, debord, videTxt };
+  // (10 déc., train-10dec-b, lot nouveau-vendeur) L'état vide v4 dit le geste par SON bouton (une ligne courte + un plein blanc) :
+  // « Relier un site » ⇒ Mes comptes (où l'extension se relie), ou « Publier ma première annonce » — jugé sur le geste, pas sur un mot.
+  const geste = videEl ? videEl.closest('[data-ux-vide-ecran], [data-toutes-vide], [data-tache="ventes"]') : null;
+  const videGeste = geste ? ([...geste.querySelectorAll('[data-vide-geste] [data-colis-relier], [data-vide-geste] [data-vide-publier]')].find(vis) ? (geste.querySelector('[data-vide-geste]').getAttribute('data-vide-geste')) : '') : '';
+  return { aVenir, etats, jamaisOuverts, replis, resultats: resultats ? resultats[0] : '', pied, mots, zeros, sansPhoto: sansPhoto.length, sansPhotoVide, pastillesMain, nums: nums.length, numsBlancs, bleus, rouges, ambres, petits, alertes, lignesToutes, plus, plusN, ttNombre, debord, videTxt, videGeste };
 }, { tel, sombre });
 
 const capture = async (pg, nom) => {
@@ -246,8 +251,17 @@ const ANNUL = async (pg) => {
   await allerOnglet(pg, 'dashboard');
   // (5 déc., Argent lisible) Statistiques natif n'a plus de « Mois ▾ » : les cartes suivent la fenêtre de l'Aperçu (30 j par
   // défaut, `bornesPeriode('j30')`) — elle couvre le jeu (ventes de 2 à 16 jours). Jugé : la vitrine est bien sur cette fenêtre.
-  await pg.waitForSelector('[data-sv-periode]', { timeout: 25000 });
-  const per = await pg.evaluate(() => [...document.querySelectorAll('[data-sv-periode]')].map((e) => e.getAttribute('data-sv-periode')).join(','));
+  // (9 déc., v4 au téléphone, maquette 16) Statistiques = 30 jours · 90 jours · Année (`data-sv-v4-fenetre`) ; la page d'hier, ses
+  // cartes (Annulations comprises), s'ouvre en feuille par « Par compte » — comme Julien. La fenêtre est jugée pareil (30 j).
+  await pg.locator('[data-sv-periode], [data-arg-v4-stats]').filter({ visible: true }).first().waitFor({ timeout: 25000 });
+  const v4 = await pg.locator('[data-arg-v4-stats]:visible').count();
+  if (v4) {
+    const f = await pg.getAttribute('[data-arg-v4-stats]', 'data-sv-v4-fenetre');
+    if (f !== '30') throw new Error(`Statistiques (v4) n'est pas sur la fenêtre de 30 j : ${f}`);
+    await pg.locator('[data-arg-v4-stats] [data-sv-v4-page="comptes"]').first().click({ timeout: 20000 });
+    await pg.waitForSelector('[data-stats-v4-detail] [data-sv-periode]', { timeout: 25000 });
+  }
+  const per = await pg.evaluate(() => [...document.querySelectorAll('[data-sv-periode]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-sv-periode')).join(','));
   if (per !== 'j30') throw new Error(`la vitrine n'est pas sur la fenêtre de 30 j : ${per}`);
   await pg.waitForSelector('[data-stats-carte="sv-annulations"] [data-sv-annul]:not([data-sv-annul="encours"])', { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(800);
@@ -292,7 +306,7 @@ async function tournee(nav, { W, theme, scenario }) {
   if (scenario === 'jeu' || scenario === 'gros') {
     dit(!t.resultats, 'V3', `${T} Terminées : plus de « N sur N résultats »`, t.resultats);
     dit(!t.mots.length, 'V5', `${T} Terminées : aucun mot écarté`, t.mots.join(' ¦ '));
-    dit(!t.zeros.length, 'V6', `${T} Terminées : aucun « ,00 € »`, t.zeros.join(' ¦ '));
+    dit(!t.zeros.length, 'V6', `${T} Terminées : chaque prix à deux décimales`, t.zeros.join(' ¦ '));
     dit(!t.bleus.length && !t.rouges.length && !t.ambres.length, 'V8', `${T} Terminées : ni texte bleu, ni rouge, ni ambre sans geste`, JSON.stringify({ bleus: t.bleus.slice(0, 4), rouges: t.rouges.slice(0, 4), ambres: t.ambres.slice(0, 4) }));
     if (tel) dit(!t.petits.length, 'V9', `${T} Terminées : commandes de 44 px au doigt`, t.petits.slice(0, 8).join(' ¦ '));
     dit(!t.debord, 'G', `${T} Terminées : rien ne déborde`);
@@ -307,7 +321,7 @@ async function tournee(nav, { W, theme, scenario }) {
     dit(long && long.prix === '249,50 €' && long.droite <= W && long.entier, 'G', `${T} Terminées : titre très long, prix « 249,50 € » entier`, JSON.stringify(long));
   }
   if (scenario === 'vide') {
-    dit(!t.jamaisOuverts.length && /extension/i.test(t.videTxt) && !/jamais lu/i.test(t.videTxt), 'G', `${T} Terminées (vendeur neuf) : l’état vide dit quoi faire, sans phrase « jamais lu » ouverte`, JSON.stringify({ vide: t.videTxt, ouverts: t.jamaisOuverts }));
+    dit(!t.jamaisOuverts.length && /^(relier|publier)$/.test(t.videGeste || '') && !/jamais lu/i.test(t.videTxt), 'G', `${T} Terminées (vendeur neuf) : l’état vide dit quoi faire, sans phrase « jamais lu » ouverte`, JSON.stringify({ vide: t.videTxt, geste: t.videGeste, ouverts: t.jamaisOuverts }));
   }
 
   // ── Ventes · À envoyer et En route (les colis) : N° lisibles, couleurs, doigt ──
@@ -317,7 +331,7 @@ async function tournee(nav, { W, theme, scenario }) {
       const v = await MESURE(o.pg, { tel, sombre });
       await capture(o.pg, `e2-${scenario}-${W}-${theme}-${seg}`);
       dit(!v.mots.length, 'V5', `${T} ${seg} : aucun mot écarté`, v.mots.join(' ¦ '));
-      dit(!v.zeros.length, 'V6', `${T} ${seg} : aucun « ,00 € »`, v.zeros.join(' ¦ '));
+      dit(!v.zeros.length, 'V6', `${T} ${seg} : chaque prix à deux décimales`, v.zeros.join(' ¦ '));
       dit(v.nums >= 1 && !v.numsBlancs, 'V7', `${T} ${seg} : chaque N° est une plaque lisible (${v.nums}), encre/fond ≥ 4,5 en sombre`, JSON.stringify({ blancs: v.numsBlancs }));
       dit(!v.bleus.length && !v.rouges.length && !v.ambres.length, 'V8', `${T} ${seg} : ni texte bleu, ni rouge, ni ambre sans geste`, JSON.stringify({ bleus: v.bleus.slice(0, 4), rouges: v.rouges.slice(0, 4), ambres: v.ambres.slice(0, 4) }));
       if (tel) dit(!v.petits.length, 'V9', `${T} ${seg} : commandes de 44 px au doigt`, v.petits.slice(0, 8).join(' ¦ '));

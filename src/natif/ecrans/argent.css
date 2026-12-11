@@ -97,6 +97,9 @@
   .n-arg-mois6 { list-style: none; margin: 0; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--n-trait); }
   .n-arg-m6 { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 30px;
     font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  /* (8 déc., cases-fixes) La hauteur de rangée de la vitrine Argent (34 px, argent-visuel.css) est AUSSI ici : sa feuille arrive parfois
+     après la première image (Argent rechargé), et les six mois grandissaient alors de 4 px chacun. */
+  .n-arg-vx .n-arg-m6 { min-height: 34px; }
   .n-arg-m6-nom { text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .n-arg-m6-piste { height: 6px; border-radius: var(--n-r-rond); background: var(--n-squelette); overflow: hidden; }
   .n-arg-m6-plein { display: block; height: 100%; border-radius: inherit; background: var(--n-encre-3); }
@@ -118,6 +121,9 @@
   .n-arg-l-sous[data-n-ton="ambre"] { color: var(--n-ambre); font: var(--n-t-legende-fort); }
   .n-arg-l-val { flex: 0 0 auto; font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--n-encre); }
   .n-arg-l-val[data-n-vide] { color: var(--n-encre-2); font-weight: 400; }
+  /* (8 déc. soir, CI « rien ne bouge ») « Comptes » : « — » tant que les comptes ne sont pas lus, puis « 3 » ou « 2/3 » — la case garde
+     sa largeur (le nombre aligné à droite dedans), rien ne glisse quand il arrive. */
+  [data-arg-comptes-ligne] .n-arg-l-val { display: inline-block; min-width: 4ch; text-align: end; }
   .n-arg-l-chev { flex: 0 0 auto; width: 8px; height: 8px; margin-inline-start: -4px; border-top: 2px solid var(--n-encre-3); border-right: 2px solid var(--n-encre-3); transform: rotate(45deg); }
   /* Les versements : N° | titre (deux lignes) + « 19 nov. · Vinted · acheté 100 € » | montant + marge. */
   .n-arg-vt { display: flex; flex-direction: column; min-width: 0; }

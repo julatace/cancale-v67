@@ -51,7 +51,9 @@ const PREUVES = {
   'auto-offres': [[BG, 'const actif = m.vinted_offres_auto === true;']],
   'auto-ebay-offres': [['api/ebay.js', 'BestOfferAutoAcceptPrice']],
   'auto-favoris': [['src/favorisAuto.js', 'export const AUTO_DEFAUT']],
-  'auto-ebay': [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', false) === true"], ['api/ebay.js', "if (v !== 'true') return { status: 403"]],
+  // (9 déc., décision de Julien « tu enlèves sur eBay, ou alors tu mets en pause ») ALLUMÉ par défaut, SON « false » l'éteint,
+  // le serveur relit le réglage (pas su ⇒ 503) avant chaque retrait.
+  'auto-ebay': [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', true) !== false"], ['api/ebay.js', "if (retraitEbayAllume(v) === false) return { status: 403"]],
   // (24 nov., main-vert) le lecteur de l'app a déménagé avec Comptabilite (découpe d'App.jsx).
   'auto-bordereaux': [[BG, 'async function bordereauxAutoActifs'], ['src/ecrans/Comptabilite.jsx', 'rows[0]?.data?.active === true']],
   'limite-heure': [[BG, 'const ACTIONS_MAX_HEURE ='], [BG, 'const MONTEE_PALIERS =']],
@@ -147,7 +149,9 @@ const PREUVES = {
       || ((bg.match(/quoi = 'accept'/g) || []).length === 2 && /else if \(reg\.paliers && reg\.paliers\.actif && o\.tx\) \{[\s\S]{0,2500}?if \(palier && palier\.accepter\) quoi = 'accept';/.test(bg)
         && /function reglagesPaliersExt\(v\) \{[\s\S]{0,1500}?return \{ actif: o\.actif === true,/.test(bg)))
       && /if \(reg\.actif && isFinite\(min\) && min > 0 && o\.prix >= min\) quoi = 'accept';/.test(bg))), 'G2 l’acceptation auto des offres Vinted n’est allumée que par un vrai « oui » (absent ⇒ éteint)');
-  dit(/load\('vrm_ebay_retrait_auto', false\) === true/.test(lire('src/ecrans/Ebay.jsx')) && /if \(v !== 'true'\) return \{ status: 403/.test(lire('api/ebay.js')), 'G3 le retrait eBay automatique : éteint par défaut, et le serveur le re-vérifie');
+  // (9 déc., décision de Julien) allumé par défaut ; le serveur relit SON réglage (pas su ⇒ 503, « false » ⇒ 403) avant tout envoi.
+  dit(/load\('vrm_ebay_retrait_auto', true\) !== false/.test(lire('src/ecrans/Ebay.jsx')) && /if \(v === undefined\) return \{ status: 503/.test(lire('api/ebay.js')) && /if \(retraitEbayAllume\(v\) === false\) return \{ status: 403/.test(lire('api/ebay.js'))
+    && /export function retraitEbayAllume\(v\) \{\s*if \(v === undefined\) return undefined;\s*return String\(v == null \? '' : v\)\.trim\(\) !== 'false';/.test(lire('api/_lib/ebay-pause.js')), 'G3 le retrait eBay automatique : allumé par défaut (9 déc.), SON « false » l’éteint, le serveur relit le réglage (pas su ⇒ rien)');
   dit(/return rows\.length === 1 && rows\[0\]\?\.data\?\.active === true;/.test((/async function bordereauxAutoActifs[\s\S]*?\n\}/.exec(bg) || [''])[0]), 'G4 bordereaux automatiques : éteints tant que la ligne ne dit pas « active: true »');
   // Rien n'est simulé sur Vinted : ni les scripts injectés sur Vinted, ni le service worker
   // (d'où partent les fonctions injectées) ne fabriquent un clic, une frappe ou un évènement.
@@ -237,7 +241,8 @@ const PREUVES = {
   const acc = lire('src/Accueil.jsx');
   const pied = (/<footer className="av-pied">[\s\S]*?<\/footer>/.exec(acc) || [''])[0];
   dit(/href="\/confiance"/.test(pied), 'L1 le pied de page de l’accueil');
-  dit(/id: 'securite', r: \(\) => \[[^\n]*href="\/confiance"/.test(acc), 'L2 la question « Mes données sont-elles en sécurité ? » de l’accueil');
+  // (10 déc., nouveau-vendeur — revue du coordinateur) Trois questions seulement : le lien vit dans la réponse « risque pour mon compte ».
+  dit(/id: 'blocage', r: \(\) => \[[^\n]*href="\/confiance"/.test(acc), 'L2 la question « Vinted peut-il bloquer mon compte ? » de l’accueil mène à la page Confiance');
   // (27 nov., budget-vitesse) l'écran de connexion vit dans src/ecrans/Connexion.jsx : l'app se lit RECOLLÉE (scripts/_source-app.cjs)
   const appRecollee = require('./_source-app.cjs').sourceAppCode(R);
   const docs = (/const DOCS_LEGAUX = \[[\s\S]*?\n\];/.exec(appRecollee) || [''])[0];

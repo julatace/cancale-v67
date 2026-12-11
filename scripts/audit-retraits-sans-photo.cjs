@@ -77,11 +77,17 @@ export { React };
     let html = '', err = '';
     try {
       M.poserRetraitsVitrine({ points: [point], aides: { ...aides, retirer: () => {} }, Photo, Logo: null, lu: true });
-      html = M.rendre(React.createElement(M.AchatsVitrine, { mois: { libelle: 'Décembre', montant: null, n: null }, lignes: [], aRelier: new Set(), onOuvrir: () => {}, Photo, Icon }));
+      // (8 déc. soir, maquette v3) Les rangées à photo sont celles de l'ordinateur ; au téléphone, les codes sont des cartes (QR ·
+      // code, sans photo) sur la page « À retirer » (bancs achats-vitrine V4/V4l, retrait-tri-point T2). Le téléphone doit au moins
+      // se dessiner sans erreur.
+      M.rendre(React.createElement(M.AchatsVitrine, { mois: { libelle: 'Décembre', montant: null, n: null }, lignes: [], aRelier: new Set(), onOuvrir: () => {}, Photo, Icon }));
+      // (10 déc. après-midi, quatre cases) « En cours » attend aussi les annulés et retours LUS (`txHors`, nul = pas lus) : la
+      // vitrine les reçoit lus et vides ici (aucun achat annulé), comme l'écran une fois le bloc « Annulés et retours » lu.
+      html = M.rendre(React.createElement(M.AchatsVitrine, { mois: { libelle: 'Décembre', montant: null, n: null }, lignes: [], aRelier: new Set(), onOuvrir: () => {}, Photo, Icon, ordi: true, txHors: new Set(), txRetours: new Set() }));
     } catch (e) { err = String(e && e.message || e); }
     dit(!err, '« vitrine » · un colis SANS photo se dessine sans erreur', err);
     dit((html.match(/data-av-rangee=/g) || []).length === 2, '« vitrine » · les deux colis sont montrés (aucun caché)', String((html.match(/data-av-rangee=/g) || []).length));
-    dit((html.match(/data-av-photo=""/g) || []).length === 2 && (html.match(/class="achv-tuile-vide"/g) || []).length >= 2, '« vitrine » · aucune photo devinée (aucun achat relié) : la place est réservée', String((html.match(/data-av-photo=""/g) || []).length));
+    dit((html.match(/data-av-photo=""/g) || []).length === 2 && (html.match(/class="av3-(sans-photo|logo)"/g) || []).length >= 2, '« vitrine » · aucune photo devinée (aucun achat relié) : la place est réservée', String((html.match(/data-av-photo=""/g) || []).length));
   }
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ tout vert'); process.exit(ko ? 1 : 0);

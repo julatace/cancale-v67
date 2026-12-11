@@ -68,7 +68,7 @@ export default {
   "cp.temps.pourquoi": "En este dispositivo: el tiempo entre dos «Paquete hecho» aquí. Más de 15 min es una pausa; menos de 15 s, un paquete ya listo: no cuentan. La ganancia: el beneficio de los paquetes con precio de compra conocido, dividido por su tiempo; fotos y compras no cuentan.",
   // (15 nov.) Le PDF retiré par le serveur : vente finalisée et argent reçu (api/_lib/purge-bordereaux.js).
   "colis.bordSupprimeVersement": "Etiqueta borrada tras el pago",
-  "cal.ligne": "Los próximos 7 días",
+  "cal.ligne": "Próximos 7 días",
   "cal.ligneSous": "Envíos y recogidas, día a día",
   "cal.titre": "Los próximos 7 días",
   "cal.aujourdhui": "Hoy",

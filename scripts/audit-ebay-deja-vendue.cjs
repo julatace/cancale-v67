@@ -49,7 +49,7 @@ function extraire(src, nom, dit) {
 // la remise à zéro (migration 013) : ses lecteurs sont chargés AUSSI (§6.3 — un
 // changement d'API se répercute dans chaque vm), sans marqueur ici (`load` rend
 // le défaut) : la règle jugée est celle d'avant toute coupure.
-const NOMS = ['cleNum', 'refVRMDe', 'NUM_OK', 'marqueurNumerotation', 'archiveNumeros', 'coupureNumerotation', 'numeroExterne', 'lbcAnnulee', 'numDeTitreLbc', 'clesAnnonceLbc', 'numDeSkuEbay', 'skuEbayDe', 'PANNE_NUMEROS', 'ficheAVerifier', 'normTitle', 'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'numEbayLu', 'numLigneEbay',
+const NOMS = ['cleNum', 'refVRMDe', 'NUM_OK', 'marqueurNumerotation', 'archiveNumeros', 'coupureNumerotation', 'numeroExterne', 'lbcAnnulee', 'numDeTitreLbc', 'clesAnnonceLbc', 'numDeSkuEbay', 'skuEbayDe', 'PANNE_NUMEROS', 'ficheAVerifier', 'normTitle', 'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'numEbayLu', 'numLigneEbay', 'numerosLigneEbay',
   'commandeEbayEngagee', 'numerosDejaVendus', 'ouVenduesTexte', 'doublesVenteEbay', 'BROUILLON_RELU_MARGE_MS', 'brouillonEncoreAttendu', 'programmeesConnues'];
 
 // ── LES DONNÉES (inventées, la FORME mesurée : §6.3) ─────────────────────────
@@ -85,7 +85,7 @@ function lancer(APP, dit) {
   const ctx = {};
   vm.createContext(ctx);
   const src = NOMS.map((n) => extraire(APP, n, dit)).join('\n');
-  try { vm.runInContext('const load = (k, d) => d;\n' + '/* (7 nov.) « Je numérote moi-même » ÉTEINT : src/numeroEcrit.js, jugé par audit-numero-ecrit */ const numeroEcritLbc = () => ""; const numeroEcritActif = () => false;\n' + src + '\n;this.R = { numerosDejaVendus, doublesVenteEbay, brouillonEncoreAttendu, programmeesConnues, ouVenduesTexte };', ctx); }
+  try { vm.runInContext('const load = (k, d) => d;\n' + '/* (9 déc.) les LOTS eBay (src/ebay/lotDetails.js) sont jugés par audit-ebay-lot-boite-defauts : ici, aucun SKU ne vaut un lot */ const numerosDeSkuLot = () => null;\n' + '/* (7 nov.) « Je numérote moi-même » ÉTEINT : src/numeroEcrit.js, jugé par audit-numero-ecrit */ const numeroEcritLbc = () => ""; const numeroEcritActif = () => false;\n' + src + '\n;this.R = { numerosDejaVendus, doublesVenteEbay, brouillonEncoreAttendu, programmeesConnues, ouVenduesTexte };', ctx); }
   catch (e) { dit(false, 'les règles se chargent', String(e && e.message)); return null; }
   return ctx.R;
 }
@@ -164,7 +164,7 @@ if (!PROUVE) {
   const MUTATIONS = [
     ['sans « la paire est revenue »', "if (estSet(enLigne) && ids.some((id) => enLigne.has(id) && !vendusVinted.has(id))) continue;   // revenue", ''],
     ['Leboncoin ignoré', "for (const k of connus) pose(k, 'Leboncoin');", ''],
-    ['eBay ignoré', "pose(numLigneEbay(o, li), 'eBay')", "void 0"],
+    ['eBay ignoré', "for (const n of numerosLigneEbay(o, li)) pose(n, 'eBay')", "void 0"],
     ['les brouillons (`autres`) ignorés', 'for (const a of (Array.isArray(autres) ? autres : [])) if (a) ajoute(a.numero, a.id);', ''],
     ['une source illisible lue comme « rien de vendu »', "else if (!ventesLbc || typeof ventesLbc !== 'object') pasSu.push('tes ventes Leboncoin');", "else if (!ventesLbc || typeof ventesLbc !== 'object') {}"],
     ['l\'alerte sans verdict (Vinted seul)', 'const verdict = ventes && ventes.vendus', 'const verdict = false && ventes && ventes.vendus'],

@@ -42,7 +42,7 @@ if (process.argv.includes('--prouve')) {
     ['une vieille photo partagée servie', 'src/partagePhoto.js', '|| maintenant - at > PARTAGE_MAX_MS', ''],
     ['un geste d’aide trop long', 'scripts/aide-contenu.cjs', "'Choisis la période en haut.',", "'Choisis la période en haut, puis regarde bien chaque chiffre un par un, tranquillement.',"],
     ['l’app écrase un prix déjà là', 'src/App.jsx', 'if (f.length !== 1 || prixAchatDe(f[0], u) != null) continue;', 'if (f.length !== 1) continue;'],
-    ['la feuille du « ? » ne montre plus les gestes', 'src/composants/AideEcran.jsx', '{etapes.length ? (', '{false ? ('],
+    ['la feuille du « ? » ne montre plus les gestes', 'src/composants/AideEcranFeuille.jsx', '{etapes.length ? (', '{false ? ('],
   ];
   let rouges = 0;
   const sauf = new Map();
@@ -236,7 +236,7 @@ function zip(fichiers, stocke = []) {
     const { ETAPES_ECRANS: E2 } = await imp('src/aideEtapes.js');
     dit(JSON.stringify(E2) === JSON.stringify(ETAPES_ECRANS), 'l’app lit le même texte que le générateur');
     dit(!/<h1[^>]*>[^<]*<h1/.test(lire('public/aide/index.html')), 'l’accueil du centre d’aide a UN titre (plus de titre imbriqué)');
-    const ae = lire('src/composants/AideEcran.jsx');
+    const ae = lire('src/composants/AideEcranFeuille.jsx');   // (10 déc.) la feuille du « ? », sortie d'AideEcran.jsx (à la demande)
     dit(/import \{ ETAPES_ECRANS \} from '\.\.\/aideEtapes\.js';/.test(ae) && /\{etapes\.length \? \(\s*<ol className="vrm-aide-etapes" data-aide-etapes=\{etapes\.length\}>/.test(ae), 'la feuille du « ? » montre les gestes EN TÊTE');
   });
 

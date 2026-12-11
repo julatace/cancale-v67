@@ -132,7 +132,7 @@ function jeu() {
   for (let i = 1; i <= 4; i++) ventes.push({ tx: String(7100000 + i), idf: null, titre: `Nike Dunk vendue ${i}`, prix: 70 + i, photo: `https://images.exemple/v${i}.jpg`, taille: '43', numero: String(200 + i), ts: MAINTENANT - i * 2 * J });
   for (let i = 1; i <= 6; i++) ventes.push({ tx: String(7200000 + i), idf: null, titre: `Ancienne ${i}`, prix: 50, ts: MAINTENANT - (40 + i) * J });
   const prixAchat = (e) => { const n = e && e.buyPrice != null && String(e.buyPrice).trim() !== '' ? Number(String(e.buyPrice).replace(',', '.')) : null; return Number.isFinite(n) ? n : null; };
-  return { annonces, numeros, prixAchat, ventes, fichesNeuves: [{ id: 'fn1', numero: '301', titre: 'Fiche à publier', prix: null }, { id: 'fn2', numero: '302', titre: 'Fiche avec prix', prix: 45 }], sansNumero: [], sans: {}, virgule: false, miniActif: true, maintenant: MAINTENANT };
+  return { annonces, numeros, prixAchat, ventes, fichesNeuves: [{ id: 'fn1', numero: '301', titre: 'Fiche à publier', prix: null }, { id: 'fn2', numero: '302', titre: 'Fiche avec prix', prix: 45 }], sansNumero: [], sans: {}, virgule: false, miniActif: true, maintenant: MAINTENANT, vendus: [] };
 }
 
 async function principal() {

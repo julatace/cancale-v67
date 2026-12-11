@@ -48,6 +48,8 @@ const APRES = ['enroute', 'livree', 'versement'];
       let contredites = [];
       for (const c of cles) {
         await pg.locator(`[data-vn-rang="${c}"]`).first().click({ timeout: 4000 }).catch(() => {});
+        // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture)
+        await pg.locator('[data-vn-v4-plus-fiche]:visible').first().click({ timeout: 3000 }).catch(() => {});
         await pg.waitForSelector(`[data-vn-etapes="${c}"]`, { timeout: 6000 }).catch(() => {});
         const et = await pg.evaluate((k) => Object.fromEntries([...document.querySelectorAll(`[data-vn-etapes="${k}"] [data-etape]`)].map((e) => [e.getAttribute('data-etape'), e.getAttribute('data-fait')])), c);
         const coches = APRES.filter((k) => et[k] === '1');

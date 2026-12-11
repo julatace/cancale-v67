@@ -1,0 +1,219 @@
+<title>Design v4 aéré</title>
+<meta name="claude:search" content="Planche de maquettes d'une version plus aérée et plus sombre du design de l'app VRM, à côté de la version actuelle. Trois écrans de téléphone : Aujourd'hui, Ventes, Achats, avec de grands espaces, peu de texte et des boutons simples. Comparaison avant après de maquettes mobiles.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work, a design proposal to compare
+   IDEA a contact sheet of real phone screens, current next to proposed
+   PICTURE three phone frames built in HTML, the proposal itself
+   COLOUR near-black #0B0B0D page, graphite cards, white ink, green #5BD68F only for "bon"
+   TYPE system sans (SF on iPhone), big numbers, few words
+   LAYOUT laptop: three phones in a row under a short title; phone: one phone per screen, snap scroll */
+:root{color-scheme:dark;--page:#0B0B0D;--carte:#17171A;--carte2:#202024;--trait:#26262B;--ink:#F5F5F7;--mut:#8E8E95;--faible:#5C5C63;--vert:#5BD68F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050506;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.chapo{color:var(--mut);margin:0;max-width:60ch}
+.regles{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding:0;list-style:none}
+.regles li{border:1px solid var(--trait);border-radius:999px;padding:7px 14px;font-size:14px;color:#C9C9CF}
+.rang{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:16px}
+.col{flex:0 0 390px;scroll-snap-align:start}
+.col h2{font-size:15px;font-weight:600;color:var(--mut);margin:0 0 12px}
+.tel{width:390px;height:844px;background:var(--page);border-radius:0;border:0;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:hidden;padding:14px 22px 0}.etat{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px 36px;font-weight:600;font-size:16px}.etat i{font-style:normal;display:flex;gap:6px;align-items:center}.etat b{display:inline-block;width:25px;height:12px;border:1.5px solid #fff;border-radius:4px;position:relative}.etat b:after{content:"";position:absolute;inset:1.5px;right:5px;background:#fff;border-radius:1.5px}
+.tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.titre{font-size:34px;font-weight:700;letter-spacing:-.025em;margin:0}
+.ronds{display:flex;gap:10px}
+.rond{width:38px;height:38px;border-radius:50%;background:var(--carte);display:grid;place-items:center;position:relative}
+.rond svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pastille{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--ink);color:#000;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.lab{font-size:13px;color:var(--mut);margin:0 0 10px}
+.heros{margin-bottom:28px}
+.gros{font-size:64px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.gros small{font-size:28px;color:var(--mut);margin-left:2px;font-weight:600}
+.sous{color:var(--mut);font-size:15px;margin-top:8px}
+.sous b{color:var(--vert);font-weight:600}
+.plein{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:27px;background:var(--ink);color:#000;font-weight:600;font-size:16px;margin-bottom:34px}
+.plein svg{width:19px;height:19px;stroke:#000;fill:none;stroke-width:1.9}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:34px}
+.case{background:var(--carte);border-radius:22px;padding:18px}
+.case .v{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.case .l{font-size:13px;color:var(--mut);margin-top:4px}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ph{aspect-ratio:1;border-radius:16px;background:var(--carte2);display:grid;place-items:center}
+.ph svg{width:76%}
+.seg{display:flex;gap:8px;margin-bottom:28px}
+.seg span{height:36px;padding:0 15px;border-radius:18px;display:flex;align-items:center;gap:6px;font-size:15px;color:#C9C9CF;background:var(--carte)}
+.seg span.on{background:var(--ink);color:#000;font-weight:600}
+.seg i{font-style:normal;color:var(--faible)}.seg .on i{color:#555}
+.liste{display:grid;gap:0;background:var(--carte);border-radius:22px;padding:0 16px}.liste .ligne+.ligne{border-top:1px solid #26262B}.liste .ligne+.ligne{position:relative}
+.ligne{display:flex;align-items:center;gap:14px;padding:13px 0}
+.vig{width:50px;height:50px;border-radius:14px;flex:none;display:grid;place-items:center}
+.vig svg{width:80%}
+.txt{flex:1}
+.nom{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--mut);margin-top:3px;display:flex;align-items:center;gap:8px}
+.num{font:600 12px/1 ui-monospace,Menlo,monospace;background:var(--carte2);border-radius:6px;padding:4px 6px;color:var(--ink)}
+.prix{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:28px}
+.trois .case{padding:14px 14px 16px;border-radius:20px}
+.trois .case.on{background:var(--ink);color:#000}.trois .case.on .l{color:#444}
+.code{font:700 15px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;background:var(--carte2);border-radius:10px;padding:9px 10px}
+.groupe{font-size:13px;color:var(--mut);margin:18px 0 4px}
+.barre{height:88px;display:grid;grid-template-columns:repeat(5,1fr);padding:10px 8px 0;background:rgb(11 11 13/.92);border-top:1px solid #18181B}
+.ong{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:var(--faible)}
+.ong svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}
+.ong.on{color:var(--ink)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;padding:0;list-style:none;margin:0}
+.notes li{background:#111114;border-radius:18px;padding:16px 18px;color:#C9C9CF;font-size:15px}
+.notes b{color:var(--ink);display:block;margin-bottom:4px}
+.avant{width:360px;border-radius:44px;border:1px solid #1F1F23;display:block}
+@media(max-width:600px){.col{flex-basis:86vw}.tel,.avant{width:100%}.tel{height:auto;min-height:700px}}
+.graphe{margin:18px 0 0}.graphe svg{width:100%;height:90px;display:block;overflow:visible}.jours{display:flex;justify-content:space-between;font-size:12px;color:var(--faible);margin-top:8px}.jours span:last-child{text-align:right}.jours span{text-align:center}.jours span:first-child{text-align:left}.jours .on{color:var(--ink)}
+.barres{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:end;height:150px;margin-top:26px}.barres div{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}.barres i{display:block;width:100%;border-radius:8px;background:#2A2A30}.barres .on i{background:var(--ink)}.barres span{font-size:12px;color:var(--faible)}.barres .on span{color:var(--ink)}
+.rep{display:grid;background:var(--carte);border-radius:22px;padding:0 18px;margin-top:30px}.rep .r{display:flex;justify-content:space-between;align-items:center;padding:15px 0}.rep .r+.r{border-top:1px solid #26262B}.rep .r span{color:#C9C9CF}.rep .r b{font-variant-numeric:tabular-nums;font-weight:600}.rep .r b.v{color:var(--vert)}
+</style>
+
+<section class="band">
+  <h1>Plus aéré, plus sombre</h1>
+  <p class="chapo">Une proposition, rien n'est appliqué. Données inventées.</p>
+  <ul class="regles">
+    <li>Fond presque noir</li><li>Pas de bordures</li><li>Deux fois plus d'espace entre les blocs</li><li>Un seul bouton blanc par écran</li><li>Un chiffre en grand en haut</li><li>Vert seulement pour le bon</li>
+  </ul>
+</section>
+
+<section class="band">
+  <div class="rang">
+
+    <div class="col"><h2>Aujourd'hui</h2>
+      <div class="tel"><div class="etat"><span>9:41</span><i><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><b></b></i></div><div class="scroll">
+        <div class="tete"><p class="titre">Aujourd'hui</p><div class="ronds">
+          <span class="rond"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/></svg></span>
+          <span class="rond"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="pastille">9</span></span>
+        </div></div>
+        <div class="heros"><p class="lab">Vendu cette semaine</p>
+          <div class="gros">567<small>€</small></div>
+          <div class="sous">13 ventes · <b>+12 %</b></div><div class="graphe"><svg viewBox="0 0 346 90" preserveAspectRatio="none"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5F5F7" stop-opacity=".14"/><stop offset="1" stop-color="#F5F5F7" stop-opacity="0"/></linearGradient></defs><path d="M0.0,58 L57.7,46 L115.3,28 L173.0,38 L230.7,20 L288.3,32 L346.0,8 L346,90 L0,90 Z" fill="url(#ga)"/><path d="M0.0,58 L57.7,46 L115.3,28 L173.0,38 L230.7,20 L288.3,32 L346.0,8" fill="none" stroke="#F5F5F7" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="jours"><span>J</span><span>V</span><span>S</span><span>D</span><span>L</span><span>M</span><span class="on">M</span></div></div></div>
+        <div class="plein"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>Imprimer 6 bordereaux</div>
+        <div class="duo">
+          <div class="case"><div class="v">212 €</div><div class="l">En attente</div></div>
+          <div class="case"><div class="v">84 €</div><div class="l">Disponible</div></div>
+        </div>
+        <p class="lab">Dernières ventes</p>
+        <div class="photos">
+          <span class="ph" style="background:#1E2A27"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#6FB3A2"/></svg></span>
+          <span class="ph" style="background:#2A2129"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#B07AA6"/></svg></span>
+          <span class="ph" style="background:#1F2629"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#6E9AA8"/></svg></span>
+          <span class="ph" style="background:#24242C"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#9A9AC0"/></svg></span>
+        </div>
+      </div>
+      <div class="barre">
+        <span class="ong on"><svg viewBox="0 0 24 24"><path d="M12 4v2M5 9l1.5 1.5M19 9l-1.5 1.5M3 16h18M7 16a5 5 0 0110 0"/></svg>Aujourd'hui</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Annonces</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/></svg>Ventes</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M3 4h3l2 11h11l2-8H7M9 20h.01M18 20h.01"/></svg>Achats</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/></svg>Argent</span>
+      </div></div>
+    </div>
+
+    <div class="col"><h2>Ventes</h2>
+      <div class="tel"><div class="etat"><span>9:41</span><i><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><b></b></i></div><div class="scroll">
+        <div class="tete"><p class="titre">Ventes</p><div class="ronds">
+          <span class="rond"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>
+          <span class="rond"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span>
+        </div></div>
+        <div class="seg"><span class="on">À envoyer <i>30</i></span><span>En route <i>18</i></span><span>Toutes</span></div>
+        <div class="plein"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>Imprimer 6 bordereaux</div>
+        <p class="lab">Avant demain · 1</p>
+        <div class="liste">
+          <div class="ligne"><span class="vig" style="background:#2A2129"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#B07AA6"/></svg></span><div class="txt"><div class="nom">New Balance XT-6 · 40</div><div class="meta"><span class="num">12</span>demain</div></div><span class="prix">58 €</span></div>
+        </div>
+        <p class="groupe">Cette semaine · 29</p>
+        <div class="liste">
+          <div class="ligne"><span class="vig" style="background:#1F2A22"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#8FC08A"/></svg></span><div class="txt"><div class="nom">New Balance XT-6 · 40</div><div class="meta"><span class="num">11</span>11 déc.</div></div><span class="prix">58 €</span></div>
+          <div class="ligne"><span class="vig" style="background:#1F2629"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#6E9AA8"/></svg></span><div class="txt"><div class="nom">New Balance 550 · 37</div><div class="meta"><span class="num">25</span>12 déc.</div></div><span class="prix">44 €</span></div>
+          <div class="ligne"><span class="vig" style="background:#29281E"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#C2BB78"/></svg></span><div class="txt"><div class="nom">Salomon XT-4 · 43</div><div class="meta"><span class="num">26</span>12 déc.</div></div><span class="prix">72 €</span></div>
+          <div class="ligne"><span class="vig" style="background:#1E2A27"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#6FB3A2"/></svg></span><div class="txt"><div class="nom">Asics Gel-1130 · 42</div><div class="meta"><span class="num">40</span>13 déc.</div></div><span class="prix">30 €</span></div>
+        </div>
+      </div>
+      <div class="barre">
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M12 4v2M5 9l1.5 1.5M19 9l-1.5 1.5M3 16h18M7 16a5 5 0 0110 0"/></svg>Aujourd'hui</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Annonces</span>
+        <span class="ong on"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/></svg>Ventes</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M3 4h3l2 11h11l2-8H7M9 20h.01M18 20h.01"/></svg>Achats</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/></svg>Argent</span>
+      </div></div>
+    </div>
+
+    <div class="col"><h2>Achats</h2>
+      <div class="tel"><div class="etat"><span>9:41</span><i><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><b></b></i></div><div class="scroll">
+        <div class="tete"><p class="titre">Achats</p><div class="ronds">
+          <span class="rond"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/></svg></span>
+          <span class="rond"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span>
+        </div></div>
+        <div class="trois">
+          <div class="case"><div class="v">12</div><div class="l">En route</div></div>
+          <div class="case on"><div class="v">3</div><div class="l">À retirer</div></div>
+          <div class="case"><div class="v">41</div><div class="l">Arrivés</div></div>
+        </div>
+        <p class="lab">Relais Tabac du Port · Cancale</p>
+        <div class="liste">
+          <div class="ligne"><span class="vig" style="background:#1F2629"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#6E9AA8"/></svg></span><div class="txt"><div class="nom">Nike Air Max 90 · 42</div><div class="meta">Mondial Relay · 9 déc.</div></div><span class="code">4821</span></div>
+          <div class="ligne"><span class="vig" style="background:#2A2129"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#B07AA6"/></svg></span><div class="txt"><div class="nom">Adidas Samba · 41</div><div class="meta">Mondial Relay · 8 déc.</div></div><span class="code">7730</span></div>
+        </div>
+        <p class="lab" style="margin-top:22px">Locker Gare · Saint-Malo</p>
+        <div class="liste">
+          <div class="ligne"><span class="vig" style="background:#1F2A22"><svg viewBox="0 0 40 20"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z" fill="#8FC08A"/></svg></span><div class="txt"><div class="nom">New Balance 2002R · 43</div><div class="meta">Vinted Go · 7 déc.</div></div><span class="code">QR</span></div>
+        </div>
+      </div>
+      <div class="barre">
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M12 4v2M5 9l1.5 1.5M19 9l-1.5 1.5M3 16h18M7 16a5 5 0 0110 0"/></svg>Aujourd'hui</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Annonces</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/></svg>Ventes</span>
+        <span class="ong on"><svg viewBox="0 0 24 24"><path d="M3 4h3l2 11h11l2-8H7M9 20h.01M18 20h.01"/></svg>Achats</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/></svg>Argent</span>
+      </div></div>
+    </div>
+
+<div class="col"><h2>Argent</h2>
+      <div class="tel"><div class="etat"><span>9:41</span><i><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><b></b></i></div><div class="scroll">
+        <div class="tete"><p class="titre">Argent</p><div class="ronds"><span class="rond"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span></div></div>
+        <div class="seg"><span class="on">Mois</span><span>Année</span><span>Déclarer</span></div>
+        <p class="lab">Reçu en décembre</p>
+        <div class="gros">1 284<small>€</small></div>
+        <div class="sous">bénéfice 512 € · <b>+18 %</b></div>
+        <div class="barres">
+          <div><i style="height:48%"></i><span>juil.</span></div><div><i style="height:62%"></i><span>août</span></div><div><i style="height:55%"></i><span>sept.</span></div><div><i style="height:78%"></i><span>oct.</span></div><div><i style="height:70%"></i><span>nov.</span></div><div class="on"><i style="height:88%"></i><span>déc.</span></div>
+        </div>
+        <div class="rep">
+          <div class="r"><span>Ventes</span><b>1 284 €</b></div><div class="r"><span>Achats</span><b>−702 €</b></div><div class="r"><span>Frais</span><b>−70 €</b></div><div class="r"><span>Bénéfice</span><b class="v">512 €</b></div>
+        </div>
+      </div>
+      <div class="barre">
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M12 4v2M5 9l1.5 1.5M19 9l-1.5 1.5M3 16h18M7 16a5 5 0 0110 0"/></svg>Aujourd'hui</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Annonces</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/></svg>Ventes</span>
+        <span class="ong"><svg viewBox="0 0 24 24"><path d="M3 4h3l2 11h11l2-8H7M9 20h.01M18 20h.01"/></svg>Achats</span>
+        <span class="ong on"><svg viewBox="0 0 24 24"><path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/></svg>Argent</span>
+      </div></div>
+    </div>
+</div>
+</section>
+
+<section class="band">
+  <ul class="notes">
+    <li><b>Ce qui change</b>Fond plus noir, aucune bordure, l'espace sépare les blocs au lieu des traits.</li>
+    <li><b>Les boutons</b>Un seul bouton blanc par écran : le geste du jour. Le reste en ronds discrets.</li>
+    <li><b>Le texte</b>Un titre, un chiffre, des listes. « 1 chose à régler » passe dans la cloche.</li>
+    <li><b>Achats</b>Les trois cases tiennent dans l'écran ; les codes de retrait sont groupés par point.</li>
+  </ul>
+</section>
+
+<section class="band">
+  <p class="lab" style="margin-bottom:14px">Pour comparer : la v3 actuelle</p>
+  <div class="rang">
+    <div class="col"><h2>Aujourd'hui · v3</h2><img class="avant" src="i/journee-390-sombre-haut.png" alt="Aujourd'hui, version v3 actuelle"></div>
+    <div class="col"><h2>Ventes · v3</h2><img class="avant" src="i/ventes-390-sombre-haut.png" alt="Ventes, version v3 actuelle"></div>
+    <div class="col"><h2>Achats · v3</h2><img class="avant" src="i/achats-390-sombre-haut.png" alt="Achats, version v3 actuelle"></div>
+  </div>
+</section>

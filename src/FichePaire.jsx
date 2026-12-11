@@ -330,6 +330,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
       : s.etat === 'pas-publiee' ? tr('fd.sites.pasPubliee') : '—'),
     raisonSite: (s) => (s.raison === 'lecture' ? tr('fd.sites.raisonLecture') : tr('fd.sites.raisonPasLu')),
     dateSite: (s) => (s.dateSorte === 'vente' ? tr('fd.sites.dateVente', { date: dateFd(s.date) }) : tr('fd.sites.dateMise', { date: dateFd(s.date) })),
+    partager: tr('v4a.partager'), casePrix: tr('v4a.prix'), caseAchat: tr('v4a.achat'),   // (9 déc., maquette v4 05)
     publier: tr('fd.sites.publier'), publierSur: (site) => tr('fd.sites.publierSur', { site: NOM_SITE_FD[site] || site }),
     euros: eur, signe, date: dateFd, jours: (n) => tr('fd.f.jours', { n }),
     // (19 nov. soir) la fiche produit : « Ajouter » d'une valeur qui manque, les pastilles, le tableau, les colonnes des sites.

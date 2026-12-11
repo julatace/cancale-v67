@@ -113,6 +113,38 @@
 :root:root body .vrm-pap .vrm-ret-note { margin-top: 8px; }
 :root:root body button.vrm-pap-ouvrir { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--ret-tuile); color: var(--ret-encre); font: 650 15px/1.1 var(--vrm-police, system-ui, sans-serif); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :root:root body button.vrm-pap-ouvrir:focus-visible { outline: 3px solid var(--w-accent, #16181D); outline-offset: 2px; }
+/* (9 déc.) L'ASSISTANT « Litige et retour » (src/RetoursLitiges.jsx PasAPasRetour) — sobre, comme la v4 : un libellé 13 gris,
+   LE chiffre (la date) 28/700, une phrase ; étapes en liste à puces rondes ; preuves en rangées (icône au trait, mot, valeur
+   grise à droite). Aucune couleur ajoutée : encre et gris seulement, l'« estimation » dite en mot (jamais une couleur). */
+:root:root body .vrm-asl .vrm-asl-limite { display: flex; flex-direction: column; gap: 2px; }
+:root:root body .vrm-asl .vrm-asl-lab { margin: 0; font: 600 13px/1.3 var(--vrm-police, system-ui, sans-serif); color: var(--ret-gris); }
+:root:root body .vrm-asl .vrm-asl-estim { font-weight: 700; color: var(--ret-encre); }
+:root:root body .vrm-asl .vrm-asl-date { margin: 2px 0 0; min-height: 34px; font: 700 28px/1.2 var(--vrm-police, system-ui, sans-serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ret-encre); overflow-wrap: anywhere; }
+:root:root body .vrm-asl .vrm-asl-phrase { margin: 0; font: 400 14px/1.35 var(--vrm-police, system-ui, sans-serif); color: var(--ret-gris); }
+:root:root body .vrm-asl .n-pourquoi { margin-top: 6px; }
+:root:root body .vrm-asl .n-pourquoi-texte { display: flex; flex-direction: column; gap: 4px; }
+:root:root body .vrm-asl .vrm-asl-etapes, :root:root body .vrm-asl .vrm-asl-preuves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+:root:root body .vrm-asl .vrm-asl-etape { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; min-width: 0; }
+:root:root body .vrm-asl .vrm-asl-etape + .vrm-asl-etape { border-top: 1px solid var(--n-bord, rgba(0,0,0,.08)); }
+:root:root body .vrm-asl .vrm-asl-puce { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--ret-gris); display: flex; align-items: center; justify-content: center; color: var(--n-inverse, #fff); }
+:root:root body .vrm-asl .vrm-asl-etape.is-fait .vrm-asl-puce { background: var(--ret-gris); border-color: var(--ret-gris); }
+:root:root body .vrm-asl .vrm-asl-etape.is-la .vrm-asl-puce { border-color: var(--ret-encre); border-width: 2px; }
+:root:root body .vrm-asl .vrm-asl-etape-corps { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+:root:root body .vrm-asl .vrm-asl-etape-mot { font: 600 15px/1.35 var(--vrm-police, system-ui, sans-serif); color: var(--ret-gris); }
+:root:root body .vrm-asl .vrm-asl-etape.is-la .vrm-asl-etape-mot { color: var(--ret-encre); font-weight: 700; }
+:root:root body .vrm-asl .vrm-asl-etape .vrm-pap-gestes { margin-top: 8px; }
+:root:root body .vrm-asl .vrm-asl-preuve { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; min-width: 0; }
+:root:root body .vrm-asl .vrm-asl-preuve + .vrm-asl-preuve { border-top: 1px solid var(--n-bord, rgba(0,0,0,.08)); }
+:root:root body .vrm-asl .vrm-asl-preuve-ic { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--ret-encre); background: var(--ret-carte); overflow: hidden; }
+:root:root body .vrm-asl .vrm-asl-vignette { width: 32px; height: 32px; object-fit: cover; display: block; }
+:root:root body .vrm-asl .vrm-asl-preuve-corps { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 6px; }
+:root:root body .vrm-asl .vrm-asl-preuve-mot { font: 600 15px/1.3 var(--vrm-police, system-ui, sans-serif); color: var(--ret-encre); }
+:root:root body .vrm-asl .vrm-asl-preuve-val { flex: 0 1 auto; max-width: 46%; min-width: 0; padding-top: 7px; text-align: right; font: 400 13px/1.3 var(--vrm-police, system-ui, sans-serif); color: var(--ret-gris); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+:root:root body .vrm-asl .vrm-asl-preuve-val.is-ok { color: var(--ret-encre); }
+:root:root body .vrm-asl .vrm-asl-frise { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+:root:root body .vrm-asl .vrm-asl-frise > li { display: flex; gap: 8px; flex-wrap: wrap; column-gap: 8px; row-gap: 0; font: 400 13px/1.3 var(--vrm-police, system-ui, sans-serif); color: var(--ret-gris); }
+:root:root body .vrm-asl .vrm-asl-frise > li.is-fait { color: var(--ret-encre); }
+:root:root body .vrm-asl .vrm-asl-frise > li small { color: var(--ret-gris); font-size: 12px; white-space: nowrap; }
 }
 
 /* (16 nov., lot impression-retours) LES RETOURS DANS LE LOT D'IMPRESSION : le mot RETOUR, distinct, en

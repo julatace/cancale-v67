@@ -68,7 +68,21 @@ const net = (x) => JSON.parse(JSON.stringify(x, (k, v) => (/^(ms|duree|at|maj|en
   routes.preparer(proxy);
   courante = Bd; const gd = await routes.semer(Bd);
   courante = Bt; const gt = await routes.semer(Bt);
-  const appel = async (B, nom, req, et) => { courante = B; B.remettre(); return routes.appeler(B, nom, req, et); };
+  // (9 déc., lot resume-soir-20h) Le résumé du soir part à 20 h (Paris) sans heure choisie : avant, le passage
+  // répond « pas encore 20 h » et R2/R4 jugeraient deux silences. Les passages du soir se jouent à 20 h 30 (Paris)
+  // du jour courant — ce banc juge les LECTURES et les comptes, pas l'heure (jugée par bancs/rappel-soir).
+  const vraiNow = Date.now;
+  const soirParis = (() => {
+    const jour = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    for (const h of ['18', '19']) { const t = Date.parse(`${jour}T${h}:30:00Z`); if (new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(t) === '20') return t; }
+    return vraiNow();
+  })();
+  const appel = async (B, nom, req, et) => {
+    courante = B; B.remettre();
+    if (et !== 'soir') return routes.appeler(B, nom, req, et);
+    Date.now = () => soirParis;
+    try { return await routes.appeler(B, nom, req, et); } finally { Date.now = vraiNow; }
+  };
 
   // R1 — le widget
   const wd = await appel(Bd, 'widget', { query: { k: gd.jetonWidget(0) } });

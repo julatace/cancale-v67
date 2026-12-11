@@ -18,6 +18,7 @@
 //   propre   aucune erreur de page, rien sous la barre d'onglets (390), pas d'écran blanc.
 // Un banc ne meurt pas, il rapporte.
 'use strict';
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -141,7 +142,7 @@ async function boutonRelier(pg, cleArt, tel) {
     const plus = pg.locator(`[data-ad-gestes="${cleArt}"]`).first();
     await plus.scrollIntoViewIfNeeded().catch(() => {});
     if (!(await plus.count())) return null;
-    await tap(plus).catch(() => {});
+    await decouvrirGestes(pg, `[data-ad-gestes="${cleArt}"]`); await tap(plus).catch(() => {});
     const g = pg.locator('[data-ad-geste="relierAchat"]').first();
     await g.waitFor({ timeout: 5000 }).catch(() => {});
     return (await g.count()) ? g : null;

@@ -38,4 +38,6 @@ export default {
   "uxr.bd.pret": "All set",
   "uxr.acct.raisonEmail": "First type the new address",
   "uxr.acct.raisonMdp": "First type the new password",
+  "uxr.vide.stockCourt": "No furniture yet",
+  "uxr.vide.stockGesteCourt": "Add furniture"
 };

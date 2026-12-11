@@ -1,0 +1,22 @@
+// fr · Photo preuve à l'emballage (9 déc., lot photo-preuve) — src/preuveColis.js, src/PhotosPreuve.jsx.
+export default {
+  "ppc.titre": "Photo du colis",
+  "ppc.prendre": "Photo du colis",
+  "ppc.deuxieme": "2ᵉ photo",
+  "ppc.voir": "Voir la photo {n} du colis",
+  "ppc.retirerN": "Retirer la photo {n}",
+  "ppc.envoi": "Envoi…",
+  "ppc.lecture": "Lecture…",
+  "ppc.pasSuDit": "La base n’a pas répondu",
+  "ppc.facultatif": "Facultatif · preuve en cas de litige",
+  "ppc.pourquoi": "Dans son carton, datée, rangée avec cette vente. Privée : jamais publiée. Si l’acheteur dit « pas conforme » ou « abîmée », elle est là.",
+  "ppc.rangee": "Photo du colis rangée",
+  "ppc.r.pleine": "Déjà 2 photos : retires-en une dans la fiche.",
+  "ppc.r.pasSu": "Photo pas rangée : la base n’a pas répondu.",
+  "ppc.r.illisible": "Photo illisible : reprends-la.",
+  "ppc.r.envoi": "Photo pas envoyée : réessaie avec du réseau.",
+  "ppc.r.identite": "Pas de vente sûre où ranger la photo.",
+  "ppc.legende": "Photo du colis",
+  "ppc.retirer": "Retirer",
+  "ppc.retirerSur": "Oui, retirer",
+};

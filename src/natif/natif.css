@@ -217,6 +217,7 @@
   .n-segmente-choix:active .n-segmente-libelle { opacity: .6; }
   .n-segmente-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-segmente-n { flex: 0 0 auto; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .n-segmente[data-n-seg-attente] .n-segmente-choix > * { visibility: hidden; }   /* (8 déc.) les comptes pas encore sus : le rail tient la place */
   /* (22 nov., bugs-totale) Quatre choix ou plus au téléphone : des colonnes de 84–88 px. « En ligne 264 » y était coupé en
      « En li… 264 » (Annonces). Moins d'air autour, le compte un cran plus petit : le libellé entier tient jusqu'à 375 px. */
   @media (max-width: 600px) {
@@ -757,8 +758,25 @@
   .n-laterale-outils .vrm-hbtn[aria-pressed="true"] { background: var(--n-teinte) !important; color: var(--n-sur-teinte) !important; box-shadow: inset 0 1px 2px rgb(0 0 0 / .10) !important; }
   .n-laterale-outils .vrm-hbtn[aria-pressed="true"] .n-laterale-outil-mot { color: var(--n-sur-teinte); }
   .n-laterale-outils .vrm-hbtn:active { background: var(--n-appui) !important; }
+  /* (8 déc., achats-v3 — Julien : « vas-y applique ça », maquette B) Le pied (grille 2 × 2 de cases bordées de 44 px) : v3.css.
+     La tête : la marque et « Réduire » (toujours visible) sur la première ligne,
+     « Nouveau » en pleine largeur dessous — plus de collision avec le bouton du volet. */
+  .n-laterale-outils > .vrm-hdr-sync { grid-column: 1 / -1; }
+  .n-laterale:not([data-n-reduite="1"]) .n-coque-marque { display: contents; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: wrap; row-gap: 12px; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-marque-vrm { order: 0; margin-inline-end: auto; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 1; opacity: 1 !important; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 2; flex: 1 0 100%; justify-content: center; height: 40px; margin: 0; padding: 0 14px; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus-disque { width: 20px; height: 20px; background: transparent; }
   /* La liste qui défile (fenêtre basse) le DIT : un fondu de 16 px au bas de la liste, jamais une entrée coupée net. */
   .n-laterale-liste::after { content: ''; position: sticky; bottom: 0; display: block; height: 16px; margin-top: -16px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--n-laterale, var(--n-carte))); }
+  /* (8 déc., CI) Sous 961 px de haut, « Nouveau » reste à droite de la marque : la colonne entière se voit sans défiler à 900 px
+     (banc navigation-tache J). */
+  @media (max-height: 960px) {
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: nowrap; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 1; flex: 0 0 auto; height: 32px; padding: 0 12px; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2; }
+  }
   /* Fenêtre basse (Safari en demi-écran, ~1000 × 650) : tout se serre d'un cran, la liste entière se voit ou presque. */
   @media (max-height: 820px) {
     .n-laterale { padding-block: 8px; }
@@ -768,6 +786,10 @@
     .n-laterale-titre { padding-bottom: 3px; }
     .n-laterale-pied { padding-top: 6px; }
     .n-laterale-compte { min-height: 44px; padding-block: 4px; }
+    /* Fenêtre basse : « Nouveau » reprend sa place à droite de la marque (la liste garde toutes ses entrées, banc coque-ordi O4). */
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: nowrap; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 1; flex: 0 0 auto; height: 32px; padding: 0 12px; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2; }
   }
   /* Très basse (≤ 720) : la carte du pied tient sur UNE rangée — la photo du compte (nom lu par le lecteur d'écran et en bulle),
      puis les outils nommés ; la liste garde la place de toutes ses entrées. */

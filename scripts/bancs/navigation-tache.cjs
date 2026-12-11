@@ -223,7 +223,7 @@ const terminees = async (pg, tel) => {
 };
 const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente]')].filter((r) => r.getClientRects().length).map((r) => ({
   site: r.getAttribute('data-toutes-vente'), id: r.getAttribute('data-toutes-id'), texte: r.innerText || '',
-  num: (r.querySelector('.n-plaque-numero') || { textContent: '' }).textContent.trim() })));
+  num: (r.querySelector('.n-plaque-numero, [data-vn-plaque]') || { textContent: '' }).textContent.trim() })));   // (10 déc.) la rangée v4 : la plaque `data-vn-plaque`
 
 (async () => {
   await new Promise((res) => srv.listen(PORT, res));
@@ -265,7 +265,15 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // Le MENU (l'ancien « Plus ») : la photo du compte ouvre l'écran Menu.
           // (27 nov.) Sous charge (police CI), le toucher sur la photo se perdait pendant le calcul de l'écran (capture : Aujourd'hui
           // resté affiché) : jusqu'à trois touchers, chacun jugé sur le Menu MONTRÉ (§6.5), jamais sur un délai.
-          for (let k = 0; k < 3; k++) { await toucher(pg, tel, '[data-n-coque-compte]:visible');
+          // (9 déc., maquettes v4 01 et 08) Aujourd'hui v4 n'a que Scanner et Messages en haut : la porte du Menu est la rangée « Menu »
+          // (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes. Ailleurs, la photo du compte. Le Menu est jugé pareil.
+          const porteMenu = async () => {
+            if (await pg.locator('[data-n-coque-compte]:not([data-v4-rond]):visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:not([data-v4-rond]):visible');
+            await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+            await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
+            return toucher(pg, tel, '[data-v4-vers-menu]:visible');
+          };
+          for (let k = 0; k < 3; k++) { await porteMenu();
             if (await pg.waitForFunction(() => !!document.querySelector('[data-n-menu]'), null, { timeout: 5000 }).then(() => true).catch(() => false)) break; }
           const f =await pg.evaluate(() => { const m = document.querySelector('[data-n-menu]'); if (!m) return null;
             return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), groupes: [...m.querySelectorAll('[data-n-menu-groupe]')].map((g) => ({ t: g.getAttribute('data-n-menu-groupe'), n: g.querySelectorAll('[data-n-plus-entree]').length, ids: [...g.querySelectorAll('[data-n-plus-entree]')].map((e) => e.getAttribute('data-nav-entree') || e.getAttribute('data-n-plus-entree')) })),
@@ -318,7 +326,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         await pg.waitForTimeout(600);
         await capture(pg, `ventes-toutes-${tel ? 'tel' : 'ordi'}`);
         const rows = await lignesToutes(pg);
-        const memes = rows.filter((r) => r.texte.includes(MEME_TITRE));
+        // (10 déc.) La rangée v4 du téléphone écrit la taille à part (`titreTaille`, comme Ventes) : le titre SANS « taille 42 » suffit à les trouver.
+        const memes = rows.filter((r) => r.texte.includes(MEME_TITRE.replace(/ taille \d+$/, '')));
         const parSite = rows.reduce((m, r) => { m[r.site] = (m[r.site] || 0) + 1; return m; }, {});
         const ids = rows.map((r) => r.site + ':' + r.id);
         dit(ok && memes.length === 2 && memes.some((r) => r.site === 'vinted' && r.id === '7001') && memes.some((r) => r.site === 'leboncoin' && r.id === 'lbc-tx-1'), 'D. deux paires au même titre sur deux sites = DEUX lignes, chacune sous son site', JSON.stringify(memes.map((r) => r.site + ':' + r.id)));
@@ -381,16 +390,29 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       });
       if (tel) await essaie(`${qui} : filtre annonces`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'annonces');
+        // (10 déc., maquette v4 validée par Julien : « Parfait applique à toute l'app ») Au téléphone v4, le filtre de site vit dans
+        // la feuille Filtres (rond du haut, `[data-ad-v4-rond-filtres]`) et l'écran d'un site dans la feuille « ⋯ » : on les ouvre
+        // pour lire le MÊME filtre (`data-fsc`, le choix retenu) et joindre le même écran. Les garanties B, G, L sont inchangées.
+        await pg.waitForTimeout(800);
+        const v4 = await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
+        const ouvrirFiltres = async () => { if (!v4) return; await toucher(pg, tel, '[data-ad-v4-rond-filtres]:visible'); await pg.locator('[data-fsc="annonces"]:visible').first().waitFor({ timeout: 4000 }).catch(() => {}); };
+        const fermerFiltres = async () => { if (!v4) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); };
+        await ouvrirFiltres();
         let fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
+        if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
+        else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
+        await fermerFiltres();
         await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
         await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="paires"]');
+        await ouvrirFiltres();
         fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.choix === 'vestiaire', 'G. Annonces rouvre sur le dernier filtre choisi (Vestiaire)', JSON.stringify(fl));
+        await fermerFiltres();
         // L. Annonces · Vestiaire : l'écran du site (sa clé Photoroom — jamais les Paramètres, décision du 17 oct.) est à deux touchers.
-        await toucher(pg, tel, '[data-eg-actions]');
-        await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]');
+        if (v4) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
+        else { await toucher(pg, tel, '[data-eg-actions]');
+          await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]'); }
         await pg.locator('[data-photoroom-cle]').first().waitFor({ timeout: 10000 }).catch(() => {});
         const v = await pg.evaluate(() => ({ cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
         await capture(pg, 'annonces-vestiaire-tel');
@@ -404,7 +426,12 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       await essaie(`${qui} : colis à retirer`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'cat_bord');
         const f = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), choix: [...new Set([...document.querySelectorAll('[data-colis-onglet-choix]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-colis-onglet-choix')))].join('|') }));
-        dit(f.ecran === 'ventes' && f.choix === 'envoyer|envoyes|toutes|annulees', 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : À envoyer · En route · Terminées · Annulées (5 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
+        // (10 déc. après-midi — Julien : « des onglets pour chaque cas ») LES QUATRE CASES de Ventes, visibles d'emblée, au téléphone
+        // comme à l'ordinateur : En cours (`envoyer`) · Terminées · Annulées · Retours et litiges ; « Toutes » (la somme) les suit ;
+        // à l'ordinateur, sous En cours, « En route » (`envoyes`). « À retirer » n'y est jamais (il vit dans Achats).
+        const ch = f.choix.split('|');
+        const attendues = ['envoyer', 'terminees', 'annulees', 'retours', 'toutes'];
+        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Annulées · Retours et litiges, puis Toutes (10 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
         await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500);
         await capture(pg, `retraits-${tel ? 'tel' : 'ordi'}`);

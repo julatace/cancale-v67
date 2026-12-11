@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './en/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './en/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
@@ -43,7 +44,9 @@ import ecran_correspondances from './en/correspondances.js';   // (15 nov.) Publ
 import ecran_capte from './en/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './en/depot.js';
 import ecran_avant_publier from './en/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
-import ecran_enAttente from './en/enAttente.js';   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_enAttente from './en/enAttente.js';
+import ecran_atelierVente from './en/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_photoPreuve from './en/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './en/parcoursAttente.js';   // (3 déc., lot photos-parcours)
 import ecran_avenir from './en/avenir.js';
 import ecran_journee_stats from './en/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
@@ -91,6 +94,8 @@ import ecran_achats_colis from './en/achatsColis.js';
 import ecran_import_achats_csv from './en/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './en/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_kops_capte from './en/kops.js';   // (7 déc.) Kops : comptes et achats lus
+import ecran_venteArrivee from './en/venteArrivee.js';   // (9 déc.) la vente qui arrive
+import ecran_ventesEmailSites from './en/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './en/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
@@ -104,10 +109,12 @@ import ecran_transporteur_connu from './en/transporteurConnu.js';   // (15 nov.)
 import ecran_vendre from './en/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './en/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebaytableau from './en/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
+import ecran_chiffres_ebay from './en/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
 import ecran_ebayParite from './en/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebaylecture from './en/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './en/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './en/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayReglagesVente from './en/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './en/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './en/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './en/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
@@ -143,6 +150,7 @@ import ecran_argent from './en/argent.js';
 import ecran_fiche from './en/fiche.js';
 import ecran_ergonomie from './en/ergonomie.js';
 import ecran_tarifs from './en/tarifs.js';
+import ecran_argent_par_site from './en/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
 import ecran_nouveaux from './en/nouveaux.js';
 import ecran_plus from './en/plus.js';
 import ecran_plateformes from './en/plateformes.js';
@@ -172,6 +180,7 @@ import ecran_deuxComptes from './en/deuxComptes.js';   // (15 nov., lot deux-com
 import ecran_ceQuiManque from './en/ceQuiManque.js';   // (20 nov.) chantier « ce qui manque »
 import ecran_compteBloque from './en/compteBloque.js';
 import ecran_reglagesDonnees from './en/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
+import ecran_assistant_litige from './en/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_annulees from './en/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './en/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './en/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -204,6 +213,7 @@ import ecran_alertesGroupees from './en/alertesGroupees.js';   // (30 nov.) les 
 import ecran_sites_soignes from './en/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './en/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_messages_parfaits from './en/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
+import ecran_v4Messages from './en/v4Messages.js';   // (9 déc.) Messages, Favoris, E-mails, Retours au dessin v4
 import ecran_debutant2 from './en/debutant2.js';   // (1er déc., debutant-2) Messages et Stock pour un débutant
 import ecran_extension from './en/extension.js';   // (19 nov., demande H) la page « Extension »   // (19 nov.) « VRM natif » : les composants de src/natif/
 import ecran_accompagnement_demarrage from './en/accompagnementDemarrage.js';   // (23 nov.) Bien démarrer : l'accompagnement animé
@@ -217,7 +227,15 @@ import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recu
 import ecran_parite_app from './en/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ebay_lot_details from './en/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
+import ecran_ongletsV3 from './en/ongletsV3.js';
+import ecran_annoncesV4 from './en/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
+import ecran_stockV4 from './en/stockV4.js';
+import ecran_parametresV4 from './en/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
+import ecran_v4Argent from './en/v4Argent.js';
+import ecran_fluide from './en/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
+  ...ecran_retrait_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -253,6 +271,7 @@ export default {
   ...ecran_ergonomie,
   ...ecran_fraiscarte,
   ...ecran_tarifs,
+  ...ecran_argent_par_site,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
@@ -367,6 +386,11 @@ export default {
   "prixMini.sousTitre": "Online without “Accept from”: their offers wait for you.",
   "prixMini.pasLues": "Listings not read: “—”. Open Vinted on your account.",
   "prixMini.toutes": "Every online listing has its minimum price.",
+  "prixMini.liste": "List",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.serie": "One by one",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.aConfirmer": "{n} to confirm: read over 24 h ago",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.ventesPasLues": "Sales not read: “—”.",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.modes": "Entry",   // (8 déc.) en ligne et invendues seulement
   "prixMini.sansNumero": "No No.",
   "prixMini.sansTitre": "Untitled",
   "prixMini.achatInconnu": "purchase not entered",
@@ -483,6 +507,13 @@ export default {
   "ecran.inventory": "Inventory",
   "ecran.litiges": "Open disputes",
   "ecran.masques": "Hidden",
+  "ops.pasLu": "Organisation not read",
+  "ops.pasLuDetail": "Reopen this screen in a moment.",
+  "ops.reessayer": "Try again",
+  "masques.vide": "No hidden purchases.",
+  "masques.videDetail": "The crossed-out eye on a purchase puts it here.",
+  "masques.n.s": "{n} hidden purchase",
+  "masques.n.p": "{n} hidden purchases",
   "ecran.organisation": "Organization",
   "ecran.semaine": "My week",
   "ecran.settings": "Settings",
@@ -595,6 +626,8 @@ export default {
   "auth.marque.attend": "Your shop is waiting.",
   "auth.marque.bienvenue": "Welcome to VRM.",
   "auth.marque.espace": "Your reseller space.",
+  "auth.marque.presque": "One more step.",
+  "auth.marque.confirme": "Confirm your email.",
   "auth.marque.revoir": "Good to see you again.",
   "auth.mdp.afficherLabel": "Show password",
   "auth.mdp.masquerLabel": "Hide password",
@@ -773,7 +806,11 @@ export default {
   "reglages.push.lib": "Phone notifications",
   "reglages.push.muets": { one: "{n} account without email: no notification", other: "{n} accounts without email: no notification" },
   "reglages.push.soirAuto": "Auto",
-  "reglages.push.soirAutoTitre": "7 pm in winter, 8 pm in summer",
+  "reglages.push.soirTitre": "Evening summary",
+  "reglages.push.soirSous": "What there is to do tomorrow.",
+  "reglages.push.soirLabel": "Evening summary time",
+  "reglages.push.soirAutoTitre": "8 pm, Paris time",
+  "reglages.push.soirEteint": "Off",
   "reglages.raccourcis-clavier.desc": "On a computer: “g” then a letter, “?” for the list.",
   "reglages.raccourcis-clavier.lib": "Keyboard shortcuts",
   "reglages.raccourcis-siri.desc": "Add a purchase or find a number by talking to Siri.",
@@ -2518,6 +2555,8 @@ export default {
   ...ecran_depot,
   ...ecran_avant_publier,
   ...ecran_enAttente,
+  ...ecran_atelierVente,
+  ...ecran_photoPreuve,
   ...ecran_parcoursAttente,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
@@ -2544,12 +2583,14 @@ export default {
   ...ecran_transporteur_connu,
   ...ecran_vendre,
   ...ecran_ebaytableau,
+  ...ecran_chiffres_ebay,
   ...ecran_ebayParite,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
@@ -2627,6 +2668,7 @@ export default {
   ...ecran_sites_soignes,
   ...ecran_compta_finitions,
   ...ecran_messages_parfaits,
+  ...ecran_v4Messages,
   ...ecran_debutant2,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
@@ -2639,6 +2681,8 @@ export default {
   ...ecran_achats_colis,
   ...ecran_achats_kops,
   ...ecran_kops_capte,
+  ...ecran_venteArrivee,
+  ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
@@ -2664,4 +2708,12 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_ebay_lot_details,
+  ...ecran_assistant_litige,
+  ...ecran_ongletsV3,
+  ...ecran_annoncesV4,
+  ...ecran_stockV4,
+  ...ecran_parametresV4,
+  ...ecran_v4Argent,
+  ...ecran_fluide,
 };

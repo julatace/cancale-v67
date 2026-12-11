@@ -153,9 +153,9 @@ const lireP = (pg) => pg.evaluate(() => {
     // Ce qui est coupé : un élément de texte dont le contenu dépasse sa boîte (ellipsis compris), ou qui sort de la rangée.
     const lr = li.getBoundingClientRect();
     const coupes = Array.from(li.querySelectorAll('.po6-l, .po6-p, .et6, .ev6l, .art6 .ti, .cel6')).filter(vis).filter((el) => { const x = el.getBoundingClientRect(); return el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible' && !el.matches('.art6 .ti') || x.right > lr.right + 1 || x.left < lr.left - 1; }).map((el) => el.className + ':' + net(el.textContent).slice(0, 24));
-    R[id] = { k: li.getAttribute('data-fav-etat6'), etiquette: net((etat && etat.querySelector('.et6') || {}).textContent), etatTxt: net(etat && etat.innerText), rowTxt: net(li.innerText),
+    R[id] = { k: li.getAttribute('data-fav-etat6'), etiquette: net((etat && etat.querySelector('.et6') || {}).textContent) || net(((etat && etat.querySelector('.et6.et6-coche')) || { getAttribute: () => '' }).getAttribute('title')) /* 5.583 : la coche grise porte le mot en titre */, etatTxt: net(etat && etat.innerText), rowTxt: net(li.innerText),
       envoyer: li.querySelectorAll('[data-fav6-un], [data-fav6-reprendre]').length, coche: !!li.querySelector('input[data-fav-coche]'),
-      raisonDeja: ((li.querySelector('[data-fav-raison6="deja"]') || { getAttribute: () => '' }).getAttribute('title') || ''),
+      raisonDeja: (((li.querySelector('[data-fav-raison6="deja"]') || { getAttribute: () => '' }).getAttribute('aria-label') || '').split(' · ').slice(1).join(' · ')) /* 5.583 : la raison au lecteur d'écran */,
       // 5.554 (« même pas de texte explicatif ») : les textes VISIBLES de la rangée, hors le titre de l'article (une donnée).
       phrases: Array.from(li.querySelectorAll('*')).filter((el) => !el.closest('.art6 .ti') && vis(el)).map((el) => net([...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' '))).filter((t) => t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length > 4),
       version: (li.querySelector('[data-fav6-version]') || { getAttribute: () => null }).getAttribute('data-fav6-version'),
@@ -234,14 +234,21 @@ const lireW = (pg) => pg.evaluate(() => {
       if (!m || !m.fin) { dit(false, `W ${o.T} : la fenêtre « Envoi terminé » est montée`, JSON.stringify(m)); await cap(w.pg, `fenetre-${o.T}`); await w.ctx.close(); throw new Error('pas de fenêtre'); }
       dit(m && m.fin && d.e === 'deja' && d.chip === 'Déjà contacté' && !/!/.test(d.avant) && !/Sauté/.test(L.map((x) => x.chip).join('|')), `W1 ${o.T} : la ligne sautée « conversation déjà commencée » ⇒ « Déjà contacté », sans « ! »`, JSON.stringify(d));
       const ref = L.find((x) => x.e === 'envoye') || {};
-      const transparent = /rgba\(0, 0, 0, 0\)|transparent/.test(d.fond || '');
-      dit(transparent && d.fond !== ref.fond, `W1 ${o.T} : pastille neutre et calme (contour seul, ni fond d'alerte ni fond « envoyé »)`, JSON.stringify({ deja: d.fond, envoye: ref.fond }));
+      // 5.583 (Julien, 8 déc. : « sobre, pas de texte ») : « Déjà contacté » = la coche GRISE discrète — fond nul ou à peine teinté
+      //   (alpha ≤ 0,1), jamais le fond plein de « envoyé » ni un fond d'alerte.
+      const al = /rgba?\([^)]*?,\s*([\d.]+)\)/.exec(d.fond || ''), transparent = /transparent/.test(d.fond || '') || (al && /^rgba/.test(d.fond) && Number(al[1]) <= 0.1);
+      dit(transparent && d.fond !== ref.fond, `W1 ${o.T} : pastille neutre et calme (coche grise, ni fond d'alerte ni fond « envoyé »)`, JSON.stringify({ deja: d.fond, envoye: ref.fond }));
       dit(m && m.deja === '1' && m.sautes === '0' && m.envoyes === '7' && /1\s*déjà contacté/.test(m.chiffres) && !/saut/i.test(m.chiffres), `W1 ${o.T} : compté « 1 déjà contacté », jamais « sauté » (${m && m.chiffres})`, JSON.stringify({ deja: m && m.deja, sautes: m && m.sautes, t: m && m.chiffres }));
       dit(m && !m.phrases.length, `W3 ${o.T} : aucune phrase explicative dans la fenêtre (aucun texte visible de plus de 4 mots hors le titre d'un article)`, JSON.stringify(m && m.phrases));
       dit(m && !m.deborde && !m.petits.length && !w.errs.length, `W2 ${o.T} : rien ne déborde, cibles ≥ 44 px, aucune erreur`, JSON.stringify({ d: m && m.deborde, p: m && m.petits, e: w.errs }));
       await cap(w.pg, `fenetre-${o.T}`);
       // ── W4 : la pause de Vinted (429, requête refusée connue) — des données seulement, la cause en infobulle ──
       await w.pg.evaluate((a) => window.__poser(a), PAUSE()); await w.pg.waitForTimeout(800);
+      // 5.583 (<pause-note-regle>) : une pause de Vinted rend la page — d'abord la petite note (code, reprise), « Afficher » rouvre le bloc.
+      const note = await w.pg.evaluate(() => { const h = document.getElementById('vrm-action'), r = h && h.shadowRoot, g = r && r.querySelector('[data-agrandir]'); return h && h.hasAttribute('data-pause-note') ? { code: h.getAttribute('data-pause-note'), texte: String((r && r.textContent) || '').replace(/\s+/g, ' ').trim(), agrandir: !!g } : null; });
+      dit(note && note.code === '429' && /Pause Vinted/.test(note.texte) && /Reprise \d\d:\d\d/.test(note.texte) && note.agrandir, `W4 ${o.T} : la pause de Vinted ⇒ la petite note « Pause Vinted · 429 · Reprise hh:mm », « Afficher » à côté`, JSON.stringify(note));
+      await cap(w.pg, `pause-note-${o.T}`);
+      await w.pg.evaluate(() => { const g = document.getElementById('vrm-action').shadowRoot.querySelector('[data-agrandir]'); if (g) g.click(); }); await w.pg.waitForTimeout(600);
       const pz = await w.pg.evaluate(() => {
         const r = document.getElementById('vrm-action').shadowRoot, p = r.querySelector('[data-fav-pause]'), net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
         const vis = (el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.closest('.ltt, .fav-ti, .vu-lu-seul, details:not([open]) > :not(summary)');
@@ -260,7 +267,7 @@ const lireW = (pg) => pg.evaluate(() => {
       const t = await panneau(nav, o);
       const a = await lireP(t.pg);
       const R = a.rangs, deja = ['d2', 'd3', 'd4'];
-      dit(deja.every((id) => R[id] && R[id].k === 'deja' && R[id].etiquette === 'Déjà contacté' && R[id].raisonDeja === 'Conversation déjà commencée'), `P1 ${o.T} : serveur, registre et saut noté ⇒ « Déjà contacté » (« Conversation déjà commencée » en infobulle)`, JSON.stringify(deja.map((id) => R[id] && [R[id].k, R[id].etiquette, R[id].raisonDeja])));
+      dit(deja.every((id) => R[id] && R[id].k === 'deja' && R[id].etiquette === 'Déjà contacté' && R[id].raisonDeja === 'Conversation déjà commencée'), `P1 ${o.T} : serveur, registre et saut noté ⇒ « Déjà contacté » (« Conversation déjà commencée » dite au lecteur d'écran)`, JSON.stringify(deja.map((id) => R[id] && [R[id].k, R[id].etiquette, R[id].raisonDeja])));
       dit(deja.every((id) => R[id] && R[id].envoyer === 0 && !R[id].coche) && ['d0', 'd5'].every((id) => R[id] && R[id].envoyer === 1 && R[id].coche), `P1 ${o.T} : aucun « Envoyer » ni case sur un déjà contacté (les deux nouveaux les gardent)`, JSON.stringify(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, [v.envoyer, v.coche]]))));
       dit(a.nouveaux === '2', `P2 ${o.T} : « Pas encore contactés » = 2 (les déjà contactés n'y sont pas)`, a.nouveaux);
       await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.fav6 [data-fav-tout="tous"]'); if (x) x.click(); }); await t.pg.waitForTimeout(300);

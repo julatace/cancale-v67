@@ -194,7 +194,7 @@ const mesures = (pg) => pg.evaluate(() => {
       await attendre(pg, '[data-ebt="tableau"][data-ebt-etat="lu"]');
       await pg.waitForTimeout(600);
       const sous = await pg.$$eval('[data-tache-sous="ventes.ebay"] [data-section]', (l) => l.map((x) => x.getAttribute('data-section') + ':' + x.textContent.trim()));
-      dit(sous.join(',') === 'ventes:Commandes,tableau:Tableau,agent:À traiter,offres:Offres,clients:Clients,argent:Argent,sante:Santé', 'N1. Ventes · eBay : Commandes · Tableau · À traiter · Offres · Clients · Argent · Santé (src/navigationTache.js)', sous.join(','));
+      dit(sous.join(',') === 'ventes:Commandes,tableau:Tableau,agent:À traiter,offres:Offres,clients:Clients,argent:Argent,chiffres:Chiffres,sante:Santé', 'N1. Ventes · eBay : Commandes · Tableau · À traiter · Offres · Clients · Argent · Chiffres · Santé (src/navigationTache.js ; Chiffres : lot ebay-chiffres, 9 déc.)', sous.join(','));
       const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
       dit(ch.expedier === '1' && ch.offres === '2' && ch.messages === '3' && ch.verse === '145.4', 'T1. la bande : 1 à expédier (colisEbay), 2 offres, 3 messages, 145,40 € versés en novembre', JSON.stringify(ch));
       const af = await pg.getAttribute('[data-ebt-afaire]', 'data-ebt-afaire').catch(() => '');

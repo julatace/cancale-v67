@@ -24,7 +24,8 @@ function verifier(src) {
   const auj = sansCommentaires(src.auj), compta = sansCommentaires(src.compta), app = sansCommentaires(src.app), raf = sansCommentaires(src.raf), studio = sansCommentaires(src.studio);
   // J1
   dit(!/cle: 'publier'/.test(auj) && !/data-v2-publier/.test(auj) && !/\bonPublier\b/.test(auj), 'J1 Ma journée : plus de « Publier » (+), ni sa prop');
-  const appel = compta.slice(compta.indexOf('ceMatin={baseKO'), compta.indexOf('aEcrire={<CarteNumerosAEcrire/>}'));
+  // (8 déc.) La carte « N° à écrire » n'est plus passée à Ma journée (décision de Julien : Stock seulement) : l'appel finit à `onColis=`.
+  const appel = compta.slice(compta.indexOf('ceMatin={baseKO'), compta.indexOf('onColis={() =>', compta.indexOf('ceMatin={baseKO')));
   dit(appel.length > 0 && !/onPublier=/.test(appel), 'J1 Comptabilite ne passe plus `onPublier` à Ma journée');
   // J2
   const bloc = auj.slice(auj.indexOf('<ActionsRondes'), auj.indexOf('].filter(Boolean)}/>', auj.indexOf('<ActionsRondes')));
@@ -42,14 +43,21 @@ function verifier(src) {
   const bascule = /export function basculerNouveau\(\)\s*\{\s*if \(_nouveauOuvert\) fermerNouveau\(\); else ouvrirNouveau\(\);\s*\}/.test(prep);
   // (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan ») Le « + » n'est PLUS dans la barre du bas : il est en HAUT
   // (`BoutonNouveauHaut`, rendu dans la barre du haut juste après le Scan), même geste `basculerNouveau` ; la barre du bas n'a plus de centre.
-  const tete = app.slice(app.indexOf('function TeteNative('), app.indexOf('function TeteNative(') + 6000);
+  // (9 déc., maquette v4 — deux ronds au plus en haut) La tête se lit EN ENTIER (elle a grandi : les ronds des onglets v4) ; sur les
+  // onglets v4 du téléphone le « + » est en tête de Gestion du Menu (`nouveauV4`, même geste `basculerNouveau`), ailleurs il reste à
+  // côté du Scan. Les deux chemins sont exigés.
+  const iTete = app.indexOf('function TeteNative(');
+  const tete = app.slice(iTete, app.indexOf('\nfunction ', iTete + 10));
+  const menuV4 = /const nouveauV4 = \{[^\n]*onChoisir: basculerNouveau/.test(app) && /tuiles: \[ordi \? null : nouveauV4/.test(app);
   const haut = app.slice(app.indexOf('function BoutonNouveauHaut('), app.indexOf('function TeteNative('));
-  const plusHaut = /onClick=\{basculerNouveau\}/.test(haut) && /data-nav-plus=""/.test(haut) && /data-n-tete-scanner[\s\S]{0,400}<BoutonNouveauHaut\/>/.test(tete) && !/centre=\{\{/.test(barre) && bascule;
-  dit(plusHaut, 'P1 le « + » (en haut, à côté du Scan) ouvre la feuille d\'actions (fermé ⇒ ouvrirNouveau) ; la barre du bas n\'en porte plus');
+  const plusHaut = /onClick=\{basculerNouveau\}/.test(haut) && /data-nav-plus=""/.test(haut) && /data-n-tete-scanner[^\n]*\/>[\s{}]*<BoutonNouveauHaut\/>/.test(tete) && menuV4 && !/centre=\{\{/.test(barre) && bascule;
+  dit(plusHaut, 'P1 le « + » (en haut, à côté du Scan ; onglets v4 : en tête du Menu) ouvre la feuille d\'actions (fermé ⇒ ouvrirNouveau) ; la barre du bas n\'en porte plus');
   dit(/className="n-laterale-plus"[^\n]*onClick=\{ouvrirNouveau\}/.test(app), 'P1 « Nouveau » de la barre latérale ouvre la même feuille');
   dit((app.match(/<HoteNouveau\/>/g) || []).length === 1, 'P1 la feuille est montée une fois dans la coque');
   // P2
-  dit(plus.join() === 'photos,galerie,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirPreparerPhotos\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirPreparerPhotos\(\{ fichiers: l \}\)/.test(fn),
+  // (9 déc., atelier-vente, décision de Julien : « pas de point rouge de caméra ») Photos et Galerie ouvrent l'ATELIER de mise en
+  // vente (src/atelier/Atelier.jsx : appareil photo natif, bande, tri, marquage) — mêmes gestes, mêmes arguments ; banc atelier-vente.
+  dit(plus.join() === 'photos,galerie,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirAtelierVente\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
     'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier, Scanner, Relier', plus);
   dit(/onEnAttente=\{ouvrirEnAttente\}/.test(app) && (app.match(/<HoteEnAttente\/>/g) || []).length === 1, 'P2 « Mes N° en attente » : la feuille du « + » ouvre le dossier (monté une fois)');
   dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');

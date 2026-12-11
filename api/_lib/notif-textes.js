@@ -213,27 +213,29 @@ export function echeancePressante(echeance, t = Date.now()) {
 
 // ── L'HEURE DU RÉSUMÉ DU SOIR (11 nov., décision C8 — Julien : « tranche ») ─────
 // Rangée dans `push_prefs` : `soirHeure: 18..22` (heure de PARIS ; ⚠️ pas `soir`, qui est
-// l'ancienne catégorie on/off encore lue). Absente ⇒ le
-// défaut d'avant, INCHANGÉ : le cron de Vercel de 18:00 UTC (19 h l'hiver, 20 h l'été).
+// l'ancienne catégorie on/off encore lue).
+// ⚠️ (9 déc., lot resume-soir-20h — demande validée par Julien : « une seule notification le soir
+// à 20 h, heure de Paris ») Absente ⇒ 20 h (heure de Paris), été comme hiver : le cron de Vercel
+// (18:00 UTC = 19 h l'hiver) attend 20 h ; le passage horaire (GitHub, 16–21 h UTC) et les relances
+// du soir la servent. Avant : le défaut suivait le cron (19 h l'hiver), puis 19 h (16 nov.).
 // Le serveur part quand l'heure de Paris a atteint SON heure (une fois par soir : le mémo
 // `soir_reminder_dedup`) ; une heure choisie est servie par le passage horaire
 // (`?moment=soir&passage=heure`, .github/workflows/resume-soir-heure.yml).
+// `soirActif: false` (Paramètres → Notifications, « Résumé du soir » · Éteint) coupe le résumé
+// seul ; absent ⇒ allumé, comme toute la famille « Rappels » (FAMILLES, `def: true`).
 export const HEURES_SOIR = Object.freeze([18, 19, 20, 21, 22]);
+export const HEURE_SOIR_DEFAUT = 20;
+export const resumeSoirActif = (prefs) => !(prefs && typeof prefs === 'object' && prefs.soirActif === false);
 export function reglageSoir(prefs) {
   const h = prefs ? prefs.soirHeure : null;
   return { heure: Number.isInteger(h) && HEURES_SOIR.includes(h) ? h : null };
 }
-// L'heure (Paris) du défaut, ce jour-là : celle de 18:00 UTC (19 ou 20).
-export function heureSoirDefaut(t = Date.now()) {
-  const d = new Date(t);
-  const m = minutesParis(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 18, 0, 0));
-  return m == null ? 19 : Math.floor(m / 60);
-}
-// Vrai si le résumé peut partir à `t` : pas d'heure choisie ⇒ oui (le cron d'avant décide) ;
-// une heure choisie ⇒ seulement une fois l'heure de Paris atteinte. Heure illisible ⇒ non.
+// L'heure (Paris) du défaut : 20 h (9 déc.). `t` gardé pour les appelants d'avant.
+export function heureSoirDefaut(t = Date.now()) { void t; return HEURE_SOIR_DEFAUT; }
+// Vrai si le résumé peut partir à `t` : une fois l'heure de Paris atteinte — SON heure, sinon
+// le défaut (20 h). Heure illisible ⇒ non.
 export function soirALHeure(prefs, t = Date.now()) {
-  const { heure } = reglageSoir(prefs);
-  if (heure == null) return true;
+  const heure = reglageSoir(prefs).heure ?? HEURE_SOIR_DEFAUT;
   const m = minutesParis(t);
   return m != null && m >= heure * 60;
 }

@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Toute la fiche",
   "egalite.pasSu": "VRM n'a pas pu lire tes annonces — rien n'est perdu, c'est la lecture qui a échoué.",
   "egalite.videRecherche": "Aucune annonce ne correspond.",
-  "egalite.vide.enligne": "Aucune annonce en ligne lue. Ouvre ton site avec l'extension : tes annonces arrivent ici.",
+  "egalite.vide.enligne": "Aucune annonce en ligne pour l’instant.",
   "egalite.vide.apublier": "Rien à publier.",
   "egalite.vide.dorment": "Aucune annonce ne dort.",
   "egalite.vide.vendues": "Aucune annonce vendue lue.",
@@ -130,5 +130,12 @@ export default {
   "egm.prixSites": "Prix partout",
   "egm.relierSurs": "Relier entre sites",
   "egm.avance": "Avancé",
-  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"}
+  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"},
+  "egm.mini.titre": "Prix mini · {n} à poser",
+  "egm.mini.pasSu": "Prix mini · —",
+  "egm.mini.liste": "Liste",
+  "egm.mini.unParUn": "Un par un",
+  "egm.mini.aConfirmer": {"one": "{n} à confirmer", "other": "{n} à confirmer"},
+  "egm.mini.pourquoi": "Pourquoi",
+  "egm.mini.aConfirmerPourquoi": "Lues il y a plus de 24 h : ni comptées ni listées. Ouvre ton dressing sur vinted.fr pour les relire."
 };

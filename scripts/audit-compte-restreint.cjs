@@ -221,11 +221,13 @@ async function extension(src) {
   });
   await essaie('E7', async () => {
     const f = monter({ lignes: base() });
-    await f.ctx.noterEtatCompte(UID, profil(false, { action_restriction: { ends_at: '2026-12-09T00:00:00Z', reason: 'texte inventé' } }));
+    // (9 déc.) Valeur de date FABRIQUÉE loin de toute horloge : « 2026-12-09 » était aussi la date du jour,
+    // que `formeInconnue.at` (l'heure où la forme est vue) porte légitimement ⇒ E7b rougissait ce jour-là.
+    await f.ctx.noterEtatCompte(UID, profil(false, { action_restriction: { ends_at: '1999-07-14T00:00:00Z', reason: 'texte inventé' } }));
     await attendre();
     const l = ligne(f);
     dit(l && l.etat === 'actif' && !l.restriction && l.formeInconnue && /action_restriction:\{ends_at:string,reason:string\}/.test(l.formeInconnue.sig), 'E7 forme inconnue du profil ⇒ notée (clés et types), JAMAIS conclue', JSON.stringify(l));
-    dit(!/texte inventé|2026-12-09/.test(JSON.stringify(l.formeInconnue)), 'E7b … jamais les valeurs');
+    dit(!/texte inventé|1999-07-14/.test(JSON.stringify(l.formeInconnue)), 'E7b … jamais les valeurs');
     dit(aucunRefuse(await gestesAuto(f)) && pushs(f).length === 0, 'E7c … rien refusé, rien envoyé');
   });
   await essaie('E8', async () => {

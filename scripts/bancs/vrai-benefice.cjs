@@ -114,6 +114,15 @@ async function page(b, T, opts={}){
 }
 const aller=async(pg,tab,repere,ms=1500)=>{
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`,{waitUntil:'domcontentloaded'});
+  // (9 déc., v4 au téléphone, maquette 16) Statistiques = la page courte ; la page d'hier (Gains, Aperçu…) s'ouvre en feuille par
+  // « Par compte », comme Julien. Le repère est alors cherché dans la feuille ; la règle jugée ne change pas.
+  if(tab==='dashboard'&&repere){
+    await pg.waitForFunction((r)=>document.querySelector(r)||document.querySelector('[data-arg-v4-stats] [data-sv-v4-page="comptes"]'),repere,{timeout:20000}).catch(()=>{});
+    if(!(await pg.$(repere))&&await pg.$('[data-arg-v4-stats] [data-sv-v4-page="comptes"]')){
+      await pg.waitForTimeout(800); await pg.locator('[data-arg-v4-stats] [data-sv-v4-page="comptes"]').first().click().catch(()=>{});
+      await pg.waitForSelector('[data-stats-v4-detail]',{timeout:15000}).catch(()=>{});
+    }
+  }
   if(repere) await pg.waitForFunction((r)=>document.querySelector(r)||/pas pu s'afficher/.test(document.body.innerText),repere,{timeout:20000}).catch(()=>{});
   await pg.waitForTimeout(ms);
 };
@@ -172,7 +181,8 @@ const vue=async(pg,cle)=>{
         await aller(pg,'compta','[data-benef-etat]',1500);
         await ouvrirAvanceCompta(pg).catch(()=>{});
         // Le design natif : Argent › « Déclarer » (le segment, comme Julien).
-        const decl=pg.locator('button[data-section="declarer"]').first();
+        const decl=pg.locator('button[data-section="declarer"]:visible').first();   // (8 déc., onglets v3) au téléphone, « Déclarer » est le BOUTON d'une rangée de la liste des pages ; l'ancien segmenté y reste monté, caché
+        await decl.waitFor({ state:'visible', timeout:15000 }).catch(()=>{});
         if(await decl.count()){ await decl.click().catch(()=>{}); await pg.waitForSelector('[data-export-comptable]',{state:'visible',timeout:30000}).catch(()=>{}); }
         const E1=await exportDe(pg,YM1), E2=await exportDe(pg,YM2);
         console.log('   export',JSON.stringify({ E1, E2 }));
@@ -231,21 +241,25 @@ const vue=async(pg,cle)=>{
         // la fiche est celle de la vente (détail tout de suite) ou celle de la paire (détail sous « Tout voir ») : les
         // deux chemins sont servis, et la lecture se fait d'un seul coup dans la page (aucune poignée qui se périme).
         await aller(pg,'cat_ventes',null,0);
-        await pg.locator('[role="radio"]',{hasText:'Toutes'}).first().waitFor({timeout:30000}).catch(()=>{});
-        await pg.locator('[role="radio"]',{hasText:'Toutes'}).first().click().catch(()=>{});
-        await pg.locator('[role="radio"][aria-checked="true"]',{hasText:'Toutes'}).first().waitFor({timeout:30000}).catch(()=>{});
+        // (10 déc. après-midi, quatre cases) « Toutes » par SA clé (`data-colis-onglet-choix`), jamais son libellé : au téléphone c'est
+        // un lien sous les quatre cases, à l'ordinateur une pilule après elles.
+        const toutesSel='[data-colis-onglet-choix="toutes"]:visible';
+        await pg.locator(toutesSel).first().waitFor({timeout:30000}).catch(()=>{});
+        await pg.locator(toutesSel).first().click().catch(()=>{});
+        await pg.waitForFunction(()=>[...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x)=>x.getClientRects().length),null,{timeout:30000}).catch(()=>{});
+        // (10 déc., maquette v4 05) la feuille « Histoire » de la fiche v4 (un portail) est lue avec la fiche.
         const etatFiche=(tx)=>pg.evaluate((tx)=>{
           const f=[...document.querySelectorAll('.n-fiche')].find((x)=>x.innerText.includes('Baskets inventées '+tx));
           if(!f) return { etat:document.querySelector('.n-fiche')?'autre-fiche':'sans-fiche' };
-          const e=f.querySelector('.vrm-ba');
+          const e=[f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('.vrm-ba')).find(Boolean);
           if(e) return { etat:'ok', port:e.getAttribute('data-vb-port-achat'), total:e.getAttribute('data-benef-article-valeur'),
             texte:e.innerText.replace(/[  ]/g,' ').replace(/\n/g,' | '), fiche:f.innerText.replace(/[  ]/g,' ') };
-          const tv=f.querySelector('[data-fd-tout-voir]');
+          const tv=[f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('[data-fd-tout-voir]')).find(Boolean);
           return { etat:tv?(tv.getAttribute('aria-expanded')==='true'?'ouvert':'replie'):'attente' };
         },tx);
         const changement=(tx,avant,ms)=>pg.waitForFunction(([tx,avant])=>{
           const f=[...document.querySelectorAll('.n-fiche')].find((x)=>x.innerText.includes('Baskets inventées '+tx));
-          const e=f?(f.querySelector('.vrm-ba')?'ok':(()=>{ const tv=f.querySelector('[data-fd-tout-voir]'); return tv?(tv.getAttribute('aria-expanded')==='true'?'ouvert':'replie'):'attente'; })()):(document.querySelector('.n-fiche')?'autre-fiche':'sans-fiche');
+          const e=f?([f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('.vrm-ba')).find(Boolean)?'ok':(()=>{ const tv=[f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('[data-fd-tout-voir]')).find(Boolean); return tv?(tv.getAttribute('aria-expanded')==='true'?'ouvert':'replie'):'attente'; })()):(document.querySelector('.n-fiche')?'autre-fiche':'sans-fiche');
           return e!==avant;
         },[tx,avant],{timeout:ms,polling:100}).catch(()=>{});
         const fermerFiches=async()=>{
@@ -263,8 +277,14 @@ const vue=async(pg,cle)=>{
           const fin=Date.now()+120000; let r=await etatFiche(tx), touchers=0;
           while(r.etat!=='ok' && Date.now()<fin){
             if(r.etat==='sans-fiche'&&touchers<3){ touchers++; await ligne.click({timeout:30000}).catch(()=>{}); }
-            else if(r.etat==='replie'){ await pg.locator('.n-fiche [data-fd-tout-voir][aria-expanded="false"]').first().click({timeout:10000}).catch(()=>{}); }
+            else if(r.etat==='replie'){ await pg.locator('.n-fiche [data-fd-tout-voir][aria-expanded="false"], [data-fd-v4-feuille="histoire"] [data-fd-tout-voir][aria-expanded="false"]').first().click({timeout:10000}).catch(()=>{}); }
             else if(r.etat==='autre-fiche'){ await fermerFiches(); }
+            // (10 déc., maquette v4 05 validée par Julien : « Parfait applique à toute l'app ») Au téléphone v4, l'histoire et son
+            // « Tout voir » sont derrière « ⋯ » → Histoire : le banc y va par ce chemin ; le détail lu est jugé pareil.
+            else if(r.etat==='attente'&&await pg.locator('.n-fiche [data-fd-v4-plus]:visible').count()){
+              await pg.locator('.n-fiche [data-fd-v4-plus]:visible').first().click({timeout:10000}).catch(()=>{});
+              await pg.locator('[data-fd-v4-histoire]:visible').first().click({timeout:10000}).catch(()=>{});
+            }
             await changement(tx,r.etat,15000);
             r=await etatFiche(tx);
           }

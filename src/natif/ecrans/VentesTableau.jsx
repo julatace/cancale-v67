@@ -18,7 +18,8 @@ import { Rangee, Vignette } from '../Rangee.jsx';
 import { Pastille } from '../Pastille.jsx';
 import '../ventes-lisibles.css';
 import { morceauxMarqueTaille } from '../../ventes/marqueTaille.js';
-import { AchatRangee } from './liensVente.jsx';   // (2 déc.) « Relier un achat » / « Relié »
+import { AchatRangee, relierDans } from './liensVente.jsx';
+import BoutonRelie from '../BoutonRelie.jsx';   // (2 déc.) « Relier un achat » / « Relié »
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte, la même partout
 import { texteNet } from '../../coutReel.js';
 import { ParPaquets } from '../../composants/ParPaquets.jsx';   // (22 nov., latence) la liste des ventes au téléphone posée par paquets
@@ -45,7 +46,8 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     // (20 nov.) « Achat » : relier CETTE vente à son achat (son toucher), ou voir l'achat relié — src/natif/ecrans/celluleAchat.jsx.
     ...(achatDe ? [{ cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => { const a = achatDe(l.v); return a ? (a.relie ? 1 : 0) : null; }, rendu: (l) => { const a = achatDe(l.v); return celluleAchat(a ? { ...a, titre: a.titre || l.titre } : null, Icon); } }] : []),
     { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.num ? <Plaque numero={l.num}/> : null) },
-    { cle: 'site', libelle: tr('tableau.col.site'), defaut: false, tri: (l) => l.site, rendu: (l) => <span className="n-tt-transporteur">{logoSite(l.site)}<span>{nomSite(l.site)}</span></span> },
+    // (10 déc. après-midi — « chaque rangée porte le logo du site ») La colonne Site montrée d'office, étroite : le logo (le nom au survol).
+    { cle: 'site', libelle: tr('tableau.col.site'), defaut: true, tri: (l) => l.site, rendu: (l) => <span className="n-vt-site-logo" title={nomSite(l.site)} data-vt-logo-site={l.site}>{logoSite(l.site)}</span> },
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.prix, rendu: (l) => prix(l) || null },
     // (21 nov., lot rentabilite — choix n° 41) « Net » : le bénéfice net de la paire, la règle du bénéfice (src/coutReel.js), posé
     // par l'app (`netDe`) ; « — » s'il n'est pas su, « au plus » tant que des frais ne sont pas confirmés. Une vue : rien calculé ici.
@@ -98,8 +100,12 @@ export function VentesListeTel({ lignes, avant = null, prix = (l) => (l.prix == 
 // « En route » (src/natif/ecrans/rangeeVente.jsx) : photo de 56, titre (deux lignes au plus) et prix à droite, puis UNE ligne
 // « site · N° · taille · état · compte · date · transporteur ». L'achat (Relier, prix d'achat) au balayage, quand il manque.
 // (2 déc., lot ventes-relier-achat) Le pied : « Relier un achat » ou « ✓ Relié » (src/natif/ecrans/liensVente.jsx), puis la facture.
+// (8 déc., ventes-moins-texte) Comme « À envoyer » et « En route » (src/natif/ecrans/Ventes.jsx) : « Relier un achat » répété sur
+// chaque rangée devient son icône (`court`), posée DANS la rangée au bout de la ligne d'état (`relierDans`) ; « Relié » est une
+// INFORMATION de la ligne d'état (décision du 7 déc.), plus un bouton sous la carte. Le pied ne garde que le champ du prix
+// ouvert au balayage et la facture. Rangée ≤ 104 px (banc ventes-rangee H).
 const piedTerminee = (a, l, achat, factureDe, Icon) => {
-  const g = (a && (a.relie === true || a.ouvrir)) || achat.pied ? <AchatRangee a={a} titre={l.titre} Icon={Icon} pied={achat.pied}/> : null;
+  const g = (a && a.relie !== true && a.ouvrir) || achat.pied ? <AchatRangee a={a} titre={l.titre} Icon={Icon} pied={achat.pied} court/> : null;
   const f = factureDe ? factureDe(l) : null;
   return g && f ? <>{g}{f}</> : (g || f || null);
 };
@@ -116,10 +122,10 @@ function LigneTermineeTel({ l, prix, motEtat, jour, nomSite, logoTransporteur, P
       vignette={<Vignette src={photo} alt="" taille={56} image={photo && Photo ? <Photo src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
       titre={l.titre} lignes={2} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} valeurForte
       plaque={<MetaVente site={l.site} nomSite={l.site ? nomSite(l.site) : ''} num={l.num} taille={taille} etat={mot ? { cle: cat, mot, etiquette: <Pastille ton="neutre">{mot}</Pastille> } : null}
-        morceaux={[l.compte, l.detail, jour(l.t)]} transporteur={l.tr && l.tr.cle ? { cle: l.tr.cle, nom: l.tr.nom || '', logo: logoTransporteur(l.tr) } : null}/>}
+        morceaux={[l.compte, l.detail, jour(l.t), a && a.relie === true ? <BoutonRelie key="relie" className="n-vr-relie" titre={a.titre || l.titre} detail={a.prix || ''} attrs={{ 'data-vt-relier': 'relie-info' }}/> : '']} transporteur={l.tr && l.tr.cle ? { cle: l.tr.cle, nom: l.tr.nom || '', logo: logoTransporteur(l.tr) } : null}/>}
       // (29 nov., lot factures-acheteur) « Envoyer la facture » SOUS la rangée, à côté de la vente (compte Pro seulement).
       pied={piedTerminee(a, l, achat, factureDe, Icon)} actions={achat.actions.length ? achat.actions : null}
-      onClick={onOuvrir ? () => onOuvrir(l) : null} fin={null} className="n-vr"
+      onClick={onOuvrir ? () => onOuvrir(l) : null} fin={null} className={'n-vr' + (relierDans(a, achat) && !(factureDe && factureDe(l)) ? ' n-vr-relier-dans' : '')}
       // L'IDENTITÉ de SA vente (`attrsDe` = `ficheToutes` : attrsFicheLigne, n° de transaction) posée sur la rangée (§5).
       attrs={{ 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': cat, 'data-vr-achat': a ? (achat.libre ? 'libre' : 'connu') : '', ...attrsDe(l) }}/>
   );

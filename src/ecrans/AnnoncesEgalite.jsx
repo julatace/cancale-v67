@@ -34,6 +34,7 @@ import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
 const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
+import PlaceDossier from '../enAttente/PlaceDossier.jsx';   // (8 déc., cases-fixes) sa place, tenue pendant l'import
 // (27 nov., choix de Julien) « Paires qui dorment » : LE plan (src/pairesDorment.js) et sa vue.
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
 import { EntreePairesDorment, FeuillePairesDorment } from '../natif/ecrans/PairesDorment.jsx';
@@ -57,9 +58,10 @@ import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
-  annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE } from '../App.jsx';
+  annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
+import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
 import { photosEnDouble, numerosEnExemplaires, refuserGroupe, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import PhotoEnDouble from '../natif/ecrans/PhotoEnDouble.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
@@ -361,14 +363,35 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const poserRegPrio = (r) => setRegPrio((avant) => { const n = lireReglagePrio({ ...avant, ...r });
     try { localStorage.setItem(CLE_SEUIL_DORMENT, String(n.jours)); localStorage.setItem(CLE_PAR_JOUR, String(n.parJour)); } catch (_) {} return n; });
   const seuil = regPrio.jours;
+  // (8 déc., cases-fixes-2) Les N° viennent du nuage (`vinted_annonce_numeros`) : avant lui, une rangée SANS son N° n'est pas
+  // « sans numéro », c'est « pas su » — l'écran attend (ses rangées d'attente), puis les rangées arrivent avec leur N°. Avant, le N°
+  // naissait après coup dans la ligne et poussait ses voisins (banc cases-fixes, Annonces froid).
+  // Et les N° des annonces NEUVES : posés par l'écran Vinted caché après sa lecture (src/numerotationEtat.js) — avec un compte Vinted,
+  // la liste attend aussi « réglée » (8 s au plus) ; une rangée encore SANS N° garde sa ligne d'infos invisible, à sa place
+  // (`numPasSu`, 20 s au plus) : le N° qui arrive ne pousse rien.
+  const [nuageIci, setNuageIci] = React.useState(() => nuageEstPret());
+  const [numRegle, setNumRegle] = React.useState(() => numerotationReglee());
+  const [borneN, setBorneN] = React.useState(0);   // 0 · 1 = la liste se montre (8 s) · 2 = plus rien n'attend (20 s)
+  React.useEffect(() => {
+    const finN = nuageIci ? null : quandNuagePret(() => { setNuageIci(true); setTic((t) => t + 1); });
+    const finR = numRegle ? () => {} : abonnerNumerotation((v) => { if (v) { setNumRegle(true); setTic((t) => t + 1); } });
+    const t1 = setTimeout(() => setBorneN(1), 8000), t2 = setTimeout(() => setBorneN(2), 20000);
+    return () => { clearTimeout(t1); clearTimeout(t2); try { finN && finN(); } catch (_) {} finR(); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const modele = React.useMemo(() => {
     if (!lu) return lu;
     const aVinted = (accounts || []).length > 0;
-    return construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
+    const pret = nuageIci && (!aVinted || numRegle);
+    if (!pret && !borneN) return undefined;
+    // Une annonce Vinted sans N° est un état de passage (« toute annonce en ligne a un N° ») : la numérotation peut s'y reprendre à
+    // plusieurs fois (dates, dressing complet), APRÈS le signal. Sa ligne d'infos reste donc invisible à sa place 20 s au plus.
+    const pasSu = borneN < 2;
+    const mod = construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
+    return pasSu ? { ...mod, articles: mod.articles.map((a) => (!a.numero && (!pret || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a)) } : mod;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lu, tic]);
+  }, [lu, tic, nuageIci, numRegle, borneN]);
   // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
   React.useEffect(() => { if (modele && Array.isArray(modele.articles)) poserArticlesSneakers(modele.articles); }, [modele]);
   const sites = React.useMemo(() => (modele ? [...new Set(modele.articles.flatMap((a) => a.sites))] : []), [modele]);
@@ -434,6 +457,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
+  // (9 déc., maquette v4 04) « Nouveaux N° à écrire » (publié par Comptabilite : `vrm:nn-aecrire`) : une rangée du « ⋯ » au téléphone.
+  const [nnN, setNnN] = React.useState(() => { try { return window.__vrmNnN || 0; } catch (_) { return 0; } });
+  React.useEffect(() => { const f = () => { try { setNnN(window.__vrmNnN || 0); } catch (_) { /* rien */ } }; f(); window.addEventListener('vrm:nn-aecrire', f); return () => window.removeEventListener('vrm:nn-aecrire', f); }, []);
+  const nNumerosAEcrire = nnN > 0 ? { n: nnN, ouvrir: () => { try { if (typeof window.__vrmNnOuvrir === 'function') window.__vrmNnOuvrir(); } catch (_) { /* rien */ } } } : null;
   const nRangeesSite = (s) => {
     if (!modele) return null;
     const dort = filtreT0.dort === 'dorment' ? new Set(filtrerArticles(modele.articles, { ...opts, site: s, etat: 'dorment' }).map((a) => a.cle)) : null;
@@ -446,11 +473,14 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const parNom = new Map(); for (const c of comptesA) { const n = (c.pseudo || '#' + c.compte).toLocaleLowerCase('fr'); parNom.set(n, (parNom.get(n) || 0) + 1); }
     return comptesA.filter((c) => !sitesP.length || sitesP.includes(c.site)).map((c) => {
       const nom = c.pseudo || ('#' + c.compte);
-      return { cle: c.cle, site: c.site, libelle: parNom.get(nom.toLocaleLowerCase('fr')) > 1 ? nom + ' · ' + (NOM_SITE[c.site] || c.site) : nom,
+      return { cle: c.cle, site: c.site, uid: c.compte, login: nom, libelle: parNom.get(nom.toLocaleLowerCase('fr')) > 1 ? nom + ' · ' + (NOM_SITE[c.site] || c.site) : nom,
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const barreSC = modele ? <BarreSitesComptes ecran="annonces" total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/> : null;
+  const barreSC = modele ? <BarreSitesComptes ecran="annonces" total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
+    // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
+    // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
+    : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.
@@ -806,7 +836,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       onPublier={ouvrirPreparerPhotos}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
-      enAttente={<>{carteBaisses}<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense></>}
+      // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
+      enAttente={<>{carteBaisses}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
+      sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }}
+      baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil} nNumerosAEcrire={nNumerosAEcrire}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}

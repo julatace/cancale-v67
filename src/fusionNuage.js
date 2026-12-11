@@ -162,6 +162,11 @@ export const CLE_POOL = 'vinted_used_numeros';
 // numérotée différemment des deux côtés est un conflit (rien n'est écrit).
 export const CLES_FICHES = ['vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_vc_numeros'];
 export const CLE_SERVEUR = 'vrm_numerotation';
+// (8 déc., onglets v3) L'APPARENCE de l'appareil : aucun geste ne la retire (src/apparence.js, `ecrituresApparence` écrit
+// toujours une valeur). Une ligne du nuage SANS elle n'est donc pas « retirée ailleurs » mais « jamais écrite » (une
+// relecture d'avant l'envoi, une sauvegarde rechargée) : elle ne l'efface pas ici — sinon le thème déjà peint basculait
+// APRÈS la peinture (« clair » rendu sombre). Une valeur du nuage, elle, passe comme avant.
+export const CLES_APPARENCE = ['vinted_dark', 'vrm_apparence'];
 
 // Toute la ligne : `cles` = les clés synchronisées. Rend { data, conflit } :
 // `data` ne porte que les clés présentes (une clé retirée par l'appareil et
@@ -178,6 +183,7 @@ export const fusionnerLigne = ({ cles, base, local, nuage, cleNum, localGagne = 
     const inverse = nuageGagne.includes(k);
     if (k === CLE_SERVEUR) v = N[k] !== undefined ? N[k] : L[k];
     else if (localGagne.includes(k)) v = L[k] !== undefined ? L[k] : N[k];
+    else if (CLES_APPARENCE.includes(k) && (N[k] === undefined || N[k] === null) && L[k] !== undefined && L[k] !== null) v = L[k];
     else if (k === CLE_POOL) v = (L[k] === undefined && N[k] === undefined) ? undefined : unionPool(L[k], N[k], cleNum);
     else if (CLES_FICHES.includes(k)) {
       const r = inverse

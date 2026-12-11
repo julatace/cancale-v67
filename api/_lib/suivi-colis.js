@@ -140,7 +140,7 @@ export function relireLigneMeta(x) {
 // l'expédition }) ; `auRelais` = le statut dit « au point relais » (la règle
 // `isAtRelayStatus` de l'app, ou le résumé de l'extension, la même — §11).
 const RETOUR_OUVERT = /retour\s+(?:initi|demand|en\s+cours)/i;
-export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false, retour = false } = {}) {
+export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false, retour = false, annule = false } = {}) {
   // (30 nov., lot colis-non-retire) « non réclamée » / « retournée à l'expéditeur » : LA règle (api/_lib/colis-non-retire.js).
   if (etat && statutRetourneExpediteur(etat.ss)) return 'reparti';
   if (etat && etat.s >= 500 && etat.s < 600) return 'reparti';
@@ -158,10 +158,13 @@ export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false,
   // la liste des achats, lue AVANT le retour ⇒ compté « au point relais ». Un achat en retour n'est jamais à
   // retirer (sa carte vit dans « À renvoyer », src/retoursAchat.js). `retour` : `achatEnRetour` ci-dessous.
   if (retour === true) return 'retire';
+  // (10 déc., Achats en trois états) CET achat annulé par SON champ machine (`transaction_user_status: 'failed'`, src/registres.js
+  // `achatAnnule`) : son colis n'est jamais « à retirer », même si la phrase lue dit encore « au point relais ».
+  if (annule === true) return 'reparti';
   if (auRelais === true) return null;
   const st = String(statut || '');
   if (RETOUR_OUVERT.test(st)) return 'retire';
-  if (statutRetourneExpediteur(st) || /rembours|annul/i.test(st)) return 'reparti';
+  if (statutRetourneExpediteur(st) || /rembours|annul|cancel|refund/i.test(st)) return 'reparti';   // (10 déc.) + Vinted en anglais (« Canceled. Refund processed. », mesuré)
   if (/finalis|termin|commande\s+livr|a\s+[ée]t[ée]\s+livr|re[çc]u\s+(?:sa|ta|la)\s+commande/i.test(st)) return 'retire';
   return null;
 }
@@ -655,7 +658,7 @@ export function finDesTransactions(txs, achats, etats, retours = null) {
       o = ord; auRelais = Array.isArray(row.txns) ? row.txns.map(String).includes(tx) : false;
       break;
     }
-    const f = finDeCommandeAchat({ statut: o ? o.status : '', etat: etats.get(tx) || null, auRelais, retour: !!(retours && typeof retours.has === 'function' && retours.has(String(tx))) });
+    const f = finDeCommandeAchat({ statut: o ? o.status : '', etat: etats.get(tx) || null, auRelais, retour: !!(retours && typeof retours.has === 'function' && retours.has(String(tx))), annule: !!(o && String(o.transaction_user_status || '') === 'failed') });
     if (f) return f;
   }
   return null;
@@ -683,8 +686,9 @@ export const RATTRAPAGE_J = 1;
 // (10 nov., lot AT) `jourCible` : 0 = le rappel du matin (« dernier jour » aujourd'hui, « à vérifier ») ;
 // 1 = le résumé du soir (« demain » : la date limite LUE dans l'e-mail tombe demain — jamais
 // une garde estimée, jamais « à vérifier »). La même règle, un autre jour.
+// (9 déc.) 'tous' = le résumé du soir compte TOUS les colis à retirer ('present' / 'demain').
 export function rappelsRetraitDuJour({ lignes = [], collectes = [], envoyes = [], finis = [], maintenant = Date.now(), aujourdhui = null, finParCommande = null, transp = null, cocheTx = null, liens = null, jourCible = 0 } = {}) {
-  const cible = jourCible === 1 ? 1 : 0;
+  const cible = jourCible === 'tous' ? 'tous' : jourCible === 1 ? 1 : 0;
   // (revue du 23 oct., n° 2) Chaque ligne relue avec la règle de l'app : un
   // colis « en transit » pour l'app ne reçoit jamais « à vérifier — va le
   // chercher » le matin.
@@ -739,7 +743,10 @@ export function rappelsRetraitDuJour({ lignes = [], collectes = [], envoyes = []
     let etat = null;
     // (24 nov., retrait-parfait) Une date limite LUE : le jour (`limite`) OU l'heure (`limiteAt`, Vinted Go `expiration_time`) — une
     // ligne qui ne porte que l'heure était muette. Jamais une estimation (garde du transporteur, « vers le ») : pas su ⇒ rien.
-    if (e.etat === 'a_retirer' && (limite || limiteAt) && e.jours === cible) etat = cible ? 'demain' : 'dernier';
+    // (9 déc., lot resume-soir-20h) jourCible 'tous' : TOUS les colis à retirer (arrivée prouvée, aucune fin prouvée par
+    // aucune identité) — 'demain' si la date limite LUE tombe demain, sinon 'present'. Jamais « à vérifier ».
+    if (cible === 'tous') etat = e.etat === 'a_retirer' ? ((limite || limiteAt) && e.jours === 1 ? 'demain' : 'present') : null;
+    else if (e.etat === 'a_retirer' && (limite || limiteAt) && e.jours === cible) etat = cible ? 'demain' : 'dernier';
     else if (cible) etat = null;
     else if (e.etat === 'delai_depasse' && e.jours >= -(1 + RATTRAPAGE_J)) etat = 'a_verifier';
     else if (e.etat === 'trop_long' && Number.isFinite(e.age) && e.age <= e.garde + 1 + RATTRAPAGE_J) etat = 'a_verifier';

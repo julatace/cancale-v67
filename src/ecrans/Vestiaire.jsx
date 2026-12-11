@@ -20,6 +20,8 @@ import { STYLE_FLOU, vcFloute } from '../flouCompte.js';
 import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes floutées regroupées par compte
 import { lienDe, vcReliable } from '../lienVestiaire.js';
 import React, { useState, useEffect } from 'react';
+// (10 déc.) « Recevoir tes ventes par e-mail », proposé une fois : chargé à la demande (aucun octet de plus pour l'écran).
+const ProposerGuideVentesEmail = lazySur(() => import('../GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
 import { useLigne, ReluIlYa } from '../magasin/useLigne.jsx';
 import { texteDe } from '../magasin/projection.js';   // (30 nov., magasin-local) la copie de l'appareil, marquée
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
@@ -55,6 +57,8 @@ import AimesVestiaire from '../AimesVestiaire.jsx';
 import { lignesAimes, etatRecetteFavori } from '../aimesVestiaire.js';
 import { photosExigeesVc } from "../photosVestiaire.js";
 import { tr, langueCourante } from "../i18n/index.js";
+import { OffresVestiaireMessages, PhotoOffreVc } from './OffresVestiaireMessages.jsx';   // (8 déc.) sortie pour Messages (budget-vitesse)
+import { ficheDuNumero } from './ficheDuNumero.js';   // (8 déc.) sortie pour Messages (budget-vitesse)
 import { dateEnLigneVc, phraseEnLigneVc } from '../dateMiseVc.js';   // (20 nov., 5.410) depuis quand l'article est en ligne
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { IconePlus } from '../plateformes/IconePlus.jsx';
@@ -81,15 +85,6 @@ const OffresVestiaire = aLaDemande(() => import('../OffresVestiaire.jsx'));
 // La fiche VRM d'un N° — par le NUMÉRO seulement (l'identité écrite sur le carton,
 // §5). Deux fiches sous ce N° qui ne portent pas le même titre : il ne désigne
 // personne (la règle de `numEbayLu`) ⇒ `null`, jamais un choix au hasard.
-const ficheDuNumero = (num) => {
-  const k = cleNum(num || ''); if (!k) return null;
-  let fiches = {}; try { fiches = load('vinted_annonce_numeros', {}) || {}; } catch (_) {}
-  const porteurs = Object.values(fiches).filter((f) => f && f.numero != null && cleNum(f.numero) === k);
-  if (!porteurs.length) return null;
-  if (new Set(porteurs.map((f) => normTitle(f.title || ''))).size > 1) return null;
-  const f = porteurs.slice().sort((a, b) => (Number(b.numberedAt) || 0) - (Number(a.numberedAt) || 0))[0];
-  return { titre: f.title || '', photo: f.photo || null };
-};
 // ⟦← App.jsx #6⟧
 // ⟦→ ecrans/Ebay.jsx #25⟧
 // (17 oct.) Les achats eBay sont lus (Trading GetMyeBayBuying) : `EbayAchats`
@@ -968,6 +963,8 @@ function VentesVestiaire({ comptes }) {
   return (
     <Card style={{ padding: 16 }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>Tes ventes Vestiaire</div>
+      {/* (10 déc.) Aucun e-mail Vestiaire jamais reçu : le guide pour les faire suivre, proposé une fois. */}
+      <React.Suspense fallback={null}><ProposerGuideVentesEmail site="vestiaire"/></React.Suspense>
       {corps}
       {d && d.ventes && Object.keys(d.ventes).length ? phraseMontant : null}
       {d && d.ventes && Object.keys(d.ventes).length ? <FactureVcTete deps={DEPS_FACTURE} ventes={Object.entries(d.ventes).filter(([, v]) => v && typeof v === 'object' && !vcVenteAnnulee(v)).map(([id, v]) => ({ id, ...v }))}/> : null}
@@ -1092,12 +1089,6 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
       {pied}
     </CadreFil>
   );
-}
-// (4 nov., 5.319) La photo d'un article dans une offre Vestiaire (adresse images.vestiairecollective.com vérifiée).
-function PhotoOffreVc({ src, className }) {
-  const [ko, setKo] = useState(false);
-  const url = urlPhotoVc(src);
-  return url && !ko ? <img src={url} className={className} alt="" loading="lazy" data-vrm-vignette="" onError={() => setKo(true)}/> : <span className={className} aria-hidden="true"/>;
 }
 // (21 nov.) Le rang d'un compte dans Messages · Vestiaire : 0 = le compte ouvert dans l'onglet, puis chaque autre compte
 // (un rang chacun, dans un ordre stable), puis « pas su » en dernier. Jamais un mélange (règle du 12 nov.).
@@ -1248,40 +1239,8 @@ function MessagesVestiaire() {
     </div>
   );
 }
-// (30 nov., ext. 5.467 `vcaccepteroffre`) LES OFFRES VESTIAIRE DANS « MESSAGES » (tous les sites). Depuis le 20 nov. soir, Messages
-// montre toujours tous ses sites (`rendreTache`) : l'écran Messages · Vestiaire — et ses offres — n'était plus joignable (le
-// lien de Ma journée `?tab=messages&site=vestiaire` menait à la liste commune, sans offre). Les offres REÇUES (et envoyées)
-// s'affichent donc ici, en tête de Messages, seulement s'il y en a ; rien lu ⇒ rien (jamais « 0 offre »).
-function OffresVestiaireMessages() {
-  const [d, setD] = React.useState(undefined);
-  const relire = React.useCallback(async () => {
-    const [jo, jr, jl, ju] = await Promise.all([
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres&select=offres:data->offres,lecture:data->lecture,capturedAt:data->>capturedAt`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),   // 5.472
-    ]);
-    if (!Array.isArray(jo)) { setD(null); return; }
-    setD({ offres: jo[0] || {}, recettes: Array.isArray(jr) ? (jr[0] || {}) : null, apprisContre: Array.isArray(ju) ? (ju[0] ? ju[0].c === true : false) : null, liens: (Array.isArray(jl) && jl[0] && jl[0].liens) || {} });
-  }, []);
-  React.useEffect(() => { relire(); }, [relire]);
-  React.useEffect(() => {
-    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
-    window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
-  }, [relire]);
-  if (!d) return null;
-  const etat = offresVestiaire(d.offres);
-  if (etat.etat !== 'lu' || (!etat.aTrancher.length && !etat.enAttente.length)) return null;
-  const numDe = (pid) => cleNum((pid && d.liens[pid]) || '');
-  return (
-    <div className="vrm-msg-offres-vc" data-msg-offres-vc={etat.aTrancher.length} style={{ padding: '12px 16px 0' }}>
-      <OffresVestiaire etat={etat} recettes={d.recettes} apprisContre={d.apprisContre} cap={extSait('vcoffrerepondre')} numDe={numDe} Photo={PhotoOffreVc}
-        envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }}
-        plancherDe={(pid) => plancherOffreVc(numDe(pid), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {})}/>
-    </div>
-  );
-}
 export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
+export { PhotoOffreVc };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,
 // par compte : en attente de validation · en attente de photos (un geste : ambre) · refusées. Les nombres viennent de

@@ -173,7 +173,7 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
   if (res && !lotJuge.current && res.etat && res.etat.annonces === 'lu') {
     lotJuge.current = true;
     const nMini = filtrer(res, 'mini').length;
-    if (demande && (demande.lot || (demande.sujet === 'mini' && !demande.num && nMini >= LOT_SEUIL)) && nMini > 0 && !lotOuvert) setLotOuvert(true);
+    if (demande && !demande.serie && (demande.lot || (demande.sujet === 'mini' && !demande.num && nMini >= LOT_SEUIL)) && nMini > 0 && !lotOuvert) setLotOuvert(true);   // (8 déc.) « Un par un » : les cartes, pas le lot
   }
   let idx = Math.min(dernierIdx.current, Math.max(0, liste.length - 1));
   if (dernierIdx.current >= liste.length) idx = 0;

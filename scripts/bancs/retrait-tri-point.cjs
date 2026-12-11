@@ -182,6 +182,13 @@ let pur = null;
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })));
         const SEL = { vitrine: '[data-av-rangee]', tableau: '[data-rp-longue-ligne]' };
         const sel = SEL[vue];
+        // (8 déc. soir, la maquette v3) Au téléphone, les codes de la vitrine sont sur la page « À retirer » : un toucher sur SA tuile.
+        if (vue === 'vitrine' && vp.width < 700) {
+          // (10 déc., trois états) les colis à retirer sont en tête de la case « En cours »
+          await pg.waitForSelector('[data-av-pastille="cours"]', { timeout: 30000 }).catch(() => {});
+          await pg.locator('[data-av-pastille="cours"]').first().click({ timeout: 10000 }).catch(() => {});
+          await pg.waitForSelector('[data-av][data-av3-page="cours"]', { timeout: 10000 }).catch(() => {});
+        }
         // Tous les colis lus (l'achat Vinted arrive après les e-mails), puis deux relevés identiques de suite (rendu stable).
         await pg.waitForFunction(({ s, n }) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).length >= n, { s: sel, n: ATTENDU.length }, { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(2000);

@@ -213,7 +213,8 @@ const ECRANS = [
   { lien: 'journee', barre: 'journee', rail: 'journee' },
   { lien: 'annonces', barre: 'paires', rail: 'annonces' },
   // (21 nov., onglets-menu) Stock a quitté « Paires » : sa tuile vit dans le Menu ⇒ AUCUN onglet de la barre allumé (src/navPaires.js).
-  { lien: 'garage', barre: '', rail: 'garage' },
+  // (10 déc., Stock v4 — maquettes 17a-18 validées par Julien, c4be97ed5) au téléphone, le Stock allume Annonces (App.jsx `allume`).
+  { lien: 'garage', barre: 'paires', rail: 'garage' },
   { lien: 'achats', barre: 'achats', rail: 'achats' },
   { lien: 'ventes', barre: 'ventes', rail: 'ventes' },
   { lien: 'compta', barre: 'compta', rail: 'compta' },
@@ -273,10 +274,13 @@ const ECRANS = [
           const sc = document.querySelector('[data-n-tete-scanner]');
           const pr = p && p.getBoundingClientRect(), sr = sc && sc.getBoundingClientRect();
           const voisin = !!(pr && sr && Math.abs((pr.top + pr.bottom) / 2 - (sr.top + sr.bottom) / 2) <= 4 && Math.abs(pr.left - sr.right) <= 24 && pr.bottom <= innerHeight / 3);
-          return { disque: !!document.querySelector('[data-sb-disque], .sb-disque'), nPlus: tous.length, voisin, plus: p ? { courant: p.getAttribute('aria-current'), w: Math.round(pr.width), h: Math.round(pr.height) } : null, largeurs: t }; });
+          return { v4: !!document.querySelector('[data-v4-rond]'), disque: !!document.querySelector('[data-sb-disque], .sb-disque'), nPlus: tous.length, voisin, plus: p ? { courant: p.getAttribute('aria-current'), w: Math.round(pr.width), h: Math.round(pr.height) } : null, largeurs: t }; });
         // « Aujourd'hui » garde sa part ×1,25 (son libellé, studio.css) ; les quatre autres sont égaux, sans trou.
         const [l0, ...lr] = sansDisque.largeurs;
-        dit(!sansDisque.disque && sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && sansDisque.plus.h >= 44 && sansDisque.voisin && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (en haut à côté du Scan, ≥ 44, jamais actif), cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
+        // (9 déc., maquettes v4) Sur un onglet v4, la tête n'a que ses deux ronds : le « + » est en tête du Menu (audit-rafale-plus P1) ;
+        // alors AUCUN « + » visible (ni en bas ni en haut), et les cinq onglets égaux restent exigés.
+        const plusJuste = sansDisque.v4 ? sansDisque.nPlus === 0 : (sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && sansDisque.plus.h >= 44 && sansDisque.voisin);
+        dit(!sansDisque.disque && plusJuste && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (en haut à côté du Scan, ≥ 44, jamais actif), cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
         // A4 · l'onglet allumé = l'écran, pour chaque écran (au toucher de la barre).
         const vus = [];
         for (const id of ['paires', 'achats', 'ventes', 'compta', 'journee']) {
@@ -311,7 +315,13 @@ const ECRANS = [
         dit(ob.main === 'none' && ob.html === 'none', `A7 ${qui} : aucun rebond de côté (overscroll-behavior-x: none sur la page et le contenu)`, JSON.stringify(ob));
         // A8 · une rangée qui défile de côté (filtres, rangées) défile toujours au doigt, sans changer d'écran.
         await pg.evaluate(() => { document.querySelector('.vrm-main').scrollTop = 0; }); await pg.waitForTimeout(200);
-        let rangee = null;
+        let rangee = null, etroit = false, vp8 = null;
+        // (10 déc., maquettes v4 01-04 validées par Julien : « Parfait applique à toute l'app ») Les rangées v4 d'Annonces sont plus
+        // courtes : à 390 px, celles de ce jeu tiennent dans l'écran (rien à faire défiler). Comme A7 (24 nov.), la règle ne change
+        // pas : quand aucune rangée ne déborde à cette largeur, la MÊME recherche se refait à 320 px de large (le téléphone le plus
+        // étroit), sur les mêmes écrans de la barre, puis la largeur revient.
+        for (let tour = 0; tour < 2 && !rangee; tour++) {
+        if (tour === 1) { vp8 = pg.viewportSize(); if (!vp8 || vp8.width <= 320) break; etroit = true; await pg.setViewportSize({ width: 320, height: vp8.height }); await pg.waitForTimeout(400); await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]'); }
         for (const id of ['ventes', 'paires', 'achats', 'compta', 'journee']) {
           if (id !== 'ventes') await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
           rangee = await pg.evaluate(() => {
@@ -324,13 +334,15 @@ const ECRANS = [
           });
           if (rangee) break;
         }
+        }
         if (rangee) {
           const x0 = await pg.evaluate(() => document.querySelector('[data-banc-rangee]').scrollLeft);
           await glisserDoigt(pg, rangee.x, rangee.y, -160, 0);
           const x1 = await pg.evaluate(() => document.querySelector('[data-banc-rangee]').scrollLeft);
           const e8 = await etat(pg);
-          dit(x1 > x0 + 10 && e8.ecran === rangee.ecran, `A8 ${qui} : une rangée qui défile de côté (${rangee.cls}) défile au doigt, même écran`, JSON.stringify({ x0, x1, ecran: e8.ecran, ...rangee }));
+          dit(x1 > x0 + 10 && e8.ecran === rangee.ecran, `A8 ${qui}${etroit ? ' (à 320 px)' : ''} : une rangée qui défile de côté (${rangee.cls}) défile au doigt, même écran`, JSON.stringify({ x0, x1, ecran: e8.ecran, ...rangee }));
         } else dit(false, `A8 ${qui} : une rangée qui défile de côté trouvée sur un écran de la barre`);
+        if (etroit) { await pg.setViewportSize(vp8); await pg.waitForTimeout(400); }
         // A9 · le retour reste entier pour le reste : un écran du menu revient d'où on l'a ouvert.
         // (24 nov., main-vert) Depuis onglets-menu (21 nov.) le menu est un ÉCRAN (`menu`, ouvert par la photo du compte,
         // [data-n-coque-plus]) : « retour » depuis le Menu revient à Argent ; un écran ouvert DEPUIS le Menu y revient.

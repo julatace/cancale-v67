@@ -1,0 +1,55 @@
+/* ── src/natif/contour.css — « CONTOUR ACTIF » : LE dessin des pilules et des actions secondaires (8 déc.) ──────────────
+   Julien (8 déc.) : « le moins de phrases possible », « que des boutons » ; style choisi parmi les essais : « Contour actif ».
+   Porté par la classe `n-contour`, posée par src/natif/Puce.jsx (les pilules), Actions.jsx (les actions secondaires) et
+   ChoixCompte.jsx (le choix de compte d'une rangée de pilules). Une seule définition, ici :
+     · rond 999 px ; 34 px DESSINÉS (--n-h-pilule) dans une zone de toucher de 44 px (--n-cible, le bouton lui-même) ;
+     · filet neutre de 1 px (--n-bord), fond transparent, ni ombre ni relief ;
+     · texte 13 px normal (--n-encre) ; icône au trait de 16 px facultative ; chevron de menu 12 px à 55 % ;
+     · choisie (aria-pressed="true" ou .is-actif) : PLEINE à l'encre — --n-pilule-actif / --n-sur-pilule-actif, 600
+       (#F2F2F5 sur #16181D en sombre, l'inverse en clair : src/natif/jetons.css).
+   Jetons --n-* seulement ; aucun orange. Hors couche et appuyé (`:root:root body`) : les anciennes classes des écrans
+   (n-ad-puce, n-i29-puce, n-tt-pilule, snk-tag, sb-touche, n-bouton « teinte » de finitions.css / styles-choix.css)
+   posaient fond, relief et rayon, certains en !important. Le dessin vit dans ::before, le bouton garde ses 44 px.
+   Banc : scripts/bancs/pilules-contour.cjs. */
+:root:root body .n-contour {
+  appearance: none; -webkit-appearance: none; position: relative; isolation: isolate; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  min-height: var(--n-cible) !important; height: auto !important; min-width: var(--n-cible); margin: 0;
+  padding: 0 14px !important;
+  background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--n-r-rond) !important; outline: none;
+  font-family: var(--n-police) !important; font-size: 13px !important; line-height: 16px !important; font-weight: 400 !important;
+  letter-spacing: 0 !important; color: var(--n-encre) !important; white-space: nowrap; cursor: pointer;
+  transform: none; -webkit-tap-highlight-color: transparent;
+}
+:root:root body .n-contour::before {
+  content: ''; position: absolute; inset-inline: 0; top: 50%; height: var(--n-h-pilule, 34px); transform: translateY(-50%);
+  box-sizing: border-box; border: 1px solid var(--n-bord); border-radius: var(--n-r-rond); background: transparent;
+  z-index: -1; pointer-events: none; transition: background-color var(--n-duree, 150ms) ease-out;
+}
+/* Les pilules intérieures que les écrans dessinaient eux-mêmes ne dessinent plus rien : le texte seul. */
+:root:root body .n-contour .n-ad-puce-pilule, :root:root body .n-contour .n-i29-pilule {
+  display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 0; padding: 0; margin: 0;
+  background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0;
+  color: inherit !important; font: inherit !important;
+}
+:root:root body .n-contour .n-ad-puce-n, :root:root body .n-contour .n-i29-n, :root:root body .n-contour .n-tt-pilule-n,
+:root:root body .n-contour .n-fsc-v { color: inherit !important; opacity: .7; font-weight: inherit; font-variant-numeric: tabular-nums; }
+/* L'icône au trait : 16 px ; le chevron d'un menu : 12 px à 55 %, tourné vers le bas. */
+:root:root body .n-contour .n-contour-icone, :root:root body .n-contour .n-bouton-icone { display: inline-flex; color: inherit; opacity: 1; }
+:root:root body .n-contour .n-contour-icone svg, :root:root body .n-contour .n-bouton-icone svg { width: 16px; height: 16px; }
+:root:root body .n-contour .n-contour-menu { display: inline-flex; width: 12px; height: 12px; opacity: .55; color: inherit; flex: none; }
+:root:root body .n-contour span.n-contour-menu svg { width: 12px; height: 12px; transform: rotate(90deg); }
+/* Choisie : pleine à l'encre. */
+:root:root body .n-contour[aria-pressed="true"], :root:root body .n-contour.is-actif {
+  color: var(--n-sur-pilule-actif) !important; font-weight: 600 !important; }
+:root:root body .n-contour[aria-pressed="true"]::before, :root:root body .n-contour.is-actif::before {
+  background: var(--n-pilule-actif); border-color: var(--n-pilule-actif); }
+/* Appui, survol, clavier, indisponible. */
+:root:root body .n-contour:active:not([aria-pressed="true"]):not(.is-actif)::before { background: var(--n-teinte); }
+@media (hover: hover) { :root:root body .n-contour:hover:not([aria-pressed="true"]):not(.is-actif)::before { background: var(--n-teinte); } }
+:root:root body .n-contour:focus-visible { outline: none !important; }
+:root:root body .n-contour:focus-visible::before { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+:root:root body .n-contour:disabled, :root:root body .n-contour[aria-disabled="true"] { opacity: .45; cursor: default; }
+/* Dans la grille d'actions, la pilule tient sa colonne (texte coupé plutôt que débordé). */
+:root:root body .n-actions .n-contour { width: 100%; }

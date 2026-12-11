@@ -10,7 +10,8 @@
 // la file, dit QUELLES questions manquent, calcule les puces de prix mini, l'aperçu de la règle en
 // lot et les écritures (des opérations de src/gesteAnnulable.js : une réponse = un geste annulable,
 // une lecture ratée n'écrit rien). Il ne décide d'AUCUNE notion : chaque manque vient de SA règle —
-//   · « sans prix mini »   : `lignesManquantes` (src/prixMiniManquants.js, ce que le MOTEUR lit) ;
+//   · « sans prix mini »   : `prixMiniManquants` (src/prixMiniManquants.js, ce que le MOTEUR lit, sur les annonces
+//                            EN LIGNE ET INVENDUES seulement — 8 déc. : « pas de prix mini sur des articles vendus ») ;
 //   · « sans prix d'achat »: `sansAchatRelie` (src/achatsARelier.js) pour une annonce numérotée ;
 //                            la liste des ventes est celle de l'app (ni prix ni achat relié) ;
 //   · un achat proposé     : l'affectation de src/liaisonAchat.js (la « très probable », puis les
@@ -24,7 +25,7 @@
 // CALCULS dits (« −15 % → 72 € ») depuis SON prix ou SON achat — jamais un prix conseillé.
 // Exécuté par scripts/audit-completer.cjs (avec ses mutations).
 // ════════════════════════════════════════════════════════════════════════════
-import { lignesManquantes, apercuLigne } from '../prixMiniManquants.js';
+import { prixMiniManquants, raisonHors, versContexte, apercuLigne } from '../prixMiniManquants.js';
 import { sansAchatRelie } from '../achatsARelier.js';
 import { montantSeuil } from '../offresSures.js';
 import { achatDisponible, lotDe } from '../suggestionsAchat.js';
@@ -61,9 +62,11 @@ export const cleSans = (cle, sujet) => `${cle}|${sujet}`;
 // fichesNeuves : les fiches « À publier » ({ id, numero, titre, taille, prix, photo }) ;
 // sansNumero   : les identifiants d'annonce à qui l'app DEMANDE un N° (mode « je numérote moi-même ») ;
 // sans         : `vrm_completer_sans` (« Je ne sais plus », par article ET par question).
+// vendus, vendusNums, ailleursNums, cleNum : la preuve de vente (src/prixMiniManquants.js `raisonHors`) — ventes pas
+//                lues (`vendus` absent) ⇒ les annonces sont « pas su » : aucune n'est demandée (8 déc.).
 // Rend { file, anciennes, mis, etat } : `file` rangée, chaque article avec SES manques seulement.
 export function fileCompleter({ annonces, numeros = {}, prixAchat = null, ventes, fichesNeuves = [], sansNumero = null, sans = null,
-  virgule = false, miniActif = true, maintenant = Date.now(), joursVentes = VENTES_JOURS } = {}) {
+  virgule = false, miniActif = true, maintenant = Date.now(), joursVentes = VENTES_JOURS, vendus, vendusNums = null, ailleursNums = null, cleNum = null, aConfirmer = null } = {}) {
   const S = sans && typeof sans === 'object' ? sans : {};
   const mis = [];
   const garde = (cle, manques) => manques.filter((m) => { if (S[cleSans(cle, m)] == null) return true; mis.push({ cle, sujet: m }); return false; });
@@ -83,14 +86,17 @@ export function fileCompleter({ annonces, numeros = {}, prixAchat = null, ventes
       if (art.ts != null && maintenant - art.ts <= joursVentes * J) recentes.push(art); else anciennes.push(art);
     }
   }
-  if (Array.isArray(annonces)) {
-    const minis = lignesManquantes({ annonces, numeros, virgule }) || [];
-    const sansMini = new Map(minis.map((l) => [String(l.id), l]));
+  // (8 déc.) LA règle « en ligne et invendue » (src/prixMiniManquants.js) : une annonce vendue, vendue ailleurs, masquée,
+  // supprimée n'est jamais dans la file (ni prix mini, ni achat demandé comme « en ligne »).
+  const pm = Array.isArray(annonces) ? prixMiniManquants({ annonces, aConfirmer, numeros, virgule, vendus, vendusNums, ailleursNums, cleNum }) : null;   // (8 déc.) + les « à confirmer », comptées à part
+  if (pm) {
+    const ctxHors = versContexte({ vendus, vendusNums, ailleursNums, cleNum });
+    const sansMini = new Map(pm.lignes.map((l) => [String(l.id), l]));
     const aNum = sansNumero instanceof Set ? sansNumero : new Set((Array.isArray(sansNumero) ? sansNumero : []).map(String));
     const vus = new Set();
     for (const a of annonces) {
       if (!a || a.id == null) continue;
-      if (a.etat != null && a.etat !== 'en-ligne') continue;
+      if (raisonHors(a, ctxHors)) continue;
       const id = String(a.id); if (vus.has(id)) continue; vus.add(id);
       const f = numeros[id] || null;
       const cle = cleAnnonce(id);
@@ -130,8 +136,8 @@ export function fileCompleter({ annonces, numeros = {}, prixAchat = null, ventes
   calmes.sort(parPrix);
   neuves.sort(parNum);
   for (const a of recentes) a.rang = 1; for (const a of chaudes) a.rang = 2; for (const a of calmes) a.rang = 3; for (const a of neuves) a.rang = 4; for (const a of anciennes) a.rang = 5;
-  return { file: [...recentes, ...chaudes, ...calmes, ...neuves], anciennes, mis, miniActif: miniActif !== false,
-    etat: { annonces: Array.isArray(annonces) ? 'lu' : 'pas-su', ventes: Array.isArray(ventes) ? 'lu' : 'pas-su' } };
+  return { file: [...recentes, ...chaudes, ...calmes, ...neuves], anciennes, mis, miniActif: miniActif !== false, miniAConfirmer: pm ? pm.aConfirmer : null,
+    etat: { annonces: pm ? 'lu' : 'pas-su', ventes: Array.isArray(ventes) ? 'lu' : 'pas-su' } };
 }
 
 // Les questions d'UN article pour un sujet : seulement ce qui MANQUE, dans l'ordre.
@@ -169,6 +175,7 @@ export function compteurs(res) {
     achatVentes: luV ? n('achat', 'vente') : null, achatAnnonces: lu ? n('achat', 'annonce') : null,
     achat: lu && luV ? n('achat') : null, mini: lu ? n('mini') : null, numero: lu ? n('numero') : null, prix: n('prix'), photo: n('photo'),
     anciennes: luV ? (res.anciennes || []).length : null, mis: (res.mis || []).length, miniActif: res.miniActif !== false,
+    miniAConfirmer: lu && Number.isFinite(res.miniAConfirmer) ? res.miniAConfirmer : null,   // (8 déc.) les « à confirmer » de `prixMiniManquants`, dites à part
   };
 }
 

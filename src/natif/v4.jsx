@@ -1,0 +1,306 @@
+// ── src/natif/v4.jsx — LES PIÈCES DU DESSIN « v4 » (9 déc., validé par Julien) ─────────────────────────────────────────
+// Julien (9 déc.) : « design parfait, sobre, minimaliste, toujours dans le même thème », « hyper aéré », « assez sombre avec des
+// boutons beaux, simples », « je veux quand même les distinctions entre les articles », « et les graphiques mais ça doit être
+// sobre » ; puis : « les boutons doivent être figés pour tous les utilisateurs, la taille ne bouge pas ». La maquette validée :
+// docs/design/maquettes-validees/v4/maquette-v4.html (proposition-*.png) — chaque mesure ci-dessous en est recopiée.
+//
+//   <GrandChiffre libelle valeur unite sous ecart/>     le chiffre de l'écran (64/700, « € » 28 gris), sa ligne dessous
+//   <CourbeSept jours={[{cle,de,v}]}/>                    la courbe blanche 2 px sur 7 jours, léger dégradé, jours en 12 px
+//   <BoutonBlanc icone onClick>…</BoutonBlanc>            LE geste du jour (54, rayon plein, blanc, texte noir) ; sans geste : désactivé, à sa place
+//   <DuoCases cases={[{cle,valeur,libelle}]}/>            deux cases (rayon 22) : chiffre 26/700, libellé 13 gris DESSOUS
+//   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), les cases vides gardent leur place
+//   <BarresMois mois={[{cle,libelle,v,courant}]}/>        6 barres (rayon 8), gris #2A2A30, le mois en cours blanc
+//   <ListeChiffres lignes={[{cle,libelle,valeur,bon}]}/>  le détail en liste groupée (filet #26262B), le bénéfice en vert s'il est positif
+//
+// TAILLES FIXES (Julien, 9 déc.) : chaque pièce a sa hauteur écrite en CSS (src/natif/v4.css), la même pour tous les comptes,
+// dès la première image ; une valeur pas encore lue est un squelette de la MÊME taille (`null` = pas su ⇒ « — », §5).
+// Aucun nombre n'est calculé ici : tout arrive de l'écran, déjà passé par tr().
+import React from 'react';
+import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
+import { cx } from './outils.js';
+import './v4.css';
+
+// LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
+export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null }) {
+  const lecture = valeur === undefined;
+  return (
+    <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
+      <p className="n-v4-lab">{libelle}</p>
+      <div className="n-v4-gros" data-v4-gros="">
+        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+      </div>
+      <div className="n-v4-sous">
+        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
+      </div>
+    </section>
+  );
+}
+
+// (9 déc., ajout validé par Julien) LES GRAPHIQUES À TOUCHER. Poser ou glisser le doigt (survoler à la souris, flèches au clavier
+// quand le graphique a le focus) choisit un point ; la valeur (13/600, encre) et sa date (gris) s'écrivent AU-DESSUS du graphique,
+// dans un emplacement de hauteur fixe pris sur l'écart qui existait déjà (rien ne bouge) ; relâcher = retour à l'état normal.
+// Aucune infobulle, aucune animation ; le défilement vertical reste libre (touch-action: pan-y, un défilement annule le geste).
+const valeurTexte = (v) => (v == null ? '—' : monnaie(Number(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
+// (10 déc. après-midi) `colonnes` : des barres posées chacune dans SA colonne (le graphique d'Argent, 31 jours) — le point est la
+// colonne sous le doigt (et non le point le plus proche d'une courbe, où le premier et le dernier sont aux bords).
+export function useToucheGraphe(n, colonnes = false) {
+  const [i, setI] = React.useState(null);
+  const ref = React.useRef(null);
+  const depuisX = (e) => {
+    const el = ref.current; if (!el || n <= 0) return null;
+    const r = el.getBoundingClientRect(); if (!r.width) return null;
+    const t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    if (colonnes) return Math.min(n - 1, Math.floor(t * n));
+    return n > 1 ? Math.round(t * (n - 1)) : 0;
+  };
+  const pose = (e) => { if (e.pointerType === 'mouse' || e.buttons || e.type === 'pointerdown') { const k = depuisX(e); if (k != null) setI(k); } };
+  const lache = () => setI(null);
+  const attrs = {
+    ref, tabIndex: n > 0 ? 0 : undefined, 'data-v4-touche': i == null ? '' : String(i),
+    onPointerDown: pose, onPointerMove: pose, onPointerUp: (e) => { if (e.pointerType !== 'mouse') lache(); },
+    onPointerCancel: lache, onPointerLeave: lache, onBlur: lache,
+    onKeyDown: (e) => {
+      if (n <= 0) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, k + d)))); }
+      else if (e.key === 'Escape') lache();
+    },
+  };
+  return { i, attrs };
+}
+export function EmplacementValeur({ valeur = '', date = '' }) {
+  return <span className="n-v4-touche-val" aria-hidden="true">{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
+}
+
+// LA COURBE DES 7 JOURS : une ligne blanche de 2 px, un dégradé à 14 % dessous ; un jour pas su (v null) coupe la ligne.
+// La boîte (90 + 8 + 15) est la même, lue ou pas : rien ne bouge quand la série arrive.
+export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
+  const L = Array.isArray(jours) ? jours.slice(-7) : [];
+  const W = 346, H = 90, haut = 8, bas = 58;
+  const vals = L.map((j) => (j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
+  const max = Math.max(0, ...vals.filter((v) => v != null));
+  const x = (i) => (L.length > 1 ? (i * W) / (L.length - 1) : 0);
+  const y = (v) => (max > 0 ? bas - ((bas - haut) * v) / max : bas);
+  const morceaux = []; let cour = [];
+  vals.forEach((v, i) => { if (v == null) { if (cour.length) morceaux.push(cour); cour = []; } else cour.push([x(i), y(v)]); });
+  if (cour.length) morceaux.push(cour);
+  const ligne = morceaux.map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ')).join(' ');
+  const aire = morceaux.filter((m) => m.length > 1).map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ') + ` L${m[m.length - 1][0].toFixed(1)},${H} L${m[0][0].toFixed(1)},${H} Z`).join(' ');
+  const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }).toLocaleUpperCase(localeCourante()); } catch (_) { return ''; } };
+  const id = React.useId ? React.useId().replace(/:/g, '') : 'v4c';
+  const { i: ti, attrs: tAttrs } = useToucheGraphe(L.length);
+  const tj = ti != null ? L[ti] : null;
+  const tVal = tj ? valeurTexte(vals[ti]) : '';
+  const tDate = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  return (
+    <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={tj ? libelle + ' · ' + tVal + ' · ' + tDate : libelle} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')} {...(attrs || {})}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs><linearGradient id={'g' + id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".14"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
+        {aire ? <path d={aire} fill={`url(#g${id})`}/> : null}
+        {ligne ? <path d={ligne} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/> : null}
+      </svg>
+      <EmplacementValeur valeur={tVal} date={tDate}/>
+      {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
+      <div className="n-v4-jours" aria-hidden="true">
+        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined}>{j ? jourLettre(j) : ' '}</span>)}
+      </div>
+    </figure>
+  );
+}
+
+// (9 déc.) LE TITRE D'UNE PAIRE dans TOUTES les listes : « Modèle · taille » (maquettes : « Nike Samba · 36 », « New Balance XT-6 ·
+// 40 »). AFFICHAGE SEULEMENT (le titre rangé ne change jamais). La taille LUE à part est retirée du titre où elle est écrite
+// (« taille 40 », « T. 40 », « T40 », « pointure 40 », « EU 40 ») et posée après « · » ; sans taille à part, « taille 40 » / « T. 40 » /
+// « pointure 40 » écrit à la FIN du titre devient « · 40 » ; rien d'autre (une taille pas sûre : le titre tel quel). Un titre tout en
+// minuscules prend une majuscule au début (« nike samba » → « Nike samba ») ; les autres mots ne changent pas.
+const TAILLE_ECRITE = /(?:taille|pointure|size|t\.|t(?=\s*\d)|eu)/.source;
+const majuscule = (x) => (x && x === x.toLowerCase() ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x);
+export function titreTaille(titre, taille) {
+  const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
+  if (!t) {
+    const m = new RegExp('^(.*?)\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
+    return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + m[2].replace(/\s+/g, ' ') : ti);
+  }
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
+}
+
+// LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,
+// désactivé — jamais un bouton qui part et fait remonter l'écran.
+export function BoutonBlanc({ icone = null, onClick = null, attrs = null, children }) {
+  const actif = typeof onClick === 'function';
+  return (
+    <button type="button" className={cx('n-v4-plein', !actif && 'is-eteint')} onClick={actif ? onClick : undefined} disabled={!actif} aria-disabled={actif ? undefined : 'true'} {...(attrs || {})}>
+      <span className="n-v4-plein-centre" data-v4-centre="">
+        {icone ? <span className="n-v4-plein-ic" aria-hidden="true">{icone}</span> : null}
+        <span className="n-v4-plein-txt">{children}</span>
+      </span>
+    </button>
+  );
+}
+
+// (10 déc., bugs iPhone) L'ÉTAT VIDE v4 : un titre, UNE ligne grise (≤ 8 mots), LE bouton blanc. Pour un écran qui n'a rien à
+// montrer et le SAIT (jamais pendant une lecture : c'est le squelette) — ex. aucun compte relié sur aucun site.
+export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
+  return (
+    <div className="n-v4-vide" {...(attrs || {})}>
+      <p className="n-v4-vide-titre">{titre}</p>
+      {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
+      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
+    </div>
+  );
+}
+
+// DEUX CASES : le chiffre (26/700) puis le libellé (13 gris) dessous ; valeur undefined = squelette, null = « — ».
+export function DuoCases({ cases = [], attrs = null }) {
+  return (
+    <div className="n-v4-duo" {...(attrs || {})}>
+      {cases.map((c) => {
+        const Tag = c.onClick ? 'button' : 'div';
+        return (
+          <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} {...(c.attrs || {})}>
+            <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : c.valeur}</span>
+            <span className="n-v4-case-l">{c.libelle}</span>
+            {/* (9 déc.) Une mini-barre vers un objectif POSÉ (0–100), au pied de la case, sans changer sa hauteur ; rien sans objectif. */}
+            {Number.isFinite(c.barre) ? <span className="n-v4-case-barre" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, c.barre)) + '%' }}/></span> : null}
+          </Tag>
+        );
+      })}
+    </div>
+  );
+}
+
+// L'EN-TÊTE D'UNE SECTION (13 gris, rien d'autre).
+export function Lab({ children, attrs = null }) { return <p className="n-v4-lab n-v4-lab-section" {...(attrs || {})}>{children}</p>; }
+
+// QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
+// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle garde sa place sans rien peindre — jamais un carré vide.
+export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
+  const enfants = React.Children.toArray(children).slice(0, 4);
+  return (
+    <>
+      <div className="n-v4-photos" role="list" {...(attrs || {})}>
+        {[0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className={cx('n-v4-ph', 'n-v4-ph-vide', !attente && 'n-v4-ph-rien')} aria-hidden="true"/>)}
+      </div>
+      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
+    </>
+  );
+}
+
+// LES 6 BARRES DES MOIS : hauteur relative au plus haut ; un mois pas su = une barre vide (pointillé), jamais une barre à 0 inventée.
+export function BarresMois({ mois = [], libelle = '', attrs = null }) {
+  const M = mois.slice(-6);
+  const max = Math.max(0, ...M.map((m) => (m.v != null ? Number(m.v) : 0)));
+  const { i: ti, attrs: tAttrs } = useToucheGraphe(M.length);
+  const tm = ti != null ? M[ti] : null;
+  const tVal = tm ? valeurTexte(tm.v) : '';
+  const tDate = tm ? (tm.date || (/^\d{4}-\d{2}$/.test(String(tm.cle)) ? dateLoc(tm.cle + '-01T12:00:00', { month: 'long', year: 'numeric' }) : tm.libelle)) : '';
+  return (
+    <div className={cx('n-v4-barres', tm && 'is-touche')} role="img" aria-label={tm ? libelle + ' · ' + tVal + ' · ' + tDate : libelle} {...tAttrs} data-v4-barres={M.map((m) => (m.v == null ? '' : String(Math.round(Number(m.v) * 100)))).join(',')} {...(attrs || {})}>
+      <EmplacementValeur valeur={tVal} date={tDate}/>
+      {M.map((m, k) => (
+        <div key={m.cle} className={cx(m.courant && 'on', m.v == null && 'is-passu', k === ti && 'touche')}>
+          <i style={{ height: m.v == null || max <= 0 ? '4%' : Math.max(4, Math.round((Number(m.v) / max) * 100)) + '%' }}/>
+          <span>{m.libelle}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// LE DÉTAIL EN LISTE GROUPÉE : libellé à gauche, montant à droite ; `bon` (un bénéfice positif) en vert, seul vert de l'écran.
+export function ListeChiffres({ lignes = [], attrs = null }) {
+  return (
+    <div className="n-v4-rep" {...(attrs || {})}>
+      {lignes.map((l) => {
+        const Tag = l.onClick ? 'button' : 'div';
+        return (
+          <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4-r" onClick={l.onClick || undefined} {...(l.attrs || {})}>
+            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined}>{l.valeur == null ? '—' : l.valeur}</b>
+          </Tag>
+        );
+      })}
+    </div>
+  );
+}
+
+export const libelleNombre = (n) => tr('v4.ventes', { n });
+
+// GLISSER POUR AGIR (9 déc., validé par Julien) : une ligne glissée vers la GAUCHE montre UNE action sobre (fond surface 2, icône +
+// verbe) ; relâchée AU-DELÀ du seuil, l'action part UNE fois ; en deçà, la ligne revient (retour élastique). Le geste ne prend que
+// l'horizontal net (le défilement vertical reste au navigateur : `touch-action: pan-y`) ; le toucher qui suit un glissement ne
+// rouvre pas la ligne. Sans action ⇒ rien (aucun gestionnaire). Mouvement réduit ⇒ aucun ressort, la ligne se repose net.
+// Usage : const G = useGlisseAction({ icone, libelle, faire, attrs }) ; <LigneListe attrs={{ ...attrs, ...G.attrs }}>{G.panneau}</LigneListe>
+export const SEUIL_GLISSE = 88;
+export function useGlisseAction(action) {
+  const [dx, setDx] = React.useState(0);
+  const [tire, setTire] = React.useState(false);
+  const st = React.useRef(null);
+  const taire = React.useRef(0);
+  if (!action || typeof action.faire !== 'function') return { attrs: {}, panneau: null };
+  const MAX = 132;
+  const fin = () => { st.current = null; setTire(false); setDx(0); };
+  const attrs = {
+    'data-v4-glisse': dx <= -SEUIL_GLISSE ? 'pret' : dx < 0 ? 'tire' : '',
+    style: { '--v4-glisse': dx + 'px' },
+    onPointerDown: (e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; st.current = { x: e.clientX, y: e.clientY, id: e.pointerId, mode: null, el: e.currentTarget }; },
+    onPointerMove: (e) => {
+      const s = st.current; if (!s || s.id !== e.pointerId) return;
+      const ddx = e.clientX - s.x, ddy = e.clientY - s.y;
+      if (!s.mode) {
+        if (Math.abs(ddx) < 10 && Math.abs(ddy) < 10) return;
+        s.mode = ddx < 0 && Math.abs(ddx) > Math.abs(ddy) * 1.3 ? 'h' : 'v';
+        if (s.mode === 'v') { st.current = null; return; }
+        try { s.el.setPointerCapture(e.pointerId); } catch (_) { /* rien */ }
+        setTire(true);
+      }
+      setDx(Math.max(-MAX, Math.min(0, ddx)));
+    },
+    onPointerUp: (e) => {
+      const s = st.current; if (!s || s.id !== e.pointerId) { st.current = null; return; }
+      const d = Math.min(0, e.clientX - s.x);
+      fin();
+      if (s.mode !== 'h') return;
+      taire.current = Date.now();
+      if (d <= -SEUIL_GLISSE) {
+        try { window.dispatchEvent(new CustomEvent('vrm:v4-glisse-fait', { detail: Object.entries(action.attrs || {}).map(([k, v]) => k + '=' + v).join(' ') })); } catch (_) { /* rien */ }
+        try { action.faire(s.el); } catch (_) { /* rien */ }
+      }
+    },
+    onPointerCancel: () => fin(),
+    onClickCapture: (e) => { if (Date.now() - taire.current < 400) { e.preventDefault(); e.stopPropagation(); } },
+    ...(action.attrs || {}),
+  };
+  const panneau = (
+    <span className={cx('n-v4-glisse-action', tire && 'is-tire')} aria-hidden="true" data-v4-glisse-action="">
+      {action.icone ? <span className="n-v4-glisse-ic">{action.icone}</span> : null}<span>{action.libelle}</span>
+    </span>
+  );
+  return { attrs, panneau, tire };
+}
+
+// LA VIGNETTE v4 (9 déc., pièce partagée — toutes les listes et vignettes) : un carré sombre (surface 2), rayon et taille FIXES,
+// réservés dès la 1re image (aucun saut quand la photo arrive) ; la vraie photo recadrée (cover), chargée paresseusement ; sans
+// photo (ou photo cassée) : la silhouette des maquettes, même taille. `taille` en px (50 dans une liste, 0 = remplit son parent).
+export function SilhouetteV4() {
+  return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>;
+}
+export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null }) {
+  const [ko, setKo] = React.useState(false);
+  React.useEffect(() => { setKo(false); }, [src]);
+  const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
+  return (
+    <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>
+      {src && !ko ? <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setKo(true)}/> : <SilhouetteV4/>}
+    </span>
+  );
+}
+
+// (9 déc., Aujourd'hui v4) « Par site » : une pastille par site (logo + nombre), chacune se touche (Ventes filtré sur ce site).
+export function RangeeSites({ sites = [], libelle = '', onChoisir = null, attrs = null }) {
+  return (
+    <div className="n-v4-sites" role="list" aria-label={libelle} {...(attrs || {})}>
+      {sites.map((s) => <button key={s.cle} type="button" role="listitem" className="n-v4-site" onClick={() => onChoisir && onChoisir(s.cle)} aria-label={s.libelle} data-v4-site={s.cle}>{s.icone}{s.texte}</button>)}
+    </div>
+  );
+}

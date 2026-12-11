@@ -25,6 +25,7 @@ const F = {
   reg: path.join(RACINE, 'src', 'ecrans', 'Reglages.jsx'),
   app: path.join(RACINE, 'src', 'App.jsx'),
   aide: path.join(RACINE, 'src', 'aideFiches.js'),
+  aideEcrans: path.join(RACINE, 'src', 'aideEcrans.js'),   // (10 déc.) REGLAGES_AIDE y vit (ré-exportée par src/aideFiches.js)
 };
 const MUTATIONS = {
   // Le filet coupé : une rangée non nommée disparaît.
@@ -114,10 +115,10 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
 
   // ── Les liens profonds relevés dans le code.
   const relevés = new Set();
-  const tout = [src.app, src.reg, src.aide, ...['src/accompagnement.js', 'src/LigneFraicheur.jsx', 'src/SanteDonnees.jsx', 'src/CarteDoubleVerif.jsx', 'src/ToutVaBien.jsx'].map((f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch (_) { return ''; } })].join('\n');
+  const tout = [src.app, src.reg, src.aide, src.aideEcrans, ...['src/accompagnement.js', 'src/LigneFraicheur.jsx', 'src/SanteDonnees.jsx', 'src/CarteDoubleVerif.jsx', 'src/ToutVaBien.jsx'].map((f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch (_) { return ''; } })].join('\n');
   for (const m of tout.matchAll(/reglage=([a-z0-9-]+)/g)) relevés.add(m[1]);
   for (const m of tout.matchAll(/DEMANDE_REGLAGE_SOUS\.id\s*=\s*'([a-z0-9-]+)'/g)) relevés.add(m[1]);
-  const aide = /export const REGLAGES_AIDE = \[([^\]]*)\]/.exec(src.aide);
+  const aide = /export const REGLAGES_AIDE = \[([^\]]*)\]/.exec(src.aideEcrans);
   if (aide) for (const m of aide[1].matchAll(/'([a-z0-9-]+)'/g)) relevés.add(m[1]);
   for (const k of Object.keys(C.SECTIONS_ANCIENNES)) relevés.add(k);
   const connues = new Set(rangees);

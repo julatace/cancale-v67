@@ -19,7 +19,7 @@ const PAS = 60;
 export const CLE_VUE_LIER = 'vrm_lier_vue';
 export const lireVueLier = (stock = (typeof localStorage !== 'undefined' ? localStorage : null)) => { try { return stock && stock.getItem(CLE_VUE_LIER) === 'liste' ? 'liste' : 'grille'; } catch (_) { return 'grille'; } };
 const garderVueLier = (v) => { try { localStorage.setItem(CLE_VUE_LIER, v === 'liste' ? 'liste' : 'grille'); } catch (_) {} };
-const prixCourt = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toFixed(Number(n) % 1 ? 2 : 0).replace('.', ',')} €`);
+const prixCourt = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toFixed(2).replace('.', ',')} €`);
 const jourCourt = (t) => { if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 

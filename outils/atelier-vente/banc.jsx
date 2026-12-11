@@ -1,0 +1,89 @@
+// La page du banc scripts/bancs/atelier-vente.cjs (9 déc., lot atelier-vente) : le VRAI atelier (src/atelier/Atelier.jsx), les VRAIES
+// fonctions de photos (mise au format, marque à clé du vendeur : src/enAttente/photos.js, filigraneCle.js) et une base INVENTÉE.
+// `creerArticleEnAttente` suit la règle de l'app (src/App.jsx) : N° = le plus haut servi + 1, puis la marque photo par photo
+// (`surMarque`), chaque appel noté dans `window.__creations` (le banc vérifie que RIEN n'est créé avant SON geste).
+// `window.__tenirMarque` : le banc retient chaque marque (une photo à la fois). `navigator.share` est noté (`window.__partages`).
+// ?theme=dark · ?ia=1 : une API Prompt simulée (texte seul ; `window.__iaReponse`).
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { ICON_PATHS } from 'vrm-icones-app';
+import { ajouterSourceApp } from '../../src/i18n/index.js';
+import frNatif from '../../src/i18n/langues/fr/natif.js';
+import frEA from '../../src/i18n/langues/fr/enAttente.js';
+import frATV from '../../src/i18n/langues/fr/atelierVente.js';
+import { poserIcone } from '../../src/natif/index.js';
+import AtelierVente from '../../src/atelier/Atelier.jsx';
+import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
+import { marquerPhotosCle, lireMarqueCleImage } from '../../src/enAttente/photos.js';
+
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV);
+const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
+poserIcone(Icon);
+const P = new URLSearchParams(location.search);
+document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
+
+// La caméra en direct ne doit JAMAIS être demandée par l'atelier.
+window.__getUserMedia = 0;
+try { if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.__getUserMedia++; throw new Error('interdit'); }; } catch (_) {}
+// La feuille de partage du téléphone (« Enregistrer N images »).
+window.__partages = [];
+navigator.canShare = (d) => !!(d && d.files && d.files.length);
+navigator.share = async (d) => { window.__partages.push((d.files || []).map((f) => f)); };
+
+// L'IA simulée (Chrome d'ordinateur) : texte seul, la réponse posée par le banc.
+if (P.get('ia') === '1') {
+  window.LanguageModel = {
+    availability: async (o) => (o && o.expectedInputs && o.expectedInputs.some((x) => x.type === 'image') ? 'unavailable' : 'available'),
+    create: async () => ({ prompt: async (texte) => { window.__iaTextes = [...(window.__iaTextes || []), String(texte)]; return JSON.stringify(window.__iaReponse || {}); }, destroy() {} }),
+  };
+}
+
+const CLE = 'a1'.repeat(32);
+const store = { vrm_fiches_neuves: { e228: { id: 'e228', numero: '228', origine: 'en-attente', titre: 'Asics Gel 1130', marque: 'Asics', taille: '43', creeAt: '2026-11-30T10:00:00Z' } },
+  vinted_used_numeros: ['1', '2', '5', '228', '229', '230'], vrm_cle_marque: { v: 1, cle: CLE }, vrm_marquer_photos: null };
+window.__creations = []; window.__modifs = [];
+const M = {
+  load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettreClesRelues: () => {},
+  cleNum: (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, ''),
+  lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }],
+  creerArticleEnAttente: async (c) => {
+    window.__creations.push({ n: (c.photos || []).length, at: Date.now(), atelier: c.atelier || '' });
+    const numero = String(Math.max(0, ...store.vinted_used_numeros.map((x) => parseInt(x, 10)).filter(Number.isFinite)) + 1);
+    store.vinted_used_numeros = [...store.vinted_used_numeros, numero];
+    const id = 'f' + numero;
+    const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: '', marque: '', marqueId: 400000 + Number(numero), atelier: c.atelier || '' };
+    store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, [id]: fiche };
+    let finales = c.photos;
+    if (c.marquer !== false && c.photos.length) {
+      const out = [];
+      for (let i = 0; i < c.photos.length; i++) {
+        if (window.__tenirMarque) await window.__tenirMarque();
+        const m = await marquerPhotosCle([c.photos[i]], { cle: CLE, id: fiche.marqueId });
+        if (!m) { out.length = 0; break; }
+        out.push(m[0]); if (c.surMarque) c.surMarque(i + 1, c.photos.length, m[0], numero);
+      }
+      if (out.length === c.photos.length) { finales = out; fiche.marquees = true; }
+    }
+    window.__creations[window.__creations.length - 1].numero = numero;
+    return { ok: true, numero, id, fiche, photosOk: true, finales };
+  },
+  modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; window.__modifs.push({ id, ...ch }); store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; },
+};
+window.__store = store;
+window.__ouvrir = (o) => ouvrirAtelierVente(o || { appareil: true });
+// Relire la marque d'un fichier partagé (preuve que la marque à clé est VRAIMENT posée) : { etat, id } ou null.
+window.__lireMarque = async (i, j) => { const f = window.__partages[i][j]; return lireMarqueCleImage(f, CLE); };
+
+function Hote() {
+  const [e, setE] = React.useState({ ouverte: false, depart: null, n: 0 });
+  React.useEffect(() => { const f = (x) => setE((o) => ({ ouverte: true, depart: x.detail || {}, n: o.n + 1 })); window.addEventListener(EVT_ATELIER_VENTE, f); return () => window.removeEventListener(EVT_ATELIER_VENTE, f); }, []);
+  return <AtelierVente key={e.n} M={M} ouverte={e.ouverte} depart={e.depart} onFermer={() => setE((o) => ({ ...o, ouverte: false }))}/>;
+}
+function Page() {
+  return (<div className="n-coque" data-n-coque="" style={{ minHeight: '100dvh', background: 'var(--n-fond)' }}>
+    <div style={{ padding: 16 }}><button type="button" data-banc-ouvrir="" onClick={() => window.__ouvrir()}>+</button></div>
+    <Hote/>
+  </div>);
+}
+createRoot(document.getElementById('r')).render(<Page/>);

@@ -254,7 +254,7 @@
 :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b-petit { font-size: var(--d-t-13) !important; padding-left: 14px !important; padding-right: 14px !important; }
 :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b-petit > svg { width: 15px !important; height: 15px !important; }
 /* Les boutons d'écran écrits à part (même rôle, même dessin). */
-:root:root body .vrm-main :is(.vrm-d7-btn, .vrm-rpf-retire) { font-weight: 600 !important; font-size: var(--d-t-13) !important; border-radius: var(--d-r-pilule) !important; }
+:root:root body :is(.vrm-main, [data-arg-v4-dec-detail]) :is(.vrm-d7-btn, .vrm-rpf-retire) { font-weight: 600 !important; font-size: var(--d-t-13) !important; border-radius: var(--d-r-pilule) !important; }
 /* Primaire : l'aplat bleu, texte blanc. UN par écran. */
 :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b-primaire { background-color: var(--d-accent) !important; color: #FFFFFF !important; }
 /* Secondaire : le remplissage gris, l'encre. */
@@ -302,7 +302,8 @@
   border-radius: var(--d-r-pilule) !important; font-weight: 600 !important; min-height: var(--d-h-filtre) !important;
 }
 /* Les gestes de rangée écrits à part (« J'ai retiré », un geste de fiche) : la hauteur d'un contrôle. */
-:root:root body .vrm-main :is(.vrm-rpf-retire, .vrm-d7-btn, .vrm-fiche-geste) { min-height: var(--d-h-ctrl) !important; }
+/* (9 déc., v4) Au téléphone la carte DAC7 vit dans la feuille du détail de Déclarer (portail hors de .vrm-main) : la même hauteur. */
+:root:root body :is(.vrm-main, [data-arg-v4-dec-detail]) :is(.vrm-rpf-retire, .vrm-d7-btn, .vrm-fiche-geste) { min-height: var(--d-h-ctrl) !important; }
 /* Les pastilles d'état et les badges : capsule, 12/600. */
 :root:root body .vrm-main .vrm-badge { border-radius: var(--d-r-pilule) !important; font-weight: 600 !important; }
 /* Le N° de rangement : rayon 6, 700 (jamais 800). */
@@ -736,9 +737,14 @@
   position: absolute !important; width: 1px !important; height: 1px !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important;
 }
 :root:root body .vrm-fs.vrm-cn-feuille .vrm-cn-entete { margin: 0 0 var(--d-e-3); }
+/* (11 déc., bugs-ordi) Squelette OU « Rien pour l'instant », jamais les deux : la ligne de fraîcheur en cours de lecture (sa brique
+   de squelette) garde sa place sans se montrer au-dessus d'une liste déjà dite. */
+:root:root body .vrm-fs.vrm-cn-feuille .vrm-cn-entete [data-fraicheur-unique="encours"] { visibility: hidden !important; }
 :root:root body .vrm-fs.vrm-cn-feuille .vrm-cn-entete .vrm-fraicheur-hote { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip-path: none !important; white-space: normal !important; margin: 0 !important; }
 :root:root body .vrm-cn-cloche .vrm-cn-alerte { position: absolute; left: 26px; bottom: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--d-point-ambre); box-shadow: 0 0 0 2px var(--vrm-hdr-anneau, var(--vrm-bg, var(--d-fond))); pointer-events: none; }
 :root:root body .vrm-cn-cloche[data-vrm-d99] .vrm-cn-alerte { left: 10px; }
+/* (9 déc., hors ligne propre) le point GRIS du hors ligne sur la cloche (et sur la cloche ronde de l'ordinateur), en bas à droite. */
+:root:root body .vrm-cn-hl { position: absolute; right: 6px; bottom: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--n-v3-gris, #8E8E95); box-shadow: 0 0 0 2px var(--n-fond, #0B0B0D); pointer-events: none; }
 
 /* Le titre et son « ? » sur UNE ligne ; la date au-dessus et le sous-titre dessous gardent leur ligne. */
 :root:root body .vrm-main :is(.vrm-screen-head-titre, .vrm-tache-tete) { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; column-gap: var(--d-e-2) !important; }

@@ -1,0 +1,744 @@
+/* ── src/natif/v3.css — LE DESSIN « v3 » DES ONGLETS (8 déc., validé par Julien) ─────────────────────────────────────────
+   Julien (8 déc.) : « Tu appliques exactement ce que j'ai validé, je ne tolère pas autre chose » ; « il ne doit pas y avoir de
+   bug visuel, que ça ne bouge pas au chargement ». Maquette : v3.html (Aujourd'hui, Annonces, Ventes, Achats, À retirer,
+   Argent). Chaque nombre ci-dessous en est recopié : barre du haut (titre 32/700 −0,8 px SUR la ligne des icônes de 36),
+   pilules de 32 (contour 1 px, l'active pleine d'encre), capsule (marge 3, choix 32), listes groupées (rayon 18, rangées
+   11 × 14, vignette 48 rayon 11, filet à 74 px), tuiles (rayon 18, 14 px), héros (rayon 20, 18 px, chiffre 46), ligne
+   d'alerte (rayon 14, 11 × 14), barre d'onglets (84 avec la zone du bas, l'icône active dans un rond de 56 × 34).
+   SOMBRE = la v3 telle quelle ; CLAIR = la v3 INVERSÉE (même structure) : page claire, surfaces presque blanches, filets
+   gris de 1 px, actif plein d'encre #16181D, texte blanc.
+   Jetons --n-v3-* (ici seulement) ; aucun orange. Hors couche et appuyé (`:root body`) : les anciennes feuilles des écrans
+   posaient fonds, reliefs et rayons, certaines en !important. Pièces : src/natif/v3.jsx. Banc : scripts/bancs/onglets-v3.cjs.
+   ⚠️ 44 px au doigt : la v3 DESSINE 32 (pilules) et 36 (icônes) ; la zone touchée déborde du dessin (::after, inset négatif)
+   jusqu'à 44 × 44 sans rien déplacer — la géométrie reste celle de la maquette. */
+
+/* (9 déc., v4 validée par Julien — « design parfait, sobre, minimaliste », « hyper aéré », « assez sombre ») Les jetons de la v4
+   (maquette docs/design/maquettes-validees/v4/maquette-v4.html) : page #0B0B0D, cartes #17171A SANS bordure, surface 2 #202024
+   (vignettes, plaque N°, codes), filet #26262B, encre #F5F5F7, gris #8E8E95, gris faible #5C5C63. Le clair = la même chose
+   inversée (page claire, cartes blanches, encre #16181D). Les noms --n-v3-* restent (toutes les pièces les lisent). */
+:root {
+  --n-v3-fond: #F2F2F4;
+  --n-v3-surface: #FFFFFF;
+  --n-v3-surface-2: #EDEDF0;
+  --n-v3-relief: none;
+  --n-v3-heros: #FFFFFF;
+  --n-v3-heros-relief: none;
+  --n-v3-bord: #E4E4E8;
+  --n-v3-bord-pilule: transparent;
+  --n-v3-trait: #E6E6EA;
+  --n-v3-encre: #16181D;
+  --n-v3-pilule-texte: #3A3A42;
+  --n-v3-gris: #6B6B73;              /* 5,0:1 sur la page */
+  --n-v3-gris-2: #3A3A42;
+  --n-v3-gt: #A2A2AA;
+  --n-v3-faible: #A2A2AA;
+  --n-v3-icone: #16181D;
+  --n-v3-actif: #16181D;
+  --n-v3-sur-actif: #FFFFFF;
+  --n-v3-plaque: #EDEDF0;
+  --n-v3-sur-plaque: #16181D;
+  --n-v3-onglets: rgb(242 242 244 / .92);
+  --n-v3-onglets-bord: #E4E4E8;
+  --n-v3-onglet: #6E6E76;
+  --n-v3-onglet-actif: transparent;
+  --n-v3-barre-trace: #D4D4DA;       /* la barre neutre d'une tuile, les mois passés d'Argent */
+  --n-v3-split-2: #8E8E96;
+  --n-v3-split-3: #C4C4CB;
+  --n-v3-puits: #FFFFFF;             /* les compteurs d'Achats : des cases-cartes */
+  --n-v3-code: #EDEDF0;              /* la plaque du code de retrait */
+  --n-v3-vert: #1E8A52;              /* un écart positif, un bénéfice — SEULEMENT */
+}
+:root[data-theme="dark"] {
+  --n-v3-fond: #0B0B0D;
+  --n-v3-surface: #17171A;
+  --n-v3-surface-2: #202024;
+  --n-v3-relief: none;
+  --n-v3-heros: #17171A;
+  --n-v3-heros-relief: none;
+  --n-v3-bord: #26262B;
+  --n-v3-bord-pilule: transparent;
+  --n-v3-trait: #26262B;
+  --n-v3-encre: #F5F5F7;
+  --n-v3-pilule-texte: #C9C9CF;
+  --n-v3-gris: #8E8E95;
+  --n-v3-gris-2: #C9C9CF;
+  --n-v3-gt: #5C5C63;
+  --n-v3-faible: #5C5C63;
+  --n-v3-icone: #F5F5F7;
+  --n-v3-actif: #F5F5F7;
+  --n-v3-sur-actif: #000000;
+  --n-v3-plaque: #202024;
+  --n-v3-sur-plaque: #F5F5F7;
+  --n-v3-onglets: rgb(11 11 13 / .92);
+  --n-v3-onglets-bord: #18181B;
+  --n-v3-onglet: #8E8E95;            /* (9 déc.) libellés des onglets ≥ 4,5:1 sur #0B0B0D (accessibilite@390 : #5C5C63 = 2,96:1) */
+  --n-v3-onglet-actif: transparent;
+  --n-v3-barre-trace: #2A2A30;
+  --n-v3-split-2: #8E8E95;
+  --n-v3-split-3: #3A3A40;
+  --n-v3-puits: #17171A;
+  --n-v3-code: #202024;
+  --n-v3-vert: #5BD68F;
+}
+
+/* ── (8 déc., « aucun ancien design » — Julien : « sur ta capture les couleurs sont pas les mêmes ») LES COULEURS DE LA v3 PARTOUT AU
+   TÉLÉPHONE. Messages, Paramètres (et ses pages : Mes comptes…), le Stock gardaient l'ardoise BLEUTÉE d'avant (#22262B, #2E3339,
+   #383E45 : jetons --n-* et couleurs posées en ligne par le thème `C`, src/themeMineral.js). Au téléphone, ces jetons prennent les
+   valeurs neutres de la v3 (fond #18181B, surface #25252A, relief #2E2E35 ; le jour : page #F2F2F5, cartes blanches), et un fond posé
+   EN LIGNE à l'une des trois ardoises prend le même neutre. Hors couche (les jetons d'avant le sont aussi), plus précis qu'eux.
+   L'ordinateur n'est pas touché (la v3 n'y est pas encore). Banc v3-derniers-ecrans §K. */
+@media (max-width: 759px) {
+  /* Les mêmes jetons que premium-ecrans.css (et les familles d'hier) reposent la nuit sur <html>, sur chaque écran (.vrm-main), le volet
+     de détail et la barre d'onglets : chacun reçoit ici l'équivalent neutre de la v3 (l'ardoise → #18181B / #25252A / #2E2E35 / #3A3A42). */
+  html:root:root[data-theme="dark"], html:root:root[data-theme="dark"] [data-style]:not([data-style=""]),
+  html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail {
+    --n-fond-degrade: none; --n-laterale: #17171A; --n-trait: #26262B; --g-champ-fond: #202024; --n-curseur: #26262B; --c3-capsule: rgb(23 23 26 / .94);
+    --d-case: #202024; --p-fond: #0B0B0D; --p-carte: #17171A; --p-case: #202024;
+    --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-appui: #202024; --n-inactif: #202024; --n-barre: rgb(11 11 13 / .92); --n-sur-plein: #0B0B0D; --n-gris-fond: #202024; --n-gris-bord: #26262B; --n-ic-tuile: #202024; --n-heros: #17171A; --n-heros-2: #17171A; --n-graphe-barre: #202024; --ap-fond: #0B0B0D; --ap-carte: #17171A; --ap-carte-2: #202024; --ap-sur-plein: #0B0B0D; --d-fond: #0B0B0D; --d-fond-atelier: #0B0B0D; --vrm-bg: #0B0B0D; --fu-fond: #0B0B0D; --w-fond: #0B0B0D; --bx-sol: #0B0B0D; --sb-haut: #0B0B0D; --d-carte: #17171A; --fu-carte: #17171A; --w-carte: #17171A; --vrm-surface: #17171A; --sb-touche-fond: #17171A; --sv-haut: #0B0B0D; --sv-milieu: #0B0B0D; --sv-bas: #0B0B0D; --sv-colle: #0B0B0D; --sv-brume: #0B0B0D; --sv-feuille: #0B0B0D; --sb-aplat: #0B0B0D; --sb-bas: #0B0B0D; --sb-socle: #0B0B0D; --sv-verre: #17171A; --sv-verre-2: #17171A; --sv-porcelaine: #17171A; --sv-porcelaine-2: #17171A; --sb-porcelaine: #17171A; --sb-porcelaine-2: #17171A; --sb-plein-encre: #0B0B0D; --v2-plein-texte: #0B0B0D; --pr-surface: #17171A;
+  }
+  html:root:root:not([data-theme="dark"]), html:root:root:not([data-theme="dark"]) [data-style]:not([data-style=""]) {
+    --n-fond: #F2F2F4; --n-laterale: #FFFFFF; --n-carte: #FFFFFF; --n-carte-2: #EDEDF0; --n-bord: #E4E4E8; --n-trait: #E6E6EA;
+  }
+}
+
+@layer vrm-v3 {
+/* (8 déc.) Les FONDS neutres de la v3 au téléphone (voir le bloc des jetons juste au-dessus) : dans la couche v3, la seule dont les
+   `!important` passent devant ceux des couches d'avant (vrm-vintex…) — le premier ordre des couches gagne pour un `!important`. */
+@media (max-width: 759px) {
+  html:root[data-theme="dark"] body .vrm-app-shell, html:root:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main.vrm-main.vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
+  html:root:not([data-theme="dark"]) body .vrm-app-shell, html:root:not([data-theme="dark"]) body .vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background: #0B0B0D !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(46, 51, 57)"], html:root[data-theme="dark"] body [style*="background-color: rgb(46, 51, 57)"] { background: #17171A !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(56, 62, 69)"], html:root[data-theme="dark"] body [style*="background-color: rgb(56, 62, 69)"] { background: #202024 !important; }
+  html:root[data-theme="dark"] body [style*="border: 1px solid rgb(71, 78, 86)"] { border-color: #26262B !important; }
+  /* Organisation (src/operations/operations.css pose ses gris la nuit en dur) */
+  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(.ops-carte, .ops-form, .ops-vide, .ops-erreur) { background: #17171A !important; border-color: #26262B !important; }
+  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(button, .ops-recherche input, .ops-champ input, .ops-champ select, .ops-champ textarea, .ops-suivi select) { background: #202024 !important; }
+}
+
+  /* (8 déc.) La plaque N° d'une photo posée À PLAT dans la v3 (jeu.css la penchait de 4°) : aucune transformation laissée (onglets-v3 V6), au téléphone ET à l'ordinateur. */
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-paire > .n-etiq { transform: none !important; }
+/* ── La pilule (32 dessinés, contour 1 px, 13 px, l'active pleine d'encre) ── */
+:root body .n-v3-pilule, :root body .n-contour {
+  appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+  height: 44px !important; min-height: 44px !important; min-width: 0 !important; margin: -6px 0 !important; padding: 0 13px !important;
+  border: solid transparent !important; border-width: 6px 0 !important; border-radius: 999px !important; background: transparent !important; background-clip: padding-box !important;
+  box-shadow: inset 0 0 0 1px var(--n-v3-bord-pilule) !important;
+  color: var(--n-v3-pilule-texte) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important;
+  cursor: pointer !important; transform: none !important; -webkit-tap-highlight-color: transparent !important; touch-action: manipulation !important; }
+:root body .n-v3-pilule::after ,
+:root body .n-contour::after { content: none !important; }   /* (8 déc., revue de la maquette) le plein de l'actif est PEINT dans les 32 du milieu (`background-clip` APRÈS le raccourci `background`,
+   qui le remettait à border-box : la pilule blanche débordait de la capsule de 2 px en haut et en bas). */
+/* (8 déc., CI) 44 au doigt MESURÉS sur le bouton : 6 px transparents dessus et dessous, les 32 dessinés au milieu */
+:root body .n-v3-pilule.n-v3-rond { width: 44px !important; padding: 0 !important; margin: -6px !important; border-width: 6px !important; }
+:root body .n-v3-pilule.is-actif,
+:root body .n-contour.is-actif, :root body .n-v3-pilule[aria-pressed="true"] , :root body .n-contour[aria-pressed="true"] {
+  background: var(--n-v3-actif) !important; background-clip: padding-box !important; box-shadow: inset 0 0 0 1px var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-v3-pilule-icone { display: inline-flex !important; }
+:root body .n-v3-pilule-icone svg { width: 15px !important; height: 15px !important; }
+:root body .n-v3-pilule-n { font-style: normal !important; opacity: .8 !important; font-size: 12px !important; font-variant-numeric: tabular-nums !important; }
+:root body .n-v3-chevron { width: 10px !important; height: 10px !important; opacity: .5 !important; flex: none !important; }
+:root body .n-v3-pilule:focus-visible ,
+:root body .n-contour:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root body .n-v3-pilule:active:not(.is-actif):not([aria-pressed="true"]) ,
+:root body .n-contour:active:not(.is-actif):not([aria-pressed="true"]) { background: var(--n-v3-trait) !important; }
+/* Le grand bouton plein (« Imprimer 3 bordereaux ») : 44, pleine largeur, 15/600, plein d'encre. */
+:root body .n-v3-pilule.n-v3-grand {
+  width: 100% !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 18px !important; border: 0 !important; box-shadow: none !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important;
+  font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; }
+:root body .n-v3-pilule.n-v3-grand::after { content: none !important; }
+/* La pilule à menu (« Action ⌄ », « Récents ⌄ ») : le <select> natif, transparent, couvre les 44 au doigt ; la feuille du système
+   s'ouvre au toucher. 16 px dans le select : iOS ne zoome pas. */
+:root body .n-v3-pilule.n-v3-pilule-menu::after { pointer-events: none !important; }   /* la zone de 44 : le <select> la couvre */
+:root body .n-v3-pilule-choix {
+  appearance: none !important; -webkit-appearance: none !important; position: absolute !important; inset: -6px 0 !important; width: auto !important; height: auto !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; opacity: 0 !important; font-size: 16px !important; cursor: pointer !important; color: inherit !important; }
+:root body .n-v3-pilule-menu:focus-within { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+
+
+/* (8 déc.) Le dessin « Contour actif » d'avant (src/natif/contour.css, ::before de 34 dans 44) cède la place au dessin v3. */
+:root body .n-contour::before { content: none !important; display: none !important; }
+:root body .n-contour .n-contour-icone svg, :root body .n-contour .n-bouton-icone svg { width: 15px !important; height: 15px !important; }
+:root body .n-contour .n-contour-menu, :root body .n-contour span.n-contour-menu svg { width: 10px !important; height: 10px !important; opacity: .5 !important; }
+/* La rangée : 6 px entre deux pilules, la gouttière de 16, 10 sous la rangée ; `defile` : une ligne, fondu à droite. */
+:root body .n-v3-pilules { display: flex !important; align-items: center !important; gap: 6px !important; margin: 0 !important; padding: 0 16px 10px !important; min-width: 0 !important; }
+:root body .n-v3-pilules.n-v3-defile {
+  overflow-x: auto !important; overflow-y: hidden !important; white-space: nowrap !important; scrollbar-width: none !important; overscroll-behavior-x: contain !important;
+  padding-top: 6px !important; margin-top: -6px !important; padding-bottom: 16px !important; margin-bottom: -6px !important;   /* la zone des 44 au doigt reste dedans */
+  -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent) !important; }
+:root body .n-v3-pilules.n-v3-defile::-webkit-scrollbar { display: none !important; }
+
+/* ── La capsule (Argent · Vendu / Gagné / À déclarer / À venir) ── */
+:root body .n-v3-capsule {
+  display: flex !important; box-sizing: border-box !important; margin: 0 16px 14px !important; padding: 3px !important; height: 40px !important;
+  border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; }
+:root body .n-v3-capsule-choix {
+  appearance: none !important; -webkit-appearance: none !important; position: relative !important; flex: 1 1 0 !important; min-width: 0 !important; height: 32px !important; margin: 0 !important; padding: 0 4px !important;
+  display: grid !important; place-items: center !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+  color: var(--n-v3-gris-2) !important; font: 400 13px/16px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+:root body .n-v3-capsule-choix::after { content: '' !important; position: absolute !important; inset: -6px 0 !important; }
+:root body .n-v3-capsule-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-v3-capsule-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
+
+/* ── Les compteurs (Achats : À retirer · En route · À relier) : un creux de rayon 14, marge 3, cases de 52 (le nombre 18/700
+   au-dessus du libellé 12) ; l'active pleine d'encre. `ligne` (ordinateur) : cases de 36, « libellé  nombre » sur une ligne. ── */
+:root body .n-v3-compteurs {
+  display: grid !important; grid-template-columns: repeat(var(--n-v3-cases, 3), minmax(0, 1fr)) !important; box-sizing: border-box !important;
+  margin: 0 16px 10px !important; padding: 3px !important; border: 0 !important; border-radius: 14px !important; background: var(--n-v3-puits) !important; }
+:root body .n-v3-compteur {
+  appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; min-width: 0 !important;
+  height: 52px !important; margin: 0 !important; padding: 0 4px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 1px !important;
+  border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-gris) !important;
+  font: 400 12px/15px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+:root body .n-v3-compteur-n { font: 700 18px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; letter-spacing: -.2px !important; }
+/* (8 déc., « rien ne bouge ») « — » (pas encore lu) et « 0 » tiennent la MÊME boîte : le compteur ne rétrécit plus à l'arrivée du nombre
+   (à l'ordinateur, les compteurs voisins et la recherche glissaient de 5 px). Un nombre plus long l'élargit (une vraie donnée). */
+:root body .n-v3-compteur-n { display: inline-block !important; min-width: 1.15em !important; }
+:root body .n-v3-compteur-l { overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+:root body .n-v3-compteur[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-sur-actif) !important; }
+:root body .n-v3-compteur:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
+:root body .n-v3-compteurs.n-v3-compteurs-ligne { display: inline-flex !important; margin: 0 !important; flex: none !important; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur { flex-direction: row !important; height: 36px !important; padding: 0 16px !important; gap: 8px !important; font-size: 14px !important; line-height: 18px !important; color: var(--n-v3-gris-2) !important; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur-n { font-size: 14px !important; line-height: 18px !important; }
+/* (10 déc., onglets-v3 achats 1512 : « En route 120 » 136→128 px quand le choix passait à « À retirer ») le libellé réserve dès la
+   première image la largeur de sa version GRASSE (choisie) : changer de choix ne déplace plus les compteurs voisins. */
+:root body .n-v3-compteurs-ligne .n-v3-compteur-l[data-t] { display: inline-flex !important; flex-direction: column !important; align-items: center !important; overflow: visible !important; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur-l[data-t]::after { content: attr(data-t); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur[aria-checked="true"] { color: var(--n-v3-sur-actif) !important; }
+
+/* Le segmenté d'avant (src/natif/Segmente.jsx) prend la forme v3 : 'capsule' (défaut) = la capsule ci-dessus, curseur
+   éteint (l'actif est PLEIN, pas glissé : rien ne bouge au chargement) ; 'pilules' = une rangée de pilules qui défile. */
+:root body .n-segmente[data-v3-forme] .n-segmente-curseur { display: none !important; }
+:root body .n-segmente[data-v3-forme="capsule"] {
+  display: flex !important; box-sizing: border-box !important; padding: 3px !important; height: 40px !important; min-height: 40px !important; gap: 0 !important;
+  border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; }
+:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix {
+  appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: 1 1 0 !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: -6px 0 !important; padding: 0 4px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important; border: solid transparent !important; border-width: 6px 0 !important; border-radius: 999px !important; background: transparent !important; background-clip: padding-box !important; box-shadow: none !important;
+  color: var(--n-v3-gris-2) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important; transform: none !important; }
+/* (8 déc., CI) 44 au doigt MESURÉS sur le bouton : 6 px transparents dessus et dessous, le plein peint dans les 32 du milieu */
+:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix::after { content: none !important; }
+:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; background-clip: padding-box !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; height: auto !important; min-height: 0 !important; row-gap: 3px !important; border-radius: 22px !important; }   /* (8 déc., CI) la règle du prix mini : 5 cases sur deux lignes, dans leur boîte */
+:root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] > .n-segmente-choix { margin: 0 !important; border-width: 0 !important; height: 44px !important; min-height: 44px !important; }
+:root body .n-segmente[data-v3-forme] > .n-segmente-choix :is(.n-segmente-libelle, .n-segmente-n) { color: inherit !important; }   /* (8 déc., CI) l'actif : son texte, jamais l'encre d'un autre calque (1,01:1) */
+:root body .n-segmente[data-v3-forme] .n-segmente-n { font-style: normal !important; opacity: .8 !important; font-size: 12px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums !important; }
+:root body .n-segmente[data-v3-forme="pilules"] {
+  display: flex !important; align-items: center !important; gap: 6px !important; height: auto !important; min-height: 0 !important; padding: 0 0 10px !important; margin-top: -6px !important; margin-bottom: -6px !important;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none !important; overscroll-behavior-x: contain !important; }
+:root body .n-segmente[data-v3-forme="pilules"]::-webkit-scrollbar { display: none !important; }
+:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix {
+  appearance: none !important; position: relative !important; flex: none !important; box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; min-width: 0 !important; margin: 0 !important; padding: 0 13px !important;
+  display: inline-flex !important; align-items: center !important; gap: 6px !important; border: solid transparent !important; border-width: 6px 0 !important; border-radius: 999px !important; background: transparent !important; background-clip: padding-box !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord-pilule) !important;
+  color: var(--n-v3-pilule-texte) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important; transform: none !important; }
+:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix::after { content: none !important; }
+:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; background-clip: padding-box !important; box-shadow: inset 0 0 0 1px var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-segmente[data-v3-forme] > .n-segmente-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root body .n-segmente[data-v3-forme] .n-segmente-libelle { overflow: visible !important; }
+
+/* ── L'en-tête d'une section, le lien « Tout › » ── */
+:root body .n-v3-entete {
+  display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; margin: 0 !important;
+  padding: 14px 20px 8px !important; color: var(--n-v3-gris) !important; font: 500 13px/16px var(--n-police) !important; }
+:root body .n-v3-entete-titre { margin: 0 !important; font: inherit !important; color: inherit !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root body .n-v3-entete-fort .n-v3-entete-titre { font: 700 20px/24px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root body .n-v3-entete-action { display: flex !important; gap: 6px !important; align-items: center !important; flex: none !important; }
+:root body .n-v3-lien {
+  appearance: none !important; -webkit-appearance: none !important; position: relative !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; cursor: pointer !important;
+  color: var(--n-v3-gris-2) !important; font: 500 13px/16px var(--n-police) !important; white-space: nowrap !important; }
+:root body .n-v3-lien::after { content: '' !important; position: absolute !important; inset: -14px -10px !important; }
+
+/* ── La liste groupée ── */
+:root body .n-v3-liste {
+  margin: 0 16px 12px !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+:root body .n-v3-ligne { position: relative !important; display: flex !important; align-items: center !important; }
+:root body .n-v3-ligne + .n-v3-ligne::before { content: '' !important; position: absolute !important; top: 0 !important; left: 74px !important; right: 0 !important; height: 1px !important; background: var(--n-v3-trait) !important; }
+:root body .n-v3-plate .n-v3-ligne + .n-v3-ligne::before { left: 14px !important; }
+:root body .n-v3-ligne-corps {
+  appearance: none !important; -webkit-appearance: none !important; flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; gap: 12px !important; align-items: center !important;
+  margin: 0 !important; padding: 11px 14px !important; border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important; cursor: inherit !important; }
+:root body button.n-v3-ligne-corps { cursor: pointer !important; }
+:root body button.n-v3-ligne-corps:active { background: var(--n-v3-trait) !important; }
+:root body .n-v3-ligne-icone .n-v3-ligne-corps { min-height: 50px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+:root body .n-v3-ligne-ic { display: inline-flex !important; color: var(--n-v3-gris-2) !important; }
+:root body .n-v3-ligne-ic svg { width: 15px !important; height: 15px !important; }
+:root body .n-v3-vignette { width: 48px !important; height: 48px !important; border-radius: 11px !important; overflow: hidden !important; flex: none !important; background: var(--n-v3-plaque) !important; }
+:root body .n-v3-vignette img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; }
+:root body .n-v3-ligne-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; }
+:root body .n-v3-ligne-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .n-v3-ligne-icone .n-v3-ligne-titre { font-weight: 400 !important; }
+:root body .n-v3-ligne-sous { margin-top: 3px !important; display: flex !important; gap: 6px !important; align-items: center !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; }
+:root body .n-v3-ligne-valeur { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root body .n-v3-ligne-icone .n-v3-ligne-valeur { color: var(--n-v3-gris-2) !important; }
+:root body .n-v3-gt { color: var(--n-v3-gt) !important; font-size: 18px !important; line-height: 1 !important; }
+/* La plaque du N° dans une ligne (v3 `.n`) */
+:root body .n-v3-n { font: 700 11.5px/14px ui-monospace, "SF Mono", Menlo, monospace !important; color: var(--n-v3-sur-plaque) !important; background: var(--n-v3-plaque) !important; border-radius: 5px !important; padding: 2px 5px !important; letter-spacing: .3px !important; }
+:root body .n-v3-ligne-sous > .n-v3-n { flex: none !important; }
+/* (8 déc.) Une plaque de 3 chiffres au moins : les textes qui la suivent s’alignent d’une rangée à l’autre, et un N° relu au chargement (« 3 » puis « 10 ») ne pousse plus rien. */
+:root body .n-v3-n { display: inline-block !important; box-sizing: border-box !important; min-width: calc(3ch + 10px) !important; text-align: left !important; }
+:root body .n-v3-a-poser { flex: none !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
+:root body .n-v3-sous-texte { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+/* La carte d'action (Ventes : « 3 avant demain · dans 6 h » + « Imprimer 3 bordereaux ») : le héros, 14 de marge intérieure. */
+:root body .n-v3-heros.n-vn-v3-carte { padding: 14px !important; }
+:root body .n-v3-dl { display: flex !important; gap: 6px !important; align-items: center !important; justify-content: space-between !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris-2) !important; }
+:root body .n-v3-dl b { color: var(--n-v3-encre) !important; font-weight: 700 !important; }
+:root body .n-vn-v3-imprimer { margin-top: 12px !important; }
+:root body .n-v3-dl + .n-vn-v3-imprimer { margin-top: 12px !important; }
+:root body .n-vn-v3-carte > .n-vn-v3-imprimer:first-child { margin-top: 0 !important; }
+/* La rangée des pilules de Ventes : le segmenté (ses pilules) et « ⋯ » défilent ensemble, une ligne. */
+:root body .n-vn-colle.n-v3-pilules.n-v3-defile { padding-bottom: 10px !important; margin-bottom: 0 !important; }
+:root body .n-v3-pilules.n-v3-defile > .n-segmente[data-v3-forme="pilules"] { flex: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+:root body .n-v3-pilules-attente { display: flex !important; gap: 6px !important; align-items: center !important; }
+:root body .n-os.n-v3-os-pilule { height: 32px !important; border-radius: 16px !important; flex: none !important; margin: 0 !important; }
+:root body .n-vn-v3-barre { padding: 0 0 8px !important; }
+
+/* ── Les tuiles ── */
+:root body .n-v3-tuiles { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; margin: 0 16px 12px !important; }
+:root body .n-v3-tuiles[data-v3-colonnes="3"] { grid-template-columns: 1fr 1fr 1fr !important; }
+:root body .n-v3-tuile {
+  appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; min-width: 0 !important; margin: 0 !important; padding: 14px !important; border: 0 !important; border-radius: 18px !important;
+  background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important;
+  display: block !important; -webkit-tap-highlight-color: transparent !important; }
+:root body button.n-v3-tuile { cursor: pointer !important; }
+:root body .n-v3-tuile.is-actif { box-shadow: inset 0 0 0 1px var(--n-v3-encre) !important; }
+:root body .n-v3-tuile-corps { display: block !important; min-width: 0 !important; }
+:root body .n-v3-tuile-libelle { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .n-v3-tuile-ic { display: inline-flex !important; }
+:root body .n-v3-tuile-ic svg { width: 15px !important; height: 15px !important; }
+:root body .n-v3-tuile-valeur { display: block !important; margin: 6px 0 2px !important; font: 700 24px/29px var(--n-police) !important; letter-spacing: -.5px !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .n-v3-tuile-sous { display: block !important; font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .n-v3-tuile-trace { display: block !important; width: 100% !important; height: 20px !important; }
+:root body .n-v3-tuile-trace path { fill: none !important; stroke: var(--n-v3-barre-trace) !important; stroke-width: 1.5 !important; }
+/* La tuile au rond (Argent · À venir) : le rond de 44 à gauche, le chiffre en 20. */
+:root body .n-v3-tuile-rond { display: flex !important; gap: 12px !important; align-items: center !important; }
+:root body .n-v3-tuile-rond .n-v3-tuile-corps { flex: 1 !important; }
+:root body .n-v3-tuile-rond .n-v3-tuile-valeur { font-size: 20px !important; line-height: 24px !important; margin: 2px 0 !important; }
+:root body .n-v3-rond-ic { width: 44px !important; height: 44px !important; border-radius: 99px !important; border: 1px solid var(--n-v3-bord-pilule) !important; display: grid !important; place-items: center !important; flex: none !important; box-sizing: border-box !important; }
+:root body .n-v3-rond-ic svg { width: 20px !important; height: 20px !important; }
+
+/* ── Le héros ── */
+:root body .n-v3-heros {
+  margin: 0 16px 12px !important; padding: 18px !important; border-radius: 20px !important; background: var(--n-v3-heros) !important; box-shadow: var(--n-v3-heros-relief) !important; color: var(--n-v3-encre) !important; }
+:root body .n-v3-heros-libelle { font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root body .n-v3-heros-valeur { margin: 4px 0 !important; font: 700 46px/1.1 var(--n-police) !important; letter-spacing: -1.5px !important; font-variant-numeric: tabular-nums !important; }
+:root body .n-v3-heros-valeur small { font-size: 24px !important; color: var(--n-v3-gris) !important; font-weight: 600 !important; margin-left: 2px !important; letter-spacing: 0 !important; }
+:root body .n-v3-split { display: flex !important; height: 6px !important; border-radius: 9px !important; overflow: hidden !important; gap: 3px !important; margin: 14px 0 10px !important; }
+:root body .n-v3-split i { display: block !important; height: 100% !important; border-radius: 9px !important; }
+:root body .n-v3-leg { display: flex !important; justify-content: space-between !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root body .n-v3-point { width: 7px !important; height: 7px !important; border-radius: 9px !important; background: var(--n-v3-gris) !important; display: inline-block !important; margin-right: 4px !important; vertical-align: 1px !important; }
+:root body .n-v3-compte-a-rebours { font: 600 12px/16px var(--n-police) !important; border: 1px solid var(--n-v3-bord-pilule) !important; border-radius: 99px !important; padding: 2px 8px !important; color: var(--n-v3-encre) !important; }
+
+/* ── La ligne d'alerte ── */
+:root body .n-v3-alerte {
+  appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 10px !important;
+  width: calc(100% - 32px) !important; min-height: 40px !important; margin: 0 16px 12px !important; padding: 11px 14px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 14px !important;
+  background: transparent !important; color: var(--n-v3-encre) !important; font: 400 13.5px/16px var(--n-police) !important; text-align: left !important; -webkit-tap-highlight-color: transparent !important; }
+:root body button.n-v3-alerte { cursor: pointer !important; }
+:root body button.n-v3-alerte::after { content: '' !important; position: absolute !important; inset: -2px 0 !important; }
+:root body .n-v3-alerte-ic { display: inline-flex !important; }
+:root body .n-v3-alerte-ic svg { width: 15px !important; height: 15px !important; }
+:root body .n-v3-alerte-texte { flex: 1 !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root body .n-v3-alerte-lien { color: var(--n-v3-gris) !important; font-size: 13px !important; white-space: nowrap !important; }
+:root body [data-v3-alerte-feuille] .n-v3-alerte-lien { font-size: 18px !important; line-height: 1 !important; color: var(--n-v3-gt, var(--n-v3-gris)) !important; }
+/* La feuille d'une alerte : l'explication entière, lisible, puis le geste (le pied de la feuille). */
+:root body .n-v3-alerte-feuille { padding: 4px 20px 12px !important; color: var(--n-v3-gris-2, inherit) !important; font: 400 15px/21px var(--n-police) !important; }
+:root body .n-v3-alerte-feuille p { margin: 0 0 10px !important; }
+
+
+:root body .n-v3-alerte-detail { margin: -4px 16px 12px !important; padding: 0 14px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root body .n-v3-alerte-detail p { margin: 0 0 8px !important; }
+:root body .vrm-etat-lecture { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+/* (10 déc., chargement stable) Une ligne arrivée APRÈS que l'écran a montré quelque chose flotte au-dessus de la barre d'onglets :
+   elle ne pousse rien (Argent : ~70 px avant). Opaque, à la gouttière ; la prochaine ouverture la dit en tête (EtatLecture.jsx). */
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] { position: fixed !important; left: 22px !important; right: 22px !important; z-index: 40 !important;
+  bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px) !important; background: var(--n-v3-surface) !important; border-radius: 14px !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { margin: 0 !important; width: 100% !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte-detail { margin: 0 !important; padding: 4px 14px 12px !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-sous-feuille] { display: none !important; }   /* jamais devant une feuille ouverte (EtatLecture.jsx) */
+@media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
+
+/* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
+   bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */
+/* (8 déc.) Un choix de segmenté fait 44 de large au moins (« 7 j », « Mois » : 30 avant) — 44 px au doigt, partout. */
+:root body .n-segmente-choix { min-width: 44px !important; }
+@media (max-width: 759px) {
+  :root body .n-barre-titre.n-v3-tete {
+    position: sticky !important; top: 0 !important; z-index: 60 !important; box-sizing: border-box !important;
+    display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
+    height: calc(55px + env(safe-area-inset-top, 0px)) !important; min-height: 0 !important; margin: 0 !important;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 10px !important;
+    background: var(--n-v3-fond) !important; background-image: none !important; box-shadow: none !important; border: 0 !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; contain: layout paint style;
+  }
+  :root body .n-barre-titre.n-v3-tete::before { content: none !important; display: none !important; }
+  /* le rebond du défilement (iOS) ne découvre jamais le contenu au-dessus : la couleur de la barre monte de 120 px */
+  :root body .n-barre-titre.n-v3-tete::after { content: '' !important; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 100% !important; height: 120px !important; background: var(--n-v3-fond) !important; pointer-events: none !important; }
+  :root body .n-v3-tete .n-barre-gauche { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; container: vrm-v3-titre / inline-size; }
+  /* (8 déc., CI) « Aujourd’hui » à côté de cinq ronds : le titre se resserre plutôt que d'être coupé (banc onglets-v3 V3, nouveau-vendeur) */
+  :root body .n-v3-tete .n-v3-titre {
+    margin: 0 !important; padding: 0 !important; min-width: 0 !important; font: 700 32px/39px var(--n-police) !important; letter-spacing: -.8px !important;
+    color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; opacity: 1 !important;
+  }
+  /* (après la règle de base : `font` la remettait à 32 px, les paliers ne s'appliquaient jamais — WebKit coupait « Aujourd’hui ») */
+  @container vrm-v3-titre (max-width: 165px) { :root body .n-v3-tete .n-v3-titre { font-size: 26px !important; letter-spacing: -.6px !important; } }
+  @container vrm-v3-titre (max-width: 145px) { :root body .n-v3-tete .n-v3-titre { font-size: 23px !important; letter-spacing: -.5px !important; } }
+  @container vrm-v3-titre (max-width: 125px) { :root body .n-v3-tete .n-v3-titre { font-size: 21px !important; letter-spacing: -.4px !important; } }
+  :root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 26px !important; letter-spacing: -.6px !important; }
+  :root body .n-v3-tete .n-v3-titre[data-v3-serre="2"] { font-size: 21px !important; letter-spacing: -.4px !important; }
+  :root body .n-v3-tete .n-barre-droite { flex: none !important; display: flex !important; align-items: center !important; gap: 0 !important; min-width: 0 !important; margin: 0 -4px 0 0 !important; padding: 0 !important; }
+  :root body .n-v3-tete .n-barre-droite > button {
+    position: relative !important; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important;
+    width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+    color: var(--n-v3-icone) !important; overflow: visible !important; transform: none !important;
+  }
+  /* (8 déc., CI) la cible EST le bouton (44 × 44, mesurée par les bancs) ; le rond de 36 est son trait dessiné dedans */
+  :root body .n-v3-tete .n-barre-droite > button::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }
+  :root body .n-v3-tete .n-barre-droite > button::after { content: none !important; }   /* 44 × 44 ; (8 déc.) écart de 8 entre les ronds : deux zones voisines se touchent sans se chevaucher */
+  :root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
+  :root body .n-v3-tete .n-barre-droite > button svg { width: 15px !important; height: 15px !important; }
+  /* la photo du compte (le Menu) : la photo remplit le rond */
+  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] { overflow: hidden !important; }
+  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] .n-bouton-icone, :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] .n-bouton-icone > * { width: 34px !important; height: 34px !important; border-radius: 999px !important; }
+  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] img, :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] svg { width: 34px !important; height: 34px !important; border-radius: 999px !important; }
+  /* la pastille de Messages : en haut à droite du rond, encre sur la page */
+  :root body .n-v3-tete .n-barre-droite > button .n-coin-pastille {
+    position: absolute !important; top: -1px !important; right: -3px !important; left: auto !important; bottom: auto !important; transform: none !important;
+    min-width: 0 !important; height: auto !important; padding: 1px 5px !important; border: 2px solid var(--n-v3-fond) !important; border-radius: 99px !important;
+    background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 700 10px/12px var(--n-police) !important; box-shadow: none !important;
+  }
+  :root body .n-v3-tete .n-barre-droite > button .n-coin-point { position: absolute !important; top: 2px !important; right: 2px !important; width: 8px !important; height: 8px !important; border-radius: 9px !important; background: var(--n-v3-encre) !important; border: 2px solid var(--n-v3-fond) !important; }
+  :root body .n-v3-tete .n-tete-nouveau[aria-expanded="true"] svg { transform: rotate(45deg) !important; }
+
+  /* ── LA BARRE D'ONGLETS : 84 (50 + la zone du bas), libellés 10/500, l'icône active dans un rond de 56 × 34 ── */
+  :root body .n-onglets {
+    box-sizing: border-box !important; height: calc(50px + env(safe-area-inset-bottom, 0px)) !important; min-height: 0 !important;
+    padding: 6px 0 env(safe-area-inset-bottom, 0px) !important; margin: 0 !important;
+    background: var(--n-v3-onglets) !important; background-image: none !important; border: 0 !important; border-top: 1px solid var(--n-v3-onglets-bord) !important; box-shadow: none !important;
+    -webkit-backdrop-filter: blur(20px) !important; backdrop-filter: blur(20px) !important;
+  }
+  :root body .n-onglets .n-onglet {
+    position: relative !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 4px !important;
+    box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 3px 0 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+    color: var(--n-v3-onglet) !important; transform: none !important;
+  }
+  :root body .n-onglets .n-onglet::after { content: '' !important; position: absolute !important; inset: -6px 0 0 !important; }
+  :root body .n-onglets .n-onglet-icone { position: relative !important; display: grid !important; place-items: center !important; width: 56px !important; height: 23px !important; margin: 0 !important; padding: 0 !important; border-radius: 12px !important; background: none !important; color: inherit !important; box-shadow: none !important; transform: none !important; }
+  :root body .n-onglets .n-onglet-icone svg { width: 23px !important; height: 23px !important; }
+  :root body .n-onglets .n-onglet-libelle { font: 500 10px/12px var(--n-police) !important; color: inherit !important; letter-spacing: 0 !important; white-space: nowrap !important; }
+  :root body .n-onglets .n-onglet[aria-current="page"] { color: var(--n-v3-encre) !important; }
+  :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { flex: none !important; box-sizing: border-box !important; height: 34px !important; min-height: 34px !important; margin: -6px 0 -2px !important; background: var(--n-v3-onglet-actif) !important; }
+  :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-libelle, :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { color: var(--n-v3-encre) !important; }
+  :root body .n-onglets .n-onglet-pastille { position: absolute !important; top: -6px !important; left: 34px !important; right: auto !important; transform: none !important; padding: 1px 5px !important; min-width: 0 !important; height: auto !important; border: 2px solid var(--n-v3-fond) !important; border-radius: 99px !important; background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 700 10px/12px var(--n-police) !important; }
+  :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-pastille { top: 0 !important; }
+}
+
+/* ── LES PIÈCES D'AVANT, AU DESSIN v3 (téléphone, les cinq onglets de la barre) ──────────────────────────────────────────
+   Les écrans gardent leurs composants (Groupe, Rangee, Tuiles, Carte, CasesChiffres, Heros) : ici ils prennent les mesures de
+   la v3 — page #18181B / #F2F2F5, sections 14 × 20 × 8 en 13 gris, listes rayon 18 à 16 px des bords, rangées 11 × 14,
+   vignette 48 rayon 11, filet à 74 (14 sans image), tuiles rayon 18 et 14 px, chiffre 24/700, héros rayon 20. */
+@media (max-width: 759px) {
+  html, html body { background: var(--n-v3-fond) !important; background-image: none !important; }   /* la page entière (index.html pose la même au démarrage) */
+  :root body .vrm-main:not([data-espace="autres"]) { background: var(--n-v3-fond) !important; background-image: none !important; --n-fond: var(--n-v3-fond); }
+  :root body .vrm-main:not([data-espace="autres"]) .n-page, :root body .vrm-main:not([data-espace="autres"]) .n-coque-ecran, :root body .vrm-main:not([data-espace="autres"]) .n-colonne { background: transparent !important; background-image: none !important; }
+  /* Sections */
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe, :root body .vrm-main:not([data-espace="autres"]) .n-carte, :root body .vrm-main:not([data-espace="autres"]) .n-tuiles { margin: 0 16px 12px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-tete, :root body .vrm-main:not([data-espace="autres"]) .n-carte-tete { min-height: 0 !important; padding: 14px 4px 8px !important; align-items: center !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-titre, :root body .vrm-main:not([data-espace="autres"]) .n-carte-titre { font: 500 13px/16px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-tete[data-n-grand] .n-groupe-titre, :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-titre { font: 700 20px/24px var(--n-police) !important; letter-spacing: -.3px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-pied { margin: 8px 4px 0 !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* Listes groupées */
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte { border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte .n-rangee, :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte .n-rangee-corps { background: transparent !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee { --n-retrait: 14px; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:has(.n-vignette) { --n-retrait: 74px; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee + .n-rangee::before { border-top-color: var(--n-v3-trait) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-corps { gap: 12px !important; min-height: 50px !important; padding: 11px 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee[data-n-taille] .n-rangee-corps { min-height: 50px !important; padding-block: 11px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not(:has(.n-vignette)) .n-rangee-titre { font-weight: 400 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-sous { margin-top: 3px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-valeur, :root body .vrm-main:not([data-espace="autres"]) .n-rangee-valeur[data-n-forte] { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not(:has(.n-vignette)) .n-rangee-valeur { color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-icone { flex: 0 0 15px !important; width: 15px !important; height: 15px !important; color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-icone svg { width: 15px !important; height: 15px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-chevron { color: var(--n-v3-gt) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee .n-vignette, :root body .vrm-main:not([data-espace="autres"]) .n-rangee .n-vignette[data-n-taille] { width: 48px !important; height: 48px !important; border-radius: 11px !important; }
+  /* Tuiles */
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-tete { margin: 0 !important; padding: 14px 4px 8px !important; min-height: 0 !important; flex-wrap: nowrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-grille, :root body .vrm-main:not([data-espace="autres"]) .n-ccs { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ccs:has(> [data-n-cc-cache]) { grid-template-columns: minmax(0, 1fr) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile, :root body .vrm-main:not([data-espace="autres"]) .n-cc {
+    box-sizing: border-box !important; min-height: 0 !important; margin: 0 !important; padding: 14px !important; gap: 0 !important; border: 0 !important; border-radius: 18px !important;
+    background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; color: var(--n-v3-encre) !important; transform: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-libelle, :root body .vrm-main:not([data-espace="autres"]) .n-cc-tete { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-cc-icone, :root body .vrm-main:not([data-espace="autres"]) .n-cc-icone svg { width: 15px !important; height: 15px !important; color: inherit !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-ligne { margin: 6px 0 2px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-valeur, :root body .vrm-main:not([data-espace="autres"]) .n-cc-valeur { margin: 0 !important; font: 700 24px/29px var(--n-police) !important; letter-spacing: -.5px !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-cc-valeur { margin: 6px 0 2px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-unite { font: 700 24px/29px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-detail, :root body .vrm-main:not([data-espace="autres"]) .n-cc-sous { font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* Cartes et héros */
+  :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps { padding: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros { margin: 0 16px 12px !important; padding: 18px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-heros) !important; box-shadow: var(--n-v3-heros-relief) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros-titre { font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros-valeur { margin: 4px 0 !important; font: 700 46px/1.1 var(--n-police) !important; letter-spacing: -1.5px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros-unite { font: 600 24px/1 var(--n-police) !important; color: var(--n-v3-gris) !important; margin-left: 2px !important; }
+  /* Aucune animation d'entrée ne laisse un décalage (« que ça ne bouge pas au chargement ») */
+  /* Aujourd'hui · Dernières ventes : quatre photos carrées (rayon 14, 8 entre deux), sans carte autour — v3 ; le prix reste dessous. */
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-carte-corps, :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc-attente="ventes"] .n-carte-corps { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-inventaire { grid-auto-columns: calc((100% - 24px) / 4) !important; gap: 8px !important; padding: 0 !important; scroll-padding-inline: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-inventaire-case .n-tuile-paire { border-radius: 14px !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-inventaire-prix { font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* Chiffres : la petite trace sous le chiffre, pleine largeur (v3 : 20 px de haut) */
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="chiffres"] .n-tuile-ligne { flex-wrap: wrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="chiffres"] .n-tuile-graphe { flex: 0 0 100% !important; margin: 0 !important; height: 20px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="chiffres"] .n-tuile-graphe svg { width: 100% !important; height: 20px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-action { margin-left: auto !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-action > .n-segmente[data-v3-forme="pilules"] { overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+
+  /* (8 déc.) Ce que les cinq onglets montrent en plus de la v3, au dessin v3 (liste dans la PR) */
+  :root body .vrm-main:not([data-espace="autres"]) :is(.n-fsc-colle, .n-vn-colle, .n-tt-colle) { background: var(--n-v3-fond) !important; background-image: none !important; }
+  /* collées SOUS la barre v3 (55 + la zone du haut) : la hauteur d'avant (--n-h-barre) n'est pas celle de la v3 ; plus grande pendant l'attente,
+     elle poussait la rangée 100 px plus bas puis la laissait remonter (banc onglets-v3, V1). */
+  :root body .n-vn-colle.n-v3-pilules { top: calc(55px + env(safe-area-inset-top, 0px)) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte > .n-rangee { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps:not(:has(> .n-ccs)), :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-pied { border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps:has(> .n-ccs) { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; display: flex !important; flex-direction: column !important; gap: 10px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-tete > .n-tuiles-action { flex: 0 0 auto !important; margin-left: auto !important; display: flex !important; justify-content: flex-end !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-une { border: 0 !important; border-radius: 20px !important; background: var(--n-v3-heros) !important; box-shadow: var(--n-v3-heros-relief) !important; }
+  /* Le geste du jour (« Imprimer N bordereaux ») : la grande pilule de la v3 (44, rayon 999, encre) */
+  :root body .vrm-main:not([data-espace="autres"]) .n-bouton[data-n-variante="plein"] { min-height: 44px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; box-shadow: none !important; font: 600 15px/19px var(--n-police) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, svg) { color: inherit !important; }
+  /* Ventes : « À régler N », « N sans bordereau » — des pilules à contour (32, la zone touchée à 44) */
+  :root body .vrm-main:not([data-espace="autres"]) .n-vn-raccourci .n-bouton.n-bouton { position: relative !important; min-height: 32px !important; height: 32px !important; padding: 0 12px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font: 500 13px/16px var(--n-police) !important; overflow: visible !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-vn-raccourci .n-bouton.n-bouton::after { content: '' !important; position: absolute !important; inset: -6px -3px !important; }
+  /* Achats : le grand titre est déjà dans la barre du haut — la tête de l'écran ne garde que son « ⋯ » (à droite, rond de 36) */
+  :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre] > h1 { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre] { justify-content: flex-end !important; min-height: 0 !important; margin: 0 !important; padding: 0 16px !important; }
+  /* La vitrine v3 porte le « ⋯ » dans sa rangée de pilules : la ligne du titre d'avant (son seul « ⋯ ») ne se montre plus ; le bouton reste
+     dans le DOM (sa feuille part par portail), la pilule le touche. */
+  :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre-v3] { display: none !important; }
+  /* (8 déc., « aucun ancien design ») Messages : le grand titre est dans la barre du haut (la tête v3) ; la ligne de titre d'avant et sa tête vide se taisent. */
+  :root body .vrm-main [data-msg-titre-v3] { display: none !important; }
+  :root body .vrm-main header.v2-tete-tache:has(> [data-msg-titre-v3]) { display: none !important; }
+  /* (8 déc., « exactement comme la maquette v3 ») MESSAGES : les conversations sont UNE liste groupée de la v3 (surface, rayon 18,
+     filets entre les rangées) posée sur la page — plus la carte qui entourait la colonne ni une carte cerclée par conversation. */
+  html:root:root body .vrm-main .vrm-message-workspace .vrm-inbox-column { background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
+  html:root:root body .vrm-main .vrm-message-workspace .vg-ms-liste { gap: 0 !important; overflow: hidden !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  html:root:root body .vrm-main .vrm-message-workspace .vg-ms-liste > .vg-fil { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  html:root:root body .vrm-main .vrm-message-workspace .vg-ms-liste > .vg-fil + .vg-fil { box-shadow: inset 0 1px 0 var(--n-v3-trait) !important; }
+  html:root:root body .vrm-main .vrm-message-workspace .vg-ms-liste > .vg-fil:active { background: var(--n-v3-trait) !important; }
+  /* PARAMÈTRES : ses listes sont les listes groupées de la v3 (surface, rayon 18, relief), le champ de recherche aussi. */
+  html:root:root body .vrm-main :is(.vrm-set-liste, .v2-pm-liste, .vrm-set-carte) { border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; overflow: hidden !important; }
+  /* (8 déc.) Organisation (une page de Paramètres) : la tête v3 porte « Organisation » — son titre ne se redit pas sous elle (le reste de l’en-tête reste). */
+  :root body .vrm-main .ops-entete-doublon h2 { display: none !important; }
+  /* Masqués (une page de Paramètres) : le même — son grand titre est dans la tête v3 ; sa phrase reste. */
+  :root body .vrm-main [data-ecran-masques] h1 { display: none !important; }
+  /* La vitrine v3 d'Achats : la barre « Points relais » à part ne se pose plus (les points sont les en-têtes de la liste ; « ⋯ » l'ouvre). */
+  :root body .vrm-main:not([data-espace="autres"]) [data-achats-pr-v3][data-achats-pr="ferme"] { display: none !important; }
+  /* … et rien ne s'intercale entre la barre et les tuiles (la tête d'avant vidée, ses 8 + 8 + 8 px, les blocs vides) */
+  :root body .vrm-main:not([data-espace="autres"]) header.v2-tete-tache:has(> [data-ach-titre-v3]),
+  :root body .vrm-main:not([data-espace="autres"]) .v2-tete-suite[data-ach-titre-v3]:empty { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-page-native]:has(> .vrm-achats[data-achats-v3]) { padding-top: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-achats[data-achats-v3] > :is(.vrm-achats-scan, .vrm-achats-rv):empty { display: none !important; }
+  /* Recherche : un champ au contour d'1 px, rayon 12 */
+  :root body .vrm-main:not([data-espace="autres"]) .n-recherche { border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+  /* Annonces : la liste d'un compte est une liste groupée (rayon 18, à 16 px des bords) */
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-inv-grille.n-inv-liste { margin: 0 16px !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe, .n-carte, .n-tuiles, .n-tuile, .n-cc, .n-heros, .n-rangee) { animation: none !important; transform: none !important; }
+  /* (8 déc.) ANNONCES, la v3 : pilules d'état + « ⋯ » rond au bout ; l'en-tête d'un compte = « pseudo · n » à gauche, « Récentes ⌄ » et
+     le rond filtre à droite (padding 14 20 8, 13/500 gris) ; les rangées = la rangée v3 (vignette 48 rayon 11, titre 15/600 sur une
+     ligne, plaque N° et chiffres 12,5 gris sur la ligne du dessous, prix 15/600) ; sous la liste « 11 sans N° · 14 à confirmer · Régler › ». */
+:root body .vrm-main:not([data-espace="autres"]) .n-eg-tete[data-eg-tete-v3] { flex-direction: row !important; flex-wrap: nowrap !important; }
+  /* ARGENT, la v3 : UNE capsule (Vendu · Gagné · À déclarer · À venir) ; le segmenté des pages d'Argent n'est plus en tête de « Mois »
+     (ses pages sont la liste plate sous le panneau, src/natif/ecrans/ArgentMois.jsx) ; les cartes à 16 px des bords. */
+  :root body .vrm-main:not([data-espace="autres"]) .n-arg-nav[data-v2-argent-nav="resume"] { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-arg-pages-v3 { margin: 12px 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-panneau > :is(.n-carte, .n-groupe, .n-tuiles, div, section) { margin-left: 0 !important; margin-right: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche { border-radius: 20px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent.vrm-finance-page { padding-top: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-tete:has(> .vrm-screen-head-sous > [data-v2-argent-nav="resume"]:only-child) { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-mois { margin-top: 0 !important; padding-top: 0 !important; row-gap: 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-mois > .n-arg-questions { margin-top: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .vrm-argent-partie { margin-top: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-recu { padding: 18px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-question { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-recu-n { font: 700 46px/52px var(--n-police) !important; letter-spacing: -1.5px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-recu-u { font: 600 24px/28px var(--n-police) !important; color: var(--n-v3-gris) !important; margin-left: 6px !important; }
+
+  /* « En attente de publication » : la ligne d'alerte de la v3 (rayon 14, filet 1 px, 11 × 14), pas une carte. */
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] { margin: 0 16px 12px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] > .n-groupe-carte { background: transparent !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; border-radius: 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] .n-rangee-corps { min-height: 44px !important; padding: 11px 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] .n-rangee-titre { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-eg-tete[data-eg-tete-v3] > .n-eg-outils:empty { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
+    top: calc(55px + env(safe-area-inset-top, 0px)) !important; padding: 14px 20px 8px !important; background: var(--n-v3-fond) !important; flex-wrap: wrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte > .n-ad-compte { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; min-height: 44px !important; margin-block: -6px !important; gap: 6px !important; }   /* (8 déc., CI) 44 au doigt, la rangée garde sa hauteur */
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte .n-ad-compte-nom { font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte :is(.n-eg-compte-logo, .n-inv-avatar-petit, .n-ad-chevron) { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte > .n-ad-phrase { flex: 1 0 100% !important; margin: 4px 0 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-pied-v3 .n-ad-pied-v3-n { display: flex !important; align-items: center !important; min-width: 0 !important; white-space: nowrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-pied-v3-puce { appearance: none !important; border: 0 !important; background: none !important; padding: 0 !important; min-height: 44px !important; font: inherit !important; color: inherit !important; cursor: pointer !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-pied-v3-puce[aria-pressed="true"] { color: var(--n-v3-encre) !important; font-weight: 700 !important; }
+  /* (8 déc., CI) la rangée sur la surface v3 : la carte d'avant (#2E3339 la nuit) peignait dessous (3,9:1 sous les nombres) */
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar { background: transparent !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-glisse { background: var(--n-v3-surface) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-corps { gap: 12px !important; padding: 11px 14px !important; align-items: center !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-photo { width: 48px !important; height: 48px !important; flex: none !important; border-radius: 11px !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-photo :is(img, .n-vignette, span) { border-radius: 11px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; -webkit-line-clamp: unset !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-haut { align-items: center !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-prix { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-meta { margin-top: 3px !important; gap: 6px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-stats { gap: 6px !important; color: var(--n-v3-gris) !important; }
+
+}
+}
+
+/* (8 déc., maquette B) « Nouveau » de la colonne latérale : la pilule pleine à l'encre (blanche la nuit), pleine largeur. */
+@layer vrm-v3 {
+:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { background: var(--n-v3-actif) !important; background-image: none !important; color: var(--n-v3-sur-actif) !important; border-radius: 999px !important; box-shadow: none !important; }
+:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus .n-laterale-plus-disque { color: inherit !important; }
+/* Le pied : une grille 2 × 2 de cases ÉGALES, bordées, 44 px (une cible au doigt), l'icône et son mot (Scanner, Montants,
+   Présenter, Aide) ; « Nouveau » en pleine largeur au-dessus de 820 px de haut. Sous 721 px de haut, la rangée unique d'avant reste (la liste garde toutes ses entrées). */
+@media (min-height: 961px) {
+  :root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { height: 40px !important; }
+}
+@media (min-height: 721px) {
+  :root body .n-laterale-outils { gap: 6px !important; padding: 6px 2px 2px !important; }
+  :root body .n-laterale-outils > * { height: 44px !important; min-height: 44px !important; justify-content: center !important; padding: 0 8px !important;
+    border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: transparent !important; }
+  :root body .n-laterale-outils > .vrm-hdr-sync { border: 0 !important; padding: 0 !important; }
+  :root body .n-laterale-outils .n-laterale-outil-mot { font: 500 13px/1.1 var(--n-police) !important; color: var(--n-v3-encre) !important; }
+}
+}
+
+@layer vrm-v3 {
+/* (8 déc., CI et revue) Ventes · « Toutes » au téléphone : UN conteneur. Le cadre gris d'avant (`.vrm-toutes-liste`) entourait la
+   liste groupée (carte blanche) : deux bords. Le cadre s'efface, la liste groupée reste la seule carte. */
+:root body .vrm-main:not([data-espace="autres"]) .vrm-toutes-liste { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+}
+@layer vrm-v3 {
+/* (8 déc., CI) Le rond « Filtrer » au bout de l'en-tête d'Annonces : sa cible de 44 déborde de 6 à droite du dessin ; la rangée
+   s'étend d'autant (le rond reste à sa place, rien ne dépasse la rangée). */
+:root body .n-v3-entete-action.n-ad-tete-v3 { margin-right: -6px !important; }
+:root body .n-v3-entete-action.n-ad-tete-v3 > .n-v3-pilule.n-v3-rond { margin-right: 0 !important; }
+/* (8 déc., CI — « rien ne bouge ») Annonces · téléphone : la rangée d'attente a la hauteur de la vraie (pilules de 44 au doigt). */
+:root body [data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }   /* (8 déc.) la pilule dessinée à 32 dans sa case de 44 : l’attente a la hauteur de la vraie rangée (Annonces, Ventes) */
+:root body [data-eg-tete][data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 2px 0 !important; }   /* (10 déc., chargement-stable) Annonces : la vraie rangée (le choix segmenté) a 36 de contenu, l’attente en avait 44 — la liste remontait de 8 px quand les pilules arrivaient (layout-shift 0,0057, banc chargement-stable S1) */
+/* (8 déc., maquette v3 — Aujourd'hui au téléphone) « Dernières ventes » : QUATRE photos carrées, la rangée réservée dès la première
+   image (une case vide garde sa place) ; le porte-monnaie et les tuiles ont leur hauteur finale (« — » tant que rien n'est lu). */
+@media (max-width: 759px) {
+  :root body [data-v3-journee] .n-v3-photos4 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+  :root body [data-v3-journee] .n-v3-photo4 { position: relative !important; display: block !important; aspect-ratio: 1 / 1 !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+    border-radius: 14px !important; overflow: hidden !important; background: var(--n-v3-plaque) !important; box-shadow: var(--n-v3-relief) !important; min-height: 44px !important; }
+  :root body [data-v3-journee] .n-v3-photo4 .n-tuile-paire { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0 !important; }
+  :root body [data-v3-journee] .n-v3-photo4 .n-tuile-paire img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  :root body [data-v3-journee] .n-v3-photo4-vide { opacity: .5 !important; }
+  :root body [data-v3-journee] .n-tuile-graphe-place { display: block !important; height: 20px !important; }
+  /* l'écart de la maquette : 32 px de la ligne d'alerte au porte-monnaie ; 16 du titre « Dernières ventes » aux photos */
+  :root body .vrm-main [data-v3-journee] :is([data-v2-bloc="portemonnaie"], [data-v2-bloc-attente="portemonnaie"]) { margin-top: -12px !important; }
+  :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { margin-top: -14px !important; }
+  /* le trait de la maquette sous le chiffre (Vendu, Ventes, Brut), centré, à la place de la ligne du détail */
+  :root body .vrm-main [data-v3-journee] .n-tuile-detail { display: block !important; align-self: stretch !important; width: 100% !important; min-height: 15px !important; }
+  :root body .vrm-main [data-v3-journee] .n-cc-sous { min-height: 15px !important; height: auto !important; max-height: 15px !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }
+  :root body .vrm-main [data-v3-journee] .n-v3-trait { display: block !important; width: 50% !important; height: 2px !important; margin: 7px auto 6px !important; border-radius: 1px !important; background: var(--n-v3-barre-trace) !important; max-width: 84px !important; }
+  :root body .vrm-main [data-v3-journee] :is(.n-tuile, .n-cc) { min-height: 0 !important; height: auto !important; padding: 16px 14px !important; }
+  :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
+}
+/* (8 déc., V13 — coordinateur : « Argent 390 sombre, 140 000 px² de l'ancienne ardoise bleutée ») Au téléphone, la nuit, les jetons de
+   surface d'AVANT (#2E3339, #383E45 : l'ardoise bleutée) sont rendus dans les gris de la v3 pour tout ce que porte l'écran — une carte,
+   une rangée, un bouton dessinés sur `--n-carte` ou `--p-carte` prennent la surface v3 sans règle par écran. Banc onglets-v3 V13. */
+@media (max-width: 759px) {
+  :root[data-theme="dark"] body .vrm-main, :root[data-theme="dark"] body .n-onglets, :root[data-theme="dark"] body .n-feuille {
+    --n-carte: #232327 !important; --n-carte-2: #2C2C2F !important; --n-bord: #343437 !important; --n-trait: #2E2E31 !important;
+    --p-carte: #232327 !important; --p-case: #2C2C2F !important; --fu-carte: #232327 !important; --fu-case: #2C2C2F !important;
+    --g-champ-fond: #2C2C2F !important; --n-curseur: #3A3A3E !important; --c3-capsule: rgb(35 35 39 / .94) !important;
+    --pr-surface: #232327 !important; --v2-carte: #232327 !important; }
+  /* Les gestes rapides d'une rangée d'Annonces (glissée vers la gauche) : les deux pans sur les plaques grises de la v3, plus l'ardoise. */
+  :root[data-theme="dark"] body .vrm-main .n-ar-rapide { background: #3A3A3E !important; color: var(--n-v3-sur-plaque) !important; }   /* gris neutres (B − R < 6, V13) */
+  :root[data-theme="dark"] body .vrm-main .n-ar-rapide + .n-ar-rapide { background: #2E2E31 !important; }
+}
+}
+
+
+/* (8 déc., maquette v3 — Argent · « À venir » au téléphone) La barre des étapes (une part par étape, rayon plein) et sa légende,
+   à hauteur fixe dès la 1re image ; la liste À revenir · Disponible · Comptes · Gains et versements ; le détail d'Argent se tait
+   tant que « À venir » est choisi (drapeau `data-arg-q-v3` posé par ArgentMois, jamais un `:has`). */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root body .vrm-main .n-arg-etapes-v3 { display: block; margin-top: 18px; }
+  :root body .vrm-main .n-arg-etapes-barre { display: flex; gap: 4px; height: 8px; }
+  :root body .vrm-main .n-arg-etape-part { display: block; flex-basis: 0; min-width: 6px; height: 8px; border-radius: 4px; background: var(--n-v3-barre-trace, rgb(255 255 255 / .35)); }
+  :root body .vrm-main .n-arg-etape-part:first-child { background: var(--n-texte, #fff); }
+  :root body .vrm-main .n-arg-etapes-legende { display: flex; justify-content: space-between; gap: 8px; min-height: 20px; margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--n-texte-2); white-space: nowrap; overflow: hidden; }
+  :root body .vrm-main .n-arg-etape-lib i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: var(--n-v3-barre-trace, rgb(255 255 255 / .35)); }
+  :root body .vrm-main .n-arg-etape-lib:first-child i { background: var(--n-texte, #fff); }
+  :root body .vrm-main .n-arg-liste-v3 { margin-top: 12px; }
+  :root body .vrm-main [data-argent-vue][data-arg-q-v3="attends"] #compta-detail { display: none !important; }
+}
+}
+/* (8 déc., maquette v3) Ventes : la puce de la limite la plus proche, à droite de la ligne du héros (« dans 6 h »). */
+:root body .n-v3-puce-dl { flex: none !important; padding: 4px 10px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; font: 600 13px/16px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+@layer vrm-v3 {
+/* (8 déc., « aucun ancien design » — Julien) PARAMÈTRES au téléphone : le titre de la page est DANS la barre du haut (la tête v3, son
+   rond de retour à gauche) ; le grand titre d'avant posé sous la barre se tait (lu par le lecteur d'écran : le h1 caché reste). */
+@media (max-width: 1023px) {
+  :root body .vrm-set .vrm-set-tete > .vrm-set-h1,
+  :root body .vrm-set .ux-pm-titre { display: none !important; }
+  /* Le « ? » de l'aide : le rond de la tête v3 (36 dessinés, 44 au doigt), à droite de « Sur cet appareil seulement ». */
+  :root body .vrm-set .vrm-set-tete { justify-content: space-between !important; flex-wrap: nowrap !important; margin: 0 0 8px !important; }
+  :root body .vrm-set .vrm-set-tete > .vrm-pf-set-aide { order: 2 !important; margin: 0 -4px 0 auto !important; }
+  /* (9 déc.) La ligne d'état (« Sur cet appareil seulement ») partage la rangée avec le « ? » : elle rétrécit et coupe (…), jamais
+     plus large que la place qui reste (avant : `flex: 1 0 100%` de styles-reglages.css + `nowrap` ⇒ le « ? » sortait de 24 px
+     à droite au zoom 200 %, banc accessibilite-clavier Z1). */
+  :root body .vrm-set .vrm-set-tete > .vrm-settings-status { flex: 1 1 auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton { position: relative !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; padding: 0 !important;
+    border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-icone) !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton .n-bouton-icone { background: none !important; box-shadow: none !important; border: 0 !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton svg { width: 15px !important; height: 15px !important; }
+}
+/* Le rond de RETOUR de la tête v3 (Paramètres → Menu) : le même rond que les icônes de droite, à gauche du titre. */
+@media (max-width: 759px) {
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] {
+    position: relative !important; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important;
+    width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 4px 0 -4px !important; padding: 0 !important;
+    border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-icone) !important; transform: none !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour]::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour]::after { content: none !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] svg { width: 15px !important; height: 15px !important; }
+  /* (8 déc., Julien : « Param… », « Mes c… » coupés = inacceptable) Les pages de Paramètres gardent TOUS les boutons de leur tête
+     d'hier dans la barre (retour, loupe, scanner, « + », Messages, le compte : 44 au doigt, aucun chevauchement) ; le titre ENTIER est
+     sur sa propre ligne, sous la barre — grand titre v3 de 32 px, resserré (28, 24, 21) seulement s'il ne tient pas, puis à la ligne. */
+  :root body .n-v3-tete[data-v3-titre-dessous] .n-barre-gauche { flex: 0 0 auto !important; }
+  :root body .n-v3-titre-ligne { box-sizing: border-box !important; margin: 0 !important; padding: 2px 16px 10px !important; background: var(--n-v3-fond) !important; min-width: 0 !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous {
+    display: block !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; max-width: 100% !important;
+    font: 700 32px/39px var(--n-police) !important; letter-spacing: -.8px !important; color: var(--n-v3-encre) !important;
+    white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; opacity: 1 !important;
+  }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="1"] { font-size: 28px !important; line-height: 34px !important; letter-spacing: -.7px !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="2"] { font-size: 24px !important; line-height: 30px !important; letter-spacing: -.5px !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="3"] { font-size: 21px !important; line-height: 27px !important; letter-spacing: -.4px !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="4"] { font-size: 21px !important; line-height: 27px !important; letter-spacing: -.4px !important; white-space: normal !important; overflow-wrap: anywhere !important; }
+  /* …et une catégorie ou un panneau qu'on ouvre ramène la page EN HAUT (`scrollIntoView` de Réglages) : la ligne du titre (2 + 39 + 10)
+     reste visible sous la barre de 55, au lieu de passer dessous. */
+  :root body .vrm-set[data-reglages-disposition="telephone"] { scroll-margin-top: calc(106px + env(safe-area-inset-top, 0px)) !important; }
+}
+/* ARGENT dès 760 px : la rangée de pilules (questions, puis pages) court sur toute la ligne, alignée sur le titre. */
+@media (min-width: 760px) {
+  :root body .n-v3-pilules[data-arg-pilules] { align-self: stretch !important; padding-left: 0 !important; padding-right: 0 !important; }
+}
+/* À l'ordinateur, le titre de Paramètres a la taille du grand titre des autres écrans (30/700, premium-ecrans.css), plus 26. */
+@media (min-width: 1024px) {
+  :root body .vrm-set .vrm-set-tete > .vrm-set-h1 { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.025em !important; }
+}
+}

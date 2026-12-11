@@ -24,6 +24,5 @@
 .n-tt[data-achats-tableau] .n-tt-colle, [data-achats-tableau] .n-tt-colle { box-shadow: 0 -16px 0 0 var(--n-fond); }
 /* (29 nov., capture de Julien : « une grande bande vide en haut ») À l'ordinateur, la barre du haut d'Achats (loupe, cloche) sans
    marge au-dessus : 14 px de moins avant le titre, la barre collée reste jointe à celle des outils. */
-@media (min-width: 1024px) {
-  :root:root:root body .vrm-app-shell .vrm-main[data-ecran="achats"] > .vrm-barre-haut { margin-top: 0 !important; padding-top: 4px !important; }
-}
+/* (8 déc., onglets v3 — « rien ne bouge ») La règle vit dans src/styles-recherche.css (chargée au démarrage) : ici, elle n'arrivait
+   qu'avec le tableau d'Achats et la barre remontait de 4 px sous les yeux. */

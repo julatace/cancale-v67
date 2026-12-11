@@ -68,6 +68,8 @@ function baseFrise() {
         .filter((x) => /\bLivr[ée]/.test(x.t) && !/non\s+livr/i.test(x.t) && !(x.n >= 3)));
       dit(!contra.length, `${th} : aucune rangée ne dit « Livré » à côté d'étapes avant « livré » (${contra.length})`, contra.slice(0, 4));
       await pg.locator(`[data-vn-route$="${tx}"]`).first().click({ timeout: 6000 }).catch(() => {});
+      // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture)
+      await pg.locator('[data-vn-v4-plus-fiche]:visible').first().click({ timeout: 3000 }).catch(() => {});
       // (24 nov., lot suivi-ventes) Un colis PARTI : la fiche porte la piste de l'envoi (`data-vn-parcours`, src/SuiviEnvoi.jsx) à la
       // place des quatre étapes — « Livré » y est « Au point » ou « Retiré » (lus chez le transporteur), « Validé » l'argent (Vinted seul).
       const vuF = await attendre(pg, (tx) => !!document.querySelector(`[data-vn-etapes$="${tx}"], [data-vn-parcours$="${tx}"]`), 15000, tx);

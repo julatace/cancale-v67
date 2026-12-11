@@ -47,7 +47,13 @@
           titre: String((x && x.titre) || '').slice(0, 140),
           photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,60}$/i.test(String((x && x.photo) || '')) ? String(x.photo) : '' }));
     // 5.374 : `origine` — '' (vue au vol) · 'page' (portée par la page, toujours PARTIELLE) · 'relue' (rattrapée).
-    return Object.assign({ source: d.source === 'a-expedier' ? 'a-expedier' : 'ventes', origine: d.origine === 'page' || d.origine === 'relue' ? d.origine : '', ventes, cleRequete: /^[\w .:{}\/-]{0,80}$/.test(String(d.cleRequete || '')) ? String(d.cleRequete || '') : '', offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
+    // 5.597 : la trace de FORME de la liste (noms, mots MAJUSCULES de Vestiaire, nombres — aucune valeur personnelle).
+    const tr0 = d.trace && typeof d.trace === 'object' && !Array.isArray(d.trace) ? d.trace : null;
+    const nb = (x) => (Number.isInteger(x) && x >= 0 && x < 1e6 ? x : null);
+    const noms = (a, re, n) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string' && re.test(s)).slice(0, n) : []);
+    const trace = tr0 ? { chemin: /^\/[\w/{}.-]{0,79}$/.test(String(tr0.chemin || '')) ? String(tr0.chemin) : '', params: noms(tr0.params, /^[\w.-]{1,30}$/, 20), status: noms(tr0.status, /^[A-Z][A-Z_]{1,29}$/, 4),
+      offset: nb(tr0.offset), limit: nb(tr0.limit), page: nb(tr0.page), meta: noms(tr0.meta, /^[\w.-]{1,30}$/, 20), count: nb(tr0.count), metaOffset: nb(tr0.metaOffset), metaLimit: nb(tr0.metaLimit), lus: nb(tr0.lus) } : null;
+    return Object.assign({ source: d.source === 'a-expedier' ? 'a-expedier' : 'ventes', origine: d.origine === 'page' || d.origine === 'relue' ? d.origine : '', ventes, ...(trace ? { trace } : {}), cleRequete: /^[\w .:{}\/-]{0,80}$/.test(String(d.cleRequete || '')) ? String(d.cleRequete || '') : '', offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
   };
   const achatsNets = (d) => {
         const achats = (Array.isArray(d.achats) ? d.achats : []).slice(0, 200).map((x) => ({
@@ -127,6 +133,7 @@
     });
   } catch (_) {}
   const importsEnAttente = new Map();
+  const veillesEnAttente = new Map();   // 5.590 : la veille des ventes (ordre du fond, réponse de la page)
   window.addEventListener('message', (event) => {
     try {
       if (event.source !== window) return;
@@ -203,6 +210,13 @@
         if (!/^[\w-]{1,40}$/.test(id)) return;
         // 5.374 : 'page' = le compte que la page porte elle-même (`__NEXT_DATA__`, requête « user.user »).
         chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcMoi', id, source: d.source === 'stream' || d.source === 'page' ? d.source : 'users/me', forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 80).map((c) => String(c).slice(0, 120)) }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      // 5.586 : la photo de profil du compte de CET onglet (son adresse seule, sous images.vestiairecollective.com/profil/).
+      if (d.kind === 'vcavatar') {
+        const id = String(d.id || ''), url = String(d.url || '');
+        if (!/^\d{1,15}$/.test(id) || !/^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i.test(url)) return;
+        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAvatar', id, url }, () => { void chrome.runtime.lastError; });
         return;
       }
       // 5.295 : UN fil de conversation — le texte des messages, leur date, « de toi » ; jamais un nom.
@@ -284,6 +298,19 @@
         chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcImportModele', quoi: d.quoi, url: d.url.slice(0, 600), moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
         return;
       }
+      // 5.590 : le modèle de la veille (adresse EXACTE demandée par la page) et le résultat d'une relecture commandée par le fond.
+      if (d.kind === 'vcveillemodele' && (d.quoi === 'ventes' || d.quoi === 'suivi') && typeof d.url === 'string') {
+        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcVeilleModele', quoi: d.quoi, url: d.url.slice(0, 600), moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      if (d.kind === 'vcveilleresultat' && typeof d.jeton === 'string') {
+        const f = veillesEnAttente.get(d.jeton);
+        if (!f) return;
+        veillesEnAttente.delete(d.jeton);
+        const ventes = Array.isArray(d.ventes) ? d.ventes.slice(0, 60).map((x) => ({ productId: /^\d{3,15}$/.test(String((x && x.productId) || '')) ? String(x.productId) : '', etat: String((x && x.etat) || '').slice(0, 40), etiquette: x && x.etiquette === true ? true : (x && x.etiquette === false ? false : null) })) : null;
+        f({ ok: true, statut: Math.max(0, Math.min(999, Number(d.statut) || 0)), erreur: String(d.erreur || '').slice(0, 40), quoi: d.quoi === 'suivi' ? 'suivi' : (d.quoi === 'ventes' ? 'ventes' : ''), ventes, inconnu: d.inconnu === true });
+        return;
+      }
       if (d.kind === 'vcimportresultat' && typeof d.jeton === 'string') {
         const f = importsEnAttente.get(d.jeton);
         if (!f) return;
@@ -342,6 +369,19 @@
       const t = setTimeout(() => { if (importsEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
       importsEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
       window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'importpage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
+      return true;
+    });
+  } catch (_) {}
+  // ── 5.590 : LA VEILLE DES VENTES — une relecture (liste ou frise) commandée par le fond seulement, au nom du compte de la page.
+  try {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.from !== 'vrm-fond' || msg.action !== 'vcVeillePage') return;
+      if (!sender || sender.id !== chrome.runtime.id || window.top !== window) return;
+      if (!(msg.quoi === 'ventes' || msg.quoi === 'suivi') || typeof msg.url !== 'string' || !/^[\w-]{1,40}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
+      const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      const t = setTimeout(() => { if (veillesEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
+      veillesEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
+      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'veillepage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
       return true;
     });
   } catch (_) {}

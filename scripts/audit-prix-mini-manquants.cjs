@@ -25,8 +25,8 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const R = path.join(__dirname, '..');
 const MUTS = {
-  'hors-ligne': ['src/prixMiniManquants.js', "    if (a.etat != null && a.etat !== 'en-ligne') continue;", ''],
-  'virgule-lue-toujours': ['src/prixMiniManquants.js', 'if (seuilMoteur(f.min, virgule) != null) continue;', 'if (seuilMoteur(f.min, true) != null) continue;'],
+  'hors-ligne': ['src/prixMiniManquants.js', "  if (a.etat !== 'en-ligne' || a.is_closed === true || a.is_draft === true) return 'pas-en-ligne';", ''],
+  'virgule-lue-toujours': ['src/prixMiniManquants.js', 'const sansMiniLu = (id) => seuilMoteur(((numeros || {})[id] || {}).min, virgule) == null;', 'const sansMiniLu = (id) => seuilMoteur(((numeros || {})[id] || {}).min, true) == null;'],
   'pas-lues-vide': ['src/prixMiniManquants.js', '  if (!Array.isArray(annonces)) return null;', '  if (!Array.isArray(annonces)) return [];'],
   'achat-devine': ['src/prixMiniManquants.js', 'const achatBrut = a.verif ? a.verif.achat : a.achat;', 'const achatBrut = (a.verif ? a.verif.achat : a.achat) ?? (a.prix != null ? a.prix * 0.6 : null);'],
   'frais-oublies': ['src/prixMiniManquants.js', 'r.benefice = (cts(s.valeur) - cts(l.achat) - cts(l.frais)) / 100;', 'r.benefice = (cts(s.valeur) - cts(l.achat)) / 100;'],
@@ -56,6 +56,7 @@ const lireApp = (dir) => {
 };
 if (MUT) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'prix-mini-manq-'));
+  process.on('exit', () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) {} });   // (8 déc.) une copie de src/ par mutation remplissait le disque
   fs.cpSync(path.join(R, 'src'), path.join(d, 'src'), { recursive: true });
   const [f, de, vers] = MUTS[MUT];
   const p = path.join(d, f); const s = fs.readFileSync(p, 'utf8');
@@ -77,21 +78,21 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
       { id: '2', uid: '111', etat: 'en-ligne', numero: '13', titre: 'Adidas Samba', prix: 45.5, verif: { achat: null } },
       { id: '3', uid: '111', etat: 'en-ligne', numero: '14', titre: 'Déjà réglée', prix: 80, verif: { achat: 50 } },
       { id: '4', uid: '222', etat: 'en-ligne', numero: '15', titre: 'Mini à virgule', prix: 70, verif: { achat: 30 } },
-      { id: '5', uid: '222', etat: 'vendue', numero: '16', titre: 'Pas en ligne', prix: 90, verif: { achat: 20 } },
+      { id: '5', uid: '222', etat: 'brouillon', numero: '16', titre: 'Pas en ligne', prix: 90, verif: { achat: 20 } },
       { id: '6', uid: '222', etat: 'en-ligne', numero: '17', titre: 'Frais illisibles', prix: 50, verif: { achat: 20 } },
       { id: '7', uid: '222', etat: 'en-ligne', numero: '18', titre: 'Refus seul', prix: 100, verif: { achat: 60 } },
     ];
     const numeros = { '1': { numero: '12', emballage: '1,5', fraisComplets: true }, '3': { numero: '14', min: '70' }, '4': { numero: '15', min: '45,5' }, '6': { numero: '17', autresFrais: 'beaucoup' }, '7': { numero: '18', refuse: '50' } };
-    const L = M.lignesManquantes({ annonces: ann, numeros });
+    const L = M.lignesManquantes({ annonces: ann, numeros, vendus: [] });
     const ids = (L || []).map((l) => l.id);
     const par = Object.fromEntries((L || []).map((l) => [l.id, l]));
     console.log('\n── L. La liste');
     dit(Array.isArray(L) && !ids.includes('3') && !ids.includes('5'), 'L1 une annonce déjà réglée, ou pas en ligne, n’y est pas', ids);
     dit(ids.includes('1') && ids.includes('2') && ids.includes('7'), 'L2 sans mini (ou « Refuser sous » seul) ⇒ dans la liste', ids);
     dit(ids.includes('4') && par['4'].illisible === true, 'L3 mini « 45,5 » ignoré par une extension d’avant 5.342 ⇒ manquant, dit « illisible »', par['4']);
-    const L2 = M.lignesManquantes({ annonces: ann, numeros, virgule: true });
+    const L2 = M.lignesManquantes({ annonces: ann, numeros, virgule: true, vendus: [] });
     dit(Array.isArray(L2) && !L2.some((l) => l.id === '4'), 'L4 extension 5.342 (virgule lue) ⇒ « 45,5 » compte, plus manquant');
-    dit(M.lignesManquantes({ annonces: null, numeros }) === null && M.lignesManquantes({ annonces: undefined }) === null, 'L5 annonces pas lues ⇒ null (pas su), jamais « aucune »');
+    dit(M.lignesManquantes({ annonces: null, numeros, vendus: [] }) === null && M.lignesManquantes({ annonces: undefined }) === null, 'L5 annonces pas lues ⇒ null (pas su), jamais « aucune »');
     dit(par['1'] && par['1'].achat === 40 && par['2'] && par['2'].achat === null, 'L6 le prix d’achat est celui de l’app (identité) ; inconnu ⇒ null, jamais deviné', [par['1'] && par['1'].achat, par['2'] && par['2'].achat]);
     dit(ids[0] === '7' && ids.indexOf('1') < ids.indexOf('2'), 'L7 le plus d’argent en jeu d’abord', ids);
     dit(par['1'] && par['1'].photo === 'https://images.exemple.test/a.jpg' && par['1'].numero === '12' && par['1'].prix === 60, 'L8 photo, N°, prix portés par la ligne');
@@ -149,7 +150,7 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
   // (19 nov., décision de Julien : « pratique, pas chiant » — l'app ne harcèle plus) La carte « N annonces sans prix mini » de Ma journée est retirée : l'entrée unique « à compléter » ouvre l'atelier
   // (src/completer/), où le prix mini n'est compté dans « tout » que si l'acceptation automatique est ALLUMÉE (`miniActif`).
   dit(!/id: 'prix-mini-manquants'/.test(app) && /jobs\.push\(\{ id: 'completer', n: nC,/.test(app), 'S7 Ma journée : plus de carte « N annonces sans prix mini » — l’entrée unique « à compléter » (19 nov.)');
-  dit(/miniActif: offresAuto === true,/.test(app) && /lignesManquantes\(\{ annonces, numeros, virgule \}\)/.test(fs.readFileSync(path.join(SRC, 'completer', 'regles.js'), 'utf8')), 'S8 l’atelier lit la MÊME règle (`lignesManquantes`) et ne compte le prix mini que si l’acceptation automatique est allumée');
+  dit(/miniActif: offresAuto === true,/.test(app) && /prixMiniManquants\(\{ annonces, aConfirmer, numeros, virgule, vendus, vendusNums, ailleursNums, cleNum \}\)/.test(fs.readFileSync(path.join(SRC, 'completer', 'regles.js'), 'utf8')), 'S8 l’atelier lit la MÊME règle (`prixMiniManquants`, 8 déc. : en ligne et invendues) et ne compte le prix mini que si l’acceptation automatique est allumée');
   dit(/value=\{saisies\[l\.id\] \|\| ''\}/.test(ecr) && /placeholder=\{tr\('prixMini\.placeholder'\)\}/.test(ecr) && !/setSaisies\(\{\s*\.\.\.[^}]*prix/.test(ecr), 'S9 le champ est vide tant qu’il ne tape rien (aucun prix proposé)');
 
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);

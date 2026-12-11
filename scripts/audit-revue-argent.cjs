@@ -48,7 +48,7 @@ function extraire(src, nom) {
 
 const NOMS = ['cleNum', 'refVRMDe', 'NUM_OK', 'marqueurNumerotation', 'archiveNumeros', 'coupureNumerotation', 'estArchive', 'numeroExterne',
   'lbcAnnulee', 'lbcFinalisee', 'numDeTitreLbc', 'clesAnnonceLbc', 'numDeSkuEbay', 'skuEbayDe', 'PANNE_NUMEROS', 'ficheAVerifier', 'normTitle',
-  'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'numEbayLu', 'numLigneEbay', 'commandeEbayEngagee',
+  'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'numEbayLu', 'numLigneEbay', 'numerosLigneEbay', 'commandeEbayEngagee',
   'numerosDejaVendus', 'doublesVenteEbay', 'classifyOrderStatus', 'tsCommande', 'montantCommande', 'venteFinalisee', 'ymDeTs',
   'indexDeclarations', 'moisDeclare', 'montantRecuEbay', 'ventesDeclarables', 'ventesFaites', 'caEbayPayees', 'facturesDuNumero',
   'ficheUniqueDuNumero', 'fraisEbayCommande', 'ventesAutresBenefice'];   // fraisEbayCommande : n'existe plus que dans le code d'avant (§6.1)
@@ -56,7 +56,8 @@ const NOMS = ['cleNum', 'refVRMDe', 'NUM_OK', 'marqueurNumerotation', 'archiveNu
 function charger(src) {
   const stock = {};
   const ctx = vm.createContext({ console, Date, Math, JSON, Map, Set, Number, String, Array, Object, RegExp, isFinite, isNaN, parseInt, parseFloat,
-    load: (k, d) => (k in stock ? stock[k] : d), save: () => {}, __stock: stock });
+    load: (k, d) => (k in stock ? stock[k] : d), save: () => {}, __stock: stock,
+    numerosDeSkuLot: () => null });   // (9 déc.) aucun SKU n'est un lot ici : audit-ebay-lot-boite-defauts juge les lots
   for (const n of NOMS) {
     const t = extraire(src, n);
     if (!t) continue;

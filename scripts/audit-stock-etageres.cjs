@@ -58,7 +58,7 @@ const MUTATIONS = {
   'pose-dite-descente': ['src/stockEtageres.js', "descentes: r.descentes.filter((d) => !pose(d.cle)),", "descentes: r.descentes,"],
   'sites-par-titre': ['src/stockAnnonces.js', "    if (p.cle) cles.push('n:' + p.cle);", "    if (p.cle) cles.push('n:' + p.cle); if (p.titre) cles.push('t:' + p.titre);"],
   'pseudo-identifiant': ['src/stockAnnonces.js', "return t && !/^(#|n°\\s)/i.test(t) && !/^\\d{5,}$/.test(t) ? t.slice(0, 40) : '';", "return t;"],
-  'pseudo-uid': ['src/ecrans/Stock.jsx', "pseudo: String(acc.login || acc.username || ''),", "pseudo: String(acc.login || acc.username || uid),"],
+  'pseudo-uid': ['src/lectureAnnoncesStock.js', "pseudo: String(acc.login || acc.username || ''),", "pseudo: String(acc.login || acc.username || uid),"],
   'ebay-vieux-en-ligne': ['src/stockAnnonces.js', "const etat = p.frais === false && p.etat === 'enligne' ? 'aconfirmer' : p.etat;", "const etat = p.etat;"],
   'annuler-partiel': ['src/stockEtageres.js', "  for (const d of r.descentes) ops.push(", "  for (const d of []) ops.push("],
   'placer-echange': ['src/stockEtageres.js', "  const tri = l.slice(); const [x] = tri.splice(k, 1); tri.splice(j, 0, x);", "  const tri = l.slice(); const x = tri[k]; tri[k] = tri[j]; tri[j] = x;"],
@@ -92,7 +92,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { ko++; n++; con
   // Les règles, copiées dans un dossier (la mutation y est posée).
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'etag-'));
   fs.mkdirSync(path.join(dir, 'src', 'ecrans'), { recursive: true });
-  const FICHIERS = ['src/stockEtageres.js', 'src/stockRegles.js', 'src/stockSortie.js', 'src/cycleArticle.js', 'src/gesteAnnulable.js', 'src/ecrans/Stock.jsx', 'src/stockAnnonces.js'];
+  const FICHIERS = ['src/stockEtageres.js', 'src/stockRegles.js', 'src/stockSortie.js', 'src/cycleArticle.js', 'src/gesteAnnulable.js', 'src/ecrans/Stock.jsx', 'src/stockAnnonces.js', 'src/lectureAnnoncesStock.js'];
   // (15 nov., sites sur la case) La règle de Vestiaire importée par stockAnnonces.js : api/_lib copié tel quel.
   fs.mkdirSync(path.join(dir, 'api', '_lib'), { recursive: true });
   for (const f of fs.readdirSync(path.join(R, 'api', '_lib'))) if (f.endsWith('.js')) fs.copyFileSync(path.join(R, 'api', '_lib', f), path.join(dir, 'api', '_lib', f));
@@ -116,7 +116,8 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { ko++; n++; con
   const A = await imp('src/stockAnnonces.js');
   dit(!E.__absent && !E.__erreur && typeof E.tasserPiles === 'function', 'la règle des étagères existe et se charge (src/stockEtageres.js)', E.__erreur || (E.__absent ? 'absente' : undefined));
   dit(typeof S.libererCasesPartis === 'function', 'la sortie automatique se charge (src/stockSortie.js)', S.__erreur);
-  const stock = texte['src/ecrans/Stock.jsx'] || '';
+  // (11 déc., demarrage-leger) La lecture des annonces du Stock vit dans src/lectureAnnoncesStock.js (hors de l'écran, pour la Compta).
+  const stock = (texte['src/ecrans/Stock.jsx'] || '') + '\n' + (texte['src/lectureAnnoncesStock.js'] || '');
   const sansCom = stock.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/[^\n]*$/gm, '');
 
   // LA RÈGLE DE L'ÉCRAN, telle qu'il l'appelle à chaque écriture des cases :

@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Ganzes Datenblatt",
   "egalite.pasSu": "VRM konnte deine Anzeigen nicht lesen — nichts ist verloren, nur das Lesen ist fehlgeschlagen.",
   "egalite.videRecherche": "Keine Anzeige passt.",
-  "egalite.vide.enligne": "Noch keine Online-Anzeige gelesen. Öffne deine Seite mit der Erweiterung: deine Anzeigen kommen hierher.",
+  "egalite.vide.enligne": "Noch keine Online-Anzeigen.",
   "egalite.vide.apublier": "Nichts einzustellen.",
   "egalite.vide.dorment": "Keine Anzeige schläft.",
   "egalite.vide.vendues": "Keine verkaufte Anzeige gelesen.",
@@ -130,5 +130,12 @@ export default {
   "egm.prixSites": "Preis überall",
   "egm.relierSurs": "Seitenübergreifend verknüpfen",
   "egm.avance": "Erweitert",
-  "egm.avanceSous": {"one": "{n} weitere Aktion", "other": "{n} weitere Aktionen"}
+  "egm.avanceSous": {"one": "{n} weitere Aktion", "other": "{n} weitere Aktionen"},
+  "egm.mini.titre": "Mindestpreis · {n} festzulegen",
+  "egm.mini.pasSu": "Mindestpreis · —",
+  "egm.mini.liste": "Liste",
+  "egm.mini.unParUn": "Einzeln",
+  "egm.mini.aConfirmer": {"one": "{n} zu bestätigen", "other": "{n} zu bestätigen"},
+  "egm.mini.pourquoi": "Warum",
+  "egm.mini.aConfirmerPourquoi": "Vor mehr als 24 h gelesen: weder gezählt noch aufgeführt. Öffne deinen Kleiderschrank auf vinted.fr, um sie neu zu lesen."
 };

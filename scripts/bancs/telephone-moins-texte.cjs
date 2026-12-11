@@ -14,6 +14,7 @@ require('./_porte-banc.cjs');
 //    D  RÉPÉTÉ   — aucune même phrase DE L'INTERFACE (un texte de src/i18n/langues/fr, ≥ 2 mots — jamais un titre d'article ni un
 //                  message, qui sont des données) écrite sur 3 rangées ou plus : elle va UNE fois dans l'en-tête.
 //  `INVENTAIRE=1` imprime chaque écran (mots, blocs longs, retours, répétitions) ; `ECRANS=journee,ventes` ;
+//  `DETAIL=1` imprime chaque texte vu avec son nombre de mots (pour savoir quoi couper) ;
 //  `THEMES=sombre,clair` ; `SHOTS=<dossier>` (captures pleine page à REGARDER) ; `BANC_DIST=<dist d'avant>` (rouge attendu) ;
 //  `MUTATION=long` pose une phrase de 12 mots dans la page (rouge attendu sur L et R). Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -49,13 +50,13 @@ function mesure(phrasesUi) {
     return true;
   };
   const motsDe = (t) => t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  let mots = 0; const longs = [], retours = [], textes = new Map();
+  let mots = 0; const longs = [], retours = [], textes = new Map(), blocs = [];
   const racine = document.querySelector('.vrm-main'); if (!racine) return { mots: -1, longs, retours, repetes: [] };
   for (const el of racine.querySelectorAll('*')) {
     const noeuds = [...el.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim());
     if (!noeuds.length || !vu(el)) continue;
     const t = noeuds.map((c) => c.textContent).join(' ').replace(/\s+/g, ' ').trim();
-    const n = motsDe(t); mots += n;
+    const n = motsDe(t); mots += n; if (n) blocs.push(n + '| ' + t.slice(0, 120));
     if (n > 8) longs.push(t.slice(0, 80));
     // Les lignes RENDUES : les sommets distincts des boîtes de chaque nœud texte.
     const tops = new Set();
@@ -64,7 +65,7 @@ function mesure(phrasesUi) {
     if (n >= 2 && ui.has(t)) textes.set(t, (textes.get(t) || 0) + 1);
   }
   const repetes = [...textes].filter(([, k]) => k >= 3).map(([t, k]) => `${k}× ${t.slice(0, 60)}`);
-  return { mots, longs: [...new Set(longs)], retours: [...new Set(retours)], repetes };
+  return { mots, longs: [...new Set(longs)], retours: [...new Set(retours)], repetes, blocs };
 }
 
 (async () => {
@@ -77,9 +78,13 @@ function mesure(phrasesUi) {
     for (const theme of THEMES) for (const e of VOULUS) {
       const { ctx, pg, erreurs } = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b: bases[theme], url: ECRANS[e], ls: { vrm_apparence: JSON.stringify(theme === 'sombre' ? 'sombre' : 'clair') } });
       try {
-        await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
+        await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {});
+        // (8 déc.) Machine chargée (charge 30) : 6 s fixes ne suffisaient pas, Ventes était mesurée sur « Aucun colis à envoyer » (5 mots,
+        // faux vert). On attend que la base servie se taise, PUIS les 6 s d'avant (§6.5 : jamais un délai seul pour un état).
+        await pg.waitForLoadState('networkidle', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
         if (MUT === 'long') await pg.evaluate(() => { const d = document.createElement('div'); d.textContent = 'Cette phrase de mutation est bien trop longue pour un téléphone et doit rougir le banc'; d.style.width = '120px'; document.querySelector('.vrm-main').appendChild(d); });
         const m = await pg.evaluate(mesure, PHRASES_UI); const cle = `${e}@${theme}`; inv[cle] = { mots: m.mots, longs: m.longs.length, retours: m.retours.length, repetes: m.repetes.length };
+        if (process.env.DETAIL) console.log('DETAIL ' + cle + '\n    ' + m.blocs.join('\n    '));
         const plafond = PLAFONDS_MOTS[e];
         dit(m.mots > 0, `${cle} : l'écran est rendu (${m.mots} mots)`);
         if (plafond != null) dit(m.mots <= plafond, `M ${cle} : ${m.mots} mots visibles (plafond ${plafond})`);

@@ -42,7 +42,9 @@ async function lignes() {
     p.drawRectangle({ x: 300, y: 430, width: 260, height: 380, borderWidth: 1, borderColor: rgb(0, 0, 0), color: rgb(1, 1, 1) }); p.drawText('ETIQUETTE ' + t, { x: 320, y: 780, size: 14, font: f }); p.drawText('Mondial Relay', { x: 320, y: 760, size: 10, font: f });
     return Buffer.from(await d.save()).toString('base64'); };
   const achat = (tx, title, eur, status, h, extra = {}) => ({ transaction_id: tx, title, price: { amount: String(eur), currency_code: 'EUR' }, status, transaction_user_status: 'completed', date: ilYaH(h), photo: { url: PH('#636366') }, ...extra });
-  const vente = (tx, title, h) => ({ transaction_id: tx, title, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', conversation_id: '2461867' + tx, date: ilYaH(h), price: { amount: '70.0', currency_code: 'EUR' } });
+  const vente = (tx, title, h) => ({ transaction_id: tx, title, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', conversation_id: '2461867' + tx, date: ilYaH(h), price: { amount: '70.0', currency_code: 'EUR' },
+    // (9 déc.) Une photo qui ne vient pas (adresse absente du serveur) : la vignette d'Aujourd'hui v4 doit porter le N°, jamais rester vide.
+    ...(tx === 9421 ? { photo: { url: `http://localhost:${PORT}/__photo-absente.jpg` } } : {}) });
   const V = [[9420, 'Asics Gel 1130 43', '40'], [9421, 'Puma Suede bleu 41', '41'], [9422, 'Converse Chuck 70 noir 40', '42'], [9423, 'Vans Old Skool 39', '43']];
   const nums = { i9501: { numero: '31', title: T, auto: false, buyFromId: '9501' } };
   for (const [tx, ti, n] of V) nums['i' + tx] = { numero: n, title: ti, auto: false };
@@ -101,19 +103,23 @@ const projette = (row, sel) => {
 };
 const reDe = (motif) => new RegExp('^' + motif.replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$');
 
-async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes' }) {
+async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = null, brut = null }) {
   const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: sombre ? 'dark' : 'light', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const main = ROWS.find((r) => r.id === 'main').data;
-  await pg.addInitScript(({ s, m }) => {
+  await pg.addInitScript(({ s, m, g, r }) => {
     try {
       localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', 'true'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_apparence', JSON.stringify(s ? 'sombre' : 'clair'));
       if (!sessionStorage.getItem('banc_init')) { sessionStorage.setItem('banc_init', '1'); localStorage.setItem('vrm_imprimante', JSON.stringify('normale'));
-        localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros)); }
+        localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros));
+        for (const [k, v] of Object.entries(g || {})) localStorage.setItem(k, JSON.stringify(v));
+        for (const [k, v] of Object.entries(r || {})) localStorage.setItem(k, String(v));
+        // le design de l'app (pas le DOM d'avant que _garde-reseau sert aux bancs sans choix) : la garde a déjà parlé pour CE chargement
+        if (r && r.vrm_design_v2 === '1') localStorage.removeItem('vrm_banc_dom_ancien'); }
     } catch (_) {}
     window.open = () => null; window.print = () => {};
-  }, { s: sombre, m: main });
+  }, { s: sombre, m: main, g: graines, r: brut });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /vinted\.(net|fr|com)/i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -232,6 +238,43 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
       dit(nombreDe(tj) === 4 && /dont 1 retour/.test(tj || ''), `${nom} : C5 Ma journée dit le même nombre (« Imprimer les 4 bordereaux · dont 1 retour »)`, JSON.stringify(tj));
       await shot(j.pg, `${nom}-journee`);
       await j.ctx.close();
+      {
+        // Le design v4 (`vrm_design_v2`, posé comme chez Julien) en SOMBRE : l'écran qu'il a capturé.
+        const v4 = await ouvrir(b, { vp, ROWS, tab: 'journee', sombre: true, brut: { vrm_design_v2: '1' } });
+        const j = v4;
+        await v4.pg.waitForSelector('[data-v4-journee], .n-laterale', { timeout: 30000 }).catch(() => {}); await v4.pg.waitForTimeout(3000);
+        if (vp.width < 600) {
+        // (9 déc., capture iPhone de Julien sur Aujourd'hui v4) C6 LE bouton blanc dit « Imprimer N » avec le MÊME N que Ventes,
+        // jamais « Aucun bordereau à imprimer » quand il y en a de prêts.
+        await j.pg.waitForSelector('[data-v4-journee] [data-v2-geste-jour="imprimer"]', { timeout: 20000 }).catch(() => {});
+        const b4 = await j.pg.evaluate(() => { const e = document.querySelector('[data-v4-journee] [data-v2-geste-jour]'); return e ? { geste: e.getAttribute('data-v2-geste-jour'), texte: e.innerText.replace(/\s+/g, ' ').trim(), n: e.getAttribute('data-v2-principal') } : null; });
+        dit(!!b4 && b4.geste === 'imprimer' && nombreDe(b4.texte) === n && b4.n === String(n), `${nom} : C6 Aujourd’hui v4 : « Imprimer ${n} » (le nombre de Ventes), jamais « Aucun »`, JSON.stringify(b4));
+        // C7 Chaque « Dernières ventes » montre une photo CHARGÉE ou la vignette sobre (N°, initiale) — jamais un carré vide.
+        await j.pg.waitForTimeout(2500);
+        const vig = await j.pg.evaluate(() => [...document.querySelectorAll('[data-v4-journee] [data-v3-photos] [data-v2-vente]')].map((c) => {
+          const im = [...c.querySelectorAll('img')].find((x) => x.getClientRects().length && x.complete && x.naturalWidth > 0);
+          const re = c.querySelector('.n-v4-repli'); return { cle: c.getAttribute('data-v2-vente'), photo: !!im, repli: re ? re.textContent.trim() : '' }; }));
+        dit(vig.length === 4 && vig.every((v) => v.photo || v.repli), `${nom} : C7 « Dernières ventes » : aucune vignette vide (photo chargée, sinon N° ou initiale)`, JSON.stringify(vig));
+        dit(vig.some((v) => /^N° 41$/.test(v.repli)), `${nom} : C7 la vente à la photo absente porte SON N° (41)`, JSON.stringify(vig));
+        }
+        await shot(v4.pg, `${nom}-v4-sombre`);
+        await v4.pg.evaluate(() => { const e = document.querySelector('.vrm-main, main'); if (e) e.scrollTop = 99999; window.scrollTo(0, 99999); }); await v4.pg.waitForTimeout(500);
+        await shot(v4.pg, `${nom}-v4-sombre-bas`);
+        await v4.ctx.close();
+      }
+      if (vp.width > 600) {
+        // C8 (9 déc.) La publication des bordereaux prêts se RAFRAÎCHIT même sans changement : Ventes rouvert avec la même
+        // publication vieille de 13 h la redate (avant : jamais réécrite, Aujourd'hui la croyait périmée et ne disait plus rien).
+        const pubAvant = await (async () => { const o2 = await ouvrir(b, { vp, ROWS }); const v = await o2.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_colis_prets') || 'null'); } catch (_) { return null; } }); await o2.ctx.close(); return v; })();
+        if (pubAvant) {
+          const vieux = { ...pubAvant, at: MAINTENANT - 13 * H };
+          const o3 = await ouvrir(b, { vp, ROWS, graines: { vrm_colis_prets: vieux } });
+          await o3.pg.waitForFunction((t) => { try { const v = JSON.parse(localStorage.getItem('vrm_colis_prets') || 'null'); return !!v && v.at > t; } catch (_) { return false; } }, MAINTENANT - 13 * H + 1000, { timeout: 30000 }).catch(() => {});
+          const apres = await o3.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_colis_prets') || 'null'); } catch (_) { return null; } });
+          dit(!!apres && Date.now() - Number(apres.at) < 3600000, `${nom} : C8 Ventes redate la publication des bordereaux prêts (même nombre, vieille de 13 h)`, JSON.stringify(apres));
+          await o3.ctx.close();
+        } else dit(false, `${nom} : C8 Ventes publie les bordereaux prêts`);
+      }
     }
   } catch (e) { dit(false, 'le banc a pu tourner', String(e && e.stack || e).slice(0, 500)); }
   finally { if (b) await b.close().catch(() => {}); srv.close(); }

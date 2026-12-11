@@ -214,7 +214,8 @@ async function sectionFGH() {
   const sr = sansCommentaires(fs.readFileSync(path.join(RACINE, 'api/ship-reminders.js'), 'utf8'));
   dit(/moment === 'ebayauto'[\s\S]{0,1500}passageVeilleEbay\(\)/.test(sr) && /veilleEbayVendeur\(o,/.test(sr), 'H1 la veille tourne chaque heure, app fermée (le passage `ebayauto` du workflow GitHub)');
   const app = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8'));
-  const montees = ['journee', 'ventes', 'messages'].filter((t) => new RegExp(`tab==='${t}'&&[^\\n]*<CarteConnexionEbay `).test(app));
+  // (9 déc., v4) le bloc d'Aujourd'hui s'écrit `{(tab==='journee'||(tab==='messages'&&…))&&…` (alertes en tête de Messages v4) : même bloc.
+  const montees = ['journee', 'ventes', 'messages'].filter((t) => new RegExp(`tab==='${t}'(?:\\|\\|\\(tab==='[a-z_]+'[^)\\n]*\\)\\))?&&[^\\n]*<CarteConnexionEbay `).test(app));
   dit(montees.length === 3, 'H2 la carte de connexion eBay est montée dans Aujourd\'hui, Ventes et Messages', montees.join(','));
   const st = (/if \(action === 'status'\)[\s\S]{0,4000}?return;\n    \}/.exec(route) || [''])[0];
   dit(/LIGNE_CONNEXION/.test(st) && /lecture,/.test(st), 'H3 `status` rend, par compte, l\'état de la dernière lecture (relié ≠ lu)');

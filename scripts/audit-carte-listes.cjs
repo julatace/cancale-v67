@@ -16,7 +16,7 @@
 //   B. une commande d'envoi pour un compte ≠ celui de l'onglet ⇒ refusée, rien ne part
 //      (aucun appel à vrm.center) ;
 //   C. Annonces / Ventes = celles du compte de l'onglet SEULEMENT (même titre ailleurs :
-//      jamais mélangées), ventes de la plus récente à la plus ancienne, état, bordereau
+//      jamais mélangées), ventes à faire d'abord puis la plus récente (5.583), état, bordereau
 //      rangé par n° de transaction, l'annulée jamais « vendue », N° par identité ;
 //   D. sans « Tous les comptes » les autres comptes ne sont pas lus ; avec, ils sont
 //      rendus `lectureSeule` (aucune commande possible) ;
@@ -99,7 +99,10 @@ function monde(capAnnonces = 20 * 60000) {
     dit(r.annonces && r.annonces.aConfirmer === false && r.annonces.lu > 0, 'dressing lu il y a 20 min ⇒ en ligne', JSON.stringify(r.annonces && { a: r.annonces.aConfirmer, lu: r.annonces.lu }));
     const v = (r && r.ventes && r.ventes.liste) || [];
     dit(v.length === 4 && v.every((x) => /^111\d{5}$/.test(x.tx)), 'Ventes : les 4 de 111, aucune de 222', JSON.stringify(v.map((x) => x.tx)));
-    dit(v.every((x, i) => i === 0 || v[i - 1].date >= x.date), 'Ventes de la plus récente à la plus ancienne', JSON.stringify(v.map((x) => x.date)));
+    // 5.583 (Julien, 8 déc. : « toutes les commandes logiques et parfaites ») : ce qui est à faire d'abord (la règle partagée
+    //    `cmdTri`, audit-commande-etat), puis la plus récente DANS chaque groupe.
+    const grp = (x) => ({ sans_bord: 0, bord_pret: 0, problemes: 1, en_route: 2, terminees: 3 })[x.filtre];
+    dit(v.every((x, i) => i === 0 || grp(v[i - 1]) < grp(x) || (grp(v[i - 1]) === grp(x) && (grp(x) === 0 || v[i - 1].date >= x.date))), 'Ventes : à faire d’abord, puis la plus récente dans chaque groupe', JSON.stringify(v.map((x) => [x.filtre, x.date])));
     const parTx = Object.fromEntries(v.map((x) => [x.tx, x]));
     dit(parTx['11100000'] && parTx['11100000'].etat === 'a_expedier' && parTx['11100000'].bordereau === true && parTx['11100003'].bordereau === false, 'à expédier : bordereau rangé (par n° de transaction) / pas encore', JSON.stringify(v.map((x) => [x.tx, x.etat, x.bordereau])));
     dit(v.every((x) => /^[1-9]\d*$/.test(x.conv) && x.conv === String(Number(x.tx) + 5000000000)), '5.379 : chaque vente porte SON n° de conversation (ouvre /inbox/{n°} sur Vinted)', JSON.stringify(v.map((x) => [x.tx, x.conv])));

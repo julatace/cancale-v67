@@ -536,4 +536,5 @@ export default {
   "retraits.bd.autres": "Altri punti",
   "retraits.bd.aria": "{titre} · {mots} · apri il dettaglio",
   "retraits.bd.lot": "×{n}",
+  "v2.obj.fixerCourt": "Fissa un obiettivo"
 };

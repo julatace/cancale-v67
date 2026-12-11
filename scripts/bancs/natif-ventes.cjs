@@ -81,7 +81,13 @@ const CONTRASTE = `(() => {
   const sur = (h, b) => ({ r: h.r * h.a + b.r * (1 - h.a), g: h.g * h.a + b.g * (1 - h.a), b: h.b * h.a + b.b * (1 - h.a), a: 1 });
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const stops = (img) => (String(img || '').match(/rgba?\\([^)]+\\)|#[0-9a-fA-F]{3,8}/g) || []).map(rgba).filter(Boolean);
-  const fonds = (el) => { const couches = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); const c = rgba(cs.backgroundColor);
+  // (8 déc.) Le choix COCHÉ d'un segmenté est dessiné sur son CURSEUR (.n-segmente-curseur), un FRÈRE posé dessous, pas un parent :
+  // en sombre (ardoise, 5 déc.), le curseur est clair et le texte foncé — mesuré contre le seul fond des parents, le banc lisait 1,66:1
+  // pour un texte qui se lit à ~15:1. Le curseur compte donc comme la couche juste sous le texte du choix coché (le vrai fond rendu).
+  const curseurDe = (el) => { const ch = el.closest && el.closest('.n-segmente-choix[aria-checked="true"], .n-segmente-choix[aria-selected="true"]'); const sg = ch && ch.closest('.n-segmente'); const cu = sg && sg.querySelector('.n-segmente-curseur');
+    if (!cu) return null; const a = cu.getBoundingClientRect(), b = ch.getBoundingClientRect(); return (Math.abs(a.left - b.left) < 3 && Math.abs(a.width - b.width) < 6) ? cu : null; };
+  const fonds = (el) => { const couches = []; const cu = curseurDe(el); for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); const c = rgba(cs.backgroundColor);
+      if (cu && e === cu.parentElement) { const k = rgba(getComputedStyle(cu).backgroundColor); if (k && k.a > 0) { couches.push([k]); if (k.a >= 0.99) break; } }
       const g = /gradient/.test(cs.backgroundImage) ? stops(cs.backgroundImage) : [];
       if (g.length) { couches.push(g); if (g.every((x) => x.a >= 0.99)) break; continue; }
       if (c && c.a > 0) { couches.push([c]); if (c.a >= 0.99) break; } }
@@ -159,7 +165,10 @@ async function ouvrirVentes(nav, { W, sombre, b }) {
       const m = await pg.evaluate(mesure, CONTRASTE);
       await pg.screenshot({ path: path.join(SHOTS, `ventes-${W}-${th}.png`) });
       dit(!!m.rg.length, `la liste « À envoyer » est rendue (${m.rg.length} rangées)`, m.texte);
-      dit(m.seg.length === 3 && /\d/.test(m.seg[0]) && /\d/.test(m.seg[1]) && m.segCles[2] === 'toutes', 'segmenté À envoyer N · En route N · Toutes (sa clé)', m.seg);
+      // (8 déc.) QUATRE segments : « Annulées » ajouté le 5 déc. sur la décision de Julien (« je veux que les commandes annulées soient
+      // mises ici […] on ne voit pas Annulées », src/natif/ecrans/Ventes.jsx). La règle du 19 nov. reste : les deux premiers avec leur nombre,
+      // « Toutes » à sa clé, et rien d'autre que ces quatre-là.
+      dit(m.seg.length === 4 && /\d/.test(m.seg[0]) && /\d/.test(m.seg[1]) && m.segCles.join(',') === 'envoyer,envoyes,toutes,annulees', 'segmenté À envoyer N · En route N · Toutes · Annulées (leurs clés)', m.seg);
       const r = m.rg.filter((x) => x.bord != null);
       dit(r.length && r.every((x) => x.coche !== null), 'chaque rangée a sa case', r.filter((x) => x.coche === null).map((x) => x.cle));
       // La règle du lot (cochesParDefaut) : cochée d'office si le bordereau est là (ni imprimée, ni ancienne) ; JAMAIS sans.

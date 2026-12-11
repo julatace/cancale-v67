@@ -65,7 +65,8 @@ function AtelierPaireCoque({ num, itemId = '', idFiche = '' }) {
 // (src/ouVendre.js) demande : les sites reliés (le profil du vendeur, `relies`), le statut Pro du ou des
 // comptes Vinted de l'article (`lecturePrixPro`, lu, jamais deviné), les frais LUS de ses commandes eBay et
 // de ses ventes Vestiaire (les mêmes listes que « Frais par site »). Lecture seule, aucun geste.
-function OuVendreCoque({ annonces = [], prixC = null, stats = null, comptes = null, ebay, vc }) {
+// (9 déc., lot ebay-chiffres) `sansTitre` : eBay → Chiffres pose son propre titre au-dessus (un seul titre par bloc).
+function OuVendreCoque({ annonces = [], prixC = null, stats = null, comptes = null, ebay, vc, sansTitre = false }) {
   const profil = useProfilVendeur();
   const relies = (profil && profil.relies) || {};
   // Le prix de départ : celui de SON annonce en ligne, par identité (`siVendue.prix` de la fiche, en centimes) ; sinon le
@@ -89,7 +90,7 @@ function OuVendreCoque({ annonces = [], prixC = null, stats = null, comptes = nu
     ebay: { relie: relies.ebay, frais: tauxEbay(Array.isArray(ebay) ? ebay : null, commandeEbayEngagee) },
     vestiaire: { relie: relies.vestiaire, frais: tauxVestiaire(Array.isArray(vc) ? vc : null, fraisVc) },
   }), [relies.vinted, relies.leboncoin, relies.ebay, relies.vestiaire, statuts, ebay, vc]);
-  return <OuVendre prixDepart={prix} sites={sites}/>;
+  return <OuVendre prixDepart={prix} sites={sites} sansTitre={sansTitre}/>;
 }
 function InfosPaireCoque({ numero = '', itemId = '', recreeDe = '' }) {
   const paire = { numero, itemId, recreeDe };

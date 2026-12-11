@@ -99,7 +99,7 @@ const lireSrc = (f) => sansCommentaires(fs.readFileSync(path.join(R, f), 'utf8')
     const solo = cent(Number(/PRIX_CGV = \{ centimes: (\d+)/.exec(src)[1])), pro = cent(Number(/PRIX_PRO_CGV = \{ centimes: (\d+)/.exec(src)[1]));
     const prix = faq.find((f) => f.id === 'faq-prix').etapes.join(' ');
     dit(prix.includes(solo + ' €') && prix.includes(pro + ' €'), `  les prix de la FAQ sont ceux des CGV (${solo} € / ${pro} €)`, prix);
-    const feuille = lireSrc('src/composants/AideEcran.jsx');
+    const feuille = lireSrc('src/composants/AideEcranFeuille.jsx');   // (10 déc.) la feuille du « ? », à la demande
     dit(/faqAide\(fiches\)/.test(feuille) && /Les questions les plus posées/.test(feuille), '  la FAQ est dans chaque « ? »');
   });
   console.log(ko ? `\n❌ audit-aide-client : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-aide-client : ${ok} verts, 0 rouge`);

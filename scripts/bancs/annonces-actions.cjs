@@ -188,11 +188,20 @@ const articles = (pg) => pg.evaluate(() => { const vus = new Set(); return [...d
   return { id: x.getAttribute('data-eg-article').replace(/^vinted#/, ''), compte: x.getAttribute('data-eg-compte') || '', groupe: g ? g.getAttribute('data-eg-groupe') : '',
     etat: x.getAttribute('data-ad-etat') || x.getAttribute('data-tt-statut-ligne') || '', coche: x.getAttribute('data-eg-coche') || x.getAttribute('data-tt-coche') || '0', grise: x.getAttribute('data-ad-grise') === '1', numero: x.getAttribute('data-eg-numero') || '' };
 }); });
+// (9 déc., v4 — maquettes 03/24) Le filtre de compte du téléphone : rond Filtres → « Compte » → le compte ('' = tous les comptes).
+const choisirCompte = async (pg, cle) => {
+  await geste(pg, true, '[data-ad-v4-rond-filtres]');
+  await geste(pg, true, '[data-ad-v4-r="compte"]');
+  await geste(pg, true, `[data-ad-v4-compte-choix="${cle}"]`);
+  await pg.waitForTimeout(800); };
 // Le segment montré (`[data-eg-ecran][data-eg-etat]`) : un toucher pendant le calcul de l'écran peut se perdre — attendu, un 2ᵉ au plus (§6.5).
 const segment = async (pg, tel, e) => { for (let k = 0; k < 2; k++) { await geste(pg, tel, `[data-eg-segment="${e}"]`);
   if (await pg.waitForFunction((e) => !!document.querySelector(`[data-eg-ecran][data-eg-etat="${e}"]`), e, { timeout: 3000 }).then(() => true).catch(() => false)) break; } await pg.waitForTimeout(600); };
 // Le mode « sélection » d'une action (téléphone) : « ⋯ » puis l'action ; ses cases se cochent au toucher de la rangée.
 const modeAction = async (pg, k) => {
+  // (9 déc., v4 — maquette 04) Au téléphone, « Actions » vit dans la feuille du « ⋯ » de la tête (« Sélectionner ») : on l'ouvre
+  // d'abord. Le chemin change, rien de ce qui est jugé ensuite ne change.
+  if (!(await pg.locator('[data-eg-actions]:visible').count()) && await pg.locator('[data-v4-rond="menu"]:visible').count()) await geste(pg, true, '[data-v4-rond="menu"]');
   await pg.locator('[data-eg-actions]:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
   await geste(pg, true, '[data-eg-actions]');
   // (1er déc., lot debutant-1) le menu rangé : un geste rare est sous « Avancé ».
@@ -227,7 +236,16 @@ const ecrituresDe = (u) => u.filter((x) => /republier|recreer|cmd_|file_/i.test(
           // S — en ligne et MASQUÉES (« En ligne »), BROUILLONS (« À publier »), chacun sous SON compte, avec son état.
           const L = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
           dit(L['9102'] && L['9102'].etat === 'enligne' && L['9110'] && L['9110'].etat === 'masquee' && L['9102'].compte === 'vinted:111' && L['9301'] && L['9301'].compte === 'vinted:222', `S ${T} en ligne et masquée, chacune avec son état et SON compte`, JSON.stringify(Object.values(L).map((a) => a.id + ':' + a.etat + ':' + a.compte)));
-          if (tel) dit(Object.values(L).every((a) => a.groupe === a.compte), `S ${T} rangées PAR COMPTE (chaque annonce sous le groupe de son compte)`, JSON.stringify(Object.values(L).map((a) => a.id + '→' + a.groupe)));
+          // (9 déc., décision de Julien — maquette 02) UNE liste et un filtre de compte, plus de groupes par compte. La même règle, sous
+          // sa forme v4 : chaque rangée dit SON compte (jamais « tous » ni vide), et le filtre de compte ne montre que les rangées de ce compte.
+          if (tel) {
+            const propres = Object.values(L).every((a) => /^[a-z]+:.+/.test(a.compte) && a.compte !== 'tous');
+            await choisirCompte(pg, 'vinted:222');
+            const F = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
+            await choisirCompte(pg, '');
+            const seul = Object.values(F).length > 0 && Object.values(F).every((a) => a.compte === 'vinted:222') && !!F['9301'] && !F['9102'];
+            dit(propres && seul, `S ${T} chaque rangée dit SON compte, et le filtre de compte ne montre que ses rangées`, JSON.stringify({ toutes: Object.values(L).map((a) => a.id + '→' + a.compte), filtre222: Object.values(F).map((a) => a.id + '→' + a.compte) }));
+          }
           await pg.screenshot({ path: nomF('liste') });
           // Au téléphone, le segment « À publier » ; à l'ordinateur le tableau filtre les états par « Statut » (brouillons hors du
           // filtre par défaut : « 1 sur 2 annonces » sous autre_compte) — les brouillons par compte se jugent au téléphone.
@@ -235,7 +253,11 @@ const ecrituresDe = (u) => u.filter((x) => /republier|recreer|cmd_|file_/i.test(
             await segment(pg, tel, 'apublier');
             await pg.waitForFunction(() => [...document.querySelectorAll('[data-eg-article="vinted#9201"], [data-eg-article="vinted#9302"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
             const B = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
-            dit(B['9201'] && B['9201'].compte === 'vinted:111' && B['9302'] && B['9302'].compte === 'vinted:222' && B['9302'].groupe === 'vinted:222' && B['9201'].groupe === 'vinted:111', `S ${T} brouillons sous « À publier » : celui du second compte sous SON compte, jamais sous l’autre`, JSON.stringify(Object.values(B).map((a) => a.id + ':' + a.compte + '→' + a.groupe)));
+            // (9 déc., maquette 02) chaque brouillon dit SON compte ; le filtre du second compte montre le sien, jamais celui de l’autre.
+            await choisirCompte(pg, 'vinted:222');
+            const B2 = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
+            await choisirCompte(pg, '');
+            dit(B['9201'] && B['9201'].compte === 'vinted:111' && B['9302'] && B['9302'].compte === 'vinted:222' && !!B2['9302'] && !B2['9201'] && Object.values(B2).every((a) => a.compte === 'vinted:222'), `S ${T} brouillons sous « À publier » : chacun dit SON compte, le filtre du second compte montre le sien, jamais celui de l’autre`, JSON.stringify({ tous: Object.values(B).map((a) => a.id + ':' + a.compte), filtre222: Object.values(B2).map((a) => a.id + ':' + a.compte) }));
             await segment(pg, tel, 'enligne');
           }
           if (tel) {

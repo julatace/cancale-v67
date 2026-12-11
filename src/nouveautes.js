@@ -30,6 +30,99 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
+  { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
+  { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (10 déc., ventes-email-plateformes — Julien : « je veux déjà que tu puisses lire le mail de la vente ») sans gabarit.
+  { id: 'ventes-email-plateformes', date: '2026-12-10', titre: 'Ventes lues dans tes e-mails', phrase: 'Vestiaire, Leboncoin ou eBay : la vente apparaît dès son e-mail.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite-paslu) Organisation pas lue : l'état vide v4 et « Réessayer », plus de phrase longue encadrée.
+  { id: 'v4-organisation-paslu', date: '2026-12-10', titre: 'Organisation : un échec dit plus court', phrase: 'Une phrase et « Réessayer » si rien n’est lu.', tab: 'organisation', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite-tvb) « Tout va bien ? » : plus de « Pourquoi ? » sur chaque ligne ; la ligne se déplie d'un toucher.
+  { id: 'v4-tvb-pourquoi', date: '2026-12-10', titre: 'Tout va bien : moins de « Pourquoi ? »', phrase: 'Touche une ligne pour lire sa raison.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite-masques) Masqués vide : l'état vide v4, une phrase courte, plus de « 0 achat masqué ».
+  { id: 'v4-masques-vide', date: '2026-12-10', titre: 'Masqués : un écran vide plus clair', phrase: 'Une icône et une phrase quand rien n’est masqué.', tab: 'masques', pour: 'tous', mode: 'tous' },
+  // (10 déc., favoris-envoi, ext. 5.598.0) Julien : « favori Vestiaire, j'appuie sur Envoyer et ça fait rien » — la confirmation restait sous la liste.
+  { id: 'favoris-vestiaire-envoi', date: '2026-12-10', titre: 'J’aime Vestiaire : « Envoyer » confirme à l’écran', phrase: 'La confirmation reste en bas, à portée de doigt.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (10 déc., ext. 5.597.0) Julien : « l'extension lit mal les ventes sur Vestiaire Collective » — liste « à expédier » lue en entier, vente finie, veille.
+  { id: 'ext-5597-ventes-vestiaire', date: '2026-12-10', titre: 'Ventes Vestiaire mieux lues', phrase: 'Une vente envoyée ou annulée n’est plus « à envoyer ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.
+  // (10 déc. après-midi — « des onglets pour chaque cas ; retour va avec litige ») la quatrième case, Achats et Ventes.
+  { id: 'ventes-quatre-cases', date: '2026-12-10', titre: 'Ventes : en cours, terminées, annulées, retours', phrase: 'Une case par cas ; les retours et les litiges ensemble.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'achats-trois-etats', date: '2026-12-10', titre: 'Achats : en cours, finalisés, annulés, retours', phrase: 'Un achat annulé n’est plus parmi les colis à retirer.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « Est-ce que tu as aussi mis le design sur l'ordi ? ») la v4 sobre sur l'ordinateur et l'iPad (≥ 760 px).
+  { id: 'v4-ordinateur', date: '2026-12-10', titre: 'Le nouveau design aussi sur l’ordinateur', phrase: 'Sombre et sobre sur ordinateur et iPad, boutons faciles à viser.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc. après-midi, argent-benefice) Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ».
+  { id: 'argent-graphiques', date: '2026-12-10', titre: 'Argent : ton bénéfice et un graphique', phrase: 'Ce que tu vends jour par jour, ta marge, mois au choix.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (10 déc., lot argent-benefice) Julien : « le bénéfice ici, l'argent généré au total et par plateforme ».
+  { id: 'argent-par-site', date: '2026-12-10', titre: 'Argent : ventes et bénéfice par site', phrase: 'Vinted, eBay, Leboncoin, Vestiaire, au mois et à l’année.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite) Communauté, Brancher VRM, Parrainage, Ma semaine… : la tête v4 (rond de retour, un seul titre).
+  { id: 'v4-pages-menu', date: '2026-12-10', titre: 'Les autres écrans au même dessin', phrase: 'Un rond pour revenir, un seul grand titre.', tab: 'communaute', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») un rond « grille » en haut de chaque onglet ouvre le Menu.
+  { id: 'menu-en-haut', date: '2026-12-10', titre: 'Le Menu revient en haut', phrase: 'Le rond grille en haut à droite ouvre tous les écrans.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., lot « Pop-ups v4 » — Julien : « fais un vrai pop-up beau ») la mise à jour de l'extension en dialogue v4.
+  { id: 'popups-v4', date: '2026-12-10', titre: 'Mise à jour de l’extension, plus claire', phrase: 'Tes versions dites, un bouton, trois étapes.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., extension-magnifique, ext. 5.594.0) Julien : « une extension magnifique […] on voit ce qu'elle a capté » — robot, Accueil d'un coup d'œil.
+  { id: 'extension-magnifique', date: '2026-12-10', titre: 'L’extension dit tout d’un coup d’œil', phrase: 'Lien avec VRM, comptes, ce qui est capté et ce qui reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « Fais un meilleur design pour le plus, quand on ajoute des photos ») le « + » et l'atelier photos en v4.
+  { id: 'plus-photos-v4', date: '2026-12-10', titre: 'Le « + » et tes photos, plus clairs', phrase: 'Chaque photo dit si elle est prête ; reprendre d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., nouveau-vendeur-parfait) docs/passation/2026-12-10-nouveau-vendeur.md : « Bien démarrer » en 4 étapes au plus, 3 pour eBay seul.
+  { id: 'bien-demarrer-court', date: '2026-12-10', titre: 'Bien démarrer : seulement les étapes utiles', phrase: 'Quatre étapes au plus ; eBay seul : trois, sans extension.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
+  { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».
+  { id: 'stock-v4-cases', date: '2026-12-09', titre: 'Stock : tes étagères en cases', phrase: 'Chaque paire dans sa case, « Posée en A4 » pour ranger.', titreArt: 'Stock : tes étagères en cases', phraseArt: 'Chaque article dans sa case, « Posé en A4 » pour ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (9 déc., maquettes v4 13-16, 07, 08, 10, 11, 49) Argent Année, Déclarer, Factures, Statistiques ; vente ouverte, comptoir.
+  { id: 'v4-argent-ventes-achats', date: '2026-12-09', titre: 'Argent, vente ouverte et comptoir redessinés', phrase: 'Année, Déclarer, Factures, Statistiques ; code de retrait en grand.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (9 déc., Julien : « que tout soit fluide ») docs/passation/2026-12-09-fluide.md : onglets revenus tels quels, tirer pour actualiser, hors ligne propre.
+  { id: 'fluide', date: '2026-12-09', titre: 'Plus fluide, comme une vraie app', phrase: 'Tirer pour actualiser, onglet retouché remonte, point gris hors ligne.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
+  { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot extension-v4) le design v4 dans toute l'extension : panneau, fenêtre de l'icône, écran plein, bandeaux.
+  { id: 'extension-v4', date: '2026-12-09', titre: 'L’extension prend le nouveau design', phrase: 'Extension 5.591.0 : sombre, sobre, un seul bouton blanc.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot vestiaire-vente-parfaite) Julien : « je veux que ça s'affiche en pop-up quand j'ouvre VRM », bordereau dans Ventes.
+  { id: 'vente-arrivee-vestiaire', date: '2026-12-09', titre: 'Ta vente Vestiaire s’ouvre à l’arrivée', phrase: 'Photo, prix, N° et bordereau à imprimer, en un toucher.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., Julien sur Aujourd'hui v4 : « bug visuel, et tu peux ajouter des infos ») ce mois, bénéfice, par site, l'essentiel en liste.
+  { id: 'v4-aujourdhui-infos', date: '2026-12-09', titre: 'Aujourd’hui : ce mois, bénéfice, par site', phrase: 'Colis, offres et annonces en ligne d’un coup d’œil.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-lot-boite-defauts) eBay : vendre un lot, boîte et accessoires, défauts en tête — docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
+  { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., atelier-publier, ext. 5.589 vintedfile) Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier ».
+  { id: 'atelier-publier', date: '2026-12-09', titre: 'Publier sur plusieurs sites d’un bouton', phrase: 'Depuis l’atelier : « En ligne » seulement quand l’annonce est vue.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., litige-assistant) Julien : « la date limite, les preuves, et pas à pas jusqu'à la remise en stock ».
+  { id: 'litige-assistant', date: '2026-12-09', titre: 'Litige ou retour : l’assistant pas à pas', phrase: 'Date limite, preuves rassemblées, puis retour en stock sous son N°.', tab: 'litiges', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
+  { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
+  { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., v4) Messages, une conversation, Favoris, E-mails et Retours au dessin des maquettes v4 (téléphone).
+  { id: 'v4-messages', date: '2026-12-09', titre: 'Messages, e-mails et retours redessinés', phrase: 'Listes nettes, le reste dans le « ⋯ ».', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (9 déc., maquettes v4 23, 25-45, 54 validées) Le Menu, Paramètres et Mes comptes au dessin v4.
+  { id: 'v4-parametres', date: '2026-12-09', titre: 'Paramètres et Menu redessinés', phrase: 'Une liste, huit rubriques, vos comptes avec leur photo.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
+  { id: 'ebay-reglages-vente', date: '2026-12-09', titre: 'eBay : retours, acheteurs à risque, enchères', phrase: 'Réglés d’un toucher ; une enchère jamais sous ton plancher.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
+  { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
+  { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».
+  { id: 'ext-5586-avatars', date: '2026-12-09', titre: 'Photo de profil Leboncoin et Vestiaire', phrase: 'Lue au passage sur leurs pages.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot resume-soir-20h) Julien : « une seule notification le soir à 20 h : 3 colis à déposer demain · 2 à retirer ».
+  { id: 'resume-soir-20h', date: '2026-12-09', titre: 'Le soir à 20 h : demain en bref', phrase: 'Colis à déposer et à retirer, seulement s’il y en a.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ext. 5.584 — Julien : « colis Colissimo déposé, encore marqué à déposer ») n° relu dans l'e-mail de SON bordereau.
+  { id: 'colis-depose-colissimo', date: '2026-12-09', titre: 'Colissimo déposé : la vente part seule', phrase: 'Le n° de suivi de son bordereau relie l’e-mail La Poste.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « Je ne dois avoir aucun ancien design ») Messages, Paramètres, Argent et les codes d'Achats au dessin v3.
+  { id: 'v3-derniers-ecrans', date: '2026-12-08', titre: 'Messages et Paramètres au même dessin', phrase: 'Titre dans la barre, pilules, code de retrait net.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».
+  { id: 'ext-5583-fiable', date: '2026-12-08', titre: 'Extension : écran libéré, envois plus sûrs', phrase: 'L’écran part à la fin ; reste et heure de fin affichés.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « mets aussi les annulés avec ceux qui n'ont pas été récupérés ») Un bloc pour l'argent qui revient.
+  { id: 'achats-annules-retours', date: '2026-12-08', titre: 'Annulés et retours, un seul bloc', phrase: 'Annulés et colis repartis, avec leur remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « vas-y applique ça ») Achats : compteurs, colis par point, code en plaque, Argent à revenir en bas.
+  { id: 'achats-v3-maquette', date: '2026-12-08', titre: 'Achats : tes colis par point relais', phrase: 'Compteurs en haut, code en plaque, QR à côté.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., onglets v3 validés par Julien) Pilules à contour, actif plein d'encre, barre du haut opaque, rien ne bouge.
+  { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
+  { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
@@ -81,6 +174,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
+  // (7 déc., ext. 5.566.0) docs/passation/historique-vinted-extension.md : notifications d'offre bloquée et d'agent une fois,
+  // dans sa langue, au nom du compte ; île « VRM a capté » traduite ; pastille de vérification seulement pendant une action.
+  { id: 'extension-notifs-5566', date: '2026-12-07', titre: 'Notifications de l’extension : une fois, plus claires', phrase: 'Le compte, l’article et quoi régler, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.568, Julien 18:34 : « Pause Vinted 403 » au 1er favori, « ça ouvre des onglets ») les favoris partent comme
   // l'outil observé : un seul onglet vinted.fr (le sien, aucun ouvert), la même suite de requêtes, le refus de Vinted noté pour en prouver la cause.

@@ -928,6 +928,13 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     const ml = {}, idsL = new Set(); ordre.forEach((j, n) => { const a = String(2960000000 + n); ml[a] = 'k' + fiches[j].marqueId; idsL.add(a); });
     const l = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: ml }, presentes: { leboncoin: idsL } });
     r.lbc = l.filter((x) => ml[x.id] === 'k' + x.fiche.marqueId).length + '/' + l.length;
+    // (9 déc., filigrane-v2) eBay : 50 annonces aux photos identiques, chacune la marque d'UN dossier ⇒ chacune SON dossier ;
+    // une annonce absente des annonces lues, ou deux annonces au même identifiant ⇒ rien.
+    const me = {}, idsE = new Set(); ordre.forEach((j, n) => { const a = String(123400000000 + n); me[a] = 'k' + fiches[j].marqueId; idsE.add(a); });
+    const le = E.liaisonsParMarque({ fiches, marquesSites: { ebay: me }, presentes: { ebay: idsE } });
+    r.ebay = le.filter((x) => x.site === 'ebay' && me[x.id] === 'k' + x.fiche.marqueId).length + '/' + le.length;
+    r.ebayAbsente = E.liaisonsParMarque({ fiches, marquesSites: { ebay: { '123499999999': 'k' + fiches[0].marqueId } }, presentes: { ebay: new Set() } }).length;
+    r.ebayDouble = E.liaisonsParMarque({ fiches, marquesSites: { ebay: { '123400000001': 'k' + fiches[0].marqueId, '123400000002': 'k' + fiches[0].marqueId } }, presentes: { ebay: new Set(['123400000001', '123400000002']) } }).length;
     r.lbcDouble = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: { '2960000001': 'k' + fiches[0].marqueId, '2960000002': 'k' + fiches[0].marqueId } }, presentes: { leboncoin: new Set(['2960000001', '2960000002']) } }).length;
     // (marque-cle-extension) Deux fiches ouvertes au MÊME identifiant (deux appareils, une copie) ⇒ ni Vinted ni Leboncoin ne relient.
     const jum = [{ ...fiches[0], id: 'j1', numero: '900' }, { ...fiches[0], id: 'j2', numero: '901' }];
@@ -939,8 +946,8 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     console.log(JSON.stringify(r));`;
   let r = null;
   try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
-  r && r.vinted === '50/0' && r.lbc === '50/50' && !r.inconnu && !r.nombre && r.lbcDouble === 0 && !r.jumVinted && r.jumLbc === 0
-    ? ok('marque à clé : 50 dossiers identiques, 50 annonces Vinted + 50 Leboncoin ⇒ chacune SON dossier par l\'identifiant ; code inconnu, nombre nu, code en double, identifiant porté par deux fiches ⇒ rien')
+  r && r.vinted === '50/0' && r.lbc === '50/50' && r.ebay === '50/50' && r.ebayAbsente === 0 && r.ebayDouble === 0 && !r.inconnu && !r.nombre && r.lbcDouble === 0 && !r.jumVinted && r.jumLbc === 0
+    ? ok('marque à clé : 50 dossiers identiques, 50 annonces Vinted + 50 Leboncoin + 50 eBay ⇒ chacune SON dossier par l\'identifiant ; code inconnu, nombre nu, code en double, identifiant porté par deux fiches ⇒ rien')
     : nok('la marque à clé doit relier CETTE annonce à SON dossier, jamais un autre', JSON.stringify(r));
   r && r.sansRien === 0 && r.aPoster === 50 && r.numerosIntacts
     ? ok('sans marque ni référence : rien relié, les 50 restent « à poster », aucun N° touché')

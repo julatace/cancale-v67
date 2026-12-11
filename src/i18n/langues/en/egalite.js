@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Full item sheet",
   "egalite.pasSu": "VRM couldn't read your listings — nothing is lost, the reading failed.",
   "egalite.videRecherche": "No listing matches.",
-  "egalite.vide.enligne": "No live listing read yet. Open your site with the extension: your listings will show up here.",
+  "egalite.vide.enligne": "No live listings yet.",
   "egalite.vide.apublier": "Nothing to list.",
   "egalite.vide.dorment": "No listing is sleeping.",
   "egalite.vide.vendues": "No sold listing read.",
@@ -130,5 +130,12 @@ export default {
   "egm.prixSites": "Price everywhere",
   "egm.relierSurs": "Link across sites",
   "egm.avance": "Advanced",
-  "egm.avanceSous": {"one": "{n} more action", "other": "{n} more actions"}
+  "egm.avanceSous": {"one": "{n} more action", "other": "{n} more actions"},
+  "egm.mini.titre": "Minimum price · {n} to set",
+  "egm.mini.pasSu": "Minimum price · —",
+  "egm.mini.liste": "List",
+  "egm.mini.unParUn": "One by one",
+  "egm.mini.aConfirmer": {"one": "{n} to confirm", "other": "{n} to confirm"},
+  "egm.mini.pourquoi": "Why",
+  "egm.mini.aConfirmerPourquoi": "Read more than 24 h ago: neither counted nor listed. Open your wardrobe on vinted.fr to read them again."
 };

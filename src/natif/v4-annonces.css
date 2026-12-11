@@ -1,0 +1,281 @@
+/* ── src/natif/v4-annonces.css — ANNONCES AU TÉLÉPHONE, LA MAQUETTE v4 (9 déc., validée par Julien) ─────────────────────────────
+   Maquettes 02 Annonces, 03 Filtres, 04 « ⋯ », 05 fiche d'un article, 24 Compte, 47 Republier, 48 Recherche — chaque nombre en
+   est recopié (v4-maquettes/scripts/lib.cjs) : liste rayon 22 padding 0 16, rangée 13 + 50 + 13, vignette 50 rayon 14, titre 16/600,
+   méta 13 gris, plaque N° 12 mono (4 6, rayon 6, surface 2) ; champ 40 rayon 20 ; pilules 36 ; feuille rayon 30, poignée 36 × 5,
+   titre 22/700, rangées 54 (icône 30 rayon 9), interrupteur 51 × 31 ; bouton blanc 54. Couleurs : les jetons `--n-v3-*` seulement.
+   Même couche que la v4 (`vrm-v3`, la première déclarée) et le même cran (`:root:root body`) : ses règles passent devant. */
+
+@layer vrm-v3 {
+
+/* ═══ Les pièces des feuilles (AnnoncesV4.jsx) ═══ */
+:root:root body .n-v4a-lab { margin: 0 0 10px !important; font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; }
+:root:root body .n-v4a-g { display: grid !important; margin: 0 0 28px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+:root:root body .n-v4a-r { appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 13px !important;
+  width: 100% !important; min-height: 54px !important; margin: 0 !important; padding: 8px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; text-align: left !important; -webkit-tap-highlight-color: transparent !important; }
+:root:root body .n-v4a-r + .n-v4a-r { border-top: 1px solid var(--n-v3-trait) !important; }
+:root:root body button.n-v4a-r { cursor: pointer !important; }
+:root:root body button.n-v4a-r:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; border-radius: 8px !important; }
+:root:root body .n-v4a-r.is-eteint { opacity: .45 !important; cursor: default !important; }
+:root:root body .n-v4a-ic, :root:root body .n-v4a-site { box-sizing: border-box !important; display: grid !important; place-items: center !important; flex: none !important; width: 30px !important; height: 30px !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-site { font: 700 13px/1 var(--n-police) !important; }
+:root:root body .n-v4a-ico { fill: none !important; stroke: currentColor !important; stroke-width: 1.7 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+:root:root body .n-v4a-t { flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4a-val { flex: none !important; max-width: 55% !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .n-v4a-chev { flex: none !important; width: 8px !important; height: 14px !important; fill: none !important; stroke: var(--n-v3-faible) !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+:root:root body .n-v4a-ok { flex: none !important; color: var(--n-v3-encre) !important; stroke-width: 2.2 !important; }
+:root:root body .n-v4a-sw { position: relative !important; flex: none !important; width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; }
+:root:root body .n-v4a-sw::after { content: "" !important; position: absolute !important; top: 3px !important; left: 3px !important; width: 25px !important; height: 25px !important; border-radius: 50% !important; background: var(--n-v3-gris) !important; }
+:root:root body .n-v4a-sw.on { background: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-sw.on::after { left: 23px !important; background: var(--n-v3-fond) !important; }
+:root:root body .n-v4a-pilules { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 0 0 22px !important; }
+:root:root body .n-v4a-pilule { appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important;
+  border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important;
+  color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; }
+:root:root body .n-v4a-pilule.on { background: var(--n-v3-actif) !important; background-clip: padding-box !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root:root body .n-v4a-pilule:disabled { opacity: .45 !important; cursor: default !important; }
+:root:root body .n-v4a-pilule:focus-visible, :root:root body .n-v4a-lien:focus-visible, :root:root body .n-v4a-plein:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .n-v4a-lien { appearance: none !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--n-v3-gris) !important; font: 500 16px/20px var(--n-police) !important; cursor: pointer !important; }
+:root:root body .n-v4a-plein { appearance: none !important; box-sizing: border-box !important; position: relative !important; display: block !important; width: 100% !important; height: 54px !important; margin: 0 !important; padding: 0 20px !important;
+  border: 0 !important; border-radius: 27px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; box-shadow: none !important; cursor: pointer !important; }
+:root:root body .n-v4a-plein:disabled, :root:root body .n-v4a-plein.is-eteint { opacity: .35 !important; cursor: default !important; }
+:root:root body .n-v4a-plein-txt { position: absolute !important; left: 50% !important; top: 50% !important; translate: -50% -50% !important; display: flex !important; align-items: center !important; gap: 10px !important; max-width: calc(100% - 40px) !important; white-space: nowrap !important; overflow: hidden !important; color: inherit !important; }
+:root:root body .n-v4a-plein-txt .n-v4a-ico { width: 19px !important; height: 19px !important; stroke-width: 1.9 !important; }
+
+/* La feuille de la maquette : fond entre la page et la carte (#121215), rayon 30, padding 10 22 34, poignée 36 × 5, titre 22/700 à
+   gauche, rond ✕ de 38 (fond carte) à droite. */
+:root:root body .n-feuille.n-v4a-feuille { border: 0 !important; border-radius: 30px 30px 0 0 !important; background: color-mix(in srgb, var(--n-v3-fond) 55%, var(--n-v3-surface)) !important; box-shadow: none !important; }
+:root:root body .n-v4a-feuille .n-feuille-tete { padding: 10px 22px 0 !important; background: transparent !important; border: 0 !important; }
+:root:root body .n-v4a-feuille .n-feuille-poignee { height: 44px !important; min-height: 44px !important; padding: 0 0 39px !important; margin: 0 auto !important; }   /* (10 déc., bugs iPhone) 44 de haut au doigt (elle était à 23) ; posée en absolu sous la barre du titre : rien ne bouge */
+:root:root body .n-v4a-feuille .n-feuille-poignee-trait { width: 36px !important; height: 5px !important; border-radius: 3px !important; background: var(--n-v3-split-3) !important; }
+:root:root body .n-v4a-feuille .n-feuille-barre { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 44px !important; margin: 0 0 22px !important; padding: 0 !important; }
+:root:root body .n-v4a-feuille .n-feuille-gauche { display: none !important; }
+:root:root body .n-v4a-feuille .n-feuille-titre { order: -1 !important; margin: 0 !important; text-align: left !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-feuille .n-feuille-croix { position: relative !important; width: 44px !important; height: 44px !important; margin: 0 -3px 0 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: none !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-feuille .n-feuille-croix::before { content: "" !important; position: absolute !important; inset: 3px !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-v4a-feuille .n-feuille-croix > * { position: relative !important; z-index: 1 !important; width: 18px !important; height: 18px !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps { padding: 0 22px 34px !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps > .n-v4a-g:last-child { margin-bottom: 0 !important; }
+
+/* ═══ 02 Annonces au téléphone ═══ */
+/* (11 déc., bugs-ordi) Jusqu'à 1023 px : sous 1024, Annonces.jsx rend la LISTE du téléphone (useOrdinateur) ; entre 760 et 1023
+   (iPad 820) elle restait sans ces règles — cœurs géants posés sur les prix. La règle suit le rendu. */
+@media (max-width: 1023px) {
+  /* le champ : 40, rayon 20, fond carte, la loupe 17 grise ; 18 sous lui, puis les pilules */
+  :root:root body [data-ad-v4] .n-page-recherche { padding: 24px 22px 18px !important; margin: 0 !important; }
+  :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
+  :root:root body [data-ad-v4] .n-page-recherche .n-recherche input { font: 400 16px/20px var(--n-police) !important; /* (10 déc.) 16 px : sous 16, Safari zoome au toucher (scripts/tests/iphone.cjs) */ color: var(--n-v3-encre) !important; }
+  :root:root body [data-ad-v4] .n-page-recherche .n-recherche input::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
+  :root:root body [data-ad-v4] .n-page-recherche .n-recherche svg { width: 17px !important; height: 17px !important; color: var(--n-v3-gris) !important; }
+  :root:root body [data-ad-v4] [data-ad-v4-pilules] { padding-top: 4px !important; padding-bottom: 32px !important; }
+  :root:root body .n-v4a-col { display: block !important; padding: 0 22px !important; }
+  /* la liste : UN bloc carte (rayon 22, padding 0 16), une rangée = 13 + 50 + 13, le filet dans la rangée (hauteur fixe 76) */
+  :root:root body .n-v4a-liste { margin: 0 22px 28px !important; padding: 0 16px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
+  :root:root body .n-v4a-liste .n-ar { height: 76px !important; }
+  /* la carte, c'est .n-v4a-liste : la grille dedans (v4.css la dessine aussi en carte) n'ajoute ni marge ni fond */
+  :root:root body .vrm-main:not([data-espace="autres"]) .n-v4a-liste .n-ad-section .n-inv-grille.n-inv-liste, :root:root body .vrm-main .n-v4a-liste .n-inv-grille { margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  /* le filet de la maquette (`.ligne{border-top}`) : toute la largeur de la carte, rien de décalé */
+  :root:root body .n-v4a-liste .n-inv-case + .n-inv-case .n-ar::before { left: 0 !important; right: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; }
+  :root:root body .n-v4a-liste .n-ar-glisse { background: var(--n-v3-surface) !important; }
+  :root:root body .n-v4a-liste .n-ar-corps { gap: 14px !important; height: 76px !important; padding: 13px 0 !important; background: transparent !important; }
+  :root:root body .n-v4a-liste .n-ar-photo, :root:root body .n-v4a-liste .n-ar-photo :is(img, .n-vignette, span) { width: 50px !important; height: 50px !important; min-width: 50px !important; border-radius: 14px !important; }
+  :root:root body .n-v4a-liste .n-ar-titre { font: 600 16px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-encre) !important; -webkit-line-clamp: 1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; }
+  :root:root body .n-v4a-liste .n-ar-meta { display: flex !important; align-items: center !important; gap: 8px !important; height: 20px !important; margin-top: 3px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; }
+  :root:root body .n-v4a-liste .n-ar-meta .n-v3-n { flex: none !important; min-width: 0 !important; }
+  :root:root body .n-v4a-liste .n-ar-v4-lieu { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-v4a-liste .n-ar-v4-droite { display: flex !important; flex-direction: column !important; align-items: flex-end !important; flex: none !important; margin-left: 8px !important; }
+  :root:root body .n-v4a-liste .n-ar-v4-droite .n-ar-prix { font: 600 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+  :root:root body .n-v4a-liste .n-ar-v4-fav { display: flex !important; align-items: center !important; gap: 4px !important; height: 17px !important; margin-top: 3px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-v4a-liste .n-ar-v4-fav .n-v4a-ico { width: 15px !important; height: 15px !important; stroke-width: 1.7 !important; }
+  /* le squelette a la forme de la rangée : même gouttière (celle de la carte), même fond, vignette 50 rayon 14 */
+  :root:root body .n-v4a-liste .n-ar-os { height: 76px !important; padding: 0 !important; gap: 14px !important; background: transparent !important; }
+  :root:root body .n-v4a-liste .n-ar-os .n-ar-os-photo { width: 50px !important; height: 50px !important; flex: none !important; border-radius: 14px !important; }
+}
+
+/* ── 48 « Tout sur le N° » (src/ecrans/Loupe.jsx) : titre 28/700 et plaque 30 mono, « taille · rangement » 15 gris, puis les groupes ── */
+:root:root body .vrm-tout-num.v4l { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+:root:root body .v4l-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 24px !important; }
+:root:root body .v4l-tete-t { min-width: 0 !important; }
+:root:root body .v4l-titre { margin: 0 !important; font: 700 28px/34px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .v4l-sous { margin: 2px 0 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .v4l-plaque { flex: none !important; }
+:root:root body .v4l-plaque .n-plaque-prefixe { display: none !important; }
+:root:root body .v4l-plaque .n-plaque:not([data-n-doublon]) { font: 700 30px/1 ui-monospace, Menlo, monospace !important; padding: 14px 18px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; border: 0 !important; box-shadow: none !important; letter-spacing: .04em !important; }
+:root:root body .v4l-plaque .n-plaque :is(.n-plaque-numero) { font: inherit !important; }
+:root:root body .v4l .v4l-t { flex: 1 !important; min-width: 0 !important; display: block !important; }
+:root:root body .v4l .v4l-tt { display: block !important; font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .v4l .v4l-d { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .v4l .v4l-chev { flex: none !important; font-size: 20px !important; line-height: 1 !important; color: var(--n-v3-faible) !important; }
+:root:root body .v4l .v4l-note { margin: 0 0 16px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .v4l .v4l-double { margin: 0 0 16px !important; font: 600 13px/18px var(--n-police) !important; }
+:root:root body .v4l .v4l-lien { display: block !important; min-height: 44px !important; padding: 0 !important; border: 0 !important; background: none !important; color: inherit !important; text-decoration: underline !important; font: inherit !important; cursor: pointer !important; }
+:root:root body .v4l .v4l-lien:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+
+/* ── 47 Republier (src/ecrans/Republier.jsx, l'atelier) au téléphone : la page entière sur le fond v4, grand titre, la liste en UNE carte
+   (rangées 76, vignette 50 rayon 14, coche ronde à droite de la maquette rendue par la case native ronde), champs à 40 rayon 20. ── */
+@media (max-width: 759px) {
+  :root:root body [data-republier] { max-width: none !important; max-height: 100dvh !important; height: 100dvh !important; border-radius: 0 !important; background: var(--n-v3-fond) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-republier] > div:first-of-type { border-bottom: 0 !important; padding: 14px 22px 10px !important; }
+  :root:root body [data-republier] > div:first-of-type > div:first-child > div:first-child { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-republier] [data-republier-avancee] { border-bottom: 0 !important; padding: 10px 22px !important; background: var(--n-v3-fond) !important; }
+  :root:root body [data-republier] > div:last-of-type { padding: 12px 22px 24px !important; gap: 16px !important; }
+  :root:root body [data-republier] input:not([type]), :root:root body [data-republier] input[type="text"], :root:root body [data-republier] input[type="search"], :root:root body [data-republier] select {
+    height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; padding: 0 15px !important; font: 400 16px/20px var(--n-police) !important; box-shadow: none !important; }
+  :root:root body [data-republier] [data-republier-tout], :root:root body [data-republier] [data-republier-rien] { min-height: 44px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; font: 500 15px/20px var(--n-police) !important; }
+  :root:root body [data-republier] [data-republier-liste] { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; padding: 0 16px !important; }
+  :root:root body [data-republier] [data-republier-paire] { min-height: 76px !important; padding: 13px 0 !important; gap: 14px !important; border: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; background: transparent !important; flex-direction: row-reverse !important; align-items: center !important; }
+  :root:root body [data-republier] [data-republier-paire]:first-child { border-top: 0 !important; }
+  :root:root body [data-republier] [data-republier-paire] > span:nth-of-type(1) { width: 50px !important; height: 50px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; }
+  :root:root body [data-republier] [data-republier-paire] > span:nth-of-type(2) > span:first-child { font: 600 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-republier] [data-republier-paire] > span:nth-of-type(2) > span + span { font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; margin-top: 3px !important; }
+  :root:root body [data-republier] [data-republier-paire] > input[type="checkbox"] { appearance: none !important; -webkit-appearance: none !important; width: 26px !important; height: 26px !important; margin: 0 !important; border-radius: 50% !important; border: 2px solid var(--n-v3-faible) !important; background: transparent !important; flex: none !important; }
+  :root:root body [data-republier] [data-republier-paire] > input[type="checkbox"]:checked { border-color: var(--n-v3-encre) !important; background: var(--n-v3-encre) !important; box-shadow: inset 0 0 0 5px var(--n-v3-surface) !important; }
+  :root:root body [data-republier] [data-republier-paire] > input[type="checkbox"]:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+}
+
+/* ── 05 Fiche d'un article (src/natif/ecrans/Fiche.jsx) au téléphone : la photo 230 rayon 24 dans la gouttière de 22, titre 28/700,
+   sections en cartes v4 (rayon 22, sans bordure). ── */
+@media (max-width: 759px) {
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-galerie { margin: 0 22px 22px !important; background: transparent !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-cadre { border-radius: 24px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-defile { aspect-ratio: auto !important; height: 230px !important; max-height: 230px !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-photo { height: 230px !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-infos { padding: 0 22px !important; }
+  :root:root body .n-fiche .nf-titre { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-fiche .nf-section-titre { font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; margin: 0 0 10px !important; }
+  :root:root body .n-fiche :is(.nf-tableau, .nf-sites, .nf-frise) { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+}
+}
+
+/* ── 05 Fiche v4 au téléphone (Fiche.jsx, rendu `!ordi`, `.n-v4f`) : la barre en ronds 44 (retour · partager, « ⋯ »), la photo 230
+   rayon 24, « Modèle » 28/700 et « Marque · taille · âge » 15 gris, la plaque 30 mono à droite, les cases Prix / Achat, les sites. ── */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body .n-poussee.n-v4f { background: var(--n-v3-fond) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-v4f .n-barre-titre { display: flex !important; justify-content: space-between !important; align-items: center !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: calc(var(--n-haut-sur) + 8px) 22px 14px !important; min-height: calc(var(--n-haut-sur) + 66px) !important; }
+  :root:root body .n-v4f .n-barre-titre::before { background: var(--n-v3-fond) !important; border-bottom-color: transparent !important; }
+  :root:root body .n-v4f .n-barre-gauche, :root:root body .n-v4f .n-barre-droite { display: flex !important; align-items: center !important; }
+  :root:root body .n-v4f .n-barre-centre { display: none !important; }
+  :root:root body .n-v4f .n-barre-retour { width: 44px !important; height: 44px !important; min-width: 44px !important; padding: 0 !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; justify-content: center !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-v4f .n-barre-retour-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; }
+  :root:root body .n-v4f .n-v4f-ronds { display: flex !important; gap: 10px !important; }
+  :root:root body .n-v4f .n-v4f-rond { width: 44px !important; height: 44px !important; border-radius: 50% !important; border: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; cursor: pointer !important; }
+  :root:root body .n-v4f .n-v4f-rond:disabled { opacity: .4 !important; cursor: default !important; }
+  :root:root body .n-v4f .n-v4f-rond:focus-visible, :root:root body .n-v4f .n-barre-retour:focus-visible, :root:root body .n-v4f .n-v4f-photo:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+  :root:root body .n-v4f .n-v4f-rond .n-v4a-ico { stroke: currentColor !important; }
+  :root:root body .n-v4f .n-v4f-corps { padding: 4px 22px 40px !important; }
+  :root:root body .n-v4f .n-v4f-photo { display: block !important; width: 100% !important; height: 230px !important; padding: 0 !important; border: 0 !important; border-radius: 24px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; margin: 0 0 26px !important; cursor: zoom-in !important; }
+  :root:root body .n-v4f .n-v4f-photo .n-v4-vig { width: 100% !important; height: 230px !important; border-radius: 24px !important; }
+  :root:root body .n-v4f .n-v4f-photo .n-v4-vig img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  :root:root body .n-v4f .n-v4f-tete { display: flex !important; align-items: flex-start !important; gap: 14px !important; min-height: 58px !important; margin: 0 0 26px !important; }
+  :root:root body .n-v4f .n-v4f-tete-t { flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .n-v4f .n-v4f-titre { margin: 0 !important; font: 700 28px/34px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; overflow-wrap: anywhere !important; }
+  :root:root body .n-v4f .n-v4f-sous { margin: 6px 0 0 !important; height: 20px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-v4f .n-v4f-plaque { flex: 0 0 auto !important; }
+  :root:root body .n-v4f .n-v4f-plaque .n-plaque:not([data-n-doublon]) { min-width: 74px !important; height: 58px !important; padding: 0 16px !important; border: 0 !important; border-radius: 16px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; font: 700 30px/58px var(--n-police) !important; box-shadow: none !important; }
+  :root:root body .n-v4f .n-v4f-plaque .n-plaque > :not(:last-child) { display: none !important; }
+  :root:root body .n-v4f .n-v4-duo { margin: 0 0 28px !important; }
+  :root:root body .n-v4f .n-v4f-publier { color: var(--n-v3-encre) !important; }
+  /* (10 déc., bugs iPhone) Le bloc « Actions » d'une fiche ouverte depuis Achats (`data-fiche-actions`) : quand sa ligne est vide
+     (aucun geste à proposer), il restait une barre vide de 24 px à l'ardoise d'avant (#2E3339). Vide ⇒ rien ; plein ⇒ la carte v4. */
+  :root:root body .n-v4f .n-herite[data-fiche-actions]:has(> [data-fiche-actions-ligne]:empty) { display: none !important; }
+  :root:root body .n-v4f .n-herite[data-fiche-actions] { background: var(--n-v3-surface) !important; }
+}
+}
+
+/* ── 47 Republier v4, l'étape du choix au téléphone (Republier.jsx, `v4`) : rond retour 44, « Republier » 34/700, deux pilules 44,
+   le bouton blanc, la liste en carte (rangées 76 : vignette 50, « Modèle · taille », plaque N° + âge, coche ronde), Espacement et Photos. ── */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body [data-republier] > .v4r-tete { display: block !important; padding: 8px 22px 0 !important; flex-shrink: 0 !important; }
+  :root:root body [data-republier] .v4r-rond { width: 44px !important; height: 44px !important; border-radius: 50% !important; border: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; cursor: pointer !important; }
+  :root:root body [data-republier] .v4r-rond .n-v4a-ico { stroke: currentColor !important; }
+  :root:root body [data-republier] .v4r-titre { margin: 22px 0 6px !important; font: 700 34px/40px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-republier] .v4r-pilules { display: flex !important; gap: 10px !important; flex-wrap: nowrap !important; min-height: 44px !important; }
+  :root:root body [data-republier] .v4r-pilule { display: flex !important; align-items: center !important; gap: 8px !important; min-height: 44px !important; max-width: 60% !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; box-shadow: none !important; cursor: pointer !important; }
+  :root:root body [data-republier] .v4r-pilule:disabled { opacity: .5 !important; cursor: default !important; }
+  :root:root body [data-republier] .v4r-pilule-t { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body [data-republier] .v4r-chevron { width: 12px !important; height: 8px !important; flex: none !important; fill: none !important; stroke: var(--n-v3-gris) !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+  :root:root body [data-republier] :is(.v4r-pilule, .v4r-rond, .v4r-champ):focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+  :root:root body [data-republier] .n-v4-plein { margin: 6px 0 4px !important; }
+  :root:root body [data-republier] .v4r-liste { display: block !important; }
+  :root:root body [data-republier] .v4r-vide { margin: 0 !important; padding: 18px 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body [data-republier] label.v4r-r { display: flex !important; flex-direction: row !important; cursor: pointer !important; opacity: 1 !important; }
+  :root:root body [data-republier] label.v4r-r[data-republier-bloque] { opacity: .55 !important; cursor: default !important; }
+  :root:root body [data-republier] .v4r-corps { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; }
+  :root:root body [data-republier] .v4r-t { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body [data-republier] .v4r-d { display: flex !important; align-items: center !important; gap: 8px !important; height: 24px !important; margin-top: 4px !important; white-space: nowrap !important; overflow: hidden !important; }
+  :root:root body [data-republier] .v4r-num { display: inline-block !important; min-width: 26px !important; height: 24px !important; padding: 0 7px !important; border-radius: 7px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; font: 700 14px/24px var(--n-police) !important; text-align: center !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body [data-republier] .v4r-age { overflow: hidden !important; text-overflow: ellipsis !important; color: var(--n-v3-gris) !important; font: 400 14px/24px var(--n-police) !important; }
+  :root:root body [data-republier] label.v4r-r > input.v4r-coche { width: 26px !important; height: 26px !important; }
+  :root:root body [data-republier] label.v4r-r > input.v4r-coche:checked { border-color: var(--n-v3-encre) !important; background: var(--n-v3-encre) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat !important; box-shadow: none !important; }
+  :root:root[data-theme="dark"] body [data-republier] label.v4r-r > input.v4r-coche:checked { border-color: var(--n-v3-encre) !important; background: var(--n-v3-encre) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat !important; box-shadow: none !important; }
+  :root:root body [data-republier] [data-republier-pied="v4"] { display: none !important; }
+  :root:root body .v4r-feuille { display: flex !important; flex-direction: column !important; gap: 14px !important; }
+  :root:root body .v4r-compte { display: block !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .v4r-note { margin: 8px 0 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .v4r-champ { min-height: 44px !important; width: 100% !important; padding: 0 14px !important; border: 0 !important; border-radius: 14px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; }
+}
+}
+
+/* ── 47 bis : la sélection d'un geste au téléphone (Annonces.jsx `selV4`, Republier depuis « ⋯ ») — la maquette 47. ── */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body .n-v4a-sel { background: var(--n-v3-fond) !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-barre { display: flex !important; align-items: center !important; padding: calc(var(--n-haut-sur) + 8px) 22px 0 !important; min-height: calc(var(--n-haut-sur) + 52px) !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-barre::before { background: var(--n-v3-fond) !important; border-bottom-color: transparent !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-rond { width: 44px !important; height: 44px !important; border-radius: 50% !important; border: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; cursor: pointer !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-rond .n-v4a-ico { stroke: currentColor !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-titre { margin: 22px 22px 22px !important; padding: 0 !important; font: 700 34px/40px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-v4a-sel .n-page-contenu { padding: 0 0 24px !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-pilules { display: flex !important; gap: 10px !important; margin: 0 22px 22px !important; min-height: 44px !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-pilule { display: flex !important; align-items: center !important; gap: 8px !important; min-height: 44px !important; max-width: 62% !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; box-shadow: none !important; cursor: pointer !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-pilule:disabled { cursor: default !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-t { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-chev { width: 12px !important; height: 8px !important; flex: none !important; fill: none !important; stroke: var(--n-v3-gris) !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+  :root:root body .n-v4a-sel :is(.n-v4a-sel-pilule, .n-v4a-sel-rond):focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+  :root:root body .n-v4a-sel .n-v4-plein { margin: 0 22px 26px !important; width: auto !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-segments { margin: 0 0 18px !important; padding-inline: 22px !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-lancer { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-raison { margin: -16px 22px 18px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; text-align: center !important; }
+  :root:root body .n-v4a-sel .n-v4a-liste { margin-bottom: 26px !important; }
+  :root:root body .n-v4a-sel .n-ar-corps { display: flex !important; }
+  :root:root body .n-v4a-sel .n-ar-coche { order: 9 !important; width: 26px !important; height: 26px !important; margin: 0 0 0 12px !important; border-radius: 50% !important; flex: none !important; display: grid !important; place-items: center !important; border: 2px solid var(--n-v3-faible) !important; background: transparent !important; color: var(--n-v3-fond) !important; }
+  :root:root body .n-v4a-sel .n-ar-coche[data-ad-coche="1"] { border-color: var(--n-v3-encre) !important; background: var(--n-v3-encre) !important; }
+  :root:root body .n-v4a-sel .n-ar-v4-droite { display: none !important; }
+  :root:root body .n-v4a-sel .n-v4a-g { margin: 0 22px !important; }
+}
+}
+
+/* (9 déc.) Les pilules, ronds et la photo passent par les boutons natifs (audit-boutons-natifs) : leur bloc ne casse pas la rangée. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body :is(.n-v4a-sel-pilules, .v4r-pilules) > .n-bouton-bloc:not([data-n-bloc="contenu"]) { display: flex !important; flex: 0 1 auto !important; width: auto !important; min-width: 0 !important; max-width: 62% !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) { max-width: 100% !important; justify-content: flex-start !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) > .n-bouton-libelle { display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; overflow: hidden !important; }
+  :root:root body .n-v4f .n-v4f-corps > .n-bouton-bloc { display: block !important; width: 100% !important; margin: 0 0 26px !important; }
+  :root:root body .n-v4f .n-v4f-photo { margin: 0 !important; min-height: 230px !important; justify-content: stretch !important; }
+  :root:root body .n-v4f .n-v4f-photo > .n-bouton-libelle { display: block !important; width: 100% !important; height: 230px !important; }
+  :root:root body :is(.n-v4f-rond, .n-v4a-sel-rond, .v4r-rond).n-bouton-icone-seule { min-width: 44px !important; box-shadow: none !important; }
+}
+}
+
+/* (9 déc., maquette 47) Sélection au téléphone : la tête de l'onglet se retire (drapeau posé par l'écran, retiré à la sortie). */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root[data-vrm-v4sel] body [data-v3-tete] { display: none !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) { flex: 0 1 auto !important; width: auto !important; min-width: 0 !important; max-width: 62% !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) .n-bouton-libelle { white-space: nowrap !important; overflow-wrap: normal !important; }
+}
+}
+
+/* (9 déc., v4 « tailles fixes ») La case du nombre des segments d'Annonces tient TROIS chiffres (« En ligne 214 ») : le nombre qui
+   arrive au chargement ne pousse plus « Brouillons » ni « Toutes » (banc onglets-v3 V1, mesuré : +10 px pour un 3ᵉ chiffre). */
+@layer vrm-v3 {
+  :root:root body [data-ad-v4] .n-segmente .n-segmente-choix .n-segmente-n.n-segmente-n-place { display: inline-block !important; min-width: 3ch !important; font-variant-numeric: tabular-nums !important; text-align: left !important; }
+}
+/* (10 déc., bugs iPhone) Les trois segments d'Annonces (« En ligne 214 · Brouillons · Toutes ») finissaient à 372,5 px, au-delà de
+   la gouttière de 368 (les cases de nombre réservées) : 13 px de marge intérieure au lieu de 15 ⇒ 337 px sur 346. */
+@layer vrm-v3 {
+  @media (max-width: 759px) { :root:root body [data-ad-v4] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix { padding: 0 13px !important; } }
+}

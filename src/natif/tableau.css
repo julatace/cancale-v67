@@ -2,6 +2,9 @@
    Barre de titre, barre d'outils, « N articles », tableau à filets fins, étiquettes douces, menus, barre de sélection.
    Jetons seulement : aucune couleur, aucune taille de texte en dur ; ni `!important`, ni `:has()`. */
 @layer vrm-natif {
+  /* (8 déc., onglets v3 — « rien ne bouge ») La colonne N° a sa largeur dès la lecture : la plaque (« N°145 ») arrive quand la
+     numérotation est sûre, et la colonne s'élargissait de 26 px sous les yeux (le reste du tableau glissait). */
+  .n-tt-th[data-tt-th="numero"] { width: 76px; min-width: 76px; }
   /* Le tableau ne pousse jamais la page : sa largeur est celle de l'écran (un tableau plus large défile DANS son cadre). */
   .n-tt { min-width: 0; contain: inline-size; container-type: inline-size; container-name: tt; }
   .n-tt .n-page-contenu { padding-top: 0; }
@@ -96,7 +99,9 @@
   .n-tt-pilule:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-tt-pilule[aria-pressed="true"] { background: var(--n-encre); color: var(--n-fond); border-color: transparent; }
   .n-tt-pilule-n { font: var(--n-t-second); opacity: .7; font-variant-numeric: tabular-nums; }
-  .n-tt-maj-bloc { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: 4px; }
+  /* (8 déc.) Une boîte de largeur fixe, son texte à gauche : « Lecture en cours… » puis « À l’instant » ne déplacent plus rien (rien ne bouge au chargement). */
+  .n-tt-maj-bloc { display: inline-flex; align-items: center; gap: 8px; min-width: 12em; margin-right: 4px; }
+  .n-tt-maj-bloc > .n-tt-maj { flex: 1 1 auto; text-align: left; }
   .n-tt-vues { display: inline-flex; gap: 4px; padding: 2px; border-radius: var(--n-r-bouton); background: var(--n-carte-2); }
   .n-tt-vues .n-tt-bouton { border-color: transparent; background: transparent; }
   .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-carte); color: var(--n-encre); }
@@ -129,7 +134,9 @@
   .n-tt-td { height: 68px; padding: 0 8px; box-sizing: border-box; vertical-align: middle; font: var(--n-t-second); color: var(--n-encre); white-space: nowrap; }
   .n-tt-td[data-tt-num="1"] { text-align: right; }
   .n-tt-td[data-tt-col="prix"] { font: var(--n-t-second-fort); }
-  .n-tt-cible-case { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; cursor: pointer; }
+  /* (11 déc., bugs-ordi) La cible de la case : 44 × 44 (32 avant), la case visible reste 18 ; la marge négative garde la place
+     d'avant dans la colonne (rien ne bouge). */
+  .n-tt-cible-case { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -6px; vertical-align: middle; cursor: pointer; }
   .n-tt-article { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 340px; }
   .n-tt-article .n-vignette { flex: 0 0 auto; }
   .n-tt-avatar { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--n-r-rond);

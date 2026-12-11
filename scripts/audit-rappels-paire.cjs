@@ -151,7 +151,11 @@ global.fetch = async (url, opts = {}) => {
   for (const p of pannes) if (p.startsWith('lire:') && brut.includes(p.slice(5))) return new Response('<html>522</html>', { status: 522, headers: { 'content-type': 'text/html' } });
   const sel = u.searchParams.get('select') || '';
   if (sel === 'owner' && u.searchParams.get('limit') === '1') return rep([]);   // base cloisonnée
-  return rep(filtrer(u).map((l) => projeter(l, sel)));
+  // (10 déc.) Comme PostgREST : 1 000 lignes au plus par réponse, sans le dire (§4.5) ; `Range` lit une page.
+  const toutes = filtrer(u).map((l) => projeter(l, sel));
+  const h = opts.headers || {}; const rg = /^(\d+)-(\d+)$/.exec(String(h.Range || h.range || ''));
+  if (rg) { const de = +rg[1]; if (de > 0 && de >= toutes.length) return new Response('', { status: 416 }); return rep(toutes.slice(de, Math.min(+rg[2] + 1, de + 1000))); }
+  return rep(toutes.slice(0, 1000));
 };
 const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (o) => { r.corps = o; return r; }; r.setHeader = () => {}; r.send = () => r; r.end = () => r; return r; };
 
@@ -192,7 +196,7 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
 
 (async () => {
   const T = Date.parse('2026-10-27T08:00:00Z');        // mardi, 9 h à Paris
-  const SOIR = Date.parse('2026-10-27T18:05:00Z');     // le même jour, 19 h 05
+  const SOIR = Date.parse('2026-10-27T19:05:00Z');     // le même jour, 20 h 05 (9 déc. : le résumé du soir part à 20 h, Paris)
   const vraiNow = Date.now;
   let cron = null;
   const lancer = async (t, query = {}) => { Date.now = () => t; try { const r = faireRes(); await cron({ method: 'GET', headers: { authorization: 'Bearer cle-banc-cron' }, query }, r); return r; } finally { Date.now = vraiNow; } };
@@ -235,7 +239,9 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
     const avant = pushes.length;
     const r2 = await lancer(SOIR, { moment: 'soir' });
     const soir = pushes.slice(avant).filter((x) => /^soir-/.test(x.tag || ''));
-    const notifs40000001 = pushes.filter((x) => x.tag === 'retrait-demain-40000001').length + soir.filter((x) => /retir/i.test(`${x.title} ${x.body}`)).length;
+    // (9 déc., lot resume-soir-20h) Le résumé compte TOUS les colis à retirer (un total n'est jamais partiel) : le
+    // 40000001 y est compté, mais son « dernier jour » (dit ce matin) n'est pas redit.
+    const notifs40000001 = pushes.filter((x) => x.tag === 'retrait-demain-40000001').length + soir.filter((x) => /dernier/i.test(`${x.title} ${x.body}`)).length;
     dit(notifs40000001 === 1, 'UNE notification par colis et par jour : le résumé du soir ne redit pas le colis rappelé ce matin', `${notifs40000001} · soir : ${soir.map((x) => x.title + ' | ' + x.body).join(' / ') || 'rien'} · ${JSON.stringify((r2.corps && (r2.corps.bilans || r2.corps)) || {}).slice(0, 300)}`);
     // Sans rappel du matin (mémo vide : cron du matin sauté) ⇒ le soir le dit, une fois.
     prepare(); await oublis();
@@ -283,6 +289,14 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
     const r4 = await recoit(mail('40000001', '511111', 4));
     const a4 = pushes[0] || {};
     dit(r4.code === 200 && /t'attend/.test(a4.title || '') && !/Air Max/.test(`${a4.title} ${a4.body}`), 'liens illisibles : l’arrivée sonne, sans nom (« pas su » ne devine rien)', `HTTP ${r4.code} · ${a4.title}`);
+    // (10 déc., revue de logique) PLUS DE 1 000 LIGNES DE SUIVI : la base n'en rend que 1 000 par réponse sans le dire (§4.5).
+    // Le lien du colis rangé après la 1 000e restait introuvable ⇒ plus de nom. Les liens se lisent par pages.
+    resetBase();
+    for (let i = 0; i < 1200; i++) base.set(`${A}|harvest_9009_suivi_${60000 + i}`, { tx: String(60000 + i), suivi: String(50000000 + i), capturedAt: '2026-10-26T08:00:00Z' });
+    achats(); base.set(`${A}|main`, { vrm_colis_collected: [] }); await oublis();
+    const r5 = await recoit(mail('40000001', '511111', 5));
+    const a5 = pushes.find((x) => /Air Max/.test(`${x.title} ${x.body}`)) || pushes[0] || {};
+    dit(r5.code === 200 && /Air Max 90 blanches 43/.test(`${a5.title} ${a5.body}`), 'arrivée : 1 200 lignes de suivi avant la sienne, le lien est lu quand même (pages de 1 000)', `HTTP ${r5.code} · ${a5.title} | ${a5.body}`);
   });
 
   console.log(ko ? `\n❌ ${ko} contrôle(s) en échec sur ${ok + ko}` : `\n✅ ${ok}/${ok} — le nom de la paire par identité seulement, une notification par colis et par jour.`);

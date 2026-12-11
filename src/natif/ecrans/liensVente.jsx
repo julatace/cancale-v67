@@ -38,6 +38,12 @@ export function AchatRangee({ a, titre = '', Icon = null, pied = null, court = f
   return <span className="vrm-vl-pied" data-vl-pied={a && a.relie === true ? 'relie' : geste ? 'libre' : ''}>{geste}{pied}</span>;
 }
 
+// (8 déc., ventes-moins-texte) « Relier un achat » (l'icône seule, `court`) ne prend plus une ligne SOUS la rangée (~50 px de plus
+// par vente, 138 px au lieu de 84 : banc ventes-rangee H ≤ 104) : il est posé DANS la rangée, au bout de sa ligne d'état
+// (src/natif/relie.css `.n-vr-relier-dans`), toujours visible (décision du 2 déc. : jamais caché au balayage). Le champ « Prix
+// d'achat » ouvert au balayage garde sa ligne de pied.
+export const relierDans = (a, achat) => !!(a && a.relie !== true && a.ouvrir && !(achat && achat.pied));
+
 // La fiche d'une vente : « Annonce » et « Achat », chacun son état en un mot.
 export function LiensVente({ r, Icon = null }) {
   if (!r) return null;

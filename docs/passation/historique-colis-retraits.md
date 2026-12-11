@@ -3128,3 +3128,50 @@ point · 19 nov. » ; et plus bas une 2ᵉ carte « 10 Rue du Bois Aurant · Vin
   `design-passe`, forme mesurée, 390/1512 clair/sombre) : 38 verts ; sur le build d'origin/main 21 rouges. Captures
   regardées. Tous les `audit-retrait*`, `audit-retraits-*`, `audit-identite`, `audit-codes-retrait`, audits des points :
   verts.
+
+### 9 déc. — Colissimo déposé, encore « à déposer » (n° relu dans l'e-mail de SON bordereau, ext. 5.584.0)
+**Julien** : « J'ai reçu par mail la confirmation que mon colis a été expédié de la Poste (Colissimo) et le colis est
+encore marqué comme à déposer […] je l'ai déposé il y a 2 semaines. Tu as dans les mails à chaque fois le numéro de suivi,
+donc tu ne dois pas pouvoir te tromper. »
+
+**Mesuré (lecture seule, projections `meta->>`, aucune donnée réelle recopiée ici)** :
+- 1 vente Colissimo du 26 nov. (compte principal) : bordereau `email_bord_{tx}` rangé SANS n° (`suivi` et `suiviPdf`
+  vides), alors que le texte gardé de SON e-mail (`email_texte_{empreinte}`, résumé `{ t:'bordereau', tx }`) dit
+  « *N° de suivi :* 8B… ». Les e-mails La Poste de CE n° étaient tous arrivés et rangés (adresse de réception juste,
+  `sens: 'sortant'`) : « Votre colis est déposé ! » le 1er déc., « en route » le 2, « livré » le 3. Aucun ne pouvait
+  désigner une vente : le n° n'était porté par aucun bordereau.
+- Le maillon cassé, trois fois : (1) la réception d'avant le 29 nov. ne lisait pas l'ID13 Colissimo (le correctif du
+  29 nov. ne vaut que pour les e-mails reçus APRÈS) ; (2) l'étiquette relue (`vrm_bord_transporteurs.pdf[tx]`) dit
+  « colissimo » sans n° ; (3) la relecture des anciens textes (`passeTransporteursAnciens`) sautait tout bordereau qui a
+  déjà un transporteur, et ne cherchait qu'un n° Mondial Relay (`suiviMondialRelayLu`) — et l'app n'acceptait d'elle
+  que 8 chiffres (`transporteurRelu`).
+- 1 vente Colissimo du 1er déc. : n° bien rangé, e-mail La Poste « déposé » du 8 déc. ⇒ déjà sortie par la règle
+  existante (`raisonDepartVente`, type `email`). Aucun changement pour elle.
+- Pas de suivi transporteur Colissimo (`DEPART_CARRIERS` = Chronopost, Vinted Go, Mondial Relay ; l'API La Poste veut
+  une clé, §2.9). Le détail de transaction rangé (1 483 lignes) ne porte AUCUN `tracking_code` ; aucune conversation
+  rangée ne contient ces n° : la conversation n'est pas une source utilisable aujourd'hui.
+
+**Corrigé à la racine (une règle, un propriétaire)** :
+- `api/_lib/transporteur-bordereau.js` `suiviBordereauLu` / `suiviBordereauDuTexte` : LA règle du n° écrit dans
+  l'e-mail du bordereau (deux lettres en MAJUSCULES, puis ID13 Colissimo, puis 8 chiffres Mondial Relay, gras
+  « *…:* » compris ; un code-barres de 26 chiffres n'est pas un n°). `parseBordereauEmail` l'appelle (réception) ;
+  `suiviPourTx` aussi (relecture).
+- `api/_lib/transporteur-anciens.js` : un bordereau SANS AUCUN n° (ni e-mail, ni étiquette, ni étiquette relue, ni
+  n° relu) est candidat même s'il a un transporteur — son transporteur n'est jamais retouché ; « cherché sans rien
+  trouver » noté par règle (`suivisVus[tx].g = REGLE_SUIVI_TEXTE`), relu une fois si la règle monte ; deux n°
+  différents, texte coupé sur le n° ⇒ rien ; lecture ratée ⇒ rien écrit. `transporteurRelu` (app, widget, rappels,
+  lecture transporteurs) accepte toute forme de la règle (`formeSuiviBordereau`), jamais à la place d'un n° rangé.
+- Le départ lui-même reste `raisonDepartVente` (api/_lib/depart-vente.js) : l'e-mail du transporteur pour le n° EXACT
+  du bordereau de CETTE transaction, jamais un titre ; n° ambigu (deux ventes, ou aussi un achat) ⇒ rien.
+- Extension 5.584.0 : le bloc « déposé ⇒ En route » du panneau lit aussi `parTx[tx].s` (même fusion que l'app).
+
+**Après la correction (mesuré en lecture)** : 1 vente de Julien passe de « à déposer » à « partie » (celle du 26 nov.),
+au premier passage du cron du matin (20 bordereaux par passage, les plus récents d'abord).
+
+**Preuves** : `scripts/audit-transporteur-anciens.cjs` T10–T12 (vraie route `api/ship-reminders.js` + `api/widget.js`
+sur un faux PostgREST à la forme mesurée : 50 ventes Colissimo au même titre, UN e-mail « déposé » ⇒ 49 restent ;
+chaque n° relu = celui de SA transaction ; textes illisibles ⇒ rien écrit ; ligne relue illisible ⇒ elle reste ;
+bloc du VRAI background.js exécuté) : 54 verts ; sur origin/main 8 rouges (le widget compte 50). `--prouve` : toutes
+les mutations rougissent (dont « transporteur rangé ⇒ n° jamais relu », « ID13 non lu », « app 8 chiffres seulement »).
+`audit-depart-mondialrelay` : ancre de mutation remise sur la règle partagée (et celle de `ambigu`, périmée).
+**Geste de Julien** : installer l'extension 5.584.0 (le panneau) ; l'app et le widget se corrigent seuls après le cron.

@@ -72,13 +72,16 @@ const BG = sansCommentaires(fs.readFileSync(SRC, 'utf8'));
     const meth = /\bmethod\s*:\s*([^,}\n]+)/.exec(a);
     if (meth && !/^\s*'GET'\s*$/.test(meth[1])) faux.push(`l.${ligneDe(BG, m.index)} : ${a.slice(0, 140)}`);
   }
-  const xhr = (BG.match(/new\s+XMLHttpRequest\s*\(/g) || []).length;
+  // 5.583 (sa demande du 8 déc. : « comme Vintex », XHR depuis la page) : un XMLHttpRequest seulement DANS la porte à liste blanche
+  //   `vintedPageFavori` (ses 3 écritures) ; ailleurs, aucun.
+  const zf = BG.search(/async function vintedPageFavori\s*\(/), zfFin = zf < 0 ? -1 : BG.indexOf('\n}\n', zf);
+  let xhr = 0; { const rx = /new\s+XMLHttpRequest\s*\(/g; let mx; while ((mx = rx.exec(BG))) if (!(mx.index > zf && mx.index < zfFin)) xhr++; }
   dit(!faux.length && !xhr && !/\bvintedPagePhoto\s*\(/.test(BG), 'T2 — aucun fetch du fond vers Vinted avec une méthode ≠ GET, aucun XMLHttpRequest fabriqué, plus de téléversement de photo par requête', JSON.stringify({ faux, xhr })); }
 // ── T2b (5.549 `favorisvintex`, 5.571 `repubrequetes` — Julien : « fais comme Vintex », 5 et 7 déc.) : les SEULES écritures
 //    fabriquées sont les requêtes de la PAGE (`fetch(adr, { method: 'POST', credentials: 'include'` dans l'onglet vinted.fr),
 //    et elles n'existent que dans les deux portes à liste blanche : `vintedPageFavori` (ECRITURES_FAVORI) et `vintedPageRepub`
 //    (ECRITURES_REPUB), chacune refusant d'abord toute adresse hors de sa liste.
-{ const re = /\bfetch\s*\(\s*adr\s*,\s*\{\s*method\s*:\s*'POST'/g; let m; const hors = [];
+{ const re = /\bfetch\s*\(\s*adr\s*,\s*\{\s*method\s*:\s*'POST'|\.open\s*\(\s*'POST'\s*,\s*adr\b/g; /* 5.583 : l'écriture des favoris part en XMLHttpRequest */ let m; const hors = [];
   const portes = [['vintedPageFavori', 'ecritureFavoriPermise'], ['vintedPageRepub', 'ecritureRepubPermise']];
   const debut = (nom) => BG.search(new RegExp('async function ' + nom + '\\s*\\('));
   const zones = portes.map(([nom, garde]) => { const k = debut(nom); if (k < 0) return null;

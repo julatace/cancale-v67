@@ -148,7 +148,9 @@ html .vrm-app-shell .vrm-sv-periode { width: auto !important; max-width: 100%; }
    sur Colis) : on ne savait plus s'il était éteint ou mal imprimé. Il reste
    lisible — texte gris sur l'aplat neutre — et ne réagit plus au survol.
    Pas les interrupteurs ni les pastilles de choix : leur forme dit déjà l'état. */
-html .vrm-app-shell .vrm-main button:is(:disabled, [aria-disabled="true"]):not([role="switch"]):not([role="tab"]):not([aria-checked]):not(.vrm-seg-btn):not(.vrm-chat-send):not([data-reponse-rapide]):not(#_) {
+/* (8 déc., capture iPhone de Julien) Pas un geste rond d'Aujourd'hui (`.n-action-ronde`) : sa case CARRÉE prenait l'aplat
+   gris derrière le disque (« Imprimer » sans bordereau prêt). Son état éteint est porté par le disque (src/natif/graphe.css). */
+html .vrm-app-shell .vrm-main button:is(:disabled, [aria-disabled="true"]):not([role="switch"]):not([role="tab"]):not([aria-checked]):not(.vrm-seg-btn):not(.vrm-chat-send):not([data-reponse-rapide]):not(.n-action-ronde):not(#_) {
   opacity: 1 !important; color: var(--vrm-muted) !important; cursor: not-allowed;
   background-color: var(--vrm-card2, var(--vrm-surface)) !important; border-color: transparent !important; box-shadow: none !important; filter: none !important;
 }

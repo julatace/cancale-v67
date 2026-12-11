@@ -29,8 +29,8 @@ const path = require('path');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const { prouver } = require('./_mutations-audit.cjs');
 const MUTATIONS = {
-  'n° Mondial Relay du bordereau pas lu': [['api/email-inbound.js', "  if (!data.suivi) { const mr = suiviMondialRelayDuTexte(all); if (mr) data.suivi = mr; }", '']],
-  'n° partagé accepté': [['api/_lib/depart-vente.js', "  if (amb && (amb instanceof Set ? amb.has(k) : Array.isArray(amb) && amb.includes(k))) return null;\n", '']],
+  'n° Mondial Relay du bordereau pas lu': [['api/_lib/transporteur-bordereau.js', '  return suiviMondialRelayLu(s);', '  return null;']],
+  'n° partagé accepté': [['api/_lib/depart-vente.js', "  const ambigu = !!k && !!amb && (amb instanceof Set ? amb.has(k) : Array.isArray(amb) && amb.includes(k));", '  const ambigu = false;']],
   'dépôt de n’importe quel n°': [['api/_lib/depart-vente.js', "  const pe = ctx.preuvesEmail instanceof Map ? ctx.preuvesEmail.get(k) : null;", "  const pe = ctx.preuvesEmail instanceof Map ? [...ctx.preuvesEmail.values()][0] : null;"]],
   'étiquette prise pour un dépôt': [['api/_lib/depart-vente.js', "  if (SUJET_ETIQUETTE.test(sujet) && !SUJET_DEPOT.test(sujet) && status === 'transit') return null;\n", '']],
 };

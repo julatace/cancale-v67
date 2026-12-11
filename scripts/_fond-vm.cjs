@@ -75,7 +75,7 @@ function filtreOk(row, u) {
 // `lectureKO(u)` → vrai pour faire échouer une LECTURE de la base (522).
 function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }), lectureKO = () => false, ecritureKO = () => false, retardLecture = () => 0,
   connecte = '111', comptes = null, store = {}, cdn = null, onglets = [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], firefox = null, retirer = null,
-  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false } = {}) {
+  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false, notifications = false, langue = null } = {}) {
   // 21 oct. : l'extension exige une session VRM pour toute lecture/écriture (main f9d3245) ; une session de banc par défaut, sauf si l'audit la règle lui-même.
   // 20 nov. (ext. 5.410.3) : la republication par le FORMULAIRE et la séquence des favoris « comme Bleam » sont la méthode
   // par défaut ; les audits d'avant jugent la méthode DIRECTE (toujours choisissable) — sauf ceux qui demandent le défaut.
@@ -160,6 +160,9 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     const u = String(url);
     const chemin = u.replace(/^https:\/\/[^/]+/, '');
     const entree = { methode: String((opts && opts.method) || 'GET').toUpperCase(), chemin, origine, at: Date.now() };
+    // 5.583 : l'HÔTE (non énumérable : rien ne change pour les audits qui comparent `j.vinted`) et le transport (`xhr` | `fetch`).
+    Object.defineProperty(entree, 'hote', { value: (/^https:\/\/([^/]+)/.exec(u) || [])[1] || '', enumerable: false });
+    Object.defineProperty(entree, 'transport', { value: (opts && opts.__transport) || 'fetch', enumerable: false });
     // 23 oct. : le signal d'interruption de la requête (non énumérable : rien ne change pour les audits qui comparent `j.vinted`).
     Object.defineProperty(entree, 'signal', { value: opts && opts.signal, enumerable: false });
     // 27 oct. : le corps envoyé (non énumérable aussi) — pour les audits qui
@@ -227,10 +230,30 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
         }
         if (Array.isArray(files)) { (j.fichiers = j.fichiers || []).push({ tabId: t && t.id, files: files.slice() }); return [{ result: undefined }]; }
         try { ctx.location = new URL((t && t.url) || 'https://www.vinted.fr/'); } catch (_) { ctx.location = undefined; }
-        return [{ result: await func(...(args || [])) }];
+        // 5.583 : PENDANT la fonction injectée, une requête à une adresse ENTIÈRE de Vinted (api.vinted.fr) part de la PAGE.
+        ctx.__dansPage = (ctx.__dansPage || 0) + 1;
+        try { return [{ result: await func(...(args || [])) }]; } finally { ctx.__dansPage--; }
       } },
       windows: { onRemoved: { addListener() {} } },
       contextMenus: { create() {}, onClicked: { addListener() {} }, removeAll: dual(undefined) },
+    },
+    // 5.583 : XMLHttpRequest de la PAGE (comme la page de Vinted et Vintex, `ty: xmlhttprequest`) : routé vers le faux Vinted,
+    //   origine « page », en-têtes et cookies (`withCredentials`) notés comme pour `fetch`.
+    XMLHttpRequest: class {
+      constructor() { this.status = 0; this.responseText = ''; this._h = {}; this._rh = null; this.withCredentials = false; this.timeout = 0; }
+      open(m, u) { this._m = String(m || 'GET').toUpperCase(); this._u = String(u || ''); }
+      setRequestHeader(k, v) { this._h[k] = v; }
+      getResponseHeader(k) { return this._rh ? this._rh.get(k) : null; }
+      send(body) {
+        const u = /^\//.test(this._u) ? 'https://www.vinted.fr' + this._u : this._u;
+        if (!/^https:\/\/[^/]*vinted\.(fr|com|it|de)\//.test(u)) { setTimeout(() => this.onerror && this.onerror(), 0); return; }
+        // Par `ctx.fetch` (un audit qui l'enveloppe pour noter les requêtes les voit aussi), dans la page : origine « page ».
+        const op = { method: this._m, headers: Object.assign({}, this._h), body, credentials: this.withCredentials ? 'include' : 'same-origin', __transport: 'xhr' };
+        ctx.__dansPage = (ctx.__dansPage || 0) + 1;
+        let pr; try { pr = Promise.resolve(ctx.fetch(u, op)); } finally { ctx.__dansPage--; }
+        pr.then(async (r) => { this.status = r.status; this._rh = r.headers; try { this.responseText = await r.text(); } catch (_) { this.responseText = ''; } this.onload && this.onload(); },
+                () => { this.onerror && this.onerror(); });
+      }
     },
     fetch: async (url, opts = {}) => {
       const u0 = String(url);
@@ -243,7 +266,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
         }
         return appelVinted('https://www.vinted.fr' + u0, opts, 'page');
       }
-      if (/^https:\/\/[^/]*vinted\.(fr|com|it|de)\//.test(u0)) return appelVinted(u0, opts, 'fond');
+      if (/^https:\/\/[^/]*vinted\.(fr|com|it|de)\//.test(u0)) return appelVinted(u0, opts, ctx.__dansPage > 0 ? 'page' : 'fond');
       // 28 oct. : le CDN des photos Vinted (recréation d'une annonce), servi par l'audit.
       if (/^https:\/\/images\d*\.vinted\.net\//.test(u0)) { j.cdn = (j.cdn || 0) + 1; const c = cdn ? cdn(u0) : null; return c ? rep(c.status || 200, c.body || 'JPEGDATA', 'image/jpeg') : rep(404, ''); }
       if (/^https:\/\/vrm\.center\/api\//.test(u0)) return appelVrm(u0, opts);
@@ -348,6 +371,16 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     if (o) delete o[parts[parts.length - 1]];
   }
   if (!ctx.chrome.runtime.onMessageExternal && !(retirer || []).includes('runtime.onMessageExternal')) ctx.chrome.runtime.onMessageExternal = { addListener() {} };
+  // 5.565 (revue des notifications) : `notifications: true` donne au fond les notifications de Chrome, COMPTÉES dans
+  //  `j.notifs` ({ id, titre, message }) ; `j.clicNotif(id)` joue SON toucher (les écouteurs `onClicked` du fond).
+  //  `langue: 'de'` : la langue du navigateur (`chrome.i18n.getUILanguage`). Absents : rien ne change pour les autres audits.
+  if (notifications) {
+    j.notifs = []; j.notifsEffacees = []; const clics = [];
+    ctx.chrome.notifications = { create(id, o, cb) { j.notifs.push({ id: String(id), titre: String((o && o.title) || ''), message: String((o && o.message) || '') }); if (typeof cb === 'function') cb(id); },
+      clear(id, cb) { j.notifsEffacees.push(String(id)); if (typeof cb === 'function') cb(true); }, onClicked: { addListener(fn) { clics.push(fn); } } };
+    j.clicNotif = (id) => { for (const f of clics.slice()) f(id); return clics.length; };
+  }
+  if (langue) ctx.chrome.i18n = { getUILanguage: () => String(langue), getMessage: () => '' };
   // `firefox` (5.188) : imite Firefox — `browser.*` rend des promesses,
   // `chrome.*` n'accepte QUE des rappels (sans rappel il ne rend rien : le pire
   // cas). `firefox.compat` = le source de compat-firefox.js, exécuté AVANT le

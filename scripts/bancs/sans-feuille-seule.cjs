@@ -3,6 +3,8 @@
 //  merde comme ça. » — la feuille du bas « Depuis ta dernière visite », vue sur Argent à l'iPhone).
 //  Règle : arriver sur un écran (ouverture de VRM sur cet écran, OU passage d'un écran à l'autre, OU retour sur l'onglet)
 //  n'ouvre AUCUNE feuille, aucun dialogue, aucune fenêtre modale. Une information utile reste à sa place dans l'écran.
+//  Seule exception, demandée par Julien le 9 déc. : la feuille « Nouvelle vente » d'une vente Vestiaire PROUVÉE, une fois
+//  (src/ecrans/VenteArrivee.jsx, banc vestiaire-vente-arrivee). La base de ce banc n'en porte aucune.
 //
 //  Vrai `dist/`, vendeur inventé (`_base-volume.cjs`) AUGMENTÉ de ce qui faisait s'ouvrir la feuille d'arrivée : un
 //  journal de l'extension (`capte_journal_*`, forme réelle `{ e: [...] }`) avec des nouveautés APRÈS le marqueur « vu »

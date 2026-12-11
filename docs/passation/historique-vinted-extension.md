@@ -1509,3 +1509,64 @@ Preuve : `scripts/bancs/panneau-libre-nouveaux.cjs` (vraie extension ZIPPÉE dan
 | `aussifile` | `aussiFileTick` | **5.472.0** (1er déc. ; 5.469 et 5.471 jamais servies pour elle) | « Autres sites » d’un article En attente : une tâche par site et N° (`vrm_aussi_file`), publiée à l’ouverture du site, jamais deux |
 | `contreoffrepage` `lbccontreoffre` `vccontreoffre` | `contreOffreVintedMain` · `lbc-ecrire.js:contrer` · `vc-offre-ui.js:contrer` | **5.472.0** (1er déc.) | contre-offre d'un toucher par la page (Leboncoin, Vestiaire : geste APPRIS de SA contre-offre, sinon éteint) — `2026-11-30-contre-offres-page.md` |
 | `codepage` | `noterCodeRetraitPage` | **5.495.0** (2 déc.) | le code de retrait et le QR fourni que la PAGE reçoit en ouvrant SA commande (`parcel_collection_code`, forme mesurée), rangés pour un ACHAT du compte de l'onglet (`panel_colis_relais`) — `2026-12-02-achats-kops.md` |
+
+## 9 déc. — Ext. 5.586.0 : la photo de profil des comptes Leboncoin et Vestiaire (`avatarsites`)
+
+Julien : « la photo de profil de chaque compte partout dans l'app, avec le pseudo ». Vinted l'avait déjà
+(`harvest_{uid}_profile`, `payload.user.photo.thumbnails`). Pour les autres sites, rien n'était capté.
+
+**Mesuré en lecture seule (9 déc., projections, noms de clés seulement)** :
+- Leboncoin (`lbc_recon.schemas`, 23 nov.) : la page charge `api/profile-picture/v1/users/{uuid}/picture`
+  → `default, small_url, medium_url, large_url, extra_large_url` ; la carte `api/user-card/v2/{uuid}/infos`
+  porte `profile_picture.{is_default, default, medium_url…}` ; `users/me/linked_accounts` porte des
+  `profile_picture.*_url` nuls (non utilisés). Images de Leboncoin sous `img.leboncoin.fr`.
+- Vestiaire (`vc_brut_*`) : `users/profile/{id}` → `data.picture.path` = « /profil/… » ; la requête
+  `user.user` de `__NEXT_DATA__` porte le même `picture.path` ; le fil des notifications montre l'adresse
+  complète `https://images.vestiairecollective.com/profil/…`. « /profil/missing_avatar.gif » = pas de photo
+  (c'est le cas du compte mesuré : il aura l'initiale tant qu'il n'a pas posé de photo).
+- eBay : Trading `GetUser` (lu par `api/_lib/ebay.js`) ne porte aucune photo, et l'extension ne lit aucune
+  page du compte eBay ⇒ rien à capter sans requête nouvelle ; l'app montre l'initiale.
+
+**Ce qui est fait** : `lbc-inject.js` (`avatarLbcDe`, `posterAvatarLbc`) et `vc-inject.js` (`avatarVcDe`,
+`posterAvatarVc`, `noteAvatarVc`) lisent la photo sur les réponses que la page charge déjà (et sur la lecture
+de santé déjà faite), SEULEMENT pour le compte de ce document ; le relais transmet `lbcAvatar` / `vcAvatar` ;
+le fond (`surAvatarSiteVu`, `noterAvatarSite`, bloc `<avatar-site-regle>`) vérifie le compte de l'onglet
+(`compteOngletLbc`, `compteVcCapture`), le cadre principal et l'adresse (site, pas de photo par défaut), puis
+range par comparer-échanger dans la ligne dédiée **`profils_sites`** =
+`{ leboncoin: { [uuid]: { photo: { url, lueLe } } }, vestiaire: { [id]: { photo: { url, lueLe } } } }`.
+Une ligne à part (et pas `lbc_accounts` / `vc_session`) : `noterSessionVc` réécrit `vc_session` en entier et
+`storeLbcAccount` n'est pas en comparer-échanger — une photo y aurait été perdue ou aurait effacé un compte.
+Jamais du vide ni une photo par défaut sur une photo ; même adresse < 24 h ⇒ rien réécrit ; lecture ratée ⇒ rien.
+Aucune requête vers les sites, aucun budget d'écriture.
+
+**Preuve** : `scripts/audit-avatars-sites.cjs` (vrai `background.js` dans `_fond-vm.cjs`, lecteurs de page
+extraits) — 12 rouges sur le code d'avant (`--src`/`--ext`), rouge par mutation (garde du compte retirée ;
+garde de l'adresse retirée). Côté app (branche `claude/v4-avatars-sites`, intégrée avec le design v4) :
+`AvatarCompte` lit aussi `profils_sites` (clé `site:id`).
+### 7 déc. — Extension 5.566.0 : notifications et pastilles (revue, défauts 55 à 58)
+
+5.565.0 était déjà servie par `main` (train #1675) : ce lot sort en **5.566.0**.
+
+1. **« Offre bloquée » chaque fois pour la même contre-offre.** Un palier automatique sous le seuil de la garde du prix
+   (annonce 100 €, prix mini 55 €, seuil 40 %) était refusé, l'offre redevenait « prévue » (replanifiée 3 à 20 min plus
+   tard), la garde la refusait de nouveau et recréait la même notification, pendant des jours. Maintenant :
+   `gardePrixEcriture` (mode auto) ne dit la MÊME écriture refusée (site, annonce, sorte, prix, raisons) qu'une fois en
+   2 jours (registre `vrmGardeNotifDit` : journal, liste du panneau, notification) ; et le moteur des offres classe une
+   contre-offre refusée par la garde « à lui » (close dans `vrmOffresFaites`, plus prévue, diag
+   `offre_auto_garde_prix_a_toi`). Le palier lui-même n'est pas relevé (aucune décision de prix ajoutée).
+2. **Notifications en français, sans compte ni article, clic inerte.** « Offre / Baisse bloquée » et « Agent VRM arrêté »
+   passent par `NOTIF_FOND` + `tFond` (langue du navigateur, `langueFond`, 5 langues) ; le titre porte le site et le
+   login (`loginDe`), le message le N° (sinon le titre lu dans le dressing rangé, sinon « annonce {id} »), la raison, ce
+   qu'il peut régler (prix mini ou « Garde du prix ») ; l'agent dit la raison (vérification, ralentir, bloqué).
+   `gardePhrase` (français) reste celle du journal. Un clic sur `vrm-garde-*` / `vrm-agent-*` ouvre le panneau
+   (`ouvrirPanneauAccueil`, jamais un onglet qui charge).
+3. **Pastille « Vérification faite : VRM reprend » pendant une navigation ordinaire, qui ne partait plus.** La pastille
+   (vrm-badge.js, bloc 5.410.5) ne parle que si une action VRM tourne pour l'onglet : `__vrmActionActive` (vrm-action.js)
+   ou `vrmActionEnCours` actif, frais de moins de 3 min, compte de l'onglet. « Vérification faite » s'efface après 6 s.
+4. **Île « VRM a capté » en français.** Titres, noms, accords (« lues »), « Voir » et nombres passent par les clés `cp_*`
+   de vrm-ui.js (5 langues, `cp_numerotes_art` hors Sneakers) et la locale de la langue ; le français est inchangé.
+
+Preuves : `scripts/audit-notifs-extension-5565.cjs` (vrai background.js par `_fond-vm.cjs`, qui gagne `notifications`
+et `langue` à la demande ; vrais vrm-badge.js et vrm-ui.js pour l'île) : 20 verts ; sur `origin/main` 14 rouges ;
+`--prouve` 7/7 mutations. Banc Chromium `scripts/bancs/verif-sans-action.cjs` : 16 verts, 8 rouges sur le code d'avant,
+2/2 mutations. Geste de Julien : installer 5.566.0.

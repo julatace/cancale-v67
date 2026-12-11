@@ -266,6 +266,8 @@ const TXT = {
     argentCorps: 'sur ton porte-monnaie Vinted',
     venduVc: 'Vendu sur Vestiaire',
     venduVcCorps: (e, av) => joindre(e ? `tu reçois ${e}` : '', av ? `à envoyer ${av}` : 'à envoyer'),
+    venduSite: (site, e) => joindre(`Nouvelle vente ${site}`, e),
+    venduSiteCorps: (site) => `Reçue par e-mail · ouvre ${site} avec l’extension pour le bordereau`,
     bord: (pret) => (pret ? 'Bordereau prêt à imprimer' : 'Bordereau reçu'),
     bordCorps: (av, pret) => joindre(pret ? 'déjà tamponné' : '', av ? `à déposer ${av}` : 'à déposer'),
     message: 'Nouveau message',
@@ -323,6 +325,8 @@ const TXT = {
     argentCorps: 'in your Vinted wallet',
     venduVc: 'Sold on Vestiaire',
     venduVcCorps: (e, av) => joindre(e ? `you get ${e}` : '', av ? `ship ${av}` : 'to ship'),
+    venduSite: (site, e) => joindre(`New sale on ${site}`, e),
+    venduSiteCorps: (site) => `Received by e-mail · open ${site} with the extension for the label`,
     bord: (pret) => (pret ? 'Label ready to print' : 'Shipping label received'),
     bordCorps: (av, pret) => joindre(pret ? 'already stamped' : '', av ? `drop off ${av}` : 'to drop off'),
     message: 'New message',
@@ -379,6 +383,8 @@ const TXT = {
     argentCorps: 'en tu monedero de Vinted',
     venduVc: 'Vendido en Vestiaire',
     venduVcCorps: (e, av) => joindre(e ? `recibes ${e}` : '', av ? `enviar ${av}` : 'por enviar'),
+    venduSite: (site, e) => joindre(`Nueva venta en ${site}`, e),
+    venduSiteCorps: (site) => `Recibida por e-mail · abre ${site} con la extensión para la etiqueta`,
     bord: (pret) => (pret ? 'Etiqueta lista para imprimir' : 'Etiqueta recibida'),
     bordCorps: (av, pret) => joindre(pret ? 'ya sellada' : '', av ? `entregar ${av}` : 'por entregar'),
     message: 'Nuevo mensaje',
@@ -435,6 +441,8 @@ const TXT = {
     argentCorps: 'nel tuo portafoglio Vinted',
     venduVc: 'Venduto su Vestiaire',
     venduVcCorps: (e, av) => joindre(e ? `ricevi ${e}` : '', av ? `da spedire ${av}` : 'da spedire'),
+    venduSite: (site, e) => joindre(`Nuova vendita su ${site}`, e),
+    venduSiteCorps: (site) => `Ricevuta via e-mail · apri ${site} con l’estensione per l’etichetta`,
     bord: (pret) => (pret ? 'Etichetta pronta da stampare' : 'Etichetta ricevuta'),
     bordCorps: (av, pret) => joindre(pret ? 'già timbrata' : '', av ? `da consegnare ${av}` : 'da consegnare'),
     message: 'Nuovo messaggio',
@@ -491,6 +499,8 @@ const TXT = {
     argentCorps: 'in deinem Vinted-Guthaben',
     venduVc: 'Verkauft auf Vestiaire',
     venduVcCorps: (e, av) => joindre(e ? `du erhältst ${e}` : '', av ? `versenden ${av}` : 'zu versenden'),
+    venduSite: (site, e) => joindre(`Neuer Verkauf auf ${site}`, e),
+    venduSiteCorps: (site) => `Per E-Mail erhalten · öffne ${site} mit der Erweiterung für das Etikett`,
     bord: (pret) => (pret ? 'Etikett druckbereit' : 'Versandetikett erhalten'),
     bordCorps: (av, pret) => joindre(pret ? 'schon gestempelt' : '', av ? `abgeben ${av}` : 'abzugeben'),
     message: 'Neue Nachricht',
@@ -644,6 +654,12 @@ const SORTES = {
     const a = nomCourt(d.titre), e = montantClair(d.montant, ctx.langue);
     const { title, reste } = titreAvecObjet(T.venduVc, a, d.titre);
     return { title, body: joindre(reste, T.venduVcCorps(e, avantClair(d.limite, ctx))), ligne: joindre(a, e) };
+  },
+  // (10 déc., ventes-email-plateformes) Une vente Leboncoin, eBay ou Vestiaire reconnue dans SON e-mail (api/_lib/vente-email-classeur.js) :
+  // « Nouvelle vente Vestiaire · 120 € », l'article, puis le geste (l'extension sur le site pour le détail et le bordereau).
+  venduSite: (d, T, ctx) => {
+    const site = PLATEFORME_COURTE[str(d.site)] || 'Vinted', a = nomCourt(d.titre), e = montantClair(d.montant, ctx.langue);
+    return { title: T.venduSite(site, e), body: joindre(a, T.venduSiteCorps(site)), ligne: joindre(a, e) };
   },
   bordereau: (d, T, ctx) => {
     const n = num(d.numero), a = nomCourt(d.modele);

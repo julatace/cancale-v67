@@ -42,7 +42,11 @@
 
 // (1er déc.) L'heure « hh:mm » d'une copie ou d'un instantané (« Vu à 14:05 ») ; '' si l'instant n'est pas su.
 export const heureCopie = (t) => { const d = new Date(Number(t) || 0); return Number.isFinite(d.getTime()) && Number(t) > 0 ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
-export const SCHEMA_COPIE = 1;
+// ⚠️ (8 déc., onglets v3 — vidéo de l'iPhone de Julien) LA DISPOSITION DES ÉCRANS fait partie du schéma : une copie prise par
+// une version où l'écran avait D'AUTRES blocs (Aujourd'hui d'avant : « À envoyer », « N° à écrire », Ce matin, le graphique) se
+// peignait, puis l'écran vrai la remplaçait — tout l'écran sautait. Toute version qui change les blocs d'un écran MONTE ce
+// numéro : une copie d'une autre disposition n'est jamais montrée (l'écran vrai, seul, à sa place). 2 = la v3 du téléphone. 3 = Achats en trois cases (10 déc.).
+export const SCHEMA_COPIE = 3;
 // La MUTATION des bancs (scripts/bancs/copie-ecran.cjs, scripts/tests/copie-ecran.test.mjs) : `compte` affaiblit la règle
 // « une copie par compte » (clé sans owner, owner non vérifié, rien d'effacé) ; `panne` ne garde plus la copie sur une
 // lecture ratée. Vide en production (vite.config.js `define`) ; jamais lue ailleurs que dans ces deux règles.
@@ -79,8 +83,12 @@ export function feuillesDocument(doc = (typeof document !== 'undefined' ? docume
       if (RE_FEUILLE.test(h) && !out.includes(h)) out.push(h);
     }
   } catch (_) {}
-  return out.slice(0, 40);
+  // (8 déc., cases-fixes-2) Plus de coupe à 40 : après quelques onglets la page en porte plus (108 feuilles au build), et celle
+  // de l'écran copié, chargée la DERNIÈRE, tombait hors des 40 — la copie de Messages se peignait sans `messages-visuel.css`
+  // (rangées de 59 px sans leur tuile, puis 72 px à l'arrivée du morceau : CLS 0,39 au banc cases-fixes, chaud).
+  return out.slice(0, MAX_FEUILLES);
 }
+export const MAX_FEUILLES = 400;
 // (22 nov.) LES DRAPEAUX DE LA RACINE (`data-vrm-*` sur <html> et <body>, src/drapeauxRacine.js — ce qu'une règle `:has()`
 // d'hier disait) : posés par l'app, ils manquaient à la copie peinte AVANT elle (mesuré à 1512 sur Argent : le titre et les
 // rangées 8 à 12 px plus serrés, puis tout descendait de 21 px à l'arrivée de l'app, CLS 0,054). La copie les retient ;
@@ -214,6 +222,7 @@ export function nettoyer(el) {
 // ── CAPTURE : l'écran PRÊT, relu dans le document ────────────────────────────
 // Une valeur encore en lecture n'est jamais rangée (elle se figerait en « lecture… »).
 const enLecture = (s) => /\blecture\b…?|chargement…/i.test(String(s || ''));
+const texteHors = (el, sel) => { try { const c = el.cloneNode(true); for (const x of c.querySelectorAll(sel)) x.remove(); return c.textContent || ''; } catch (_) { return el.textContent || ''; } };
 const txt = (el, max = 90) => (el ? String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 // L'index des rangées (la projection « données ») : ce qui a été DESSINÉ, rien de recalculé.
@@ -316,7 +325,10 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
   const haut0 = racine.getBoundingClientRect().top;
   let clone;
   try { clone = copierElague(racine, (el) => { const r = el.getBoundingClientRect(); return r.top - haut0 > H || cacheParStyle(el, r); }); } catch (_) { return null; }
-  if (enLecture(clone.textContent || '')) return null;
+  // (8 déc., cases-fixes-2) La ligne d'ÉTAT d'une lecture (src/EtatLecture.jsx, « Favoris en cours de lecture · Ouvre Vinted… »)
+  // n'est pas une valeur en lecture : c'est un constat, qui reste. Il ne bloque plus la copie — sinon la copie de Messages
+  // restait celle d'AVANT la ligne, et l'écran vrai la poussait de 71 px en prenant la place (banc cases-fixes, chaud).
+  if (enLecture(texteHors(clone, '[data-etat-lecture]'))) return null;
   nettoyer(clone);
   // Le CONTENU du conteneur de l'écran (la copie se peint dans un conteneur de la même classe).
   const html = clone.innerHTML;
@@ -504,6 +516,17 @@ export function effacerCopiesEcrans({ ls = lsDe(), stock = null } = {}) {
   _memoire.clear();
   try { if (ls) for (let i = ls.length - 1; i >= 0; i--) { const k = ls.key(i); if (k && k.startsWith(PREFIXE_INDEX)) ls.removeItem(k); } } catch (_) {}
   try { return (stock || stockageCopies()).effacer().catch(() => {}); } catch (_) { return Promise.resolve(); }
+}
+
+// (8 déc., cases-fixes-2) PÉRIMER la copie d'UN écran : ce qu'elle montre n'est plus ce que l'écran montrera à la prochaine
+// ouverture (une ligne d'état de lecture gardée pour elle, src/EtatLecture.jsx) — sinon la copie peinte, l'écran vrai arrivait
+// 71 px plus bas. Elle est réécrite d'un autre jour (`copieMontrable` la refuse) et sortie de l'index ; la prochaine capture la refait.
+export async function perimerCopie(owner, ecran, { ls = lsDe(), stock = stockageCopies() } = {}) {
+  if (!owner || !ecranCopiable(ecran)) return;
+  const cle = cleCopie(owner, ecran);
+  _memoire.delete(cle); _derniere.delete(cle);
+  try { const k = PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(owner)); const j = JSON.parse((ls && ls.getItem(k)) || 'null'); if (j && j.ecrans && j.ecrans[ecran]) { delete j.ecrans[ecran]; ls.setItem(k, JSON.stringify(j)); } } catch (_) {}
+  try { const old = await stock.lire(owner, ecran); if (old) await stock.ecrire({ ...old, jour: 'perimee' }); } catch (_) {}
 }
 
 // ── La mémoire de la page : la copie lue une fois, rendue tout de suite au rendu suivant ──

@@ -27,7 +27,7 @@
 //  (`transporteurRelu`). Idempotente (un n° décidé ou vu n'est plus relu) et
 //  bornée (`max` bordereaux par passage, les plus récents d'abord).
 // ════════════════════════════════════════════════════════════════════════════
-import { transporteurDeTexteBordereau, transporteursNommes, suiviMondialRelayLu } from './transporteur-bordereau.js';
+import { transporteurDeTexteBordereau, transporteursNommes, suiviBordereauLu, formeSuiviBordereau } from './transporteur-bordereau.js';
 import { TEXTE_MAX } from './resume-email.js';
 import { transporteurDeForme } from './suivi-colis.js';
 import { transporteurDuPdf, REGLE_PDF, REGLE_PDF_COLISSIMO } from './transporteur-pdf.js';
@@ -38,7 +38,10 @@ export const MAX_PAR_PASSAGE = 20;
 const VUS_MAX = 2000;
 const RE_TX = /^\d{6,20}$/;
 
-export const REQ_BORDS = `app_data?id=like.${prefixeLike('email_bord_')}&select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`;
+export const REQ_BORDS = `app_data?id=like.${prefixeLike('email_bord_')}&select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt,sp:meta->>suiviPdf`;
+// (9 déc.) La version de la règle du n° relu (`suiviBordereauLu`) : un bordereau « vu sans n° » sous une règle plus
+// ancienne (Mondial Relay seul) est relu UNE fois.
+export const REGLE_SUIVI_TEXTE = 2;
 export const REQ_RECEPTIONS = 'app_data?id=like.email_reception_*&data->resume->>t=eq.bordereau&select=id,tx:data->resume->>tx,sujet:data->>subject';
 export const reqTextes = (cles) => `app_data?id=in.(${cles.map((c) => 'email_texte_' + c).join(',')})&select=id,texte:data->>texte`;
 
@@ -61,15 +64,16 @@ export function decisionPourTx(emails) {
   return { r: 'aucun' };
 }
 
-// Le n° Mondial Relay que disent les e-mails d'UN n° de transaction (la règle de la
-// réception, `suiviMondialRelayLu`). Un texte coupé compte, sauf si le n° touche la
-// coupure (il pourrait continuer au-delà). Deux n° différents ⇒ rien.
+// Le n° de suivi que disent les e-mails d'UN n° de transaction (la règle de la
+// réception, `suiviBordereauLu` — (9 déc.) Colissimo et Chronopost aussi, plus seulement
+// Mondial Relay). Un texte coupé compte, sauf si le n° touche la coupure (il pourrait
+// continuer au-delà). Deux n° différents ⇒ rien.
 export function suiviPourTx(emails) {
   const lus = new Set();
   for (const e of emails || []) {
     if (!e || typeof e.texte !== 'string' || !e.texte.trim()) continue;
     const s = String(e.sujet || '') + '\n' + e.texte;
-    const l = suiviMondialRelayLu(s);
+    const l = suiviBordereauLu(s);
     if (!l) continue;
     if (texteCoupe(e.texte) && l.fin >= s.length - 1) continue;
     lus.add(l.n);
@@ -87,6 +91,9 @@ export async function passeTransporteursAnciens({ lireTout, getRow, ecrire, max 
   const cur = memo && typeof memo === 'object' ? memo : {};
   const parTx = Object.assign({}, cur.parTx && typeof cur.parTx === 'object' ? cur.parTx : {});
   const vus = Object.assign({}, cur.vus && typeof cur.vus === 'object' ? cur.vus : {});
+  // (9 déc.) Les bordereaux dont le n° a été cherché dans le texte sans rien trouver, et sous quelle règle.
+  const suivisVus = Object.assign({}, cur.suivisVus && typeof cur.suivisVus === 'object' ? cur.suivisVus : {});
+  const pdfLu = cur.pdf && typeof cur.pdf === 'object' ? cur.pdf : {};
 
   // Les e-mails de bordereau gardés, par n° (l'identité lue dans l'e-mail).
   const emailsParTx = new Map();
@@ -98,15 +105,21 @@ export async function passeTransporteursAnciens({ lireTout, getRow, ecrire, max 
     emailsParTx.get(tx).push({ cle: m[1], sujet: r.sujet || '' });
   }
   // Les candidats : un bordereau SANS transporteur rangé (clé absente), jamais décidé ni vu, avec un e-mail gardé.
+  // (9 déc., « colis déposé, encore à déposer ») + un bordereau SANS AUCUN n° (ni e-mail, ni étiquette lue à la
+  // réception, ni étiquette relue, ni n° déjà relu) même s'il a un transporteur : son n° est cherché dans le texte de
+  // SON e-mail — une fois par règle (`suivisVus`). Le transporteur rangé, lui, n'est jamais retouché.
   let sansEmail = 0;
   const candidats = [];
   for (const b of bords) {
     const tx = String((b && b.tx) || '') || String((b && b.id) || '').replace(/^email_bord_/, '');
     if (!RE_TX.test(tx)) continue;
-    if (b.transporteur != null) continue;                 // déjà rangé (même vide) : jamais touché
-    if (parTx[tx] || vus[tx]) continue;                   // idempotent
+    const transp = b.transporteur == null && !parTx[tx] && !vus[tx];   // déjà rangé (même vide), décidé ou vu : jamais touché
+    const pdfS = pdfLu[tx] && typeof pdfLu[tx].s === 'string' && pdfLu[tx].s.trim();
+    const sansSuivi = !String(b.suivi || '').trim() && !String(b.sp || '').trim() && !pdfS;
+    const suivi = sansSuivi && !(parTx[tx] && parTx[tx].s) && !(Number(suivisVus[tx] && suivisVus[tx].g) >= REGLE_SUIVI_TEXTE);
+    if (!transp && !suivi) continue;                      // idempotent
     if (!emailsParTx.has(tx)) { sansEmail++; continue; }
-    candidats.push({ tx, recu: Date.parse(b.recu || '') || 0, sansSuivi: !String(b.suivi || '').trim() });
+    candidats.push({ tx, recu: Date.parse(b.recu || '') || 0, transp, sansSuivi: suivi });
   }
   candidats.sort((a, b) => b.recu - a.recu || (a.tx < b.tx ? 1 : -1));
   const lot = candidats.slice(0, Math.max(0, max));
@@ -121,16 +134,21 @@ export async function passeTransporteursAnciens({ lireTout, getRow, ecrire, max 
   let ranges = 0, suivis = 0, nVus = 0;
   for (const c of lot) {
     const emails = emailsParTx.get(c.tx).map((e) => ({ sujet: e.sujet, texte: texteDe.get(e.cle) }));
-    const d = decisionPourTx(emails);
-    // Le n° Mondial Relay : seulement pour un bordereau qui n'a AUCUN n° rangé.
+    // Le transporteur : seulement pour un bordereau qui n'en a aucun de rangé.
+    const d = c.transp ? decisionPourTx(emails) : {};
+    // Le n° de suivi : seulement pour un bordereau qui n'a AUCUN n°.
     const s = c.sansSuivi ? suiviPourTx(emails) : '';
-    if (d.t || s) { parTx[c.tx] = { ...(d.t ? { t: d.t } : {}), ...(s ? { s } : {}), at }; if (d.t) ranges++; if (s) suivis++; }
-    else { vus[c.tx] = { at, r: d.r }; nVus++; }
+    if (d.t || s) { parTx[c.tx] = { ...(parTx[c.tx] || {}), ...(d.t ? { t: d.t } : {}), ...(s ? { s } : {}), at }; if (d.t) ranges++; if (s) suivis++; }
+    if (c.transp && !d.t) { vus[c.tx] = { at, r: d.r }; nVus++; }
+    if (c.sansSuivi && !s) suivisVus[c.tx] = { at, g: REGLE_SUIVI_TEXTE };
+    else if (s) delete suivisVus[c.tx];
   }
   // Borné : les « vus » les plus anciens tombent (ils seraient simplement relus).
   const clesVus = Object.keys(vus);
   if (clesVus.length > VUS_MAX) clesVus.sort((a, b) => String(vus[a].at).localeCompare(String(vus[b].at))).slice(0, clesVus.length - VUS_MAX).forEach((k) => delete vus[k]);
-  const ok = await ecrire(ID_BORD_TRANSPORTEURS, { ...cur, v: 1, parTx, vus, at });   // (9 nov.) `pdf`/`pdfVus` gardés
+  const clesSv = Object.keys(suivisVus);
+  if (clesSv.length > VUS_MAX) clesSv.sort((a, b) => String(suivisVus[a].at).localeCompare(String(suivisVus[b].at))).slice(0, clesSv.length - VUS_MAX).forEach((k) => delete suivisVus[k]);
+  const ok = await ecrire(ID_BORD_TRANSPORTEURS, { ...cur, v: 1, parTx, vus, suivisVus, at });   // (9 nov.) `pdf`/`pdfVus` gardés
   if (!ok) return { fait: false, raison: 'écriture ratée', ranges: 0, suivis: 0, vus: 0, restants: candidats.length };
   return { fait: true, ranges, suivis, vus: nVus, restants: candidats.length - lot.length, sansEmail };
 }
@@ -151,7 +169,8 @@ export function transporteurRelu(bord, ligne) {
   const e = ligne && ligne.parTx && ligne.parTx[tx];
   if (!e || typeof e !== 'object') return out;
   if (!bord.transporteur && typeof e.t === 'string' && e.t) out = { ...out, transporteur: e.t, transporteurSource: 'email-relu' };
-  if (!String(out.suivi || '').trim() && typeof e.s === 'string' && /^\d{8}$/.test(e.s)) out = { ...out, suivi: e.s, suiviSource: 'email-relu' };
+  // (9 déc.) Toute forme que la règle du texte range (Colissimo, Chronopost, Vinted Go, Mondial Relay), plus seulement 8 chiffres.
+  if (!String(out.suivi || '').trim() && !String(out.suiviPdf || '').trim() && typeof e.s === 'string' && formeSuiviBordereau(e.s)) out = { ...out, suivi: e.s, suiviSource: 'email-relu' };
   return out;
 }
 // La lecture légère de la ligne (aucun PDF, aucun texte) et la fusion d'une liste.

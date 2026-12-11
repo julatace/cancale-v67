@@ -70,7 +70,7 @@ function ChampSeuil({ valeur, onPoser, label, data }) {
   );
 }
 
-export default function OffresAuto({ actif, virguleLue = false, basculer, refusMsg = '', setRefusMsg, refusVariantes = [], setRefusVariantes, variantesOk = true, annonces, numeros, offres, lireGarde = () => null, comptes = [], uidOnglet = '', pause = null, freinsVus = [], poserSeuils, ouvrirSerie, eteindreOffres, PhotoVinted = null }) {
+export default function OffresAuto({ actif, virguleLue = false, basculer, refusMsg = '', setRefusMsg, refusVariantes = [], setRefusVariantes, variantesOk = true, annonces, numeros, offres, lireGarde = () => null, comptes = [], uidOnglet = '', pause = null, freinsVus = [], poserSeuils, ouvrirSerie, eteindreOffres, PhotoVinted = null, prixMiniCtx = null }) {
   const nomDe = React.useCallback((u) => { const a = (comptes || []).find((c) => String(c.uid) === String(u)); return a ? a.nom : ''; }, [comptes]);
   const uids = React.useMemo(() => new Set((comptes || []).map((c) => String(c.uid))), [comptes]);
   // 1. Le plafond du compte de l'onglet (la jauge, et l'alerte avant l'arrêt).
@@ -165,7 +165,7 @@ export default function OffresAuto({ actif, virguleLue = false, basculer, refusM
       </div>
 
       {/* ── 2. PRIX MINI MANQUANTS (lot prix-mini) : la liste et la saisie en série ── */}
-      <PrixMiniManquants annonces={annonces} numeros={numeros} virgule={virguleLue === true} poserSeuils={poserSeuils} PhotoVinted={PhotoVinted} nomDe={nomDe}/>
+      <PrixMiniManquants annonces={annonces} numeros={numeros} virgule={virguleLue === true} poserSeuils={poserSeuils} PhotoVinted={PhotoVinted} nomDe={nomDe} contexte={prixMiniCtx}/>
 
       {/* ── 3. CE QUE LE MOTEUR FERAIT ── */}
       <h3 className="vrm-oa-titre">{actif ? tr('oa.attente.titre') : tr('oa.attente.siAllume')}</h3>

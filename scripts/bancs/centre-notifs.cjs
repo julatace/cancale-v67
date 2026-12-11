@@ -222,7 +222,7 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           const sel = pg.locator('[data-np-soir-choix]');
           const opts = await sel.evaluate((e) => [...e.querySelectorAll('[data-np-soir-opt]')].map((o) => o.getAttribute('data-np-soir-opt'))).catch(() => []);
           const choisir = async (v) => { await pg.locator(`[data-np-soir-choix] [data-np-soir-opt="${v}"]`).first().click().catch(() => {}); };
-          dit(await pg.locator('[data-np-soir="defaut"]').count() === 1 && opts.join(',') === ',18,19,20,21,22', `${T} · C8 « Résumé du soir » : défaut (19 h hiver · 20 h été), puis 18 à 22 h`, opts.join(','));
+          dit(await pg.locator('[data-np-soir="defaut"]').count() === 1 && opts.join(',') === ',18,19,20,21,22,off', `${T} · C8 « Résumé du soir » : Auto (20 h, Paris), puis 18 à 22 h, puis Éteint (9 déc.)`, opts.join(','));
           const hSel = await sel.evaluate((e) => Math.round(Math.min(...[...e.querySelectorAll('[data-np-soir-opt]')].map((o) => o.getBoundingClientRect().height)))).catch(() => 0);
           if (mobile) dit(hSel >= 44, `${T} · C8 le choix fait 44 px`, String(hSel));
           ecrits.length = 0;
@@ -235,6 +235,15 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           await choisir(''); await pg.waitForTimeout(600);
           const pd = ecrits.find((l) => l.id === 'push_prefs');
           dit(!!pd && !('soirHeure' in pd.data) && await pg.locator('[data-np-soir-calme]').count() === 0, `${T} · C8 revenir au défaut retire l’heure choisie`, JSON.stringify(pd && pd.data));
+          // (9 déc., lot resume-soir-20h) « Éteint » : push_prefs.soirActif = false (lu par le serveur), rallumé ⇒ la clé part.
+          ecrits.length = 0;
+          await choisir('off'); await pg.waitForTimeout(600);
+          const po = ecrits.find((l) => l.id === 'push_prefs');
+          dit(!!po && po.data.soirActif === false && await pg.locator('[data-np-soir="eteint"]').count() === 1, `${T} · « Résumé du soir » · Éteint ⇒ push_prefs.soirActif:false écrit`, JSON.stringify(po && po.data));
+          ecrits.length = 0;
+          await choisir(''); await pg.waitForTimeout(600);
+          const pr = ecrits.find((l) => l.id === 'push_prefs');
+          dit(!!pr && !('soirActif' in pr.data) && await pg.locator('[data-np-soir="defaut"]').count() === 1, `${T} · Auto rallume le résumé (soirActif retiré)`, JSON.stringify(pr && pr.data));
           ecrits.length = 0;
           const calme = pg.locator('[data-np-calme] [role="switch"]');
           dit(await calme.count() === 1, `${T} · F2 l’interrupteur « Heures calmes » est là`);

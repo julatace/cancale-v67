@@ -149,7 +149,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
   const imports = (etat.imports || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return (
     <div className="vrm-imps" data-imps={fichier ? (lignes ? 'apercu' : 'calcul') : 'choisir'} data-imps-mode={mode}>
-      <Segmente label="Quoi importer" plein value={mode} onChange={changerMode}
+      <Segmente forme="pilules" label="Quoi importer" plein value={mode} onChange={changerMode}
         options={[{ v: 'stock', l: 'Mon stock', data: { 'data-imps-mode-choix': 'stock' } }, { v: 'ventes', l: 'Mes ventes passées', data: { 'data-imps-mode-choix': 'ventes' } }]}/>
       {!fichier && (
         <>

@@ -33,7 +33,22 @@ function bloc(sel) {
   const out = {}; for (const m of corps.matchAll(/--(n-[a-z0-9-]+)\s*:\s*([^;]+);/g)) out[m[1]] = m[2].trim();
   return out;
 }
-const APP_CLAIR = bloc(':root'), APP_SOMBRE = Object.assign({}, APP_CLAIR, bloc(':root[data-theme="dark"]'));
+const J_CLAIR = bloc(':root'), J_SOMBRE = Object.assign({}, J_CLAIR, bloc(':root[data-theme="dark"]'));
+// (9 déc., design v4 validé par Julien) La vérité des couleurs de l'app est la v4 : les jetons `--n-v3-*` de src/natif/v3.css
+// (clair = `:root`, sombre = `:root[data-theme="dark"]`), que l'app pose sur ses écrans. Chaque jeton partagé du panneau en
+// est tiré ; le doublon de N° reste celui de jetons.css.
+const V3 = fs.readFileSync(path.join(__dirname, '..', 'src', 'natif', 'v3.css'), 'utf8');
+function blocV3(sel) {
+  const i = V3.indexOf(sel + ' {'); if (i < 0) return {};
+  const k = V3.indexOf('{', i), f = V3.indexOf('}', k);
+  const out = {}; for (const m of V3.slice(k + 1, f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/--n-v3-([a-z0-9-]+)\s*:\s*([^;]+);/g)) out[m[1]] = m[2].trim();
+  return out;
+}
+const versApp = (v, j) => ({ 'n-fond': v.fond, 'n-carte': v.surface, 'n-carte-2': v['surface-2'], 'n-bord': v.bord, 'n-trait': v.trait, 'n-encre': v.encre, 'n-texte': v.encre,
+  'n-encre-2': v.gris, 'n-encre-3': v.faible, 'n-appui': v['surface-2'], 'n-ambre': v.encre, 'n-ambre-fond': v['surface-2'], 'n-ambre-bord': v.trait,
+  'n-gris': v['gris-2'], 'n-gris-fond': v['surface-2'], 'n-gris-bord': v.trait, 'n-inverse': v.actif, 'n-sur-inverse': v['sur-actif'], 'n-doublon': j['n-doublon'] });
+const V3_CLAIR = blocV3(':root'), V3_SOMBRE = Object.assign({}, V3_CLAIR, blocV3(':root[data-theme="dark"]'));
+const APP_CLAIR = versApp(V3_CLAIR, J_CLAIR), APP_SOMBRE = versApp(V3_SOMBRE, J_SOMBRE);
 const norme = (v) => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/\/\./g, '/0.');
 
 // L'extension, exécutée.
@@ -45,7 +60,7 @@ try {
   U = ctx.VRM_UI;
 } catch (e) { U = null; }
 const EX_CLAIR = U && U.APP_CLAIR, EX_SOMBRE = U && U.APP_SOMBRE;
-console.log('\nA1. Les jetons partagés = ceux de src/natif/jetons.css');
+console.log('\nA1. Les jetons partagés = ceux de la v4 (src/natif/v3.css), le doublon de jetons.css');
 dit(!!(EX_CLAIR && EX_SOMBRE), 'vrm-ui.js publie APP_CLAIR et APP_SOMBRE');
 const PARTAGES = ['n-fond', 'n-carte', 'n-carte-2', 'n-bord', 'n-trait', 'n-encre', 'n-texte', 'n-encre-2', 'n-encre-3', 'n-appui', 'n-ambre', 'n-ambre-fond', 'n-ambre-bord',
   'n-gris', 'n-gris-fond', 'n-gris-bord', 'n-inverse', 'n-sur-inverse', 'n-doublon'];

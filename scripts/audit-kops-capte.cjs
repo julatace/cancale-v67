@@ -184,6 +184,9 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const captes = kc.achatsDeLignesTiers(lignesApp);
   ok(captes && Object.keys(captes).length === 2 && Object.values(captes).every((r) => r.via === 'kops'), 'F · achats captés côté app ≠ 2 « via Kops » (identité exigée) : ' + JSON.stringify(captes && Object.keys(captes)));
   ok(kc.achatsDeLignesTiers(null) === null, 'F · « pas su » rendu comme « aucun »');
+  // (10 déc., revue de logique) Un montant capté à 0 est un « on ne sait pas » : jamais posé, montré « à vérifier ».
+  const z = kc.recCapte({ tx: '9100000077', prixC: 0, totalC: 0 }, 'kops');
+  ok(!!z && z.prixC == null && z.totalC == null && z.montantIncertain === true, 'F · un montant capté à 0 posé comme payé (au lieu de « à vérifier ») : ' + JSON.stringify(z));
   // G : son export CSV (valeurs inventées, même forme).
   const CSV = '﻿ID de transaction;Compte;ID du compte;Article;ID des articles;Prix;Devise;Statut;Transporteur;Numéro de suivi;Point relais;Adresse du point relais;Commandée le\n'
     + '9100000001;acheteur_banc_un;41000001;Paire banc A;8100000001;25,63;EUR;À retirer;Mondial Relay;MR00000001;Relais banc;1 rue du Banc 75000 Paris;30/10/2026 15:04\n'

@@ -11,7 +11,8 @@
 //   O  TOUT LU : commandes et boîte présentes, aucune panne ⇒ AUCUNE ligne (rien inventé) ;
 //   X  PAS SU : les lectures de commandes ratent (500) ⇒ AUCUNE ligne « en cours de lecture »
 //      (l'écran dit déjà « pas lu » : on n'ajoute pas un faux motif).
-//  Chaque fois : ni garde-fou, ni erreur JS, ligne entière dans l'écran (aucun débordement).
+//  Chaque fois : ni garde-fou, ni erreur JS, ligne entière dans l'écran (aucun débordement), et (10 déc.) la ligne ne
+//  pousse pas l'écran à sa naissance (aucun layout-shift : arrivée tard, elle flotte au-dessus de la barre d'onglets).
 //  `SHOTS=dossier` range les captures (à REGARDER, §6.2). `LARGEURS`, `THEMES`, `ETATS=N,P,O,X`,
 //  `ECRANS=ventes,achats,compta,messages` restreignent.
 // ════════════════════════════════════════════════════════════════════════════
@@ -81,6 +82,14 @@ async function ouvrir(nav, { W, sombre, base, tab }) {
       }
     } catch (_) {}
   }, [SESSION, sombre]);
+  // (10 déc., chargement stable) Quand la ligne naît, et ce qui bouge à cet instant (layout-shift, hors geste) : une ligne
+  // arrivée au-dessus d'un écran déjà montré le poussait (Argent : ~70 px).
+  await pg.addInitScript(() => {
+    const L = window.__ligne = { nee: null, shifts: [] };
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) L.shifts.push({ t: e.startTime, v: e.value }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+    const voir = () => { if (L.nee == null && document.querySelector('[data-etat-lecture]')) L.nee = performance.now(); };
+    try { new MutationObserver(voir).observe(document, { childList: true, subtree: true }); } catch (_) {}
+  });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   await pg.route('**/rest/v1/**', (route) => {
@@ -138,6 +147,10 @@ async function jouer(nav, etat, tab, W, theme) {
     if (attendu === 'jamais') dit(/[oO]uvre Vinted/.test(s.texte) && /compte_essai/.test(s.texte) && /en cours de lecture/.test(s.texte), `${T} la vraie raison et le geste, le compte nommé`, s.texte);
     if (attendu === 'panne') dit(/indisponible depuis le 23 nov/.test(s.texte) && /On s’en occupe/.test(s.texte) && !/\.\./.test(s.texte), `${T} « indisponible depuis le 23 nov. On s’en occupe. »`, s.texte);
     dit(!s.deborde && s.largeurPage <= s.fenetre + 1, `${T} la ligne tient dans l’écran`, JSON.stringify(s));
+    // (10 déc., chargement stable) S · la ligne ne pousse rien : aucun layout-shift dans les 250 ms qui suivent sa naissance.
+    const L = await o.pg.evaluate(() => window.__ligne);
+    const pousse = L && L.nee != null ? L.shifts.filter((x) => x.t >= L.nee - 20 && x.t <= L.nee + 250).reduce((a, x) => a + x.v, 0) : 0;
+    dit(pousse === 0, `${T} la ligne ne pousse pas l’écran à sa naissance`, `layout-shift ${pousse.toFixed(4)} (ligne née à ${L && Math.round(L.nee)} ms)`);
   } else {
     await o.pg.waitForTimeout(4000);
     const s = await lire(o.pg);

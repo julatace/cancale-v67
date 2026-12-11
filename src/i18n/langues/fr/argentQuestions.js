@@ -62,5 +62,9 @@ export default {
   "sg.rythme.memesJours": "{mois}, aux mêmes jours",
   "sg.rythme.avantPasSu": "{mois} : pas su",
   "sg.rythme.avantJour": "{mois} : {v}",
-  "sg.rythme.aria": "Vendu ce mois-ci : {v}, {ecart} par rapport au mois d’avant au même jour"
+  "sg.rythme.aria": "Vendu ce mois-ci : {v}, {ecart} par rapport au mois d’avant au même jour",
+  "arq.venduEnCourt": "En {mois}",
+  "arq.vsMoisCourt": "{pct} vs {mois}",
+  "arq.vsMoisMoinsCourt": "au moins {pct} vs {mois}",
+  "arq.v3.aRevenir": {"one": "À revenir · {n} colis", "other": "À revenir · {n} colis"}
 };

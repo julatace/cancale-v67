@@ -23,6 +23,8 @@ import { adresseQrLocale } from '../journeeHorsLigne.js';
 import { rangeeRetrait } from '../contenuColis.js';
 import { Plaque } from './Plaque.jsx';
 import './guichet.css';
+import { chargerCssArgentV4 } from './cssArgentV4.js';   // (9 déc., maquette v4 11) le comptoir au téléphone : sa feuille de styles à la demande (budget d'Achats)
+import { IconeV3 } from './v3.jsx';
 
 // « 978216 » ⇒ ['978', '216'] (la même découpe que la rangée : src/natif/RetraitsPoints.jsx `grouperCode`).
 function grouper(code) {
@@ -78,7 +80,7 @@ function QrGrand({ src, titre }) {
   );
 }
 
-function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif }) {
+function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif, nomPoint = '', transp = '' }) {
   const rg = rangeeRetrait(x) || { limite: {} };
   const conflit = Array.isArray(x.codesDesaccord) && x.codesDesaccord.length > 1;
   const code = conflit ? '' : String(x.code || '');
@@ -92,9 +94,13 @@ function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif }) {
   let limTxt = '';
   if (lim) { try { limTxt = tr('retraits.p.echAvant', { date: new Date(lim + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }) }); } catch (_) { limTxt = ''; } }
   const retire = etat && etat.fait;
+  // (9 déc., maquette v4 11) la ligne sous le code : le transporteur LU et la date limite LUE (rien d'inventé : pas de nom de destinataire).
+  const tk = x.transporteur || transp;
+  let tNom = ''; try { tNom = tk && aides.nomTransporteur ? (aides.nomTransporteur(tk) || '') : ''; } catch (_) { tNom = ''; }
   return (
     <section className={'n-gc-diapo' + (retire ? ' is-retire' : '')} data-gc-diapo={x.cle || x.id} data-gc-code={code} data-gc-limite={lim} data-gc-etat={retire ? 'retire' : 'a-retirer'}
       aria-hidden={actif ? undefined : 'true'} aria-roledescription="diapositive">
+      {nomPoint ? <p className="n-gc-v4-point" data-gc-v4-point="">{nomPoint}</p> : null}
       <div className="n-gc-paire">
         <span className="n-gc-photo" data-gc-photo={photo ? '1' : '0'} aria-hidden="true">{photo}</span>
         <span className="n-gc-paire-txt">
@@ -112,12 +118,13 @@ function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif }) {
           {x.codesDesaccord.map((d) => <code key={d.source + d.code} className="n-gc-code is-moyen vrm-sensible" data-stream-type="code">{d.code}</code>)}</div> : null}
         <QrGrand src={qr} titre={titre}/>
         {!code && !code2 && !qr && !conflit ? <p className="n-gc-sans" data-gc-sans-code="">{tr('retraits.g.sansCode')}</p> : null}
+        {tNom || limTxt || x.num ? <p className="n-gc-v4-sous" data-gc-v4-sous="">{x.num ? <Plaque numero={x.num}/> : null}<span>{[tNom, limTxt].filter(Boolean).join(' · ')}</span></p> : null}
       </div>
       <div className="n-gc-geste">
         {retire ? <>
           <span className="n-gc-fait" role="status" data-gc-retire-fait=""><span aria-hidden="true">✓</span> {tr('retraits.g.retireFait')}</span>
           {etat.id != null && onAnnuler ? <button type="button" className="n-gc-b" data-gc-annuler="" onClick={onAnnuler}>{tr('retraits.g.annuler')}</button> : null}
-        </> : onRetire ? <button type="button" className="n-gc-b is-plein" data-gc-retirer={x.cle || x.id} onClick={onRetire}>{tr('retraits.g.retire')}</button> : null}
+        </> : onRetire ? <button type="button" className="n-gc-b is-plein" data-gc-retirer={x.cle || x.id} onClick={onRetire}><span className="n-gc-v4-coche" aria-hidden="true"><IconeV3 nom="coche" taille={18}/></span>{tr('retraits.g.retire')}</button> : null}
         {aides.details && aides.details(x) ? <button type="button" className="n-gc-b is-lien" data-gc-details="" onClick={aides.details(x)}>{tr('retraits.g.details')}</button> : null}
       </div>
     </section>
@@ -125,7 +132,14 @@ function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif }) {
 }
 
 // `colis` : les colis du point (comptés puis « à vérifier » gardés), dans l'ordre de la carte ; `depart` : la clé du colis touché.
-export function Guichet({ point, colis = [], depart = '', aides, Photo, Icon, Logo, nomPoint = '', onFermer }) {
+// (9 déc., budget de vitesse) Le comptoir attend SA feuille de styles v4 (src/natif/v4-argent.css) avant de se montrer : importée ici
+// statiquement, elle pesait 12 Ko sur la première ouverture d'Achats. Ratée, il s'ouvre quand même (au dessin d'hier).
+export function Guichet(props) {
+  const [pret, setPret] = React.useState(false);
+  React.useEffect(() => { let vivant = true; chargerCssArgentV4().then(() => { if (vivant) setPret(true); }); return () => { vivant = false; }; }, []);
+  return pret ? <GuichetCorps {...props}/> : null;
+}
+function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo, nomPoint = '', onFermer }) {
   const [liste] = React.useState(() => colis.filter(Boolean));   // la copie : un colis retiré reste ici « Retiré ✓ »
   const [etats, setEtats] = React.useState({});
   const i0 = Math.max(0, liste.findIndex((x) => (x.cle || x.id) === depart));
@@ -168,7 +182,7 @@ export function Guichet({ point, colis = [], depart = '', aides, Photo, Icon, Lo
         </header>
         {!enLigne ? <p className="n-gc-bande" data-gc-bande-hors-ligne="">{Icon ? <Icon name="cloudOff" size={16}/> : null}<span>{tr('retraits.g.horsLigne')}</span></p> : null}
         <div className="n-gc-rail" ref={rail} onScroll={surDefile} data-gc-rail="">
-          {liste.map((x, k) => <Diapo key={x.cle || x.id} x={x} aides={aides} Photo={Photo} loc={loc} actif={k === idx} etat={etats[x.cle || x.id]}
+          {liste.map((x, k) => <Diapo key={x.cle || x.id} x={x} aides={aides} Photo={Photo} loc={loc} actif={k === idx} etat={etats[x.cle || x.id]} nomPoint={nomPoint} transp={transp}
             onRetire={aides.retirer ? () => retirer(x) : null} onAnnuler={() => annuler(x)}/>)}
         </div>
         <footer className="n-gc-pied">

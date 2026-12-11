@@ -4,10 +4,12 @@
 // le titre : `articlesVendusAilleurs`, src/bilanSynchronisation.js) — est retirée de la vente de façon RÉVERSIBLE :
 //   · Vinted    : MASQUÉE (moteur existant `masquerAilleursTick`, liste `vinted_masquer_ailleurs`, toujours allumé) ;
 //   · Leboncoin : MISE EN PAUSE par l'interface de la page (geste appris de SA pause faite à la main) — réglage
-//                 `vrm_retirer_partout_reglage.leboncoin`, ÉTEINT par défaut, allumer demande UNE confirmation ;
+//                 `vrm_retirer_partout_reglage.leboncoin`, ALLUMÉ par défaut depuis le 9 déc. (décision de Julien : « si tu es
+//                 sûr que c'est exactement le même article, tu mets en pause sur le bon coin tout seul ») ; SON « false » l'éteint ;
 //   · Vestiaire : aucune pause PAR ANNONCE mesurée sur vestiairecollective.com ⇒ VRM ne clique rien, il le DIT
 //                 (« à retirer toi-même ») et sonne à 30 min ; le réglage existe et le dit ;
-//   · eBay      : le chemin existant (fin d'annonce par l'API officielle, retrait automatique de VRM s'il est allumé).
+//   · eBay      : le retrait automatique de VRM (API officielle, allumé par défaut depuis le 9 déc.) : EN PAUSE (quantité 0) si
+//                 l'option « en rupture de stock » du compte est lue activée, sinon annonce terminée (api/_lib/ebay-pause.js).
 // Jamais de suppression automatique. Vente annulée / retour ⇒ chaque annonce retirée PAR VRM est remise en ligne par le même
 // chemin (démasquée / réactivée), seulement sur une liste COMPLÈTE (« pas su » ne remet rien).
 // L'app PUBLIE la liste (`vrm_retirer_partout`, ligne `main`) ; l'extension AGIT (background.js `retirerPartoutTick`) et
@@ -27,10 +29,11 @@ const RP_SITES_EXTENSION = ['leboncoin'];
 const RP_SITES_REGLABLES = ['leboncoin', 'vestiaire'];
 const RP_ETATS_FAITS = ['retiree', 'hors-ligne'];
 const rpCle = (site, id) => String(site) + ':' + String(id);
-// Le réglage, toujours complet : éteint par défaut, sauf ce qu'il a allumé lui-même (`true` exact).
+// Le réglage, toujours complet. (9 déc., décision de Julien) Leboncoin ALLUMÉ par défaut : seul SON `false` exact l'éteint ;
+// Vestiaire (aucun geste, VRM le dit seulement) reste comme il l'a posé.
 function rpReglageDe(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  return { leboncoin: o.leboncoin === true, vestiaire: o.vestiaire === true };
+  return { leboncoin: o.leboncoin !== false, vestiaire: o.vestiaire === true };
 }
 // La liste publiée par l'app : null si elle peut servir, sinon pourquoi (rien ne bouge).
 function rpListeDit(liste, maintenant) {
@@ -85,7 +88,8 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
 //   attente    — VRM va le faire (onglet du site fermé, plafond, autre compte…) ; envoye / incertain — à vérifier ;
 //   refuse     — le site a refusé ;  pas-appris — fais le geste une fois à la main ;  eteint — réglage éteint ;
 //   a-faire    — VRM ne sait pas le faire sur ce site (Vestiaire) : à retirer toi-même ;  ebay — retrait eBay de VRM.
-function rpEtatSite({ item, registre, masquees, reglage }) {
+// `ebay` (9 déc.) : le journal des retraits eBay de VRM, itemId → { mode: 'pause' | 'fin', remisAt } (ebay_retraits_auto).
+function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
   const reg = rpReglageDe(reglage);
   if (!item || typeof item !== 'object') return 'attente';
   if (item.site === 'vinted') {
@@ -99,8 +103,13 @@ function rpEtatSite({ item, registre, masquees, reglage }) {
   const r = registre && typeof registre === 'object' ? registre[rpCle(item.site, item.id)] : null;
   if (r && r.etat === 'retiree') return 'retiree';
   if (item.enLigne === false) return 'hors-ligne';
-  // eBay : le retrait automatique existant de VRM ne vise qu'une vente VINTED prouvée (api/ebay.js, mode auto) ; vendue ailleurs ⇒ à faire.
-  if (item.site === 'ebay') return item.venduSur === 'Vinted' ? 'ebay' : 'a-faire';
+  // eBay (9 déc.) : le journal de VRM dit « en pause » ou « terminée » ⇒ fait ; sinon le retrait automatique de VRM s'en charge
+  // (allumé par défaut, toute vente prouvée : Vinted, Leboncoin, Vestiaire).
+  if (item.site === 'ebay') {
+    const j = ebay && typeof ebay === 'object' ? ebay[String(item.id)] : null;
+    if (j && (j.mode === 'fin' || (j.mode === 'pause' && !j.remisAt))) return 'retiree';
+    return 'ebay';
+  }
   if (r && ['envoye', 'incertain', 'refuse', 'pas-appris'].includes(r.etat)) return r.etat;
   if (item.site === 'vestiaire') return reg.vestiaire ? 'a-faire' : 'eteint';
   if (item.site === 'leboncoin' && !reg.leboncoin) return 'eteint';
@@ -108,7 +117,7 @@ function rpEtatSite({ item, registre, masquees, reglage }) {
 }
 // Le tableau : une rangée par PAIRE (N°), une case par AUTRE site, et ce qui est en retard (> 30 min, risque de double
 // vente). `depuis` : la 1re fois que l'extension a vu ce retrait à faire (registre), sinon rien (pas de retard inventé).
-function rpTableau({ liste, registre, masquees, reglage, maintenant }) {
+function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
   if (rpListeDit(liste, t)) return { lignes: [], enRetard: 0, attente: {}, lu: false };
   const parNum = new Map();
@@ -118,7 +127,7 @@ function rpTableau({ liste, registre, masquees, reglage, maintenant }) {
     if (!e || typeof e !== 'object' || !RP_SITES.includes(e.site) || e.id == null) continue;
     const num = String(e.num || '');
     if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), sites: [] });
-    const etat = rpEtatSite({ item: e, registre, masquees, reglage });
+    const etat = rpEtatSite({ item: e, registre, masquees, reglage, ebay });
     const r = registre && typeof registre === 'object' ? registre[rpCle(e.site, e.id)] : null;
     const depuis = r && Number(r.depuis) > 0 ? Number(r.depuis) : null;
     const retard = !RP_ETATS_FAITS.includes(etat) && etat !== 'eteint' && etat !== 'ebay' && depuis != null && t - depuis > RP_ALERTE_MS;
@@ -161,18 +170,46 @@ export function listeRetirerPartout(data, maintenant = Date.now()) {
     if (vus.has(cle)) continue;
     vus.add(cle);
     items.push({ site, id: String(l.id), compte: String(l.compte || '').slice(0, 64), num: String(l.numero || '').slice(0, 24), venduSur: String(ailleurs[0].plateforme).slice(0, 20),
-      enLigne: l.enLigne === true ? true : l.enLigne === false ? false : null, titre: String(l.titre || '').slice(0, 80) });
+      enLigne: l.enLigne === true ? true : l.enLigne === false ? false : null, titre: String(l.titre || '').slice(0, 80), ...enrichir(l, ailleurs[0]) });
+  }
+  // (9 déc.) PAS SÛR : une annonce peut-être remise en vente (`aConfirmer`) n'est JAMAIS dans `items` (rien d'automatique) ; elle
+  // est nommée à part pour que le guide « Retirée partout » demande SON toucher en le disant. Une extension ne lit que `items`.
+  const pasSurs = [];
+  for (const l of calcul.lignes || []) {
+    const site = SITE_DE[l && l.plateforme];
+    if (!site || l.id == null || !l.aConfirmer) continue;
+    const ailleurs = (l.ventes || []).filter((v) => v && v.engagee === true && v.plateforme && v.plateforme !== l.plateforme);
+    if (!ailleurs.length) continue;
+    pasSurs.push({ site, id: String(l.id), compte: String(l.compte || '').slice(0, 64), num: String(l.numero || '').slice(0, 24), venduSur: String(ailleurs[0].plateforme).slice(0, 20),
+      titre: String(l.titre || '').slice(0, 80), raison: 'remise', ...enrichir(l, ailleurs[0]) });
   }
   const manques = Array.isArray(data.manques) ? data.manques.map(String) : ['rien lu'];
-  return { v: RP_V, at: maintenant, items: items.sort((a, b) => cleTri(a).localeCompare(cleTri(b))), complet: manques.length === 0 && !(calcul.ambigus > 0) };
+  return { v: RP_V, at: maintenant, items: items.sort((a, b) => cleTri(a).localeCompare(cleTri(b))), complet: manques.length === 0 && !(calcul.ambigus > 0),
+    pasSurs: pasSurs.sort((a, b) => cleTri(a).localeCompare(cleTri(b))), ambigus: Number(calcul.ambigus) || 0 };
+}
+// Ce que le guide montre en plus (9 déc.) : la photo, le prix de l'annonce, le nom du compte, le lien de CETTE annonce, et le prix
+// de la vente — chacun LU (absent ⇒ absent : jamais 0, jamais deviné).
+const centimes = (x) => { const v = x && typeof x === 'object' && !Array.isArray(x) ? (x.amount != null ? x.amount : x.value) : Array.isArray(x) ? x[0] : x; const n = Number(String(v == null ? '' : v).replace(',', '.')); return v != null && v !== '' && Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
+function enrichir(l, vente) {
+  const o = {};
+  const ph = typeof l.photo === 'string' ? l.photo : l.photo && typeof l.photo === 'object' ? (l.photo.url || l.photo.full_size_url || '') : '';
+  if (/^https:\/\//.test(ph)) o.photo = ph.slice(0, 300);
+  const p = centimes(l.prix); if (p != null) o.prixC = p;
+  if (l.compteNom) o.compteNom = String(l.compteNom).slice(0, 40);
+  if (typeof l.lien === 'string' && /^https:\/\//.test(l.lien)) o.lien = l.lien.slice(0, 300);
+  if (l.taille) o.taille = String(l.taille).slice(0, 12);
+  const lu = typeof l.capture === 'string' ? Date.parse(l.capture) : Number(l.capture);
+  if (Number.isFinite(lu) && lu > 0) o.lu = lu;   // l'heure de la lecture du site (une marque « C'est fait » plus ancienne est démentie)
+  const pv = centimes(vente && vente.montant); if (pv != null) o.venteC = pv;
+  return o;
 }
 const cleTri = (x) => x.site + ':' + x.id;
 
 // Ce que la fiche « Sites et comptes » d'une paire montre : les retraits de CE N° (une case par site), ou null.
-export function retraitsDuNumero(num, { liste, registre, masquees, reglage, maintenant = Date.now() } = {}) {
+export function retraitsDuNumero(num, { liste, registre, masquees, reglage, ebay, maintenant = Date.now() } = {}) {
   const n = cleNum(num);
   if (!n) return null;
-  const tab = rpTableau({ liste, registre, masquees, reglage, maintenant });
+  const tab = rpTableau({ liste, registre, masquees, reglage, maintenant, ebay });
   if (!tab.lu) return null;
   // (7 déc.) Par clé, et un lot « 12+15 » se montre sur la fiche « 12 » comme sur la « 15 » (`listeARetirer` fait pareil).
   return tab.lignes.find((l) => String(l.num == null ? '' : l.num).split('+').map(cleNum).includes(n)) || null;

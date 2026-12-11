@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Tutta la scheda",
   "egalite.pasSu": "VRM non è riuscito a leggere i tuoi annunci — non si è perso nulla, è la lettura che non è riuscita.",
   "egalite.videRecherche": "Nessun annuncio corrisponde.",
-  "egalite.vide.enligne": "Nessun annuncio online ancora letto. Apri il tuo sito con l'estensione: i tuoi annunci arrivano qui.",
+  "egalite.vide.enligne": "Ancora nessun annuncio online.",
   "egalite.vide.apublier": "Niente da pubblicare.",
   "egalite.vide.dorment": "Nessun annuncio dorme.",
   "egalite.vide.vendues": "Nessun annuncio venduto letto.",
@@ -130,5 +130,12 @@ export default {
   "egm.prixSites": "Prezzo ovunque",
   "egm.relierSurs": "Collega tra siti",
   "egm.avance": "Avanzate",
-  "egm.avanceSous": {"one": "{n} altra azione", "other": "{n} altre azioni"}
+  "egm.avanceSous": {"one": "{n} altra azione", "other": "{n} altre azioni"},
+  "egm.mini.titre": "Prezzo minimo · {n} da impostare",
+  "egm.mini.pasSu": "Prezzo minimo · —",
+  "egm.mini.liste": "Elenco",
+  "egm.mini.unParUn": "Uno alla volta",
+  "egm.mini.aConfirmer": {"one": "{n} da confermare", "other": "{n} da confermare"},
+  "egm.mini.pourquoi": "Perché",
+  "egm.mini.aConfirmerPourquoi": "Letti più di 24 h fa: né contati né elencati. Apri il tuo guardaroba su vinted.fr per rileggerli."
 };

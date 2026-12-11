@@ -43,7 +43,7 @@ const MUTATIONS = {
   'avis-cle-instable': [['api/email-inbound.js', "      const id = idDemandeRetour({ messageId: mail.messageId, subject, from: mail.from, texte: corpsTexte });", "      const id = idDemandeRetour({ messageId: String(Date.now()) + Math.random(), subject, from: mail.from, texte: corpsTexte });"]],
   'reclasse-supprime': [['api/_lib/reclasser-retours.js', "const ok = await ecrire(r.id, { ...data, type: 'reclasse',", "const ok = await ecrire(r.id, { type: 'reclasse',"]],
   'reclasse-date-du-jour': [['api/email-rattacher.js', "__ownerForce: owner, __recuLe: recuLe || null };", "__ownerForce: owner, __recuLe: null };"]],
-  'reclasse-sans-prevoir': [['api/_lib/reclasser-retours.js', "    if (!p.ok) { restes.push({ id: r.id, famille: p.famille, raison: p.raison }); continue; }\n", '']],
+  'reclasse-sans-prevoir': [['api/_lib/reclasser-retours.js', "    if (!p.ok) { restes.push({ id: r.id, famille: p.famille, raison: p.raison }); await noterEssai(r.id, data); continue; }\n", '']],
   'reclasse-marque-ignoree': [['api/_lib/reclasser-retours.js', "    if (!data || data.reclasseVers || data.type !== 'inconnu') continue;", "    if (!data) continue;"], ['api/_lib/reclasser-retours.js', "!!r && !r.reclasse && (", "!!r && ("]],
   'regroupe-ambigu': [['src/retoursAchat.js', "    if (rivaux.length === 1 && autresBords.length === 1) poserAvis(cands[0], d);", "    poserAvis(cands[0], d);"], ['src/retoursAchat.js', "    if (cands.length !== 1) continue;", "    if (!cands.length) continue;"]],
   'heure-inventee': [['src/retoursAchat.js', "heure: limiteIso && /\\d\\s*h/.test(str(b.dateLimite)) ? heureParis(limiteIso) : '',", "heure: limiteIso ? heureParis(limiteIso) : '',"]],
@@ -162,7 +162,7 @@ const CORPS_AV = (avecSens = true) => [' E-mail Vinted ', '<https://links.vinted
     const g3 = F.base.get(`${A}|email_inconnu_br2`) || {}, n = F.base.get(`${A}|email_inconnu_news`) || {};
     dit(g3.type === 'inconnu' && g3.brut === coupe && !F.base.get(`${A}|email_bordretour_99000099988`) && (r.corps.restes || []).some((x) => /coupé/.test(x.raison)), 'R un corps gardé COUPÉ n’est jamais rejoué amputé : il reste tel quel, la raison est dite', JSON.stringify(r.corps.restes));
     dit(n.type === 'inconnu' && !n.reclasseVers, 'R un e-mail sans rapport (newsletter) n’est pas touché');
-    dit(JSON.stringify(F.base.get(`${A}|email_inconnu_br3`)) === avant3 && F.ids(/^email_inconnu_/).length === 5 && (r.corps.restes || []).some((x) => /sens pas prouvé/.test(x.raison)), 'R un e-mail que la route garderait encore « à vérifier » n’est PAS rejoué (ni réécrit daté du jour, ni doublé) ; sa raison est dite', JSON.stringify({ n: F.ids(/^email_inconnu_/).length, restes: r.corps.restes }));
+    dit((() => { const b3 = { ...(F.base.get(`${A}|email_inconnu_br3`) || {}) }; const m = b3.reclasseEssaiLe; delete b3.reclasseEssaiLe; return JSON.stringify(b3) === avant3 && typeof m === 'string'; })() && F.ids(/^email_inconnu_/).length === 5 && (r.corps.restes || []).some((x) => /sens pas prouvé/.test(x.raison)), 'R un e-mail que la route garderait encore « à vérifier » n’est PAS rejoué (ni réécrit daté du jour, ni doublé ; seule la marque de l’essai est posée) ; sa raison est dite', JSON.stringify({ n: F.ids(/^email_inconnu_/).length, restes: r.corps.restes }));
     const nLignes = F.base.size;
     r = await appeler();
     dit(r.code === 200 && (r.corps.faits || []).length === 0 && F.base.size === nLignes, 'R un 2e passage ne fait RIEN (idempotent)', JSON.stringify({ c: r.corps, avant: nLignes, apres: F.base.size }));

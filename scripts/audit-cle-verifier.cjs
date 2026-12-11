@@ -31,6 +31,7 @@ const DEBUT = '/* ⟦cle-verifier⟧ */', FIN = '/* ⟦/cle-verifier⟧ */';
 
 // Lus mais sans effet sur le résultat d'un rendu à l'autre — chacun avec sa raison.
 const EXEMPTS = {
+  _cloudReady: 'état de module d\'App.jsx, hors de portée de l\'écran (une référence à lui y lève « _cloudReady is not defined ») : sa VALEUR est dans la clé par `isCloudReady()` (EN_PLUS) — (8 déc.)',
   _expeditionsMemo: 'mémoire interne de `expeditions()`, elle-même rangée par sa propre clé',
   _listeEnvoyesMemo: 'mémoire d\'UN calcul synchrone de `listeEnvoyes()`, vidée à la microtâche suivante (comme liensColis.js:memo)',
   memosVersion: 'référence stable (useRef) : la mémoire de `memoVersion`, rangée par version',
@@ -68,8 +69,11 @@ const MODULES_ADMIS = {
   '../api/_lib/depart-colis.js:CP_PAS_DEPART': 'ensemble constant', '../api/_lib/depart-colis.js:VG_PAS_DEPART': 'ensemble constant',
   // (18 nov., train — #1258 design-v2-ventes ajoute src/friseTransporteur.js) deux `new Set([...])` jamais modifiés.
   'friseTransporteur.js:LIVRE_T': 'ensemble constant', 'friseTransporteur.js:LIVRE_E': 'ensemble constant',
+  // (10 déc., achats-trois-etats) `achatAnnule` (src/registres.js) est lu par la règle des colis au relais : son fichier porte un
+  // `new Set([...])` jamais modifié (aucun .add / .delete dans src ni api).
+  'registres.js:DATEE_AU_VERSEMENT': 'ensemble constant',
 };
-const EN_PLUS = ['vcLoc0.departs', 'versionMemoire()', 'Math.floor(Date.now() / 10000)'];
+const EN_PLUS = ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'Math.floor(Date.now() / 10000)'];
 
 function analyser(src) {
   const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });

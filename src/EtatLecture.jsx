@@ -12,6 +12,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateI18n } from './i18n/index.js';
+import { Actions } from './natif/Actions.jsx';
+import { LigneAlerte } from './natif/v3.jsx';   // (8 déc.) la ligne d'alerte des onglets v3
+import { Glyphe } from './natif/icones.jsx';
 import { SUFFIXES, TYPES_ECRAN, lusDeLignes, etatEcran } from './etatLecture.js';
 
 const GARDE_MS = 60e3;
@@ -51,30 +54,101 @@ export function phraseEtat(e) {
 //   ecran    : 'ventes' · 'achats' · 'compta' · 'messages'
 //   comptes  : [{ uid, nom }] (les comptes Vinted reliés, gardés dans les totaux)
 //   lire     : (query) → Promise<tableau | null>
-export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
-  const [etat, setEtat] = React.useState(undefined);
+// (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La DERNIÈRE ligne dite pour cet écran et ces comptes est
+// redite dès la première image (cet appareil seulement) puis remplacée par la relecture : avant, la ligne naissait au-dessus
+// d'un écran déjà peint et le poussait (Messages : 71 px). Rien n'est inventé : c'est la ligne déjà lue, relue aussitôt.
+const CLE_VU = 'vrm_etat_lecture_vu';
+function dernierVu(cle) {
+  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}'); const e = m && m[cle]; return e && typeof e === 'object' && e.cle ? e : null; } catch (_) { return null; }
+}
+// (8 déc., cases-fixes-2) Gardée aussi sous `ecran|*` : redite avant que les comptes soient lus (`comptes` null), puis relue.
+function retenirVu(cle, e) {
+  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}') || {}; const tous = cle.split('|')[0] + '|*';
+    for (const k of [cle, tous]) { if (e) m[k] = e; else delete m[k]; } localStorage.setItem(CLE_VU, JSON.stringify(m)); } catch (_) { /* rien */ }
+}
+
+// L'écran de l'onglet a-t-il déjà montré quelque chose ? (10 déc., chargement stable) Son attente aussi : ses os, sa copie
+// ou son instantané sont peints — une ligne née au-dessus les poussait (Argent : ~70 px).
+function ecranMontre() {
+  try { return [...document.querySelectorAll('.vrm-main .vrm-attente')].some((x) => x.getClientRects().length); } catch (_) { return false; }
+}
+const copiePerimee = (ecran) => { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: ecran })); } catch (_) {} };
+
+//   tard     : le morceau est arrivé après le premier rendu de l'écran (App.jsx). Une ligne qui arrive quand l'écran a déjà
+//              montré quelque chose est dite FLOTTANTE au-dessus de la barre d'onglets (rien ne bouge, « rien lu » reste dit),
+//              puis en tête dès la première image à la prochaine ouverture.
+// (10 déc., CI offres-objectif) La ligne FLOTTANTE ne passe jamais devant une feuille ouverte : elle couvrait « Envoyer » d'une
+// conversation (390, Messages · eBay). Une feuille = `FermeAuRetour` (`__vrmFeuilles`), une boîte `aria-modal` ou `role="dialog"`
+// visible, l'entrée d'historique d'une feuille — les mêmes signes que `momentSur` (src/chargementSur.js). Relu tant qu'elle flotte.
+function feuilleOuverte() {
+  try {
+    if (Number(window.__vrmFeuilles) > 0) return true;
+    if (window.history && window.history.state && window.history.state.vrmFeuille) return true;
+    for (const d of document.querySelectorAll('[aria-modal="true"], [role="dialog"], .vrm-chat-panel, [data-fil-ebay]')) { const r = d.getBoundingClientRect(); if (r.width > 1 && r.height > 1) return true; }
+    // Au téléphone, une feuille qui monte couvre la barre d'onglets : ce qui est sous son milieu n'est plus la barre ⇒ couverte.
+    const nav = document.querySelector('nav[data-n-onglets]:not([hidden])');
+    if (nav) { const r = nav.getBoundingClientRect(); if (r.width > 1 && r.top < window.innerHeight) { const e = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(20, r.height / 2)); if (e && !nav.contains(e) && !e.closest('.vrm-etat-lecture')) return true; } }
+  } catch (_) {}
+  return false;
+}
+function useFeuilleOuverte(actif) {
+  const [oui, setOui] = React.useState(false);
+  React.useEffect(() => {
+    if (!actif) { setOui(false); return undefined; }
+    const voir = () => setOui(feuilleOuverte());
+    voir(); const t = setInterval(voir, 250);
+    return () => clearInterval(t);
+  }, [actif]);
+  return oui;
+}
+export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
+  const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
+  const cleVu = ecran + '|' + (comptesPasLus ? '*' : cleComptes);
+  const [flotte, setFlotte] = React.useState(() => { const f = !!(tard && dernierVu(cleVu) && ecranMontre()); if (f) copiePerimee(ecran); return f; });
+  const [etat, setEtat] = React.useState(() => dernierVu(cleVu) || undefined);
+  const montree = React.useRef(!!etat); montree.current = !!etat;
   React.useEffect(() => {
     let vivant = true;
     const types = TYPES_ECRAN[ecran] || [];
+    if (comptesPasLus) return undefined;
     if (!cleComptes || !types.length || typeof lire !== 'function' || !fetcher) { setEtat(null); return undefined; }
     Promise.all([lireCaptures(fetcher), ...types.map((t) => lireLus(t, lire))]).then(([captures, ...lus]) => {
       if (!vivant) return;
       const lusParType = Object.fromEntries(types.map((t, i) => [t, lus[i]]));
-      setEtat(etatEcran({ ecran, comptes, lusParType, captures }));
+      const e = etatEcran({ ecran, comptes, lusParType, captures });
+      retenirVu(cleVu, e || null);
+      // Une ligne NOUVELLE qui arrive quand l'écran a déjà montré quelque chose (ses os, sa copie, son contenu) ne le pousse pas
+      // sous le doigt : (10 déc.) elle FLOTTE au-dessus de la barre d'onglets — « rien lu » reste dit tout de suite — et la
+      // prochaine ouverture la dit en tête dès la première image. Une ligne qui s'en va part tout de suite.
+      if (e && !montree.current && ecranMontre()) {
+        // (8 déc., cases-fixes-2) Gardée pour la prochaine ouverture : la copie de cet écran (sans elle) ne doit plus être montrée.
+        copiePerimee(ecran);
+        setFlotte(true);
+      }
+      setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };
-  }, [ecran, cleComptes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ecran, cleComptes, comptesPasLus]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [ouvert, setOuvert] = React.useState(false);
+  const couverte = useFeuilleOuverte(flotte);
   if (!etat) return null;
+  // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et
+  // « Pourquoi › » (src/natif/v3.jsx `LigneAlerte`). Le toucher déplie la phrase entière (les comptes nommés) et le geste
+  // « Ouvrir Vinted » quand il y en a un — rien n'est perdu de l'ancienne carte, rien n'est écrit en plus.
+  const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
+  const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p + 1).replace(/\.$/, '') : t;
+  const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
+  const plus = a !== t || geste;
   return (
-    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}
-      style={{ margin: '10px 16px 0', padding: '10px 14px', borderRadius: 12, border: '1px solid var(--n-bord)', background: 'var(--n-carte)', color: 'var(--n-encre)', fontSize: 14, lineHeight: 1.4, fontWeight: etat.cle === 'jamais' ? 600 : 500 }}>
-      {/* (7 déc., telephone-moins-texte — Julien : « pour le téléphone trop de texte ») une phrase de 10 mots sur une ligne : la raison
-          en titre (« Favoris en cours de lecture »), le geste dessous (« ouvre Vinted sur tes 3 comptes. ») — les mêmes mots, deux blocs courts. */}
-      {(() => { const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
-        const [a, b] = c > 0 ? [t.slice(0, c).replace(/[\s\u00a0]+$/, ''), t.slice(c + 1).trim()] : p > 0 ? [t.slice(0, p + 1), t.slice(p + 2).trim()] : [t, ''];
-        if (!b) return t;
-        return <><b style={{ display: 'block', fontWeight: 600 }} data-etat-lecture-raison="">{a}</b><span style={{ display: 'block', fontWeight: 500 }} data-etat-lecture-geste="">{b.replace(/^./, (x) => x.toUpperCase())}</span></>; })()}
+    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type} data-etat-lecture-flottante={flotte ? '' : undefined} data-etat-lecture-sous-feuille={flotte && couverte ? '' : undefined}>
+      <LigneAlerte icone={<Glyphe nom="info" taille={15}/>} texte={<span data-etat-lecture-raison="">{a}</span>} lien={plus ? 'pourquoi' : ''}
+        onClick={plus ? () => setOuvert((o) => !o) : null} attrs={{ 'aria-expanded': plus ? (ouvert ? 'true' : 'false') : undefined, 'data-etat-lecture-geste': plus ? '' : undefined }}/>
+      {ouvert ? <div className="n-v3-alerte-detail" data-etat-lecture-detail="">
+        {a !== t ? <p>{t}</p> : null}
+        {geste ? <Actions attrs={{ style: { padding: 0 } }} elements={[{ cle: 'ouvrir-vinted', icone: <Glyphe nom="link" taille={18}/>, libelle: tr('lecture.ouvrir'),
+          onClick: () => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
+      </div> : null}
     </div>
   );
 }

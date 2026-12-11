@@ -325,7 +325,22 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // Menu (`data-ecran="menu"`, `[data-n-menu]`), plus une feuille : ses entrées sont les tuiles et rangées `[data-n-plus-entree]`
         // (l'écran visé sur `data-nav-entree`). Messages n'y est plus (la bulle en haut à droite) : B5 touche « E-mails ».
         // Mêmes exigences : ≥ 44 px, touchables, libellés entiers ; « retour » ferme et reste dans VRM ; une entrée y va.
-        const TETE = '[data-n-coque-compte]';
+        const TETE = '[data-n-coque-compte]:not([data-v4-rond])';   // (9 déc.) le « ⋯ » v4 porte aussi data-n-coque-compte : ce n'est pas la photo
+        // (9 déc., maquettes v4 01 et 08) Sur Aujourd'hui v4, la barre du haut n'a que Scanner et Messages (deux ronds au plus) :
+        // la porte du Menu est la rangée « Menu » (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes et Achats. Ailleurs, la
+        // photo du compte. Les MÊMES exigences jugent le Menu ; « retour » doit revenir sur l'écran d'où on l'a ouvert.
+        const ouvrirMenu = async (pg) => {
+          if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await toucher(pg, TETE); return d.ecran || 'journee'; }
+          if ((await ecran(pg).catch(() => ({}))).ecran !== 'ventes') await allerOnglet(pg, 'ventes');
+          // `:visible` + attente : une feuille fermée garde ses rangées dans la page (un `first()` caché ne se touche pas).
+          for (let k = 0; k < 3; k++) {
+            await toucher(pg, '[data-v4-rond="menu"]:visible');
+            await pg.locator('[data-v4-vers-menu]:visible').first().waitFor({ timeout: 5000 }).catch(() => {});
+            await toucher(pg, '[data-v4-vers-menu]:visible');
+            if (await pg.waitForFunction(() => { const m = document.querySelector('[data-n-menu]'); return !!m && m.getClientRects().length > 0; }, null, { timeout: 5000 }).then(() => true).catch(() => false)) break;
+          }
+          return 'ventes';
+        };
         const menu = () => pg.evaluate(() => {
           const f = document.querySelector('[data-n-menu]');
           if (!f || !f.getClientRects().length) return null;
@@ -335,7 +350,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           return { entrees, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') };
         });
         // B3 · le menu ouvert
-        await toucher(pg, TETE);
+        const depuis = await ouvrirMenu(pg);
         await pg.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))).catch(() => {});
         const p = await menu();
         await capture(pg, `menu-${mode}-${sombre ? 'sombre' : 'clair'}`);
@@ -344,19 +359,19 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // B4 · retour avec le menu ouvert
         await pg.goBack({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(800);
         const e4 = await ecran(pg).catch(() => ({ url: 'perdu' }));
-        dit(/^http:\/\/localhost/.test(e4.url) && e4.ecran === 'journee', `B4 ${qui} : « retour » ferme le menu et reste dans VRM, sur Ma journée`, JSON.stringify(e4));
+        dit(/^http:\/\/localhost/.test(e4.url) && e4.ecran === depuis, `B4 ${qui} : « retour » ferme le menu et reste dans VRM, sur l’écran d’où il a été ouvert (${depuis})`, JSON.stringify(e4));
         dit(/^http:\/\/localhost/.test(e4.url) && !(await menu().catch(() => 'perdu')), `B4 ${qui} : le menu est fermé`);
         let pg2 = pg;
         if (!/^http:\/\/localhost/.test(e4.url)) { await pg.close().catch(() => {}); ({ pg: pg2 } = await ouvrirPage(ctx, '?tab=journee')); }
         pg = pg2;
         // B5 · menu ouvert, toucher une entrée y va et le ferme
-        await toucher(pg, TETE); await toucher(pg, '[data-n-menu] [data-nav-entree="emails"]');
+        await ouvrirMenu(pg); await toucher(pg, '[data-n-menu] [data-nav-entree="emails"]');
         const e5 = await ecran(pg);
         dit(e5.ecran === 'emails' && !(await menu()), `B5 ${qui} : menu ouvert, toucher E-mails y va et le ferme`, JSON.stringify(e5));
         // B6 · sur un écran du menu, la barre n'allume AUCUN autre onglet (l'onglet allumé = l'écran montré, ou rien)
         const vus = [];
         for (const id of ['garage', 'emails', 'extension']) {
-          await toucher(pg, TETE); const ok = await toucher(pg, `[data-n-menu] [data-nav-entree="${id}"]`);
+          await ouvrirMenu(pg); const ok = await toucher(pg, `[data-n-menu] [data-nav-entree="${id}"]`);
           if (!ok) continue;
           vus.push(await pg.evaluate(() => { const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), actif: a ? a.getAttribute('data-nav-entree') : '' }; }));
         }
@@ -488,6 +503,12 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         const champ = pg.locator(CHAMP_ANNONCES).first();
         // (27 nov., CI chargée) l'écran Annonces se charge à la demande : on attend que SON champ soit monté (15 s au plus)
         // au lieu de compter tout de suite — un comptage immédiat rendait « absent » un champ encore en chargement.
+        // (8 déc., onglets v3) Au téléphone, la recherche d'Annonces vit derrière « ⋯ » › « Rechercher » : on l'ouvre par ce geste
+        // (le jugement ne change pas : le champ doit être là, puis la recherche reprise à la réouverture).
+        if (!(await champ.isVisible().catch(() => false))) {
+          await pg.locator('.vrm-main[data-ecran="annonces"] [data-eg-actions]').first().click({ timeout: 15000 }).catch(() => {});
+          await pg.locator('[data-ad-v3-chercher]').first().click({ timeout: 5000 }).catch(() => {});
+        }
         const champLa = await champ.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
         dit(champLa, `R3 ${qui} : le champ de recherche d'Annonces est là (sinon la reprise de la recherche n'est pas jugée)`);
         if (champLa) { await champ.fill('taille'); await pg.waitForTimeout(600); await pg.evaluate(() => document.activeElement && document.activeElement.blur()); }

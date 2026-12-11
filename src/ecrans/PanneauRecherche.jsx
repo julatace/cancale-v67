@@ -66,7 +66,7 @@ const stockPourRecherche = (brut, grille) => {
 // (2 déc., budget-demarrage) LA RECHERCHE (la loupe), ouverte d’un geste : son rendu sort d’AppCoeur tel quel (le même JSX ;
 // ce qu’il lisait d’AppCoeur lui est passé, les mêmes valeurs, au même rendu — aucune n’est réaffectée), puis part dans
 // un morceau à la demande (scripts/decouper-app.cjs). Rien ne change à l’écran, seulement le moment où son code arrive.
-function PanneauRecherche({ gsOpen, fermerRecherche, vintedAccounts, gsData, numData, invoices, garageGrid, setGsRecents, setGsOpen, setFicheNum, setGarageLocate, setTab, subVoulue, collerOuvrir, ficheDeLoupe, lancerActionRecherche, setGsQ, ordi, hautRecherche, clavierPanneau, streamOn, gsRecents, gsChampRef }) {
+function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAccounts, gsData, numData, invoices, garageGrid, setGsRecents, setGsOpen, setFicheNum, setGarageLocate, setTab, subVoulue, collerOuvrir, ficheDeLoupe, lancerActionRecherche, setGsQ, ordi, hautRecherche, clavierPanneau, streamOn, gsRecents, gsChampRef }) {
   return <GardeEcran nom="recherche" feuille onFermer={fermerRecherche}><RechercheVivante rendre={(fil, gsQLent)=>{
         const gsMax = fil.max && fil.max.q === gsQLent ? fil.max.m : {};
         const setGsMax = (f) => FIL_RECHERCHE.poser((s) => ({ ...s, max: { q: gsQLent, m: f(s.max && s.max.q === gsQLent ? s.max.m : {}) } }));
@@ -400,7 +400,7 @@ function PanneauRecherche({ gsOpen, fermerRecherche, vintedAccounts, gsData, num
             {q && blocAide}
             {q && total===0 && !aucuneIdentite && !nPhrase && !estNumQ && !actionsGs.length && !fichesGs.length && !(mails && mails.liste === undefined) && <div data-recherche-rien="" style={{padding:'14px 12px',textAlign:'left',color:C.muted,fontSize:13,lineHeight:1.45}}>{gsData?<>Aucun résultat pour « {qBrut.trim()} ».<br/>Essaie un N° (« B125 »), un pseudo, un suivi ou deux mots.</>:'Je lis tes ventes, achats et colis…'}</div>}
             {q && estNumQ && exacteNumero && <div data-recherche-exacte-numero="" style={{padding:'8px 2px 0',fontSize:12,color:C.muted,lineHeight:1.4}}>Correspondance exacte · trouvé par son N° — pas par ressemblance.</div>}
-            {q && estNumQ && <ToutSurLeNumero q={qBrut} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
+            {q && estNumQ && <ToutSurLeNumero q={qBrut} achatDuNum={achatDuNum} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
             {q && estNumQ && blocActionsNum}
             {/* Les résultats, groupés par type : chaque ligne dit PAR QUOI elle a été trouvée et
                 ouvre SON objet par son identité. 50 paires au même titre = 50 lignes (« Voir les N autres »). */}

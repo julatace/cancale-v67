@@ -321,7 +321,9 @@ export function etatsSitesFiche(f, { vus = {}, aConfirmer = {}, cle = cleDefaut 
   out.leboncoin = lbc && dans(vus.leboncoin, lbc) ? 'en-ligne' : aConfirmer.leboncoin ? 'a-confirmer' : (lbc || (x.posteAt && x.site === 'leboncoin')) ? 'poste' : 'a-publier';
   const vc = x.lienVc && str(x.lienVc.productId);
   out.vestiaire = vc && dans(vus.vestiaire, vc) ? 'en-ligne' : aConfirmer.vestiaire ? 'a-confirmer' : (vc || (x.posteAt && x.site === 'vestiaire')) ? 'poste' : 'a-publier';
-  out.ebay = dans(vus.ebay, cle(x.numero)) ? 'en-ligne' : (x.ebay && str(x.ebay.brouillonId)) || (x.posteAt && x.site === 'ebay') ? 'poste' : 'a-publier';
+  // (9 déc., filigrane-v2) eBay : aussi l'annonce reconnue par SA marque (`ebayMarque.itemId`) quand elle est dans les annonces lues.
+  const ebm = x.ebayMarque && str(x.ebayMarque.itemId);
+  out.ebay = dans(vus.ebay, cle(x.numero)) || (ebm && dans(vus.ebayIds, ebm)) ? 'en-ligne' : ebm || (x.ebay && str(x.ebay.brouillonId)) || (x.posteAt && x.site === 'ebay') ? 'poste' : 'a-publier';
   return out;
 }
 
@@ -334,9 +336,11 @@ export function etatsSitesFiche(f, { vus = {}, aConfirmer = {}, cle = cleDefaut 
 // fiche pas déjà reliée sur ce site, annonce présente dans SES annonces lues (`presentes[site]` : Set, null = pas su ⇒ rien).
 // `marquesSites` : { leboncoin: {…} | null, vestiaire: {…} | null } ; `relies` : { leboncoin: { [adId]: N° }, vestiaire: { [id]: N° } }.
 // Rend [{ fiche, site, id }].
+// (9 déc., filigrane-v2) eBay aussi : `marquesSites.ebay` ({ [itemId]: code }), `presentes.ebay` (Set des itemId lus) ; la fiche
+// reliée porte `ebayMarque.itemId` (aucune carte de lien eBay : le SKU VRM-{N°} reste l'autre identité). Même règle.
 export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {}, presentes = {}, cle = cleDefaut } = {}) {
   const out = [];
-  for (const site of ['leboncoin', 'vestiaire']) {
+  for (const site of ['leboncoin', 'vestiaire', 'ebay']) {
     const m = marquesSites[site], vus = presentes[site];
     if (!m || typeof m !== 'object' || !(vus instanceof Set)) continue;
     const parN = {};
@@ -349,6 +353,7 @@ export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {},
       if (!f || !f.marquees || f.retireeAt || !str(f.numero)) continue;
       if (site === 'leboncoin' && f.lienLbc && str(f.lienLbc.adId)) continue;
       if (site === 'vestiaire' && f.lienVc && str(f.lienVc.productId)) continue;
+      if (site === 'ebay' && f.ebayMarque && str(f.ebayMarque.itemId)) continue;
       const k = cle(f.numero);
       // (1er déc., marque-cle-extension) L'identifiant de marque ne désigne CETTE fiche que s'il est le sien SEUL : deux fiches
       // ouvertes au même identifiant (deux appareils, une copie) ⇒ le code « k… » ne relie aucune des deux.

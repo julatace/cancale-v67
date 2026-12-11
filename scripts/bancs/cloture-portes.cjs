@@ -17,8 +17,8 @@ const VUES = String(process.env.VUES || 'tel,ordi').split(',').map((x) => x.trim
 const { dit, fin } = B.journal('cloture-portes');
 
 const CAS = [
-  { statut: 'pas choisi', regime: null, revenus: '[data-argent-vue="declarer"] [data-statut-carte="question"]', seuils: '#compta-dac7' },
-  { statut: 'particulier', regime: 'particulier', revenus: '[data-argent-vue="declarer"] [data-statut-carte="particulier"]', seuils: '#compta-dac7' },
+  { statut: 'pas choisi', regime: null, revenus: ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte="question"]', seuils: '#compta-dac7' },
+  { statut: 'particulier', regime: 'particulier', revenus: ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte="particulier"]', seuils: '#compta-dac7' },
   { statut: 'micro', regime: 'micro', revenus: '[data-micro-repli]', seuils: '[data-micro-repli]' },
 ];
 
@@ -35,9 +35,16 @@ async function main() {
       const { ctx, pg, J } = await B.ouvrir(nav, vue, b);
       try {
         await B.demarrer(pg, ICI, 'argent_declarer');
+        // (9 déc., v4 au téléphone, maquette 14) La clôture vit dans le détail de Déclarer, une feuille ouverte par le « ⋯ » : comme Julien.
+        await pg.waitForSelector('[data-arg-v4dec], [data-cloture-porte]', { timeout: 20000 }).catch(() => {});
+        if (await pg.locator('[data-arg-v4dec]:visible').count() && await pg.locator('[data-v4-rond="menu"]:visible').count()) {
+          await pg.locator('[data-v4-rond="menu"]:visible').first().click().catch(() => {});
+          await pg.waitForSelector('[data-arg-v4-dec-detail]', { state: 'visible', timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(600);
+        }
         await pg.waitForSelector('[data-cloture-porte]', { timeout: 20000 }).catch(() => {});
         for (const cle of ['revenus', 'seuils']) {
-          const porte = await pg.$(`[data-cloture-porte="${cle}"]`);
+          const porte = await pg.$(`[data-cloture-porte="${cle}"]:visible`) || await pg.$(`[data-cloture-porte="${cle}"]`);
           // Un statut pour qui l'étape est « sans objet » ne la montre pas : rien à toucher (dit, pas jugé). Un micro-entrepreneur la voit toujours.
           if (!porte) { if (c.regime === 'micro' || !c.regime) dit(vue, `[${c.statut}] « ${cle} » : le bouton « Voir » est là`, false, 'absent'); else console.log(`ℹ️ [${vue}] [${c.statut}] « ${cle} » : étape sans objet, pas montrée`); continue; }
           await pg.evaluate(() => window.scrollTo(0, 0));
@@ -47,7 +54,10 @@ async function main() {
           // (6 déc.) Mesuré quand le défilement doux est FINI (deux mesures égales), jamais après un délai fixe : la CI lente
           // mesurait en plein défilement (« haut 1571 », la cible encore en route). Au plus 8 s.
           const mesure = () => pg.evaluate((sel) => {
-            const d = document.querySelector(sel);
+            // (9 déc., v4) Au téléphone la carte vit dans la feuille du détail de Déclarer, son double caché reste monté dans la page :
+            // la cible jugée est celle qu'on peut voir (sinon la première), la règle « amène sa cible à l'écran » ne change pas.
+            const ds = [...document.querySelectorAll(sel)];
+            const d = ds.find((e) => !e.closest('[hidden]') && e.getClientRects().length > 0) || ds[0];
             if (!d) return { trouve: false };
             const b = d.getBoundingClientRect(); const s = getComputedStyle(d);
             const cache = !!d.closest('[hidden]') || s.display === 'none' || b.height === 0;

@@ -2,7 +2,7 @@
 export default {
   "tableau.maj.lecture": "Caricamento…",
   "tableau.maj.passu": "Non ancora letto",
-  "tableau.maj.instant": "Aggiornato adesso",
+  "tableau.maj.instant": "Adesso",
   "tableau.maj.min": "Aggiornato {n} min fa",
   "tableau.maj.h": "Aggiornato {n} h fa",
   "tableau.maj.j": {"one": "Aggiornato {n} giorno fa", "other": "Aggiornato {n} giorni fa"},

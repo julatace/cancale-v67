@@ -40,6 +40,10 @@
     --n-accent: #000000;   /* l'ardoise (le gris bleuté du bouton de vrm.center) : actif, lien, sélection, LE plein */              /* (22 nov.) l'ENCRE : onglet actif, lien, sélection — la couleur vient des données */
     --n-plein: #000000;               /* LE bouton plein : à l'encre, un par écran */
     --n-sur-plein: #FFFFFF;
+    /* (8 déc., Julien : « Contour actif ») LA PILULE CHOISIE (src/natif/Puce.jsx, contour.css) : pleine à l'encre ; inversée en sombre. */
+    --n-pilule-actif: #16181D;
+    --n-sur-pilule-actif: #F2F2F5;
+    --n-h-pilule: 34px;               /* la hauteur DESSINÉE d'une pilule « Contour actif » (sa zone tactile : --n-cible) */
     --n-teinte: rgb(0 0 0 / .08);
     --n-ambre: #000000;   /* (23 nov.) plus d'orange : « à faire » = l'ardoise + le gras */
     --n-ambre-fond: #EDEDED;
@@ -161,6 +165,8 @@
     --n-accent: #C9D6E3;
     --n-plein: #C9D6E3;
     --n-sur-plein: #16181D;
+    --n-pilule-actif: #F2F2F5;        /* (8 déc., « Contour actif ») la pilule choisie, inversée en sombre */
+    --n-sur-pilule-actif: #16181D;
     --n-teinte: rgb(201 214 227 / .14);   /* SA bulle (#474E56) : src/messages/messages-parfaits.css, --mb-moi */
     --n-ambre: #F1F4F2;   /* (24 nov., #1320, Julien : « pas d'orange ») la nuit aussi : « à faire » = l'accent clair + le gras */
     --n-ambre-fond: rgb(244 244 245 / .10);

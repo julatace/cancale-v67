@@ -86,14 +86,12 @@ async function journee(nav, b, W, sombre) {
       await pg.screenshot({ path: path.join(SHOTS, `relier-${W}.png`) });
       await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=journee').catch(() => {}); await pret(pg);
     }
-    // C14 (23 nov., style-clarte-4) Les N° neufs à écrire : une CARTE en ligne, jamais un toast flottant ; à l'ordinateur sous les gestes
-    // avant Colis, au TÉLÉPHONE après Colis (23 nov., Julien : « premier écran = l'essentiel », Colis visible sans défiler) ;
-    // un message court se range DANS le flux au-dessus de la barre (téléphone) : aucun chiffre ni bouton recouvert.
+    // C14 (23 nov., style-clarte-4) Les N° neufs à écrire : jamais un toast flottant.
+    // ⚠️ (8 déc., Julien : « supprime les numéros à écrire, c'est nul ») PLUS DE CARTE sur Aujourd'hui (ni carte, ni pastille, ni
+    // rappel) : la liste vit dans Stock seulement. La règle jugée : aucune carte « N° à écrire » sur Aujourd'hui, aucun toast.
     {
-      const nn = await pg.evaluate(() => { const c = document.querySelector('[data-numeros-a-ecrire-journee]'); const a = document.querySelector('.n-actions-rondes'); const k = document.querySelector('[data-n-colis-duo]');
-        const y = (e) => (e ? Math.round(e.getBoundingClientRect().top) : null);
-        return { carte: !!c, n: c ? c.getAttribute('data-numeros-a-ecrire-journee') : null, ordre: c && a && k ? (innerWidth < 600 ? y(a) < y(k) && y(k) < y(c) : y(a) < y(c) && y(c) < y(k)) : null, flotte: !!document.querySelector('[data-toast-numeros] .n-toast') }; });
-      dit(nn.carte && nn.ordre && !nn.flotte, `C14 ${t} : les N° neufs = une carte en ligne (ordinateur : entre les gestes et Colis ; téléphone : après Colis), aucun toast flottant`, nn);
+      const nn = await pg.evaluate(() => ({ carte: !!document.querySelector('[data-v2-ecran="aujourdhui"] :is([data-numeros-a-ecrire-journee],[data-numero-a-ecrire],[data-numeros-puces])'), flotte: !!document.querySelector('[data-toast-numeros] .n-toast') }));
+      dit(!nn.carte && !nn.flotte, `C14 ${t} : aucune carte « N° à écrire » sur Aujourd'hui (décision du 8 déc. : Stock seulement), aucun toast flottant`, nn);
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: 'Banc : un message court pour vérifier sa place, assez long pour tenir deux lignes au téléphone.' } })));
       await pg.waitForSelector('.vrm-toast', { timeout: 4000 }).catch(() => {});
       await pg.waitForTimeout(400);

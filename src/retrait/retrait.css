@@ -1,0 +1,121 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   « RETIRÉE PARTOUT » (9 déc. 2026) — src/retrait/FeuilleRetrait.jsx, maquettes B1–B5 validées (style v4).
+   Que des jetons `--n-*` ; un seul plein (blanc sur sombre) ; aucune couleur d'accent, aucun orange.
+   Mouvement : rien au chargement (`.rpg-anime` n'est posé qu'après la 1re image) ; une ligne qui DEVIENT « vu » se replie
+   avec sa coche (`.rpg-vient`) ; tout est coupé en mouvement réduit.
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-natif {
+  .rpg-feuille .n-feuille-corps { padding-bottom: 12px; padding-inline: var(--n-marge, 16px); }
+  .rpg-tete { display: grid; grid-template-columns: 108px 1fr; gap: 20px; align-items: center; padding: 4px 0 24px; }
+  .rpg-grande-photo { width: 108px; height: 108px; border-radius: 26px; background: var(--n-carte-2); overflow: hidden; display: block; }
+  .rpg-grande-photo img, .rpg-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rpg-tete-txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; align-items: flex-start; }
+  .rpg-titre { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--n-encre); overflow-wrap: anywhere; }
+  .rpg-vendue { font-size: 17px; color: var(--n-encre-2); }
+  .rpg-vendue b { color: var(--n-encre); font-weight: 700; }
+  .rpg-section { margin: 0 0 12px; font-size: 15px; font-weight: 500; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+
+  .rpg-lignes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .rpg-ligne { background: var(--n-carte-2); border-radius: 22px; border: 1px solid transparent; overflow: hidden; }
+  .rpg-ligne-tete { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 48px 1fr auto 28px; gap: 12px; align-items: center; padding: 14px 16px; min-height: 84px; cursor: default; }
+  .rpg-ligne-tete:not(:disabled) { cursor: pointer; }
+  .rpg-ligne-tete:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 22px; }
+  .rpg-photo { width: 48px; height: 48px; border-radius: 12px; background: var(--n-carte); overflow: hidden; display: block; }
+  .rpg-ligne-milieu { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .rpg-ligne-titre { font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--n-encre); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  .rpg-compte { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .rpg-avatar { position: relative; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--n-gris-fond, var(--n-carte)); color: var(--n-encre); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+  .rpg-avatar-site { position: absolute; right: -6px; bottom: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 7px; background: var(--n-carte); color: var(--n-encre-2); font-size: 8px; font-weight: 700; display: inline-grid; place-items: center; box-shadow: 0 0 0 1.5px var(--n-carte-2); }
+  .rpg-compte-txt { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+  .rpg-compte-txt b { font-size: 14px; font-weight: 600; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rpg-compte-txt small { font-size: 13px; color: var(--n-encre-2); white-space: nowrap; }
+  .rpg-ligne-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+  .rpg-prix { font-size: 15px; font-weight: 600; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .rpg-mot { font-size: 14px; color: var(--n-encre-2); white-space: nowrap; }
+  .rpg-coche, .rpg-rond, .rpg-tourne { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; justify-self: end; }
+  .rpg-coche { background: var(--n-encre-2); color: var(--n-carte); }
+  .rpg-rond { border: 1.5px dashed var(--n-encre-3); }
+  .rpg-tourne { border: 2px solid var(--n-encre-3); border-top-color: var(--n-encre); animation: rpg-tourne 0.9s linear infinite; }
+  @keyframes rpg-tourne { to { transform: rotate(360deg); } }
+
+  /* « vu » : la carte se replie, contour seul, texte pâli. */
+  .rpg-ligne[data-rpg-etat="vu"] { background: transparent; border-color: var(--n-bord, var(--n-carte-2)); }
+  .rpg-ligne[data-rpg-etat="vu"] .rpg-ligne-tete { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+  .rpg-ligne[data-rpg-etat="vu"] :is(.rpg-ligne-titre, .rpg-compte-txt b, .rpg-prix) { color: var(--n-encre-2); }
+  .rpg-ligne[data-rpg-etat="vu"] .rpg-photo { opacity: .55; }
+  .rpg-lignes-fin { gap: 0; background: var(--n-carte-2); border-radius: 22px; }
+  .rpg-lignes-fin .rpg-ligne { border: 0; border-radius: 0; }
+  .rpg-lignes-fin .rpg-ligne + .rpg-ligne { box-shadow: inset 0 1px 0 var(--n-bord, rgba(127,127,127,.2)); }
+  .rpg-lignes-fin .rpg-coche { background: transparent; color: var(--n-encre); }
+
+  .rpg-anime .rpg-ligne { transition: background-color var(--n-duree, 240ms) ease, border-color var(--n-duree, 240ms) ease; }
+  .rpg-anime .rpg-ligne-tete { transition: min-height 320ms cubic-bezier(.2,.8,.2,1), padding 320ms cubic-bezier(.2,.8,.2,1); }
+  .rpg-vient .rpg-coche { animation: rpg-coche 420ms cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes rpg-coche { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Le pas à pas (quand c'est à lui). */
+  .rpg-pas { padding: 0 16px 16px 76px; display: flex; flex-direction: column; gap: 10px; }
+  .rpg-raison { margin: 0; font-size: 14px; color: var(--n-encre-2); }
+  .rpg-etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .rpg-etapes > li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--n-encre); }
+  .rpg-num { width: 22px; height: 22px; border-radius: 50%; background: var(--n-carte); color: var(--n-encre-2); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; flex: 0 0 auto; }
+  .rpg-ouvrir, .rpg-fait { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--n-carte); color: var(--n-encre); font-weight: 600; text-decoration: none; border: 0; font-size: 15px; cursor: pointer; }
+  .rpg-ouvrir:focus-visible, .rpg-fait:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .rpg-schema { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: var(--n-carte); }
+  .rpg-schema-carte { width: 34px; display: flex; flex-direction: column; gap: 4px; }
+  .rpg-schema-ligne { height: 4px; border-radius: 2px; background: var(--n-encre-3); }
+  .rpg-schema-ligne.court { width: 60%; }
+  .rpg-schema-bouton { position: relative; padding: 6px 12px; border-radius: 999px; background: var(--n-encre); color: var(--n-carte); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .rpg-doigt { position: absolute; right: -6px; bottom: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--n-encre-2); opacity: .7; animation: rpg-doigt 1.6s ease-in-out infinite; }
+  @keyframes rpg-doigt { 0%, 100% { transform: scale(1); opacity: .7; } 45% { transform: scale(.7); opacity: 1; } 60% { transform: scale(1.25); opacity: .25; } }
+
+  .rpg-note { margin: 14px 4px 0; font-size: 15px; color: var(--n-encre-2); }
+  .rpg-allumer { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 16px; background: transparent; border: 0; color: var(--n-encre); font-size: 15px; font-weight: 600; cursor: pointer; }
+
+  /* Le plein (blanc sur la feuille sombre ; encre sur la claire). */
+  .rpg-plein { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 28px; border: 0; background: var(--n-encre); color: var(--n-carte); font-size: 18px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .rpg-plein:disabled { opacity: .45; cursor: default; }
+  .rpg-plein:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 3px; }
+
+  /* La fin : « Retirée partout ». */
+  .rpg-fin { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 0 28px; gap: 10px; }
+  .rpg-fin-coche { width: 112px; height: 112px; border-radius: 50%; background: var(--n-encre); color: var(--n-carte); display: grid; place-items: center; }
+  .rpg-anime .rpg-fin-coche { animation: rpg-coche 520ms cubic-bezier(.2,1.4,.4,1) both; }
+  .rpg-fin-titre { margin: 8px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -.02em; color: var(--n-encre); }
+  .rpg-fin-sous { margin: 0; font-size: 16px; color: var(--n-encre-2); }
+
+  /* « Retirer de N sites ? » (B2). */
+  .rpg-confirme { margin-top: 18px; padding: 18px 16px 8px; border-radius: 22px; background: var(--n-carte-2); display: flex; flex-direction: column; gap: 12px; }
+  .rpg-confirme-titre { margin: 0; font-size: 22px; font-weight: 700; color: var(--n-encre); }
+  .rpg-confirme-liste { list-style: none; margin: 0; padding: 0; }
+  .rpg-confirme-liste > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; font-size: 15px; color: var(--n-encre-2); }
+  .rpg-confirme-liste > li + li { box-shadow: inset 0 1px 0 var(--n-bord, rgba(127,127,127,.2)); }
+  .rpg-remises { margin: 0; font-size: 14px; color: var(--n-encre-2); }
+  .rpg-non { min-height: 44px; background: transparent; border: 0; color: var(--n-encre-2); font-size: 16px; cursor: pointer; }
+
+  /* La carte en tête de Ma journée. */
+  .rpg-carte { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+  .rpg-carte.rpg-carte-marge { margin-inline: var(--n-marge, 16px); }
+  .rpg-carte-l { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; min-height: 72px; padding: 12px 16px; border-radius: 22px; background: var(--n-carte); cursor: pointer; }
+  .rpg-carte-l:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .rpg-carte-sous { font-size: 14px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rpg-carte-progres { font-size: 15px; font-weight: 600; color: var(--n-encre); font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: right; }
+
+  @media (max-width: 420px) {
+    .rpg-tete { grid-template-columns: 88px 1fr; gap: 16px; }
+    .rpg-grande-photo { width: 88px; height: 88px; border-radius: 22px; }
+    .rpg-titre { font-size: 22px; }
+    .rpg-ligne-tete { grid-template-columns: 44px 1fr auto 24px; gap: 10px; padding: 12px; }
+    .rpg-photo { width: 44px; height: 44px; }
+    .rpg-pas { padding-left: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rpg-feuille *, .rpg-carte * { transition: none !important; animation: none !important; }
+  }
+}
+
+/* Hors couche : le plein de la feuille est une BARRE pleine largeur (la règle de base `.sb-btn-plein`, ronde et hors
+   couche, gagnerait sinon sur `@layer vrm-natif`). */
+.rpg-feuille .sb-btn-plein.rpg-plein, .rpg-confirme .sb-btn-plein.rpg-plein {
+  flex-direction: row; width: 100%; height: auto; min-height: 56px; padding: 0 22px; border-radius: 28px; font-size: 18px; font-weight: 700; line-height: 1.2;
+}

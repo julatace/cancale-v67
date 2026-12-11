@@ -100,8 +100,10 @@
   .n-ad-compte { appearance: none; border: 0; background: none; width: 100%; display: flex; align-items: center; gap: 8px; min-height: var(--n-cible); padding: 0; color: var(--n-encre); cursor: pointer; text-align: start; }
   .n-ad-compte-nom { flex: 0 1 auto; font: var(--n-t-legende); color: var(--n-encre-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-ad-compte-n { font-variant-numeric: tabular-nums; }
-  .n-ad-chevron { margin-inline-start: auto; display: inline-flex; color: var(--n-encre-3); transform: rotate(90deg); transition: transform var(--n-duree) var(--n-courbe); }
-  .n-ad-chevron[data-ouvert="0"] { transform: rotate(0deg); }
+  .n-ad-chevron { margin-inline-start: auto; display: inline-flex; color: var(--n-encre-3); }
+  /* (8 déc.) La flèche tourne, pas sa boîte : la boîte reste droite (banc onglets-v3, V6). */
+  .n-ad-chevron > svg { transform: rotate(90deg); transition: transform var(--n-duree) var(--n-courbe); }
+  .n-ad-chevron[data-ouvert="0"] > svg { transform: rotate(0deg); }
   .n-ad-phrase { margin: -6px 0 8px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-ad-afaire { appearance: none; border: 0; background: none; display: flex; align-items: center; gap: 8px; min-height: var(--n-cible); padding: 0; font: var(--n-t-second); color: var(--n-ambre); cursor: pointer; text-align: start; }
   .n-ad-afaire-texte { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -205,3 +207,10 @@
 /* (25 nov., régressions) Un état déjà dit par l'en-tête du compte (« Pas revue récemment ») : sur la rangée, un point gris discret,
    jamais la phrase répétée (src/natif/ecrans/Annonces.jsx `etatGroupe`). Gris, jamais ambre (plus d'orange, 23 nov.). */
 .n-ar-meta .n-ad-point[data-ad-signe] { width: 6px; height: 6px; background: var(--n-encre-2); }
+
+/* (8 déc., prix mini en ligne) « 2 à confirmer · Pourquoi › » sous le groupe « Prix mini · N à poser » du menu Actions : UNE ligne
+   grise ; « Pourquoi » ouvert passe dessous, sur toute la largeur. */
+.n-eg-mini-ac { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin: -8px var(--n-marge, 16px) 16px; padding: 0 4px; }
+.n-eg-mini-ac-ligne { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+.n-eg-mini-ac .n-pourquoi { padding: 0; }
+.n-eg-mini-ac .n-pourquoi[open] { flex-basis: 100%; }

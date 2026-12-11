@@ -15,7 +15,7 @@
 // la page ne saute pas quand la réponse arrive (CLS).
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { useEtatCapture } from './ToutVaBien.jsx';
+import { useEtatCapture } from './etatCapture.js';
 import { fraicheurUnique, phraseRetard, publierFraicheur } from './fraicheur.js';
 import { quandRelu } from './fraicheurComptes.js';
 import { nomPlateforme } from './plateformes.js';

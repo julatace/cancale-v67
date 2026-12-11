@@ -154,5 +154,11 @@ export default {
   "vn.o.stockN": "Dove sono questi articoli in magazzino",
   "vn.o.bordsFaits": {"one": "{n} etichetta già trattata", "other": "{n} etichette già trattate"},
   "vn.o.voir": "Vederle",
-  "vn.o.masquer": "Nascondi"
+  "vn.o.masquer": "Nascondi",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "Da risolvere",
+  "vt.sansCourt": {"one": "{n} senza etichetta", "other": "{n} senza etichetta"},
+  "vn.aVerifier.point": "Scadenza da verificare",
+  "vn.aVerifier.n": {"one": "{n} da verificare", "other": "{n} da verificare"},
+  "vn.aVerifier.pourquoi": "Il punto: scadenza non letta. VRM la stima alla vendita + 7 giorni, e quel giorno è passato. Non è un ritardo: guarda la data vera sul sito.",
 };

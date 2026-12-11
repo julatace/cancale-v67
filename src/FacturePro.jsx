@@ -44,54 +44,26 @@ import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiC
 import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesConversation.jsx';   // (29 nov., lot factures-acheteur-2)
 import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
 
-const ID_CFG = 'vrm_pro_facture';
+// (11 déc., budget-stable) La fiche de facturation partagée (lecture, état, régime de TVA) vit dans ./facturePro/fiche.js :
+// Ma journée lit le régime sans charger ce fichier. Même code, même état (une seule lecture en vol).
+import { ID_CFG, VIDE, poserCfg, cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, migrerAncienne, regimeTvaFiche } from './facturePro/fiche.js';
+export { regimeTvaFiche };
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
-const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
+import { lazySur } from './chargementSur.js';
+// (9 déc., maquette v4 15) La page Factures du téléphone, À LA DEMANDE : ce fichier est sur le chemin de Ventes (le bouton « Facture »
+// d'une vente), la page d'Argent n'y entre pas (budget de vitesse de Ventes).
+const FacturesV4 = lazySur(() => import('./natif/ecrans/ArgentV4.jsx').then((m) => ({ default: m.FacturesV4 })));
 
-// ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
-const _ecoutesCfg = new Set(); let _cfg; // undefined en cours · null pas su · objet
-function poserCfg(v) { _cfg = v; _ecoutesCfg.forEach((f) => { try { f(v); } catch (_) {} }); }
-// (11 nov., intégration) UNE lecture en vol pour toutes les cartes qui montent ensemble (Ma journée,
-// Argent, TVA sur marge : jusqu'à 5 lectures identiques au démarrage — budget-vitesse). Rien n'est
-// gardé après la réponse : un « pas su » (null) relit à la prochaine demande.
-let _cfgEnVol = null;
-function lireCfgPartagee(deps) {
-  if (_cfgEnVol) return _cfgEnVol;
-  const p = Promise.resolve().then(() => (deps.lireReglageMontage || deps.lireReglage)(ID_CFG)).finally(() => { if (_cfgEnVol === p) _cfgEnVol = null; });
-  _cfgEnVol = p; return p;
-}
-// (9 nov., soir) « Ma configuration » écrit aussi cette fiche (SIRET et ce que le registre
-// propose, sur son « C'est bon ») : elle annonce la ligne ENTIÈRE qu'elle vient d'écrire,
-// la lecture partagée la reprend (sinon « Ma facture » montrerait l'ancienne).
-if (typeof window !== 'undefined') {
-  try { window.addEventListener('vrm:fiche-facturation', (e) => { const d = e && e.detail; if (d && typeof d === 'object') poserCfg({ ...VIDE, ...migrerAncienne(d) }); }); } catch (_) {}
-}
 export function useFicheFacturation(deps) {
-  const [cfg, setCfg] = React.useState(_cfg);
+  const [cfg, setCfg] = React.useState(cfgFiche());
   React.useEffect(() => {
-    _ecoutesCfg.add(setCfg);
-    if (_cfg === undefined || _cfg === null) lireCfgPartagee(deps).then((d) => poserCfg(d === null ? null : { ...VIDE, ...migrerAncienne(d) })).catch(() => poserCfg(null));
-    return () => { _ecoutesCfg.delete(setCfg); };
+    ecouterCfg(setCfg);
+    if (cfgFiche() === undefined || cfgFiche() === null) lireCfgPartagee(deps).then((d) => poserCfg(d === null ? null : { ...VIDE, ...migrerAncienne(d) })).catch(() => poserCfg(null));
+    return () => { oublierCfg(setCfg); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return cfg;
-}
-// (11 nov., lot tva-marge) Le régime de TVA de SA fiche, pour qui n'affiche pas l'écran (la
-// Comptabilité ne publie la TVA sur marge que pour « marge ») : '' = pas choisi, null = pas su.
-export async function regimeTvaFiche(deps) {
-  if (_cfg === undefined || _cfg === null) {
-    try { const d = await lireCfgPartagee(deps); if (d === null || d === undefined) return null; if (_cfg === undefined || _cfg === null) poserCfg({ ...VIDE, ...migrerAncienne(d) }); } catch (_) { return null; }
-  }
-  return _cfg ? String(_cfg.tva_regime || '') : null;
-}
-// La fiche d'avant (16 oct.) : `tauxTva` « 0 » = franchise. On ne DEVINE pas
-// le régime à partir de rien : un taux > 0 dit « TVA classique », « 0 » ne dit
-// rien de sûr (franchise ou marge) — il reste à choisir.
-function migrerAncienne(d) {
-  const x = { ...(d || {}) };
-  if (!x.tva_regime && x.tauxTva && Number(String(x.tauxTva).replace(',', '.')) > 0) { x.tva_regime = 'normal'; x.tva_taux = Number(String(x.tauxTva).replace(',', '.')); }
-  return x;
 }
 
 // ── L'état de l'envoi (serveur) : une lecture partagée, relue sur demande ────
@@ -1236,7 +1208,7 @@ const motEtat = (it) => (it.etat === 'a-envoyer' ? (it.emise ? `Facture ${it.num
 export async function envoyerFacturesSerie(deps, txs, ventes) {
   const voulues = [...new Set((txs || []).map(String))];
   const [d, etat] = await Promise.all([relireFactures(deps), relireEtatEnvoi(deps)]);
-  let cfg = _cfg;
+  let cfg = cfgFiche();
   if (cfg === undefined || cfg === null) { try { const x = await deps.lireReglage(ID_CFG); cfg = x === null ? null : { ...VIDE, ...migrerAncienne(x) }; poserCfg(cfg); } catch (_) { cfg = null; } }
   if (!d) return { faits: [], pasFaits: voulues.map((tx) => ({ cle: tx, raison: 'ventes Pro pas lues' })) };
   const commandesParTx = commandesDeCoque(ventes) || new Map();
@@ -1461,6 +1433,30 @@ function telecharger(octets, nom, type) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 const libelleMois = (m) => { try { const t = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
+// (9 déc., maquette v4 15-argent-factures.png) LES FACTURES ÉMISES pour la page Factures du téléphone : le MÊME registre que la liste
+// d'hier (`lignesRegistre`, les pièces émises et numérotées), la plus récente d'abord. `undefined` en lecture · `null` pas lu · tableau.
+// `ouvrir(id)` : le PDF de la pièce, le même chemin que la liste d'hier (rien de recalculé, rien d'écrit).
+export function useFacturesEmisesV4(deps) {
+  const d = useFactures(deps);
+  const lignes = React.useMemo(() => {
+    if (d === undefined) return undefined;
+    if (d === null) return null;
+    const loc = localeCourante();
+    return lignesRegistre(d.toutes).slice().reverse().map((l) => {
+      const t = Date.parse(l.emiseLe);
+      const dt = Number.isFinite(t) ? new Date(t) : null;
+      return { id: l.id, numero: l.numero, acheteur: l.acheteur, avoir: !!l.avoir, ttc: l.ttc,
+        jour: dt ? dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : (l.emiseJour || ''),
+        mois: dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : '' };
+    });
+  }, [d]);
+  const ouvrir = async (id) => {
+    const c = await lireContenu(deps, id);
+    if (!c) { deps.toast("Le PDF n'a pas pu être lu — réessaie."); return; }
+    ouvrirPdf(c, deps);
+  };
+  return { lignes, ouvrir };
+}
 export function ListeFacturesPro({ deps }) {
   const d = useFactures(deps);
   const etatEnvoi = useEtatEnvoi(deps);   // (29 nov., lot factures-acheteur-2) « En attente : tes ventes Vinted ne sont plus relues… »
@@ -1569,4 +1565,10 @@ export function ListeFacturesPro({ deps }) {
       {envoyerTx ? <FeuilleFactureVente vente={venteDe(envoyerTx)} preuve={null} facture={d.factures.get(envoyerTx) || null} avoir={d.avoirs.get(envoyerTx) || null} deps={deps} fermer={() => setEnvoyerTx('')}/> : null}
     </section>
   );
+}
+
+// (9 déc., maquette v4 15) La page Factures du téléphone, avec SES factures émises (chargée à la demande avec ce fichier).
+export function FacturesV4Hote({ deps, F, montant }) {
+  const { lignes, ouvrir } = useFacturesEmisesV4(deps);
+  return <FacturesV4 F={{ ...F, lignes, ouvrir }} montant={montant}/>;
 }

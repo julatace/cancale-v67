@@ -27,7 +27,9 @@ import { tr, nombre, langueCourante } from '../i18n/index.js';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : l'inventaire en cours, les nouveaux N° à écrire
-import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce } from '../natif/index.js';
+import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce, useOrdinateur, ListeGroupee, LigneListe } from '../natif/index.js';
+import StockV4 from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
+import { lettresMeubles, dimsMeuble, estPortant } from './casesV4.js';
 import ArrivesARanger from '../ArrivesARanger.jsx';   // (20 nov., lot arrivee-scan) les achats arrivés, à numéroter et ranger
 import { ouvrirRetrouver } from '../retrouverColis.js';
 import MeubleDessin, { comptePortant } from './MeubleDessin.jsx';
@@ -226,7 +228,7 @@ function Reponse({ s, f, onDeplacer, onRanger, onVoir, sansTete = false }) {
 }
 
 // ── « ⋯ » : ce qui n'est pas compté (chacun avec SON geste) et les outils du Stock. ──
-function FeuillePlus({ s, ouverte, fermer, ouvrirAssistant }) {
+function FeuillePlus({ s, ouverte, fermer, ouvrirAssistant, v4 = null }) {
   const { Icon } = s;
   const geste = (f) => () => { fermer(); setTimeout(f, 60); };
   // (29 nov., idees-29) « À compléter » : la saisie en série (N°, prix d'achat, photo…) — atteinte d'ici, jamais imposée.
@@ -234,6 +236,14 @@ function FeuillePlus({ s, ouverte, fermer, ouvrirAssistant }) {
   const nCpl = cpl && Number.isFinite(cpl.articles) ? cpl.articles : null;
   return (
     <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('sr.menu.titre')} className="sr-feuille" attrs={{ 'data-sr-plus': '' }}>
+      {/* (9 déc., v4 au téléphone) ce que l'écran visuel ne dessine pas : la page d'hier entière, le réglage des meubles, l'aide, le Menu */}
+      {v4 ? (
+        <Groupe>
+          <Rangee icone={<Icon name="box" size={22}/>} titre={tr('v4st.toutStock')} fin="chevron" onClick={geste(v4.liste)} attrs={{ 'data-v4st-vers-liste': '' }}/>
+          <Rangee icone={<Icon name="grid" size={22}/>} titre={tr('v4st.mesMeubles')} fin="chevron" onClick={geste(v4.meubles)} attrs={{ 'data-v4st-vers-meubles': '' }}/>
+          <Rangee icone={<Icon name="help" size={22}/>} titre={tr('stp.aide.ouvrir')} fin="chevron" onClick={geste(v4.aide)} attrs={{ 'data-stp-aide-ouvrir': 'v4' }}/>
+          <Rangee icone={<Icon name="more" size={22}/>} titre={tr('v4.menu')} fin="chevron" onClick={geste(() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} })} attrs={{ 'data-v4st-menu': '' }}/>
+        </Groupe>) : null}
       {s.etats.length || nCpl !== 0 ? (
         <Groupe titre={tr('sr.menu.verifier')}>
           {s.etats.map((e) => <Rangee key={e.k} titre={e.titre} sousTitre={e.geste} sousLignes={2} ton={e.ambre ? 'ambre' : 'neutre'} fin={e.faire ? 'chevron' : null}
@@ -635,11 +645,12 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
         <span className="sm-assistant-ic" aria-hidden="true">{Icon ? <Icon name="spark" size={20}/> : null}</span>
         <span className="sm-assistant-mots"><span className="sm-assistant-titre">{tr('rgt.ouvrir')}</span><span className="sm-assistant-detail">{tr('rgt.ouvrirDetail')}</span></span>
       </button> : null}
+      {/* (8 déc., moins-de-phrases) « Aucun meuble » seul (le détail « Chaque article a sa case. » retiré : les boutons disent le geste). */}
       {/* (21 nov., ux-reglages, audit design n° 29) Aucun meuble : le `Vide` natif (une icône, une phrase, « Créer mon
           premier meuble ») à la place de la carte « Comment marche le Stock » permanente (l'explication reste derrière le « ? »). */}
-      {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stock')} detail={tr('uxr.vide.stockDetail')}
+      {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stockCourt')}
         action={<span className="sm-vide-gestes">{ouvrirInstallation ? <Bouton variante="teinte" icone={Icon ? <Icon name="grid" size={18}/> : null} attrs={{ 'data-stp-installer': 'vide' }} onClick={ouvrirInstallation}>{tr('stp.inst.titre')}</Bouton> : null}<Bouton variante="texte" icone={Icon ? <Icon name="spark" size={18}/> : null} attrs={{ 'data-rgt-ouvrir': 'vide' }} onClick={ouvrirAssistant}>{tr('rgt.ouvrir')}</Bouton>
-          <Bouton variante="texte" attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGeste')}</Bouton></span>}/> : null}
+          <Bouton variante="texte" icone={Icon ? <Icon name="plus" size={18}/> : null} attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGesteCourt')}</Bouton></span>}/> : null}
       {parPiece ? (
         <div className="n-i29-puces stp-pieces" role="toolbar" aria-label={tr('stp.pieces')} data-stp-pieces={pieces.length} data-stp-piece-vue={pieceVue == null ? 'toutes' : pieceVue || '-'}>
           <Puce className="n-i29-puce" presse={pieceVue == null} onClick={() => setPieceChoisie(null)} attrs={{ 'data-stp-piece-puce': 'toutes' }}><span className="n-i29-pilule">{tr('stp.toutes')}</span></Puce>
@@ -753,7 +764,7 @@ function Statuts({ n, statut, setStatut }) {
   return (
     <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
       {STATUTS.map((k) => (
-        <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
+        <Puce key={k} tuile className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
           <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
         </Puce>))}
     </div></div>
@@ -784,6 +795,11 @@ export default function StockV2({ s }) {
   const [zoom, setZoom] = React.useState(null);          // le meuble zoomé (son id)
   const [vise, setVise] = React.useState(null);          // { m, i } : la case montrée (« Voir sur le plan »)
   const [plus, setPlus] = React.useState(false);
+  // (9 déc., maquettes v4 17a–18) Au téléphone, le Stock VISUEL (src/stockV2/StockV4.jsx) ; tout ce qu'il ne dessine pas est derrière
+  // le « ⋯ » : « Tout le stock » (la page d'hier entière, dans une feuille) et « Mes meubles » (leur réglage, liste groupée).
+  const ordinateur = useOrdinateur();
+  const [liste, setListe] = React.useState(false);
+  const [mesMeubles, setMesMeubles] = React.useState(false);
   const [vendueSansCase, setVendueSansCase] = React.useState(null);   // (4 déc.) la feuille « on ne sait pas où elle est »
   const [assistant, setAssistant] = React.useState(false);   // (28 nov., lot agent-rangement)
   const [tousARanger, setTousARanger] = React.useState(false);
@@ -816,6 +832,7 @@ export default function StockV2({ s }) {
   if (!seanceOuverte) nGel.current = null;
   const nPlein = seanceOuverte && nGel.current != null ? nGel.current : aRangerCles.length;
   const chercheVide = !s.q.trim();
+  const litStock = s.nombres.enLigne == null && !!s.nombres.attente;   // (8 déc., cases-fixes) les annonces se lisent encore
   const nStatuts = compterStatuts(s.lignes);
   const vueVue = vue === 'etagere' && !s.meubles.length ? 'meubles' : vue;
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
@@ -880,20 +897,7 @@ export default function StockV2({ s }) {
   const imprimer = etiq && etiq.support === 'imprimee' && nonRangees.length
     ? <Bouton variante="texte" attrs={{ 'data-sm-imprimer': nonRangees.length }} onClick={() => s.imprimerEtiquettes(nonRangees.map((l) => ({ num: l.numero, titre: l.titre })))}>{tr('sm.imprimer', { n: nonRangees.length })}</Bouton>
     : null;
-  return (
-    <div className="sr-ecran sm-ecran" data-sr-ecran="" data-sr-vue={vue} data-sm-vue={zoom && vue === 'meubles' ? 'zoom' : vue}>
-      {s.blocs.inventaire}{s.blocs.annuel}
-      <div className="sm-tete">
-        <h1 className="sm-titre sr-titre">{tr('nav.garage')}</h1>
-        <span className="sm-tete-gestes">
-        {/* LE geste de l'écran, compact sur la ligne du titre (comme Annonces) : visible au premier écran, même à 375 px
-            en « Très grand », sans repousser la liste ; il reste posé pendant la séance (rien ne bouge sous la feuille). */}
-        {nPlein ? <Bouton variante="teinte" icone={<Icon name="box" size={18}/>} attrs={{ 'data-sr-lancer': nPlein, 'aria-label': tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) }}
-          onClick={() => lancer(aRangerCles)}>{tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
-        <BoutonIcone libelle={tr('stp.aide.ouvrir')} icone={<Icon name="help" size={22}/>} onClick={() => setAide(true)} attrs={{ 'data-stp-aide-ouvrir': '' }}/>
-        <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
-        </span>
-      </div>
+  const corps = (<>
       {/* (21 nov., style Vintex) « À écrire sur tes cartons » : SOUS le titre de l'écran (avant, au-dessus de lui). */}
       {s.aEcrire || null}
       {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
@@ -935,7 +939,10 @@ export default function StockV2({ s }) {
               sousTitre={ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee')} onClick={() => { if (f && ou) voir(f); }} attrs={{ 'data-aller-chercher': k }}/>); })}
         </Groupe>) : null}
 
-      {chercheVide ? <>
+      {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Tant que les annonces se lisent, le squelette SEUL : rien n'est
+          posé dessous (les statuts, les meubles, le segment arrivaient puis glissaient de 248 px quand le squelette partait). */}
+      {chercheVide && litStock ? <div data-stock-actuelles={s.nombres.etat} aria-busy="true" aria-label={tr('stock.jeLisAnnonces')}><Attente forme="rangees" n={A_RANGER_MONTRES} vignette={56} titre/></div> : null}
+      {chercheVide && !litStock ? <>
         {/* (20 nov., lot arrivee-scan) Les ACHATS arrivés (pas encore d'article) : leur N° et leur case, un toucher. */}
         {/* (1er déc., etagere-a-poster) Un nombre par statut, EN TÊTE : un toucher filtre l'étagère et la liste. */}
         {s.lignes.length ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
@@ -992,15 +999,89 @@ export default function StockV2({ s }) {
           {s.blocs.plus}
         </>}
       </> : null}
+  </>);
+  const feuilles = (<>
       {s.blocs.modale}
 
       <FeuilleVendueSansCase s={s} l={vendueSansCase} fermer={() => setVendueSansCase(null)} ouvrirFiche={ouvrirFiche}/>
       <InstallationGuidee s={s} ouverte={installation} fermer={() => { setInstallation(false); setBullesDemandees(true); }} rangerPremiere={() => lancer(aRangerCles)}/>
       <AideStock s={s} ouverte={aide} fermer={() => setAide(false)} relancerInstallation={() => setInstallation(true)} revoirBulles={() => { setBullesDemandees(true); setBullesCle((n) => n + 1); }}/>
       <Bulles key={bullesCle} actif={bullesDemandees && !installation && !aide && !seanceOuverte && !chercher && s.meubles.length > 0}/>
-      <FeuillePlus s={s} ouverte={plus} fermer={() => setPlus(false)} ouvrirAssistant={() => { setPlus(false); setTimeout(() => setAssistant(true), 320); }}/>
+      <FeuillePlus s={s} ouverte={plus} fermer={() => setPlus(false)} ouvrirAssistant={() => { setPlus(false); setTimeout(() => setAssistant(true), 320); }}
+        v4={ordinateur ? null : { liste: () => setListe(true), meubles: () => setMesMeubles(true), aide: () => setAide(true) }}/>
       {s.assistant ? <AssistantRangement ouverte={assistant} fermer={() => setAssistant(false)} Icon={Icon} langue={langueCourante()} {...s.assistant}/> : null}
       <Seance key={seance ? seance.id : 'aucune'} s={s} seance={seance} ouverte={seanceOuverte && !!seance} fermer={fermerSeance}/>
+  </>);
+  if (!ordinateur) return <StockTelephoneV4 s={s} aRangerCles={aRangerCles} lireLigneDe={lireLigneDe} dansFiche={dansFiche} corps={corps} feuilles={feuilles}
+    setPlus={setPlus} liste={liste} setListe={setListe} mesMeubles={mesMeubles} setMesMeubles={setMesMeubles} ouvrirAssistant={() => setAssistant(true)}/>;
+  return (
+    <div className="sr-ecran sm-ecran" data-sr-ecran="" data-sr-vue={vue} data-sm-vue={zoom && vue === 'meubles' ? 'zoom' : vue}>
+      {s.blocs.inventaire}{s.blocs.annuel}
+      <div className="sm-tete">
+        <h1 className="sm-titre sr-titre">{tr('nav.garage')}</h1>
+        <span className="sm-tete-gestes">
+        {/* LE geste de l'écran, compact sur la ligne du titre (comme Annonces) : visible au premier écran, même à 375 px
+            en « Très grand », sans repousser la liste ; il reste posé pendant la séance (rien ne bouge sous la feuille). */}
+        {nPlein ? <Bouton variante="teinte" icone={<Icon name="box" size={18}/>} attrs={{ 'data-sr-lancer': nPlein, 'aria-label': tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) }}
+          onClick={() => lancer(aRangerCles)}>{tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
+        <BoutonIcone libelle={tr('stp.aide.ouvrir')} icone={<Icon name="help" size={22}/>} onClick={() => setAide(true)} attrs={{ 'data-stp-aide-ouvrir': '' }}/>
+        <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
+        </span>
+      </div>
+      {corps}
+      {feuilles}
     </div>
+  );
+}
+
+// ── (9 déc., maquettes v4 17a–18) LE STOCK AU TÉLÉPHONE ─────────────────────────────────────────────────────────────────────
+// L'écran visuel (src/stockV2/StockV4.jsx) ; derrière le « ⋯ » : « Tout le stock » (la page d'hier ENTIÈRE dans une feuille — chercher,
+// statuts, arrivés, à ranger, à sortir, sortis, à écrire sur les cartons, plateformes, listes, outils) et « Mes meubles » (le réglage
+// des meubles en liste groupée : niveaux, cases, crochets, ordre, ajouter — les pages d'hier, `Personnaliser`, `ChoixForme`,
+// `LaPiece`). Les feuilles d'hier (séance « Déplacer », aide, assistant, installation…) restent montées. Aucun N° n'est écrit ici.
+function StockTelephoneV4({ s, aRangerCles, lireLigneDe, dansFiche, corps, feuilles, setPlus, liste, setListe, mesMeubles, setMesMeubles, ouvrirAssistant }) {
+  const [fiche, setFiche] = React.useState(null);
+  const ouvrirFiche = (k) => { const f = s.ficheDe(k); if (!f) return; const l = { key: 'v4:' + k, cle: k, numero: f.numero, photo: f.photo || null, titre: f.title || '' }; setFiche(l); ouvrirLigne(lireLigneDe(l)); };
+  return (
+    <div className="sr-ecran sm-ecran" data-sr-ecran="" data-sm-v4="">
+      {s.blocs.inventaire}{s.blocs.annuel}
+      <StockV4 s={s} aRangerCles={aRangerCles} nAffiche={s.nombres.enLigne} ouvrirFiche={ouvrirFiche} ouvrirPlus={() => setPlus(true)}/>
+      {fiche ? dansFiche(fiche) : null}
+      <Feuille ouverte={liste} onFermer={() => setListe(false)} titre={tr('v4st.toutStock')} detente="pleine" className="sr-feuille sm-feuille" attrs={{ 'data-v4st-liste': '' }}>
+        {liste ? <div className="sr-ecran sm-ecran" data-sr-ecran="">{corps}</div> : null}
+      </Feuille>
+      <MesMeublesV4 s={s} ouverte={mesMeubles} fermer={() => setMesMeubles(false)} ouvrirAssistant={ouvrirAssistant}/>
+      {feuilles}
+    </div>
+  );
+}
+
+// « MES MEUBLES » (« ⋯ » du Stock) : un meuble par rangée — « 2 niveaux · 12 cases », « 7 crochets » — son toucher ouvre SON réglage
+// (`Personnaliser` : forme, nom, niveaux, cases, places, hors service ; rien sans « Enregistrer », les articles délogés nommés d'abord) ;
+// puis Ajouter (la forme demandée), l'ordre (`LaPiece`), l'assistant.
+function MesMeublesV4({ s, ouverte, fermer, ouvrirAssistant }) {
+  const [perso, setPerso] = React.useState(null);
+  const [forme, setForme] = React.useState(false);
+  const [ordre, setOrdre] = React.useState(false);
+  const lettres = lettresMeubles(s.meubles);
+  const mp = perso ? s.meubles.find((x) => String(x.id) === String(perso)) : null;
+  const decrire = (m) => { const { cols, rows } = dimsMeuble(m);
+    return estPortant(m) ? tr(rows > 1 ? 'v4st.desc.portantN' : 'v4st.desc.portant', { b: nombre(rows), n: nombre(cols * rows) }) : tr('v4st.desc.etagere', { r: nombre(rows), n: nombre(cols * rows) }); };
+  return (
+    <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('v4st.mesMeubles')} detente="pleine" className="sr-feuille sm-feuille" attrs={{ 'data-v4st-mes-meubles': String(s.meubles.length) }}>
+      {s.meubles.length ? <ListeGroupee attrs={{ 'data-v4st-config': '' }}>
+        {s.meubles.map((m) => <LigneListe key={m.id} titre={String(m.name || '—')} sous={decrire(m)} valeur={lettres.get(String(m.id)) || ''} fin="chevron" onClick={() => setPerso(String(m.id))}
+          attrs={{ 'data-v4st-config-meuble': String(m.id) }}/>)}
+      </ListeGroupee> : null}
+      <div className="v4st-config-gap"/>
+      <ListeGroupee>
+        <LigneListe titre={tr('sr.places.ajouter')} fin="chevron" onClick={() => setForme(true)} attrs={{ 'data-v4st-config-ajouter': '', 'data-creer-meuble': '' }}/>
+        {s.meubles.length > 1 ? <LigneListe titre={tr('cqm.piece.titre')} fin="chevron" onClick={() => setOrdre(true)} attrs={{ 'data-v4st-config-ordre': '' }}/> : null}
+        <LigneListe titre={tr('rgt.ouvrir')} fin="chevron" onClick={() => { fermer(); setTimeout(ouvrirAssistant, 320); }} attrs={{ 'data-rgt-ouvrir': 'v4' }}/>
+      </ListeGroupee>
+      <ChoixForme s={s} ouverte={forme} fermer={() => setForme(false)} piece="" ouvrir={(id) => setPerso(String(id))}/>
+      <LaPiece s={s} ouverte={ordre} fermer={() => setOrdre(false)}/>
+      {mp ? <Personnaliser key={'v4p' + mp.id} s={s} m={mp} ouverte fermer={() => setPerso(null)} ouvrirMeuble={(id) => setPerso(String(id))}/> : null}
+    </Feuille>
   );
 }

@@ -220,7 +220,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   const forme = lire('src/aDistance/AjoutCompte.jsx') || '';
   const css = lire('src/aDistance/aDistance.css') || '';
   const code = sansCommentaires(ecran + '\n' + forme + '\n' + (srcRegle || ''));
-  dit(/plein=\{<Bouton variante="plein"[^]*?data-aj-ajouter[^]*?tr\('aj\.ajouter'\)/.test(ecran), 'G « Ajouter un compte » est LE bouton plein de « Mes comptes »');
+  // (9 déc., v4) le plein de la page est le grand bouton blanc de la v3/v4 (`Pilule grand`), toujours dans la case `plein` de la page.
+  dit(/plein=\{<(?:Bouton variante="plein"|Pilule grand)[^]*?data-aj-ajouter[^]*?tr\('aj\.ajouter'\)/.test(ecran), 'G « Ajouter un compte » est LE bouton plein de « Mes comptes »');
   dit(/\['tous', 'connecte', 'attente', 'averifier'\]/.test(ecran) && /<Segmente[^]*?aj\.seg\./.test(ecran), 'G quatre onglets d’état avec compteurs : Tous · Connectés · Pas encore · À vérifier');
   dit(/listeComptes\(/.test(ecran) && /compteursComptes\(/.test(ecran), 'G l’écran range et compte par LA règle (listeComptes, compteurs) — jamais une seconde règle');
   dit(/<FeuilleAjout/.test(ecran) && /<FeuilleConnecter/.test(ecran) && /useComptesAjoutes/.test(ecran), 'G la feuille d’ajout et la feuille « Le connecter » sont rendues');

@@ -38,4 +38,6 @@ export default {
   "uxr.bd.pret": "Tout est prêt",
   "uxr.acct.raisonEmail": "Tape d’abord la nouvelle adresse",
   "uxr.acct.raisonMdp": "Tape d’abord le nouveau mot de passe",
+  "uxr.vide.stockCourt": "Aucun meuble",
+  "uxr.vide.stockGesteCourt": "Créer un meuble"
 };

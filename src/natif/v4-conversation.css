@@ -1,0 +1,47 @@
+/* ── src/natif/v4-conversation.css — une conversation au dessin v4 (maquette 20), téléphone seulement (≤ 759 px) ──
+   (10 déc., budget de vitesse) Venue de src/natif/v4-messages.css (chargée au démarrage) : `chargerCssConversationV4`
+   (src/messages/v4Messages.js) la demande, et la conversation attend qu'elle soit arrivée pour se dessiner (rien ne bouge). */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  /* ═══ Une conversation (20) ═══ */
+  /* La tête : rond retour 44 (fond carte) · pseudo 17/600 centré, la note 13 gris dessous · rond « ⋯ » ; ni avatar, ni paire, ni compte (dans la carte). */
+  :root:root body .vrm-chat-panel .vrm-chat-head { position: relative !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; min-height: 64px !important; padding: 8px 22px !important; border: 0 !important; background: var(--n-v3-fond, transparent) !important; box-shadow: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-head :is(.vrm-chat-head-av, .vrm-chat-head-s, .vrm-chat-retirer, .vrm-chat-sync) { display: none !important; }
+  :root:root body .vrm-chat-panel :is(.vrm-chat-back, .vrm-chat-plus-v4) { position: relative !important; z-index: 1 !important; flex: none !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-head-t { position: absolute !important; left: 76px !important; right: 76px !important; top: 50% !important; translate: 0 -50% !important; text-align: center !important; min-width: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-head-n { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-head-v4, :root:root body .vrm-chat-panel .vrm-chat-head-v4 .vrm-note-acheteur { display: block !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  /* La note est dans la tête : la ligne d'en dessous ne garde que l'avertissement (note basse). */
+  :root:root body .vrm-chat-panel .vrm-fil-note .vrm-note-acheteur { display: none !important; }
+  :root:root body .vrm-chat-panel .vrm-fil-note:not(:has(.vrm-note-avis)) { display: none !important; }
+  /* La carte de l'article : vignette 60 rayon 14 · titre 17/600 · N° (plaque v3) + compte 15 gris · prix 17/600 à droite. */
+  :root:root body .vrm-chat-panel .vrm-chat-paire { display: flex !important; align-items: center !important; gap: 14px !important; margin: 4px 22px 12px !important; padding: 16px !important; min-height: 92px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire-ph, :root:root body .vrm-chat-panel .vrm-chat-paire-ph img { flex: none !important; width: 60px !important; height: 60px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; object-fit: cover !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire-t { display: block !important; flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .n-v4-vig { flex: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .n-v4-compte-nom { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire-n { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-chat-panel :is(.vrm-chat-paire-l, .vrm-chat-paire-numero) { display: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire-v4 { display: flex !important; align-items: center !important; gap: 10px !important; margin-top: 6px !important; min-width: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire-v4-c { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire-v4-p { flex: none !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
+  /* Le fil : jour 13 gris centré sans fond ; bulles rayon 22, 17/24, l'autre à la surface, les siennes à la surface 2, 80 % au plus. */
+  :root:root body .vrm-chat-panel > .vrm-chat-history::before { display: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-history { padding: 16px 22px !important; gap: 10px !important; background: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-jour { align-self: center !important; margin: 14px 0 6px !important; padding: 0 !important; border: 0 !important; background: none !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-faible, var(--n-v3-gris)) !important; }
+  :root:root body .vrm-chat-panel .vrm-bulle-l { max-width: 80% !important; }
+  :root:root body .vrm-chat-panel .vrm-bulle { padding: 14px 18px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 400 17px/24px var(--n-police) !important; box-shadow: none !important; }
+  :root:root body .vrm-chat-panel .vrm-bulle[data-bulle="moi"] { background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-chat-panel .vrm-bulle-h { display: none !important; }
+  /* L'offre : la carte rayon 22, le montant en grand. */
+  :root:root body .vrm-chat-panel .vrm-mp-offre-fil { max-width: 80% !important; padding: 0 !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+  /* Le pied : champ « Message » pilule 52 (fond carte) + rond d'envoi 52 ; éteint en lecture seule, à la même place. */
+  :root:root body .vrm-chat-panel .vrm-chat-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) !important; border: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; background: var(--n-v3-fond, transparent) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-foot :is(.vrm-mp-compose, .vrm-mp-compose-v4ro) { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-compose-l { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-champ { flex: 1 1 auto !important; min-height: 52px !important; margin: 0 !important; padding: 15px 20px !important; border: 0 !important; border-radius: 26px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 400 17px/22px var(--n-police) !important; resize: none !important; opacity: 1 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-champ::placeholder { color: var(--n-v3-gris) !important; opacity: 1 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-envoyer { flex: none !important; display: grid !important; place-items: center !important; width: 52px !important; min-width: 52px !important; height: 52px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-envoyer:disabled { opacity: 1 !important; color: var(--n-v3-gris) !important; }
+}
+}

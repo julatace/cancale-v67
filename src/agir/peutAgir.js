@@ -75,6 +75,9 @@ export const GESTES_AGIR = Object.freeze({
     publier: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
     bordereau: { cap: 'commande', dist: 'bordereau' },
     automatisations: { cap: 'panneaucomplet', dist: null },
+    // 5.589 (`vintedfile`, 9 déc. — atelier « Publier sur N sites ») : la tâche Vinted de la file par site (`vrm_aussi_file`),
+    //    lancée par l'extension (ce Chrome ou l'ordinateur allumé) qui a CE compte dans son onglet — par le dépôt existant.
+    publierfile: { cap: 'vintedfile', dist: null, distCap: 'vintedfile', fileSite: true },
   }),
   leboncoin: Object.freeze({
     repondre: { cap: 'lbcrepondre', dist: 'repondre' },
@@ -91,6 +94,7 @@ export const GESTES_AGIR = Object.freeze({
     publier: { cap: 'publication', dist: 'publier', distCap: 'agirtout' },
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },
+    publierfile: { cap: 'aussifile', dist: null, distCap: 'aussifile', fileSite: true },   // 9 déc. : la file par site (5.472)
   }),
   vestiaire: Object.freeze({
     repondre: { cap: 'vcrepondre', dist: 'repondre' },
@@ -105,6 +109,7 @@ export const GESTES_AGIR = Object.freeze({
     supprimer: { cap: 'vcsupprime', dist: null },   // 5.539 (4 déc.) : par le panneau, le geste APPRIS de SA suppression à la main
     favoris: { cap: 'vcaimes', dist: 'aimes', distCap: 'agirtout' },
     automatisations: { cap: 'panneaucomplet', dist: null },
+    publierfile: { cap: 'aussifile', dist: null, distCap: 'aussifile', fileSite: true },   // 9 déc. : la file par site (5.472)
   }),
 });
 
@@ -246,7 +251,9 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
     .sort((a, b) => b.atMs - a.atMs);
   const avec = allumees.filter((p) => p.id !== appareilIci && tient(p));
   if (avec.length) {
-    if (!g.dist || !ADIST_GESTES[g.dist] || !ADIST_GESTES[g.dist].includes(s)) return non('ici-seulement', { ...base, ou: nomOrdi(avec[0]) }, 'ouvrir-site');
+    // `fileSite` (9 déc.) : le geste part par la file PAR SITE (`vrm_aussi_file`), que l'extension de l'ordinateur allumé lance
+    // elle-même — pas par `cmd_dist_*` ; la version exigée est sa capacité (`distCap`).
+    if (!g.fileSite && (!g.dist || !ADIST_GESTES[g.dist] || !ADIST_GESTES[g.dist].includes(s))) return non('ici-seulement', { ...base, ou: nomOrdi(avec[0]) }, 'ouvrir-site');
     const p = avec.find((x) => versionOk(x.ver) && cmpVersion(x.ver, exige) >= 0 && cmpVersion(x.ver, exigeDist) >= 0);
     if (!p) return non('retard', { ...base, version: versionOk(avec[0].ver) ? avec[0].ver : '?', attendue: [exige, exigeDist].sort(cmpVersion).pop() }, 'mettre-a-jour');
     const e = empechement5448(F, p.id, s);

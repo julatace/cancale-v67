@@ -81,3 +81,18 @@
 @media (prefers-contrast: more) {
   .vrm-conseil-bulle { border-color: var(--c-encre); }
 }
+
+/* ── (10 déc. 2026, lot « Pop-ups v4 » — photo de Julien : « Voir comment » noir sur noir, invisible) LA BULLE EN v4 ──────────────
+   Le geste est LE bouton plein, en encre inversée (blanc sur la carte sombre, noir sur la carte claire) : jamais la couleur de la
+   carte. Carte v4 sans bordure (#17171A en sombre), titre 17/600, phrase grise ; « Plus tard » en texte ; « Ne plus montrer » plus
+   petit, un lien tertiaire (le même geste, moins de bruit). */
+.vrm-conseil { --c-carte: #ffffff; --c-encre: #0B0B0D; --c-doux: #6E6E73; --c-filet: transparent; --c-accent: #0B0B0D; }
+:root[data-theme="dark"] .vrm-conseil { --c-carte: #17171A; --c-encre: #F5F5F7; --c-doux: #8E8E95; --c-filet: transparent; --c-accent: #F5F5F7;
+  --c-anneau: rgba(245, 245, 247, .55); --c-lueur: rgba(245, 245, 247, .12); }
+.vrm-conseil-bulle { border: 0; border-radius: 22px; padding: 18px 18px 10px; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 18px 44px rgba(0, 0, 0, .32); }
+.vrm-conseil-fleche { border: 0; }
+.vrm-conseil-pied { grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
+.vrm-conseil-geste { min-height: 48px; border-radius: 999px; background: var(--c-encre); color: var(--c-carte); font-weight: 600; }
+.vrm-conseil-tard { justify-self: start; border-radius: 22px; color: var(--c-encre); font-weight: 500; }
+.vrm-conseil-jamais { justify-self: end; border-radius: 22px; font-size: 13px; color: var(--c-doux); }
+.vrm-conseil-geste:focus-visible, .vrm-conseil-tard:focus-visible, .vrm-conseil-jamais:focus-visible { outline-color: var(--c-encre); }

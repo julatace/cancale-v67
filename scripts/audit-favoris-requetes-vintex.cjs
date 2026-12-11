@@ -41,6 +41,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
+  'jeton-fond-dabord': ["        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);", "        if (RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; } const differe = false;"],
+  'photo-temp': ["function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false }; }", "function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null }; }"],
   'sans-personne': ["if(personnes.length>1||(personnes.length===1&&personnes[0]!==body.recipientId)){noterDiag('favori_req_autre_personne');", "if(false){"],
   'une-seule-lecture': ["for(let k=0;k<3&&!cv;k++){", "for(let k=0;k<1&&!cv;k++){"],
   'fil-arrete': ["return rep('ignore',ln&&ln.status||0,'fil_non_relu');", "return rep('refuse',ln&&ln.status||0,'identite_non_confirmee');"],
@@ -81,6 +83,7 @@ const MUTATIONS = {
   'rien-apres-offre': ["if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');", "if(false){"],
   'envoye-sans-relecture': ["const vuR=parRep?true:await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));", "const vuR=true;"],
   'frein-garde-registre': ["else if(r&&(r.rienParti||r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori", "else if(false)await effacerRegistreFavori"],
+  'inquiry-200-ecrit': ["else if(q.status===200&&!repriseMoitie&&!cree&&fa!==null){", "else if(false){"],
   'chemin-interface-par-defaut': ["return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'interface'; } catch (_) { return 'interface'; } }"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -159,7 +162,7 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     const sansAuth = W.every((x) => !Object.keys(x.entetes || {}).some((k) => /^authorization$/i.test(k)) && x.credentials === 'include');
     dit(res(r).resultat === 'envoye' && idx.every((k, i) => k >= 0 && (i === 0 || k > idx[i - 1])) && W.length === 3 && !f.clics.length && sansAuth, 'V1 l’ordre de Vintex (conversation, relecture, transaction, offre, message), aucun clic, aucun Authorization, cookies de la page', court(f, r));
     const [q, o, m] = corps;
-    dit(q && JSON.stringify(q.item_ids) === '["101"]' && q.receiver_id === '201' && o && o.offer && o.offer.currency === 'EUR' && o.offer.price === '45.0' && m && typeof m.content === 'string' && m.content.length > 0 && m.is_personal_data_sharing_check_skipped === false && m.photo_temp_uuids === null, 'V1b les corps de Vintex : {item_ids, receiver_id} · {offer:{currency, price « 45.0 »}} · {content, is_personal_data_sharing_check_skipped:false, photo_temp_uuids:null}', JSON.stringify(corps)); }
+    dit(q && JSON.stringify(q.item_ids) === '["101"]' && q.receiver_id === '201' && o && o.offer && o.offer.currency === 'EUR' && o.offer.price === '45.0' && m && typeof m.content === 'string' && m.content.length > 0 && m.is_personal_data_sharing_check_skipped === false && JSON.stringify(Object.keys(m)) === '["content","is_personal_data_sharing_check_skipped"]', 'V1b les corps de Vintex (mesurés le 8 déc.) : {item_ids, receiver_id} · {offer:{currency, price « 45.0 »}} · {content, is_personal_data_sharing_check_skipped} et RIEN d\'autre', JSON.stringify(corps)); }
   { const f = monter({ conv: { opposite_users: [{ id: 999 }] } }); const r = await jouer(f);
     dit(res(r).resultat === 'refuse' && res(r).raison === 'destinataire_different' && res(r).etape === 'verification' && ecr(f).length === 1, 'V2 autre personne dans la conversation ⇒ ni offre ni message, raison « destinataire_different », étape vérification', court(f, r)); }
   { const f = monter({ conv: { messages: [{ entity_type: 'message', content: 'Salut' }] } }); const r = await jouer(f);
@@ -364,6 +367,24 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     dit(recharge === 1 && res(r).resultat === 'envoye', 'V64 jeton de la page introuvable ⇒ page rechargée une fois, puis envoyé', court(f, r) + ' recharge=' + recharge); }
   { const src = fs.readFileSync(BG, 'utf8'); const tc = src.slice(src.indexOf('async function tickFavorisCarte'), src.indexOf('async function favorisPourCarte')); const pi = src.slice(src.indexOf('async function piloteFavorisTick'), src.indexOf('// ══ 5.410 — LA VEILLE DES REPUBLICATIONS'));
     dit(/avecBailFavori\(st\.uid, t\.jeton, \(\) => executerPourAppCoeur/.test(tc) && /avecBailFavori\(uid, tr\.jeton, \(\) => executerPourAppCoeur/.test(pi), 'V43 la carte et le mode auto tiennent le bail de bout en bout'); }
+  // 5.583 (observateur du 8 déc.) : `inquiries` 200 = la conversation EXISTAIT déjà (Vintex n'écrit rien) ; 201 = créée ⇒ envoi.
+  { const f = monter({ inquiry: { status: 200, body: { id: UUID, conversation_id: UUID, transaction_id: 5001 } } }); const r = await jouer(f);
+    dit(res(r).resultat === 'ignore' && ecr(f).length === 1, 'V65 inquiries 200 (conversation déjà là) ⇒ ni offre ni message, comme Vintex', court(f, r)); }
+  // ══ 5.583 (403 ACCESS_DENIED du 8 déc. sur `inquiries`, jeton « entete ») — LA FORME EXACTE DE VINTEX, depuis la page ══
+  //  Mesuré (observateur du 8 déc.) : inquiries sur api.vinted.fr, offre sur www.vinted.fr, message sur api.vinted.fr ; toutes en
+  //  `xmlhttprequest` depuis la page ; corps {item_ids, receiver_id} · {offer:{currency, price}} · {content,
+  //  is_personal_data_sharing_check_skipped}. Le jeton : celui que la PAGE tient maintenant (sa config), jamais l'en-tête gardé
+  //  par le fond quand la page en a un (le gardé peut dater d'une session d'avant).
+  { const f = monter({ jetonConfig: true });
+    const PERIME = 'jeton-perime-d-une-session-d-avant-0000';
+    await f.envoyer({ from: 'cancale-content', domain: 'www.vinted.fr', canal: 'sur', kind: 'csrf', csrf: PERIME }, { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox', frameId: 0 });
+    const r = await jouer(f); const W = ecr(f);
+    const jetons = W.map((x) => (x.entetes || {})['x-csrf-token']);
+    dit(res(r).resultat === 'envoye' && W.length === 3 && jetons.every((t) => t === f.JETON_PAGE), 'V66 le jeton que la PAGE tient maintenant (sa config), jamais l’en-tête périmé gardé par le fond', JSON.stringify(jetons));
+    dit(W.length === 3 && W.every((x) => x.transport === 'xhr' && x.origine === 'page' && x.credentials === 'include'), 'V67 par XMLHttpRequest depuis la page, cookies compris (comme Vinted et Vintex)', JSON.stringify(W.map((x) => [x.transport, x.origine, x.credentials])));
+    dit(JSON.stringify(W.map((x) => x.hote + ' ' + x.methode + ' ' + x.chemin.replace(/\/[0-9a-f-]{36}\//, '/{uuid}/').replace(/\/\d+\//, '/{id}/'))) === JSON.stringify(['api.vinted.fr POST /messaging/main/inquiries', 'www.vinted.fr POST /api/v2/transactions/{id}/offers', 'api.vinted.fr POST /messaging/main/conversations/{uuid}/replies']), 'V68 les hôtes, méthodes et chemins de Vintex, dans son ordre', JSON.stringify(W.map((x) => x.hote + ' ' + x.methode + ' ' + x.chemin)));
+    const cles = W.map((x) => { try { const c = JSON.parse(x.corps); return Object.keys(c).join(',') + (c.offer ? '{' + Object.keys(c.offer).join(',') + '}' : ''); } catch (_) { return '?'; } });
+    dit(JSON.stringify(cles) === JSON.stringify(['item_ids,receiver_id', 'offer{currency,price}', 'content,is_personal_data_sharing_check_skipped']), 'V69 les clés de corps EXACTES de Vintex (aucune de plus)', JSON.stringify(cles)); }
   console.log(ko ? `❌ favoris par requêtes comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris par requêtes comme Vintex : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);
 })();

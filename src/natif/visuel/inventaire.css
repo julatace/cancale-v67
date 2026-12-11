@@ -134,6 +134,10 @@
     font: 500 14px/1 var(--n-police); white-space: nowrap; }
   .n-ad-puce-pilule .n-inv-avatar { margin-left: -6px; box-shadow: none; }
   .n-ad-puce-n { font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-ad-puce-n.n-fsc-n-toutes { display: inline-block; min-width: 3ch; text-align: start; }   /* (8 déc.) sa place avant la lecture */
+  /* (8 déc., CI « rien ne bouge ») Le nombre d'un site aussi : la relecture d'environ 15 s le fait passer de 2 à 3 chiffres (« 40 » ⇒
+     « 240 ») — la pilule s'élargissait et « Comptes » glissait de 19 px. */
+  .n-ad-puce-n.n-fsc-n-site { display: inline-block; min-width: 3ch; text-align: start; }
   .n-ad-puce[aria-pressed="true"] .n-ad-puce-pilule { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
   /* (5 déc.) La barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx `BarreSitesComptes`) : deux puces-menus VISIBLES,
      le nom gris, le choix en encre, un chevron ; un filtre posé = la pilule pleine (comme une puce allumée). */

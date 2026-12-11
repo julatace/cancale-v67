@@ -19,6 +19,9 @@ import React from 'react';
 const CLE = (c) => 'vrm_place_' + String(c || '');
 const lire = (c) => { try { const v = Number(localStorage.getItem(CLE(c))); return Number.isFinite(v) && v > 0 && v < 1600 ? Math.round(v) : 0; } catch (_) { return 0; } };
 
+// (8 déc., cases fixes) Une place est-elle déjà mesurée sur cet appareil ? (un bloc qui a, sinon, sa propre forme d'attente)
+export const placeConnue = (cle) => lire(cle) > 0;
+
 export function PlaceGardee({ cle, pret = false, children = null, rayon = 16, defaut = 0 }) {
   const [h0] = React.useState(() => { try { if (localStorage.getItem(CLE(cle)) != null) return lire(cle); } catch (_) { /* rien */ } return defaut > 0 ? defaut : 0; });
   const ref = React.useRef(null);

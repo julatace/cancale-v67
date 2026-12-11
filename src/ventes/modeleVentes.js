@@ -83,6 +83,15 @@ export function statutRangee(r) {
 // (2 déc., lot ventes-relier-achat) L'ÉTAT DE L'ANNONCE d'une vente, posé par l'écran (`identiteAnnonce`) : rien d'autre n'est admis.
 const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');
 
+// (9 déc., lot photo-preuve) L'IDENTITÉ où ranger la « Photo du colis » (src/preuveColis.js) : le site et SA vente
+// (n° de transaction Vinted / Leboncoin, id Vestiaire, n° de commande eBay). Fournie par l'écran, jamais déduite d'un titre.
+const SITES_PREUVE = new Set(['vinted', 'vestiaire', 'leboncoin', 'ebay']);
+function preuveDe(p, site) {
+  if (!p || typeof p !== 'object') return null;
+  const s = str(p.site) || site; const tx = str(p.tx);
+  return SITES_PREUVE.has(s) && tx ? { site: s, tx } : null;
+}
+
 // UNE RANGÉE « À ENVOYER ». `f` = les faits lus par l'écran (aucun n'est calculé ici).
 export function rangeeEnvoyer(f = {}) {
   const autreSite = !!f.autreSite;
@@ -90,13 +99,20 @@ export function rangeeEnvoyer(f = {}) {
     // (4 déc.) Vestiaire : date limite PASSÉE sans preuve d'envoi ⇒ « À vérifier · date limite passée » (fait lu par l'écran,
     //    `limiteDepasseeSc`, la règle du panneau) ; jamais déduit ici.
     aVerifier: f.aVerifier === true,
+    // (10 déc., ventes-email-plateformes) une vente connue PAR E-MAIL seulement (aucune lecture du site) : « Reçue par e-mail »
+    //    sur la rangée ; fait lu par l'écran (les sources de la vente), jamais déduit ici.
+    parEmail: f.parEmail === true,
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
     compteCle: str(f.compteCle),   // (5 déc.) l'IDENTITÉ du compte (« vinted:{uid} »…, src/filtrePlateforme.js `cleCompteLigne`) : le filtre Comptes
     // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
     num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num),
+    // (8 déc., cases-fixes-2) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, non peinte (src/natif/ecrans/
+    // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
+    numPasSu: !str(f.num) && f.numPasSu === true,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
+    vendueLe: tempsVente(f.vendueLe),   // (9 déc., v4 07) « Vendue le … » : la date de la VENTE seule, jamais celle du bordereau
     annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
@@ -112,6 +128,7 @@ export function rangeeEnvoyer(f = {}) {
     fiche: f.fiche || null,     // les `data-fl-*` de la rangée (src/ficheLigne.js) : l'identité qui ouvre SA fiche
     detail: f.detail || null,   // ce que le détail montre (vendu, pour toi, étapes…) — rempli par l'écran
     gestes: f.gestes || {},
+    preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » de CETTE vente
   };
 }
 
@@ -121,11 +138,13 @@ export function rangeeRoute(f = {}) {
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur), compteCle: str(f.compteCle),   // (5 déc.)
     num: str(f.num), titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
+    vendueLe: tempsVente(f.vendueLe),
     etapes: etapesRoute(f.lues || {}),
     etat: { texte: str(f.etat), ambre: !!f.etatAmbre },
     annonce: annonceDe(f.annonce),   // (2 déc.)
     transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t), achat: f.achat || null, suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
     fiche: f.fiche || null, detail: f.detail || null, gestes: f.gestes || {},
+    preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » se revoit une fois parti
     // (24 nov., lot suivi-ventes) la piste de l'envoi (api/_lib/suivi-envoi.js), dessinée par le détail ; null sinon.
     envoi: f.envoi && f.envoi.parcours ? f.envoi : null,
   };

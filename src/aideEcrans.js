@@ -25,6 +25,8 @@ export const ARTICLES_AIDE = {
   signaler: 'Signaler un problème',
   // (15 nov., parcours nouveau) les écrans d'aujourd'hui
   'premiers-pas': 'Tes premières minutes sur VRM',
+  // (10 déc., nouveau-vendeur) la question que se pose tout nouveau vendeur Vinted
+  'compte-vinted': 'Est-ce risqué pour mon compte Vinted ?',
   parametres: 'Paramètres : où trouver quoi',
   stock: 'Le Stock en étagères',
   'retirer-ailleurs': 'Vendue ? La retirer des autres sites',
@@ -96,3 +98,7 @@ export const AIDE_ECRANS = {
     ['Comment rejoindre un groupe ?', 'Avec le code que son créateur te donne. Tu peux le quitter quand tu veux.'],
   ] },
 };
+
+// (10 déc., main-vert — budget de démarrage) Venue de src/aideFiches.js (qui la ré-exporte) : la coque la lit au démarrage.
+// Les panneaux de Réglages qu'un lien `reglage=` sait ouvrir (`DEMANDE_REGLAGE_SOUS`).
+export const REGLAGES_AIDE = ['push', 'agenda', 'vacances', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille', 'verifier', 'toutvabien', 'connexions', 'depannage', 'appareils', 'double', 'equipe', 'abonnement', 'widget'];

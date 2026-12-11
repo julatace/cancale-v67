@@ -1,0 +1,147 @@
+/* ── src/natif/v4-parametres.css — PARAMÈTRES AU DESSIN v4 (9 déc., maquettes 25 à 45 et 54 VALIDÉES par Julien) ──────────────
+   Maquette : maquettes-parametres.html (téléphone) et maquettes-ordinateur.html (54). Chaque nombre en est recopié :
+   marges 22 ; champ « Chercher un réglage » 40 (rayon 20, fond carte, 15 gris faible) ; listes groupées = UN bloc carte rayon 22,
+   padding 0 16, filet entre deux rangées, 28 entre deux blocs ; rangée 54 au moins (8 en haut et en bas, 13 entre les pièces) ;
+   pastille d'icône 30 rayon 9 sur la surface 2 (icône 17) ; nom 16, valeur 15 grise, chevron gris faible ; interrupteur 51 × 31
+   (éteint : piste #2A2A30, rond gris ; allumé : piste blanche, rond de la couleur de la page) ; titre de groupe 13 gris, 10 dessous.
+   Aucune phrase sous une rangée (le nom suffit ; une ALERTE — un élément, pas une phrase — reste dite).
+   Même couche que la v3/v4 (`vrm-v3`, la première déclarée : ses `!important` passent devant tout), un cran plus précise.
+   Chargé avec l'écran Paramètres (src/ecrans/Reglages.jsx) : rien au démarrage. Le Menu est dans src/natif/v4-menu.css. */
+
+@layer vrm-v3 {
+
+/* ═══ Le conteneur, au téléphone : la colonne de la maquette (22 de chaque côté) ═══ */
+:root:root body .vrm-set.vrm-pm[data-reglages-disposition="telephone"] { padding: 0 22px 34px !important; margin: 0 !important; background: none !important; }
+/* La tête de la page (le titre est dans la barre v3) : plus de « ? », plus de second titre ; le statut de l'enregistrement reste
+   (il ne parle que d'un échec ou d'un appareil sans compte) — sur une ligne, sans pousser la liste. */
+:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-set-tete { display: flex !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; }
+:root:root body .vrm-set[data-reglages-disposition="telephone"] .vrm-set-tete > .vrm-set-h1, :root:root body .vrm-set .vrm-set-tete > .vrm-pf-set-aide { display: none !important; }
+:root:root body .vrm-set .vrm-settings-status { font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; margin: 0 0 12px !important; }
+:root:root body .vrm-set[data-reglages-disposition="telephone"] .ux-pm-barre { display: none !important; }
+:root:root body .vrm-set[data-reglages-disposition="telephone"] .ux-pm-titre { display: none !important; }
+
+/* ═══ Le champ « Chercher un réglage » (maquette : 40, rayon 20, fond carte, loupe 17 grise, texte 15 gris faible) ═══ */
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche { box-sizing: border-box !important; display: flex !important; align-items: center !important; height: 44px !important; min-height: 44px !important;
+  margin: -2px 0 16px !important; padding: 0 15px !important; gap: 9px !important; border: solid transparent !important; border-width: 2px 0 !important; border-radius: 22px !important;
+  background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; outline: 0 !important; }
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-v3-trait) !important; }
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-saisie { height: 44px !important; min-height: 44px !important; border: 0 !important; background: transparent !important;
+  font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; padding: 0 !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-saisie::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-loupe { color: var(--n-v3-gris) !important; width: 17px !important; height: 17px !important; flex: 0 0 17px !important; }
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-loupe svg { width: 17px !important; height: 17px !important; }
+
+/* ═══ Les listes groupées (premier écran, catégories, sous-pages) ═══ */
+:root:root body .vrm-set :is(.v2-pm-liste, .vrm-set-liste) { display: block !important; margin: 0 0 28px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important;
+  background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
+:root:root body .vrm-set .vrm-set-groupe { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-set-groupe > .vrm-set-liste { margin-bottom: 28px !important; }
+/* (9 déc.) L'alerte « N choses à regarder » n'est plus en tête de Paramètres (maquette 25) : elle ouvre la page Aide, au-dessus de « Tout va bien ? ». */
+:root:root body .vrm-set .vrm-pm4-alerte > .vrm-set-liste { margin-bottom: 28px !important; }
+:root:root body .vrm-set .vrm-set-titre, :root:root body .vrm-set .v2-pm-h { margin: 0 0 10px !important; padding: 0 !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: 0 !important;
+  text-transform: none !important; color: var(--n-v3-gris) !important; }
+/* Les notes sous un groupe (pied) : la v4 n'en a pas ; une note qui porte un geste (« Pourquoi ? ») reste dans son repli. */
+:root:root body .vrm-set .vrm-pm4-groupe .vrm-set-pied { display: none !important; }
+
+/* La rangée : 54 au moins, 13 entre les pièces, un filet entre deux. */
+:root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne, .vrm-set-liste > label.vrm-set-ligne, .vrm-set-liste > * > .vrm-set-ligne) {
+  box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 13px !important; width: 100% !important; min-height: 54px !important; margin: 0 !important; padding: 8px 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; position: relative !important; }
+:root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > *) + :is(.v2-rangee, *) { border-top: 1px solid var(--n-v3-trait) !important; }
+:root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne)::before,
+:root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne)::after { display: none !important; }
+:root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne):is(:active) { background: transparent !important; opacity: .7 !important; }
+:root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne):focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; border-radius: 12px !important; }
+
+/* La pastille d'icône : 30, rayon 9, surface 2, icône 17 à l'encre. */
+:root:root body .vrm-set :is(.vrm-set-ic, .v2-pm-ic, .vrm-pm-cat-ic) { box-sizing: border-box !important; display: grid !important; place-items: center !important; flex: 0 0 30px !important; width: 30px !important; height: 30px !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }
+:root:root body .vrm-set :is(.vrm-set-ic, .v2-pm-ic, .vrm-pm-cat-ic) svg { width: 17px !important; height: 17px !important; }
+
+/* Le nom 16 (une ligne), la valeur 15 grise, le chevron 8 × 14 gris faible. */
+:root:root body .vrm-set :is(.vrm-set-lib, .v2-pm-lib) { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; margin: 0 !important; padding: 0 !important; }
+:root:root body .vrm-set :is(.vrm-set-lib > b, .v2-pm-lib) { display: block !important; font: 400 16px/21px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-encre) !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .vrm-set .vrm-set-lib > small.vrm-set-desc[data-reglage-phrase]:not([data-reglage-phrase="alerte"]) { display: none !important; }
+:root:root body .vrm-set .vrm-set-lib > small.vrm-set-desc[data-reglage-phrase="alerte"] { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .vrm-set :is(.vrm-set-val, .v2-pm-val) { flex: 0 0 auto !important; max-width: 46% !important; margin: 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .vrm-set :is(.v2-pm-val.is-ambre) { color: var(--n-v3-gris) !important; }
+:root:root body .vrm-set svg.vrm-set-chev, :root:root body .vrm-set .v2-pm-chev svg { width: 8px !important; height: 14px !important; flex: 0 0 8px !important; stroke: var(--n-v3-faible) !important; margin: 0 !important; opacity: 1 !important; }
+:root:root body .vrm-set .v2-pm-chev { display: flex !important; flex: 0 0 8px !important; margin: 0 !important; }
+/* Une action rare et sans retour (« Supprimer mon compte », « Résilier ») : le texte gris clair de la maquette, jamais rouge. */
+:root:root body .vrm-set .vrm-set-liste > .vrm-set-ligne[data-reglage-id="fermer"] .vrm-set-lib > b { color: var(--n-v3-pilule-texte) !important; }
+:root:root body .vrm-set .vrm-set-liste > .vrm-set-ligne[data-reglage-id="fermer"] :is(.vrm-set-ic, .vrm-set-chev) { display: none !important; }
+
+/* L'interrupteur des rangées : 51 × 31 (zone 44), éteint piste #2A2A30 rond gris, allumé piste encre rond couleur de page. */
+:root:root body .vrm-set .vrm-switch { width: 51px !important; min-width: 51px !important; height: 44px !important; flex: 0 0 51px !important; }
+:root:root body .vrm-set .vrm-switch { position: relative !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-switch::before { content: "" !important; position: absolute !important; left: 0 !important; right: auto !important; background-image: none !important; top: 6.5px !important; width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-switch::after { content: "" !important; position: absolute !important; border-radius: 50% !important; right: auto !important; top: 9.5px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-switch[aria-checked="true"]::before { background: var(--n-v3-actif) !important; background-image: none !important; }
+:root:root body .vrm-set .vrm-switch[aria-checked="true"]::after { transform: translateX(20px) !important; background: var(--n-v3-fond) !important; }
+:root:root body .vrm-set .n-interrupteur { width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; }
+:root:root body .vrm-set .n-interrupteur::after { top: 3px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
+:root:root body .vrm-set .n-interrupteur:checked { background: var(--n-v3-actif) !important; }
+:root:root body .vrm-set .n-interrupteur:checked::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-v3-fond) !important; }
+
+/* ═══ La carte du compte (premier écran : 70 de haut, avatar rond 44 sur la surface 2) ═══ */
+:root:root body .vrm-set :is(.v2-pm-liste[data-pm-moi], .vrm-set-liste[data-pm-moi]) { margin-bottom: 28px !important; }
+:root:root body .vrm-set :is(.v2-rangee.vrm-pm-moi, .vrm-set-ligne.vrm-pm-moi, .vrm-set-ligne.vrm-pm4-moi) { min-height: 70px !important; gap: 13px !important; }
+:root:root body .vrm-set :is(.v2-pm-av, .vrm-pm-moi .vrm-pm-cat-ic, .vrm-pm4-av) { flex: 0 0 44px !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; overflow: hidden !important;
+  background: var(--n-v3-surface-2) !important; display: grid !important; place-items: center !important; font: 700 16px/1 var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .vrm-set :is(.v2-pm-av, .vrm-pm-moi .vrm-pm-cat-ic, .vrm-pm4-av) :is(img, svg, span) { max-width: 100% !important; max-height: 100% !important; border-radius: 50% !important; }
+:root:root body .vrm-set .vrm-pm-moi-txt { display: block !important; }
+:root:root body .vrm-set :is(.vrm-pm-moi-mail, .vrm-pm4-moi .vrm-set-lib > b) { display: block !important; font: 400 16px/21px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .vrm-set :is(.vrm-pm-moi-sous, .vrm-pm4-sous) { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+
+/* La photo et le prénom (« Mon profil ») : la carte du profil, sans contour. */
+:root:root body .vrm-set .vrm-pm4-page .vrm-set-profil { margin: 0 0 28px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+
+/* ═══ Les pilules du thème (Apparence, maquette 40 : Sombre · Clair · Auto, 36 dessinées, la choisie blanche) ═══ */
+:root:root body .vrm-set .vrm-pm4-theme { display: flex !important; gap: 8px !important; margin: 0 0 28px !important; flex-wrap: wrap !important; }
+:root:root body .vrm-set .vrm-pm4-pilule { box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important; border: solid transparent !important; border-width: 4px 0 !important;
+  border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important; color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; box-shadow: none !important; cursor: pointer !important; }
+:root:root body .vrm-set .vrm-pm4-pilule.is-actif { background: var(--n-v3-actif) !important; background-clip: padding-box !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root:root body .vrm-set .vrm-pm4-pilule:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+
+/* ═══ Les panneaux d'avant ouverts dans une page (Imprimante, Numéros, Abonnement…) : surfaces v4, aucun contour ═══ */
+:root:root body .vrm-set [data-sous-ecran] .vrm-set-carte { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+:root:root body .vrm-set [data-sous-ecran] :is(.n-groupe-carte, .n-carte-corps) { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+:root:root body .vrm-set [data-sous-ecran] :is(.n-groupe-titre, .n-carte-titre) { font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; text-transform: none !important; letter-spacing: 0 !important; }
+:root:root body .vrm-set [data-sous-ecran] .n-rangee-titre { font: 400 16px/21px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .vrm-set [data-sous-ecran] .n-rangee-valeur { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+
+/* ═══ L'ORDINATEUR (maquette 54) : la colonne des catégories (360) et la page ouverte (620 au plus), 34 entre les deux ═══ */
+/* (11 déc., bugs-ordi) Les deux colonnes se serrent ensemble : à 820 (iPad) la colonne des catégories fixe à 360 laissait 126 px
+   à la page ouverte (« A… », « C… », « Se d… ») ; elle descend à 200 px au plus serré, la page garde 280 px. */
+@media (min-width: 768px) {
+  :root:root body .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"]:not([data-sous-ecran-ouvert]):not([data-sous-ecran-ouvert=""]) { }
+  :root:root body .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { display: grid !important; grid-template-columns: minmax(200px, 360px) minmax(280px, 620px) !important; column-gap: 34px !important;
+    align-items: start !important; padding: 0 !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > * { grid-column: 1 / -1 !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-set-tete { margin: 0 0 34px !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-set-tete .vrm-set-h1 { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; margin: 0 !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-set-recherche { grid-column: 1 !important; grid-row: 2 !important; margin: 0 0 22px !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-pm-bureau { display: contents !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire { grid-column: 1 !important; grid-row: 3 !important; position: static !important; top: auto !important; width: auto !important; max-height: none !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu { grid-column: 2 !important; grid-row: 2 / span 3 !important; min-width: 0 !important; max-width: 620px !important; padding: 0 !important; margin: 0 !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-liste[data-pm-liste] { margin-bottom: 0 !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-ligne.vrm-pm-moi { min-height: 66px !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-pm-moi .vrm-pm-cat-ic { flex-basis: 40px !important; width: 40px !important; height: 40px !important; }
+  /* La catégorie choisie : la rangée sur la surface 2, d'un bord à l'autre du bloc. */
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-ligne[aria-current="true"]:not(.vrm-pm-moi) { margin: 0 -16px !important; width: calc(100% + 32px) !important; padding: 8px 16px !important; background: var(--n-v3-surface-2) !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-ligne[aria-current="true"]::before { display: none !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat-h { display: block !important; margin: 0 0 24px !important; padding: 0 !important; font: 700 26px/32px var(--n-police) !important; letter-spacing: -.65px !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat { margin: 0 !important; padding: 0 !important; }
+}
+
+/* Notifications (maquette 39) : les réglages du téléphone DANS la page, en tête ; leur rangée « Sur le téléphone » n'y est plus. */
+:root:root body .vrm-set[data-reglages-disposition="telephone"]:has(> [data-pm4-dans-page]) { display: flex !important; flex-direction: column !important; }
+:root:root body .vrm-set[data-reglages-disposition="telephone"] > [data-pm4-dans-page] { order: -1 !important; margin: 0 0 28px !important; min-width: 0 !important; max-width: 100% !important; }
+:root:root body .vrm-set[data-reglages-disposition="telephone"][data-pm4-push-dans-page] .vrm-set-ligne[data-reglage-id="push"] { display: none !important; }
+
+/* Une catégorie ou une page ouverte (téléphone) : 28 sous le grand titre de la barre, comme la maquette (26 à 45). */
+:root:root body .vrm-set[data-reglages-disposition="telephone"]:is([data-categorie-ouverte]:not([data-categorie-ouverte=""]), [data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])) { padding-top: 22px !important; }
+
+}

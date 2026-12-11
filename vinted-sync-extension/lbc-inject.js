@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.582.0';
+  const CAPTEUR_VERSION='5.598.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -1445,12 +1445,31 @@
     parcourir(obj && obj.conversationContext && obj.conversationContext.integrations);
     return [...vus];
   }
+  // 5.586 (9 déc.) — LA PHOTO DE PROFIL DU COMPTE DE CE DOCUMENT, et de lui seul (uuid = `moiLbc()`), lue sur ce que la page a chargé :
+  // `api/profile-picture/v1/users/{uuid}/picture` → `{ default, small_url, medium_url, large_url, extra_large_url }` et la carte
+  // `user-card` → `profile_picture.{is_default, default, medium_url…}` (formes MESURÉES, lbc_recon.schemas, 23 nov.). Photo par défaut,
+  // adresse vide ou hors leboncoin.fr ⇒ rien ne part. Jamais la photo d'une autre personne.
+  function avatarLbcDe(p) {
+    if (!p || typeof p !== 'object' || Array.isArray(p) || p.default === true || p.is_default === true) return '';
+    for (const k of ['medium_url', 'large_url', 'small_url', 'extra_large_url']) {
+      const v = typeof p[k] === 'string' ? p[k] : '';
+      if (/^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\/[^\s"'<>\\]{1,400}$/i.test(v)) return v;
+    }
+    return '';
+  }
+  function posterAvatarLbc(uuid, p, moi) {
+    if (!moi || String(uuid || '').toLowerCase() !== String(moi).toLowerCase()) return;
+    const url = avatarLbcDe(p);
+    if (url) post({ kind: 'lbcavatar', uuid: String(uuid).toLowerCase(), url, moi: String(moi).toLowerCase() });
+  }
   function noteParite526(url, text) {
     let u; try { u = new URL(url, location.origin); } catch (_) { return; }
     if (u.origin !== 'https://api.leboncoin.fr') return;
     const moi = moiLbc();
-    let m = /^\/api\/user-card\/v2\/([0-9a-f-]{36})\/infos$/i.exec(u.pathname);
-    if (m && RE_UUID_LBC.test(m[1])) { let o; try { o = JSON.parse(text); } catch (_) { return; } const c = carteProfilLbc(o); post({ kind: 'lbcprofil', uuid: m[1].toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); return; }
+    let m = /^\/api\/profile-picture\/v1\/users\/([0-9a-f-]{36})\/picture$/i.exec(u.pathname);
+    if (m && RE_UUID_LBC.test(m[1])) { if (moi && m[1].toLowerCase() === moi.toLowerCase()) { let o; try { o = JSON.parse(text); } catch (_) { return; } posterAvatarLbc(m[1], o, moi); } return; }
+    m = /^\/api\/user-card\/v2\/([0-9a-f-]{36})\/infos$/i.exec(u.pathname);
+    if (m && RE_UUID_LBC.test(m[1])) { let o; try { o = JSON.parse(text); } catch (_) { return; } const c = carteProfilLbc(o); post({ kind: 'lbcprofil', uuid: m[1].toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); posterAvatarLbc(m[1], o && o.profile_picture, moi); return; }
     m = /^\/api\/trust-feedback\/public\/users\/sdrn:leboncoin:user:([0-9a-f-]{36})\/(reputation|feedback)$/i.exec(u.pathname);
     if (m && RE_UUID_LBC.test(m[1]) && moi && m[1].toLowerCase() === moi.toLowerCase()) {
       let o; try { o = JSON.parse(text); } catch (_) { return; }
@@ -1486,7 +1505,7 @@
       try { const res = await origFetch.call(window, adresse, { method: 'GET', credentials: 'include', headers: entetesLbc || { Accept: 'application/json' } }); statut = Number(res.status) || 0; if (statut >= 200 && statut < 300) texte = String(await res.text()).slice(0, 2000000); } catch (_) { return fin({ statut: 0, erreur: 'reseau' }); }
       if (!(statut >= 200 && statut < 300)) return fin({ statut });
       let o = null; try { o = JSON.parse(texte); } catch (_) { return fin({ statut, erreur: 'format' }); }
-      if (d.quoi === 'profil') { const c = carteProfilLbc(o); return fin({ statut, quoi: 'profil', uuid: String(d.uuid).toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); }
+      if (d.quoi === 'profil') { const c = carteProfilLbc(o); posterAvatarLbc(String(d.uuid), o && o.profile_picture, moi); return fin({ statut, quoi: 'profil', uuid: String(d.uuid).toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); }
       const convs = convsLbc(o);
       return fin(convs ? { statut, quoi: 'conversations', convs, moi } : { statut, quoi: 'conversations', erreur: 'forme', forme: formeLbc(o), moi });
     } finally { lectureLbcEnCours = false; }

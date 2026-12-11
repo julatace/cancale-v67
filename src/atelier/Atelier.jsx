@@ -1,0 +1,730 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  L'ATELIER DE MISE EN VENTE (9 déc., lot atelier-vente — maquettes A, M, V, O validées par Julien)
+//
+//  UN parcours plein écran, du « + » :
+//   · PHOTOS « comme Vinted » : la grande photo, la BANDE de toutes les photos dessous (la 1re = la couverture, glisser pour
+//     ranger, ×). « Photo » = l'appareil photo NATIF du téléphone (`<input capture>` : une photo à la fois, AUCUN voyant de
+//     caméra allumé par VRM — plus de getUserMedia dans ce parcours) ; « Galerie » = plusieurs d'un coup.
+//   · PLUSIEURS PAIRES d'un coup (100 photos, 10 articles) : le TRI en paquets (src/atelier/paquets.js : l'heure de prise +
+//     la ressemblance calculée sur l'appareil) ; les paquets en désaccord en tête « à revoir » ; déplacer, fusionner, séparer,
+//     retirer ; RIEN n'est créé avant SON « Valider » (§5 : une proposition, jamais une identité).
+//   · MARQUAGE « n sur N » : SON « Continuer » réserve le N° (`creerArticleEnAttente` : `prochainLibre`, jamais un trou ni un
+//     ancien) et pose la marque à clé du vendeur photo par photo (allumée par défaut : SON réglage « Marquer mes photos »).
+//   · « Enregistrer dans la galerie » (`sortirPhotos` : la feuille de partage d'iOS « Enregistrer N images ») ⇒ il poste
+//     lui-même ⇒ VRM reconnaît l'annonce et son N° par la marque (l'extension la lit, `marquelue`) ⇒ « Annonce reconnue ».
+//   · LA FICHE : des puces d'un toucher (ses marques, ses tailles, les états) ; sur Chrome d'ORDINATEUR seulement, l'IA du
+//     navigateur (src/atelier/iaFiche.js) — sur iPhone, AUCUNE mention d'IA.
+// ══════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { tr } from '../i18n/index.js';
+import { Glyphe } from '../natif/icones.jsx';
+import { Plaque } from '../natif/Plaque.jsx';
+import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
+import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
+import { ETATS_DEPOT } from '../depot/regles.js';
+import { motsNavigateur } from '../navigateurExtension.js';
+import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
+import PublierAtelier from './Publier.jsx';
+import './atelier-vente.css';
+
+const CLE_MARQUER = 'vrm_marquer_photos';
+const CLE_IA_VUE = 'vrm_atelier_ia_vue';      // le guidage de l'IA déjà montré (une commodité de CET appareil)
+const COULEURS = ['Blanc', 'Noir', 'Gris', 'Beige', 'Bleu', 'Rouge', 'Vert', 'Rose', 'Marron', 'Multicolore'];
+const MARQUES_BASE = ['Nike', 'Adidas', 'New Balance', 'Asics', 'Jordan', 'Puma', 'Salomon'];
+const TAILLES_BASE = ['42', '43', '41', '44', '40', '45', '39', '38', '46'];
+const ETAPES_UNE = ['photos', 'marquage', 'marquees', 'fiche', 'fin'];
+
+const marquerActif = (M) => { try { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; } catch (_) { return true; } };
+const nouvelleCle = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const estImage = (f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''));
+const lireLocal = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const ecrireLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+function useOrdinateur() {
+  const q = '(min-width: 1024px)';
+  const [o, setO] = React.useState(() => (typeof matchMedia === 'function' ? matchMedia(q).matches : false));
+  React.useEffect(() => { if (typeof matchMedia !== 'function') return undefined; const m = matchMedia(q); const f = () => setO(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return o;
+}
+
+// La SIGNATURE et l'HEURE d'une photo, sur l'appareil (aucun service) : { heure (ms | null), signature | null }.
+async function lireIndices(f) {
+  let heure = null, signature = null;
+  try { if (/jpe?g/i.test(f.type || '') || /\.jpe?g$/i.test(f.name || '')) heure = heureExif(await f.slice(0, 131072).arrayBuffer()); } catch (_) { heure = null; }
+  if (heure == null && Number.isFinite(f.lastModified) && f.lastModified > 0) heure = f.lastModified;
+  try {
+    const W = 96, H = 72;
+    let src = null;
+    if (typeof createImageBitmap === 'function') { try { src = await createImageBitmap(f, { resizeWidth: W, resizeHeight: H, resizeQuality: 'low' }); } catch (_) { src = null; } }
+    if (!src) { const u = URL.createObjectURL(f); try { src = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; }); } finally { setTimeout(() => URL.revokeObjectURL(u), 0); } }
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, W, H);
+    try { if (src.close) src.close(); } catch (_) {}
+    signature = signatureCouleurs(g.getImageData(0, 0, W, H).data, W, H);
+  } catch (_) { signature = null; }
+  return { heure, signature };
+}
+
+// ── PIÈCES ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+function Tirets({ n, total = 5 }) {
+  return <div className="atv-tirets" aria-hidden="true" data-atv-etape={String(n)}>{Array.from({ length: total }, (_, i) => 'etape-' + (i + 1)).map((id, i) => <i key={id} className={i < n ? 'on' : ''}/>)}</div>;
+}
+function Tete({ onFermer, retour = false, tirets = 0, droite = null }) {
+  return (
+    <div className="atv-haut">
+      <button type="button" className="atv-rond" onClick={onFermer} aria-label={retour ? tr('atv.retour') : tr('atv.fermer')} data-atv-fermer="">
+        <Glyphe nom={retour ? 'chevron' : 'close'} taille={18} className={retour ? 'atv-retour' : ''}/>
+      </button>
+      {tirets ? <Tirets n={tirets}/> : <span/>}
+      <span className="atv-haut-droite">{droite}</span>
+    </div>
+  );
+}
+function Titre({ titre, sous, actions = null }) {
+  return (
+    <div className="atv-titres">
+      <div className="atv-titres-texte"><h2 className="atv-titre" data-atv-titre="">{titre}</h2>{sous != null ? <p className="atv-sous">{sous}</p> : null}</div>
+      {actions ? <div className="atv-titres-actions">{actions}</div> : null}
+    </div>
+  );
+}
+// Le bouton qui ouvre l'appareil photo NATIF (une photo à la fois) ou la galerie (plusieurs) : un <label> avec son <input>,
+// pour que le choix parte du geste (iPhone).
+function BoutonFichier({ appareil = false, plein = false, onFichiers, children, attrs = null }) {
+  const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; if (l.length) onFichiers(l); };
+  return (
+    <label className={plein ? 'atv-pilule atv-pilule-plein' : 'atv-pilule'} {...(attrs || {})}>
+      {children}
+      {appareil
+        ? <input type="file" accept="image/*" capture="environment" className="atv-fichier" onChange={choisir} data-atv-appareil-input=""/>
+        : <input type="file" accept="image/*" multiple className="atv-fichier" onChange={choisir} data-atv-galerie-input=""/>}
+    </label>
+  );
+}
+function Pilule({ plein = false, onClick, icone = null, children, desactive = false, attrs = null }) {
+  return <button type="button" className={plein ? 'atv-pilule atv-pilule-plein' : 'atv-pilule'} onClick={onClick} disabled={desactive} {...(attrs || {})}>{icone}{children}</button>;
+}
+function Vignette({ src, className = '', children = null, attrs = null }) {
+  return <span className={'atv-vig ' + className} {...(attrs || {})}>{src ? <img src={src} alt="" draggable="false"/> : null}{children}</span>;
+}
+
+// La BANDE de toutes les photos, sous la grande : la 1re « Couverture », toucher = la montrer, glisser = ranger, × = retirer.
+function Bande({ photos, choisie, onChoisir, onRanger, onRetirer, onReessayer = null, plus = null, coches = null }) {
+  const ref = React.useRef(null);
+  const glisse = React.useRef(null);
+  const [tire, setTire] = React.useState(null);   // { cle, dx }
+  const debut = (e, i, cle) => {
+    if (!onRanger || e.button > 0) return;
+    glisse.current = { i, cle, x0: e.clientX, t0: Date.now(), actif: false, id: e.pointerId };
+  };
+  const bouge = (e) => {
+    const g = glisse.current; if (!g || !ref.current) return;
+    const dx = e.clientX - g.x0;
+    if (!g.actif && Math.abs(dx) > 8) { g.actif = true; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
+    if (g.actif) { e.preventDefault(); setTire({ cle: g.cle, dx }); }
+  };
+  const fin = () => {
+    const g = glisse.current; glisse.current = null;
+    if (!g || !g.actif) { setTire(null); return; }
+    const pas = 68; const t = tire || { dx: 0 };
+    const vers = Math.max(0, Math.min(photos.length - 1, g.i + Math.round(t.dx / pas)));
+    setTire(null);
+    if (vers !== g.i) onRanger(g.i, vers);
+  };
+  const clavier = (e, i) => {
+    if (!onRanger) return;
+    if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); onRanger(i, i - 1); }
+    if (e.key === 'ArrowRight' && i < photos.length - 1) { e.preventDefault(); onRanger(i, i + 1); }
+  };
+  return (
+    <div className="atv-bande" ref={ref} role="list" data-atv-bande={String(photos.length)}>
+      {photos.map((p, i) => (
+        <div key={p.cle} role="listitem" className={'atv-bande-place' + (tire && tire.cle === p.cle ? ' is-tiree' : '')}
+          style={tire && tire.cle === p.cle ? { transform: `translateX(${tire.dx}px) scale(1.08)` } : undefined}>
+          <button type="button" className={'atv-bande-photo' + (p.cle === choisie ? ' is-choisie' : '')} data-atv-photo={p.cle} data-etat={p.etat}
+            aria-label={p.etat === 'erreur' ? tr('atv.rate', { n: i + 1 }) : p.etat === 'file' ? tr('atv.prepare', { n: i + 1 }) : i === 0 ? tr('atv.photoCouv', { n: i + 1 }) : tr('atv.photoN', { n: i + 1 })}
+            onClick={() => { if (p.etat === 'erreur' && onReessayer) onReessayer(p.cle); if (onChoisir) onChoisir(p.cle); }} onKeyDown={(e) => clavier(e, i)}
+            onPointerDown={(e) => debut(e, i, p.cle)} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={fin}>
+            <img src={p.img || p.apercu} alt="" draggable="false"/>
+            {i === 0 ? <span className="atv-couv">{tr('atv.couverture')}</span> : null}
+            {/* (10 déc., v4 « plus-photos ») L'état de CHAQUE photo à sa place, sans rien déplacer : un anneau qui tourne tant
+                qu'elle se prépare (mise au format sur l'appareil), « Pas lue » + réessayer si elle a raté. */}
+            {p.etat === 'file' ? <span className="atv-etat atv-etat-file" aria-hidden="true" data-atv-etat="file"><i/></span> : null}
+            {p.etat === 'erreur' ? <span className="atv-etat atv-etat-erreur" aria-hidden="true" data-atv-etat="erreur"><Glyphe nom="sync" taille={16}/></span> : null}
+            {coches ? (coches(p, i) ? <span className="atv-coche" data-atv-coche=""><Glyphe nom="check" taille={12}/></span> : null) : null}
+          </button>
+          {onRetirer && i > 0 ? <button type="button" className="atv-bande-x" onClick={() => onRetirer(p.cle)} aria-label={tr('atv.retirerN', { n: i + 1 })} data-atv-retirer={p.cle}><Glyphe nom="close" taille={10}/></button> : null}
+        </div>
+      ))}
+      {plus}
+    </div>
+  );
+}
+
+// La feuille « Importer » (M1) : Galerie (plusieurs) · Appareil photo (une à la fois, sans voyant).
+function Importer({ ouverte, onFermer, onFichiers }) {
+  if (!ouverte) return null;
+  const pris = (l) => { onFermer(); onFichiers(l); };
+  return (
+    <div className="atv-feuille-couche" data-atv-importer="">
+      <div className="atv-voile" onClick={onFermer} aria-hidden="true"/>
+      <div className="atv-feuille" role="dialog" aria-modal="true" aria-label={tr('atv.importer')}>
+        <span className="atv-poignee" aria-hidden="true"/>
+        <div className="atv-feuille-tete"><h3>{tr('atv.importer')}</h3><button type="button" className="atv-rond atv-rond-petit" onClick={onFermer} aria-label={tr('atv.fermer')}><Glyphe nom="close" taille={14}/></button></div>
+        <div className="atv-liste">
+          <label className="atv-ligne atv-ligne-geste" data-atv-imp="galerie">
+            <span className="atv-ligne-ic"><Glyphe nom="image" taille={18}/></span>
+            <span className="atv-ligne-txt"><b>{tr('atv.galerie')}</b><small>{tr('atv.galerieSous')}</small></span><Glyphe nom="chevron" taille={16}/>
+            <input type="file" accept="image/*" multiple className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) pris(l); }}/>
+          </label>
+          <label className="atv-ligne atv-ligne-geste" data-atv-imp="appareil">
+            <span className="atv-ligne-ic"><Glyphe nom="camera" taille={18}/></span>
+            <span className="atv-ligne-txt"><b>{tr('atv.appareil')}</b><small>{tr('atv.appareilSous')}</small></span><Glyphe nom="chevron" taille={16}/>
+            <input type="file" accept="image/*" capture="environment" className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) pris(l); }}/>
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── LA FICHE (A7 / A8 / O1 / O2) ────────────────────────────────────────────────────────────────────────────────────
+function puces(M, champ, saisi) {
+  let fiches = []; try { fiches = Object.values(M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { fiches = []; }
+  const freq = (l) => { const m = new Map(); for (const x of l) { const s = String(x || '').trim(); if (s) m.set(s, (m.get(s) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]); };
+  const filtre = (l) => { const q = String(saisi || '').trim().toLowerCase(); const u = [...new Set(l)]; return (q ? u.filter((x) => x.toLowerCase().startsWith(q) && x.toLowerCase() !== q) : u).slice(0, 6); };
+  if (champ === 'marque') return filtre([...freq(fiches.map((f) => f.marque)), ...MARQUES_BASE]);
+  if (champ === 'modele') return filtre(freq(fiches.map((f) => f.modele || '')));
+  if (champ === 'taille') return filtre([...freq(fiches.map((f) => f.taille)), ...TAILLES_BASE]);
+  if (champ === 'etat') return filtre(ETATS_DEPOT.slice());
+  if (champ === 'couleur') return filtre(COULEURS);
+  return [];
+}
+const descriptionRegle = (v) => {
+  const t = [v.marque, v.modele].filter(Boolean).join(' ');
+  if (!t) return '';
+  return [t + (v.couleur ? ' ' + v.couleur.toLowerCase() : '') + (v.taille ? ', ' + tr('atv.desc.taille', { t: v.taille }) : '') + (v.etat ? ', ' + v.etat.toLowerCase() : '') + '.', tr('atv.desc.envoi')].join(' ');
+};
+
+function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
+  const f0 = fiche || {};
+  const [v, setV] = React.useState(() => ({ marque: f0.marque || '', modele: f0.modele || '', taille: f0.taille || '', etat: f0.etat || '', couleur: (Array.isArray(f0.couleurs) && f0.couleurs[0]) || '', description: f0.description || '' }));
+  const [incertains, setIncertains] = React.useState(() => new Set());
+  const [ia, setIa] = React.useState({ etat: 'inconnu', image: false, guide: false, travail: false, dit: '' });
+  const [texte, setTexte] = React.useState('');
+  const [dit, setDit] = React.useState('');
+  const poser = (k, x) => { setV((o) => ({ ...o, [k]: x })); setIncertains((s) => { if (!s.has(k)) return s; const n = new Set(s); n.delete(k); return n; }); };
+  // L'IA : seulement sur Chrome d'ordinateur, et seulement si l'API la dit disponible ici.
+  React.useEffect(() => {
+    if (!ordinateur) return undefined;
+    let vivant = true;
+    import('./iaFiche.js').then(async (m) => {
+      if (!m.iaProposable()) { if (vivant) setIa((o) => ({ ...o, etat: 'absente' })); return; }
+      const etat = await m.etatIA(); const image = etat === 'absente' ? false : await m.lectureImage();
+      if (vivant) setIa((o) => ({ ...o, etat, image, guide: etat !== 'absente' && !lireLocal(CLE_IA_VUE) }));
+    }, () => { if (vivant) setIa((o) => ({ ...o, etat: 'absente' })); });
+    return () => { vivant = false; };
+  }, [ordinateur]);
+  const lancerIA = async () => {
+    ecrireLocal(CLE_IA_VUE, '1');
+    setIa((o) => ({ ...o, guide: false, travail: true, dit: '' }));
+    try {
+      const m = await import('./iaFiche.js');
+      let images = [];
+      if (ia.image && photo) { try { images = [await (await fetch(photo)).blob()]; } catch (_) { images = []; } }
+      const r = await m.remplirFiche({ texte: texte || [v.marque, v.modele, v.taille, v.etat, v.couleur].filter(Boolean).join(' '), images });
+      if (!r.ok) { setIa((o) => ({ ...o, travail: false, dit: tr(r.raison === 'texte' ? 'atv.ia.ecris' : 'atv.ia.panne') })); return; }
+      const inc = new Set();
+      setV((o) => { const n = { ...o }; for (const [k, x] of Object.entries(r.fiche)) { if (String(o[k] || '').trim()) continue; if (x.valeur) { n[k] = x.valeur; if (!x.sur) inc.add(k); } } return n; });
+      setIncertains(inc);
+      setIa((o) => ({ ...o, travail: false, dit: '' }));
+    } catch (_) { setIa((o) => ({ ...o, travail: false, dit: tr('atv.ia.panne') })); }
+  };
+  const plusTard = () => { ecrireLocal(CLE_IA_VUE, '1'); setIa((o) => ({ ...o, guide: false })); };
+  const iaLa = ordinateur && ia.etat !== 'absente' && ia.etat !== 'inconnu';
+  const enregistrer = () => {
+    const desc = String(v.description || '').trim() || descriptionRegle(v);
+    const titre = (v.modele && v.marque && !v.modele.toLowerCase().startsWith(v.marque.toLowerCase()) ? v.marque + ' ' + v.modele : v.modele || v.marque || '').trim();
+    const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: v.taille.trim(), etat: v.etat, couleurs: v.couleur ? [v.couleur] : [], description: desc };
+    const ok = f0.id && typeof M.modifierArticleEnAttente === 'function' ? M.modifierArticleEnAttente(f0.id, champs) : false;
+    if (!ok) { setDit(tr('atv.fiche.pasEnregistree')); return; }
+    onFini({ ...f0, ...champs });
+  };
+  const ligne = (k, libelle, opts = {}) => {
+    const sugg = opts.puces === false ? [] : puces(M, k, v[k]);
+    const inc = incertains.has(k);
+    return (
+      <div className={'atv-champ' + (inc ? ' is-incertain' : '')} data-atv-champ={k} data-atv-incertain={inc ? '1' : undefined}>
+        <label className="atv-champ-lib" htmlFor={'atv-' + k}>{libelle}</label>
+        <div className="atv-champ-val">
+          {opts.long
+            ? <textarea id={'atv-' + k} rows={4} value={v[k]} placeholder={descriptionRegle(v) || tr('atv.ph.description')} onChange={(e) => poser(k, e.target.value)}/>
+            : <input id={'atv-' + k} value={v[k]} placeholder={tr('atv.choisir')} onChange={(e) => poser(k, e.target.value)} inputMode={k === 'taille' ? 'decimal' : undefined} autoComplete="off"/>}
+          {inc ? <span className="atv-verifier" data-atv-a-verifier="">{tr('atv.aVerifier')}</span> : null}
+          {sugg.length > 0 ? (
+            <div className="atv-puces" role="group" aria-label={libelle}>
+              {sugg.map((s) => <button key={s} type="button" className="atv-puce" onClick={() => poser(k, s)} data-atv-puce={k}>{s}</button>)}
+            </div>) : null}
+        </div>
+      </div>
+    );
+  };
+  const titreSous = v.modele ? [v.modele, v.taille].filter(Boolean).join(' · ') : tr('atv.fiche.touche');
+  return (
+    <div className="atv-ecran atv-ecran-fiche" data-atv-ecran="fiche">
+      <div className="atv-defile">
+        <Tete onFermer={onFermer} tirets={ordinateur ? 0 : 4}/>
+        <Titre titre={ordinateur ? tr('atv.nouvelArticle') : tr('atv.fiche')} sous={ordinateur ? null : titreSous}
+          actions={ordinateur ? <Tirets n={4}/> : null}/>
+        <div className={ordinateur ? 'atv-fiche-cols' : ''}>
+          {ordinateur ? <div className="atv-fiche-photo">{photo ? <img src={photo} alt=""/> : null}{f0.numero ? <span className="atv-fiche-marquees"><Glyphe nom="check" taille={12}/>{tr('atv.marqueesCourt')}</span> : null}</div> : null}
+          <div className="atv-fiche-champs">
+            {iaLa ? (
+              <div className="atv-ia" data-atv-ia={ia.etat} data-atv-ia-image={ia.image ? '1' : '0'}>
+                <p className="atv-ia-ligne"><Glyphe nom="spark" taille={12}/>{ia.travail ? tr('atv.ia.remplit', { nav: motsNavigateur().nom }) : ia.image ? tr('atv.ia.lit', { nav: motsNavigateur().nom }) : tr('atv.ia.texteSeul')}</p>
+                <div className="atv-ia-saisie">
+                  <input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('atv.ia.ph')} aria-label={tr('atv.ia.ph')} data-atv-ia-texte=""/>
+                  <Pilule onClick={lancerIA} desactive={ia.travail} icone={<Glyphe nom="spark" taille={14}/>} attrs={{ 'data-atv-ia-remplir': '' }}>{tr('atv.ia.remplir')}</Pilule>
+                </div>
+                {ia.dit ? <p className="atv-dit" role="status">{ia.dit}</p> : null}
+              </div>) : null}
+            {!ordinateur ? (
+              <div className="atv-mini-bande" aria-hidden="true">{(f0.vignettes || []).slice(0, 6).map((s) => <Vignette key={String(s).slice(-48)} src={s}/>)}</div>) : null}
+            <div className="atv-carte atv-champs">
+              {ligne('marque', tr('atv.champ.marque'))}
+              {ligne('modele', tr('atv.champ.modele'))}
+              {ligne('taille', tr('atv.champ.taille'))}
+              {ligne('etat', tr('atv.champ.etat'))}
+              {ligne('couleur', tr('atv.champ.couleur'))}
+              {ligne('description', tr('atv.champ.description'), { long: true, puces: false })}
+            </div>
+            {dit ? <p className="atv-dit" role="status">{dit}</p> : null}
+          </div>
+        </div>
+      </div>
+      <div className="atv-pied"><Pilule plein onClick={enregistrer} attrs={{ 'data-atv-continuer': 'fiche' }}>{tr('atv.continuer')}</Pilule></div>
+      {ia.guide ? (
+        <div className="atv-feuille-couche atv-centre" data-atv-ia-guide="">
+          <div className="atv-voile" aria-hidden="true"/>
+          <div className="atv-guide" role="dialog" aria-modal="true" aria-labelledby="atv-guide-t">
+            <span className="atv-guide-ic"><Glyphe nom="spark" taille={20}/></span>
+            <h3 id="atv-guide-t">{tr('atv.ia.guide.titre')}</h3>
+            <p className="atv-sous">{tr('atv.ia.guide.sous')}</p>
+            <p className="atv-lab">{tr('atv.ia.guide.remplit')}</p>
+            <div className="atv-puces">{['marque', 'modele', 'taille', 'etat', 'couleur', 'description'].map((k) => <span key={k} className="atv-puce is-statique">{tr('atv.champ.' + k)}</span>)}</div>
+            <div className="atv-liste atv-liste-guide">
+              <div className="atv-ligne"><span className="atv-ligne-ic"><Glyphe nom="pencil" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atv.ia.guide.relis')}</b><small>{tr('atv.ia.guide.relisSous')}</small></span></div>
+              <div className="atv-ligne"><span className="atv-ligne-ic"><Glyphe nom="save" taille={14}/></span><span className="atv-ligne-txt"><b>{ia.etat === 'disponible' ? tr('atv.ia.guide.prete', { nav: motsNavigateur().nom }) : tr('atv.ia.guide.telecharge', { nav: motsNavigateur().nom })}</b><small>{ia.image ? tr('atv.ia.guide.horsLigne') : tr('atv.ia.texteSeul')}</small></span></div>
+            </div>
+            <Pilule plein onClick={lancerIA} icone={<Glyphe nom="spark" taille={14}/>} attrs={{ 'data-atv-ia-activer': '' }}>{tr('atv.ia.activer')}</Pilule>
+            <button type="button" className="atv-lien" onClick={plusTard} data-atv-ia-plus-tard="">{tr('atv.ia.plusTard')}</button>
+          </div>
+        </div>) : null}
+    </div>
+  );
+}
+
+// ── L'ATELIER ───────────────────────────────────────────────────────────────────────────────────────────────────────
+export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
+  const ordinateur = useOrdinateur();
+  const [etape, setEtape] = React.useState('photos');
+  const [photos, setPhotos] = React.useState([]);          // [{ cle, source, apercu, etat, img, empreinte, heure, signature }]
+  const refPhotos = React.useRef([]); refPhotos.current = photos;
+  const [choisie, setChoisie] = React.useState('');
+  const [importer, setImporter] = React.useState(false);
+  const [cree, setCree] = React.useState(null);              // { fiche, numero, finales, marquees }
+  const [marque, setMarque] = React.useState({ fait: 0, total: 0 });
+  const [sortie, setSortie] = React.useState('');            // '' | 'partage' | 'telecharge' | 'annule' | 'rate'
+  const [paquets, setPaquets] = React.useState([]);
+  const [tri, setTri] = React.useState({ lus: 0, total: 0 });
+  const [deplacer, setDeplacer] = React.useState(null);      // la clé de la photo touchée (V8)
+  const [creation, setCreation] = React.useState({ fait: 0, total: 0 });
+  const [creees, setCreees] = React.useState([]);            // [{ fiche, n, couv }]
+  const [ficheOuverte, setFicheOuverte] = React.useState(null);   // la fiche à remplir (et d'où l'on vient)
+  const [raison, setRaison] = React.useState('');
+  const [glisseVers, setGlisseVers] = React.useState('');    // (ordinateur) le paquet survolé pendant un glisser
+  const urls = React.useRef(new Set());
+  const file = React.useRef([]); const tourne = React.useRef(false); const finAnalyse = React.useRef(null);
+  const refBoite = React.useRef(null);
+
+  const libererTout = () => { for (const u of urls.current) { try { URL.revokeObjectURL(u); } catch (_) {} } urls.current.clear(); };
+  const vider = () => { libererTout(); file.current = []; setEtape('photos'); setPhotos([]); refPhotos.current = []; setChoisie(''); setCree(null); setMarque({ fait: 0, total: 0 }); setSortie(''); setPaquets([]); setTri({ lus: 0, total: 0 }); setDeplacer(null); setCreation({ fait: 0, total: 0 }); setCreees([]); setFicheOuverte(null); setRaison(''); setImporter(false); };
+  React.useEffect(() => { if (!ouverte) vider(); }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => () => libererTout(), []);
+
+  // La mise au format (1200 px, JPEG, empreinte) — une photo après l'autre, en mémoire seulement : rien n'est écrit.
+  const analyser = () => { if (tourne.current) return finAnalyse.current; tourne.current = true; finAnalyse.current = (async () => {
+    try {
+      const { preparerPhoto } = await import('../enAttente/photos.js');
+      while (file.current.length) {
+        const cle = file.current.shift();
+        const p = refPhotos.current.find((x) => x.cle === cle); if (!p) continue;
+        let r = null; try { r = await preparerPhoto(p.source); } catch (_) { r = null; }
+        const maj = (x) => (x.cle !== cle ? x : r ? { ...x, etat: 'pret', img: r.img, empreinte: r.empreinte } : { ...x, etat: 'erreur' });
+        refPhotos.current = refPhotos.current.map(maj); setPhotos((o) => o.map(maj));
+      }
+    } finally { tourne.current = false; }
+  })(); return finAnalyse.current; };
+
+  const ajouter = async (liste) => {
+    const fichiers = [...(liste || [])].filter(estImage);
+    if (!fichiers.length) return;
+    setRaison('');
+    const neuves = fichiers.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: nouvelleCle(), source: f, apercu: u, etat: 'file', img: '', empreinte: null, heure: null, signature: null }; });
+    const avant = refPhotos.current.length;
+    refPhotos.current = [...refPhotos.current, ...neuves]; setPhotos(refPhotos.current);
+    if (!avant) setChoisie(neuves[0].cle);
+    file.current.push(...neuves.map((p) => p.cle));
+    // Plusieurs photos d'un coup dans un atelier vide : le TRI (heure + ressemblance). Une seule paire ⇒ la bande, telle quelle.
+    if (!avant && neuves.length >= 2 && etape === 'photos') {
+      setEtape('tri'); setTri({ lus: 0, total: neuves.length });
+      const indices = {};
+      for (let i = 0; i < neuves.length; i++) {
+        indices[neuves[i].cle] = await lireIndices(neuves[i].source);
+        if (i % 4 === 3 || i === neuves.length - 1) {
+          setTri({ lus: i + 1, total: neuves.length });
+          setPaquets(regrouper(neuves.slice(0, i + 1).map((p) => ({ cle: p.cle, ...indices[p.cle] }))));
+        }
+      }
+      const maj = (x) => (indices[x.cle] ? { ...x, ...indices[x.cle] } : x);
+      refPhotos.current = refPhotos.current.map(maj); setPhotos(refPhotos.current);
+      const pq = regrouper(neuves.map((p) => ({ cle: p.cle, ...indices[p.cle] })));
+      if (pq.length <= 1) { setPaquets([]); setEtape('photos'); } else { setPaquets(pq); setEtape('paquets'); }
+    }
+    analyser();
+  };
+
+  // « Depuis mes photos » du « + » : les photos arrivent avec l'ouverture (une fois).
+  const vus = React.useRef(null);
+  React.useEffect(() => { if (ouverte && depart && Array.isArray(depart.fichiers) && depart.fichiers.length && vus.current !== depart.fichiers) { vus.current = depart.fichiers; ajouter(depart.fichiers); } }, [ouverte, depart]); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Remplir » d'une fiche déjà créée.
+  React.useEffect(() => {
+    if (!ouverte || !depart || !depart.ficheId || !M) return;
+    const f = (M.load('vrm_fiches_neuves', {}) || {})[depart.ficheId];
+    if (f && (depart.vue === 'publication' || depart.vue === 'ou-vendre')) { setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true }); setEtape(depart.vue === 'publication' ? 'publication' : 'fin'); return; }   // (9 déc.) la reprise d'une publication
+    if (f) { setFicheOuverte({ fiche: f, photo: '', retour: 'fermer' }); setEtape('fiche'); }
+  }, [ouverte, depart, M]);
+
+  const ranger = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); refPhotos.current = l; return l; });
+  // (10 déc., plus-photos) Une photo ratée se relance d'un toucher ; « Reprendre » remplace la photo montrée À SA PLACE (même rang,
+  // la couverture reste la couverture). Rien n'est écrit : la mise au format reste en mémoire, comme à l'ajout.
+  const reessayer = (cle) => {
+    const maj = (x) => (x.cle === cle ? { ...x, etat: 'file' } : x);
+    refPhotos.current = refPhotos.current.map(maj); setPhotos((o) => o.map(maj));
+    if (!file.current.includes(cle)) file.current.push(cle);
+    analyser();
+  };
+  const remplacer = (cle, liste) => {
+    const f = [...(liste || [])].filter(estImage)[0]; if (!f) return;
+    const u = URL.createObjectURL(f); urls.current.add(u);
+    const neuve = { cle: nouvelleCle(), source: f, apercu: u, etat: 'file', img: '', empreinte: null, heure: null, signature: null };
+    refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? neuve : x)); setPhotos(refPhotos.current);
+    setChoisie(neuve.cle); file.current.push(neuve.cle); analyser();
+  };
+  const retirer = (cle) => setPhotos((o) => { const l = o.filter((p) => p.cle !== cle); refPhotos.current = l; if (choisie === cle) setChoisie(l[0] ? l[0].cle : ''); return l; });
+
+  // « Continuer » (A5) : SON geste réserve le N° et pose la marque, photo par photo.
+  const continuerPhotos = async () => {
+    setRaison('');
+    setEtape('marquage'); setMarque({ fait: 0, total: refPhotos.current.length });
+    try { await analyser(); } catch (_) {}
+    if (refPhotos.current.some((p) => p.etat === 'erreur')) { setEtape('photos'); setRaison(tr('atv.photoAReprendre')); return; }
+    const prets = refPhotos.current.filter((p) => p.etat === 'pret');
+    const marquer = marquerActif(M);
+    const r = await M.creerArticleEnAttente({ titre: '', marque: '', description: '', photos: prets.map((p) => p.img), empreintes: prets.map((p) => p.empreinte).filter(Boolean),
+      marquer, photosDe: () => null, atelier: 'article', surMarque: (fait, total, _img, numero) => setMarque({ fait, total, numero }) });
+    if (!r || !r.ok) { setEtape('photos'); setRaison(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); return; }
+    const finales = Array.isArray(r.finales) && r.finales.length ? r.finales : prets.map((p) => p.img);
+    setMarque({ fait: finales.length, total: finales.length, numero: r.numero });
+    setCree({ fiche: r.fiche, numero: r.numero, finales, marquees: !!(r.fiche && r.fiche.marquees), photosOk: r.photosOk !== false });
+    setTimeout(() => setEtape('marquees'), mouvementReduit() ? 0 : 450);
+  };
+  const enregistrerGalerie = async () => {
+    if (!cree) return;
+    const { sortirPhotos } = await import('../enAttente/photos.js');
+    const x = await sortirPhotos(cree.finales, 'N' + cree.numero);
+    setSortie(x || 'rate');
+    if (x === 'partage' || x === 'telecharge') setEtape('galerie');
+  };
+
+  // ── LE TRI : Valider ⇒ N fiches (une par paquet), dans l'ordre, chacune son N° ─────────────────────────────────────
+  const valider = async () => {
+    const liste = paquets.slice();
+    setEtape('creation'); setCreation({ fait: 0, total: liste.length });
+    try { await analyser(); } catch (_) {}
+    const marquer = marquerActif(M);
+    const faites = [];
+    for (let i = 0; i < liste.length; i++) {
+      const prets = liste[i].photos.map((k) => refPhotos.current.find((p) => p.cle === k)).filter((p) => p && p.etat === 'pret');
+      if (!prets.length) { setCreation({ fait: i + 1, total: liste.length }); continue; }
+      const r = await M.creerArticleEnAttente({ titre: '', marque: '', description: '', photos: prets.map((p) => p.img), empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: () => null, atelier: 'vrac' });
+      if (!r || !r.ok) { setRaison(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); break; }
+      faites.push({ fiche: r.fiche, n: prets.length, couv: (r.finales && r.finales[0]) || prets[0].img, vignettes: (r.finales || prets.map((p) => p.img)).slice(0, 6) });
+      setCreation({ fait: i + 1, total: liste.length });
+    }
+    setCreees(faites);
+    setEtape('creees');
+  };
+
+  const fermer = () => { if (onFermer) onFermer(); };
+  const clavier = (e) => {
+    if (e.key === 'Escape' && !retourDisponible()) { e.stopPropagation(); if (deplacer) setDeplacer(null); else if (importer) setImporter(false); else fermer(); return; }
+    if (e.key !== 'Tab') return;
+    const f = focusables(refBoite.current); if (!f.length) return;
+    const a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  };
+  React.useEffect(() => { if (ouverte && refBoite.current) { try { refBoite.current.focus({ preventScroll: true }); } catch (_) {} } }, [ouverte]);
+
+  if (!ouverte || !M) return null;
+  const cible = portailNatif(); if (!cible) return null;
+  const vue = photos.find((p) => p.cle === choisie) || photos[0] || null;
+  const n = photos.length;
+  let corps = null;
+
+  if (etape === 'photos') {
+    const nPretes = photos.filter((p) => p.etat === 'pret').length;
+    const sous = !n ? tr('atv.couvSous') : nPretes < n && photos.some((p) => p.etat === 'file') ? tr('atv.prete', { n: nPretes, t: n }) : n === 1 ? tr('atv.uneSous') : tr('atv.plusieursSous', { n });
+    const boutons = (
+      <>
+        <BoutonFichier appareil plein onFichiers={ajouter} attrs={{ 'data-atv-photo-bouton': '' }}><Glyphe nom="camera" taille={16}/>{tr('atv.photo')}</BoutonFichier>
+        <BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}><Glyphe nom="image" taille={16}/>{tr('atv.galerie')}</BoutonFichier>
+      </>);
+    corps = (
+      <div className="atv-ecran" data-atv-ecran="photos" data-atv-n={String(n)}>
+        <div className="atv-defile">
+          <Tete onFermer={fermer} tirets={1}/>
+          <Titre titre={tr('atv.photos')} sous={sous} actions={ordinateur && n >= 2 ? <Pilule plein onClick={continuerPhotos} attrs={{ 'data-atv-continuer': 'photos' }}>{tr('atv.continuer')}</Pilule> : null}/>
+          {!n && ordinateur ? (
+            <label className="atv-depot" data-atv-depot=""
+              onDragOver={(e) => { e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); ajouter([...(e.dataTransfer.files || [])]); }}>
+              <span className="atv-depot-ic"><Glyphe nom="image" taille={34}/></span>
+              <b>{tr('atv.depot.titre')}</b><small>{tr('atv.depot.sous')}</small>
+              <input type="file" accept="image/*" multiple className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; ajouter(l); }}/>
+            </label>
+          ) : (
+            <div className="atv-grande" data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
+              {vue ? <img src={vue.img || vue.apercu} alt=""/> : (
+                <span className="atv-grande-vide" data-atv-vide="">
+                  <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
+                  <b>{tr('atv.vide.titre')}</b><small>{tr('atv.vide.sous')}</small>
+                </span>)}
+              {vue && vue.etat === 'erreur' ? (
+                <button type="button" className="atv-grande-rate" onClick={() => reessayer(vue.cle)} data-atv-reessayer={vue.cle}>
+                  <Glyphe nom="sync" taille={18}/><span>{tr('atv.rate.court')} · {tr('atv.reessayer')}</span>
+                </button>) : null}
+              {vue ? (
+                <span className="atv-grande-gestes">
+                  <label className="atv-grande-geste" data-atv-reprendre={vue.cle}>
+                    <Glyphe nom="camera" taille={16}/><span>{tr('atv.reprendre')}</span>
+                    <input type="file" accept="image/*" capture="environment" className="atv-fichier" aria-label={tr('atv.reprendre')}
+                      onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; remplacer(vue.cle, l); }}/>
+                  </label>
+                  {n > 1 ? <button type="button" className="atv-grande-geste" onClick={() => retirer(vue.cle)} data-atv-retirer-grande={vue.cle}>
+                    <Glyphe nom="trash" taille={16}/><span>{tr('atv.retirer')}</span></button> : null}
+                </span>) : null}
+            </div>)}
+          {n || !ordinateur ? (
+            <Bande photos={photos} choisie={vue ? vue.cle : ''} onChoisir={setChoisie} onRanger={n > 1 ? ranger : null} onRetirer={retirer} onReessayer={reessayer}
+              plus={<button type="button" className="atv-bande-plus" onClick={() => setImporter(true)} aria-label={tr('atv.ajouter')} data-atv-plus=""><Glyphe nom="plus" taille={18}/></button>}/>) : null}
+          {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
+        </div>
+        {!ordinateur || n < 2 ? <div className={'atv-pied' + (n >= 2 ? '' : ' atv-pied-duo')}>{n >= 2 ? <Pilule plein onClick={continuerPhotos} attrs={{ 'data-atv-continuer': 'photos' }}>{tr('atv.continuer')}</Pilule> : boutons}</div> : null}
+      </div>);
+  } else if (etape === 'marquage' || etape === 'marquees') {
+    const fini = etape === 'marquees';
+    const imgs = cree ? cree.finales : photos.map((p) => p.img || p.apercu);
+    corps = (
+      <div className="atv-ecran" data-atv-ecran={etape} data-atv-marque={`${marque.fait}/${marque.total}`}>
+        <div className="atv-defile">
+          <Tete onFermer={fermer} tirets={fini ? 3 : 2}/>
+          <Titre titre={fini ? tr('atv.marquees', { n: imgs.length }) : tr('atv.marquage')}
+            sous={fini ? (ordinateur ? tr('atv.marqueesSousOrdi', { n: cree.numero }) : tr('atv.marqueesSous', { n: cree.numero })) : <><b>{marque.fait}</b> {tr('atv.surN', { n: marque.total })}{marque.numero ? ' · ' + tr('atv.numero', { n: marque.numero }) : ''}</>}
+            actions={fini && ordinateur ? <>
+              <Pilule onClick={() => { setFicheOuverte({ fiche: { ...cree.fiche, vignettes: cree.finales }, photo: cree.finales[0], retour: 'fin' }); setEtape('fiche'); }} attrs={{ 'data-atv-publier-vrm': '' }}>{tr('atv.publierVrm')}</Pilule>
+              <Pilule plein onClick={enregistrerGalerie} icone={<Glyphe nom="save" taille={16}/>} attrs={{ 'data-atv-enregistrer': '' }}>{tr('atv.telecharger', { n: imgs.length })}</Pilule></> : null}/>
+          <div className={'atv-grille' + (ordinateur ? ' atv-grille-ligne' : '')} data-atv-grille={String(imgs.length)}>
+            {imgs.map((src, i) => {
+              const fait = fini || i < marque.fait; const encours = !fini && i === marque.fait;
+              return (
+                <span key={String(src).slice(-48)} className={'atv-case' + (encours ? ' is-encours' : '') + (fait ? ' is-fait' : '')} data-atv-case={fait ? 'fait' : encours ? 'encours' : 'attente'}>
+                  <img src={src} alt="" draggable={fini ? 'true' : 'false'}/>
+                  {encours ? <span className="atv-trame" aria-hidden="true"><i/></span> : null}
+                </span>);
+            })}
+          </div>
+          {!fini ? <div className="atv-legende"><span>{tr('atv.invisible')}</span><span>{tr('atv.unique')}</span></div> : null}
+          {fini && !ordinateur ? (
+            <button type="button" className="atv-carte atv-ligne atv-ligne-bouton" onClick={() => { setFicheOuverte({ fiche: { ...cree.fiche, vignettes: cree.finales }, photo: cree.finales[0], retour: 'fin' }); setEtape('fiche'); }} data-atv-publier-vrm="">
+              <span className="atv-ligne-ic"><Glyphe nom="send" taille={16}/></span>
+              <span className="atv-ligne-txt"><b>{tr('atv.publierVrm')}</b><small>{tr('atv.sites')}</small></span><Glyphe nom="chevron" taille={16}/>
+            </button>) : null}
+          {fini && cree && !cree.marquees ? <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p> : null}
+          {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
+        </div>
+        {fini && !ordinateur ? <div className="atv-pied"><Pilule plein onClick={enregistrerGalerie} icone={<Glyphe nom="save" taille={16}/>} attrs={{ 'data-atv-enregistrer': '' }}>{tr('atv.enregistrerGalerie')}</Pilule></div> : null}
+      </div>);
+  } else if (etape === 'galerie') {
+    corps = (
+      <div className="atv-ecran atv-ecran-centre" data-atv-ecran="galerie">
+        <div className="atv-defile">
+          <Tete onFermer={fermer}/>
+          <div className="atv-fait"><span className="atv-fait-rond"><Glyphe nom="check" taille={30}/></span>
+            <h2 className="atv-titre atv-titre-moyen">{sortie === 'telecharge' ? tr('atv.telecharges') : tr('atv.dansGalerie')}</h2>
+            <p className="atv-sous">{tr('atv.posteOu')}</p></div>
+          <SitesPoster M={M}/>
+          <p className="atv-note">{tr('atv.reconnaitra')}</p>
+        </div>
+        <div className="atv-pied"><Pilule plein onClick={fermer} attrs={{ 'data-atv-termine': '' }}>{tr('atv.termine')}</Pilule></div>
+      </div>);
+  } else if (etape === 'fiche' && ficheOuverte) {
+    corps = <Fiche M={M} fiche={ficheOuverte.fiche} photo={ficheOuverte.photo} ordinateur={ordinateur} onFermer={() => { if (ficheOuverte.retour === 'creees') setEtape('creees'); else fermer(); }}
+      onFini={(f) => {
+        if (ficheOuverte.retour === 'creees') { setCreees((l) => l.map((x) => (x.fiche.id === f.id ? { ...x, fiche: f, rempli: true } : x))); setEtape('creees'); return; }
+        if (ficheOuverte.retour === 'fermer') { fermer(); return; }
+        setCree((c) => (c ? { ...c, fiche: f } : c)); setEtape('fin');
+      }}/>;
+  } else if ((etape === 'fin' || etape === 'publication') && cree && cree.fiche && cree.fiche.id) {
+    // (9 déc., atelier-publier) « OÙ VENDRE » puis « PUBLICATION » (maquettes A9, A10, A11, O4) : src/atelier/Publier.jsx.
+    corps = <PublierAtelier M={M} ficheId={cree.fiche.id} numero={cree.numero} photo={cree.finales[0] || ''} nPhotos={cree.finales.length} ordinateur={ordinateur}
+      vue={etape === 'publication' ? 'publication' : 'ou-vendre'} onVue={(v) => setEtape(v === 'publication' ? 'publication' : 'fin')} onFermer={fermer}
+      onGalerie={cree.finales.length ? enregistrerGalerie : null} ui={{ Tete, Pilule }}/>;
+  } else if (etape === 'tri' || etape === 'paquets') {
+    const enTri = etape === 'tri';
+    const revoir = paquets.filter(aRevoir), prets = paquets.filter((p) => !aRevoir(p));
+    const numero = new Map(); { let k = 0; const ordre = paquets.slice().sort((a, b) => photos.findIndex((p) => p.cle === a.photos[0]) - photos.findIndex((p) => p.cle === b.photos[0])); for (const p of ordre) numero.set(p.id, ++k); }
+    const src = (k) => { const p = photos.find((x) => x.cle === k); return p ? (p.img || p.apercu) : ''; };
+    const carte = (p) => {
+      const maxVig = ordinateur ? 99 : p.photos.length > 6 ? 5 : 6;   // une seule rangée à 390 px : 5 + « +N »
+      const nom = tr('atv.article', { n: numero.get(p.id) });
+      const autre = p.semblableA ? numero.get(p.semblableA) : null;
+      return (
+        <div key={p.id} className={'atv-carte atv-paquet' + (glisseVers === p.id ? ' is-survol' : '')} data-atv-paquet={p.id} data-atv-raison={p.raison || 'pret'} data-atv-nb={String(p.photos.length)}
+          onDragOver={ordinateur && !enTri ? (e) => { e.preventDefault(); setGlisseVers(p.id); } : undefined} onDragLeave={ordinateur ? () => setGlisseVers('') : undefined}
+          onDrop={ordinateur && !enTri ? (e) => { e.preventDefault(); setGlisseVers(''); const k = e.dataTransfer.getData('text/vrm-photo'); if (k) setPaquets((l) => deplacerPhoto(l, k, p.id)); } : undefined}>
+          <div className="atv-paquet-tete">
+            <b>{nom}</b>
+            {p.raison === 'desaccord' || p.raison === 'heure' ? <span className="atv-badge">{tr('atv.aVerifier')}</span> : p.raison === 'semblable' ? <span className="atv-badge">{tr('atv.semblable')}</span> : null}
+            <span className="atv-paquet-nb">{tr('atv.nPhotos', { n: p.photos.length })}</span>
+          </div>
+          {p.raison ? <p className="atv-paquet-pourquoi">{p.raison === 'desaccord' ? tr('atv.pq.desaccord') : p.raison === 'heure' ? tr('atv.pq.heure') : tr('atv.pq.semblable', { n: autre })}</p> : null}
+          <div className="atv-paquet-photos">
+            {p.photos.slice(0, maxVig).map((k) => (
+              <button key={k} type="button" className={'atv-vig atv-vig-bouton' + ((p.intrus || []).includes(k) ? ' is-intrus' : '')} disabled={enTri}
+                draggable={ordinateur && !enTri ? 'true' : 'false'} onDragStart={(e) => { e.dataTransfer.setData('text/vrm-photo', k); e.dataTransfer.effectAllowed = 'move'; }}
+                onClick={() => setDeplacer(k)} aria-label={tr('atv.deplacerDe', { a: nom })} data-atv-vig={k} data-atv-intrus={(p.intrus || []).includes(k) ? '1' : undefined}>
+                <img src={src(k)} alt="" draggable="false"/>
+              </button>))}
+            {p.photos.length > maxVig ? <button type="button" className="atv-vig atv-vig-plus" onClick={() => setDeplacer(p.photos[maxVig])} aria-label={tr('atv.nPhotos', { n: p.photos.length })}>+{p.photos.length - maxVig}</button> : null}
+          </div>
+          {!enTri && p.raison ? (
+            <div className="atv-paquet-gestes">
+              {p.raison === 'semblable' && p.semblableA ? <button type="button" className="atv-mini" onClick={() => setPaquets((l) => fusionner(l, p.id, p.semblableA))} data-atv-fusionner={p.id}><Glyphe nom="link" taille={13}/>{tr('atv.fusionner')}</button> : null}
+              <button type="button" className="atv-mini" onClick={() => setPaquets((l) => accepter(l, p.id))} data-atv-accepter={p.id}><Glyphe nom="check" taille={13}/>{tr('atv.cestBon')}</button>
+            </div>) : null}
+        </div>);
+    };
+    const titre = enTri ? tr('atv.triDe', { n: tri.total }) : tr('atv.nArticles', { n: paquets.length });
+    const sous = enTri ? <><b>{tri.lus}</b> {tr('atv.surN', { n: tri.total })}</> : revoir.length ? <><b>{revoir.length}</b> {tr('atv.aRevoirSous')}</> : tr('atv.touchePhoto');
+    corps = (
+      <div className="atv-ecran atv-ecran-vrac" data-atv-ecran={etape} data-atv-paquets={String(paquets.length)} data-atv-revoir={String(revoir.length)}>
+        <div className="atv-defile">
+          <Tete onFermer={fermer}/>
+          <Titre titre={titre} sous={sous} actions={ordinateur && !enTri ? <Pilule plein onClick={valider} attrs={{ 'data-atv-valider': String(paquets.length) }}>{tr('atv.valider', { n: paquets.length })}</Pilule> : null}/>
+          {enTri ? <div className="atv-progres" role="progressbar" aria-valuemin={0} aria-valuemax={tri.total} aria-valuenow={tri.lus}><i style={{ width: (tri.total ? (100 * tri.lus) / tri.total : 0) + '%' }}/></div> : null}
+          {enTri && ordinateur ? <p className="atv-note atv-note-gauche">{tr('atv.triComment')}</p> : null}
+          {!enTri && revoir.length ? <p className="atv-lab">{tr('atv.aRevoir')}</p> : null}
+          <div className="atv-paquets">{(enTri ? paquets : revoir).map(carte)}</div>
+          {!enTri && prets.length ? <><p className="atv-lab">{tr('atv.prets', { n: prets.length })}</p><div className="atv-paquets">{prets.map(carte)}</div></> : null}
+          {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
+        </div>
+        {!enTri && !ordinateur ? <div className="atv-pied"><Pilule plein onClick={valider} attrs={{ 'data-atv-valider': String(paquets.length) }}>{tr('atv.valider', { n: paquets.length })}</Pilule></div> : null}
+        {deplacer ? (() => {
+          const de = paquets.find((p) => p.photos.includes(deplacer));
+          const autres = paquets.filter((p) => p !== de);
+          return (
+            <div className="atv-feuille-couche" data-atv-deplacer={deplacer}>
+              <div className="atv-voile" onClick={() => setDeplacer(null)} aria-hidden="true"/>
+              <div className="atv-feuille" role="dialog" aria-modal="true" aria-label={tr('atv.deplacer')}>
+                <span className="atv-poignee" aria-hidden="true"/>
+                <div className="atv-deplacer-tete"><Vignette src={src(deplacer)} className="atv-vig-grande"/><div><h3>{tr('atv.deplacer')}</h3><p className="atv-sous">{de ? tr('atv.dansArticle', { n: numero.get(de.id) }) : ''}</p></div></div>
+                <div className="atv-liste atv-liste-defile">
+                  {autres.map((p) => (
+                    <button key={p.id} type="button" className="atv-ligne atv-ligne-bouton" onClick={() => { setPaquets((l) => deplacerPhoto(l, deplacer, p.id)); setDeplacer(null); }} data-atv-vers={p.id}>
+                      <Vignette src={src(p.photos[0])} className="atv-vig-petite"/>
+                      <span className="atv-ligne-txt"><b>{tr('atv.article', { n: numero.get(p.id) })}</b></span>
+                      <span className="atv-ligne-val">{tr('atv.nPhotos', { n: p.photos.length })}</span>
+                    </button>))}
+                </div>
+                <div className="atv-liste">
+                  <button type="button" className="atv-ligne atv-ligne-bouton" onClick={() => { setPaquets((l) => separerPhoto(l, deplacer)); setDeplacer(null); }} data-atv-separer="" disabled={!de || de.photos.length < 2}>
+                    <span className="atv-ligne-ic"><Glyphe nom="plus" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atv.nouvelAvecElle')}</b></span><Glyphe nom="chevron" taille={14}/></button>
+                  <button type="button" className="atv-ligne atv-ligne-bouton" onClick={() => { setPaquets((l) => retirerPhoto(l, deplacer)); setDeplacer(null); }} data-atv-retirer-photo="">
+                    <span className="atv-ligne-ic"><Glyphe nom="trash" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atv.retirerPhoto')}</b></span><Glyphe nom="chevron" taille={14}/></button>
+                </div>
+              </div>
+            </div>);
+        })() : null}
+      </div>);
+  } else if (etape === 'creation') {
+    corps = (
+      <div className="atv-ecran" data-atv-ecran="creation" data-atv-creation={`${creation.fait}/${creation.total}`}>
+        <div className="atv-defile">
+          <Tete onFermer={fermer}/>
+          <Titre titre={tr('atv.creation')} sous={<><b>{creation.fait}</b> {tr('atv.surN', { n: creation.total })}</>}/>
+          <div className="atv-progres" role="progressbar" aria-valuemin={0} aria-valuemax={creation.total} aria-valuenow={creation.fait}><i style={{ width: (creation.total ? (100 * creation.fait) / creation.total : 0) + '%' }}/></div>
+        </div>
+      </div>);
+  } else if (etape === 'creees') {
+    const nums = creees.map((x) => x.fiche.numero);
+    const remplir = (x) => { setFicheOuverte({ fiche: { ...x.fiche, vignettes: x.vignettes }, photo: x.couv, retour: 'creees' }); setEtape('fiche'); };
+    const premiere = creees.find((x) => !x.rempli);
+    corps = (
+      <div className="atv-ecran" data-atv-ecran="creees" data-atv-creees={String(creees.length)}>
+        <div className="atv-defile">
+          <Tete onFermer={fermer}/>
+          <Titre titre={tr('atv.creees', { n: creees.length })} sous={nums.length ? (nums.length > 1 ? tr('atv.reserves', { a: nums[0], b: nums[nums.length - 1] }) : tr('atv.reserve', { a: nums[0] })) : ''}
+            actions={ordinateur && premiere ? <Pilule plein onClick={() => remplir(premiere)} attrs={{ 'data-atv-remplir-premiere': '' }}>{tr('atv.remplirPremiere')}</Pilule> : null}/>
+          <div className={'atv-carte atv-liste' + (ordinateur ? ' atv-liste-deux' : '')}>
+            {creees.map((x, i) => (
+              <div key={x.fiche.id} className="atv-ligne" data-atv-creee={x.fiche.numero}>
+                <Vignette src={x.couv} className="atv-vig-petite"/>
+                <span className="atv-ligne-txt"><b>{x.fiche.modele ? [x.fiche.modele, x.fiche.taille].filter(Boolean).join(' · ') : tr('atv.article', { n: i + 1 })}</b>
+                  <small><span className="atv-num">{x.fiche.numero}</span>{tr('atv.nPhotos', { n: x.n })} · {x.rempli ? tr('atv.remplie') : tr('atv.aRemplir')}</small></span>
+                <button type="button" className="atv-mini atv-mini-plein" onClick={() => remplir(x)} data-atv-remplir={x.fiche.numero}>{tr('atv.remplir')}</button>
+              </div>))}
+          </div>
+          {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
+        </div>
+        {!ordinateur ? <div className="atv-pied">{premiere ? <Pilule plein onClick={() => remplir(premiere)} attrs={{ 'data-atv-remplir-premiere': '' }}>{tr('atv.remplirPremiere')}</Pilule> : <Pilule plein onClick={fermer} attrs={{ 'data-atv-termine': '' }}>{tr('atv.termine')}</Pilule>}</div> : null}
+      </div>);
+  }
+
+  return createPortal(
+    <div className="atv-couche" data-atv="" data-atv-ordi={ordinateur ? '1' : '0'} data-n-feuille-couche="">
+      <FermeAuRetourUi fermer={fermer}/>
+      <div ref={refBoite} className="atv-boite" role="dialog" aria-modal="true" aria-label={tr('atv.nom')} tabIndex={-1} onKeyDown={clavier}>
+        {corps}
+      </div>
+      <Importer ouverte={importer} onFermer={() => setImporter(false)} onFichiers={ajouter}/>
+    </div>,
+    cible,
+  );
+}
+
+// Les comptes où il peut poster (Vinted lus ; Leboncoin, eBay, Vestiaire nommés) : « App ou VRM » / « Pas vue ».
+function SitesPoster({ M, etat = '' }) {
+  const [comptes, setComptes] = React.useState(undefined);
+  React.useEffect(() => { let vivant = true; import('../enAttente/sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant) setComptes(Array.isArray(l) ? l : null); }, () => { if (vivant) setComptes(null); }); return () => { vivant = false; }; }, [M]);
+  const lignes = [...(comptes || []).slice(0, 4).map((c) => ({ cle: 'v' + c.uid, nom: c.nom, site: 'Vinted' })), { cle: 'lbc', nom: 'Leboncoin', site: '' }, { cle: 'ebay', nom: 'eBay', site: '' }, { cle: 'vc', nom: 'Vestiaire', site: '' }];
+  return (
+    <div className="atv-carte atv-liste" data-atv-sites={comptes === undefined ? '' : String(lignes.length)}>
+      {lignes.map((l) => (
+        <div key={l.cle} className="atv-ligne">
+          <span className="atv-avatar" aria-hidden="true">{l.nom.slice(0, 1).toUpperCase()}</span>
+          <span className="atv-ligne-txt"><b>{l.nom}</b>{l.site ? <small>{l.site}</small> : null}</span>
+          <span className="atv-ligne-val">{etat || tr('atv.appOuVrm')}</span>
+        </div>))}
+    </div>
+  );
+}

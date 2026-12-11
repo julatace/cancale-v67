@@ -1,0 +1,286 @@
+/* L'ATELIER DE MISE EN VENTE (9 déc., lot atelier-vente) — les maquettes A / M / V / O validées par Julien.
+   Couleurs : uniquement les jetons du natif (src/natif/jetons.css) ; un seul plein (la pilule claire) par écran. */
+@layer vrm-natif {
+  .atv-couche { position: fixed; inset: 0; z-index: 19050; background: var(--n-fond); color: var(--n-encre); font-family: var(--n-police); }
+  .atv-couche[data-atv-ordi="1"] { left: var(--n-l-laterale, 240px); }
+  .atv-boite { position: absolute; inset: 0; display: flex; flex-direction: column; outline: none; }
+  .atv-ecran { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .atv-defile { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top, 0px) + 12px) 22px 24px; }
+  [data-atv-ordi="1"] .atv-defile { padding: 40px 48px 32px; max-width: 1180px; width: 100%; margin: 0 auto; }
+  .atv-pied { flex: none; padding: 12px 22px calc(env(safe-area-inset-bottom, 0px) + 18px); display: grid; gap: 10px; }
+  .atv-pied-duo { grid-template-columns: 1fr 1fr; }
+  [data-atv-ordi="1"] .atv-pied { max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 48px 32px; grid-template-columns: none; justify-content: end; }
+  [data-atv-ordi="1"] .atv-pied-duo { grid-template-columns: auto auto; }
+
+  .atv-haut { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; margin-bottom: 18px; }
+  [data-atv-ordi="1"] .atv-haut { margin-bottom: 12px; }
+  .atv-haut-droite { justify-self: end; }
+  .atv-rond { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--n-encre); display: grid; place-items: center; cursor: pointer; padding: 0; position: relative; }
+  .atv-rond::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--n-carte); }
+  .atv-rond > * { position: relative; }
+  .atv-rond-petit::before { inset: 9px; }
+  .atv-retour svg { transform: rotate(180deg); }
+  .atv-tirets { display: flex; gap: 5px; justify-content: center; }
+  .atv-tirets i { width: 20px; height: 3px; border-radius: 2px; background: var(--n-carte-2); }
+  .atv-tirets i.on { background: var(--n-encre); }
+
+  .atv-titres { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .atv-titre { font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; margin: 0; }
+  .atv-titre-moyen { font-size: 26px; }
+  [data-atv-ordi="1"] .atv-titre { font-size: 40px; }
+  .atv-sous { margin: 6px 0 0; font-size: 15px; color: var(--n-encre-2); }
+  .atv-sous b { color: var(--n-encre); font-weight: 600; }
+  .atv-titres-actions { display: flex; gap: 10px; flex: none; align-items: center; }
+  .atv-lab { font-size: 13px; color: var(--n-encre-2); margin: 18px 0 8px; }
+  .atv-note { font-size: 13px; color: var(--n-encre-2); text-align: center; margin: 18px 0 0; }
+  .atv-note-gauche { text-align: left; margin: 0 0 16px; }
+  .atv-dit { font-size: 14px; color: var(--n-encre); margin: 14px 0 0; }
+
+  /* Pilules : la claire (le plein, une par écran) et la sombre. */
+  .atv-pilule { position: relative; height: 54px; border-radius: 27px; border: 0; padding: 0 22px; display: flex; align-items: center; justify-content: center; gap: 9px;
+    background: var(--n-carte); color: var(--n-encre); font: 600 16px/1 var(--n-police); cursor: pointer; white-space: nowrap; }
+  .atv-pilule-plein { background: var(--n-encre); color: var(--n-fond); }
+  .atv-pilule:disabled { opacity: .45; cursor: default; }
+  .atv-pilule:focus-visible, .atv-rond:focus-visible, .atv-mini:focus-visible, .atv-puce:focus-visible, .atv-ligne-bouton:focus-visible,
+  .atv-bande-photo:focus-visible, .atv-vig-bouton:focus-visible, .atv-lien:focus-visible, .atv-bande-plus:focus-visible, .atv-bande-x:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .atv-pilule:has(.atv-fichier:focus-visible), .atv-ligne-geste:has(.atv-fichier:focus-visible), .atv-depot:has(.atv-fichier:focus-visible) { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  [data-atv-ordi="1"] .atv-pilule { height: 46px; font-size: 15px; }
+  .atv-fichier { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  .atv-lien { background: none; border: 0; color: var(--n-encre-2); font: 500 14px/1 var(--n-police); min-height: 44px; cursor: pointer; }
+  .atv-mini { min-height: 44px; border: 0; border-radius: 22px; padding: 0 14px; background: var(--n-carte-2); color: var(--n-encre); font: 600 13px/1 var(--n-police); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .atv-mini-plein { background: var(--n-encre); color: var(--n-fond); }
+
+  /* La grande photo et la bande (« comme Vinted »). */
+  .atv-grande { aspect-ratio: 4 / 4.45; border-radius: 22px; background: var(--n-carte); overflow: hidden; display: grid; place-items: center; }
+  [data-atv-ordi="1"] .atv-grande { max-width: 520px; aspect-ratio: 1; }
+  .atv-grande img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .atv-grande-basse { aspect-ratio: 4 / 3; margin-bottom: 18px; }
+  .atv-grande-vide { color: var(--n-encre-3); }
+  .atv-bande { display: flex; gap: 8px; overflow-x: auto; padding: 14px 14px 8px 2px; scrollbar-width: none; touch-action: pan-x; }
+  .atv-bande::-webkit-scrollbar { display: none; }
+  .atv-bande-place { position: relative; flex: none; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+  .atv-bande-place.is-tiree { z-index: 2; transition: none; }
+  .atv-bande-photo { width: 64px; height: 64px; border-radius: 14px; border: 0; padding: 0; overflow: hidden; background: var(--n-carte); cursor: grab; position: relative; touch-action: none; display: block; }
+  .atv-bande-photo img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .atv-bande-photo.is-choisie { box-shadow: 0 0 0 2px var(--n-encre); }
+  .atv-couv { position: absolute; left: 0; right: 0; bottom: 0; font-size: 8.5px; font-weight: 600; text-align: center; padding: 2px 0 3px; background: color-mix(in srgb, var(--n-fond) 70%, transparent); color: var(--n-encre); }
+  .atv-coche { position: absolute; right: 4px; bottom: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--n-encre); color: var(--n-fond); display: grid; place-items: center; }
+  .atv-bande-x { position: absolute; top: -13px; right: -13px; width: 44px; height: 44px; z-index: 1; border: 0; background: transparent; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--n-encre); }
+  .atv-bande-x::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--n-fond); }
+  .atv-bande-x > * { position: relative; }
+  .atv-bande-plus { width: 64px; height: 64px; flex: none; border-radius: 14px; border: 1px solid var(--n-bord); background: transparent; color: var(--n-encre-2); display: grid; place-items: center; cursor: pointer; }
+
+  .atv-depot { position: relative; height: min(56vh, 460px); border-radius: 26px; border: 1.5px dashed var(--n-bord); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-align: center; }
+  .atv-depot b { font-size: 22px; font-weight: 700; }
+  .atv-depot small { font-size: 14px; color: var(--n-encre-2); }
+  .atv-depot-ic { color: var(--n-encre-2); margin-bottom: 8px; }
+
+  /* Le marquage (M2) et les photos marquées (M3 / M9). */
+  .atv-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .atv-grille-ligne { grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .atv-case { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--n-carte); }
+  .atv-case img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .2s; }
+  .atv-case[data-atv-case="attente"] img { opacity: .55; }
+  .atv-trame { position: absolute; inset: 0; background-image: linear-gradient(color-mix(in srgb, var(--n-encre) 18%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--n-encre) 18%, transparent) 1px, transparent 1px); background-size: 9px 9px; }
+  .atv-trame i { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--n-encre); animation: atv-balaye 1.1s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+  @keyframes atv-balaye { from { transform: translateY(0); } to { transform: translateY(calc(var(--atv-h, 110px) - 2px)); } }
+  .atv-case .atv-trame { --atv-h: 100%; }
+  .atv-case .atv-trame i { animation-name: atv-balaye-pc; }
+  @keyframes atv-balaye-pc { from { top: 0; } to { top: calc(100% - 2px); } }
+  .atv-legende { display: flex; justify-content: space-between; font-size: 12px; color: var(--n-encre-2); margin-top: 12px; }
+
+  .atv-carte { background: var(--n-carte); border-radius: 20px; }
+  .atv-liste { display: grid; padding: 0 14px; border-radius: 18px; background: var(--n-carte); margin-top: 16px; }
+  .atv-liste > .atv-ligne + .atv-ligne { border-top: 1px solid var(--n-bord); }
+  .atv-liste-deux { grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .atv-liste-deux > .atv-ligne:nth-child(2) { border-top: 0; }
+  .atv-ligne { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; color: var(--n-encre); text-align: left; }
+  .atv-ligne-bouton, .atv-ligne-geste { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; position: relative; }
+  .atv-ligne-bouton:disabled { opacity: .45; }
+  .atv-carte.atv-ligne { padding: 10px 14px; margin-top: 16px; }
+  .atv-ligne-ic { width: 30px; height: 30px; border-radius: 9px; background: var(--n-carte-2); display: grid; place-items: center; flex: none; color: var(--n-encre); }
+  .atv-ligne-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .atv-ligne-txt b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .atv-ligne-txt small { font-size: 12.5px; color: var(--n-encre-2); display: flex; align-items: center; gap: 6px; }
+  .atv-ligne-val { font-size: 14px; color: var(--n-encre-2); white-space: nowrap; }
+  .atv-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--n-carte-2); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .atv-num { font: 600 11px/1 ui-monospace, Menlo, monospace; background: var(--n-carte-2); border-radius: 5px; padding: 3px 5px; color: var(--n-encre); }
+
+  .atv-ecran-centre .atv-fait { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 20px 0 22px; }
+  .atv-fait-rond { width: 64px; height: 64px; border-radius: 50%; background: var(--n-encre); color: var(--n-fond); display: grid; place-items: center; margin-bottom: 18px; }
+  .atv-fin-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .atv-fin-tete .n-plaque { font-size: 24px; padding: 10px 14px; border-radius: 14px; flex: none; }
+
+  /* La fiche. */
+  .atv-champs { padding: 2px 14px; }
+  .atv-champ { display: grid; grid-template-columns: 86px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--n-bord); align-items: start; }
+  .atv-champ:first-child { border-top: 0; }
+  .atv-champ-lib { font-size: 14px; color: var(--n-encre-2); padding-top: 11px; }
+  .atv-champ-val { position: relative; min-width: 0; }
+  .atv-champ-val input, .atv-champ-val textarea { width: 100%; min-height: 44px; border: 0; background: transparent; color: var(--n-encre); font: 500 16px/1.4 var(--n-police); padding: 10px 0; resize: none; }
+  .atv-champ-val input::placeholder, .atv-champ-val textarea::placeholder { color: var(--n-encre-3); }
+  .atv-champ-val input:focus-visible, .atv-champ-val textarea:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
+  .atv-champ.is-incertain input, .atv-champ.is-incertain textarea { color: var(--n-encre-3); }
+  .atv-verifier { position: absolute; right: 0; top: 12px; font-size: 11px; color: var(--n-encre-2); background: var(--n-carte-2); border-radius: 6px; padding: 3px 6px; }
+  .atv-badge { font-size: 11.5px; color: var(--n-encre-2); background: var(--n-carte-2); border-radius: 7px; padding: 3px 7px; }
+  .atv-puces { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .atv-puces::-webkit-scrollbar { display: none; }
+  .atv-puce { flex: none; min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--n-encre); font: 500 13px/1 var(--n-police); padding: 0 12px; cursor: pointer; position: relative; display: grid; place-items: center; isolation: isolate; }
+  .atv-puce::before { content: ""; position: absolute; inset: 8px 0; border-radius: 14px; background: var(--n-carte-2); z-index: -1; }
+  .atv-puce.is-statique { min-height: 36px; }
+  .atv-mini-bande { display: flex; gap: 6px; margin-bottom: 14px; }
+  .atv-mini-bande .atv-vig { width: 32px; height: 32px; border-radius: 8px; }
+  .atv-fiche-cols { display: grid; grid-template-columns: minmax(260px, 420px) 1fr; gap: 24px; align-items: start; }
+  .atv-fiche-photo { position: relative; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: var(--n-carte); }
+  .atv-fiche-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .atv-fiche-marquees { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 5px; font-size: 12px; padding: 5px 9px; border-radius: 10px; background: color-mix(in srgb, var(--n-fond) 75%, transparent); }
+  .atv-ia { margin-bottom: 12px; }
+  .atv-ia-ligne { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--n-encre-2); margin: 0 0 8px; }
+  .atv-ia-saisie { display: flex; gap: 8px; }
+  .atv-ia-saisie input { flex: 1; min-height: 46px; border-radius: 23px; border: 0; background: var(--n-carte); color: var(--n-encre); padding: 0 16px; font: 500 15px/1 var(--n-police); }
+  .atv-ia-saisie input:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+
+  /* Le tri en paquets (V). */
+  .atv-progres { height: 6px; border-radius: 3px; background: var(--n-carte-2); overflow: hidden; margin: 4px 0 20px; }
+  .atv-progres i { display: block; height: 100%; background: var(--n-encre); transition: width .25s; }
+  .atv-paquets { display: grid; gap: 12px; }
+  [data-atv-ordi="1"] .atv-paquets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .atv-paquet { padding: 14px; }
+  .atv-paquet.is-survol { box-shadow: 0 0 0 2px var(--n-encre); }
+  .atv-paquet[data-atv-raison="pret"] .atv-paquet-pourquoi { display: none; }
+  .atv-paquet-tete { display: flex; align-items: center; gap: 8px; }
+  .atv-paquet-tete b { font-size: 16px; font-weight: 600; }
+  .atv-paquet-nb { margin-left: auto; font-size: 13px; color: var(--n-encre-2); white-space: nowrap; }
+  .atv-paquet-pourquoi { font-size: 13px; color: var(--n-encre-2); margin: 6px 0 0; }
+  .atv-paquet-photos { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 12px; }
+  [data-atv-ordi="1"] .atv-paquet-photos { flex-wrap: wrap; }
+  .atv-vig { width: 44px; height: 44px; border-radius: 11px; overflow: hidden; background: var(--n-carte-2); display: grid; place-items: center; flex: none; position: relative; }
+  .atv-vig img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .atv-vig-bouton { border: 0; padding: 0; cursor: pointer; }
+  .atv-vig-bouton:disabled { cursor: default; }
+  .atv-vig-bouton.is-intrus { box-shadow: 0 0 0 2px var(--n-encre); }
+  .atv-vig-plus { border: 0; color: var(--n-encre-2); font: 600 13px/1 var(--n-police); cursor: pointer; }
+  .atv-vig-petite { width: 36px; height: 36px; border-radius: 9px; }
+  .atv-vig-grande { width: 64px; height: 64px; border-radius: 14px; }
+  .atv-paquet-gestes { display: flex; gap: 8px; margin-top: 10px; }
+
+  /* Feuilles (Importer, Déplacer la photo, guidage de l'IA). */
+  .atv-feuille-couche { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: center; }
+  .atv-feuille-couche.atv-centre { align-items: center; }
+  .atv-voile { position: absolute; inset: 0; background: var(--n-voile, rgba(0, 0, 0, .55)); }
+  .atv-feuille { position: relative; width: 100%; max-width: 560px; max-height: 86%; overflow-y: auto; background: var(--n-carte); border-radius: 26px 26px 0 0; padding: 8px 18px calc(env(safe-area-inset-bottom, 0px) + 20px); animation: atv-monte .28s cubic-bezier(.32, .72, 0, 1); }
+  [data-atv-ordi="1"] .atv-feuille { border-radius: 26px; margin-bottom: 10vh; }
+  @keyframes atv-monte { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .atv-feuille .atv-liste { background: var(--n-carte-2); }
+  .atv-feuille .atv-ligne-ic { background: var(--n-carte); }
+  .atv-poignee { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--n-carte-2); margin: 2px auto 10px; }
+  .atv-feuille-tete { display: flex; align-items: center; justify-content: space-between; }
+  .atv-feuille-tete h3, .atv-deplacer-tete h3 { font-size: 20px; font-weight: 700; margin: 0; }
+  .atv-deplacer-tete { display: flex; align-items: center; gap: 14px; margin: 6px 0 4px; }
+  .atv-liste-defile { max-height: 40vh; overflow-y: auto; }
+  .atv-guide { position: relative; width: min(340px, calc(100% - 32px)); background: var(--n-carte); border-radius: 24px; padding: 20px; display: grid; gap: 8px; animation: atv-monte .28s cubic-bezier(.32, .72, 0, 1); }
+  .atv-guide h3 { font-size: 20px; margin: 6px 0 0; }
+  .atv-guide .atv-sous { margin: 0; font-size: 13px; }
+  .atv-guide .atv-lab { margin: 6px 0 0; }
+  .atv-guide .atv-puces { flex-wrap: wrap; }
+  .atv-guide-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--n-carte-2); display: grid; place-items: center; }
+  .atv-liste-guide { background: var(--n-carte-2); margin: 4px 0 8px; }
+
+
+  /* (9 déc., atelier-publier) « Où vendre » et « Publication » — maquettes A9, A10, A11, O4 (src/atelier/Publier.jsx). */
+  .atvp-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+  .atvp-tuile { background: var(--n-carte); border-radius: 20px; padding: 14px 18px; display: grid; gap: 4px; min-height: 84px; align-content: center; min-width: 0; }
+  .atvp-tuile small { font-size: 14px; color: var(--n-encre-2); }
+  .atvp-gros { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; color: var(--n-encre); }
+  .atvp-num { font-variant-numeric: tabular-nums; }
+  .atvp-euro { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 28px; font-weight: 700; }   /* 1em = 28px : la règle « au moins 16 px » des champs (natif.css) le garde */
+  .atvp-tuile .atvp-saisie { flex: 0 1 auto; width: 3.6ch; field-sizing: content; min-width: 44px; max-width: 100%; min-height: 44px; border: 0; background: transparent; padding: 0; margin: 0;
+    font: 700 28px/1.1 var(--n-police); letter-spacing: -0.01em; color: var(--n-encre); }
+  @supports (field-sizing: content) { .atvp-tuile .atvp-saisie { width: auto; } }   /* le chiffre colle au « € » */
+  .atvp-saisie::placeholder { color: var(--n-encre-3); }
+  .atvp-tuile:focus-within { box-shadow: 0 0 0 2px var(--n-encre) inset; }
+  .atvp-saisie:focus-visible { outline: none; }
+  .atvp-liste { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 16px; margin-top: 16px; }
+  .atvp-ligne { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--n-encre); text-align: left; }
+  .atvp-liste > .atvp-ligne + .atvp-ligne { border-top: 1px solid var(--n-bord); }
+  .atvp-ligne-bouton { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; }
+  .atvp-ligne-bouton:focus-visible, .atvp-geste:focus-visible, .atvp-lien:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 12px; }
+  .atvp-ligne.is-eteint .n-v4-compte, .atvp-ligne.is-eteint .atvp-site { opacity: .45; }
+  .atvp-ligne-vide { min-height: 72px; }
+  .atvp-site { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .atvp-site b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .atvp-site small { font-size: 14px; color: var(--n-encre-2); }
+  .atvp-site .atvp-raison { margin-top: 6px; }
+  .atvp-inter { flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--n-carte-2); position: relative; transition: background .18s ease; }
+  .atvp-inter i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--n-encre-2); transition: transform .18s ease, background .18s ease; }
+  .atvp-inter.is-on { background: var(--n-encre); }
+  .atvp-inter.is-on i { transform: translateX(20px); background: var(--n-fond); }
+  .atvp-val { flex: 0 1 auto; min-width: 0; font-size: 15px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .atvp-val.is-fort { color: var(--n-encre); font-weight: 600; }
+  .atvp-rond { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; }
+  .atvp-rond.is-ok { background: var(--n-encre); color: var(--n-fond); }
+  .atvp-rond.is-cours { border: 2px solid var(--n-carte-2); border-top-color: var(--n-encre); animation: atvp-tourne 1s linear infinite; }
+  .atvp-rond.is-attente { border: 1.5px dashed var(--n-encre-3); }
+  @keyframes atvp-tourne { to { transform: rotate(360deg); } }
+  .atvp-geste { flex: none; min-height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: var(--n-encre); color: var(--n-fond); font: 600 15px/1 var(--n-police); cursor: pointer; }
+  .atvp-geste:disabled { opacity: .45; cursor: default; }
+  .atvp-lien { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: transparent; color: var(--n-encre-2); font: 600 14px/44px var(--n-police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .atvp-pied-ordi { display: flex; justify-content: flex-end; margin-top: 22px; }
+  .atvp-cherche { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 0 14px; font: 15px var(--n-police); margin: 8px 0; }
+  .atvp-texte { display: grid; gap: 10px; margin-top: 8px; }
+  .atvp-texte input, .atvp-texte textarea { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 10px 14px; font: 15px var(--n-police); }
+  .atvp-texte .atvp-geste { justify-self: end; }
+  .atvp-cherche:focus-visible, .atvp-texte input:focus-visible, .atvp-texte textarea:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+  [data-atv-ordi="1"] .atvp-tuiles { grid-template-columns: repeat(4, 1fr); }
+  /* Le compte (src/natif/CompteV4.jsx) : la photo ronde, l'initiale à défaut (place fixe : rien ne bouge), la pastille du site. */
+  .n-v4-compte { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
+  .n-v4-av { position: relative; flex: none; display: grid; place-items: center; width: var(--v4-av, 28px); height: var(--v4-av, 28px); border-radius: 50%; background: var(--n-carte-2); }
+  .n-v4-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .n-v4-av b { font: 600 calc(var(--v4-av, 28px) * .42)/1 var(--n-police); color: var(--n-encre-2); }
+  .n-v4-av-site { position: absolute; right: -3px; bottom: -3px; min-width: 18px; height: 18px; padding: 0 3px; box-sizing: border-box; border-radius: 9px; background: var(--n-fond); color: var(--n-encre-2); font: 700 9px/18px var(--n-police); font-style: normal; text-align: center; }
+  .n-v4-compte-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/20px var(--n-police); color: var(--n-encre); }
+  @media (prefers-reduced-motion: reduce) {
+    .atv-trame i, .atv-feuille, .atv-guide { animation: none; }
+    .atvp-rond.is-cours { animation: none; }
+    .atvp-inter, .atvp-inter i { transition: none; }
+    .atv-bande-place, .atv-progres i { transition: none; }
+  }
+}
+
+/* ── (10 déc., v4 « plus-photos » — Julien : « Fais un meilleur design pour le plus, quand on ajoute des photos ») ──────────────
+   Chaque photo dit son état À SA PLACE (rien ne bouge) : anneau pendant la mise au format, « Pas lue » + réessayer ; la grande photo
+   porte « Reprendre » (l'appareil, à la même place) et « Retirer » ; vide, elle dit quoi faire. Jetons v4 (--n-v3-*), 44 px au doigt,
+   le doigt qui appuie voit la pression (scale .97, 100 ms), une photo tirée se soulève. Mouvement réduit : l'anneau ne tourne pas. */
+@layer vrm-natif {
+  .atv-grande { position: relative; }
+  .atv-grande-vide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; }
+  .atv-grande-vide-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px; background: var(--n-v3-surface-2, var(--n-carte-2)); color: var(--n-v3-encre, var(--n-encre)); }
+  .atv-grande-vide b { font: 700 20px/26px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }
+  .atv-grande-vide small { max-width: 260px; font: 400 14px/19px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+  .atv-grande[data-atv-grande-etat="file"] img { filter: saturate(.6) brightness(.8); transition: filter .2s cubic-bezier(.23, 1, .32, 1); }
+  .atv-grande-gestes { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; }
+  .atv-grande-geste { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgb(11 11 13 / .72); color: #F5F5F7; font: 600 14px/1 var(--n-police); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform .1s cubic-bezier(.23, 1, .32, 1);
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .atv-grande-geste:active { transform: scale(.97); }
+  .atv-grande-geste:focus-within, .atv-grande-geste:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
+  .atv-grande-rate { position: absolute; inset: auto 12px 68px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 16px;
+    background: var(--n-v3-surface, var(--n-carte)); color: var(--n-v3-encre, var(--n-encre)); font: 600 15px/1 var(--n-police); cursor: pointer; }
+  .atv-grande-rate:active { transform: scale(.97); }
+  .atv-bande-photo { transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .16s ease; }
+  .atv-bande-photo:active { transform: scale(.97); }
+  .atv-bande-place.is-tiree .atv-bande-photo { box-shadow: 0 10px 24px rgb(0 0 0 / .35), 0 0 0 2px var(--n-v3-encre, var(--n-encre)); }
+  .atv-couv { font-size: 10px; line-height: 14px; padding: 2px 0; letter-spacing: .1px; background: rgb(11 11 13 / .66); color: #F5F5F7; }
+  .atv-etat { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .atv-etat-file { background: rgb(11 11 13 / .38); }
+  .atv-etat-file i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgb(245 245 247 / .28); border-top-color: #F5F5F7; animation: atv-tourne .8s linear infinite; }
+  .atv-etat-erreur { background: rgb(11 11 13 / .62); color: #F5F5F7; }
+  .atv-bande-plus { border: 0; background: var(--n-v3-surface, var(--n-carte)); color: var(--n-v3-encre, var(--n-encre)); transition: transform .1s cubic-bezier(.23, 1, .32, 1); }
+  .atv-bande-plus:active { transform: scale(.97); }
+  @keyframes atv-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .atv-etat-file i { animation: none; border-top-color: rgb(245 245 247 / .28); border-color: #F5F5F7; opacity: .6; }
+    .atv-grande-geste, .atv-bande-photo, .atv-bande-plus { transition: none; }
+    .atv-grande-geste:active, .atv-bande-photo:active, .atv-bande-plus:active, .atv-grande-rate:active { transform: none; }
+  }
+}

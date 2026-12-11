@@ -398,7 +398,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     dit(/const m = \(MOTS\[cle \+ '_art'\] && horsSneakers\(\) \? MOTS\[cle \+ '_art'\] : null\) \|\| MOTS\[cle\];/.test(ui) && /VRM_MOTS\.vend\(\) !== 'sneakers'/.test(ui)
       && /const m = \(hors && MOTS\[cle \+ '_art'\]\) \|\| MOTS\[cle\];/.test(dep), 'B12 extension : T() (vrm-ui.js, vrm-depot.js) prend `cle_art` hors Sneakers (`VRM_MOTS.vend()`)');
   }
-  const aide = lire(racine, 'src/composants/AideEcran.jsx');
+  const aide = lire(racine, 'src/composants/AideEcranFeuille.jsx');   // (10 déc.) la feuille du « ? », à la demande
   dit(/phraseVendeur\(e, vend\)/.test(aide) && /phraseVendeur\(qq, vend\)/.test(aide) && /phraseVendeur\(r, vend\)/.test(aide), 'B2 l’aide du « ? » (étapes, questions, réponses) passe par `phraseVendeur`');
   try {
     const AE = await imp(racine, 'src/aideEcrans.js'), ET = await imp(racine, 'src/aideEtapes.js');
@@ -432,7 +432,7 @@ const MUTATIONS = [
   ['src/ecrans/Comptabilite.jsx', 'un texte remis en « paire »', '`${motsVendeur().Aucune} à baisser`', "'Aucune paire à baisser'"],
   ['src/ecrans/Comptabilite.jsx', 'un texte remis en « paire » (JSX)', '>Régler par {motsVendeur().nom}, voir l’historique ›</button>', '>Régler par paire, voir l’historique ›</button>'],
   ['src/aTrancher.js', 'une règle pure remise en « paire »', "get 'numeros-double'() { return `N° portés par deux ${motsVendeur().noms}`; },", "'numeros-double': 'N° portés par deux paires',"],
-  ['src/composants/AideEcran.jsx', 'l’aide ne passe plus par phraseVendeur', 'pourVendeur(phraseVendeur(r, vend), vend)', 'pourVendeur(r, vend)'],
+  ['src/composants/AideEcranFeuille.jsx', 'l’aide ne passe plus par phraseVendeur', 'pourVendeur(phraseVendeur(r, vend), vend)', 'pourVendeur(r, vend)'],
   ['src/profilVendeur.js', 'une phrase d’aide sans version article', "  'Range chaque paire là où VRM l’indique.': 'Range chaque article là où VRM l’indique.',\n", ''],
   ['api/_lib/bilan-semaine.js', 'Ma semaine ignore le mot', '${b.dorment.n > 1 ? mots.noms : mots.nom} en ligne', '${b.dorment.n > 1 ? \'paires\' : \'paire\'} en ligne'],
   ['api/ship-reminders.js', 'Ma semaine ne lit plus vrm_je_vends', 'const MAIN_BILAN = [MAIN_MOTS, ', 'const MAIN_BILAN = ['],

@@ -209,44 +209,62 @@
   .fav .gestes .vu-btn svg { flex: none; }
   .fav .gestes.seul { grid-template-columns: 1fr; }
   /* ══ 5.551 (Julien, 5 déc. : « les visuels de l'animation où les actions sont faites, c'est pas ouf ») ══════════════════
-     L'écran plein prend le GRIS DE L'APP quel que soit le réglage du système (fond #22262B, plaques #2E3339, touches #383E45,
-     filets #474E56) : jamais la carte blanche ni le bouton noir. Aucun plein : « Tout arrêter » est une touche grise bien
+     L'écran plein prend le GRIS DE L'APP quel que soit le réglage du système (fond #0B0B0D, plaques #17171A, touches #202024,
+     filets #26262B) : jamais la carte blanche ni le bouton noir. Aucun plein : « Tout arrêter » est une touche grise bien
      marquée. La progression se lit en SEGMENTS (un par article, ≤ 30), l'état de chaque ligne a SA forme (en attente : un
      rond vide ; en cours : un anneau qui tourne ; envoyé : ✓ ; à vérifier / pas envoyé : « ! »). Rendu seulement : aucune
      garde, aucun plafond, aucune file ne change. « Réduire les animations » : rien ne bouge. */
-  .boite.vu-coque { background: var(--n-fond, #22262B); border: 1px solid var(--n-bord, #474E56); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .7); }
-  .vu-btn.vu-arret { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 650; }
-  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #474E56); }
-  .gestes .vu-sec, .pastille .vu-sec { background: var(--n-carte, #2E3339); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-trait, #3B4148); }
-  .photo img, .photo .ph, .fav-cours .photo img, .fav-cours .photo .ph { background: var(--n-carte, #2E3339); box-shadow: inset 0 0 0 1px var(--n-trait, #3B4148); }
+  .boite.vu-coque { background: var(--n-fond, #0B0B0D); border: 1px solid var(--n-bord, #26262B); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .7); }
+  .vu-btn.vu-arret { background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); font-weight: 650; }
+  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #26262B); }
+  .gestes .vu-sec, .pastille .vu-sec { background: var(--n-carte, #17171A); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px var(--n-trait, #26262B); }
+  .photo img, .photo .ph, .fav-cours .photo img, .fav-cours .photo .ph { background: var(--n-carte, #17171A); box-shadow: inset 0 0 0 1px var(--n-trait, #26262B); }
   .segs { display: flex; gap: 3px; height: 8px; margin-top: 4px; }
-  .segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #383E45); }
-  .segs i[data-s="fait"] { background: var(--n-encre, #F1F4F2); }
-  .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F1F4F2) 0 40%, var(--n-carte-2, #383E45) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
+  .segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #202024); }
+  .segs i[data-s="fait"] { background: var(--n-encre, #F5F5F7); }
+  .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
   @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
   .droite .vu-segs { width: 100%; justify-self: stretch; }
   .segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
   .droite, .fav-prog { position: relative; }
   .file { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .file li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; }
-  .file img, .file .ph { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: var(--n-carte, #2E3339); }
+  .file img, .file .ph { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: var(--n-carte, #17171A); }
   .file .mt { min-width: 0; font: 500 14px/1.3 var(--vu-police); color: var(--vu-sur); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fav-e, .etat { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--vu-police); white-space: nowrap;
-    background: transparent; color: var(--n-encre-2, #A8B1AC); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); }
+    background: transparent; color: var(--n-encre-2, #8E8E95); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); }
   .fav-e::before, .etat::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor; }
-  .fav-e[data-e="cours"], .etat[data-e="cours"] { background: var(--n-encre, #F1F4F2); color: var(--n-fond, #22262B); box-shadow: none; }
+  .fav-e[data-e="cours"], .etat[data-e="cours"] { background: var(--n-encre, #F5F5F7); color: var(--n-fond, #0B0B0D); box-shadow: none; }
   .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { box-shadow: none; border: 2px solid currentColor; border-right-color: transparent; width: 8px; height: 8px; animation: vu-tourne .8s linear infinite; }
   @keyframes vu-tourne { to { transform: rotate(360deg); } }
-  .fav-e[data-e="envoye"] { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: none; }
+  .fav-e[data-e="envoye"] { background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); box-shadow: none; }
   .fav-e[data-e="envoye"]::before { display: none; }
-  .fav-e[data-e="verifier"], .fav-e[data-e="pas"], .fav-e[data-e="saute"], .fav-e[data-e="pause"] { background: rgb(244 244 245 / .10); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px rgb(244 244 245 / .24); }
+  .fav-e[data-e="verifier"], .fav-e[data-e="pas"], .fav-e[data-e="saute"], .fav-e[data-e="pause"] { background: rgb(244 244 245 / .10); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px rgb(244 244 245 / .24); }
   .fav-e[data-e="verifier"]::before, .fav-e[data-e="pas"]::before, .fav-e[data-e="saute"]::before { content: '!'; box-shadow: none; width: auto; height: auto; font: 800 12px/1 var(--vu-police); }
   /* 5.554 (Julien, 5 déc. : « ! Sauté » pour un acheteur déjà contacté) : « Déjà contacté » est un fait calme, pas une alerte —
      la pastille neutre (contour fin, une bulle de conversation), jamais le « ! » ni le fond d'alerte. */
-  .fav-e[data-e="deja"] { background: transparent; color: var(--n-encre-2, #A8B1AC); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 500; }
+  .fav-e[data-e="deja"] { background: transparent; color: var(--n-encre-2, #8E8E95); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); font-weight: 500; }
   .fav-e[data-e="deja"]::before { content: ''; width: 11px; height: 9px; border-radius: 3px 3px 3px 1px; box-shadow: inset 0 0 0 1.5px currentColor; }
   .fav-e[data-e="annule"]::before { content: '×'; box-shadow: none; width: auto; height: auto; font: 700 13px/1 var(--vu-police); }
-  .fav-l[data-e="cours"] { background: var(--n-carte, #2E3339); border-radius: 12px; padding-inline: 8px; }
+  .fav-l[data-e="cours"] { background: var(--n-carte, #17171A); border-radius: 12px; padding-inline: 8px; }
+  /* 5.583 (Julien, 8 déc. : « sobre, pas de texte ») : l'état d'une ligne est UNE icône (le mot reste pour le lecteur d'écran et
+     au survol) ; « Envoyé » est la coche FORTE avec son heure, « Déjà contacté » la coche GRISE discrète ; ⟳ à vérifier, ⏸ en
+     pause, ✕ pas parti. Toucher la ligne montre la raison (une ligne). */
+  .fav-e .lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fav-e { min-width: 26px; justify-content: center; padding: 0 8px; }
+  .fav-e[data-e="envoye"]::before { display: inline; content: '✓'; box-shadow: none; width: auto; height: auto; font: 800 13px/1 var(--vu-police); }
+  .fav-e[data-e="envoye"] .h { font: 600 12px/1 var(--vu-police); font-variant-numeric: tabular-nums; }
+  .fav-e[data-e="deja"] { box-shadow: none; background: rgb(244 244 245 / .06); padding: 0; width: 26px; }
+  .fav-e[data-e="deja"]::before { content: '✓'; width: auto; height: auto; border-radius: 0; box-shadow: none; font: 600 12px/1 var(--vu-police); opacity: .7; }
+  .fav-e[data-e="verifier"]::before { content: '⟳'; font: 700 13px/1 var(--vu-police); }
+  .fav-e[data-e="pas"]::before { content: '✕'; font: 700 11px/1 var(--vu-police); }
+  .fav-e[data-e="saute"]::before { content: '↷'; font: 700 12px/1 var(--vu-police); }
+  .fav-e[data-e="pause"]::before { content: '⏸'; box-shadow: none; width: auto; height: auto; font: 600 11px/1 var(--vu-police); }
+  .fav-e[data-e="attente"] { box-shadow: none; padding: 0; width: 26px; }
+  .fav-l { cursor: pointer; }
+  .fav-l .lr { display: none; }
+  .fav-l[data-ouvert] .lr { display: block; }
+  .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #8E8E95); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
@@ -255,7 +273,7 @@
   const accrocher = () => { try { if (!hote.isConnected) (document.documentElement || document.body).appendChild(hote); } catch (_) {} };
   accrocher();
 
-  let arretA = 0, action = null, reduit = false, num = '', numPour = '', minuteur = null, finA = 0, arretDemande = false, vintedParle = '';
+  let arretA = 0, action = null, reduit = false, pauseOuverte = '', num = '', numPour = '', minuteur = null, finA = 0, arretDemande = false, vintedParle = '';
   // 5.407 (Julien : « l'affichage qui bloque de l'extension disparaît 1 s ») : UNE action = UN lot
   // (`lot` : sorte, compte, début) ; l'écran reste posé du « Confirmer l'envoi » à la fin, l'arrêt ou
   // « Réduire ». Ce qui le faisait tomber, et ce qui le tient maintenant :
@@ -548,13 +566,15 @@
     }
     return out;
   }
+  const favOuverts = new Set();   // 5.583 : les lignes touchées (la raison montrée), gardées d'un rendu à l'autre
   function favLigneHtml(g) {
     const x = g.x, e = g.e;
-    const raison = x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause', 'deja'].includes(e) ? T('fa_r_' + x.r) : '';
+    const raison = e === 'deja' ? T('fa_l_deja') : x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
     const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
-    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}">${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
+    const lab = T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e);
+    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}"${favOuverts.has(String(x.id || '')) ? ' data-ouvert' : ''}>${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
       + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
-      + `<span class="fav-e" data-e="${e}">${e === 'envoye' ? '<span aria-hidden="true">✓</span>' : ''}${esc(T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e))}</span></li>`;
+      + `<span class="fav-e" data-e="${e}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img">${e === 'envoye' && Number(x.at) > 0 ? `<span class="h" aria-hidden="true">${esc(hm(Number(x.at)))}</span>` : ''}<span class="lab">${esc(lab)}</span></span></li>`;
   }
   // ⚠️ 5.517 (Julien, 3 déc., capture : une vignette grise vide et « Article » pendant l'arrêt) : l'article montré est celui que le
   //    fond a posé (`a.item`) s'il est CONNU (titre ou photo) ; sinon celui de la rangée en cours, puis de la première qui attend
@@ -567,6 +587,13 @@
   }
   // La fin, dite selon SA cause (jamais « terminé » pour un arrêt).
   const finTitreFav = (a) => { const r = String((a.fin && a.fin.raison) || 'fini'); return r === 'fini' ? 'fa_fin' : r === 'arret' || r === 'tout_arrete' ? 'fa_fin_arret' : r === 'travail_ferme' ? 'fa_fin_onglet' : 'fa_fin_interrompu'; };
+  // 5.583 (Julien, 8 déc. : « l'envoi automatique mieux ») : le reste et l'heure de fin ESTIMÉE (publiés par le fond), en chiffres.
+  function finEstHtml(a) {
+    const n = Number(a && a.reste), t = Number(a && a.finEstimee);
+    if (!(n > 0) || !(t > Date.now() - 60000)) return '';
+    const lab = T('fa_reste_fin', { n, h: hm(t) });
+    return `<span class="fc-fin" data-fav-reste="${n}" data-fav-fin-estimee="${t}" title="${esc(lab)}" aria-label="${esc(lab)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span aria-hidden="true">${n} · ~${esc(hm(t))}</span></span>`;
+  }
   function favHtml(a, fin) {
     const l = favLignes(a), c = favCompte(l), it = favArticle(a, l), total = l.length, enPause = !fin && !!pauseDe(a);
     const faits = c.envoye + c.deja + c.saute + c.pas + c.verifier, pc = total ? 100 * faits / total : 0;
@@ -593,7 +620,7 @@
       : parAutre ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
       + favCoursHtml(a, it)
-      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
+      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${finEstHtml(a)}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
       + `<div data-essai-zone>${essaiHtml(a)}</div>`
       + `<div class="gestes${gestes ? '' : ' seul'}">${gestes}<button class="vu-btn vu-sec" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button></div>`
       + `</div></div>`;   // 5.554 (« même pas de texte explicatif ») : plus de phrase « La page Vinted est bloquée… » en pied
@@ -621,6 +648,7 @@
     try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
     minuter();
     brancher();
+    racine.querySelectorAll('.fav-l[data-fav-ligne]').forEach((li) => li.addEventListener('click', () => { const id = li.getAttribute('data-fav-ligne') || ''; if (favOuverts.has(id)) { favOuverts.delete(id); li.removeAttribute('data-ouvert'); } else { favOuverts.add(id); li.setAttribute('data-ouvert', ''); } }));
     const fe = racine.querySelector('[data-fav-fermer]');
     if (fe) fe.addEventListener('click', () => { favFerme = lot; try { sessionStorage.setItem('vrm_fav_ferme', lot); } catch (_) {} action = null; finA = 0; reduit = false; rendre(); });
     const rp = racine.querySelector('[data-fav-reprendre]');
@@ -671,6 +699,7 @@
     }
     racine.removeAttribute('data-h');
     hote.removeAttribute('data-cote-bas');   // 5.410.5 : plus de bandeau en haut
+    hote.removeAttribute('data-pause-note');   // 5.583 : posé seulement pendant la petite note de pause (lu par le banc)
     // 5.423 (`modifavantapres`) : l'APRÈS — le bilan de la série reste jusqu'à SON « Fermer » (ou la prochaine annonce).
     if (bilanVu(a)) {
       if (fermeDebut && Number(a.modif.debut) === fermeDebut) { clearInterval(minuteur); minuteur = null; vue = 'ferme'; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }
@@ -687,6 +716,23 @@
       poser(`<div class="voile sort" data-action-fin="${esc((a.fin && a.fin.raison) || 'fini')}"><div class="boite vu-coque fini" role="status"><div class="coche" aria-hidden="true">${arret ? '■' : '✓'}</div><div class="quoi">${esc(arret ? T('a_arrete') : T('a_fini'))}</div><div class="suite">${esc(nom)} · ${esc(compte(a))}</div></div></div>`);
       return;
     }
+    // <pause-note-regle> 5.583 (Julien, 8 déc. : l'écran noir pendant « Pause Vinted · 403 ») : pendant une pause posée par Vinted
+    //   (429/403, `attente: 'pause'`) RIEN ne part ⇒ la page lui est RENDUE : une petite note (« ⏸ Pause Vinted · 403 · Reprise
+    //   15:11 »), jamais l'écran plein qui couvre sa boîte. « Agrandir » la rouvre pour CETTE pause seulement.
+    const pauseVinted = a.attente === 'pause' ? 'p' + String(Number(a.pauseVintedJusqua) || 0) : '';
+    if (pauseVinted && pauseOuverte !== pauseVinted) {
+      deverrouiller(); gel(false);
+      const c = a.pauseVintedCause && typeof a.pauseVintedCause === 'object' ? a.pauseVintedCause : {};
+      const j = Number(a.pauseVintedJusqua) || 0;
+      const t = [T('fp_t_vinted'), Number(c.statut) > 0 ? String(Number(c.statut)) : '', j > Date.now() ? T('fp_s_h', { h: hm(j) }) : T('fp_reprise')].filter(Boolean).join(' · ');
+      hote.setAttribute('data-pause-note', String(Number(c.statut) || 0));
+      if (vue === 'note-pause' && !neuf) { const el = racine.querySelector('.pastille .t'); if (el && el.textContent !== t) el.textContent = t; return; }
+      vue = 'note-pause'; lotVu = lot; hote.setAttribute('data-pause-note', String(Number(c.statut) || 0));
+      poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-pause-note="${esc(String(Number(c.statut) || 0))}"><span aria-hidden="true">⏸</span><span class="t">${esc(t)}</span><button class="vu-btn vu-arret" data-agrandir data-pause-ouvrir="${esc(pauseVinted)}">${esc(T('a_agrandir'))}</button></div>`);
+      brancher();
+      return;
+    }
+    // </pause-note-regle>
     if (reduit) {
       deverrouiller(); gel(false);
       const t = `${nom} · ${compte(a)}`;
@@ -815,7 +861,7 @@
       try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'fileGeste', quoi: 'pause' }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) pauseEnVol = false; lireFilePause(); racine.removeAttribute('data-hb'); rendre(); }); } catch (_) { pauseEnVol = false; }
     }));
     const r = racine.querySelector('[data-reduire]'); if (r) r.addEventListener('click', () => { reduit = true; rendre(); });
-    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { reduit = false; vue = ''; rendre(); });
+    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { reduit = false; vue = ''; pauseOuverte = g.getAttribute('data-pause-ouvrir') || pauseOuverte; rendre(); });
   }
   // Le N° de l'article en cours : la règle des numéros de la page (le compte de l'onglet seul).
   function chercherNum(id) {
@@ -823,7 +869,7 @@
     numPour = id; num = '';
     try { chrome.runtime.sendMessage({ action: 'numeros', items: [id] }, (r) => { void chrome.runtime.lastError; const v = r && r.ok && r.items && r.items[id]; num = v ? String(v.numero || v.num || v) : ''; if (num && !/^[\w-]{1,12}$/.test(num)) num = ''; if (action) rendre(); }); } catch (_) {}
   }
-  const FRAIS_MS = 3 * 60000;
+  const FRAIS_MS = 3 * 60000, MUET_MS = 60000;
   // Ce que dit un état (réponse du fond, ou relu dans chrome.storage.local quand le fond ne répond pas).
   let lotModif = '';
   function appliquer(a, sur) {
@@ -858,7 +904,8 @@
         void chrome.runtime.lastError;
         const a = g && g.vrmActionEnCours;
         if (!a || a.v !== 1 || String(a.uid) !== String(action.uid)) return;
-        const frais = Date.now() - Number(a.maj || 0) < FRAIS_MS;
+        // 5.583 : la règle du fond (`actionVivante`) : un geste « en cours » sans pouls depuis 60 s est mort ; sinon 3 min.
+        const frais = Date.now() - Number(a.maj || 0) < (a.enCours === true ? MUET_MS : FRAIS_MS);
         appliquer(Object.assign({}, a, { actif: a.actif === true && frais }), true);
       });
     } catch (_) {}
@@ -894,4 +941,7 @@
   setTimeout(() => { if (vue !== 'plein') gel(false); }, 4000);
   lire(); lireFilePause();
   globalThis.__vrmActionLire = lire;
+  // 5.565 (revue des pastilles) : une action VRM tourne-t-elle sur CET onglet (lecture seule) ? La pastille de vérification
+  //    de vrm-badge.js ne parle que dans ce cas (une vérification de sa navigation ordinaire ne concerne pas VRM).
+  globalThis.__vrmActionActive = () => !!(action && action.actif === true);
 })();

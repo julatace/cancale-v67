@@ -1,0 +1,32 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// LES LIGNES DU RELEVÉ DE VENTES (`vrm_stats_ventes`), une règle (9 déc., lot ebay-chiffres)
+// ═══════════════════════════════════════════════════════════════════════════
+// Déplacé TEL QUEL de src/ecrans/Stats.jsx (useReleveStats) : Statistiques et « Ce qui part vite sur eBay »
+// (src/ebay/ChiffresEbay.jsx) lisent les MÊMES lignes — jamais deux copies d'une notion (CLAUDE.md §5, §11).
+// Chaque vente du relevé → { plateforme, compte, id, ts, eur, achat, frais, titre, marque, taille, modele, marqueLue,
+// modeleSur, enLigne } ; la date de mise en ligne de l'annonce est reliée par SA transaction (Vinted) ou par
+// l'identifiant que la vente porte (Leboncoin, Vestiaire : src/delaisSites.js) — jamais par le titre.
+// Pur : `clesVenteStats` et `dateMiseEnLigneMs` (App.jsx) arrivent en paramètres.
+// ═══════════════════════════════════════════════════════════════════════════
+import { modeleSur, eclaterReleveLots } from './ceQuiRapporte.js';
+
+export function lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs }) {
+  if (!releve) return null;
+  const x = extras || {};
+  const da = autres && autres.dates ? autres.dates : { lbc: null, vc: null };
+  // (11 nov., lot ventes-lot) Une vente en lot : une ligne par article, à SA part du prix et avec
+  // SON annonce (src/ceQuiRapporte.js `eclaterReleveLots`).
+  return eclaterReleveLots(releve.l).map((r) => {
+    const [plateforme, compte, id, ts, eur, achat, frais, titre] = r;
+    const itemLot = typeof r[10] === 'string' && r[10] ? r[10] : null;
+    const t = plateforme === 'Vinted' && x.txn && id ? x.txn[String(id)] : null;
+    const it = itemLot ? (x.items ? x.items[itemLot] || null : null) : (t && t.item && x.items ? x.items[t.item] : null);
+    if (plateforme === 'Leboncoin' || plateforme === 'Vestiaire') {
+      const src = plateforme === 'Leboncoin' ? da.lbc : da.vc;
+      const k = String(id || '');
+      const t2 = titre || (src && src.titres[k]) || '';
+      return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marqueLue: '', modeleSur: modeleSur('', t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null };
+    }
+    return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
+  });
+}

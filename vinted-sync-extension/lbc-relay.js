@@ -114,7 +114,7 @@
       }),
     }),configurable:false,writable:false});
   }catch(_){}
-  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.582.0',capteurVersion});}catch(_){}};
+  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.598.0',capteurVersion});}catch(_){}};
   diagnostic(false);
   // Enregistrer l'identité avant de traiter les annonces arrivées ensuite.
   const file=[];let enCours=false,tailleFile=0,identiteRefusee=false;
@@ -192,6 +192,7 @@
     else if(d.kind==='lbcblocage'){signaler(d.raison==='taille'?'taille':null);}
     // 5.537 (parité) : la note d'une personne, tes avis (des nombres), les numéros d'une conversation — liste blanche.
     else if (d.kind === 'lbcprofil' && /^[0-9a-f-]{36}$/i.test(String(d.uuid || ''))) { const nb = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null); try { transmettre({ from: 'cancale-lbc', action: 'lbcProfil', uuid: String(d.uuid).toLowerCase(), overall: nb(d.overall), n: nb(d.n), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 60).map((c) => String(c).slice(0, 80)), moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
+    else if (d.kind === 'lbcavatar' && /^[0-9a-f-]{36}$/i.test(String(d.uuid || '')) && /^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\/[^\s"'<>\\]{1,400}$/i.test(String(d.url || ''))) { try { transmettre({ from: 'cancale-lbc', action: 'lbcAvatar', uuid: String(d.uuid).toLowerCase(), url: String(d.url), moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }   // 5.586 : la photo de profil du compte de l'onglet
     else if (d.kind === 'lbcavis' && /^[0-9a-f-]{36}$/i.test(String(d.uuid || ''))) { try { transmettre({ from: 'cancale-lbc', action: 'lbcAvis', uuid: String(d.uuid).toLowerCase(), scores: (Array.isArray(d.scores) ? d.scores : []).slice(0, 60).filter((x) => typeof x === 'number' && Number.isFinite(x)), total: typeof d.total === 'number' && Number.isFinite(d.total) ? d.total : null, moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
     else if (d.kind === 'lbcconvtx' && /^[\w-]{3,64}$/.test(String(d.conv || ''))) { try { transmettre({ from: 'cancale-lbc', action: 'lbcConvTx', conv: String(d.conv), item: /^\d{5,15}$/.test(String(d.item || '')) ? String(d.item) : '', tx: (Array.isArray(d.tx) ? d.tx : []).slice(0, 40).map(String).filter((x) => /^\d{6,15}$/.test(x)), moi: /^[0-9a-f-]{36}$/i.test(String(d.moi || '')) ? String(d.moi).toLowerCase() : '' }); } catch (_) {} }
     else if (d.kind === 'lbcpaths' && d.paths) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcPaths', paths: d.paths, url: location.href }); } catch (_) {} }

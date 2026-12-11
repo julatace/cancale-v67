@@ -4,7 +4,7 @@
 // couleur criarde ; un site sans compte relié est grisé « pas relié ». Rien n'est écrit, rien n'est
 // publié : c'est une calculette, son clic reste sur « Publier ailleurs ».
 import React from 'react';
-import { tr, monnaie } from './i18n/index.js';
+import { tr, monnaie, date as dateTr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import MarquePlateforme from './plateformes/Marque.jsx';
 import { ouVendre, centimesPrix, SOURCES_FRAIS, SEUIL_TAUX } from './ouVendre.js';
@@ -36,7 +36,8 @@ export function sousLigne(l) {
 }
 
 // prixDepart : en euros (nombre ou texte) ou null ; sites : { [site]: { relie, frais } } (la coque les lit).
-export default function OuVendre({ prixDepart = null, sites }) {
+// (9 déc., lot ebay-chiffres) `sansTitre` : le titre est posé par l'écran (eBay → Chiffres) ; le nom reste au lecteur d'écran.
+export default function OuVendre({ prixDepart = null, sites, sansTitre = false }) {
   useLangue();
   const [saisie, setSaisie] = React.useState(() => (prixDepart == null || prixDepart === '' ? '' : String(prixDepart).replace('.', ',')));
   // Le prix de la fiche arrive après sa lecture : il remplit le champ tant qu'il n'a rien tapé.
@@ -48,7 +49,7 @@ export default function OuVendre({ prixDepart = null, sites }) {
   return (
     <section className="vrm-ov" data-ou-vendre="" data-ou-vendre-prix={cPrix == null ? '' : String(cPrix)} data-ou-vendre-meilleurs={R.meilleurs.join(',')} data-ou-vendre-partiel={R.partiel ? '1' : '0'} aria-labelledby={id + '-t'}>
       <div className="vrm-ov-tete">
-        <h3 className="vrm-ov-titre" id={id + '-t'}>{tr('ov.titre')}</h3>
+        <h3 className={'vrm-ov-titre' + (sansTitre ? ' vrm-ov-sr' : '')} id={id + '-t'}>{tr('ov.titre')}</h3>
         <label className="vrm-ov-prix" htmlFor={id}>
           <span className="vrm-ov-prix-l">{tr('ov.prix')}</span>
           <input id={id} className="vrm-ov-champ" data-ou-vendre-saisie="" type="text" inputMode="decimal" autoComplete="off" value={saisie} placeholder="—"
@@ -73,12 +74,14 @@ export default function OuVendre({ prixDepart = null, sites }) {
         ))}
       </ul>
       {R.partiel && R.meilleurs.length ? <p className="vrm-ov-note" data-ou-vendre-note="">{tr('ov.parmiConnus')}</p> : null}
+      {/* (9 déc., lot ebay-chiffres) Le port : payé par l'acheteur sur les quatre sites (eBay : CLAUDE.md §2.8) — il n'entre dans aucun montant. */}
+      <p className="vrm-ov-note" data-ou-vendre-port="">{tr('ov.portPartout')}</p>
       <details className="vrm-ov-sources" data-ou-vendre-sources="">
         <summary>{tr('ov.sources')}</summary>
         <p>{tr('ov.sourcesTexte')}</p>
         <ul role="list">
           {Object.keys(SOURCES_FRAIS).map((s) => SOURCES_FRAIS[s].map((x, i) => (
-            <li key={s + i}>{x.url ? <a href={x.url} target="_blank" rel="noreferrer">{x.titre}</a> : <span>{x.titre}</span>}</li>
+            <li key={s + i}>{x.url ? <a href={x.url} target="_blank" rel="noreferrer">{x.titre}</a> : <span>{x.titre}</span>}{x.releve ? <span className="vrm-ov-releve" data-ou-vendre-releve={x.releve}> · {tr('ov.releveLe', { date: dateTr(x.releve + 'T12:00:00Z', { day: 'numeric', month: 'long', year: 'numeric' }) })}</span> : null}</li>
           )))}
         </ul>
       </details>

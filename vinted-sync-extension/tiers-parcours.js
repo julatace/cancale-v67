@@ -88,7 +88,7 @@
         voile = document.createElement('div');
         voile.setAttribute('data-vrm-parcours', 'voile');
         voile.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(28,28,32,.55);display:flex;align-items:flex-end;justify-content:center;pointer-events:auto;font:15px/1.4 system-ui,sans-serif';
-        voile.innerHTML = '<div style="margin:0 16px 24px;max-width:520px;width:100%;background:#2A2A2F;color:#fff;border-radius:16px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><b data-vrm-parcours="texte" style="flex:1 1 100%"></b><small data-vrm-parcours="note" style="flex:1 1 100%;opacity:.8"></small><button type="button" data-vrm-parcours="pause" style="min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #888;background:#3D4B5B;color:#fff"></button><button type="button" data-vrm-parcours="arreter" style="min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #888;background:transparent;color:#fff"></button></div>';
+        voile.innerHTML = '<div style="margin:0 16px 24px;max-width:520px;width:100%;background:#17171A;color:#F5F5F7;border-radius:22px;padding:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><b data-vrm-parcours="texte" style="flex:1 1 100%"></b><small data-vrm-parcours="note" style="flex:1 1 100%;opacity:.8"></small><button type="button" data-vrm-parcours="pause" style="min-height:54px;padding:0 20px;border-radius:27px;border:0;background:#F5F5F7;color:#000;font-weight:600"></button><button type="button" data-vrm-parcours="arreter" style="min-height:54px;padding:0 20px;border-radius:27px;border:0;background:#202024;color:#F5F5F7;font-weight:600"></button></div>';
         (document.body || document.documentElement).appendChild(voile);
         voile.querySelector('[data-vrm-parcours="pause"]').addEventListener('click', async () => { const p = voile.getAttribute('data-etat') === 'pause'; await demander(p ? 'reprendre' : 'pause'); if (p) location.reload(); else poserVoile(T('tt_pc_pause'), 'pause'); });
         voile.querySelector('[data-vrm-parcours="arreter"]').addEventListener('click', async () => { await demander('arreter'); retirerVoile(); });
@@ -110,7 +110,7 @@
       if (!pastille) {
         pastille = document.createElement('div');
         pastille.setAttribute('data-vrm-parcours', 'pastille');
-        pastille.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483645;display:flex;gap:8px;align-items:center;padding:6px;border-radius:24px;background:#3D4B5B;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+        pastille.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483645;display:flex;gap:8px;align-items:center;padding:6px;border-radius:27px;background:#17171A;color:#F5F5F7;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)';
         (document.body || document.documentElement).appendChild(pastille);
       }
       const cle = etat + ':' + ((pc && pc.lus) || 0);

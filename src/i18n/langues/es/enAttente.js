@@ -317,4 +317,7 @@ export default {
   "eap.vue.original": "Original",
   "eap.garderOriginal": "Conservar el original",
   "eap.pqAuto": "VRM prepara cada foto añadida: una luz más justa, nada más — sin recorte, sin cambiar el fondo, colores naturales. Si el ajuste pudiera estropear la foto, no se hace. Se guarda el original.",
+  "ea.v3.n": "{n} en espera",
+  "ea.v3.bloque": "cuenta bloqueada",
+  "ea.v3.aConfirmer": "{n} por confirmar"
 };

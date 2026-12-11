@@ -99,7 +99,7 @@ function ListeAchats({ s, maintenant }) {
 // les explications dans « Comment c'est calculé » (les MÊMES phrases qu'avant, rien de supprimé). Aucun chiffre
 // n'est calculé ici : tout vient de `vrm_meilleures_sources` et de src/meilleuresSources.js.
 const premierePartie = (t) => String(t || '').split(' : ')[0];
-export default function MeilleuresSources({ owner = '', Retour = null, ici = 'argent' }) {
+export default function MeilleuresSources({ owner = '', Retour = null, ici = 'argent', titre = 'Tes meilleures sources' }) {
   const r = useMeilleures(owner);
   const [par, setPar] = useState('benefice');
   const [ouverte, setOuverte] = useState('');
@@ -136,7 +136,7 @@ export default function MeilleuresSources({ owner = '', Retour = null, ici = 'ar
   }
   const s = ouverte ? (r && r.sources.find((x) => x.cle === ouverte)) : null;
   return (
-    <Carte titre="Tes meilleures sources" className="vrm-ms-carte n-arg-ms"
+    <Carte titre={titre} className="vrm-ms-carte n-arg-ms"
       action={r && r.sources.length ? <AideArgent titre={tr('compta.commentCalcule')} attrs={{ 'data-ms-calcul': '' }}>
         <ul>
           {sources.map((x) => <li key={x.cle}><b>{x.libelle}</b> · {texteAttente(x)}</li>)}
