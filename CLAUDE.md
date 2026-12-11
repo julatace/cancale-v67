@@ -482,7 +482,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **11 déc. · Choisir les bordereaux (bordereaux-choix-11dec)** : un rond par vente d'« À envoyer » au téléphone ; bordereaux relus au retour sur l'app. `2026-12-11-choisir-bordereaux.md`. Geste : aucun.
+- **11 déc. · Choisir les bordereaux (bordereaux-choix-11dec)** : un rond par vente d'« À envoyer » au téléphone ; bordereaux relus au retour. `2026-12-11-choisir-bordereaux.md`. Geste : aucun.
 - **11 déc. · Cohérence des données (coherence-donnees)** : base mesurée (183 ventes « completed » anglaises hors du reçu ⇒ comptées ; 4 remboursées ⇒ « à vérifier »), garde `src/coherence/` (16 invariants, une ligne « à vérifier »), contrôle de nuit. `2026-12-11-coherence-donnees.md`. Geste : aucun.
 - **11 déc. · Vestiaire en entier (ext. 5.608.0)** : robot « Allumé sur Vestiaire Collective · pseudo », photo par `seller/stats`, carte du compte (infos, messages, offres, ventes, achats), achats `ots/orders`. `2026-12-11-vestiaire-tout.md`. Geste : installer 5.608.0, ouvrir « Mes ventes » et « Mes achats » sur Vestiaire.
 - **11 déc. · Factures Pro dès l'e-mail** : e-mail Vinted Pro SIGNÉ ⇒ facture envoyée sans app ni extension ; Automatique (défaut dès le 11 déc.) ou « Me demander » par compte. `2026-12-11-factures-pro.md`. Geste : aucun.
