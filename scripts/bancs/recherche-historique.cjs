@@ -240,6 +240,9 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         dit(!!vue && vue.dessus && vue.dansEcran, 'S1c la barre de série est visible, au-dessus de tout', JSON.stringify(vue));
         // S1d — la pastille « N changements en attente » (les écritures du banc restent en file) ne se pose JAMAIS sur la barre de
         // série : elle monte au-dessus d'elle (rouge avant, à 1512). Absente ⇒ rouge : le contrôle ne mesurerait rien.
+        // Les écritures du banc restent en file (réponse vide) : la pastille arrive au bout de quelques secondes — on l'attend.
+        await pg.waitForSelector('[data-file-envoi]', { timeout: 60000 }).catch(() => {});
+        await sansAnim(pg); await pg.waitForTimeout(400);
         const s1d = await pg.evaluate(() => { const p = document.querySelector('[data-file-envoi]'), bar = document.querySelector('[data-v2-serie]'); if (!p || !bar) return { p: !!p, bar: !!bar };
           const a = p.getBoundingClientRect(), b = bar.getBoundingClientRect(); const croise = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
           return { p: true, bar: true, croise, pastille: [Math.round(a.top), Math.round(a.bottom)], barre: [Math.round(b.top), Math.round(b.bottom)] }; });
