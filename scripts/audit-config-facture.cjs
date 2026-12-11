@@ -90,7 +90,7 @@ async function verifier(racine, { muet = false } = {}) {
   // ── V : ce qu'il vend ──
   const v1 = PV.reglageJeVendsDe(['sneakers'], '', 'X'), v2 = PV.reglageJeVendsDe(['sneakers', 'livres'], '', 'X'), v3 = PV.reglageJeVendsDe(['autre'], '  Vélos  ', 'X');
   const mot = (r) => PV.motsArticle(PV.jeVendsEffectif(r, { proprietaire: false }).vend).nom;
-  dit(v1.choix === 'sneakers' && mot(v1) === 'paire' && v2.choix === 'autre' && mot(v2) === 'article' && PV.champsFacultatifs(PV.jeVendsEffectif(v2, {}).vend) === true && PV.champsFacultatifs(PV.jeVendsEffectif(v1, {}).vend) === false, 'V1 « paire » (taille et marque jugées) SEULEMENT pour les sneakers seules ; sneakers + livres ⇒ « article »', [v1, v2]);
+  dit(v1.choix === 'sneakers' && mot(v1) === 'article' && v2.choix === 'autre' && mot(v2) === 'article' && PV.champsFacultatifs(PV.jeVendsEffectif(v2, {}).vend) === true && PV.champsFacultatifs(PV.jeVendsEffectif(v1, {}).vend) === false, 'V1 taille et marque jugées SEULEMENT pour les sneakers seules ; le mot est « article » pour tous (11 déc.)', [v1, v2]);
   dit(v3.autre === 'Vélos' && PV.reglageJeVendsDe([], '', 'X') === null && PV.reglageJeVendsDe(['livres'], 'pas lu', 'X').autre === undefined, 'V2 « Autre chose » garde son texte libre ; rien coché ⇒ rien à écrire', v3);
   dit(PV.lireReglageJeVends(v2).choix === 'autre' && PV.lireReglageJeVends({ choix: 'sneakers' }).choix === 'sneakers', 'V3 les lecteurs d’avant (`choix`) lisent toujours la même chose');
   dit(JSON.stringify(PV.categoriesAPreCocher({ choix: 'autre' })) === '["autre"]' && JSON.stringify(PV.categoriesAPreCocher({ choix: 'auto' })) === '[]' && JSON.stringify(PV.categoriesAPreCocher(v2)) === '["sneakers","livres"]', 'V4 pré-coché : ce qui est enregistré, jamais deviné');

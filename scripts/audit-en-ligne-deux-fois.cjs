@@ -186,7 +186,7 @@ if (arg.includes('--prouve')) {
       dit(/N°12 et N°40/.test(t.complet) && /alpha et beta/.test(t.complet) && /sur Vinted/.test(t.complet), 'l’infobulle dit tout : les deux N°, les deux comptes, Vinted', t.complet);
       dit(t.titre.length <= 26 && t.detail.length <= 30, 'titre et ligne courts (une ligne chacun à 390 px)', `${t.titre.length} / ${t.detail.length}`);
       const t2 = R.texteCarte([g1, { numeros: [], annonces: [{ nom: 'a' }, { nom: 'a' }], comptes: ['1'], memeCompte: true, preuves: ['recree'] }]);
-      dit(t2.titre === '2 paires en ligne deux fois' && /sans N°/.test(t2.detail), 'deux groupes : le nombre, les N°', JSON.stringify(t2));
+      dit(t2.titre === '2 articles en ligne deux fois' && /sans N°/.test(t2.detail), 'deux groupes : le nombre, les N°', JSON.stringify(t2));
       dit(R.texteCarte([]) === null, 'aucun groupe : aucune carte');
     });
   }

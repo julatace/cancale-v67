@@ -103,7 +103,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   const v1 = CV.valeurStock(['a', 'b', 'c', 'd', 'e'].map((id) => ({ id })), (it) => fiches[it.id]);
   dit(v1.centimes === 6550 && v1.n === 5 && v1.nPrix === 3 && v1.nSans === 2, 'V1 Σ des prix SAISIS ; absent ou illisible ⇒ « sans prix », jamais sommé ; 0 € saisi compte', JSON.stringify(v1));
   const t1 = CV.texteValeurStock(v1);
-  dit(t1.auMoins && t1.montant === '65,50 €' && t1.sur === 'sur 5 paires' && t1.sans === '2 sans prix', 'V2 « au moins 65,50 € · sur 5 paires · 2 sans prix »', JSON.stringify(t1));
+  dit(t1.auMoins && t1.montant === '65,50 €' && t1.sur === 'sur 5 articles' && t1.sans === '2 sans prix', 'V2 « au moins 65,50 € · sur 5 articles · 2 sans prix »', JSON.stringify(t1));
   const v2 = CV.valeurStock([{ id: 'c' }, { id: 'x' }], (it) => fiches[it.id]);
   dit(v2.centimes === null && CV.texteValeurStock(v2).montant === '—', 'V3 aucun prix saisi ⇒ « — » (pas su ≠ 0 €)', JSON.stringify(v2));
   dit(CV.valeurStock([], () => ({})).centimes === 0 && CV.texteValeurStock(CV.valeurStock([{ id: 'a' }], (it) => fiches[it.id])).auMoins === false, 'V4 aucune paire ⇒ 0 € connu ; tout saisi ⇒ pas de « au moins »');

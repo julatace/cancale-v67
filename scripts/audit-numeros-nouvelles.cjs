@@ -253,7 +253,7 @@ function constante(app, nom) {
     let frT = null; try { frT = (await import('file://' + path.join(RACINE, 'src/i18n/langues/fr/numeros-nouvelles.js'))).default; } catch (_) {}
     const autres = frT ? Object.entries(frT).filter(([k]) => /\.autre$/.test(k)).map(([, v]) => JSON.stringify(v)) : [];
     dit(autres.length >= 4 && autres.every((v) => !/paire/i.test(v) && /article/i.test(v)), 'les textes « articles » (profil non Sneakers) ne disent jamais « paire »', autres.join(' | ').slice(0, 160));
-    if (P) dit(P.motsArticle('autre').noms === 'articles' && P.motsArticle('sneakers').noms === 'paires', 'le mot vient du profil du vendeur (src/profilVendeur.js)');
+    if (P) dit(P.motsArticle('autre').noms === 'articles' && P.motsArticle('sneakers').noms === 'articles', 'le mot vient du profil du vendeur (src/profilVendeur.js) : « article » pour tous (11 déc.)');
   }
 
   console.log(ko ? `\n❌ Nouvelles annonces sans N° : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ Nouvelles annonces sans N° : ${ok} contrôles verts`);

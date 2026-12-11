@@ -84,6 +84,7 @@ const PERMIS = [
     .map((f) => [f, /^'\.\.?\/(?:[\w.-]+\/)*sneakers(?:\/[\w.-]+|\.css|\.js)'$/, 'chemin d’un module ou d’une feuille de style du lot Sneakers (un `import`, jamais affiché)']),
   ...['src/App.jsx', 'src/aideFiches.js', 'src/ecrans/AnnoncesEgalite.jsx', 'src/ecrans/PrixMarche.jsx'].map((f) => [f, /^'vrm:sneakers'$/, 'nom de l’évènement qui ouvre la feuille Sneakers (jamais affiché ; App.jsx ne l’ouvre que pour un vendeur de Sneakers, B7)']),
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/sneakers.js`, /./, 'les textes de la feuille Sneakers, de la fiche « Modèle » et de la cote à l’achat : montrés seulement derrière les portes de B7']),
+  ['src/i18n/index.js', /^'\.sneakers'$/, '(11 déc., article-pas-paire) suffixe d’une CLÉ par profil (« nn.notif.sneakers » ⇒ « .autre » pour tous), jamais affiché'],
   ['src/sneakers/reference.js', /./, 'lecture d’une référence fabricant et d’une pointure dans un titre (module pur, aucun texte affiché)'],
   ['src/sneakers/stockage.js', /./, 'rangement de la fiche Sneakers d’un N° (module pur, aucun texte affiché)'],
   ['src/aideFiches.js', /^'Tape la référence et la pointure\.'$/, 'fiche d’aide `seul: \'sneakers\'` (sneakers-cote) : montrée seulement à un vendeur de Sneakers (B7)'],

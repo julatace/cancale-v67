@@ -81,7 +81,7 @@ export function servir(lignes, requete) {
 export const SCENARIOS = [
   { id: 'sneakers-solo', nom: 'Sneakers · Solo · tout se passe bien', vends: ['sneakers'], plateformes: ['vinted'], statut: 'micro-vente', offre: 'solo',
     extension: 'connectee', vinted: [12], vente: 0,
-    attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'paire' },
+    attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article' },
   { id: 'lunettes-pro', nom: 'Lunettes · Pro · 2 comptes Vinted', vends: ['lunettes'], plateformes: ['vinted', 'leboncoin'], statut: 'particulier', offre: 'pro',
     extension: 'connectee', vinted: [8, 3], vente: 1,
     attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article' },
@@ -90,7 +90,7 @@ export const SCENARIOS = [
     attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article', horsOffre: true },
   { id: 'sans-extension', nom: 'Sneakers · Solo · sans extension', vends: ['sneakers'], plateformes: ['vinted'], statut: 'inconnu', offre: 'solo',
     extension: 'absente', vinted: [], vente: null,
-    attendu: { compte: 'fait', extension: 'afaire', vinted: 'afaire' }, mot: 'paire' },
+    attendu: { compte: 'fait', extension: 'afaire', vinted: 'afaire' }, mot: 'article' },
   { id: 'autre-compte', nom: 'Extension connectée à un AUTRE compte VRM', vends: ['montres'], plateformes: ['vinted', 'ebay'], statut: 'micro-vente', offre: 'pro',
     extension: 'autrecompte', vinted: [], vente: null,
     attendu: { compte: 'fait', extension: 'afaire', vinted: 'afaire' }, mot: 'article' },
