@@ -43,7 +43,7 @@ const VC_VENTES = { id: 'vc_ventes', data: {
       etapesVc: etapes('done', 'done', 'done', 'ongoing', 'upcoming'), transporteur: 'Chronopost', suivi: 'XV000000104FR' }),
   } } };
 const ROWS = [
-  { id: 'main', data: { vinted_ship_done: {}, vrm_ventes_montrees: { 'vestiaire:900101': MAINTENANT - H, 'vestiaire:900104': MAINTENANT - H, _anim: MAINTENANT - H } } },
+  { id: 'main', data: { vinted_ship_done: {}, vrm_vc_numeros: { 900101: { numero: '12' } }, vrm_ventes_montrees: { 'vestiaire:900101': MAINTENANT - H, 'vestiaire:900104': MAINTENANT - H, _anim: MAINTENANT - H } } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: ilYaH(0.2), payload: { my_orders: [] } } },
   VC_VENTES,
   { id: 'vc_label_900101', data: { productId: '900101', at: ilYaH(0.1), taille: 400, suivi: 'XV000000101FR', transporteur: 'Chronopost', compte: '7000001', b64: PDF } },
@@ -114,7 +114,7 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
         await pg.waitForSelector('[data-vn-rang], [data-vq-autre]', { timeout: 45000 }).catch(() => {});
         await pg.waitForTimeout(5000);
         const r = await pg.evaluate(() => {
-          const rangs = [...document.querySelectorAll('[data-vn-rang]')].map((x) => ({ cle: x.getAttribute('data-vn-rang'), bord: x.getAttribute('data-vn-bordereau'), prix: x.getAttribute('data-vn-prix'),
+          const rangs = [...document.querySelectorAll('[data-vn-rang]')].map((x) => ({ cle: x.getAttribute('data-vn-rang'), num: x.getAttribute('data-vn-num'), bord: x.getAttribute('data-vn-bordereau'), prix: x.getAttribute('data-vn-prix'),
             photo: [...x.querySelectorAll('img')].map((i) => i.getAttribute('src') || '').find((s) => /vestiairecollective/.test(s)) || '', t: x.innerText.replace(/\s+/g, ' ').slice(0, 160) }));
           const autres = [...document.querySelectorAll('[data-vq-autre]')].map((x) => ({ cle: x.getAttribute('data-vq-autre'), t: x.innerText.replace(/\s+/g, ' ').slice(0, 120) }));
           return { rangs, autres, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, garde: /n.a pas pu s.afficher|is not defined/.test(document.body.innerText) };
@@ -123,6 +123,7 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
         const v1 = r.rangs.find((x) => /900101/.test(x.cle || ''));
         dit(!!v1, 'À envoyer : la vente Vestiaire ACTION_NEEDED (900101) a sa rangée', JSON.stringify(r.rangs.map((x) => x.cle)));
         dit(!!v1 && v1.bord === 'pret', 'son bordereau rangé est « prêt » (imprimable comme Vinted)', v1 && v1.bord);
+        dit(!!v1 && v1.num === '12', 'son N° (celui que VRM a donné à SON article, `vrm_vc_numeros[productId]`)', v1 && v1.num);
         dit(!!v1 && !!v1.prix, 'son prix de vente lu est écrit', v1 && v1.prix);
         dit(!!v1 && !!v1.photo, 'sa photo d’article (identité : son productId)', v1 && v1.photo);
         dit(!r.rangs.some((x) => /90010[234]/.test(x.cle || '')), 'ni l’annulée, ni la terminée, ni celle dont la frise prouve l’envoi', JSON.stringify(r.rangs.map((x) => x.cle)));
