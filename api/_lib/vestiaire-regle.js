@@ -329,6 +329,8 @@ export function colisVcAPoster(d, maintenant = Date.now()) {
       // (2 nov., soir) pour la ligne de Colis, comme celle de Vinted : ce que
       // Vestiaire verse (`montantRecuVc` le juge), le compte de l'onglet.
       montant: objet(v.montant) ? v.montant : null, compte: typeof v.compte === 'string' ? v.compte : '',
+      // (11 déc.) le PRIX DE VENTE lu (`sellerPrice`, extension 5.340) pour la rangée « À envoyer » ; absent ⇒ null (jamais le versé).
+      prixVente: objet(v.prixVente) ? v.prixVente : null, sources: Array.isArray(v.sources) ? v.sources.slice() : [],
       // (10 déc., ventes-email-plateformes) connue PAR E-MAIL seulement (aucune lecture de Vestiaire) : « Reçue par e-mail ».
       parEmail: Array.isArray(v.sources) && v.sources.length > 0 && v.sources.every((s) => s === 'email'),
       // (11 déc.) le geste que Vestiaire attend, s'il est dit (`gesteVc`) : 'confirmer' | 'envoyer' | ''.
