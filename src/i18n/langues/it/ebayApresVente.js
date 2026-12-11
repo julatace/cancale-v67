@@ -29,6 +29,7 @@ export default {
   "eav.enc.verifier.titre": "Da verificare",
   "eav.enc.raison.compte-pas-lu": "Account eBay non letto",
   "eav.enc.raison.lecture-ancienne": "Letto più di 24 h fa",
+  "eav.enc.raison.lecture-incomplete": "Lettura eBay incompleta",
   "eav.enc.raison.quantite-pas-lue": "Quantità non indicata da eBay",
   "eav.enc.voir": "Vedi su eBay",
   "eav.enc.rien": "Niente di acquistabile venduto altrove",

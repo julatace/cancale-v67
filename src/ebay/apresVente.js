@@ -87,20 +87,22 @@ export function lienRepondre(l, domaine = 'www.ebay.fr') {
 
 // ── 2 · VENDUE AILLEURS, ENCORE ACHETABLE SUR eBAY ───────────────────────────
 // `liste`    : `vrm_retirer_partout` ({ items, pasSurs, at }) — null/absente ⇒ pas su.
-// `lectures` : [{ compte, items: [annonces ebay_listings] | undefined (illisible), at: ms de la lecture }] ; null ⇒ pas su.
+// `lectures` : [{ compte, items: [annonces ebay_listings] | undefined (illisible), at: ms de la lecture, complet }] ; null ⇒ pas su.
+//              `complet !== true` : la lecture n'a pas tout parcouru — une ABSENCE n'y prouve rien (« lecture-incomplete »).
 // `journal`  : itemId → dernière entrée de `ebay_retraits_auto` (`journalEbayParId`) ; {} si aucune.
 // Rend null (pas su) · { ecarts, aVerifier, pasSurs, ok: n annonces vérifiées retirées }.
 //   ecart     : { num, itemId, compte, venduSur, qty, journal: 'pause'|'fin'|'' , geste: 'retirer' }
-//   aVerifier : { num, itemId, compte, venduSur, raison: 'compte-pas-lu'|'lecture-ancienne'|'quantite-pas-lue' }
+//   aVerifier : { num, itemId, compte, venduSur, raison: 'compte-pas-lu'|'lecture-ancienne'|'lecture-incomplete'|'quantite-pas-lue' }
 export function encoreSurEbay({ liste, lectures, journal = {}, maintenant = Date.now() } = {}) {
   if (!liste || typeof liste !== 'object' || !Array.isArray(liste.items) || !Array.isArray(lectures)) return null;
-  const parId = new Map(), comptesLus = new Map();
+  const parId = new Map(), comptesLus = new Map(), luA = new Map();
   for (const l of lectures) {
     if (!l) continue;
     const c = str(l.compte || 'principal');
     if (!Array.isArray(l.items)) { comptesLus.set(c, 'pas-lu'); continue; }
     const at = Number(l.at);
-    comptesLus.set(c, Number.isFinite(at) && maintenant - at <= LECTURE_MAX_MS && at <= maintenant + 120000 ? 'frais' : 'ancien');
+    luA.set(c, at);
+    comptesLus.set(c, !(Number.isFinite(at) && maintenant - at <= LECTURE_MAX_MS && at <= maintenant + 120000) ? 'ancien' : l.complet === true ? 'frais' : 'partiel');
     for (const a of l.items) if (a && a.itemId != null) parId.set(str(a.itemId), { a, compte: c });
   }
   const ecarts = [], aVerifier = [], pasSurs = [];
@@ -113,11 +115,15 @@ export function encoreSurEbay({ liste, lectures, journal = {}, maintenant = Date
     const etatCompte = comptesLus.get(vu ? vu.compte : base.compte);
     if (etatCompte === 'pas-lu' || (!vu && etatCompte === undefined)) { aVerifier.push({ ...base, raison: 'compte-pas-lu' }); continue; }
     if (etatCompte === 'ancien') { aVerifier.push({ ...base, raison: 'lecture-ancienne' }); continue; }
+    if (!vu && etatCompte === 'partiel') { aVerifier.push({ ...base, raison: 'lecture-incomplete' }); continue; }
     if (!vu) { ok++; continue; }   // la lecture complète et fraîche de SON compte ne la montre plus : plus en vente
     const q = /^\d{1,6}$/.test(str(vu.a.qty).trim()) ? Number(vu.a.qty) : null;
     if (q == null) { aVerifier.push({ ...base, compte: vu.compte, raison: 'quantite-pas-lue' }); continue; }
     if (q === 0) { ok++; continue; }
     const je = j[id];
+    // Un retrait de VRM PLUS RÉCENT que la lecture (journal écrit après, eBay ayant confirmé — la route relit la quantité) :
+    // la lecture ne peut pas le contredire ; la prochaine lecture tranchera.
+    if (je && !je.remisAt && !je.termineeAt && Number(je.at) > Number(luA.get(vu.compte))) { ok++; continue; }
     ecarts.push({ ...base, compte: vu.compte, qty: q, sku: str(vu.a.sku), journal: je && !je.remisAt ? (je.mode === 'pause' ? 'pause' : 'fin') : '', geste: 'retirer' });
   }
   for (const e of Array.isArray(liste.pasSurs) ? liste.pasSurs : []) {
