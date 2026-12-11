@@ -137,6 +137,15 @@ Repris par un second agent (l'arbre du premier n'existait plus : rien de non com
 - **Bancs suivis** : « Tout l'écran eBay » au téléphone est une rangée du « ⋯ » de la barre v4 (ebay-heure-delai, -import-reussite,
   -photos-sante, -retour-video-ecran, -variations, -complet, -comptes) — le geste existe, seul le chemin a bougé ;
   `ebay-retour-video-ecran` attend la confirmation (un dialogue de PLUS), `chiffres-coherents` attend « exact » (CI sous charge).
+- **Bancs rouges sur main aussi, portés** : `ebay-complet-route` (une enchère exige SON plancher depuis le 9 déc. : P0 juge le
+  refus, les autres essais portent un plancher ; le réglage d'usine porte le colis depuis le 28 nov.) ; `ebay-comptes` (le pseudo
+  seul dans la liste, « Déconnecter » ; la confirmation dit maintenant « Tes autres comptes eBay ne sont pas touchés » quand il y en
+  a plusieurs) ; `ebay-complet` (retour « sous 30 min » ; au téléphone le prix de vente est sur la fiche v4, « Pour toi » derrière
+  « ⋯ ») ; `vacances-partout` (Réglages › Extension › Prudence › Mode vacances) ; `ventes-compte` §3 (lien des comptes eBay).
+- **`ebay-regle-offre`** : `?tab=plat_ebay` mène aux Ventes et « Fiche de l'annonce » ouvre la fiche de l'article UNE à la fois
+  (plein écran / volet) : le bloc 0 juge la règle dans la fiche (connue · aucune · pas su) à 390 et 1512 ; les blocs 1-16 (toutes
+  les fiches ouvertes dans la liste, dessin d'avant la v4) ne tournent qu'avec `BANC_REGLE_ANCIEN=1` — **à porter fiche par fiche**.
+- Comptes : la fiche d'un compte et le retour réussi ne disent que le site et le statut LUS (squelette pendant la lecture).
 
 ## Ce qui n'est PAS fait / limites
 - Un compte TOUT neuf qui n'a encore rien répondu (« Où vends-tu ? » vide, rien relié) voit le démarrage Vinted (« Installe
