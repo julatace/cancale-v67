@@ -44,6 +44,8 @@ const SORTIE = (process.argv.find((a) => a.startsWith('--sortie=')) || '').split
   const page = await nav.newPage();
   page.on('console', (m) => { if (/^(photo|etape) /.test(m.text())) process.stderr.write(m.text() + '\n'); });
   page.on('pageerror', (e) => process.stderr.write('pageerror ' + e.message + '\n'));
+  // Une page tuée (mémoire) laisserait le banc pendu sans rien dire : il s'arrête ROUGE et le dit.
+  page.on('crash', () => { console.log('studio-marque-100 : la page du banc a planté (mémoire ?) — ROUGE, rien n\'est mesuré'); process.exit(2); });
   await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
   await page.addScriptTag({ content: src + '\nwindow.F = { accordMarques, traceMarque, SEUIL_TRACE_V2, poserMarqueCle, lireMarqueCle, codeMarqueCle, empreinteDepuisPixels, distanceEmpreintes, registreDe, reconnaitreAnnonce, photoDansArticle, SEUIL_PHOTO };' });
   const res = await page.evaluate(async ([CLES, NA, MUT]) => {
