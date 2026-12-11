@@ -8,8 +8,8 @@ import { Bouton, Feuille, Glyphe } from '../natif/index.js';
 import { suiviTermine } from './suivi.js';
 import { usePeutAgir } from './porte.js';
 import { prixContreOffre, prixOffreAcheteur } from '../messages/contreOffre.js';
-import { gardePrixRegle } from '../gardePrix.js';
-import { BoutonAgir, IssueOuSuivi, eur } from './Agir.jsx';
+import { jugerPrixMain, prixAReconfirmer } from './gardeApp.js';   // (7 déc., revue n° 51) SON seuil, comme l'extension
+import { BoutonAgir, BoutonReconfirmer, IssueOuSuivi, eur } from './Agir.jsx';
 
 // ── (30 nov., ext. 5.472 — Julien : « c'est à l'extension d'aller appuyer, elle doit tout faire ») LA CONTRE-OFFRE, trois sites ──
 // UN composant pour Vinted, Leboncoin et Vestiaire : SON chiffre (saisi, ou le prix suggéré par son prix mini), jugé AVANT
@@ -35,15 +35,16 @@ export default function GesteContreOffre({ site, compte, offre, affiche = null, 
   const [issue, setIssue] = React.useState(null);
   const [envoyeC, setEnvoyeC] = React.useState(null);   // (3 déc., messages-beaux) le prix parti : « Contre-offre envoyée · 50 € »
   const [enCours, setEnCours] = React.useState(false);
-  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
+  const [vueC, setVueC] = React.useState(null);   // (7 déc., revue n° 51) la dernière issue relue (le filet « Confirmer N € »)
+  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVueC(v); setEnCours(!suiviTermine(v)); }, []);
   const v = usePeutAgir(site, compte, gst, 'file');
   const pl = plancher && Number.isInteger(plancher.c) ? plancher : null;
   const afficheC = Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null;
-  const juger = (prixC) => gardePrixRegle({ prixC, actuelC: afficheC, plancher: pl, mode: 'main' });
+  const juger = (prixC) => jugerPrixMain({ prixC, actuelC: afficheC, plancher: pl });
   const partir = async (prixC, confirmeC) => {
     if (enCours) return;
     setFeuille(null); setOuvert(false); setSaisi(''); setForce(false); setEnCours(true);
-    setEnvoyeC(prixC); const r = await envoyer(prixC, confirmeC);
+    setEnvoyeC(prixC); setVueC(null); const r = await envoyer(prixC, confirmeC);
     setIssue(r); if (!r || !r.ok) setEnCours(false);
   };
   // Un prix prêt : la garde dit s'il faut SA confirmation du chiffre (feuille), sinon il part d'un toucher.
@@ -84,6 +85,7 @@ export default function GesteContreOffre({ site, compte, offre, affiche = null, 
           les autres états gardent leurs mots (le bon site nommé). Des `cles` propres à l'appelant : la phrase d'avant. */}
       <IssueOuSuivi issue={issue} onVue={surVue} cles={cles || { ...(offrir ? CLES_SUIVI_OFFRE : ATTENTE_CONTRE[site] ? { ...CLES_SUIVI_CONTRE, 'agir.suivi.attente': ATTENTE_CONTRE[site] } : CLES_SUIVI_CONTRE), 'agir.suivi.fait': offrir ? 'beau.offre.envoyee' : 'beau.contre.envoyee' }}
         beau={cles ? null : { forme: 'geste', vars: { prix: envoyeC != null ? eur(envoyeC / 100) : '—' } }}/>
+      {prixAReconfirmer(vueC, envoyeC) && !enCours ? <BoutonReconfirmer prixC={envoyeC} onClick={() => partir(envoyeC, envoyeC)}/> : null}
       {feuille ? <Feuille ouverte titre={tr('contre.feuilleTitre', { prix: eurC(feuille.prixC) })} onFermer={() => setFeuille(null)}
         pied={<Bouton variante="plein" onClick={() => partir(feuille.prixC, !feuille.garde.ok && feuille.garde.aConfirmer ? feuille.prixC : null)} attrs={{ 'data-contre-confirmer': String(feuille.prixC), 'data-agir-contre-confirmer': String(feuille.prixC / 100), ...(!feuille.garde.ok ? { 'data-contre-garde': String(feuille.prixC) } : {}) }}>{tr('contre.feuilleOui', { prix: eurC(feuille.prixC) })}</Bouton>}>
         <p className="vrm-agir-feuille-p" data-contre-prix={String(feuille.prixC)}>{tr(offrir ? 'offre.acheteurPeut' : 'contre.acheteurPeut')}</p>

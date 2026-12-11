@@ -8,6 +8,7 @@
 //     Rien de posé (un composant monté seul, sans l'app) ⇒ le glyphe ne dessine rien et ne lève rien.
 // Noms utilisés (tous présents dans ICON_PATHS) : chevron · check · search · close · more · scan · image · pencil · trash · plus · mic · link.
 import React from 'react';
+import './icones.css';   // (3 déc.) le trait 1,5 de la famille, aussi pour les <svg> d'icône écrits à la main
 
 let _Icon = null;
 export function poserIcone(C) { _Icon = typeof C === 'function' ? C : null; }
