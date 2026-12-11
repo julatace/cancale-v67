@@ -444,6 +444,7 @@ export default {
   "commun.retour": "Indietro",
   // ── visuels (11 nov., lot visuels-reseaux)
   "visuels.titre": "Visual social",
+  "geste.morceauRate": "Impossibile aprirlo: controlla la connessione e riprova.",
   "visuels.titreLot": "Novità della settimana",
   "visuels.format": "Formato",
   "visuels.format.carre": "Quadrato",

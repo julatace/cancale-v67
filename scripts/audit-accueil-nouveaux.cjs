@@ -78,7 +78,8 @@ const sansCommentaires = (s) => s.split('\n').filter((l) => !/^\s*\/\//.test(l))
 const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ecrits = []; return { ecrits, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { ecrits.push(k); m.set(k, String(v)); }, removeItem: (k) => m.delete(k) }; };
 
 (async () => {
-  const app = lire('src/App.jsx');
+  // (11 déc., demarrage-30ko) Le texte de l'app RECOLLÉ (scripts/_source-app.cjs) : l'impression vit dans src/ecrans/Impression.js.
+  const app = require('./_source-app.cjs').sourceAppCode(R);
   const appCode = sansCommentaires(app);
 
   // ── L · 141 la langue ─────────────────────────────────────────────────────
