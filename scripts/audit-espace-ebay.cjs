@@ -139,6 +139,15 @@ async function juger(racine) {
     'V3c l’accueil par défaut : le geste du moment, les cases, UN plein « Publier », les rangées avec ce qui attend ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
   dit(/\{!opts\.aller && \['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
 
+  // (11 déc., choix de Julien) Le geste du haut de l'accueil eBay est « Imprimer le bordereau » : eBay fournit l'étiquette
+  // PRÉPAYÉE (§2.8), VRM n'achète rien. Jugé sur la clé et sa valeur dans les 5 langues, et l'icône d'imprimante.
+  const frE = (L('src/i18n/langues/fr/espaceEbay.js') || '');
+  const valFr = (frE.match(/"ebe\.accueil\.envoyer": "([^"]*)"/) || [])[1];
+  const autres = ['en', 'es', 'it', 'de'].map((l) => (L(`src/i18n/langues/${l}/espaceEbay.js`) || '').match(/"ebe\.accueil\.envoyer": "([^"]*)"/));
+  const ligneGeste = (tabSrc.match(/<LigneListe icone=\{<IconeV3 nom="([a-z]+)"\/>\} titre=\{tr\(un \? 'ebe\.accueil\.envoyer'/) || [])[1];
+  dit(valFr === 'Imprimer le bordereau' && autres.every((m) => m && m[1] && !/^Envoyer/.test(m[1])) && ligneGeste === 'imprimer',
+    'V5 le geste du haut de l’accueil eBay : « Imprimer le bordereau » (l’étiquette prépayée d’eBay), traduit, icône imprimante', { valFr, ligneGeste });
+
   // ── A : §3, aucune acceptation automatique ──
   const sansCom = gest.replace(/\/\/[^\n]*/g, '');
   dit(!/useEffect\([^\n]*agir\(/.test(sansCom), 'A1 aucun effet ne répond à une offre (accepter, contre-offre, refuser) tout seul');
