@@ -159,9 +159,9 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
         <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
           {/* (11 déc., Julien : « fais un robot qui conseille ») UN conseil, tiré de CES lectures (src/ebay/conseils.js), en tête. */}
           {typeof espace.conseil === 'function' ? espace.conseil({ tableau: t, aExpedier, enLigne, titres, limite: Array.isArray(colis) && colis.length ? limiteEnvoiEbay(colis[0]) : null }) : null}
+          {/* (11 déc. soir, Julien : « l'organisation », « trop de texte ») CE QU'IL Y A À FAIRE d'abord (à envoyer, offres et
+              messages), puis CE QU'IL A GAGNÉ (versé ce mois), puis ce qui est en ligne. */}
           <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[
-            { cle: 'enligne', valeur: enLigne === undefined ? undefined : enLigne ? nombre(enLigne.n) : null, libelle: tr('ebe.tuile.enligne'), onClick: () => espace.onCase('annonces'), sous: obs && obs.n > 0 ? tr('ebe.sous.obs', { n: nombre(obs.n) + (obs.partiel ? '+' : '') }) : '',
-              attrs: { 'data-ebt-chiffre': 'enligne', 'data-n': enLigne === undefined ? 'en-cours' : enLigne === null ? 'pas-su' : enLigne.n } },
             { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: () => espace.onCase('ventes'), sous: premierDelai ? texteDelaiEbay(premierDelai, tr) : '', trace: trVentes, attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
             { cle: 'echanges', valeur: lu(echN == null ? null : nombre(echN) + (echPlus ? '+' : '')), libelle: tr('ebe.tuile.echanges'), onClick: () => espace.onCase('echanges'), sous: pret && t.offres && !t.offres.ko && t.messages && !t.messages.ko && echN ? tr('ebe.sous.echanges', { o: t.offres.n, m: t.messages.n }) : '',
               attrs: { 'data-ebt-chiffre': 'echanges', 'data-n': t === undefined ? 'en-cours' : echN == null ? 'pas-su' : echN, 'data-offres': pret && t.offres && !t.offres.ko ? t.offres.n : undefined, 'data-messages': pret && t.messages && !t.messages.ko ? t.messages.n : undefined } },
@@ -169,6 +169,8 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
             // jamais « 0,00 € » ; 0 € seulement quand eBay a des versements lus et aucun ce mois-ci.
             { cle: 'mois', valeur: lu(vmSur ? monnaie(vm.eur) : null), libelle: t === undefined || vmSur ? tr('ebe.tuile.mois') : tr('ebe.tuile.moisPasLu'), onClick: () => espace.onCase('chiffres'), sous: vmSur && vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '', trace: trVerse,
               attrs: { 'data-ebt-chiffre': 'mois', 'data-n': t === undefined ? 'en-cours' : vmSur ? vm.eur : 'pas-su', title: t !== undefined && !vmSur ? tr('ebe.mois.passu') : undefined } },
+            { cle: 'enligne', valeur: enLigne === undefined ? undefined : enLigne ? nombre(enLigne.n) : null, libelle: tr('ebe.tuile.enligne'), onClick: () => espace.onCase('annonces'), sous: obs && obs.n > 0 ? tr('ebe.sous.obs', { n: nombre(obs.n) + (obs.partiel ? '+' : '') }) : '',
+              attrs: { 'data-ebt-chiffre': 'enligne', 'data-n': enLigne === undefined ? 'en-cours' : enLigne === null ? 'pas-su' : enLigne.n } },
           ]}/>
           {typeof espace.reussir === 'function' ? espace.reussir({ tableau: t, aExpedier, enLigne }) : null}
           {espace.rubriques ? <div data-ebt-rubriques="">{espace.rubriques}</div> : null}

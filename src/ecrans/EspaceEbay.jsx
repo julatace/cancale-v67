@@ -101,7 +101,9 @@ function Reussir({ points, onGeste }) {
   };
   // (10 déc., Julien : « ça peut être encore plus visuel ») L'anneau de progression, puis les TROIS prochains gestes ; les huit points
   // et « Pour aller plus loin » se déplient (« Tout voir »).
-  const suivants = points.filter((x) => x.etat === 'afaire').slice(0, 3);
+  // (11 déc. soir, Julien : « trop de texte », « l'organisation ») Sous les cases, seulement les étapes de DÉPART (relier, politiques,
+  // 1re annonce, annonces conformes) : envois, offres et messages sont déjà les cases et la ligne du robot — jamais redits ici.
+  const suivants = points.filter((x) => x.etat === 'afaire' && DEPART_REUSSIR.includes(x.cle)).slice(0, 3);
   const sousTitre = pr.encours ? tr('ebr.lecture') : pr.passu.length ? tr('ebr.sousN', { faits: pr.faits, lus: pr.lus, passu: pr.passu.length }) : tr('ebr.sous', { faits: pr.faits, lus: pr.lus });
   return (
     <section className="ebr" data-ebe-reussir={pr.encours ? 'en-cours' : pr.complet ? 'complet' : 'lu'} data-faits={pr.faits} data-lus={pr.lus} data-passu={pr.passu.join(' ') || undefined}>
@@ -122,6 +124,7 @@ function Reussir({ points, onGeste }) {
   );
 }
 
+const DEPART_REUSSIR = Object.freeze(['compte', 'politiques', 'annonce', 'conformes']);
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».

@@ -122,7 +122,7 @@ async function juger(racine) {
   const casesV4 = (espSrc.match(/<DuoCases attrs=\{\{ 'data-ebe-tuiles': '' \}\} cases=\{\[([\s\S]*?)\]\}\/>/) || ['', ''])[1];
   const clesCases = [...casesV4.matchAll(/\{ cle: '([a-z]+)'/g)].map((m) => m[1]);
   // (10 déc., Julien : « un onglet eBay dédié ») En ligne · À envoyer · Offres et messages · Versé ce mois, chacune ouvre SA partie.
-  dit(JSON.stringify(clesCases) === JSON.stringify(['enligne', 'expedier', 'echanges', 'mois']) && (casesV4.match(/onClick: \(\) => espace\.onCase\('/g) || []).length === 4, 'V3 quatre cases v4 (en ligne · à envoyer · offres et messages · ce mois), chacune ouvre sa partie', clesCases);
+  dit(JSON.stringify(clesCases) === JSON.stringify(['expedier', 'echanges', 'mois', 'enligne']) && (casesV4.match(/onClick: \(\) => espace\.onCase\('/g) || []).length === 4, 'V3 quatre cases v4 (à faire d’abord : à envoyer · offres et messages · ce mois · en ligne — 11 déc. soir), chacune ouvre sa partie', clesCases);
   const parties = (tabSrc.match(/export const PARTIES = Object\.freeze\(\[([^\]]*)\]\)/) || ['', ''])[1].replace(/['\s]/g, '');
   dit(parties === 'annonces,ventes,echanges,chiffres' && /parEtat: true, retours: rendre\('retours'/.test(tabSrc), 'V3b quatre parties (Annonces · Ventes · Messages · Chiffres) ; Ventes par état, les retours et litiges dans leur case', parties);
   dit(/\{!opts\.aller && \['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');

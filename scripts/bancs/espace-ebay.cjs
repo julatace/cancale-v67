@@ -202,7 +202,7 @@ async function parcours(b, vp, sombre, nom) {
     await attendre(pg, '[data-ebt-chiffre="enligne"]:not([data-n="en-cours"])');
     await attendre(pg, '[data-ebt-chiffre="echanges"]:not([data-n="en-cours"])');
     const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
-    dit(Object.keys(ch).join(',') === 'enligne,expedier,echanges,mois', `J1 ${nom} : quatre cases, dans l'ordre En ligne · À envoyer · Offres et messages · Ce mois`, JSON.stringify(ch));
+    dit(Object.keys(ch).join(',') === 'expedier,echanges,mois,enligne', `J1 ${nom} : quatre cases, ce qu'il y a à faire d'abord : À envoyer · Offres et messages · Versé ce mois · En ligne`, JSON.stringify(ch));
     dit(ch.enligne === '3' && ch.echanges === '5' && ch.expedier === '1', `J2 ${nom} : 3 en ligne, 1 à envoyer, 5 offres et messages (2 + 3)`, JSON.stringify(ch));
     dit(premiere === 'ventes', `J3 ${nom} : la partie Ventes ouverte dès la première image`, premiere);
     const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')));
@@ -210,22 +210,25 @@ async function parcours(b, vp, sombre, nom) {
     // (11 déc. soir, coordination robot) LE robot qui conseille, par la SEULE voie : la ligne du moteur (src/conseils/), posée
     // par la coque sous le titre. UN conseil, le plus pressé (1 vente à envoyer), sa preuve ; « Pas maintenant » ⇒ le suivant
     // (2 offres) ; toucher la ligne ouvre SA partie (Messages). Jamais deux lignes, jamais un second robot. Jugé sur les data-*.
-    await attendre(pg, '[data-robot-ligne][data-robot-etat="conseils"] [data-robot-conseil]');
-    const vis = (sel) => pg.$$eval(sel, (l) => l.filter((x) => x.getClientRects().length).length);
-    const rb = await pg.$$eval('[data-robot-ligne] [data-robot-conseil]', (l) => l.filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-robot-conseil'), x.getAttribute('data-robot-urgence'), x.getAttribute('data-robot-site'), x.getAttribute('data-robot-preuve')].join(':')));
-    dit(rb.length === 1 && rb[0] === 'ebay-envoyer:presse:ebay:1', `C1 ${nom} : la ligne du moteur dit UN conseil eBay, le plus pressé (1 vente à envoyer)`, JSON.stringify(rb));
-    const deux = { lignes: await vis('[data-robot-ligne]'), econ: await vis('[data-econ]'), places: await pg.$$eval('[data-robot-ici="ebay"]', (l) => l.length), robots: await vis('.econ, [data-econ-portes]') };
-    dit(deux.lignes === 1 && deux.econ === 0 && deux.robots === 0 && deux.places <= 1, `C0 ${nom} : UNE seule ligne de conseil sur l'écran (aucune ligne eBay à part, une seule place)`, JSON.stringify(deux));
-    await capt(pg, 'robot-' + nom + '-accueil');
-    await pg.click('[data-robot-ligne] [data-robot-ecarter="ebay-envoyer"]');
-    await attendre(pg, '[data-robot-ligne] [data-robot-conseil="ebay-offres"]');
-    const rb2 = await pg.$eval('[data-robot-ligne] [data-robot-conseil]', (x) => [x.getAttribute('data-robot-conseil'), x.getAttribute('data-robot-preuve')].join(':'));
-    dit(rb2 === 'ebay-offres:2', `C2 ${nom} : « Pas maintenant » ⇒ le conseil suivant (2 offres attendent)`, rb2);
-    await pg.click('[data-robot-ligne] [data-robot-geste="ebay-offres"]');
-    await pg.waitForFunction(() => (document.querySelector('[data-ebe-parties]') || {}).getAttribute && document.querySelector('[data-ebe-parties]').getAttribute('data-ebe-parties') === 'echanges', null, { timeout: 8000 }).catch(() => {});
-    const p2 = await pg.$eval('[data-ebe-parties]', (x) => x.getAttribute('data-ebe-parties'));
-    dit(p2 === 'echanges', `C3 ${nom} : toucher le conseil ouvre SA partie en un toucher (Messages · Offres)`, p2);
-    await pg.click('[data-ebe-partie-choix="ventes"]').catch(() => {});
+    // Un robot absent ne coupe pas le reste du parcours (un banc ne meurt pas, il rapporte).
+    try {
+      await attendre(pg, '[data-robot-ligne][data-robot-etat="conseils"] [data-robot-conseil]');
+      const vis = (sel) => pg.$$eval(sel, (l) => l.filter((x) => x.getClientRects().length).length);
+      const rb = await pg.$$eval('[data-robot-ligne] [data-robot-conseil]', (l) => l.filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-robot-conseil'), x.getAttribute('data-robot-urgence'), x.getAttribute('data-robot-site'), x.getAttribute('data-robot-preuve')].join(':')));
+      dit(rb.length === 1 && rb[0] === 'ebay-envoyer:presse:ebay:1', `C1 ${nom} : la ligne du moteur dit UN conseil eBay, le plus pressé (1 vente à envoyer)`, JSON.stringify(rb));
+      const deux = { lignes: await vis('[data-robot-ligne]'), econ: await vis('[data-econ]'), places: await pg.$$eval('[data-robot-ici="ebay"]', (l) => l.length), robots: await vis('.econ, [data-econ-portes]') };
+      dit(deux.lignes === 1 && deux.econ === 0 && deux.robots === 0 && deux.places <= 1, `C0 ${nom} : UNE seule ligne de conseil sur l'écran (aucune ligne eBay à part, une seule place)`, JSON.stringify(deux));
+      await capt(pg, 'robot-' + nom + '-accueil');
+      await pg.click('[data-robot-ligne] [data-robot-ecarter="ebay-envoyer"]');
+      await attendre(pg, '[data-robot-ligne] [data-robot-conseil="ebay-offres"]');
+      const rb2 = await pg.$eval('[data-robot-ligne] [data-robot-conseil]', (x) => [x.getAttribute('data-robot-conseil'), x.getAttribute('data-robot-preuve')].join(':'));
+      dit(rb2 === 'ebay-offres:2', `C2 ${nom} : « Pas maintenant » ⇒ le conseil suivant (2 offres attendent)`, rb2);
+      await pg.click('[data-robot-ligne] [data-robot-geste="ebay-offres"]');
+      await pg.waitForFunction(() => (document.querySelector('[data-ebe-parties]') || {}).getAttribute && document.querySelector('[data-ebe-parties]').getAttribute('data-ebe-parties') === 'echanges', null, { timeout: 8000 }).catch(() => {});
+      const p2 = await pg.$eval('[data-ebe-parties]', (x) => x.getAttribute('data-ebe-parties'));
+      dit(p2 === 'echanges', `C3 ${nom} : toucher le conseil ouvre SA partie en un toucher (Messages · Offres)`, p2);
+      await pg.click('[data-ebe-partie-choix="ventes"]').catch(() => {});
+    } catch (e) { dit(false, `C ${nom} : la ligne du robot`, String(e && e.message || e).slice(0, 120)); await capt(pg, 'robot-' + nom + '-accueil'); }
     const dessous = await pg.$$eval('[data-ebe-rubrique]', (l) => l.filter((x) => x.getClientRects().length).length);
     dit(dessous === 0, `L1 ${nom} : la pile « Plus » n'est pas répétée sous les parties`, dessous);
     if (vp.width < 600) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
@@ -267,7 +270,8 @@ async function parcours(b, vp, sombre, nom) {
     dit(/^(\d+,){13}\d+$/.test(tr) && tr.split(',').reduce((a, b) => a + Number(b), 0) === 3, `K1 ${nom} : « À expédier » porte la tendance des ventes des 14 derniers jours (3 ventes comptées : ni l'annulée ni la remboursée en partie)`, tr);
     if (vp.width < 600) {
       const bas = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-ebr-suivant]')]; const barre = document.querySelector('.n-onglets, nav[aria-label]'); return { n: l.length, bas: l.length ? Math.round(l[l.length - 1].getBoundingClientRect().bottom) : 9999, barre: barre ? Math.round(barre.getBoundingClientRect().top) : window.innerHeight }; });
-      dit(bas.n === 3 && bas.bas <= bas.barre, `K2 ${nom} : 4 cases, l'anneau et les 3 prochaines étapes sur le premier écran`, JSON.stringify(bas));
+      // (11 déc. soir) envois, offres, messages sont les cases : jamais redits dessous (seules les étapes de départ, ici aucune).
+      dit(bas.n === 0, `K2 ${nom} : sous les cases, aucune redite d'envois, d'offres ni de messages`, JSON.stringify(bas));
     }
     const tl = await textesLongs(pg); dit(!tl.length, `T1 ${nom} : accueil, aucun texte de plus de 12 mots`, tl.join(' | '));
     await capt(pg, nom + '-accueil');
@@ -452,6 +456,7 @@ async function moisPlein(b, vp, sombre, nom) {
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     if (process.env.BANC_SEUL === '390') { await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
+    if (process.env.BANC_SEUL === '390-tous') { await parcours(b, { width: 390, height: 844 }, false, '390-clair'); await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
     if (process.env.BANC_SEUL === 'plein') { await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre'); await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre'); await moisPlein(b, { width: 1024, height: 768 }, true, '1024-sombre'); return; }
     await parcours(b, { width: 390, height: 844 }, false, '390-clair');
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
