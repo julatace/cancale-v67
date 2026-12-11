@@ -107,6 +107,7 @@
   /* (11 déc.) Le texte des rangées s'aligne sur le titre du bloc : la carte du groupe perd son retrait (16 px) et son fond,
      il reste les filets entre deux règles. */
   :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe > .n-groupe-carte { padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
-  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe .n-rangee { background: transparent !important; }
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe .n-rangee { background: transparent !important; --n-retrait: 0px !important; margin-inline: 0 !important; padding-inline: 0 !important; }
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe .n-rangee .n-rangee-corps { padding-left: 0 !important; padding-right: 0 !important; margin-inline: 0 !important; }
   :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe > .n-groupe-tete { padding-left: 0 !important; padding-right: 0 !important; }
 }
