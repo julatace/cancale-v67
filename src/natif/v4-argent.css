@@ -350,3 +350,11 @@
   :root:root body .n-v4a-vue .n-v4-rep, :root:root body .vrm-main .vrm-argent-partie .n-arg-seuils .n-carte-corps { background: var(--n-carte) !important; border: 1px solid var(--n-bord) !important; box-shadow: var(--n-ombre-carte) !important; }
 }
 }
+
+/* (10 déc., bugs iPhone) Le « ⋯ » d'une vente ouverte, en v4 (`DetailVentePlusV4`, src/natif/ecrans/Ventes.jsx) : des listes v4 à la
+   gouttière de la feuille, la coche d'une étape faite à l'encre (jamais verte), la rangée entière se touche. */
+@layer vrm-v3 {
+  :root:root body .n-vn-v4-plus-corps > .n-v4a-liste { margin: 0 22px 22px !important; }
+  :root:root body .n-vn-v4-plus-corps > .n-v4-col { padding: 0 22px !important; margin: 0 0 18px !important; }
+  :root:root body .n-vn-v4-plus-corps .n-vn-v4-coche { display: flex !important; align-items: center !important; padding: 0 16px 0 8px !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+}

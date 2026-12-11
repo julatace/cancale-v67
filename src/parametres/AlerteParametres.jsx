@@ -10,7 +10,7 @@
 //   · la base injoignable : l'état de la synchro (`onSyncChange`, celui du nuage).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { useEtatCapture } from '../ToutVaBien.jsx';
+import { useEtatCapture } from '../etatCapture.js';
 import { etatVersion, ACTIF_MS } from '../../api/_lib/garde-capture.js';
 import { EXT_ATTENDUE, onSyncChange, _syncInfo } from '../App.jsx';
 import { tr } from '../i18n/index.js';

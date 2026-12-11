@@ -797,7 +797,9 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               <ul>{rangesV.map((it) => (it.k === 'pile' ? it.emails.map((x) => rendreEmail(x)) : rendreEmail(it.e)))}</ul>
             </details> : null}
           </div> : null}
-          {quarantaine ? <Quarantaine q={quarantaine}/> : null}
+          {/* (11 déc., bugs-ordi) Les e-mails à rattacher se posent APRÈS la liste lue (ou pas sue) : posés pendant sa lecture, la liste
+              arrivait au-dessus et les poussait hors de l'écran (CLS 0,2 ; banc ordi-bugs-10dec X2). */}
+          {quarantaine && pages !== undefined ? <Quarantaine q={quarantaine}/> : null}
           {!large ? <div className="n-mail-v4-boite" data-mail-v4-boite={relieeV4 == null ? 'pas-su' : relieeV4 ? 'reliee' : 'a-relier'}>
             <Groupe><Rangee titre={tr('v4.em.boite')} icone={<Glyphe nom="link" taille={18}/>} valeur={relieeV4 == null ? '—' : relieeV4 ? tr('v4.em.reliee') : tr('v4.em.aRelier')} fin="chevron" onClick={onRelier} attrs={{ 'data-mail-v4-relier': '' }}/></Groupe>
           </div> : null}

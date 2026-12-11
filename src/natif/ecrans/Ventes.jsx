@@ -210,7 +210,10 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
 // à droite. La rangée entière se touche : sa fiche (PagePoussee) porte les gestes (imprimer, relier un achat, où est-elle…), la case
 // du lot vit dans « ⋯ › Choisir » (le bouton « Imprimer N bordereaux » dit le lot). Les repères `data-vn-*` sont ceux d'avant.
 function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
-  const ech = route ? (r.etat && r.etat.texte) || motStatut(r) : echeanceCourte(r.echeance);
+  // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
+  // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
+  // Un autre état (Livré, Terminée, un retour) garde son mot.
+  const ech = route ? String((r.etat && r.etat.texte) || motStatut(r) || '').replace(/^En route · /, '') : echeanceCourte(r.echeance);
   const tC = r.transporteur || '';
   const num = r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : !route && r.numAttendu ? <b className="n-v3-a-poser" data-vn-num-a-poser={r.site || 'vinted'}
@@ -335,6 +338,79 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
   );
 }
 
+// (10 déc., bugs iPhone) LE « ⋯ » D'UNE VENTE OUVERTE, EN v4 (téléphone). Avant : `DetailVente` tel quel — la carte d'en tête
+// redite (« … taille 42 »), les faits déjà sur la page (Vendu, Date limite, Transport, Acheteur), « Reliée » en vert, « Relier un
+// achat » en bouton bordé de 30 px. Ici : SEULEMENT ce que la page n'a pas, en listes v4 dont la RANGÉE ENTIÈRE se touche (≥ 44 px) —
+// Pour toi, Où dans le stock, l'annonce et l'achat, les étapes, puis les mêmes gestes (aucun ne disparaît), la facture, la photo du
+// colis, le bordereau eBay, Générer.
+function DetailVentePlusV4({ r, g, Icon, Generer }) {
+  if (!r) return null;
+  const d = r.detail || {};
+  const route = Array.isArray(r.etapes);
+  const G = r.gestes || {};
+  const ic = (nom) => <Icon name={nom} size={18}/>;
+  const ouvrirUrl = (u) => () => { try { window.open(u, '_blank', 'noopener'); } catch (_) {} };
+  const etapes = route ? r.etapes.map((e) => ({ cle: e.cle, fait: e.fait, libelle: tr('vv.route.' + e.cle), valeur: '' }))
+    : (d.etapes || []).map((e) => ({ cle: e.cle, fait: e.fait, libelle: tr(e.cle === 'adeposer' ? 'vv.route.depose' : 'vv.fiche.' + e.cle),
+      valeur: e.cle === 'vendue' ? d.quand : e.cle === 'bordereau' ? d.bordereau : e.cle === 'adeposer' ? texteEcheance(r.echeance) : e.cle === 'versement' && d.versement === 'vinted' ? tr('vv.fiche.versementVinted') : '' }));
+  const pourToi = (route ? (r.pourToi ? r.prix : '') : d.pourToi) || '';
+  const place = !route ? textePlace(r.place) : '';
+  const an = r.annonce || '', a = r.achat || null;
+  const achatL = !a ? null : a.relie === true
+    ? <LigneListe icone={ic('relier')} titre={tr('vl.achat')} valeur={a.prix || tr('vl.reliee')} fin={a.voir || a.ouvrir ? 'chevron' : null} onClick={a.voir || a.ouvrir || null} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': 'relie' }}/>
+    : a.ouvrir ? <LigneListe icone={ic('relier')} titre={tr('vl.relierAchat')} fin="chevron" onClick={a.ouvrir} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': 'arelier' }} attrsCorps={{ 'data-vl-relier-achat': '', 'aria-label': tr('vl.relierAria', { titre: String(a.titre || r.titre || '').slice(0, 80) }) }}/>
+    : <LigneListe icone={ic('relier')} titre={tr('vl.achat')} valeur={tr('vl.aRelier')} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': 'arelier' }}/>;
+  const gestes = [
+    !route && r.num ? { cle: 'ou-est', icone: 'pin', titre: tr('oe.bouton'), onClick: () => demanderOuEst(r.num, { titre: r.titre, photo: r.photo || '' }), chevron: true, attrs: { 'data-oe-ouvrir': 'fiche' } } : null,
+    G.imprimer ? { cle: 'imprimer', icone: 'printer', titre: tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer'), onClick: (ev) => G.imprimer(ev) } : null,
+    G.recupererEbay ? { cle: 'recuperer-ebay', icone: 'printer', titre: tr('eb9.bouton'), onClick: (ev) => G.recupererEbay(ev) } : null,
+    G.lien ? { cle: 'lien', icone: 'printer', titre: tr('vn.g.lien.' + G.lien.sorte), onClick: ouvrirUrl(G.lien.url), chevron: true } : null,
+    G.commandeEbay ? { cle: 'commande-ebay', icone: 'doc', titre: tr('ebayLiv.commande'), onClick: ouvrirUrl(G.commandeEbay), chevron: true } : null,
+    G.depose ? { cle: 'depose', icone: 'check', titre: tr(r.depose ? 'vv.volet.pasDepose' : 'vn.g.depose'), onClick: G.depose } : null,
+    G.pasDepose ? { cle: 'pas-depose', icone: 'undo', titre: tr('vv.volet.pasDepose'), onClick: G.pasDepose } : null,
+    r.lienSuivi || G.suivre ? { cle: 'suivre', icone: 'truck', titre: tr('vv.volet.suivre'), onClick: ouvrirUrl(r.lienSuivi || G.suivre), chevron: true } : null,
+    G.sortir ? { cle: 'sortir', icone: 'home', titre: tr('vv.fiche.jeLaiSortie'), onClick: G.sortir } : null,
+    G.marquerImprime ? { cle: 'marquer-imprime', icone: 'doc', titre: tr(G.imprimeMarque ? 'vn.g.demarquer' : 'vn.g.marquerImprime'), onClick: G.marquerImprime } : null,
+    G.jaiLePdf ? { cle: 'pdf', icone: 'doc', titre: tr('vn.g.jaiLePdf'), onClick: G.jaiLePdf } : null,
+    G.relier ? { cle: 'relier', icone: 'link', titre: tr('vn.g.relier'), onClick: G.relier } : null,
+    G.poserNum ? { cle: 'poser-num', icone: 'tag', titre: tr('vn.g.poserNum'), onClick: G.poserNum } : null,
+    r.fiche && g && g.fiche ? { cle: 'fiche', icone: 'info', titre: tr('vn.g.fiche'), onClick: () => g.fiche(r), chevron: true } : null,
+    G.masquer ? { cle: 'masquer', icone: 'eyeOff', titre: tr('vn.g.masquer'), onClick: G.masquer } : null,
+  ].filter(Boolean);
+  const prixAchat = r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix;
+  return (
+    <div className="n-vn-v4-plus-corps" data-vn-v4-plus-corps={r.cle}>
+      <ListeGroupee className="n-v4a-liste" plate attrs={{ 'data-vn-v4-plus-faits': r.cle }}>
+        <LigneListe titre={tr('vv.fiche.pourToi')} valeur={pourToi || '—'} sous={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : null} attrs={{ 'data-vn-v4-pour-toi': pourToi }}/>
+        {!route ? <LigneListe titre={tr('vv.col.ou')} valeur={place || '—'}/> : null}
+        {d.portAcheteur ? <LigneListe titre={tr('ebayLiv.port')} valeur={d.portAcheteur} sous={tr('ebayLiv.portInfo')}/> : null}
+        {an ? <LigneListe icone={ic('tag')} titre={tr('vl.annonce')} valeur={tr(an === 'reliee' ? 'vl.reliee' : 'vl.attente')} attrs={{ 'data-vl-ligne': 'annonce', 'data-vl-annonce': an }}/> : null}
+        {achatL}
+      </ListeGroupee>
+      {an && an !== 'reliee' ? <div className="n-v4-col"><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></div> : null}
+      {!route && !r.num && r.numAttendu ? <div className="n-v4-col" data-vn-pourquoi-num={r.cle}><Pourquoi>{tr('vn.numAPoserPourquoi')}</Pourquoi></div> : null}
+      {(r.notes || []).length ? <ListeGroupee className="n-v4a-liste" plate>{r.notes.map((n) => <LigneListe key={n.cle} titre={n.texte} attrs={{ 'data-vn-note': n.cle }}/>)}</ListeGroupee> : null}
+      {r.envoi && g && g.parcours ? <div className="n-v4-col" data-vn-parcours={r.cle}>{g.parcours(r)}</div>
+        : etapes.length ? <>
+          <div className="n-v4-col"><Lab>{tr('vv.route.etapes')}</Lab></div>
+          <ListeGroupee className="n-v4a-liste" plate attrs={{ 'data-vn-etapes': r.cle }}>
+            {etapes.map((e) => <LigneListe key={e.cle} titre={e.libelle} sous={e.valeur || null} fin={e.fait ? <span className="n-vn-v4-coche" aria-label={tr('dm.etat.fait')}>✓</span> : null}
+              attrs={{ 'data-etape': e.cle, 'data-fait': e.fait ? '1' : '0' }}/>)}
+          </ListeGroupee>
+        </> : null}
+      {g && g.facture ? <div className="vrm-vn-facture n-v4-col" data-vn-facture={r.cle}>{g.facture(r)}</div> : null}
+      {gestes.length || prixAchat ? <ListeGroupee className="n-v4a-liste" plate attrs={{ 'data-vn-gestes': r.cle }}>
+        {prixAchat ? <LigneListe icone={ic('tag')} titre={tr('vt.prixAchatChamp')} fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
+        {gestes.map((x) => <LigneListe key={x.cle} icone={ic(x.icone)} titre={x.titre} fin={x.chevron ? 'chevron' : null} onClick={x.onClick} attrs={{ 'data-vn-geste': x.cle, ...(x.attrs || {}) }}/>)}
+      </ListeGroupee> : null}
+      {r.preuve ? <div className="n-v4-col" data-vn-preuve={r.cle}><Lab>{tr('ppc.titre')}</Lab><PhotosPreuve vente={{ ...r.preuve, num: r.num || '' }}/>
+        <div className="vrm-ppc-pied"><Pourquoi libelle={tr('ppc.facultatif')}>{tr('ppc.pourquoi')}</Pourquoi></div></div> : null}
+      {G.lien && G.lien.sorte === 'etiquette-ebay' ? <div className="n-v4-col" data-vn-bordereau-ebay={r.cle}><Pourquoi>{tr('ebpub.bordereau.pourquoi')}</Pourquoi></div> : null}
+      {G.generer && Generer ? <div className="n-v4-col" data-vn-generer={r.cle}><Generer {...G.generer}/></div> : null}
+    </div>
+  );
+}
+
 // ⚠️ (9 déc., maquette v4 07 VALIDÉE) LA VENTE OUVERTE AU TÉLÉPHONE : rond retour · rond Messages · « ⋯ » ; la carte (photo, « Modèle ·
 // taille », N°, site · compte) ; « Vendue le … », le grand prix, « bénéfice +X € » (vente − SON achat, rien quand l'un manque) ; « Imprimer le
 // bordereau » à SA place (éteint s'il n'y a pas de PDF) ; Envoyer avant · Transporteur · Acheteur · Suivi du colis. TOUT le reste du détail
@@ -382,7 +458,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         <LigneListe titre={tr('v4v.suivi')} fin={suivi ? 'chevron' : null} onClick={suivi ? () => { try { window.open(suivi, '_blank', 'noopener'); } catch (_) {} } : null} attrs={{ 'data-vn-geste': 'suivre-v4', 'data-vn-v4-suivi': suivi ? '1' : '0' }}/>
       </ListeGroupee>
       <Feuille ouverte={plus} onFermer={() => setPlus(false)} titre={r.num ? tr('natif.plaque.prefixe') + ' ' + r.num : tr('vn.detail')} detente="pleine" attrs={{ 'data-vn-v4-plus-feuille': '' }}>
-        <DetailVente r={r} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer}/>
+        <DetailVentePlusV4 r={r} g={g} Icon={Icon} Generer={Generer}/>
       </Feuille>
     </div>
   );

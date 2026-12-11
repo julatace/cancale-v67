@@ -144,11 +144,17 @@ export function useVueArgentV4() {
 }
 
 // LES PILULES D'ARGENT : Mois · Année · Déclarer (maquettes 12, 13, 14). `data-section` garde les repères d'hier.
-export function PilulesArgentV4({ valeur, onChange }) {
+// (11 déc., décision de Julien : « Argent : même navigation pour Mois et Statistiques ») `avecPages` (dès 760 px) : les cinq
+// entrées d'Argent sur UNE rangée — Mois · Année · Statistiques · Déclarer · Factures — la même que la tête des autres pages
+// d'Argent (ArgentNav, src/App.jsx : `ENTREES_ARGENT_LARGE`).
+export function PilulesArgentV4({ valeur, onChange, avecPages = false }) {
+  const opts = [{ cle: 'mois', libelle: tr('v4.ar.mois'), attrs: { 'data-section': 'resume' } }, { cle: 'annee', libelle: tr('v4.ar.annee'), attrs: { 'data-section': 'annee' } }];
+  if (avecPages) opts.push({ cle: 'stats', libelle: tr('v4.ar.stats'), attrs: { 'data-section': 'stats' } });
+  opts.push({ cle: 'declarer', libelle: tr('v4.ar.declarer'), attrs: { 'data-section': 'declarer' } });
+  if (avecPages) opts.push({ cle: 'factures', libelle: tr('v4.ar.factures'), attrs: { 'data-section': 'factures' } });
   return (
-    <div className="n-v3-pilules" data-arg-pilules="v4">
-      <Segmente forme="pilules" libelle={tr('v2.ar.segments')} valeur={valeur} onChange={onChange}
-        options={[{ cle: 'mois', libelle: tr('v4.ar.mois'), attrs: { 'data-section': 'resume' } }, { cle: 'annee', libelle: tr('v4.ar.annee'), attrs: { 'data-section': 'annee' } }, { cle: 'declarer', libelle: tr('v4.ar.declarer'), attrs: { 'data-section': 'declarer' } }]}/>
+    <div className="n-v3-pilules" data-arg-pilules="v4" data-arg-nav-large={avecPages ? '' : undefined}>
+      <Segmente forme="pilules" libelle={tr('v2.ar.segments')} valeur={valeur} onChange={onChange} options={opts}/>
     </div>
   );
 }
