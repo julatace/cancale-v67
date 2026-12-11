@@ -21,5 +21,9 @@ export default {
   "edirect.sorte.vente": "Verkauf",
   "edirect.sorte.offre": "Angebot",
   "edirect.sorte.message": "Frage",
-  "edirect.reessayer": "Erneut versuchen"
+  "edirect.reessayer": "Erneut versuchen",
+  "edirect.retrait.vinted": "auf Vinted ausgeblendet ({n})",
+  "edirect.retrait.lbc": "von Leboncoin entfernt ({n})",
+  "edirect.retrait.aucun": "keine andere Anzeige zu entfernen",
+  "edirect.retrait.pasprouvee": "Verkauf bei eBay nicht belegt: nichts entfernt"
 };

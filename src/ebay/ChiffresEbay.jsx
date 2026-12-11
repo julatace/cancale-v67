@@ -18,6 +18,11 @@ import { datesVersementEbay } from './tableau.js';
 import { AXES_VITE_EBAY, SEUIL_COMPARER, debutsEbay, lignesEbayVendues, comparerVite, moisDuReleve, partPubliee, releveMoisEbay, csvReleveEbay, pdfReleveEbay } from './chiffres.js';
 import { clesVenteStats, dateMiseEnLigneMs, lireReleveVentes, lireExtrasRepartition, lireEbayParCompte, lireEbayTous, ventesDeclarables, commandeEbayEngagee, lireDeclarations, useExcluAutre, useLigneUrssaf, ymDeTs, ymCourant, load, telechargerFichier } from '../App.jsx';
 import './chiffres-ebay.css';
+import { BarresMois } from '../natif/v4.jsx';
+import { RangeePilules, Pilule } from '../natif/v3.jsx';
+import GrapheArgent from '../natif/ecrans/ArgentGraphe.jsx';   // (10 déc.) LE graphique d'Argent, le même dessin
+import { serieJours } from '../argentGraphes.js';
+import '../natif/v4-graphe.css';   // (10 déc.) la pièce des six mois de la v4 (Argent) : un seul style de graphique
 
 const eurC = (c) => (c == null ? '—' : monnaie(c / 100));
 const jours = (j) => (j == null ? '—' : tr('ebc.jours', { n: Math.round(j * 10) / 10 }));
@@ -108,7 +113,7 @@ function BlocVite({ cmdTous, lectures }) {
 }
 
 // ── 3. LE RELEVÉ DU MOIS ────────────────────────────────────────────────────
-function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
+function useReleveMois(cmdTous, lectures, maintenant) {
   const { fin } = lectures;
   const excluAutre = useExcluAutre();
   const ligneUrssaf = useLigneUrssaf();
@@ -124,6 +129,10 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
   const mois = React.useMemo(() => (decl ? moisDuReleve(decl, ymDeTs(maintenant)) : []), [decl, maintenant]);
   const [ym, setYm] = React.useState(() => ymDeTs(maintenant) || ymCourant());
   const R = React.useMemo(() => releveMoisEbay({ decl, ym, finances: fin ? fin.commandes : null, publie: partPubliee(ligneUrssaf, ym), ymDe: ymDeTs }), [decl, ym, fin, ligneUrssaf]);
+  return { R, mois, ym, setYm };
+}
+function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
+  const { R, mois, ym, setYm } = useReleveMois(cmdTous, lectures, maintenant);
   const [tout, setTout] = React.useState(false);
   const etat = R === undefined ? 'en-cours' : R === null ? 'pas-su' : 'lu';
   const exporter = async (sorte) => {
@@ -182,18 +191,97 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
   );
 }
 
+// ⚠️ (10 déc. fin d'après-midi, Julien : « trop d'écriture », « graphique de Chiffres = celui d'Argent ») L'ONGLET eBAY → CHIFFRES ·
+// LE MOIS : le graphique d'Argent (src/natif/ecrans/ArgentGraphe.jsx, la même pièce, le même dessin), puis TROIS nombres — Ventes ·
+// Frais · Reçu — et rien d'autre : ni phrase, ni « au moins ». La règle est celle du relevé (`releveMoisEbay` : le CA déclaré eBay,
+// daté au versement) ; chaque barre = le reçu des commandes de CE jour (Paris), leur somme = le Reçu écrit (data-arg-graphe-somme =
+// data-arg-graphe-total). Une vente mise à part (remboursement partiel, frais pas lus, autre devise) n'est dans aucun nombre : la
+// couverture est UNE ligne courte (« 1 vente à part »), jamais un « au moins ». Les mois : des pilules (le mois en cours d'abord).
+const jourParis = (t) => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+// Les trois nombres en euros RONDS (comme Argent v4 : « 378 € ») : à 390, trois colonnes tiennent même à six chiffres ; le montant
+// au centime reste écrit au-dessus du graphique et dans « Par commande ».
+const eurRond = (c) => (c == null ? '—' : monnaie(Math.round(c / 100), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
+export function joursDuReleve(R) {
+  const j = {};
+  for (const l of (R && R.lignes) || []) {
+    const t = l.ts != null ? l.ts : l.tsVente; if (t == null) continue;
+    const k = jourParis(t); if (!k) continue;
+    const b = j[k] || (j[k] = [0, 0]); b[0] += 1; b[1] += l.cRecu || 0;
+  }
+  return j;
+}
+function BlocMoisV4({ cmdTous, lectures, maintenant = Date.now() }) {
+  const { R, mois, ym, setYm } = useReleveMois(cmdTous, lectures, maintenant);
+  const auj = jourParis(maintenant);
+  const points = React.useMemo(() => serieJours(R ? joursDuReleve(R) : {}, ym, auj), [R, ym, auj]);
+  const nomMois = dateTr(ym + '-15T12:00:00Z', { month: 'long' }) || ym;
+  const etat = R === undefined ? 'en-cours' : R === null ? 'pas-su' : 'lu';
+  const v = (x) => (R === undefined ? <span className="n-v4-os ebc-os-n" aria-hidden="true"/> : R === null ? '—' : x);
+  const ligne = R && (R.aPart.length || R.aPartSansMois || R.aDater) ? tr('ebe.c.aPart', { n: R.aPart.length + R.aPartSansMois + R.aDater }) : '';
+  const choix = (mois.length ? mois : [ym]).slice(0, 12);
+  return (
+    <section className="ebc-v4" data-ebc-bloc="mois-v4" data-etat={etat} data-ebc-mois={ym} data-ebc-recu={R ? R.cRecu : ''}>
+      {choix.length > 1 ? <RangeePilules defile libelle={tr('ebe.c.mois')} attrs={{ 'data-ebc-mois-choix': ym }}>
+        {choix.map((m) => <Pilule key={m} actif={m === ym} onClick={() => setYm(m)} attrs={{ 'data-ebc-mois-pilule': m }}>{libMois(m)}</Pilule>)}
+      </RangeePilules> : null}
+      <GrapheArgent mode="mois" points={points} total={R ? R.cRecu / 100 : null} n={R ? R.n : null} montant={monnaie}
+        titre={tr('ebe.c.recuEn', { mois: nomMois })} vide={R === null ? tr('ebe.c.passu') : R && !R.n ? tr('ebe.c.vide') : ''}/>
+      <div className="ebc-trois" data-ebc-trois="">
+        <div className="ebc-trois-c" data-ebc-chiffre="ventes" data-n={R ? R.n : ''}><b>{v(R ? nombre(R.n) : null)}</b><span>{tr('ebe.c.ventes')}</span></div>
+        <div className="ebc-trois-c" data-ebc-chiffre="frais" data-c={R ? R.cFrais : ''}><b>{v(R ? eurRond(R.cFrais) : null)}</b><span>{tr('ebe.c.frais')}</span></div>
+        <div className="ebc-trois-c" data-ebc-chiffre="recu" data-c={R ? R.cRecu : ''}><b>{v(R ? eurRond(R.cRecu) : null)}</b><span>{tr('ebe.c.recu')}</span></div>
+      </div>
+      <p className="ebc-v4-ligne" data-ebc-couverture={ligne ? '1' : ''}>{ligne || '\u00a0'}</p>
+    </section>
+  );
+}
+
 // cmdTous : `ebayCmdTous` de la coque ({ items, illisibles, comptes } · null · undefined) ; ouVendre : la calculette.
-export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant }) {
+// (10 déc., Julien : « ça peut être encore plus visuel ») LES VENTES eBAY DES SIX DERNIERS MOIS : le NOMBRE de ventes (la règle du CA
+// eBay de l'app, `commandeEbayEngagee` : payées, pas annulées), par mois de la vente (heure de Paris). Les commandes pas lues ⇒ barres
+// « pas su » (jamais 0) ; un compte illisible ⇒ tout « pas su » (un total partiel ne se présente pas comme complet).
+const moisParisDe = (t) => { try { const p = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)); return p.slice(0, 7); } catch (_) { return ''; } };
+export function ventesSixMois(cmdTous, maintenant = Date.now()) {
+  const cles = []; const d = new Date(maintenant);
+  for (let k = 5; k >= 0; k--) cles.push(moisParisDe(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 15, 12)));
+  const lu = cmdTous && Array.isArray(cmdTous.items) && !(Array.isArray(cmdTous.illisibles) && cmdTous.illisibles.length);
+  const n = Object.fromEntries(cles.map((c) => [c, 0]));
+  if (lu) for (const o of cmdTous.items) { if (!o || !commandeEbayEngagee(o)) continue; const c = moisParisDe(Date.parse(o.creationDate || '')); if (c in n) n[c] += 1; }
+  return cles.map((c, k) => ({ cle: c, v: lu ? n[c] : null, courant: k === cles.length - 1, libelle: dateTr(c + '-15T12:00:00Z', { month: 'narrow' }) }));
+}
+function BlocSixMois({ cmdTous }) {
+  if (cmdTous === undefined) return null;
+  const M = ventesSixMois(cmdTous);
+  const total = M.every((m) => m.v != null) ? M.reduce((t, m) => t + m.v, 0) : null;
+  return (
+    <section className="ebc-bloc" data-ebc-bloc="six-mois" data-total={total == null ? 'pas-su' : total}>
+      <h3 className="ebc-titre">{tr('ebc.six.titre')}</h3>
+      <p className="ebc-six-total"><b>{total == null ? '—' : nombre(total)}</b> {total == null ? tr('ebc.six.passu') : tr('ebc.six.ventes')}</p>
+      <BarresMois mois={M} libelle={tr('ebc.six.titre')}/>
+    </section>
+  );
+}
+
+// (10 déc., onglet eBay → Chiffres · Le mois) `releveDabord` : le relevé du mois (ventes, frais, reçu) en premier ; sans `ouVendre`,
+// pas de bloc « Où cet article te rapporte le plus » (l'onglet eBay ne parle que d'eBay).
+export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant, releveDabord = false }) {
   useLangue();
   const lectures = useLecturesEbay(cmdTous);
+  const ov = ouVendre ? (
+    <section className="ebc-bloc" data-ebc-bloc="ouvendre" aria-labelledby="ebc-ov-t">
+      <h3 className="ebc-titre" id="ebc-ov-t">{tr('ebc.ov.titre')}</h3>
+      <div className="ebc-ov">{ouVendre}</div>
+    </section>
+  ) : null;
+  // (10 déc. fin d'après-midi) L'onglet eBay : le graphique et les trois nombres, rien d'autre (le détail par commande est sa pilule).
+  if (releveDabord) return <div className="ebc ebc-onglet" data-ebc="" data-ebc-ordre="releve"><BlocMoisV4 cmdTous={cmdTous} lectures={lectures} maintenant={maintenant}/></div>;
+  const releve = <BlocReleve cmdTous={cmdTous} lectures={lectures} maintenant={maintenant}/>;
   return (
-    <div className="ebc" data-ebc="">
-      <section className="ebc-bloc" data-ebc-bloc="ouvendre" aria-labelledby="ebc-ov-t">
-        <h3 className="ebc-titre" id="ebc-ov-t">{tr('ebc.ov.titre')}</h3>
-        <div className="ebc-ov">{ouVendre}</div>
-      </section>
+    <div className="ebc" data-ebc="" data-ebc-ordre={releveDabord ? 'releve' : 'ouvendre'}>
+      {releveDabord ? <BlocSixMois cmdTous={cmdTous}/> : null}
+      {releveDabord ? releve : ov}
       <BlocVite cmdTous={cmdTous} lectures={lectures}/>
-      <BlocReleve cmdTous={cmdTous} lectures={lectures} maintenant={maintenant}/>
+      {releveDabord ? ov : releve}
     </div>
   );
 }

@@ -14,6 +14,13 @@ test('un compte réellement relié apparaît sans prendre une panne pour une con
   assert.equal(lirePlateformes({sites:'ebay'}), null);
 });
 
+test('un vendeur eBay seul (aucun compte Vinted, PROUVÉ) ne voit pas Vinted ; pas su le garde', () => {
+  assert.deepEqual(plateformesAffichees(null, { vinted:false, ebay:true }), ['ebay']);
+  assert.deepEqual(plateformesAffichees(null, { vinted:null, ebay:true }), ['vinted','ebay']);
+  assert.deepEqual(plateformesAffichees(null, { vinted:false, ebay:null }), ['vinted']);
+  assert.deepEqual(plateformesAffichees({sites:['vinted']}, { vinted:false, ebay:true }), ['vinted','ebay']);
+});
+
 test('le profil publié du vendeur précédent reste invisible au propriétaire suivant', async () => {
   const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
   const app=readFileSync(new URL('../../src/App.jsx',import.meta.url),'utf8');

@@ -74,3 +74,6 @@
 @media(max-width:767px){
 .vrm-ebay-titre-onglet{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 }
+
+/* (9 déc., lot espace-ebay) Les repères d'une offre : N°, prix mini, prix d'achat (src/ebayGestion.jsx `ReperesOffre`). */
+.vrm-ebay-offre-reperes { font-size: 12px; margin-top: 4px; color: var(--n-gris, #6E6E73); font-variant-numeric: tabular-nums; }

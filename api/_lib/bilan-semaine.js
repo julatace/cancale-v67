@@ -53,6 +53,9 @@ import { comptesHorsTotaux } from '../../src/rolesComptes.js';
 // (src/venteEmailFraiche.js, `ventesEmailFraiches` + `avecVentesEmail`), importée telle quelle — l'écran Ventes, Ma journée
 // et le widget les comptent dans VENDU ; le serveur les ignorait (voir `ventesVintedEtEmail`).
 import { ventesEmailFraiches, avecVentesEmail, preuveVenteEmail } from '../../src/venteEmailFraiche.js';
+// (9 déc., lot ebay-import-reussite) LA PART eBAY du bilan : un TRI des lignes de `ventesFaites` (plateforme eBay, la
+// fenêtre) — src/ebay/recapSemaine.js, importé tel quel ; aucune règle refaite. Une ligne de plus DANS cette notification.
+import { partEbaySemaine, ligneEbaySemaine } from '../../src/ebay/recapSemaine.js';
 
 const JOUR = 86400000;
 const PARIS = 'Europe/Paris';
@@ -229,6 +232,8 @@ export function calculerBilan(e) {
   // la fenêtre (comptes liés et gardés, la preuve de l'app `preuveVenteEmail`). Lues par le garde-fou des bilans
   // (api/_lib/bilan-coherence.js) : « — » à côté d'une vente prouvée ne part jamais.
   const mailsVente = vintedLisible ? mailsVenteDansFenetre(e, debut, fin, (u) => compteEcarte(u, horsTotaux, e.panneau, e.regle)) : null;
+  // (9 déc.) La part eBay : les MÊMES lignes, triées (src/ebay/recapSemaine.js) ; eBay illisible ⇒ « pas su ».
+  out.ebay = partEbaySemaine({ lignes: vf.lignes, nonComptees: vf.nonComptees, ebayLu: Array.isArray(e.ebay), debut, fin });
   out.vendu = { etat: manqueVendu.length ? 'partiel' : 'su', n, eur: Math.round(eur * 100) / 100, manque: manqueVendu, meilleure,
     comptesPasRelus, mailsVente, ...(vintedLisible ? {} : { vintedIllisible: true }) };
 
@@ -327,6 +332,8 @@ export function texteBilan(b, sem, mots = motsArticle('sneakers')) {
       ? (v.n ? `Vendu : au moins ${qte} — sans ${liste(v.manque)}.` : `Vendu : — il manque ${liste(v.manque)}.`)
       : `Vendu : ${qte}.`);
   }
+  // (9 déc.) Les ventes eBay de la semaine, si elle en a (eBay illisible est déjà nommé sous « Vendu » : pas deux fois).
+  if (b.ebay && (b.ebay.etat === 'su' || b.ebay.etat === 'partiel')) l.push(ligneEbaySemaine(b.ebay));
   const r = b.recu;
   if (r.etat === 'pas-su') l.push("Reçu : à voir dans l'app.");
   else l.push(r.etat === 'partiel' ? (Math.abs(Number(r.eur)) > 0 ? `Reçu : au moins ${euros(r.eur)} (le détail dans l'app).` : "Reçu : — (le détail dans l'app).") : `Reçu : ${euros(r.eur)}.`);
