@@ -44,13 +44,16 @@ function base() {
   b.rows.push({ id: 'ebay_retraits_auto', data: { items: [{ itemId: ITEM17, sku: 'VRM-17', at: maintenant - 20 * H, ou: 'Vinted', mode: 'pause', quantiteAvant: 1, rupture: true, par: 'auto' }] } });
   return b;
 }
-const LISTE = () => JSON.stringify({ v: 1, at: Date.now() - 2 * H, complet: true, items: [{ site: 'ebay', id: ITEM17, compte: 'principal', num: '17', venduSur: 'Vinted', enLigne: true, titre: 'Nike Dunk Low Panda 42' }], pasSurs: [] });
+const LISTE = () => ({ banc: true, v: 1, at: Date.now() - 2 * H, complet: true, items: [{ site: 'ebay', id: ITEM17, compte: 'principal', num: '17', venduSur: 'Vinted', enLigne: true, titre: 'Nike Dunk Low Panda 42' }], pasSurs: [] });
+// La liste est POSÉE par le banc (comme retrait-guide.cjs) : l'app la republie depuis SA base inventée (sans la vente), le banc l'en empêche.
+const POSER_LISTE = (l) => { try { const S = Storage.prototype, poser = S.setItem; S.setItem = function (k, v) { if (k === 'vrm_retirer_partout' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); }; poser.call(localStorage, 'vrm_retirer_partout', JSON.stringify(l)); } catch (_) {} };
 
 const envois = [];
 const api = (u, req) => {
   if (!/\/api\/ebay/.test(u)) return null;
   let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
   const a = body.action;
+  if (process.env.BANC_DEBUG) console.log('    api', a);
   if (a === 'retours') return { ok: true, retours: [
     { returnId: '5000000001', orderId: '12-00001-00001', itemId: '330000000201', titre: 'Asics Gel 1130 argent', etat: 'RETURN_REQUESTED', limite: LIM_RETOUR },
     { returnId: '5000000002', orderId: '12-00002-00002', itemId: '330000000202', titre: 'Salomon XT-6 noir', etat: 'ITEM_SHIPPED', limite: null },
@@ -62,7 +65,9 @@ const api = (u, req) => {
 };
 
 async function ouvrir(nav, { W, sombre, b }) {
-  const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=journee', api, ls: { vrm_design_v2: '1', vrm_retirer_partout: LISTE() } });
+  const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=journee', api, ls: { vrm_design_v2: '1' } });
+  await pg.addInitScript(POSER_LISTE, LISTE());
+  await pg.reload({ waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-v2-ecran="aujourdhui"]', { timeout: 45000 }).catch(() => {});
   await pg.waitForFunction(() => { const e = document.querySelector('[data-v2-ecran="aujourdhui"]'); return !!e && !e.hasAttribute('data-v2-attente'); }, null, { timeout: 45000 }).catch(() => {});
   await pg.waitForFunction(() => document.querySelectorAll('[data-cm-ligne="ebayRepondre"], [data-cm-ligne="ebayEncore"]').length >= 2, null, { timeout: 40000 }).catch(() => {});
@@ -87,6 +92,7 @@ const MESURER = () => {
       const b = base();
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: theme === 'sombre', b });
       try {
+        if (process.env.BANC_DEBUG) console.log(await pg.evaluate(() => ({ cm: [...document.querySelectorAll('[data-cm-etat]')].map((e) => e.getAttribute('data-cm-etat') + '|' + e.getAttribute('data-cm-ordre') + '|' + e.getAttribute('data-cm-passu')), url: location.href, ecran: [...document.querySelectorAll('[data-v2-ecran]')].map((e) => e.getAttribute('data-v2-ecran')).join(','), tb: !!document.querySelector('[data-tb]'), ls: localStorage.getItem('vrm_retirer_partout') })), erreurs);
         const m = await pg.evaluate(MESURER);
         dit(m.rep && m.rep.n === 2 && m.rep.quand === LIM_LITIGE.slice(0, 10), 'L « À répondre sur eBay » = 2 (retour en demande + litige « à toi »), date = la plus proche LUE', m.rep);
         dit(m.enc && m.enc.n === 1, 'L « Vendues ailleurs, encore sur eBay » = 1 (pause défaite : eBay a le dernier mot)', m.enc);
