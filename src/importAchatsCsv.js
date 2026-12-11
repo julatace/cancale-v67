@@ -195,6 +195,8 @@ export function dateCsv(v) {
   if (!s) return '';
   let m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(s);
   if (m) {
+    // (10 déc.) Le jour doit EXISTER : « 2026-02-30 » était lu 2 mars (Date.parse déborde) — illisible, comme en JJ/MM/AAAA.
+    { const j = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); if (+m[2] < 1 || +m[2] > 12 || j.getUTCDate() !== +m[3] || j.getUTCMonth() !== +m[2] - 1) return ''; }
     if (m[4] && !m[7]) { const ms = heureParis(+m[1], +m[2], +m[3], +m[4], +m[5], m[6] ? +m[6] : 0); return Number.isFinite(ms) ? new Date(ms).toISOString() : ''; }
     const ms = Date.parse(m[4] ? s.replace(' ', 'T') : `${m[1]}-${m[2]}-${m[3]}T12:00:00Z`); return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
   }
@@ -277,7 +279,10 @@ export function lireLigneCsv(cellules, index) {
     role,
     titre: propre(v('article'), 200) || (titres.length === 1 ? propre(titres[0], 200) : titres.length ? propre(titres.join(' + '), 200) : ''),
     tailles, photo, nb,
-    prixC, totalC, protectionC: centimesCsv(v('protection')), portC: centimesCsv(v('port')), devise: 'EUR',
+    // (10 déc., revue de logique) Un prix ou un total lu à 0 est un « on ne sait pas » (CLAUDE.md §5) : jamais posé comme
+    // montant payé ; la ligne garde son identité et son montant est « à vérifier » (montré « — », comme un montant incertain).
+    prixC: prixC === 0 ? null : prixC, totalC: totalC === 0 ? null : totalC, ...(prixC === 0 || totalC === 0 ? { montantIncertain: true } : {}),
+    protectionC: centimesCsv(v('protection')), portC: centimesCsv(v('port')), devise: 'EUR',
     formulation: propre(v('formulation'), 160), statut: propre(v('statut'), 80), groupe: propre(v('groupe'), 60), etape: propre(v('etape'), 80), codeStatut: propre(v('codeStatut'), 60),
     // (7 déc.) « Statut Vinted (code) » : un code à 3 chiffres seulement (src/kopsEtats.js `etatDuCodeVinted`).
     statutCode: /^\d{3}$/.test(propre(v('statutCode'), 6)) ? Number(propre(v('statutCode'), 6)) : '',

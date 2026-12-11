@@ -26,8 +26,10 @@ import { fetchAvecDelai } from './fetch-delai.js';
 export function conditionRev(d) {
   const rev = d && typeof d === 'object' ? d.rev : undefined;
   if (rev == null) return 'data->>rev=is.null';
-  const texte = typeof rev === 'object' ? JSON.stringify(rev) : String(rev);
-  return `data->>rev=eq.${encodeURIComponent(texte)}`;
+  // Un objet (ou un tableau) se compare en JSONB (`->`, égalité de valeur) : son TEXTE chez Postgres (`->>`) n'est pas
+  // celui de JSON.stringify (`{"a": 1, "b": 2}`, espaces et clés triées) — la condition ne passait jamais (10 déc.).
+  if (typeof rev === 'object') return `data->rev=eq.${encodeURIComponent(JSON.stringify(rev))}`;
+  return `data->>rev=eq.${encodeURIComponent(String(rev))}`;
 }
 
 export function revSuivant(d) {
