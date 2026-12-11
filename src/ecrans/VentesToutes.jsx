@@ -214,7 +214,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     // `site:n° de commande` lu dans l'e-mail (sinon la clé de la ligne e-mail) — jamais le titre.
     if (ventesEmail && Array.isArray(ventesEmail.sures)) {
       for (const x of ventesEmail.sures) {
-        if (!x || x.issue !== 'sure' || !voit(x.site)) continue;
+        if (!x || x.issue !== 'sure') continue;   // pas `voit` : une vente reçue par e-mail rend son site présent (eBay sans compte relié, par ex.)
         out.push({ cle: x.site + ':' + (x.commande || ('email:' + x.cle)), site: x.site, id: x.commande || x.cle, titre: x.titre || tr('vem.sansTitre', { site: ({ ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' })[x.site] || x.site }),
           t: Number.isFinite(x.t) ? x.t : null, prix: x.eur != null ? x.eur : null, devise: 'EUR',
           // Rien ne prouve l'envoi : « À envoyer » ; reçue par le site ou versée (`parti`) ⇒ « En cours » (l'étape exacte n'est pas lue).
