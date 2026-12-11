@@ -107,6 +107,23 @@ async function controles({ mut = {}, src = BG } = {}) {
     const sites1 = g1 && g1.length === 1 ? g1[0].lignes.map((l) => l.site + ':' + l.id).sort() : null;
     dit(g1 && g1.length === 1 && g1[0].num === '17' && JSON.stringify(sites1) === JSON.stringify([`ebay:${idE(17)}`, `leboncoin:${idL(17)}`, 'vestiaire:71000017'].sort()) && g1[0].venteC === 5800 && g1[0].venduSur === 'Vinted',
       'G1 50 paires au même titre, marque, taille : seule la vente N° 17 (58 €) a des lignes, et seulement SES 3 annonces (par identité)', g1);
+    // G9 (11 déc., Julien : « la feuille retirée partout doit vraiment suivre le numéro […] eBay, Leboncoin, Vestiaire ») Vendue sur
+    // N'IMPORTE quel site : la feuille du N° liste TOUS les autres sites où ce N° est relié par identité (Vinted compris, masquée
+    // par l'extension), jamais celui de la vente ; Vestiaire reste « à toi » (aucun geste appris pour lui).
+    for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) {
+      const T9 = 'Nike Dunk Low Panda 42', ids9 = { Vinted: '9105000023', Leboncoin: '2600000023', eBay: '330000000023', Vestiaire: '71000023' }, cle9 = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
+      const ann9 = [{ id: ids9.Vinted, numero: '23', plateforme: 'Vinted', compte: '111', titre: T9, taille: '42', active: true }, { id: ids9.Leboncoin, numero: '23', plateforme: 'Leboncoin', compte: LBC_A, titre: T9, active: true, prix: 60 },
+        { id: ids9.eBay, numero: '23', plateforme: 'eBay', compte: 'principal', titre: T9, active: true, prix: 62 }, { id: ids9.Vestiaire, numero: '23', plateforme: 'Vestiaire', compte: '5555', titre: T9, active: true },
+        // une AUTRE paire au même titre (N° 24) : jamais dans la feuille du N° 23 (§5)
+        { id: '2600000024', numero: '24', plateforme: 'Leboncoin', compte: LBC_A, titre: T9, active: true, prix: 60 }];
+      const l9 = R.rp.listeRetirerPartout({ numeros: { [ids9.Vinted]: { numero: '23', accountId: '111' } }, annonces: ann9, ventes: [{ id: ids9[site], numero: '23', plateforme: site, engagee: true, montant: { amount: '60.00' } }], manques: [], memes: [] }, t0 - MN);
+      const g9 = R.g.guideRetraits({ liste: l9, registre: {}, masquees: {}, ebay: {}, marques: {}, reglage: {} });
+      const attendus = ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'].filter((x) => x !== site).map((x) => cle9[x] + ':' + ids9[x]).sort();
+      const vus9 = g9 && g9.length === 1 ? g9[0].lignes.map((x) => x.site + ':' + x.id).sort() : null;
+      const vc9 = g9 && g9[0] && g9[0].lignes.find((x) => x.site === 'vestiaire');
+      dit(g9 && g9.length === 1 && g9[0].num === '23' && g9[0].venduSur === site && JSON.stringify(vus9) === JSON.stringify(attendus) && (site === 'Vestiaire' || (vc9 && vc9.etat === 'aToi')),
+        `G9 vendue sur ${site} ⇒ la feuille du N° 23 liste TOUS les autres sites (${attendus.map((x) => x.split(':')[0]).join(', ')}), Vestiaire « à toi »`, { vus9, attendus, vc9 });
+    }
     // G2 — rien de fait.
     const lb = ligne(g1, 'leboncoin'), eb = ligne(g1, 'ebay'), vc = ligne(g1, 'vestiaire');
     dit(lb && lb.etat === 'aFaire' && lb.vrm === true && eb && eb.etat === 'aFaire' && eb.vrm === true && vc && vc.etat === 'aToi' && vc.raison === 'vestiaire' && g1[0].fait === 0 && !g1[0].fini,
@@ -255,6 +272,7 @@ async function controles({ mut = {}, src = BG } = {}) {
       ['remise sur liste pas complète', { 'retrait-guide.js': remplace("liste.complet !== true || !Array.isArray(liste.items) || !vues", "!Array.isArray(liste.items) || !vues") }],
       ['remise d’une annonce pas vue', { 'retrait-guide.js': remplace(" || !Object.prototype.hasOwnProperty.call(vues, String(id))) continue;", ') continue;') }],
       ['réglage eBay absent = éteint', { 'ebay-pause.js': remplace("return String(v == null ? '' : v).trim() !== 'false';", "return String(v == null ? '' : v).trim() === 'true';") }],
+      ['Vinted oubliée de la feuille', { 'retrait-guide.js': remplace("export const SITES_GUIDE = ['leboncoin', 'ebay', 'vestiaire', 'vinted'];", "export const SITES_GUIDE = ['leboncoin', 'ebay', 'vestiaire'];") }],
       ['bilan redit', { 'retraits-retard-notif.js': remplace("if (!v || !v.num || d[v.num]) continue;", 'if (!v || !v.num) continue;') }],
       ['bilan malgré une lecture ratée', { 'retraits-retard-notif.js': remplace("if (m === null || reg === null || mq === null || ej === null || bi === null) return", 'if (false) return') }],
     ];
