@@ -19,23 +19,25 @@ Audits voisins relancés verts après les deux correctifs : `audit-retrait-preuv
 `audit-colis-sortants`, `audit-retrait-fiable`, `audit-retour-parfait`, `audit-serveur-7dec`,
 `audit-import-achats-csv`, `audit-kops-capte`, `audit-kops-etats` ; `npm run build` vert.
 
-## 2. Prouvés, NON corrigés (décision ou coût à trancher)
+### 1 bis. Tranchés par le coordinateur, puis corrigés (même branche, un commit chacun)
 
-| gravité | où | scénario | preuve |
+| gravité | où | ce qui change | preuve |
 |---|---|---|---|
-| moyenne (latente) | `api/_lib/reclasser-retours.js` `requeteAReclasser` (l. 31) | La requête prend les **20 premières** lignes `email_inconnu_*` (`order=id.asc&limit=20`) au sujet reconnu, sans exclure celles qui RESTENT « à vérifier » (`restes`) ou que la route ne sait pas ranger (`prevoir` ⇒ null) : elles gardent `type: 'inconnu'`. Dès que 20 telles lignes existent, **aucun nouveau bordereau de retour n'est plus jamais reclassé**, à chaque passage. Aujourd'hui : 0 ligne concernée en base (mesuré), donc latent. | Script `preuve-reclasser.mjs` (vraie fonction, fausse base qui respecte `order`/`limit`) : 20 lignes coincées + 1 neuve ⇒ après 5 passages, la neuve n'est jamais reclassée (`rejouées : 0`). Correctif à choisir : une marque `reclasseEssaiLe` posée sur une ligne restée « à vérifier » (une écriture de plus par ligne) et filtrée dans la requête, ou un ordre « plus récent d'abord ». |
-| basse (latente) | `api/email-inbound.js` `titreAchatDuColis` (l. 2348-2349) | Lit `harvest_*_suivi_*` et `colis_suivi_*` par `lireLignes` (une requête, **sans pagination**, §4.5). Au-delà de 1 000 lignes, un colis dont le lien est après la 1 000e n'a plus de nom (« Ton colis … ») — un blanc, jamais un faux. Mesuré : 52 lignes chez le plus gros vendeur. `ship-reminders.js` lit les mêmes familles par `fetchPaginated`. | Lecture du code + comptage en base. Correctif simple : filtrer sur le n° (`meta->>suivi=eq.{k}`) ou passer par `lirePagine`. |
-| basse | `api/email-inbound.js` mode `factures` (l. 2521-2526) | `id=like.email_invoice_*&data->>status=eq.queued&select=id,data` : non paginé et `select=data` sur des lignes qui portent le HTML et le PDF du formulaire de retour (`retourB64`). Borné en pratique par le nombre de factures en file (41 factures en tout aujourd'hui). | Lecture du code + comptage. |
+| moyenne (latente) | `api/_lib/reclasser-retours.js` | La requête lit le **plus récent d'abord** (`order=data->>receivedAt.desc`) et saute une ligne déjà essayée depuis moins de 7 jours (`reclasseEssaiLe`, posée seulement sur une ligne restée « à vérifier » : corps coupé, `prevoir` muet, rangement refusé). Avant : les 20 premières lignes coincées bloquaient tout nouveau bordereau de retour, à chaque passage. L'ordre seul ne suffisait pas (21 retours récents coincés bloquent aussi) : la marque est gardée. | Nouveau `audit-reclasser-bloque` (vraie fonction, fausse base qui applique `or`/`order`/`limit`, 21+ lignes coincées) : B1, B2, B4 rouges sur `14f72dd45b`, verts après ; mutations (marque retirée, filtre renommé) ⇒ rouges. `audit-retours-emails` vert (la ligne coincée ne change que par sa marque). |
+| basse (latente) | `api/email-inbound.js` `titreAchatDuColis` | Les liens n° de suivi ↔ achat (`harvest_*_suivi_*`, `colis_suivi_*`) se lisent par `lirePagine` (Range). | `audit-rappels-paire` : fausse base plafonnée à 1 000 lignes + Range, 1 200 lignes devant le bon lien : rouge avant (« Ton colis Mondial Relay t'attend »), vert après. |
+| basse | `api/email-inbound.js` mode `factures` | La file se lit en scalaires par pages (`id`, `buyerEmail`), le réglage projeté ; le HTML et le PDF ne sont lus que pour LA facture servie (`id=eq.…`). | `audit-email-cle` : 1 200 factures en file, plafond 1 000 + Range : rouge avant, vert après ; mutation (`lireLignes`) ⇒ rouge. |
+| basse | `src/importAchatsCsv.js`, `src/kopsCapte.js` | Un prix ou un total lu à `0` (« 0,00 », « -0,00 », ou capté à 0) n'est plus posé comme prix payé : il reste absent, l'achat porte `montantIncertain` (« à vérifier »). | `audit-import-achats-csv` L12/L13, `audit-kops-capte` F : rouges avant, verts après ; mutations ⇒ rouges. |
+| — (bancs) | `audit-a-distance` N6/N8, `audit-contre-offre-page` C2, `audit-favoris-sites` A6/A8 | Ils attendent l'événement réel (§6.5) : la vraie demande de jonction de la prise ; les messages de la fausse page en microtâche (plus de course avec les attentes compressées) ; la fin de série tant qu'elle avance (plus 4 s fixes). | Machine lente simulée (prise ouverte en 60 ms ; tic de 25 ms ; minuteries + 4 ms) : rouges avec l'ancien banc, verts avec le nouveau ; mutation du code tenu ⇒ rouge. |
+| basse (latente) | `api/_lib/cas.js` `conditionRev` | Un `rev` objet se compare en jsonb (`data->rev=eq.<json>`). Mesuré sur la base (lecture seule, littéraux) : `{"b":2,"a":1}` ⇒ texte `{"a": 1, "b": 2}`, ancien filtre faux, nouveau vrai ; 0 ligne porte un `rev` objet. | `audit-familles-serveur` : la fausse base parle le vrai texte jsonb ; rouge avant, vert après ; mutation ⇒ rouge. |
+| basse (latente) | `src/compteBloque.js` `choixPose` | `n: ''`, `false`, `[]` ⇒ `null` (« pas su »), plus `0`. | `audit-compte-bloque` R3d : rouge avant (`[0,0,0,…]`), vert après ; mutation ⇒ rouge. |
+
+## 2. Prouvés, NON corrigés
+
+Aucun : les trois points de l'ancienne liste sont dans « 1 bis ».
 
 ## 3. Suspects, non reproduits
 
-- `src/compteBloque.js` `choixPose` : `n: ''` devient `0` (`Number('') === 0`), « pas su » écrit comme 0. Les appelants
-  passent un nombre ou `null` aujourd'hui : rien de reproduit dans l'app.
-- `src/importAchatsCsv.js` `centimesCsv` : un montant `0` (ou `-0,00`) est un montant lu (0 centime), pas « sans
-  montant ». Un achat gratuit est possible ; à trancher si une ligne à 0 doit être gardée « à vérifier ».
-- `api/_lib/cas.js` `conditionRev` : un `rev` OBJET est comparé à `JSON.stringify(rev)`, alors que PostgreSQL rend
-  `data->>rev` d'un objet avec des espaces (`{"a": 1}`) — la condition ne passerait jamais (6 essais puis « pas su »).
-  Aucun `rev` objet trouvé dans le code qui écrit ; non reproduit.
+Aucun restant : les trois suspects (`choixPose`, montant CSV à 0, `conditionRev`) sont durcis (« 1 bis »).
 
 ## 4. Les audits sur `main` (`node scripts/audit-*.cjs`, 1 131 scripts)
 
@@ -43,8 +45,7 @@ Lancés tous, 3 en parallèle, sur l'arbre de la branche (identique à `main` ho
 
 - **Aucun rouge réel.** Les rouges vus pendant la passe sont des **bancs à délai** qui passent seuls, relancés
   (charge de la machine) : `audit-a-distance` N6 (une attente de 30 ms), `audit-contre-offre-page` C2,
-  `audit-favoris-sites` A6/A8 — chacun vert 2 fois sur 2 relancé seul. À rendre robustes (§6.5 : un geste
-  « pendant » se joue sur une requête TENUE, jamais sur un délai fixe).
+  `audit-favoris-sites` A6/A8 — chacun vert 2 fois sur 2 relancé seul ; rendus robustes depuis (« 1 bis »).
 - `audit-controle-prod-quotidien`, `audit-entree-publier-ailleurs` : exigent `dist/` (« lance npm run build ») —
   verts après le build.
 - `audit-facturx` : sort en 2 (« NON VÉRIFIÉ par les validateurs officiels ») — attendu sans XSD/veraPDF.
@@ -63,6 +64,4 @@ module n'est qu'un raccourci). Aucune version à monter.
 
 ## 6. Décisions à prendre
 
-1. `reclasser-retours` : marquer une ligne restée « à vérifier » (écriture) ou changer l'ordre de lecture.
-2. Un montant d'achat CSV à 0 : gardé comme prix lu, ou « à vérifier » ?
-3. Les bancs à délai fixe (§4) : les passer sur une requête tenue.
+Aucune : tout ce qui était à trancher l'a été (« 1 bis »).
