@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ventes-vide': {
+    en: ['Sales: “at least” when a site is missing', 'One “Nothing to send”, no more useless grey button.'],
+    es: ['Ventas: «al menos» si falta un sitio', 'Un solo «Nada que enviar», sin botón gris inútil.'],
+    it: ['Vendite: «almeno» se manca un sito', 'Un solo «Niente da spedire», niente pulsante grigio inutile.'],
+    de: ['Verkäufe: „mindestens“, wenn eine Seite fehlt', 'Ein einziges „Nichts zu senden“, kein nutzloser grauer Knopf.'],
+  },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],
     es: ['Vestiaire: tu cuenta entera', 'Seudónimo, foto, datos, mensajes, ofertas, ventas y compras.'],

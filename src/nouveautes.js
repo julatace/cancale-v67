@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., ventes-vide) docs/passation/2026-12-11-ventes-vide.md : un seul vide, pas de bouton gris, « au moins » quand un site manque.
+  { id: 'ventes-vide', date: '2026-12-11', titre: 'Ventes : « au moins » quand un site manque', phrase: 'Un seul « Rien à envoyer », plus de bouton gris inutile.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs

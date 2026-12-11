@@ -31209,7 +31209,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         // comme le pied d'avant (`vvHorsLotRef`), que l'écran natif ne calculait plus.
                         exclus: (() => { const vus = new Set(); const hors = rangsNV.filter((r) => r && r.site === 'vinted' && !(r.coche && r.coche.cle)).map((r) => ({ cle: r.cle, num: r.num, titre: r.titre, raison: 'sansBordereau' }));
                           const X = [...hors, ...resumeLot(Ltous, choixNV).exclus].filter((x) => x && !vus.has(x.cle) && vus.add(x.cle)); return X.length ? texteExclus(tr, X) : ''; })(),
-                        bordsPasSu: !!(voitSite('vinted') && emailBordsKO && emailBords === null) },
+                        bordsPasSu: !!(voitSite('vinted') && emailBordsKO && emailBords === null),
+                        // (11 déc., ventes-vide) Les bordereaux sont-ils lus (ou leur lecture ratée) ? Tant que non, « rien à imprimer » n'est pas su :
+                        // le bouton garde sa place (il ne pousse pas la liste en arrivant) ; une fois su et vide, il n'est plus posé (§7).
+                        bordsLus: !voitSite('vinted') || Array.isArray(emailBords) || !!emailBordsKO },
                       route: routeNatif() },   // (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
                     g: { onglet: (v) => onOngletColis && onOngletColis(v),
                       basculer: (cle) => setCochesVentes((c) => basculerCoche(Ltous, c, cle)), basculerRetour: (cle) => setCochesRetours((c) => basculerCoche(Lret, c, cle)),
@@ -32056,6 +32059,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           else if (!ex.length && (accountsReady !== true || (accounts.length > 0 && sales.items == null))) return (<>{lignePostes}
             <div data-colis-lecture="" role="status" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'22px 16px',lineHeight:1.6}}>{/* (3 déc., chargement sans vide) une brique à la place du texte d'attente nu ; la phrase reste pour le lecteur d'écran */}<span className="n-os" aria-hidden="true" style={{height:14,width:'55%',margin:'3px auto'}}/><span className="vrm-sr-seul">{PAS_SU.enCours}</span></div></>
           );
+          // (11 déc., ventes-vide — capture de Julien : « Rien à envoyer » puis, dessous, « Aucun colis à envoyer » + « Une vente à
+          // envoyer apparaît ici… ») Sur Ventes natif, l'écran (src/natif/ecrans/Ventes.jsx) dit déjà SON vide, une fois : celui-ci
+          // le redisait. Ici, plus rien (§7 : une phrase par bloc ; « En route » est une case de l'écran, pas un bouton de plus).
+          else if (!ex.length && natifVentes) return lignePostes;
           // (5 nov., chantier D) L'état vide dit quoi attendre, en une phrase, et ce qui vit ailleurs.
           else if (!ex.length) return (<>{lignePostes}
             <div data-colis-aucun="" className="vrm-colis-vide-envoi">

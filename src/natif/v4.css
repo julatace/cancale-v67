@@ -177,6 +177,10 @@
   /* « Toutes les ventes · N » sous les quatre cases : un lien de 44, à droite, sans soulignement. */
   :root:root body .vq-toutes-ligne { display: flex; justify-content: flex-start; margin: -16px 22px 10px; }   /* à gauche : le nombre qui arrive ne déplace rien */
   :root:root body .n-vt-segment.vq-cases-tel .vq-toutes-ligne { margin: -16px 6px 10px; }
+  /* (11 déc., ventes-vide) « Toutes · au moins N » + « Pourquoi ? » (les sites pas lus) sur la MÊME ligne : rien ne pousse la liste. */
+  :root:root body .vq-toutes-ligne { align-items: center; flex-wrap: wrap; column-gap: 10px; }
+  :root:root body .vq-toutes-ligne > .n-pourquoi { padding: 0; }
+  :root:root body .vq-toutes-ligne > .n-pourquoi[open] { flex-basis: 100%; }
   :root:root body .vq-toutes { appearance: none; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--n-v3-gris); font: 500 15px/20px var(--n-police); cursor: pointer; }
   :root:root body .vq-toutes[aria-pressed="true"] { color: var(--n-v3-encre); font-weight: 600; }
   :root:root body .vq-toutes:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; border-radius: 8px; }
