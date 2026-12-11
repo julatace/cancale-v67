@@ -189,6 +189,13 @@ const suspendu = (url, o = {}) => new Promise((_, ko2) => { const s = o && o.sig
   const ag = (/agent\s*:\s*async[^\n]*/.exec(code(lire('api/ebay.js'))) || [''])[0] + (lire('api/ebay.js').split('agent:async')[1] || '').slice(0, 300);
   dit(!/lireDonnee\(ligneDe\('ebay_orders'/.test(ag), 'eBay : l’action « agent » (arrêtée) ne relit plus `ebay_orders` entière', ag.slice(0, 120));
 
+  // Le texte qu'écrit Postgres pour une valeur jsonb (`->>`) : clés triées par longueur puis octets, « ": » et « , » espacés.
+  const texteJsonbPg = (v) => {
+    if (v === null || typeof v !== 'object') return typeof v === 'string' ? v : JSON.stringify(v);
+    const t = (x) => (x === null || typeof x !== 'object') ? JSON.stringify(x) : Array.isArray(x) ? '[' + x.map(t).join(', ') + ']'
+      : '{' + Object.keys(x).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)).map((k) => JSON.stringify(k) + ': ' + t(x[k])).join(', ') + '}';
+    return t(v);
+  };
   // ── F4 COMPARER-ET-ÉCHANGER / PAS SU ─────────────────────────────────────
   console.log('\nF4 — écritures concurrentes et « pas su »');
   if (!existe('api/_lib/cas.js')) dit(false, 'api/_lib/cas.js existe (la règle de version du serveur)');
@@ -207,14 +214,21 @@ const suspendu = (url, o = {}) => new Promise((_, ko2) => { const s = o && o.sig
         if (m === 'POST') { const [l] = JSON.parse(o.body); const k = l.owner + '|' + l.id; if (lignes.has(k)) return rep({ code: '23505' }, 409); lignes.set(k, l.data); return rep('', 201); }
         if (m === 'PATCH') {
           const d = lignes.get(cle); if (d === undefined) return rep([]);
-          const c = q.get('data->>rev'); const lu = d.rev == null ? null : (typeof d.rev === 'object' ? JSON.stringify(d.rev) : String(d.rev));
+          // La VRAIE forme de Postgres : `->>` rend le TEXTE jsonb (clés triées par longueur puis octets, « ": " et ", »),
+          // `->` compare des VALEURS jsonb (mesuré sur la base le 10 déc. : {"b":2,"a":1} ⇒ texte `{"a": 1, "b": 2}`).
+          const c = q.get('data->>rev'); const lu = d.rev == null ? null : texteJsonbPg(d.rev);
           if (c != null && (c === 'is.null' ? lu !== null : c !== 'eq.' + lu)) return rep([]);
+          const cj = q.get('data->rev');
+          if (cj != null) { let v; try { v = JSON.parse(cj.replace(/^eq\./, '')); } catch (_) { return rep({ code: '22P02' }, 400); } if (d.rev == null || texteJsonbPg(v) !== texteJsonbPg(d.rev)) return rep([]); }
           lignes.set(cle, JSON.parse(o.body).data); return rep([{ id: 'x' }]);
         }
         return rep([]);
       };
       return { f, lignes };
     };
+    const bo = fausseBase(); bo.lignes.set('o1|vc_objet', { rev: { b: 2, a: 1 }, n: 1 });
+    const ro = await modifierLigneCas({ url: 'https://banc.supabase.co', entetes: {}, owner: 'o1', id: 'vc_objet', fetcher: bo.f, attente: async () => {}, modifier: (d) => ({ ...d, n: 2 }) });
+    dit(ro === true && bo.lignes.get('o1|vc_objet').n === 2, 'une ligne dont `rev` est un OBJET : la condition passe chez Postgres (comparée en jsonb), plus 6 essais puis « pas su »', [ro, conditionRev({ rev: { b: 2, a: 1 } })]);
     const b = fausseBase();
     const ligne = { url: 'https://banc.supabase.co', entetes: {}, owner: 'o1', id: 'email_journal', fetcher: b.f };
     const ajout = (x) => modifierLigneCas({ ...ligne, modifier: (d) => ({ entries: [x, ...((d && d.entries) || [])] }) });

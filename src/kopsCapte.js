@@ -42,6 +42,8 @@ export function recCapte(r, via = '') {
   if (!o.tx && !o.items) return null;
   o.cle = o.tx ? 'tx:' + o.tx : 'item:' + o.items[0];
   for (const k of CENTIMES) if (Number.isSafeInteger(r[k]) && r[k] >= 0 && r[k] < 1e8) o[k] = r[k];
+  // (10 déc., revue de logique) Un prix ou un total capté à 0 est un « on ne sait pas » : jamais posé, « à vérifier ».
+  if (o.prixC === 0 || o.totalC === 0) { if (o.prixC === 0) delete o.prixC; if (o.totalC === 0) delete o.totalC; o.montantIncertain = true; }
   o.devise = 'EUR';
   for (const [k, max] of Object.entries(TXT)) { const t = texte(r[k], max); if (t && !/@/.test(t)) o[k] = t; }
   if (o.compte && !RE_PSEUDO.test(o.compte)) delete o.compte;
