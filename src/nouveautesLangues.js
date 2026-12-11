@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'urgence-ventes-11dec': {
+    en: ['Sales: an old list is now flagged', '“Sales of this account read on … · open My sales”.'],
+    es: ['Ventas: una lista antigua ahora se indica', '«Ventas de esta cuenta leídas el … · abre Mis ventas».'],
+    it: ['Vendite: un elenco vecchio ora è segnalato', '«Vendite di questo account lette il … · apri Le mie vendite».'],
+    de: ['Verkäufe: eine alte Liste wird jetzt gemeldet', '„Verkäufe dieses Kontos gelesen am … · öffne Meine Verkäufe“.'],
+  },
   'stock-400-v4': {
     en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],
     es: ['Stock: un N.º duplicado rodeado de rojo', 'La lupa dice cuántos artículos encuentra y los muestra todos.'],

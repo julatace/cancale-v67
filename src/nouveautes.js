@@ -53,7 +53,7 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., urgence-ventes) statuts Vinted lus en toute langue ; une liste des ventes ancienne est dite, jamais montrée à jour.
-  { id: 'urgence-ventes-11dec', date: '2026-12-11', titre: 'Ventes : une liste ancienne est dite', phrase: '« Ventes de ce compte lues le … · ouvre Mes ventes ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'urgence-ventes-11dec', date: '2026-12-11', titre: 'Ventes : une liste ancienne est dite', phrase: '« Ventes de ce compte lues le … · ouvre Mes ventes ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
   { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
