@@ -525,7 +525,7 @@ function actionsNouveau() {
     // (aucun voyant de caméra allumé par VRM), la bande « comme Vinted », le tri en paquets, le marquage, « Enregistrer dans la galerie ».
     { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirAtelierVente({ appareil: true }), attrs: { 'data-preparer-photos': '', 'data-atv-ouvrir': '' } },
     { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), court: tr('nv.court.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirAtelierVente({ fichiers: l }) },
-    { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: () => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }, attrs: { 'data-v2-publier': '' } },
+    { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: () => ouvrirAtelierVente({ publier: true }), attrs: { 'data-v2-publier': '', 'data-stu-publier': '' } },   // (11 déc., studio-photo) il CHOISIT un dossier ; « Sur un autre site » reste dans cette liste
     { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
     { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
   ];
@@ -17197,8 +17197,12 @@ async function dupliquerNumero(rn, extra, remplace = null) {
 // `vrm_fiches_neuves` (`origine: 'en-attente'`, synchronisée) ; ses photos vont dans SA ligne studio (`studio_photos_{N°}`,
 // comparer-et-échanger, jamais dans la ligne principale). « Je numérote moi-même » : aucun N° donné par VRM (refus dit).
 // `champs` : { titre, marque, description, prixAchat (texte tapé), prix (prix de vente tapé), compte (uid Vinted), site, photos: [dataURL], empreintes: [hex] }.
+// (11 déc., lot studio-photo-11dec — Julien : « les DEUX modes restent, au choix ») `numeroSaisi` : « Je numérote moi-même » — le N°
+// qu'IL tape dans le studio, à l'enregistrement du dossier ; refusé (dit) s'il est déjà servi (pool, fiches, ventes, réservés relus :
+// un N° n'est JAMAIS réattribué) ou s'il est de l'archive « B ». Sans lui, « VRM numérote » : `prochainLibre`, du plus haut.
 async function creerArticleEnAttente(champs) {
-  if (numeroEcritActif()) return { ok: false, raison: 'moi' };
+  const saisi0 = String((champs && champs.numeroSaisi) == null ? '' : champs.numeroSaisi).trim();
+  if (numeroEcritActif() && !saisi0) return { ok: false, raison: 'moi' };
   if (!numerotationPermise() || !isCloudReady()) return { ok: false, raison: 'numeros' };
   if (!(await assurerVersionNumerotation())) return { ok: false, raison: 'version' };
   const c = champs || {};
@@ -17206,7 +17210,10 @@ async function creerArticleEnAttente(champs) {
   if (!ns) return { ok: false, raison: 'reserves' };
   const id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const avant = new Set([...ns.cles].map(cleNum)); for (const n of ns.int) avant.add(cleNum(n));
-  const numero = String(prochainLibre(new Set(ns.int), new Set(ns.cles), prefixeNumeros()));
+  if (saisi0 && (!cleNum(saisi0) || !/^[A-Za-z]{0,3}\d{1,7}$/.test(saisi0.replace(/[\s\-_.]/g, '')))) return { ok: false, raison: 'saisi' };
+  if (saisi0 && /^B/i.test(cleNum(saisi0))) return { ok: false, raison: 'archive' };
+  if (saisi0 && avant.has(cleNum(saisi0))) return { ok: false, raison: 'pris' };
+  const numero = saisi0 || String(prochainLibre(new Set(ns.int), new Set(ns.cles), prefixeNumeros()));
   if (!numero || avant.has(cleNum(numero))) return { ok: false, raison: 'numeros' };
   const pool = (load('vinted_used_numeros', []) || []).slice();
   const ep = entreePool(numero);
@@ -17260,6 +17267,13 @@ async function creerArticleEnAttente(champs) {
   }
   // Marquée pour de vrai (toutes les photos) : la fiche le dit — seule une fiche marquée peut être reconnue par sa marque.
   if (finales !== photos) { const t2 = load('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
+  // (11 déc., lot studio-photo-11dec) LE REGISTRE : chaque photo produite, inscrite sur SA fiche (id de la photo, SHA-256 des octets
+  // exacts, empreinte perceptuelle) — src/atelier/reconnaissance.js. Le N° et l'identifiant du filigrane sont ceux de la fiche ;
+  // d'où vient le N° (`numeroPar` : 'vrm' | 'moi') et quand (`creeAt`) se lisent sur elle.
+  if (c.atelier === 'article' || c.atelier === 'vrac') {
+    try { const { registrePhotos } = await import('./enAttente/photos.js'); const reg = await registrePhotos(finales, ids);
+      const t3 = load('vrm_fiches_neuves', {}) || {}; if (t3[id]) { fiche.registre = reg; fiche.numeroPar = saisi0 ? 'moi' : 'vrm'; save('vrm_fiches_neuves', { ...t3, [id]: { ...t3[id], registre: reg, numeroPar: fiche.numeroPar } }); emettreClesRelues(['vrm_fiches_neuves']); } } catch (_) {}
+  }
   if (photos.length) {
     try { const { ajouterPhotosDossier } = await import('./studioPhoto.js');
       const r = await ajouterPhotosDossier(STUDIO_BASE, cleNum(numero), numero, finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt })));

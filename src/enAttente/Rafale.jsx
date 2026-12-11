@@ -215,7 +215,7 @@ const FORMES = {
   objet: 'M84 100 L 216 100 Q 236 100 236 120 L 236 280 Q 236 300 216 300 L 84 300 Q 64 300 64 280 L 64 120 Q 64 100 84 100 Z',
 };
 export const FORMES_CADRE = Object.keys(FORMES);
-function CadreFantome({ forme, vue }) {
+export function CadreFantome({ forme, vue }) {
   return (
     <svg className="pg-cadre" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-pg-cadre={forme} data-pg-cadre-vue={vue} key={vue}>
       <path d={FORMES[forme] || FORMES.objet} fill="none" vectorEffect="non-scaling-stroke"/>
