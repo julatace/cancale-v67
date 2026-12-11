@@ -15,6 +15,7 @@
 //  les favoris » (RelanceFavorisCarte.jsx) partait avec une section de Comptabilite SANS son français.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VITESSE_HONNETE = '1';   // la mesure stable (le service worker retenu) : tout ce que l'écran demande est vu
 const V = require('./vitesse.cjs');
 // Les écrans de budget-vitesse (mêmes attentes), plus les autres de vitesse.cjs.
 const texte = (re) => new Function(`return ${re}.test(document.body.innerText) || /pas pu s'afficher/.test(document.body.innerText);`);

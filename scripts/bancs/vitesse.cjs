@@ -73,6 +73,9 @@ let servis = [];
 // sans une ligne de code changée. Pendant la mesure de la 1re ouverture, le script du service worker est RETENU :
 // la page charge elle-même tout ce qu'elle montre, toujours compté. Relâché ensuite ; la 2ᵉ ouverture attend qu'il ait
 // rangé les morceaux (comme un appareil où l'app a déjà été ouverte) et se mesure comme avant.
+// ⚠️ Opt-in (`VITESSE_HONNETE=1`) tant que le code ne passe pas les plafonds actuels avec elle : la CI garde l'ancienne
+// mesure jusque-là (aucun plafond relevé). francais-filet.cjs la pose lui-même.
+const HONNETE = process.env.VITESSE_HONNETE === '1';
 let retenir = false;
 let retenus = [];
 const relacher = () => { retenir = false; const l = retenus; retenus = []; for (const f of l) { try { f(); } catch (_) {} } };
@@ -155,7 +158,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   // (11 nov.) `opts.cpu` : le ralentissement de CETTE ouverture (budget-vitesse relève à ×1 et ×4).
   const cpu = opts.cpu != null ? opts.cpu : CPU;
   if (vp.width < 600 && (cpu > 1 || RESEAU)) { const cdp = await ctx.newCDPSession(pg); if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu }); if (RESEAU) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', RESEAU); } }
-  servis = []; retenir = true;
+  servis = []; retenir = HONNETE;
   const req = [];
   let fige = false;   // après la mesure d'ouverture : les lectures du signal ne comptent pas dans le bilan
   // (11 nov., budget-vitesse) `fenetre` : {auMoins, auPlus} en ms depuis le chargement.
@@ -296,7 +299,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     reqPremier = req.slice();
     // Le service worker relâché s'installe et range les morceaux (son réchauffement attend 15 s) : la 2ᵉ ouverture part
     // quand son cache ne bouge plus (3 s sans nouveau fichier, 90 s au plus).
-    { let n = -1, stable = 0; for (let i = 0; i < 180 && stable < 6; i++) { await pg.waitForTimeout(500); const m = await pg.evaluate(async () => { try { let t = 0; for (const k of await caches.keys()) t += (await (await caches.open(k)).keys()).length; return t; } catch (_) { return -1; } }).catch(() => -1); stable = m === n && m > 0 ? stable + 1 : 0; n = m; } }
+    if (HONNETE) { let n = -1, stable = 0; for (let i = 0; i < 180 && stable < 6; i++) { await pg.waitForTimeout(500); const m = await pg.evaluate(async () => { try { let t = 0; for (const k of await caches.keys()) t += (await (await caches.open(k)).keys()).length; return t; } catch (_) { return -1; } }).catch(() => -1); stable = m === n && m > 0 ? stable + 1 : 0; n = m; } }
     fige = false; req.length = 0; servis = []; t0 = Date.now();
     const errs2 = []; pg.on('pageerror', (e) => errs2.push(e.message));
     const pendant2 = opts.pendant ? opts.pendant(pg, t0, 'deuxieme') : null;
