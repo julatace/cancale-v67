@@ -218,7 +218,9 @@ export function calculerBilan(e) {
   // versement, « à dater »). `null` = ligne `main` illisible : nommé ; absent (un appelant d'avant) : aucune.
   if (e.importees === null) manque.push('ventes importées (illisibles)');
   const importees = Array.isArray(e.importees) ? e.importees : [];
-  const vf = ventesFaites({ vinted: vintedVendu || vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees, main });
+  // (10 déc.) + les ventes Leboncoin / eBay connues PAR E-MAIL seulement (api/_lib/ventes-email-sites.js `pourVendu`) : dans
+  // VENDU comme dans l'app, jamais dans le CA déclaré (daté au versement : elles n'entrent pas dans `ventesDeclarables`).
+  const vf = ventesFaites({ vinted: vintedVendu || vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees: [...importees, ...(Array.isArray(e.ventesEmailVendu) ? e.ventesEmailVendu : [])], main });
   let n = 0, eur = 0, meilleure = null;
   // (8 nov.) La plus haute vente de la fenêtre (le bilan du MOIS la cite : son
   // montant, son site, son n° de transaction — jamais dans la réponse du cron).

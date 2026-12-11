@@ -210,6 +210,8 @@ const SuiviReceptionEmails = aLaDemande(() => import('../ReceptionEmails.jsx'));
 const JournalEmails = aLaDemande(() => import('../JournalEmails.jsx'));
 // (10 nov., lot AQ) Paramètres → Mes e-mails → « Mon adresse VRM » : la MÊME feuille, ouverte d'une ligne.
 const FeuilleAdresseVrm = aLaDemande(() => import('../AdresseReception.jsx').then((m) => ({ default: m.FeuilleAdresseReception })), true);
+// (10 déc.) « Recevoir tes ventes Vestiaire, Leboncoin et eBay par e-mail » : le guide (src/GuideVentesEmail.jsx), à la demande.
+const FeuilleGuideVentesEmail = aLaDemande(() => import('../GuideVentesEmail.jsx'), true);
 // ⟦← App.jsx #17⟧
 // Un nom déjà pris (GoTrue refuse deux facteurs au même nom pour un compte) :
 // comparé sans casse ni espaces de bord, pour ne pas laisser « iPhone » et
@@ -2309,6 +2311,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (6 nov.) Le jeton des SMS Mondial Relay : relu dans le stockage (le nuage le remplit au chargement).
   const [jetonSms, setJetonSms] = useState(() => load('vrm_sms_token', ''));
   const [feuilleAdresseVrm, setFeuilleAdresseVrm] = useState(false);
+  const [feuilleVentesEmail, setFeuilleVentesEmail] = useState(false);
   const urlWidget = tokWidget ? `https://vrm.center/api/widget?k=${tokWidget}` : '';
 
   // ── Les morceaux de rendu (des FONCTIONS appelées, pas des composants : un
@@ -2464,6 +2467,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (10 nov., lot AQ — demande 6 de Julien) SON adresse VRM, créée par le serveur à la première
       // ouverture (`email-rattacher?mode=adresse-unique`) : une ligne, la feuille fait le reste.
       { id:'adresse-vrm', type:'nav', ic:'send', lib:tr('reglages.adresse-vrm.lib'), desc:tr('reglages.adresse-vrm.desc'), onClick:()=>setFeuilleAdresseVrm(true), data:{ 'data-reglage-adresse-vrm':'' } },
+      { id:'ventes-email', type:'nav', ic:'mailSuivre', lib:tr('gve.titre'), desc:tr('gve.desc'), onClick:()=>setFeuilleVentesEmail(true), data:{ 'data-reglage-ventes-email':'' } },
       // (6 nov.) Les colis en casier que Mondial Relay n'annonce que par SMS : jeton + pas-à-pas Raccourcis.
       // (10 nov., Julien : « mets ça avec les e-mails ») Rangé dans « Mes e-mails », sous le transfert des e-mails.
       { id:'sms-colis', type:'panneau', nu:true, ic:'truck', lib:tr('reglages.sms-colis.lib'), desc:tr('reglages.sms-colis.desc'), val: etatJetonSms(jetonSms) === 'actif' ? tr('reglages.sms.actif') : etatJetonSms(jetonSms) === 'coupe' ? tr('reglages.sms.coupe') : tr('reglages.sms.aActiver'), data:{ 'data-reglage-sms':etatJetonSms(jetonSms) },
@@ -3039,6 +3043,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {AcctSheet()}
       {signaler && <SignalerProblemeFeuille onClose={()=>setSignaler(false)}/>}
       {support && <EcrireSupportFeuille depuis="reglages" onClose={()=>setSupport(false)}/>}
+      {feuilleVentesEmail && <FeuilleGuideVentesEmail ouverte onFermer={()=>setFeuilleVentesEmail(false)}/>}
       {feuilleAdresseVrm && <FeuilleAdresseVrm headers={sbAuth} FermeAuRetour={FermeAuRetour} proprio={proprioInst===true} onBoite={()=>setTab('emails')} onFermer={()=>setFeuilleAdresseVrm(false)}/>}
       {/* (22 nov., bugs-totale) Au téléphone, une catégorie ou un panneau ouvert est une page POUSSÉE : le geste retour de
           l'iPhone la referme (avant : il quittait Paramètres pour le Menu, la catégorie perdue). UNE entrée tant qu'une page

@@ -83,7 +83,7 @@ function useEbayPariteVentes() {
     return () => { vivant = false; }; }, [m]);
   return m;
 }
-function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '' }) {
+function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
   const caseL = caseListe || (seulesAnnulees ? 'annulees' : '');
@@ -207,11 +207,25 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
           marque: String(v.marque || v.brand || '') || extractBrand(String(v.titre || v.title || '')) || '', brut: { ...v, id } });
       }
     }
+    // (11 déc., ventes-email-plateformes) Les ventes Leboncoin / eBay SÛRES connues PAR E-MAIL seulement (api/_lib/ventes-email-sites.js :
+    // aucune capture du même n°, sinon la capture gagne) sont des ventes : chacune est dans UNE case et dans « Toutes » (avant, la case
+    // « En cours » et « Toutes » les ignoraient alors que VENDU les compte). Les « à confirmer » et « en double ? » restent hors totaux.
+    // Une vente Vestiaire déjà dans `vc_ventes` n'est jamais parmi les sûres (la capture gagne) : pas de double. Identité :
+    // `site:n° de commande` lu dans l'e-mail (sinon la clé de la ligne e-mail) — jamais le titre.
+    if (ventesEmail && Array.isArray(ventesEmail.sures)) {
+      for (const x of ventesEmail.sures) {
+        if (!x || x.issue !== 'sure') continue;   // pas `voit` : une vente reçue par e-mail rend son site présent (eBay sans compte relié, par ex.)
+        out.push({ cle: x.site + ':' + (x.commande || ('email:' + x.cle)), site: x.site, id: x.commande || x.cle, titre: x.titre || tr('vem.sansTitre', { site: ({ ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' })[x.site] || x.site }),
+          t: Number.isFinite(x.t) ? x.t : null, prix: x.eur != null ? x.eur : null, devise: 'EUR',
+          // Rien ne prouve l'envoi : « À envoyer » ; reçue par le site ou versée (`parti`) ⇒ « En cours » (l'étape exacte n'est pas lue).
+          etat: x.parti ? 'En cours' : L.aEnvoyer, detail: tr('vem.recue'), compte: '', compteCle: '', num: '', photo: null, marque: extractBrand(String(x.titre || '')) || '', parEmail: true });
+      }
+    }
     // La plus récente d'abord, TOUS COMPTES ET SITES MÉLANGÉS ; une vente sans date lue va à la fin
     // (jamais datée au hasard). La règle unique (src/ordreRecent.js, lot AJ du 9 nov.).
     return ordreRecent(out, (l) => l.t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, EPV]);
+  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, EPV, ventesEmail]);
   // (22 nov., Julien : « les ventes annulées pour chaque plateforme doivent être comptabilisées ») LES ANNULÉES de cette
   // liste, par IDENTITÉ (`site:n°`), d'après la règle commune (src/ventesAnnulees.js — chaque plateforme par SA règle).
   // Chaque ligne annulée porte son motif (`annul`) ; au téléphone elles sont rangées dans UN groupe replié « Annulées ».
@@ -341,8 +355,13 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // Ventes les dit sous En cours, jamais cachées.
   const Q = React.useMemo(() => quatreCases(lignesF), [lignesF]);
   const nToutesSC = enCours ? null : Q.total, nAnnulSC = enCours ? null : Q.n.annulees;
-  const autresSC = React.useMemo(() => (enCours ? null : Q.cours.filter((l) => Q.aVerifier.includes(l) || !['envoyer', 'route'].includes(categorieVente(l.etat ? motEtatVente(l.etat) : '')))
-    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l) }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (11 déc.) TOUTES les lignes de la case En cours sont publiées (avant : seulement celles dont l'état n'était ni « à envoyer » ni « en
+  // route ») : Ventes retire celles qu'il MONTRE déjà comme rangées (par identité `site:n°`) et dit le reste sous En cours. Avant, une
+  // vente « Livrée » (catégorie route) absente des rangées En route n'était ni montrée ni comptée : la somme des cases (168) ne
+  // faisait pas « Toutes » (180) — banc ventes-tableau Q. `emailBloc` : la vente SÛRE reçue par e-mail, montrée dans son groupe.
+  const autresSC = React.useMemo(() => (enCours ? null : Q.cours
+    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l),
+      emailBloc: !!l.parEmail && l.etat === L.aEnvoyer }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, autres: autresSC,
     barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length } }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length]);
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).

@@ -35,7 +35,7 @@ import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
-import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse } from './_lib/notif-apercus.js';
+import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
 import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
 import { stampBordereau } from './_lib/stamp.js';
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
@@ -89,6 +89,7 @@ import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adres
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
+import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 // ⚠️ CLÉ DE SERVICE QUAND ELLE EXISTE. Ces routes tournent sur le serveur, sans
@@ -2615,6 +2616,92 @@ async function traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now) {
   return true;
 }
 
+// (10 déc., lot ventes-email-plateformes) LES VENTES LEBONCOIN, EBAY, VESTIAIRE LUES DANS LEUR E-MAIL, SANS GABARIT.
+// Julien : « ça ne sert à rien que je t'envoie le modèle du mail, il est sûrement amené à changer ». Le classeur
+// (api/_lib/vente-email-classeur.js) lit un FAISCEAU d'indices (expéditeur exact et signé, sujet d'abord en cinq langues,
+// n° de commande / d'annonce dans le texte, le chemin des liens ou les données schema.org, montant, date limite) et rend
+// `sure` · `probable` · `inconnu` · `exclu`. Le vendeur est DÉJÀ décidé par l'adresse de réception (§5).
+//   · sûre ⇒ UNE ligne `vente_email_{site}_{c|a}{n°}` (comparer-et-échanger : rejeu, deux e-mails ⇒ la même ligne), lue
+//     par l'app (Ventes, Aujourd'hui, vendu) tant que la capture du site ne porte pas la même identité ; Vestiaire : la
+//     vente entre AUSSI dans `vc_ventes` (la clé de l'extension = l'identifiant de l'article), comme le chemin du 2 nov. ;
+//   · probable ⇒ la même ligne, `issue: 'probable'` (« à confirmer », hors de tout total), et l'e-mail gardé ENTIER ;
+//   · une fin (annulation, retour) ne se range que sur une vente CONNUE par la même identité ; sinon gardée, rien défait ;
+//   · un faux expéditeur ⇒ gardé entier « à vérifier », jamais une vente ;
+//   · lecture ou écriture ratée ⇒ 503 (le service de réception rejoue), jamais 200 sur une vente pas rangée.
+// Rend `true` quand l'e-mail est traité (réponse envoyée), `false` sinon (le flux continue).
+async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
+  if (!cls || !SITES_CLASSES.includes(cls.site)) return false;
+  const subject = mail.subject || '';
+  const ko503 = async () => { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu ranger cette vente : renvoie l'e-mail." }); };
+  if (cls.issue === 'exclu' && cls.evenement === 'faux-expediteur') {
+    await garderInconnu(corpsBrut, mail, 'faux expéditeur : ' + cls.raison, '', true);
+    if (ecritureRatee()) { await ko503(); return true; }
+    await logEmail({ type: 'vente-site-exclue', subject, from: mail.from, site: cls.site, raison: cls.raison });
+    await repondre(res, 200, { ok: true, type: 'vente-site-exclue', garde: true, site: cls.site, evenement: cls.evenement, raison: cls.raison });
+    return true;
+  }
+  const estVente = FAMILLES_VENTE.includes(cls.evenement), estFin = FAMILLES_FIN.includes(cls.evenement);
+  if (cls.issue === 'exclu' || cls.issue === 'inconnu' || (!estVente && !estFin)) return false;
+  const emailAt = dateDeLEmail(corpsBrut) || now;
+  const messageId = String(mail.messageId || '').slice(0, 300);
+  const c = cls.champs || {};
+  // LA LIGNE : par le n° de commande, sinon par l'annonce ; une ligne déjà rangée sous l'une des deux gagne.
+  const ids = idsVenteEmail(cls.site, c);
+  let id = ids[0] || '', existe = false;
+  if (ids.length) {
+    const lues = await lireLignes(`id=in.(${ids.map(encodeURIComponent).join(',')})&select=id`);
+    if (lues === null) { await ko503(); return true; }
+    const deja = ids.find((x) => lues.some((l) => l && l.id === x));
+    if (deja) { id = deja; existe = true; }
+  }
+  if (estFin) {
+    // Une fin ne crée jamais une vente : sans vente connue sous la même identité, rien n'est défait et l'e-mail suit son
+    // chemin (une annulation d'ACHAT — lui acheteur — est lue par api/_lib/achats-email.js ; sinon il est gardé à la fin).
+    if (!existe || cls.issue !== 'sure') return false;
+  }
+  if (!id) id = `${PREFIXE_VENTE_EMAIL}${cls.site}_m${empreinte(messageId || (subject + '|' + emailAt + '|' + corpsTexte.slice(0, 400)))}`;
+  let nouvelle = false;
+  const r = await modifierCas(id, (cur) => { nouvelle = !cur; return fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now }); });
+  if (r === null) { await ko503(); return true; }
+  let nouvelleVc = false;
+  // VESTIAIRE : la vente sûre entre aussi dans `vc_ventes` (la clé de l'extension est l'identifiant de l'ARTICLE) — Ventes,
+  // Colis, Aujourd'hui, le widget et les rappels la lisent déjà. Seulement une vente « à expédier » (vente, étiquette,
+  // rappel) : un colis reçu ou un versement ne ressuscite jamais un « à expédier ». Une annulation sûre ne défait qu'une
+  // vente connue PAR E-MAIL SEULEMENT (l'extension, elle, relit l'état chez Vestiaire).
+  if (cls.site === 'vestiaire' && cls.issue === 'sure' && /^\d{5,15}$/.test(String(c.annonce || ''))) {
+    if (['vente', 'etiquette', 'rappel'].includes(cls.evenement)) {
+      const net = c.montant && c.montant.net && c.montant.net.devise === 'EUR' ? c.montant.net : null;
+      const prix = c.montant && c.montant.prix && c.montant.prix.devise === 'EUR' ? c.montant.prix : null;
+      const v = { productId: String(c.annonce), date: emailAt, limite: c.limite || '', montant: net ? { valeur: net.valeur, devise: 'EUR', cle: 'vousGagnez' } : null,
+        prixVente: prix ? { valeur: prix.valeur, devise: 'EUR' } : null, titre: c.titre || '', photo: '', etiquette: cls.evenement === 'etiquette' ? true : null };
+      const rv = await modifierCas('vc_ventes', (cur) => { const f = fusionnerVenteEmailVc(cur, v, now); nouvelleVc = f.nouvelle; return f.change ? f.data : undefined; });
+      if (rv === null) { await ko503(); return true; }
+      if (nouvelleVc) { try { const nVc = await numeroVenteVc(v); await retirerDEbayServeur({ site: 'vestiaire', numeroLu: nVc, venteMs: Date.parse(now) }); await notifierDoubleVente(nVc, v.titre, 'vestiaire'); } catch (_) {} }
+    } else if (estFin) {
+      const rv = await modifierCas('vc_ventes', (cur) => annulerVenteEmailVc(cur, String(c.annonce), now));
+      if (rv === null) { await ko503(); return true; }
+    }
+  }
+  // « Nouvelle vente Vestiaire · 120 € » : une fois par vente (son identité), seulement pour une vente SÛRE qui naît.
+  if (estVente && cls.issue === 'sure' && nouvelle) {
+    const m = c.montant || {};
+    const montant = [m.net, m.prix, m.total].find((x) => x && x.devise === 'EUR');
+    const tagId = String(id).slice(PREFIXE_VENTE_EMAIL.length);
+    try { await pushOnce({ ...texteVenduSite({ site: cls.site, titre: c.titre || '', montant: montant ? montant.valeur : null }), tag: `vente-email-${tagId}`,
+      url: cls.site === 'vestiaire' && c.annonce ? DESTINATIONS.vcVente({ id: c.annonce }) : DESTINATIONS.venteSite({ site: cls.site }) }, 'vente', cls.site === 'vestiaire' && c.annonce ? [`vc-vente-${c.annonce}`] : []); } catch (_) {}
+  }
+  if (cls.issue === 'probable') {
+    // « À confirmer » : l'e-mail est gardé ENTIER (il sert à apprendre), jamais jeté.
+    await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, '', true);
+    if (ecritureRatee()) { await ko503(); return true; }
+  }
+  { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: c.titre || '' }; }
+  await logEmail({ type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
+  await repondre(res, 200, { ok: true, type: 'vente-site', site: cls.site, issue: cls.issue, evenement: cls.evenement, ligne: id, nouvelle, rejeu: r === false,
+    commande: c.commande || '', annonce: c.annonce || '', limite: c.limite || '', score: cls.score, vestiaire: nouvelleVc ? 'nouvelle' : undefined });
+  return true;
+}
+
 export async function traiterEmail(req, res) {
   // ⚠️ Appelée directement (rejeu depuis `email-rattacher`), il n'y a pas encore
   // de contexte : sans ça le propriétaire imposé se perdait en silence et les
@@ -2776,6 +2863,17 @@ export async function traiterEmail(req, res) {
   // Date de RÉCEPTION de l'email : celle d'origine si on rejoue un email conservé
   // (voir api/email-rattacher.js), sinon maintenant.
   const now = (req && req.__recuLe) ? String(req.__recuLe) : new Date().toISOString();
+  // (10 déc.) LE CLASSEUR DES VENTES DES AUTRES SITES, lu une fois (pur, sans lecture) : Leboncoin, eBay, Vestiaire — et
+  // Vinted seulement dit dans la réponse (`classeur`) : son chemin ne change pas.
+  let clsVente = { site: '', issue: 'inconnu' };
+  try { clsVente = classerEmailVente({ from: mail.from, subject, html: mail.html, authentification: enteteAuthentification(corpsBrut) }, corpsTexte, dateDeLEmail(corpsBrut) || now); } catch (_) { clsVente = { site: '', issue: 'inconnu' }; }
+  { const st = contexteVendeur.getStore(); if (st) st.classeur = { site: clsVente.site || '', evenement: clsVente.evenement || '', issue: clsVente.issue || '' }; }
+  // (10 déc.) LE PREMIER E-MAIL REÇU DE CHAQUE SITE (Vestiaire, Leboncoin, eBay) — le guide « Recevoir tes ventes par e-mail »
+  // dit « 1er e-mail reçu le … ✓ ». Écrit UNE fois par site (comparer-et-échanger), seulement d'un expéditeur exact, signé ou
+  // relayé (jamais d'une imitation ni d'un transfert à la main). Un confort : une écriture ratée ne fait pas rejouer l'e-mail.
+  if (SITES_CLASSES.includes(clsVente.site) && ['authentifie', 'domaine', 'relais'].includes(clsVente.expediteur)) {
+    try { await modifierCas('email_sites_vus', (cur) => (cur && cur[clsVente.site] ? undefined : { ...(cur || {}), [clsVente.site]: { premier: now } })); } catch (_) { /* confort */ }
+  }
 
   try {
     // 00) (28 nov., ebay-livraison — §2.8) L'ÉTIQUETTE eBAY PRÉPAYÉE PAR L'ACHETEUR, reçue par e-mail : un e-mail d'eBay
@@ -2809,6 +2907,10 @@ export async function traiterEmail(req, res) {
       return;
     }
     if (formeEbay) await noterFormeEmailEbay(formeEbay, 'autre');
+    // 00a) (10 déc., lot ventes-email-plateformes) UNE VENTE LEBONCOIN / EBAY lue SANS GABARIT (api/_lib/vente-email-classeur.js),
+    //      avant les achats et les branches Vinted (le « vendu » du sujet la faisait prendre pour une vente Vinted, « analyse
+    //      impossible »). Vestiaire passe d'abord par ses formes apprises (plus bas), puis par le même classeur.
+    if (clsVente.site !== 'vestiaire' && await traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, clsVente)) return;
     // 000) (11 nov., lot retours-litiges) LE BORDEREAU DE RETOUR D'UN ACHAT — par le SUJET
     // d'abord (api/_lib/retour-email.js). Avant : « aucune règle ne le reconnaît », gardé
     // TRONQUÉ ⇒ le PDF était perdu. Rangé par SON n° de transaction (`email_bordretour_{tx}`),
@@ -2884,6 +2986,9 @@ export async function traiterEmail(req, res) {
     // d'étiquette d'expédition. La règle : api/_lib/vestiaire-email.js. Le
     // vendeur a déjà été décidé plus haut par l'ADRESSE DE RÉCEPTION (§5) ;
     // l'expéditeur ne choisit que la lecture.
+    // (10 déc.) Un expéditeur qui IMITE Vestiaire (nom affiché, domaine voisin, DMARC en échec) n'est jamais une vente :
+    // gardé entier « à vérifier » (avant : tout expéditeur dont le nom disait « vestiaire » entrait dans la branche de vente).
+    if (clsVente.site === 'vestiaire' && clsVente.evenement === 'faux-expediteur' && await traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, clsVente)) return;
     if (estEmailVestiaire(mail)) {
       const emailAt = dateDeLEmail(corpsBrut) || now;
       const lu = lireEmailVenteVc(mail, corpsTexte, emailAt);
@@ -2963,6 +3068,8 @@ export async function traiterEmail(req, res) {
       // Vestiaire : il fabriquait un suivi sans n° à partir de « livré à nos experts ».
       // (11 nov.) UN ACHAT VESTIAIRE (après vente et autres formes : les sujets de
       // VENTE portent « (#n°) » ; un e-mail de vendeur rend `null`).
+      // (10 déc.) Avant lui : une vente Vestiaire dont la forme a CHANGÉ, lue par le classeur sans gabarit.
+      if (await traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, clsVente)) return;
       if (await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
       const transpVc = detecterTransporteur(mail);
       if (!transpVc || transpVc === 'autre') {
@@ -3492,7 +3599,9 @@ export async function traiterEmail(req, res) {
       }
       { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: data.designation }; }
       await logEmail({ type: 'vente', subject, from: mail.from, prix: data.prix, numero: data.numero, facture: facture ? facture.number : null });
-      await repondre(res, 200, { ok: true, type: 'vente', pseudo: data.pseudo, prix: data.prix, numero: data.numero, facture, ...(data.verification ? { verification: true } : {}) });
+      await repondre(res, 200, { ok: true, type: 'vente', pseudo: data.pseudo, prix: data.prix, numero: data.numero, facture, ...(data.verification ? { verification: true } : {}),
+        // (10 déc.) Ce que le classeur sans gabarit en dit (Vinted : dit seulement, la lecture reste celle d'au-dessus).
+        classeur: { site: clsVente.site || '', evenement: clsVente.evenement || '', issue: clsVente.issue || '' } });
       return;
     }
 
