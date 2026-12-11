@@ -891,6 +891,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       {/* (23 nov., style-clarte-5) À l'ordinateur, « En direct » (la puce de l'extension, ou l'action en cours) vit DANS l'en-tête, à
           gauche de « Mis à jour » — plus une rangée à part au-dessus du héros. */}
       {ordinateur ? <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{enDirect ? <div className="n-tb-direct" data-tb-direct="">{enDirect}</div> : null}{teteDroite}</header> : null}
+      {ordinateur ? <PlaceRobot ecran="journee"/> : null}
       {/* (1er déc., lot debutant-1 — revue « débutant ») À l'ordinateur, « N choses à régler » vient SOUS le titre (il passait au-dessus) ;
           au téléphone, la coque le pose sous SON grand titre (src/App.jsx). */}
       <Colonnes className="n-colonnes-tb">

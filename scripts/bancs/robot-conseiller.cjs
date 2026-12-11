@@ -36,7 +36,7 @@ function baseCalme() {
     if (p && Array.isArray(p.my_orders)) p.my_orders = /_orders_sold$/.test(r.id) ? [] : p.my_orders.map((o) => ({ ...o, status: 'Commande finalisée', transaction_user_status: 'completed' }));
     if (/_orders_sold$/.test(r.id)) r.data.nItems = 0;
     // aucune annonce en ligne : aucun article numéroté dont le prix d'achat manquerait
-    if (/_listings$/.test(r.id) && p && Array.isArray(p.items)) p.items = p.items.map((it) => ({ ...it, is_closed: true }));
+    if (/_listings$/.test(r.id) && p && Array.isArray(p.items)) { p.items = []; r.data.nItems = 0; if (p.pagination) p.pagination.total_entries = 0; }
     if (p && p.transaction && p.transaction.status_title) { p.transaction.status = 450; p.transaction.status_title = 'Commande finalisée'; }
   }
   // aucun article numéroté : aucun prix d'achat à saisir (`achats-sans-prix` compte les annonces numérotées)
