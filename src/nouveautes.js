@@ -30,10 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (10 déc., ventes-email-plateformes — Julien : « je veux déjà que tu puisses lire le mail de la vente ») sans gabarit.
-  { id: 'ventes-email-plateformes', date: '2026-12-10', titre: 'Ventes lues dans tes e-mails', phrase: 'Vestiaire, Leboncoin ou eBay : la vente apparaît dès son e-mail.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., ventes-email-plateformes — Julien : « je veux déjà que tu puisses lire le mail de la vente ») sans gabarit.
+  { id: 'ventes-email-plateformes', date: '2026-12-10', titre: 'Ventes lues dans tes e-mails', phrase: 'Vestiaire, Leboncoin ou eBay : la vente apparaît dès son e-mail.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite-paslu) Organisation pas lue : l'état vide v4 et « Réessayer », plus de phrase longue encadrée.
   { id: 'v4-organisation-paslu', date: '2026-12-10', titre: 'Organisation : un échec dit plus court', phrase: 'Une phrase et « Réessayer » si rien n’est lu.', tab: 'organisation', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite-tvb) « Tout va bien ? » : plus de « Pourquoi ? » sur chaque ligne ; la ligne se déplie d'un toucher.
