@@ -115,9 +115,10 @@ const toucher = async (pg, tel, sel) => { const l = pg.locator(sel).first(); if 
       await r.pg.waitForSelector('[data-vn-qr]', { timeout: 45000 }).catch(() => {});
       await r.pg.waitForTimeout(1200);
       const l = await r.pg.evaluate(() => { const e = document.querySelector('[data-vn-qr]'); const o = document.querySelector('[data-vn-qr-ouvrir]');
-        return e ? { n: e.getAttribute('data-vn-qr'), rien: o && o.getAttribute('data-vn-qr-rien'), txt: e.textContent.replace(/\s+/g, ' ').trim(), plein: !!document.querySelector('[data-vn-plein]') } : null; });
+        return e ? { n: e.getAttribute('data-vn-qr'), rien: o && o.getAttribute('data-vn-qr-rien'), txt: e.textContent.replace(/\s+/g, ' ').trim(), plein: (() => { const p = document.querySelector('[data-vn-plein]'); return p ? p.getAttribute('data-vn-plein') : null; })() } : null; });
       dit(!!l && l.n === '2' && l.rien === '1' && /présenter au dépôt/i.test(l.txt) && /rien à imprimer/i.test(l.txt), `${nom} : Q1 — « À présenter au dépôt · QR » = 2, « rien à imprimer »`, JSON.stringify(l));
-      dit(!!l && !l.plein, `${nom} : Q1 — aucun plein « Imprimer N » (les QR ne comptent pas)`, JSON.stringify(l && l.plein));
+      // v4 (9 déc.) : le bouton « Imprimer » est là dès la 1re image, à 0 quand rien n'est à imprimer ; la règle = les QR n'y comptent pas.
+      dit(!!l && (l.plein == null || l.plein === '0'), `${nom} : Q1 — aucun « Imprimer N » (les QR ne comptent pas : 0)`, JSON.stringify(l && l.plein));
       if (process.env.SHOT) await r.pg.screenshot({ path: `${process.env.SHOT}-${nom}-ventes.png` }).catch(() => {});
       await toucher(r.pg, tel, '[data-vn-qr-ouvrir]');
       await r.pg.waitForSelector('[data-gd] [data-gd-qr="lu"] img', { timeout: 8000 }).catch(() => {});

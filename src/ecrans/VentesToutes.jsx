@@ -481,7 +481,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     const filtresT = [
       { cle: 'periode', libelle: tr('tableau.filtre.periode'), valeur: filtreT.periode, onChange: (v) => setFiltreT((f) => ({ ...f, periode: v })),
         options: [{ cle: 'tout', libelle: tr('tableau.filtre.toutePeriode') }, { cle: 'j7', libelle: tr('tableau.filtre.jours', { n: 7 }) }, { cle: 'j30', libelle: tr('tableau.filtre.jours', { n: 30 }) }] },
-      ...(vFiltre === 'averifier' ? [{ cle: 'averifier', libelle: tr('tableau.statut'), valeur: 'averifier', onChange: (v) => { if (v !== 'averifier') setVFiltre(FILTRE_VENTES_DEFAUT); },
+      ...(vFiltre === 'averifier' ? [{ cle: 'averifier', libelle: tr('envoi.doute.label'), valeur: 'averifier', onChange: (v) => { if (v !== 'averifier') setVFiltre(FILTRE_VENTES_DEFAUT); },
         options: [{ cle: 'averifier', libelle: tr('envoi.doute.label') }, { cle: 'tous', libelle: tr('tableau.tousStatuts') }] }] : []),
     ];
     const etatsT = visibles.length ? visibles.map(([, , txt]) => txt).join(' ') : '';
