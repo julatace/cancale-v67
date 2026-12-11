@@ -31,6 +31,7 @@ const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');
 const REGLE = path.join(RACINE, 'src', 'stockAnnonces.js');
 const APP = path.join(RACINE, 'src', 'App.jsx');
+const LECTURE = path.join(RACINE, 'src', 'lectureAnnoncesStock.js');
 
 // [ancre, remplacement] dans src/stockAnnonces.js
 const MUTATIONS = {
@@ -235,8 +236,10 @@ if (arg.includes('--prouve')) {
   });
   essaie('App.jsx — Vestiaire', () => {
     const app = fs.readFileSync(APP, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-    const lireVc = app.slice(app.indexOf('async function lireVcStock('), app.indexOf('async function lireAnnoncesStock('));
-    const lire = app.slice(app.indexOf('async function lireAnnoncesStock('), app.indexOf('function StockMeubles('));
+    // (11 déc., demarrage-leger) lireVcStock et lireAnnoncesStock vivent dans src/lectureAnnoncesStock.js.
+    const lecture = fs.readFileSync(LECTURE, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const lireVc = lecture.slice(lecture.indexOf('async function lireVcStock('), lecture.indexOf('async function lireAnnoncesStock('));
+    const lire = lecture.slice(lecture.indexOf('async function lireAnnoncesStock('));
     const meubles = app.slice(app.indexOf('function StockMeubles('), app.indexOf('function ChoixPlanches('));
     dit(/id=eq\.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt,complet:data->complet/.test(lireVc) && !/select=data[&`,]/.test(lireVc) && /id=eq\.vc_ventes&select=ventes:data->ventes/.test(lireVc), 'le Stock lit vc_listings et vc_ventes PROJETÉS (jamais select=data)');
     dit(/lireVcStock\(/.test(lire), 'lireAnnoncesStock lit Vestiaire');
@@ -247,7 +250,8 @@ if (arg.includes('--prouve')) {
   essaie('App.jsx', () => {
     const app = fs.readFileSync(APP, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
     const meubles = app.slice(app.indexOf('function StockMeubles('), app.indexOf('function ChoixPlanches('));
-    const lire = app.slice(app.indexOf('async function lireAnnoncesStock('), app.indexOf('function StockMeubles('));
+    const lecture = fs.readFileSync(LECTURE, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const lire = lecture.slice(lecture.indexOf('async function lireAnnoncesStock('));
     dit(/annoncesActuelles\(/.test(meubles) && /classerRangees\(/.test(meubles), 'le Stock passe par annoncesActuelles et classerRangees');
     dit(/fetchVintedListings\(/.test(lire) && /lireEbayEnLigne\(/.test(lire) && /lireLbcEnVente\(/.test(lire), 'le Stock lit par les MÊMES lectures que l’écran Annonces (fetchVintedListings, eBay, Leboncoin)');
     dit(/masqueesPresentes\(/.test(meubles), 'les masquées déclarées parties sortent (masqueesPresentes)');

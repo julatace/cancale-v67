@@ -32,6 +32,9 @@
   :root:root body .vrm-main .vg-ms-liste .vg-fil-mid { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; padding-right: 52px !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil-1 { display: flex !important; gap: 0 !important; align-items: baseline !important; min-width: 0 !important; height: 20px !important; overflow: hidden !important; white-space: nowrap !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil-1 > b { flex: none !important; margin: 0 !important; padding: 0 !important; max-width: 60% !important; overflow: hidden !important; text-overflow: ellipsis !important; font: 600 16px/20px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
+  /* (10 déc., bugs iPhone) le pseudo n'est borné à 60 % que quand « · paire » le suit : seul, il prend toute la ligne
+     (« acheteur_de… » coupé à 119 px sur 198 libres). */
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-1 > b:not(:has(+ .vg-fil-v4-ti)) { flex: 0 1 auto !important; min-width: 0 !important; max-width: 100% !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-ti { display: block !important; flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; font: 600 16px/20px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil-plaque { display: none !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil-quand { position: absolute !important; right: 0 !important; top: 13px !important; display: block !important; margin: 0 !important; font: 400 13px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }

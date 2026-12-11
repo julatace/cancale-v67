@@ -118,7 +118,7 @@ function prouver() {
     ['src/ventes/caseVentes.js', 'return CASES_VENTES.includes(v) ? v : CASE_VENTES_DEFAUT;', "return CASES_VENTES.includes(v) ? v : 'terminees';"],
     ['src/ventes/caseVentes.js', "export const caseDOnglet = (o) => (o === 'terminees' || o === 'annulees' || o === 'retours' ? o : o === 'toutes' ? '' : 'cours');", "export const caseDOnglet = (o) => (o === 'envoyes' ? 'terminees' : o);"],
     ['src/ecrans/VentesToutes.jsx', "const dansCase = (l) => !caseL || caseVente(l) === caseL;", 'const dansCase = (l) => true;'],
-    ['src/natif/ecrans/Ventes.jsx', 'nEnvMontre + nRouteMontre + nAutresV : null;', 'nEnvMontre + nRouteMontre : null;'],
+    ['src/natif/ecrans/Ventes.jsx', 'nEnvMontre + nRouteMontre + nAutresV + nEmailSures : null;', 'nEnvMontre + nRouteMontre + nEmailSures : null;'],
     ['src/achats/caseAchats.js', 'return !!v && caseDOnglet(v[1]) !== lireCaseVentes();', 'return false;'],
     ['src/App.jsx', '||ongletVentesDepart());', '||null);'],
   ];

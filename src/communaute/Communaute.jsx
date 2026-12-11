@@ -48,7 +48,8 @@ import { chargerMaplibre, poserFond, webglDispo, mouvementReduit } from '../fond
 // seulement à l'ouverture de la carte (src/fondCarte.js). Plus de Leaflet.
 
 const ENDPOINT = '/api/compte?mode=communaute';
-const PAS_SU = "Je n'ai pas pu lire la carte — rien n'est perdu, c'est la lecture qui a échoué.";
+// (11 déc., bugs-ordi) Le « pas su » de la carte, court et traduit (16 mots en dur avant).
+const pasSu = () => tr('cmc.pasSu');
 
 function useApi(headers) {
   return useCallback(async (corps) => {
@@ -57,9 +58,9 @@ function useApi(headers) {
         ? { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }
         : { headers: headers(), cache: 'no-store' });
       const j = await r.json().catch(() => null);
-      if (!j || typeof j !== 'object') return { ok: false, erreur: 'pas-su', message: PAS_SU };
+      if (!j || typeof j !== 'object') return { ok: false, erreur: 'pas-su', message: pasSu() };
       return { ...j, status: r.status };
-    } catch (_) { return { ok: false, erreur: 'pas-su', message: PAS_SU }; }
+    } catch (_) { return { ok: false, erreur: 'pas-su', message: pasSu() }; }
   }, [headers]);
 }
 
@@ -236,7 +237,7 @@ function Rejoindre({ api, moi, prenom, discordCompte = '', onFait, onAnnuler, Fe
     if (!r.ok) { const d = await villesDirectes(t); if (d) r = { ok: true, villes: d }; }
     if (n !== seqVille.current) return;
     setCherche(false);
-    if (!r.ok) { setVilles(null); setMsg(r.message || PAS_SU); return; }
+    if (!r.ok) { setVilles(null); setMsg(r.message || pasSu()); return; }
     setMsg('');
     setVilles(r.villes); if (!r.villes.length) setMsg('Aucune ville trouvée sous ce nom. Essaie l’orthographe exacte.');
   };
@@ -265,7 +266,7 @@ function Rejoindre({ api, moi, prenom, discordCompte = '', onFait, onAnnuler, Fe
     setOccupe(true); setMsg('');
     const r = await api({ action: 'rejoindre', pseudo, ville: choix.nom, pays: choix.pays, lat: choix.lat, lon: choix.lon });
     setOccupe(false);
-    if (!r.ok) { setMsg(r.message || PAS_SU); return; }
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait();
   };
   return <div className="vrm-cm-voile" onClick={(e) => { if (e.target === e.currentTarget && !occupe) onAnnuler(); }}>
@@ -353,8 +354,8 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     if (r.ok && r.carte && Array.isArray(r.carte.profils)) { setCarte(r.carte); setDiscordPret(r.discordConnexion === true); setEtat('lu'); return; }
     const e = r.erreur === 'non-installe' ? 'non-installe' : r.erreur === 'abonnement' ? 'abonnement' : 'pas-su';
     // Une relecture discrète ratée garde ce qu'on montrait (« pas su » ne vaut pas « personne »).
-    if (discret && carte) { setMsgEtat(r.message || PAS_SU); return; }
-    setEtat(e); setMsgEtat(r.message || PAS_SU);
+    if (discret && carte) { setMsgEtat(r.message || pasSu()); return; }
+    setEtat(e); setMsgEtat(r.message || pasSu());
   }, [api, carte]);
   useEffect(() => { vivant.current = true; lire(); return () => { vivant.current = false; }; }, []);
   useEffect(() => { api({ action: 'discord-compte' }).then((r) => { if (vivant.current && r && r.ok && typeof r.discord === 'string') setDiscordCompte(r.discord); }); }, []);
@@ -383,7 +384,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     if (err) { setToast(DISCORD_ERREURS[err] || DISCORD_ERREURS.discord); return; }
     (async () => {
       const r = await api({ action: 'discord-verifie', discord: d, preuve });
-      setToast(r.ok ? `Ton compte Discord « ${r.discord} » est relié : il s’affiche sur la carte.` : (r.message || PAS_SU));
+      setToast(r.ok ? `Ton compte Discord « ${r.discord} » est relié : il s’affiche sur la carte.` : (r.message || pasSu()));
       if (r.ok) lire(true);
     })();
   }, [etat]);
@@ -403,13 +404,13 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const quitter = async () => {
     if (!window.confirm('Te retirer de la carte ? Plus personne ne te verra et ta place est effacée (« premier de ta ville » compris). Tu pourras revenir quand tu veux.')) return;
     const x = await api({ action: 'quitter' });
-    if (!x.ok) { setToast(x.message || PAS_SU); return; }
+    if (!x.ok) { setToast(x.message || pasSu()); return; }
     setToast('Tu n’es plus sur la carte.'); lire(true);
   };
   // (17 nov.) Un coucou de la carte : un SIGNE, aucun texte (le pid public, rien d'autre).
   const coucou = async (p) => {
     const x = await api({ action: 'carte-coucou', pid: p.pid });
-    setToast(x.ok ? tr('cmc.envoye', { nom: p.pseudo }) : (x.message || PAS_SU));
+    setToast(x.ok ? tr('cmc.envoye', { nom: p.pseudo }) : (x.message || pasSu()));
     lireCoucou();
   };
 
@@ -420,7 +421,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
 
   if (etat === 'charge') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="charge">{entete}<p role="status" className="vrm-cm-note">Lecture de la carte…</p></section>;
   if (etat !== 'lu') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat={etat}>{entete}
-    {etat === 'pas-su' ? <EtatPanne data-cm-panne="" quoi="La carte de la communauté" raison={PAS_SU} onReessayer={() => lire()}/>
+    {etat === 'pas-su' ? <EtatPanne data-cm-panne="" quoi="La carte de la communauté" raison={pasSu()} onReessayer={() => lire()}/>
     : <div className="vrm-cm-carton">
       {etat === 'non-installe' ? <><b>La carte de la communauté n’est pas encore activée sur ta base.</b><p>Elle s’ouvrira après la mise à jour de la base. Rien n’est perdu ni partagé.</p></>
         : <><b>Ton abonnement n’est pas actif.</b><p>Carte réservée aux abonnés : tu n’es pas montré aux autres d’ici là.</p></>}
@@ -498,7 +499,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     {rejoindre && portail(<Rejoindre api={api} moi={moi} prenom={prenom} discordCompte={discordCompte} FermeAuRetour={FermeAuRetour} onAnnuler={() => setRejoindre(false)} onFait={() => { setRejoindre(false); setToast('Te voilà sur la carte !'); lire(true); }} />)}
     {cellsOuvertes && portail(<Personnes cells={cellsOuvertes} moi={moi} cc={cc} FermeAuRetour={FermeAuRetour} onFerme={() => setCellsOuvertes(null)} onCoucou={coucou} />)}
     {coucouPlus && portail(<FeuilleCoucouCarte r={coucouPlus} FermeAuRetour={FermeAuRetour} onFerme={() => setCoucouPlus(null)}
-      onCouper={async () => { const x = await api({ action: 'carte-coucou-sourdine', coucou: coucouPlus.id, oui: true }); setCoucouPlus(null); setToast(x.ok ? tr('grp.coucou.sourdineFait', { nom: coucouPlus.de }) : (x.message || PAS_SU)); lireCoucou(); }} />)}
+      onCouper={async () => { const x = await api({ action: 'carte-coucou-sourdine', coucou: coucouPlus.id, oui: true }); setCoucouPlus(null); setToast(x.ok ? tr('grp.coucou.sourdineFait', { nom: coucouPlus.de }) : (x.message || pasSu())); lireCoucou(); }} />)}
   </section>;
 }
 
@@ -541,7 +542,7 @@ function MonDiscord({ api, headers, oauth, actuel, compte = '', onFait }) {
     setOccupe(true); setMsg('');
     const r = await api({ action: 'discord', discord: d });
     setOccupe(false);
-    if (!r.ok) { setMsg(r.message || PAS_SU); return; }
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
     setOuvert(false); onFait(d ? 'Ton pseudo Discord est visible des membres de la carte.' : 'Ton pseudo Discord est retiré.');
   };
   if (!ouvert) return <div className="vrm-cm-discord-moi" data-cm-mon-discord={actuel ? 'oui' : 'non'}>
@@ -661,7 +662,7 @@ function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
     setOccupe(true); setMsg('');
     const r = await api({ action: 'groupe-entrer', code: c });
     setOccupe(false);
-    if (!r.ok) { setMsg(r.message || PAS_SU); return; }
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
     fermer(); onFait(r.deja ? `Tu es déjà dans « ${r.nom} ».` : `Bienvenue dans « ${r.nom} » !`, r.id);
   };
   const creer = async (e) => {
@@ -671,19 +672,19 @@ function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
     setOccupe(true); setMsg('');
     const r = await api({ action: 'groupe-creer', nom: n });
     setOccupe(false);
-    if (!r.ok) { setMsg(r.message || PAS_SU); return; }
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
     fermer(); onFait(`Groupe créé. Son code : ${codeLisible(r.code)} — donne-le à tes membres.`, r.id);
   };
   const quitter = async () => {
     if (!actif || !window.confirm(`Quitter « ${actif.nom} » ? Tu n’y apparaîtras plus. Pour revenir, il faudra le code.`)) return;
     const r = await api({ action: 'groupe-quitter', groupe: actif.id });
-    if (!r.ok) { setMsg(r.message || PAS_SU); return; }
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(`Tu as quitté « ${actif.nom} ».`, null);
   };
   const nouveauCode = async () => {
     if (!actif || !window.confirm('Changer le code ? L’ancien ne marchera plus pour entrer (les membres déjà dedans restent).')) return;
     const r = await api({ action: 'groupe-code', groupe: actif.id });
-    if (!r.ok) { setMsg(r.message || PAS_SU); return; }
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(`Nouveau code : ${codeLisible(r.code)}`);
   };
   const copier = async () => {

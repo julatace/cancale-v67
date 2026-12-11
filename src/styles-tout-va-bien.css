@@ -89,3 +89,5 @@
 /* (1er déc., brancher-vrm) « Pourquoi ? » sous une rangée : collé à sa phrase (aucun vide de 30 px entre deux soucis). */
 .vrm-tvb-sonde .n-rangee-pied .n-pourquoi { padding: 0; }
 .vrm-tvb-sonde .n-rangee-pied { padding-bottom: 4px; }
+/* (10 déc., v4-suite-tvb) La raison d'une rangée sans geste, dépliée d'un toucher (plus de « Pourquoi ? » sur chaque ligne). */
+.vrm-tvb-sonde-raisons { font: var(--n-t-second); color: var(--n-encre-2); padding: 2px 0 4px; }

@@ -27,7 +27,7 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
     <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
       <div className="n-v4-gros" data-v4-gros="">
-        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? '—' : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
       </div>
       <div className="n-v4-sous">
         {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
@@ -136,6 +136,18 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
         <span className="n-v4-plein-txt">{children}</span>
       </span>
     </button>
+  );
+}
+
+// (10 déc., bugs iPhone) L'ÉTAT VIDE v4 : un titre, UNE ligne grise (≤ 8 mots), LE bouton blanc. Pour un écran qui n'a rien à
+// montrer et le SAIT (jamais pendant une lecture : c'est le squelette) — ex. aucun compte relié sur aucun site.
+export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
+  return (
+    <div className="n-v4-vide" {...(attrs || {})}>
+      <p className="n-v4-vide-titre">{titre}</p>
+      {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
+      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
+    </div>
   );
 }
 
