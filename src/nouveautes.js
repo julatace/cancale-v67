@@ -57,6 +57,8 @@ export const NOUVEAUTES = Object.freeze([
   // (11 déc., choisir-bordereaux — Julien, iPhone) un rond par vente d'« À envoyer » ; bordereaux relus au retour sur l'app.
   { id: 'choisir-bordereaux', date: '2026-12-11', titre: 'Choisis les bordereaux à imprimer', phrase: 'Un rond par vente ; un bordereau reçu apparaît au retour.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vn-choix]' },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
+  // (11 déc., coherence-donnees — Julien : « on ne doit jamais afficher une donnée fausse ») Garde src/coherence/.
+  { id: 'coherence-donnees', date: '2026-12-11', titre: 'Les données douteuses sont dites « à vérifier »', phrase: 'Ventes anglaises « completed » comptées dans le reçu.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
