@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendite: «almeno» se manca un sito', 'Un solo «Niente da spedire», niente pulsante grigio inutile.'],
     de: ['Verkäufe: „mindestens“, wenn eine Seite fehlt', 'Ein einziges „Nichts zu senden“, kein nutzloser grauer Knopf.'],
   },
+  'coherence-donnees': {
+    en: ['Doubtful data is flagged “to check”', 'English “completed” sales now count in what you received.'],
+    es: ['Los datos dudosos se marcan «a revisar»', 'Las ventas inglesas «completed» cuentan en lo recibido.'],
+    it: ['I dati dubbi sono segnati «da verificare»', 'Le vendite inglesi «completed» contano nel ricevuto.'],
+    de: ['Zweifelhafte Daten heißen „zu prüfen“', 'Englische „completed“-Verkäufe zählen jetzt zum Erhaltenen.'],
+  },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],
     es: ['Vestiaire: tu cuenta entera', 'Seudónimo, foto, datos, mensajes, ofertas, ventas y compras.'],
