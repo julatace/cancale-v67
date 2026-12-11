@@ -173,7 +173,7 @@ const PRIS = ['5003', '5004', '5005', '5006', '5008', '5009', '5010', '5011', '5
   // (8 déc., suite du train) L'entrée NATIVE : Annonces → Actions « Prix mini · N à poser » (Offres auto n'est plus joignable).
   const ann = sansCommentaires(lire('src/natif/ecrans/Annonces.jsx'));
   dit(/useCompteursCompleter\(\)/.test(ann) && /cplCompteurs\.mini/.test(ann) && /'data-eg-prixmini'/.test(ann)
-    && /ouvrirCompleter\(\{ sujet: 'mini', lot: true \}\)/.test(ann) && /ouvrirCompleter\(\{ sujet: 'mini', serie: true \}\)/.test(ann),
+    && (ann.match(/ouvrirCompleter\(\{ sujet: 'mini', lot: true \}\)/g) || []).length >= 2 && (ann.match(/ouvrirCompleter\(\{ sujet: 'mini', serie: true \}\)/g) || []).length >= 3,   // (11 déc.) la feuille du téléphone, la tuile v4 ET le menu du tableau
     'B9 Annonces → Actions « Prix mini · N à poser » : le compteur de l’atelier (même règle), « Liste » et « Un par un »');
   dit(/aConfirmer, numeros, virgule, vendus/.test(reg) && /miniAConfirmer: pm \? pm\.aConfirmer : null/.test(reg) && /miniAConfirmer: lu && Number\.isFinite\(res\.miniAConfirmer\)/.test(reg)
     && /aConfirmer: ctxPrixMini\.aConfirmer/.test(app) && /cplCompteurs\.miniAConfirmer/.test(ann) && /data-eg-prixmini-ac/.test(ann) && /<Pourquoi /.test(ann),
