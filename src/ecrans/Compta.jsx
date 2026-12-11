@@ -44,6 +44,7 @@ import { TYPES_PERIODE, periodesExport, libellePeriode, donneesExportComptable, 
 import { rythmeChoisi, periodesUrssaf as periodesExportUrssaf, periodeUrssafParDefaut, donneesExportUrssaf, lignesARecopier, csvExportUrssaf, pdfExportUrssaf, nomFichierUrssaf } from '../exportUrssaf.js';   // (27 nov.) « Pour l'URSSAF »
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
+import { lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';   // (11 déc.) l'export comptable fermé sans abonnement
 import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -2391,6 +2392,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   const [enCours, setEnCours] = React.useState('');
   const telecharger = async (forme) => {
     if (!D || enCours) return;
+    if (lectureSeuleActive()) { toast(EXPORT_FERME); return; }   // (11 déc., confiance-argent) sans abonnement : aucun export (§3), pas seulement l'écran voilé
     setEnCours(forme);
     try {
       let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
@@ -2408,6 +2410,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   React.useEffect(() => { setRetourZip(null); }, [periode]);
   const preparerZip = async () => {
     if (!D || enCours) return;
+    if (lectureSeuleActive()) { toast(EXPORT_FERME); return; }   // (11 déc.) idem pour le zip « Pour mon comptable »
     setEnCours('zip'); setRetourZip(null);
     try {
       let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
@@ -4468,7 +4471,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       // (10 déc., décision de Julien : plus de « ≥ ») Le reçu partiel de l'année dit POURQUOI dessous : ventes à dater, mois pas lus.
       couverture: partiel ? [moisA.reduce((t, x) => t + (Number(x.aDater) || 0), 0), passes.length - connus.length]
         .map((n, i) => (n > 0 ? tr(i ? 'v4ns.moisPasLus' : 'v4ns.aDater', { n }) : '')).filter(Boolean).join(' · ') : '',
-      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [], parEur: BA.parEur !== false, saisirPrix: versSaisiePrix } : null,
+      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0, parSite: BA.parSite || [], parCompte: BA.parCompte || null, parEur: BA.parEur !== false, saisirPrix: versSaisiePrix } : null,
       B: BA, etatB: vbA ? vbA.etat : undefined };
   })();
   // ── (10 déc. après-midi — Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ») LA VUE
@@ -4519,7 +4522,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const options = [];
     for (let k = 0; ; k++) { const de = new Date(yNow, d0.getMonth() - k, 1); const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`; if (ym < `${yNow - 1}-01`) break; options.push({ cle: ym, libelle: maj(nomMois(ym, true)) }); }
     const pM = nomMois(ymSel, ys !== yNow);
-    const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
+    const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parCompte: BS.parCompte || null, parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
     const mois = { mode: 'mois', cle: ymSel, periode: pM,
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
       heros: herosDe(BS, etatS),
@@ -4550,7 +4553,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}
     // (9 déc., v4) Ventes · Achats · Frais du mois : le cumul du bénéfice (`resumeBenefice`, déjà calculé pour la case Bénéfice).
-    repartition={Bn ? { ca: Bn.ca, cout: Bn.cout, frais: Bn.frais, n: Bn.n, nCout: Bn.nCout, fraisInconnus: Bn.fraisInconnus || 0, parSite: Bn.parSite || [], parEur: Bn.parEur !== false, saisirPrix: versSaisiePrix } : null}
+    repartition={Bn ? { ca: Bn.ca, cout: Bn.cout, frais: Bn.frais, n: Bn.n, nCout: Bn.nCout, fraisInconnus: Bn.fraisInconnus || 0, parSite: Bn.parSite || [], parCompte: Bn.parCompte || null, parEur: Bn.parEur !== false, saisirPrix: versSaisiePrix } : null}
     vendu={qV ? { valeur: qV.valeur, partiel: qV.partiel, note: qV.note, onClick: () => { if (onNav) onNav('stats'); } } : null}/>;
 }
 // (15 nov., extension 5.390) Julien : « Enlève les 1741 ventes à dater, cela n'a aucun sens.

@@ -27793,7 +27793,7 @@ const pctFr = (n) => `${String(n).replace('.', ',')}\u00a0%`;
 // ventes s'arrêtent à ce jour (un mois en cours comparé au même point).
 const beneficeDuMoisPub = ({ pub, compta, ligneUrssaf, regime }, ym, jusqua = null) => {
   if (!pub || !moisCouvertParPublication(ym)) return null;
-  return beneficePeriode({ jours: pub.jours, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
+  return beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode: 'mois', maintenant: Math.min(finDuMois(ym), Date.now()), toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime), jusqua });
 };
 // ⟦→ ecrans/Compta.jsx #32⟧
 
@@ -28167,7 +28167,7 @@ const caBeneficeDuMois = (m, toutes) => {
 // (21 nov., lot journee-stats — Julien : « bénéfice dans Ma journée, brut et net du mois, et d'aujourd'hui ») `periode`
 // 'jour' : minuit → minuit, la MÊME règle (frais de vente, URSSAF de ces ventes) SANS les dépenses — elles se notent au
 // mois et ne se partagent pas entre les jours (`chargesAuMois: true`, l'écran le dit) ; jamais une dépense devinée.
-const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null }) => {
+const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null }) => {
   const auJour = periode === 'jour';
   const de = auJour ? (() => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); return d; })() : debutPeriode(maintenant, periode);
   const a = auJour ? new Date(de.getFullYear(), de.getMonth(), de.getDate() + 1) : decalerPeriode(de, periode, 1);
@@ -28211,7 +28211,23 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
   // l'écran, jamais « au moins » : une paire au prix inconnu peut être à perte). Quand tout est connu, c'est `netFinal`.
   const cotisConnu = !urssaf ? 0 : aPayerUrssaf(v.caCouvert, taux);
   const netConnu = v.nCout > 0 && v.net != null && cotisConnu != null && !rien ? Math.round((v.net - charges - cotisConnu) * 100) / 100 : null;
-  return { ...v, parSite: beneficeParSite(v, taux, urssaf), libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
+  // (11 déc., lot confiance-argent) LE BÉNÉFICE PAR COMPTE (Argent, à côté de « Par site ») : la publication de Ventes porte,
+  // par mois, une case par compte remplie par la MÊME règle que les jours (`ajouterVenteBenefice`, src/ventesJours.js) ; chaque
+  // compte a le bénéfice des ventes connues de `beneficeParSite` (vente − achat − frais connus − l'URSSAF de ces ventes), sa
+  // couverture `nCout` sur `n`, « — » sans prix d'achat ou avec des frais pas lus. Au mois et à l'année seulement (la case est
+  // au mois) ; publication d'avant sans `comptes`, coupe `jusqua` ⇒ null (rien affiché, jamais une répartition devinée).
+  // Les comptes exclus ne sont pas dans la publication : dans aucun compte, comme dans aucun total.
+  const parCompte = (!comptes || typeof comptes !== 'object' || auJour || jusqua != null || !(periode === 'mois' || periode === 'annee')) ? null : (() => {
+    const accs = {};
+    for (const ym of yms) for (const [cle, t] of Object.entries(comptes[ym] || {})) cumulerBenefice(accs[cle] || (accs[cle] = beneficeVide()), t);
+    return Object.entries(accs).map(([cle, acc]) => {
+      const r = resumeBenefice(acc), i = cle.indexOf('|');
+      const cot = !urssaf ? 0 : aPayerUrssaf(r.caCouvert, taux);
+      const net = r.nCout > 0 && r.net != null && cot != null ? Math.round((r.net - cot) * 100) / 100 : null;
+      return { cle, site: i < 0 ? 'Vinted' : cle.slice(0, i), compte: i < 0 ? cle : cle.slice(i + 1), n: r.n, nCout: r.nCout, ca: r.ca, caCouv: r.caCouvert, net, complet: r.nCout === r.n };
+    }).filter((x) => x.n > 0).sort((a2, b2) => b2.ca - a2.ca || String(a2.cle).localeCompare(String(b2.cle)));
+  })();
+  return { ...v, parSite: beneficeParSite(v, taux, urssaf), parCompte, libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
 };
 // (20 oct.) UNE lecture du bénéfice pour DEUX écrans (§11) : la carte de
 // Comptabilité et celle de Ma journée passent par ce crochet — mêmes entrées
@@ -28219,7 +28235,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
 // (3 nov.) La lecture, sortie du crochet : la carte des chiffres demande le
 // bénéfice de PLUSIEURS périodes à la fois (une case au mois, le grand à l'année),
 // par les mêmes entrées et la même `beneficePeriode`.
-const beneficeDe = ({ pub, compta, ligneUrssaf, regime }, periode) => (pub ? beneficePeriode({ jours: pub.jours, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null);
+const beneficeDe = ({ pub, compta, ligneUrssaf, regime }, periode) => (pub ? beneficePeriode({ jours: pub.jours, comptes: pub.comptes || null, compta, ligneUrssaf, taux: tauxUrssaf(), periode, toutes: Number(pub.v) >= 2, urssaf: regime === undefined || urssafConcerne(regime) }) : null);
 function useBeneficeCalcul(compta, periode) {
   const [pub, pret] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const ligneUrssaf = useLigneUrssaf();

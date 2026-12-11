@@ -57,4 +57,11 @@ export default {
   "v4g.avantDep": "profit before your expenses",
   "v4g.memeQueVendu": "same as sold",
   "v4g.choixMois": "Choose the month",
+  // (11 déc., lot confiance-argent) Argent « Par compte ».
+  "v4pc.titre": "By account",
+  "v4pc.titreDe": "By account · {p}",
+  "v4pc.pourquoi": "The same sales as “By site”, grouped by account, with the same profit rule. An account removed from the totals does not appear. Leboncoin, eBay and Vestiaire do not say which account sold: they stay in “By site”.",
+  "v4pc.pourquoiCompte": "{compte}: profit — ({raison}).",
+  "v4pc.pasPublie": "Open Sales once: the amounts per account are calculated there.",
+  "v4pc.repartAria": "Share of sales by account: {liste}",
 };
