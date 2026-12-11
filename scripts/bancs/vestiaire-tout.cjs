@@ -129,7 +129,7 @@ async function finitionsAchats(pg, T) {
     const ban = document.querySelector('[data-etat-lecture-flottante]'); const br = R(ban);
     if (br && getComputedStyle(ban).display !== 'none') {
       const mr = main.getBoundingClientRect(); let bas = 0;
-      for (const e of main.querySelectorAll('*')) { if (ban.contains(e) || e.closest('[data-etat-lecture], .n-fsc-colle, .n-tt-colle, [data-n-tete], nav')) continue; if (!e.children.length && (e.textContent || '').trim() || e.tagName === 'IMG') { const r = e.getBoundingClientRect(); if (r.height > 0 && r.top < mr.bottom && r.bottom > mr.top) bas = Math.max(bas, r.bottom); } }
+      for (const e of main.querySelectorAll('*')) { if (ban.contains(e) || e.closest('[data-etat-lecture], .n-fsc-colle, .n-tt-colle, [data-n-tete], nav')) continue; if ((e.textContent || '').trim() || e.tagName === 'IMG') { const r = e.getBoundingClientRect(); /* la CARTE entière (pas seulement son texte) : une rangée à moitié sous la ligne est déjà couverte */ if (r.height > 0 && r.height < 300 && r.top < mr.bottom && r.bottom > mr.top && getComputedStyle(e).visibility !== 'hidden') bas = Math.max(bas, r.bottom); } }
       out.bandeau = { haut: Math.round(br.top), basContenu: Math.round(bas) };
     }
     return out;

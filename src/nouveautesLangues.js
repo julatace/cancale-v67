@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vestiaire-finitions': {
+    en: ['Purchases and Sales: nothing cut off', 'Whole pills, the real reason when a figure is missing.'],
+    es: ['Compras y Ventas: nada cortado', 'Pastillas enteras, la razón real de una cifra ausente.'],
+    it: ['Acquisti e Vendite: niente tagliato', 'Pillole intere, il vero motivo di una cifra assente.'],
+    de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ganze Schalter, der echte Grund für eine fehlende Zahl.'],
+  },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],
     es: ['Vestiaire: tu cuenta entera', 'Seudónimo, foto, datos, mensajes, ofertas, ventas y compras.'],
