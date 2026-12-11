@@ -51,7 +51,8 @@ const ENTREE = `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './src/natif/index.js';
-import { retoursAMontrer, lireRetoursVus, retourDeCommande } from './src/retourAction/aMontrer.js';
+import { retoursAMontrer, lireRetoursVus } from './src/retourAction/aMontrer.js';
+import { retourDeCommande } from './src/aDistance.js';
 import RetoursAction, { PhraseRetour } from './src/retourAction/RetoursAction.jsx';
 function Banc() {
   const liste = JSON.parse(localStorage.getItem('banc_retours') || '[]');

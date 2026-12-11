@@ -27,7 +27,6 @@
 // (`node scripts/audit-a-distance.cjs --recopie`) : l'app et l'extension jugent une commande
 // avec la MÊME règle. Module PUR au-dessus des entrées/sorties du bas.
 // ═════════════════════════════════════════════════════════════════════════════
-import { retourDeCommande } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour à plat d'une commande
 import { signalDelai } from './compatSafari.js';   // (24 nov.) AbortSignal.timeout manque à Safari < 16 (audit-safari)
 
 // <a-distance-regle>
@@ -333,6 +332,12 @@ export function vueCommandeDistance(l, maintenant = Date.now()) {
   return { id: String(l.id), geste: String(l.geste || ''), site: String(l.site || ''), compte: String(l.compte || ''), etat, code: String(l.code || ''), raison: String(l.raison || ''),
     num: String(l.num || ''), avant: n(l.avant), apres: n(l.apres), demandeLe: dem, prisLe: n(l.prisLe), finiLe: n(l.finiLe), fin, par: String(l.appareil || ''),
     attend: String(l.attend || ''), pdf: l.pdf === true || l.pdf === 'true', cle: String(l.cle || ''), retour: retourDeCommande(l) };
+}
+// (11 déc., ext. 5.599 `retourrassurant`) Les champs à plat d'une commande (`retourIssue`, `retourPhrase`…) ⇒ le retour (null s'ils manquent : extension plus ancienne).
+export function retourDeCommande(l) {
+  if (!l || !l.retourIssue || !l.retourPhrase) return null;
+  let vars = {}; try { vars = JSON.parse(l.retourVars || '{}') || {}; } catch (_) { vars = {}; }
+  return { v: 1, issue: String(l.retourIssue), action: String(l.retourAction || ''), cause: String(l.retourCause || ''), etat: String(l.retourEtat || ''), phrase: String(l.retourPhrase), geste: String(l.retourGeste || 'aucun'), vars: vars && typeof vars === 'object' ? vars : {} };
 }
 export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta->>site,compte:meta->>compte,num:meta->>num,avant:meta->>avant,apres:meta->>apres,'
   + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle'

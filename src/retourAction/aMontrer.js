@@ -15,9 +15,4 @@ export function retoursAMontrer(liste, vus, maintenant = Date.now()) {
 }
 export function lireRetoursVus() { try { const l = JSON.parse(localStorage.getItem(CLE_RETOURS_VUS) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
 export function noterRetourVu(id) { try { const l = lireRetoursVus().filter((x) => x !== id); l.push(String(id)); localStorage.setItem(CLE_RETOURS_VUS, JSON.stringify(l.slice(-40))); } catch (_) {} }
-// Les champs à plat d'une commande (`retourIssue`, `retourPhrase`…) ⇒ le retour (null s'ils manquent : extension plus ancienne).
-export function retourDeCommande(l) {
-  if (!l || !l.retourIssue || !l.retourPhrase) return null;
-  let vars = {}; try { vars = JSON.parse(l.retourVars || '{}') || {}; } catch (_) { vars = {}; }
-  return { v: 1, issue: String(l.retourIssue), action: String(l.retourAction || ''), cause: String(l.retourCause || ''), etat: String(l.retourEtat || ''), phrase: String(l.retourPhrase), geste: String(l.retourGeste || 'aucun'), vars: vars && typeof vars === 'object' ? vars : {} };
-}
+// Les champs à plat d'une commande (`retourDeCommande`) : src/aDistance.js (règle de la commande, sans import de plus).
