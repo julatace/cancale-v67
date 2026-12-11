@@ -53,7 +53,7 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
-  { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
   // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
@@ -73,7 +73,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.
   { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite) Stock à l'ordinateur : la case choisie pleine, « Aucun meuble » centré.
   { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.

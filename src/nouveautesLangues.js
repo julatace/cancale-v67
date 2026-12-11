@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stock-400-v4': {
+    en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],
+    es: ['Stock: un N.º duplicado rodeado de rojo', 'La lupa dice cuántos artículos encuentra y los muestra todos.'],
+    it: ['Stock: un N° doppio cerchiato di rosso', 'La lente dice quanti articoli trova e li mostra tutti.'],
+    de: ['Lager: eine doppelte Nr. rot eingekreist', 'Die Lupe sagt, wie viele Artikel sie findet, und zeigt alle.'],
+  },
   'factures-pro-email': {
     en: ['Pro invoices sent as soon as the sale e-mail arrives', 'Automatic or “Ask me”, account by account.'],
     es: ['Facturas Pro enviadas en cuanto llega el e-mail de venta', 'Automático o «Preguntarme», cuenta por cuenta.'],
