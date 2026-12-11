@@ -48,5 +48,14 @@ sans un octet de plus au démarrage (budget-vitesse à la limite), sans plafond 
   jalons à chaque image en mouvement réduit ; `MUTATION=fige|toujours` rougissent). Limite mesurée : l'app prend le fil
   principal dès le jalon « lancée », le chiffre (comme la barre) n'a souvent pas le temps de glisser jusqu'à 30.
 
+## 4 bis. Fusion de main (11 déc., après #1934 eBay) et retouches
+- Vraie fusion de `origin/main` : `ICON_PATHS` garde la famille Lucide et ajoute `ongletsBas` (seule icône neuve de main,
+  9 déc.) ; §9 et `historique-divers` en union ; la nouveauté `ebay-relie-v4` (11 déc.) reçoit `sites: ['ebay']` et ses
+  quatre langues (SITES_DEPUIS = 11 déc.).
+- `audit-quoi-de-neuf --prouve` : la mutation « ligne du jour sans sites » visait une ligne d'avant SITES_DEPUIS ; elle
+  vise maintenant `ouverture-pourcentage` (rouge). Quatre mutations y sont « introuvables » DÉJÀ sur main (titre 9 mots,
+  phrase 13 mots, carte retirée de Ma journée, feuille hors SheetShell : leurs ancres n'existent plus) — non corrigé ici.
+- `nouveautesCarte` (de #1848) comptait ses 7 jours en UTC : `audit-dates-paris` rouge en CI ⇒ `jourParis`.
+
 ## 5. Geste de Julien
 Aucun.
