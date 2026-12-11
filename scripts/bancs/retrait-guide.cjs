@@ -83,8 +83,12 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
   await carte.click(); await pg.waitForSelector('[data-rpg-feuille="17"]', { timeout: 8000 }).catch(() => {});
   await pg.waitForFunction(() => document.querySelectorAll('[data-rpg-ligne]').length === 3, null, { timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(1200);
-  const f = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-feuille="17"]'); if (!e) return null; return { vendue: e.querySelector('.rpg-vendue')?.textContent, num: !!e.querySelector('.rpg-tete [class*="plaque"], .rpg-tete .n-plaque, .rpg-tete [data-plaque]') || /17/.test(e.querySelector('.rpg-tete')?.textContent || ''), lignes: [...e.querySelectorAll('[data-rpg-ligne]')].map((l) => ({ site: l.dataset.rpgLigne, titre: l.querySelector('.rpg-ligne-titre')?.textContent, compte: l.querySelector('[data-rpg-compte] b')?.textContent, prix: l.querySelector('.rpg-prix')?.textContent, img: !!l.querySelector('img') })) }; });
-  J.dit(nom, 'R2 la feuille : « Vendue sur Vinted · 58 € », N° 17, une ligne par annonce (photo, modèle · taille, compte, prix)', f && /Vendue sur Vinted/.test(f.vendue) && /58/.test(f.vendue) && f.num && f.lignes.length === 3 && f.lignes.every((l) => l.img && /Dunk Low Panda/.test(l.titre) && /42/.test(l.titre) && l.compte && /€/.test(l.prix || '')), JSON.stringify(f));
+  const f = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-feuille="17"]'); if (!e) return null; return { titreTete: e.querySelector('.rpg-titre')?.textContent, vendue: e.querySelector('.rpg-vendue')?.textContent, num: !!e.querySelector('.rpg-tete [class*="plaque"], .rpg-tete .n-plaque, .rpg-tete [data-plaque]') || /17/.test(e.querySelector('.rpg-tete')?.textContent || ''), lignes: [...e.querySelectorAll('[data-rpg-ligne]')].map((l) => ({ site: l.dataset.rpgLigne, titre: l.querySelector('.rpg-ligne-titre')?.textContent, compte: l.querySelector('[data-rpg-compte] b')?.textContent, quoi: l.querySelector('.rpg-ligne-site')?.textContent, euro: /€/.test(l.textContent), coupe: (() => { const b = l.querySelector('[data-rpg-compte] b'); return !!b && b.scrollWidth > b.clientWidth + 1; })(), img: !!l.querySelector('img') })) }; });
+  // (11 déc., Julien : « je l'ai pas vendu sur lbc mais sur Vinted ») Le titre dit OÙ c'est vendu ; une ligne d'un autre site
+  // dit d'abord ce SITE puis l'action, et ne porte AUCUN prix (le prix d'une annonce retirée se lisait comme une vente) ; le
+  // compte n'est jamais coupé.
+  const NOMS = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
+  J.dit(nom, 'R2 la feuille : titre « Vendue sur Vinted », « 58 € · modèle », N° 17, une ligne par annonce (photo, « Site · état », compte entier, titre) SANS prix', f && /^Vendue sur Vinted$/.test((f.titreTete || '').trim()) && /58/.test(f.vendue) && /Dunk Low Panda/.test(f.vendue) && f.num && f.lignes.length === 3 && f.lignes.every((l) => l.img && /Dunk Low Panda/.test(l.titre) && /42/.test(l.titre) && l.compte && !l.coupe && !l.euro && new RegExp('^' + (NOMS[l.site] || '?') + ' · \\S').test(l.quoi || '')), JSON.stringify(f));
   await pg.screenshot({ path: path.join(SORTIE, `${nom}-2-feuille.png`) });
   J.dit(nom, 'R6 aucune cible < 44 px, rien ne déborde', !(await pg.evaluate(PETITS)).length && !(await pg.evaluate(DEBORDE)).length, JSON.stringify({ petits: await pg.evaluate(PETITS), deborde: await pg.evaluate(DEBORDE) }));
   const n = await pg.evaluate(() => Number(document.querySelector('[data-rpg-pour-moi]')?.dataset.rpgPourMoi || 0));
@@ -129,8 +133,14 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
   ligne(base, 'vrm_retraits_partout').data.items.x = { site: 'x' };   // un changement de registre : la feuille relit
   await pg.waitForFunction(() => document.querySelector('[data-rpg-fini="1"]'), null, { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(1500);
-  const fin = await pg.evaluate(() => ({ fini: !!document.querySelector('[data-rpg-fin]'), titre: document.querySelector('.rpg-fin-titre')?.textContent, imprimer: document.querySelector('[data-rpg-imprimer]')?.textContent }));
-  J.dit(nom, 'R5 tout constaté ⇒ « Retirée partout » puis « Imprimer le bordereau »', fin.fini && /Retirée partout/.test(fin.titre || '') && /Imprimer le bordereau/.test(fin.imprimer || ''), JSON.stringify(fin));
+  const fin = await pg.evaluate(() => { const b = document.querySelector('[data-rpg-imprimer]'); const f = document.querySelector('.rpg-feuille'); return { fini: !!document.querySelector('[data-rpg-fin]'), titre: document.querySelector('.rpg-fin-titre')?.textContent, sous: document.querySelector('.rpg-fin-sous')?.textContent, imprimer: b?.textContent,
+    fond: b ? getComputedStyle(b).backgroundColor : '', encre: f ? getComputedStyle(f).getPropertyValue('--n-encre').trim() : '', hFeuille: f ? Math.round(f.getBoundingClientRect().height) : 0, hEcran: innerHeight }; });
+  // (11 déc.) Fini : le titre dit encore OÙ c'est vendu, la ligne dessous ce que VRM a fait ailleurs (jamais « Retirée partout » seul) ;
+  // le plein est l'encre v4 (jamais le bleu-gris pâle qui avait l'air éteint).
+  const rgb = (c) => (/\d+(\.\d+)?/g.exec(c) ? c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number) : []);
+  const hex = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+  const memeEncre = (() => { const a = rgb(fin.fond), e = hex(fin.encre) || rgb(fin.encre); return a.length === 3 && e && e.length === 3 && a.every((x, i) => Math.abs(x - e[i]) <= 2); })();
+  J.dit(nom, 'R5 tout constaté ⇒ « Vendue sur Vinted » · « 58 € · retirée de 3 autres sites » puis « Imprimer le bordereau » (plein à l’encre v4)', fin.fini && /^Vendue sur Vinted$/.test((fin.titre || '').trim()) && /58 €/.test(fin.sous || '') && /retirée de 3 autres sites/.test(fin.sous || '') && !/Retirée partout/.test(fin.titre || '') && /Imprimer le bordereau/.test(fin.imprimer || '') && memeEncre, JSON.stringify(fin));
   await pg.screenshot({ path: path.join(SORTIE, `${nom}-7-fini.png`) });
   const err = JJ.erreurs.filter((e) => !/ResizeObserver|supabase\.co\/realtime|WebSocket|Service Worker registration blocked by Playwright/.test(e));
   J.dit(nom, 'R6 aucune erreur de page', !err.length, err.slice(0, 3).join(' | '));
