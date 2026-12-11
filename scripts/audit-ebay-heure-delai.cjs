@@ -187,7 +187,8 @@ async function sectionC() {
   dit(!/save\(['"][^'"]*heure/i.test(eb) && /setHeureAuto\(false\); \};/.test(eb), 'C2 le choix n\'est pas retenu d\'une annonce à l\'autre (remis à zéro, jamais rangé)');
   dit(/if \(heureAuto && prochaineHeure\)/.test(eb) && /\.\.\.\(prog \|\| \{\}\)/.test(eb) && /action: 'publish'/.test(eb), 'C3 l\'heure ne part que case cochée, par la route `publish`');
   dit(/action: 'pubverify', item: b\.item, scheduleTime: prochaineHeure\.iso/.test(eb) && /askConfirm\(\{ title: tr\('ebh\.conf\.titre'/.test(eb), 'C4 l\'heure vérifiée à blanc chez eBay, puis SA confirmation qui dit l\'heure et les frais');
-  dit(/analyseHeures\.assez && prochaineHeure \?/.test(eb) && /tr\('ebh\.peu'/.test(eb), 'C5 moins de 20 ventes ou aucune heure en tête : la raison, aucune case');
+  // (11 déc., ebay-publier) Le formulaire dit ce qui manque (« Heure idéale après N ventes eBay de plus », `ebh.peuForm`).
+  dit(/analyseHeures\.assez && prochaineHeure \?/.test(eb) && /tr\('ebh\.peu(?:Form)?'/.test(eb), 'C5 moins de 20 ventes ou aucune heure en tête : la raison, aucune case');
   // Tout texte visible par tr() ; aucun mot « paire » / « pointure » dans les textes du lot.
   const fr = lire('src/i18n/langues/fr/ebayHeureDelai.js');
   dit(fr.length > 0 && !/paire|pointure|sneaker|basket/i.test(fr.replace(/^\/\/.*$/gm, '')), 'C6 textes du lot sans « paire », « pointure » ni exemple de chaussure');

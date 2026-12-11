@@ -12,6 +12,7 @@ export default {
   "ebd.pied": "Dates lues chez eBay, la plus proche d'abord.",
   "ebh.titre": "Tes heures de vente eBay",
   "ebh.peu": { "one": "{n} vente eBay, il en faut {min}.", "other": "{n} ventes eBay, il en faut {min}." },
+  "ebh.peuForm": {"one": "Heure idéale après {n} vente eBay de plus.", "other": "Heure idéale après {n} ventes eBay de plus."},
   "ebh.creneau": "{de} h – {a} h",
   "ebh.nVentes": { "one": "{n} vente", "other": "{n} ventes" },
   "ebh.meilleureHeure": "Meilleure heure",

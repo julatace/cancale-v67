@@ -104,4 +104,9 @@
    même couche, plus précise. */
 @layer vrm-v3 {
   :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe { margin: 0 !important; }
+  /* (11 déc.) Le texte des rangées s'aligne sur le titre du bloc : la carte du groupe perd son retrait (16 px) et son fond,
+     il reste les filets entre deux règles. */
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe > .n-groupe-carte { padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe .n-rangee { background: transparent !important; }
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe > .n-groupe-tete { padding-left: 0 !important; padding-right: 0 !important; }
 }
