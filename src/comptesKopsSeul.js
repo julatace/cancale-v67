@@ -40,6 +40,30 @@ export function kopsSeul(sources, { id = '', nom = '' } = {}) {
   return e.via;
 }
 
+// (11 déc., revue) Ce que la rangée d'un compte « Kops seulement » dit d'UTILE : combien d'achats l'outil a rangés pour CE
+// compte et quand il a été lu. Par l'IDENTITÉ du compte dans l'outil : son identifiant Vinted s'il en a un, sinon (un compte
+// que l'outil ne montre que par son pseudo) son pseudo DANS l'outil — jamais rapproché d'un autre compte.
+// `lignes` = les lignes `achats_tiers_*` lues ; pas lues ⇒ null (la rangée ne dit rien plutôt qu'un 0).
+export function infosOutil(lignes, { id = '', nom = '', via = '' } = {}) {
+  if (!Array.isArray(lignes)) return null;
+  const i = RE_ID.test(String(id || '')) ? String(id) : '';
+  const n = bas(nom);
+  if (!i && !n) return null;
+  const VIA = { kops: 't3', vtools: 't2' };
+  const cles = new Set(); let lu = 0, vu = false;
+  for (const l of lignes) {
+    if (!l || typeof l !== 'object') continue;
+    if (via && VIA[via] && !new RegExp('_achats_tiers_' + VIA[via] + '$').test(String(l.id || ''))) continue;
+    const a = l.achats && typeof l.achats === 'object' ? l.achats : {};
+    const c = l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
+    const est = (cid, ps) => (i ? String(cid || '') === i : !String(cid || '') && bas(ps) === n);
+    let ici = Object.values(c).some((e) => e && est(e.id, e.pseudo));
+    for (const [k, r] of Object.entries(a)) if (r && est(r.compteId, r.compte)) { cles.add(r.cle || k); ici = true; }
+    if (ici) { vu = true; const t = Date.parse(l.capturedAt || '') || 0; if (t > lu) lu = t; }
+  }
+  return vu ? { n: cles.size, lu: lu || null } : null;
+}
+
 // La mémoire de la page : posée par l'app (après la session) quand les deux listes sont LUES ; les sélecteurs de compte
 // la lisent. Rien de posé ⇒ `null` partout (aucune étiquette).
 let _directs = null, _tiers = null, _sources = null;

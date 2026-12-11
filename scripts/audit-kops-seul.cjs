@@ -6,6 +6,8 @@
 //    S2 même identifiant qu'un compte relié ⇒ false (pas « Kops seulement ») ;
 //    S3 pseudo seul égal au pseudo d'un compte relié ⇒ null (ambigu : aucune étiquette plutôt qu'une fausse) ;
 //    S4 une des deux listes pas lue ⇒ null ; un compte absent de l'outil ⇒ null ;
+//    S6 la rangée dit le nombre d'achats rangés pour CE compte (par son identité dans l'outil) et sa date de lecture ;
+//    S7 un compte que l'outil ne montre que par son pseudo n'est pas listé une 2e fois à côté du compte de ce pseudo ;
 //    S5 l'app pose les listes LUES seulement ; les sélecteurs (ChoixCompte) et « Mes comptes » lisent la règle.
 //  `--prouve` : chaque affaiblissement de la règle doit rendre l'audit rouge.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -13,8 +15,9 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..');
 const MOD = path.join(R, 'src', 'comptesKopsSeul.js');
+const AJ = path.join(R, 'src', 'comptesAjoutes.js');
 
-async function juger(fichier, muet = false) {
+async function juger(fichier, muet = false, fichierAj = AJ) {
   let ko = 0;
   const dit = (c, m) => { if (!c) ko++; if (!muet) console.log((c ? '  ✅ ' : '  ❌ ') + m); };
   let M = null; try { M = await import(pathToFileURL(fichier).href + '?t=' + Date.now()); } catch (e) { M = null; }
@@ -34,6 +37,27 @@ async function juger(fichier, muet = false) {
   dit(M.kopsSeulDe({ id: '7101' }) === null, 'S4 rien de posé dans la page ⇒ aucune étiquette');
   M.poserComptesDirects(directs); dit(M.kopsSeulDe({ id: '7101' }) === null, 'S4 une seule liste posée ⇒ toujours rien');
   M.poserComptesTiers(tiers); dit(M.kopsSeulDe({ id: '7101' }) === 'kops', 'S5 les deux listes posées ⇒ la page sait');
+  // S6 — ce que dit la rangée.
+  const L = [{ id: 'harvest_o_achats_tiers_t3', capturedAt: '2026-12-11T10:00:00.000Z', comptes: { 'id:7101': { id: '7101', pseudo: 'achat_lea' }, 'p:achat_seul': { id: '', pseudo: 'achat_seul' } },
+    achats: { a1: { cle: 'tx:1', compteId: '7101', compte: 'achat_lea' }, a2: { cle: 'tx:2', compteId: '7101', compte: 'achat_lea' }, a3: { cle: 'tx:3', compteId: '', compte: 'achat_seul' }, a4: { cle: 'tx:4', compteId: '7999', compte: 'achat_lea' } } },
+    { id: 'harvest_o_achats_tiers_t3', capturedAt: '2026-12-11T09:00:00.000Z', comptes: {}, achats: { a1: { cle: 'tx:1', compteId: '7101' } } },
+    { id: 'harvest_o_achats_tiers_t2', capturedAt: '2026-12-11T11:00:00.000Z', comptes: {}, achats: { b1: { cle: 'tx:9', compteId: '7101' } } }];
+  const io = M.infosOutil ? (l, q) => M.infosOutil(l, q) : () => undefined;
+  const lea = io(L, { id: '7101', nom: 'achat_lea', via: 'kops' });
+  dit(!!lea && lea.n === 2 && lea.lu === Date.parse('2026-12-11T10:00:00.000Z'), 'S6 achats de CE compte par son identifiant (un achat compté une fois ; le pseudo d’un AUTRE identifiant ne compte pas ; l’autre outil non plus), lu à la dernière lecture');
+  const seul = io(L, { nom: 'achat_seul', via: 'kops' });
+  dit(!!seul && seul.n === 1, 'S6 un compte montré par son pseudo seulement : ses achats sans identifiant');
+  dit(io(null, { id: '7101', via: 'kops' }) === null && io(L, { id: '1234', via: 'kops' }) === null, 'S6 lignes pas lues, ou compte absent ⇒ rien (jamais un 0 inventé)');
+  // S7 — une seule rangée par compte.
+  let A = null; try { A = await import(pathToFileURL(fichierAj).href + '?t=' + Date.now()); } catch (_) { A = null; }
+  const vus = { vinted: [{ id: '4001', nom: 'boutique_a' }, { id: '4002', nom: 'atelier_b' }] };
+  const lc = A && A.listeComptes ? A.listeComptes({ vus, ajoutes: [{ site: 'vinted', id: '', pseudo: 'atelier_b', via: 'kops' }, { site: 'vinted', id: '7101', pseudo: 'achat_lea', via: 'kops' }, { site: 'vinted', id: '4001', pseudo: 'boutique_a', via: 'kops' }] }) : [];
+  const nb = (p) => lc.filter((r) => String(r.nom).toLowerCase() === p).length;
+  dit(lc.length === 3 && nb('atelier_b') === 1 && nb('boutique_a') === 1 && nb('achat_lea') === 1, 'S7 chaque compte une fois (même identifiant ⇒ une rangée ; pseudo seul de l’outil = pseudo d’un compte listé ⇒ pas de 2e rangée)');
+  const deux = A && A.listeComptes ? A.listeComptes({ vus: { vinted: [{ id: '4002', nom: 'atelier_b' }, { id: '4003', nom: 'atelier_b' }] }, ajoutes: [{ site: 'vinted', id: '', pseudo: 'atelier_b', via: 'kops' }] }) : [];
+  dit(deux.length === 3, 'S7 deux comptes au même pseudo (ambigu) ⇒ on ne choisit pas');
+  const aatt = lc.find((r) => r.id === '4002');
+  dit(!!aatt && !aatt.via, 'S7 rien n’est relié par le pseudo (la rangée du compte ne prend pas « via Kops »)');
   // Les branchements (sources, commentaires retirés).
   const sans = (f) => fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\/[^\n]*/g, '');
   const app = sans('src/App.jsx'), cc = sans('src/natif/ChoixCompte.jsx'), ad = sans('src/aDistance/EcranADistance.jsx');
@@ -49,8 +73,12 @@ async function juger(fichier, muet = false) {
   console.log('Kops · achats — src/comptesKopsSeul.js');
   const ko = await juger(MOD);
   if (process.argv.includes('--prouve')) {
-    const texte = fs.readFileSync(MOD, 'utf8');
+    const texte = fs.readFileSync(MOD, 'utf8'), texteAj = fs.readFileSync(AJ, 'utf8');
     const muts = [
+      ['infos-sans-identite', "(i ? String(cid || '') === i : !String(cid || '') && bas(ps) === n)", "(String(cid || '') === i || bas(ps) === n)"],
+      ['infos-zero-invente', "return vu ? { n: cles.size, lu: lu || null } : null;", "return { n: cles.size, lu: lu || null };"],
+      ['aj:doublon-pseudo', "      if (memes.length === 1) continue;", ""],
+      ['aj:pseudo-ambigu-choisi', "      if (memes.length === 1) continue;", "      if (memes.length >= 1) continue;"],
       ['id-relie-ignore', "  if (e.id && s.directs.ids.has(String(e.id))) return false;\n  if (i && s.directs.ids.has(i)) return false;\n", ''],
       ['pseudo-ambigu-etiquete', "  if (bas(e.pseudo) && s.directs.noms.has(bas(e.pseudo))) return null;", ''],
       ['pas-su-vaut-oui', "  if (!s.directs || !Array.isArray(s.tiers)) return null;", "  if (!Array.isArray(s.tiers)) return null;"],
@@ -59,9 +87,10 @@ async function juger(fichier, muet = false) {
     let rouge = 0;
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kops-seul-'));
     for (const [nom, a, b] of muts) {
-      if (!texte.includes(a)) { console.log(`❌ mutation introuvable : ${nom}`); process.exit(1); }
-      const f = path.join(tmp, nom + '.js'); fs.writeFileSync(f, texte.replace(a, b));
-      let k; try { k = await juger(f, true); } catch (_) { k = 1; }   // une règle qui lève est rouge aussi
+      const surAj = nom.startsWith('aj:'), src = surAj ? texteAj : texte;
+      if (!src.includes(a)) { console.log(`❌ mutation introuvable : ${nom}`); process.exit(1); }
+      const f = path.join(tmp, nom.replace(':', '-') + '.js'); fs.writeFileSync(f, src.replace(a, b));
+      let k; try { k = surAj ? await juger(MOD, true, f) : await juger(f, true); } catch (_) { k = 1; }   // une règle qui lève est rouge aussi
       console.log(`  ${k ? '🔴' : '⚪'} mutation ${nom} : ${k} rouge(s)`); if (k) rouge++;
     }
     fs.rmSync(tmp, { recursive: true, force: true });

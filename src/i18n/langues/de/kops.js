@@ -22,7 +22,7 @@ export default {
   "kops.petite.pourquoi": "Sie kopiert alles, was Kops zeigt, zum Senden",
   "kseul.etiq": "Kops · Käufe",
   "kseul.etiqVtools": "VTools · Käufe",
-  "kseul.sous": "Einkaufskonto · nur Kops",
-  "kseul.sousVtools": "Einkaufskonto · nur VTools",
-  "kseul.pourquoi": "„Kops · Käufe“: Dieses Konto wird nur über Kops gesehen. Es ist ein EINKAUFSKONTO ohne direkte Verbindung (kein Vinted-Tab, keine Sitzung der Erweiterung darauf): VRM liest seine Käufe, kann auf diesem Konto aber nichts tun."
+  "kseul.groupe": "Einkaufskonten · {outil}",
+  "kseul.achats": {"one": "{n} Kauf", "other": "{n} Käufe"},
+  "kseul.pourquoi": "Nur über {outil} gesehen: ein Einkaufskonto. VRM liest seine Käufe, kann darauf aber nichts tun."
 };

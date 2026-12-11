@@ -78,3 +78,15 @@ Aucune requête Vinted nouvelle, aucun plafond ni garde touché, aucune écritur
 
 Le vrai vinted.fr et le vrai Supabase (inaccessibles d'ici) : la durée réelle d'un renouvellement chez Julien. Geste de Julien :
 installer la 5.615.0, ouvrir vinted.fr/inbox ; le robot doit dire « Allumé sur Vinted · … » (ou rien), jamais « Pas relié ».
+
+## Revue du 11 déc. (coordinateur) — « Mes comptes »
+- Un compte vu seulement par Kops a SON groupe « Comptes d’achat · Kops » (`data-v4-comptes="achat-outil"`), hors
+  « Vinted · dans les totaux », sans interrupteur : il n’est pas dans `vinted_accounts`, donc dans aucun total de vente.
+- « atelier_b » deux fois : la vraie forme le permet (l’outil montre parfois un compte par son PSEUDO seul, clé `p:…`,
+  alors que la liste dédoublonne par identifiant). `listeComptes` ne liste plus une 2e fois un compte de l’outil sans
+  identifiant quand UN seul compte de la liste porte ce pseudo (affichage seulement : rien n’est relié, ni `via`, ni
+  achats ; deux comptes au même pseudo ⇒ on ne choisit pas). Audit `audit-kops-seul` S7 + 2 mutations ; banc `kops-seul`.
+- La rangée dit « N achats · Lu … » (`infosOutil`, par l’identité du compte DANS l’outil ; lignes pas lues ⇒ rien) ;
+  l’étiquette « Kops · achats » reste seule à dire la source. « Pourquoi ? » en deux phrases, sans capitales.
+- Pas de moi : à 1512 px, « Mes comptes » s’ouvre défilé (titre caché) et l’île du haut chevauche le 1er interrupteur
+  (même chose avant ce lot).

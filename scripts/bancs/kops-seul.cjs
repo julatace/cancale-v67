@@ -4,8 +4,10 @@
 //  La vraie app (dist/), des données INVENTÉES : un compte relié directement (boutique_a), la ligne de l'outil Kops avec
 //  trois comptes — achat_lea (Kops seulement), boutique_a (le même identifiant que le compte relié) et un pseudo seul
 //  « atelier_b » égal au pseudo du compte relié B (ambigu). « Mes comptes » (v4) à 390 et 1512, clair et sombre :
-//    · achat_lea porte « Kops · achats » et « Compte d'achat · vu par Kops seulement », et « Pourquoi ? » l'explique ;
-//    · boutique_a (relié directement) ne porte AUCUNE étiquette Kops ; le pseudo ambigu non plus (pas su ⇒ rien).
+//    · achat_lea porte « Kops · achats », dans SON groupe « Comptes d'achat · Kops » (hors « Vinted · dans les totaux »,
+//      aucun interrupteur de totaux), la rangée dit « 1 achat · Lu … », et « Pourquoi ? » l'explique en deux phrases ;
+//    · boutique_a (relié directement) ne porte AUCUNE étiquette Kops ;
+//    · atelier_b (relié directement, et vu par l'outil sous son pseudo seulement) n'apparaît qu'UNE fois (revue du 11 déc.).
 //    BANC_CAPTURE=/tmp/x node scripts/bancs/kops-seul.cjs          (après npm run build)
 //    BANC_DIST=<arbre d'avant>/dist : le code d'avant (rouge).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -67,9 +69,13 @@ function semer() {
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: B, login: 'atelier_b', domain: 'www.vinted.fr', owner: U.id }];
 }
 const lire = (pg) => pg.evaluate(() => {
-  const rangs = [...document.querySelectorAll('[data-v4-compte-rangee]')].map((x) => ({ cle: x.getAttribute('data-aj-cle'), ks: x.getAttribute('data-kops-seul') || '', txt: (x.innerText || '').replace(/\s+/g, ' ').trim() }));
+  const rangs = [...document.querySelectorAll('[data-v4-compte-rangee]')].map((x) => { const g = x.closest('[data-v4-comptes]');
+    return { cle: x.getAttribute('data-aj-cle'), ks: x.getAttribute('data-kops-seul') || '', groupe: g ? g.getAttribute('data-v4-comptes') : '', totaux: !!x.querySelector('[data-compte-totaux]'), txt: (x.innerText || '').replace(/\s+/g, ' ').trim() }; });
+  const gk = document.querySelector('[data-v4-comptes="achat-outil"]');
+  const titreKops = gk ? ((gk.querySelector('h2, h3, [class*="titre"]') || {}).innerText || (gk.getAttribute('aria-label') || '') || '') : '';
+  const titreGroupes = [...document.querySelectorAll('[data-v4-comptes]')].map((x) => (x.innerText || '').split('\n')[0]);
   const de = document.documentElement;
-  return { rangs, pourquoi: !!document.querySelector('[data-kops-seul-pourquoi]'), deborde: de.scrollWidth - de.clientWidth };
+  return { rangs, titreKops, titreGroupes, pourquoi: !!document.querySelector('[data-kops-seul-pourquoi]'), deborde: de.scrollWidth - de.clientWidth };
 }).catch(() => null);
 const attendreQue = async (pg, bon, ms = 40000) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lire(pg); if (e && bon(e)) return e; await attendre(250); } return e; };
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }); } catch (_) {} };
@@ -91,19 +97,27 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       const errs = []; pg.on('pageerror', (x) => errs.push(String(x && x.message || x)));
       await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
       const e = await attendreQue(pg, (x) => x.rangs.some((r) => r.cle === `vinted:id:${LEA}` && r.ks));
-      await attendre(600); await photo(pg, `kops-seul-${passe}`);
+      await attendre(600);
+      await pg.evaluate(() => { window.scrollTo(0, 0); for (const x of document.querySelectorAll('*')) if (x.scrollTop) x.scrollTop = 0; }).catch(() => {}); await attendre(200);
+      await photo(pg, `kops-seul-${passe}`);
       const lea = e && e.rangs.find((r) => r.cle === `vinted:id:${LEA}`);
-      dit(!!lea && lea.ks === 'kops' && /Kops · achats/.test(lea.txt) && /Compte d’achat · Kops seul/.test(lea.txt), `${passe} : achat_lea (Kops seulement) ⇒ « Kops · achats », « Compte d’achat · Kops seul »`, JSON.stringify(lea));
+      dit(!!lea && lea.ks === 'kops' && /Kops · achats/.test(lea.txt) && /1 achat · Lu/.test(lea.txt) && !/Kops seul/.test(lea.txt), `${passe} : achat_lea (Kops seulement) ⇒ « Kops · achats » une fois, la rangée dit « 1 achat · Lu … »`, JSON.stringify(lea));
+      dit(!!lea && lea.groupe === 'achat-outil' && !lea.totaux && e.titreGroupes.some((t) => /Comptes d’achat · Kops/.test(t)), `${passe} : achat_lea dans SON groupe « Comptes d’achat · Kops », hors « dans les totaux », sans interrupteur de totaux`, JSON.stringify({ lea, g: e && e.titreGroupes }));
+      dit(!!e && e.rangs.filter((r) => r.groupe === 'vinted').every((r) => !r.ks), `${passe} : aucun compte « Kops seul » dans « Vinted · dans les totaux »`);
+      const nomsVus = (e ? e.rangs : []).map((r) => r.txt);
+      const fois = (p) => nomsVus.filter((x) => x.includes(p)).length;
+      dit(fois('atelier_b') === 1 && fois('boutique_a') === 1 && fois('achat_lea') === 1 && new Set((e ? e.rangs : []).map((r) => r.cle)).size === (e ? e.rangs.length : -1), `${passe} : chaque compte UNE fois (atelier_b, relié et vu par l’outil sous son pseudo seul, n’est pas listé deux fois)`, JSON.stringify(nomsVus));
       const a = e && e.rangs.find((r) => r.cle === `vinted:id:${A}`);
       dit(!!a && !a.ks && !/Kops/.test(a.txt), `${passe} : boutique_a (relié directement, même identifiant) ⇒ aucune étiquette Kops`, JSON.stringify(a));
-      const amb = e && e.rangs.find((r) => r.cle === 'vinted:p:atelier_b');
-      dit(!amb || (!amb.ks && !/Kops · achats/.test(amb.txt)), `${passe} : un pseudo seul égal à un compte relié ⇒ pas su, aucune étiquette`, JSON.stringify(amb));
+      const b = e && e.rangs.find((r) => r.cle === `vinted:id:${B}`);
+      dit(!!b && !b.ks && !/Kops/.test(b.txt) && b.groupe === 'vinted', `${passe} : atelier_b reste le compte relié, sans étiquette Kops (rien n’est relié par le pseudo)`, JSON.stringify(b));
       dit(!!e && e.pourquoi, `${passe} : « Pourquoi ? » explique « Kops · achats »`);
       // Le « Pourquoi ? » ouvert : la phrase entière.
       const btn = pg.locator('[data-kops-seul-pourquoi] button, [data-kops-seul-pourquoi] summary').first();
       if (await btn.count()) { await btn.scrollIntoViewIfNeeded().catch(() => {}); await btn.click().catch(() => {}); await attendre(500); await photo(pg, `kops-seul-pourquoi-${passe}`); }
-      const texte = await pg.evaluate(() => (document.querySelector('[data-kops-seul-pourquoi]') || {}).innerText || '').catch(() => '');
-      dit(/compte d’ACHAT/.test(texte) && /ne peut rien faire/.test(texte), `${passe} : la raison dit « compte d'achat », « ne peut rien faire »`, texte.slice(0, 200));
+      const texte = await pg.evaluate(() => [...document.querySelectorAll('[data-kops-seul-pourquoi] p')].map((p) => p.innerText).join(' ')).catch(() => '');
+      const phrases = texte.replace(/\s+/g, ' ').trim().split(/[.!?](?:\s|$)/).filter((x) => x.trim()).length;
+      dit(/Vu seulement par Kops : un compte d’achat/.test(texte) && /sans rien pouvoir y faire/.test(texte) && !/\b[A-ZÀ-Ý]{4,}\b/.test(texte.replace(/VRM|Kops/g, '')) && phrases <= 2, `${passe} : la raison en deux phrases, sans majuscules criées`, texte.slice(0, 200));
       dit(!!e && e.deborde <= 0 && !errs.length, `${passe} : rien ne déborde, aucune erreur de page`, JSON.stringify({ d: e && e.deborde, errs }));
       await ctx.close();
     }

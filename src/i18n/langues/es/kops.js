@@ -22,7 +22,7 @@ export default {
   "kops.petite.pourquoi": "Copia todo lo que muestra Kops, para enviarlo",
   "kseul.etiq": "Kops · compras",
   "kseul.etiqVtools": "VTools · compras",
-  "kseul.sous": "Cuenta de compra · solo Kops",
-  "kseul.sousVtools": "Cuenta de compra · solo VTools",
-  "kseul.pourquoi": "«Kops · compras»: esta cuenta solo se ve a través de Kops. Es una cuenta de COMPRA sin conexión directa (ninguna pestaña de Vinted, ninguna sesión de la extensión en ella): VRM lee sus compras, pero no puede hacer nada en esta cuenta."
+  "kseul.groupe": "Cuentas de compra · {outil}",
+  "kseul.achats": {"one": "{n} compra", "other": "{n} compras"},
+  "kseul.pourquoi": "Visto solo a través de {outil}: una cuenta de compra. VRM lee sus compras, sin poder hacer nada en ella."
 };
