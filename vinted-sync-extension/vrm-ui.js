@@ -1008,6 +1008,9 @@
     dp_confirmer: { fr: "Confirmer", en: "Confirm", es: "Confirmar", it: "Conferma", de: "Bestätigen" },
     dp_annuler: { fr: "Annuler", en: "Cancel", es: "Cancelar", it: "Annulla", de: "Abbrechen" },
     dp_choisir: { fr: "Choisir", en: "Select", es: "Elegir", it: "Seleziona", de: "Auswählen" },
+    // 5.610 (`vcnumpage`) : la plaque N° posée sur les articles de SON compte Vestiaire (vc-infos.js).
+    vcn_num: { fr: "N° de rangement VRM", en: "VRM storage no.", es: "N.º de almacén VRM", it: "N. di magazzino VRM", de: "VRM-Lagernr." },
+    vcn_mini: { fr: "mini {p}", en: "min {p}", es: "mín. {p}", it: "min {p}", de: "min. {p}" },
     dp_ok: { fr: "C’est fait.", en: "Done.", es: "Hecho.", it: "Fatto.", de: "Erledigt." },
     dp_ko: { fr: "Rien n’est parti : {r}", en: "Nothing was sent: {r}", es: "No se envió nada: {r}", it: "Non è partito nulla: {r}", de: "Nichts wurde gesendet: {r}" },
     dp_sauve_oui: { fr: "Sauvegardée", en: "Saved", es: "Guardada", it: "Salvato", de: "Gesichert" },

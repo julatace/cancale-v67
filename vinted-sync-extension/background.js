@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.604.0';
+const CODE_VERSION = '5.610.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5395,6 +5395,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           else ok = false;
           sendResponse({ ok: ok === true });
         } catch (e) { sendResponse({ ok: false, error: String(e) }); }
+      })();
+      return true;
+    }
+    // 5.610 (11 déc., `vcnumpage` — Julien : « Vestiaire traité comme Vinted ») : le N° de rangement (et SON prix mini) des
+    // annonces de CE compte Vestiaire, pour la plaque posée par vc-infos.js. Lecture seule ; cadre principal seulement.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcInfos') {
+      (async () => {
+        try { sendResponse(await infosVcPage(sender, msg)); } catch (e) { sendResponse({ ok: false }); }
       })();
       return true;
     }
@@ -38539,6 +38547,56 @@ function numeroAnnonceVc(id, it, m, liensListe) {
   const a = m && m.vrm_vc_numeros && typeof m.vrm_vc_numeros === 'object' ? m.vrm_vc_numeros[id] : null;
   if (a == null) return '';
   return typeof a === 'object' ? String(a.numero == null ? '' : a.numero).trim() : String(a).trim();
+}
+// ══════════════════════════════════════════════════════════════════════════
+// 5.610.0 (11 déc., `vcnumpage`) — LE N° SUR LES PAGES VESTIAIRE (vc-infos.js), comme sur Vinted (vinted-infos.js)
+// ══════════════════════════════════════════════════════════════════════════
+// Rend { ok, portee, infos: { [productId]: { num, mini? } } } pour les identifiants demandés par la page, SEULEMENT ceux
+// d'une annonce ou d'une vente du compte Vestiaire DE CET ONGLET (`compteVcOnglet` : le compte que la page a dit) — jamais
+// l'article d'un autre vendeur. Le N° : `numeroAnnonceVc` (liaison à la main, lien de publication, référence VRM-n°, N°
+// donné ; l'ordre de l'app), par l'identifiant du PRODUIT seulement, jamais un titre. Le prix mini : `vrm_articles_sites`
+// (« Vestiaire:{id} ».min), sinon celui de la fiche du N° (une fiche seule sous ce N° ; deux ⇒ pas dit). Une lecture ratée
+// ⇒ { ok: false } (la page n'affiche rien, jamais « sans N° »). Aucune requête vers Vestiaire.
+const VC_INFOS_MAX = 120;
+function infosVcDe({ ids, compte, items, liens, ventes, m }) {
+  const out = {};
+  const parNum = new Map();
+  const fiches = m && m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros : {};
+  for (const f of Object.values(fiches)) { if (!f || typeof f !== 'object' || f.numero == null) continue; const k = cleNum(f.numero); parNum.set(k, parNum.has(k) ? null : f); }
+  const ventesDe = new Map();
+  for (const v of Object.values(ventes && typeof ventes === 'object' ? ventes : {})) if (v && v.productId != null) ventesDe.set(String(v.productId), v);
+  for (const id of ids) {
+    const it = items && items[id] && typeof items[id] === 'object' ? items[id] : null;
+    const v = ventesDe.get(id) || null;
+    const aLui = (it && String(it.compte || '') === compte) || (v && String(v.compte || '') === compte);
+    if (!aLui) continue;
+    const num = numeroAnnonceVc(id, it || { ref: v && v.ref }, m, liens);
+    if (!num) continue;
+    const e = { num };
+    const faits = m && m.vrm_articles_sites && typeof m.vrm_articles_sites === 'object' ? m.vrm_articles_sites['Vestiaire:' + id] : null;
+    let mini = faits && typeof faits === 'object' ? centimesPoses(faits.min) : null;
+    if (mini == null) { const f = parNum.get(cleNum(num)); if (f) mini = centimesPoses(f.min); }
+    if (Number.isInteger(mini) && mini > 0) e.miniC = mini;
+    out[id] = e;
+  }
+  return out;
+}
+async function infosVcPage(sender, msg) {
+  let u; try { u = new URL((sender && sender.tab && sender.tab.url) || ''); } catch (_) { return { ok: false }; }
+  if (u.protocol !== 'https:' || !/(^|\.)vestiairecollective\.com$/i.test(u.hostname) || (sender && sender.frameId > 0)) return { ok: false };
+  const compte = await compteVcOnglet(sender && sender.tab ? sender.tab.id : null);
+  if (!compte) return { ok: true, portee: 'hors_compte', infos: {} };
+  const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{3,15}$/.test(x)))].slice(0, VC_INFOS_MAX);
+  if (!ids.length) return { ok: true, portee: 'compte', infos: {} };
+  const [la, lv, m] = await Promise.all([
+    sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens').catch(() => null),
+    sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes').catch(() => null),
+    lireMain(['vinted_annonce_numeros', 'vrm_vc_liens', 'vrm_vc_numeros', 'vrm_articles_sites']).catch(() => null),
+  ]);
+  if (!Array.isArray(la) || !Array.isArray(lv) || !m) return { ok: false };
+  const r0 = la[0] || {};
+  const liens = r0.liens && typeof r0.liens === 'object' ? r0.liens : {};
+  return { ok: true, portee: 'compte', infos: infosVcDe({ ids, compte, items: r0.it && typeof r0.it === 'object' ? r0.it : {}, liens, ventes: (lv[0] && lv[0].v) || {}, m }) };
 }
 // Le plancher d'une annonce Vestiaire (centimes) — le plus haut de ceux qu'on SAIT, ou null.
 function plancherAnnonceVc(id, it, m, liensListe, parNum) {
