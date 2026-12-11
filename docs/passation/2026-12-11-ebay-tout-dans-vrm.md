@@ -82,10 +82,70 @@ Colonne « État » : (a) déjà faisable dans VRM · (b) VRM renvoie chez eBay 
 
 ## Phase 2 — ce qui est construit (par ordre d'usage quotidien)
 
-1. Messages acheteurs : déjà là (`EbayMessages`, `FilsTous`). Il reste l'exception du message sans annonce.
-2. Expédition : marquer expédié et le n° de suivi sont déjà là. L'étiquette vient de l'e-mail ou de l'extension ; l'achat
-   reste gelé.
-3. Retours et litiges : voir plus bas (`litigeinr`, `retourrecu`).
-4. Annulation par le vendeur : voir plus bas (`annulervendeur`).
-5. Évaluation : déjà là.
-6. Règles de retour : déjà là. Modifier les règles d'expédition reste une exception de ce lot (voir plus bas).
+1. **Messages des acheteurs** : déjà dans VRM (`EbayMessages`, `FilsTous`). Il reste une exception, le message sans
+   annonce (voir plus bas).
+2. **Expédition** : marquer expédié et poser le n° de suivi sont déjà là (`expedier`). L'étiquette prépayée par
+   l'acheteur arrive par l'e-mail d'eBay ou par l'extension. **Acheter une étiquette reste gelé** (§2.8) : l'API
+   Logistics n'existe que pour ACHETER.
+3. **Retours et litiges** (nouveau, `api/_lib/ebay-tout.js`, `src/ebay/GestesApresVenteEbay.jsx`). Où le voir :
+   eBay → À traiter, sous Retours et annulations.
+   - **« Objet non reçu »** :
+     - les réclamations ouvertes, avec le suivi de LEUR commande lu chez eBay (Fulfillment `shipping_fulfillment`) ;
+     - « Envoyer le suivi » : le suivi enregistré sur CETTE commande part à eBay (Post-Order `provide_shipment_info`) :
+       - on ne tape jamais de suivi ;
+       - si la commande en porte plusieurs, VRM ne choisit pas et le dit ;
+       - si elle n'en porte aucun, VRM dit d'enregistrer d'abord l'expédition ;
+     - « Rembourser X € » : son clic, une confirmation irréversible ; le montant vu doit être celui qu'eBay annonce
+       ENCORE (`issue_refund`, signé).
+   - **« Article reçu »** sur un retour accepté (`mark_as_received`).
+4. **Annulation par le vendeur** (nouveau), dans « Gérer la commande » d'une vente pas encore expédiée :
+   - eBay vérifie d'abord (`check_eligibility`) ;
+   - trois motifs : plus disponible, demande de l'acheteur, problème d'adresse (l'impayé garde son geste à lui) ;
+   - le total remboursé est dit ; une confirmation irréversible ; le total vu doit être celui de la commande relue ;
+   - « fait » seulement si la commande est relue `CANCELED`. Alors la commande rangée est marquée annulée par le
+     chemin d'avant (`annulerCommandeRangee`), et le N° revient au stock.
+5. **Évaluation** : déjà là (`evaluer`, sur son clic). Aucun rappel (refus du 11 oct.).
+6. **Règles de retour** : déjà là (Réglages de vente). **Règles d'expédition** : lues seulement. La modification reste
+   une exception de ce lot (voir plus bas).
+
+**Règles tenues par chaque geste** :
+
+- SON toucher et SA confirmation ; `confirme:true` est exigé AVANT le jeton ;
+- journalisé (« Ce que VRM a fait », ensemble `commerciales`) ;
+- « fait » seulement relu chez eBay, sinon « envoyé, pas encore vu chez eBay » ;
+- pas de réponse ⇒ « incertain », jamais « fait » ni « refusé » ;
+- chaque refus dit sa raison (code → `tr('etv.r.*')`).
+
+**Preuves** :
+
+- `node scripts/audit-ebay-tout-dans-vrm.cjs` exécute la VRAIE route `api/ebay.js` contre un faux eBay qui garde
+  l'état : 30 contrôles.
+- `--prouve` : 9 mutations, toutes rouges :
+  - un suivi choisi parmi plusieurs ;
+  - pas de clic ;
+  - « fait » sans relecture ;
+  - un suivi tapé ;
+  - un montant pas relu ;
+  - pas de vérification d'éligibilité ;
+  - « annulée » sans preuve ;
+  - pas de journal ;
+  - geste débranché.
+- `--avant` (origin/main) : rouge.
+- Le banc `scripts/bancs/ebay-tout-dans-vrm.cjs` rend l'écran à 390 et 1512 px, en clair et en sombre.
+
+### Les liens « sur eBay » qui restent : les exceptions nommées
+
+| où | lien | raison |
+|---|---|---|
+| `src/ebayGestion.jsx` (`PiedSansEnvoi`) | « Ouvrir eBay » pour un message sans annonce identifiée | Une réponse Trading exige un `ItemID` ; sans lui, aucune API ne répond |
+| `src/ecrans/Ebay.jsx` (`SELLER_HUB_PROGRAMMEES`) | Seller Hub, annonces programmées | Repli seulement quand eBay refuse la lecture ; la gestion des programmées est dans VRM |
+| `src/ecrans/Ebay.jsx` (Argent, « Versements ») | `ebay.fr/sh/fin` | Les versements sont lus dans VRM. Déclencher ou changer un virement : aucune API (eBay verse seul) |
+| `src/litiges.js` `gesteDe`, `src/retoursParCompte.js` `lienCas`, `Comptabilite.jsx` | « Répondre sur eBay » (retour, litige) | **Pas fait dans ce lot.** Les gestes existent dans eBay → À traiter ; il reste à faire pointer ce lien vers l'écran de VRM, ce qui touche des règles partagées avec Vinted (à faire avec l'agent `ebay-incroyable`) |
+| `src/ebay/parametres.js` `GUIDES.politique` | `ebay.fr/bp/manage` (règles d'expédition) | Modifier `fulfillment_policy` n'est pas fait dans ce lot. Garde-fou à tenir : jamais « livraison gratuite » (§2.8) |
+| `src/ebay/parametres.js` `GUIDES.vente` / `retour` | `sh/ord` | Guides d'aide d'avant ; les gestes sont dans VRM |
+| `src/aRetirerAilleurs.js`, `src/RetirerAilleurs.jsx` | `sh/lst/active` | Seulement sans identifiant d'annonce : aucune identité ne désigne l'annonce (§5), et une ressemblance n'est jamais suivie |
+| `ebay.fr/itm/…` (plusieurs) | la page publique de l'annonce | Voulu : c'est voir l'annonce, pas un geste |
+| `src/ebayRecherche.jsx` | acheter une annonce | Côté ACHETEUR ; l'API d'achat est réservée aux partenaires |
+| `AjoutCompte.jsx`, `Reglages.jsx`, `modeVacances.js` | `ebay.fr/` | Le consentement OAuth se fait chez eBay |
+| Litige de paiement : contester | — | Il faut des pièces jointes (fichiers) ; pas dans ce lot |
+| Étiquette retour | — | Payée par le vendeur (`initiate_shipping_label`) : gelée (§2.8) |
