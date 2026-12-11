@@ -91,9 +91,11 @@ async function contexte(nav, W, sombre) {
   }, [SESSION, sombre]);
   if (MUTATION) await ctx.addInitScript((m) => {
     const st = document.createElement('style');
-    st.textContent = m === 'sticky' ? 'html body .vrm-main header.n-barre-titre, html body .vrm-main .n-barre-titre.n-v3-tete, html:root body .vrm-main .n-v3-bloc { position: static !important; }'
+    // Une couche déclarée AVANT celles de l'app : ses `!important` passent devant ceux de `@layer vrm-v3` (l'ordre des couches
+    // s'inverse pour `!important` ; une règle hors couche, elle, perdrait — la mutation n'aurait rien fait).
+    st.textContent = m === 'sticky' ? '@layer efmut { html body .vrm-main header.n-barre-titre, html body .vrm-main .n-barre-titre.n-v3-tete, html:root body .vrm-main .n-v3-bloc { position: static !important; } }'
       : m === 'rebond' ? 'html body .vrm-main.vrm-main.vrm-main.vrm-main { overscroll-behavior-y: auto !important; }' : '';
-    const poser = () => { if (document.head) document.head.appendChild(st); else setTimeout(poser, 5); };
+    const poser = () => { const r = document.head || document.documentElement; if (r) r.insertBefore(st, r.firstChild); else setTimeout(poser, 0); };
     poser();
   }, MUTATION);
   const rest = (route) => {
