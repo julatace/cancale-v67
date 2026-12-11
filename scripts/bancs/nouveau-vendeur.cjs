@@ -313,8 +313,10 @@ async function tournee(nav, { W, sombre, scenario, base }) {
     dit(!r.debord && !r.dehors.length, `${T} ${nom} : rien ne déborde à droite`, JSON.stringify(r.dehors));
     if (scenario === 'vide' && tab === 'compta') {
       // Sans compte Vinted, « ouvre Ventes » ne mène nulle part : la vraie cause et son geste.
-      const t = await o.pg.evaluate(() => document.body.innerText);
-      dit(!/ouvre Ventes une fois|ouvre-le une fois/.test(t) && /aucun compte Vinted n’est encore relié/.test(t), `${T} ${nom} : sans compte, la cause vraie (aucun compte relié), pas « ouvre Ventes »`, (/Pas encore calculé[^\n]*/.exec(t) || [''])[0]);
+      // (10 déc., bugs iPhone) Au téléphone v4, la cause est l'état vide « Relie ton premier compte » + « Relier un compte »
+      // (src/aucunCompte.js), plus le paragraphe : l'un ou l'autre, jamais « ouvre Ventes ».
+      const t = await o.pg.evaluate(() => document.body.innerText + (document.querySelector('[data-v4-vide="sans-compte"] [data-v4-vide-geste]') ? '\n[vide-v4-sans-compte]' : ''));
+      dit(!/ouvre Ventes une fois|ouvre-le une fois/.test(t) && (/aucun compte Vinted n’est encore relié/.test(t) || /\[vide-v4-sans-compte\]/.test(t)), `${T} ${nom} : sans compte, la cause vraie (aucun compte relié), pas « ouvre Ventes »`, (/Pas encore calculé[^\n]*/.exec(t) || [''])[0]);
     }
     if (o.tel) dit(!r.petits.length, `${T} ${nom} : chaque cible au doigt fait 44 px`, r.petits.slice(0, 8).join(' ¦ '));
     dit(!r.coupes.length, `${T} ${nom} : aucun titre coupé`, r.coupes.join(' ¦ '));

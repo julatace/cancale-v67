@@ -42,7 +42,9 @@ export const MASSE_MAX = 25;                 // lignes par modification en masse
 export const PLANCHERS_AGE_MAX_MS = 72 * 3600000;
 export const MAJORATION_CLE = 'vrm_ebay_majoration';
 export const PLANCHERS_CLE = 'vrm_planchers_ebay';
-export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil']);
+// (9 déc., lot vinted-vers-ebay) E8 · `vinted` : chaque NOUVELLE annonce Vinted publiée aussi sur eBay (src/ebay/vintedVersEbay.js).
+export const VINTED_PCT = Object.freeze([0, 5, 10, 15, 20]);
+export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted']);
 
 export const DEFAUT = Object.freeze({
   baisse: Object.freeze({ actif: false, pct: 5, jours: 14 }),
@@ -50,6 +52,9 @@ export const DEFAUT = Object.freeze({
   paliers: Object.freeze({ actif: false, preset: 'standard' }),
   relance: Object.freeze({ actif: false, parJour: 3, gratuitSeul: true }),
   seuil: Object.freeze({ actif: false }),
+  // `depuis` : l'heure de l'allumage, posée par le SERVEUR seulement (jamais lue d'un navigateur) ; seules les annonces
+  // Vinted mises en ligne après comptent.
+  vinted: Object.freeze({ actif: false, pct: 0, gratuitSeul: true, depuis: null }),
 });
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -58,13 +63,15 @@ const dans = (liste, v, d) => (liste.includes(Number(v)) ? Number(v) : d);
 // Les réglages d'UN compte, toujours complets (éteints par défaut ; une valeur hors des choix ⇒ le défaut).
 export function reglagesCompte(brut) {
   const b = obj(brut) || {};
-  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {};
+  const ba = obj(b.baisse) || {}, of = obj(b.offres) || {}, pa = obj(b.paliers) || {}, re = obj(b.relance) || {}, se = obj(b.seuil) || {}, vi = obj(b.vinted) || {};
   return {
     baisse: { actif: ba.actif === true, pct: dans(BAISSE_PCT, ba.pct, DEFAUT.baisse.pct), jours: dans(BAISSE_JOURS, ba.jours, DEFAUT.baisse.jours) },
     offres: { actif: of.actif === true, pct: dans(OFFRE_PCT, of.pct, DEFAUT.offres.pct), heures: dans(OFFRE_HEURES, of.heures, DEFAUT.offres.heures), periode: dans(OFFRE_PERIODE_JOURS, of.periode, DEFAUT.offres.periode) },
     paliers: { actif: pa.actif === true, preset: Object.prototype.hasOwnProperty.call(PALIERS_PRESETS, pa.preset) ? pa.preset : DEFAUT.paliers.preset },
     relance: { actif: re.actif === true, parJour: dans(RELANCE_PAR_JOUR, re.parJour, DEFAUT.relance.parJour), gratuitSeul: re.gratuitSeul !== false },
     seuil: { actif: se.actif === true },
+    vinted: { actif: vi.actif === true, pct: dans(VINTED_PCT, vi.pct, DEFAUT.vinted.pct), gratuitSeul: vi.gratuitSeul !== false,
+      depuis: vi.actif === true && Number.isFinite(Number(vi.depuis)) && Number(vi.depuis) > 0 ? Number(vi.depuis) : null },
   };
 }
 // Les réglages après SON geste (`maj` : { moteur: { champ: valeur } }) : seules les clés connues passent.
@@ -73,6 +80,9 @@ export function avecReglages(avant, maj) {
   const m = obj(maj) || {};
   const out = {};
   for (const k of MOTEURS) out[k] = { ...r[k], ...(obj(m[k]) || {}) };
+  // (9 déc.) L'heure de l'allumage ne vient JAMAIS de son geste (ni du navigateur) : celle d'avant, que le serveur
+  // remplace quand il allume (`regler`, api/_lib/ebay-automatismes.js).
+  out.vinted.depuis = r.vinted.depuis;
   return reglagesCompte(out);
 }
 // Un moteur que SON geste ALLUME (éteint ⇒ allumé) : le serveur exige sa confirmation.

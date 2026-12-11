@@ -139,7 +139,31 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
   );
 }
 
+// (10 déc., bugs iPhone) L'ÉTAT VIDE v4 : un titre, UNE ligne grise (≤ 8 mots), LE bouton blanc. Pour un écran qui n'a rien à
+// montrer et le SAIT (jamais pendant une lecture : c'est le squelette) — ex. aucun compte relié sur aucun site.
+export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
+  return (
+    <div className="n-v4-vide" {...(attrs || {})}>
+      <p className="n-v4-vide-titre">{titre}</p>
+      {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
+      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
+    </div>
+  );
+}
+
 // DEUX CASES : le chiffre (26/700) puis le libellé (13 gris) dessous ; valeur undefined = squelette, null = « — ».
+function TraceCase({ v }) {
+  const W = 56, H = 22, max = Math.max(...v.map((x) => (Number.isFinite(x) ? x : 0)), 0);
+  const pts = v.map((x, k) => [(k / (v.length - 1)) * W, H - 2 - (max > 0 ? ((Number.isFinite(x) ? x : 0) / max) * (H - 4) : 0)]);
+  const d = pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const der = pts[pts.length - 1];
+  return (
+    <svg className="n-v4-case-trace" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" data-v4-trace={v.join(',')}>
+      <path d={d} fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx={der[0]} cy={der[1]} r="2.4"/>
+    </svg>
+  );
+}
 export function DuoCases({ cases = [], attrs = null }) {
   return (
     <div className="n-v4-duo" {...(attrs || {})}>
@@ -149,8 +173,13 @@ export function DuoCases({ cases = [], attrs = null }) {
           <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} {...(c.attrs || {})}>
             <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : c.valeur}</span>
             <span className="n-v4-case-l">{c.libelle}</span>
+            {/* (10 déc., onglet eBay) Une ligne de sens sous le libellé (« avant 17 h », « 12 observateurs »), place gardée quand `sous` vaut '' : rien ne bouge. */}
+            {c.sous !== undefined ? <span className="n-v4-case-s">{c.sous || '\u00a0'}</span> : null}
             {/* (9 déc.) Une mini-barre vers un objectif POSÉ (0–100), au pied de la case, sans changer sa hauteur ; rien sans objectif. */}
             {Number.isFinite(c.barre) ? <span className="n-v4-case-barre" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, c.barre)) + '%' }}/></span> : null}
+            {/* (10 déc., onglet eBay) Une petite TENDANCE (`trace` : des nombres ≥ 0, du plus ancien au plus récent) en haut à droite de
+                la case, en position absolue : la case garde sa hauteur, rien ne bouge quand elle arrive. Décorative : le nombre est écrit. */}
+            {Array.isArray(c.trace) && c.trace.length > 1 ? <TraceCase v={c.trace}/> : null}
           </Tag>
         );
       })}

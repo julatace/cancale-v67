@@ -18,20 +18,22 @@ export function TuileMenu({ libelle, icone = null, pastille, libellePastille = '
   return (
     <button type="button" className="n-tuile-menu" aria-current={actif ? 'page' : undefined} onClick={onChoisir} {...(attrs || {})}>
       {icone ? <span className="n-tuile-menu-icone" aria-hidden="true">{icone}</span> : null}
-      <span className="n-tuile-menu-libelle">{libelle}</span>
+      <span className="n-tuile-menu-libelle">{typeof libelle === 'string' ? libelle.replace(/ ([?!:;»])/g, '\u00a0$1') : libelle}</span>{/* (10 déc., bugs iPhone) le « ? » ne passe plus seul à la ligne (« Une question ? ») */}
       {pastille ? <Pastille ton="ambre-plein" libelle={libellePastille} className="n-tuile-menu-pastille">{pastille > 99 ? '99+' : pastille}</Pastille>
         : valeur ? <span className="n-tuile-menu-valeur">{valeur}</span> : null}
     </button>
   );
 }
 
-export function GrilleMenu({ titre = '', pied = '', tuiles = [], className = '', attrs = null }) {
+// (9 déc., onglets-au-choix) `action` : UN nœud à droite du titre (« Modifier » du groupe « Plus », comme l'onglet Plus d'iPhone).
+export function GrilleMenu({ titre = '', pied = '', tuiles = [], action = null, className = '', attrs = null }) {
   const id = React.useId();
   const visibles = tuiles.filter(Boolean);
   if (!visibles.length) return null;
   return (
     <section className={cx('n-grille-menu', className)} aria-labelledby={titre ? id : undefined} {...(attrs || {})}>
-      {titre ? <h3 className="n-grille-menu-titre" id={id}>{titre}</h3> : null}
+      {titre && action ? <div className="n-grille-menu-tete"><h3 className="n-grille-menu-titre" id={id}>{titre}</h3>{action}</div>
+        : titre ? <h3 className="n-grille-menu-titre" id={id}>{titre}</h3> : null}
       <div className="n-grille-menu-tuiles">
         {visibles.map((t) => <TuileMenu key={t.cle} {...t}/>)}
       </div>

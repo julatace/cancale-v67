@@ -21,5 +21,9 @@ export default {
   "edirect.sorte.vente": "Vendita",
   "edirect.sorte.offre": "Offerta",
   "edirect.sorte.message": "Domanda",
-  "edirect.reessayer": "Riprova"
+  "edirect.reessayer": "Riprova",
+  "edirect.retrait.vinted": "nascosta su Vinted ({n})",
+  "edirect.retrait.lbc": "ritirata da Leboncoin ({n})",
+  "edirect.retrait.aucun": "nessun altro annuncio da ritirare",
+  "edirect.retrait.pasprouvee": "vendita non provata su eBay: niente ritirato"
 };

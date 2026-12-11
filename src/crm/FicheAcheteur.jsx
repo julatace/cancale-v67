@@ -76,6 +76,11 @@ export default function FicheAcheteur({ acheteur, compte = 'principal', headers,
             <Fait libelle={tr('crm.fiche.dernier')} valeur={derniere ? jour(derniere.date) : null}/>
           </Faits>
         </Groupe>
+        {/* (9 déc., lot ebay-paiements-fideles) Acheteur qui revient : le nombre et les dates, information SEULE. */}
+        {f.fidelite && f.fidelite.revient ? <Groupe titre={tr('crm.fiche.revient')} pied={tr('crm.fiche.revient.pied')} attrs={{ 'data-crm-fiche-revient': f.fidelite.achats }}>
+          <Rangee titre={tr('crm.fiche.revient.n', { n: f.fidelite.achats })} lignes={3} sousTitre={f.fidelite.dates.map((d) => (d ? jour(d) : '—')).join(', ')} attrs={{ 'data-crm-fiche-revient-dates': f.fidelite.dates.filter(Boolean).map((d) => d.slice(0, 10)).join(' ') }}/>
+          {f.fidelite.aVerifier ? <Rangee titre={tr('crm.fiche.revient.aVerifier', { n: f.fidelite.aVerifier })}/> : null}
+        </Groupe> : null}
         <Groupe titre={tr('crm.fiche.gestes')}>
           {derniere ? <Rangee titre={tr('crm.fiche.ecrire', { acheteur: nom })} sousTitre={tr('crm.fiche.ecrireSous')} fin="chevron" onClick={() => setEcrire({ orderId: derniere.orderId, article: derniere.titre })} attrs={{ 'data-crm-ecrire-ouvrir': '' }}/> : null}
           <Rangee titre={tr('crm.fiche.exclure')} sousTitre={tr('crm.fiche.exclureSous')} interrupteur={{ actif: exclu === true, onChange: basculerExclu }} indisponible={exclu === null} attrs={{ 'data-crm-exclu': exclu === true ? '1' : exclu === false ? '0' : '?' }}/>

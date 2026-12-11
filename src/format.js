@@ -10,8 +10,9 @@
 //   · un montant inconnu (`null`, `undefined`, '', NaN, Infini, un objet sans
 //     montant) s'écrit « — » (§5 : « pas su » ne vaut pas 0, et « Au moins
 //     0,00 € » ne se dit jamais) — l'appelant peut nommer autre chose (`vide`) ;
-//   · les centimes s'écrivent SEULEMENT s'ils existent (« 65 € », « 65,50 € »,
-//     jamais « 65,5 € » ni « 65,00 € ») ; l'arrondi au centime est celui de
+//   · (10 déc., bugs iPhone — Julien : « fais tout ») les centimes s'écrivent TOUJOURS (« 65,00 € », « 65,50 € »,
+//     jamais « 65 € » à côté de « 28,00 € », jamais « 65,5 € ») ; seuls les axes de graphique et les
+//     appels qui le demandent (`centimes: 'jamais'`) arrondissent à l'euro ; l'arrondi au centime est celui de
 //     `toFixed(2)`, le même qu'avant (aucun montant lu ne bouge d'un centime) ;
 //   · séparateur décimal « , » ; milliers en espace fine insécable (U+202F,
 //     celle de `toLocaleString('fr-FR')`) ; une espace avant « € » ;
@@ -58,7 +59,7 @@ export function valeurMontant(v, opts = {}) {
  * montant(valeurOuCentimes, opts) → texte.
  * opts :
  *   enCentimes  la valeur est en centimes entiers (Stripe, `data-prix-vente`) ;
- *   centimes    'auto' (défaut : seulement s'ils existent) · 'toujours' · 'jamais' (arrondi à l'euro) ;
+ *   centimes    'toujours' (défaut, 10 déc.) · 'auto' (seulement s'ils existent) · 'jamais' (arrondi à l'euro) ;
  *   milliers    true (défaut) : « 1 234 € » ; false : « 1234 € » ;
  *   vide        ce qui s'écrit quand le montant n'est pas su (défaut « — ») ;
  *   devise      code ISO (défaut : celui de l'objet, sinon EUR) ;
@@ -72,7 +73,7 @@ export function montant(v, opts = {}) {
   if (n == null) return vide;
   const devise = lireDevise(v, opts);
   if (devise !== 'EUR' && opts.etrangere === 'ecarter') return vide;
-  const mode = opts.centimes || 'auto';
+  const mode = opts.centimes || 'toujours';   // (10 déc.) « 28,00 € » partout ; 'auto' reste possible si un appel le demande
   let entier, decimales;
   if (mode === 'jamais') {
     const r = Math.round(n);               // celui de l'ancien fmtE0 (−2,5 ⇒ −2)
