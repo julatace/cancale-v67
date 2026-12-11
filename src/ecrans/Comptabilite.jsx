@@ -6614,7 +6614,7 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAcha
     let vivant = true;
     (async () => {
       let lu = null, lbc = null;
-      try { const m = await import('./Stock.jsx'); [lu, lbc] = await Promise.all([m.lireAnnoncesStock(accounts || []), lireLbcPreuve()]); } catch (_) { lu = null; }
+      try { const m = await import('../lectureAnnoncesStock.js'); [lu, lbc] = await Promise.all([m.lireAnnoncesStock(accounts || []), lireLbcPreuve()]); } catch (_) { lu = null; }
       if (vivant) setLecture(lu ? { ...lu, lbcPreuve: lbc } : null);
     })();
     return () => { vivant = false; };

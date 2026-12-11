@@ -66,7 +66,18 @@ const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
 const zlib = require('zlib');
 const _gz = new Map();
 let servis = [];
+// (11 déc., budget-stable) LA MESURE STABLE. Le service worker s'installait PENDANT la 1re ouverture et prenait la
+// main sur la page (clients.claim) : un morceau que la page demandait après ce moment passait par lui et arrivait au
+// serveur sans sa destination (`Sec-Fetch-Dest: empty`, comme son réchauffement) — jamais compté. Ma journée était
+// mesurée 1 550 Ko (Comptabilite passée par le service worker) ou 2 037 Ko (demandée avant lui) selon la course,
+// sans une ligne de code changée. Pendant la mesure de la 1re ouverture, le script du service worker est RETENU :
+// la page charge elle-même tout ce qu'elle montre, toujours compté. Relâché ensuite ; la 2ᵉ ouverture attend qu'il ait
+// rangé les morceaux (comme un appareil où l'app a déjà été ouverte) et se mesure comme avant.
+let retenir = false;
+let retenus = [];
+const relacher = () => { retenir = false; const l = retenus; retenus = []; for (const f of l) { try { f(); } catch (_) {} } };
 const srv = http.createServer((q, r) => {
+  if (retenir && q.headers['sec-fetch-dest'] === 'serviceworker') { retenus.push(() => srv.emit('request', q, r)); return; }
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
   if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
@@ -144,7 +155,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   // (11 nov.) `opts.cpu` : le ralentissement de CETTE ouverture (budget-vitesse relève à ×1 et ×4).
   const cpu = opts.cpu != null ? opts.cpu : CPU;
   if (vp.width < 600 && (cpu > 1 || RESEAU)) { const cdp = await ctx.newCDPSession(pg); if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu }); if (RESEAU) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', RESEAU); } }
-  servis = [];
+  servis = []; retenir = true;
   const req = [];
   let fige = false;   // après la mesure d'ouverture : les lectures du signal ne comptent pas dans le bilan
   // (11 nov., budget-vitesse) `fenetre` : {auMoins, auPlus} en ms depuis le chargement.
@@ -268,7 +279,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     }, frappe);
   }
   // Les fichiers de l'app chargés jusqu'au premier écran utile (et après, jusqu'au calme).
-  const fichiers = servis.slice(); servis = [];
+  const fichiers = servis.slice(); servis = []; relacher();
   const heros = await pg.evaluate(() => window.__heros || []).catch(() => []);
   if (DETAIL) console.log('    héros :', JSON.stringify(heros));
   // (11 nov., budget-vitesse) `deuxieme` : la 2ᵉ OUVERTURE sur le même appareil — la
@@ -280,6 +291,9 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   const avantDeuxieme = opts.deuxieme && opts.avantDeuxieme ? await opts.avantDeuxieme(pg).catch(() => null) : null;
   if (opts.deuxieme) {
     reqPremier = req.slice();
+    // Le service worker relâché s'installe et range les morceaux (son réchauffement attend 15 s) : la 2ᵉ ouverture part
+    // quand son cache ne bouge plus (3 s sans nouveau fichier, 90 s au plus).
+    { let n = -1, stable = 0; for (let i = 0; i < 180 && stable < 6; i++) { await pg.waitForTimeout(500); const m = await pg.evaluate(async () => { try { let t = 0; for (const k of await caches.keys()) t += (await (await caches.open(k)).keys()).length; return t; } catch (_) { return -1; } }).catch(() => -1); stable = m === n && m > 0 ? stable + 1 : 0; n = m; } }
     fige = false; req.length = 0; servis = []; t0 = Date.now();
     const errs2 = []; pg.on('pageerror', (e) => errs2.push(e.message));
     const pendant2 = opts.pendant ? opts.pendant(pg, t0, 'deuxieme') : null;
@@ -297,7 +311,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   }
   if (opts.capture) await pg.screenshot({ path: opts.capture }).catch(() => {});   // (17 nov.) la capture à regarder (francais-differe CAPTURES=dossier)
   const apres = opts.apres ? await opts.apres(pg).catch(() => null) : null;
-  await ctx.close();
+  relacher(); await ctx.close();
   return { req: reqPremier, utile, errs, lu, frappes, heros, rendusSignal, fichiers, coque, deuxieme, observe: observe1, apres, avantDeuxieme };
 }
 
