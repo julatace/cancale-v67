@@ -64,7 +64,7 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
       {mode === 'geree' || (politique && politique.calcule) ? <p className="vrm-eb-livraison-note" data-ebay-liv-colis="">{colisTexte || tr('epubl.liv.colisRegle')}</p> : null}
       {/* « Garder pour ce compte » : une rangée à interrupteur (allumé = ce choix est celui du compte). */}
       <Groupe attrs={{ 'data-ebay-liv-garder-groupe': '' }}>
-        <Rangee titre={tr('epubl.liv.garder')} indisponible={!(choix && choix.etat === 'pret') || (parDefaut && mode === 'geree')}
+        <Rangee titre={tr('epubl.liv.garder')} lignes={2} indisponible={!(choix && choix.etat === 'pret') || (parDefaut && mode === 'geree')}
           interrupteur={{ actif: !!parDefaut, onChange: (v) => onGarder && onGarder(!!v), attrs: { 'data-ebay-liv-garder': parDefaut ? '1' : '0' } }}
           attrs={{ 'data-ebay-liv-defaut': parDefaut ? '1' : '0' }}/>
       </Groupe>

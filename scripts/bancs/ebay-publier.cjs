@@ -186,7 +186,7 @@ async function ouvrirFormulaire(pg, { couleur = 'Bleu' } = {}) {
     set(/^marque/i, 'Maison inventée'); set(/^couleur/i, couleur); set(/^état/i, '3000'); }, couleur);
   await pg.waitForTimeout(400);
 }
-const etatLiv = (pg) => pg.$eval('[data-ebay-livraison-choix]', (x) => ({ mode: x.getAttribute('data-ebay-livraison-choix'), etat: x.getAttribute('data-ebay-livraison-etat'), regles: x.querySelectorAll('[data-ebay-liv-regle]').length, acheteur: ((x.querySelector('[data-ebay-liv-acheteur]') || x.querySelector('[data-ebay-liv-regle][aria-pressed="true"]') || {}).innerText || '').replace(/\s+/g, ' '), bloque: (x.querySelector('[data-ebay-liv-bloque]') || { getAttribute: () => '' }).getAttribute('data-ebay-liv-bloque') }));
+const etatLiv = (pg) => pg.$eval('[data-ebay-livraison-choix]', (x) => ({ mode: x.getAttribute('data-ebay-livraison-choix'), etat: x.getAttribute('data-ebay-livraison-etat'), regles: x.querySelectorAll('[data-ebay-liv-regle]').length, acheteur: ((x.querySelector('[data-ebay-liv-acheteur]') || [...x.querySelectorAll('[data-ebay-liv-regle]')].find((r) => r.matches('[aria-pressed="true"]') || r.querySelector('[aria-pressed="true"]')) || {}).innerText || '').replace(/\s+/g, ' '), bloque: (x.querySelector('[data-ebay-liv-bloque]') || { getAttribute: () => '' }).getAttribute('data-ebay-liv-bloque') }));
 const pleins = (pg, racine) => pg.evaluate((r) => [...document.querySelectorAll((r ? r + ' ' : '') + '.sb-btn-plein, ' + (r ? r + ' ' : '') + '[data-variante="plein"]')].filter((b) => b.getBoundingClientRect().width > 0).length, racine);
 
 async function livraisonEtRecap(b, vp, sombre, nom) {
@@ -208,7 +208,7 @@ async function livraisonEtRecap(b, vp, sombre, nom) {
     await vu(pg, '[data-ebay-liv-regle="6100000001"]').click();
     await pg.waitForTimeout(300);
     l = await etatLiv(pg);
-    dit(l.etat === 'pret' && /Mondial Relay/.test(l.acheteur) && /4,90/.test(l.acheteur) && /point relais|relais/i.test(l.acheteur), `L5 ${nom}. « L'acheteur choisit : Mondial Relay 4,90 € (point relais)… »`, l.acheteur);
+    dit(l.etat === 'pret' && /Mondial Relay/.test(l.acheteur) && /4,90/.test(l.acheteur) && /point relais|relais/i.test(l.acheteur), `L5 ${nom}. la règle cochée dit « Mondial Relay relais 4,90 € … »`, l.acheteur);
     // L7–L10 (11 déc., « Tes règles d'expédition » refait) : une ligne courte par règle, des noms lisibles, aucun doublon
     //  sous la liste, « Garder pour ce compte » en interrupteur, le bloc aligné sur les autres.
     const v = await pg.evaluate(() => {
