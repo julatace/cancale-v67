@@ -1,16 +1,14 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 059 (BROUILLON) — LA DOUBLE VÉRIFICATION TENUE PAR LA BASE, PAS SEULEMENT PAR L'ÉCRAN
---       (10 décembre 2026, lot securite-milliers ; faille H3 de
+--       (10 décembre 2026, lot securite-milliers ; point H3 de
 --       docs/passation/2026-12-10-securite-milliers.md). ⛔ NE PAS APPLIQUER EN L'ÉTAT.
 -- ════════════════════════════════════════════════════════════════════════════
--- Le constat : la double vérification (TOTP) n'est exigée que par l'écran de l'app
--- (`PorteMfa`, `mfaPassee`) et par la route QR (`aalDe`). Les politiques RLS de
--- `app_data` et `vinted_accounts` ne regardent PAS le niveau du jeton (`aal`) : une
--- personne qui connaît le mot de passe d'un vendeur qui a ACTIVÉ la double
--- vérification obtient un jeton `aal1` et lit/écrit toutes ses données par l'API de
--- la base, sans jamais voir l'écran du code. La double vérification ne protège donc
--- que l'interface. (Mesuré le 10 déc. : 0 facteur VÉRIFIÉ en production — personne
--- n'est exposé AUJOURD'HUI ; tout vendeur qui l'activera le sera.)
+-- ⛔⛔ BROUILLON — NON APPLIQUÉ EN PRODUCTION (absent du registre des migrations au 11 déc.).
+-- Rangé dans supabase/brouillons/, PAS dans supabase/migrations/ : ne pas le déplacer ni le
+-- coller dans l'éditeur SQL tant que le lot extension (préalable ci-dessous) n'est pas livré.
+--
+-- Le but : un renforcement. Aujourd'hui l'écran de l'app exige la double vérification
+-- (`PorteMfa`, `mfaPassee`, route QR `aalDe`) ; ce brouillon la fait exiger AUSSI par la base.
 --
 -- Ce fichier ajoute une politique RESTRICTIVE : un vendeur qui a au moins un facteur
 -- VÉRIFIÉ ne lit et n'écrit ses lignes qu'avec un jeton `aal2`. Un vendeur sans

@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Toda la ficha",
   "egalite.pasSu": "VRM no ha podido leer tus anuncios — no se ha perdido nada, ha fallado la lectura.",
   "egalite.videRecherche": "Ningún anuncio coincide.",
-  "egalite.vide.enligne": "Aún no se ha leído ningún anuncio en línea. Abre tu sitio con la extensión: tus anuncios llegarán aquí.",
+  "egalite.vide.enligne": "Aún no hay anuncios en línea.",
   "egalite.vide.apublier": "Nada que publicar.",
   "egalite.vide.dorment": "Ningún anuncio está dormido.",
   "egalite.vide.vendues": "Ningún anuncio vendido leído.",

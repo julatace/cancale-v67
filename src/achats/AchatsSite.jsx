@@ -16,6 +16,7 @@ import { STYLE_FLOU } from '../flouCompte.js';
 import { publierAchatsSite } from './nombresAchatsSites.js';
 import { publierTuilesSite } from './tuilesAchatsSites.js';
 import { useVueAchatsVitrine } from './vitrineRetraits.js';
+import { motifDuMot, MOTIFS_RETOUR } from '../ventesAnnulees.js';
 import { Icon, ilYaCourt, fmt, lbcEuro, lbcAnnulee, lbcFinalisee, lbcExpediee, dateCourteVc } from '../App.jsx';
 
 function Liste({ site, etat, maj = null, geste = '', enRoute = [], recus = [], annules = [] }) {
@@ -50,6 +51,9 @@ function compteDe(site, o) {
   const nom = site === 'leboncoin' ? String((o && o.accountName) || nomCompteVente(site, o || {}, {}) || '') : String(nomCompteVente(site, o || {}, {}) || '');
   return { compte: id ? nom.slice(0, 64) : '', compteCle: id ? site + ':' + id : '' };
 }
+// (10 déc. après-midi) « Retours et litiges » : le MOT lu du site dit un retour, un colis non réclamé ou un litige — la règle des
+// motifs (src/ventesAnnulees.js `motifDuMot`, `MOTIFS_RETOUR`), jamais une autre. Le retour prime sur l'annulation.
+const enRetour = (mot) => MOTIFS_RETOUR.includes(motifDuMot(mot));
 function tuilesDe(site, lbcVentes, d, floute) {
   if (site === 'leboncoin') {
     if (!lbcVentes || !Array.isArray(lbcVentes.achats)) return null;
@@ -58,14 +62,15 @@ function tuilesDe(site, lbcVentes, d, floute) {
       const etat = annule ? tr('av.etat.annule') : recu ? tr('av.etat.arrive') : route ? tr('av.etat.route') : (String(o.stepLabel || '').trim() || tr('av.etat.paye'));
       const t = Date.parse(o.dateVente || '') || 0;
       return { cle: String(o.txId), titre: o.title || '', photo: photoArticle(o) || '', prix: lbcEuro(o.price) || '', prixN: o.price != null && Number.isFinite(Number(o.price)) && Number(o.price) > 0 ? Number(o.price) / 100 : null,   // centimes (comme `lbcEuro`)
-        etat, cat: route ? 'route' : 'autre', t, href: o.label && /^https?:\/\//.test(String(o.label.trackingUrl || '')) ? o.label.trackingUrl : '', flou: !!floute(o), ...compteDe('leboncoin', o) };
+        etat, cat: route ? 'route' : 'autre', etat3: enRetour([o.stepLabel, o.parcelStatus].filter(Boolean).join(' ')) ? 'retours' : annule ? 'annules' : recu ? 'finalises' : 'cours', t, href: o.label && /^https?:\/\//.test(String(o.label.trackingUrl || '')) ? o.label.trackingUrl : '', flou: !!floute(o), ...compteDe('leboncoin', o) };
     });
   }
   if (!d || !d.achats) return null;
   const recuVc = (v) => /livr|reçu|recu|delivered|completed|termin/i.test(String(v.etat || ''));
+  const annuleVc = (v) => /annul|cancel|rembours|refund/i.test(String(v.etat || ''));   // (10 déc.) la case d'Achats (src/achats/troisEtats.js)
   return Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ cle: String(id), titre: v.nom || '', photo: v.photo || '',
     prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : '', prixN: v.montant ? prixN(v.montant.valeur) : null,
-    etat: v.etat || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));
+    etat: v.etat || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', etat3: enRetour(v.etat) ? 'retours' : annuleVc(v) ? 'annules' : recuVc(v) ? 'finalises' : 'cours', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));
 }
 
 // `floute(o)` : la ligne d'un AUTRE compte que celui ouvert (lbcFloute / vcFloute de l'écran) — estompée, inerte.

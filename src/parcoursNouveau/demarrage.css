@@ -59,3 +59,41 @@
   @media (min-width: 1024px) {
     .dm-titre { margin-top: 24px; }
   }
+
+/* ── (10 déc., nouveau-vendeur-parfait) LE DESIGN v4 (docs/passation/2026-12-09-design-v4.md) ─────────────────────────────
+   Page #0B0B0D / cartes #17171A (jetons --n-v3-*, clair inversé), UN plein blanc de 54 px en pilule, « Passer » en texte calme,
+   rangées 44 px, rond à cocher, fins segments de progression sous la barre. `:root:root body` : passe devant les règles globales
+   des boutons natifs (posées avec la même force). */
+:root:root body .dm { background: var(--n-v3-fond) !important; color: var(--n-v3-encre) !important; }
+:root:root body .dm .dm-pied { background: var(--n-v3-fond) !important; border-top: 0 !important; padding-top: 12px !important; }
+:root:root body .dm .dm-pied [data-pn-plein] {
+  appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  width: 100% !important; height: 54px !important; min-height: 54px !important; margin: 0 !important; padding: 0 20px !important;
+  border: 0 !important; border-radius: 27px !important; box-shadow: none !important; text-decoration: none !important;
+  background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; }
+:root:root body .dm .dm-pied [data-pn-plein] .n-bouton-libelle { color: inherit !important; font: inherit !important; }
+:root:root body .dm .dm-pied [data-pn-plein]:active { opacity: .85 !important; }
+:root:root body .dm .dm-pied [data-pn-plein]:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 3px !important; }
+:root:root body .dm .dm-pied [data-dm-passer] {
+  appearance: none !important; align-self: center !important; min-height: 44px !important; margin: 2px 0 0 !important; padding: 0 16px !important;
+  border: 0 !important; border-radius: 22px !important; background: transparent !important; box-shadow: none !important;
+  color: var(--n-v3-gris) !important; font: 500 15px/20px var(--n-police) !important; }
+:root:root body .dm .dm-pied [data-dm-passer]:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .dm .n-groupe-carte {
+  background: var(--n-v3-surface) !important; border: 0 !important; border-radius: 22px !important; box-shadow: none !important; }
+:root:root body .dm .dm-retour, :root:root body .dm .dm-lien { color: var(--n-v3-encre) !important; }
+:root:root body .dm .dm-barre-titre { color: var(--n-v3-gris) !important; }
+:root:root body .dm .dm-phrase { color: var(--n-v3-gris) !important; }
+:root:root body .dm .dm-num { border-color: var(--n-v3-encre) !important; color: var(--n-v3-encre) !important; }
+/* Les fins segments de progression : un par étape, faits et courant à l'encre, les autres au trait. */
+.dm-segments { flex: none; display: flex; gap: 6px; padding: 2px 22px 10px; }
+.dm-segments > span { flex: 1 1 0; height: 4px; border-radius: 2px; background: var(--n-v3-trait, #26262B); }
+.dm-segments > span.is-plein { background: var(--n-v3-encre, #F5F5F7); }
+@media (min-width: 1024px) { .dm-segments { max-width: 680px; margin: 0 auto; width: 100%; box-sizing: border-box; } }
+/* Le rond à cocher des sites (24 px dessinés, la rangée entière fait la cible). */
+.dm-coche { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box;
+  border: 1.5px solid var(--n-v3-faible, #5C5C63); color: var(--n-v3-sur-actif, #0B0B0D); }
+.dm-coche[data-dm-coche="1"] { border-color: var(--n-v3-actif, #F5F5F7); background: var(--n-v3-actif, #F5F5F7); }
+/* (10 déc., revue du coordinateur) Les rangées de sites : 56 px, rond de coche 28 px (la rangée entière est la cible, ≥ 44 px). */
+:root:root body .dm [data-pn-site] { min-height: 56px !important; }
+:root:root body .dm .dm-coche { width: 28px; height: 28px; border-radius: 14px; }

@@ -17,9 +17,9 @@ de louer l'outil — donc sans rien arrondir.
 | RLS | **active sur toutes les tables** ; `app_data` et `vinted_accounts` : chaque vendeur ne lit et n'écrit que SES lignes (clé `(owner, id)`), la clé publique seule ne lit rien |
 | tables du serveur seul | 37 tables sans aucune politique : seule la clé de service y touche |
 | clé de service | uniquement dans les fonctions `api/` (Vercel) ; chaque lecture est cadrée par vendeur |
-| double vérification (TOTP) | tenue par l'écran ; la tenir aussi par la base est le brouillon 059 (préalable : l'extension) |
-| jetons eBay | écrits par le serveur seul (014) ; les rendre aussi illisibles au navigateur : migration 058 (prête) |
-| liaison d'un compte Vinted | sans preuve tant que la migration 029 n'est pas appliquée |
+| double vérification (TOTP) | renforcement côté base prévu : brouillon 059, NON appliqué (préalable : l'extension) |
+| jetons eBay | écrits et lus par le serveur seul (014 ; 058 appliquée le 10 déc.) |
+| liaison d'un compte Vinted | preuve exigée par la base (029, appliquée le 10 déc.) |
 
 Ce qui reste à faire avant d'ouvrir à des milliers de vendeurs est listé, dans l'ordre, au §4 de
 `docs/passation/2026-12-10-securite-milliers.md`.
@@ -76,5 +76,5 @@ inoffensives, c'est RLS (§1), active sur toutes les tables depuis octobre.
 ## 5. Avant d'ouvrir l'outil à d'autres vendeurs
 
 Le tableau de septembre (RLS, clé de service, `MULTI_USER`) est fait. Ce qui reste, dans l'ordre
-(migrations 029, 058, 048, réglages d'authentification Supabase, rotation des clés, pare-feu) :
+(029 et 058 appliquées le 10 déc. ; réglages d'authentification Supabase, rotation des clés, pare-feu) :
 `docs/passation/2026-12-10-securite-milliers.md` §4.

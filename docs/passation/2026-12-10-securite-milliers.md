@@ -36,29 +36,32 @@ ce qui est fermé : `2026-11-09-securite.md`, `2026-11-09-securite-2.md`, `2026-
 Aucune faille CRITIQUE (lecture ou écriture des données d'un AUTRE vendeur) n'a été trouvée dans le
 code ni dans les politiques de la base de ce jour.
 
-| # | gravité | quoi (termes généraux) | preuve | impact | correctif | état |
+| # | gravité | quoi (le correctif, en termes généraux) | où | — | correctif | état |
 |---|---|---|---|---|---|---|
-| H1 | **haute** | Un compte Vinted se relie sans preuve par l'API de la base (connu depuis le 9 nov., #5) | aucun déclencheur sur `vinted_accounts` en prod ; `vrm_vinted_relier` absente | un inscrit peut déclarer l'identifiant Vinted (public) d'un autre : essai gratuit brûlé, « déjà pris », file des favoris partagée par identifiant ; aucune donnée de la victime lue | migration **029** (prête) APRÈS l'extension ≥ 5.332 partout | **ouvert** — à appliquer avant d'ouvrir les inscriptions |
-| H2 | **haute** | Le jeton de renouvellement eBay (18 mois, droits de vente) est rangé en clair et LISIBLE par le navigateur du vendeur | lignes `ebay_tokens*` (clés `refresh_token`, `access`) ; RLS `owner = auth.uid()` les sert à sa session ; l'app ne les lit jamais | une faille d'affichage, une extension tierce ou un jeton VRM volé emporte l'accès vendeur eBay | migration **058** : politique restrictive, les lignes `ebay_tokens*` n'existent plus pour les rôles du client ; le serveur (clé de service) inchangé | **corrigé dans le dépôt, PAS appliqué** ; `scripts/audit-jetons-ebay-sql.cjs` |
-| H3 | **haute** | La double vérification (TOTP) n'est tenue que par l'écran, pas par la base | aucune politique ne lit `aal` ; jeton `aal1` d'un compte à facteur vérifié = accès complet par l'API | le mot de passe seul suffit à tout lire et écrire hors de l'app ; 0 facteur vérifié en prod aujourd'hui | brouillon **059** (`supabase/brouillons/`) : restrictive `aal2` si facteur vérifié ; ⛔ préalable : session de l'extension en `aal2` | **brouillon**, ne pas appliquer avant l'extension ; `scripts/audit-mfa-base-sql.cjs` |
+| H1 | **haute** | Liaison d'un compte Vinted : la preuve doit aussi être exigée par la base | migration **029** (déclencheur sur `vinted_accounts`) | — | migration **029** | **corrigé : APPLIQUÉE en production le 10 déc.** (accord de Julien) |
+| H2 | **haute** | Jetons eBay : réservés au serveur, invisibles aux rôles du navigateur | politique restrictive de lecture sur les lignes `ebay_tokens*` | — | migration **058** ; le serveur (clé de service) inchangé | **corrigé : APPLIQUÉE en production le 10 déc.** (accord de Julien) ; `scripts/audit-jetons-ebay-sql.cjs` |
+| H3 | **haute** | Double vérification (TOTP) : la faire tenir aussi par la base, pas seulement par l'écran | 0 facteur vérifié en production le 10 déc. | — | **BROUILLON** 059 (`supabase/brouillons/`) ; ⛔ préalable : session de l'extension en `aal2` | **brouillon, NON appliqué, ne pas appliquer** avant le lot extension ; `scripts/audit-mfa-base-sql.cjs` |
 | M1 | moyenne | `fast-xml-parser` 5.11.2 (2 avis : consommation CPU quadratique) — lit les réponses XML d'eBay | `npm audit --omit=dev` | une réponse piégée bloque une fonction | **5.12.1** épinglée | **corrigé** (`npm audit` prod : 0) |
-| M2 | moyenne (RGPD) | Le journal des écritures (`sauvegarde.journal_ecritures`) n'est jamais purgé | 400 066 lignes depuis le 30 sept. ; uid, id de ligne, agent ; pas effacé à la suppression d'un compte | conservation sans fin de traces par vendeur | fonction de purge déjà écrite dans la **048** (pas appliquée) ; ajouter à la suppression d'un compte ; durée à fixer (90 j proposé) | **ouvert** (geste) |
+| M2 | moyenne (RGPD) | Le journal des écritures (`sauvegarde.journal_ecritures`) n'était jamais purgé | 400 066 lignes depuis le 30 sept. | conservation sans fin de traces par vendeur | **060** (purge nocturne > 90 j, lot `echelle-base-serveur`) ; reste : l'ajouter à la suppression d'un compte | **060 appliquée le 10 déc.** ; appel nocturne dans la PR #1937 |
 | M3 | moyenne (RGPD) | Deux copies d'octobre de `vinted_accounts` AVEC jetons de session Vinted, et une copie de compte, dorment dans `sauvegarde` | `sauvegarde.vinted_accounts_20260930` (9), `_20261002` (9), `copie_compte_20261115` (10) | secrets périmés probablement, mais gardés sans raison | les supprimer (outil SQL : `DROP` demande une confirmation humaine) | **ouvert** (geste) |
-| M4 | moyenne | Débit des liens publics à jeton et des routes coûteuses tenu en mémoire par instance | `prendreDebitPublic`, `freinFork` | contournable par la concurrence ; jetons longs (pas de devinette possible) | pare-feu Vercel (règle de débit) le jour de l'ouverture | **ouvert**, faible urgence |
-| B1 | basse | Connexion par QR : le nom de l'ordinateur affiché au téléphone est écrit par l'ordinateur qui demande | `api/_lib/qr-connexion.js` (`nomAppareilPropre`) | hameçonnage « approuve ce QR » ; il faut le clic de la victime, aal2 si double vérification | afficher aussi ville/navigateur déduits côté serveur | ouvert |
-| B2 | basse | `vinted-pris` dit à tout inscrit si un identifiant Vinted est relié à un compte VRM | `api/compte.js` `vintedPris` | savoir qu'un vendeur Vinted utilise VRM | répondre seulement pour un compte que la session vient de prouver | ouvert |
-| B3 | basse | Extension : droit d'hôte `https://*.amazonaws.com/*` (avec `cookies`) pour un seul seau de bordereaux | manifeste 5.592.0 ; usage : `svc-shipping-labels.s3.eu-central-1.amazonaws.com` | droit plus large que nécessaire | réduire à l'hôte exact à la prochaine version d'extension (pas touché ici : versions réservées par d'autres PR) | ouvert |
+| M4 | moyenne | Débit des liens publics et des routes coûteuses : le tenir aussi hors des instances | `prendreDebitPublic`, `freinFork` | — | pare-feu Vercel (règle de débit) le jour de l'ouverture | **ouvert**, faible urgence |
+| B1 | basse | Connexion par QR : afficher au téléphone des informations sur l'ordinateur déduites par le serveur | `api/_lib/qr-connexion.js` | — | ville/navigateur déduits côté serveur | ouvert |
+| B2 | basse | `vinted-pris` : ne répondre que pour un compte que la session vient de prouver | `api/compte.js` `vintedPris` | — | réponse cadrée sur la preuve | ouvert |
+| B3 | basse | Extension : réduire un droit d'hôte au seul hôte de bordereaux utilisé | manifeste 5.592.0 | — | hôte exact à la prochaine version d'extension (versions réservées par d'autres PR) | ouvert |
 | B4 | basse | Actions GitHub épinglées par étiquette (`@v4`), pas par empreinte ; scripts CDN sans `integrity` (CSP limitée au chemin versionné) | workflows ; `vercel.json` | chaîne d'approvisionnement | épingler par SHA ; SRI là où le chargeur le permet | ouvert |
 | B5 | basse | `SECURITE.md` décrivait l'état de septembre (« RLS désactivé ») | le fichier | document trompeur pour un client | réécrit (§1) | **corrigé** |
 
 ## 3. Ce qui a été corrigé dans cette branche
 
 1. **Migration 058** `supabase/migrations/058-jetons-ebay-serveur.sql` (H2) — rejouable, rien d'effacé.
+   **APPLIQUÉE en production le 10 déc.** (registre : `058_jetons_ebay_serveur`) ; politique relue le 11 déc.
+   en lecture seule, identique au fichier. Ne pas la réappliquer.
    Contrôle `node scripts/audit-jetons-ebay-sql.cjs` (PostgreSQL jetable, deux vendeurs inventés) :
    **20/20 verts** ; le défaut est d'abord REPRODUIT (A lit son `refresh_token` avant la 058, sinon le
    banc s'arrête) ; migration vide ⇒ **12 rouges** ; préfixe faux ⇒ **12 rouges** ; politique
    permissive au lieu de restrictive ⇒ **17 rouges**.
-2. **Brouillon 059** `supabase/brouillons/059-double-verification-cote-base.sql` (H3) et
+2. **Brouillon 059** `supabase/brouillons/059-double-verification-cote-base.sql` (H3) — **NON appliqué, à ne
+   pas appliquer** (absent du registre des migrations le 11 déc.) — et
    `node scripts/audit-mfa-base-sql.cjs` : **15/15 verts** ; défaut reproduit avant ; brouillon vide
    ⇒ **8 rouges** ; `aal1` accepté ⇒ **8 rouges** ; facteur non vérifié compté ⇒ **1 rouge**.
 3. **`fast-xml-parser` 5.12.1** (M1) : `npm audit --omit=dev` 1 → 0. Audits eBay qui exécutent le
@@ -70,12 +73,10 @@ code ni dans les politiques de la base de ce jour.
 
 ## 4. Gestes de Julien (dans l'ordre)
 
-1. **Avant d'ouvrir les inscriptions** : installer l'extension à jour partout, puis appliquer **029**
-   (H1), puis **023** si les doublons sont tranchés.
-2. Appliquer **058** (H2) : coller le fichier dans Supabase → SQL Editor. Aucun préalable. Vérifier
-   avec la requête en fin de fichier.
-3. **048** (purge du journal, index) puis `select sauvegarde.vrm_purger_journal(90);` une fois par mois
-   (ou demander qu'un passage du cron le fasse) — M2.
+1. ~~029~~ et 2. ~~058~~ : **FAITS le 10 déc.** (appliquées avec son accord ; registre : `029_vinted_accounts_preuve`,
+   `058_jetons_ebay_serveur`). Reste : **023** si les doublons sont tranchés.
+3. M2 : remplacé par la **060** (`060_journal_purge_nuit`, appliquée le 10 déc., lot `echelle-base-serveur`,
+   PR #1937) : la purge tourne chaque nuit dès que l'appel nocturne est en production.
 4. Supprimer les trois copies d'octobre du schéma `sauvegarde` (M3) — dans l'éditeur SQL :
    `drop table sauvegarde.vinted_accounts_20260930, sauvegarde.vinted_accounts_20261002,
    sauvegarde.copie_compte_20261115;` (après avoir vérifié qu'on n'en a plus besoin).

@@ -15,7 +15,7 @@
 import React from 'react';
 import { tr } from './i18n/index.js';
 import { heureCopie } from './copieEcran.js';
-import { BarreObjectif } from './design/CarteStats.jsx';
+import { BarreObjectif } from './design/BarreObjectif.jsx';
 import { estEuros } from './objectifMois.js';
 import './styles-journee-instantanee.css';
 

@@ -28,8 +28,9 @@ const lus = []; const ecrites = [];
 let lectureKO = false;
 // (6 nov., charge) La fausse base sert la FORME demandée (projection `select=`) :
 // `actif:data->actif` rend `{actif}`, `select=id` rend `{id}` seulement.
-let factActive = true, enFile = true;
-const FACTURES = () => enFile ? [
+let factActive = true, enFile = true, beaucoup = 0;
+// (10 déc.) `beaucoup` : N factures en file, une seule avec l'e-mail de l'acheteur, la dernière (au-delà de 1 000).
+const FACTURES = () => beaucoup ? Array.from({ length: beaucoup }, (_, i) => ({ id: 'email_invoice_b' + String(i).padStart(5, '0'), data: { status: 'queued', number: 'B-' + i, html: '<p>B-' + i + '</p>', retourB64: 'JVBERi0x', ...(i === beaucoup - 1 ? { buyerEmail: 'loin@exemple.test' } : {}) } })) : enFile ? [
   { id: 'email_invoice_1', data: { status: 'queued', number: 'F-1', buyerEmail: 'acheteur@exemple.test', html: '<p>F-1</p>' } },
   { id: 'email_invoice_2', data: { status: 'queued', number: 'F-2', html: '<p>sans email</p>' } },
 ] : [];
@@ -43,11 +44,25 @@ global.fetch = async (url, opts = {}) => {
   if (lectureKO) return new Response('<html>522</html>', { status: 522, headers: { 'content-type': 'text/html' } });
   let corps = [];
   if (/id=eq\.vrm_email_config/.test(u)) corps = [{ data: { startDate: '2026-07-10' } }];
-  else if (/id=eq\.vrm_pro_facture/.test(u)) corps = /select=actif:data->actif(&|$)/.test(u) ? [{ actif: factActive }] : [{ data: { actif: factActive, nom: 'Boutique test', logo: 'data:image/png;base64,AAAA' } }];
-  else if (/id=like\.email_invoice_\*/.test(u)) corps = /select=id(&|$)/.test(u) ? FACTURES().map((f) => ({ id: f.id })) : FACTURES();
-  else if (/id=eq\.email_invoice_1/.test(u)) corps = [{ id: 'email_invoice_1', data: { status: 'queued', number: 'F-1', buyerEmail: 'acheteur@exemple.test', montant: 42 } }];
+  else if (/id=eq\.vrm_pro_facture/.test(u)) corps = [projeter({ id: 'vrm_pro_facture', data: { actif: factActive, nom: 'Boutique test', logo: 'data:image/png;base64,AAAA' } }, u)];
+  else if (/id=like\.email_invoice_\*/.test(u)) corps = FACTURES().map((f) => projeter(f, u));
+  else if (/id=eq\.email_invoice_1(&|$)/.test(u) && /select=id,data(&|$)/.test(u)) corps = [{ id: 'email_invoice_1', data: { status: 'queued', number: 'F-1', buyerEmail: 'acheteur@exemple.test', montant: 42 } }];
+  else if (/id=eq\.email_invoice_/.test(u)) { const id = /id=eq\.(email_invoice_\w+)/.exec(u)[1]; corps = FACTURES().filter((f) => f.id === id).map((f) => projeter(f, u)); }
+  // (10 déc.) Comme PostgREST : 1 000 lignes au plus sans le dire (§4.5), `Range` lit une page.
+  const h = opts.headers || {}; const rg = /^(\d+)-(\d+)$/.exec(String(h.Range || h.range || ''));
+  if (rg) { const de = +rg[1]; if (de > 0 && de >= corps.length) return new Response('', { status: 416 }); corps = corps.slice(de, Math.min(+rg[2] + 1, de + 1000)); } else corps = corps.slice(0, 1000);
   return new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json' } });
 };
+// La projection `select=` (forme PostgREST) : `id`, `data`, `alias:data->>champ`.
+function projeter(f, u) {
+  const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
+  const o = {};
+  for (const part of sel.split(',')) {
+    if (part === 'id') o.id = f.id; else if (part === 'data') o.data = f.data;
+    else { const m = /^(\w+):data->>?(\w+)$/.exec(part); if (m) o[m[1]] = f.data[m[2]] == null ? null : f.data[m[2]]; }
+  }
+  return o;
+}
 const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (o) => { r.corps = o; return r; }; r.setHeader = () => {}; r.end = () => r; return r; };
 
 (async () => {
@@ -140,6 +155,15 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
   const gs = fs.readFileSync(path.join(RACINE, 'scripts', 'gmail-forwarder.gs'), 'utf8');
   dit(!/\/rest\/v1\//.test(gs) && !/SUPA_KEY/.test(gs), 'le script Gmail ne lit plus la base directement (il passe par la route)');
   dit(/const SECRET = '';/.test(gs), 'et sa clé n\'est PAS dans le dépôt (public) : elle se colle chez lui');
+  // (10 déc., revue de logique) LES FACTURES EN FILE : des scalaires, par pages ; le lourd (HTML, PDF du formulaire de
+  // retour) lu pour LA facture servie seulement, jamais `select=data` sur une liste.
+  beaucoup = 1200; lus.length = 0;
+  r = await appel({ mode: 'factures', key: 'cle-de-banc-123' });
+  const fb = (r.corps && r.corps.factures) || [];
+  const lusF = lus.filter((u) => /email_invoice_/.test(u));
+  dit(r.code === 200 && fb.length === 1 && fb[0].id === 'email_invoice_b01199' && fb[0].html === '<p>B-1199</p>' && fb[0].retourB64 === 'JVBERi0x', '1 200 factures en file, la seule prête est la 1 200e : lue par pages, servie avec son HTML et son formulaire', JSON.stringify(fb.map((x) => x.id)));
+  dit(lusF.length > 0 && !lusF.some((u) => /select=(id,)?data(&|$)/.test(u)) && lusF.filter((u) => /html|retourB64/.test(u)).every((u) => /id=eq\.email_invoice_b01199/.test(u)) && lusF.filter((u) => /html|retourB64/.test(u)).length === 1, 'jamais `select=data` sur les factures ; HTML et PDF lus pour UNE facture', lusF.join(' | ').slice(0, 300));
+  beaucoup = 0;
   dit(/mode=' \+ mode/.test(gs) && /'config'/.test(gs) && /'factures'/.test(gs) && /'facture-envoyee'/.test(gs), 'il utilise bien les trois modes de la route');
 
   console.log(`\n${ko ? `❌ ${ko} échec(s)` : '✅ tout est vert'}`);

@@ -19,6 +19,11 @@ require('./_porte-banc.cjs');
 //    K  contraste ≥ 4,5:1 de chaque texte, rien ne déborde, cibles 44 au doigt (téléphone) ;
 //    M  téléphone : chaque rangée porte le logo de son transporteur (quand il est lu) et son étiquette d'état ; 1re rangée ≤ 340 px ;
 //    Z  base vide : « Aucun colis à envoyer », aucun plein, aucune erreur.
+//  (11 déc., porté sur LES QUATRE CASES de #1927 — En cours · Terminées · Annulées · Retours et litiges, « Toutes » à part ; sous
+//  En cours, À envoyer · En route) : la navigation passe par les repères des cases (`data-vq-case`, `data-vq-sous`, `data-vq-toutes`),
+//  les nombres par leurs attributs ; au téléphone, la liste v4 (`RangeeV3Vente`, maquette 06 du 9 déc.) :
+//    Q  les quatre cases et « Toutes » : la somme des cases = Toutes ; En cours ≤ Toutes ; chaque nombre ÉCRIT = son attribut ;
+//    M' téléphone (v4) : la liste rendue, chaque rangée a son prix ou « — », une rangée sans bordereau le dit, cibles 44, titres entiers.
 //  `BANC_DIST=…` juge un autre build (le code d'avant : rouge attendu). `SHOTS=dossier` garde les captures (DSF 2).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -83,7 +88,10 @@ function mesure(src) {
       trTexte: tdT ? tdT.textContent.trim() : null, etiquette: et ? et.textContent.trim() : '', ton: et ? (et.getAttribute('data-tt-ton') || et.getAttribute('data-n-ton') || '') : '',
       coche: c ? (c.checked ? 1 : 0) : null, dispo: c ? !c.disabled : null, haut: Math.round(R(l).top), larg: Math.round(R(l).width), droite: Math.round(R(l).right) };
   });
-  const rangsTel = [...document.querySelectorAll('[data-vn-liste] [data-vn-rang], [data-vn-liste] [data-vn-route]')].filter(vis).map((r) => ({
+  const rangsTel = [...document.querySelectorAll('[data-vn-liste] [data-vn-rang], [data-vn-liste] [data-vn-route], [data-vn-v4-liste] [data-vn-rang], [data-vn-v4-liste] [data-vn-route]')].filter(vis).map((r) => ({
+    v4: r.classList.contains('n-v3-ligne'), v4prix: (r.querySelector('.n-v3-ligne-valeur') || { textContent: '' }).textContent.trim(), v4sansBord: !!r.querySelector('[data-vn-sans-bord="1"]'),
+    v4titreCoupe: (() => { const t = r.querySelector('.n-v3-ligne-titre'); return !!t && t.scrollWidth > t.clientWidth + 1 && t.getBoundingClientRect().width < 120; })(),
+    v4h: Math.round((r.querySelector('.n-v3-ligne-corps') || r).getBoundingClientRect().height),
     cle: r.getAttribute('data-vn-rang') || r.getAttribute('data-vn-route'), pied: r.hasAttribute('data-n-a-pied'), logo: !!r.querySelector('.n-vt-logo [data-transporteur-logo], .n-vr-logo [data-transporteur-logo]'),   // (25 nov., ventes-rangee) la rangée compacte : `.n-vr-logo`
     trCle: (r.querySelector('[data-vt-transporteur]') || { getAttribute: () => '' }).getAttribute('data-vt-transporteur'),
     etiquette: (r.querySelector('.n-vt-valeur .n-pastille, .n-vr-etat .n-vr-mot') || { textContent: '' }).textContent.trim(), haut: Math.round(R(r).top), bas: Math.round(R(r).bottom),
@@ -97,14 +105,22 @@ function mesure(src) {
   const entetes = [...document.querySelectorAll('[data-vn="ventes"] [data-tt-th]')].map((t) => t.getAttribute('data-tt-th'));
   const plein = document.querySelector('[data-vn-plein]');
   const pleins = [...document.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein')].filter(vis);
-  const desactives = [...document.querySelectorAll('[data-vn="ventes"] button[disabled], [data-vn="ventes"] button[aria-disabled="true"]')].filter(vis).filter((b) => /imprimer/i.test(b.textContent));
+  const desactives = [...document.querySelectorAll('[data-vn="ventes"] button[disabled], [data-vn="ventes"] button[aria-disabled="true"]')].filter(vis).filter((b) => /imprimer/i.test(b.textContent))
+    // (11 déc.) Au téléphone v4 (maquette 06 validée le 9 déc.), le bouton blanc est à SA place dès la 1re image et, rien à imprimer,
+    // il le DIT (« Aucun bordereau à imprimer », `data-vn-plein="0"`) : ce n'est pas un « Imprimer » pâle muet.
+    .filter((b) => !(b.getAttribute('data-vn-plein') === '0' && /aucun/i.test(b.textContent)));
   const recherches = [...document.querySelectorAll('input[type="search"], .vrm-barre-recherche input, [data-n-recherche] input')].filter(vis).length;
   const seg = [...document.querySelectorAll('[data-vn="ventes"] .n-segmente [role="tab"], [data-vn="ventes"] .n-segmente button, .n-vt-segment .n-segmente button, .n-vt-segment .n-segmente [role="tab"]')].filter(vis).map((b) => b.textContent.replace(/\s+/g, ' ').trim());
   const detail = [...document.querySelectorAll('[data-vn-detail], [data-n-coque-detail]')].filter(vis).map((d) => ({ cle: d.getAttribute('data-vn-detail'), gauche: Math.round(R(d).left), larg: Math.round(R(d).width), texte: d.textContent.replace(/\s+/g, ' ').slice(0, 80) }));
   const texte = ecran ? ecran.innerText : '';
-  const segN = (i) => { const m = (seg[i] || '').match(/\d+/); return m ? Number(m[0]) : null; };
+  // (11 déc.) Les quatre cases (et « Toutes ») ; sous En cours, À envoyer · En route : leurs nombres par leurs ATTRIBUTS.
+  const nAttr = (sel, a) => { const e = document.querySelector(sel); const v = e ? e.getAttribute(a) : null; return v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null; };
+  const cases = Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].filter(vis).map((e) => [e.getAttribute('data-vq-case'), { n: e.getAttribute('data-colis-onglet-n') === '' ? null : Number(e.getAttribute('data-colis-onglet-n')), ecrit: e.textContent.replace(/\s+/g, ' ').trim() }]));
+  const toutesN = nAttr('[data-vq-toutes]', 'data-colis-onglet-n');
+  const sous = [...document.querySelectorAll('[data-vq-sous]')].filter(vis).map((e) => e.getAttribute('data-vq-sous'));
+  const segN = (i) => (i === 0 ? nAttr('[data-vq-sous="envoyer"]', 'data-vq-sous-n') : i === 1 ? nAttr('[data-vq-sous="envoyes"]', 'data-colis-onglet-n') : null);
   return { faibles, petits, deb: document.documentElement.scrollWidth - innerWidth, table: table ? { larg: Math.round(R(table).width), gauche: Math.round(R(table).left) } : null, zone: Math.round(R(main).width),
-    lignes, rangsTel, entetes, pleins: pleins.length, plein: plein ? { txt: plein.textContent.trim(), n: Number(plein.getAttribute('data-vn-plein')), vis: vis(plein) } : null, desactives: desactives.length, recherches, seg, segN0: segN(0), segN1: segN(1),
+    cases, toutesN, sous, vq: window.__vrmVq || null, lignes, rangsTel, entetes, pleins: pleins.length, plein: plein ? { txt: plein.textContent.trim(), n: Number(plein.getAttribute('data-vn-plein')), vis: vis(plein) } : null, desactives: desactives.length, recherches, seg, segN0: segN(0), segN1: segN(1),
     affiche: ecran ? ecran.getAttribute('data-vn-affiche') : null, nombre: (document.querySelector('[data-vn="ventes"] [data-tt-nombre]') || { getAttribute: () => null }).getAttribute('data-tt-nombre'),
     detail, deposer: /à déposer/i.test(texte), teteAncienne: /sans bordereau ·|à envoyer ·/i.test(texte.toLowerCase()) && !!document.querySelector('[data-vn="ventes"] .n-groupe-tete'),
     vide: !!document.querySelector('[data-vn="ventes"] .n-vide'), texte: texte.replace(/\s+/g, ' ').slice(0, 300) };
@@ -118,10 +134,26 @@ async function ouvrirVentes(nav, { W, sombre, b }) {
   await pg.waitForTimeout(1500); await sansToasts(pg);
   return { ctx, pg, erreurs };
 }
+// (11 déc.) 0 = En cours · À envoyer ; 1 = En cours · En route (à l'ordinateur ; au téléphone, En route est sous la même liste) ;
+// 2 = la case « Terminées ».
 const segment = async (pg, i) => {
-  await pg.locator('[data-vn="ventes"] .n-segmente button, [data-vn="ventes"] .n-segmente [role="tab"], .n-vt-segment .n-segmente button, .n-vt-segment .n-segmente [role="tab"]').nth(i).click({ timeout: 8000 }).catch(() => {});
+  const sel = i === 0 ? '[data-vq-sous="envoyer"]' : i === 1 ? '[data-vq-sous="envoyes"]' : '[data-vq-case="terminees"]';
+  await pg.locator(sel).first().click({ timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(1500);
 };
+// Q : les quatre cases et « Toutes » (attendus jusqu'à 20 s : la case garde sa place, son nombre arrive).
+async function casesSues(pg) {
+  await attendre(pg, () => { const c = [...document.querySelectorAll('[data-vq-case]')]; return c.length === 4 && c.every((e) => /\d/.test(e.textContent)); }, 20000);
+  return pg.evaluate(mesure, CONTRASTE);
+}
+function verifierCases(m) {
+  const k = ['cours', 'terminees', 'annulees', 'retours'];
+  const ns = k.map((c) => (m.cases[c] ? m.cases[c].n : null));
+  dit(k.every((c) => m.cases[c]) && m.toutesN != null, 'les quatre cases et « Toutes » sont là', { cases: m.cases, toutes: m.toutesN });
+  dit(ns.every((n) => Number.isFinite(n)) && ns.reduce((a, n) => a + n, 0) === m.toutesN, `somme des cases = Toutes (${ns.join(' + ')} = ${m.toutesN})`, m.vq);
+  dit(Number.isFinite(ns[0]) && ns[0] <= m.toutesN, `En cours ≤ Toutes (${ns[0]} ≤ ${m.toutesN})`);
+  dit(k.every((c, i) => !m.cases[c] || (ns[i] === 0 ? !/[1-9]/.test(m.cases[c].ecrit) : m.cases[c].ecrit.replace(/\D/g, '') === String(ns[i]))), 'le nombre écrit sur chaque case = son attribut', m.cases);
+}
 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
@@ -134,7 +166,8 @@ const segment = async (pg, i) => {
       const { ctx, pg, erreurs } = await ouvrirVentes(nav, { W, sombre, b });
       const m = await pg.evaluate(mesure, CONTRASTE);
       await pg.screenshot({ path: path.join(SHOTS, `ventes-${W}-${th}.png`) });
-      dit(m.seg.length === 3 && m.segN0 != null && m.segN1 != null, 'segmenté À envoyer N · En route N · Terminées', m.seg);
+      if (!tel) dit(m.sous.join(',') === 'envoyer,envoyes' && m.segN0 != null && m.segN1 != null, 'sous En cours : À envoyer N · En route N', { sous: m.sous, n: [m.segN0, m.segN1] });
+      verifierCases(await casesSues(pg));
       dit(!m.deposer, 'aucun « à déposer » sur l’écran');
       dit(!m.faibles.length, `contraste ≥ 4,5:1 (${m.faibles.length} faibles)`, m.faibles.slice(0, 6));
       dit(m.deb <= 1, `rien ne déborde (${m.deb})`);
@@ -208,38 +241,29 @@ const segment = async (pg, i) => {
           let x = e, cache = ''; while (x && x !== document.body) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden') { cache = x.className || x.tagName; break; } x = x.parentElement; } const regles = []; const voir = (L) => { for (const R of L) { if (R.cssRules && !R.selectorText) { try { voir(R.cssRules); } catch (_) {} continue; } try { if (R.selectorText && e.matches(R.selectorText) && /display:\s*none/.test(R.cssText)) regles.push(R.cssText.slice(0, 200)); } catch (_) {} } };
           for (const ss of document.styleSheets) { try { voir(ss.cssRules); } catch (_) {} }
           return { h: Math.round(r.height), top: Math.round(r.top), cache, regles, parent: e.parentElement && e.parentElement.outerHTML.slice(0, 200) }; });
-        dit(m4.seg.length === 3, `Terminées : le segmenté reste là pour revenir (${m4.seg.join(' | ')})`, seg4);
+        dit(Object.keys(m4.cases).length === 4, `Terminées : les quatre cases restent là pour revenir (${Object.keys(m4.cases).join(' | ')})`, seg4);
       } else {
+        // (11 déc.) La liste v4 du téléphone (maquette 06 du 9 déc., `RangeeV3Vente`) : les quatre cases en tête, puis le bouton
+        // « Imprimer », puis À envoyer, puis En route sous la même liste. Les contrôles du 25 nov. (rond, logo par rangée, étiquette
+        // d'état) visaient l'ancienne rangée compacte, remplacée par la v4 : retirés, pas affaiblis.
         const r = m.rangsTel;
-        dit(r.length > 0, `la liste du téléphone est rendue (${r.length})`);
-        dit(r.filter((x) => x.trCle).length >= 4 && r.every((x) => !x.trCle || x.logo), `logo du transporteur sur chaque rangée qui en a un (${r.filter((x) => x.logo).length}/${r.length})`);
-        const sansB = r.filter((x) => x.bord === 'attente'), avecB = r.filter((x) => x.bord !== 'attente');
-        // (25 nov., ventes-rangee — Julien : « c'est atroce ») « À expédier » est l'onglet lui-même : la rangée compacte ne le répète plus (il était
-        // déjà caché au téléphone, `complements.css`) ; aucune AUTRE étiquette d'état ne s'y pose.
-        dit(avecB.length && avecB.every((x) => (!x.etiquette || /^À envoyer$/i.test(x.etiquette)) && x.rond) && sansB.every((x) => !x.etiquette || /^À envoyer$/i.test(x.etiquette)), 'bordereau là : un rond ; aucune étiquette d’état autre que « À expédier »', avecB.slice(0, 3).map((x) => x.etiquette + ':' + x.rond));
-        dit(sansB.length && sansB.every((x) => !x.rond && /sans bordereau/i.test(x.meta)), 'sans bordereau : AUCUN rond, la raison « sans bordereau » dans la méta', sansB.slice(0, 3).map((x) => x.meta + ':' + x.rond));
-        dit(!r.some((x) => x.pointille), 'aucun rond pointillé');
-        dit(r.every((x) => !x.titreCoupe) && r.every((x) => x.titreLarg >= 130), `chaque titre a ses deux lignes entières avant l’ellipse, ≥ 130 px (mini ${Math.min(...r.map((x) => x.titreLarg))})`, r.filter((x) => x.titreCoupe).map((x) => x.cle).slice(0, 4));
-        dit(r[0] && r[0].haut <= 340, `1re rangée à ≤ 340 px (${r[0] && r[0].haut})`);
-        dit(r.every((x) => x.prix), 'le prix reste sur chaque rangée');
-        dit(r.every((x) => !x.sousCoupe), 'la ligne du N° et de la date limite n’est jamais coupée', r.filter((x) => x.sousCoupe).map((x) => x.cle).slice(0, 4));
-        // (21 nov., ventes-lisibles) Une rangée porte au pied l'ACHAT (« Relier », « Prix d'achat », 44 de haut) : ≤ 180 avec le pied.
-        dit(r.every((x) => x.bas - x.haut <= (x.pied ? 180 : x.bord === 'attente' ? 108 : 96)), `rangées compactes (≤ 96, ≤ 108 « sans bordereau », ≤ 180 avec l'achat au pied) (la plus haute : ${Math.max(...r.map((x) => x.bas - x.haut))} px)`);
+        dit(r.length > 0 && r.every((x) => x.v4), `la liste v4 du téléphone est rendue (${r.length})`);
+        dit(r.every((x) => x.v4prix), 'chaque rangée a son prix (ou « — »)', r.filter((x) => !x.v4prix).map((x) => x.cle).slice(0, 4));
+        dit(r.some((x) => x.bord === 'attente') ? r.filter((x) => x.bord === 'attente').every((x) => x.v4sansBord) : true, 'une rangée sans bordereau le dit (data-vn-sans-bord)', r.filter((x) => x.bord === 'attente' && !x.v4sansBord).map((x) => x.cle).slice(0, 4));
+        dit(r.every((x) => !x.v4titreCoupe), 'aucun titre écrasé sous 120 px', r.filter((x) => x.v4titreCoupe).map((x) => x.cle).slice(0, 4));
+        dit(r.every((x) => x.v4h >= 44), `rangées touchables ≥ 44 px (mini ${Math.min(...r.map((x) => x.v4h))})`);
         dit(!m.petits.length, 'cibles ≥ 44 × 44', m.petits.slice(0, 6));
-        // La capture des colis SANS bordereau (plus bas dans la liste).
-        await pg.evaluate(() => { const e = document.querySelector('[data-vn-liste] [data-vn-bordereau="attente"]'); if (e) e.scrollIntoView({ block: 'center' }); });
-        await pg.waitForTimeout(500);
-        await pg.screenshot({ path: path.join(SHOTS, `ventes-${W}-${th}-sans-bordereau.png`) });
-        await pg.evaluate(() => { try { (document.scrollingElement || document.documentElement).scrollTop = 0; for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; } catch (_) {} });
-        await segment(pg, 1);
+        // En route : sous la même liste au téléphone (section « En route · N »).
+        await pg.evaluate(() => { const e = document.querySelector('[data-vn-v4-section="route"]'); if (e) e.scrollIntoView({ block: 'start' }); });
+        await pg.waitForTimeout(600);
         const m3 = await pg.evaluate(mesure, CONTRASTE);
         await pg.screenshot({ path: path.join(SHOTS, `route-${W}-${th}.png`) });
-        dit(m3.rangsTel.length > 0 && m3.rangsTel.every((x) => /route|livr|termin/i.test(x.etiquette)), `En route : étiquette d’état sur chaque rangée (${m3.rangsTel.length})`, m3.rangsTel.slice(0, 3));
-        dit(!m3.faibles.length && m3.deb <= 1, 'En route : contraste, rien ne déborde', m3.faibles.slice(0, 4));
+        dit(m3.rangsTel.some((x) => x.cle && /\S/.test(x.cle)) && !m3.faibles.length && m3.deb <= 1, 'En route : rangées, contraste, rien ne déborde', m3.faibles.slice(0, 4));
+        await pg.evaluate(() => { try { (document.scrollingElement || document.documentElement).scrollTop = 0; } catch (_) {} });
         await segment(pg, 2);
         const m4 = await pg.evaluate(mesure, CONTRASTE);
         await pg.screenshot({ path: path.join(SHOTS, `terminees-${W}-${th}.png`) });
-        dit(m4.seg.length === 3, `Terminées : le segmenté reste là pour revenir (${m4.seg.join(' | ')})`);
+        dit(Object.keys(m4.cases).length === 4, `Terminées : les quatre cases restent là pour revenir (${Object.keys(m4.cases).join(' | ')})`);
       }
       dit(!erreurs.length, 'aucune erreur de page', erreurs.slice(0, 3));
       await ctx.close();

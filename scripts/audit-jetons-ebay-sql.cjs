@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  audit-jetons-ebay-sql — la migration 058 exécutée sur un PostgreSQL JETABLE
-//  (10 déc. 2026, lot securite-milliers ; faille H2 de
+//  (10 déc. 2026, lot securite-milliers ; point H2 de
 //  docs/passation/2026-12-10-securite-milliers.md). Jamais la production.
 //
 //  Deux vendeurs inventés (A, B). Chacun a ses lignes `ebay_tokens` (jeton

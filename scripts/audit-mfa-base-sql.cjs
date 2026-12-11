@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  audit-mfa-base-sql — le brouillon 059 (double vérification tenue par la base)
-//  exécuté sur un PostgreSQL JETABLE (10 déc. 2026, lot securite-milliers ; faille
+//  exécuté sur un PostgreSQL JETABLE (10 déc. 2026, lot securite-milliers ; point
 //  H3 de docs/passation/2026-12-10-securite-milliers.md). Jamais la production.
 //
 //  Trois vendeurs inventés : M (facteur TOTP VÉRIFIÉ), N (facteur NON vérifié),
