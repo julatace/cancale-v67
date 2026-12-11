@@ -37164,7 +37164,11 @@ function AppCoeur() {
         // comptable… dont la fin et les boutons passaient dessous. Depuis iOS 13
         // le défilement à inertie est natif : elle ne servait plus qu'à piéger.
         // Banc `feuilles-coque.cjs`, qui applique la règle de WebKit.
-        overscrollBehaviorY:'contain',
+        // ⚠️ (11 déc., entete-fixe — Julien : le bandeau « Annonces » ne doit pas bouger quand on glisse vers le bas) `none`,
+        // plus `contain` : avec `contain`, WebKit (iOS 16+) garde le REBOND de <main> lui-même, et l'élastique tirait la barre
+        // de titre collée (sticky, dans <main>) vers le bas avec le contenu. `none` : aucun rebond, aucun enchaînement ; le
+        // tirer-pour-actualiser (src/TirerActualiser.jsx, écouteurs passifs, cercle fixe) n'en dépend pas. Banc `entete-fixe` (E5).
+        overscrollBehaviorY:'none',
         // (16 nov., barre-achats — « je ne veux pas qu'on puisse glisser entre les onglets ») Aucun rebond de
         // côté : un glisser horizontal sur le contenu ne déplace jamais l'écran (les rangées qui défilent de
         // côté gardent leur propre défilement, `overscroll-behavior-x: contain`).
