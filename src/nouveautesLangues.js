@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'extension-autonome-11dec': {
+    en: ['Extension: it follows Vinted by itself', 'An address changed by Vinted is reported and noted.'],
+    es: ['Extensión: sigue a Vinted sola', 'Una dirección cambiada por Vinted se avisa y se anota.'],
+    it: ['Estensione: segue Vinted da sola', 'Un indirizzo cambiato da Vinted viene segnalato e annotato.'],
+    de: ['Erweiterung: folgt Vinted von selbst', 'Eine von Vinted geänderte Adresse wird gemeldet und notiert.'],
+  },
+  'urgence-ventes-11dec': {
+    en: ['Sales: an old list is flagged', '“Sales of this account read on … · open My sales”.'],
+    es: ['Ventas: se avisa de una lista antigua', '«Ventas de esta cuenta leídas el … · abre Mis ventas».'],
+    it: ['Vendite: un elenco vecchio viene segnalato', '«Vendite di questo account lette il … · apri Le mie vendite».'],
+    de: ['Verkäufe: eine alte Liste wird gemeldet', '„Verkäufe dieses Kontos gelesen am … · öffne Meine Verkäufe“.'],
+  },
   'stock-400-v4': {
     en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],
     es: ['Stock: un N.º duplicado rodeado de rojo', 'La lupa dice cuántos artículos encuentra y los muestra todos.'],
