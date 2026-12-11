@@ -213,7 +213,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   ), [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
   // (11 déc., Julien : « fais un robot qui conseille ») LE conseil du robot : chaque geste mène à SON écran en un toucher.
   const conseil = React.useCallback((d) => (
-    <ConseilEbay donnees={{ ...d, politiques: lirePolitiques ? politiques : null }} onGeste={(g) => {
+    <ConseilEbay publier donnees={{ ...d, politiques: lirePolitiques ? politiques : null }} onGeste={(g) => {
       const e = g && g.ecran;
       if (e === 'ventes') montrerPartie('ventes');
       else if (e === 'echanges') montrerPartie('echanges', g.cible || 'offres');

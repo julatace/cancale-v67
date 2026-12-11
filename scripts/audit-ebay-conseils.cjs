@@ -16,6 +16,11 @@ const MUTATIONS = {
   'ecarte-meme-jour': ["if (x && (x.e === empreinte(c) || x.j === jour)) continue;", "if (x && x.e === empreinte(c)) continue;"],
   'titre-pas-lu': ["if (t == null) continue;                       // un titre pas lu n'est ni court ni long", "if (t == null) { ids.push(String(x.itemId)); continue; }"],
   'jeton-ok': ["(c.jeton.etat === 'expire' || c.jeton.etat === 'bientot')", "(c.jeton.etat !== 'x')"],
+  // Le contrat du moteur commun (Ma journée) :
+  'vieux-frais': ["if (maintenant - v.at > FRAIS_MS || v.at > maintenant + 60000) return { [SOURCE_EBAY]: undefined };", ""],
+  'pas-su-publie': ["if (v === undefined || v === null) return { [SOURCE_EBAY]: v };", "if (v === undefined || v === null) return { [SOURCE_EBAY]: { at: maintenant, conseils: [] } };"],
+  'requis': ["ecrans: Object.freeze([]), requis: false,", "ecrans: Object.freeze(['ventes']),"],
+  'clic-partie': ["clic: partie ? `[data-ebe-partie-choix=\"${partie}\"]` : `[data-econ-ouvrir=\"${c.id}\"]`", "clic: null"],
 };
 
 async function charger(mut) {
@@ -38,7 +43,32 @@ async function juger(mut) {
   // Le contrat (lot robot-conseiller).
   const c0 = un('envoyer', { ...BASE, aExpedier: 3 });
   dit(c0 && c0.site === 'ebay' && c0.urgence === 'presse' && c0.phrase.cle && c0.geste.cle && c0.geste.ecran === 'ventes' && c0.preuve.n === 3 && c0.preuve.ouvre === 'ventes', 'contrat : { id, site, urgence, phrase:{cle,v}, geste:{cle,ecran}, preuve:{n,ouvre} }', JSON.stringify(c0));
-  dit(Array.isArray(M.REGLES_EBAY) && M.REGLES_EBAY.length >= 8 && M.REGLES_EBAY.every((r) => typeof r === 'function'), 'REGLES_EBAY : un tableau de règles pures');
+  dit(Array.isArray(M.JUGES_EBAY) && M.JUGES_EBAY.length >= 8 && M.JUGES_EBAY.every((r) => typeof r === 'function'), 'JUGES_EBAY : un tableau de juges purs');
+
+  // Le CONTRAT du moteur commun (src/conseils/moteur.js, exécuté tel quel) : REGLES_EBAY + donneesEbay.
+  const Mo = await import('file://' + path.join(RACINE, 'src', 'conseils', 'moteur.js'));
+  const R = M.REGLES_EBAY;
+  dit(Array.isArray(R) && R.length === M.JUGES_EBAY.length && R.every((r) => r && typeof r.id === 'string' && r.source === M.SOURCE_EBAY && Mo.URGENCES.includes(r.urgence)
+    && Array.isArray(r.ecrans) && r.ecrans.every((e) => Mo.ECRANS_ROBOT.includes(e)) && typeof r.juger === 'function' && !Mo.interditDe(r)),
+    'REGLES_EBAY : { id, source, urgence, ecrans, juger } — aucune refusée par INTERDITS', JSON.stringify(R && R.map((r) => [r.id, r.source, r.urgence, r.ecrans, Mo.interditDe(r)])));
+  const T0 = Date.parse('2026-12-11T10:00:00Z');
+  const dP = { aExpedier: 2, limite: Date.parse('2026-12-12T16:00:00Z'), tableau: { ok: true, offres: { n: 1 }, messages: { n: 0 }, sante: { aCorriger: [], niveau: { niveau: 'ABOVE_STANDARD' } } }, enLigne: { n: 4 }, politiques: { retour: [1], expedition: [1], activees: true }, titres: { n: 0, ids: [] } };
+  const pub = M.aPublier(dP, T0);
+  const jour = (chiffres, t) => Mo.conseiller({ donnees: M.donneesEbay({ chiffres }, t), regles: R.map((r) => ({ site: 'ebay', ...r })), ecran: 'journee', maintenant: t });
+  const rj = jour({ [M.SOURCE_EBAY]: pub }, T0 + 60000);
+  const e0 = rj.liste[0] || {};
+  dit(rj.etat === 'conseils' && rj.liste.map((c) => c.id).join() === 'ebay-envoyer,ebay-offres' && e0.site === 'ebay' && e0.phrase.cle === 'econ.j.envoyer.quand' && e0.phrase.v.quand === 'demain' && e0.preuve.n === 2 && e0.fait === 'envoyer:2',
+    'Ma journée : publié ⇒ « 2 ventes eBay à envoyer, la première au plus tard demain », puis l’offre', JSON.stringify(rj.liste.map((c) => [c.id, c.phrase, c.fait])));
+  dit(rj.liste.every((c) => c.geste && c.geste.tab === 'plat_ebay' && typeof c.geste.clic === 'string' && c.preuve.ouvre && c.preuve.ouvre.tab === 'plat_ebay'), 'Ma journée : chaque geste ouvre l’onglet eBay et SA partie en un toucher', JSON.stringify(rj.liste.map((c) => c.geste)));
+  dit(rj.liste[0].geste.clic === '[data-ebe-partie-choix="ventes"]' && rj.liste[1].geste.clic === '[data-ebe-partie-choix="echanges"]', 'Ma journée : envoyer ⇒ la partie Ventes ; offres ⇒ Messages');
+  const rv = jour({}, T0);
+  dit(rv.etat !== 'conseils' && rv.pasSu.length === 0 && rv.enCours.length === 0, 'Ma journée : l’espace eBay pas ouvert ⇒ aucun conseil eBay, et rien ne bloque « Tout est à jour »', JSON.stringify(rv));
+  const rx = jour({ [M.SOURCE_EBAY]: pub }, T0 + 31 * 60000);
+  dit(rx.etat !== 'conseils', 'Ma journée : publié il y a 31 min ⇒ plus redit (un fait vieux ne passe pas pour frais)', JSON.stringify(rx.liste.map((c) => c.id)));
+  dit(M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: null } }, T0)[M.SOURCE_EBAY] === null && M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: { at: T0 } } }, T0)[M.SOURCE_EBAY] === null, 'donneesEbay : pas su ⇒ null (jamais une liste vide)');
+  const ec = Mo.ecarter(null, rj.liste[0], T0);
+  const rE = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: pub } }, T0), regles: R, ecran: 'journee', memoire: ec, maintenant: T0 + 86400000 - 1 });
+  dit(!rE.liste.some((c) => c.id === 'ebay-envoyer'), 'Ma journée : « Pas maintenant » tient tant que le fait n’a pas changé');
 
   // envoyer
   const lim = Date.parse('2026-12-12T17:00:00Z');
@@ -113,13 +143,18 @@ async function juger(mut) {
   if (!mut) {
     const cles = new Set();
     for (const c of tous.concat(M.conseilsEbay({ ...BASE, enLigne: { n: 0 }, politiques: { retour: [], expedition: [], activees: false }, comptes: [{ jeton: { etat: 'expire', joursRestants: 0 } }] }))) { cles.add(c.phrase.cle); cles.add(c.geste.cle); }
-    ['econ.bien', 'econ.pasMaintenant', 'econ.envoyer', 'econ.envoyer.avant', 'econ.autorisation', 'econ.politiques.retour', 'econ.politiques.expedition'].forEach((k) => cles.add(k));
+    ['econ.bien', 'econ.pasMaintenant', 'econ.envoyer', 'econ.envoyer.avant', 'econ.autorisation', 'econ.politiques.retour', 'econ.politiques.expedition',
+      'econ.j.envoyer', 'econ.j.envoyer.quand', 'econ.j.offres', 'econ.j.titres'].forEach((k) => cles.add(k));
     for (const l of ['fr', 'en', 'es', 'it', 'de']) {
       const f = fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', l, 'espaceEbay.js'), 'utf8');
       const manque = [...cles].filter((k) => !f.includes('"' + k + '":'));
       dit(!manque.length, 'traduit en ' + l, manque.join(', '));
       const econ = f.split('\n').filter((x) => /"econ\./.test(x)).join('\n');
       dit(!/paire|pair\b|pares\b|paia|Paar/i.test(econ), l + ' : « article », jamais « paire »');
+      // Le pluriel du contrat : { one, other }, {n} dans les DEUX formes, plus aucune clé « .un ».
+      const D = (await import('file://' + path.join(RACINE, 'src', 'i18n', 'langues', l, 'espaceEbay.js'))).default;
+      const plur = Object.entries(D).filter(([k, v]) => k.startsWith('econ.') && v && typeof v === 'object');
+      dit(plur.length >= 9 && plur.every(([, v]) => /\{n\}/.test(v.one) && /\{n\}/.test(v.other)) && !Object.keys(D).some((k) => /^econ\..*\.un$/.test(k)), l + ' : pluriels { one, other } avec {n} dans les deux', plur.length);
     }
   }
   return { ok, ko };

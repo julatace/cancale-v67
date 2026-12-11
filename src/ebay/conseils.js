@@ -1,9 +1,13 @@
 // ── src/ebay/conseils.js — LES CONSEILS DU ROBOT, côté eBay (11 déc., Julien : « Et améliore, fais un robot qui conseille. ») ──
 // Le MOTEUR commun et le robot appartiennent au lot robot-conseiller (src/conseils/, src/robot/Robot.jsx) ; ici, seulement les
 // RÈGLES eBay, chacune PURE : (donnees) ⇒ un conseil, ou null. Aucune IA, aucune clé (§2.9) : des faits LUS chez eBay.
-// Contrat (lot robot-conseiller) : { id, site:'ebay', urgence:'presse'|'vend'|'entretien', phrase:{ cle, v }, geste:{ cle, ecran, cible? },
-// preuve:{ n, ouvre } } — `preuve.ouvre` est l'écran qui montre CES n éléments (§2.7 : un chiffre qu'on ne peut pas vérifier est
-// invendable) ; « pas su » (undefined / null / lecture en panne) ⇒ AUCUN conseil, jamais un 0 deviné.
+// Deux usages, UNE source de vérité (les juges ci-dessous) :
+//  · `JUGES_EBAY` (d) ⇒ { id, site:'ebay', urgence, phrase:{ cle, v }, geste:{ cle, ecran, cible? }, preuve:{ n, ouvre } } — la ligne
+//    de l'espace eBay (src/ebay/ConseilEbay.jsx), qui a les données brutes sous la main ;
+//  · `REGLES_EBAY` + `donneesEbay` : le CONTRAT du moteur commun (src/conseils/moteur.js, LigneConseil.jsx les charge par
+//    import.meta.glob) — l'espace eBay PUBLIE ses conseils jugés (`publierChiffre('ebay.conseils', …)`), Ma journée les relit.
+// `preuve.ouvre` est l'écran qui montre CES n éléments (§2.7 : un chiffre qu'on ne peut pas vérifier est invendable) ;
+// « pas su » (undefined / null / lecture en panne) ⇒ AUCUN conseil, jamais un 0 deviné.
 // Ordre : ce qui presse (argent, délai), puis ce qui fait vendre, puis l'entretien.
 // ⚠️ Refusés par Julien le 11 oct. (CLAUDE.md §3), JAMAIS ici : prix conseillé, « bonne affaire », saisonnalité, acheteurs fidèles,
 // rappel des messages sans réponse, rappel des évaluations, « argent bloqué », « achat jamais arrivé ». Aucune phrase n'affirme ce
@@ -40,7 +44,7 @@ export function titresCourtsDe(lecture, ref = 'principal', seuil = TITRE_COURT) 
 // ── Les règles. `d` : { aExpedier, limite (ms, la plus proche date limite d'envoi lue), tableau (la lecture `tableau` de la route
 // eBay), enLigne ({ n }), politiques (politiquesLues : { retour:[], expedition:[], activees }), titres ({ n, ids }),
 // comptes ([{ pseudo, jeton:{ etat, joursRestants } }]) } — chaque champ facultatif : absent ⇒ la règle se tait.
-export const REGLES_EBAY = Object.freeze([
+export const JUGES_EBAY = Object.freeze([
   // Ce qui presse : les colis payés à envoyer (le délai d'eBay court).
   function envoyer(d) {
     if (!d || !entier(d.aExpedier) || d.aExpedier === 0) return null;
@@ -110,7 +114,7 @@ export function toutLu(d) {
 // Tous les conseils, dans l'ordre (urgence, puis l'ordre des règles). Une règle qui lève ne fait rien taire d'autre.
 export function conseilsEbay(d) {
   const out = [];
-  for (const r of REGLES_EBAY) { let c = null; try { c = r(d); } catch (_) { c = null; } if (c) out.push(c); }
+  for (const r of JUGES_EBAY) { let c = null; try { c = r(d); } catch (_) { c = null; } if (c) out.push(c); }
   return out.sort((a, b) => URGENCES.indexOf(a.urgence) - URGENCES.indexOf(b.urgence));
 }
 
@@ -141,3 +145,53 @@ export function ecarter(ecartes, c, maintenant = Date.now()) {
   if (c && c.id) E[c.id] = { e: empreinte(c), j: jourParis(maintenant) };
   return E;
 }
+
+// ══ LE CONTRAT DU MOTEUR COMMUN (src/conseils/moteur.js, 11 déc.) ═══════════════════════════════════════════════════════
+// L'espace eBay publie, quand il a lu, `{ at, conseils }` sous `ebay.conseils` (src/accompagnement.js `publierChiffre`) ;
+// Ma journée le relit ici. Pas publié (l'espace eBay pas ouvert dans cette session) ⇒ undefined ; publié il y a plus de
+// 30 min ⇒ undefined aussi (un fait vieux ne se redit pas comme frais). `requis:false` : une source d'écran ne bloque jamais
+// « Tout est à jour » ; `ecrans:[]` : seulement sur Ma journée (qui voit tous les sites) — sur l'espace eBay, sa propre ligne.
+export const SOURCE_EBAY = 'ebay.conseils';
+export const FRAIS_MS = 30 * 60000;
+export function donneesEbay(ing, maintenant = Date.now()) {
+  const v = ing && ing.chiffres ? ing.chiffres[SOURCE_EBAY] : undefined;
+  if (v === undefined || v === null) return { [SOURCE_EBAY]: v };
+  if (!v || typeof v !== 'object' || !Array.isArray(v.conseils) || !Number.isFinite(v.at)) return { [SOURCE_EBAY]: null };
+  if (maintenant - v.at > FRAIS_MS || v.at > maintenant + 60000) return { [SOURCE_EBAY]: undefined };
+  return { [SOURCE_EBAY]: v };
+}
+// Ce que l'espace publie (PUR) : les conseils jugés, sans rien d'autre.
+export const aPublier = (d, maintenant = Date.now()) => ({ at: maintenant, conseils: conseilsEbay(d).map((c) => ({ id: c.id, urgence: c.urgence, phrase: c.phrase, geste: c.geste, preuve: c.preuve })) });
+
+const jourParisDe = (ms) => jourParis(ms);
+const ecartJours = (a, b) => Math.round((Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10)) - Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10))) / 86400000);
+// Le geste depuis Ma journée : l'onglet eBay, puis SA partie (le clic sur la pilule de l'espace) ; un geste sans partie
+// (reconnecter, régler, publier, corriger, niveau) touche le bouton de la ligne de l'espace qui porte CE conseil.
+const CLIC_PARTIE = { ventes: 'ventes', echanges: 'echanges', titres: 'annonces' };
+const PHRASE_JOURNEE = { envoyer: 'econ.j.envoyer', offres: 'econ.j.offres', 'titres-courts': 'econ.j.titres' };
+export function versMoteur(c, maintenant = Date.now()) {
+  if (!c || !c.id || !c.phrase || !c.geste || !c.preuve) return null;
+  const v = { ...(c.phrase.v || {}) };
+  let cle = PHRASE_JOURNEE[c.id] || c.phrase.cle;
+  if (c.id === 'envoyer') {
+    delete v.limite;
+    const lim = Number(c.phrase.v && c.phrase.v.limite);
+    if (Number.isFinite(lim) && lim > 0) {
+      const jour = jourParisDe(lim), e = ecartJours(jour, jourParisDe(maintenant));
+      v.quand = e < 0 ? 'passe' : e === 0 ? 'aujourdhui' : e === 1 ? 'demain' : 'date';
+      v.jour = jour; cle = 'econ.j.envoyer.quand';
+    }
+  }
+  const partie = CLIC_PARTIE[c.geste.ecran];
+  const geste = { cle: c.geste.cle, tab: 'plat_ebay', clic: partie ? `[data-ebe-partie-choix="${partie}"]` : `[data-econ-ouvrir="${c.id}"]` };
+  return { id: 'ebay-' + c.id, site: 'ebay', urgence: c.urgence, phrase: { cle, v }, geste, preuve: { n: c.preuve.n, ouvre: { tab: 'plat_ebay' } }, fait: empreinte(c) };
+}
+const regle = (id, urgence) => Object.freeze({
+  id: 'ebay-' + id, source: SOURCE_EBAY, urgence, ecrans: Object.freeze([]), requis: false,
+  juger: (v, o) => { const c = v && Array.isArray(v.conseils) ? v.conseils.find((x) => x && x.id === id) : null; return c ? versMoteur(c, (o && o.maintenant) || Date.now()) : null; },
+});
+export const REGLES_EBAY = Object.freeze([
+  regle('envoyer', 'presse'), regle('offres', 'presse'), regle('autorisation', 'presse'),
+  regle('premiere-annonce', 'vend'), regle('politiques', 'vend'), regle('a-corriger', 'vend'), regle('titres-courts', 'vend'),
+  regle('niveau', 'entretien'),
+]);
