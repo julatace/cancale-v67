@@ -112,7 +112,10 @@ const tous = (dir, ext = /\.(jsx?|mjs)$/) => { const out = []; const pas = (d) =
   dit(/data-vl-annonce=\{an\}/.test(liens) && /tr\('vl\.pourquoi\.attente'\)/.test(liens) && /tr\('vl\.aRelier'\)/.test(liens), 'R5 « Reliée » / « En attente » + « Pourquoi ? » ; « À relier »');
   dit(/const annonceDe = \(v\) => \(v === 'reliee' \|\| v === 'attente' \? v : ''\);/.test(modele) && (modele.match(/annonce: annonceDe\(f\.annonce\)/g) || []).length === 2, 'R5 le modèle n’admet que « reliee » | « attente »');
 
-  dit(/annonce: x\.idf \? 'reliee' : 'attente'/.test(comp) && /cChoisie\.genre === 'vente' && cChoisie\.annonce/.test(lire('src/RelierGlisser.jsx')), 'R5 le panneau dit l’annonce de la vente choisie (par identité, `idf`)');
+  // (8 déc., Julien : « c'est marqué relié alors que non ») Le panneau ne dit plus « Annonce · Reliée ✓ » (le lien vente ↔ annonce
+  // se lisait « achat relié ») : il dit l'état de l'ACHAT seul — toute cible y est « sans achat relié ».
+  { const rg = lire('src/RelierGlisser.jsx').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    dit(/data-glisser-achat-etat="aucun">\{tr\('glisser\.pasAchatRelie'\)\}/.test(rg) && !/data-vl-annonce|tr\('vl\.reliee'\)/.test(rg), 'R5 le panneau dit l’état de l’ACHAT de la cible choisie (« Pas d’achat relié »), jamais « Annonce · Reliée »'); }
 
   // ── R6 : textes et Quoi de neuf ──
   const cles = ['vl.relierAchat', 'vl.relierAria', 'vl.annonce', 'vl.achat', 'vl.reliee', 'vl.attente', 'vl.aRelier', 'vl.attenteVinted', 'vl.pourquoi.attente', 'vl.pourquoi.reliee'];

@@ -125,6 +125,7 @@ jobs:
           # (30 nov., structure-s2b) + rendus-moteur : le moteur ne recalcule pas pour rien (docs/passation/2026-11-30-structure-s2b.md).
           # (5 déc., échelle-client) + charge-navigateur (lectures de fond au repos, caché, sans geste ; deux morceaux : temps réel prouvé / coupé — docs/passation/2026-12-05-echelle-client.md).
           # (4 déc., audit-site-3) + sans-feuille-seule (aucune feuille ne s'ouvre seule), cloture-portes (les « Voir » de la clôture), messages-etat-frais (l'état le plus frais d'une vente), facture-numero (N° à lettres, date du jour).
+          # (8 déc., relier-colonnes) + relier-colonnes : « Relier achats et ventes » à 390 (deux colonnes compactes, un cadre de recherche, clavier, 44 px) et 1512 ; aussi sous WebKit.
           # (4 déc., selecteur-comptes) + choix-compte : LE choix de compte (E-mails, Ventes, Achats, Messages, Annonces, Stock), groupé par site, un compte une ligne.
           # (7 déc., ci-rapide-7dec) Rééquilibré sur les durées mesurées en CI le 7 déc. (bilan des bancs, 2 runs) : la part 3 faisait
           # 3 100 à 3 860 s de bancs (job 18 à 22 min) contre 2 300 à 2 600 pour les deux autres. aujourdhui-portes-27nov et
@@ -136,7 +137,7 @@ jobs:
           - part: 2
             lot: charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne
           - part: 3
-            lot: charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3
+            lot: charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3 relier-colonnes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -207,7 +208,7 @@ jobs:
           # (24 nov., ci-rapide) Les mêmes 11 bancs, 3 à la fois (37 à 67 min l'un après l'autre) ;
           # ventes-e2 (16 min sous WebKit) en trois morceaux de scénarios.
           BANCS_PARALLELE: '3'
-        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran
+        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes
 
   vitesse-ouverture:
     # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,

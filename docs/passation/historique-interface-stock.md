@@ -4301,3 +4301,57 @@ paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) :
 - CI de la PR #1862 (job « Bancs sous WebKit », 390 px) : `scanner-plein-ecran` **40 ✅ 0 ❌ sous WebKit** (commit b560308).
   Sous WebKit le banc prend la caméra factice du moteur quand le flux de canvas manque (`captureStream`) ; une
   permission « camera » posée sur le contexte fait échouer l'ouverture de page sous WebKit : ne pas la remettre.
+## 8 déc. — « Relier achats et ventes » au téléphone : deux colonnes compactes (lot relier-colonnes)
+
+**Demande** (capture iPhone de Julien, 09:01) : « c'est pas clair c'est moche », puis « Non faut juste des colonnes plus
+petites c'est bien », « avoir les deux c'est bien ». On GARDE les deux colonnes côte à côte (2 déc.), on les rend compactes.
+
+**Ce que la capture montrait** : la recherche dans un DOUBLE cadre (le cadre du champ + l'anneau global de la couche
+`vrm-a11y`, `:root[data-theme="dark"] :focus-visible` posé sur l'`<input>` lui-même) ; des pastilles coupées
+(« …s statuts », « Tou… ») parce que trois rangées de pastilles (Libres · Déjà reliés, Compte · Statut · Filtres,
+Annonces · Ventes · Pas encore en ligne) défilaient de côté dans 175 px ; un signe parasite dans « Déjà reliés · 36 »
+(la pastille débordait sous le fondu de la rangée) ; le paragraphe « 1 940 achats sans taille lue… » en tête de la liste,
+coupé par la barre ⌃⌄✓ du clavier ; et la feuille en `position: fixed; inset: 0` : Safari réduit le visualViewport, pas la
+fenêtre, le bas de la feuille passait SOUS le clavier.
+
+**Ce qui est fait** (`src/RelierGlisser.jsx`, `src/styles-relier-glisser.css`, 5 langues) :
+- au téléphone (`cote`), UNE pilule par colonne (`PiluleColonne`, la pilule de `boutons10/v3.html` : 32 px dessinés dans une
+  rangée de 44 px au doigt, contour #3A3A42, encre pleine #F4F4F6 / #141416 quand un filtre est posé, nombre à .55) :
+  « Libres 1 869 ⌄ » / « Tout 2 460 ⌄ ». Elle ouvre la feuille de CE côté, où vivent en haut « Afficher » (Libres · Déjà
+  reliés ; Annonces · Ventes · Pas encore en ligne), Compte, Statut, « Effacer les filtres », puis les filtres d'avant.
+  À l'ordinateur, rien ne change (rangées sur la ligne du titre). La pilule a toute la largeur de sa colonne : son nombre
+  qui change ne décale rien ;
+- la liste groupée de v3 : un bloc arrondi (18), fond #25252A→#212125, filet #2F2F35 qui part après la vignette ;
+  vignette 32 px, titre 13 px sur 2 lignes (« … »), UNE ligne de détails (11,5 px, « … ») ; sombre = les gris de v3
+  (#18181B, #8E8E96), clair = les couleurs du thème clair de l'app (`--rg-*`), mêmes formes ;
+- la recherche : la forme de la grande pilule de v3 (44 px, ronde), UN cadre ; l'anneau de la couche a11y retiré de
+  l'`<input>` dans la MÊME couche (`src/design/accessibilite.css`, comme `.pp-champ`) — le cadre du champ passe à l'encre
+  au focus ; placeholder court au téléphone (« Chercher ») ;
+- en haut, une phrase de 8 mots au plus (`glisser.aideCourt`) ; le mode d'emploi entier et « N achats sans taille lue »
+  derrière « Pourquoi ? » (`data-glisser-pourquoi`) ;
+- le clavier : la feuille écoute `visualViewport` (resize, scroll) et prend sa hauteur et son haut (`data-glisser-clavier`) ;
+  clavier fermé ⇒ plein écran. Rien n'est relié autrement : relier reste SON toucher, par identité (§5).
+
+**Banc** `scripts/bancs/relier-colonnes.cjs` (390 sombre/clair tactile, 1512 sombre/clair ; `NAVIGATEUR=webkit` pour
+Safari ; ~2 100 achats dont ~1 870 reçus, 2 460 ventes/annonces, titres longs, base inventée) : A deux colonnes, aucun
+débordement ; B aucune pastille coupée ni couverte ; C un seul cadre (champ actif, texte tapé) ; D vignette ≤ 40,
+titre ≤ 2 lignes, une ligne de détails ; E aucun bloc de plus de 8 mots, la phrase derrière « Pourquoi ? » ; F clavier
+(visualViewport réduit à 464 px, comme Safari) : rien dessous, la fin de la liste atteignable ; G aucun décalage (repères
+fixes, CLS < 0,01 ; seul le bouton « N de plus » quand on SAUTE au bout de la liste est écarté) ; H 44 px au doigt.
+Sur `origin/main` : 30 rouges ; après : vert (Chromium ; WebKit en CI, job « Bancs sous WebKit » et `iphone-webkit.yml`,
+le conteneur ne peut pas télécharger WebKit). Ce conteneur fait tomber Chromium faute de mémoire : le banc rejoue une vue
+une fois dans un moteur neuf. `relier-filtres` est adapté (au téléphone : la pilule ouvre la feuille de son côté).
+Captures avant/après : scratchpad de la session (`relier/`).
+
+### 8 déc. (suite) — « c'est marqué relié alors que non » (lot relier-colonnes)
+
+Julien (capture iPhone) : la carte « Article choisi » disait « N°300 … **Annonce · Reliée ✓** » en vert, alors que N°300 était
+dans « Sans achat relié » et qu'aucun achat ne lui était relié. Cause : ce libellé (2 déc.) disait le lien **vente ↔ annonce**
+(`annonce: x.idf ? 'reliee' : 'attente'`, `ciblesGlisser` dans `src/ecrans/Comptabilite.jsx`), lu « achat relié ».
+Décision : dans ce panneau, le SEUL lien dit est celui de l'ACHAT. Toute cible vient d'une liste « sans achat relié »,
+donc la carte dit « Pas d'achat relié » (`glisser.pasAchatRelie`, neutre, `data-glisser-achat-etat="aucun"`) ; le lien
+vente ↔ annonce n'est plus dit ici (il reste sur la fiche de la vente, `LiensVente`, « Annonce · Reliée »). Rangées : à gauche
+« Déjà reliés » garde « ✓ Relié » ; les libres et les cibles ne disent rien (l'en-tête « Sans achat relié » le dit une fois).
+Aucune cible ne pouvant porter d'achat ici, il n'y a pas de « Délier » sur la carte choisie (délier reste dans la fiche, « Relié » touché).
+Preuve : `relier-colonnes.cjs` §I (ventes reliées à leur annonce, aucun achat) — rouge sur `origin/main` (« Annonce · Reliée ✓ »,
+vert), vert après ; `audit-ventes-relier-achat` R5 et `ventes-relier-achat.cjs` suivent l'attribut neuf.

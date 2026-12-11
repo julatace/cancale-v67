@@ -54,6 +54,14 @@ jobs:
           NAVIGATEUR: webkit
           SHOTS: banc-iphone
         run: node scripts/bancs/relier-glisser-iphone.cjs
+      # (8 déc., relier-colonnes — « c'est pas clair c'est moche », « faut juste des colonnes plus petites ») les deux colonnes
+      # compactes à 390 : rien de coupé, un cadre de recherche, le clavier ne cache rien, aucun décalage, 44 px.
+      - name: Relier achats et ventes, colonnes compactes, sous WebKit
+        if: always()
+        env:
+          NAVIGATEUR: webkit
+          SHOTS: banc-iphone/relier-colonnes
+        run: node scripts/bancs/relier-colonnes.cjs
       # (24 nov., parcours-iphone — « elle bug trop encore ») La journée de Julien jouée au doigt : chaque onglet,
       # une vente, imprimer, le code en grand, une annonce, Argent, Messages, Paramètres, la loupe, tourner, quitter
       # et revenir, réseau lent. Ici (machine à soi) le seuil d'une seconde après un toucher est rouge (CI=true).

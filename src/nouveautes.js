@@ -125,6 +125,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « j'en peux plus d'avoir une paire marquée à envoyer alors que j'ai reçu l'argent ») `douteEnvoi`.
   { id: 'envoi-a-verifier', date: '2026-12-08', titre: 'Plus de vente payée « à envoyer »', phrase: 'Limite passée sans relecture Vinted : « À vérifier », hors du compte.', tab: 'cat_ventes', pour: 'tous', mode: 'tous' },
+  // (8 déc., relier-colonnes — « c'est marqué relié alors que non ») la carte choisie dit l'état de l'ACHAT seul.
+  { id: 'relier-etat-achat', date: '2026-12-08', titre: 'Relier : « relié » veut dire achat relié', phrase: 'Sans achat relié, la carte dit « Pas d’achat relié ».', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., relier-colonnes — « faut juste des colonnes plus petites », « avoir les deux c'est bien ») historique-interface-stock.md.
+  { id: 'relier-colonnes', date: '2026-12-08', titre: 'Relier : deux colonnes plus petites', phrase: 'Une pilule par colonne, le clavier ne cache plus rien.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
