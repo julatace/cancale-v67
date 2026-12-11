@@ -4349,3 +4349,54 @@ pas de la page.
    une case de plus de 4 places (`data-et-ligne` : la planche entière, les places à la ligne) — trouvée par le banc.
    Banc stock-400 : R refait (ordre exact des places, N° croissants, N° sous chaque paire, libres en pointillés, forme par
    type, +N), C17 (étagère et carton ouverts : ordre, planche, boîte) ; la base du banc a un carton (17 paires sur 20).
+
+## 11 déc. 2026 — Le Stock v4 tenu à 400 et 1 000 paires : reprise de #1866 (branche `claude/stock-400-v4`)
+
+**Demande** : reprendre la PR #1866 `claude/stock-400` (31 commits du 8 déc., jamais fusionnée) sur le Stock de main, qui
+a été redessiné entre-temps (v4 du 9 déc. : étagères et portants vus de face, la loupe qui ouvre le meuble de LA paire ;
+Stock à l'ordinateur ; « Créer une étagère » ; plus de sélecteur de plateforme). Intégrer aussi #1942
+(`claude/v4-suite-stock-ordi`).
+
+**Ce que #1866 apportait, et ce que main fait déjà autrement.**
+- La liste des rangements (une rangée par meuble, plage de N°, 7 photos) et le rangement ouvert par dizaines : REMPLACÉS
+  par la vue d'ensemble v4 (chaque meuble vu de face, chaque case dessinée) et le meuble ouvert v4 (maquettes 17a–17c
+  validées le 9 déc. : « fais exactement ça »). Non repris.
+- La tête superposée du Stock (Page.jsx `superpose`/`titreReduit`, natif.css, TeteNative `stockSeul`) : remplacée par la
+  tête v3 des onglets. Non reprise. « N° à réécrire » en une ligne d'alerte : main le range dans « Tout le stock ». Non repris.
+- Les tuiles Places libres · Dorment : main a validé « Paires · À ranger ». Non reprises.
+- La recherche qui saute à la paire (SA case allumée) : main la fait déjà (StockV4 `montrerPaire`, par `vrm_slots`).
+- Le filtre des sites appliqué aux meubles (Stock.jsx `garderCle`, places « hors » muettes) : NON repris — au téléphone la
+  vue v4 n'a pas de rangée des sites (une case muette sans dire pourquoi) ; à décider à part (voir « Suite »).
+- La Grille sans défilement de côté (stock-v2.css `auto-fill`, carton > 4 places) : non reprise, la Grille de main garde
+  son défilement interne par meuble (rien d'absent, rien ne déborde de la page).
+- La vitesse au défilement : l'état `defile` d'App.jsx (lu nulle part) re-rendait TOUTE l'app au passage du seuil de 44 px
+  — toujours présent sur main : REPRIS (commit 338f6dbcfa de #1866).
+
+**Merge.** Vrai `git merge origin/claude/stock-400` : pour chaque fichier de code, la version de main est gardée ; les
+fichiers ajoutés par la branche (Rangements.jsx, rangements.css, `stock400.js` ×5, l'ancien banc) sont retirés ; son récit
+(ci-dessus, 8 déc.) est gardé. Puis `git merge origin/main`, puis `git merge origin/claude/v4-suite-stock-ordi` (#1942 :
+case de statut choisie pleine, cases sans bordure, « Aucun meuble » `justify-self: center` ; Quoi de neuf : les deux lignes).
+
+**Ce qui manquait réellement, mesuré par le banc (rouge sur main) et livré.**
+1. **Le N° en double au téléphone** : la vue v4 ne lisait pas `double` (`vrm_num_doublons`) — deux paires sous un N° ne se
+   voyaient nulle part dans le Stock du téléphone. La case (ou le crochet) est maintenant cerclée de `--n-doublon` (le seul
+   rouge, §5/§7 ; `audit-rouge-doublon` R7), `aria-label` « deux articles sous ce N° », `data-v4st-doublon`, `data-v4st-nums`.
+2. **La loupe à volume** : elle s'arrêtait à 30 résultats sans le dire (un modèle = 50 paires à 400, 125 à 1 000 : 20 à 95
+   paires introuvables). Le nombre est dit (« 50 résultats », `v4st.resultats` en 5 langues) et « Voir N de plus »
+   (`sr.liste.plus`) ouvre les suivants.
+3. **Le re-rendu de l'app au défilement** (`defile`, ci-dessus).
+
+**Banc `scripts/bancs/stock-400.cjs`** (refait pour v4 ; données INVENTÉES : 400 et 1 000 paires, portants 24 × 3 et
+étagères 10 × 6, ~4 % de places libres, 1 sur 25 à ranger, 8 modèles, photos en retard ; N° 58 porté par deux annonces) —
+390 tactile CPU ×4 et 1512, clair et sombre : O ouverture, N aucune paire absente (cases et paires dites = servies ;
+ordinateur : chaque N° rangé rendu), R le doublon en rouge et lui seul (couleur PEINTE lue, pas un libellé), L CLS = 0
+(chargement et défilement), D défilement (tâche la plus longue ≤ 200 ms), C la loupe (nombre dit, tous rejoints ; un N° ⇒
+SON meuble, SA case), Q aucune erreur, aucun N° ni place changés. Une page tuée par la mémoire du conteneur est rejouée.
+Sur main (c8cbaaed5d) : 11 rouges (R et C au téléphone à 400 et 1 000, D à 1 000 jusqu'à 1 102 ms, L 0,0004 à l'ordinateur
+— `.sr-cherche-ligne`, 2 fois sur 4, cause non établie, non vu après). Après : tout vert. Mutations dans le build
+(`.is-doublon` renommé ⇒ R rouge ; « Voir N de plus » retiré ⇒ C rouge).
+
+**Suite (pas faite).** (a) Un portant de 24 crochets défile de côté au téléphone (`is-large`) : un doublon hors de l'écran à
+droite ne se voit qu'en glissant — dire le doublon sur la ligne du meuble ? (b) Le filtre des sites sur les meubles de
+l'ordinateur (capture de Julien du 8 déc.) reste à décider pour la v4. (c) Temps d'ouverture : mesurés sous une charge de
+conteneur de 20 à 50 (8 agents), à ne lire qu'en ordre de grandeur.
