@@ -19,6 +19,9 @@ import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { MOTS_RETOUR, retourTextes } from './textes.gen.js';
 import RobotVrm from '../robot/Robot.jsx';
 import { noterRetourVu } from './aMontrer.js';
+import { usePeutAgir } from '../agir/porte.js';
+import { GESTES_AGIR } from '../agir/peutAgir.js';
+import { PasConnectee } from '../agir/Agir.jsx';
 import './retour-action.css';
 
 const T = (cle, vars) => { const m = MOTS_RETOUR[cle]; const s = m ? (m[langueCourante()] || m.fr) : String(cle); return vars ? String(s).replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s; };
@@ -38,13 +41,18 @@ export function PhraseRetour({ retour }) {
   return <span className="n-retour-phrase" data-retour-rassure="" data-retour-etat={m.etat}>{m.phrase}</span>;
 }
 
+// Le geste de la porte (`peutAgir`) que rouvre « Reprendre » / « Réessayer » : celui de l'action ratée, sinon le panneau complet.
+const GESTE_DE_RETOUR = { republier: 'republier', prix: 'prix', masquer: 'masquer', message: 'repondre', offre: 'offre', favoris: 'favoris', bordereau: 'bordereau' };
+function siteRetour(r) { const s = (r.vars && r.vars.site) || 'vinted'; return s === 'ebay' || !GESTES_AGIR[s] ? 'vinted' : s; }
+function gestePorte(r) { const g = GESTE_DE_RETOUR[r.action]; return g && GESTES_AGIR[siteRetour(r)][g] ? g : 'automatisations'; }
+
 function gesteRetour(r) {
-  const site = (r.vars && r.vars.site) || 'vinted';
+  const site = siteRetour(r);
   const page = r.action === 'favoris' ? 'favoris' : r.action === 'offre' || r.action === 'message' ? 'messages' : r.action === 'bordereau' ? 'ventes' : 'annonces';
   const ids = r.cible ? [String(r.cible)] : [];
   if (r.geste === 'connecter') { try { window.dispatchEvent(new Event('vrm:extension-ouvrir')); } catch (_) {} return; }
   // « Reprendre » / « Réessayer » / « Ouvrir » : le panneau de l'extension, sur la bonne page — rien ne part sans SON toucher là-bas.
-  try { ouvrirPanneau({ site: site === 'ebay' ? 'vinted' : site, page, ids, action: r.geste === 'reprendre' && r.action === 'republier' ? 'republier' : '' }); } catch (_) {}
+  try { ouvrirPanneau({ site, page, ids, action: r.geste === 'reprendre' && r.action === 'republier' ? 'republier' : '' }); } catch (_) {}
 }
 
 // Où poser la bulle : au-dessus de la barre d'onglets VISIBLE du bas (mesurée), sinon le bas de l'écran.
@@ -66,6 +74,21 @@ const Croix = () => (
   </svg>
 );
 
+// Le bouton du geste passe par la porte (`peutAgir`, par le panneau de CE navigateur) : extension pas prête ⇒ bouton éteint et la
+// ligne courte qui dit pourquoi ; rien ne part. « Connecter » ouvre seulement la page Extension de VRM (aucun geste).
+function GesteRetour({ x, onGeste }) {
+  const { r, m } = x;
+  const v = usePeutAgir(siteRetour(r), '*', gestePorte(r), 'panneau');
+  const libre = r.geste === 'connecter' || v.ok;
+  return (
+    <>
+      <button type="button" className="sb-touche n-retour-geste" data-retour-geste={m.cleGeste} aria-disabled={libre ? undefined : 'true'}
+        data-agir={libre ? 'ok' : 'lecture'} onClick={libre ? () => onGeste(x) : undefined}>{m.geste}</button>
+      {libre ? null : <PasConnectee verdict={v}/>}
+    </>
+  );
+}
+
 function Ligne({ x, onGeste, principale = false }) {
   const { r, m } = x;
   return (
@@ -73,8 +96,7 @@ function Ligne({ x, onGeste, principale = false }) {
       data-retour-action={r.action} data-retour-phrase={r.phrase} data-retour-principale={principale ? '' : undefined}>
       <b className="n-retour-quoi" data-retour-quoi="">{m.quoi}</b>
       {m.phrase ? <span className="n-retour-phrase" data-retour-rassure="" data-retour-etat={m.etat}>{m.phrase}</span> : null}
-      {m.issue === 'echec' && m.geste
-        ? <button type="button" className="sb-touche n-retour-geste" data-retour-geste={m.cleGeste} onClick={() => onGeste(x)}>{m.geste}</button> : null}
+      {m.issue === 'echec' && m.geste ? <GesteRetour x={x} onGeste={onGeste}/> : null}
     </div>
   );
 }
