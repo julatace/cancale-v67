@@ -31,11 +31,20 @@ const IMG = (n) => `https://images.vestiairecollective.com/produit/${n}-1_1.jpg`
 const eur = (valeur, cle) => ({ valeur, devise: 'EUR', cle });
 const v = (id, jours, o) => ({ productId: id, date: iso(jours), dateDe: 'ventes', titre: 'Article ' + id.slice(-1), photo: IMG(id), compte: MOI, sources: ['ventes'], aExpedier: false, ...o });
 const VENTES = {
-  '72000011': v('72000011', 2, { etat: 'ACTION_NEEDED', statutVc: 'shipmentInProgress', aExpedier: true, sources: ['ventes', 'a-expedier'], prixVente: eur(180, 'sellerPrice'), montant: eur(150, 'sellerEarning'), etapesVc: { sellerSale: 'done', sellerShipment: 'ongoing' } }),
+  '72000011': v('72000011', 2, { etat: 'ACTION_NEEDED', statutVc: 'shipmentInProgress', aExpedier: true, sources: ['ventes', 'a-expedier'], transporteur: 'Chronopost', suivi: 'XW000000001FR', etiquette: true, bordereau: { id: 'vc_label_72000011', at: iso(0.05) }, prixVente: eur(180, 'sellerPrice'), montant: eur(150, 'sellerEarning'), etapesVc: { sellerSale: 'done', sellerShipment: 'ongoing' } }),
   '72000012': v('72000012', 6, { etat: 'CANCELLED', statutVc: 'shipmentComplete', prixVente: eur(90, 'sellerPrice'), montant: eur(70, 'sellerEarning'), etapesVc: { sellerSale: 'done', sellerShipment: 'cancelled' } }),
   '72000013': v('72000013', 12, { etat: 'COMPLETED', statutVc: 'paymentComplete', prixVente: eur(120, 'sellerPrice'), montant: eur(100, 'sellerEarning'), etapesVc: { sellerSale: 'done', sellerShipment: 'done', sellerDelivery: 'done', sellerConformity: 'done', sellerPayment: 'done' } }),
 };
+// Un bordereau PDF INVENTÉ (pdf-lib), à la forme de `vc_label_{produit}` ({ b64, at }).
+let PDF = '';
+async function pdfInvente() {
+  const { PDFDocument, StandardFonts } = require(path.join(__dirname, '..', '..', 'node_modules', 'pdf-lib'));
+  const d = await PDFDocument.create(); const p = d.addPage([595.28, 841.89]); const f = await d.embedFont(StandardFonts.Helvetica);
+  p.drawText('CHRONOPOST ETIQUETTE INVENTEE', { x: 20, y: 800, size: 10, font: f });
+  return Buffer.from(await d.save()).toString('base64');
+}
 const jeu = () => [
+  { id: 'vc_label_72000011', data: { b64: PDF, at: iso(0.05) } },
   { id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vrm_numerotation: { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z' } } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: [] } } },
   { id: 'harvest_222_orders_sold', data: { capturedAt: iso(0.02), payload: { my_orders: [] } } },
@@ -57,7 +66,7 @@ async function ouvrir(nav, W, sombre, tab) {
   const o = await NV.ouvrir(nav, { W, sombre, base: { lignes: jeu(), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab });
   await o.pg.route(/images\.vestiairecollective\.com\//, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: /\/profil\//.test(r.request().url()) ? SVG_PROFIL : SVG_ART }));
   // La feuille « Nouvelle vente » (la vente à expédier inventée est neuve pour l'app) : fermée, comme lui la fermerait.
-  o.fermerFeuille = async () => { for (let i = 0; i < 3; i++) { const f = o.pg.locator('[role="dialog"] button[aria-label]').filter({ hasText: '' }); const x = o.pg.getByRole('button', { name: /^Fermer$/ }).first(); if (await x.isVisible().catch(() => false)) { await x.click().catch(() => {}); await o.pg.waitForTimeout(400); } else break; void f; } };
+  o.fermerFeuille = async () => { for (let i = 0; i < 3; i++) { const x = o.pg.locator('[data-vente-arrivee] .n-feuille-croix, .n-feuille-couche .n-feuille-croix').first(); if (await x.isVisible().catch(() => false)) { await x.click().catch(() => {}); await o.pg.waitForTimeout(500); } else break; } };
   return o;
 }
 
@@ -68,7 +77,7 @@ async function passe(nav, { W, theme }) {
   let pg = o.pg;
   const rangee = pg.locator('[data-adist-compte^="vestiaire:"], [data-aj-cle^="vestiaire"]').first();
   await rangee.waitFor({ timeout: 25000 }).catch(() => {});
-  await pg.waitForTimeout(1200); await o.fermerFeuille();
+  await pg.waitForSelector('text=Nouvelle vente', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(600); await o.fermerFeuille();
   const nomRangee = await rangee.innerText().catch(() => '');
   dit(/banc\.vendeur/.test(nomRangee), `${T} C · Mes comptes : la rangée Vestiaire porte le pseudo`, nomRangee);
   await capture(pg, `${k}-1-mes-comptes`);
@@ -108,21 +117,35 @@ async function passe(nav, { W, theme }) {
 
   // ── V · Ventes → En cours : la vente à expédier, son bordereau ─────────
   o = await ouvrir(nav, W, sombre, 'ventes&site=vestiaire'); pg = o.pg;
-  await pg.waitForTimeout(1500); await o.fermerFeuille();
+  // La feuille « Nouvelle vente » de la vente Vestiaire : son bordereau prêt (« Imprimer le bordereau » actif).
+  const feuille = await pg.waitForSelector('text=Nouvelle vente', { timeout: 15000 }).then(() => true).catch(() => false);
+  if (feuille) {
+    await pg.waitForTimeout(900);
+    const imp = await pg.getByRole('button', { name: /Imprimer le bordereau/ }).first().isEnabled().catch(() => false);
+    dit(imp, `${T} V · la feuille « Nouvelle vente » Vestiaire : « Imprimer le bordereau » actif`);
+    await capture(pg, `${k}-4a-nouvelle-vente-bordereau`);
+  }
+  await o.fermerFeuille();
   const enCours = await pg.waitForSelector('text=Article 1', { timeout: 20000 }).then(() => true).catch(() => false);
   dit(enCours, `${T} V · Ventes : la vente Vestiaire en cours est là`);
+  const sans = await pg.evaluate(() => /Sans bordereau/.test(document.body.innerText));
+  dit(enCours && !sans, `${T} V · son bordereau est là (jamais « Sans bordereau »)`);
   await capture(pg, `${k}-4-ventes-en-cours`);
   await o.ctx.close();
 
   // ── A · Achats → l'achat Vestiaire ─────────────────────────────────────
   o = await ouvrir(nav, W, sombre, 'achats'); pg = o.pg;
-  await pg.waitForTimeout(1500); await o.fermerFeuille();
+  await pg.waitForSelector('text=Nouvelle vente', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600); await o.fermerFeuille();
   const a = await pg.waitForSelector('text=Article acheté', { timeout: 20000 }).then(() => true).catch(() => false);
   dit(a, `${T} A · Achats : l'achat Vestiaire est là`, a ? '' : await pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)));
   if (a) {
     const ph = await pg.evaluate(() => [...document.querySelectorAll('img')].some((i) => /produit\/90000001/.test(i.src) && i.complete && i.naturalWidth > 0));
     dit(ph, `${T} A · l'achat porte sa photo`);
+    const code = await pg.evaluate(() => /\b(COMPLETED|CANCELLED|IN_PROGRESS)\b/.test(document.body.innerText));
+    dit(!code, `${T} A · l'état de l'achat est un mot, jamais le code de Vestiaire`);
+    await o.fermerFeuille();
     await pg.locator('text=Article acheté').first().scrollIntoViewIfNeeded().catch(() => {});
+    await pg.waitForTimeout(400);
   }
   await capture(pg, `${k}-5-achats`);
   dit(!o.journal.erreurs.length, `${T} G · aucune erreur JS (ventes, achats)`, o.journal.erreurs.join(' ¦ '));
@@ -130,6 +153,7 @@ async function passe(nav, { W, theme }) {
 }
 
 (async () => {
+  PDF = await pdfInvente();
   await new Promise((okk) => NV.srv.listen(NV.PORT, okk));
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   for (const W of LARGEURS) for (const theme of THEMES) {
