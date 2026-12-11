@@ -78,7 +78,7 @@ const lire = (pg) => pg.evaluate(() => {
     const rond = x.querySelector('[data-vn-choix]');
     const mot = x.querySelector('[data-vn-choix-mot]');
     const br = rond ? rond.getBoundingClientRect() : null;
-    rangs[c] = { rond: !!rond, on: rond ? rond.getAttribute('aria-checked') : null, cible: br ? Math.min(br.width, br.height) : 0, mot: mot ? mot.getAttribute('data-vn-choix-mot') : '',
+    rangs[c] = { rond: !!rond, on: rond ? (rond.querySelector('input[type=checkbox]') && rond.querySelector('input[type=checkbox]').checked ? 'true' : 'false') : null, cible: br ? Math.min(br.width, br.height) : 0, mot: mot ? mot.getAttribute('data-vn-choix-mot') : '',
       limite: x.getAttribute('data-vn-limite') || '', code: x.getAttribute('data-vn-limite-code') || '', texte: x.innerText.replace(/\n/g, ' · ') };
   }
   const plein = document.querySelector('[data-vn-plein]');

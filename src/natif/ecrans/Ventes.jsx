@@ -220,10 +220,11 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
 function RondChoix({ r, g }) {
   const s = rondSelection(r);
   if (!s.rond) return <span className="n-v4-choix n-v4-choix-sans" aria-hidden="true" data-vn-choix-sans={s.raison || ''}/>;
-  return <button type="button" role="checkbox" aria-checked={s.on ? 'true' : 'false'} className={'n-v4-choix' + (s.on ? ' is-on' : '')}
-    aria-label={tr('vv.coche.label', { titre: r.titre || r.num || '' })}
-    onClick={(ev) => { ev.stopPropagation(); if (g && typeof g.basculer === 'function') g.basculer(r.coche.cle); }}
-    data-vn-choix={r.cle} data-vn-choix-on={s.on ? '1' : '0'}><span className="n-v4-choix-rond" aria-hidden="true"/></button>;
+  // Une CASE native (role checkbox, clavier, lecteur d'écran) dessinée en rond : le label entier (44 px) se touche.
+  return <label className={'n-v4-choix' + (s.on ? ' is-on' : '')} data-vn-choix={r.cle} data-vn-choix-on={s.on ? '1' : '0'} onClick={(ev) => ev.stopPropagation()}>
+    <input type="checkbox" className="n-v4-choix-case" checked={s.on} aria-label={tr('vv.coche.label', { titre: r.titre || r.num || '' })}
+      onChange={() => { if (g && typeof g.basculer === 'function') g.basculer(r.coche.cle); }}/>
+    <span className="n-v4-choix-rond" aria-hidden="true"/></label>;
 }
 function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
