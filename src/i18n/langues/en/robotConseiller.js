@@ -23,9 +23,10 @@ export default {
   "other": "{n} parcels to send, the first {quand} at the latest."
  },
  "rc.envoyer.avantSansN": "The first parcel to send must go {quand} at the latest.",
+ "rc.envoyer.sansN": "Parcels are waiting to be shipped.",
  "rc.envoyer.retard": {
   "one": "{n} parcel to send ({r} late).",
-  "other": "{n} parcels to send, {r} of them late."
+  "other": "{n} parcels to send ({r} late)."
  },
  "rc.envoyer.retardSansN": {
   "one": "{n} parcel is late: send it first.",
@@ -40,6 +41,7 @@ export default {
   "other": "{n} parcels to pick up, the first {quand} at the latest."
  },
  "rc.retirer.avantSansN": "The first parcel to pick up waits until {quand} at the latest.",
+ "rc.retirer.sansN": "Parcels are waiting to be picked up.",
  "rc.retirer.urgent": {
   "one": "{n} parcel to pick up ({u} on its last day).",
   "other": "{n} parcels to pick up, {u} on their last day."

@@ -23,6 +23,7 @@ export default {
   "other": "{n} Pakete zu versenden, das erste spätestens {quand}."
  },
  "rc.envoyer.avantSansN": "Das erste Paket muss spätestens {quand} los.",
+ "rc.envoyer.sansN": "Pakete warten auf den Versand.",
  "rc.envoyer.retard": {
   "one": "{n} Paket zu versenden ({r} verspätet).",
   "other": "{n} Pakete zu versenden, davon {r} verspätet."
@@ -40,6 +41,7 @@ export default {
   "other": "{n} Pakete abzuholen, das erste spätestens {quand}."
  },
  "rc.retirer.avantSansN": "Das erste Paket wartet spätestens bis {quand}.",
+ "rc.retirer.sansN": "Pakete warten auf die Abholung.",
  "rc.retirer.urgent": {
   "one": "{n} Paket abzuholen ({u} am letzten Lagertag).",
   "other": "{n} Pakete abzuholen, {u} am letzten Lagertag."

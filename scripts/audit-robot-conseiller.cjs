@@ -68,6 +68,13 @@ async function suite(dossier, dire) {
     ok(ps.etat === 'passu' && ps.liste.length === 0, `${id} · pas su (null) ⇒ aucun conseil, jamais « Tout est à jour »`, ps.etat);
     ok(un(id, undefined, ec).etat === 'encours', `${id} · en cours (undefined) ⇒ en cours`);
   }
+  const FR = (await import(pathToFileURL(path.join(R, 'src', 'i18n', 'langues', 'fr', 'robotConseiller.js')).href)).default;
+  // (banc du 11 déc.) Ma journée écrit TOUS ses nombres : chaque conseil a sa phrase sans nombre, même sans date connue.
+  for (const [id, v] of [['colis-envoyer', { n: 30, enRetard: 0, premier: null }], ['colis-envoyer', { n: 2, enRetard: 0, premier: { jour: jour(1), estimee: true } }], ['colis-retirer', { n: 3, urgents: 0, premier: null }], ...CAS.map((c) => [c[0], c[1]])]) {
+    const c = un(id, v, 'journee', { appareil: 'ordinateur' }).liste[0];
+    ok(!c || !(c.phrase.v && c.phrase.v.n != null) || (c.phraseSansN && c.phraseSansN.cle && !/\{n\}/.test(String(FR[c.phraseSansN.cle] && (FR[c.phraseSansN.cle].other || FR[c.phraseSansN.cle])) ) || (c.phraseSansN && c.phraseSansN.v && c.phraseSansN.v.n !== v.n)),
+      `${id} · une phrase SANS le nombre publié (Ma journée l'écrit déjà)`, c && JSON.stringify(c.phraseSansN));
+  }
   // L'extension : jamais sur un téléphone (il n'en a pas).
   ok(un('extension', 'absente', 'journee', { appareil: 'telephone' }).liste.length === 0, 'extension · aucun conseil sur un téléphone');
   // Une date limite ESTIMÉE n'est jamais dite (§5) : la phrase sans « au plus tard ».

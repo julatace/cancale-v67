@@ -23,6 +23,7 @@ export default {
   "other": "{n} paquetes por enviar, el primero como muy tarde {quand}."
  },
  "rc.envoyer.avantSansN": "El primer paquete sale como muy tarde {quand}.",
+ "rc.envoyer.sansN": "Hay paquetes esperando a ser enviados.",
  "rc.envoyer.retard": {
   "one": "{n} paquete por enviar ({r} con retraso).",
   "other": "{n} paquetes por enviar, {r} con retraso."
@@ -40,6 +41,7 @@ export default {
   "other": "{n} paquetes por recoger, el primero como muy tarde {quand}."
  },
  "rc.retirer.avantSansN": "El primer paquete te espera como muy tarde {quand}.",
+ "rc.retirer.sansN": "Hay paquetes esperando a ser recogidos.",
  "rc.retirer.urgent": {
   "one": "{n} paquete por recoger ({u} en su último día).",
   "other": "{n} paquetes por recoger, {u} en su último día."

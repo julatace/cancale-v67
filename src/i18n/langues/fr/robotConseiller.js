@@ -23,6 +23,7 @@ export default {
   "other": "{n} colis à envoyer, le premier au plus tard {quand}."
  },
  "rc.envoyer.avantSansN": "Le premier colis à envoyer part au plus tard {quand}.",
+ "rc.envoyer.sansN": "Des colis attendent d’être envoyés.",
  "rc.envoyer.retard": {
   "one": "{n} colis à envoyer ({r} en retard).",
   "other": "{n} colis à envoyer, dont {r} en retard."
@@ -40,6 +41,7 @@ export default {
   "other": "{n} colis à retirer, le premier au plus tard {quand}."
  },
  "rc.retirer.avantSansN": "Le premier colis à retirer t’attend au plus tard {quand}.",
+ "rc.retirer.sansN": "Des colis attendent d’être retirés.",
  "rc.retirer.urgent": {
   "one": "{n} colis à retirer ({u} au dernier jour de garde).",
   "other": "{n} colis à retirer, dont {u} au dernier jour de garde."

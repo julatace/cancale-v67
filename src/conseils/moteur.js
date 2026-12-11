@@ -23,6 +23,7 @@
 //     preuve: { n, ouvre: { tab, vue?, onglet?, cible? } }, // le chiffre ouvrable : « 6 annonces » ouvre ces 6-là
 //     ecrans: [...], fait: '…' }
 // ══════════════════════════════════════════════════════════════════════════════
+import { jourParis } from '../dateParis.js';
 
 export const URGENCES = ['presse', 'vend', 'entretien'];
 export const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages'];
@@ -49,8 +50,8 @@ export function interditDe(regle) {
 export const reglesPermises = (regles) => (Array.isArray(regles) ? regles : []).filter((r) => r && typeof r.juger === 'function' && !interditDe(r));
 
 // ── LE JOUR (Paris) ───────────────────────────────────────────────────────────
-const FMT = (() => { try { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (_) { return null; } })();
-export const jourDe = (ts) => { const d = new Date(ts); return FMT ? FMT.format(d) : d.toISOString().slice(0, 10); };
+// La règle du jour de Paris est UNE (src/dateParis.js, `jourParis`) : jamais `toISOString` (UTC).
+export const jourDe = (ts) => jourParis(ts);
 const msJour = (j) => Date.UTC(Number(j.slice(0, 4)), Number(j.slice(5, 7)) - 1, Number(j.slice(8, 10)));
 // 'aujourdhui' · 'demain' · 'passe' · 'date' (le jour lui-même dit à l'écran) — jamais deviné : jour illisible ⇒ null.
 export function quandDe(jour, maintenant) {

@@ -26,13 +26,14 @@ const EXT_ICI = () => {
   dire(); setInterval(dire, 1500);
 };
 
-// La base « rien à faire » : ventes finalisées, pas de bordereau, pas d'achat au point relais, aucun N° en double.
+// La base « rien à faire » : aucune vente (donc aucun prix d'achat qui manque), achats finalisés, pas de bordereau, pas d'achat au point relais, aucun N° en double.
 function baseCalme() {
   const base = B.fabriquer({ comptes: 1 });
-  base.rows = base.rows.filter((r) => !/^email_|_label_/.test(r.id));
+  base.rows = base.rows.filter((r) => !/^email_|_label_|_txn_/.test(r.id));
   for (const r of base.rows) {
     const p = r.data && r.data.payload;
-    if (p && Array.isArray(p.my_orders)) p.my_orders = p.my_orders.map((o) => ({ ...o, status: 'Commande finalisée', transaction_user_status: 'completed' }));
+    if (p && Array.isArray(p.my_orders)) p.my_orders = /_orders_sold$/.test(r.id) ? [] : p.my_orders.map((o) => ({ ...o, status: 'Commande finalisée', transaction_user_status: 'completed' }));
+    if (/_orders_sold$/.test(r.id)) r.data.nItems = 0;
     if (p && p.transaction && p.transaction.status_title) { p.transaction.status = 450; p.transaction.status_title = 'Commande finalisée'; }
   }
   return base;
@@ -74,7 +75,7 @@ const LIRE = () => {
     }
   }
   return { etat: p.dataset.robotEtat, n: p.dataset.robotN || '', conseil: l && l.dataset.robotConseil || '', urgence: l && l.dataset.robotUrgence || '', sansN: l && l.dataset.robotSansN || '', doublon: l && l.dataset.robotDoublon || '',
-    texte: (p.querySelector('.vrm-rc-texte') || p).textContent.trim(), top: Math.round(b.top), haut: Math.round(b.height), cibles, teintes,
+    texte: (p.querySelector('.vrm-rc-texte') || p).textContent.trim(), top: Math.round(b.top), haut: Math.round(b.height), gauche: Math.round(b.left), droite: Math.round(b.right), cibles, teintes,
     lignes: p.querySelectorAll('.vrm-rc-ligne').length };
 };
 // Les décalages de mise en page dont une source est la ligne du robot ou ce qui la suit dans le même écran.
@@ -114,13 +115,13 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
         J.dit(vue, 'R1 · aucune teinte orange/ambre, rouge seulement sur un doublon', couleursOk(r), r ? r.teintes.map((t) => `${t.cls}:${t.k}:${t.hh}°`).join(', ') || 'neutre' : '');
         J.dit(vue, 'R1 · Ma journée ne répète aucun nombre (phrase sans N)', !!r && r.sansN === '1' && !/\d+\s+colis/.test(r.texte), r && r.texte);
         await capture(pg, `${vue}-1-presse-journee`);
-        const plus = pg.locator('[data-robot-autres]').first();
-        if (await plus.count()) { await plus.click(); await pg.waitForTimeout(400); const ouv = await pg.evaluate(LIRE); J.dit(vue, 'R1 · « +N » montre les autres conseils', ouv && ouv.lignes > 1, `${ouv && ouv.lignes} lignes`); if (vue === 'ordi' || vue === 'tel') await capture(pg, `${vue}-1b-presse-autres`); await plus.click().catch(() => {}); }
         const sh = await pg.evaluate(() => ({ s: window.__rcShifts, h: window.__rcHauteurs }));
         const duRobot = sh.s.filter((x) => x.duRobot || x.sous).reduce((a, x) => a + x.v, 0);
-        const hauteurs = [...new Set(sh.h.filter((x) => x.e !== 'conseils' || true).map((x) => x.h))];
         J.dit(vue, 'R6 · aucun layout-shift venu du robot ni de ce qui le suit', duRobot === 0, `CLS robot ${duRobot.toFixed(4)} · ${sh.s.length} décalages en tout`);
-        J.dit(vue, 'R6 · la place garde sa hauteur (réservée → chargée)', hauteurs.length === 1 || sh.h.every((x) => x.h === sh.h[0].h || x.e === 'conseils' && false), sh.h.map((x) => `${x.e}:${x.h}`).join(' → '));
+        J.dit(vue, 'R6 · la place garde sa hauteur (réservée → chargée)', sh.h.length > 0 && sh.h.every((x) => x.h === sh.h[0].h), sh.h.map((x) => `${x.e}:${x.h}`).join(' → '));
+        if (/^tel/.test(vue)) J.dit(vue, 'R6 · au téléphone, dans la gouttière de 22 px', !!r && r.gauche >= 22 && r.droite <= 390 - 22, r && `${r.gauche} → ${r.droite}`);
+        const plus = pg.locator('[data-robot-autres]').first();
+        if (await plus.count()) { await plus.click(); await pg.waitForTimeout(400); const ouv = await pg.evaluate(LIRE); J.dit(vue, 'R1 · « +N » montre les autres conseils', ouv && ouv.lignes > 1, `${ouv && ouv.lignes} lignes`); if (vue === 'ordi' || vue === 'tel') await capture(pg, `${vue}-1b-presse-autres`); await plus.click().catch(() => {}); }
         // R2 · Ventes
         await B.aller(pg, 'ventes', 4000); await attendreRobot(pg, 8000); await pg.waitForTimeout(1500);
         const v = await pg.evaluate(LIRE);

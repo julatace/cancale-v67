@@ -23,6 +23,7 @@ export default {
   "other": "{n} pacchi da spedire, il primo al più tardi {quand}."
  },
  "rc.envoyer.avantSansN": "Il primo pacco parte al più tardi {quand}.",
+ "rc.envoyer.sansN": "Ci sono pacchi da spedire.",
  "rc.envoyer.retard": {
   "one": "{n} pacco da spedire ({r} in ritardo).",
   "other": "{n} pacchi da spedire, {r} in ritardo."
@@ -40,6 +41,7 @@ export default {
   "other": "{n} pacchi da ritirare, il primo al più tardi {quand}."
  },
  "rc.retirer.avantSansN": "Il primo pacco ti aspetta al più tardi {quand}.",
+ "rc.retirer.sansN": "Ci sono pacchi da ritirare.",
  "rc.retirer.urgent": {
   "one": "{n} pacco da ritirare ({u} all'ultimo giorno di giacenza).",
   "other": "{n} pacchi da ritirare, {u} all'ultimo giorno di giacenza."
