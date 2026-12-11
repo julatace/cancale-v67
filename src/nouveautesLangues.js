@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'colis-recu-acheteur': {
+    en: ['Parcel received by the buyer: VRM knows', 'Vinted’s e-mail takes the sale out of “To send”.'],
+    es: ['Paquete recibido por el comprador: VRM lo sabe', 'El e-mail de Vinted saca la venta de «Por enviar».'],
+    it: ['Pacco ricevuto dall’acquirente: VRM lo sa', 'L’e-mail di Vinted toglie la vendita da «Da spedire».'],
+    de: ['Paket vom Käufer erhalten: VRM weiß es', 'Die E-Mail von Vinted nimmt den Verkauf aus „Zu versenden“.'],
+  },
   'stock-400-v4': {
     en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],
     es: ['Stock: un N.º duplicado rodeado de rojo', 'La lupa dice cuántos artículos encuentra y los muestra todos.'],
