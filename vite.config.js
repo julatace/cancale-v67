@@ -132,6 +132,7 @@ const francaisDiffere = () => {
   const APP = resoudreChemin(RACINE, 'src/App.jsx');
   const INDEX = resoudreChemin(RACINE, 'src/i18n/index.js');
   const BASE = '\0vrm-fr-demarrage';
+  const PART = '\0vrm-fr-part:';   // (11 déc., budget-stable) la part du reste d'une entrée à la demande
   let a = null;
   return {
     name: 'vrm-francais-differe',
@@ -145,11 +146,15 @@ const francaisDiffere = () => {
       const COMPTA = resoudreChemin(RACINE, 'src/ecrans/Comptabilite.jsx');
       const S = process.env.VRM_SANS_SECTIONS === '1' ? null : exiger('./scripts/_sections-differees.cjs');
       const rs = S ? S.decouperUneFois(RACINE, COMPTA, readFileSync(COMPTA, 'utf8')) : null;
-      a = F.analyser(RACINE, dico, rs && rs.faites.length ? { [COMPTA]: rs.code } : undefined);
+      // (11 déc., budget-stable) les sections livrées sont aussi des sources d'entrées (ce qu'elles demandent à la demande)
+      const morceauxTextes = {};
+      if (rs && rs.faites.length) for (const [f, c] of Object.entries(rs.morceaux)) morceauxTextes[join(rs.dirMorceau, f)] = c;
+      a = F.analyser(RACINE, dico, rs && rs.faites.length ? { [COMPTA]: rs.code, ...morceauxTextes } : undefined, Object.keys(morceauxTextes));
       francaisSections.clear();
-      if (rs && rs.faites.length) for (const [f, d] of Object.entries(S.francaisDesMorceaux(RACINE, rs, dico, a.base))) francaisSections.set(f, d);
+      if (rs && rs.faites.length) for (const [f, d] of Object.entries(S.francaisDesMorceaux(RACINE, rs, dico, a.base, a.demarrage))) francaisSections.set(f, d);
     },
     async resolveId(source, importer) {
+      if (a && source.startsWith(PART)) return source;
       if (!a || !importer || resoudreChemin(importer.split('?')[0]) !== APP) return null;
       const r = await this.resolve(source, importer, { skipSelf: true });
       return r && r.id === FR ? BASE : null;
@@ -158,11 +163,15 @@ const francaisDiffere = () => {
       if (!a) return null;
       if (id === BASE) return 'export default ' + JSON.stringify(a.base) + ';\n';
       if (id === RESTE) return 'import { ajouterSourceDifferee } from ' + JSON.stringify(INDEX) + ';\najouterSourceDifferee(' + JSON.stringify(a.reste) + ');\nexport default true;\n';
+      // (11 déc., budget-stable) la part d'une entrée : posée comme celle d'une section (le filet reste armé)
+      if (id.startsWith(PART)) { const d = a.parEntree && a.parEntree.get(id.slice(PART.length)); return 'import { ajouterSourceSection } from ' + JSON.stringify(INDEX) + ';\najouterSourceSection(' + JSON.stringify(d || {}) + ');\nexport default true;\n'; }
       return null;
     },
     transform(code, id) {
-      if (!a || !a.injecter.has(id.split('?')[0])) return null;
-      return { code: 'import ' + JSON.stringify(RESTE) + ';\n' + code, map: null };
+      const f = id.split('?')[0];
+      if (!a || !a.injecter.has(f)) return null;
+      // importée EN PREMIER : elle s'évalue avant les imports de l'entrée (qui peuvent lire une clé en s'évaluant)
+      return { code: 'import ' + JSON.stringify(a.parEntree && a.parEntree.has(f) ? PART + f : RESTE) + ';\n' + code, map: null };
     },
   };
 };

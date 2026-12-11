@@ -127,14 +127,20 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const tel = sansCommentaires(lire('src/natif/ecrans/VentesTableau.jsx') || '');
   const iTel = tel.indexOf('export function VentesListeTel(');
   const corpsTel = iTel >= 0 ? tel.slice(iTel, tel.indexOf('\nexport function ', iTel + 10)) : '';
-  const pose = /className="vrm-toutes-ligne"[^>]*\{\.\.\.ficheToutes\(l\)\}/.test(corpsV)
+  // (10 déc., bugs iPhone) Au téléphone, la rangée v4 `RangeeToutesV4` (les mêmes rangées que les autres cases) : chaque appel lui
+  // passe `ficheToutes(l)` et `ouvrirToutes` ; elle pose `attrs` sur la rangée et ouvre par `onOuvrir(l)`.
+  const appelsV4 = [...corpsV.matchAll(/<RangeeToutesV4\b/g)].map((m) => corpsV.slice(m.index, m.index + 400));
+  const rangeeV4 = (() => { const i = a.indexOf('function RangeeToutesV4('); return i >= 0 ? a.slice(i, a.indexOf('\n}', i)) : ''; })();
+  const poseV4 = appelsV4.length > 0 && appelsV4.every((t) => /onOuvrir=\{ouvrirToutes\}/.test(t) && /attrs=\{\{ \.\.\.ficheToutes\(l\)/.test(t))
+    && /onClick=\{\(\) => onOuvrir\(l\)\}/.test(rangeeV4) && /\.\.\.\(attrs \|\| \{\}\)/.test(rangeeV4);
+  const pose = poseV4 || /className="vrm-toutes-ligne"[^>]*\{\.\.\.ficheToutes\(l\)\}/.test(corpsV)
     || (appelsTel.length > 0 && appelsTel.every((t) => /attrsDe=\{\(l\) => (?:ficheToutes\(l\)|\(\{ \.\.\.ficheToutes\(l\))/.test(t) && /onOuvrir=\{ouvrirToutes\}/.test(t))
       && /attrs=\{\{[^\n]*\.\.\.attrsDe\(l\) \}\}/.test(corpsTel) && /onClick=\{onOuvrir \? \(\) => onOuvrir\(l\) : null\}/.test(corpsTel));
   dit(def && pose, 'V1 la ligne Vinted porte l’identité de SA vente (`attrsFicheLigne`, contexte vente, n° de transaction) — jamais le titre', `définie ${def} · posée ${pose}`);
   dit(/onClick=\{\(\) => \{ if \(!ficheToutes\(l\)\['data-fiche-ligne'\]\) onOuvrir\(l\); \}\}/.test(corpsV)
     // (29 nov., finitions-29) Leboncoin, eBay et Vestiaire ouvrent maintenant LEUR fiche (`setVenteEbay`, src/App.jsx
     // `VentesToutes`) : avant, leur toucher ne faisait rien. La règle jugée reste : une vente Vinted ouvre SA fiche et s'arrête là.
-    || (appelsTel.length > 0 && /const ouvrirToutes = \(l\) => \{ const a = ficheToutes\(l\); if \(a\['data-fiche-ligne'\]\) \{[^\n]*ouvrirLigne\(x\); return; \}[\s\S]{0,400}?onOuvrir\(l\); \};/.test(corpsV)), 'V2 le toucher d’une vente Vinted ouvre SA fiche et ne redessine plus l’écran Vinted (Leboncoin, Vestiaire, eBay : leur fiche, 29 nov.)');
+    || ((appelsTel.length > 0 || appelsV4.length > 0) && /const ouvrirToutes = \(l\) => \{ const a = ficheToutes\(l\); if \(a\['data-fiche-ligne'\]\) \{[^\n]*ouvrirLigne\(x\); return; \}[\s\S]{0,400}?onOuvrir\(l\); \};/.test(corpsV)), 'V2 le toucher d’une vente Vinted ouvre SA fiche et ne redessine plus l’écran Vinted (Leboncoin, Vestiaire, eBay : leur fiche, 29 nov.)');
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\naudit-gestes-fluides : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

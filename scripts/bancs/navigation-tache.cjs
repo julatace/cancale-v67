@@ -223,7 +223,7 @@ const terminees = async (pg, tel) => {
 };
 const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente]')].filter((r) => r.getClientRects().length).map((r) => ({
   site: r.getAttribute('data-toutes-vente'), id: r.getAttribute('data-toutes-id'), texte: r.innerText || '',
-  num: (r.querySelector('.n-plaque-numero') || { textContent: '' }).textContent.trim() })));
+  num: (r.querySelector('.n-plaque-numero, [data-vn-plaque]') || { textContent: '' }).textContent.trim() })));   // (10 déc.) la rangée v4 : la plaque `data-vn-plaque`
 
 (async () => {
   await new Promise((res) => srv.listen(PORT, res));
@@ -326,7 +326,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         await pg.waitForTimeout(600);
         await capture(pg, `ventes-toutes-${tel ? 'tel' : 'ordi'}`);
         const rows = await lignesToutes(pg);
-        const memes = rows.filter((r) => r.texte.includes(MEME_TITRE));
+        // (10 déc.) La rangée v4 du téléphone écrit la taille à part (`titreTaille`, comme Ventes) : le titre SANS « taille 42 » suffit à les trouver.
+        const memes = rows.filter((r) => r.texte.includes(MEME_TITRE.replace(/ taille \d+$/, '')));
         const parSite = rows.reduce((m, r) => { m[r.site] = (m[r.site] || 0) + 1; return m; }, {});
         const ids = rows.map((r) => r.site + ':' + r.id);
         dit(ok && memes.length === 2 && memes.some((r) => r.site === 'vinted' && r.id === '7001') && memes.some((r) => r.site === 'leboncoin' && r.id === 'lbc-tx-1'), 'D. deux paires au même titre sur deux sites = DEUX lignes, chacune sous son site', JSON.stringify(memes.map((r) => r.site + ':' + r.id)));
