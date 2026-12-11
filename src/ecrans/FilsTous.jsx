@@ -87,7 +87,7 @@ function useAutresSites() {
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_messages&select=conversations:data->conversations`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at,chemin:data->>chemin`),
-      // (11 déc., vestiaire-tout) Le PSEUDO public des comptes Vestiaire (extension 5.604) : le groupe dit « Vestiaire · pseudo ».
+      // (11 déc., vestiaire-tout) Le PSEUDO public des comptes Vestiaire (extension 5.608) : le groupe dit « Vestiaire · pseudo ».
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.profils_sites&select=v:data->vestiaire`).catch(() => null),
       // (11 déc., vestiaire-egalite) La photo et le pseudo des personnes, par identifiant (extension 5.610) ; ratée ⇒ aucune (initiales).
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_personnes&select=p:data->personnes`).catch(() => null),

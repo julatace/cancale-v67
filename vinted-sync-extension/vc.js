@@ -61,7 +61,7 @@
           etat: String((x && x.etat) || '').slice(0, 40), date: String((x && x.date) || '').slice(0, 30),
           montant: x && x.montant && isFinite(Number(x.montant.valeur)) ? { valeur: Number(x.montant.valeur), devise: String(x.montant.devise || '').slice(0, 3), cle: String(x.montant.cle || '').slice(0, 60) } : null,
           suivi: String((x && x.suivi) || '').slice(0, 40), transporteur: String((x && x.transporteur) || '').slice(0, 30),
-          photo: x && /^https:\/\/images\.vestiairecollective\.com\/[^\s"'<>\\]{1,300}$/i.test(String(x.photo || '')) ? String(x.photo) : '' }));   // 5.604
+          photo: x && /^https:\/\/images\.vestiairecollective\.com\/[^\s"'<>\\]{1,300}$/i.test(String(x.photo || '')) ? String(x.photo) : '' }));   // 5.608
     return Object.assign({ achats, offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, page: String(d.page || '').slice(0, 160), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
   };
   // ── 5.459 (28 nov.) : J'AIME VESTIAIRE — lire la cloche, écrire à UNE personne (ordre du fond, sur SON clic).
@@ -215,7 +215,7 @@
       }
       // 5.586 : la photo de profil du compte de CET onglet (son adresse seule, sous images.vestiairecollective.com/profil/).
       if (d.kind === 'vcavatar') {
-        // 5.604 : une photo redimensionnée (…/profil/…) et le PSEUDO public du compte (`nom`) ; l'un ou l'autre suffit.
+        // 5.608 : une photo redimensionnée (…/profil/…) et le PSEUDO public du compte (`nom`) ; l'un ou l'autre suffit.
         const id = String(d.id || ''), url0 = String(d.url || ''), nom0 = String(d.nom || '').trim();
         const url = /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(url0) ? url0 : '';
         const nom = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(nom0) ? nom0 : '';

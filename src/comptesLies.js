@@ -81,7 +81,7 @@ export function comptesLbcLies(accounts, lectures, ouvert = '') {
 
 // ── VESTIAIRE ── l'identifiant seul ; « non identifié » quand une capture existe
 // sans compte relevé (c'est le cas chez lui le 3 nov. : `vc_session` jamais écrit).
-// (11 déc., vestiaire-tout) `profils` : `profils_sites.vestiaire` projetée — le PSEUDO public lu par l'extension 5.604
+// (11 déc., vestiaire-tout) `profils` : `profils_sites.vestiaire` projetée — le PSEUDO public lu par l'extension 5.608
 // (`{ [id]: { nom } }`) devient le nom du compte ; sans pseudo lu, rien n'est deviné (« n° … » par `nomCompteLie`).
 export function comptesVcLies(session, { captures = [], sansCompte = false, profils = null } = {}, ouvert = '') {
   const s = session && typeof session === 'object' ? session : {};

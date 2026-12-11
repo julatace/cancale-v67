@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC « VESTIAIRE : TOUT VOIR » (11 déc., ext. 5.604.0)
+//  BANC « VESTIAIRE : TOUT VOIR » (11 déc., ext. 5.608.0)
 //  Julien : « quand je suis connecté sur Vestiaire, absolument tout voir » — le compte (pseudo, photo, infos), les messages,
 //  les offres, les ventes (en cours, annulées) et leurs bordereaux, les achats. L'app ENTIÈRE (dist/, harnais du banc
 //  `nouveau-vendeur`), base servie ici à la forme réelle (projections `select=`), valeurs INVENTÉES (dépôt public).
