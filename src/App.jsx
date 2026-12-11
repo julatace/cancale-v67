@@ -21039,6 +21039,8 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
   // à son étape ; fini mais une PREUVE manque encore (extension, première lecture) : la même carte, à cette étape.
   const pn = lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null));
   if (pn && !exempleActif()) {
+    // (11 déc., accueil-vendeurs) Écarté (« Plus tard ») : plus de carte non plus — il se reprend dans Réglages → Bien démarrer.
+    if (!pn.fini && pn.plusTard) return sinon;
     if (!pn.fini) return <><CarteParcoursNouveau pos={pn}/>{sinon}</>;
     const manque = etat && !etat.fini && etat.courante ? (etat.courante === 'extension' ? 'extension' : etat.courante === 'compte' ? null : 'comptes') : null;
     return <>{manque ? <CarteParcoursNouveau pos={{ ...pn, etape: manque }}/> : null}{sinon}</>;
