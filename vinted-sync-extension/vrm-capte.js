@@ -346,7 +346,7 @@
     :host{all:initial}
     *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
     .pile{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(400px,calc(100vw - 24px));pointer-events:none}
-    .carte{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:22px;background:rgba(11,11,13,.96);color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.32);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);touch-action:pan-y}
+    .carte{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:22px;background:rgba(11,11,13,.96);color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.32);touch-action:pan-y}
     .carte[data-retour="ok"]{align-items:center}
     .tete{flex:none;width:34px;height:34px;display:block;overflow:visible}
     [data-humeur]{flex:none;width:34px;height:34px;display:block}

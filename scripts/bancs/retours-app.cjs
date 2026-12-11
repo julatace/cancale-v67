@@ -76,8 +76,8 @@ const LIRE = () => {
   return { dialogue: d ? { etat: d.getAttribute('data-retour-etat'), titre: (d.querySelector('[data-v4d-titre]') || {}).textContent || '', texte: (d.querySelector('[data-v4d-texte]') || {}).textContent || '',
     geste: (d.querySelector('[data-retour-geste]') || {}).textContent || '', cleGeste: (d.querySelector('[data-retour-geste]') || { getAttribute: () => '' }).getAttribute('data-retour-geste'),
     robot: (d.querySelector('[data-robot-attitude]') || { getAttribute: () => '' }).getAttribute('data-robot-attitude'), secondaire: (d.querySelector('[data-v4d-secondaire]') || {}).textContent || '' } : null,
-    ok: o ? { texte: o.textContent, robot: (o.querySelector('[data-robot-attitude]') || { getAttribute: () => '' }).getAttribute('data-robot-attitude') } : null,
-    montres: (document.querySelector('[data-montres]') || {}).textContent || '', commande: ph ? ph.textContent : null, aRetour: (document.querySelector('[data-banc-commande]') || { getAttribute: () => '' }).getAttribute('data-a-retour') };
+    ok: o ? { texte: o.textContent.replace(/\s/g, ' '), robot: (o.querySelector('[data-robot-attitude]') || { getAttribute: () => '' }).getAttribute('data-robot-attitude') } : null,
+    montres: (document.querySelector('[data-montres]') || {}).textContent || '', commande: ph ? ph.textContent.replace(/\s/g, ' ') : null, aRetour: (document.querySelector('[data-banc-commande]') || { getAttribute: () => '' }).getAttribute('data-a-retour') };
 };
 async function attendre(pg, cond, max = 6000) {
   const fin = Date.now() + max; let e = null;
