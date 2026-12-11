@@ -794,10 +794,11 @@ SORTES.retrait = (d, T, ctx) => {
   const fait = `📍 ${d.etat === 'demain' ? W.demain : W.dernier}`;
   const morceaux = [quand, espaces(d.lieu).slice(0, 45), code ? W.code(code) : '', d.suivi ? W.numero(nom, espaces(d.suivi).slice(0, 30)) : ''].filter(Boolean);
   // Le titre tient en 40 caractères : un article trop long descend dans le corps, ENTIER (jamais coupé), devant
-  // si tout tient en 90, sinon après le quand, le point et le code (la règle de `arrivee`).
+  // si tout tient en 90, sinon EN DERNIER : le quand, le point, le code et le n° (l'identité du colis) passent avant
+  // lui, seul l'article peut être coupé à 90 (11 déc., train des oubliés : audit-suivi-colis, la veille).
   if (`${fait} · ${quoi}`.length > TITRE_MAX) {
     const devant = [quoi, ...morceaux].join(' · ');
-    return { title: fait, body: devant.length <= CORPS_MAX ? devant : [...morceaux.slice(0, 3), quoi, ...morceaux.slice(3)].join(' · '), ligne: quoi };
+    return { title: fait, body: devant.length <= CORPS_MAX ? devant : [...morceaux, quoi].join(' · '), ligne: quoi };
   }
   return { title: `${fait} · ${quoi}`, body: morceaux.join(' · '), ligne: quoi };
 };

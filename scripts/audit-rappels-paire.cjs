@@ -226,7 +226,9 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
       'un n° relié à DEUX achats : personne (mieux vaut un blanc qu’un faux)', d4.title);
     // (7 déc., lot notifs-serveur) Le titre tient en 40 caractères (rédaction dans la langue du compte) : un article trop
     // long descend ENTIER dans le corps — c'est toujours l'article de CE colis qui est dit.
-    dit(/Dernier jour( · Titre écrit dans l’e-mail)?$/.test(d6.title || '') && `${d6.title} · ${d6.body}`.includes('Titre écrit dans l’e-mail'), 'pas d’achat relié : l’article écrit dans l’e-mail de CE colis', `${d6.title} | ${d6.body}`);
+    // (11 déc., train des oubliés) Quand tout ne tient pas en 90, le point, le code et le n° (l'identité, audit-suivi-colis)
+    // passent avant l'article : il peut être coupé à la fin du corps, mais c'est SON début qui est dit, après le n°.
+    dit(/Dernier jour( · Titre écrit dans l’e-mail)?$/.test(d6.title || '') && (`${d6.title} · ${d6.body}`.includes('Titre écrit dans l’e-mail') || /n°40000006 · Titre…?$|n°40000006 · Titre écrit/.test(d6.body || '')) && (d6.body || '').length <= 90, 'pas d’achat relié : l’article écrit dans l’e-mail de CE colis', `${d6.title} | ${d6.body}`);
     // (1er déc., lot sonde-captures) La sonde des captures (cron, tous comptes) lit AUSSI ces lignes, en scalaires seuls
     // (`cap:meta->>capturedAt`) : elle n'est pas la lecture des achats d'un vendeur — jugée à part, jamais `select=data`.
     const SONDE = /select=id,owner,updated_at,cap:meta->>capturedAt/;
