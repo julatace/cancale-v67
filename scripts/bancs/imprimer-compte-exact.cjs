@@ -194,6 +194,17 @@ const recouvert = (pg, sel) => pg.evaluate((s) => {
   for (const [x, y] of pts) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) out.push(e ? (e.tagName.toLowerCase() + '.' + String(e.className || '').trim().split(/\s+/).slice(0, 2).join('.') + (e.closest('[role="status"]') ? '[status]' : '')) : '(hors écran)'); }
   return [...new Set(out)];
 }, sel);
+// (11 déc.) Une pastille d'état (« 15 changements en attente », `role=status`, fixe) visible pendant que l'aperçu est ouvert :
+// au point de son centre, c'est l'aperçu (ou son voile) qu'on doit toucher, jamais la pastille. Rend ce qui est dessus.
+const pastilleDevant = (pg) => pg.evaluate(() => {
+  const out = [];
+  for (const p of document.querySelectorAll('.n-v4-pastille, .vrm-maj')) {
+    const r = p.getBoundingClientRect(); if (!r.width || getComputedStyle(p).visibility === 'hidden') continue;
+    const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (e && (e === p || p.contains(e))) out.push(p.className + ' « ' + p.textContent.trim().slice(0, 40) + ' »');
+  }
+  return out;
+});
 const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Number(m[1]) : null; };
 (async () => {
   let b;
@@ -244,6 +255,7 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         const ap = await pg.waitForSelector('[data-impr-apercu="pret"] [data-impr-apercu-imprimer]:not([disabled])', { timeout: 60000 }).then(() => true).catch(() => false);
         // (11 déc.) Un clic refusé DIT ce qui recouvre le bouton (l'élément au point du clic, `inert`, désactivé) — en CI on
         // ne voyait que « visible, enabled and stable - s… ».
+        if (ap) { const pd = await pastilleDevant(pg); dit(!pd.length, `${nom} : C4 l’aperçu ouvert passe devant la pastille d’état (elle ne prend pas le doigt)`, JSON.stringify(pd)); }
         if (ap) { const rc = await recouvert(pg, '[data-impr-apercu-imprimer]'); dit(!rc.length, `${nom} : C4 « Imprimer » de l’aperçu se touche partout (rien posé dessus)`, JSON.stringify(rc)); }
         if (ap) { try { await pg.click('[data-impr-apercu-imprimer]', { timeout: 30000 }); } catch (e) { await shot(pg, `${nom}-clic-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, '[data-impr-apercu-imprimer]'))); } }
         await pg.waitForSelector('[data-visionneuse-pdf="pret"]', { timeout: 30000 }).catch(() => {});
@@ -300,6 +312,8 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
           dit(ap, `${nom} : C9 l’aperçu s’ouvre prêt après le toucher de Ma journée`);
           if (!ap) { await shot(pg, `${nom}-c9-sans-apercu`); return; }
           await shot(pg, `${nom}-c9-apercu`);
+          const pd = await pastilleDevant(pg);
+          dit(!pd.length, `${nom} : C9 l’aperçu ouvert passe devant la pastille d’état`, JSON.stringify(pd));
           const rc = await recouvert(pg, '[data-impr-apercu-imprimer]');
           dit(!rc.length, `${nom} : C9 « Imprimer » de l’aperçu se touche partout (rien posé dessus)`, JSON.stringify(rc));
           const bi = pg.locator('[data-impr-apercu-imprimer]').filter({ visible: true }).first();
