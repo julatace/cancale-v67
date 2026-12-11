@@ -197,10 +197,13 @@ export function ListeGroupee({ titre = '', action = null, plate = false, classNa
 // UNE LIGNE DE LISTE. `image` : la vignette (48, rayon 11) ; `icone` : l'icône de 15 (rangée de 50) ; `valeur` : le prix
 // ou le compte à droite ; `fin` : 'chevron' (le « › » de la v3) ou un nœud (la coche ronde d'À retirer).
 // `attrsCorps` : posés sur la partie qui se touche (le <button>) — un repère de geste (« data-section ») désigne le bouton, pas la rangée.
-export function LigneListe({ image = null, icone = null, titre = '', sous = null, valeur = null, fin = null, onClick = null, className = '', attrs = null, attrsCorps = null, children }) {
+// `debut` (11 déc., choisir-bordereaux) : un nœud À GAUCHE, hors de la partie qui se touche (le rond de sélection d'« À envoyer » :
+// son propre bouton, jamais un bouton dans un bouton).
+export function LigneListe({ image = null, icone = null, titre = '', sous = null, valeur = null, fin = null, debut = null, onClick = null, className = '', attrs = null, attrsCorps = null, children }) {
   const Corps = onClick ? 'button' : 'div';
   return (
-    <div className={cx('n-v3-ligne', icone && !image && 'n-v3-ligne-icone', className)} role="listitem" {...(attrs || {})}>
+    <div className={cx('n-v3-ligne', icone && !image && 'n-v3-ligne-icone', debut && 'n-v3-ligne-debut', className)} role="listitem" {...(attrs || {})}>
+      {debut}
       <Corps type={onClick ? 'button' : undefined} className="n-v3-ligne-corps" onClick={onClick || undefined} {...(attrsCorps || {})}>
         {image ? <span className="n-v3-vignette">{image}</span> : null}
         {icone && !image ? <span className="n-v3-ligne-ic" aria-hidden="true">{icone}</span> : null}
