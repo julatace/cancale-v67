@@ -161,13 +161,23 @@ export async function republierDansApp(annonces, confirmer) {
 
 // (24 nov., lot agir-tout) UN geste par annonce, en série, chacun par la porte au nom du compte de SON annonce.
 // `liste` : [{ site, compte, id, args, num?, avant? }]. Rend { n, refusees, deja, verdict } (verdict du premier refus).
+// (11 déc., recherche-historique) + `parArticle` : l'issue de CHAQUE article ({ cle, ...issue de `envoyerGeste` }), dans
+// l'ordre — l'écran la suit article par article (`IssueOuSuivi` : « fait » seulement relu par l'extension, refusé + raison,
+// pas sûr). `cle` : celle que l'appelant a donnée (sinon site:compte:id). Chaque article passe par `envoyerGeste`, donc
+// par la porte : aucun n'est déposé sans elle.
+export const cleArticleSerie = (a) => String(a && a.cle != null ? a.cle : [a && a.site || 'vinted', a && a.compte, a && a.id].join(':'));
 export async function envoyerSerie(geste, distGeste, liste) {
   let n = 0, refusees = 0, deja = 0, verdict = null;
+  const parArticle = [];
+  // §3 : une suppression ne part JAMAIS en série (son clic, une annonce à la fois) — rien n'est déposé (la même liste que
+  // `GESTES_JAMAIS_EN_SERIE`, src/agir/issueSerie.js, gardée ici en clair : porte.js est au démarrage).
+  if (geste === 'supprimer' || distGeste === 'supprimer') return { n: 0, refusees: (Array.isArray(liste) ? liste : []).length, deja: 0, verdict: null, parArticle: (Array.isArray(liste) ? liste : []).map((a) => ({ cle: cleArticleSerie(a), ok: false, raison: 'jamais-en-serie' })) };
   for (const a of Array.isArray(liste) ? liste : []) {
     const r = await envoyerGeste({ site: a.site || 'vinted', compte: String(a.compte || ''), geste, distGeste, args: a.args, num: a.num || '', avant: a.avant == null ? null : a.avant });
+    parArticle.push({ cle: cleArticleSerie(a), ...r });
     if (r.ok) n++; else if (r.raison === 'deja') deja++; else { refusees++; if (!verdict && r.verdict) verdict = r.verdict; }
   }
-  return { n, refusees, deja, verdict };
+  return { n, refusees, deja, verdict, parArticle };
 }
 
 // (24 nov., lot agir-tout) UN geste lancé d'un écran qui avait le panneau : la FILE si la porte le permet pour CE compte

@@ -12,7 +12,8 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Bouton } from '../natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerGeste } from './porte.js';
-import { texteRaison } from './Agir.jsx';
+import { texteRaison, IssueOuSuivi } from './Agir.jsx';
+import { bilanSerie } from './issueSerie.js';   // (11 déc., recherche-historique) l'issue de CHAQUE article, « fait » seulement relu
 import { CHAMPS_EDITION, ACTIONS_EDITION, appliquerATout, changementsDe, lireFichesModif, lireGrilles, TITRE_MAX, DESCRIPTION_MAX } from '../modifierAnnonces.js';
 
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
@@ -51,6 +52,7 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
   const [texte, setTexte] = React.useState('');
   const [enCours, setEnCours] = React.useState(false);
   const [issue, setIssue] = React.useState(null);
+  const [vues, setVues] = React.useState({});
   const lignes = l.map((a) => {
     const k = cleA(a), f = fiches && fiches[String(a.id)];
     const grille = f && f.catalogId ? grilles[f.catalogId] || null : null;
@@ -67,12 +69,14 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
     if (!partent.length || enCours) return;
     setEnCours(true);
     let n = 0, refus = 0, deja = 0, verdict = null;
+    const parArticle = [];
     for (const x of partent) {
       const args = { id: String(x.a.id), prixAvant: Number(x.a.prix), ...x.ch.args };
       const r = await envoyerGeste({ site: 'vinted', compte: String(x.a.uid), geste: 'modifier', distGeste: 'modifier', args, confirme: true, num: x.a.numero || '' });
+      parArticle.push({ cle: x.k, ...r });
       if (r.ok) n++; else if (r.raison === 'deja') deja++; else { refus++; if (!verdict && r.verdict) verdict = r.verdict; }
     }
-    setEnCours(false); setIssue({ n, refus, deja, verdict });
+    setEnCours(false); setIssue({ n, refus, deja, verdict, parArticle });
   };
   const sansPrix = lignes.filter((x) => !(Number(x.a.prix) > 0)).length;
   const raison = fautes.length ? tr('modif.faute', { n: fautes.length }) : !partent.length ? tr('modif.rien') : '';
@@ -82,6 +86,7 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
     <Feuille ouverte onFermer={onFermer} detente="pleine" titre={tr('modif.titre')} attrs={{ 'data-modif-annonces': l.length }}
       pied={issue ? <div style={{ display: 'grid', gap: 8 }}>
           <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" data-modif-issue={issue.n}>{issue.n ? tr('modif.parti', { n: issue.n }) : issue.deja ? tr('agir.envoi.deja') : texteRaison(issue.verdict) || tr('agir.envoi.base')}</p>
+          {(() => { const b = bilanSerie(issue.parArticle, vues); return <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" aria-live="polite" data-rh-bilan="" data-rh-fait={b.fait} data-rh-refuse={b.refuse} data-rh-attente={b.attente} data-rh-passu={b.passu}>{tr('rh.serie.bilan', { fait: String(b.fait), refuse: String(b.refuse), attente: String(b.attente + b.passu) })}</p>; })()}
           <Bouton variante="plein" onClick={onFermer} attrs={{ 'data-modif-fini': '' }}>{tr('modif.fini')}</Bouton>
         </div>
         : <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start' }} data-modif-pied="">
@@ -129,6 +134,8 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
               {ch.args.taille != null ? <div>{tr('modif.taille')} : {((grille || []).find((o) => String(o.id) === String(ini.taille)) || {}).t || '—'} → {((grille || []).find((o) => Number(o.id) === ch.args.taille) || {}).t}</div> : null}
             </div> : null}
             {ch.erreur ? <div role="alert" style={{ fontSize: 13 }} data-modif-faute={ch.erreur}>{tr('modif.faute.' + ch.erreur)}</div> : null}
+            {(() => { const d = issue && issue.parArticle ? issue.parArticle.find((x) => x.cle === k) : null;
+              return d ? <div data-rh-article={k}><IssueOuSuivi issue={d} onVue={(vu) => setVues((o) => (o[k] === vu ? o : { ...o, [k]: vu }))}/></div> : null; })()}
           </div>
         ))}
       </div>
