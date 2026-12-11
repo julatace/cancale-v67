@@ -1708,7 +1708,8 @@ import "./styles-emballage.css";
 // (9 nov., lot AD) Préparer mes colis + mode relais. Le mode relais n'est PAS paresseux : il doit
 // s'ouvrir au comptoir sans réseau (codes de retrait hors ligne).
 import "./styles-preparer-relais.css";
-import ModeRelais from "./ModeRelais.jsx";
+// (11 déc., demarrage-30ko) « Au comptoir » arrive avec son toucher (une feuille : la pastille « Ouverture… » le temps du morceau).
+const ModeRelais = aLaDemandeFeuille(() => import("./ModeRelais.jsx"));
 // ⟦→ ecrans/Comptabilite.jsx #86⟧
 import './styles-photo-carton.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)

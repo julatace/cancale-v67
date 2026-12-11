@@ -167,7 +167,7 @@ import { ouvrirLigne, lireLigne, toucheLeCorps, attrsFicheLigne } from '../fiche
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
 import { CLE_PRIX_LUS, noterPrixLus } from '../historiquePrix.js';
 import { CLE_EMBALLAGES, colisFaits as colisFaitsEmb } from '../emballages.js';
-import ModeRelais from '../ModeRelais.jsx';
+// (11 déc., demarrage-30ko) « Au comptoir » arrive avec son toucher : `ModeRelais` est posé plus bas, après les emprunts à la coque.
 import { redirigerOnglet } from '../navigationTache.js';
 import { questionsArgent } from '../argent.js';
 import { attrCible } from '../cibleNotif.js';
@@ -211,6 +211,7 @@ import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
+const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
