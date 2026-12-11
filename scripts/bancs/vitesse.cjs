@@ -280,6 +280,9 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   }
   // Les fichiers de l'app chargés jusqu'au premier écran utile (et après, jusqu'au calme).
   const fichiers = servis.slice(); servis = []; relacher();
+  // (11 déc., budget-stable) Les clés de français demandées avant d'être arrivées (le filet de src/i18n/index.js) :
+  // chacune fait télécharger TOUT le reste du français. Lu par scripts/bancs/francais-filet.cjs.
+  const clesEnAttente = await pg.evaluate(() => (window.__vrmClesEnAttente || []).slice()).catch(() => null);
   const heros = await pg.evaluate(() => window.__heros || []).catch(() => []);
   if (DETAIL) console.log('    héros :', JSON.stringify(heros));
   // (11 nov., budget-vitesse) `deuxieme` : la 2ᵉ OUVERTURE sur le même appareil — la
@@ -312,7 +315,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   if (opts.capture) await pg.screenshot({ path: opts.capture }).catch(() => {});   // (17 nov.) la capture à regarder (francais-differe CAPTURES=dossier)
   const apres = opts.apres ? await opts.apres(pg).catch(() => null) : null;
   relacher(); await ctx.close();
-  return { req: reqPremier, utile, errs, lu, frappes, heros, rendusSignal, fichiers, coque, deuxieme, observe: observe1, apres, avantDeuxieme };
+  return { req: reqPremier, utile, errs, lu, frappes, heros, rendusSignal, fichiers, coque, deuxieme, observe: observe1, apres, avantDeuxieme, clesEnAttente };
 }
 
 function bilan(nom, r) {
