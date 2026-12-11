@@ -43,6 +43,7 @@ build d'avant, vert après. Captures : `scratchpad/captures-10dec/bugs-iphone/ap
 | B15 | prix « 53 € » à côté de « 28,00 € » | `montant()` (src/format.js) écrit TOUJOURS les centimes ; `centimes: 'auto'` / `'jamais'` restent demandables (axes, anneaux d'objectif, sommes ≥ 1 000 €) ; `prixCourt` aussi | B15, audit-composants mis à jour |
 | — | « ≥ » devant l'argent de Ma journée ; « au moins » sur « Vendu cette semaine » | la couverture est NOMMÉE : « En attente · 2/3 comptes », « Vendu cette semaine · pas tout lu » | — |
 | — | mineurs | « Une question ? » : le « ? » ne passe plus seul ; segments d'Annonces dans la gouttière ; « Toutes · N » à 22 | B14 |
+| — | après la CI (11 déc.) | rangée v4 de Toutes : identité (`data-toutes-vente/-id/-compte`), prix et état dans leurs éléments, le COMPTE de la vente écrit ; « Autres en cours » : une vente récente à envoyer / en route sans rangée n'en est pas (lecture en cours), et à l'ordinateur le groupe arrive avec le tableau (layout-shift 0,045) ; Argent : l'état vide seulement dans la vue v2/v4 | onglets-v3, comptes-securite A, nouveau-vendeur, navigation-tache, ventes-e2 |
 
 ### Restent (ici, pas faits)
 - « Litiges et retours » (l'entrée) reste sous « Toutes » alors que la case « Retours et litiges » existe : le banc
