@@ -44,9 +44,7 @@ export const LIGNES = [
   { cle: 'numeros-double', ton: 'rouge', de: 'trancher', nom: 'Deux articles sous le même N°',
     phrase: (n) => `${n} N° ${pl(n, 'porté', 'portés')} par deux articles : au moment d’expédier, le mauvais peut partir`,
     geste: { libelle: 'Corriger', tab: 'cat_bord', onglet: 'envoyer', cible: '[data-numeros-double]' } },
-  { cle: 'numeros-a-ecrire', de: 'trancher', nom: 'Nouveaux N° à écrire',
-    phrase: (n) => `${n} ${pl(n, 'nouveau N°', 'nouveaux N°')} à écrire là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')} — puis « C’est écrit »`,
-    geste: { libelle: 'C’est écrit ?', tab: 'cat_bord', onglet: 'envoyer', cible: '[data-numeros-a-ecrire]' } },
+  // (11 déc., décision de Julien) « Nouveaux N° à écrire » RETIRÉ : plus aucune invitation à écrire un N°.
   { cle: 'colis-a-confirmer', de: 'sante', ecran: 'Achats', nom: 'Colis à confirmer (« Tout est OK »)',
     phrase: (n) => `${n} ${pl(n, 'colis', 'colis')} à confirmer sur Vinted avant la date limite — passé la date, Vinted conclut sans toi`,
     geste: { libelle: 'Voir', tab: 'achats', cible: '[data-a-confirmer]' } },

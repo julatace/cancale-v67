@@ -12,6 +12,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I dati dubbi sono segnati «da verificare»', 'Le vendite inglesi «completed» contano nel ricevuto.'],
     de: ['Zweifelhafte Daten heißen „zu prüfen“', 'Englische „completed“-Verkäufe zählen jetzt zum Erhaltenen.'],
   },
+  'vestiaire-tout': {
+    en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],
+    es: ['Vestiaire: tu cuenta entera', 'Seudónimo, foto, datos, mensajes, ofertas, ventas y compras.'],
+    it: ['Vestiaire: il tuo account per intero', 'Nome utente, foto, dati, messaggi, offerte, vendite e acquisti.'],
+    de: ['Vestiaire: dein ganzes Konto', 'Name, Foto, Angaben, Nachrichten, Angebote, Verkäufe und Käufe.'],
+  },
+  'favoris-raison-en-haut': {
+    en: ['Favourites: the reason and the step at the top', 'Nobody to write to? The figures and a button first.'],
+    es: ['Favoritos: el motivo y el gesto arriba', '¿Nadie a quien escribir? Primero las cifras y un botón.'],
+    it: ['Preferiti: il motivo e il gesto in alto', 'Nessuno a cui scrivere? Prima i numeri e un pulsante.'],
+    de: ['Favoriten: Grund und Schritt oben', 'Niemand zum Anschreiben? Zuerst die Zahlen und ein Knopf.'],
+  },
+  'vestiaire-a-envoyer': {
+    en: ['Vestiaire sales to ship, with their label', 'Photo, number, price and a printable label, like a Vinted sale.'],
+    es: ['Ventas de Vestiaire por enviar, con su etiqueta', 'Foto, N.º, precio y etiqueta imprimible, como una venta de Vinted.'],
+    it: ['Vendite Vestiaire da spedire, con l’etichetta', 'Foto, N°, prezzo ed etichetta stampabile, come una vendita Vinted.'],
+    de: ['Vestiaire-Verkäufe zum Versand, mit Etikett', 'Foto, Nr., Preis und druckbares Etikett, wie ein Vinted-Verkauf.'],
+  },
+  'numeros-sans-suggestion': {
+    en: ['No more “number to write”', 'VRM numbers on its own; the number shows on the item.'],
+    es: ['Se acabó el «N.º por escribir»', 'VRM numera solo; el N.º aparece en el artículo.'],
+    it: ['Basta «N° da scrivere»', 'VRM numera da solo; il N° compare sull’articolo.'],
+    de: ['Kein „Nr. aufschreiben“ mehr', 'VRM nummeriert selbst; die Nr. steht am Artikel.'],
+  },
   'stock-400-v4': {
     en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],
     es: ['Stock: un N.º duplicado rodeado de rojo', 'La lupa dice cuántos artículos encuentra y los muestra todos.'],

@@ -53,7 +53,7 @@ export function cleAvatar(compte) {
 // Adresse du site seulement (img.leboncoin.fr…, images.vestiairecollective.com/profil/…), sinon ''.
 const URL_SITE = {
   leboncoin: /^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\/[^\s"'<>\\]{1,400}$/i,
-  vestiaire: /^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i,
+  vestiaire: /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i,   // (11 déc.) aussi redimensionnée (ext. 5.608)
 };
 export function avatarsDepuisSites(lignes) {
   const out = [];

@@ -108,7 +108,7 @@ export default {
   "rg.num.fin": "alla fine della descrizione",
   "rg.num.sans": "Nessun N. da scrivere nell’annuncio.",
   "rg.num.refus": "N. non posto: {raison}.",
-  "rg.num.archive": "Il N. {num} è un vecchio numero: non si riassegna mai. Il nuovo annuncio riceverà un N. nuovo, da scrivere dove è riposto l’articolo.",
+  "rg.num.archive": "Il N. {num} è un vecchio numero: non si riassegna mai. Il nuovo annuncio riceverà un N. nuovo.",
   "rg.num.venteSans": "Questa vendita non ha N.: il nuovo annuncio ne riceverà uno, come ogni annuncio.",
   "rg.num.sansNouvelle": "Questo annuncio non ha N.: il nuovo ne riceverà uno, come ogni annuncio.",
   "rg.prixTitre.resume": "Prezzo e titolo: mantenuti · Cambia",
