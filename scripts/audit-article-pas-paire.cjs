@@ -146,7 +146,7 @@ async function prouver() {
   let rate = 0;
   for (const [quoi, f, mut] of MUTATIONS) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'article-mut-'));
-    cp.execSync(`git ls-files -z src api scripts/audit-vocabulaire-article.cjs package.json | xargs -0 -I{} cp --parents {} ${d}`, { cwd: RACINE, shell: '/bin/bash' });
+    cp.execSync(`git ls-files -z src api scripts/audit-vocabulaire-article.cjs scripts/audit-article-pas-paire.cjs package.json | xargs -0 -I{} cp --parents {} ${d}`, { cwd: RACINE, shell: '/bin/bash' });
     // les fichiers modifiés et non commités suivent (cp --parents copie l'arbre de travail)
     fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(d, 'node_modules'));
     const p = path.join(d, f), s = fs.readFileSync(p, 'utf8'), s2 = mut(s);

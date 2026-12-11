@@ -205,8 +205,9 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
   dit(kS === kA, 'M1 mêmes formes pour Sneakers et pour « article »', { kS, kA });
   const avecPaire = Object.entries(A).filter(([, v]) => MOT.test(v));
   dit(!avecPaire.length && A.nom === 'article' && A.noms === 'articles' && A.ce === 'cet article' && A.le === 'l’article', 'M2 aucune forme « article » ne dit paire (« cet article », « l’article »)', avecPaire);
-  dit(S.nom === 'paire' && S.noms === 'paires' && S.ce === 'cette paire' && S.le === 'la paire' && S.Un === 'Une paire', 'M3 les formes de Sneakers sont celles d’avant');
-  dit(PV.motArticle(3, { vend: 'autre' }) === '3 articles' && PV.motArticle(1, { vend: 'autre' }) === '1 article' && PV.motArticle(3, { vend: 'sneakers' }) === '3 paires', 'M4 `motArticle(n, { vend })` : « 3 articles », « 1 article », « 3 paires »');
+  // (11 déc., article-pas-paire) Julien : « Et dit article pas paires. » ⇒ « article » pour TOUS, Sneakers compris.
+  dit(JSON.stringify(S) === JSON.stringify(A), 'M3 (11 déc.) Sneakers : les mêmes formes « article » que tout le monde (audit-article-pas-paire)');
+  dit(PV.motArticle(3, { vend: 'autre' }) === '3 articles' && PV.motArticle(1, { vend: 'autre' }) === '1 article' && PV.motArticle(3, { vend: 'sneakers' }) === '3 articles', 'M4 `motArticle(n, { vend })` : « 3 articles », « 1 article », Sneakers compris (11 déc.)');
   const sansSource = PV.vendCourant();
   dit(sansSource === 'sneakers', 'M5 sans source posée (règle seule, banc) ⇒ Sneakers : les textes d’avant', sansSource);
   dit(Object.keys(PV.PHRASES_ARTICLE).every((k) => MOT.test(k)) && Object.values(PV.PHRASES_ARTICLE).every((v) => !MOT.test(v)), 'M6 PHRASES_ARTICLE : chaque phrase de Sneakers a sa version « article », écrite en entier, sans « paire »');
@@ -245,12 +246,13 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     try { PV.poserSourceVend(() => 'autre'); const m = await imp(racine, f); apresA = rendre(m, ctx(true)); } catch (e) { dit(false, `E1 ${f} : rendu « article »`, e.message); continue; } finally { PV.poserSourceVend(null); }
     if (arbreAvant) {
       try { const m = await imp(arbreAvant, f); avantS = rendre(m, { mots: undefined, requete: () => {} }); } catch (e) { avantS = { erreur: e.message }; }
-      if (JSON.stringify(avantS) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, avant: avantS, apres: apresS });
+      // (11 déc.) Sneakers rend désormais les textes « article » (ceux d'un autre vendeur), plus ceux d'avant.
+      if (JSON.stringify(apresA) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, article: apresA, sneakers: apresS });
     }
     const reste = (apresA || []).filter((t) => MOT.test(String(t)));
     if (reste.length) pasDit.push({ f, reste: reste.map((t) => String(t).slice(0, 160)) });
   }
-  if (arbreAvant) dit(!change.length, `E2 Sneakers : ${egaux.length}/${TEMOINS.length} modules rendent EXACTEMENT les textes d’avant (${avant})`, change);
+  if (arbreAvant) dit(!change.length, `E2 Sneakers : ${egaux.length}/${TEMOINS.length} modules rendent les MÊMES textes qu’un vendeur « article » (11 déc.)`, change);
   dit(!pasDit.length, 'E3 pour un vendeur « autre », aucun texte témoin ne dit « paire »', pasDit);
 
   // ── E4 (26 nov.) : t() EXÉCUTÉ sur les clés à deux formes, dans les cinq langues ──
@@ -283,8 +285,8 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     const sn = N.nouveautesDuCompte({ ...ctx, vend: 'sneakers', categories: ['sneakers'] });
     const disent = aut.filter((n) => MOT.test(n.titre) || MOT.test(n.phrase)).map((n) => n.id);
     const brut = new Map(N.NOUVEAUTES.map((n) => [n.id, n]));
-    const changes = sn.filter((n) => n.titre !== brut.get(n.id).titre || n.phrase !== brut.get(n.id).phrase).map((n) => n.id);
-    dit(aut.length > 100 && !disent.length && !changes.length, `E6 « Quoi de neuf » : hors Sneakers, aucune des ${aut.length} nouveautés ne dit « paire » ; Sneakers mot pour mot`, { disent, changes });
+    const changes = sn.filter((n) => n.titre !== (brut.get(n.id).titreArt || brut.get(n.id).titre) || n.phrase !== (brut.get(n.id).phraseArt || brut.get(n.id).phrase)).map((n) => n.id);
+    dit(aut.length > 100 && !disent.length && !changes.length, `E6 « Quoi de neuf » : hors Sneakers, aucune des ${aut.length} nouveautés ne dit « paire » ; Sneakers voit la forme « article » aussi (11 déc.)`, { disent, changes });
   } catch (e) { dit(false, 'E6 src/nouveautes.js se charge', e.message); }
 
   // ── V : serveur et extension = la règle de l'app ──
