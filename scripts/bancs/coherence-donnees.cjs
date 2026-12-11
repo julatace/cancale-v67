@@ -99,8 +99,18 @@ async function scenario(nav, ICI, vue, piege) {
         const t = res.totaux;
         J.dit(vue, 'K4 · totaux du mois : Ma journée, Argent, Ventes recoupés et égaux', !!t && t.n === 0, JSON.stringify(t || null));
         // K3 Réglages → Sécurité des données.
-        await B.aller(pg, 'settings&section=securite', 4000);
-        await pg.waitForSelector('[data-coherence-panneau]', { timeout: 10000 }).catch(() => {});
+        // Comme Julien : Paramètres → Données → Sécurité des données (des touchers sur ce qui est VU).
+        await B.aller(pg, 'settings', 3500);
+        const toucher = async (txt) => {
+          // L'élément touchable VU dont la première ligne de texte est exactement `txt` (la rangée entière se touche).
+          const h = await pg.evaluateHandle((txt) => [...document.querySelectorAll('button, a, [role="button"], [role="link"], [tabindex]')].find((e) => e.getClientRects().length && !e.closest('[hidden],[inert]') && (e.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] === txt) || null, txt);
+          const el = h.asElement(); if (!el) return false;
+          await el.click().catch(() => {}); await pg.waitForTimeout(1500); return true;
+        };
+        await toucher('Données'); await toucher('Sécurité des données');
+        await pg.waitForSelector('[data-coherence-panneau]', { state: 'visible', timeout: 10000 }).catch(() => {});
+        const vu = await pg.locator('[data-coherence-panneau]').filter({ visible: true }).count();
+        J.dit(vue, 'K3 · la liste se voit par Paramètres → Données → Sécurité des données', vu === 1, `${vu} visible`);
         const pan = await pg.evaluate(() => [...document.querySelectorAll('[data-coherence-inv]')].map((e) => [e.getAttribute('data-coherence-inv'), e.getAttribute('data-coherence-etat')]));
         const etat = Object.fromEntries(pan);
         J.dit(vue, 'K3 · Réglages → Sécurité des données : la liste complète, les défauts dits', pan.length >= 16 && attendues.every((k) => etat[k] === 'defaut'), JSON.stringify(etat).slice(0, 300));
@@ -112,9 +122,11 @@ async function scenario(nav, ICI, vue, piege) {
       }
     }
     // K5 : le widget publié ne compte pas la vente remboursée (son total du mois = celui de la base propre).
-    const mois = (piege) => { const l = WIDGET.filter((w) => w.piege === piege).map((w) => { try { const d = JSON.parse(w.b); const x = Array.isArray(d) ? d[0] : d; const s = (x && x.data) || {}; return s.venduMois != null ? s.venduMois : (s.mois && s.mois.n); } catch (_) { return undefined; } }).filter((x) => x !== undefined); return l.length ? l[l.length - 1] : undefined; };
+    // Le widget : la DERNIÈRE publication de chaque base (vue « tel »), ventes et CA du mois. La base piégée ajoute 3 ventes
+    // à 33 € (comptées) et une vente remboursée à 41 € (jamais comptée) : +3 ventes, +99 € exactement.
+    const mois = (piege) => { let d = null; for (const w of WIDGET.filter((x) => x.piege === piege && x.vue === VUES[0])) { try { const j = JSON.parse(w.b); const x = Array.isArray(j) ? j[0] : j; const s = (x && x.data) || {}; if (s.ventesMois != null && s.caMois != null) d = { n: Number(s.ventesMois), eur: Number(s.caMois) }; } catch (_) {} } return d; };
     const a = mois(false), b = mois(true);
-    J.dit('tous', 'K5 · le widget publié ne compte pas la vente remboursée (même total que la base propre)', a === undefined || JSON.stringify(a) === JSON.stringify(b), `propre ${JSON.stringify(a)} · piégée ${JSON.stringify(b)} (${WIDGET.length} publications)`);
+    J.dit('tous', 'K5 · le widget publié : +3 ventes et +99 € (la vente remboursée de 41 € n’est comptée nulle part)', !!a && !!b && b.n - a.n === 3 && Math.abs(b.eur - a.eur - 99) < 0.01, `propre ${JSON.stringify(a)} · piégée ${JSON.stringify(b)} (${WIDGET.length} publications)`);
   } finally { await nav.close().catch(() => {}); srv.close(); }
   process.exit(J.fin(SORTIE) ? 1 : 0);
 })();

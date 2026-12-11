@@ -62,10 +62,21 @@ inventé, la règle des ventes (app = serveur), la garde de la coque (« À envo
 lieu de 5), les 23 mesures sur une base inventée, le code d'AVANT (`e24f845d43`, rouge),
 et `--prouve` : un témoin non muté vert puis 19 mutations, chacune rouge.
 
+Banc `scripts/bancs/coherence-donnees.cjs` (base inventée, vrai `dist/`, 390 tactile et 1512, clair et
+sombre, 37 contrôles) : base propre ⇒ rien à vérifier ; base piégée ⇒ UNE ligne « 3 données à vérifier »
+dans « À régler » ; la liste dans Paramètres → Données → Sécurité des données ; totaux Ma journée /
+Argent / Ventes égaux ; widget +3 ventes, +99 € (la remboursée jamais comptée). Il a trouvé un vrai défaut :
+au téléphone v4, « À régler » vit en tête de Messages et la ligne s'y perdait (corrigé, `src/App.jsx`,
+`LigneAVerifierMessages`).
+
 ## 4. Pas fait / à savoir
 
 - Aucune donnée n'a été corrigée en base (consigne : aucune écriture en production). Les
   127 lignes `orders_bought`, les 23 coffres, les 401 fiches restent ; ils sont comptés
   chaque nuit et montrés « à vérifier », jamais devinés.
+- La garde de l'app ne nourrit pas encore 7 invariants (vendu et en stock, à envoyer et parti, N° en
+  double, rangé sous le mauvais compte, vente dans deux mois, « pas su » affiché 0, bordereau d'une vente
+  annulée) : ils s'affichent « pas encore vérifié » dans la liste ; le contrôle de nuit, lui, les mesure
+  sur la base (coffres, bordereaux, N° en double présents).
 - `PAS_UNE_VENTE` (app = extension) n'a pas été touché : le remboursement anglais est
   écarté par le champ machine `failed`, sans monter l'extension.
