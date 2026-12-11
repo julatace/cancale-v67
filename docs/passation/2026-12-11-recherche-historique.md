@@ -91,6 +91,10 @@ gagne que quelques lignes, sans import neuf. Aucune fonction `api/`.
     par « … ». `MUTATION=colonne` (même couche vrm-v3) ⇒ rouge (68 px dehors).
   - S1d — 1512 : la pastille « N changements en attente » (z 8900) recouvrait la barre de série ⇒ une barre ouverte
     (`html[data-serie-ouverte]`, `--vrm-serie-h`) la fait monter au-dessus d'elle (src/natif/v4.css). `MUTATION=pastille` ⇒ rouge.
+  - H3 — fiche v4 : les lettres « L » et « e » (Leboncoin, eBay sans compte) étaient collées en haut à gauche de leur carré :
+    une règle de src/natif/v4-argent.css (`.n-v4a-site { display: block }`, non bornée, gagnait la cascade) ⇒ bornée à
+    `.n-v4a-par-site`. Le banc mesure le centre du texte contre celui du carré (≤ 2 px) ; rouge sur le build d'avant
+    (dx −11, dy −9) et avec `MUTATION=lettre`.
 - Constat restant (non corrigé) : au téléphone, le banc ne cherche la ligne de temps de la fiche v4 qu'à 1512.
 - Captures : voir le rapport de session (390 tactile / 1512, clair et sombre).
 
