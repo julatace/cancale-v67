@@ -104,8 +104,6 @@ function AvatarEbay({ pseudo, taille = 44 }) {
   );
 }
 const nomDe = (c) => (c && c.pseudo) || tr('ecx.sansNom');
-const siteTexte = (c) => marcheLu(c) || '—';
-const typeTexte = (c) => (cleType(c) ? tr(cleType(c)) : '—');
 // (10 déc. soir) La date de la connexion, LUE par la route `status` (l'autorisation rangée, sinon l'ajout du compte) ; pas lue ⇒ rien.
 const depuisLe = (c) => { const t = Number((c && c.jeton && c.jeton.enregistreLe) || (c && c.ajouteLe) || 0); return t > 0 ? t : null; };
 
@@ -133,10 +131,10 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
         </span>
         <h3 className="ecx-retour-titre">{titre}</h3>
         <p className="ecx-phrase">{ok ? tr('ecx.ok.verifie') : tr('ebay.cx.err.' + code + '.geste')}</p>
-        {ok && pseudo ? (
+        {ok && pseudo && (marcheLu(lu) || cleType(lu)) ? (
           <div className="ecx-rep" data-ecx-retour-compte={pseudo}>
-            {ligne('site', tr('ecx.site'), siteTexte(lu))}
-            {ligne('type', tr('ecx.statut'), typeTexte(lu))}
+            {marcheLu(lu) ? ligne('site', tr('ecx.site'), marcheLu(lu)) : null}
+            {cleType(lu) ? ligne('type', tr('ecx.statut'), tr(cleType(lu))) : null}
           </div>
         ) : null}
         {!ok && code === 'autre' && retour && retour.raison ? <Pourquoi><p>{tr('ebay.cx.err.detail', { detail: String(retour.raison).slice(0, 120) })}</p></Pourquoi> : null}
@@ -193,8 +191,8 @@ export function ComptesEbay({ comptes, busy = false, defaut = null, depart = nul
                   </span>
                   <span className="ecx-compte-sous" data-ebay-jeton={a.agir || a.e === 'passu' ? undefined : a.e}>
                     {/* (11 déc., coordinateur) seulement ce qui est CONNU : un site ou un statut pas lu n'écrit rien (plus de « — · — »). */}
-                    {[marcheLu(c) ? <span key="s" data-ebay-compte-site={c.site}>{siteTexte(c)}</span> : null,
-                      cleType(c) ? <span key="t" data-ebay-compte-type={c.type}>{typeTexte(c)}</span> : null,
+                    {[marcheLu(c) ? <span key="s" data-ebay-compte-site={c.site}>{marcheLu(c)}</span> : null,
+                      cleType(c) ? <span key="t" data-ebay-compte-type={c.type}>{tr(cleType(c))}</span> : null,
                       depuisLe(c) ? <span key="d" data-ecx-depuis={String(depuisLe(c))}>{tr('ecx.depuis', { date: dateTr(depuisLe(c)) })}</span> : null]
                       .filter(Boolean).map((x, j) => j ? [<span key={'p' + j} aria-hidden="true"> · </span>, x] : x)}
                   </span>
@@ -244,8 +242,9 @@ function FeuilleCompte({ compte, plusieurs, estDefaut, busy, enCours, onFermer, 
         <h3 className="ecx-retour-titre vrm-sensible">{nomDe(compte)}</h3>
         <p className="ecx-phrase">{tr('ecx.fiche.phrase')}</p>
         <div className="ecx-rep">
-          <div className="ecx-r" data-ecx-fiche="site"><span>{tr('ecx.site')}</span><b>{siteTexte(compte)}</b></div>
-          <div className="ecx-r" data-ecx-fiche="type"><span>{tr('ecx.statut')}</span><b>{typeTexte(compte)}</b></div>
+          {/* (11 déc.) Seulement ce qui est LU : un site ou un statut pas rendu par eBay n'a pas de ligne (jamais « — »). */}
+          {marcheLu(compte) ? <div className="ecx-r" data-ecx-fiche="site"><span>{tr('ecx.site')}</span><b>{marcheLu(compte)}</b></div> : null}
+          {cleType(compte) ? <div className="ecx-r" data-ecx-fiche="type"><span>{tr('ecx.statut')}</span><b>{tr(cleType(compte))}</b></div> : null}
           <div className="ecx-r" data-ecx-fiche="jeton"><span>{tr('ecx.autorisation')}</span><b className="ecx-r-long">{a.detail}</b></div>
         </div>
         <Pourquoi attrs={{ 'data-ecx-pourquoi': 'compte' }}><p>{tr('ecx.fiche.pourquoi')}</p><p>{tr('ecx.fiche.pourquoi.defaut')}</p></Pourquoi>

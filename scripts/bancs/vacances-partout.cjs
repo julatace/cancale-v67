@@ -108,6 +108,9 @@ async function ouvrirVacances(pg) {
       const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
       if ([...document.querySelectorAll('[data-vacances-partout]')].some(vis)) return 'ok';
       const b = [...document.querySelectorAll('[data-sous-ouvrir="vacances"]')].find(vis); if (b) { b.click(); return 'clic'; }
+      // (11 déc., v4) Le mode vacances vit dans Réglages › Extension › Prudence (src/parametres/categoriesV4.js) : le chemin d'un vendeur.
+      const p = [...document.querySelectorAll('[data-sous-ouvrir="prudence"]')].find(vis); if (p) { p.click(); return 'clic'; }
+      const c = [...document.querySelectorAll('[data-categorie-ouvrir="extension"]')].find(vis); if (c) { c.click(); return 'clic'; }
       return 'chercher';
     }).catch(() => '');
     if (v === 'ok') return true;

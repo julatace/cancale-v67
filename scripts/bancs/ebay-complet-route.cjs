@@ -156,7 +156,13 @@ async function verifier(racine, avant) {
   const essaie = async (q, f) => { try { await f(); } catch (e) { dit(false, q + ' (a levé)', String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); } };
   let h = null;
   try { h = await charger(racine); } catch (e) { dit(false, 'api/ebay.js se charge', e.message); return { ko, out }; }
-  const pub = async (parametres, extra = {}, compte) => { remettre(); const r = await h({ action: 'publish', confirme: true, item: { ...ITEM, ...extra, ...(parametres !== undefined ? { parametres } : {}) }, ...(compte ? { compte } : {}) }); return { r, a: dernier(/^(Verify)?Add/) }; };
+  // (11 déc.) Depuis le lot ebay-reglages-vente (9 déc.), une enchère ne part jamais sans plancher (api/_lib/ebay-reglages-vente.js
+  // `gardeCreation`) : les essais d'enchère portent SON plancher (50 €, sous le prix) ; « sans plancher ⇒ refus » est jugé en P0.
+  const pub = async (parametres, extra = {}, compte, plancherC = 5000) => { remettre(); const r = await h({ action: 'publish', confirme: true, item: { ...ITEM, ...extra, ...(parametres !== undefined ? { parametres } : {}) }, ...(compte ? { compte } : {}), ...(plancherC != null ? { plancherC } : {}) }); return { r, a: dernier(/^(Verify)?Add/) }; };
+  await essaie('P0', async () => {
+    const { r } = await pub({ format: 'enchere', dureeJours: 7, achatImmediat: '100' }, {}, undefined, null);
+    dit(r.code === 400 && r.corps && r.corps.reason === 'sans-plancher' && nTrading() === 0, 'P0. une enchère SANS plancher connu ⇒ 400 `sans-plancher`, zéro appel eBay', `HTTP ${r.code} ${r.corps && r.corps.reason}`);
+  });
 
   await essaie('X0', async () => {
     remettre();
@@ -309,7 +315,10 @@ async function verifier(racine, avant) {
   await essaie('A', async () => {
     const P = await import(pathToFileURL(path.join(racine, 'src', 'ebay', 'parametres.js')).href + '?t=' + Math.random());
     const S = await import(pathToFileURL(path.join(racine, 'api', '_lib', 'ebay-parametres.js')).href + '?t=' + Math.random());
-    dit(P.parametresServeur(P.DEFAUTS_USINE) === null && P.parametresServeur(P.fusionner({}, {})) === null, 'A. réglage d’usine ⇒ rien n’est envoyé (l’annonce part comme avant)');
+    // (11 déc.) Depuis le 28 nov. (ebay-livraison), le réglage d'usine porte le COLIS par défaut (livraison gérée par eBay : eBay calcule
+    // le port, l'acheteur le paie, §2.8) — et rien d'autre.
+    const seulColis = (x) => !!x && Object.keys(x).join() === 'colis';
+    dit(seulColis(P.parametresServeur(P.DEFAUTS_USINE)) && seulColis(P.parametresServeur(P.fusionner({}, {}))), 'A. réglage d’usine ⇒ seul le colis par défaut est envoyé', JSON.stringify(P.parametresServeur(P.DEFAUTS_USINE)));
     const combos = [];
     for (const format of ['fixe', 'enchere']) for (const offres of [false, true]) for (const delaiEnvoi of [0, 3, 30]) for (const ret of [{ acceptes: true, jours: 14, payePar: 'Buyer' }, { acceptes: true, jours: 60, payePar: 'Seller' }, { acceptes: false }]) for (const pol of [{}, { paiement: '6200000001', expedition: '6200000009' }]) for (const type of ['pro', 'particulier'])
       combos.push({ r: { format, dureeJours: 10, offres, delaiEnvoi, retours: ret, politiques: pol, tva: '20', sponsorisee: true, tauxSponsor: '7.5', privee: offres, lieu: offres ? 'Lyon' : '', codePostal: '69001' }, type });

@@ -226,8 +226,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { ctx, pg, errs } = await ouvrir(b, vp);
       await essaie('Tous les comptes : ventes', async () => {
         await sousOnglet(pg, 'Offres');
+        // (11 déc.) La liste de comptes v4 rend le pseudo seul dans l'option (le site va en sous-titre, `ListeComptes`).
         const opts = await pg.$$eval('#vrm-sel-compte-ebay option', (l) => l.map((o) => [o.value, o.textContent]));
-        dit(opts.length === 4 && opts[0][0] === '*' && opts.some(([v, t]) => v === 'principal' && t === 'paire_perso') && opts.some(([v, t]) => v === K2 && t === 'paire_pro · eBay.co.uk') && opts.some(([v, t]) => v === K3 && t === 'paire_trois'),
+        dit(opts.length === 4 && opts[0][0] === '*' && opts.some(([v, t]) => v === 'principal' && t === 'paire_perso') && opts.some(([v, t]) => v === K2 && /^paire_pro\b/.test(t)) && opts.some(([v, t]) => v === K3 && t === 'paire_trois'),
           'le sélecteur de l’écran eBay propose « Tous les comptes » + une entrée par compte eBay, nommée par son pseudo', JSON.stringify(opts));
         await VENTES_NATIF(pg);
         const v = await ventesNatif(pg);
