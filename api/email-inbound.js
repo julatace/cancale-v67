@@ -1185,7 +1185,9 @@ export async function retirerDEbayServeur(v, deps = {}) {
     return await retirerEbayServeur({
       owner, lireReglageVendeur: lireReglageEbay, lireComptes: lireComptesEbay, comptesActifs, marcheDuCompte, accessToken: jetonEbayVendeur,
       client: ({ token, marche }) => clientEbay({ token, marche }), modifierDonnee: modifierDonneeEbay, maintenant: Date.now(), ...deps,
-    }, { numeros, venteMs: Number(v.venteMs) || Date.now(), ou: v.site === 'vestiaire' ? 'Vestiaire' : 'Vinted', ebay: lu.ebay, mk: lu.mk, raisonAvant });
+    }, { numeros, venteMs: Number(v.venteMs) || Date.now(), ou: v.site === 'vestiaire' ? 'Vestiaire' : 'Vinted', ebay: lu.ebay, mk: lu.mk, raisonAvant,
+      // (9 déc.) L'identité de CETTE vente : un lot à plusieurs exemplaires ne baisse qu'une fois par vente.
+      cleVente: /^\d{3,20}$/.test(String(v.tx || '')) ? String(v.site || 'vinted') + ':' + String(v.tx) : '' });
   } catch (_) { return null; }
 }
 async function notifierDoubleVente(numero, titre, venduSur = 'vinted') {

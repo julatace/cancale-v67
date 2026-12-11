@@ -674,11 +674,14 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const groupesComptesV4 = () => {
     if (comptesVinted === undefined) return <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
     const vinted = toutes.filter((r) => r.site === 'vinted'), autresS = toutes.filter((r) => r.site !== 'vinted');
+    // (10 déc., VRM eBay seul — banc ebay-seul E1) Aucun compte Vinted, des comptes d'autres sites, tout LU : pas de groupe « Vinted ·
+    // dans les totaux » vide (on ne parle pas de Vinted à un vendeur eBay seul) ; « + Relier un compte » reste en haut.
+    const sansVinted = !vinted.length && autresS.length > 0 && ajoutes !== null;
     return <>
-      <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
+      {sansVinted ? null : <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
         {vinted.length ? vinted.map(ligneCompteV4) : <Rangee titre={tr('aj.vide.titre')}/>}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
-      </Groupe>
+      </Groupe>}
       {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
     </>;
   };

@@ -312,3 +312,10 @@
   @media (pointer: coarse) { .nf-choisir { min-height: var(--n-cible, 44px); } }
   @media (prefers-reduced-motion: no-preference) { :where(.vrm-main, .vrm-fs, [role="dialog"]) :where(button:not([class]), summary) { transition: opacity 80ms ease-out; } }
 }
+
+/* (9 déc., onglets-au-choix) « Modifier » à droite du titre du groupe « Plus » du Menu (GrilleMenu `action`). L'aperçu de la
+   feuille « Modifier » : src/onglets/ModifierBarre.css (à la demande, avec la feuille). */
+@layer vrm-natif {
+  .n-grille-menu-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .n-grille-menu-tete .n-grille-menu-action { min-height: 44px; margin: -12px 0; }
+}

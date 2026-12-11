@@ -69,7 +69,7 @@ export default {
   "crm.auto.ajouterVersion": "Version hinzufügen",
   "crm.auto.sujet": "Betreff der Nachricht",
   "crm.auto.delai": "Verzögerung in Tagen",
-  "crm.auto.variables": "Variablen: {acheteur} {article} {suivi}",
+  "crm.auto.variables": "Variablen: {prenom} {acheteur} {article} {suivi}",
   "crm.auto.variablesEval": "Variablen: {acheteur} {article}",
   "crm.enregistrer": "Speichern",
   "crm.enregistre": "Gespeichert",
@@ -146,5 +146,12 @@ export default {
   "crm.ecrire.envoyer": "Senden",
   "crm.ecrire.confirmer.titre": "An {acheteur} senden?",
   "crm.ecrire.envoye": "Nachricht gesendet.",
-  "crm.erreur": "Das hat nicht geklappt: {raison}"
+  "crm.erreur": "Das hat nicht geklappt: {raison}",
+  // (9 déc., lot ebay-paiements-fideles)
+  "crm.revient": "Kommt wieder",
+  "crm.revient.sous": {"one": "{n} Kauf · {dates}", "other": "{n} Käufe · {dates}"},
+  "crm.fiche.revient": "Wiederkehrender Käufer",
+  "crm.fiche.revient.n": {"one": "{n} Kauf bei dir", "other": "{n} Käufe bei dir"},
+  "crm.fiche.revient.pied": "Nur zur Information. Nichts wird gesendet.",
+  "crm.fiche.revient.aVerifier": {"one": "{n} Bestellung zu prüfen, nicht gezählt", "other": "{n} Bestellungen zu prüfen, nicht gezählt"},
 };

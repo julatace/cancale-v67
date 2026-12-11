@@ -47,8 +47,12 @@ import ecran_v2_ventes from './fr/v2ventes.js';   // (17 nov.) Ventes, nouveau d
 import ecran_correspondances from './fr/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
 import ecran_capte from './fr/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './fr/depot.js';
+import ecran_modelesFiche from './fr/modelesFiche.js';
 import ecran_avant_publier from './fr/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './fr/enAttente.js';
+import ecran_ebayRetourVideo from './fr/ebayRetourVideo.js';   // (9 déc., lot ebay-retour-video)
+import ecran_espaceEbay from './fr/espaceEbay.js';   // (9 déc., lot espace-ebay)
+import ecran_ebayAccompagnement from './fr/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './fr/avenir.js';
@@ -112,14 +116,21 @@ import ecran_vcventes from './fr/vcventes.js';   // (15 nov.) ventes Vestiaire :
 import ecran_transporteur_connu from './fr/transporteurConnu.js';   // (15 nov.) « À expédier » : transporteur connu
 import ecran_vendre from './fr/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './fr/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
+import ecran_ebayImport from './fr/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
 import ecran_ebaytableau from './fr/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_chiffres_ebay from './fr/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
 import ecran_ebayParite from './fr/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
+import ecran_ebayAnalyse from './fr/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
 import ecran_ebaylecture from './fr/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './fr/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
+import ecran_messageVenteSource from './fr/messageVenteSource.js';   // (9 déc., lot message-vente-source)
 import ecran_ebayauto from './fr/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
 import ecran_ebayReglagesVente from './fr/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './fr/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
+import ecran_ebayPlus from './fr/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
+import ecran_ebayMarketing from './fr/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
+import ecran_ebayImpayesFrais from './fr/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
+import ecran_ebayPub from './fr/ebayPub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import ecran_serie_selection from './fr/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './fr/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './fr/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -205,7 +216,9 @@ import ecran_natif from './fr/natif.js';
 import ecran_menu_onglets from './fr/menu.js';   // (21 nov., onglets-menu)
 import ecran_offres_photos from './fr/offresPhotos.js';   // (22 nov.) offres sans réponse, photo en double, résumé du mois
 import ecran_actions_ext from './fr/actionsExt.js';
+import ecran_ebay_variations from './fr/ebayVariations.js';   // (9 déc.) eBay : variantes et stock
 import ecran_ebay_series from './fr/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
+import ecran_ebay_photos_sante from './fr/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
 import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './fr/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de vrais clients
@@ -228,13 +241,17 @@ import ecran_baisse_prop from './fr/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './fr/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './fr/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './fr/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
+import ecran_vacances_partout from './fr/vacancesPartout.js';   // (9 déc.) mode vacances partout en un geste
 import ecran_objectif_reste from './fr/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ebayHeureDelai from './fr/ebayHeureDelai.js';   // (9 déc., lot ebay-heure-delai) eBay : bonne heure et délai d'envoi
 import ecran_ebay_lot_details from './fr/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './fr/ongletsV3.js';
 import ecran_annoncesV4 from './fr/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_stockV4 from './fr/stockV4.js';
 import ecran_parametresV4 from './fr/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './fr/v4Argent.js';
+import ecran_ongletsChoix from './fr/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
+import ecran_ebayConnexion from './fr/ebayConnexion.js';
 import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
   ...ecran_retrait_guide,
@@ -858,7 +875,7 @@ export default {
   "reglages.toutvabien.lib": "Tout va bien ?",
   "reglages.discretion.desc": "Plafond par jour et freins de Vinted, compte par compte.",
   "reglages.discretion.lib": "Discrétion",
-  "reglages.vacances.desc": "Mettre tes comptes en pause pendant ton absence, puis rouvrir.",
+  "reglages.vacances.desc": "Tous tes sites en pause, puis tout remis au retour.",
   "reglages.vacances.lib": "Mode vacances",
   "reglages.copieannonces.desc": "Télécharger un zip par compte : titres, prix, N°, photos.",
   "reglages.copieannonces.lib": "Copie de mes annonces",
@@ -1598,7 +1615,7 @@ export default {
   "ebay.cx.err.refus": "Connexion annulée sur eBay.",
   "ebay.cx.err.refus.geste": "Rien n'a changé. Réessaie et accepte l'accès de VRM.",
   "ebay.cx.err.navigateur": "La demande a expiré, ou elle a fini dans un autre navigateur.",
-  "ebay.cx.err.navigateur.geste": "Relance la connexion depuis VRM, dans ce navigateur, en moins de 30 min.",
+  "ebay.cx.err.navigateur.geste": "Relance depuis VRM, dans ce navigateur, sous 30 min.",
   "ebay.cx.err.code": "eBay n'a rendu aucun code.",
   "ebay.cx.err.code.geste": "Réessaie : rien n'a été rangé.",
   "ebay.cx.err.cles": "eBay n'est pas encore activé sur VRM.",
@@ -1811,8 +1828,8 @@ export default {
   "ebay.remise.sous": "Sur une période ou par quantité. La livraison reste payée par l'acheteur.",
   "ebay.remise.passu": "Remises pas lues.",
   "ebay.remise.aucuneEnCours": "Aucune remise en cours.",
-  "ebay.remise.type.periode": "Remise sur une période",
-  "ebay.remise.type.quantite": "Remise par quantité",
+  "ebay.remise.type.periode": "Soldes de boutique",
+  "ebay.remise.type.quantite": "Remise sur plusieurs articles",
   "ebay.remise.pourcent": "Remise",
   "ebay.remise.palier": "{n} et plus",
   "ebay.remise.duree": "Jours",
@@ -2554,10 +2571,14 @@ export default {
   ...ecran_v2_ventes,
   ...ecran_capte,
   ...ecran_depot,
+  ...ecran_modelesFiche,
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_atelierVente,
+  ...ecran_ebayRetourVideo,
   ...ecran_photoPreuve,
+  ...ecran_espaceEbay,
+  ...ecran_ebayAccompagnement,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2585,11 +2606,17 @@ export default {
   ...ecran_ebaytableau,
   ...ecran_chiffres_ebay,
   ...ecran_ebayParite,
+  ...ecran_ebayAnalyse,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_messageVenteSource,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayPlus,
+  ...ecran_ebayMarketing,
+  ...ecran_ebayImpayesFrais,
+  ...ecran_ebayPub,
   ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
@@ -2656,6 +2683,8 @@ export default {
   ...ecran_extension,
   ...ecran_actions_ext,
   ...ecran_ebay_series,
+  ...ecran_ebay_photos_sante,
+  ...ecran_ebay_variations,
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_une_question,
@@ -2707,6 +2736,9 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_ebayImport,
+  ...ecran_ebayHeureDelai,
+  ...ecran_vacances_partout,
   ...ecran_ebay_lot_details,
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
@@ -2714,5 +2746,7 @@ export default {
   ...ecran_stockV4,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
+  ...ecran_ongletsChoix,
+  ...ecran_ebayConnexion,
   ...ecran_fluide,
 };
