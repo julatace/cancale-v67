@@ -29,6 +29,7 @@
 // developer.ebay.com/api-docs/buy/browse/resources/item_summary/methods/search.
 import { fetchAvecDelai } from './fetch-delai.js';
 import { URL_PHOTO_EBAY } from '../../src/photosEbayAjout.js';
+import { ordreSeulChange } from '../../src/ebay/ordrePhotos.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const texte = (v) => (v == null ? '' : typeof v === 'object' ? String(v['#text'] ?? '') : String(v));
@@ -169,7 +170,8 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
       if (!ann) { out.push({ itemId: id, ko: 'annonce' }); continue; }
       const [va, vp] = await Promise.all([lireViolations(a.token, id, 'ASPECTS_ADOPTION'), lireViolations(a.token, id, 'PRODUCT_ADOPTION')]);
       const p = va == null && vp == null ? null : propositions({ listingViolations: [...liste(va && va.listingViolations), ...liste(vp && vp.listingViolations)] }, id);
-      let comp = null; const q = requeteComparables(ann, mk());
+      // (9 déc., ebay-photos-sante) La santé d'une annonce ne compare JAMAIS aux annonces des autres : `sansComparables`.
+      let comp = null; const q = b.sansComparables === true ? null : requeteComparables(ann, mk());
       if (q && app) { const r = await json(apiOrigin + q.url, app); comp = r.ok ? { ...prixComparables(r.data, id, ann.devise || 'EUR'), base: q.base } : null; }
       out.push({ itemId: id, titre: ann.titre, prix: ann.prix, devise: ann.devise, photos: ann.photos.length, epid: ann.epid || '', propositions: p, evidentes: p ? evidentes(p) : {}, comparables: comp, comparablesBase: q ? q.base : null, raisons: raisons(ann, p, comp), conformiteLue: p != null });
     }
@@ -254,6 +256,9 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     if (!ID.test(itemId)) return echec('Annonce invalide.');
     const j0 = jugerPhotosAnnonce(b.avant, b.photos);
     if (!j0.ok) return echec(j0.error, 400, j0.reason);
+    // (9 déc., ebay-photos-sante) « Appliquer sur eBay » de l'ORDRE seul : les mêmes photos, un autre ordre —
+    // sinon refusé avant tout appel à eBay (aucune photo ajoutée ni retirée sous ce geste).
+    if (b.ordreSeul === true && !ordreSeulChange(j0.avant, j0.photos)) return echec("Seul l'ordre des photos peut changer ici — rien n'a été envoyé.", 400, 'pas-que-ordre');
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const avant = await getItem(a.token, itemId);
     if (!avant) return echec("eBay n'a pas rendu l'annonce — rien n'a été envoyé.", 503, 'pas-su');
@@ -264,7 +269,7 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     if (!w.ok) return issueEcriture(w, 'les photos ont été changées');
     const apres = await getItem(a.token, itemId);
     if (!apres || !memesPhotos(apres.photos, j0.photos)) return { status: 200, body: { ok: false, reason: 'pas-relu', error: "eBay a accepté, mais l'annonce relue ne montre pas ces photos — regarde-la sur eBay.", n: apres ? apres.photos.length : null } };
-    return { status: 200, body: { ok: true, itemId, n: apres.photos.length, photos: apres.photos, relu: true } };
+    return { status: 200, body: { ok: true, itemId, n: apres.photos.length, photos: apres.photos, relu: true, ...(b.ordreSeul === true ? { ordreSeul: true } : {}) } };
   }
   return { diagnostic, corrigerAspects, lierProduit, ajouterPhotos, remplacerPhotos };
 }

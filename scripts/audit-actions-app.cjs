@@ -169,7 +169,7 @@ function juger(t) {
     if (new RegExp(`action=["']${k}["']`).test(tout) || new RegExp(`'data-vrm-panneau':\\s*'${k}'`).test(tout) || Object.values(SEL).includes(k)) return false;
     // (24 nov., Julien : « répondre à mes messages […] dans l'application si l'extension est connectée ») répondre se fait DEPUIS
     // VRM, par la porte (src/agir/Agir.jsx `ComposerReponse`) — plus par le panneau.
-    if (k === 'vacances' && /<VacancesAgir comptes=/.test(tout)) return false;   // (24 nov., lot agir-tout) depuis VRM, compte par compte
+    if (k === 'vacances' && /<Vacances(Agir|Partout) comptes=/.test(tout)) return false;   // (24 nov., lot agir-tout) depuis VRM, compte par compte
     if (k === 'repondre' && /<ComposerReponse site="vinted"/.test(tout) && /<ComposerReponse site="leboncoin"/.test(tout) && /<ComposerReponse site="vestiaire"/.test(tout)) return false;
     if (new RegExp(`'${k}'`).test((/const act = [^;]+;/.exec(tout) || [''])[0])) return false;
     return !new RegExp(`ouvrirPanneau\\(\\{[^}]*page:\\s*'${A[k].page}'[^}]*action:\\s*'${A[k].action}'`).test(tout);
@@ -270,7 +270,7 @@ const MUTATIONS = {
   'messagerie : plus de panneau en repli': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("{vp.ok && conv != null ? <BoutonPanneauConv", "{false ? <BoutonPanneauConv"); },
   'messagerie : plus de revérification avant le geste': (t) => { t.src['src/agir/porte.js'] = t.src['src/agir/porte.js'].replace("if (reverif && site !== 'ebay')", 'if (false)'); },
   'messagerie : l\'écran envoie lui-même': (t) => { t.src['src/ecrans/FilsTous.jsx'] += "\nconst x = () => envoyerGeste({ site: 'vinted', geste: 'repondre' });\n"; },
-  'bouton manquant (vacances)': (t) => { t.src['src/ecrans/Reglages.jsx'] = t.src['src/ecrans/Reglages.jsx'].replace('<VacancesAgir comptes=', '<VacancesRetire comptes='); },
+  'bouton manquant (vacances)': (t) => { t.src['src/ecrans/Reglages.jsx'] = t.src['src/ecrans/Reglages.jsx'].replace(/<Vacances(Agir|Partout) comptes=/, '<VacancesRetire comptes='); },
 };
 
 if (args.includes('--mutation')) {

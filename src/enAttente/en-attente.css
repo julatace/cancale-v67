@@ -92,6 +92,28 @@
   font: 600 16px/1 var(--n-police); font-variant-numeric: tabular-nums; cursor: pointer; transition: transform 120ms var(--ea-ease), opacity 160ms ease; -webkit-tap-highlight-color: transparent; }
 .ea-raf-terminer:active { transform: scale(.96); }
 .ea-raf-terminer:disabled { opacity: .35; cursor: default; }
+/* (9 déc., photos-guidees) L'appareil GUIDÉ : un cadre fantôme fin par vue, la vue en haut, « il manque » en une ligne, une case
+   par vue dans la bande. Le déclencheur reste le seul bouton plein ; « Terminer » devient discret. */
+.pg-cadre { position: absolute; left: 28px; top: calc(env(safe-area-inset-top, 0px) + 76px); width: calc(100% - 56px);
+  height: calc(100% - 76px - 228px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); pointer-events: none;
+  stroke: rgb(255 255 255 / .8); stroke-width: 1.5; stroke-dasharray: 6 6; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / .5)); animation: ea-fondu 160ms ease both; }
+.pg-manque { margin: 0 16px 10px; text-align: center; font: 500 14px/1.3 var(--n-police); color: rgb(255 255 255 / .86); text-wrap: balance; text-shadow: 0 1px 2px rgb(0 0 0 / .55); }
+.pg-bande { min-height: 84px; align-items: flex-start; gap: 8px; width: max-content; max-width: 100%; margin: 0 auto; box-sizing: border-box; }
+.pg-case { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 52px; min-height: 44px; padding: 0; border: 0;
+  background: transparent; color: #FFFFFF; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pg-case-image { position: relative; display: block; width: 48px; height: 64px; box-sizing: border-box; border-radius: 8px; overflow: hidden;
+  border: 1px dashed rgb(255 255 255 / .55); transition: border-color 120ms ease; }
+.pg-case-image img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
+.pg-case:not([data-pg-prise="0"]) .pg-case-image { border-style: solid; border-color: rgb(255 255 255 / .85); }
+.pg-case[aria-pressed="true"] .pg-case-image { border: 2px solid #FFFFFF; }
+.pg-case-nom { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/1.2 var(--n-police); color: rgb(255 255 255 / .78); }
+.pg-case[aria-pressed="true"] .pg-case-nom { color: #FFFFFF; font-weight: 600; }
+.pg-case-n { position: absolute; right: 3px; bottom: 3px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px;
+  background: rgb(0 0 0 / .62); font: 600 11px/18px var(--n-police); text-align: center; font-variant-numeric: tabular-nums; }
+.pg-case:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
+.pg-case:active .pg-case-image { transform: scale(.96); }
+.ea-raf-terminer.is-discret { background: rgb(0 0 0 / .42); color: #FFFFFF; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55); }
 @media (prefers-reduced-motion: reduce) {
   .ea-raf { animation: ea-fondu 160ms ease both; }
   .ea-raf[data-sortie] { transform: none; }

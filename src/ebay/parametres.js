@@ -380,6 +380,8 @@ export function raisonConnexion(statut, raison) {
   if (statut === 'connecte') return 'connecte';
   if (statut === 'refus') return 'refus';
   const r = String(raison || '');
+  // (10 déc. soir) eBay ne s'est pas ouvert : la route de départ n'a pas répondu (réseau coupé, page hors ligne).
+  if (r === 'reseau') return 'reseau';
   if (/expir|autre navigateur/i.test(r)) return 'navigateur';
   if (/^aucun code/i.test(r)) return 'code';
   if (/cl[ée]s absentes/i.test(r)) return 'cles';

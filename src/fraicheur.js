@@ -128,7 +128,9 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
   const sig = signeExtension(capture.appareils, capture.ancien);
   if (sig.etat === 'passu') passu.push('l’extension');
   else if (sig.at == null) {
-    if (comptesActifs.length) retards.push({ cle: 'extension:jamais', source: 'extension', gravite: GRAVITE.extension, depuisMs: 0, nom: 'Extension', texte: 'jamais vue sur tes comptes',
+    // (10 déc., VRM eBay seul) eBay passe par sa connexion officielle, jamais par l'extension : un vendeur qui n'a QUE des comptes eBay
+    // ne se fait pas dire « extension jamais vue ».
+    if (comptesActifs.some((l) => !/^ebay$/i.test(String(l.plateforme || '')))) retards.push({ cle: 'extension:jamais', source: 'extension', gravite: GRAVITE.extension, depuisMs: 0, nom: 'Extension', texte: 'jamais vue sur tes comptes',
       geste: 'installe l’extension VRM dans le navigateur où tu ouvres Vinted (Réglages → État des connexions)', gesteCourt: 'installe-la (Réglages)', vers: 'settings' });
   } else if (maintenant - sig.at > ACTIF_MS) {
     retards.push({ cle: 'extension:muette', source: 'extension', gravite: GRAVITE.extension, depuisMs: sig.at, nom: 'Extension', texte: `pas vue depuis ${depuis(sig.at, maintenant)}`,
