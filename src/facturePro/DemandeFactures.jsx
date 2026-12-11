@@ -106,7 +106,8 @@ export default function DemandeFactures({ deps, pret = true, silence = false }) 
     for (let i = 0; i < quoi.length; i++) {
       setEnCours({ i: i + 1, n: quoi.length });
       const r = await envoyerUneFacture(deps, quoi[i]);
-      res.push({ it: quoi[i], ...r });
+      // Numérotée mais pas partie : « Réessayer » renvoie la MÊME pièce (jamais réémise).
+      res.push({ it: r.numero ? { ...quoi[i], emise: true, numero: r.numero } : quoi[i], ...r });
       if (!r.ok && /réseau|base|plafond/i.test(r.raison || '')) { for (const x of quoi.slice(i + 1)) res.push({ it: x, ok: false, numero: '', raison: tr('fd.serieArretee') }); break; }
     }
     setEnCours(null);

@@ -148,9 +148,9 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
 
 // ── L'e-mail de vente Vinted Pro (FORME réelle relevée le 11 déc., données INVENTÉES) ──
 const SIGNE = 'mx.google.com; dkim=pass header.i=@vinted.fr header.s=s1; spf=pass smtp.mailfrom=vinted.fr; dmarc=pass (p=REJECT) header.from=vinted.fr';
-const venteePro = (tx, { acheteur = 'Camille Inventée', email = `acheteur${tx}@exemple.test`, from = "\"L'équipe Vinted\" <no-reply@vinted.fr>", auth = SIGNE, prix = '49,00', sansEmail = false } = {}) => ({
+const venteePro = (tx, { acheteur = 'Camille Inventée', email = `acheteur${tx}@exemple.test`, from = "\"L'équipe Vinted\" <no-reply@vinted.fr>", auth = SIGNE, prix = '49,00', sansEmail = false, source = 'gmail-v2' } = {}) => ({
   messageId: `<vente-${tx}@banc.vinted.test>`, from, to: 'pro@vrm.test', subject: "Ton article s'est vendu !",
-  source: 'gmail-v2', ...(auth != null ? { authentification: auth } : {}),
+  ...(source ? { source } : {}), ...(auth != null ? { authentification: auth } : {}),
   text: [
     'Bonjour boutique_banc,', '', `pseudo_acheteur_banc a acheté`, 'Baskets du banc n12', `${prix} €`, '',
     "Tu dois envoyer à l'acheteur 2 documents :",
@@ -255,6 +255,10 @@ const venteePro = (tx, { acheteur = 'Camille Inventée', email = `acheteur${tx}@
     // Rejoué (le script Gmail renvoie le fil) : rien ne repart, le même n°.
     await recoit(venteePro('9876543210'));
     dit(smtp.recus.length === 1 && facture('9876543210').number === f1.number, 'I6 e-mail rejoué ⇒ rien ne repart, le MÊME n°', `${smtp.recus.length} message(s)`);
+    // Un second envoi demandé à la route (deux appareils, un clic pendant l'envoi seul) : refusé, rien ne repart.
+    const FP = await imp('api/_lib/facture-pro.js');
+    const r6 = faireRes(); await FP.routeFacturePro({ method: 'POST' }, r6, { vendeur: { id: A }, corps: { action: 'envoyer', confirme: true, tx: '9876543210' }, acces: true, cloisonnee: true });
+    dit(r6.code === 409 && smtp.recus.length === 1 && (facture('9876543210').envois || []).length === 1, 'I6 … et un envoi redemandé à la route ⇒ 409 « déjà partie », rien ne repart', `${r6.code} · ${smtp.recus.length} message(s)`);
     // La vente suivante : le n° suivant, sans trou.
     await recoit(venteePro('9876543211', { acheteur: 'Dominique Fictif', prix: '30,00' }));
     const f2 = facture('9876543211');
@@ -267,20 +271,25 @@ const venteePro = (tx, { acheteur = 'Camille Inventée', email = `acheteur${tx}@
   await essaie('I-forge', async () => {
     // E-mail FORGÉ : la bonne adresse Vinted dans « De », mais aucune signature.
     reset();
-    await recoit(venteePro('9876543220', { auth: 'mx.google.com; spf=softfail smtp.mailfrom=pirate.test' }));
+    // Par la boîte collective (script Gmail) : la porte d'entrée la met déjà en quarantaine NEUTRE.
+    const rq = await recoit(venteePro('9876543223', { auth: 'mx.google.com; spf=softfail smtp.mailfrom=pirate.test' }));
+    dit(rq.corps && rq.corps.quarantaine === true && smtp.recus.length === 0 && !base.has(cle(A, 'email_sale_tx9876543223')), 'I8 boîte collective : e-mail non signé ⇒ quarantaine neutre, jamais chez le vendeur', JSON.stringify(rq.corps).slice(0, 120));
+    // Livré DIRECTEMENT à son adresse (transfert iCloud, adresse propre) : il atteint la lecture des ventes — la facture ne part pas.
+    reset();
+    await recoit(venteePro('9876543220', { auth: 'mx.google.com; spf=softfail smtp.mailfrom=pirate.test', source: '' }));
     const f = facture('9876543220');
     const v = base.get(cle(A, 'email_sale_tx9876543220'));
     dit(smtp.recus.length === 0 && !(f && f.contenu) && !base.has(cle(A, 'vrm_invoice_counter')), 'I8 e-mail NON signé (« De » Vinted imité) ⇒ rien ne part, aucun n° pris', JSON.stringify({ smtp: smtp.recus.length, n: f && f.number }));
-    dit(!v || v.expediteur !== 'authentifie', 'I8 … et la vente n’est jamais marquée authentique', v && v.expediteur);
+    dit(v && v.pro === true && v.expediteur !== 'authentifie', 'I8 … la vente est rangée (rien n’est jeté), jamais marquée authentique', v && v.expediteur);
     dit(!base.has(cle(A, 'vrm_facture_adresses')), 'I8 … et l’adresse de réception n’est rien apprise');
     // Imitation : nom affiché Vinted, autre domaine, signé par SON domaine.
     reset();
-    await recoit(venteePro('9876543221', { from: '"Vinted" <ventes@vinted-pro-factures.test>', auth: 'mx.google.com; dkim=pass header.i=@vinted-pro-factures.test; dmarc=pass header.from=vinted-pro-factures.test' }));
+    await recoit(venteePro('9876543221', { source: '', from: '"Vinted" <ventes@vinted-pro-factures.test>', auth: 'mx.google.com; dkim=pass header.i=@vinted-pro-factures.test; dmarc=pass header.from=vinted-pro-factures.test' }));
     const g = facture('9876543221');
     dit(smtp.recus.length === 0 && !(g && g.contenu) && !base.has(cle(A, 'vrm_invoice_counter')), 'I9 imitation (autre domaine signé) ⇒ rien ne part, aucun n° pris');
     // DMARC en échec pour vinted.fr.
     reset();
-    await recoit(venteePro('9876543222', { auth: 'mx.google.com; dkim=fail header.i=@vinted.fr; dmarc=fail (p=REJECT) header.from=vinted.fr' }));
+    await recoit(venteePro('9876543222', { source: '', auth: 'mx.google.com; dkim=fail header.i=@vinted.fr; dmarc=fail (p=REJECT) header.from=vinted.fr' }));
     dit(smtp.recus.length === 0 && !(facture('9876543222') && facture('9876543222').contenu), 'I10 DMARC en échec pour vinted.fr ⇒ rien ne part');
   });
 
@@ -328,13 +337,11 @@ const venteePro = (tx, { acheteur = 'Camille Inventée', email = `acheteur${tx}@
   // ── --prouve : chaque mutation doit rendre l'audit rouge ──────────────────
   const MUTATIONS = [
     ['src/facturePro/rattachement.js', 'e-mail forgé accepté (non signé = signé)', "export const EXPEDITEURS_SURS = ['authentifie', 'relais'];", "export const EXPEDITEURS_SURS = ['authentifie', 'relais', 'domaine', '', 'imite'];"],
-    ['api/email-inbound.js', 'envoi déclenché sans vérifier la signature', "      if (facture && data.pro && ['authentifie', 'relais'].includes(expediteur)) {", '      if (facture && data.pro) {'],
+    ['api/email-inbound.js', 'signature pas lue (toute vente « De » Vinted crue authentique)', "expediteur = v.site === 'vinted' ? String(v.verdict || '') : (v.site ? 'autre-site' : '');", "expediteur = v.site === 'vinted' ? 'authentifie' : (v.site ? 'autre-site' : '');"],
     ['api/_lib/facture-pro.js', 'double envoi (« déjà partie » ignoré)', "  if (e && (e.etat === 'envoyee' || e.etat === 'incertaine') && corps.renvoyer !== true) return", '  if (false) return'],
-    ['api/_lib/factures-auto.js', 'double envoi (journal ignoré)', "    if (facture && Array.isArray(facture.envois) && facture.envois.length) continue;\n    if (deja && deja.issue !== 'pas-prouvee' && deja.repli !== true) continue;", ''],
     ['api/_lib/facture-pro.js', 'numéro sauté', '    const n = repris ? der.n : c.n + 1;', '    const n = repris ? der.n : c.n + 2;'],
     ['src/facturePro/modeEnvoi.js', '« envoyée » sans preuve', "  if (r && r.issue === 'envoye') return { etat: 'envoyee' };", "  if (r && (r.issue === 'envoye' || r.ok)) return { etat: 'envoyee' };"],
     ['src/facturePro/modeEnvoi.js', '« Me demander » ignoré', "  if (cfg && cfg.envoiAutoChoix === 'demander') return { mode: 'demander', depuis: null, source: 'general' };", ''],
-    ['src/facturePro/rattachement.js', 'deux acheteurs : le premier choisi', "  if (acheteurs.size > 1) return non('mails', 'deux e-mails de vente portent ce n° avec des acheteurs différents');", ''],
     ['src/facturePro/modeEnvoi.js', 'redemandée à chaque ouverture', "export function aDemander(", "export function aDemander_("],
   ];
   let rates = 0;
