@@ -85,7 +85,7 @@ gagne que quelques lignes, sans import neuf. Aucune fonction `api/`.
   pseudo EXACT ⇒ « Acheteurs », 2 ventes, jamais le pseudo voisin ; H1 la frise de N°7 (1512) ; S1 Stock › Articles ›
   « Choisir » ⇒ 3 cochés ; S1c la barre de série SE VOIT — rouge sur la 1re version (au téléphone elle était sous la feuille
   « Tout le stock », couche 19000 : corrigé par un portail au-dessus).
-- Constats hors de ce lot (non corrigés) : au téléphone, la fiche v4 d'un article ne montre pas la ligne de temps sous
+- Constats hors de ce lot (non corrigés) : au téléphone, le banc n'a pas trouvé la ligne de temps de la fiche v4 sous
   « Tout voir » (le banc ne la cherche qu'à 1512) ; la rangée « Vinted · nom de compte long » de la fiche v4 déborde à 390.
 - Captures : voir le rapport de session (390 tactile / 1512, clair et sombre).
 
