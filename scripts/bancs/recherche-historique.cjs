@@ -146,9 +146,10 @@ const ouvrirLoupe = async (pg) => {
   }
   throw new Error('la loupe ne s’ouvre pas');
 };
-// MUTATION=colonne | pastille : remet le défaut d'avant (preuve que H2 / S1d savent rougir), sur le build courant.
+// MUTATION=colonne | pastille | lettre : remet le défaut d'avant (preuve que H2 / S1d savent rougir), sur le build courant.
 const MUTATIONS = { colonne: '@layer vrm-v3{:root:root body .n-v4a-g{grid-template-columns:none!important}}',   // même couche que v4-annonces.css (un !important hors couche y perd)
-  pastille: ':root:root[data-serie-ouverte] body .n-v4-pastille{bottom:24px!important}' };
+  pastille: ':root:root[data-serie-ouverte] body .n-v4-pastille{bottom:24px!important}',
+  lettre: ':root:root body .n-v4a-site{display:block!important;white-space:nowrap!important}' };   // la règle d'Argent non bornée
 const sansAnim = (pg) => pg.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' + (MUTATIONS[process.env.MUTATION] || '') }).catch(() => {});
 const MODES = [
   { nom: '1512 clair', vp: { width: 1512, height: 950 }, sombre: false },
@@ -205,6 +206,13 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
           const g = r.closest('.n-v4a-g') || r.parentElement; const a = r.getBoundingClientRect(), c = g.getBoundingClientRect();
           const t = r.querySelector('.n-v4a-t'), v = r.querySelector('.n-v4a-val'); const vr = v ? v.getBoundingClientRect() : null;
           return { site: r.getAttribute('data-fiche-site'), deborde: Math.round(a.right - c.right), valDehors: vr ? Math.round(vr.right - c.right) : 0, coupe: t ? t.scrollWidth > t.clientWidth : false }; }));
+        // H3 — la lettre d'un site sans compte (« L », « e ») est CENTRÉE dans son carré (rouge avant : collée en haut à gauche).
+        const h3 = await pg.evaluate(() => [...document.querySelectorAll('[data-fiche-site] .n-v4a-site')].filter((e) => e.getClientRects().length && e.textContent.trim()).map((e) => {
+          const b = e.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(e); const t = rg.getBoundingClientRect(); const cs = getComputedStyle(e);
+          return { l: e.textContent.trim(), dx: Math.round(((t.left + t.right) / 2 - (b.left + b.right) / 2) * 10) / 10, dy: Math.round(((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2) * 10) / 10,
+            boite: [Math.round(b.width), Math.round(b.height)], display: cs.display, place: cs.placeItems || (cs.alignItems + ' ' + cs.justifyItems), ta: cs.textAlign }; }));
+        if (h3.length) dit(h3.every((x) => Math.abs(x.dx) <= 2 && Math.abs(x.dy) <= 2 && x.boite[0] >= 28 && x.boite[1] >= 28), 'H3 les lettres des sites (L, e) sont centrées dans leur carré', JSON.stringify(h3));
+        else dit(false, 'H3 les lettres des sites sont rendues', 'aucune .n-v4a-site dans la fiche');
         if (h2.length) dit(h2.every((x) => x.deborde <= 1 && x.valDehors <= 1) && (!T.isMobile || h2.some((x) => x.coupe)), 'H2 les rangées « site · compte » tiennent dans leur carte (le nom long finit par « … »)', JSON.stringify(h2));
         else if (T.isMobile) dit(false, 'H2 les rangées « site · compte » de la fiche sont rendues', 'aucune [data-fiche-site]');
         if (CAP) { const f = pg.locator('[data-ligne-temps="7"]').first(); await f.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(CAP, `frise-${nomCap}.png`) }).catch(() => {}); }
