@@ -26,7 +26,7 @@ const EXT_ICI = () => {
   dire(); setInterval(dire, 1500);
 };
 
-// La base « rien à faire » : aucune vente (donc aucun prix d'achat qui manque), achats finalisés, pas de bordereau, pas d'achat au point relais, aucun N° en double.
+// La base « rien à faire » : aucune vente, aucune annonce en ligne (aucun prix d'achat qui manque), achats finalisés, pas de bordereau, pas d'achat au point relais, aucun N° en double.
 function baseCalme() {
   const base = B.fabriquer({ comptes: 1 });
   base.rows = base.rows.filter((r) => !/^email_|_label_|_txn_/.test(r.id));
@@ -34,6 +34,8 @@ function baseCalme() {
     const p = r.data && r.data.payload;
     if (p && Array.isArray(p.my_orders)) p.my_orders = /_orders_sold$/.test(r.id) ? [] : p.my_orders.map((o) => ({ ...o, status: 'Commande finalisée', transaction_user_status: 'completed' }));
     if (/_orders_sold$/.test(r.id)) r.data.nItems = 0;
+    // aucune annonce en ligne : aucun article numéroté dont le prix d'achat manquerait
+    if (/_listings$/.test(r.id) && p && Array.isArray(p.items)) p.items = p.items.map((it) => ({ ...it, is_closed: true }));
     if (p && p.transaction && p.transaction.status_title) { p.transaction.status = 450; p.transaction.status_title = 'Commande finalisée'; }
   }
   return base;
@@ -84,7 +86,7 @@ const OBSERVER = () => {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; const src = (e.sources || []).map((s) => s.node).filter(Boolean);
     const duRobot = src.some((n) => n.nodeType === 1 && (n.closest && n.closest('[data-robot-ligne]')));
     const sous = src.some((n) => { const p = document.querySelector('[data-robot-ligne]'); return p && n.nodeType === 1 && p.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING && p.parentElement && p.parentElement.contains(n); });
-    window.__rcShifts.push({ v: e.value, duRobot, sous, t: Math.round(e.startTime) }); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+    window.__rcShifts.push({ v: e.value, duRobot, sous, t: Math.round(e.startTime), qui: src.map((n) => n.nodeType === 1 ? (n.tagName + '.' + String(n.className).split(' ')[0] + ' « ' + (n.textContent || '').trim().slice(0, 24) + ' »') : '#texte').join(' ; ') }); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   // La hauteur de la place, à chaque changement (réservée par la coque, puis la ligne chargée à la demande).
   window.__rcHauteurs = [];
   const mo = new MutationObserver(() => { const p = document.querySelector('[data-robot-ligne]'); if (p) { const h = Math.round(p.getBoundingClientRect().height); const d = window.__rcHauteurs; if (!d.length || d[d.length - 1].h !== h || d[d.length - 1].e !== p.dataset.robotEtat) d.push({ h, e: p.dataset.robotEtat }); } });
@@ -117,7 +119,7 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
         await capture(pg, `${vue}-1-presse-journee`);
         const sh = await pg.evaluate(() => ({ s: window.__rcShifts, h: window.__rcHauteurs }));
         const duRobot = sh.s.filter((x) => x.duRobot || x.sous).reduce((a, x) => a + x.v, 0);
-        J.dit(vue, 'R6 · aucun layout-shift venu du robot ni de ce qui le suit', duRobot === 0, `CLS robot ${duRobot.toFixed(4)} · ${sh.s.length} décalages en tout`);
+        J.dit(vue, 'R6 · aucun layout-shift venu du robot ni de ce qui le suit', duRobot === 0, `CLS robot ${duRobot.toFixed(5)} · ${sh.s.length} décalages en tout · ` + sh.s.filter((x) => x.duRobot || x.sous).map((x) => `${x.v.toFixed(5)} @${x.t} ${x.qui}`).join(' | '));
         J.dit(vue, 'R6 · la place garde sa hauteur (réservée → chargée)', sh.h.length > 0 && sh.h.every((x) => x.h === sh.h[0].h), sh.h.map((x) => `${x.e}:${x.h}`).join(' → '));
         if (/^tel/.test(vue)) J.dit(vue, 'R6 · au téléphone, dans la gouttière de 22 px', !!r && r.gauche >= 22 && r.droite <= 390 - 22, r && `${r.gauche} → ${r.droite}`);
         const plus = pg.locator('[data-robot-autres]').first();

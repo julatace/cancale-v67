@@ -22,14 +22,14 @@ Décision du 11 déc. : « dis article, pas paires » — toutes les phrases du 
 
 | id | source (propriétaire) | phrase | geste |
 |---|---|---|---|
-| `colis-envoyer` | `vrm_colis_aposter` (Ma journée) | « N colis à envoyer, le premier au plus tard demain. » / « … dont R en retard. » ; sur Ma journée et Ventes : « Le premier colis à envoyer part au plus tard … » / « R colis sont en retard : envoie-les d'abord. » — une date ESTIMÉE (vente + 7 j) n'est jamais dite | Voir les colis |
-| `colis-retirer` | `vrm_colis_retirer` (Achats) | « N colis à retirer, le premier au plus tard … » / « … dont U au dernier jour de garde. » | Voir |
+| `colis-envoyer` | `vrm_colis_aposter` (Ma journée) | « N colis à envoyer, le premier au plus tard demain. » / « … dont R en retard. » ; sur Ma journée et Ventes (qui écrivent déjà le nombre) : « Le premier colis à envoyer part au plus tard … » / « R colis sont en retard : envoie-les d'abord. » / « Des colis attendent d'être envoyés. » — une date ESTIMÉE (vente + 7 j) n'est jamais dite | Voir les colis |
+| `colis-retirer` | `vrm_colis_retirer` (Achats) | « N colis à retirer, le premier au plus tard … » / « … dont U au dernier jour de garde. » ; sans nombre : « Des colis attendent d'être retirés. » | Voir |
 | `numeros-double` | centre de notifications (`dv:'num'`) et `vrm_a_trancher` | « N N° portés par deux articles : le mauvais article peut partir. » — le SEUL point rouge | Corriger |
 | `vendu-en-ligne` | centre de notifications (`dv:true`) | « N articles vendus sont encore en ligne ailleurs : retire-les avant une double vente. » | Retirer |
 | `urssaf` | centre de notifications (`job:'urssaf'`, `rappelUrssaf`) | « Déclaration URSSAF {mois} à faire, au plus tard … » | Déclarer |
 | `offres-attente` | chiffre `robot.offres` (Messages, `Comptabilite.jsx`) | « N offres attendent ta réponse. » | Répondre |
 | `prix-mini` | chiffre `annonces.prixMini` (Annonces) — seulement si les offres automatiques sont allumées | « N annonces sans prix mini : les offres automatiques n'acceptent rien sans lui. » | Choisir |
-| `prix-achat` | `vrm_a_trancher` (`achats-sans-prix`) | « N articles sans prix d'achat : ton bénéfice ne les compte pas. » | Saisir |
+| `prix-achat` | `vrm_a_trancher` (`achats-sans-prix` : annonces numérotées sans prix d'achat) | « N articles sans prix d'achat : saisis-les pour que ton bénéfice les compte. » ; sans nombre : « Des prix d'achat manquent : saisis-les pour un bénéfice juste. » | Saisir |
 | `repub-interrompue` | chiffre `robot.repub` | « N republications se sont arrêtées en route. » | Reprendre |
 | `compte-a-relire` | `comptesARelireDe(liveStatsVus)` | « {compte} n'a pas été relu depuis J jours : ouvre Vinted sur ce compte. » | Mes comptes |
 | `extension` (ordinateur seulement) | chiffre `coque.extension` | « Ton extension n'est pas à jour : certains gestes ne passent plus. » / « L'extension n'est pas dans ce navigateur … » | Mettre à jour / Installer |
@@ -47,6 +47,13 @@ filtré sur SES règles (`ecrans`). Le nombre que l'écran écrit déjà n'est p
 `colis-envoyer` sur Ventes ; `colis-retirer` sur Achats). Le conseil montré se tait dans la bulle d'accompagnement
 (`data-robot-dit`, `src/accompagnement.js`) : jamais deux fois le même conseil sur un écran.
 Sans abonnement (`lectureSeuleActive`) : la ligne se tait. Base injoignable (`baseKO`) : pas de ligne.
+
+## La ligne
+
+Une hauteur fixe (60 px au téléphone, texte sur 3 lignes à 13 px ; 52 px ailleurs, 2 lignes à 14 px), réservée par la
+coque (`RC_RESERVE`) avant le chargement ; au téléphone, la gouttière de 22 px et le libellé du geste rangé (la rangée
+entière se touche, un chevron). Chaque conseil remonte sa ligne (clé `id|fait`) : aucun nœud ne glisse quand le conseil
+change. « Pas su » n'est dit qu'après la pose des sources (5 s) ; avant, la place reste vide.
 
 ## « Pas maintenant »
 

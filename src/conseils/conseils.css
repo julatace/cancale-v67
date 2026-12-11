@@ -24,8 +24,8 @@ button.vrm-rc-corps { cursor: pointer; min-height: 44px; }
 .vrm-rc-point.is-doublon { background: var(--n-doublon); }
 .vrm-rc-geste { flex: none; display: grid; place-items: center; min-height: 36px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .vrm-rc-chevron { flex: none; display: none; color: var(--n-encre-2, #555); }
-.vrm-rc-ecarter { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; color: var(--n-encre-2, #555); background: transparent; border: 0; }
-.vrm-rc-autres { flex: none; min-width: 44px; min-height: 44px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #555); background: none; border: 0; cursor: pointer; }
+.vrm-rc-ligne .vrm-rc-ecarter { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; color: var(--n-encre-2, #555); background: transparent; border: 0; }
+.vrm-rc-ligne .vrm-rc-autres { flex: none; min-width: 44px; min-height: 44px; height: 44px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #555); background: none; border: 0; cursor: pointer; }
 .vrm-rc-corps:focus-visible, .vrm-rc-ecarter:focus-visible, .vrm-rc-autres:focus-visible { outline: 2px solid var(--n-accent, #000); outline-offset: -2px; }
 .vrm-rc-reste { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .vrm-rc-retrait { flex: none; width: 28px; }

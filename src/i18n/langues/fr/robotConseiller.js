@@ -73,10 +73,10 @@ export default {
  },
  "rc.prixMini.sansN": "Sans prix mini, les offres automatiques n’acceptent rien.",
  "rc.achat.n": {
-  "one": "{n} article sans prix d’achat : ton bénéfice ne le compte pas.",
-  "other": "{n} articles sans prix d’achat : ton bénéfice ne les compte pas."
+  "one": "{n} article sans prix d’achat : saisis-le pour que ton bénéfice le compte.",
+  "other": "{n} articles sans prix d’achat : saisis-les pour que ton bénéfice les compte."
  },
- "rc.achat.sansN": "Des prix d’achat manquent : ton bénéfice est incomplet.",
+ "rc.achat.sansN": "Des prix d’achat manquent : saisis-les pour un bénéfice juste.",
  "rc.repub.n": {
   "one": "{n} republication s’est arrêtée en route.",
   "other": "{n} republications se sont arrêtées en route."

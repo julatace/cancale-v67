@@ -73,10 +73,10 @@ export default {
  },
  "rc.prixMini.sansN": "Ohne Mindestpreis nehmen automatische Angebote nichts an.",
  "rc.achat.n": {
-  "one": "{n} Artikel ohne Einkaufspreis: dein Gewinn zählt ihn nicht.",
-  "other": "{n} Artikel ohne Einkaufspreis: dein Gewinn zählt sie nicht."
+  "one": "{n} Artikel ohne Einkaufspreis: trag ihn ein, damit dein Gewinn ihn zählt.",
+  "other": "{n} Artikel ohne Einkaufspreis: trag sie ein, damit dein Gewinn sie zählt."
  },
- "rc.achat.sansN": "Einkaufspreise fehlen: dein Gewinn ist unvollständig.",
+ "rc.achat.sansN": "Einkaufspreise fehlen: trag sie ein für einen genauen Gewinn.",
  "rc.repub.n": {
   "one": "{n} Neueinstellung ist unterwegs stehen geblieben.",
   "other": "{n} Neueinstellungen sind unterwegs stehen geblieben."

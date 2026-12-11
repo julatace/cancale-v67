@@ -73,10 +73,10 @@ export default {
  },
  "rc.prixMini.sansN": "Sin precio mínimo, las ofertas automáticas no aceptan nada.",
  "rc.achat.n": {
-  "one": "{n} artículo sin precio de compra: tu beneficio no lo cuenta.",
-  "other": "{n} artículos sin precio de compra: tu beneficio no los cuenta."
+  "one": "{n} artículo sin precio de compra: añádelo para que tu beneficio lo cuente.",
+  "other": "{n} artículos sin precio de compra: añádelos para que tu beneficio los cuente."
  },
- "rc.achat.sansN": "Faltan precios de compra: tu beneficio está incompleto.",
+ "rc.achat.sansN": "Faltan precios de compra: añádelos para un beneficio exacto.",
  "rc.repub.n": {
   "one": "{n} republicación se detuvo a medias.",
   "other": "{n} republicaciones se detuvieron a medias."

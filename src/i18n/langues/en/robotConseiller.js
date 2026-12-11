@@ -73,10 +73,10 @@ export default {
  },
  "rc.prixMini.sansN": "Without a minimum price, automatic offers accept nothing.",
  "rc.achat.n": {
-  "one": "{n} item without a purchase price: your profit leaves it out.",
-  "other": "{n} items without a purchase price: your profit leaves them out."
+  "one": "{n} item without a purchase price: add it so your profit counts it.",
+  "other": "{n} items without a purchase price: add them so your profit counts them."
  },
- "rc.achat.sansN": "Purchase prices are missing: your profit is incomplete.",
+ "rc.achat.sansN": "Purchase prices are missing: add them for an accurate profit.",
  "rc.repub.n": {
   "one": "{n} relisting stopped halfway.",
   "other": "{n} relistings stopped halfway."
