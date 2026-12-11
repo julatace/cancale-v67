@@ -22,7 +22,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-prix-mini-en-ligne');
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const LARGEURS = liste('LARGEURS', '390').map(Number);
+const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
 let ko = 0;
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 500) : ''}`); };
@@ -70,14 +70,19 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
       try {
         await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' }); await attendre(1500);
         // ── L : Annonces → Actions (⋯) → « Prix mini · N à poser » (le chemin natif, d'un toucher) ──
+        // Téléphone : « ⋯ » → la feuille Actions ; ordinateur (le tableau) : « Choisir une action » → son menu (8 déc.).
+        const OUVRE = tel ? '[data-eg-actions]' : '[data-tt-ouvre="action"]';
         const ouvrirActions = async () => {
-          await pg.waitForSelector('[data-eg-actions]', { timeout: 20000 }).catch(() => {});
+          await pg.waitForSelector(OUVRE, { timeout: 20000 }).catch(() => {});
           for (let i = 0; i < 20; i++) {   // le compteur arrive avec les lectures : on rouvre le menu jusqu'à ce qu'il soit décidé
             // (10 déc., maquette v4 04 validée par Julien) Au téléphone v4, « Actions » est la rangée « Sélectionner » de la feuille
             // « ⋯ » : on ouvre d'abord « ⋯ » quand l'entrée n'est pas à l'écran. La feuille Actions et son contenu sont jugés pareil.
-            if (!(await pg.locator('[data-eg-actions]:visible').count())) { await pg.locator('[data-v4-rond="menu"]:visible').first().click({ timeout: 3000 }).catch(() => {}); await attendre(500); }
-            await pg.locator('[data-eg-actions]:visible').first().click({ timeout: 3000 }).catch(() => {});
-            const v = await pg.waitForSelector('[data-eg-menu-actions] [data-eg-prixmini]:not([data-eg-prixmini="pas-su"])', { timeout: 1500 }).then(() => true, () => false);
+            // (8 déc., #1868) À l'ordinateur (le tableau) : « Choisir une action » → son menu (.n-tt-pop).
+            if (tel) {
+              if (!(await pg.locator('[data-eg-actions]:visible').count())) { await pg.locator('[data-v4-rond="menu"]:visible').first().click({ timeout: 3000 }).catch(() => {}); await attendre(500); }
+              await pg.locator('[data-eg-actions]:visible').first().click({ timeout: 3000 }).catch(() => {});
+            } else await pg.click(OUVRE).catch(() => {});
+            const v = await pg.waitForSelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini]:not([data-eg-prixmini="pas-su"])', { timeout: 1500 }).then(() => true, () => false);
             if (v) return true;
             await pg.keyboard.press('Escape').catch(() => {}); await attendre(700);
           }
@@ -85,25 +90,39 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         };
         const vu = await ouvrirActions();
         dit(vu, `O ${tag} : Annonces → Actions montre « Prix mini · N à poser »`);
+        // Une chose À FAIRE se voit sans défiler : le titre, « Liste », « Un par un » (et « à confirmer ») dans la partie VISIBLE du menu, menu pas défilé.
+        let VIS = null;
+        for (let k = 0; k < 10; k++) {   // une feuille de téléphone MONTE (animation) : on la laisse arriver, 2,5 s au plus
+        VIS = await pg.evaluate(() => {
+          const bloc = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini]'); if (!bloc) return null;
+          let sc = bloc.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+          const c = sc ? sc.getBoundingClientRect() : { top: 0, bottom: innerHeight }, haut = Math.max(0, c.top), bas = Math.min(innerHeight, c.bottom);
+          const cibles = [...document.querySelectorAll(':is([data-eg-menu-actions], .n-tt-pop) :is([data-eg-prixmini-mode], [data-eg-prixmini-ac])')];
+          const hors = cibles.filter((e) => { const r = e.getBoundingClientRect(); return r.top < haut - 1 || r.bottom > bas + 1; }).map((e) => e.getAttribute('data-eg-prixmini-mode') || 'a-confirmer');
+          return { defile: sc ? Math.round(sc.scrollTop) : 0, n: cibles.length, hors };
+        });
+        if (VIS && !VIS.hors.length) break; await attendre(250); }
+        dit(VIS && VIS.defile === 0 && VIS.n >= 2 && !VIS.hors.length, `O ${tag} : le bloc prix mini se voit sans défiler`, VIS);
         await attendre(400);
-        const L = await pg.evaluate(() => { const g = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini]');
-          return { n: g && g.getAttribute('data-eg-prixmini'), txt: g ? g.innerText.replace(/\s+/g, ' ') : '', modes: [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].map((e) => e.getAttribute('data-eg-prixmini-mode')) }; });
+        const L = await pg.evaluate(() => { const g = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini]');
+          return { n: g && g.getAttribute('data-eg-prixmini'), txt: g ? g.innerText.replace(/\s+/g, ' ') : '', modes: [...document.querySelectorAll(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-mode]')].map((e) => e.getAttribute('data-eg-prixmini-mode')) }; });
         dit(L.n === String(ATTENDUS.length) && new RegExp('\\b' + ATTENDUS.length + '\\b').test(L.txt), `L ${tag} : le nombre = les ${ATTENDUS.length} annonces en ligne et invendues`, L);
         dit(JSON.stringify(L.modes) === '["liste","serie"]', `L ${tag} : « Liste » et « Un par un »`, L.modes);
         // ── A : « 2 à confirmer · Pourquoi › » sous l'entrée (même règle, comptées à part) ──
-        const AC = await pg.evaluate(() => { const e = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini-ac]'); return e ? { n: e.getAttribute('data-eg-prixmini-ac'), txt: e.innerText.replace(/\s+/g, ' ').trim() } : null; });
+        const AC = await pg.evaluate(() => { const e = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-ac]'); return e ? { n: e.getAttribute('data-eg-prixmini-ac'), txt: e.innerText.replace(/\s+/g, ' ').trim() } : null; });
         dit(AC && AC.n === '2' && /\b2\b/.test(AC.txt), `A ${tag} : « 2 à confirmer » dit sous l’entrée`, AC);
-        const pq = pg.locator('[data-eg-menu-actions] [data-eg-prixmini-pourquoi] > summary');
+        const pq = pg.locator(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-pourquoi] > summary');
         await pq.scrollIntoViewIfNeeded().catch(() => {});
         await pq.click().catch(() => {}); await attendre(400);
-        const PQ = await pg.evaluate(() => { const d = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini-pourquoi]'); const t = d && d.querySelector('.n-pourquoi-texte');
-          const r = t && t.getBoundingClientRect(); const f = document.querySelector('[data-eg-menu-actions]').getBoundingClientRect();
+        const PQ = await pg.evaluate(() => { const d = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-pourquoi]'); const t = d && d.querySelector('.n-pourquoi-texte');
+          const r = t && t.getBoundingClientRect(); const f = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop)').getBoundingClientRect();
           return d ? { open: d.open, h: r ? Math.round(r.height) : 0, dedans: r ? r.right <= f.right + 1 && r.left >= f.left - 1 : false } : null; });
         dit(PQ && PQ.open && PQ.h > 0 && PQ.dedans, `A ${tag} : « Pourquoi › » ouvre la raison, dans la feuille`, PQ);
+        await pg.evaluate(() => { const t = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-pourquoi] .n-pourquoi-texte'); if (t) t.scrollIntoView({ block: 'nearest' }); }); await attendre(200);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-1-actions.png`) });
         await pq.click().catch(() => {});
-        const petits = await pg.evaluate(() => [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
-        dit(!petits.length, `F ${tag} : rangées ≥ 44 px`, petits);
+        const petits = await pg.evaluate(() => [...document.querySelectorAll(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-mode]')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
+        if (tel) dit(!petits.length, `F ${tag} : rangées ≥ 44 px`, petits);
         // ── Liste : la règle en lot, les MÊMES 7 ──
         await pg.click('[data-eg-prixmini-mode="liste"]');
         await pg.waitForFunction(() => document.querySelectorAll('[data-cp-lot-ligne]').length > 0, null, { timeout: 25000 }).catch(() => {});
@@ -119,17 +138,27 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
           const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
           const rs = R(seg), rh = R(h);
           const croise = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
-          const cases = [...seg.querySelectorAll('.n-segmente-choix')].map((c) => ({ txt: c.innerText.trim(), ...R(c) }));
+          // Une case dessinée = son rectangle MOINS ses marges négatives (à l'ordinateur, la zone de 44 px déborde exprès d'un contrôle de 36).
+          const cases = [...seg.querySelectorAll('.n-segmente-choix')].map((c) => { const r = R(c), st = getComputedStyle(c), mt = Math.min(0, parseFloat(st.marginTop) || 0), mb = Math.min(0, parseFloat(st.marginBottom) || 0);
+            return { txt: c.innerText.trim(), l: r.l, r: r.r, t: r.t - mt, b: r.b + mb }; });
           return { n: cases.length, surTitre: cases.filter((c) => croise(c, rh)).map((c) => c.txt), horsBoite: cases.filter((c) => c.b > rs.b + 0.5 || c.t < rs.t - 0.5 || c.r > rs.r + 0.5 || c.l < rs.l - 0.5).map((c) => c.txt),
             boiteSurTitre: croise(rs, rh), css: (() => { const c = getComputedStyle(seg); return { h: c.height, gtc: c.gridTemplateColumns, d: c.display, cls: seg.className, ch: getComputedStyle(seg.querySelector('.n-segmente-choix')).height, chm: getComputedStyle(seg.querySelector('.n-segmente-choix')).margin, w: innerWidth }; })() };
         });
         dit(CH.n === 5 && !CH.surTitre.length && !CH.horsBoite.length && !CH.boiteSurTitre, `F ${tag} : les 5 cases de la règle dans leur boîte, rien sur « N annonces sans prix mini »`, CH);
         // Le choix posé se VOIT (le curseur glissant est éteint ici : c'est la case qui porte le fond).
-        await pg.click('[data-cp-lot] .vrm-cp-regles .n-segmente-choix:nth-child(3)').catch(() => {}); await attendre(400);
+        await pg.click('[data-cp-lot] .vrm-cp-regles .n-segmente-choix:nth-child(3)').catch(() => {});
+        // Le curseur GLISSE (transition) : on attend qu'il soit arrivé sous la case choisie (ou qu'il n'y en ait pas), 3 s au plus.
+        await pg.waitForFunction(() => { const cur = document.querySelector('[data-cp-lot] .vrm-cp-regles .n-segmente-curseur'); const on = document.querySelector('[data-cp-lot] .vrm-cp-regles .n-segmente-choix[aria-checked="true"]');
+          if (!on) return false; if (!cur || getComputedStyle(cur).display === 'none') return true; const a = cur.getBoundingClientRect(), b = on.getBoundingClientRect(), m = (a.left + a.right) / 2; return m > b.left && m < b.right; }, null, { timeout: 3000 }).catch(() => {});
+        await attendre(200);
         const SEL = await pg.evaluate(() => { const cs = [...document.querySelectorAll('[data-cp-lot] .vrm-cp-regles .n-segmente-choix')];
           const on = cs.find((c) => c.getAttribute('aria-checked') === 'true'), off = cs.find((c) => c.getAttribute('aria-checked') !== 'true');
-          return on && off ? { on: on.innerText.trim(), fondOn: getComputedStyle(on).backgroundColor, fondOff: getComputedStyle(off).backgroundColor } : null; });
-        dit(SEL && SEL.fondOn !== SEL.fondOff && !/rgba\(0, 0, 0, 0\)|transparent/.test(SEL.fondOn), `F ${tag} : la règle choisie se voit (sa case a un fond)`, SEL);
+          // Deux rangées (téléphone) : la case choisie porte le fond. Une rangée (ordinateur) : le curseur glissant, sous la case choisie.
+          const cur = document.querySelector('[data-cp-lot] .vrm-cp-regles .n-segmente-curseur'), curVu = cur && getComputedStyle(cur).display !== 'none';
+          const sous = curVu ? (() => { const a = cur.getBoundingClientRect(), b = on.getBoundingClientRect(), m = (a.left + a.right) / 2; return m > b.left && m < b.right; })() : null;
+          return on && off ? { on: on.innerText.trim(), curseur: curVu, sous, fondCur: curVu ? getComputedStyle(cur).backgroundColor : null, fondOn: getComputedStyle(on).backgroundColor, fondOff: getComputedStyle(off).backgroundColor } : null; });
+        const vide = (c) => !c || /rgba\(0, 0, 0, 0\)|transparent/.test(c);
+        dit(SEL && (SEL.curseur ? SEL.sous && !vide(SEL.fondCur) : SEL.fondOn !== SEL.fondOff && !vide(SEL.fondOn)), `F ${tag} : la règle choisie se voit (sa case, ou le curseur sous elle)`, SEL);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         dit(deb <= 0, `F ${tag} : aucun débordement de la page`, deb);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-2-liste.png`) });
