@@ -77,6 +77,14 @@ jobs:
           NAVIGATEUR: webkit
           SHOTS: banc-iphone/onglets-v3
         run: node scripts/bancs/onglets-v3.cjs
+      # (8 déc., feuille-argent-ovale — « ce genre de bug visuel n'est pas possible ») Chaque feuille ouverte reste droite
+      # sous WebKit : ni ovale, ni rognée, ni décalée, la croix hors du titre, aussi après l'arrière-plan et la rotation.
+      - name: Feuilles intactes sous WebKit
+        if: always()
+        env:
+          NAVIGATEUR: webkit
+          SHOTS: banc-iphone/feuilles
+        run: node scripts/bancs/feuille-intacte.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -129,6 +129,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'relier-etat-achat', date: '2026-12-08', titre: 'Relier : « relié » veut dire achat relié', phrase: 'Sans achat relié, la carte dit « Pas d’achat relié ».', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (8 déc., relier-colonnes — « faut juste des colonnes plus petites », « avoir les deux c'est bien ») historique-interface-stock.md.
   { id: 'relier-colonnes', date: '2026-12-08', titre: 'Relier : deux colonnes plus petites', phrase: 'Une pilule par colonne, le clavier ne cache plus rien.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., capture iPhone de Julien) « Argent à venir » rognée en ovale : la feuille garde sa forme (banc feuille-intacte).
+  { id: 'feuille-argent-intacte', date: '2026-12-08', titre: 'Argent à venir : la feuille reste droite', phrase: 'Plus rognée ni décalée : chaque ligne tient dans l’écran.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
