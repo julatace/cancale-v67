@@ -65,7 +65,9 @@ function fairePageVc(store, onglets, opts) {
   const t0 = Date.now(), ECHELLE = 200;
   const ecoutes = [];
   const win = {};
-  const poster = (d) => { const c = copie(d); setTimeout(() => { for (const f of ecoutes.slice()) { try { f({ source: win, data: c }); } catch (_) {} } }, 0); };
+  // §6.5 : un message de la page est remis APRÈS l'appel (comme postMessage) mais AVANT toute minuterie — jamais une course entre la
+  // réponse de la page et les attentes de vc-offre-ui.js (3 s de page = 15 ms réelles ici : une machine chargée les faisait expirer).
+  const poster = (d) => { const c = copie(d); Promise.resolve().then(() => { for (const f of ecoutes.slice()) { try { f({ source: win, data: c }); } catch (_) {} } }); };
   Object.assign(win, { postMessage: poster, addEventListener: (t, f) => { if (t === 'message') ecoutes.push(f); } });
   win.top = win;
   const post = (x) => poster(Object.assign({ __tag: 'CANCALE_VC' }, x));
@@ -76,7 +78,7 @@ function fairePageVc(store, onglets, opts) {
   const envoyer = () => {
     if (P.mode === 'pasvu') return;
     const c = P.renvoieCents != null ? P.renvoieCents : cents(P.champ);
-    setTimeout(() => { post({ kind: 'vcoffregestevu', nego: NEGO, action: 'offer', cents: c }); P.aToi = false; P.ouvert = false; }, 5);
+    Promise.resolve().then(() => { post({ kind: 'vcoffregestevu', nego: NEGO, action: 'offer', cents: c }); P.aToi = false; P.ouvert = false; });
   };
   const el = (k) => ({ k, click() { P.clics.push(k); if (k === 'contre') P.ouvert = true; if (k === 'envoyer') envoyer(); },
     focus() {}, dispatchEvent() { return true; }, scrollIntoView() {}, closest() { return null }, tagName: k === 'champ' ? 'INPUT' : 'BUTTON',
