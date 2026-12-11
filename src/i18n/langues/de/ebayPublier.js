@@ -114,4 +114,5 @@ export default {
   "eauto.raison.livraison-offerte": "deine Richtlinie bietet kostenlosen Versand: stelle es selbst ein",
   "ebay.err.expedition": "eBay lehnt den Versand des Angebots ab",
   "ebay.err.expedition.geste": "Prüfe deine Versandrichtlinie oder wechsle zu „Von eBay verwaltet“.",
+  "epubl.serie.refus": "„{titre}“ abgelehnt, der Rest ging weiter:",
 };

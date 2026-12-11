@@ -3150,6 +3150,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
     setBusy(true); setMsg(''); setPub({ i: 0, n: lot.length });
     const plancherDe = (d) => (planchers && typeof planchers.get === 'function' && d.numero != null ? planchers.get(cleNum(d.numero)) || null : null);
     const r = await publierLot(lot, {
+      suite: true,   // (11 déc., lot ebay-publier) un refus net n'arrête plus la série : un résultat par article
       surPas: (i, n) => setPub({ i, n }),
       avant: (d) => {
         const g = gardePublication(d.prix, plancherDe(d));
@@ -3251,6 +3252,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
       {pub && pub.faits && (
         <div data-brouillons-pub-bilan={pub.faits.length} data-arret={pub.arret ? pub.arret.raison : ''} role="status" style={{ fontSize: 13, color: E.text, marginTop: 8, lineHeight: 1.45 }}>
           {pub.faits.length > 0 && <div>{tr('eimp.pub.fini', { n: pub.faits.length })}</div>}
+          {(pub.refus || []).map((x, i) => <div key={'r' + i} data-brouillons-pub-refus={(x.element && x.element.id) || ''} data-raison={x.raison}><b>{tr('epubl.serie.refus', { titre: (x.element && (x.element.titre || (x.element.numero ? `N°${cleNum(x.element.numero)}` : ''))) || '—' })}</b> {x.geste}</div>)}
           {pub.arret && <div><b>{tr('eimp.pub.arret', { titre: (pub.arret.element && (pub.arret.element.titre || (pub.arret.element.numero ? `N°${cleNum(pub.arret.element.numero)}` : ''))) || '—' })}</b> {pub.arret.geste}</div>}
         </div>
       )}

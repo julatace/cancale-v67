@@ -114,4 +114,5 @@ export default {
   "eauto.raison.livraison-offerte": "la tua regola offre la spedizione: pubblicalo tu",
   "ebay.err.expedition": "eBay rifiuta la spedizione dell’annuncio",
   "ebay.err.expedition.geste": "Controlla la tua regola di spedizione o passa a «Gestita da eBay».",
+  "epubl.serie.refus": "«{titre}» rifiutato, gli altri sono partiti:",
 };

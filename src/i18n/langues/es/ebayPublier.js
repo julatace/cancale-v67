@@ -114,4 +114,5 @@ export default {
   "eauto.raison.livraison-offerte": "tu política ofrece el envío: publícalo tú",
   "ebay.err.expedition": "eBay rechaza el envío del anuncio",
   "ebay.err.expedition.geste": "Revisa tu política de envío o pasa a «Gestionado por eBay».",
+  "epubl.serie.refus": "«{titre}» rechazado, el resto siguió:",
 };

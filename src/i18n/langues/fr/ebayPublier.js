@@ -121,4 +121,5 @@ export default {
   // ── Refus d'eBay : la livraison ──
   "ebay.err.expedition": "eBay refuse la livraison de l’annonce",
   "ebay.err.expedition.geste": "Vérifie ta règle d’expédition, ou passe en « Gérée par eBay ».",
+  "epubl.serie.refus": "« {titre} » refusé, la suite est partie :",
 };

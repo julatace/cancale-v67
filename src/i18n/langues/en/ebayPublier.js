@@ -114,4 +114,5 @@ export default {
   "eauto.raison.livraison-offerte": "your policy offers free shipping: publish it yourself",
   "ebay.err.expedition": "eBay refuses the listing’s shipping",
   "ebay.err.expedition.geste": "Check your shipping policy, or switch to “Managed by eBay”.",
+  "epubl.serie.refus": "“{titre}” refused, the rest went on:",
 };
