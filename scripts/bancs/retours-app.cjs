@@ -99,7 +99,7 @@ const publier = (pg, liste) => pg.evaluate((l) => { localStorage.setItem('banc_r
 const LIRE = () => {
   const b = document.querySelector('[data-retour-bulle]');
   if (!b) return { bulle: null, couche: !!document.querySelector('.n-feuille-couche [data-retour]') };
-  const p = b.querySelector('.n-retour-parole'), rp = p.getBoundingClientRect();
+  const p = b.querySelector('.n-retour-parole'), rp = p.getBoundingClientRect(), rb = b.getBoundingClientRect();
   const croix = b.querySelector('[data-retour-fermer]');
   const trait = croix && croix.querySelector('svg path');
   const tb = trait ? trait.getBoundingClientRect() : null;
@@ -115,13 +115,13 @@ const LIRE = () => {
   const coupe = (a, c) => !(a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top);
   const centre = document.elementFromPoint(W / 2, H / 3);
   const lignes = [...b.querySelectorAll('.n-retour-ligne')].map((l) => ({ issue: l.getAttribute('data-retour'), etat: l.getAttribute('data-retour-etat') || '',
-    quoi: (l.querySelector('[data-retour-quoi]') || {}).textContent || '', phrase: ((l.querySelector('[data-retour-rassure]') || {}).textContent || '').replace(/\s/g, ' '),
+    quoi: ((l.querySelector('[data-retour-quoi]') || {}).textContent || '').replace(/\s/g, ' '), phrase: ((l.querySelector('[data-retour-rassure]') || {}).textContent || '').replace(/\s/g, ' '),
     geste: (l.querySelector('[data-retour-geste]') || {}).textContent || '', cleGeste: (l.querySelector('[data-retour-geste]') || { getAttribute: () => '' }).getAttribute('data-retour-geste') || '' }));
   return { bulle: { role: b.getAttribute('role'), n: Number(b.getAttribute('data-retour-n')), robot: (b.querySelector('[data-robot-attitude]') || { getAttribute: () => '' }).getAttribute('data-robot-attitude'),
     croixVue, croixH: croix ? croix.offsetHeight : 0, croixW: croix ? croix.offsetWidth : 0, gesteH: [...b.querySelectorAll('[data-retour-geste]')].map((x) => x.offsetHeight),
     compte: ((b.querySelector('[data-retour-compte]') || {}).textContent || '').trim(),
-    place: { gauche: Math.round(rp.left), droite: Math.round(W - rp.right), bas: Math.round(H - rp.bottom), w: Math.round(rp.width) },
-    surBarre: barre ? Math.round(rp.bottom - barre.top) : null, surPlein: pleins.some((r) => coupe(r, rp)),
+    place: { gauche: Math.round(rb.left), droite: Math.round(W - rb.right), bas: Math.round(H - rb.bottom), w: Math.round(rp.width) },
+    surBarre: barre ? Math.round(Math.max(rp.bottom, rb.bottom) - barre.top) : null, surPlein: pleins.some((r) => coupe(r, rp) || coupe(r, rb)),
     voile: !!document.querySelector('.n-feuille-couche [data-retour], .n-voile:not([hidden])') && !!(centre && centre.closest('.n-feuille-couche')),
     centreLibre: !!(centre && !b.contains(centre) && !centre.closest('.n-feuille-couche')), lignes } };
 };
@@ -145,7 +145,9 @@ async function vraieApp(R0) {
         await B.demarrer(pg, ICI, 'journee');
         // A1
         await publier(pg, [R0.intact]);
-        const a1 = await attendre(pg, (e) => e.bulle && e.bulle.lignes.length);
+        await attendre(pg, (e) => e.bulle && e.bulle.lignes.length);
+        await pg.waitForTimeout(500);   // l'arrivée (320 ms) finie : la place se mesure posée
+        const a1 = await pg.evaluate(LIRE);
         const b1 = a1 && a1.bulle, l1 = b1 && b1.lignes[0];
         dit(!!l1 && l1.issue === 'echec' && l1.etat === 'intact' && /^La republication n’a pas abouti\./.test(l1.quoi) && l1.phrase === 'Ton annonce est toujours en ligne. Rien n’a changé.' && l1.cleGeste === 'reessayer' && b1.robot === 'souci' && b1.role === 'alert',
           `${nom} · A1 le robot (souci) parle : « …n'a pas abouti. » · « Ton annonce est toujours en ligne. Rien n'a changé. » · Réessayer, role=alert`, JSON.stringify(a1));
@@ -153,7 +155,7 @@ async function vraieApp(R0) {
         dit(!!b1 && !b1.voile && b1.centreLibre && !a1.couche, `${nom} · A1 aucun voile, aucune feuille : le reste de l'écran se touche`, JSON.stringify(b1 && { voile: b1.voile, c: b1.centreLibre }));
         dit(!!b1 && (tel ? b1.surBarre !== null && b1.surBarre <= -4 && !b1.surPlein && b1.place.gauche >= 8 && b1.place.droite >= 8 : b1.place.droite <= 40 && b1.place.bas <= 40 && b1.place.w <= 380),
           `${nom} · A1 place : ${tel ? 'au-dessus de la barre d’onglets, sur aucun bouton plein' : 'en bas à droite, ≤ 380 px'}`, JSON.stringify(b1 && { p: b1.place, barre: b1.surBarre, plein: b1.surPlein }));
-        await pg.waitForTimeout(450); await photo('1-intact');
+        await photo('1-intact');
         // A6 la croix ferme ; rechargée, plus rien
         await pg.click('[data-retour-fermer]');
         const a6 = await attendre(pg, (e) => !e.bulle, 3000);
@@ -193,7 +195,7 @@ async function vraieApp(R0) {
         const a8 = await attendre(pg, (e) => e.bulle && e.bulle.n === 3);
         dit(!!a8 && a8.bulle && a8.bulle.lignes.length === 1 && /^3 retours/.test(a8.bulle.compte), `${nom} · A8 trois retours : UNE bulle « 3 retours », jamais une pile`, JSON.stringify(a8 && a8.bulle));
         await pg.click('[data-retour-compte]');
-        const a8b = await attendre(pg, (e) => e.bulle && e.bulle.lignes.length === 3, 3000);
+        const a8b0 = await attendre(pg, (e) => e.bulle && e.bulle.lignes.length === 3, 3000); await pg.waitForTimeout(300); const a8b = a8b0 && a8b0.bulle ? await pg.evaluate(LIRE) : a8b0;
         dit(a8b && a8b.bulle && a8b.bulle.lignes.length === 3 && (tel ? a8b.bulle.surBarre <= -4 : a8b.bulle.place.bas <= 40), `${nom} · A8 « 3 retours » se déplie dans la même bulle, toujours à sa place`, JSON.stringify(a8b && a8b.bulle && { n: a8b.bulle.lignes.length, p: a8b.bulle.place, b: a8b.bulle.surBarre }));
         await pg.waitForTimeout(350); await photo('8-plusieurs');
         await pg.focus('[data-retour-fermer]'); await pg.keyboard.press('Escape');
