@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., vestiaire-egalite, ext. 5.610.0) docs/passation/2026-12-11-vestiaire-egalite.md : Vestiaire comme Vinted.
+  { id: 'vestiaire-egalite', date: '2026-12-11', titre: 'Vestiaire : le N° sur tes articles', phrase: 'Plaque N° sur Vestiaire, N° repris du filigrane du studio.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
