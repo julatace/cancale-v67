@@ -233,16 +233,25 @@ const { chromium } = require("playwright"),
         "La confirmation attendue n’est pas doublée d’une erreur",
       );
       const aide = p.locator(".vrm-cx-aide-confirmation");
-      assert.equal(await aide.getAttribute("open"), null);
+      // (11 déc., fix-mails-cycle repris dans emails-da-vrm) L'e-mail dit « à saisir dans VRM » : le champ du code se voit
+      // SANS chercher (aide ouverte d'emblée). Avant : repliée, il fallait la trouver.
+      assert.notEqual(await aide.getAttribute("open"), null, "L’aide de confirmation est ouverte d’emblée");
       assert.equal(
         await p.getByLabel(/Lien de confirmation reçu par e-?mail/).isVisible(),
-        false,
+        true,
+        "Le champ du code se voit sans chercher",
       );
       assert.equal(await p.locator("[data-auth-renvoyer]").isVisible(), true);
       await p.screenshot({
         path: `/tmp/vrm-connexion-confirmation-${largeur}.png`,
         fullPage: true,
       });
+      await aide.locator("summary").click();
+      assert.equal(
+        await p.getByLabel(/Lien de confirmation reçu par e-?mail/).isVisible(),
+        false,
+        "L’aide reste repliable",
+      );
       await aide.locator("summary").click();
       assert.equal(
         await p.getByLabel(/Lien de confirmation reçu par e-?mail/).isVisible(),
