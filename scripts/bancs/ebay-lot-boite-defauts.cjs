@@ -161,17 +161,17 @@ const cibles = (pg, sel) => pg.$$eval(sel, (l) => l.filter((x) => x.offsetParent
     const pub = pg.getByRole('button', { name: /^Publier/ }).last();
     const avantPub = envois.filter((x) => x.action === 'publish').length;
     if (await pub.count()) { await pub.scrollIntoViewIfNeeded().catch(() => {}); await pub.click().catch(() => {}); }
-    const conf = await pg.waitForSelector('text=Publier ce lot de 2 articles ?', { timeout: 6000 }).catch(() => null);
-    const confT = conf ? await pg.evaluate(() => document.body.innerText) : '';
-    dit(!!conf && /N°401, N°403 seront vendus ensemble/.test(confT), `${nom} · la confirmation nomme N°401 et N°403`);
+    // (11 déc., lot ebay-publier) Le RÉCAPITULATIF remplace la confirmation : sa ligne « Lot » nomme les N° vendus
+    // ensemble ; sa croix le ferme sans rien publier ; son « Publier » publie le lot.
+    const conf = await pg.waitForSelector('[data-ebay-recap="pret"]', { timeout: 12000 }).catch(() => null);
+    const confT = conf ? await pg.$eval('[data-ebay-recap-ligne="lot"]', (e) => e.innerText).catch(() => '') : '';
+    dit(!!conf && /N°401, N°403/.test(confT), `${nom} · le récapitulatif nomme N°401 et N°403, vendus ensemble`, confT.replace(/\s+/g, ' '));
     if (conf) await pg.screenshot({ path: path.join(SHOTS, `confirmation-${nom}.png`) });
-    const annuler = pg.getByRole('button', { name: 'Annuler', exact: true }).last();
-    if (await annuler.count()) await annuler.click().catch(() => {});
+    await pg.locator('[data-ebay-recap] .n-feuille-croix').first().click().catch(() => {});
     await pg.waitForTimeout(400);
-    dit(envois.filter((x) => x.action === 'publish').length === avantPub, `${nom} · « Annuler » ⇒ rien n'est publié`);
-    if (await pub.count()) await pub.click().catch(() => {});
-    const oui = await pg.waitForSelector('text=Oui, publier le lot', { timeout: 6000 }).catch(() => null);
-    if (oui) await oui.click().catch(() => {});
+    dit(envois.filter((x) => x.action === 'publish').length === avantPub, `${nom} · fermer le récapitulatif ⇒ rien n'est publié`);
+    await pg.click('[data-publier-ebay="1"]').catch(() => {});
+    await pg.click('[data-ebay-recap-publier="1"]', { timeout: 12000 }).catch(() => {});
     await pg.waitForTimeout(1200);
     const pubs = envois.filter((x) => x.action === 'publish');
     dit(pubs.length === avantPub + 1 && pubs[pubs.length - 1].confirme === true && JSON.stringify(pubs[pubs.length - 1].item.lot) === '["401","403"]', `${nom} · « Oui » ⇒ UN publish confirmé du lot`, String(pubs.length - avantPub));

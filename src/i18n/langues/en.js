@@ -126,7 +126,8 @@ import ecran_ebayDirect from './en/ebayDirect.js';   // (4 déc., lot ebay-temps
 import ecran_ebayPlus from './en/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
 import ecran_ebayMarketing from './en/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
 import ecran_ebayImpayesFrais from './en/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
-import ecran_ebayPub from './en/ebayPub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import ecran_ebayPub from './en/ebayPub.js';
+import ecran_ebayPublier from './en/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import ecran_serie_selection from './en/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './en/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './en/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -448,6 +449,7 @@ export default {
   "commun.retour": "Back",
   // ── visuels (11 nov., lot visuels-reseaux)
   "visuels.titre": "Social visual",
+  "geste.morceauRate": "Couldn’t open it: check your connection, then try again.",
   "visuels.titreLot": "New this week",
   "visuels.format": "Format",
   "visuels.format.carre": "Square",
@@ -2616,6 +2618,7 @@ export default {
   ...ecran_ebayMarketing,
   ...ecran_ebayImpayesFrais,
   ...ecran_ebayPub,
+  ...ecran_ebayPublier,
   ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,

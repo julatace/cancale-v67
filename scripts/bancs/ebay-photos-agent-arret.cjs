@@ -247,8 +247,10 @@ const photosEditeur = (pg) => pg.$$eval('[data-ebay-photo]', (els) => els.map((e
           await pg.waitForFunction(() => { const b = document.querySelector('[data-publier-ebay]'); return b && !b.disabled; }, null, { timeout: 15000 });
           const n0 = envois.length;
           await pg.click('[data-publier-ebay]');
-          const v = await pg.waitForSelector('[data-verif-publier]', { timeout: 2500 }).catch(() => null);
-          if (v) await v.click();
+          // (11 déc., lot ebay-publier) « Publier » ouvre le récapitulatif ; son bouton publie une fois eBay passé à blanc.
+          const rc = await pg.waitForSelector('[data-ebay-recap-publier="1"]', { timeout: 15000 }).catch(() => null);
+          if (rc) await rc.click();
+          else { const v = await pg.waitForSelector('[data-verif-publier]', { timeout: 2500 }).catch(() => null); if (v) await v.click(); }
           for (let i = 0; i < 40 && !envois.slice(n0).some((e) => e.action === 'publish'); i++) await pg.waitForTimeout(150);
           const pub = envois.slice(n0).find((e) => e.action === 'publish');
           const attendu = [fin[0], fin[1], fin[2], fin[3]];

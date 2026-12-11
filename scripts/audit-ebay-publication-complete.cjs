@@ -167,7 +167,7 @@ const CATS = {
     dit(vv['vn.g.lien.etiquette-ebay'] === 'Bordereau eBay', 'L5 le geste s\'appelle « Bordereau eBay »');
     const V = lire('src/natif/ecrans/Ventes.jsx');
     dit(/G\.lien\.sorte === 'etiquette-ebay' \? <Groupe nu attrs=\{\{ 'data-vn-bordereau-ebay': r\.cle \}\}><Pourquoi>\{tr\('ebpub\.bordereau\.pourquoi'\)\}/.test(V), 'L6 la vente eBay montre son « Pourquoi ? » à côté du bordereau');
-    dit(/livraisonPublication\(\{ ebayGere: true, colis:/.test(EB) && /livraisonPublication\(\{ ebayGere: b\.item\.ebayGere !== false/.test(EB), 'L7 la livraison se dit dans le formulaire ET dans la confirmation « Publier »');
+    dit(/livraisonPublication\(\{ ebayGere: true, colis:/.test(EB) && /livraisonPublication\(\{ ebayGere: b\.ebayGere !== false/.test(EB) && /sousTitre=\{colisTexte/.test(fs.readFileSync(path.join(R, 'src/ebay/RecapPublierEbay.jsx'), 'utf8')), 'L7 la livraison se dit dans le formulaire ET dans le récapitulatif « Publier » (11 déc. : le récap remplace la confirmation)');
     const fd = await imp('api/_lib/fetch-delai.js');
     dit(fd.estAchatEtiquette('https://api.ebay.com/sell/logistics/v1_beta/shipping_quote') && fd.estAchatEtiquette('https://api.ebay.com/sell/logistics/v1_beta/shipment/create_from_shipping_quote'), 'L8 aucun achat d\'étiquette : l\'API Logistics reste refusée (K14 gelé)');
   } catch (e) { dit(false, 'L0 livraison', String(e.message || e).slice(0, 160)); }
