@@ -1,5 +1,9 @@
 # Coller les modèles d'e-mails dans Supabase (8 nov.)
 
+> ⚠️ **11 déc. 2026 : la forme a changé (v4, la DA de l'app). Le pas-à-pas à jour est `docs/emails/supabase/LISEZMOI.md`**
+> (mêmes fichiers, aussi rangés dans `docs/emails/supabase/`). Ce qui suit sur la forme (« style Apple », bouton bleu)
+> est l'historique ; les sujets et les langues restent vrais.
+
 Où : **Supabase → projet `lgonxzrzjcqthjtbdpzo` → Authentication → Emails → Templates**.
 Pour chaque onglet ci-dessous, dans cet ordre : colle le **Sujet** (Subject), puis
 remplace tout le **contenu** (Message body, onglet « Source ») par le fichier indiqué,
