@@ -436,6 +436,7 @@ déploient pas (`vercel.json`) ; ne jamais « promouvoir » une prévisualisatio
 - Une même phrase sur chaque ligne est UNE phrase (dans l'en-tête du groupe) ; le même
   nombre ne s'écrit jamais deux fois sur un écran ; pas de « n/d ».
 - Un nom d'icône absent de `ICON_PATHS` ne dessine rien sans erreur (`audit-icones`).
+- On dit « article », jamais « paire » dans un texte visible — décision du 11 déc. ; `audit-article-pas-paire`.
 - **Tout nouveau texte visible passe par `tr()`** (`src/i18n/`, clé d'abord dans `fr.js` puis en/es/it/de ; `audit-traduction`, méthode : `docs/passation/2026-11-11-traduction.md`).
 - « Quoi de neuf » : chaque lot visible ajoute sa ligne dans `src/nouveautes.js` (titre ≤ 8 mots, écran cible ; `audit-quoi-de-neuf`).
 - Sur ordinateur, les actions du haut sont une île flottante : tout ce qu'un écran pose
@@ -482,10 +483,9 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **11 déc. · Factures Pro dès l'e-mail** : e-mail Vinted Pro SIGNÉ ⇒ facture envoyée sans app ni extension ; Automatique (défaut dès le 11 déc.) ou « Me demander » par compte. `2026-12-11-factures-pro.md`. Geste : aucun.
-- **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
 - **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
-- **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
-- **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
+- **11 déc. · E-mails dans la DA de VRM, en blanc et carrés (emails-da-vrm, PR #1959 brouillon, + fix-mails-cycle #1850)** : UN gabarit (`api/_lib/mail-verre.js`, `mail-gabarit.js`) ; ⚠️ décisions de Julien : **e-mails en BLANC seulement — ne pas remettre le sombre** ; « carrés, propres et classe » (rayon 0, carte 560 à filet, icône + VRM, sur-titre, bouton noir rectangulaire) ; code d'un bloc, centré, en tête du pré-en-tête · `2026-12-11-emails.md` · geste : recoller les 12 modèles (`docs/emails/supabase/LISEZMOI.md`).
+- **11 déc. · eBay après la vente (ebay-apres-vente)** : Ce matin dit « À répondre sur eBay » (date LUE) et « Vendues ailleurs, encore sur eBay » ; argent par vente. `2026-12-11-ebay-apres-vente.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -497,7 +497,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
 - Installer l’extension **5.594.0** (10 déc. : extension magnifique, iPhone à part ; 5.592 retirée partout seule ; 5.591 design v4 ; 5.590 ventes Vestiaire ; atelier publier ; 5.587 marque v2 ; 5.586 photo de profil Leboncoin et Vestiaire ; 5.584 Colissimo déposé reconnu ; 5.583 favoris et commandes ; 5.582 modèles favoris ; 5.581 Kops éteint ; 5.579 panneau libre ; 5.578 VTools ; 5.577 Kops ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
-- Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
+- Supabase → Authentication → Emails : recoller les **12** modèles v4 (`docs/emails/supabase/LISEZMOI.md`, 11 déc.).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
   base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).

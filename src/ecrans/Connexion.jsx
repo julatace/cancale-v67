@@ -56,7 +56,9 @@ const authConfirmFromLink = async (raw, email) => {
   const txt = String(raw || '').trim();
   if (!txt) return { ok: false, error: tr('cx.lien.vide') };
   let q = null, typeFragment='';
-  if (/^\d{6}$/.test(txt)) q = new URLSearchParams({ token: txt, type: 'signup' });  // code à 6 chiffres collé tel quel
+  // (7 déc., fix-mails-cycle) Le code de l'e-mail s'écrit souvent « 123 456 » ou « 123-456 » : chiffres seuls d'abord.
+  const chiffres = /^[\d\s-]+$/.test(txt) ? txt.replace(/\D/g, '') : '';
+  if (/^\d{6}$/.test(chiffres)) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // code à 6 chiffres
   else {
     try { const u=new URL(txt);q=u.searchParams;typeFragment=new URLSearchParams(u.hash.slice(1)).get('type')||''; }
     catch (_) { const i = txt.indexOf('?'); if (i >= 0) q = new URLSearchParams(txt.slice(i + 1)); }
@@ -797,7 +799,8 @@ function AuthScreen() {
                   {tr('auth.lienConnexion')}
                 </button>
               </div>
-              <details className="vrm-cx-aide-confirmation">
+              {/* (7 déc., fix-mails-cycle) Ouvert : l'e-mail dit « à saisir dans VRM », le champ se voit sans chercher. */}
+              <details className="vrm-cx-aide-confirmation" open>
                 <summary>{tr('auth.lienAide.q')}</summary>
               <div style={{marginTop:8,fontSize:12,color:C.muted,lineHeight:1.5}}>
                 {/* « il renvoie vers une adresse de test » : vrai le 5 octobre (Site URL

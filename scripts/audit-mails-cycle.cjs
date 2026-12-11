@@ -176,7 +176,9 @@ async function controles(CY, SM) {
     const car = CY.carteAExpirer({ expMois: 12, expAnnee: 2026, prochain: T5 + 40 * J, maintenant: T5 });
     dit(!!car && CY.carteAExpirer({ expMois: 12, expAnnee: 2026, prochain: T5 + 10 * J, maintenant: T5 }) === null && CY.carteAExpirer({ expMois: 6, expAnnee: 2027, prochain: T5 + 40 * J, maintenant: T5 }) === null, 'C6 carte : seulement si elle expire avant le prochain prélèvement, dans les 30 jours');
     dit((CY.etapeParti({ subId: 's', fin: T0 - 31 * J, maintenant: T0 }) || {}).type === 'parti-j30' && CY.etapeParti({ subId: 's', fin: T0 - 10 * J, maintenant: T0 }) === null, 'C6 « toujours là » : 30 jours après la fin');
-    dit((CY.etapeInactif({ subId: 's', derniere: T0 - 7 * J, fin: T0 + 3600e3, maintenant: T0 }) || {}).type === 'essai-inactif' && CY.etapeInactif({ subId: 's', derniere: T0 - 5 * J, fin: T0 + J, maintenant: T0 }) === null && CY.etapeInactif({ subId: 's', derniere: undefined, fin: T0 + J, maintenant: T0 }) === null, 'C6 inactif : 7 jours sans session, jamais sur une activité « pas sue »');
+    // (7 déc., fix-mails-cycle) Un essai dure 7 jours : 3 jours sans session, PENDANT l'essai (jamais le dernier matin, ni le
+    // jour du rappel J-3) — avant, le seuil de 7 jours ne laissait partir l'e-mail qu'au dernier matin.
+    dit((CY.etapeInactif({ subId: 's', derniere: T0 - 3 * J, fin: T0 + 4 * J + 3600e3, maintenant: T0 }) || {}).type === 'essai-inactif' && CY.etapeInactif({ subId: 's', derniere: T0 - 2 * J, fin: T0 + 4 * J, maintenant: T0 }) === null && CY.etapeInactif({ subId: 's', derniere: T0 - 7 * J, fin: T0 + 3600e3, maintenant: T0 }) === null && CY.etapeInactif({ subId: 's', derniere: undefined, fin: T0 + 4 * J, maintenant: T0 }) === null, 'C6 inactif : 3 jours sans session pendant l’essai, jamais le dernier jour, jamais sur une activité « pas sue »');
     dit(CY.finDEssai({ status: 'canceled', trial_end: 1000, ended_at: 1000 }) === 1000e3 && CY.finDEssai({ status: 'canceled', trial_end: 1000, ended_at: 1000 + 40 * 86400 }) === null, 'C6 un abonnement PAYÉ terminé n’est pas un « essai fini »');
   }
   return f;

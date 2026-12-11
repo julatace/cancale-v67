@@ -15,7 +15,11 @@
 //  Trois états par source : undefined (on lit) · null (pas su) · { n, ouvrir, ferme? }.
 //  « Pas su » n'est jamais « rien » : une liste vide AVEC une source pas lue ne dit pas « Rien d'urgent ».
 // ════════════════════════════════════════════════════════════════════════════
-export const ORDRE_CE_MATIN = Object.freeze(['messages', 'bordereaux', 'retraits', 'offres', 'verifications']);
+// (11 déc., lot ebay-apres-vente — Julien : « on met absolument tout ») deux lignes eBay EN FIN de liste (l'ordre de Julien reste
+// devant) : 6. ce qu'eBay attend de toi (retours, litiges) avec la date LUE chez eBay ; 7. une annonce vendue ailleurs encore
+// achetable sur eBay. Chacune n'existe que s'il y a quelque chose (§2.10) ; un vendeur sans eBay leur donne { n: 0 }.
+export const ORDRE_CE_MATIN = Object.freeze(['messages', 'bordereaux', 'retraits', 'offres', 'verifications', 'ebayRepondre', 'ebayEncore']);
+const JOUR_ISO = /^\d{4}-\d{2}-\d{2}T/;
 const HEURE = /^([01]\d|2[0-4]):[0-5]\d$/;
 
 // `sources` : { messages, bordereaux, retraits, offres, verifications } ; `lecture` : l'écran lit encore (ses sources
@@ -31,7 +35,9 @@ export function lignesCeMatin(sources = {}, { lecture = false } = {}) {
     if (x === null || typeof x !== 'object' || !Number.isFinite(Number(x.n)) || Number(x.n) < 0) { pasSu.push(cle); continue; }
     const n = Math.floor(Number(x.n));
     if (n === 0) continue;
-    lignes.push({ cle, n, ferme: cle === 'retraits' && HEURE.test(String(x.ferme || '')) ? String(x.ferme) : '', ouvrir: typeof x.ouvrir === 'function' ? x.ouvrir : null });
+    // `quand` : une date limite LUE (ISO) — jamais calculée ici ; `sansDate` : au moins une n'a pas de date lue.
+    lignes.push({ cle, n, ferme: cle === 'retraits' && HEURE.test(String(x.ferme || '')) ? String(x.ferme) : '', ouvrir: typeof x.ouvrir === 'function' ? x.ouvrir : null,
+      quand: JOUR_ISO.test(String(x.quand || '')) ? String(x.quand) : '', sansDate: !!x.sansDate });
   }
   const etat = lignes.length ? 'liste' : enCours ? 'lecture' : pasSu.length ? 'passu' : 'rien';
   return { etat, lignes, pasSu };

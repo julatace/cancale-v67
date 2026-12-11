@@ -344,7 +344,7 @@ export default function RechercheEbay({ headers, theme: C, owner, repere, sessio
 
   return <section data-ebay-recherche="" style={{ display: 'grid', gap: 18, marginBottom: 18 }}>
     <div>
-      <h3 style={{ margin: '0 0 4px', fontSize: 15, color: C.text }}>{sn ? 'Chercher des paires sur eBay' : 'Chercher des articles sur eBay'}</h3>
+      <h3 style={{ margin: '0 0 4px', fontSize: 15, color: C.text }}>{'Chercher des articles sur eBay'}</h3>
       <p style={{ margin: '0 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>Les plus récentes d’abord. Pour acheter, ouvre l’annonce sur eBay.</p>
       <form onSubmit={chercher} data-ebay-form-recherche="" style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', alignItems: 'end' }}>
         <label style={{ ...S.label, gridColumn: '1 / -1' }}>Modèle, marque…<input aria-label="Mots à chercher" value={f.mots} onChange={(e) => setF({ ...f, mots: e.target.value })} placeholder={sn ? 'ex. salomon xt-6' : (exemple || 'ex. lampe vintage').replace(/^ex : /, 'ex. ')} style={S.input} /></label>

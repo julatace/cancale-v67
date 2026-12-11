@@ -32,12 +32,20 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
+  // (11 déc., extension-oublies — report de #1666) docs/passation/2026-12-11-extension-oublies.md : la marque de la photo de l'e-mail relie la vente à son N°.
+  { id: 'vente-email-marque', date: '2026-12-11', titre: 'Vente par e-mail : le N° retrouvé', phrase: 'La photo marquée de l’e-mail relie la vente à son dossier.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  { id: 'ebay-apres-vente', date: '2026-12-11', titre: 'eBay : retours et litiges dans Ce matin', phrase: 'La date lue chez eBay ; vendue ailleurs, retirée d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (11 déc., article-pas-paire — Julien : « Et dit article pas paires. ») un seul mot pour tout ce qu'il vend.
+  { id: 'article-pas-paire', date: '2026-12-11', titre: 'VRM dit « article » partout', phrase: 'Un même mot pour tout ce que tu vends, sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.
   { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
+  { id: 'chargement-ecran-dabord', date: '2026-12-10', titre: 'L’écran ouvert se charge en premier', phrase: 'Le reste se lit ensuite, sans ralentir ce que tu regardes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
   { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc. soir, Julien : « une connexion absolument parfaite dans l'application VRM pour eBay ») Sans extension, minimaliste.
@@ -218,6 +226,9 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., revue textes/boutons) docs/passation/historique-interface-stock.md : l'offre aux J'aime Vestiaire demande d'abord
   // (prix, nombre de personnes) ; feuilles, rappels, synchronisation, Leboncoin, alertes dans la langue affichée.
   { id: 'revue-textes-boutons', date: '2026-12-07', titre: 'Offre aux J’aime : confirmée avant envoi', phrase: 'Le prix et le nombre de personnes, avant que rien ne parte.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
+  // (7 déc., fix-mails-cycle) historique-compta-urssaf-abonnement.md : conseils par e-mail pour tout compte, pages et liens
+  // dans ta langue, « sites de vente » plutôt que Vinted seul, factures Pro en pause si l'abonnement est coupé.
+  { id: 'mails-cycle-justes', date: '2026-12-07', titre: 'E-mails de VRM : justes et dans ta langue', phrase: 'Conseils réglables par tous, factures et liens plus clairs.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },
@@ -1189,7 +1200,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'imprimer-compte-exact', date: '2026-11-17', titre: 'Imprimer compte ce qui est coché', phrase: 'Les retours cochés comptent ; les colis absents sont nommés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'ecrans-en-haut', date: '2026-11-17', titre: 'Chaque écran s’ouvre en haut', phrase: 'Après « J’ai déclaré » ou un segment d’Argent, plus au milieu.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (17 nov., lot stock-rangement) docs/passation/2026-11-17-stock-rangement.md — dans le nouveau design (essai)
-  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, une paire à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
+  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, un article à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
   // (17 nov., Julien : « que les personnes puissent se faire coucou […] sur Discord ») docs/passation/2026-11-17-groupes-coucou.md
   { id: 'groupes-coucou', date: '2026-11-17', titre: 'Groupes en trois étapes, et le coucou', phrase: 'Photo, QR code, Discord ; un coucou, puis on s’écrit sur Discord.', tab: 'communaute', pour: 'tous', mode: 'tous' },
   // (17 nov., lot design-v2 — Julien : « Le + dégueulasse ») plus de disque dans la barre ; ses gestes à leur place
@@ -1585,7 +1596,7 @@ export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) {
 // (26 nov., lot vocabulaire-article) Hors Sneakers, une nouveauté qui dit « paire » se montre dans sa
 // version « article » (`titreArt`, `phraseArt`, écrites en entier) ; Sneakers (ou pas su) : mot pour mot.
 export function pourSonMot(n, vend) {
-  if (!n || typeof vend !== 'string' || vend === 'sneakers' || (!n.titreArt && !n.phraseArt)) return n;
+  if (!n || (!n.titreArt && !n.phraseArt)) return n;   // (11 déc.) « article » pour tous, Sneakers compris
   return { ...n, titre: n.titreArt || n.titre, phrase: n.phraseArt || n.phrase };
 }
 

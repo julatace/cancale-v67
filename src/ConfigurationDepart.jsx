@@ -242,7 +242,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
         <input type="text" value={c.vendsAutre || ''} maxLength={AUTRE_MAX} placeholder="Vélos, plantes, outils…" onChange={(e) => poser({ vendsAutre: e.target.value })} data-configuration-autre="" />
       </label> : null}
       <p className="vrm-cfg-note" data-configuration-mot={mot || ''}>{mot === 'paire'
-        ? 'VRM dira « paire » et vérifiera la taille et la marque avant de publier.'
+        ? 'VRM vérifiera la taille et la marque avant de publier.'
         : mot === 'article'
           ? 'VRM dira « article » ; la taille et la marque sont facultatives.'
           : 'Plusieurs choix possibles. Tu pourras changer dans Paramètres → Affichage → Je vends.'}</p>

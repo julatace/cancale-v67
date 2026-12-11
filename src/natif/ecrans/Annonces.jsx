@@ -286,7 +286,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // Quatre segments sur 390 : le nombre seulement sur le segment choisi (sinon « À publ… » est coupé) ; le nombre de chacun reste lu
   // par le lecteur d'écran et dans `data-eg-segment-n`.
   const optionsEtat = ETATS_VUS.map((e) => { const nE = e === 'arepublier' ? (priorite && Number.isFinite(priorite.n) ? priorite.n : undefined) : e === 'photodouble' ? (photoDouble && Number.isFinite(photoDouble.n) ? photoDouble.n : undefined) : comptes && comptes[filtre.site] ? comptes[filtre.site][e] : undefined;
-    return { cle: e, libelle: e === 'photodouble' ? tr('photoDouble.segment') : tr('egalite.etat.' + e), n: (ETATS_VUS.length > 3 && e !== filtre.etat) || (e === 'arepublier' && ETATS_VUS.length > 3) ? undefined : nE, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': nE != null ? String(nE) : undefined, 'aria-label': nE != null ? tr('egalite.etat.' + e) + ' · ' + nE : undefined } }; });
+    return { cle: e, libelle: e === 'photodouble' ? tr('photoDouble.segment') : tr('egalite.etat.' + e), n: (ETATS_VUS.length > 3 && e !== filtre.etat) || (e === 'arepublier' && ETATS_VUS.length > 3) ? undefined : nE, place: e === filtre.etat, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': nE != null ? String(nE) : undefined, 'aria-label': nE != null ? tr('egalite.etat.' + e) + ' · ' + nE : undefined } }; });
   // (21 nov.) La vue du téléphone : GRILLE de cartes (le Dressing de Bleam) ou LISTE (les « Articles » de Vintex), mémorisée.
   const [vueTel, setVueTel] = React.useState(lireVueTel);
   const basculerVue = () => setVueTel((v) => { const n = v === 'grille' ? 'liste' : 'grille'; ecrireVueTel(n); return n; });
@@ -332,7 +332,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const nEtat = (optionsEtat.find((o) => o.cle === filtre.etat) || {}).n;
   // « 0 » avant la lecture des comptes ne s'écrit pas (la pilule n'a pas de nombre) : su = un nombre > 0, ou une liste lue vide.
   const nEtatSu = Array.isArray(articles) && (nEtat > 0 || (nEtat === 0 && !articles.length && zeroSur));
-  const teteAttente = !ordinateur && !A && !nEtatSu && !teteLibre;
+  if (!ordinateur && !A && !nEtatSu && !teteLibre) for (const o of optionsEtat) if (o.cle === filtre.etat) o.n = undefined;
+  // (10 déc., chargement-rapide — banc reperes-fixes : la rangée d'attente cédait sa place à la vraie, « En ligne » devenait choisi
+  // tard et la liste remontait de 3 px) La VRAIE rangée dès la 1re image, le choix posé : le nombre de la pilule choisie a sa place
+  // réservée (`place`, src/natif/v4.css), vide tant qu'il n'est pas su — il s'écrit dedans, rien ne bouge.
+  const teteAttente = false && !ordinateur && !A && !nEtatSu && !teteLibre;
   const tete = teteAttente ? <div className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-v3-comptes-attente="" aria-busy="true">
     {[104, 98, 92, 96].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}
   </div> : (

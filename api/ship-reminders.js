@@ -2086,13 +2086,13 @@ async function sondeDesCaptures(maintenant = Date.now()) {
     lireEtat: lireEtatSonde,
     ecrireEtat: ecrireEtatSonde,
     alerter: (signal) => (_bancSondeCaptures.alerter ? _bancSondeCaptures.alerter(signal, proprietaire) : alerterProduction(proprietaire, { signaux: [signal], vidange: false })),
-    courriel: async ({ sujet, texte }) => {
+    courriel: async ({ sujet, texte, html }) => {
       if (_bancSondeCaptures.courriel) return _bancSondeCaptures.courriel({ sujet, texte }, proprietaire);
       const cfg = configurationRelances();
       if (!cfg.pret || cfg.modeTest || !proprietaire) return null;   // pas configuré : rien (la notification suffit)
       const adr = await adresseDuCompte(proprietaire);
       if (!adr || adr.etat !== 'ok' || !adr.email) return null;
-      return envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte });
+      return envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte, html });
     },
   });
 }
