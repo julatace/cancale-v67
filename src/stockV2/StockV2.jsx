@@ -899,8 +899,7 @@ export default function StockV2({ s }) {
     ? <Bouton variante="texte" attrs={{ 'data-sm-imprimer': nonRangees.length }} onClick={() => s.imprimerEtiquettes(nonRangees.map((l) => ({ num: l.numero, titre: l.titre })))}>{tr('sm.imprimer', { n: nonRangees.length })}</Bouton>
     : null;
   const corps = (<>
-      {/* (21 nov., style Vintex) « À écrire sur tes cartons » : SOUS le titre de l'écran (avant, au-dessus de lui). */}
-      {s.aEcrire || null}
+      {/* (11 déc., décision de Julien) Plus de « À écrire sur tes cartons » ici : le N° s'affiche sur l'article, c'est tout. */}
       {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
           par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
       {s.barreSC || null}

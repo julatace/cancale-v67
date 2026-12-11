@@ -95,7 +95,7 @@ export function histoireArticle(rn, d = {}, o = {}) {
     for (const id of ids) {
       const f = fiches[id]; if (!f) continue;
       if (f.numberedAt) ev.push({ at: iso(f.numberedAt), texte: `N°${p.num}${f.auto ? '' : ' · posé à la main'}`, preuve: `fiche ${id}`, cle: 'numero' });
-      if (f.reattribue && str(f.reattribue.de)) ev.push({ at: iso(f.reattribue.at), texte: `remplace le N°${str(f.reattribue.de)}`, preuve: `fiche ${id}`, cle: 'numero', sorte: 'reattribue' });
+      if (f.reattribue && str(f.reattribue.de)) ev.push({ at: iso(f.reattribue.at), texte: `remplace le N°${str(f.reattribue.de)}`, preuve: `fiche ${id}`, cle: 'numero', sorte: 'reattribue', de: str(f.reattribue.de), vers: str(f.numero) });
     }
     pose('numero', ev.length ? 'fait' : 'absent', 'Numéroté', ev, ev.length ? null : 'date de numérotage pas écrite');
   }

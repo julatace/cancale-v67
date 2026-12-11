@@ -62,7 +62,7 @@ export default {
   "cj.tete": "Consejo del día · {n} de {total}",
   "cj.voir": "Ver",
   "cj.fermer": "Guardar el consejo por hoy",
-  "cj.1": "Escribe el N.º de almacén en cada caja: VRM lo sella en la etiqueta.",
+  "cj.1": "Cada artículo tiene su N.º de almacén: VRM lo sella en la etiqueta.",
   "cj.2": "«Imprimir todo» saca todas las etiquetas listas de una vez, selladas con el N.º.",
   "cj.3": "En el punto de recogida, abre Compras: tus códigos están todos ahí.",
   "cj.4": "El Stock ordena tus artículos por ubicación: encuentra una caja de un toque.",
