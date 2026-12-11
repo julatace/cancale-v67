@@ -28,11 +28,17 @@ export const SUJETS_RETOUR = '(Bordereau de retour|Retourne ta commande)';
 export const MAX_RECLASSER = 20;
 const enc = encodeURIComponent;
 
-export const requeteAReclasser = (owner) => 'id=like.email_inconnu_*'
+// (10 déc., revue de logique) Les PLUS RÉCENTES d'abord (l'id est une empreinte : `order=id.asc` n'était aucun ordre),
+// et jamais indéfiniment les mêmes : une ligne que la route ne sait pas (encore) ranger porte `reclasseEssaiLe` et n'est
+// plus relue avant `REESSAI_RECLASSER_MS` (une règle neuve la reprend alors). Avant, 20 lignes restées « à vérifier »
+// occupaient les 20 places à chaque passage : plus aucun retour n'était jamais reclassé.
+export const REESSAI_RECLASSER_MS = 7 * 864e5;
+export const requeteAReclasser = (owner, maintenantMs = Date.now()) => 'id=like.email_inconnu_*'
   + `&owner=eq.${enc(owner)}`
   + '&data->>type=eq.inconnu'
   + '&data->>subject=match.' + enc(SUJETS_RETOUR)
-  + `&select=id,subject:data->>subject,receivedAt:data->>receivedAt,reclasse:data->>reclasseVers&order=id.asc&limit=${MAX_RECLASSER}`;
+  + `&or=(data->>reclasseEssaiLe.is.null,data->>reclasseEssaiLe.lt.${enc(new Date(maintenantMs - REESSAI_RECLASSER_MS).toISOString())})`
+  + `&select=id,subject:data->>subject,receivedAt:data->>receivedAt,reclasse:data->>reclasseVers&order=data->>receivedAt.desc.nullslast,id.asc&limit=${MAX_RECLASSER}`;
 
 // Une ligne projetée est-elle à reclasser ? (sujet reconnu, pas déjà faite)
 export const aReclasser = (r) => !!r && !r.reclasse && (estBordereauRetour(r.subject) || estDemandeRetourAchat(r.subject));
@@ -48,20 +54,23 @@ export function corpsGarde(brut) {
 // `rejouer(corps, recuLe)` → { code, corps } (la vraie route, propriétaire imposé).
 export async function reclasserRetours({ owner, lire, lireLigne, ecrire, prevoir, rejouer, maintenant = () => new Date().toISOString() }) {
   if (!owner) return { ok: false, passu: true, raison: 'sans vendeur', faits: [], restes: [] };
-  const rows = await lire(requeteAReclasser(owner));
+  const rows = await lire(requeteAReclasser(owner, Date.parse(maintenant()) || Date.now()));
   if (!Array.isArray(rows)) return { ok: false, passu: true, raison: 'lecture des e-mails gardés ratée', faits: [], restes: [] };
   const faits = [], restes = [];
   let passu = false;
+  // Une ligne que la route ne sait pas ranger : la marque de l'essai (lire-fusionner-réécrire de la ligne RELUE, rien
+  // retiré). Une marque pas écrite ne fait rien perdre : la ligne sera relue au prochain passage.
+  const noterEssai = (id, data) => Promise.resolve().then(() => ecrire(id, { ...data, reclasseEssaiLe: maintenant() })).catch(() => false);
   for (const r of rows.filter(aReclasser)) {
     const data = await lireLigne(r.id);
     if (data === undefined) { passu = true; continue; }
     if (!data || data.reclasseVers || data.type !== 'inconnu') continue;
     const corps = corpsGarde(data.brut);
-    if (!corps) { restes.push({ id: r.id, raison: 'corps gardé coupé ou illisible' }); continue; }
+    if (!corps) { restes.push({ id: r.id, raison: 'corps gardé coupé ou illisible' }); await noterEssai(r.id, data); continue; }
     const recuLe = data.receivedAt || r.receivedAt || null;
     const p = prevoir(corps, recuLe);
-    if (!p) continue;
-    if (!p.ok) { restes.push({ id: r.id, famille: p.famille, raison: p.raison }); continue; }
+    if (!p) { await noterEssai(r.id, data); continue; }
+    if (!p.ok) { restes.push({ id: r.id, famille: p.famille, raison: p.raison }); await noterEssai(r.id, data); continue; }
     const res = await rejouer(corps, recuLe);
     const c = (res && res.corps) || {};
     if (!res || res.code === 503 || !c.ok || c.type !== p.famille) { if (!res || res.code >= 500) passu = true; restes.push({ id: r.id, famille: p.famille, raison: 'pas rangé' }); continue; }

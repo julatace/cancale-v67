@@ -1994,3 +1994,7 @@ envois » ⇒ rouge. Build ; `ebay-form`, `ebay-annonces`, `ebay-relecture`, `eb
 
 ### 4 déc. · F3 bordereau-ebay (ext. 5.538)
 Le bordereau eBay DÉJÀ PAYÉ récupéré par l’extension sur SON toucher (`ebay_label_{n°}`), ou par e-mail (`email_bordebay_`, aussi par n° de suivi), imprimé avec les bordereaux Vinted ; jamais acheté (garde en dur). Récit et preuves : `docs/passation/2026-12-04-bordereau-ebay.md`.
+
+## Ligne §9 du CLAUDE.md déplacée telle quelle le 11 déc. (taille du CLAUDE.md)
+
+- **10 déc. · Onglet eBay dans la barre + espace eBay complet + VRM eBay seul** (branche `claude/ebay-onglet-integration` = #1888 + #1894 + #1898, et ce qu'elles portent : sans extension pour eBay, décision du 10 déc. soir) : eBay relié ⇒ barre Aujourd'hui · Annonces · Ventes · Achats · eBay ; 4 cases (petites tendances), 4 parties, ventes par état (`src/ebay/ventesEtats.js`) ; soir : aucun paragraphe, Chiffres = graphique d'Argent + Ventes · Frais · Reçu, Annonces en rangées v4, « Plus » derrière ⋯ ; connexion minimale (titre, ligne, un bouton ; chaque retour dit le geste) ; 11 déc. : relié en v4, vente eBay sue à l'instant ⇒ « vendue ailleurs ». `2026-12-10-ebay-onglet.md` §5-7. Geste : regarder les captures.

@@ -3144,6 +3144,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Ligne §9 de CLAUDE.md déplacée le 10 déc. (soir, fusion de main dans argent-benefice), telle quelle
 - **10 déc. · Argent v4 : bénéfice et marge en tête, graphique du vendu, par site** (Julien : « graphiques hyper simples » ; plus AUCUN « ≥ », couverture en ligne touchable, bénéfice partiel jamais « au moins ») : mois au choix, barres par jour / par mois + courbe du bénéfice, total écrit = somme des barres, ce qui sort, à venir, annulées à part ; même vue à l'ordinateur sur deux colonnes. `2026-12-10-argent-benefice.md`. Geste : aucun.
 
+## Ligne §9 de CLAUDE.md déplacée le 11 déc. (fusion de main dans bugs-logique-10dec), telle quelle
+- **10 déc. · Pop-ups v4 (PR #1930)** : UN dialogue (`src/natif/V4Dialogue.jsx`) ; « Mets ton extension à jour » (versions dites, une fois par jour) remplace la bulle « en retard » ; confirmations et bulles en v4. `2026-12-10-popups-v4.md`. Geste : aucun.
 ### Lignes de §9 déplacées le 10 déc. au soir (lot v4-suite, CLAUDE.md à 60 Ko)
 - **10 déc. · v4 : la suite** : écrans ouverts du Menu et Ma semaine au téléphone en tête v4 (rond de retour, un titre) ; inventaire écran par écran et les 15 pires : `2026-12-10-v4-inventaire.md`. Geste : aucun.
 

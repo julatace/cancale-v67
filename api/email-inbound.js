@@ -2347,8 +2347,9 @@ async function titreAchatDuColis(track) {
     const suivi = String((track && track.suivi) || ''), code = codeColisNorm(track && track.code);
     if (!suivi && !code) return '';
     const [sv, sm, rel] = await Promise.all([
-      suivi ? lireLignes('id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,sv:meta->>suivisVinted,sl:meta->>suivisLusAt') : [],
-      suivi ? lireLignes('id=like.colis_suivi_*&select=id,suivi:meta->>suivi,tx:meta->>tx,uid:meta->>uid') : [],
+      // (10 déc., revue de logique) Par PAGES (§4.5) : au-delà de 1 000 lignes, un lien rangé après la 1 000e ne se lisait pas.
+      suivi ? lirePagine('id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,sv:meta->>suivisVinted,sl:meta->>suivisLusAt') : [],
+      suivi ? lirePagine('id=like.colis_suivi_*&select=id,suivi:meta->>suivi,tx:meta->>tx,uid:meta->>uid') : [],
       code ? supabaseLireRow('panel_colis_relais') : { lu: true, data: {} },
     ]);
     const liens = liensDesLignes(sv, sm);
@@ -2520,19 +2521,25 @@ export async function modeScript(mode, req, res) {
     const actifRows = await lireLignes('id=eq.vrm_pro_facture&select=actif:data->actif');
     if (actifRows === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
     if (!(actifRows[0] && actifRows[0].actif)) { res.status(200).json({ ok: true, actif: false, factures: [] }); return; }
-    const enFile = await lireLignes('id=like.email_invoice_*&data->>status=eq.queued&select=id');
+    // (10 déc., revue de logique) La file en SCALAIRES, par pages (§4.4, §4.5) — avant : `select=id,data` sur toutes les
+    // factures en file (HTML et PDF du formulaire de retour compris), en une requête plafonnée à 1 000 lignes. Le lourd
+    // n'est lu que pour LA facture servie ; une par passage (le script repasse chaque minute), choisie en tournant
+    // avec la minute : une facture que Gmail garde « à vérifier » ne bloque jamais les autres.
+    const enFile = await lirePagine('id=like.email_invoice_*&data->>status=eq.queued&select=id,buyerEmail:data->>buyerEmail');
     if (enFile === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-    if (!enFile.length) { res.status(200).json({ ok: true, actif: true, factures: [] }); return; }
+    const pretes = enFile.filter((r) => r && r.buyerEmail);
+    if (!pretes.length) { res.status(200).json({ ok: true, actif: true, factures: [] }); return; }
+    const servie = pretes[Math.floor(Date.now() / 60000) % pretes.length];
     const [cfgRows, rows] = await Promise.all([
-      lireLignes('id=eq.vrm_pro_facture&select=data'),
-      lireLignes('id=like.email_invoice_*&data->>status=eq.queued&select=id,data'),
+      lireLignes('id=eq.vrm_pro_facture&select=actif:data->actif,nom:data->>nom,logo:data->>logo'),
+      lireLignes(`id=eq.${encodeURIComponent(servie.id)}&data->>status=eq.queued&select=id,number:data->>number,buyerEmail:data->>buyerEmail,html:data->>html,retourB64:data->>retourB64,retourNom:data->>retourNom`),
     ]);
     if (cfgRows === null || rows === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-    const cfg = (cfgRows[0] && cfgRows[0].data) || null;
+    const cfg = cfgRows[0] || null;
     if (!cfg || !cfg.actif) { res.status(200).json({ ok: true, actif: false, factures: [] }); return; }
-    const factures = rows.filter((r) => r && r.data && r.data.buyerEmail)
-      .map((r) => ({ id: r.id, number: r.data.number || '', buyerEmail: r.data.buyerEmail, html: r.data.html || '',
-        retourB64: r.data.retourB64 || '', retourNom: r.data.retourNom || '' }));
+    const factures = rows.filter((r) => r && r.buyerEmail)
+      .map((r) => ({ id: r.id, number: r.number || '', buyerEmail: r.buyerEmail, html: r.html || '',
+        retourB64: r.retourB64 || '', retourNom: r.retourNom || '' }));
     res.status(200).json({ ok: true, actif: true, nom: cfg.nom || '', logo: cfg.logo || '', factures });
     return;
   }

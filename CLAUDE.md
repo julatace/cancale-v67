@@ -481,9 +481,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **10 déc. · Onglet eBay dans la barre + espace eBay complet + VRM eBay seul** (branche `claude/ebay-onglet-integration` = #1888 + #1894 + #1898, et ce qu'elles portent : sans extension pour eBay, décision du 10 déc. soir) : eBay relié ⇒ barre Aujourd'hui · Annonces · Ventes · Achats · eBay ; 4 cases (petites tendances), 4 parties, ventes par état (`src/ebay/ventesEtats.js`) ; soir : aucun paragraphe, Chiffres = graphique d'Argent + Ventes · Frais · Reçu, Annonces en rangées v4, « Plus » derrière ⋯ ; connexion minimale (titre, ligne, un bouton ; chaque retour dit le geste) ; 11 déc. : relié en v4, vente eBay sue à l'instant ⇒ « vendue ailleurs ». `2026-12-10-ebay-onglet.md` §5-7. Geste : regarder les captures.
+- **10 déc. · Onglet eBay + espace eBay + VRM eBay seul, sans extension pour eBay** (`claude/ebay-onglet-integration`) ; 11 déc. : relié en v4, vente eBay sue à l'instant ⇒ « vendue ailleurs ». `2026-12-10-ebay-onglet.md` §5-7 ; ligne longue : `historique-ebay.md` (fin). Geste : regarder les captures.
+- **10 déc. · Revue des bugs de logique** : colis compté deux fois, date CSV impossible, retours non reclassés, lectures non paginées, achat à 0 € — corrigés. `2026-12-10-bugs-logique.md`. Geste : aucun.
 - **10 déc. · Achats et Ventes en quatre cases (PR #1927)** : En cours · Finalisés/Terminées · Annulés · Retours et litiges, chaque élément dans UNE case (`src/achats/troisEtats.js`, `src/ventes/quatreCases.js`) ; annulé jamais à retirer ; case : En cours ou son choix. `2026-12-10-achats-ventes-etats.md`. Geste : aucun.
 - **10 déc. · Extension magnifique (ext. 5.594.0, SERVIE)** : connexion d'une phrase + UN « Se connecter avec VRM » ; Accueil en un coup d'œil + « Ici, je peux » (ce site, cet appareil) ; robot des pages et bandeaux ; moins de texte partout ; **iPhone à part** (paquet Orion : barre d'origine, lecture seule, favoris/republication/impression « depuis l'ordinateur ») ; conversations/notifications rejouées. `2026-12-10-extension-magnifique.md`. Geste : installer la 5.594.0 (Chrome et Orion).
+- **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
+
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
