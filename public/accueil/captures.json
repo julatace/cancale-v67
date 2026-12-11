@@ -135,7 +135,7 @@
   ]
  },
  "journee-clair.webp": {
-  "sha256": "7ef6098d6a8aad6db5b7733f31e64566748f54dd52b67670d233f40e34091450",
+  "sha256": "5f0365298e5f0fc6ac1c57e4188cc5932570564ac58d232d5a6b2ef2093da741",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true,
@@ -143,14 +143,13 @@
    "/brands/leboncoin.svg",
    "/brands/vestiaire.svg",
    "/brands/vinted.svg",
-   "/exemple/adidas-handball-spezial-noire-400.webp",
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
    "/vrm-icon-v5-192.png"
   ]
  },
  "journee-sombre.webp": {
-  "sha256": "f86bcf604c958ff053eba51e71cbe4e28e287e314ce01a7861c1cd43cff4a47f",
+  "sha256": "29324574b67c635256a4b6aeb9cf7368ab78572e2a4ef92e9b6463be934e70e9",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true,
@@ -158,7 +157,6 @@
    "/brands/leboncoin.svg",
    "/brands/vestiaire.svg",
    "/brands/vinted.svg",
-   "/exemple/adidas-handball-spezial-noire-400.webp",
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-cortez-blanche-rouge-400.webp",
    "/vrm-icon-v5-192.png"

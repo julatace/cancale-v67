@@ -75,6 +75,16 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
       S.sessions[id] = { id, f, status: 'open', url: `https://checkout.stripe.com/c/pay/${id}` };
       return rep({ id, url: S.sessions[id].url });
     }
+    // (10 déc., nouveau-vendeur) Les coupons, à la vraie forme : `remiseFilleul` (25 nov.) lit `coupons/{id}` puis le crée.
+    // Sans eux, le monde répondait 404 « inconnu » à la création ⇒ checkout 503 « parrainage pas vérifié » (rouge sur main).
+    S.coupons = S.coupons || {};
+    const xc = /^coupons\/([^/]+)$/.exec(chemin);
+    if (xc && m === 'GET') { const c = S.coupons[decodeURIComponent(xc[1])]; return c ? rep(c) : rep({ error: { code: 'resource_missing', message: 'No such coupon' } }, 404); }
+    if (chemin === 'coupons' && m === 'POST') {
+      const f = formulaire(corps); const id = f.id || M.id('co');
+      S.coupons[id] = S.coupons[id] || { id, object: 'coupon', percent_off: f.percent_off != null ? Number(f.percent_off) : null, amount_off: f.amount_off != null ? Number(f.amount_off) : null, duration: f.duration, duration_in_months: f.duration_in_months != null ? Number(f.duration_in_months) : null, valid: true, name: f.name || null };
+      return rep(S.coupons[id]);
+    }
     if (chemin === 'billing_portal/sessions') return rep({ url: 'https://billing.stripe.com/p/session/monde' });
     if (chemin === 'payment_methods') return rep({ object: 'list', data: (S.cartes[q.customer] || []).map((fp) => ({ id: 'pm_' + fp, card: { fingerprint: fp, brand: 'visa', last4: '4242', exp_month: 12, exp_year: 2030 } })) });
     let x = /^customers\/([^/]+)\/balance_transactions$/.exec(chemin);
