@@ -292,6 +292,7 @@ const rougesPeints = (pg) => pg.evaluate(() => {
           if (okC) {
             await pg.fill('[data-v4st-cherche]', modele);
             await pg.waitForTimeout(800);
+            await sh('chercher-debut');
             let vus = 0, dits = null, tours = 0;
             for (;;) {
               const e = await pg.evaluate(() => ({ n: document.querySelectorAll('[data-v4st-res-paire]').length, total: (document.querySelector('[data-v4st-vue="chercher"]') || { getAttribute: () => null }).getAttribute('data-v4st-resultats'),
