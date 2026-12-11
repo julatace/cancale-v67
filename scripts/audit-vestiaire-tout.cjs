@@ -57,6 +57,8 @@ const MUTATIONS = {
   'annulees-jetees': { [CVC]: (s) => remplace(s, 'if (venteVcProuvee(x) || (ecrite && vcVenteAnnulee(x))) out.push(x);', 'if (venteVcProuvee(x)) out.push(x);', 'annulees-jetees') },
   // l'app : une rangée sans liste de Vestiaire comptée annulée
   'annulee-sans-liste': { [CVC]: (s) => remplace(s, 'if (venteVcProuvee(x) || (ecrite && vcVenteAnnulee(x))) out.push(x);', 'if (venteVcProuvee(x) || vcVenteAnnulee(x)) out.push(x);', 'annulee-sans-liste') },
+  // l'app : la photo du compte oubliée dans « Réglages du compte » (l'initiale à côté de la photo)
+  'photo-reglages-oubliee': { [LIES]: (s) => remplace(s, '...(ph ? { photo: ph } : {})', '', 'photo-reglages-oubliee') },
   // l'app : le pseudo lu ne nomme pas le compte (« n° … » partout)
   'pseudo-non-lu-app': { [LIES]: (s) => remplace(s, "({ plateforme: 'vestiaire', id, nom: pseudo(id), lu,", "({ plateforme: 'vestiaire', id, nom: '', lu,", 'pseudo-non-lu-app') },
 };
@@ -204,6 +206,9 @@ const PSEUDO = 'banc.vendeur';
     const L = await charger(LIES);
     const cl = L.comptesVcLies({ id: MOI, at: '2026-12-11T12:00:00Z', comptes: { [MOI]: '2026-12-11T12:00:00Z' } }, { profils: { [MOI]: { nom: PSEUDO } } }, MOI);
     dit(cl[0] && cl[0].nom === PSEUDO && L.nomCompteLie(cl[0]) === PSEUDO, 'A12 Mes comptes / Connexions : le compte Vestiaire porte son pseudo', JSON.stringify(cl));
+    const cp = L.comptesVcLies({ id: MOI, comptes: {} }, { profils: { [MOI]: { nom: PSEUDO, photo: { url: PHOTO_REDIM } }, x: 1 } }, MOI);
+    const cpx = L.comptesVcLies({ id: MOI, comptes: {} }, { profils: { [MOI]: { photo: { url: 'https://pub.example.com/profil/x.jpg' } } } }, MOI);
+    dit(cp[0] && cp[0].photo === PHOTO_REDIM && cpx[0] && !cpx[0].photo, 'A12b Réglages du compte : la photo de profil Vestiaire (hôte de Vestiaire seulement)', JSON.stringify(cp));
     const cl2 = L.comptesVcLies({ id: MOI, comptes: {} }, {}, MOI);
     dit(cl2[0] && L.nomCompteLie(cl2[0]) === 'n° ' + MOI, 'A13 sans pseudo lu : « n° … » (inchangé)');
     const V4 = fs.readFileSync(path.join(RACINE, 'src/natif/CompteV4.jsx'), 'utf8');

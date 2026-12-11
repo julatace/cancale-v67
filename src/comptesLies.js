@@ -89,7 +89,9 @@ export function comptesVcLies(session, { captures = [], sansCompte = false, prof
   for (const [id, at] of Object.entries(s.comptes && typeof s.comptes === 'object' ? s.comptes : {})) if (/^[\w-]{1,40}$/.test(id)) vus.set(id, plusRecent(vus.get(id), at));
   if (/^[\w-]{1,40}$/.test(String(s.id || ''))) vus.set(String(s.id), plusRecent(vus.get(String(s.id)), s.at));
   const pseudo = (id) => { const e = profils && typeof profils === 'object' ? profils[id] : null; const n = e && typeof e.nom === 'string' ? e.nom.trim() : ''; return /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(n) ? n : ''; };
-  const out = [...vus.entries()].map(([id, lu]) => ({ plateforme: 'vestiaire', id, nom: pseudo(id), lu, ouvert: !!ouvert && ouvert === id }));
+  // (11 déc.) La photo de profil lue par l'extension (`profils_sites.vestiaire[id].photo.url`), sur l'hôte d'images de Vestiaire seulement.
+  const photo = (id) => { const e = profils && typeof profils === 'object' ? profils[id] : null; const u = e && e.photo && typeof e.photo.url === 'string' ? e.photo.url : ''; return /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/.test(u) ? u : ''; };
+  const out = [...vus.entries()].map(([id, lu]) => { const ph = photo(id); return { plateforme: 'vestiaire', id, nom: pseudo(id), lu, ouvert: !!ouvert && ouvert === id, ...(ph ? { photo: ph } : {}) }; });
   const cap = plusRecent(...captures);
   if (sansCompte || (!out.length && cap != null)) out.push({ plateforme: 'vestiaire', id: SANS_COMPTE_VC, nom: '', nonIdentifie: true, lu: cap, ouvert: false });
   return out;
