@@ -3242,3 +3242,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 déplacée le 11 déc. (2ᵉ fusion de main dans coherence-donnees, CLAUDE.md sous 60 Ko) — telle quelle
 - **11 déc. · Vestiaire « à envoyer » lu sur « Mes ventes » (ext. 5.602.0)** : `ACTION_NEEDED` d'une liste ⇒ à envoyer (règle unique `aExpedierVc`), rangée comme Vinted (photo, N°, prix, bordereau imprimable, filtre Vestiaire). `2026-12-11-vestiaire-a-expedier.md`. Geste : extension 5.600.0.
+
+### Ligne de §9 déplacée le 11 déc. (vc-messages-banc, CLAUDE.md au-dessus de 60 Ko), telle quelle
+- **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.
+- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
