@@ -17,6 +17,7 @@
 //  AUCUNE règle ici : tout arrive calculé (src/aujourdhui/modele.js, les cartes de Ma journée dans src/App.jsx).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { PlaceRobot } from '../../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
@@ -847,6 +848,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': 'chiffres,geste,portemonnaie,ventes' }}>
         <div className="n-v4-journee">
           {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
+          {coqueOrdi ? <PlaceRobot ecran="journee"/> : null}
           {/* (9 déc., retirer-partout-auto — Julien : « tu proposes au vendeur d'aller retirer lui-même les articles ») une vente
               prouvée encore en ligne ailleurs : SA carte, en tête, seulement tant qu'il y a quelque chose à retirer (connue dès la
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}

@@ -1,8 +1,9 @@
 /* Le robot qui conseille (src/conseils/LigneConseil.jsx) — UNE ligne sobre, design v4 (jetons --n-*).
    La place a UNE hauteur, la même dans tous les états : 60 px au téléphone (3 lignes de texte), 52 px ailleurs ; la coque
-   la réserve avant le chargement (`.vrm-rc-place`, App.jsx : `RC_RESERVE`, mêmes valeurs) — rien ne saute (banc
+   la réserve avant le chargement (src/robot/ici.jsx : `reserveRc`, `PlaceRobot`, mêmes valeurs) — rien ne saute (banc
    robot-conseiller R6, onglets-v3 V1). Au téléphone, la gouttière de 22 px des écrans (onglets-v3 V10). */
-.vrm-rc-place { display: block; min-height: 52px; margin: 0 0 12px; box-sizing: border-box; }
+.vrm-rc-place { display: block; min-height: 52px; margin: 0 16px 12px; box-sizing: border-box; }
+.vrm-rc-place.is-dans { margin: 0; }
 .vrm-rc-ligne {
   display: flex; align-items: center; gap: 2px; height: 52px; padding: 0 4px 0 0; box-sizing: border-box; overflow: hidden;
   background: var(--n-carte, #F3F3F3); border: 1px solid var(--n-bord, #D6D6D6); border-radius: 12px; color: var(--n-texte, #111);
@@ -27,13 +28,14 @@ button.vrm-rc-corps { cursor: pointer; min-height: 44px; }
 .vrm-rc-ligne .vrm-rc-ecarter { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; color: var(--n-encre-2, #555); background: transparent; border: 0; }
 .vrm-rc-ligne .vrm-rc-autres { flex: none; min-width: 44px; min-height: 44px; height: 44px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #555); background: none; border: 0; cursor: pointer; }
 .vrm-rc-corps:focus-visible, .vrm-rc-ecarter:focus-visible, .vrm-rc-autres:focus-visible { outline: 2px solid var(--n-accent, #000); outline-offset: -2px; }
+/* la place du « +N », gardée vide : un conseil de plus arrivé après coup ne fait rien glisser */
+.vrm-rc-autres-place { flex: none; width: 44px; }
 .vrm-rc-reste { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .vrm-rc-retrait { flex: none; width: 28px; }
-@media (max-width: 599px) {
-  .vrm-rc-place { min-height: 60px; margin: 4px 22px 8px; }
-  .vrm-rc-ligne { height: 60px; }
-  .vrm-rc-corps { gap: 8px; padding-left: 10px; }
-  .vrm-rc-texte { font-size: 13px; line-height: 1.25; -webkit-line-clamp: 3; }
-  .vrm-rc-geste { display: none; }
-  .vrm-rc-chevron { display: block; }
-}
+/* le téléphone : la coque du téléphone (MQ_TELEPHONE, src/coque.js), posée par la ligne (`is-tel`) */
+.vrm-rc-place.is-tel { min-height: 60px; margin: 4px 22px 8px; }
+.is-tel .vrm-rc-ligne { height: 60px; }
+.is-tel .vrm-rc-corps { gap: 8px; padding-left: 10px; }
+.is-tel .vrm-rc-texte { font-size: 13px; line-height: 1.25; -webkit-line-clamp: 3; }
+.is-tel .vrm-rc-geste { display: none; }
+.is-tel .vrm-rc-chevron { display: block; }

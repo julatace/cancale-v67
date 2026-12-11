@@ -999,6 +999,7 @@ const Garage = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ defa
 const StockVinted = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.StockVinted })));
 const Inventory = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.Inventory })));
 import { createPortal, flushSync } from "react-dom";
+import { reserveRc, PlaceRobot } from './robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { etatLectureEbay } from './ebay/santeConnexion.js';   // (30 nov., lot ebay-complet-lecture)
 import { numerosDeSkuLot } from './ebay/skuLot.js';   // (9 déc., lot ebay-lot-boite-defauts) les N° d'un lot vendu sur eBay
 import { useZoneMessages, usePlaceBas, poserPlaceBas } from './natif/zoneMessages.js';   // (19 nov., fiche directe) les messages DANS la fiche, jamais par-dessus
@@ -16649,8 +16650,18 @@ function ChiffreConseilExtension() {
 const MajExtensionDiff = lazySur(() => import('./MajExtension.jsx'));
 // (11 déc., robot-conseiller) Le robot qui conseille : src/conseils/LigneConseil.jsx, chargé à la demande (rien au démarrage).
 const RobotConseilLazy = lazySur(() => import('./conseils/LigneConseil.jsx'));
-// La place du robot, réservée avant que sa feuille de style arrive : les valeurs de src/conseils/conseils.css (60 px et la gouttière de 22 au téléphone).
-const RC_RESERVE = () => { try { if (window.matchMedia('(max-width: 599px)').matches) return { minHeight: 60, margin: '4px 22px 8px' }; } catch (_) {} return { minHeight: 52, marginBottom: 12 }; };
+// La ligne du robot SOUS le titre (src/robot/ici.jsx) : à l'ordinateur, dans la place que l'écran a posée sous SON titre
+// (`PlaceRobot`, portail) ; sinon (téléphone, titre dans la coque) en tête de l'écran. La place est réservée avant le chargement.
+function RobotIci({ ecran, children }) {
+  const [ici, setIci] = useState(null);
+  React.useLayoutEffect(() => {
+    const voir = () => setIci(document.querySelector(`[data-robot-ici="${ecran}"]`));
+    voir();
+    const mo = new MutationObserver(voir); mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [ecran]);
+  return ici ? createPortal(children(true), ici) : children(false);
+}
 const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages'];
 const OUTILS_ROBOT = { load: (k, d) => load(k, d), pret: () => isCloudReady(), uid: () => AUTH.user?.id || '', connecte: () => !!AUTH.user, url: SUPABASE_URL, entetes: () => sbAuth(), withOwner: (r) => withOwner(r), filtre: () => filtreInventaire() };
 // ⟦→ ecrans/Comptabilite.jsx #186⟧
@@ -36543,6 +36554,7 @@ function AppCoeur() {
           </span> : null}
           {t === 'ventes' && !designV2App && !baseKO ? <span className="vv-tete-place" data-vv-tete-place="ventes"/> : null}
         </header>}
+        {natifV || lbcNatif || !ECRANS_ROBOT.includes(t) ? null : <PlaceRobot ecran={t}/>}
         {/* (20 nov., « même squelette ») Le compte Vinted et l'aide SOUS le sélecteur : le sélecteur est à la même hauteur sur
             chaque site (Vinted ajoutait sa ligne de compte au-dessus). */}
         {natifV || lbcNatif ? null : <div className="v2-tete-tache v2-tete-suite" data-ach-titre-v3={t === 'achats' && vitrineAchatsCoque && !ordi ? '' : undefined}>
@@ -37567,7 +37579,7 @@ function AppCoeur() {
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
         {tab==='journee'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-journee"><CaptureJournee uid={uidInstantane}/></GardeEcran>}
-        {ECRANS_ROBOT.includes(tab)&&!baseKO&&<GardeEcran nom="robot-conseil"><Suspense fallback={<div className="vrm-rc-place" style={RC_RESERVE()} data-robot-ligne="" data-robot-etat="charge"/>}><RobotConseilLazy ecran={tab} notifs={notifsLus?notifItems:undefined} comptes={comptesARelireDe(liveStatsVus)} aller={allerTrancher} outils={OUTILS_ROBOT}/></Suspense></GardeEcran>}
+        {ECRANS_ROBOT.includes(tab)&&!baseKO&&<GardeEcran nom="robot-conseil"><RobotIci ecran={tab}>{(dansPlace)=><Suspense fallback={<div className="vrm-rc-place" style={reserveRc(dansPlace)} data-robot-ligne="" data-robot-etat="charge"/>}><RobotConseilLazy ecran={tab} dansPlace={dansPlace} notifs={notifsLus?notifItems:undefined} comptes={comptesARelireDe(liveStatsVus)} aller={allerTrancher} outils={OUTILS_ROBOT}/></Suspense>}</RobotIci></GardeEcran>}
         {/* (11 nov., lot DJ3) Plus d'onglet Colis : son instantané (`CaptureColis`) n'a plus d'écran à photographier. */}
         {tab==='settings'&&<GardeEcran nom="settings" resetKey={platSub}><SettingsScreen setTab={setTab} onPlateforme={plat=>{subVoulue.current=plat==='plat_leboncoin'?'annonces':'compte';setTab(plat);}} ebayCompte={ebayCompteReglage} ouvrir={platSub==='ebay'?'ebay':null} onOuvert={()=>{ histoRef.current.silence=true; setPlatSub('reglages'); }} comptes={vintedAccounts}
 

@@ -9,6 +9,7 @@
 //   R4 · PAS SU : la base ne rend pas les annonces (lecture en panne) ⇒ jamais « Tout est à jour. » ;
 //   R5 · ÉCARTÉ puis FAIT CHANGÉ : « Pas maintenant » retire le conseil (mémoire écrite dans SA ligne) ; rechargé,
 //        il ne revient pas (même fait) ; la ligne porte un écart d'HIER sur un autre fait ⇒ il revient ;
+//   R7 · sur chaque écran, la ligne est SOUS le titre de l'écran (jamais au-dessus) ;
 //   R6 · aucun saut : la place est réservée (même hauteur avant / après le chargement), aucun layout-shift venu du robot.
 //  Captures : SORTIE (par défaut <tmp>/vrm-bancs/robot-conseiller).   Un banc ne meurt pas : il rapporte.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -38,6 +39,8 @@ function baseCalme() {
     if (/_listings$/.test(r.id) && p && Array.isArray(p.items)) p.items = p.items.map((it) => ({ ...it, is_closed: true }));
     if (p && p.transaction && p.transaction.status_title) { p.transaction.status = 450; p.transaction.status_title = 'Commande finalisée'; }
   }
+  // aucun article numéroté : aucun prix d'achat à saisir (`achats-sans-prix` compte les annonces numérotées)
+  for (const m of base.main) { m.data.vinted_annonce_numeros = {}; m.data.vinted_used_nums = []; }
   return base;
 }
 
@@ -86,7 +89,7 @@ const OBSERVER = () => {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; const src = (e.sources || []).map((s) => s.node).filter(Boolean);
     const duRobot = src.some((n) => n.nodeType === 1 && (n.closest && n.closest('[data-robot-ligne]')));
     const sous = src.some((n) => { const p = document.querySelector('[data-robot-ligne]'); return p && n.nodeType === 1 && p.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING && p.parentElement && p.parentElement.contains(n); });
-    window.__rcShifts.push({ v: e.value, duRobot, sous, t: Math.round(e.startTime), qui: src.map((n) => n.nodeType === 1 ? (n.tagName + '.' + String(n.className).split(' ')[0] + ' « ' + (n.textContent || '').trim().slice(0, 24) + ' »') : '#texte').join(' ; ') }); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+    window.__rcShifts.push({ v: e.value, duRobot, sous, t: Math.round(e.startTime), qui: src.map((n) => n.nodeType === 1 ? (n.tagName + '.' + String(n.className && n.className.baseVal != null ? n.className.baseVal : n.className).split(' ')[0] + ' « ' + (n.textContent || '').trim().slice(0, 24) + ' »') : '#texte').join(' ; ') }); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   // La hauteur de la place, à chaque changement (réservée par la coque, puis la ligne chargée à la demande).
   window.__rcHauteurs = [];
   const mo = new MutationObserver(() => { const p = document.querySelector('[data-robot-ligne]'); if (p) { const h = Math.round(p.getBoundingClientRect().height); const d = window.__rcHauteurs; if (!d.length || d[d.length - 1].h !== h || d[d.length - 1].e !== p.dataset.robotEtat) d.push({ h, e: p.dataset.robotEtat }); } });
@@ -131,6 +134,14 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
         J.dit(vue, 'R2 · Ventes : seulement un conseil de Ventes', !!v && permis.includes(v.conseil) && v.etat !== 'charge', resume(v));
         if (v && v.conseil === 'colis-envoyer') J.dit(vue, 'R2 · Ventes écrit déjà le nombre de colis : le robot ne le répète pas', v.sansN === '1', v.texte);
         await capture(pg, `${vue}-2-ventes`);
+        // R7 · sur chaque écran du robot, la ligne est SOUS le titre de l'écran (jamais au-dessus), dans la colonne du contenu
+        for (const ec of ['journee', 'achats', 'annonces', 'garage', 'compta', 'messages']) {
+          await B.aller(pg, ec, 4000); await attendreRobot(pg, 8000); await pg.waitForTimeout(800);
+          const pos = await pg.evaluate(() => { const p = document.querySelector('[data-robot-ligne]'); const hs = [...document.querySelectorAll('h1')].filter((h) => h.getClientRects().length && h.getBoundingClientRect().width > 0 && h.textContent.trim());
+            if (!p) return null; const b = p.getBoundingClientRect(); const h = hs[0]; return { haut: Math.round(b.top), g: Math.round(b.left), d: Math.round(b.right), titre: h ? h.textContent.trim().slice(0, 16) : '', bas: h ? Math.round(h.getBoundingClientRect().bottom) : null, etat: p.dataset.robotEtat }; });
+          J.dit(vue, `R7 · ${ec} : la ligne du robot sous le titre`, !!pos && pos.bas != null && pos.haut >= pos.bas - 1, pos ? `ligne ${pos.haut} (${pos.g}→${pos.d}, ${pos.etat}) · titre « ${pos.titre} » bas ${pos.bas}` : 'aucune ligne');
+          if (ec === 'compta' || ec === 'garage') await capture(pg, `${vue}-7-${ec}`);
+        }
         await ctx.close();
       }
       // ── R3 · tout à jour ────────────────────────────────────────────────────────────────────────
