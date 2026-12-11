@@ -93,3 +93,18 @@ installer la 5.615.0, ouvrir vinted.fr/inbox ; le robot doit dire « Allumé sur
   banc `kops-seul` : titre visible, l’île ne touche ni la 1re rangée ni un interrupteur (rouge sur l’avant, mesuré).
 - « Lu cette minute-ci » (Intl, 0 minute) ⇒ « à l’instant » dans les 5 langues, pour TOUT l’app : `dateRelative`
   (src/i18n/index.js, `A_L_INSTANT`) ; test `scripts/tests/formats-i18n-gardes.test.mjs` (rouge sur l’avant).
+
+## Kops peut aussi vendre (Julien, 11 déc.)
+- **Les ventes de Kops ne sont PAS captées aujourd’hui.** `tiers-forme.js` `achatDe` : une rangée dont le rôle dit
+  vendeur/vente (`RE_VEND`) est ÉCARTÉE (`ecarte: 'vente'`) ; seuls un compteur `ecartes.vente` (sans compte) et au plus
+  100 identités (pour marquer la page) arrivent à `background.js` ; rien n’est rangé, ni dans Ventes ni dans les totaux.
+- Donc l’étiquette dit ce qui est capté : « Kops · achats » si des achats sont rangés pour CE compte, sinon AUCUNE
+  (`etiquetteOutil`, `etiquetteKopsSeulDe` pour les sélecteurs) ; groupe « Vus seulement par Kops » ; « Pourquoi ? » selon
+  les données (achats lus / rien de capté). « Kops · ventes », « ventes et achats » : à décider dans `etiquetteOutil` le jour
+  où des ventes seront rangées.
+- Pour capter les ventes il faudrait : (1) dans `achatDe`, garder la rangée vendeur avec son compte (`compteDe`), son n°
+  de transaction, son article, son prix, sa date et son état ; (2) une ligne à part `harvest_{owner}_ventes_tiers_t3`
+  (jamais mêlée aux achats) ; (3) côté app, ces ventes entrent dans `ventesFaites` par le n° de transaction, dédoublonnées
+  contre les ventes lues sur Vinted (même `transaction_id` ⇒ une vente), le compte vendeur reçoit l’interrupteur « dans les
+  totaux » (allumé) ; (4) « vendue » se PROUVE (§5 : un état de commande, pas un mot de l’outil) — à vérifier sur une
+  vraie page de ventes Kops AVANT de coder (forme jamais vue dans le dépôt) ; (5) le robot : « achat_lea · 2 ventes ajoutées ».

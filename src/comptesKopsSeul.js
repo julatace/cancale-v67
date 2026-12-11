@@ -64,12 +64,29 @@ export function infosOutil(lignes, { id = '', nom = '', via = '' } = {}) {
   return vu ? { n: cles.size, lu: lu || null } : null;
 }
 
+// (11 déc., Julien : « Kops peut aussi avoir des VENTES ») L'étiquette dit ce qui a été CAPTÉ pour ce compte, jamais
+// « achats » d'office. Aujourd'hui l'extension ne range QUE des achats de l'outil : une rangée que l'outil dit être une
+// vente est ÉCARTÉE (tiers-forme.js `achatDe` ⇒ `ecarte: 'vente'`, seulement comptée, sans compte) — donc :
+//   'achats'  au moins un achat rangé pour CE compte ;
+//   null      rien de rangé, ou pas lu ⇒ AUCUNE étiquette (on ne sait pas ce qu'il fait sur l'outil).
+// Le jour où des ventes de l'outil seront rangées, c'est ICI que « ventes » / « ventes et achats » se décideront.
+export const etiquetteOutil = (infos) => (infos && Number.isSafeInteger(infos.n) && infos.n > 0 ? 'achats' : null);
+
 // La mémoire de la page : posée par l'app (après la session) quand les deux listes sont LUES ; les sélecteurs de compte
 // la lisent. Rien de posé ⇒ `null` partout (aucune étiquette).
-let _directs = null, _tiers = null, _sources = null;
+let _directs = null, _tiers = null, _sources = null, _lignes = null;
 const _abonnes = new Set();
 const _changer = () => { _sources = sourcesComptes(_directs, _tiers); for (const f of _abonnes) { try { f(); } catch (_) { /* rien */ } } };
 export function poserComptesDirects(l) { if (Array.isArray(l)) { _directs = l; _changer(); } }
-export function poserComptesTiers(l) { if (Array.isArray(l)) { _tiers = l; _changer(); } }
+export function poserComptesTiers(l, lignes) { if (Array.isArray(l)) { _tiers = l; if (Array.isArray(lignes)) _lignes = lignes; _changer(); } }
+// Les lignes de l'outil posées avec ses comptes (lignes LUES + achats importés de son fichier) : pour l'étiquette.
+export const lignesOutilPosees = () => _lignes;
+// Le sélecteur : l'outil (« Kops seulement ») ET ce qui a été capté ; sinon rien.
+export function etiquetteKopsSeulDe(q) {
+  const ks = kopsSeul(_sources, q);
+  if (!ks) return null;
+  const e = etiquetteOutil(infosOutil(_lignes, { id: q && q.id, nom: q && q.nom, via: ks }));
+  return e ? { via: ks, quoi: e } : null;
+}
 export const kopsSeulDe = (q) => kopsSeul(_sources, q);
 export function abonnerKopsSeul(f) { _abonnes.add(f); return () => _abonnes.delete(f); }

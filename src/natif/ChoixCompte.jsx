@@ -23,7 +23,7 @@ import { Rangee } from './Rangee.jsx';
 import { ChampRecherche } from './Page.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { useOrdinateur } from './Coque.jsx';
-import { kopsSeulDe, abonnerKopsSeul } from '../comptesKopsSeul.js';
+import { etiquetteKopsSeulDe, abonnerKopsSeul } from '../comptesKopsSeul.js';
 
 const Chevron = () => <svg className="n-contour-menu" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 const Personne = () => <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" className="vrm-ui-menu-compte-ic"><circle cx="8" cy="5.4" r="2.9" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M2.6 14c.6-2.7 2.8-4.3 5.4-4.3s4.8 1.6 5.4 4.3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>;
@@ -57,7 +57,7 @@ export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', on
         <Groupe key={g.site} titre={<span className="n-cc-site"><LogoSite site={g.site} taille={16}/>{nomSite(g.site)}</span>} attrs={{ 'data-cc-groupe': g.site, 'data-cc-n': String(g.comptes.length) }}>
           {g.comptes.map((c) => {
             const oui = c.valeur === v;
-            const ks = c.site === 'vinted' ? kopsSeulDe({ id: c.id, nom: c.titre }) : null;
+            const ke = c.site === 'vinted' ? etiquetteKopsSeulDe({ id: c.id, nom: c.titre }) : null, ks = ke ? ke.via : null;   // l'étiquette dit ce qui a été CAPTÉ
             return <Rangee key={c.cle} titre={titreCompte(c)} sousTitre={[c.connecte ? tr('cc.onglet') : '', ks ? tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq') : '', c.sousTitre].filter(Boolean).join(' · ')}
               valeur={c.n != null ? String(c.n) : null} fin={oui ? 'coche' : null} onClick={() => onChoisir && onChoisir(c.valeur)}
               attrs={{ 'aria-pressed': oui ? 'true' : 'false', 'data-cc-choix': c.cle, 'data-cc-site': c.site, 'data-cc-actif': c.actif ? '1' : '0', 'data-cc-connecte': c.connecte ? '1' : undefined, 'data-cc-titre': c.titre || '', 'data-kops-seul': ks || undefined, translate: 'no', ...((attrsChoix && attrsChoix(c)) || {}) }}/>;

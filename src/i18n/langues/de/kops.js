@@ -22,7 +22,8 @@ export default {
   "kops.petite.pourquoi": "Sie kopiert alles, was Kops zeigt, zum Senden",
   "kseul.etiq": "Kops · Käufe",
   "kseul.etiqVtools": "VTools · Käufe",
-  "kseul.groupe": "Einkaufskonten · {outil}",
+  "kseul.groupe": "Nur über {outil} gesehen",
   "kseul.achats": {"one": "{n} Kauf", "other": "{n} Käufe"},
-  "kseul.pourquoi": "Nur über {outil} gesehen: ein Einkaufskonto. VRM liest seine Käufe, kann darauf aber nichts tun."
+  "kseul.pourquoi": "Nur über {outil} gesehen, ohne direkte Verbindung. VRM liest dort seine Käufe, kann darauf aber nichts tun.",
+  "kseul.pourquoiRien": "Nur über {outil} gesehen, ohne direkte Verbindung. Noch nichts erfasst, und VRM kann darauf nichts tun."
 };

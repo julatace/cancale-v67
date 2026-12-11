@@ -4054,7 +4054,7 @@ async function lireComptesTiers() {
   const vus = new Set(), out = [];
   for (const e of [...(c || []), ...(dImport || [])]) { const k = e.id ? 'id:' + e.id : 'p:' + String(e.pseudo).toLowerCase(); if (!vus.has(k)) { vus.add(k); out.push(e); } }
   // (11 déc.) « Kops · achats » : seulement des lignes LUES (une lecture ratée de l'outil ne pose rien).
-  if (c != null) poserComptesTiers(out);
+  if (c != null) poserComptesTiers(out, [...(lt || []), ...(a ? [{ id: '_achats_tiers_t3', achats: Object.fromEntries(Object.entries(a).filter(([, r]) => r && r.via === 'kops')) }] : [])]);
   return out;
 }
 // L'écriture : RELIRE la ligne, fusionner (`donneesApresImport` : une case vide ne vide rien, un statut ne recule

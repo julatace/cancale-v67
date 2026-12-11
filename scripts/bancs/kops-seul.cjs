@@ -56,16 +56,16 @@ async function contexte(nav, { mobile, sombre, reduit = false, video = '', avecC
   return ctx;
 }
 let M;
-const LEA = '7101';
+const LEA = '7101', VIDE = '7102';
 function semer() {
   const t = Date.now();
   M.st.tables.app_data = M.st.tables.app_data.filter((r) => !/^(actions_compte_|ext_appareil_|presence_|harvest_|vrm_comptes_ajoutes|vrm_comptes_relies)/.test(r.id));
   M.st.tables.app_data.push({ id: 'vrm_comptes_relies', owner: U.id, updated_at: new Date(t).toISOString(), data: { v: 1, rev: 3, bases: { vinted: t - 30 * 864e5, leboncoin: t - 30 * 864e5, vestiaire: t - 30 * 864e5, ebay: t - 30 * 864e5 },
-    connus: Object.fromEntries([A, B, LEA].map((u) => ['vinted:' + u, { at: t - 30 * 864e5, base: true }])) } });
+    connus: Object.fromEntries([A, B, LEA, VIDE].map((u) => ['vinted:' + u, { at: t - 30 * 864e5, base: true }])) } });
   for (const uid of [A, B]) M.st.tables.app_data.push({ id: `harvest_${uid}_listings`, owner: U.id, updated_at: new Date(t - 60000).toISOString(), data: { capturedAt: new Date(t - 60000).toISOString(), nItems: 0, payload: { items: [] } } });
   M.st.tables.app_data.push({ id: `harvest_${U.id}_achats_tiers_t3`, owner: U.id, updated_at: new Date(t).toISOString(), data: { type: 'achats_tiers', outil: 't3', v: 1, capturedAt: new Date(t).toISOString(), n: 1, nComptes: 3,
     achats: { 'tx:6100001': { tx: '6100001', items: ['61001'], cle: 'tx:6100001', compte: 'achat_lea', compteId: LEA, prixC: 1500, totalC: 1700, devise: 'EUR' } },
-    comptes: { ['id:' + LEA]: { pseudo: 'achat_lea', id: LEA, etat: '' }, ['id:' + A]: { pseudo: 'boutique_a', id: A, etat: '' }, 'p:atelier_b': { pseudo: 'atelier_b', id: '', etat: '' } }, ecartes: {} } });
+    comptes: { ['id:' + LEA]: { pseudo: 'achat_lea', id: LEA, etat: '' }, ['id:' + VIDE]: { pseudo: 'rien_capte', id: VIDE, etat: '' }, ['id:' + A]: { pseudo: 'boutique_a', id: A, etat: '' }, 'p:atelier_b': { pseudo: 'atelier_b', id: '', etat: '' } }, ecartes: {} } });
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: B, login: 'atelier_b', domain: 'www.vinted.fr', owner: U.id }];
 }
 const lire = (pg) => pg.evaluate(() => {
@@ -112,7 +112,10 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       await photo(pg, `kops-seul-${passe}`);
       const lea = e && e.rangs.find((r) => r.cle === `vinted:id:${LEA}`);
       dit(!!lea && lea.ks === 'kops' && /Kops · achats/.test(lea.txt) && /1 achat · Lu/.test(lea.txt) && !/Kops seul/.test(lea.txt), `${passe} : achat_lea (Kops seulement) ⇒ « Kops · achats » une fois, la rangée dit « 1 achat · Lu … »`, JSON.stringify(lea));
-      dit(!!lea && lea.groupe === 'achat-outil' && !lea.totaux && e.titreGroupes.some((t) => /Comptes d’achat · Kops/.test(t)), `${passe} : achat_lea dans SON groupe « Comptes d’achat · Kops », hors « dans les totaux », sans interrupteur de totaux`, JSON.stringify({ lea, g: e && e.titreGroupes }));
+      dit(!!lea && lea.groupe === 'achat-outil' && !lea.totaux && e.titreGroupes.some((t) => /Vus seulement par Kops/.test(t)), `${passe} : achat_lea dans SON groupe « Vus seulement par Kops », hors « dans les totaux », sans interrupteur de totaux`, JSON.stringify({ lea, g: e && e.titreGroupes }));
+      const vide = e && e.rangs.find((r) => r.cle === `vinted:id:${VIDE}`);
+      dit(!!vide && vide.groupe === 'achat-outil' && !/Kops · /.test(vide.txt) && !/achat/.test(vide.txt), `${passe} : un compte vu seulement par Kops SANS rien de capté ⇒ dans le groupe, AUCUNE étiquette, aucun nombre (Julien : Kops peut aussi vendre)`, JSON.stringify(vide));
+      dit(!!e && e.titreGroupes.some((t) => /^Vus seulement par Kops/.test(t)), `${passe} : le groupe s’appelle « Vus seulement par Kops »`, JSON.stringify(e && e.titreGroupes));
       dit(!!e && e.rangs.filter((r) => r.groupe === 'vinted').every((r) => !r.ks), `${passe} : aucun compte « Kops seul » dans « Vinted · dans les totaux »`);
       const nomsVus = (e ? e.rangs : []).map((r) => r.txt);
       const fois = (p) => nomsVus.filter((x) => x.includes(p)).length;
@@ -128,8 +131,9 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       const btn = pg.locator('[data-kops-seul-pourquoi] button, [data-kops-seul-pourquoi] summary').first();
       if (await btn.count()) { await btn.scrollIntoViewIfNeeded().catch(() => {}); await btn.click().catch(() => {}); await attendre(500); await photo(pg, `kops-seul-pourquoi-${passe}`); }
       const texte = await pg.evaluate(() => [...document.querySelectorAll('[data-kops-seul-pourquoi] p')].map((p) => p.innerText).join(' ')).catch(() => '');
-      const phrases = texte.replace(/\s+/g, ' ').trim().split(/[.!?](?:\s|$)/).filter((x) => x.trim()).length;
-      dit(/Vu seulement par Kops : un compte d’achat/.test(texte) && /sans rien pouvoir y faire/.test(texte) && !/\b[A-ZÀ-Ý]{4,}\b/.test(texte.replace(/VRM|Kops/g, '')) && phrases <= 2, `${passe} : la raison en deux phrases, sans majuscules criées`, texte.slice(0, 200));
+      const paras = await pg.evaluate(() => [...document.querySelectorAll('[data-kops-seul-pourquoi] p')].map((p) => ({ quoi: p.getAttribute('data-kops-seul-quoi'), t: p.innerText }))).catch(() => []);
+      const n2 = paras.every((p) => p.t.replace(/\s+/g, ' ').trim().split(/[.!?](?:\s|$)/).filter((x) => x.trim()).length <= 2);
+      dit(paras.some((p) => p.quoi === 'achats' && /VRM y lit ses achats/.test(p.t)) && paras.some((p) => p.quoi === 'rien' && /Rien n’y est encore capté/.test(p.t)) && n2 && !/\b[A-ZÀ-Ý]{4,}\b/.test(texte.replace(/VRM|Kops/g, '')), `${passe} : « Pourquoi ? » suit les données (achats captés / rien de capté), deux phrases chacune, sans majuscules criées`, JSON.stringify(paras).slice(0, 300));
       dit(!!e && e.deborde <= 0 && !errs.length, `${passe} : rien ne déborde, aucune erreur de page`, JSON.stringify({ d: e && e.deborde, errs }));
       await ctx.close();
     }

@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'kops-achats': {
-    en: ['Kops: everything captured', 'The robot says accounts and purchases added; “Kops · purchases” in My accounts.'],
-    es: ['Kops: todo lo captado', 'El robot dice cuentas y compras añadidas; «Kops · compras» en Mis cuentas.'],
-    it: ['Kops: tutto ciò che è rilevato', 'Il robot dice account e acquisti aggiunti; «Kops · acquisti» in I miei account.'],
-    de: ['Kops: alles Erfasste', 'Der Roboter sagt Konten und hinzugefügte Käufe; „Kops · Käufe“ in Meine Konten.'],
+    en: ['Kops: everything captured', 'The robot says accounts and purchases added; “Seen only through Kops” in My accounts.'],
+    es: ['Kops: todo lo captado', 'El robot dice cuentas y compras añadidas; «Vistas solo a través de Kops» en Mis cuentas.'],
+    it: ['Kops: tutto ciò che è rilevato', 'Il robot dice account e acquisti aggiunti; «Visti solo tramite Kops» in I miei account.'],
+    de: ['Kops: alles Erfasste', 'Der Roboter sagt Konten und hinzugefügte Käufe; „Nur über Kops gesehen“ in Meine Konten.'],
   },
   'robot-relie': {
     en: ['The robot says what it sends', '“Sale read · No. 234”, “Label sent to VRM”, on every site.'],

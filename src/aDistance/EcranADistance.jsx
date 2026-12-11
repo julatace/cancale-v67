@@ -51,7 +51,7 @@ import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coch
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
-import { sourcesComptes, kopsSeul, infosOutil } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.615) « Kops · achats »
+import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.615) « Kops · achats »
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
@@ -591,15 +591,23 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   // les deux listes LUES (`vinted_accounts` et les lignes de l'outil), jamais devinée ; pas su ⇒ aucune étiquette.
   const sourcesKs = sourcesComptes(Array.isArray(comptesVinted) ? comptesVinted : null, Array.isArray(comptesTiers) ? comptesTiers : null);
   const kopsSeulDe = (r) => (r && r.site === 'vinted' && r.via && r.statut === 'attente' ? kopsSeul(sourcesKs, { id: r.id, nom: r.nom }) : null);
-  const etiqKopsSeul = (ks) => <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops-seul" data-kops-seul={ks}>{tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq')}</span>;
+  // (11 déc., Julien : « Kops peut aussi avoir des ventes ») L'étiquette dit ce qui a été CAPTÉ pour ce compte (les achats
+  // rangés : lignes lues de l'outil + achats importés de son fichier) ; rien de capté, ou pas lu ⇒ aucune étiquette.
+  const lignesOutil = () => { const l = Array.isArray(lignesTiersLues) ? lignesTiersLues : null; const p = lignesOutilPosees(); const imp = Array.isArray(p) ? p.filter((x) => x && x.id === '_achats_tiers_t3') : [];
+    return l ? [...l, ...imp] : (Array.isArray(p) ? p : null); };
+  const infosKs = (r, ks) => infosOutil(lignesOutil(), { id: r.id, nom: r.nom, via: ks });
+  const etiqKopsSeul = (r, ks) => (etiquetteOutil(infosKs(r, ks)) ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops-seul" data-kops-seul-etiq="achats" data-kops-seul={ks}>{tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq')}</span> : null);
   const nomOutil = (ks) => (ks === 'vtools' ? 'VTools' : 'Kops');
   const outilsDe = (l) => [...new Set(l.map((r) => kopsSeulDe(r)).filter(Boolean))];
-  const pourquoiKopsSeul = (l) => { const o = outilsDe(l); return o.length ? <Pourquoi attrs={{ 'data-kops-seul-pourquoi': '' }}>{o.map((ks) => <p key={ks}>{tr('kseul.pourquoi', { outil: nomOutil(ks) })}</p>)}</Pourquoi> : null; };
+  // Le « Pourquoi ? » suit les données : une phrase par (outil, ce qui est capté) présents à l'écran.
+  const raisonsKs = (l) => [...new Set(l.map((r) => { const ks = kopsSeulDe(r); return ks ? ks + '|' + (etiquetteOutil(infosKs(r, ks)) || '') : ''; }).filter(Boolean))]
+    .map((k) => { const [ks, quoi] = k.split('|'); return <p key={k} data-kops-seul-pourquoi="" data-kops-seul-quoi={quoi || 'rien'}>{tr(quoi ? 'kseul.pourquoi' : 'kseul.pourquoiRien', { outil: nomOutil(ks) })}</p>; });
+  const pourquoiKopsSeul = (l) => { const p = raisonsKs(l); return p.length ? <Pourquoi attrs={{ 'data-kops-seul-pourquoi': '' }}>{p}</Pourquoi> : null; };
   // La rangée dit ce qui est UTILE (revue du 11 déc.) : le nombre d'achats rangés pour CE compte et quand l'outil l'a lu ;
   // pas lu ⇒ rien (jamais un 0 inventé).
   const sousKopsSeul = (r, ks) => {
-    const x = infosOutil(Array.isArray(lignesTiersLues) ? lignesTiersLues : null, { id: r.id, nom: r.nom, via: ks });
-    return x ? [tr('kseul.achats', { n: x.n }), x.lu ? tr('adist.miroir.lu', { age: ilYa(x.lu, maintenant) }) : ''].filter(Boolean).join(' · ') : '';
+    const x = infosKs(r, ks);
+    return x ? [x.n > 0 ? tr('kseul.achats', { n: x.n }) : '', x.lu ? tr('adist.miroir.lu', { age: ilYa(x.lu, maintenant) }) : ''].filter(Boolean).join(' · ') : '';
   };
   const roles = load(CLE_ROLES_COMPTES, null);
   const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
@@ -688,7 +696,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
     const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '' };
     const ks = kopsSeulDe(r);
-    if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
+    if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(r, ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
     if (r.statut !== 'connecte' || achats) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} valeur={r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null} fin="chevron" onClick={ouvrir} attrs={aj}/>;
     return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
       interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
@@ -744,7 +752,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               {fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null}
               {r.statut === 'connecte' && r.etat && !fete ? <Etiquette etat={r.etat}/> : <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/>}
               {hors ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="horsoffre">{tr('aj.e.horsoffre')}</span> : null}
-              {kopsSeulDe(r) ? etiqKopsSeul(kopsSeulDe(r)) : r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
+              {kopsSeulDe(r) ? etiqKopsSeul(r, kopsSeulDe(r)) : r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
             </span>;
             const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-via': r.via || undefined, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
@@ -762,7 +770,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
           })}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
-        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{outilsDe(visibles).map((ks) => <p key={ks} data-kops-seul-pourquoi="">{tr('kseul.pourquoi', { outil: nomOutil(ks) })}</p>)}</Pourquoi>
+        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(visibles)}</Pourquoi>
       </Groupe>
 
       </>}

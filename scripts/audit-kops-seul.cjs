@@ -48,6 +48,14 @@ async function juger(fichier, muet = false, fichierAj = AJ) {
   const seul = io(L, { nom: 'achat_seul', via: 'kops' });
   dit(!!seul && seul.n === 1, 'S6 un compte montré par son pseudo seulement : ses achats sans identifiant');
   dit(io(null, { id: '7101', via: 'kops' }) === null && io(L, { id: '1234', via: 'kops' }) === null, 'S6 lignes pas lues, ou compte absent ⇒ rien (jamais un 0 inventé)');
+  // S8 — l'étiquette dit ce qui a été CAPTÉ (Julien, 11 déc. : « Kops peut aussi avoir des ventes ») : des achats rangés
+  // ⇒ « achats » ; rien de rangé ou pas lu ⇒ aucune étiquette (jamais « achats » d'office).
+  const eo = M.etiquetteOutil || (() => 'achats');
+  dit(eo(lea) === 'achats' && eo({ n: 0, lu: 1 }) === null && eo(null) === null && eo(undefined) === null, 'S8 étiquette = ce qui est capté : achats rangés ⇒ « achats » ; 0 ou pas su ⇒ aucune');
+  M.poserComptesDirects(directs);
+  M.poserComptesTiers(tiers.concat([{ id: '7303', pseudo: 'rien_capte', via: 'kops' }]), L);
+  const e1 = M.etiquetteKopsSeulDe ? M.etiquetteKopsSeulDe({ id: '7101', nom: 'achat_lea' }) : 'x', e2 = M.etiquetteKopsSeulDe ? M.etiquetteKopsSeulDe({ id: '7303', nom: 'rien_capte' }) : 'x';
+  dit(!!e1 && e1.via === 'kops' && e1.quoi === 'achats' && e2 === null, 'S8 les sélecteurs : « Kops · achats » si des achats sont rangés, rien pour un compte Kops sans rien de capté');
   // S7 — une seule rangée par compte.
   let A = null; try { A = await import(pathToFileURL(fichierAj).href + '?t=' + Date.now()); } catch (_) { A = null; }
   const vus = { vinted: [{ id: '4001', nom: 'boutique_a' }, { id: '4002', nom: 'atelier_b' }] };
@@ -63,9 +71,9 @@ async function juger(fichier, muet = false, fichierAj = AJ) {
   const app = sans('src/App.jsx'), cc = sans('src/natif/ChoixCompte.jsx'), ad = sans('src/aDistance/EcranADistance.jsx');
   const iL = app.indexOf('memoriserComptesLies(owner, list);'), iCopie = app.indexOf('return comptesCopieHorsLigne(owner); }', iL);
   dit(iL > 0 && app.slice(iL, iL + 400).includes('poserComptesDirects(list)') && !app.slice(app.indexOf('function comptesCopieHorsLigne'), app.indexOf('function comptesCopieHorsLigne') + 600).includes('poserComptesDirects'), 'S5 l’app pose les comptes reliés d’une liste LUE (jamais la copie hors ligne)');
-  dit(/if \(c != null\) poserComptesTiers\(out\)/.test(app), 'S5 l’app pose les comptes de l’outil seulement s’ils ont été lus');
-  dit(/kopsSeulDe\(\{ id: c\.id, nom: c\.titre \}\)/.test(cc) && /'kseul\.etiq'/.test(cc), 'S5 chaque sélecteur de compte (ChoixCompte) porte « Kops · achats »');
-  dit(/kopsSeul\(sourcesKs, \{ id: r\.id, nom: r\.nom \}\)/.test(ad) && /r\.statut === 'attente'/.test(ad) && /'kseul\.pourquoi'/.test(ad), '« Mes comptes » : l’étiquette sur un compte pas connecté seulement, et son « Pourquoi ? »');
+  dit(/if \(c != null\) poserComptesTiers\(out, /.test(app), 'S5 l’app pose les comptes de l’outil seulement s’ils ont été lus');
+  dit(/etiquetteKopsSeulDe\(\{ id: c\.id, nom: c\.titre \}\)/.test(cc) && /'kseul\.etiq'/.test(cc), 'S5 chaque sélecteur de compte (ChoixCompte) porte l’étiquette de ce qui est capté');
+  dit(/kopsSeul\(sourcesKs, \{ id: r\.id, nom: r\.nom \}\)/.test(ad) && /r\.statut === 'attente'/.test(ad) && /'kseul\.pourquoi'/.test(ad) && /etiquetteOutil\(infosKs\(r, ks\)\)/.test(ad), '« Mes comptes » : l’étiquette sur un compte pas connecté seulement, et son « Pourquoi ? »');
   return ko;
 }
 
@@ -75,6 +83,8 @@ async function juger(fichier, muet = false, fichierAj = AJ) {
   if (process.argv.includes('--prouve')) {
     const texte = fs.readFileSync(MOD, 'utf8'), texteAj = fs.readFileSync(AJ, 'utf8');
     const muts = [
+      ['etiquette-achats-d-office', "export const etiquetteOutil = (infos) => (infos && Number.isSafeInteger(infos.n) && infos.n > 0 ? 'achats' : null);", "export const etiquetteOutil = (infos) => 'achats';"],
+      ['selecteur-sans-capte', "  return e ? { via: ks, quoi: e } : null;", "  return { via: ks, quoi: e || 'achats' };"],
       ['infos-sans-identite', "(i ? String(cid || '') === i : !String(cid || '') && bas(ps) === n)", "(String(cid || '') === i || bas(ps) === n)"],
       ['infos-zero-invente', "return vu ? { n: cles.size, lu: lu || null } : null;", "return { n: cles.size, lu: lu || null };"],
       ['aj:doublon-pseudo', "      if (memes.length === 1) continue;", ""],

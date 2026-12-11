@@ -22,7 +22,8 @@ export default {
   "kops.petite.pourquoi": "Elle copie tout ce que Kops affiche, pour l’envoyer",
   "kseul.etiq": "Kops · achats",
   "kseul.etiqVtools": "VTools · achats",
-  "kseul.groupe": "Comptes d’achat · {outil}",
+  "kseul.groupe": "Vus seulement par {outil}",
   "kseul.achats": {"one": "{n} achat", "other": "{n} achats"},
-  "kseul.pourquoi": "Vu seulement par {outil} : un compte d’achat. VRM lit ses achats, sans rien pouvoir y faire."
+  "kseul.pourquoi": "Vu seulement par {outil}, sans connexion directe. VRM y lit ses achats, sans rien pouvoir y faire.",
+  "kseul.pourquoiRien": "Vu seulement par {outil}, sans connexion directe. Rien n’y est encore capté, et VRM ne peut rien y faire."
 };
