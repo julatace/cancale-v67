@@ -58,6 +58,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'urgence-ventes-11dec', date: '2026-12-11', titre: 'Ventes : une liste ancienne est dite', phrase: '« compte · ventes lues le … » : touche pour les relire.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (11 déc., ext. 5.599 `retourrassurant`) docs/passation/2026-12-11-echecs-rassurants.md : chaque action dit son issue, l'état RÉEL relu.
   { id: 'retour-rassurant', date: '2026-12-11', titre: 'Action ratée : VRM dit ce qui reste', phrase: 'Le robot relit ton annonce et propose Réessayer ou Reprendre.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (11 déc., decisions-expliquees — Julien : « on doit pouvoir comprendre les décisions de l'application ») src/decisions/.
+  { id: 'vrm-a-decide', date: '2026-12-11', titre: 'VRM dit ce qu’il a décidé seul', phrase: 'Colis partis, annonces retirées ailleurs, N° changés : une fois, avec la preuve.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
@@ -79,6 +81,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vestiaire-a-envoyer', date: '2026-12-11', titre: 'Ventes Vestiaire à envoyer, avec leur bordereau', phrase: 'Photo, N°, prix et bordereau imprimable, comme une vente Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'numeros-sans-suggestion', date: '2026-12-11', titre: 'Plus de « N° à écrire »', phrase: 'VRM numérote seul ; le N° s’affiche sur l’article.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
+  { id: 'benefice-par-compte', date: '2026-12-11', titre: 'Le bénéfice de chaque compte, près des sites', phrase: 'Argent montre ce que rapporte chaque compte Vinted, couverture comprise.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
   // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
   { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },

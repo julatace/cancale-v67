@@ -76,6 +76,33 @@
   .n-ile[data-n-ile-compact] .n-ile-duo { width: 46px; height: 28px; }
   .n-ile[data-n-ile-compact] .n-ile-duo-a, .n-ile[data-n-ile-compact] .n-ile-duo-b { width: 28px; height: 28px; }
   .n-ile[data-n-ile-compact] .n-ile-duo-b { transform: translateX(18px); }
+  /* (11 déc., lot decisions-expliquees) UN GROUPE (« 3 colis partis ») : un toucher le DÉPLIE sur place, sur le ressort vif ; le
+     détail est une liste de lignes (photo 32, titre court, ligne forte, preuve) et leur geste discret à droite (« Pas parti ? »,
+     un lien souligné de 44 px, jamais un aplat). Les deux photos d'un groupe se chevauchent (le duo). */
+  .n-ile[data-n-ile-groupe][data-n-ile-phase="ouvert"], .n-ile[data-n-ile-deplie][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
+    border-radius .3s var(--n-ile-doux), box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux); }
+  .n-ile-detail { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; animation: n-ile-detail .26s var(--n-ile-doux) both; }
+  @keyframes n-ile-detail { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .n-ile-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-top: .5px solid rgb(255 255 255 / .12); }
+  .n-ile-ligne-toucher { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; border-radius: 14px; min-width: 0; }
+  .n-ile-ligne-toucher:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .n-ile-ligne .n-ile-rond { width: 32px; height: 32px; }
+  .n-ile-ligne .n-ile-t1 { font-size: 14px; line-height: 18px; }
+  .n-ile-ligne .n-ile-t0 { font-size: 12px; line-height: 15px; }
+  .n-ile-ligne .n-ile-t2 { font-size: 12.5px; line-height: 16px; }
+  .n-ile-action.n-ile-action-discret, .n-ile[data-n-ile-forme="decision"] .n-ile-action { background: none; padding: 0 4px; font-size: 13px; font-weight: 600; color: rgb(255 255 255 / .82);
+    text-decoration: underline; text-decoration-color: rgb(255 255 255 / .35); text-underline-offset: 3px; }
+  .n-ile-action.n-ile-action-discret:active, .n-ile[data-n-ile-forme="decision"] .n-ile-action:active { background: rgb(255 255 255 / .1); }
+  /* Un geste éteint par la porte (`peutAgir`) : visible, sans effet, sa raison courte à côté (11 déc.). */
+  .n-ile-action-eteinte { display: contents; }
+  .n-ile .n-ile-action[aria-disabled="true"], .n-ile[data-n-ile-forme="decision"] .n-ile-action[aria-disabled="true"] { cursor: default; color: rgb(255 255 255 / .5); text-decoration: none; }
+  .n-ile .n-ile-action[aria-disabled="true"]:active { background: none; }
+  .n-ile-ligne-gestes { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; min-width: 0; }
+  .n-ile-ligne-gestes[data-n-ile-gestes="rangee"] { grid-column: 1 / -1; padding-left: 42px; margin-top: -4px; }
+  .n-ile-raison { flex: 1 1 100%; min-width: 0; padding: 0 4px 6px; font-size: 12px; line-height: 15px; color: rgb(255 255 255 / .66); }
+  @media (prefers-reduced-motion: reduce) {
+    .n-ile-detail { animation: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { animation: none; width: 100%; opacity: .45; }
     .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: opacity .2s linear; }

@@ -14,12 +14,14 @@ import './argent-plus-2.css';
 
 export function SauvegardeDonnees({ Bouton, lireTout, lirePdf, owner, sources, telecharger, nomCompte }) {
   const [e, setE] = React.useState({ etat: 'repos' });
+  // (11 déc., lot confiance-argent) Sans les PDF lourds par défaut ; la case les ajoute (lus un par un, jamais `select=data`).
+  const [avecPdf, setAvecPdf] = React.useState(false);
   const lancer = async () => {
     if (e.etat === 'encours') return;
     setE({ etat: 'encours', etape: 'liste', n: 0, total: 0 });
     try {
       const [lu, src] = await Promise.all([
-        lireSauvegarde({ lireTout, lirePdf, owner, surEtape: (etape, n, total) => setE({ etat: 'encours', etape, n, total }) }),
+        lireSauvegarde({ lireTout, lirePdf, owner, avecPdf, surEtape: (etape, n, total) => setE({ etat: 'encours', etape, n, total }) }),
         sources ? sources().catch(() => null) : Promise.resolve(null),
       ]);
       const z = zipSauvegarde({ lu, sources: src, quand: new Date(), nomCompte });
@@ -32,6 +34,10 @@ export function SauvegardeDonnees({ Bouton, lireTout, lirePdf, owner, sources, t
     <div className="vrm-svg-bloc" data-sauvegarde-toutes={e.etat}>
       <div style={{ fontSize: 13, fontWeight: 600 }}>{tr('argentPlus.svg.titre')}</div>
       <p>{tr('argentPlus.svg.desc')}</p>
+      <label className="vrm-svg-case" data-sauvegarde-avec-pdf={avecPdf ? 'oui' : 'non'}>
+        <input type="checkbox" checked={avecPdf} disabled={e.etat === 'encours'} onChange={(ev) => setAvecPdf(ev.target.checked)}/>
+        <span>{tr('argentPlus.svg.avecPdf')}</span>
+      </label>
       <Bouton variante="secondaire" icone="archive" occupe={e.etat === 'encours'} data-sauvegarde-lancer="" onClick={lancer} style={{ alignSelf: 'flex-start' }}>
         {e.etat === 'encours' ? tr('argentPlus.svg.encours') : tr('argentPlus.svg.bouton')}
       </Bouton>

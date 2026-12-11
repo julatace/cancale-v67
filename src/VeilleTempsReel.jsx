@@ -3,7 +3,7 @@
 // La pastille flotte (position fixe) : elle ne pousse rien, aucun écran ne saute.
 // Neutre (ni ambre ni rouge : aucun geste à faire) ; elle s'efface seule.
 import React from 'react';
-import './styles-temps-reel.css';
+import { montrerIle } from './natif/ile.js';
 import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS, periodeVeille, noterRealtimeVivant } from './tempsReel.js';
 import { rythme } from './rythmeLectures.js';
 import { heureVu } from './copieLignes.js';
@@ -115,20 +115,22 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
   return <PastilleNeuf/>;
 }
 
+// (11 déc., lot decisions-expliquees — Julien : « tous les autres pop-up d'information » dans le style des petits pop-up du
+// haut qu'il adore) « Mis à jour à hh:mm » n'est plus une pastille à part : c'est l'ÎLE du haut (src/natif/Ile.jsx), la petite
+// (`compact`), avec son animation ; même rythme (2 s, puis silence d'au moins une minute), même clé (jamais deux à la fois).
 function PastilleNeuf() {
-  const [at, setAt] = React.useState(null);
   React.useEffect(() => {
-    let t = null, dernier = 0;
+    let dernier = 0;
     const off = ecouterNeuf((x) => {
       const maintenant = Date.now();
       if (maintenant - dernier < SILENCE_MS) return;
       dernier = maintenant;
-      setAt(x); if (t) clearTimeout(t); t = setTimeout(() => setAt(null), AFFICHAGE_MS);
+      const h = heureVu(x); if (!h) return;
+      // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
+      try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
+      montrerIle({ cle: 'temps-reel-neuf', sorte: 'info', compact: true, icone: 'check', t1: trj('coque.misAJour', { h }), duree: AFFICHAGE_MS - 200, attrs: { 'data-temps-reel-neuf': String(x) } });
     });
-    return () => { off(); if (t) clearTimeout(t); };
+    return () => { off(); };
   }, []);
-  const h = at ? heureVu(at) : null;
-  return <div className="vrm-neuf-hote" role="status" aria-live="polite">
-    {h ? <div className="vrm-neuf" data-temps-reel-neuf={at}><span className="vrm-neuf-point" aria-hidden="true"/><span>{trj('coque.misAJour', { h })}</span></div> : null}
-  </div>;
+  return null;
 }
