@@ -1029,7 +1029,7 @@ export default function StockV2({ s }) {
         <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
         </span>
       </div>
-      <PlaceRobot ecran="garage"/>
+      <PlaceRobot ecran="garage" marge={{ marginTop: 8 }}/>
       {corps}
       {feuilles}
     </div>

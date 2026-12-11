@@ -11,7 +11,8 @@ export const estTelRc = () => { try { return window.matchMedia(MQ_TELEPHONE).mat
 // Les valeurs de src/conseils/conseils.css (`.vrm-rc-place`, `.is-tel`, `.vrm-rc-ici`).
 export const reserveRc = (dansPlace) => (estTelRc() ? { minHeight: 60, margin: '4px 22px 8px' } : dansPlace ? { minHeight: 52 } : { minHeight: 52, margin: '0 16px 12px' });
 
-export function PlaceRobot({ ecran }) {
+// `marge` : l'alignement sur la colonne de l'écran (Ma journée : ses cartes sont à 16 px du bord de la page).
+export function PlaceRobot({ ecran, marge }) {
   if (estTelRc()) return null;
-  return <div className="vrm-rc-ici" data-robot-ici={ecran} style={{ minHeight: 52, marginBottom: 12 }}/>;
+  return <div className="vrm-rc-ici" data-robot-ici={ecran} style={{ minHeight: 52, marginBottom: 12, ...(marge || {}) }}/>;
 }

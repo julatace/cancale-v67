@@ -9,6 +9,7 @@
   background: var(--n-carte, #F3F3F3); border: 1px solid var(--n-bord, #D6D6D6); border-radius: 12px; color: var(--n-texte, #111);
 }
 .vrm-rc-ligne.is-calme { background: transparent; border-color: transparent; }
+.vrm-rc-ligne.is-calme .vrm-rc-corps { padding-left: 0; }   /* calme : le robot sur la colonne du texte de l'écran */
 /* La rangée entière se touche : robot + phrase (+ le libellé du geste à l'ordinateur). */
 .vrm-rc-corps {
   flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px;
