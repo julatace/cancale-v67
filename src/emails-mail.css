@@ -318,3 +318,12 @@
 #vrm-contenu .n-mail-compte-choix select.vrm-compte-select-cache, #vrm-contenu .n-mail-compte-feuille select.vrm-compte-select-cache,
 .n-mail-compte-choix select.vrm-compte-select-cache, .n-mail-compte-feuille select.vrm-compte-select-cache { min-height: 0 !important; padding: 0 !important; background: transparent !important; }
 .n-mail-compte-choix, .n-mail-compte-feuille { position: relative; }
+/* (11 déc., décision de Julien : « E-mails sous 1 100 px : garder expéditeur, sujet, date ») Entre 760 et 1 099 px, la rangée
+   n'a plus la place des colonnes de méta (nature, N°, aperçu, compte, commande, code) : elles se taisaient coupées en « Re… »,
+   « dé… ». La rangée garde le logo de l'expéditeur, le sujet et la date ; le reste est dans l'e-mail ouvert. */
+@layer vrm-finition {
+  @media (min-width: 760px) and (max-width: 1099px) {
+    :root:root body .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] :is(.n-mail-milieu, .n-mail-ref, .n-mail-code) { display: none !important; }
+    :root:root body .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-txt { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "de date" !important; }
+  }
+}
