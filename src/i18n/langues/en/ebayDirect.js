@@ -21,5 +21,9 @@ export default {
   "edirect.sorte.vente": "Sale",
   "edirect.sorte.offre": "Offer",
   "edirect.sorte.message": "Question",
-  "edirect.reessayer": "Try again"
+  "edirect.reessayer": "Try again",
+  "edirect.retrait.vinted": "hidden on Vinted ({n})",
+  "edirect.retrait.lbc": "removed from Leboncoin ({n})",
+  "edirect.retrait.aucun": "no other listing to remove",
+  "edirect.retrait.pasprouvee": "sale not proven on eBay: nothing removed"
 };

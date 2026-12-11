@@ -17,7 +17,7 @@ import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
 import { lignesDuReleve } from '../lignesReleve.js';   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
-import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues } from '../App.jsx';
+import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur } from '../App.jsx';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -50,6 +50,8 @@ import { BoostsDuMois } from '../BoostVerdict.jsx';   // (21 nov., ext. 5.429)
 import CeQuiRapporte from "../design/CeQuiRapporte.jsx";
 import QuoiRacheter from "../design/QuoiRacheter.jsx";
 import SourcesAchats from "../SourcesAchats.jsx";
+import { lazySur } from '../chargementSur.js';
+const RentabiliteSources = lazySur(() => import('../RentabiliteSources.jsx'));   // (9 déc., lot message-vente-source) bénéfice par source d'achat
 import MeilleuresSources from "../MeilleuresSources.jsx";
 import MargePlateforme from "../MargePlateforme.jsx";   // (10 nov., lot I) marge par plateforme — un bloc isolé
 import VitesseEnvoi from "../VitesseEnvoi.jsx";
@@ -1385,7 +1387,7 @@ function CarteStatsVitrine({ k, titre, droite, corps, attrs, cls }) {
     </section>
   );
 }
-function AnnulationsEtNotes({ b, panelOff, autres = null }) {
+function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
   const { ventes, ko } = useVentesCoque();
   const [profils, setProfils] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireProfilsNotes().then((x) => { if (!mort) setProfils(x); }); return () => { mort = true; }; }, []);
@@ -1512,7 +1514,7 @@ function AnnulationsEtNotes({ b, panelOff, autres = null }) {
           <AvisLus comptes={N.comptes}/>
         </div>),
     { 'data-sv-carte': 'notes', 'data-sv-etat': N.etat });
-  return <div className="vrm-sv-rangee vrm-sv-rangee-2" data-sv-annul-notes="">{annul}{notes}</div>;
+  return <div className="vrm-sv-rangee vrm-sv-rangee-2" data-sv-annul-notes="">{annul}{sansNotes ? null : notes}</div>;
 }
 // ── PAR CATÉGORIE (11 nov., lot stats-categories, src/statsCategories.js) ────
 // La catégorie vient de Vinted (catalog_id de l'annonce, reliée par SA
@@ -1665,6 +1667,9 @@ const delaiSP = (r) => (r.heures < 24 ? `${Math.max(1, r.heures)} h` : `${Strin
 function MesRecords({ vendu, releve, partiel, onGo }) {
   const R = React.useMemo(() => recordsDe({ vendu, releve, partiel }), [vendu, releve, partiel]);
   const [ouvert, setOuvert] = React.useState(null);
+  // (9 déc., ebay-seul) « Vente la plus rapide » se lit sur la date de mise en ligne VINTED : sans Vinted, la ligne se tait.
+  const profilRec = useProfilVendeur();
+  const sansVintedRec = Array.isArray(profilRec.plateformes) && !profilRec.plateformes.includes('vinted');
   const ligne = (k, lib, x, val, sous, attrs) => {
     // (28 nov., boutons-donnees) Le relevé absent (vente, rapide) est « pas encore calculé » — la MÊME raison que « Tes 10
     // meilleures ventes », qui lit le même relevé ; « pas pu être lu » reste pour les ventes (mois, semaine).
@@ -1735,7 +1740,7 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
         {ligne('mois', tr('stats.meilleurMois2'), M, M && !M.pasAssez ? fmt(M.eur) : '', M && !M.pasAssez ? `${nomMoisSP(M.k)} · ${plSP(M.n, 'vente')}${lu}` : M ? `pas assez de données (${plSP(M.nGroupes, 'mois', 'mois')} de ventes)` : '', M && !M.pasAssez ? { 'data-sp-record-k': M.k, 'data-sp-record-v': String(Math.round(M.eur * 100)) } : {})}
         {ligne('semaine', tr('stats.meilleureSemaine'), S, S && !S.pasAssez ? fmt(S.eur) : '', S && !S.pasAssez ? `du ${new Date(S.de).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} · ${plSP(S.n, 'vente')}${lu}` : S ? 'pas assez de données' : '', S && !S.pasAssez ? { 'data-sp-record-v': String(Math.round(S.eur * 100)) } : {})}
         {ligne('vente', tr('stats.meilleureVente'), V, V && !V.pasAssez ? `+${fmt(V.brut)}` : '', V && !V.pasAssez ? `parmi les ventes au prix d’achat connu (${V.nCout} sur ${V.n}) · ${V.titre || 'Sans titre'}` : V ? `pas assez de données\u00a0· prix d’achat connu ${V.nCout} sur ${V.n}` : '', V && !V.pasAssez ? { 'data-sp-record-v': String(Math.round(V.brut * 100)), 'data-sp-record-couv': `${V.nCout}/${V.n}` } : {})}
-        {ligne('rapide', tr('stats.ventePlusRapide'), Q, Q && !Q.pasAssez ? delaiSP(Q) : '', Q && !Q.pasAssez ? `parmi ${plSP(Q.nDelai, 'vente Vinted datée', 'ventes Vinted datées')} · ${Q.titre || 'Sans titre'}` : Q ? 'pas assez de ventes Vinted à la date de mise en ligne connue' : '', Q && !Q.pasAssez ? { 'data-sp-record-h': String(Q.heures) } : {})}
+        {sansVintedRec ? null : ligne('rapide', tr('stats.ventePlusRapide'), Q, Q && !Q.pasAssez ? delaiSP(Q) : '', Q && !Q.pasAssez ? `parmi ${plSP(Q.nDelai, 'vente Vinted datée', 'ventes Vinted datées')} · ${Q.titre || 'Sans titre'}` : Q ? 'pas assez de ventes Vinted à la date de mise en ligne connue' : '', Q && !Q.pasAssez ? { 'data-sp-record-h': String(Q.heures) } : {})}
       </div>
       {feuille()}
     </>
@@ -1935,6 +1940,13 @@ function BlocPariteSite({ B, jours }) {
 }
 function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo = null, apresTuiles = null, autresAnnul = null, sansPanorama = false, v4 = null }) {
   const sansCompteStats = useSansCompte();   // (11 nov., états vides) aucun compte relié, prouvé par la coque
+  // (9 déc., vendeur eBay seul) SES plateformes (son choix, ou Vinted retiré quand aucun compte Vinted n'existe et qu'un autre site
+  // est relié) : les cartes propres à un site qu'il n'utilise pas (notes des profils Vinted, « Tes comptes Vinted », Leboncoin,
+  // Vestiaire) ne se montrent pas — une carte « pas lu » pour un site où il ne vend pas n'est pas un manque (§2.11).
+  const profilStats = useProfilVendeur();
+  const sitesStats = Array.isArray(profilStats.plateformes) ? profilStats.plateformes : null;
+  const sansVintedStats = !!sitesStats && !sitesStats.includes('vinted');
+  const paritesMontrees = SITES_PARITE.filter((site) => !sitesStats || sitesStats.includes(site.toLowerCase()));
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
   const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
@@ -2258,7 +2270,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {sansPanorama ? null : <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
         {tVendu}{tBenef}
         {evolutionCarte}
-        {tDelai}{tEnLigne}{tTotal}
+        {/* (9 déc., ebay-seul) « Temps pour vendre » se lit sur la date de mise en ligne des annonces VINTED : sans Vinted, il se tait. */}
+        {sansVintedStats ? null : tDelai}{tEnLigne}{tTotal}
         <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
       </section>}
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
@@ -2273,7 +2286,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       <div className="vrm-sv-rangee vrm-sv-rangee-3">
         {/* (5 déc., stats sans doublon) La carte « Vendu par semaine / par jour / par mois » de la période est retirée : ses
             barres sont celles de l'Évolution (même somme, `ventesFaites`), au grain choisi. */}
-        {carte('sv-rapides', tr('stats.partVite'), rapidesC && (rapides.length || rapidesC.peu.length) ? 'jours pour vendre' : null, !lignes
+        {sansVintedStats ? null : carte('sv-rapides', tr('stats.partVite'), rapidesC && (rapides.length || rapidesC.peu.length) ? 'jours pour vendre' : null, !lignes
           ? vide(tr('stats.encoreCalcule'), { 'data-sv-etat': 'passu' })
           : extras === undefined ? vide(tr('stats.jeLisDates'), { 'data-sv-etat': 'encours' })
             : datesPasSu ? vide(tr('stats.annoncesOntPu'), { 'data-sv-etat': 'passu' })
@@ -2321,21 +2334,23 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
             ), { 'data-sv-carte': 'comptes' })}
       </div>
       {/* (4 déc., lot parite-app) LEBONCOIN ET VESTIAIRE, comme Vinted : temps pour vendre, taux de vente, ce qui part vite. */}
-      <div className="vrm-sv-rangee vrm-sv-rangee-2" data-pa-sites="">
-        {SITES_PARITE.map((site) => <React.Fragment key={site}>{carte('sv-pa-' + site.toLowerCase(), site, Array.isArray(sitesAutres) ? tr('pa.droite') : null,
+      {paritesMontrees.length ? <div className="vrm-sv-rangee vrm-sv-rangee-2" data-pa-sites="">
+        {paritesMontrees.map((site) => <React.Fragment key={site}>{carte('sv-pa-' + site.toLowerCase(), site, Array.isArray(sitesAutres) ? tr('pa.droite') : null,
           sitesAutres === null ? vide(tr('stats.encoreCalcule'), { 'data-sv-etat': 'passu' })
             : sitesAutres === undefined ? vide(tr('pa.encours'), { 'data-sv-etat': 'encours' })
               : <BlocPariteSite B={sitesAutres.find((x) => x && x.site === site)} jours={jours}/>,
           { 'data-sv-carte': 'pa-' + site.toLowerCase(), 'data-pa-site': site })}</React.Fragment>)}
-      </div>
+      </div> : null}
       {/* (13 nov., lot 36-27) « Tes comptes Vinted » : un compte = une ligne, sur 30 j / 90 j / année (src/comptesVinted.js). */}
-      <ComptesVinted refCarte={refComptesV} vendu={vendu} manque={manque} nonComptees={(liveStats && liveStats.venduNonComptees) || []}
+      {sansVintedStats ? null : <ComptesVinted refCarte={refComptesV} vendu={vendu} manque={manque} nonComptees={(liveStats && liveStats.venduNonComptees) || []}
         releve={!lignes ? (releve ? undefined : null) : lignes} annonces={extras === undefined ? 'encours' : datesPasSu ? 'passu' : 'lu'}
-        offresBrut={offresBrut} comptes={comptesVinted} ecarte={ecarteStats} Segmente={Segmente} fmt={fmt}/>
+        offresBrut={offresBrut} comptes={comptesVinted} ecarte={ecarteStats} Segmente={Segmente} fmt={fmt}/>}
       {/* (3 nov.) « Ce qui rapporte le plus » : le relevé de la période, classé (src/ceQuiRapporte.js). */}
       <CeQuiRapporte lignes={lp} Segmente={Segmente} fmt={fmt} etat={!releve ? 'passu' : 'encours'}/>
       {/* (14 nov., lot argent-choix — proposition 80) Modèle ET taille, sur les ventes RELIÉES seulement ; « À racheter » (src/quoiRacheter.js). */}
       <QuoiRacheter lignes={lp} Segmente={Segmente} fmt={fmt} etat={!releve ? 'passu' : 'encours'} onSaisirPrix={onSaisirPrix}/>
+      {/* (9 déc., lot message-vente-source) « Bénéfice par source » : la même publication, sommée par compte Vinted d'achat, Leboncoin, boutique, autre. */}
+      <React.Suspense fallback={null}><RentabiliteSources owner={(AUTH.user && AUTH.user.id) || ''} de={b.de} a={b.a}/></React.Suspense>
       {/* (10 nov., lot BG) « D'où viennent mes achats » : lu dans `vrm_sources_ventes` (src/sourceAchats.js), sur la période. */}
       <SourcesAchats owner={(AUTH.user && AUTH.user.id) || ''} de={b.de} a={b.a}/>
       {/* (11 nov.) « Tes meilleures sources » : lu dans `vrm_meilleures_sources` (src/meilleuresSources.js), depuis le début. */}
@@ -2345,7 +2360,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {/* (11 nov., lot sante-comptes) « Santé des comptes » : chaque compte Vinted, en forme ou à surveiller (src/SanteComptes.jsx). */}
       <SanteComptes variante="stats" sansCompte={sansCompteStats}/>
       {/* (10 nov., lot I) « Marge par plateforme » : vendu de `venduLignes`, bénéfice du relevé de Ventes (src/margePlateforme.js). */}
-      <MargePlateforme liveStats={liveStats} releve={lp} de={b.de} a={b.a} onSaisirPrix={onSaisirPrix} lireLignesSites={lireLignesSitesMarge} sansCompte={sansCompteStats}/>
+      <MargePlateforme liveStats={liveStats} releve={lp} de={b.de} a={b.a} onSaisirPrix={onSaisirPrix} lireLignesSites={lireLignesSitesMarge} sansCompte={sansCompteStats} sansVinted={sansVintedStats}/>
       {/* (11 nov., lot stats-categories) « Par catégorie » : seulement si DEUX familles sont connues (src/statsCategories.js). */}
       <ParCategorie vendu={Array.isArray(vendu) ? vendu.filter(dansP) : vendu} lp={lp} extras={extras} stock={stock} b={b}/>
       {/* (4 nov.) Les offres de la période, par compte (src/statsOffres.js). */}
@@ -2405,7 +2420,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       </div>
       {/* (21 nov., ext. 5.429) « Boosts du mois » : chaque boost relevé par l'extension, pendant contre la même durée avant. */}
       {boostsMois ? <BoostsDuMois base={STUDIO_BASE} {...boostsMois}/> : null}
-      <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul}/>
+      <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul} sansNotes={sansVintedStats}/>
       <div className="vrm-sv-note vrm-sv-pied">
         {/* (3 nov., critique #4) Plus la phrase de définitions (« Vendu : toutes tes plateformes… ») : restent les seuls MANQUES nommés (§5). */}
         {liveStats && liveStats.venduSansDate ? `${pl(liveStats.venduSansDate, 'vente')} Leboncoin sans date` : ''}{liveStats && (liveStats.venduNonComptees || []).length ? <span data-stats-non-comptees={liveStats.venduNonComptees.length}>{tr('stats.dansVendu', { x: String(liveStats.venduSansDate ? ' · ' : ''), phraseNonComptees: String(phraseNonComptees(liveStats.venduNonComptees)) })}</span> : null}
