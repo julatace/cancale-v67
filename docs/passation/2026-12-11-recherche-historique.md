@@ -81,6 +81,12 @@ gagne que quelques lignes, sans import neuf. Aucune fonction `api/`.
   suppression en série, Stock qui agit sur un vendu, Annonces qui retrouverait par titre).
 - Audits voisins verts : recherche-unique, -universelle, -exacte, -partout, parcours-recherche, loupe-vendre-plus,
   loupe-retour, traduction, quoi-de-neuf, icones.
+- Banc `scripts/bancs/recherche-historique.cjs` (base inventée, vrai `dist/`, 390 tactile et 1512, clair et sombre) : L1 un
+  pseudo EXACT ⇒ « Acheteurs », 2 ventes, jamais le pseudo voisin ; H1 la frise de N°7 (1512) ; S1 Stock › Articles ›
+  « Choisir » ⇒ 3 cochés ; S1c la barre de série SE VOIT — rouge sur la 1re version (au téléphone elle était sous la feuille
+  « Tout le stock », couche 19000 : corrigé par un portail au-dessus).
+- Constats hors de ce lot (non corrigés) : au téléphone, la fiche v4 d'un article ne montre pas la ligne de temps sous
+  « Tout voir » (le banc ne la cherche qu'à 1512) ; la rangée « Vinted · nom de compte long » de la fiche v4 déborde à 390.
 - Captures : voir le rapport de session (390 tactile / 1512, clair et sombre).
 
 ## 4. Décisions pour Julien
