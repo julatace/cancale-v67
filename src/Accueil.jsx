@@ -33,7 +33,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, EXTENSION_SUR_LE_STORE, VESTIAIRE_BRANCHE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES, prixCompteSupTexte } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
@@ -57,11 +57,11 @@ const SERVIS = navigateursServis();
 // ── Les captures (public/accueil/, scripts/accueil-captures.cjs) ────────────
 // Taille réelle des fichiers : téléphone 780 × 1688 (390 px affichés, ×2),
 // ordinateur 1600 × 1000 (1440 × 900 réduits).
-const TEL = { w: 780, h: 1688 }, BUREAU = { w: 1600, h: 1000 };
+const TEL = { w: 780, h: 1688 };
 // (7 déc., accueil-design) Un écran n'est JAMAIS un rectangle noir : tant que la capture n'est pas là (pas encore
 // demandée, en route sur un réseau lent), on voit l'esquisse de l'app (barres grises, décor) ; si elle ne se charge
 // pas, on le DIT et on propose l'app en exemple. `data-ecran` = attente · ok · rate (lu par le banc accueil-design).
-function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = false, pret = true }) {
+function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = false, pret = true, sombre = false }) {
   const [etat, setEtat] = React.useState('attente');
   const img = React.useRef(null);
   // Une image déjà en cache peut être prête avant que React n'écoute : on la lit une fois montée. « Ratée » ne se
@@ -72,8 +72,8 @@ function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = fals
       <span className="av-esquisse" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
       {pret && etat !== 'rate' && (
         <picture data-capture={nom}>
-          <source srcSet={`/accueil/${nom}-sombre.webp`} media="(prefers-color-scheme: dark)" type="image/webp" />
-          <img ref={img} src={`/accueil/${nom}-clair.webp`} alt={alt} width={taille.w} height={taille.h}
+          {!sombre && <source srcSet={`/accueil/${nom}-sombre.webp`} media="(prefers-color-scheme: dark)" type="image/webp" />}
+          <img ref={img} src={`/accueil/${nom}-${sombre ? 'sombre' : 'clair'}.webp`} alt={alt} width={taille.w} height={taille.h}
             loading={paresseuse ? 'lazy' : 'eager'} decoding="async" {...(prioritaire ? { fetchpriority: 'high' } : {})}
             onLoad={() => setEtat('ok')} onError={() => setEtat('rate')} />
         </picture>
@@ -89,12 +89,6 @@ function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = fals
   );
 }
 
-// Les pictogrammes des plateformes : un masque CSS (les fichiers SVG de public/brands, la couleur du texte).
-// Décor : le NOM est toujours écrit à côté (lecteurs d'écran, usage nominatif).
-const PLATEFORMES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
-const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
-const Picto = ({ site }) => <i className={`av-picto av-picto-${site}`} aria-hidden="true" />;
-
 // ── Les bénéfices, montrés ──────────────────────────────────────────────────
 // Les textes vivent dans les dictionnaires (src/i18n/langues/fr-accueil.js et ses quatre traductions)
 // (`accueil.moment.<id>.titre|texte|alt`) : ici, l'ordre et les captures.
@@ -109,33 +103,26 @@ const MOMENTS = [
   { id: 'comptes', capture: 'comptes' },
 ];
 const IDEES = SIMULATIONS_ACCUEIL ? [] : MOMENTS.filter((m) => m.id !== 'comptes');
-const PLATEFORMES_MOMENT = MOMENTS.find((m) => m.id === 'comptes');
 const texteMoment = (id, champ) => tr(`accueil.moment.${id}.${champ}`);
 // (1er déc.) Une coche fine (décor), et les trois peurs levées sous le héros.
 const Coche = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
-const ASSURANCES = ['compte', 'donnees', 'appareils'];
-const ICONES_ASSURANCE = {
-  compte: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4',
-  donnees: 'M7 11V8a5 5 0 0110 0v3M6 11h12v9H6zM12 15v2',
-  appareils: 'M3 5h13v9H3zM1 17h17M19 8h3v11h-3z',
+// (10 déc., revue du coordinateur) Les trois bénéfices : une icône au trait (décor), un titre, une ligne. Plus de capture d'avant.
+const ICONES_BENEF = {
+  expedier: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z',
+  numeros: 'M4 7h16M4 17h16M9 3L7 21M17 3l-2 18',
+  compta: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 };
 
 // ── Les questions : une question (h3), sa réponse. Une réponse ne promet que
 //    ce que le code fait ; `si` cache une question quand elle n'a plus lieu d'être.
 // (11 nov., lot traduction) Les questions : `accueil.faq.<id>.q` et ses réponses dans les dictionnaires.
+// (10 déc., revue du coordinateur) TROIS questions : le risque pour mon compte, eBay seul, l'arrêt. Le reste vit dans l'aide
+// et les pages du pied (Aide, Tarifs, État du service, Confiance, confidentialité).
 const FAQ = [
-  // (1er déc., passe conversion) Dans l'ordre des peurs : le blocage, les données, le prix, l'ordinateur, les comptes, l'arrêt.
-  // (7 déc., accueil-design) Sept questions au lieu de dix : « Pourquoi une extension ? » est dite dans la section des
-  // plateformes (avec son lien), « Une autre question ? » dans le pied (Aide, État du service).
-  { id: 'blocage', r: () => [tr('accueil.faq.blocage.r1'), tr('accueil.faq.blocage.r2')] },
-  // (13 nov., lot 50) + la page publique « Ce que VRM fait — et ne fait jamais » (public/confiance.html).
-  { id: 'securite', r: () => [tr('accueil.faq.securite.r1'), <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>, <a key="c" href="/legal/confidentialite.html">{tr('accueil.faq.securite.lien')}</a>] },
-  { id: 'prix', r: (prixLu) => [<>{tr('accueil.faq.prix.solo')}{prixLu(PRIX_MOIS)} {tr('accueil.prix.parMois')}. {tr('accueil.faq.prix.pro')}{prixLu(PRIX_PRO_MOIS)} {tr('accueil.prix.parMois')}{PRO_OUVERT ? '' : tr('accueil.offres.bientot')}.</>, tr('accueil.faq.prix.essai', { n: ESSAI_JOURS })] },
-  { id: 'ordinateur', r: () => [tr('accueil.faq.ordinateur.r'), tr('accueil.faq.telephone.r2')] },
-  { id: 'comptes', r: () => [tr('accueil.faq.comptes.r1'), tr('accueil.faq.comptes.r2'), tr('accueil.faq.comptes.r3')] },
+  { id: 'blocage', r: () => [tr('accueil.faq.blocage.r1'), tr('accueil.faq.blocage.r2'), <a key="r" href="/aide/compte-vinted" data-lien-risque="">{tr('accueil.faq.blocage.lien')}</a>, <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>] },
+  // (10 déc., nouveau-vendeur — Julien : « des personnes qui prennent VRM juste pour eBay ») eBay seul, sans extension.
+  { id: 'ebay', r: () => [tr('accueil.faq.ebay.r1'), tr('accueil.faq.ebay.r2')] },
   { id: 'arret', r: () => [tr('accueil.faq.arret.r1'), tr('accueil.faq.arret.r2')] },
-  { id: 'baskets', r: () => [tr('accueil.faq.baskets.r')] },
-  { id: 'vestiaire', si: () => !VESTIAIRE_BRANCHE, r: () => [tr('accueil.faq.vestiaire.r')] },
 ];
 
 const LEGAL = [
@@ -194,23 +181,15 @@ export default function Accueil({ onEntrer }) {
   const ctaNav = hautSorti && !milieuVu && !finVue;
   const collant = ctaNav;
 
-  // Les captures des tuiles ne se demandent qu'à l'approche de leur section (sinon le chargement
-  // paresseux du navigateur, qui anticipe de plusieurs écrans, les tirerait au premier affichage).
-  const [fonctionsPretes, setFonctionsPretes] = React.useState(false);
   // (1er déc.) Les simulations : un morceau à part, demandé quand leur zone approche.
   const zoneSimulations = React.useRef(null);
   const [simulationsPretes, setSimulationsPretes] = React.useState(false);
   React.useEffect(() => {
     const obs = [];
     try {
-      // (7 déc., accueil-design) La page resserrée met les idées à 1 000 px du haut : on guette la PREMIÈRE idée (plus la
-      // section, qui commence par son titre), un tiers d'écran avant qu'elle n'arrive — rien n'est tiré au premier affichage,
-      // et l'esquisse tient la place pendant le chargement (jamais un cadre vide).
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 35% 0px' });
-      const f = document.querySelector('[data-idee]') || document.querySelector('[data-section="plateformes"]'); if (f) { io.observe(f); obs.push(io); }
       const sim = SIMULATIONS_ACCUEIL && new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSimulationsPretes(true); sim.disconnect(); } }, { rootMargin: '0px 0px 30% 0px' });
       if (sim && zoneSimulations.current) { sim.observe(zoneSimulations.current); obs.push(sim); }
-    } catch (_) { setFonctionsPretes(true); setSimulationsPretes(true); }
+    } catch (_) { setSimulationsPretes(true); }
     return () => obs.forEach((o) => { try { o.disconnect(); } catch (_) {} });
   }, []);
 
@@ -272,13 +251,14 @@ export default function Accueil({ onEntrer }) {
   // Le prix : la valeur des CGV (« 16,99 », src/accueil-reglages.js) écrite telle quelle en
   // français, et dans le format de la langue ailleurs (« €16.99 ») — jamais une autre valeur.
   const prixLu = (p) => (langue === 'fr' ? <>{p}&nbsp;€</> : monnaie(Number(String(p).replace(',', '.'))));
+  const prixTexte = (p) => (langue === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
   return (
     <div className="av" data-accueil="" data-mouvement={MOUVEMENT_ACCUEIL ? 'oui' : 'non'}>
       <div className="av-sentinelle" ref={sentinelle} />
       <header className={`av-nav${defile ? ' defile' : ''}`}>
         <div className="av-in">
           <a className="av-marque" href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: moins ? 'auto' : 'smooth' }); }} aria-label={tr('accueil.hautDePage')}>
-            <img className="vrm-brand-asset" src="/vrm-logo-v5-96.png" alt="" width="28" height="28" />
+            <img className="vrm-brand-asset" src="/vrm-icon-v5-96.png" alt="" width="28" height="28" />
             <b>VRM</b>
           </a>
           <nav className="av-liens" aria-label={tr('accueil.nav.sections')}>
@@ -310,7 +290,7 @@ export default function Accueil({ onEntrer }) {
                 let n = 0; const mots = (x) => x.split(' ').map((m, k, l) => <React.Fragment key={`${n}-${m}`}><span className={`av-mot${m === 'VRM' ? ' av-vrm' : ''}`} style={{ '--i': n++ }}>{m}</span>{k < l.length - 1 ? ' ' : ''}</React.Fragment>);
                 return i > 0 ? <>{mots(t.slice(0, i + 1))} <span className="av-h1-suite">{mots(t.slice(i + 2))}</span></> : mots(t);
               })()}</h1>
-              <p className="av-sous">{tr('accueil.hero.sous')}</p>
+              <p className="av-sous">{tr('accueil.hero.sousCourt')}</p>
               <div className="av-actions">
                 {creer({ ref: ctaHaut })}
                 {exemple()}
@@ -323,7 +303,11 @@ export default function Accueil({ onEntrer }) {
                   <li data-essai={ESSAI_JOURS}><Coche />{tr('accueil.risque.essai', { n: ESSAI_JOURS })}</li>
                   <li><Coche />{tr('accueil.risque.resiliable')}</li>
                 </ul>
-                <p className="av-prix-puis">{tr('accueil.prix.puisMois', { prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</p>
+                {/* (revue du coordinateur) DEUX lignes courtes : « Solo 16,99 €/mois · un compte vendeur par site », « Pro … ». */}
+                <p className="av-prix-puis" data-prix-offres="">
+                  <span data-prix-ligne-offre="solo"><b>{tr('accueil.prix.soloNom', { prix: prixTexte(PRIX_MOIS) })}</b>{tr('accueil.prix.soloLigne')}</span>
+                  <span data-prix-ligne-offre="pro"><b>{tr('accueil.prix.proNom', { prix: prixTexte(PRIX_PRO_MOIS) })}</b>{tr('accueil.prix.proLigne', { bientot: PRO_OUVERT ? '' : tr('accueil.offres.bientot') })}</span>
+                </p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
                   quelles, UNE règle : monochromes, gris clair, même hauteur, même ligne de base (Vinted : le V de Simple Icons, CC0,
@@ -338,38 +322,25 @@ export default function Accueil({ onEntrer }) {
               </div>
             </div>
             <figure className="av-scene" data-scene-haut="">
+              {/* (10 déc., revue du coordinateur) L'aperçu : UN téléphone droit, entier, avec le vrai Aujourd'hui v4 (mode exemple,
+                  scripts/accueil-captures.cjs). Ni inclinaison, ni ordinateur derrière, rien de rogné. */}
               <span className="av-scene-plateau">
-                <span className="av-ecran-bureau"><span className="av-ecran-barre" aria-hidden="true"><i /><i /><i /></span><Capture nom="bureau" taille={BUREAU} paresseuse={sansSouris} alt={tr('accueil.capture.bureau')} /></span>
-                <span className="av-tel av-tel-haut"><Capture nom="journee" paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
+                <span className="av-tel av-tel-haut"><Capture nom="journee" sombre paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
               </span>
               <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>
             </figure>
           </div>
         </section>
 
-        {/* 2 · LES TROIS PEURS — chacune vraie (CLAUDE.md §3) : aucune suppression sans son accord, 50 actions/heure au plus ;
-            aucun autre vendeur ne voit ses données ; l'extension sur l'ordinateur, tout se consulte sur iPhone. */}
-        <section className="av-assure" data-section="assurances">
-          <ul className="av-in av-assure-liste">
-            {ASSURANCES.map((a) => (
-              <li key={a} data-assurance={a} data-reveil="">
-                <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES_ASSURANCE[a]} /></svg>
-                <div><h2 className="av-assure-titre">{tr(`accueil.assure.${a}.titre`)}</h2><p>{tr(`accueil.assure.${a}.texte`)}</p></div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 3 · LA VIDÉO (éteinte : VIDEO_ACCUEIL) — ni la section ni son morceau ne sont demandés. */}
+        {/* 2 · LA VIDÉO (éteinte : VIDEO_ACCUEIL) — ni la section ni son morceau ne sont demandés. */}
         {VIDEO_ACCUEIL && <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>}
 
-        {/* 4 · TROIS BÉNÉFICES, montrés en grand (7 déc., accueil-design) : le texte d'un côté, l'app réelle de l'autre,
-            en alternance. Simulations rallumées ⇒ les quatre simulations animées à la place (un morceau à part). */}
+        {/* 3 · TROIS BÉNÉFICES (10 déc., revue du coordinateur — Julien : « trop d'écriture ») : une icône, un titre, UNE ligne
+            grise de 8 mots au plus. Aucun paragraphe, aucune capture d'avant. Simulations rallumées ⇒ elles à la place. */}
         <section className="av-fonctions" id="fonctions" data-section="fonctions">
           <div className="av-in">
             <div className="av-tete av-tete-centre" data-reveil="">
-              <h2 className="av-h2">{tr('accueil.journee.titre')}</h2>
-              <p className="av-chapo">{tr(SIMULATIONS_ACCUEIL ? 'accueil.journee.chapo' : 'accueil.idees.chapo')}</p>
+              <h2 className="av-h2">{tr('accueil.benef.titre')}</h2>
             </div>
             {SIMULATIONS_ACCUEIL ? (
               <div className="av-simulations-zone" ref={zoneSimulations}>
@@ -378,78 +349,54 @@ export default function Accueil({ onEntrer }) {
                   : <div className="av-simulations-attente" />}
               </div>
             ) : (
-              <div className="av-idees">
-                {IDEES.map(({ id, capture }) => (
-                  <article key={id} className="av-idee" data-idee={id} data-reveil="">
-                    <div className="av-idee-texte">
-                      <h3 className="av-idee-titre">{texteMoment(id, 'titre')}</h3>
-                      <p>{texteMoment(id, 'texte')}</p>
-                    </div>
-                    <div className="av-idee-image">
-                      <span className="av-tel av-tel-idee"><Capture nom={capture} pret={fonctionsPretes} alt={texteMoment(id, 'alt')} /></span>
-                    </div>
-                  </article>
+              <ul className="av-benefs">
+                {IDEES.map(({ id }) => (
+                  <li key={id} className="av-benef" data-idee={id} data-reveil="">
+                    <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES_BENEF[id]} /></svg>
+                    <h3 className="av-benef-titre">{texteMoment(id, 'titre')}</h3>
+                    <p className="av-benef-ligne">{tr(`accueil.benef.${id}`)}</p>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         </section>
 
-        {/* 5 · LES PLATEFORMES — les quatre sites, nommés (usage nominatif, pictogrammes monochromes), la capture d'Annonces
-            (Vinted et Leboncoin dans une liste), et l'extension qui les lit (le prérequis, dit sans détour). */}
-        <section className="av-plateformes" id="plateformes" data-section="plateformes">
-          <div className="av-in">
-            <article className="av-idee av-idee-plateformes" data-moment="comptes" data-reveil="">
-              <div className="av-idee-texte">
-                <h2 className="av-idee-titre">{texteMoment('comptes', 'titre')}</h2>
-                <p>{texteMoment('comptes', 'texte')}</p>
-                <ul className="av-sites" data-sites="">
-                  {PLATEFORMES.map((p) => <li key={p} data-site={p}><Picto site={p} /><span>{NOMS_SITES[p]}</span></li>)}
-                </ul>
-                <p className="av-extension" data-moment="extension">
-                  <b>{tr('accueil.moment.extension.titre')}</b> {tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}{' '}
-                  <a className="av-lien" href="/aide/extension">{tr('accueil.faq.extension.lien')}<span aria-hidden="true">›</span></a>
-                </p>
-              </div>
-              <div className="av-idee-image">
-                <span className="av-tel av-tel-idee"><Capture nom={PLATEFORMES_MOMENT.capture} pret={fonctionsPretes} alt={texteMoment('comptes', 'alt')} /></span>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        {/* 6 · PRÊT EN TROIS ÉTAPES — et l'appel répété avant les prix (un seul plein à l'écran). */}
+        {/* 4 · COMMENT ÇA MARCHE — trois étapes, une ligne chacune (eBay se relie sans extension) ; ce qu'il faut (l'extension,
+            l'ordinateur, les navigateurs servis) derrière un « ? ». Puis l'appel répété (un seul plein à l'écran). */}
         <section className="av-etapes-section" id="comment" data-section="comment">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
-              <h2 className="av-h2" data-prerequis-ordinateur="">{tr('accueil.etapes.titre')}</h2>
+              <h2 className="av-h2" data-prerequis-ordinateur="">{tr('accueil.comment.titre')}</h2>
             </div>
             <ol className="av-etapes" data-reveil="">
-              <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.etape1.texte')}{ACCES_OFFERT && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
-              <li><span className="n">2</span><div><h3>{tr('accueil.etape2.titre')}</h3><p>{tr(EXTENSION_SUR_LE_STORE ? 'accueil.etape2.store' : 'accueil.etape2.guide', { navigateurs: navsOrdi })}</p></div></li>
-              <li><span className="n">3</span><div><h3>{tr('accueil.etape3.titre')}</h3><p>{tr('accueil.etape3.texte')}</p></div></li>
+              <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.comment.1')}{ACCES_OFFERT && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
+              <li><span className="n">2</span><div><h3>{tr('accueil.comment.2.titre')}</h3><p>{tr('accueil.comment.2')}</p></div></li>
+              <li><span className="n">3</span><div><h3>{tr('accueil.comment.3.titre')}</h3><p>{tr('accueil.comment.3')}</p></div></li>
             </ol>
+            <details className="av-besoin" data-besoin="">
+              <summary><span className="av-besoin-q" aria-hidden="true">?</span>{tr('accueil.comment.besoin')}</summary>
+              <div className="av-notes">
+                {/* Ce qui est VRAI (1er et 5 nov.) : VRM lit Vinted par l'extension, dans le navigateur de l'ordinateur ;
+                    le téléphone consulte et commande. Pas « Chrome obligatoire » : la liste des navigateurs SERVIS. */}
+                <div className="av-note av-prereq" data-prerequis="" data-variante={sansSouris ? 'tactile' : 'souris'} data-navigateurs={SERVIS.ordinateur.join(',')} data-lecture-telephone={SERVIS.lectureTelephone ? 'oui' : 'non'}>
+                  {sansSouris
+                    ? tr('accueil.prereq.tactile', { navigateurs: navsOrdi })
+                    : tr('accueil.prereq.souris', { navigateurs: navsOrdi })}
+                </div>
+                <p className="av-note" data-ordinateur-necessaire="">{tr('accueil.note.ordinateur')}</p>
+                {SERVIS.essai.length > 0 && <p className="av-note" data-navigateurs-essai={SERVIS.essai.join(',')}>{tr('accueil.note.essai', { essai: SERVIS.essai.join(', '), pasEncore: SERVIS.pasEncore.join(', ') })}</p>}
+                <p className="av-note"><a className="av-lien" href="/aide/extension">{tr('accueil.faq.extension.lien')}<span aria-hidden="true">›</span></a></p>
+              </div>
+            </details>
             <div className="av-actions av-actions-etapes">
               {creer({ ref: ctaMilieu, 'data-cta': 'inscription-milieu' })}
               {exemple({ 'data-cta': 'exemple-milieu' })}
             </div>
-            <div className="av-notes">
-              {/* Ce qui est VRAI (1er et 5 nov.) : VRM lit Vinted par l'extension, dans le navigateur de l'ordinateur ;
-                  le téléphone consulte et commande. Pas « Chrome obligatoire » : la liste des navigateurs SERVIS.
-                  (1er déc.) Descendu du premier écran dans les étapes, à la demande de Julien. */}
-              <div className="av-note av-prereq" data-prerequis="" data-variante={sansSouris ? 'tactile' : 'souris'} data-navigateurs={SERVIS.ordinateur.join(',')} data-lecture-telephone={SERVIS.lectureTelephone ? 'oui' : 'non'}>
-                {sansSouris
-                  ? tr('accueil.prereq.tactile', { navigateurs: navsOrdi })
-                  : tr('accueil.prereq.souris', { navigateurs: navsOrdi })}
-              </div>
-              <p className="av-note" data-ordinateur-necessaire="">{tr('accueil.note.ordinateur')}</p>
-              {/* (1er déc., revue) « Le téléphone consulte… » retiré d'ici : il redisait la note du dessus et la FAQ « Faut-il un ordinateur ? ». */}
-              {SERVIS.essai.length > 0 && <p className="av-note" data-navigateurs-essai={SERVIS.essai.join(',')}>{tr('accueil.note.essai', { essai: SERVIS.essai.join(', '), pasEncore: SERVIS.pasEncore.join(', ') })}</p>}
-            </div>
           </div>
         </section>
 
-        {/* 7 · « Ils utilisent VRM » : seulement de VRAIS avis, choisis par Julien et acceptés par leur auteur
+        {/* 5 · « Ils utilisent VRM » : seulement de VRAIS avis, choisis par Julien et acceptés par leur auteur
             (src/accueil/avis.js ⇐ api/compte ?mode=avis&vue=publics). Vide ou erreur ⇒ la section n'existe pas (§2.3). */}
         {avis.length > 0 && (
           <section className="av-avis" data-section="avis" data-avis={avis.length}>
@@ -462,49 +409,37 @@ export default function Accueil({ onEntrer }) {
           </section>
         )}
 
-        {/* 8 · LES OFFRES (+ l'estimation du temps gagné, repliée : elle ne se charge qu'à l'ouverture). */}
+        {/* 6 · LES OFFRES (10 déc., revue du coordinateur) : le nom, le prix, ce que chacune comprend en UNE ligne. Le détail
+            (comptes d'achat, aperçu sans abonnement, paiement) vit sur /tarifs et dans les CGV, à un toucher. */}
         <section className="av-prix" id="prix" data-section="prix">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
               <h2 className="av-h2">{tr('accueil.offres.titre')}</h2>
-              <p className="av-chapo">{tr('accueil.offres.chapo')}</p>
             </div>
             <div className="av-offres" data-reveil="">
-              {/* Les noms et les phrases : OFFRES (api/_lib/plan-regle.js, la phrase
-                  des Paramètres et du serveur). Les montants : PRIX_MOIS / PRIX_PRO_MOIS
-                  (src/accueil-reglages.js), comparés aux CGV et au serveur par
-                  scripts/audit-plans-solo-pro.cjs et le banc accueil. */}
+              {/* Les noms : OFFRES (api/_lib/plan-regle.js). Les montants : PRIX_MOIS / PRIX_PRO_MOIS (src/accueil-reglages.js),
+                  comparés aux CGV et au serveur par scripts/audit-plans-solo-pro.cjs et le banc accueil. */}
               {[['solo', PRIX_MOIS, true], ['pro', PRIX_PRO_MOIS, PRO_OUVERT]].map(([cle, prix, ouvert]) => (
                 <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix}>
-                  {cle === 'solo' && <span className="av-recommande" data-recommande="">{tr('accueil.offres.recommande')}</span>}
                   <h3>{OFFRES[cle].nom}</h3>
                   <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}{ouvert ? '' : tr('accueil.offres.bientot')}</span></div>
-                  {/* La phrase : en français CELLE du serveur (OFFRES) ; ailleurs sa traduction
-                      (audit-traduction D9 : la clé française = la phrase du serveur). */}
-                  <p data-offre-phrase={cle}>{langue === 'fr' ? OFFRES[cle].phrase : tr(`accueil.offre.${cle}.phrase`)}{ouvert ? '' : tr('accueil.offres.ouverture')}</p>
-                  {cle === 'solo' && <ul className="av-inclus" data-inclus="">{[1, 2, 3, 4].map((k) => <li key={k}><Coche />{tr(`accueil.offres.inclus${k}`)}</li>)}</ul>}
+                  <p data-offre-phrase={cle}>{tr(`accueil.offre.${cle}.court`)}</p>
                   {/* (13 nov., lot 56) Plusieurs comptes Vinted dès Solo : le supplément (une valeur, plan-regle.js). */}
                   {cle === 'solo' && <p className="av-supplement" data-solo-supplement="">{langue === 'fr' ? OFFRES.solo.supplement : tr('accueil.offre.solo.supplement').replace('{prix}', prixCompteSupTexte())}</p>}
                 </article>
               ))}
             </div>
             <div className="av-prix-pied" data-reveil="">
-              {ACCES_OFFERT && <p className="av-offert" data-acces-offert="">{tr('accueil.offres.gratuitLong')}</p>}
-              <p><span data-essai={ESSAI_JOURS}>{ligneEssai}</span>{tr('accueil.offres.essai')}</p>
-              {/* (1er déc.) Le parrainage : la règle d'api/_lib/parrainage-regle.js (−10 % sur le 1er mois
-                  payé du filleul), seulement tant que le programme est ouvert (PARRAINAGE_PUBLIC). */}
+              {ACCES_OFFERT && <p className="av-offert" data-acces-offert="">{tr('accueil.gratuit')}</p>}
+              <p><span data-essai={ESSAI_JOURS}>{ligneEssai}</span></p>
+              {/* (1er déc.) Le parrainage : la règle d'api/_lib/parrainage-regle.js, seulement tant que le programme est ouvert. */}
               {PARRAINAGE_PUBLIC && <p className="petit" data-parrainage="">{tr('accueil.parrain.ligne')}</p>}
-              <p className="petit">{tr('accueil.offres.sansAbonnement')}</p>
-              <p className="petit">{tr('accueil.offres.paiement')}<a href="/legal/cgv.html">{tr('accueil.offres.cgv')}</a>.</p>
-              {/* (14 nov., n° 144) Tout le détail : la page publique des tarifs. */}
-              <p className="petit"><a href="/tarifs" data-lien-tarifs="">{tr('accueil.offres.tarifs')}</a></p>
+              <p className="petit"><a href="/tarifs" data-lien-tarifs="">{tr('accueil.offres.tarifs')}</a> · <a href="/legal/cgv.html">{tr('legal.cgv')}</a></p>
             </div>
             {/* (11 nov., lot temps-gagne ; 1er déc. : replié sous les offres) Une ESTIMATION à partir des chiffres du
-                visiteur, geste par geste — jamais un résultat de client (src/accueil/tempsGagne.js). Le calculateur ne se
-                télécharge qu'à l'ouverture (souris, doigt ou clavier : c'est un vrai <details>). */}
+                visiteur — jamais un résultat de client. Le calculateur ne se télécharge qu'à l'ouverture (un vrai <details>). */}
             <details className="av-temps" id="temps" data-section="temps" onToggle={(e) => { if (e.currentTarget.open) setTempsPret(true); }}>
               <summary className="av-temps-resume"><span className="av-h3">{tr('accueil.temps.titre')}</span><span className="av-temps-badge" data-estimation-badge="">{tr('accueil.temps.badge')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
-              <p className="av-chapo">{tr('accueil.temps.chapo')}</p>
               <React.Suspense fallback={<div className="av-temps-attente" />}>
                 {tempsPret ? <TempsGagne /> : <div className="av-temps-attente" />}
               </React.Suspense>
@@ -512,14 +447,12 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        {/* 9 · LES QUESTIONS — dans l'ordre des objections ; la confiance (automatismes éteints) vit dans la 1re. */}
+        {/* 7 · TROIS QUESTIONS, repliées : le risque pour son compte (la confiance vit dans la réponse), eBay seul, l'arrêt. */}
         <section className="av-faq" id="faq" data-section="faq" data-faq="">
           <div className="av-in av-faq-grille">
             <h2 className="av-h2">{tr('accueil.faq.titre')}</h2>
             <div className="av-faq-texte">
-              {FAQ.filter((q) => !q.si || q.si()).map((q) => (
-                // (4 déc., Julien : « l'écran d'accueil n'est pas bien du tout ») Les questions REPLIÉES : on lit les titres d'un
-                // coup d'œil, la réponse s'ouvre d'un toucher (elle reste dans la page, lisible par un moteur et un lecteur d'écran).
+              {FAQ.map((q) => (
                 <details key={q.id} className="av-faq-q" data-question="" {...(q.id === 'blocage' ? { 'data-confiance': '' } : {})}>
                   <summary><h3>{tr(`accueil.faq.${q.id}.q`)}</h3><span className="av-faq-signe" aria-hidden="true" /></summary>
                   <div className="av-faq-r">
@@ -541,12 +474,11 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        {/* 10 · LA FIN — qui l'a fait (vrai, sans nom ni photo) et l'appel : « Voir en exemple » est l'essai sans inscription. */}
+        {/* 8 · LA FIN — un titre vrai (sans nom ni photo) et l'appel : « Voir en exemple » est l'essai sans inscription. */}
         <section className="av-fin" data-section="fin">
           <div className="av-in" data-reveil="">
             <div className="av-fin-plaque">
               <h2 className="av-h2">{tr('accueil.fondateur.titre')}</h2>
-              <p className="av-chapo">{tr('accueil.fondateur.texte')}</p>
               <div className="av-actions">
                 {creer({ ref: ctaFin })}
                 {exemple({ 'data-cta': 'exemple-fin' })}

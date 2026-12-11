@@ -21,7 +21,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi } from '../index.js';
+import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi, BoutonIcone } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
 import { AnneauObjectif, BarreChiffre, CouvertureBarre, AVenirCartes } from './ArgentVisuel.jsx';
@@ -33,7 +33,7 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { PilulesArgentV4, AnneeV4, useVueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
+import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
@@ -146,9 +146,9 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
     : <div className="n-arg-recu-chiffre" {...props}>{corps}</div>;
 }
 
-export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
+export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -258,6 +258,11 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
       </div>
       {C ? <span hidden data-v2-argent-fait="couts" data-v2-argent-valeur={C.cents}/> : null}
     </Carte>
+    {/* (10 déc., argent-benefice) Dès 760 px : « Par site » du mois et de l'année côte à côte (au téléphone : sous Mois / Année). */}
+    {ordi || large ? <div className="n-v4a-par-site-duo" data-arg-par-site-duo="">
+      <ParSiteLazy R={repartition} montant={montant} titre={tr('v4ps.titreDe', { p: moisLong })} pourquoi={false}/>
+      <ParSiteLazy aussi={repartition} R={annee ? annee.repartition : null} montant={montant} titre={tr('v4ps.titreDe', { p: String(annee ? annee.annee : new Date().getFullYear()) })}/>
+    </div> : null}
     {depenses}
   </>);
 
@@ -428,7 +433,10 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   // en cours en blanc) ; Ventes · Achats · Frais · Bénéfice (le cumul du bénéfice du mois, `resumeBenefice` : aucune règle neuve).
   // Les quatre questions d'hier (Vendu · Gagné · À déclarer · À venir), Factures, Statistiques et le Menu : dans le « ⋯ » du haut.
   const [feuilleV4, setFeuilleV4] = React.useState(false);
-  const v4 = !ordi && !large;
+  // (10 déc. après-midi) La vue v4 d'Argent (bénéfice en tête, graphique, par site…) est la MÊME au téléphone et à l'ordinateur ;
+  // à l'ordinateur elle se pose sur deux colonnes (le graphique large, « Par site » à côté — v4-argent.css).
+  const v4 = !!vues || (!ordi && !large);
+  const v4Large = !!vues && (ordi || large);
   // (9 déc., maquette 13) « Année » s'ouvre EN PLACE (plus Statistiques) : la vue est partagée avec les pilules de Déclarer.
   const [vueV4, poserVueV4] = useVueArgentV4();
   // Le « ⋯ » n'est pris que si Mois est À L'ÉCRAN (la partie Déclarer, montée à côté et cachée, a SA feuille).
@@ -439,41 +447,50 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
     const nb = (x) => Math.round(Number(x)).toLocaleString(loc);
     const lu = versements.etat !== 'encours' || valeur != null;
     const R = repartition;
-    const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + (Math.round(Math.abs(Number(x)) * 100) ? signe : '') + montant(Math.abs(Number(x))));   // §4.12 : jamais « −0 € »
+    const eur = (x, signe = '') => (x == null || !Number.isFinite(Number(x)) ? null : (Math.round(Math.abs(Number(x)) * 100) ? signe : '') + montant(Math.abs(Number(x))));   // §4.12 : jamais « −0 € »
     const lignes = [
       { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
-      { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },
-      { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
+      { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R && !(R.nCout === 0 && R.n > 0) ? eur(R.cout, '−') : null },   // aucun prix connu : « — » (§5)
+      { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−') : null },
       { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B && !B.pasSu ? B.v : null, bon: bV != null && bV > 0, onClick: B && B.onClick ? B.onClick : null },
     ];
     // (9 déc., §5 « le chiffre faux est la porte pour le corriger ») Des prix d'achat manquent : la ligne Bénéfice le dit
     // (« — · N prix manquants », ou « au moins X € · N prix manquants » si une partie est connue) et c'est la porte de la saisie en série.
+    // (10 déc., décision de Julien) Plus de « ≥ » : Achats et Frais partiels disent leur couverture dessous.
+    if (R && R.n > 0 && R.nCout > 0 && R.nCout < R.n) lignes[1] = couvrir(lignes[1], tr('v4ns.prixConnus', { k: R.nCout, n: R.n }), typeof R.saisirPrix === 'function' ? R.saisirPrix : null);
+    if (R && R.fraisInconnus > 0) lignes[2] = couvrir(lignes[2], tr('v4ns.fraisPasLus', { n: R.fraisInconnus }));
     const nPrixV4 = geste && Number(geste.n) > 0 ? Number(geste.n) : 0;
+    // (10 déc., argent-benefice) La même rangée qu'à l'Année (`valeurBenefice`) : le montant, puis « N prix manquants » et
+    // « avant tes dépenses » chacun sur sa ligne (règle du 22 oct. : aucune dépense jamais notée ⇒ dit).
+    const avDepV4 = !!(B && !B.pasSu && B.avantDepenses);
     if (nPrixV4 && B) {
       const manque = tr('jour.prixManquantsN', { n: nPrixV4 });
-      lignes[3] = { ...lignes[3], valeur: <span className="n-v4a-porte-prix">{B.pasSu || bV == null ? '—' : (B.auMoins ? tr('journee.moins') + ' ' : '') + B.v}<i>{' · ' + manque}</i></span>,
+      const principal = B.pasSu || bV == null ? null : (B.auMoins ? tr('journee.moins') + ' ' : '') + B.v;
+      lignes[3] = { ...lignes[3], valeur: valeurBenefice(principal, manque, avDepV4),
         bon: false, onClick: geste.onClick || lignes[3].onClick,
-        attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
-    }
-    // (9 déc., règle du 22 oct.) Aucune dépense jamais notée : la ligne Bénéfice le DIT (« avant tes dépenses »), comme la case
-    // Bénéfice d'hier — Aujourd'hui v4 n'a plus de tuile Net, c'est ici que la phrase vit au téléphone.
-    if (B && !B.pasSu && B.avantDepenses) {
-      const av = tr('v2.stats.netAvantDepenses');
-      const l3 = lignes[3];
-      lignes[3] = { ...l3, valeur: <span className="n-v4a-avdep">{l3.valeur == null ? '—' : l3.valeur}<small>{av}</small></span>,
-        attrs: { ...(l3.attrs || {}), 'data-v2-avant-depenses': '' } };
+        attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), ...(avDepV4 ? { 'data-v2-avant-depenses': '' } : {}), ...lignesBenefice(true, avDepV4),
+          'aria-label': tr('v4.r.benefice') + ' : ' + [principal == null ? '—' : principal, manque].join(' · ') } };
+    } else if (avDepV4) {
+      lignes[3] = { ...lignes[3], valeur: valeurBenefice(lignes[3].valeur, null, true), attrs: { ...(lignes[3].attrs || {}), 'data-v2-avant-depenses': '', ...lignesBenefice(false, true) } };
     }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
       <section ref={racine} className="n-arg n-arg-mois n-arg-v4" data-v2-argent-mois="" data-arg-v4="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
-        <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
-        {vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
-          <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : (partiel ? '≥ ' : '') + nb(valeur)} unite="€"
-            sous="" ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
+        <div className="n-v4a-barre" data-arg-v4-barre="">
+          <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
+          {/* (10 déc. après-midi) À l'ordinateur, la tête d'Argent n'a pas le « ⋯ » du téléphone : le même rond, à droite des pilules. */}
+          {v4Large ? <BoutonIcone libelle={tr('v4.argent')} icone={<IconeV3 nom="points" taille={18}/>} onClick={() => setFeuilleV4(true)} attrs={{ 'data-arg-v4-plus': '' }}/> : null}
+        </div>
+        {vues ? <VueArgentV4 key={vueV4} V={vueV4 === 'annee' ? vues.annee : vues.mois} montant={montant}/>
+          : vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
+          <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : nb(valeur)} unite="€"
+            sous={lu && valeur != null && partiel ? <LigneCouverture texte={couvertureRecu || tr('v4ns.partiel')}/> : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>
           <BarresMois libelle={tr('v4.mois6')} mois={barres.slice(-6).map((b, i, a) => ({ cle: b.cle, libelle: moisCourt(b.cle), v: b.v, courant: i === a.length - 1 }))}/>
+          <LabBaseVentes/>
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>
+          <ParSiteLazy R={R} montant={montant}/>
         </div>}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
           {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,

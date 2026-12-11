@@ -62,7 +62,7 @@ const muter = (nom, paires, attendu) => {
   const refusee = m.refus.find((x) => x.nom.replace(/\d+$/, '') === attendu.section && attendu.motif.test(x.raison));
   dit(!!refusee, `E. mutation « ${nom} » : la section ${attendu.section} est refusée`, refusee ? refusee.raison.slice(0, 120) : 'acceptée — ' + JSON.stringify(m.refus).slice(0, 200));
 };
-const DECL = "  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && ongletColis !== 'toutes' && ongletColis !== 'annulees';";   // (5 déc.) + « Annulées »
+const DECL = "  const natifVentes = VENTES_NATIF && colisDans === 'ventes' && !['toutes', 'annulees', 'terminees', 'retours'].includes(ongletColis);";   // (5 déc.) + « Annulées » · (10 déc.) + les cases Terminées, Retours et litiges
 const LET = DECL.replace('const natifVentes', 'let natifVentes');
 const LIT = ['onClick={exportReportCsv}', 'onClick={natifVentes ? exportReportCsv : exportReportCsv}'];   // la section Rapport lit `natifVentes`
 muter('crochet', [["{showReport && (", "{showReport && (useMemo(() => null, []) || "]], { section: 'Rapport', motif: /crochet/ });

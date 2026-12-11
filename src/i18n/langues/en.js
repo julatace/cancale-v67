@@ -93,6 +93,7 @@ import ecran_import_achats_csv from './en/importAchatsCsv.js';   // (3 déc.) im
 import ecran_achats_kops from './en/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_kops_capte from './en/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './en/venteArrivee.js';   // (9 déc.) la vente qui arrive
+import ecran_ventesEmailSites from './en/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './en/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
@@ -145,6 +146,7 @@ import ecran_argent from './en/argent.js';
 import ecran_fiche from './en/fiche.js';
 import ecran_ergonomie from './en/ergonomie.js';
 import ecran_tarifs from './en/tarifs.js';
+import ecran_argent_par_site from './en/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
 import ecran_nouveaux from './en/nouveaux.js';
 import ecran_plus from './en/plus.js';
 import ecran_plateformes from './en/plateformes.js';
@@ -264,6 +266,7 @@ export default {
   ...ecran_ergonomie,
   ...ecran_fraiscarte,
   ...ecran_tarifs,
+  ...ecran_argent_par_site,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
@@ -611,6 +614,8 @@ export default {
   "auth.marque.attend": "Your shop is waiting.",
   "auth.marque.bienvenue": "Welcome to VRM.",
   "auth.marque.espace": "Your reseller space.",
+  "auth.marque.presque": "One more step.",
+  "auth.marque.confirme": "Confirm your email.",
   "auth.marque.revoir": "Good to see you again.",
   "auth.mdp.afficherLabel": "Show password",
   "auth.mdp.masquerLabel": "Hide password",
@@ -2662,6 +2667,7 @@ export default {
   ...ecran_achats_kops,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
+  ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,

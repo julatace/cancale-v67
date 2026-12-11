@@ -98,6 +98,7 @@ import ecran_import_achats_csv from './fr/importAchatsCsv.js';   // (3 déc.) im
 import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_kops_capte from './fr/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './fr/venteArrivee.js';   // (9 déc.) la vente qui arrive
+import ecran_ventesEmailSites from './fr/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './fr/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './fr/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './fr/fiched.js';
@@ -150,6 +151,7 @@ import ecran_argent from './fr/argent.js';
 import ecran_fiche from './fr/fiche.js';
 import ecran_ergonomie from './fr/ergonomie.js';
 import ecran_tarifs from './fr/tarifs.js';
+import ecran_argent_par_site from './fr/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
 import ecran_nouveaux from './fr/nouveaux.js';
 import ecran_plus from './fr/plus.js';
 import ecran_plateformes from './fr/plateformes.js';
@@ -269,6 +271,7 @@ export default {
   ...ecran_ergonomie,
   ...ecran_fraiscarte,
   ...ecran_tarifs,
+  ...ecran_argent_par_site,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
@@ -616,6 +619,8 @@ export default {
   "auth.marque.attend": "Ta boutique t’attend.",
   "auth.marque.bienvenue": "Bienvenue sur VRM.",
   "auth.marque.espace": "Ton espace de revendeur.",
+  "auth.marque.presque": "Plus qu’une étape.",
+  "auth.marque.confirme": "Confirme ton e-mail.",
   "auth.marque.revoir": "Content de te revoir.",
   "auth.mdp.afficherLabel": "Afficher le mot de passe",
   "auth.mdp.masquerLabel": "Masquer le mot de passe",
@@ -638,7 +643,7 @@ export default {
   "auth.regles.label": "Conditions du mot de passe",
   "auth.regles.melange": "Mélange de caractères",
   "auth.renvoyerDans": "Renvoyer dans {s} s",
-  "auth.renvoyerEmail": "Renvoyer l'email",
+  "auth.renvoyerEmail": "Renvoyer l’e-mail",
   "auth.sansCompte.creer": "Créer un nouveau compte avec {nom}",
   "auth.sansCompte.texte": "Connecte-toi d’abord, puis relie {nom} dans ton profil.",
   "auth.sansCompte.titre": "Aucun compte VRM relié à ce {nom}.",
@@ -2667,6 +2672,7 @@ export default {
   ...ecran_achats_kops,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
+  ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,

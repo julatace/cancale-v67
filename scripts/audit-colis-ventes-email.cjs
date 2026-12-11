@@ -39,6 +39,9 @@ const MUTATIONS = {
   'resume-pris-pour-liste': ['api/widget.js', '    if (!txSold || !r.txs.length) return r;\n', '    return r;\n'],
   'widget-sans-email': ['api/widget.js', '    for (const t of venteEmail.txs) shipTxns.add(String(t));\n', ''],
   'rappels-sans-email': ['api/ship-reminders.js', '  for (const t of ventesEmailColis(d).txs) vinted.add(String(t));\n', ''],
+  // (10 déc.) les ventes Leboncoin / eBay connues par e-mail (api/_lib/ventes-email-sites.js)
+  'widget-sans-email-sites': ['api/widget.js', ' + (emailC ? emailC.total : 0),', ','],
+  'rappels-sans-email-sites': ['api/ship-reminders.js', ' + (t.email ? t.email.total : 0);', ';'],
   'lecture-ignoree': ['src/venteEmailFraiche.js', '    if (!(p.t > lu)) continue;                                          // (c) la lecture fait foi\n', ''],
   'relie-par-titre': ['src/bordereauVenteEmail.js', "    const b = bordsParTx[tx];\n    if (!b || String(b.transaction) !== tx) continue;          // l'identité, rien d'autre\n", '    const b = bordsParTx[tx] || Object.values(bordsParTx).find((x) => x && x.modele && x.modele === o.title);\n    if (!b) continue;\n'],
 };
@@ -265,6 +268,41 @@ function poser({ resume = true } = {}) {
     dit(JSON.stringify(appTout) === JSON.stringify(ATTENDU), `app (Ma journée, \`toShip\`) : ${appTout.join(', ')}`, JSON.stringify(appTout));
     const w = lireW(await widget());
     dit(w && w.vinted === appTout.length && JSON.stringify(enRappel) === JSON.stringify(appTout) && JSON.stringify(enBilan) === JSON.stringify(appTout), `app = widget = rappels = bilan (${appTout.length})`, JSON.stringify({ app: appTout, widget: w && w.vinted, rappels: enRappel, bilan: enBilan }));
+  });
+
+  // ══ §5 (10 déc.) LES VENTES LEBONCOIN / EBAY CONNUES PAR E-MAIL SEULEMENT : widget = rappels = bilan ═══════════════
+  await essaie('§5 ventes e-mail des autres sites', async () => {
+    const posees = () => {
+      poser({ resume: true });
+      const ve = (id, d) => base.set(`${A}|vente_email_${id}`, { vente: true, issue: 'sure', evenements: { vente: iso(NOW - 3 * H) }, venduLe: iso(NOW - 3 * H), montant: { net: null, prix: { valeur: 65, devise: 'EUR' }, total: null }, ...d });
+      ve('leboncoin_c2600123456', { site: 'leboncoin', commande: '2600123456', annonce: '2789012345' });
+      ve('ebay_c12_34567_89012', { site: 'ebay', commande: '12-34567-89012' });
+      // capturée par l'extension (même n°) : jamais deux fois ; même montant et jour qu'une capture sans identité commune : « peut-être déjà »
+      ve('leboncoin_c2600999999', { site: 'leboncoin', commande: '2600999999' });
+      ve('leboncoin_c2600555555', { site: 'leboncoin', commande: '2600555555', montant: { net: null, prix: { valeur: 70, devise: 'EUR' }, total: null } });
+      base.set(`${A}|lbc_ventes`, { ventes: { '2600999999': { txId: '2600999999', isSeller: true, price: 5500, dateVente: iso(NOW - 40 * H) },
+        '9988': { txId: '9988', isSeller: true, price: 7000, dateVente: iso(NOW - 3 * H) } } });
+      // une vente « à confirmer » et une vente partie ne comptent jamais
+      ve('ebay_mabc', { site: 'ebay', issue: 'probable' });
+      ve('ebay_c12_11111_11111', { site: 'ebay', commande: '12-11111-11111', evenements: { vente: iso(NOW - 3 * H), recu: iso(NOW - H) } });
+    };
+    posees();
+    const w = lireW(await widget());
+    dit(w && w.parEmail && w.parEmail.total === 2 && w.parEmail.leboncoin === 1 && w.parEmail.ebay === 1, 'widget : 2 colis connus par e-mail (Leboncoin, eBay) — la capturée, la « peut-être déjà », la « à confirmer » et la partie n’y sont pas', JSON.stringify(w && w.parEmail));
+    const txW = w ? w.total : null;
+    posees(); pannes.add('vente_email_');
+    const w2 = lireW(await widget());
+    dit(w2 && w2.parEmail === null && w2.total === txW - 2, 'widget : e-mails des autres sites illisibles ⇒ rien ajouté (jamais un zéro inventé), le widget répond', JSON.stringify(w2 && { p: w2.parEmail, t: w2.total, avant: txW }));
+    posees();
+    const dC = await contexteVendeur.run({ owner: A }, () => SR._banc.lireDonneesColis());
+    const tC = SR._banc.txsAExpedier(dC);
+    const dB = await contexteVendeur.run({ owner: A }, () => SR._banc.lireDonneesBilan());
+    const tB = SR._banc.txsAExpedier(dB);
+    dit(tC && tC.email && tC.email.total === 2 && tB && tB.email && tB.email.total === 2, 'rappels du matin / du soir et bilan : les mêmes 2 colis e-mail que le widget', JSON.stringify({ c: tC && tC.email, b: tB && tB.email }));
+    const nC = SR._banc.colisAExpedier(dC);
+    dit(Number.isInteger(nC) && nC === tC.vinted.size + (tC.ebay ? tC.ebay.total : 0) + (tC.leboncoin ? tC.leboncoin.total : 0) + (tC.vestiaire ? tC.vestiaire.total : 0) + 2, 'rappels : le nombre « à envoyer » les compte (+2)', JSON.stringify({ nC }));
+    const refs = (dB.ventesEmailVendu || []).map((x) => x.ref).sort();
+    dit(JSON.stringify(refs) === JSON.stringify(['12-11111-11111', '12-34567-89012', '2600123456']) && dB.ventesEmailVendu.every((x) => x.source === 'email'), 'bilan : VENDU reçoit les 3 ventes sûres (partie comprise) — jamais la capturée ni la « peut-être déjà » ni la « à confirmer »', JSON.stringify(refs));
   });
 
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s).` : '\n✅ Widget, rappels et bilan comptent les ventes vues par e-mail dont le bordereau est là — le nombre de Ma journée.');

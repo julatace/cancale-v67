@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Ganzes Datenblatt",
   "egalite.pasSu": "VRM konnte deine Anzeigen nicht lesen — nichts ist verloren, nur das Lesen ist fehlgeschlagen.",
   "egalite.videRecherche": "Keine Anzeige passt.",
-  "egalite.vide.enligne": "Noch keine Online-Anzeige gelesen. Öffne deine Seite mit der Erweiterung: deine Anzeigen kommen hierher.",
+  "egalite.vide.enligne": "Noch keine Online-Anzeigen.",
   "egalite.vide.apublier": "Nichts einzustellen.",
   "egalite.vide.dorment": "Keine Anzeige schläft.",
   "egalite.vide.vendues": "Keine verkaufte Anzeige gelesen.",
