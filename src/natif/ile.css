@@ -94,12 +94,12 @@
     text-decoration: underline; text-decoration-color: rgb(255 255 255 / .35); text-underline-offset: 3px; }
   .n-ile-action.n-ile-action-discret:active, .n-ile[data-n-ile-forme="decision"] .n-ile-action:active { background: rgb(255 255 255 / .1); }
   /* Un geste éteint par la porte (`peutAgir`) : visible, sans effet, sa raison courte à côté (11 déc.). */
-  .n-ile-action-eteinte { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .n-ile-action[aria-disabled="true"] { cursor: default; color: rgb(255 255 255 / .5); text-decoration: none; }
-  .n-ile-action[aria-disabled="true"]:active { background: none; }
+  .n-ile-action-eteinte { display: contents; }
+  .n-ile .n-ile-action[aria-disabled="true"], .n-ile[data-n-ile-forme="decision"] .n-ile-action[aria-disabled="true"] { cursor: default; color: rgb(255 255 255 / .5); text-decoration: none; }
+  .n-ile .n-ile-action[aria-disabled="true"]:active { background: none; }
   .n-ile-ligne-gestes { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; min-width: 0; }
   .n-ile-ligne-gestes[data-n-ile-gestes="rangee"] { grid-column: 1 / -1; padding-left: 42px; margin-top: -4px; }
-  .n-ile-raison { font-size: 12px; line-height: 15px; color: rgb(255 255 255 / .62); min-width: 0; }
+  .n-ile-raison { flex: 1 1 100%; min-width: 0; padding: 0 4px 6px; font-size: 12px; line-height: 15px; color: rgb(255 255 255 / .66); }
   @media (prefers-reduced-motion: reduce) {
     .n-ile-detail { animation: none; }
   }
