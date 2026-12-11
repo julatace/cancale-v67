@@ -63,6 +63,7 @@ const PERMIS = [
   ['src/correspondances.js', /./, 'catalogues des sites (LBC_RUBRIQUES, LBC_VALEURS, TABLE_VINTED, requêtes eBay) : libellés exacts des sites'],
   ['src/publier/tables.js', /./, 'catégories VRM neutres ⇄ catégories des sites (familles chaussures/vêtements/…), données de correspondance'],
   ['src/publier/listes.js', /./, 'listes COMPLÈTES du catalogue de dépôt Vestiaire et des marques Leboncoin (relevées sur le site)'],
+  ['src/ebay/europe.js', /^'Pointure EU'$/, '(9 déc., ebay-europe) nom de la caractéristique eBay.fr dans la table de correspondance des sites (`NOMS_ASPECTS`) : une clé du site, jamais affichée'],
   ['src/publier/agent.js', /^'Pointure EU'$/, 'nom du champ LU dans l’annonce eBay (`localizedAspects`) : une clé du site, jamais affichée'],
   ['src/ebay/analyse.js', /^'Pointure( EU)?'$/, 'noms des caractéristiques eBay (Taxonomy) de la famille « taille » que la fiche peut remplir ; données de correspondance, jamais affichées seules (9 déc., lot ebay-analyse)'],
   ['src/publierPartout.js', /^'Pointure'$/, 'nom du champ Leboncoin, seulement quand la catégorie LBC est une catégorie chaussure (`/chaussure/` sur la même ligne)'],

@@ -75,6 +75,9 @@ const AccueilEbay = enAttenteConnexion('AccueilEbay');
 const RetourEbay = enAttenteConnexion('RetourEbay');
 const ComptesEbay = enAttenteConnexion('ComptesEbay');
 const GuideEbay = enAttenteConnexion('GuideEbay');
+import VendreEurope from '../ebay/VendreEurope.jsx';   // (9 déc.) eBay « de ouf » : vendre en Europe, soldes, authenticité
+import SoldesEbay from '../ebay/SoldesEbay.jsx';
+import AuthenticiteEbay, { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import * as Natif from '../natif/index.js';
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
@@ -2450,7 +2453,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
           compte={compteVenteEbay(o, comptesEbay)} sous={o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}
           etatNoeud={<><span className="vrm-ebay-sale-status" data-state={etat.peutExpedier?'pending':etat.expedie?'shipped':'neutral'} style={{display:'inline-flex',alignItems:'center',gap:5,padding:0,background:'transparent',boxShadow:'none',borderRadius:0,fontSize:'inherit',color:C.text,fontWeight:600}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:999,flexShrink:0,display:'inline-block',background:etat.peutExpedier?C.warn:etat.expedie?(C.blue||C.accent):C.muted}}/>{statut}</span></>}
           meta={<>{ranges && etat.kind==='shipped' && sousEtatEnCours(o)==='enroute' ? tr('ebe.v.enroute') : statut}{o.buyer?.username ? ` · ${o.buyer.username}` : ''}{o.lineItems?.length>1?` · ${o.lineItems.length} articles`:''}</>}
-          montant={(() => { const r = montantRecuEbay(o); return r.eur == null ? '—' : euro(r.eur.toFixed(2), 'EUR'); })()} details={<EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir={!!cible && cible.id===String(o.orderId) && cible.compte===(o._compte || 'principal')} costs={couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {}} onCosts={patch=>sauverCouts(o._compte || 'principal',o.orderId,patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/>} suite={<FactureEbayVente plateforme="ebay" vente={o} deps={DEPS_FACTURE}/>}/></div>;
+          montant={(() => { const r = montantRecuEbay(o); return r.eur == null ? '—' : euro(r.eur.toFixed(2), 'EUR'); })()} details={<><ParcoursAuthenticite order={o}/><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir={!!cible && cible.id===String(o.orderId) && cible.compte===(o._compte || 'principal')} costs={couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {}} onCosts={patch=>sauverCouts(o._compte || 'principal',o.orderId,patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></>} suite={<FactureEbayVente plateforme="ebay" vente={o} deps={DEPS_FACTURE}/>}/></div>;
 
       })}
     </div>
@@ -5946,6 +5949,27 @@ function GuidesEbay({ ids = ['offre', 'vente', 'retour'] }) {
 // et retirées ici, la date de FIN toujours dite. Jamais la livraison gratuite (§2.8 :
 // la route envoie `applyFreeShipping:false`). Route : api/_lib/ebay-remises.js.
 const finTexte = (ms) => dateTr(ms, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+// (9 déc., eBay « de ouf ») Vendre en Europe · Soldes · Authenticité garantie, pour CE compte eBay. Les annonces : la
+// même lecture que les remises (`ebay_listings` du compte, projetée) ; undefined en cours · null pas su · [...].
+function EbayOuf({ compte = 'principal' }) {
+  const [annonces, setAnnonces] = React.useState(undefined);
+  React.useEffect(() => { let stop = false; (async () => {
+    const cs = await lireComptesEbay().catch(() => null);
+    const c = Array.isArray(cs) ? cs.find((x) => x.ref === compte) : null;
+    const r = c ? await lireEbayTous('ebay_listings', 'items:data->items,capturedAt:data->>capturedAt', 'items', [c]) : null;
+    if (!stop) setAnnonces(r && !r.illisibles.length ? r.items.filter((x) => x && x.itemId) : null);
+  })(); return () => { stop = true; }; }, [compte]);
+  const corpsCompte = React.useCallback(() => corpsCompteEbay(compte), [compte]);
+  const m = marcheEbayDeRef(compte);
+  return (
+    <div className="ebt-ouf" data-ebay-ouf={compte}>
+      {m && m.devise === 'EUR' ? <VendreEurope annonces={annonces} appel={appelEbay} corpsCompte={corpsCompte} confirmer={askConfirm}/> : null}
+      <SoldesEbay appel={appelEbay} corpsCompte={corpsCompte} confirmer={askConfirm}/>
+      <AuthenticiteEbay annonces={annonces} site={(m && m.site) || 'FR'} appel={appelEbay} corpsCompte={corpsCompte}/>
+    </div>
+  );
+}
+
 function EbayRemises({ compte = 'principal' }) {
   const C = EBAY_SKIN;
   const [liste, setListe] = React.useState(undefined);      // undefined en cours · null pas su · [...]
@@ -6050,4 +6074,4 @@ function EbayRemises({ compte = 'principal' }) {
     </section>
   );
 }
-export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, preparerBrouillonPartout, publierBrouillonEbayMaintenant, categoriesEbayPour };
+export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, EbayOuf, preparerBrouillonPartout, publierBrouillonEbayMaintenant, categoriesEbayPour };
