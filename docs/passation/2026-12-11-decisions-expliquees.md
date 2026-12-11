@@ -11,47 +11,86 @@ Branche `claude/decisions-expliquees` (d'abord `claude/colis-partis-popup`). Ell
 (PR #1981, le journal « Ce que VRM a fait ») par un vrai `git merge`, parce que la feuille lit CE journal : il n'y a pas
 de second registre.
 
-## Ce qui est livré
+## Ce qui est livré (version île, 11 déc. soir)
 
-- **La feuille « VRM a décidé »** (`src/decisions/FeuilleDecisions.jsx`, sur le dialogue v4 `src/natif/V4Dialogue.jsx`,
-  avec le robot). Elle passe par un portail et porte `FermeAuRetour` et Échap. Une ligne par décision : photo, N°, titre
-  court, CE QUE VRM A FAIT, POURQUOI (la preuve), puis un geste « Voir » ou « Pas parti ? » qui ouvre la vente ou
-  l'article dans la fiche globale. Ce geste n'écrit rien, n'ouvre aucun geste de dépôt et ne demande aucune
-  confirmation. Le seul bouton plein est « OK ».
-- **Les groupes**, dans cet ordre : Partis · Ailleurs (retraits) · N° changés · À vérifier.
-  - Le titre dit la famille quand il n'y en a qu'une (« 3 colis partis »), sinon « Ce que VRM a fait seul ».
-- **Les règles** (`src/decisions/regle.js`, pur) :
-  - seulement un geste FAIT (`resultat: 'ok'`) d'une famille branchée ;
-  - seulement s'il est daté et de moins de 48 h : au-delà, rien n'est dit, même au démarrage ;
-  - jamais deux fois : le mémo `vrm_decisions_vues` est synchronisé (`SYNC_KEYS`) et indexé par IDENTITÉ
-    (`colis:{tx}:p|v`, `num:{item}:{num}`, `type:site:id:at`) ;
-  - un mémo illisible fait taire la feuille ;
-  - un colis dit « parti » ne revient jamais « à vérifier ».
-- **La porte** (`src/decisions/DecisionsPorte.jsx`) est chargée à la demande, dans AppCoeur. Elle a les mêmes conditions
-  `pret` et `silence` que le pop-up des factures.
-  - Elle attend que toutes ses sources aient répondu (ou échoué) avant de parler : le journal du serveur, les pauses
-    Leboncoin et la 1re publication de Colis (ou 60 s).
-  - Elle attend 2,5 s de calme.
-  - Elle ne s'ouvre jamais par-dessus une autre feuille.
-  - Rien n'est ajouté au démarrage : la porte, la feuille et les règles sont des morceaux séparés.
-- **Les colis partis** (`src/colisPartis/regle.js`) suivent LA règle du départ, `raisonDepartVente`
-  (`api/_lib/depart-vente.js`). Ventes/Colis (`Comptabilite.jsx`) la calcule déjà et publie maintenant la liste
-  (`publierDepartsConstates`), et la porte la consomme. Ce sont les mêmes preuves que celles qui retirent la vente de
-  « À envoyer ».
-  - **Preuves sûres** ⇒ « Partis » :
-    - `transporteur` : la prise en charge lue (`depart_*`, `priseAt`), affichée « Suivi Chronopost · déposé à 13 h 52 » ;
-    - `email` : l'e-mail du transporteur pour le n° EXACT de SON bordereau, affiché « E-mail Mondial Relay · en route » ou « E-mail de dépôt … » ;
-    - `vinted` : le détail de SA transaction côté vendeur, 300/310/350/400/600, affiché « Vinted : déposé » ;
-    - `finalisee`.
-  - **Preuve faible** ⇒ « À vérifier » : `email-tx`, un e-mail qui porte seulement le n° de transaction.
-  - **Exclus**, parce que ce sont SES gestes : `colis-fait`, `expedie-main`, `panneau`.
-  - Le n° de suivi est caché et se montre quand on touche la ligne.
-- **Le journal « Ce que VRM a fait »** (Réglages) montre aussi `colis_parti`, `colis_a_verifier` et `lbc_pause_auto`, avec
-  un filtre « Colis ». Tout ce que dit la feuille est dans le journal.
-- **Le réglage** est dans Réglages → Notifications : « Me dire ce que VRM décide », allumé par défaut
-  (`vrm_decisions_pop` = `{ actif, familles }`). Les familles (colis, retraits, numéros) sont prévues dans la règle,
-  mais il n'y a qu'un interrupteur à l'écran.
-- Il y a une ligne dans « Quoi de neuf » (`vrm-a-decide`) et la feuille est traduite dans les 5 langues (`src/i18n/langues/*/decisions.js`).
+Julien a refusé la feuille plein écran « Ce que VRM a fait seul » : « des petits pop-up en haut, comme les notifications
+d'iPhone ». Il ADORE ceux qui existent déjà dans VRM et leur animation d'apparition. Les décisions passent donc par
+**l'île du haut**, le composant partagé : `src/natif/Ile.jsx` pour le rendu, `src/natif/ile.js` pour la file. Son
+animation est GARDÉE telle quelle : d'abord une capsule, puis l'ouverture sur ressort, puis le contenu en fondu. La
+feuille `FeuilleDecisions.jsx` et `decisions.css` sont SUPPRIMÉES.
+
+**Une île par groupe** (`src/decisions/textes.js`, `ilesDecisions`, pur). Les groupes passent dans cet ordre : colis partis ·
+retraits (ailleurs) · N° changés · à vérifier.
+
+- **Une décision seule** :
+  - photo, titre de l'article, ligne forte (« Colis parti · N° 301 »), preuve dessous
+    (« Suivi Chronopost · déposé à 13 h 55 ») ;
+  - 5 s à l'écran.
+- **Plusieurs décisions de la même famille** :
+  - UNE île, par exemple « 3 colis partis » avec les N° dessous et deux photos qui se chevauchent ;
+  - 6 s à l'écran ;
+  - **un toucher la déplie sur place** (même ressort) : une ligne par décision, chacune avec SA preuve ;
+  - un 2e toucher la ferme.
+- **Les gestes** :
+  - glisser vers le haut ou Échap ferme l'île ;
+  - toucher une ligne ouvre la vente ou l'article (fiche globale, par identité) ;
+  - un **appui long** (450 ms) montre le n° de suivi caché ;
+  - « Pas parti ? » est un lien discret sur chaque colis : il ouvre la vente, n'écrit rien et ne remet aucun geste de dépôt.
+- **Annonce masquée sur Vinted** (décision de Julien, 11 déc.) : « Voir » et « **Annuler** ».
+  - « Annuler » remet l'annonce en vue par la voie habituelle :
+    - une commande `afficher` de la file (`envoyerGeste`, `src/agir/porte.js`) ;
+    - au nom du compte de l'événement (uid), sur SON identifiant d'annonce ;
+    - l'extension revérifie le compte de l'onglet, les plafonds et la pause.
+  - La porte `peutAgir` dit non (extension pas connectée, version, captcha…) ⇒ le bouton reste visible mais ÉTEINT
+    (`aria-disabled`). Sa raison courte est dite à côté (`agir.court.*`), la longue en infobulle. Rien ne part.
+  - Il n'y a pas de confirmation : remettre en vue ne perd rien (§2.10).
+  - L'issue s'affiche dans une petite île (« Remise en vue demandée » + `issueTexte`).
+  - Une remise en vue (`annonce_demasquee`) n'a pas d'« Annuler ».
+- **Le confort** :
+  - la souris, le doigt, le focus ou une île dépliée retiennent le minuteur ;
+  - la zone sûre de l'iPhone et `prefers-reduced-motion` sont respectés (île existante ; le détail n'est pas animé quand
+    le mouvement est réduit) ;
+  - les cibles font 44 px ;
+  - `attendre` : une île ne passe jamais par-dessus une feuille ouverte.
+- **Les règles inchangées** (`src/decisions/regle.js`) :
+  - une fois (mémo `vrm_decisions_vues`, synchronisé, rangé dès que l'île entre dans la file) ;
+  - 48 h ;
+  - une preuve sûre pour « parti », sinon « à vérifier » ;
+  - le journal unique (Réglages → « Ce que VRM a fait ») ;
+  - la porte attend toutes ses sources, puis 2,5 s de calme.
+- **UN SEUL réglage** (décision de Julien) : « Me dire ce que VRM décide » (Réglages → Notifications,
+  `vrm_decisions_pop.actif`, allumé par défaut). Le réglage par famille est retiré de la règle : un ancien `familles`
+  posé n'est plus lu.
+- **Les colis partis** suivent LA règle du départ `raisonDepartVente`, publiée par Ventes/Colis (`publierDepartsConstates`).
+  - Preuves sûres : `transporteur` (prise en charge lue), `email` (n° exact de SON bordereau), `vinted` (détail de SA
+    transaction, 300/310/350/400/600), `finalisee`.
+  - Preuve faible ⇒ « à vérifier » : `email-tx`.
+  - Exclus, parce que ce sont SES gestes : `colis-fait`, `expedie-main`, `panneau`.
+- **Les heures** : « 13 h 55 » est écrit avec des espaces insécables, la coupure « 14 h / 14 » est corrigée.
+
+## Les pop-up d'information : convertis et gardés
+
+Julien : « tous les autres pop-up d'information » dans le style de l'île, « sans exception ». **Une confirmation à
+risque n'est jamais convertie** (supprimer, accepter une offre, publier, payer).
+
+| pop-up | état | pourquoi |
+|---|---|---|
+| Ce que VRM a décidé (colis, retraits, N°) | **converti** (île) | lot |
+| « Mis à jour à hh:mm » (`VeilleTempsReel`, pastille à part) | **converti** (île compacte, `data-temps-reel-neuf`) | même rythme : 60 s de silence au moins ; se tait sur Aujourd'hui, qui dit déjà l'heure |
+| Capté par l'extension (`CapteNotif`) | déjà l'île | — |
+| Événements du serveur (`PopEvenements`) | déjà l'île | — |
+| `toast()` / accompagnement (`AccHote`) | déjà l'île | — |
+| Arrivée d'un achat (`FeuilleArrivee`) | déjà silencieuse (4 déc.) | — |
+| Confirmations `askConfirm` (v4) | **gardées** | action à risque (règle) |
+| Demande de factures (`DemandeFactures`) | gardée | une décision à prendre (Auto / Me demander), pas une information |
+| Mise à jour de l'extension (`MajExtension`) | gardée | un geste à faire (installer) |
+| Vente arrivée (`VenteArrivee`) | gardée | exception de Julien du 9 déc., porte le geste « Imprimer » |
+| Comptes reliés (`AccueilComptesRelies`) | gardée | des choix à faire |
+| Bulles de conseil | gardées | geste guidé, ancré à un bouton |
+| Pilule « Annuler » (`PiluleAnnuler`) | gardée | un geste d'annulation, son toucher |
+| Suivi du travail lancé (`SuiviTravail`) | gardé | SA série en cours, avec « Arrêter » |
+| Base injoignable (`BaseInjoignable`) | gardée | un état de panne qui dure, pas un événement |
+| Cartes en ligne (alertes de seuil, lecture ancienne, forme Vinted) | gardées | pas des pop-up : des cartes dans l'écran |
 
 ## Mesuré sur la vraie base (lecture seule, scalaires, 11 déc.)
 
@@ -85,14 +124,14 @@ faible `email-tx` ne se déclenche donc jamais aujourd'hui. « À vérifier » r
 **L'heure de lecture :** le champ `lu` d'un départ est la DERNIÈRE lecture (médiane : 185 h après la prise en charge). On
 ne connaît donc pas le retard de la PREMIÈRE lecture.
 
-⚠️ Si le relevé du transporteur lit une prise en charge plus de 48 h après les faits, la feuille se tait pour ce colis.
+⚠️ Si le relevé du transporteur lit une prise en charge plus de 48 h après les faits, l'île se tait pour ce colis.
 Il sort quand même de « À envoyer ».
 
 **Colissimo :** il n'a pas de lecture chez le transporteur. Seuls ses e-mails comptent.
 
 ## Inventaire des décisions automatiques
 
-« Branchée » veut dire que la décision est dans la feuille ET dans le journal.
+« Branchée » veut dire que la décision est dite dans l'île ET écrite dans le journal.
 
 | décision | qui la prend | source de la preuve | état |
 |---|---|---|---|
@@ -120,31 +159,43 @@ Il sort quand même de « À envoyer ».
 | eBay : fin d'annonce par l'agent (`terminerannonce`) | serveur (agent) | sur commande | à brancher |
 | Modération Vinted (annonce masquée PAR Vinted) | Vinted | lu par l'extension | hors périmètre (ce n'est pas VRM) : à dire sous un autre titre |
 
-## Ce qui reste à décider (Julien)
+## Décisions de Julien (11 déc.)
 
-1. **« Annuler »** n'est PAS proposé : seul « Voir » l'est. La masquée Vinted est réversible (démasquer), le N° aussi (en
-   théorie, mais il est déjà écrit sur le carton). Faut-il un « Annuler » sur la feuille pour la masquée ?
-2. **Un interrupteur ou trois ?** La règle sait éteindre par famille (colis, retraits, numéros). L'écran n'en montre qu'un.
-3. **`annonce_masquee` dans le journal du serveur ne distingue pas** un masquage automatique de SON clic. Aujourd'hui,
-   tout ce qui arrive dans cette famille est dit.
+1. **« Annuler »** sur une annonce masquée sur Vinted : oui, par la voie habituelle (porte `peutAgir`, bouton éteint et
+   raison dite sinon). Livré.
+2. **Un seul réglage** : oui. Livré (le réglage par famille est retiré de la règle).
+3. Reste ouvert : `annonce_masquee` dans le journal du serveur ne distingue pas un masquage automatique de SON clic.
+   Tout ce qui arrive dans cette famille est dit.
+4. À surveiller : « Mis à jour à » en île, au plus une fois par minute. S'il trouve ça trop présent, on rallonge le silence.
 
 ## Ce qui n'est pas vérifié
 
+- **« Annuler » allumé** n'est vérifié qu'à l'audit (B4 : « Voir » et « Annuler » ; A15 : la commande `afficher` par la
+  porte). Au banc, aucune extension n'est connectée : seul le cas ÉTEINT est joué (G). Le trajet complet (l'extension remet
+  l'annonce en vue chez Vinted) n'est pas joué.
 - Les colis ne sont publiés que si Ventes/Colis (`Comptabilite.jsx`) est monté (au banc, il l'est depuis Aujourd'hui ;
   sur les autres onglets, ce n'est pas mesuré). Si ce n'est pas le cas, la porte attend 60 s, puis parle sans les colis.
 - Le journal du serveur est relu à chaque ouverture de l'app, puis au retour sur l'app, 10 min au plus souvent.
-- Le mémo est écrit en local et dans le nuage. Un rechargement AVANT l'écriture dans le nuage pourrait redire la feuille :
-  le banc le montrait quand son faux serveur oubliait les écritures. Ce n'est pas mesuré en production.
+- Le mémo est écrit en local et dans le nuage. Un rechargement AVANT l'écriture dans le nuage pourrait redire une île. Ce
+  n'est pas mesuré en production.
+- `scripts/bancs/temps-reel.cjs` : 33 verts, 5 rouges, tous sur le rafraîchissement des listes (vente ou annonce neuve à
+  l'écran sans recharger ; versions en panne). Ils ne touchent pas l'île. Ils n'ont pas été rejoués sur `main` pour
+  prouver qu'ils y sont déjà rouges.
 - Le pop-up des factures (`ecrireReglage`) envoie `vrm:profil-fiscal` avec ses données. Les écouteurs peuvent le prendre
-  pour le profil fiscal. Ce n'est pas corrigé ici (ce n'est pas ce lot) : à regarder.
+  pour le profil fiscal. Ce n'est pas corrigé ici : à regarder.
 
 ## Preuves
 
-- `node scripts/audit-decisions-expliquees.cjs` : 47 contrôles.
-  - `--prouve` : 15/15 mutations tuées (pop-up sur une absence, redit, dépôt ancien annoncé, preuve faible comptée
-    « parti », décision de suppression sans pop-up, réglage, mémo illisible, démarrage…).
-- Banc `scripts/bancs/decisions-expliquees.cjs` : 74 verts, à 390 tactile et 1512, en clair et en sombre.
-  - Données inventées, servies par le vrai chemin : Colis publie, la porte lit le journal, les pauses et les N°.
-  - Captures regardées.
-- Les audits sont verts : traduction, quoi-de-neuf, journal-vrm-plus, confiance, comptes-securite, icônes, boutons,
-  style-vintex, fonctions-api, coherence, vocabulaire-article.
+- `node scripts/audit-decisions-expliquees.cjs` : 58 contrôles (code A1–A16, exécution B1–B6, règle C/D).
+  - `--prouve` : chaque mutation doit être tuée. Mutations jouées :
+    - île redite, île sans preuve, groupe sans détail, n° de suivi montré d'emblée ;
+    - confirmation à risque convertie en île, autre pop-up (capté) hors de l'île, feuille revenue ;
+    - « Annuler » sans la porte, « Annuler » éteint qui agit, « Annuler » sans sa raison, « Annuler » qui masque ;
+    - et les 15 de la première version.
+- Banc `scripts/bancs/decisions-expliquees.cjs`, à 390 tactile et 1512, en clair et en sombre :
+  - entrée en 3 images, groupe, détail, appui long ;
+  - retraits avec « Annuler » éteint, N°, à vérifier ;
+  - mémo, rechargement, réglage éteint.
+- Banc `ile-dynamique` : vert.
+- Captures regardées : `ile-{390,1512}-{clair,sombre}-{entree-1,entree-2,entree-3,groupe,detail,suivi,annuler,seule}.png`.
+- Audits verts : traduction, quoi-de-neuf, journal-vrm-plus, icônes, boutons, style-vintex, noir-sombre.

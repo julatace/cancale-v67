@@ -17,6 +17,9 @@ import { evenementsColisPartis, evenementsNumeros, evenementsRetraitsPartout } f
 import { ouvrirLigne, cleLigne } from '../ficheLigne.js';
 import { montrerIle } from '../natif/ile.js';
 import { ilesDecisions } from './textes.js';
+import { agirMaintenant, envoyerGeste } from '../agir/porte.js';
+import { texteCourt, texteRaison, issueTexte } from '../agir/Agir.jsx';
+import { tr } from '../i18n/index.js';
 
 const DELAI_MS = 2500;
 const RELIRE_MS = 10 * 60 * 1000;
@@ -49,6 +52,23 @@ function ouvrirDecision(d, quoi) {
     : { contexte: 'annonce', site: d.site || 'vinted', item: quoi.item || '', nums, photo: quoi.photo, titre: quoi.titre };
   const cle = cleLigne(l);
   if (cle) setTimeout(() => { try { ouvrirLigne({ ...l, cle }); } catch (_) {} }, 320);
+}
+
+// « ANNULER » une annonce MASQUÉE sur Vinted (11 déc., décision de Julien) : la remettre en vue par la VOIE HABITUELLE —
+// une commande `afficher` pour l'extension (src/agir/porte.js `envoyerGeste`, file « À distance »), au nom du compte de
+// L'ÉVÉNEMENT (uid, jamais un nom), sur l'annonce de l'événement (son identifiant) ; l'extension revérifie le compte de
+// l'onglet, ses plafonds, la pause. La porte `peutAgir` dit non ⇒ le bouton est éteint et sa raison dite, rien ne part.
+// Remettre en vue ne perd rien et se refait : aucune confirmation (§2.10).
+export function annulerDecision(d) {
+  const c = estObjet(d && d.cle) ? d.cle : {};
+  const compte = String((d && d.compte) || ''), id = String(c.item || '');
+  if (!d || d.type !== 'annonce_masquee' || (d.site || 'vinted') !== 'vinted' || !/^\d{1,20}$/.test(compte) || !/^\d{4,15}$/.test(id)) return null;
+  const v = agirMaintenant('vinted', compte, 'masquer', 'file');
+  const faire = async () => {
+    const r = await envoyerGeste({ site: 'vinted', compte, geste: 'masquer', distGeste: 'afficher', args: { id }, num: String(d.num || '') });
+    montrerIle({ cle: 'dec-annuler:' + id, sorte: r.ok ? 'info' : 'toast', icone: r.ok ? 'eye' : 'alert', t1: tr(r.ok ? 'dec.annule.ok' : 'dec.annule.ko'), t2: issueTexte(r), duree: 4500, attrs: r.ok ? { 'data-dec-annule': 'ok' } : { 'data-dec-annule': 'non', 'data-tone': 'err' } });
+  };
+  return v.ok ? { ok: true, faire } : { ok: false, faire, court: texteCourt(v), long: texteRaison(v) };
 }
 
 let _journal = { at: 0, ev: undefined, enVol: null };
@@ -97,7 +117,7 @@ export default function DecisionsPorte({ deps, pret = false, silence = false }) 
       // Dite = rangée tout de suite (une île balayée ne revient pas ; vu ici, vu partout).
       try { deps.save(CLE_DECISIONS_VUES, marquerDites(vus, l)); } catch (_) {}
       const fiches = (() => { try { return deps.load('vinted_annonce_numeros', {}) || {}; } catch (_) { return {}; } })();
-      for (const ile of ilesDecisions(l, (d) => quoiDecision(d, fiches), ouvrirDecision)) montrerIle(ile);
+      for (const ile of ilesDecisions(l, (d) => quoiDecision(d, fiches), ouvrirDecision, annulerDecision)) montrerIle(ile);
     }, DELAI_MS);
     return () => clearTimeout(t);
   }, [pret, silence, sourcesLues, evenements, deps]);

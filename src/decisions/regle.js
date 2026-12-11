@@ -22,7 +22,7 @@ export const AVANCE_MS = 10 * 60 * 1000;
 export const GARDE_MS = 30 * 86400000;
 export const MEMO_MAX = 500;
 
-// Les types du journal BRANCHÉS, et leur famille (un réglage fin par famille). Tout ce qui SUPPRIME, RETIRE ou MASQUE, les N°
+// Les types du journal BRANCHÉS, et leur famille (le groupe de l'île ; un seul réglage pour toutes). Tout ce qui SUPPRIME, RETIRE ou MASQUE, les N°
 // réattribués et les colis partis. Le reste du journal (offres, baisses, republications, factures, e-mails rangés…) n'est pas
 // encore annoncé : docs/passation/2026-12-11-decisions-expliquees.md, « à brancher ».
 export const FAMILLES = Object.freeze({
@@ -54,11 +54,11 @@ export function cleDecision(e) {
   return id ? `${e.type}:${s(e.site)}:${id}:${ms(e.at) || ''}` : `${e.type}:${ms(e.at) || ''}`;
 }
 
-// Le réglage : `{ actif, familles: { colis, retraits, numeros } }` — allumé par défaut ; seul un `false` EXACT éteint.
+// Le réglage : UN SEUL interrupteur, « Me dire ce que VRM décide » (11 déc., décision de Julien : pas de réglage par famille)
+// — `{ actif }`, allumé par défaut ; seul un `false` EXACT éteint. Un ancien `familles` posé n'est plus lu.
 export function reglageDecisions(v) {
   const o = estObjet(v) ? v : (v === false ? { actif: false } : {});
-  const f = estObjet(o.familles) ? o.familles : {};
-  return { actif: o.actif !== false, familles: Object.fromEntries(NOMS_FAMILLES.map((n) => [n, f[n] !== false])) };
+  return { actif: o.actif !== false };
 }
 
 // Ce qu'il faut dire maintenant : [{ cle, famille, …événement }] du plus récent au plus ancien. `vus` illisible (null) ⇒ rien
@@ -70,7 +70,7 @@ export function aDire(evenements, vus, reglage, maintenant = Date.now()) {
   for (const e of evenements) {
     if (!e || typeof e !== 'object') continue;
     const famille = FAMILLES[e.type];
-    if (!famille || !r.familles[famille]) continue;
+    if (!famille) continue;
     if (e.resultat !== 'ok') continue;
     const at = ms(e.at);
     if (at == null || at < maintenant - FENETRE_MS || at > maintenant + AVANCE_MS) continue;

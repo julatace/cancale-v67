@@ -96,7 +96,7 @@ const JOURNAL = [
   { at: NOW - 8 * H, type: 'ebay_retrait', site: 'ebay', compte: null, cle: { sku: 'VRM-399' }, resultat: 'refuse', auto: true, source: 'serveur' },
   { at: NOW - 90 * H, type: 'annonce_masquee', site: 'vinted', compte: UIDV, cle: { item: '89011' }, resultat: 'ok', auto: true, source: 'extension' },
 ];
-let journalLu = 0;
+let journalLu = 0, cmdDeposees = 0;
 const api = (u) => { if (/mode=journal/.test(u)) { journalLu++; return { ok: true, evenements: JOURNAL }; } return null; };
 const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast')) t.click(); }).catch(() => {}); };
 (async () => {
@@ -114,6 +114,7 @@ const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of doc
           if (q.method() !== 'GET' && q.method() !== 'HEAD' && /\/rest\/v1\/app_data/.test(q.url())) {
             try { const j = JSON.parse(q.postData() || 'null'); for (const x of (Array.isArray(j) ? j : [j])) { const id = (x && x.id) || ((/id=eq\.([^&]+)/.exec(q.url()) || [])[1]); if (id === 'main' && x && x.data && typeof x.data === 'object') Object.assign(b.main[0].data, x.data); } } catch (_) {}
           }
+          if (q.method() !== 'GET' && /cmd_dist_/.test(q.url() + (q.postData() || '').slice(0, 400))) cmdDeposees++;
           return r.fallback();
         };
         await pg.route('**/rest/v1/**', ecritMain); await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, ecritMain);
@@ -166,6 +167,26 @@ const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of doc
           const vuR = await attendre(pg, (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('data-n-ile-phase') === 'ouvert'; }, 12000, ileDe('retraits'));
           const r = vuR ? await etat('retraits') : null;
           dit(r && r.n === '3' && !/VRM-399|89011/.test(r.cles), 'A puis UNE île « 3 annonces retirées ailleurs » (masquée Vinted, eBay, pause Leboncoin) — ni le refus, ni 90 h', r && r.cles);
+          // G (11 déc., décision de Julien) : l'annonce MASQUÉE sur Vinted propose « Voir » et « Annuler » ; ici aucune extension
+          // n'est connectée ⇒ « Annuler » est ÉTEINT, sa raison dite, et rien ne part (aucune commande déposée).
+          if (vuR) {
+            if (!tel) await pg.hover(ileDe('retraits'));
+            await pg.locator(ileDe('retraits') + ' .n-ile-toucher').click(); await pg.waitForTimeout(650);
+            const g2 = await pg.evaluate((sel) => { const l = document.querySelector(sel + ' [data-dec-type="annonce_masquee"]'); if (!l) return null;
+              const an = l.querySelector('[data-dec-geste="annuler"]'), vo = l.querySelector('[data-dec-geste="voir"]'), ra = l.querySelector('[data-n-ile-raison]');
+              const autres = [...document.querySelectorAll(sel + ' .n-ile-ligne:not([data-dec-type="annonce_masquee"]) [data-dec-geste="annuler"]')].length;
+              const rb = an && an.getBoundingClientRect(), ile = document.querySelector(sel).getBoundingClientRect();
+              return { voir: !!vo, annuler: !!an, eteint: an && an.getAttribute('aria-disabled'), raison: ra ? ra.innerText.trim() : '', autres, h: rb ? rb.height : 0, dedans: rb ? rb.right <= ile.right + 1 && rb.left >= ile.left - 1 : false }; }, ileDe('retraits'));
+            dit(g2 && g2.voir && g2.annuler && g2.autres === 0, 'G annonce masquée sur Vinted : « Voir » et « Annuler » (et seulement elle)', g2);
+            dit(g2 && g2.eteint === 'true' && g2.raison.length > 3, 'G extension pas connectée ⇒ « Annuler » éteint, sa raison dite', g2 && [g2.eteint, g2.raison]);
+            if (tel) dit(g2 && g2.h >= 43.5 && g2.dedans, 'G « Annuler » : 44 px, dans l’île', g2);
+            const avant = cmdDeposees;
+            await pg.evaluate(() => { window.__envoye = 0; window.addEventListener('vrm:agir-envoye', () => { window.__envoye++; }); });
+            await pg.locator(ileDe('retraits') + ' [data-dec-type="annonce_masquee"] [data-dec-geste="annuler"]').click({ force: true }).catch(() => {});
+            await pg.waitForTimeout(500);
+            dit(cmdDeposees === avant && await pg.evaluate(() => window.__envoye) === 0 && !!(await pg.$(ileDe('retraits'))), 'G toucher « Annuler » éteint : rien ne part, l’île reste');
+            await pg.screenshot({ path: path.join(SHOTS, `ile-${nf}-annuler.png`), clip: { ...haut, height: tel ? 600 : 640 } });
+          }
           await pg.keyboard.press('Escape');
           const vuN = await attendre(pg, (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('data-n-ile-phase') === 'ouvert'; }, 12000, ileDe('numeros'));
           const n = vuN ? await etat('numeros') : null;

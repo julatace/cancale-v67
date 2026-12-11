@@ -38,6 +38,11 @@ if (process.argv.includes('--prouve')) {
     ['le n° de suivi affiché d’emblée (plus caché derrière l’appui long)', 'src/natif/Ile.jsx', '{e.t3 && deplie ?', '{e.t3 ?'],
     ['une confirmation à RISQUE convertie par erreur en île', 'src/App.jsx', 'if (V4_CONFIRMATION) return <Suspense', "if (V4_CONFIRMATION) { montrerIle({ t1: String(titre) }); close(true); return null; } if (false) return <Suspense"],
     ['un autre pop-up d’information hors de l’île (ce que l’extension a capté)', 'src/capteNotif/CapteNotif.jsx', '    montrerIle({\n      cle: \'capte:\' + e.k', '    console.log({\n      cle: \'capte:\' + e.k'],
+    // (11 déc., décision de Julien) « Annuler » une annonce masquée : la voie habituelle, la porte, la raison dite.
+    ['« Annuler » part sans la porte (extension pas connectée ⇒ envoyé quand même)', 'src/decisions/DecisionsPorte.jsx', 'return v.ok ? { ok: true, faire } : { ok: false, faire, court: texteCourt(v), long: texteRaison(v) };', 'return { ok: true, faire };'],
+    ['« Annuler » éteint qui agit quand même', 'src/natif/Ile.jsx', 'data-n-ile-eteint="" {...(a.attrs || {})} onClick={(x) => x.stopPropagation()}>', 'data-n-ile-eteint="" {...(a.attrs || {})} onClick={(x) => { x.stopPropagation(); a.faire(); }}>'],
+    ['« Annuler » éteint sans sa raison', 'src/natif/Ile.jsx', "{a.raison ? <span className=\"n-ile-raison\"", "{false ? <span className=\"n-ile-raison\""],
+    ['« Annuler » qui MASQUE au lieu de remettre en vue', 'src/decisions/DecisionsPorte.jsx', "geste: 'masquer', distGeste: 'afficher'", "geste: 'masquer', distGeste: 'masquer'"],
     ['la feuille plein écran des décisions revient', 'src/decisions/DecisionsPorte.jsx', "import { montrerIle } from '../natif/ile.js';", "import { montrerIle } from '../natif/ile.js';\nimport { V4Dialogue } from '../natif/V4Dialogue.jsx';"],
   ];
   process.exit(prouver(__filename, MUT, R) ? 0 : 1);
@@ -93,8 +98,8 @@ const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } c
     dit(D.aDire(ev, vus, null, T + 60000).length === 0, 'D4 jamais redit (mémo « déjà dit »)');
     dit(D.aDire(ev, null, null, T).length === 0, 'D5 mémo illisible ⇒ rien (on ne redit pas)');
     dit(D.aDire(ev, {}, { actif: false }, T).length === 0 && D.aDire(ev, {}, false, T).length === 0, 'D6 réglage éteint ⇒ rien');
-    dit(D.aDire(ev, {}, { familles: { colis: false } }, T).length === 0, 'D7 une famille éteinte ⇒ elle se tait');
-    dit(D.reglageDecisions(null).actif === true && D.reglageDecisions(undefined).familles.colis === true, 'D8 allumé par défaut');
+    dit(D.aDire(ev, {}, { familles: { colis: false } }, T).length === dites.length && !('familles' in D.reglageDecisions({ familles: { colis: false } })), 'D7 UN SEUL réglage (décision du 11 déc.) : un ancien réglage par famille n’est plus lu');
+    dit(D.reglageDecisions(null).actif === true && D.reglageDecisions(undefined).actif === true, 'D8 allumé par défaut');
     // À vérifier, puis confirmé : une fois chacun ; parti puis « à vérifier » : jamais.
     const vusV = D.marquerDites({}, [{ cleDecision: 'colis:9000011:v' }], T);
     const evConf = C.evenementsColisPartis([{ tx: '9000011', aExpedier: true, raison: { type: 'transporteur', at: h(0.5), carrier: 'chronopost' } }]);
@@ -148,6 +153,8 @@ const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } c
   dit(/if \(hiddenSales\.has\(k\) \|\| !aExpedier\(o\)\) continue;\s*const r = partisVinted\.get\(k\);\s*if \(!r\) continue;/.test(compta) && /publierDepartsConstates\(l\)/.test(compta), 'A4 Colis publie chaque vente « à expédier » qui a une raison de départ (la règle unique, jamais une absence)');
   dit(/deps\.save\(CLE_DECISIONS_VUES, marquerDites\(vus, l\)\)/.test(porte) && /for \(const ile of ilesDecisions\([\s\S]{0,80}\)\) montrerIle\(ile\)/.test(porte), 'A5 les décisions passent par L’ÎLE du haut (la file partagée), rangées « dites » dès qu’elles y entrent');
   dit(!/V4Dialogue|Feuille\b|<Feuille|FeuilleDecisions|createPortal/.test(porte + textes) && !fs.existsSync(path.join(R, 'src/decisions/FeuilleDecisions.jsx')), 'A6 plus de feuille plein écran des décisions (Julien, 11 déc. : « des petits pop-up en haut »)');
+  dit(/agirMaintenant\('vinted', compte, 'masquer', 'file'\);\s*const faire[\s\S]{0,800}return v\.ok \? \{ ok: true, faire \} : \{ ok: false, faire, court: texteCourt\(v\)/.test(porte) && /envoyerGeste\(\{ site: 'vinted', compte, geste: 'masquer', distGeste: 'afficher', args: \{ id \}/.test(porte) && !/askConfirm|confirme: true/.test(porte), 'A15 « Annuler » (annonce masquée) : la commande `afficher` par la porte `peutAgir`, au nom du compte de l’événement, sans confirmation (rien de risqué)');
+  dit(/aria-disabled="true"/.test(ile) && /onClick=\{\(x\) => x\.stopPropagation\(\)\}/.test(ile) && /\{a\.raison \? <span className="n-ile-raison"/.test(ile), 'A16 un geste éteint de l’île : visible, sans effet, sa raison dite');
   dit(/attendre: true/.test(textes) && /t2: textePourquoi\(d\)/.test(textes) && /data-dec-geste': 'pas-parti'/.test(textes), 'A7 chaque île : sa preuve dessous, « Pas parti ? » discret sur un colis, jamais par-dessus une feuille');
   dit(/\{e\.t3 && deplie \?/.test(ile) && /LONG_MS/.test(ile) && /detail\.map\(\(l\) => <LigneDetail/.test(ile), 'A8 l’île : n° de suivi caché (appui long), groupe déplié au toucher, une ligne par décision');
   dit(/montrerIle\(\{\s*cle: 'capte:'/.test(capte) && /montrerIle\(Object\.assign/.test(pop) && !/createPortal|<Feuille/.test(capte + pop), 'A9 les autres pop-up d’information (capté, événements) passent par la MÊME île');
@@ -171,6 +178,17 @@ const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } c
     const gr = T2.ilesDecisions([...d3, { type: 'annonce_masquee', cleDecision: 'm', famille: 'retraits', at: Tm, cle: { item: '5' } }], (d) => ({ num: String(300 + Number((d.cle || {}).tx || 9)) }), () => {});
     dit(gr.length === 2 && gr[0].detail && gr[0].detail.length === 3 && gr[0].detail.every((l) => l.t2 && l.ouvrir) && !gr[1].detail, 'B2 trois colis ensemble ⇒ UNE île groupée (détail au toucher, chaque ligne sa preuve) ; une autre famille ⇒ sa propre île', JSON.stringify(gr.map((x) => [x.cle, (x.detail || []).length])));
     dit(gr.every((x) => (x.actions || []).every((a) => /pasParti|Pas parti/.test(a.libelle))) && !gr.some((x) => x.secondaire || x.confirmer), 'B3 aucune île ne demande de confirmation');
+    const m1 = [{ type: 'annonce_masquee', cleDecision: 'm1', famille: 'retraits', at: Tm, site: 'vinted', compte: '42', cle: { item: '12345' } }];
+    let appele = 0;
+    const an = T2.ilesDecisions(m1, () => ({ num: '7' }), () => {}, () => ({ ok: true, faire: () => { appele++; } }));
+    const ac = an[0] && an[0].actions || [];
+    dit(ac.length === 2 && ac[0].attrs['data-dec-geste'] === 'voir' && ac[1].attrs['data-dec-geste'] === 'annuler' && !ac[1].eteint, 'B4 annonce masquée ⇒ « Voir » et « Annuler »');
+    const off = T2.ilesDecisions(m1, () => ({ num: '7' }), () => {}, () => ({ ok: false, faire: () => { appele++; }, court: 'Extension pas connectée', long: 'x' }));
+    const a2 = off[0] && off[0].actions && off[0].actions[1];
+    if (a2) { try { a2.faire(); } catch (_) {} }
+    dit(a2 && a2.eteint === true && a2.raison === 'Extension pas connectée' && appele === 0, 'B5 la porte dit non ⇒ « Annuler » éteint, sa raison dite, rien ne part');
+    const sans = T2.ilesDecisions([{ type: 'annonce_demasquee', cleDecision: 'm2', famille: 'retraits', at: Tm, site: 'vinted', compte: '42', cle: { item: '12345' } }], () => ({}), () => {}, () => ({ ok: true, faire: () => {} }));
+    dit(!(sans[0].actions || []).length, 'B6 une remise en vue n’a pas d’« Annuler »');
   } catch (e) { dit(false, 'textes.js s’exécute', e && e.message); }
   console.log(`\n${ko ? '❌' : '✅'} decisions-expliquees : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

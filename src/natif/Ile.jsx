@@ -86,6 +86,30 @@ function libre(el, haut) {
   } catch (_) { return 380; }
 }
 
+// Un geste de l'île. ÉTEINT (`eteint`, la porte `peutAgir` a dit non) : visible, `aria-disabled`, rien ne part, et sa raison
+// COURTE est dite à côté (`raison`) ; la phrase longue (`raisonLongue`) en infobulle et pour le lecteur d'écran (11 déc.).
+function Action({ a, ouvert, partir, discret = false }) {
+  const id = React.useId();
+  const cls = 'n-ile-action' + (discret ? ' n-ile-action-discret' : '');
+  if (a.eteint) {
+    return (
+      <span className="n-ile-action-eteinte">
+        <button type="button" className={cls} tabIndex={ouvert ? 0 : -1} aria-disabled="true" aria-describedby={a.raison ? id : undefined}
+          title={a.raisonLongue || a.raison || undefined} data-n-ile-eteint="" {...(a.attrs || {})} onClick={(x) => x.stopPropagation()}>
+          {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
+        </button>
+        {a.raison ? <span className="n-ile-raison" id={id} data-n-ile-raison="">{a.raison}</span> : null}
+      </span>
+    );
+  }
+  return (
+    <button type="button" className={cls} tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
+      onClick={(x) => { x.stopPropagation(); partir('action'); try { a.faire(); } catch (_) {} }}>
+      {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
+    </button>
+  );
+}
+
 // Une ligne du détail d'un groupe : touchée, elle ouvre SON élément ; un appui long montre sa ligne cachée (`t3`) ; ses
 // gestes (« Pas parti ? ») à droite, discrets.
 function LigneDetail({ l, ouvert, partir }) {
@@ -107,10 +131,11 @@ function LigneDetail({ l, ouvert, partir }) {
           {l.t3 && vu ? <span className="n-ile-t2" data-n-ile-t3="">{l.t3}</span> : null}
         </span>
       </button>
-      {actions.map((a) => (
-        <button key={a.libelle} type="button" className="n-ile-action n-ile-action-discret" tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
-          onClick={(x) => { x.stopPropagation(); partir('action'); try { a.faire(); } catch (_) {} }}>{a.libelle}</button>
-      ))}
+      {actions.length ? (
+        <span className="n-ile-ligne-gestes" data-n-ile-gestes={actions.length > 1 || actions.some((a) => a.eteint) ? 'rangee' : undefined}>
+          {actions.map((a) => <Action key={a.libelle} a={a} ouvert={ouvert} partir={partir} discret/>)}
+        </span>
+      ) : null}
     </li>
   );
 }
@@ -294,12 +319,7 @@ export function Ile() {
             ) : null}
             {actions.length ? (
               <span className="n-ile-actions">
-                {actions.map((a) => (
-                  <button key={a.libelle} type="button" className="n-ile-action" tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
-                    onClick={(x) => { x.stopPropagation(); partir('action'); try { a.faire(); } catch (_) {} }}>
-                    {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
-                  </button>
-                ))}
+                {actions.map((a) => <Action key={a.libelle} a={a} ouvert={ouvert} partir={partir}/>)}
               </span>
             ) : null}
             {e.progres != null && e.progres !== false ? (

@@ -70,7 +70,22 @@ export function titreDecision(d, quoi) {
 }
 // Les îles d'une série de décisions : une par groupe (./regle.js `grouper`). `quoiDe(d)` ⇒ { num, titre, photo } par
 // IDENTITÉ ; `ouvrir(d, quoi)` ouvre la vente / l'article. Rend des entrées de la file de l'île (src/natif/ile.js).
-export function ilesDecisions(dites, quoiDe, ouvrir) {
+// `annulerDe(d)` (facultatif) : pour une annonce MASQUÉE sur Vinted, { ok, faire, court, long } — « Annuler » la remet en vue
+// par la voie habituelle (commande pour l'extension, compte de l'onglet, plafonds, `peutAgir`) ; `ok` faux ⇒ bouton éteint,
+// sa raison COURTE dite à côté (11 déc., décision de Julien). `null` ⇒ pas d'« Annuler ».
+function actionsDe(d, quoi, colis, ouvrir, annulerDe) {
+  if (colis) return [{ libelle: tr('dec.pasParti'), faire: () => ouvrir(d, quoi), attrs: { 'data-dec-geste': 'pas-parti' } }];
+  if (d.type !== 'annonce_masquee' || typeof annulerDe !== 'function') return [];
+  let a = null; try { a = annulerDe(d, quoi); } catch (_) { a = null; }
+  if (!a || typeof a.faire !== 'function') return [];
+  return [
+    { libelle: tr('dec.voir'), faire: () => ouvrir(d, quoi), attrs: { 'data-dec-geste': 'voir' } },
+    a.ok ? { libelle: tr('dec.annuler'), faire: a.faire, attrs: { 'data-dec-geste': 'annuler' } }
+      : { libelle: tr('dec.annuler'), faire: () => {}, eteint: true, raison: String(a.court || ''), raisonLongue: String(a.long || ''), attrs: { 'data-dec-geste': 'annuler', 'data-dec-eteint': '1' } },
+  ];
+}
+
+export function ilesDecisions(dites, quoiDe, ouvrir, annulerDe = null) {
   const out = [];
   for (const g of grouper(dites)) {
     const lignes = g.lignes.map((d) => {
@@ -80,7 +95,7 @@ export function ilesDecisions(dites, quoiDe, ouvrir) {
         d, quoi, cle: d.cleDecision, photo: quoi.photo || '', titre: String(quoi.titre || ''),
         t1: titreDecision(d, quoi), t2: textePourquoi(d), t3: colis && d.suivi ? tr('dec.suiviN', { n: d.suivi }) : '',
         ouvrir: () => ouvrir(d, quoi),
-        actions: colis ? [{ libelle: tr('dec.pasParti'), faire: () => ouvrir(d, quoi), attrs: { 'data-dec-geste': 'pas-parti' } }] : [],
+        actions: actionsDe(d, quoi, colis, ouvrir, annulerDe),
         attrs: { 'data-dec-cle': d.cleDecision, 'data-dec-type': d.type, 'data-dec-pourquoi': d.depart ? d.depart.cle : d.type },
       };
     });
