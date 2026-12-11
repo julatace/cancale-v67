@@ -49,6 +49,7 @@ const MUTATIONS = {
   'route-par-titre': [['api/email-inbound.js', "        const rowId = cleRecue(lu, mail.messageId);", "        const rowId = 'email_recu_titre-' + lu.titre;"]],
   'finalisee-autre-tx': [[DV, '    const fz = ctx.finalisees instanceof Map ? ctx.finalisees.get(t) : null;', '    const fz = ctx.finalisees instanceof Map ? [...ctx.finalisees.values()][0] : null;']],
   'vc-envoi-attendu-ignore': [['api/_lib/vestiaire-regle.js', '  if (v.aExpedier !== true) return envoiAttenduVc(v);', '  if (v.aExpedier !== true) return false;']],
+  'vc-annulee-frise-ignoree': [['api/_lib/vestiaire-regle.js', "  if ([v.statutVc, ...(e ? Object.values(e) : [])].some((x) => VC_VENTE_ETAPES[0][1].test(String(x == null ? '' : x)))) return false;", '']],
   'vc-mot-ignore': [['api/_lib/vestiaire-regle.js', '  if (!objet(v) || expeditionVc(v).prouvee || etapeMotVc(v)) return false;', "  if (!objet(v) || expeditionVc(v).prouvee || etapeMotVc(v) === 'annulee') return false;"]],
   'retrait-transporteur-ignore': [['api/_lib/suivi-colis.js', "    if (f.retire) return 'retire';\n", '']],
 };
@@ -275,6 +276,7 @@ const jour = (j) => new Date(Date.UTC(2026, 11, j, 10)).toISOString();
     dit(!VR.aExpedierVc({ ...sac, etat: 'CANCELLED', statutVc: 'shipmentComplete', etapesVc: { sellerSale: 'done', sellerShipment: 'cancelled' } }), 'VC3 annulée ⇒ jamais à expédier');
     dit(!VR.aExpedierVc({ ...sac, etat: 'COMPLETED' }), 'VC4 le mot de Vestiaire d’une étape d’après (terminée) gagne ⇒ rien');
     dit(!VR.aExpedierVc({ ...sac, etapesVc: { ...sac.etapesVc, sellerShipment: 'done' }, statutVc: 'deliveryInProgress' }), 'VC5 envoi fait (frise) ⇒ plus à expédier');
+    dit(!VR.aExpedierVc({ ...sac, etat: '', statutVc: 'saleCancelled' }) && !VR.aExpedierVc({ ...sac, etat: '', etapesVc: { sellerSale: 'refunded', sellerShipment: 'pending' } }), 'VC8 annulée ou remboursée dite par le statut ou la frise (sans mot) ⇒ jamais à expédier');
     dit(!VR.aExpedierVc({ productId: '70000002', etat: '', aExpedier: false, sources: ['ventes'] }), 'VC6 frise pas lue (« pas su ») ⇒ rien de déduit');
     const bg = require('fs').readFileSync(path.join(R, 'vinted-sync-extension/background.js'), 'utf8');
     dit(/function envoiAttenduVc\(v\)/.test(bg) && /if \(v\.aExpedier !== true\) return envoiAttenduVc\(v\);/.test(bg), 'VC7 l’extension porte la MÊME règle (copie refabriquée)');

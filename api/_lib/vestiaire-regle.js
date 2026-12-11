@@ -135,6 +135,8 @@ export function envoiAttenduVc(v) {
   // Le mot de Vestiaire qui dit une étape d'APRÈS (annulée, envoyée, contrôle, livrée, terminée, versée) gagne : rien.
   if (!objet(v) || expeditionVc(v).prouvee || etapeMotVc(v)) return false;
   const e = objet(v.etapesVc);
+  // Annulée, remboursée, retournée ou en litige DITE ailleurs (statut ou une étape de la frise) : jamais à expédier.
+  if ([v.statutVc, ...(e ? Object.values(e) : [])].some((x) => VC_VENTE_ETAPES[0][1].test(String(x == null ? '' : x)))) return false;
   const envoi = e && e.sellerShipment != null ? String(e.sellerShipment).trim().toLowerCase() : '';
   return envoi === 'pending' || STATUT_ENVOI_ATTENDU.test(String(v.statutVc || '').trim());
 }
