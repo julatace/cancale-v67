@@ -237,7 +237,7 @@ const { chromium } = require("playwright"),
       // SANS chercher (aide ouverte d'emblée). Avant : repliée, il fallait la trouver.
       assert.notEqual(await aide.getAttribute("open"), null, "L’aide de confirmation est ouverte d’emblée");
       assert.equal(
-        await p.getByLabel(/Lien de confirmation reçu par e-?mail/).isVisible(),
+        await p.getByLabel(/^Code à 6 chiffres ou lien reçu par e-?mail$/).isVisible(),
         true,
         "Le champ du code se voit sans chercher",
       );
@@ -248,13 +248,13 @@ const { chromium } = require("playwright"),
       });
       await aide.locator("summary").click();
       assert.equal(
-        await p.getByLabel(/Lien de confirmation reçu par e-?mail/).isVisible(),
+        await p.getByLabel(/^Code à 6 chiffres ou lien reçu par e-?mail$/).isVisible(),
         false,
         "L’aide reste repliable",
       );
       await aide.locator("summary").click();
       assert.equal(
-        await p.getByLabel(/Lien de confirmation reçu par e-?mail/).isVisible(),
+        await p.getByLabel(/^Code à 6 chiffres ou lien reçu par e-?mail$/).isVisible(),
         true,
       );
       assert.equal(
