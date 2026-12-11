@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
+  { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.
   // (10 déc. après-midi — « des onglets pour chaque cas ; retour va avec litige ») la quatrième case, Achats et Ventes.
   { id: 'ventes-quatre-cases', date: '2026-12-10', titre: 'Ventes : en cours, terminées, annulées, retours', phrase: 'Une case par cas ; les retours et les litiges ensemble.', tab: 'ventes', pour: 'tous', mode: 'tous' },

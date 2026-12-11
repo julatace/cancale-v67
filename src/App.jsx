@@ -18696,7 +18696,9 @@ function ScreenHead({ icon, title, desc, right, principal, sous, phrase, date = 
   const Titre = React.useContext(DansEspacePlateforme) ? 'h2' : 'h1';
   // (20 nov., lot argent-natif) `titreCoque` : au téléphone, la COQUE pose le grand titre de l'écran (Argent) ; l'en-tête de
   // l'écran ne garde que ce qu'il porte dessous (la ligne comptes, le segmenté) — jamais deux titres « Argent ».
-  const ordiTete = Natif.useOrdinateur();
+  // (11 déc., « UN seuil cohérent ») le grand titre suit la COQUE (MQ_ORDINATEUR, iPad compris) : dans la coque de l'ordinateur
+  // personne d'autre ne le pose (Argent n'avait plus de titre entre 760 et 1023 px).
+  const ordiTete = useOrdinateur();
   if (titreCoque && !ordiTete) return sous || right ? (
     <div className="n-arg-tete" data-tete-coque="">
       {sous ? <div className="vrm-screen-head-sous" data-sous-titre="">{sous}</div> : null}
@@ -37128,7 +37130,9 @@ function AppCoeur() {
             recherche (touche « / ») et la place des filtres de site de l'écran. */}
         {/* (19 nov.) Un écran natif porte sa recherche dans sa liste : pas de barre du haut d'avant au-dessus de lui. */}
         {/* (20 nov.) Ventes en tableau : sa recherche est dans sa barre d'outils (une seule recherche) ; ⌘K garde le panneau ci-dessous. */}
-        {ordi && !troisVolets && tab !== 'ventes' && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab)}/>} poserSlot={setSlotBarre}/>}
+        {/* (11 déc., décision de Julien : la cloche dans l'île du titre, sur CHAQUE écran) Ventes reçoit la sienne, sans loupe
+            (sa recherche est dans sa barre d'outils) ; à l'ordinateur la barre flotte sur la ligne du titre (src/natif/finitions.css). */}
+        {ordi && !troisVolets && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab) || tab === 'ventes'}/>} poserSlot={setSlotBarre}/>}
         {/* (1er déc., recherche vocale) Le micro ({micLoupe}) est dans CE champ : c'est la seule recherche montée à l'ordinateur
             (`champRechercheOrdi` n'est rendu nulle part) — sans lui, Chrome ordinateur n'avait plus de recherche à la voix. */}
         {/* (19 nov., intégration) Trois volets (Ventes, Annonces natifs) : pas de barre du haut, mais la recherche (⌘K, « / »,
