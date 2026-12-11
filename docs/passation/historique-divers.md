@@ -3190,3 +3190,14 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 déplacée le 11 déc. (vestiaire-tout-11dec)
 
 - **11 déc. · N° sans suggestion** : l'app numérote seule, plus aucune invitation à écrire un N° (la carte du Stock montrait 11 vendus sur 44) ; ext. 5.602.0. `2026-12-11-numeros-sans-suggestion.md`. Geste : installer 5.602.0.
+### Ligne de §9 déplacée le 10 déc. soir (lot echelle-base-serveur, CLAUDE.md à 60 Ko)
+- **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
+
+### Ligne de §9 déplacée le 11 déc. (fusion de main dans echelle-base-serveur, CLAUDE.md à 60 Ko), telle quelle
+- **10 déc. · Extension magnifique (ext. 5.594.0, SERVIE)** : connexion d'une phrase + UN « Se connecter avec VRM » ; Accueil en un coup d'œil + « Ici, je peux » (ce site, cet appareil) ; robot des pages et bandeaux ; moins de texte partout ; **iPhone à part** (paquet Orion : barre d'origine, lecture seule, favoris/republication/impression « depuis l'ordinateur ») ; conversations/notifications rejouées. `2026-12-10-extension-magnifique.md`. Geste : installer la 5.594.0 (Chrome et Orion).
+
+### Ligne de §9 déplacée le 11 déc. (2ᵉ fusion de main dans echelle-base-serveur, CLAUDE.md à 60 Ko), telle quelle
+- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
+
+### Ligne de §9 raccourcie le 11 déc. (fusion de main dans echelle-base-serveur, CLAUDE.md à 60 Ko) — version longue, telle quelle
+- **10 déc. · Des milliers de vendeurs : base et serveur** : mesures du jour, ce qui casse en premier (Vercel Hobby au 1er client payant, serveur de base Micro vers 300–500 actifs, journal des écritures jamais purgé), RLS prouvée (transaction annulée), migration **060** (purge du journal) APPLIQUÉE le 10 déc. avec son accord, appelée chaque nuit ; test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : appliquer 057, Vercel Pro.
