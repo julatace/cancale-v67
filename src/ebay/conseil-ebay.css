@@ -32,8 +32,8 @@
 .ephv-compte { flex: none; font: 400 13px/18px var(--n-police, inherit); color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
 .ephv-ligne { margin: 0; font: 400 13px/18px var(--n-police, inherit); color: var(--n-v3-gris, var(--n-encre-2)); }
 .ephv-msg { color: var(--n-v3-encre, var(--n-encre)); font-weight: 600; }
-.ephv-grille { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.ephv-tuile { display: flex; flex-direction: column; width: 88px; }
+.ephv-grille { display: grid; grid-template-columns: repeat(auto-fill, 88px); gap: 8px; min-width: 0; }
+.ephv-tuile { display: flex; flex-direction: column; width: 88px; min-width: 0; }
 .ephv-vignette { position: relative; width: 88px; height: 88px; min-height: 44px; padding: 0; margin: 0; border: 2px solid transparent; border-radius: 12px;
   overflow: hidden; background: var(--n-carte, transparent); cursor: pointer; }
 .ephv-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -42,8 +42,8 @@
 .ephv-rang { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; font: 600 11px/16px var(--n-police, inherit);
   background: var(--n-v3-encre, var(--n-encre)); color: var(--n-v3-surface, var(--n-carte)); }
 .ephv-rond { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
-.ephv-fleches { display: flex; }
-.ephv-fleches button { flex: 1; height: 44px; padding: 0; border: 0; background: none; color: var(--n-v3-encre, var(--n-encre)); font: 700 20px/1 var(--n-police, inherit); cursor: pointer; }
+.ephv-fleches { display: flex; min-width: 0; }
+.ephv-fleches button { flex: 1 1 0; min-width: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--n-v3-encre, var(--n-encre)); font: 700 20px/1 var(--n-police, inherit); cursor: pointer; }
 .ephv-fleches button:disabled { opacity: .3; cursor: default; }
 .ephv-groupes { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; min-width: 0; }
 .ephv-groupe { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; min-height: 44px; padding: 4px; margin: 0;

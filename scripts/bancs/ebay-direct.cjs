@@ -47,6 +47,18 @@ srv.on('error', (e) => { console.log('KO  le port ' + PORT + ' est pris (' + e.c
 srv.listen(PORT);
 
 // `cas` : { pret, actif, panne, deux, implicite }
+const projette = (row, sel) => {
+  const out = {};
+  for (const part of sel.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const src = m[2], alias = m[1] || src.split(/->>|->/).pop();
+    if (src === 'id') { out[alias] = row.id; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    let v = row.data; for (const seg of src.replace(/^data(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[seg.replace(/^"|"$/g, '')];
+    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' ? String(v) : v);
+  }
+  return out;
+};
 async function ouvrir(b, vp, sombre, cas) {
   const ctx = await b.newContext({ viewport: vp, locale: 'fr-FR', ...(vp.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : {}), colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
@@ -68,6 +80,10 @@ async function ouvrir(b, vp, sombre, cas) {
     const eq = /id=eq\.([^&]*)/.exec(u);
     // La vraie forme : le registre est lu PROJETÉ (`select=comptes:data->comptes`, src/App.jsx lireRegistreEbayBrut).
     if (eq && /select=comptes:data->comptes/.test(u)) return j(ROWS.filter((r) => r.id === eq[1]).map((r) => ({ comptes: r.data.comptes })));
+    // (11 déc.) La VRAIE forme d'une lecture projetée (`select=orders:data->orders,complet:data->complet…`, lireEbayTous) :
+    // sans projection, `ligne.orders` n'existait pas et la commande servie n'était jamais lue (§6.3).
+    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    if (eq && sel && !/^(\*|data|id,data)(,|$)/.test(sel)) return j(ROWS.filter((r) => r.id === eq[1]).map((r) => projette(r, sel)));
     if (eq) return j(ROWS.filter((r) => r.id === eq[1]).map((r) => ({ ...r, updated_at: auj.toISOString() })));
     const inn = /id=in\.\(([^)]*)\)/.exec(u);
     if (inn) { const ids = inn[1].split(','); return j(ROWS.filter((r) => ids.includes(r.id)).map((r) => ({ ...r, updated_at: auj.toISOString() }))); }
@@ -148,6 +164,7 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       dit(envois.filter((x) => x.action === 'directlire').length >= 2, nom + ' : l\'état est RELU après le geste');
       dit(s.groupes[0].retrait === '2', nom + ' : la vente dit ce qu\'elle a fait partir (masquée sur Vinted, retirée de Leboncoin)', String(s.groupes[0].retrait));
       dit(s.argent !== null && s.argent !== 'aucune', nom + ' : une vente lue ⇒ jamais « Aucune vente eBay »', String(s.argent));
+      dit(s.argent === '82.90', nom + ' : la commande lue en entier ⇒ l’argent reçu (95 € − 12,10 € de frais = 82,90 €)', String(s.argent));
       dit(!s.teteColle, nom + ' : l\'en-tête « eBay relié » ne colle pas (rien ne passe dessous)');
       dit(s.actualiser === 1, nom + ' : UN seul « Actualiser » (le rond de l\'en-tête)', String(s.actualiser));
       dit(!s.parenthese, nom + ' : aucun « (1) » dans « En direct »');
@@ -155,6 +172,9 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       await pg.locator('[data-edirect]').first().scrollIntoViewIfNeeded();
       await pg.screenshot({ path: path.join(CAPT, nom + '-actif.png') });
       await pg.screenshot({ path: path.join(CAPT, nom + '-page.png'), fullPage: true });
+      await pg.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); });
+      await pg.waitForTimeout(300);
+      await pg.screenshot({ path: path.join(CAPT, nom + '-haut.png') });
       dit(!errs.length, nom + ' : aucune erreur de page', errs.slice(0, 2).join(' | '));
       await ctx.close();
     });

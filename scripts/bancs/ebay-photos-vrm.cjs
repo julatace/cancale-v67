@@ -77,6 +77,10 @@ const projette = (row, sel) => {
   }
   return out;
 };
+const ASPECTS_31 = [
+  { nom: 'Marque', requis: true, mode: 'FREE_TEXT', valeurs: ['Nike', 'Adidas'] },
+  { nom: 'Couleur', requis: true, mode: 'SELECTION_ONLY', valeurs: ['Noir', 'Blanc', 'Bleu'] },
+];
 async function ouvrir(b, vp, sombre) {
   const ctx = await b.newContext({ viewport: vp, locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
@@ -84,7 +88,7 @@ async function ouvrir(b, vp, sombre) {
   await pg.clock.setFixedTime(new Date(MAINTENANT));
   await pg.addInitScript(([fiches, sombre]) => { try {
     localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(fiches));
-    if (sombre) { localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_bascule_mineral_v1', '1'); } } catch (_) {} }, [FICHES, !!sombre]);
+    localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_bascule_mineral_v1', '1'); } catch (_) {} }, [FICHES, !!sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image'].includes(r.request().resourceType()) ? r.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : r.abort()));
   await pg.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
@@ -93,7 +97,7 @@ async function ouvrir(b, vp, sombre) {
     if (/select=owner/.test(u)) return j({ m: 1 }, 400);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
-    const forme = (r) => (sel && sel !== 'data,updated_at,cap:data->>capturedAt' && !/^id,data/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: new Date(MAINTENANT).toISOString(), cap: r.data && r.data.capturedAt });
+    const forme = (r) => (sel && sel !== 'data,updated_at,cap:data->>capturedAt' && !/^id,data(,|$)/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: new Date(MAINTENANT).toISOString(), cap: r.data && r.data.capturedAt });
     // La lecture d'un dossier ENTIER (src/studioPhoto.js lireStudioTout) : `or=(id.eq.X,id.like.X\_s*)`.
     const ou = /or=\(id\.eq\.([^,]*),id\.like\.([^)]*)\)/.exec(u);
     if (ou) { const re = new RegExp('^' + ou[2].replace(/\\_/g, '_').replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => r.id === ou[1] || re.test(r.id)).map(forme)); }
@@ -114,6 +118,7 @@ async function ouvrir(b, vp, sombre) {
     envois.push(JSON.parse(JSON.stringify(body)));
     if (body.action === 'status') return SC.nonRelie ? j({ ok: true, connected: false, comptes: [] })
       : j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_pro', principal: true, relie: true, type: 'pro', site: 'FR', siteLu: true, jeton: JETON(530) }, ...(SC.unSeul ? [] : [{ cle: 'bbbbbbbbbbbbbbbb', pseudo: 'vendeur_perso', principal: false, relie: true, type: 'particulier', site: 'FR', siteLu: true, jeton: JETON(10) }])] });
+    if (body.action === 'photo') return j({ ok: true, url: `https://i.ebayimg.com/images/g/banc${envois.filter((e) => e.action === 'photo').length}/s-l1600.jpg` });
     if (body.action === 'authurl') return j({ ok: false, error: 'banc : aucun départ vers eBay' });
     if (body.action === 'parametres') {
       if (body.q) return j({ ok: true, categories: [{ id: '15709', nom: 'Baskets', chemin: 'Mode › Chaussures homme' }, { id: '11450', nom: 'Vêtements', chemin: 'Mode' }], categoryId: null, aspects: null, conditions: null, compte: null });
