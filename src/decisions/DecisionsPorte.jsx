@@ -5,20 +5,21 @@
 //   · le journal du serveur (`/api/compte?mode=journal` : masquée sur Vinted, remise en vue, retrait eBay) — lu une fois à
 //     l'ouverture puis au retour sur l'app (10 min au plus souvent) ; une lecture ratée ⇒ ces familles se taisent ;
 //   · les N° réattribués (`vrm_numeros_journal`) et les pauses Leboncoin (`vrm_retraits_partout`), src/journalVrmPlus.js ;
-// puis trie (src/decisions/regle.js : 48 h, une fois, réglage) et ouvre UNE feuille (src/decisions/FeuilleDecisions.jsx,
-// chargée seulement s'il y a quelque chose à dire). Jamais par-dessus une autre feuille, jamais avant que le nuage soit là
-// (le mémo « déjà dit » est synchronisé), jamais en mode exemple, hors ligne ni base injoignable (`pret`, `silence`).
+// puis trie (src/decisions/regle.js : 48 h, une fois, réglage) et les DIT dans l'île du haut (src/natif/Ile.jsx, la file
+// src/natif/ile.js) : une île par groupe (src/decisions/textes.js `ilesDecisions`), à la suite, jamais par-dessus une feuille
+// (`attendre`). (11 déc., Julien refuse la feuille plein écran : « des petits pop-up en haut, comme les notifications d'iPhone »,
+// ceux qu'il adore, avec leur animation.) Jamais avant que le nuage soit là (le mémo « déjà dit » est synchronisé), jamais en
+// mode exemple, hors ligne ni base injoignable (`pret`, `silence`).
 import React from 'react';
-import { lazySur } from '../chargementSur.js';
 import { aDire, marquerDites, FAMILLES, CLE_DECISIONS_VUES, CLE_REGLAGE_DECISIONS } from './regle.js';
 import { departsConstates, abonnerDeparts, versionDeparts } from '../colisPartis/regle.js';
 import { evenementsColisPartis, evenementsNumeros, evenementsRetraitsPartout } from '../journalVrmPlus.js';
 import { ouvrirLigne, cleLigne } from '../ficheLigne.js';
+import { montrerIle } from '../natif/ile.js';
+import { ilesDecisions } from './textes.js';
 
-const FeuilleDecisions = lazySur(() => import('./FeuilleDecisions.jsx'));
 const DELAI_MS = 2500;
 const RELIRE_MS = 10 * 60 * 1000;
-const autreFeuille = () => { try { return !!document.querySelector('.n-feuille-couche[data-n-etat="ouverte"], .n-feuille-couche[data-n-etat="entree"], [data-conseil-bulle], .vrm-fs[open], [role="alertdialog"]'); } catch (_) { return false; } };
 const estObjet = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const cleN = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(\d)/, '$1$2');
 const photoDe = (p) => (typeof p === 'string' ? p : p && typeof p === 'object' ? String(p.url || p.full_size_url || '') : '');
@@ -40,6 +41,16 @@ export function quoiDecision(d, fiches) {
   return { num, titre: fiche ? String(fiche.title || '') : '', photo: fiche ? photoDe(fiche.photo) : '', item: c.item || '' };
 }
 
+// Ouvrir la vente (un colis) ou l'article (le reste) dans la fiche de l'app, par identité.
+function ouvrirDecision(d, quoi) {
+  const nums = quoi.num ? [quoi.num] : [];
+  const l = d.type === 'colis_parti' || d.type === 'colis_a_verifier'
+    ? { contexte: 'vente', site: 'vinted', tx: String((d.cle && d.cle.tx) || ''), nums, photo: quoi.photo, titre: quoi.titre }
+    : { contexte: 'annonce', site: d.site || 'vinted', item: quoi.item || '', nums, photo: quoi.photo, titre: quoi.titre };
+  const cle = cleLigne(l);
+  if (cle) setTimeout(() => { try { ouvrirLigne({ ...l, cle }); } catch (_) {} }, 320);
+}
+
 let _journal = { at: 0, ev: undefined, enVol: null };
 async function lireJournalServeur(lire) {
   if (_journal.enVol) return _journal.enVol;
@@ -54,7 +65,6 @@ export default function DecisionsPorte({ deps, pret = false, silence = false }) 
   const [journal, setJournal] = React.useState(undefined);      // undefined en cours · null pas su · [] lu
   const [retraits, setRetraits] = React.useState(undefined);
   const [tic, setTic] = React.useState(0);
-  const [dites, setDites] = React.useState(null);
   React.useEffect(() => {
     if (!pret) return undefined;
     let mort = false;
@@ -72,38 +82,24 @@ export default function DecisionsPorte({ deps, pret = false, silence = false }) 
     return [evenementsColisPartis(departsConstates()), journal, retraits, evenementsNumeros(nums)].flatMap((x) => (Array.isArray(x) ? x : []));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versionColis, journal, retraits, tic, deps]);
-  // Toutes les sources ont répondu (ou échoué) avant de parler : une feuille, pas trois à la suite. Le journal du serveur et
+  // Toutes les sources ont répondu (ou échoué) avant de parler : un groupe par famille, pas trois îles à la suite. Le journal du serveur et
   // les pauses Leboncoin sont lus ici ; les colis attendent la 1re publication de Colis (ou 60 s : un écran qui ne publie
   // pas ne fait taire ni les retraits ni les N°).
   const [patience, setPatience] = React.useState(false);
   React.useEffect(() => { if (!pret) return undefined; const t = setTimeout(() => setPatience(true), 60000); return () => clearTimeout(t); }, [pret]);
   const sourcesLues = journal !== undefined && retraits !== undefined && (versionColis > 0 || patience);
   React.useEffect(() => {
-    if (!pret || silence || dites || !sourcesLues || !evenements.length) return undefined;
-    let t = 0, n = 0;
-    const essayer = () => {
+    if (!pret || silence || !sourcesLues || !evenements.length) return undefined;
+    const t = setTimeout(() => {
       let vus = null; try { const v = deps.load(CLE_DECISIONS_VUES, {}); vus = estObjet(v) ? v : null; } catch (_) { vus = null; }
       const l = aDire(evenements, vus, deps.load(CLE_REGLAGE_DECISIONS, null));
       if (!l.length) return;
-      if (autreFeuille()) { if (n++ < 40) t = setTimeout(essayer, 3000); return; }
-      // Dite = rangée tout de suite (une feuille fermée de force ne revient pas ; vu ici, vu partout).
+      // Dite = rangée tout de suite (une île balayée ne revient pas ; vu ici, vu partout).
       try { deps.save(CLE_DECISIONS_VUES, marquerDites(vus, l)); } catch (_) {}
-      setDites(l);
-    };
-    t = setTimeout(essayer, DELAI_MS);
+      const fiches = (() => { try { return deps.load('vinted_annonce_numeros', {}) || {}; } catch (_) { return {}; } })();
+      for (const ile of ilesDecisions(l, (d) => quoiDecision(d, fiches), ouvrirDecision)) montrerIle(ile);
+    }, DELAI_MS);
     return () => clearTimeout(t);
-  }, [pret, silence, dites, sourcesLues, evenements, deps]);
-  if (!dites) return null;
-  const fiches = (() => { try { return deps.load('vinted_annonce_numeros', {}) || {}; } catch (_) { return {}; } })();
-  const fermer = () => setDites(null);
-  const ouvrir = (d, quoi) => {
-    setDites(null);
-    const nums = quoi.num ? [quoi.num] : [];
-    const l = d.type === 'colis_parti' || d.type === 'colis_a_verifier'
-      ? { contexte: 'vente', site: 'vinted', tx: String((d.cle && d.cle.tx) || ''), nums, photo: quoi.photo, titre: quoi.titre }
-      : { contexte: 'annonce', site: d.site || 'vinted', item: quoi.item || '', nums, photo: quoi.photo, titre: quoi.titre };
-    const cle = cleLigne(l);
-    if (cle) setTimeout(() => { try { ouvrirLigne({ ...l, cle }); } catch (_) {} }, 320);
-  };
-  return <React.Suspense fallback={null}><FeuilleDecisions dites={dites} quoiDe={(d) => quoiDecision(d, fiches)} onOuvrir={ouvrir} onFermer={fermer}/></React.Suspense>;
+  }, [pret, silence, sourcesLues, evenements, deps]);
+  return null;
 }

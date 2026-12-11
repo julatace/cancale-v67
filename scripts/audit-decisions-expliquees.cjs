@@ -31,6 +31,14 @@ if (process.argv.includes('--prouve')) {
     ['Colis ne publie plus les départs (la coque n’a rien à dire)', 'src/ecrans/Comptabilite.jsx', '      publierDepartsConstates(l);\n', ''],
     ['la porte chargée au démarrage (import statique)', 'src/App.jsx', "const DecisionsPorteParesseuse = lazySur(() => import('./decisions/DecisionsPorte.jsx'));", "import DecisionsPorteParesseuse from './decisions/DecisionsPorte.jsx';"],
     ['le journal ne montre plus les colis du pop-up', 'src/ecrans/Reglages.jsx', 'plus.emails, plus.colis, plus.retraits);', 'plus.emails);'],
+    // (11 déc., soir) Les îles du haut, à la place de la feuille.
+    ['île sans preuve (la ligne « pourquoi » perdue)', 'src/decisions/textes.js', 't1: titreDecision(d, quoi), t2: textePourquoi(d),', "t1: titreDecision(d, quoi), t2: '',"],
+    ['île redite (le mémo n’est plus posé quand elle part)', 'src/decisions/DecisionsPorte.jsx', 'try { deps.save(CLE_DECISIONS_VUES, marquerDites(vus, l)); } catch (_) {}', ''],
+    ['île groupée sans détail (plus rien au toucher)', 'src/decisions/textes.js', "detail: lignes.map((l) => ({", "detail0: lignes.map((l) => ({"],
+    ['le n° de suivi affiché d’emblée (plus caché derrière l’appui long)', 'src/natif/Ile.jsx', '{e.t3 && deplie ?', '{e.t3 ?'],
+    ['une confirmation à RISQUE convertie par erreur en île', 'src/App.jsx', 'if (V4_CONFIRMATION) return <Suspense', "if (V4_CONFIRMATION) { montrerIle({ t1: String(titre) }); close(true); return null; } if (false) return <Suspense"],
+    ['un autre pop-up d’information hors de l’île (ce que l’extension a capté)', 'src/capteNotif/CapteNotif.jsx', '    montrerIle({\n      cle: \'capte:\' + e.k', '    console.log({\n      cle: \'capte:\' + e.k'],
+    ['la feuille plein écran des décisions revient', 'src/decisions/DecisionsPorte.jsx', "import { montrerIle } from '../natif/ile.js';", "import { montrerIle } from '../natif/ile.js';\nimport { V4Dialogue } from '../natif/V4Dialogue.jsx';"],
   ];
   process.exit(prouver(__filename, MUT, R) ? 0 : 1);
 }
@@ -130,21 +138,40 @@ const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } c
   const compta = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
   const regl = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   const porte = sansCommentaires(lire('src/decisions/DecisionsPorte.jsx'));
-  const feuille = sansCommentaires(lire('src/decisions/FeuilleDecisions.jsx'));
+  const textes = sansCommentaires(lire('src/decisions/textes.js'));
+  const ile = sansCommentaires(lire('src/natif/Ile.jsx'));
+  const capte = sansCommentaires(lire('src/capteNotif/CapteNotif.jsx'));
+  const pop = sansCommentaires(lire('src/natif/PopEvenements.jsx'));
   dit(/const DecisionsPorteParesseuse = lazySur\(\(\) => import\('\.\/decisions\/DecisionsPorte\.jsx'\)\)/.test(app) && !/import DecisionsPorte/.test(app), 'A1 la porte arrive À LA DEMANDE (rien de plus au démarrage)');
   dit(/<DecisionsPorteParesseuse deps=\{DEPS_DECISIONS\}[\s\S]{0,200}pret=\{[^}]*nuagePret[^}]*!baseKO[^}]*!horsLigne[^}]*!exempleActif\(\)/.test(app), 'A2 montée dans la coque : après le nuage, jamais base injoignable, hors ligne ni exemple');
   dit(/'vrm_decisions_vues', 'vrm_decisions_pop'/.test(app.match(/const SYNC_KEYS = \[[\s\S]*?\];/) ? app.match(/const SYNC_KEYS = \[[\s\S]*?\];/)[0] : ''), 'A3 le mémo « déjà dit » et le réglage suivent le compte (SYNC_KEYS)');
   dit(/if \(hiddenSales\.has\(k\) \|\| !aExpedier\(o\)\) continue;\s*const r = partisVinted\.get\(k\);\s*if \(!r\) continue;/.test(compta) && /publierDepartsConstates\(l\)/.test(compta), 'A4 Colis publie chaque vente « à expédier » qui a une raison de départ (la règle unique, jamais une absence)');
-  dit(/lazySur\(\(\) => import\('\.\/FeuilleDecisions\.jsx'\)\)/.test(porte) && /autreFeuille\(\)/.test(porte) && /deps\.save\(CLE_DECISIONS_VUES, marquerDites\(vus, l\)\)/.test(porte), 'A5 la feuille : chargée s’il y a quelque chose à dire, jamais par-dessus une autre, rangée « dite » dès l’ouverture');
-  dit(/<V4Dialogue ouverte/.test(feuille) && !/secondaire=/.test(feuille) && /data-dec-geste=\{colis \? 'pas-parti' : 'voir'\}/.test(feuille), 'A6 pas une confirmation : un seul bouton « OK » ; « Pas parti ? » sur un colis, « Voir » ailleurs (aucun geste de dépôt)');
-  dit(/aria-expanded=\{vu\}/.test(feuille) && /colis && vu && d\.suivi/.test(feuille), 'A7 le n° de suivi est caché derrière la ligne, montré au toucher');
-  dit(/id:'decisions', type:'switch'/.test(regl) && /data-reglage-decisions/.test(regl), 'A8 Réglages → Notifications : « Me dire ce que VRM décide »');
-  dit(/fusionnerJournal\(etat\.evenements, plus\.factures, plus\.numeros, plus\.emails, plus\.colis, plus\.retraits\)/.test(regl), 'A9 le journal montre les colis et les pauses Leboncoin (ce que dit le pop-up est au journal)');
-  dit(!/Je d[ée]pose|Pr[ée]parer mes colis|Emballer/.test(feuille + porte), 'A10 aucun geste de dépôt remis (§3 « Gestes d’envoi »)');
+  dit(/deps\.save\(CLE_DECISIONS_VUES, marquerDites\(vus, l\)\)/.test(porte) && /for \(const ile of ilesDecisions\([\s\S]{0,80}\)\) montrerIle\(ile\)/.test(porte), 'A5 les décisions passent par L’ÎLE du haut (la file partagée), rangées « dites » dès qu’elles y entrent');
+  dit(!/V4Dialogue|Feuille\b|<Feuille|FeuilleDecisions|createPortal/.test(porte + textes) && !fs.existsSync(path.join(R, 'src/decisions/FeuilleDecisions.jsx')), 'A6 plus de feuille plein écran des décisions (Julien, 11 déc. : « des petits pop-up en haut »)');
+  dit(/attendre: true/.test(textes) && /t2: textePourquoi\(d\)/.test(textes) && /data-dec-geste': 'pas-parti'/.test(textes), 'A7 chaque île : sa preuve dessous, « Pas parti ? » discret sur un colis, jamais par-dessus une feuille');
+  dit(/\{e\.t3 && deplie \?/.test(ile) && /LONG_MS/.test(ile) && /detail\.map\(\(l\) => <LigneDetail/.test(ile), 'A8 l’île : n° de suivi caché (appui long), groupe déplié au toucher, une ligne par décision');
+  dit(/montrerIle\(\{\s*cle: 'capte:'/.test(capte) && /montrerIle\(Object\.assign/.test(pop) && !/createPortal|<Feuille/.test(capte + pop), 'A9 les autres pop-up d’information (capté, événements) passent par la MÊME île');
+  const conf = (app.match(/if \(V4_CONFIRMATION\) return[\s\S]{0,400}/) || [''])[0];
+  dit(/^if \(V4_CONFIRMATION\) return <Suspense fallback=\{null\}><V4DialogueDiff ouverte/.test(conf) && !/montrerIle/.test(conf), 'A10 les confirmations à risque RESTENT des confirmations (jamais une île)');
+  dit(/id:'decisions', type:'switch'/.test(regl) && /data-reglage-decisions/.test(regl), 'A11 Réglages → Notifications : « Me dire ce que VRM décide »');
+  dit(/fusionnerJournal\(etat\.evenements, plus\.factures, plus\.numeros, plus\.emails, plus\.colis, plus\.retraits\)/.test(regl), 'A12 le journal montre les colis et les pauses Leboncoin (ce que dit l’île est au journal)');
+  dit(!/Je d[ée]pose|Pr[ée]parer mes colis|Emballer/.test(textes + porte), 'A13 aucun geste de dépôt remis (§3 « Gestes d’envoi »)');
   const fr = lire('src/i18n/langues/fr/decisions.js');
-  const cles = [...new Set([...(feuille + porte).matchAll(/tr\('(dec\.[a-zA-Z_.]+)'/g)].map((m) => m[1]))];
+  const cles = [...new Set([...(textes + porte).matchAll(/tr\('(dec\.[a-zA-Z_.]+)'/g)].map((m) => m[1]))];
   const manquent = cles.filter((k) => !fr.includes(`"${k}"`) && !/\.$/.test(k));
-  dit(!manquent.length, 'A11 chaque texte de la feuille a sa clé française', manquent.join(', '));
+  dit(!manquent.length, 'A14 chaque texte des îles a sa clé française', manquent.join(', '));
+  // Le contenu des îles, exécuté (textes.js, pur).
+  try {
+    const T2 = await import('file://' + path.join(R, 'src/decisions/textes.js'));
+    const Tm = Date.now();
+    const d1 = [{ type: 'colis_parti', cleDecision: 'colis:1:p', famille: 'colis', at: Tm, cle: { tx: '1' }, depart: { cle: 'suivi', carrier: 'chronopost', heure: true, at: Tm }, suivi: 'XW1' }];
+    const un = T2.ilesDecisions(d1, () => ({ num: '301', titre: 'Article', photo: '' }), () => {});
+    dit(un.length === 1 && un[0].t1 && un[0].t2 && un[0].t3 && !un[0].detail && un[0].actions.length === 1 && un[0].attendre === true, 'B1 une décision seule ⇒ UNE île : titre, preuve, n° caché, « Pas parti ? »');
+    const d3 = [0, 1, 2].map((i) => ({ type: 'colis_parti', cleDecision: `colis:${i}:p`, famille: 'colis', at: Tm, cle: { tx: String(i) }, depart: { cle: 'vinted', etat: '310' } }));
+    const gr = T2.ilesDecisions([...d3, { type: 'annonce_masquee', cleDecision: 'm', famille: 'retraits', at: Tm, cle: { item: '5' } }], (d) => ({ num: String(300 + Number((d.cle || {}).tx || 9)) }), () => {});
+    dit(gr.length === 2 && gr[0].detail && gr[0].detail.length === 3 && gr[0].detail.every((l) => l.t2 && l.ouvrir) && !gr[1].detail, 'B2 trois colis ensemble ⇒ UNE île groupée (détail au toucher, chaque ligne sa preuve) ; une autre famille ⇒ sa propre île', JSON.stringify(gr.map((x) => [x.cle, (x.detail || []).length])));
+    dit(gr.every((x) => (x.actions || []).every((a) => /pasParti|Pas parti/.test(a.libelle))) && !gr.some((x) => x.secondaire || x.confirmer), 'B3 aucune île ne demande de confirmation');
+  } catch (e) { dit(false, 'textes.js s’exécute', e && e.message); }
   console.log(`\n${ko ? '❌' : '✅'} decisions-expliquees : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();
