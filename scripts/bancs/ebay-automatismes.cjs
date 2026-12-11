@@ -109,7 +109,7 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       await pg.waitForTimeout(600);
       const s = await lirePage(pg);
       dit(s.etat === 'pret' && !s.mort, nom + ' : la page est rendue', JSON.stringify(s));
-      dit(s.moteurs.length === 4 && s.moteurs.every(([, a]) => a === '0'), nom + ' : les quatre moteurs sont ÉTEINTS par défaut', JSON.stringify(s.moteurs));
+      dit(s.moteurs.length === 5 && s.moteurs.every(([, a]) => a === '0'), nom + ' : les cinq moteurs sont ÉTEINTS par défaut (9 déc. : + Vinted vers eBay)', JSON.stringify(s.moteurs));
       dit(s.plancher === 'ok' && s.annonces === 3 && s.journal === 3, nom + ' : plancher dit, 3 annonces (N° et plancher), journal', JSON.stringify(s));
       dit(s.sw <= s.cw + 1, nom + ' : aucun débordement horizontal', s.sw + ' > ' + s.cw);
       await pg.screenshot({ path: path.join(CAPT, nom + '-haut.png'), fullPage: false });
