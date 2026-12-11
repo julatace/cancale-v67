@@ -399,6 +399,7 @@ import { trouverParScan, candidatsRetrait } from "../scanColis.js";
 import { suiteAchatScan, numerosDeLAchat, numerosVendus } from '../scanAchatSuite.js';
 import { chercherCodeDansEtiquettes } from "../etiquettesScan.js";
 // ⟦← App.jsx #66⟧
+import { entreeEnvoiQr, CLE_ENVOIS_QR, classerEnvoi } from "../envoiDepot.js";   // (9 déc., envois sans impression)
 import { ligneLotAutre, cochesParDefaut, selectionImprimable, texteSansBordereau, resumeLot, nombreAImprimer, libelleImprimer, texteExclus } from "../lotSelection.js";
 // (15 nov., maquettes validées) Ventes « Verre dépoli » : les règles (src/ventesVerre.js) et l'habit (src/ventes/VentesVerre.jsx).
 import { cochesEffectives, basculerCoche, memeQueDefaut, emplacementDe as emplacementVente, etapesRoute, etapesFicheVente, cleRecherche, contientRecherche } from "../ventesVerre.js";
@@ -15070,13 +15071,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const v = { prets: aPoster.filter(e => e.pret).length, aImprimer: bordereauxAImprimer(lignesLot()).length, total: aPoster.length, at: Date.now() };
       // (14 nov., Studio bleu clair) + `lot` : ce que « Tout imprimer (N) » ferait partir (`resumeLot`, le MÊME compte que
       // le bouton de Ventes) — le plein « Imprimer N » du disque de la barre du bas dit ce nombre-là, jamais un autre.
-      try { const r = resumeLot(lignesLotTous()); if (r && Number.isFinite(r.partent)) v.lot = r.partent; } catch (_) {}
+      // (9 déc., envois sans impression) + `qr` : les envois au QR (rien à imprimer), et LEUR liste (`vrm_envois_qr`,
+      // src/envoiDepot.js `entreeEnvoiQr`) pour Aujourd'hui et le dépôt hors ligne — publiée complète ou pas du tout.
+      let qrL = null;
+      try { const Lt = lignesLotTous(); const r = resumeLot(Lt); if (r && Number.isFinite(r.partent)) { v.lot = r.partent; v.qr = r.qr || 0; qrL = Lt.filter((l) => l && l.envoi === 'qr').map(entreeEnvoiQr).filter(Boolean); } } catch (_) { qrL = null; }
       const avant = load('vrm_colis_prets', null);
       // (9 déc., capture de Julien : Aujourd'hui v4 « Aucun bordereau à imprimer » alors que Ventes en avait de prêts) Et une fois
       // l'heure même sans changement, comme `vrm_colis_aposter` : Aujourd'hui ne croit qu'une publication de moins de 12 h
       // (`publicationColisFraiche`) — un nombre stable gardait la date de sa première écriture et passait pour périmé.
       const vieille = !avant || !Number.isFinite(Number(avant.at)) || Date.now() - Number(avant.at) > 3600000;
-      if (vieille || avant.prets !== v.prets || avant.aImprimer !== v.aImprimer || avant.total !== v.total || avant.lot !== v.lot) save('vrm_colis_prets', v);
+      if (vieille || avant.prets !== v.prets || avant.aImprimer !== v.aImprimer || avant.total !== v.total || avant.lot !== v.lot || avant.qr !== v.qr) save('vrm_colis_prets', v);
+      if (qrL) { const a = load(CLE_ENVOIS_QR, null); const nv = { at: Date.now(), envois: qrL };
+        if (!a || JSON.stringify(a.envois) !== JSON.stringify(qrL)) save(CLE_ENVOIS_QR, nv); }
     } catch (_) {}
   /* eslint-disable-next-line */ }, [sub, labelsPrets, sales.items, emailBords, labelsCaptes, numeros, bordsPrinted, shipDone]);
   // Identité certaine des ventes (transaction → annonce). Une seule lecture, en
@@ -20681,7 +20687,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     ranges.forEach((x, i) => {
       if (!x.__autre) return;
       const extra = x.__autre === 'lbc' ? { photo: photoArticle(x.o || {}) } : x.__autre === 'eb' ? { num: x.x && x.x.ordre ? (numLigneEbay(x.x.ordre, (x.x.ordre.lineItems || [])[0]) || '') : '', photo: x.x && x.x.ordre ? photoCommande(x.x.ordre) : null } : {};
-      const l = ligneLotAutre({ ...x, ...extra }, i, { imprimesVc, lbcPdf, numLbc });
+      const l = ligneLotAutre({ ...x, ...extra }, i, { imprimesVc, lbcPdf, numLbc, classer: classerEnvoi });   // (9 déc.) PDF · QR · pas su
       if (l) L.push(l);
     });
     return ordonnerLot(L, ordre, (l) => l.trNom);
@@ -25822,6 +25828,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               pretsSu={!lu(xE) ? (xE && xE.pasSu ? false : undefined) : nE === 0 || xE.t.pretsSu !== false || nPrets > 0}
               allerBordereaux={onNav ? () => onNav(xE && xE.tab ? xE.tab : 'cat_ventes') : null}
               onScanner={() => ouvrirRetrouver('journee')}
+              // (9 déc., envois sans impression) Les envois au QR publiés par Colis (`vrm_envois_qr`, src/envoiDepot.js), frais seulement.
+              envoisQr={baseKO ? null : (() => { const a = load(CLE_ENVOIS_QR, null); return a && Array.isArray(a.envois) && a.envois.length && publicationColisFraiche(a) ? a.envois : null; })()}
               // (27 nov., lot scan-ce-matin) « CE MATIN » : la liste ordonnée de Julien. Chaque nombre vient de SON propriétaire
               // (aucun recompté ici) : la case « Messages » (`xM`), les bordereaux PRÊTS d'« À envoyer » (`nPrets`, le même que
               // « Imprimer »), « À retirer » (`vrm_colis_retirer`, `xR`) et l'heure où ferme le point (ses horaires lus),
@@ -31210,6 +31218,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),
                         format: formatLot, autres: resLot.autres, aPreparer: (nEnv || 0) > 0, aEmballer: nPrets > 0,
+                        // (9 déc., envois sans impression) Les envois au QR (src/envoiDepot.js) : la ligne « À présenter au dépôt · QR ».
+                        qr: Ltous.filter((l) => l && l.envoi === 'qr').map(entreeEnvoiQr).filter(Boolean),
                         // (24 nov., main-vert — règle du 17 nov., chasse-bugs) « Choisir » NOMME ce qui ne part pas (« N°43 attend son
                         // bordereau ») : les colis Vinted de la liste sans ligne de lot (aucun bordereau reçu), puis les exclus du lot —
                         // comme le pied d'avant (`vvHorsLotRef`), que l'écran natif ne calculait plus.

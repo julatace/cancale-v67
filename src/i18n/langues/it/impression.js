@@ -71,4 +71,15 @@ export default {
   "impr.retour.titreBouton": {"one": "+ {n} etichetta di reso (un acquisto che rispedisci), timbrata RESO", "other": "+ {n} etichette di reso (acquisti che rispedisci), timbrate RESO"},
   "impr.raison.retourSansPdf": "etichetta di reso non ancora arrivata: apri l’e-mail di Vinted",
   "impr.raison.retourIllisible": "PDF del reso illeggibile: aprilo dall’e-mail di Vinted",
+  // (9 déc., envois sans impression) src/envoiDepot.js, src/natif/GuichetDepot.jsx
+  "impr.exclu.qr": "{nom}: QR al deposito",
+  "envoiQr.rien": {"one": "{n} spedizione con QR, niente da stampare", "other": "{n} spedizioni con QR, niente da stampare"},
+  "envoiQr.aussi": {"one": "+ {n} spedizione con QR", "other": "+ {n} spedizioni con QR"},
+  "envoiQr.ligne": "Da mostrare al deposito · QR",
+  "envoiQr.montrer": "Mostra il QR",
+  "envoiQr.titre": "Al deposito",
+  "envoiQr.alt": "QR di deposito · {titre}",
+  "envoiQr.horsLigne": "Offline · QR salvati qui",
+  "envoiQr.qrKo": "QR non salvato offline: apri Leboncoin.",
+  "envoiQr.limite": "Entro il {date}",
 };

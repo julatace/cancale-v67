@@ -71,4 +71,15 @@ export default {
   "impr.retour.titreBouton": {"one": "+ {n} return label (a purchase you send back), stamped RETURN", "other": "+ {n} return labels (purchases you send back), stamped RETURN"},
   "impr.raison.retourSansPdf": "return label not here yet: open Vinted’s e-mail",
   "impr.raison.retourIllisible": "return PDF unreadable: open it from Vinted’s e-mail",
+  // (9 déc., envois sans impression) src/envoiDepot.js, src/natif/GuichetDepot.jsx
+  "impr.exclu.qr": "{nom}: QR at drop-off",
+  "envoiQr.rien": {"one": "{n} QR drop-off, nothing to print", "other": "{n} QR drop-offs, nothing to print"},
+  "envoiQr.aussi": {"one": "+ {n} QR drop-off", "other": "+ {n} QR drop-offs"},
+  "envoiQr.ligne": "Show at drop-off · QR",
+  "envoiQr.montrer": "Show the QR",
+  "envoiQr.titre": "At drop-off",
+  "envoiQr.alt": "Drop-off QR · {titre}",
+  "envoiQr.horsLigne": "Offline · QR codes kept here",
+  "envoiQr.qrKo": "QR not kept offline: open Leboncoin.",
+  "envoiQr.limite": "Before {date}",
 };
