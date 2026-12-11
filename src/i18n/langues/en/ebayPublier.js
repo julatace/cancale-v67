@@ -5,7 +5,7 @@ export default {
   "epubl.liv.mode": "Shipping mode",
   "epubl.liv.mode.geree": "Managed by eBay",
   "epubl.liv.mode.politique": "My eBay policies",
-  "epubl.liv.acheteur.geree": "The buyer picks shipping and pays for it.",
+  "epubl.liv.acheteur.geree": "The buyer picks eBay shipping and pays for it.",
   "epubl.liv.acheteur.politique": "The buyer chooses: {services}",
   "epubl.liv.acheteur.politiqueVide": "The buyer sees your rule “{nom}”.",
   "epubl.liv.acheteur.etranger.oui": "Ships abroad: yes",
