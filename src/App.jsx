@@ -1048,7 +1048,7 @@ import { poserOutilsAccueil } from "./accueilReste/deps.js";
 const VisiteEcranHote = aLaDemandeDiscret(() => import("./accueilReste/AccueilReste.jsx").then((m) => ({ default: m.VisiteEcranHote })));
 // ⟦→ ecrans/Comptabilite.jsx #51⟧
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from "./republieTelephone.js";
-import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, marquerEcrit, aEcrireNouveaux, listeNumeros, demandesNumero, propositionNumero, modeNumerotation } from "./numerosNouvelles.js";
+import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, marquerEcrit, listeNumeros, demandesNumero, modeNumerotation } from "./numerosNouvelles.js";
 // ⟦→ ecrans/Comptabilite.jsx #52⟧
 import { CLE_AIDES } from "./accueilReste/aides.js";
 import { CLE_APPEL } from "./accueilReste/appelBienvenue.js";
@@ -5120,41 +5120,9 @@ function ConfirmHost() {
   );
 }
 
-// (15 nov., src/numerosNouvelles.js) « NOUVEAUX N° À ÉCRIRE SUR TES CARTONS » : la feuille ouverte
-// par Ma journée (mode « VRM numérote »). Une ligne par article (photo, N° gravé, titre) et SON
-// « C'est écrit » ; « Tout est écrit » en bas. L'écriture est celle de l'appelant (`onEcrit(ids)` :
-// la marque `nouveau.ecrit` seule, jamais le N°) ; la ligne écrite sort de la feuille.
-let _nnListener = null;
-// ⟦→ ecrans/Comptabilite.jsx #124⟧
-function NouveauxNumerosHost() {
-  const [q, setQ] = React.useState(null);
-  React.useEffect(() => { _nnListener = setQ; return () => { if (_nnListener === setQ) _nnListener = null; }; }, []);
-  if (!q || !Array.isArray(q.lignes)) return null;
-  const fermer = () => setQ(null);
-  const ecrire = (ids) => { try { q.onEcrit(ids); } catch (_) {} const reste = q.lignes.filter((l) => !ids.includes(l.id)); setQ(reste.length ? { ...q, lignes: reste } : null); };
-  return createPortal(
-    <SheetShell onClose={fermer} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={tr('nn.feuille.titre')}>
-      <div data-nn-feuille={q.lignes.length}>
-        <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:'-0.02em',lineHeight:1.35}}>{tr('nn.feuille.titre')}</div>
-        <div style={{fontSize:13,color:C.muted,marginTop:6,lineHeight:1.5}}>{tr(`nn.feuille.sous.${q.vend === 'sneakers' ? 'sneakers' : 'autre'}`)}</div>
-        <div style={{marginTop:12,display:'flex',flexDirection:'column',maxHeight:'52vh',overflowY:'auto'}}>
-          {q.lignes.map((l) => (
-            <div key={l.id} data-nn-ligne={l.id} data-nn-num={l.numero} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderTop:`1px solid ${C.border}`}}>
-              {l.photo ? <PhotoVinted src={l.photo} alt="" loading="lazy" style={{width:44,height:44,borderRadius:12,objectFit:'cover',flexShrink:0}}/> : <PhotoVide taille={44} rayon={12}/>}
-              <span style={{flexShrink:0}}><Numero n={l.numero}/></span>
-              <span style={{flex:1,minWidth:0,fontSize:13,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{l.titre || '—'}</span>
-              <button type="button" className="sb-touche" data-nn-ecrit={l.id} onClick={() => ecrire([l.id])} style={{flexShrink:0,minHeight:44}}>{tr('nn.feuille.cestEcrit')}</button>
-            </div>
-          ))}
-        </div>
-        <div style={{display:'flex',gap:9,marginTop:12}}>
-          <Bouton variante="discret" onClick={fermer} style={{flex:1}}>{tr('nn.feuille.fermer')}</Bouton>
-          {q.lignes.length > 1 ? <Bouton variante="primaire" data-nn-tout="" onClick={() => ecrire(q.lignes.map((l) => l.id))} style={{flex:2}}>{tr('nn.feuille.toutEcrit')}</Bouton> : null}
-        </div>
-      </div>
-    </SheetShell>, document.body
-  );
-}
+// (11 déc., décision de Julien : « les numéros existent toujours bien sûr mais pas la suggestion de les écrire ») La feuille
+// « Nouveaux N° à écrire sur tes cartons » (`NouveauxNumerosHost`, « C'est écrit ») est RETIRÉE. Ne pas la remettre.
+let _nnListener = null;   // gardé pour l'export (plus aucun écran ne l'ouvre)
 
 // (15 nov., src/republieTelephone.js) « REPUBLIÉE DANS L'APP VINTED ? » : la feuille ouverte par Ma journée.
 // Une proposition à la fois (« 1 sur 3 ») : AVANT (la paire numérotée qui vient de disparaître, son N° gravé)
@@ -15118,16 +15086,8 @@ const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
     const remplacees = new Set();
     for (const f of Object.values(fiches)) { if (f && f.recreeDe != null && cles.has(cleNum(f.numero))) { const a = fiches[String(f.recreeDe)]; if (a && cleNum(a.numero) === cleNum(f.numero)) remplacees.add(String(f.recreeDe)); } }
     const vivantes = Object.entries(fiches).filter(([id]) => !remplacees.has(String(id))).map(([, f]) => f);
-    const pasEcrit = vivantes.filter((f) => f && cles.has(cleNum(f.numero)) && reattribueAEcrire(f));
-    if (pasEcrit.length) {
-      if (sonde) { sonde.demande = true; return false; }
-      const ok = await askConfirm({
-        title: `As-tu écrit le N°${pasEcrit[0].numero} là où l’article est rangé ?`,
-        desc: `${pasEcrit.slice(0, 3).map((f) => `N°${f.reattribue.de} → N°${f.numero} · ${f.title || 'un article'}`).join('\n')}\n\n${pasEcrit.every((f) => f.reattribue.main) ? 'Tu as changé ce numéro' : pasEcrit.some((f) => f.reattribue.main) ? 'Ces numéros ont changé (à la main ou doublon réglé)' : 'Cet article a reçu un numéro neuf (doublon réglé)'}. Là où il est rangé (carton, étagère, bac…), c'est peut-être encore l'ancien qui est écrit.`,
-        ok: 'Oui, c\'est écrit', cancel: 'Annuler',
-      });
-      if (!ok) return false;
-    }
+    // (11 déc., décision de Julien) Plus de question « As-tu écrit le N° … là où l’article est rangé ? » avant d'imprimer : un N°
+    // changé (doublon réglé) ne fait plus écrire quoi que ce soit. Restent les deux garde-fous : deux fiches au même N°, « à vérifier ».
     const doute = vivantes.filter((f) => f && cles.has(cleNum(f.numero)) && ficheAVerifier(f));
     if (!doute.length) return true;
     if (sonde) { sonde.demande = true; return false; }
@@ -15436,93 +15396,15 @@ function TitreDocument({ tab }) {
   }, [tab]);
   return null;
 }
-// (28 nov., boutons-donnees — Julien : « la carte des numéros, je ne comprends pas ce qu'il faut faire ») LES CARTONS À (RE)NUMÉROTER.
-// Une carte, la MÊME sur Aujourd'hui et dans Stock : un titre qui dit l'action (« 3 cartons à renuméroter »), UNE RANGÉE PAR
-// ARTICLE (sa photo, son titre, « Écris N° 271 sur le carton », l'ancien N° barré quand il y en a un, la raison en deux mots),
-// « C'est fait » par rangée et « Tout est fait ». Deux sources, aucune règle neuve (§5) :
-//   · les N° NEUFS donnés par VRM (`vrm_numeros_a_ecrire`, synchronisée) — « C'est fait » retire la ligne de cette liste ;
-//   · les N° CHANGÉS (doublon réglé, changé à la main, ancien N° archivé : `reattribueAEcrire` sur la fiche) — « C'est fait »
-//     pose `reattribue.ecrit` + `cartonVerifie` (le geste « C'est écrit » d'Annonces, annulable), jamais le N° lui-même.
-// La liste reste jusqu'à ces touchers ; rien ne change un numéro ici.
-// (1er déc., Julien : « il y a presque que des articles vendus ») Seuls les N° d'articles ENCORE CHEZ LUI sont montrés : la liste des
-// paires présentes publiée par Annonces (`numsPresents` : annonce présente, vente pas encore partie, retour remis en stock — §11).
-// Un article vendu et parti n'a plus de carton à numéroter. `presents` null (liste jamais publiée ⇒ « pas su ») : rien n'est caché.
-// Rien n'est effacé : la ligne revient si l'article revient (retour).
-const lignesNumerosAEcrire = (d, fiches, presents = null) => {
-  const L = []; const vus = new Set();
-  for (const [id, f] of Object.entries(fiches || {})) {
-    if (!reattribueAEcrire(f)) continue;
-    L.push({ cle: 'r:' + id, id: String(id), numero: String(f.numero), ancien: String(f.reattribue.de || ''), raison: f.reattribue.main ? 'main' : f.reattribue.archive ? 'archive' : 'doublon',
-      titre: String(f.title || ''), photo: f.photo || '', sorte: 'change' });
-    vus.add(cleNum(f.numero));
-  }
-  for (const x of (d && Array.isArray(d.items) ? d.items : [])) {
-    if (!x || !String(x.numero || '').trim() || vus.has(cleNum(x.numero))) continue;
-    const f = x.id != null ? (fiches || {})[String(x.id)] || null : null;
-    L.push({ cle: 'n:' + x.numero, id: x.id != null ? String(x.id) : '', numero: String(x.numero), ancien: '', raison: 'neuf', titre: String((f && f.title) || ''), photo: (f && f.photo) || '', sorte: 'neuf' });
-  }
-  return presents instanceof Set ? L.filter((l) => presents.has(cleNum(l.numero))) : L;
-};
-function useNumerosAEcrire() {
-  const lire = () => ({ d: load(CLE_A_ECRIRE, null), fiches: load('vinted_annonce_numeros', {}) || {} });
-  const [st, setSt] = React.useState(lire);
-  React.useEffect(() => { const f = () => setSt(lire()); window.addEventListener('vrm:save', f); window.addEventListener('storage', f); const off = onCloudReady(f);
-    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', f); if (typeof off === 'function') off(); }; }, []);
-  const lignes = lignesNumerosAEcrire(st.d, st.fiches, numsPresents());
-  const fait = (ls) => {
-    const neufs = new Set(ls.filter((l) => l.sorte === 'neuf').map((l) => cleNum(l.numero)));
-    if (neufs.size) { const d = load(CLE_A_ECRIRE, null); const items = d && Array.isArray(d.items) ? d.items : []; save(CLE_A_ECRIRE, { v: 1, items: items.filter((x) => !neufs.has(cleNum(x && x.numero))) }); }
-    const ch = ls.filter((l) => l.sorte === 'change' && l.id);
-    if (ch.length) {
-      const fiches = load('vinted_annonce_numeros', {}) || {}; const at = new Date().toISOString();
-      const ops = ch.map((l) => { const f = fiches[l.id] || {}; return f.reattribue ? { k: 'vinted_annonce_numeros', type: 'champs', id: l.id, apres: { reattribue: { ...f.reattribue, ecrit: at }, cartonVerifie: at }, avant: { reattribue: f.reattribue, cartonVerifie: f.cartonVerifie } } : null; }).filter(Boolean);
-      if (ops.length) gesteVrm(ops.length === 1 ? tr('bd.ne.faitUn', { n: ch[0].numero }) : tr('bd.ne.faitN', { n: ops.length }), ops, {}, () => { try { window.dispatchEvent(new Event('vrm:save')); } catch (_) {} });
-    }
-    setSt(lire());
-  };
-  return { lignes, fait, pret: isCloudReady() };
-}
-function RangeeNumeroAEcrire({ l, onFait }) {
-  const raison = tr('bd.ne.r.' + l.raison);
-  return (
-    <Natif.Rangee vignette={<Natif.Vignette src={l.photo || ''} taille={48} icone={<Icon name="tag" size={20}/>}/>}
-      titre={<span className="n-ne-geste">{tr('bd.ne.ecris', { n: l.numero })}</span>} lignes={2}
-      sousTitre={<span className="n-ne-sous">{l.ancien ? <><s className="n-ne-ancien" aria-label={tr('bd.ne.ancienAria', { n: l.ancien })}>{'N° ' + l.ancien}</s> · </> : null}<span className="n-ne-article">{l.titre || tr('bd.ne.sansTitre')}</span><span className="n-ne-raison"> · {raison}</span></span>}
-      fin={<Natif.Bouton variante="teinte" taille="compact" ajuste icone={<Icon name="check" size={16}/>} onClick={() => onFait([l])} attrs={{ 'data-numeros-fait': l.numero, 'aria-label': tr('bd.ne.faitAria', { n: l.numero }) }}>{tr('bd.ne.fait')}</Natif.Bouton>}
-      attrs={{ 'data-numero-a-ecrire': l.numero, 'data-numero-ancien': l.ancien || undefined, 'data-numero-raison': l.raison }}/>
-  );
-}
-const MAX_NE = 5;
-function ListeNumerosAEcrire({ lignes, fait, ouvert, setOuvert, ou }) {
-  const montres = ouvert ? lignes : lignes.slice(0, MAX_NE);
-  return (<>
-    {montres.map((l) => <RangeeNumeroAEcrire key={l.cle} l={l} onFait={fait}/>)}
-    {lignes.length > MAX_NE ? <Natif.Rangee titre={ouvert ? tr('bd.ne.moins') : tr('bd.ne.plus', { n: lignes.length - MAX_NE })} fin="chevron" onClick={() => setOuvert(!ouvert)}
-      attrs={{ 'data-numeros-voir': ouvert ? '1' : '0', 'aria-expanded': ouvert ? 'true' : 'false' }}/> : null}
-    {lignes.length > 1 ? <Natif.Actions elements={[{ cle: 'ecrit', icone: <Icon name="check" size={18}/>, libelle: tr('bd.ne.tout'), onClick: () => fait(lignes), attrs: { 'data-numeros-ecrits': ou } }]}/> : null}
-  </>);
-}
-const titreNumerosAEcrire = (lignes) => tr(lignes.every((l) => l.sorte === 'change') ? 'bd.ne.titreRe' : 'bd.ne.titre', { n: lignes.length });
-// (8 déc., Julien : « supprime les numéros à écrire, c'est nul ») La carte « N° à écrire » d'Aujourd'hui (`CarteNumerosAEcrire`,
-// ses plaques et « Tout est fait ») est RETIRÉE : la liste ne vit plus que dans Stock (`NumerosAEcrire`, ci-dessous). Ne pas la remettre.
-// Stock : la même liste, le même geste — elle reste jusqu'à « C'est fait » (son toucher).
-// (1er déc., debutant-2 — revue « débutant en 3 secondes » : « 36 N° à écrire » prenait tout le premier écran) Dans le Stock
-// d'aujourd'hui, cette liste vit DANS la feuille « À faire » (repliée sur une ligne, `StockMeubles`) ; la consigne « Barre l'ancien
-// N°… » passe sous « Pourquoi ? ». Les mêmes lignes, le même « C'est fait », la même règle (`lignesNumerosAEcrire`).
-function NumerosAEcrire() {
-  const { lignes, fait } = useNumerosAEcrire();
-  const [ouvert, setOuvert] = React.useState(false);
-  if (!lignes.length) return null;
-  return (
-    <div data-numeros-a-ecrire={lignes.length} style={{ padding: '8px 0' }}>
-      <Natif.Groupe titre={titreNumerosAEcrire(lignes)}>
-        <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert={ouvert} setOuvert={setOuvert} ou=""/>
-      </Natif.Groupe>
-      <Natif.Pourquoi attrs={{ 'data-numeros-pourquoi': '' }}>{tr('bd.ne.pied')}</Natif.Pourquoi>
-    </div>
-  );
-}
-export { useNumerosAEcrire };
+// ⚠️⚠️ (11 déc., Julien : « je ne veux plus que tu proposes de numéros des articles, la numérotation doit être toujours faite par
+// l'app mais on ne doit pas avoir des suggestions pour écrire les numéros, c'est bête » ; puis « les numéros existent toujours bien
+// sûr mais pas la suggestion de les écrire », et « je veux plus surtout que ça me suggère des articles déjà vendus ») LA CARTE
+// « N° À ÉCRIRE » (Stock : « Écris N° 252 à sa place », « C'est fait », « Tout est fait », « Voir les N autres N° », le compteur
+// « à écrire » et sa ligne dans « À faire ») est RETIRÉE, doublons réglés compris. Mesuré chez Julien : 44 lignes dont 11 articles
+// qui n'étaient plus en ligne (vendus) — la liste se filtrait sur `vinted_nums_physiques`, une clé de l'APPAREIL (jamais au nuage) :
+// absente sur l'ordinateur ⇒ aucun filtre. Les N° sont toujours ATTRIBUÉS par l'app (§5 a, b, c inchangés) et AFFICHÉS sur
+// l'article ; un N° changé par un doublon réglé reste une information passive dans la fiche de l'article PRÉSENT (Stock,
+// `changementNumeroPresent`). Garde : scripts/audit-numeros-sans-suggestion.cjs. Ne pas la remettre.
 // ⟦→ ecrans/Comptabilite.jsx #183⟧
 
 
@@ -31722,7 +31604,6 @@ HoteRappels = memoCoque(HoteRappels, 'HoteRappels');
 MenuProfilCoque = memoCoque(MenuProfilCoque, 'MenuProfilCoque');
 DefilementPartout = memoCoque(DefilementPartout, 'DefilementPartout');
 ConfirmHost = memoCoque(ConfirmHost, 'ConfirmHost');
-NouveauxNumerosHost = memoCoque(NouveauxNumerosHost, 'NouveauxNumerosHost');
 RepublieeHost = memoCoque(RepublieeHost, 'RepublieeHost');
 SuiviTravailCoque = memoCoque(SuiviTravailCoque, 'SuiviTravailCoque');
 TeteNative = memoCoque(TeteNative, 'TeteNative');
@@ -36353,7 +36234,6 @@ function AppCoeur() {
       {/* Fenêtre de confirmation maison (askConfirm). Sans ce montage, l'app
           retomberait silencieusement sur la boîte grise du navigateur. */}
       <ConfirmHost/>
-      <NouveauxNumerosHost/>
       <RepublieeHost/>
       {/* (11 nov., lot suivi-travail) VRM figé pendant un travail long : détail, barre, pause / arrêt. */}
       <SuiviTravailCoque/>
@@ -36913,7 +36793,7 @@ function AppCoeur() {
         {tab==='organisation'&&<GardeEcran nom="organisation"><Suspense fallback={<Squelette ecran="organisation"/>}><Operations sombre={C===THEMES.dark} headers={enTeteSession} uid={AUTH.user?.id||''}/></Suspense></GardeEcran>}
         {/* (23 nov., style-clarte-4) Les N° neufs ne flottent plus : (8 déc.) liste de Stock seulement, plus de carte dans Aujourd'hui. */}
         {/* (21 nov., style Vintex) « À écrire sur tes cartons » passe SOUS le titre du Stock (`aEcrire`, posé par Garage / StockV2). */}
-        {tab==='garage'   &&<GardeEcran nom="garage"><Garage    aEcrire={<GardeEcran nom="garage:numeros-a-ecrire"><NumerosAEcrire/></GardeEcran>} catalog={catalog} garageGrid={garageGrid} setGarageGrid={setGarageGrid} blockedCells={blockedCells} setBlockedCells={setBlockedCells} extraCols={extraCols} setExtraCols={setExtraCols} cellColors={cellColors} setCellColors={setCellColors} locate={garageLocate} onLocateConsumed={()=>setGarageLocate(null)} placeNum={garagePlace} onPlaced={()=>setGaragePlace(null)} accounts={vintedAccounts} comptesLus={accountsLoaded&&!baseKO}/></GardeEcran>}
+        {tab==='garage'   &&<GardeEcran nom="garage"><Garage    catalog={catalog} garageGrid={garageGrid} setGarageGrid={setGarageGrid} blockedCells={blockedCells} setBlockedCells={setBlockedCells} extraCols={extraCols} setExtraCols={setExtraCols} cellColors={cellColors} setCellColors={setCellColors} locate={garageLocate} onLocateConsumed={()=>setGarageLocate(null)} placeNum={garagePlace} onPlaced={()=>setGaragePlace(null)} accounts={vintedAccounts} comptesLus={accountsLoaded&&!baseKO}/></GardeEcran>}
         {tab==='comptabilite'&&<GardeEcran nom="comptabilite"><Comptabilite accounts={vintedAccounts} garageGrid={garageGrid} onLocate={(n)=>{setGarageLocate(String(n));setTab('garage');}} onStore={(n)=>{setGaragePlace(String(n));setTab('garage');}}/></GardeEcran>}
         {/* (10 nov.) « Vue d’ensemble · Factures » est remplacé par les quatre segments d'Argent (`ArgentNav`, dans le titre de chaque segment). */}
         {tab==='compta'&&<GardeEcran nom="compta"><ComptaPro vue={vueCompta(platSub)} allerVue={(v)=>setTab(ONGLET_SEGMENT[v]||'argent')} argentNav={<ArgentNav seg={segmentArgent('compta',platSub)} setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>} liveStats={liveStatsVus} onNav={setTab} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOffCoque} accounts={vintedAccounts} comptesLus={accountsLoaded && !baseKO}/></GardeEcran>}

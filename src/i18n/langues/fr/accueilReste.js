@@ -63,7 +63,7 @@ export default {
   "cj.tete": "Conseil du jour · {n} sur {total}",
   "cj.voir": "Voir",
   "cj.fermer": "Ranger le conseil pour aujourd’hui",
-  "cj.1": "Écris le N° de rangement sur chaque carton : VRM le tamponne sur le bordereau.",
+  "cj.1": "Chaque article a son N° de rangement : VRM le tamponne sur le bordereau.",
   "cj.2": "« Tout imprimer » sort tous les bordereaux prêts d’un coup, tamponnés du N°.",
   "cj.3": "Au point relais, ouvre Achats : tes codes de retrait sont réunis.",
   "cj.4": "Le Stock range tes articles par emplacement : retrouve un carton en un toucher.",
