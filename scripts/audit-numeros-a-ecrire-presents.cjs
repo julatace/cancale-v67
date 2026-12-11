@@ -1,53 +1,20 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « N° À ÉCRIRE » : SEULEMENT LES ARTICLES ENCORE CHEZ LUI (1er déc. 2026)
-//  Julien (capture du Stock) : « il y a presque que des articles vendus ». La carte
-//  « N° à écrire » (Stock et Aujourd'hui, `lignesNumerosAEcrire`) listait tout N° neuf ou
-//  changé, même pour un article vendu et parti — plus de carton à numéroter.
-//  Règle : une ligne n'est montrée que si son N° est dans les paires PRÉSENTES publiées par
-//  Annonces (`numsPresents`, §11) ; liste jamais publiée (null) ⇒ « pas su » ⇒ rien caché.
-//  Exécute la VRAIE fonction extraite de l'app (aucune copie), sur des données inventées.
-//  Mutation : retirer le filtre ⇒ rouge (`--mutation`).
+//  « N° À ÉCRIRE » : JAMAIS UN ARTICLE VENDU (1er déc. 2026, refait le 11 déc.)
+//  1er déc. — Julien (capture du Stock) : « il y a presque que des articles vendus ». La carte « N° à écrire » se filtrait
+//  sur les paires présentes (`numsPresents`, clé `vinted_nums_physiques` de l'APPAREIL) ; liste jamais publiée ⇒ « pas su »
+//  ⇒ rien caché. Mesuré le 11 déc. chez Julien (lecture seule) : 44 lignes, dont 11 articles qui n'étaient plus dans son
+//  dressing — l'ordinateur n'avait jamais publié la liste, aucun filtre ne jouait.
+//  11 déc. — décision de Julien : « les numéros existent toujours bien sûr mais pas la suggestion de les écrire » et « je veux
+//  plus surtout que ça me suggère des articles déjà vendus ». La carte est RETIRÉE (doublons compris) ; seul reste, pour un
+//  article PRÉSENT et PAS VENDU, « N° changé : 5 → 10 » dans sa fiche (`changementNumeroPresent`).
+//  Ce contrôle garde les deux : la carte ne revient pas, et l'information passive ne parle jamais d'un vendu
+//  (exécuté par scripts/audit-numeros-sans-suggestion.cjs, A et C). `--mutation` : rejouée par lui (M).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
-const { sourceApp } = require('./_source-app.cjs');
-let app = sourceApp();
-if (process.argv.includes('--mutation')) {
-  app = app.replace("return presents instanceof Set ? L.filter((l) => presents.has(cleNum(l.numero))) : L;", 'return L;');
-}
-
-const extraire = (debut) => {
-  const i = app.indexOf(debut);
-  if (i < 0) throw new Error('introuvable : ' + debut);
-  const fin = app.indexOf('\n};', i);
-  return app.slice(i, fin + 3);
-};
-const cleNumSrc = extraire('const cleNum = (v) => {');
-const reattSrc = app.slice(app.indexOf('const reattribueAEcrire = (f) =>'), app.indexOf('\n', app.indexOf('const reattribueAEcrire = (f) =>')));
-const lignesSrc = extraire('const lignesNumerosAEcrire = (d, fiches');
-// eslint-disable-next-line no-new-func
-const fabrique = new Function(`${cleNumSrc}\n${reattSrc}\n${lignesSrc}\nreturn { lignesNumerosAEcrire, cleNum };`);
-const { lignesNumerosAEcrire } = fabrique();
-
-let ok = 0, ko = 0;
-const verif = (nom, cond) => { if (cond) { ok++; console.log('  ✓ ' + nom); } else { ko++; console.log('  ✗ ' + nom); } };
-
-// Données INVENTÉES : 3 N° neufs (10 présent, 11 vendu parti, 12 présent), 2 changés (20 présent, 21 vendu parti).
-const d = { v: 1, items: [{ numero: '10', id: 'a' }, { numero: '11', id: 'b' }, { numero: '012', id: 'c' }] };
-const fiches = {
-  a: { title: 'Article A', numero: '10' }, b: { title: 'Article B', numero: '11' }, c: { title: 'Article C', numero: '12' },
-  e: { title: 'Article E', numero: '20', reattribue: { de: '5', vers: '20' } },
-  f: { title: 'Article F', numero: 'B21', reattribue: { de: '6', vers: 'b 21' } },
-};
-const presents = new Set(['10', '12', '20']);
-
-const vus = lignesNumerosAEcrire(d, fiches, presents).map((l) => l.numero).sort();
-verif('seuls les N° présents sont montrés (10, 012, 20)', JSON.stringify(vus) === JSON.stringify(['012', '10', '20']));
-verif('un N° vendu et parti (neuf) n\'est pas montré', !vus.includes('11'));
-verif('un N° vendu et parti (changé) n\'est pas montré', !vus.includes('B21'));
-const tous = lignesNumerosAEcrire(d, fiches, null).map((l) => l.numero);
-verif('liste des présents jamais publiée (null) ⇒ rien n\'est caché', tous.length === 5);
-verif('identité par cleNum (« 012 » = « 12 »)', vus.includes('012'));
-verif('la carte passe la liste des présents', /lignesNumerosAEcrire\(st\.d, st\.fiches, numsPresents\(\)\)/.test(app));
-
-console.log(`\n${ok} ✓ · ${ko} ✗`);
-process.exit(ko ? 1 : 0);
+const { spawnSync } = require('child_process');
+const path = require('path');
+const r = spawnSync(process.execPath, [path.join(__dirname, 'audit-numeros-sans-suggestion.cjs'), ...process.argv.slice(2).filter((a) => a !== '--mutation')], { encoding: 'utf8' });
+process.stdout.write(r.stdout || ''); process.stderr.write(r.stderr || '');
+const vendu = /✅ VENDU ⇒ rien/.test(r.stdout || '') && /✅ plus de carte « N° à écrire » du Stock/.test(r.stdout || '');
+console.log(vendu && r.status === 0 ? '\n✅ « N° à écrire » : aucune carte, et jamais un article vendu' : '\n❌ « N° à écrire » : la carte est revenue ou parle d’un article vendu');
+process.exit(vendu && r.status === 0 ? 0 : 1);

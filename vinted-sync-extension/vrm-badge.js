@@ -475,6 +475,20 @@ function vrmVerifVisible(sel) {
   .ap-tout .lu { margin: 0; }
   .bulle { background: var(--plan); box-shadow: var(--plan-ombre); }
   .fav { border-top: 0; padding-top: 0; }
+  /* 5.602.0 : l'état d'en haut quand personne ne peut recevoir de message — AVANT la liste : une phrase, ses chiffres, UN geste. */
+  .fav-haut { background: var(--vu-plaque); color: var(--vu-encre); border: 1px solid var(--vu-filet); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
+  .fav-haut-t { margin: 0; font: 700 15px/1.3 var(--vu-police); color: var(--vu-encre); }
+  .fav-haut-c { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--vu-muet); }
+  .fav-haut-c b { color: var(--vu-encre); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fav-haut-pq { font-size: 13px; color: var(--vu-muet); }
+  .fav-haut-pq > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--vu-sur-2); }
+  .fav-haut-pq > summary:focus-visible { outline: 2px solid var(--vu-encre); outline-offset: 2px; border-radius: 6px; }
+  .fav-haut-pq p { margin: 4px 0 0; }
+  .fav-haut-g { display: grid; gap: 8px; }
+  .fav-haut-g .outils { margin: 0; }
+  .fav-haut-g .outils .vu-btn { width: 100%; min-height: 44px; }
+  .fav-haut-g [data-fav-lc-aide] { display: none; }   /* l'explication est sous « Pourquoi ? » : une phrase visible par bloc (§7) */
+  .fav-haut-b { width: 100%; min-height: 44px; }
   .fav .b { margin-top: 12px; }
   .plaque { box-shadow: inset 0 .5px 1px rgb(var(--o) / .26), inset 0 0 0 .5px rgb(var(--o) / .08), 0 .5px 0 rgb(255 255 255 / .6); }
   .autre { background: var(--plan); box-shadow: var(--plan-ombre); border-radius: 16px; padding: 10px 12px; }
@@ -2629,6 +2643,29 @@ function vrmVerifVisible(sel) {
   function lireClocheHtml() {
     return `<div class="outils" data-fav-lc${lcEnVol ? ' data-fav-lc-encours' : ''}><button class="vu-btn vu-sec" data-fav-lirecloche${lcEnVol ? ' disabled' : ''}>${esc(lcEnVol ? TU('lc_encours') : TU('lc_bouton'))}</button></div>${lcMot ? `<div class="val gris" role="status" data-fav-lc-mot>${esc(lcMot)}</div>` : lcEnVol ? '' : `<div class="val gris" data-fav-lc-aide>${esc(TU('lc_aide'))}</div>`}`;
   }
+  // 5.602.0 : l'état d'en haut quand personne ne peut recevoir de message — UNE phrase (≤ 8 mots), les chiffres qui
+  //    l'expliquent (plus en vente · sans article · déjà écrit · attendent une preuve), UN bouton. Jamais une liste nue.
+  //    Les chiffres viennent de l'aperçu de VRM (`retires`, `nonProuves`, `totalLus`, les `lus`) : « pas su » ne s'écrit pas 0.
+  function chiffresFavHtml(a, lus, total) {
+    const nb = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+    const plus = nb(a.retires), preuve = nb(a.nonProuves);
+    const deja = Array.isArray(a.tous) ? a.tous.filter((x) => x && x.envoi === 'envoye').length : lus.filter((x) => x && x.etat === 'envoye').length;
+    const tous = Array.isArray(a.tous) ? a.tous.length : null;
+    const sans = plus != null && tous != null && nb(total) != null ? Math.max(0, total - plus - tous) : null;
+    const morceaux = [['vente', plus, 'fh_c_vente'], ['sans', sans, 'fh_c_sans'], ['deja', deja, 'fh_c_deja'], ['preuve', preuve, 'fh_c_preuve']]
+      .filter(([, n]) => n != null && n > 0)
+      .map(([k, n, cle]) => `<li data-fav-chiffre="${k}" data-n="${n}"><b>${n.toLocaleString('fr-FR')}</b> ${esc(TU(cle))}</li>`);
+    return morceaux.length ? `<ul class="fav-haut-c" data-fav-chiffres>${morceaux.join('')}</ul>` : '';
+  }
+  function etatHautFavHtml(a, lus, total) {
+    const bloc = (k, phrase, corps, bouton, pourquoi) => `<div class="fav-haut" data-fav-haut="${esc(k)}"><p class="fav-haut-t" role="status">${esc(phrase)}</p>${corps || ''}`
+      + `${pourquoi ? `<details class="fav-haut-pq" data-fav-haut-pq><summary>${esc(TU('fh_pourquoi'))}</summary><p>${esc(pourquoi)}</p></details>` : ''}<div class="fav-haut-g" data-fav-geste>${bouton}</div></div>`;
+    const btn = (attrs, cle) => `<button type="button" class="vu-btn vu-plein fav-haut-b" ${attrs}>${esc(TU(cle))}</button>`;
+    if (a.etat === 'bloque' && a.raison === 'reglages') return bloc('reglages', TU('fh_reglages_t'), '', btn('data-fav-ecrire data-onglet-b="automatisations"', 'fh_ecrire'), BLOCAGES_FAV.reglages);
+    if (a.etat === 'bloque' && a.raison === 'favoris_absents') return bloc('favoris_absents', TU('fh_absents_t'), '', `${lireClocheHtml()}${a.sansMessage ? btn('data-fav-ecrire data-onglet-b="automatisations"', 'fh_ecrire').replace('vu-plein', 'vu-sec') : ''}`, BLOCAGES_FAV.favoris_absents);
+    if (a.etat === 'bloque') return bloc(String(a.raison || 'autre'), TU('fh_bloque_t'), '', btn('data-fav-relire', 'fh_relire'), BLOCAGES_FAV[a.raison] || TU('fh_bloque_pq'));
+    return bloc('rien', TU('fh_rien_t'), chiffresFavHtml(a, lus, total), btn('data-fav-relire', 'fh_relire'), TU('fh_rien_pq'));
+  }
   function favorisOngletCorps(e) {
     if (!e || e.plateforme !== 'vinted' || !e.site || !e.site.id) return '';
     // 5.406 : l'envoi en cours (ou son bilan) est la ligne PRINCIPALE, en haut de la carte : il
@@ -2647,14 +2684,13 @@ function vrmVerifVisible(sel) {
     if (a.etat === 'pret' && Array.isArray(a.liste) && a.liste.length) return pretFavHtml(a);
     if (a.etat === 'encours') return '<section class="fav" data-fav="encours-ailleurs"><div class="val" data-fav-apercu="encours">Des messages partent déjà sur ce compte (depuis VRM ou une autre carte). Attends la fin avant d’en lancer d’autres.</div></section>';
     const lus = triFav(a.lus), total = Number(a.totalLus) || lus.length;
+    // 5.602.0 (Julien, 11 déc. : « j'ai plus du tout les messages aux favoris ») : un compte dont TOUS les articles favoris sont
+    //    vendus ou retirés rendait 176 rangées lues, SANS case ni bouton, et la raison (« Personne à qui écrire… ») tout en bas,
+    //    sous la liste — invisible. Désormais la raison (une phrase), ses CHIFFRES et UN geste passent EN HAUT, avant la liste.
+    const haut = etatHautFavHtml(a, lus, total);
     const tete = lus.length ? `<div class="lu" data-fav-lus-n="${total}">${plurielFav(total, 'favori lu', 'favoris lus')} · du plus récent au plus ancien</div>` : '';
     const liste = lus.length ? `<ul class="rangs" data-fav-lus="${lus.length}" data-defil="fav-lus">${lus.map(ligneFavLu).join('')}</ul>${total > lus.length ? `<div class="val gris">Les ${lus.length} plus récents sur ${total.toLocaleString('fr-FR')}.</div>` : ''}` : '';
-    let geste;
-    if (a.etat === 'bloque' && a.raison === 'reglages') geste = gesteEcrire();
-    else if (a.etat === 'bloque' && a.raison === 'favoris_absents') geste = `<div class="val gris" data-fav-pas-su>${esc(BLOCAGES_FAV.favoris_absents)}</div>${lireClocheHtml()}${a.sansMessage ? gesteEcrire() : ''}`;
-    else if (a.etat === 'bloque') geste = `<div class="val gris">${esc(BLOCAGES_FAV[a.raison] || 'VRM ne peut pas préparer les messages pour l’instant.')}</div>`;
-    else geste = `<div class="val gris" data-fav-rien>Personne à qui écrire pour l’instant : chaque favori a déjà reçu un message, ou son article n’est plus en vente.</div>${a.nonProuves ? `<div class="val gris">${plurielFav(a.nonProuves, 'favori attend', 'favoris attendent')} : ouvre un de leurs favoris depuis la cloche de Vinted pour que VRM sache à qui écrire.</div>` : ''}`;
-    return `<section class="fav" data-fav="${esc(a.etat || '')}"${a.raison ? ` data-fav-raison="${esc(a.raison)}"` : ''}>${tete}${liste}${geste}${a.raison === 'favoris_absents' ? '' : lireClocheHtml()}</section>`;
+    return `<section class="fav" data-fav="${esc(a.etat || '')}"${a.raison ? ` data-fav-raison="${esc(a.raison)}"` : ''}>${haut}${tete}${liste}${a.raison === 'favoris_absents' ? '' : lireClocheHtml()}</section>`;
   }
   // Prêt : la liste à cocher (la rangée entière), le message, l'offre, UN bouton plein.
   function pretFavHtml(a) {

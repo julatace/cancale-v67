@@ -6,7 +6,7 @@ const path = require('path');
 const { parse } = require('@babel/parser');
 
 const DEPUIS = {
-  'api/_lib/vestiaire-regle.js': ['objet', 'VC_VENTE_ETAPES', 'etapeMotVc', 'vcVenteAnnulee', 'ETAPES_APRES_ENVOI', 'STATUT_EN_LIVRAISON', 'msVc', 'expeditionVc', 'heureAExpedierVc', 'aExpedierVc'],
+  'api/_lib/vestiaire-regle.js': ['objet', 'VC_VENTE_ETAPES', 'etapeMotVc', 'vcVenteAnnulee', 'ETAPES_APRES_ENVOI', 'STATUT_EN_LIVRAISON', 'msVc', 'expeditionVc', 'heureAExpedierVc', 'VC_ETAT_ACTION', 'attendEnvoiLuVc', 'aExpedierVc'],
   'api/_lib/ventes-regle.js': ['lbcAnnulee', 'lbcFinalisee', 'lbcExpediee'],
 };
 function declarations(src, noms) {

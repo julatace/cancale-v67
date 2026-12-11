@@ -15,7 +15,7 @@
 // Ce qu'elle ne peut PAS : ajouter une écriture, viser un autre hôte que vinted.*, retirer une garde, monter un plafond.
 //
 // Modifier la configuration : changer CONFIG ci-dessous, MONTER `version` (une version plus basse que celle déjà reçue est
-// refusée), lancer `node scripts/audit-config-distante.cjs`, PR, merge : les extensions 5.613+ la prennent dans les 6 h.
+// refusée), lancer `node scripts/audit-config-distante.cjs`, PR, merge : les extensions 5.617+ (codée en 5.613, jamais servie) la prennent dans les 6 h.
 // Sans la clé (variable absente ou illisible) : 503, et les extensions gardent leurs valeurs intégrées.
 import crypto from 'crypto';
 

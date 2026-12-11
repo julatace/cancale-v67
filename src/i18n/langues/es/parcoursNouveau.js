@@ -80,7 +80,7 @@ export default {
   "pn.numeros.phrase": "El número escrito en la caja encuentra el par en un segundo. Un número nunca se reutiliza.",
   "pn.numeros.phrase.art": "El número escrito donde está guardado encuentra el artículo en un segundo. Un número nunca se reutiliza.",
   "pn.numeros.vrm": "VRM numera",
-  "pn.numeros.vrm.desc": "Cada anuncio nuevo recibe un número para escribir en su caja.",
+  "pn.numeros.vrm.desc": "Cada anuncio nuevo recibe un número.",
   "pn.numeros.moi": "Numero yo mismo",
   "pn.numeros.moi.desc": "Termina tu descripción con «N° 123»: VRM lee el tuyo.",
   "pn.numeros.cartons": "Ya tengo mis números en las cajas",
