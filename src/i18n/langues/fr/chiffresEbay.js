@@ -80,5 +80,8 @@ export default {
   "ebc.csv.c.frais": "Frais eBay",
   "ebc.csv.c.pub": "Sponsorisation",
   "ebc.csv.c.recu": "Reçu",
-  "ebc.csv.c.datee": "Daté"
+  "ebc.csv.c.datee": "Daté",
+  "ebc.six.titre": "Ventes eBay, six derniers mois",
+  "ebc.six.ventes": "ventes sur six mois",
+  "ebc.six.passu": "ventes pas toutes lues",
 };

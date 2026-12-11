@@ -23,6 +23,7 @@
 // d'écart (jamais une flèche fausse). Exécuté par scripts/audit-ma-semaine.cjs.
 import { semaineCourante, minuitParis, dateParis, plusJours, dormentDe } from '../api/_lib/bilan-semaine.js';
 import { journalSemaine, titreSemaine } from './journalSemaine.js';
+import { partEbaySemaine } from './ebay/recapSemaine.js';   // (9 déc.) la part eBay : un tri des MÊMES lignes « vendu »
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const lundiDe = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); const j = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; return plusJours(ymd, -j); };
@@ -101,6 +102,10 @@ export function maSemaine({ maintenant = Date.now(), lundi = null, vendu, joursB
     lundiAvant: A.lundi, lundiApres: S.enCours ? null : plusJours(S.lundi, 7),
     premiere: S.lundi <= plusJours(semaineCourante(maintenant).lundi, -7 * SEMAINES_MAX),
     chiffres, avant, ecarts, jours,
+    // (9 déc., lot ebay-import-reussite) Les ventes eBay de la semaine et ce qu'elles lui laissent (net eBay) :
+    // un tri des lignes de `ventesFaites`, aucune seconde règle. `null` : ventes en cours de lecture.
+    ebay: vendu === undefined ? null : partEbaySemaine({ lignes: vendu ? vendu.lignes : null, nonComptees: vendu ? vendu.nonComptees : [],
+      ebayLu: !!vendu && !(vendu.manque || []).includes('eBay'), debut: S.debut, fin: S.fin }),
     dorment: dormentDe(dorment, maintenant),
   };
 }

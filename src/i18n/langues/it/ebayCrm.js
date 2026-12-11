@@ -69,7 +69,7 @@ export default {
   "crm.auto.ajouterVersion": "Aggiungi una versione",
   "crm.auto.sujet": "Oggetto del messaggio",
   "crm.auto.delai": "Ritardo in giorni",
-  "crm.auto.variables": "Variabili: {acheteur} {article} {suivi}",
+  "crm.auto.variables": "Variabili: {prenom} {acheteur} {article} {suivi}",
   "crm.auto.variablesEval": "Variabili: {acheteur} {article}",
   "crm.enregistrer": "Salva",
   "crm.enregistre": "Salvato",
@@ -146,5 +146,12 @@ export default {
   "crm.ecrire.envoyer": "Invia",
   "crm.ecrire.confirmer.titre": "Inviare a {acheteur}?",
   "crm.ecrire.envoye": "Messaggio inviato.",
-  "crm.erreur": "Non ha funzionato: {raison}"
+  "crm.erreur": "Non ha funzionato: {raison}",
+  // (9 déc., lot ebay-paiements-fideles)
+  "crm.revient": "Ritorna",
+  "crm.revient.sous": {"one": "{n} acquisto · {dates}", "other": "{n} acquisti · {dates}"},
+  "crm.fiche.revient": "Acquirente che ritorna",
+  "crm.fiche.revient.n": {"one": "{n} acquisto da te", "other": "{n} acquisti da te"},
+  "crm.fiche.revient.pied": "Solo informazione. Non viene inviato nulla.",
+  "crm.fiche.revient.aVerifier": {"one": "{n} ordine da verificare, non contato", "other": "{n} ordini da verificare, non contati"},
 };

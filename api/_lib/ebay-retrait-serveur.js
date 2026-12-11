@@ -41,6 +41,8 @@
 import { numDeSku } from './double-vente.js';
 import { numeroExterne, cleNum } from './numerotation.js';
 import { classifyOrderStatus } from './ventes-regle.js';
+// (9 déc., ebay-variations-quantite) Une VARIANTE vendue ailleurs passe à 0 (l'annonce reste) ; un exemplaire d'un lot : − 1.
+import { lireVariations, lireQuantite, decisionVariante, decisionQuantite } from './ebay-variations.js';
 import { retraitEbayAllume, retirerOuPauser } from './ebay-pause.js';   // (9 déc.) en pause si l'option « en rupture » est lue, sinon terminée
 
 export const ID_ECHECS = 'ebay_retraits_echecs';
@@ -52,7 +54,7 @@ const sansVariations = (xml) => String(xml || '').replace(/<Variations>[\s\S]*?<
 
 // Le geste de chaque raison (clé de traduction `ebpub.retrait.<raison>`, l'app la dit).
 export const RAISONS_RETRAIT = Object.freeze(['plusieurs-annonces', 'vente-pas-prouvee', 'numero-different', 'numero-ambigu', 'jeton', 'marche',
-  'sku-pas-su', 'sku-change', 'debut-pas-su', 'ebay-apres-vente', 'incertain', 'refus', 'annonces-pas-su', 'numerotation-pas-sue']);
+  'sku-pas-su', 'sku-change', 'debut-pas-su', 'ebay-apres-vente', 'incertain', 'refus', 'annonces-pas-su', 'numerotation-pas-sue', 'lot-pas-su']);
 
 // ── LE N° D'UNE VENTE VINTED, PAR IDENTITÉ (pur) ──────────────────────────────
 // `txn` : la ligne captée projetée { it: item_id, ti: status_title } (ou null : pas captée) ;
@@ -84,7 +86,7 @@ export function jugerRetraitServeur({ numeros, ebay }) {
     const hits = (ebay.get(n) || []).filter((a) => a && ID_EBAY.test(String(a.itemId || '')));
     if (!hits.length) continue;                                                                  // pas sur eBay : rien à faire
     if (hits.length > 1) { sautes.push({ numero: n, raison: 'plusieurs-annonces', itemIds: hits.map((h) => String(h.itemId)) }); continue; }
-    faire.push({ numero: n, itemId: String(hits[0].itemId), titre: String(hits[0].titre || ''), ligne: String(hits[0].ligne || 'ebay_listings') });
+    faire.push({ numero: n, itemId: String(hits[0].itemId), titre: String(hits[0].titre || ''), ligne: String(hits[0].ligne || 'ebay_listings'), ...(hits[0].variante ? { variante: String(hits[0].variante) } : {}) });
   }
   return { faire, sautes };
 }
@@ -130,11 +132,60 @@ export async function retirerEbayServeur(deps, vente) {
     const xml = sansVariations(g.xml);
     const statut = balise(xml, 'ListingStatus');
     if (statut && statut !== 'Active') continue;                                                // déjà terminée (l'autre e-mail de la même vente, ou lui) : rien
+    // (9 déc.) UNE ANNONCE À VARIANTES : la variante de CE N° passe à 0, l'annonce reste pour les autres.
+    const variantes = lireVariations(g.xml);
+    if (f.variante || variantes) {
+      const d = decisionVariante({ variantes, numero: f.numero, numeroDe: (sku) => numeroExterne(numDeSku(sku), f.itemId, 'ebayAnnonces', null, vente.mk || null) });
+      if (d.raison) { noter({ numero: f.numero, itemId: f.itemId, raison: d.raison }); continue; }
+      if (d.rien) continue;                                                                      // déjà à 0 : rien
+      const debutV = Date.parse(balise(xml, 'StartTime') || '');
+      if (!Number.isFinite(debutV) || !Number.isFinite(venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'debut-pas-su' }); continue; }
+      if (!(debutV < venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'ebay-apres-vente' }); continue; }
+      const w = await cl.trading('ReviseInventoryStatus', `<InventoryStatus><ItemID>${f.itemId}</ItemID><SKU>${d.sku}</SKU><Quantity>0</Quantity></InventoryStatus>`, true);
+      if (!w || w.status === 0 || (!w.ok && !w.ack)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+      if (!w.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'refus', message: String(w.err || '').slice(0, 200) }); continue; }
+      // Relue : « 0 » se constate chez eBay, jamais se suppose.
+      const g2 = await cl.trading('GetItem', `<ItemID>${f.itemId}</ItemID>`);
+      const apres = g2 && g2.ok ? decisionVariante({ variantes: lireVariations(g2.xml), numero: f.numero, numeroDe: (sku) => numeroExterne(numDeSku(sku), f.itemId, 'ebayAnnonces', null, vente.mk || null) }) : null;
+      if (!apres || apres.rien !== 'deja-zero') { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+      const entreeV = { itemId: f.itemId, sku: d.sku, variante: true, titre: f.titre.slice(0, 140), at: maintenant, ou, par: 'serveur' };
+      const jv = await deps.modifierDonnee('ebay_retraits_auto' + suffixe, owner, (dj) => ({ ...(dj || {}), items: [entreeV, ...((dj && Array.isArray(dj.items)) ? dj.items : [])].slice(0, 50) }));
+      faits.push({ ...entreeV, journal: jv === true });
+      continue;
+    }
     const lu = numeroExterne(numDeSku(balise(xml, 'SKU')), f.itemId, 'ebayAnnonces', null, vente.mk || null);
     if (!lu || lu !== f.numero) { noter({ numero: f.numero, itemId: f.itemId, raison: 'sku-change' }); continue; }
     const debut = Date.parse(balise(xml, 'StartTime') || '');
     if (!Number.isFinite(debut) || !Number.isFinite(venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'debut-pas-su' }); continue; }
     if (!(debut < venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'ebay-apres-vente' }); continue; }
+    // (9 déc.) PLUSIEURS EXEMPLAIRES sous ce N° : un vendu ailleurs ⇒ − 1, une fois par vente (clé au journal),
+    // relu ensuite. Le dernier exemplaire : le retrait d'avant (l'annonce terminée).
+    const q = lireQuantite(g.xml);
+    // Quantité pas lue ⇒ le retrait d'avant (terminer ne survend jamais).
+    if (q.dispo != null && q.dispo > 1) {
+      const cleVente = String(vente.cleVente || '').trim();
+      // La clé de vente se vérifie DANS l'écriture du journal (comparer-et-échanger) : `dejaComptee` faux ici.
+      const dq = decisionQuantite({ lue: q, cleVente, dejaComptee: false });
+      if (dq.raison) { noter({ numero: f.numero, itemId: f.itemId, raison: dq.raison }); continue; }
+      if (dq.rien) continue;
+      if (dq.faire === 'baisser') {
+        // Le journal D'ABORD (la clé de vente réservée) : un second e-mail de la même vente ne baisse rien de plus.
+        const entreeQ = { itemId: f.itemId, sku: 'VRM-' + f.numero, exemplaires: { avant: q.dispo, vers: dq.vers }, cleVente, titre: f.titre.slice(0, 140), at: maintenant, ou, par: 'serveur' };
+        let dejaComptee = false;
+        const jq = await deps.modifierDonnee('ebay_retraits_auto' + suffixe, owner, (dj) => { const l = dj && Array.isArray(dj.items) ? dj.items : []; dejaComptee = l.some((x) => x && x.itemId === f.itemId && x.cleVente === cleVente); if (dejaComptee) return undefined; return { ...(dj || {}), items: [entreeQ, ...l].slice(0, 50) }; });
+        if (dejaComptee && jq !== null && jq !== false) continue;                                // cette vente est déjà comptée : rien
+        if (jq !== true || dejaComptee) { noter({ numero: f.numero, itemId: f.itemId, raison: 'lot-pas-su' }); continue; }
+        const w = await cl.trading('ReviseInventoryStatus', `<InventoryStatus><ItemID>${f.itemId}</ItemID><Quantity>${dq.vers}</Quantity></InventoryStatus>`, true);
+        if (!w || w.status === 0 || (!w.ok && !w.ack)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+        if (!w.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'refus', message: String(w.err || '').slice(0, 200) }); continue; }
+        const g2 = await cl.trading('GetItem', `<ItemID>${f.itemId}</ItemID>`);
+        const apres = g2 && g2.ok ? lireQuantite(g2.xml) : null;
+        // Relue : jamais plus que voulu (une survente ne se suppose pas absente).
+        if (!apres || apres.dispo == null || apres.dispo > dq.vers) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+        faits.push({ ...entreeQ, journal: true });
+        continue;
+      }
+    }
     // (9 déc.) En PAUSE (quantité 0) si l'option « en rupture de stock » est LUE activée et que l'annonce n'a rien vendu ;
     // sinon terminée (api/_lib/ebay-pause.js — la même règle que la route).
     const r = await retirerOuPauser((nom, inner) => cl.trading(nom, inner, nom !== 'GetUserPreferences' && nom !== 'GetItem'), f.itemId, { xmlItem: g.xml });

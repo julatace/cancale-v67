@@ -85,3 +85,426 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 @container ebt-place (max-width: 699px) {
   .ebt { grid-template-columns: minmax(0, 1fr); padding: 4px 16px 28px; }
 }
+/* ── (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible »
+   (src/ebay/AnalyseEbay.jsx). Jetons du natif seulement ; aucun orange : un geste = encre grasse + point d'accent.
+   L'entonnoir : quatre étapes, la barre à l'échelle logarithmique (12 000 affichages et 3 ventes tiennent sur un écran). */
+.eban-tout { display: grid; gap: 0; min-width: 0; }
+.eban-geste { color: var(--n-encre, inherit); font-weight: 700; }
+.eban-geste::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--n-accent, currentColor); margin-right: 6px; vertical-align: 1px; }
+.eban-geste-ligne { font-size: 14px; line-height: 1.3; margin-top: 2px; white-space: normal; }
+.eban-tiret { font-weight: 700; margin-right: 2px; }
+.eban-entonnoir { list-style: none; margin: 0; padding: 14px 16px 16px; display: grid; gap: 12px; }
+.eban-etape { display: grid; grid-template-columns: minmax(64px, auto) 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 5px; align-items: baseline; min-width: 0; }
+.eban-etape-n { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--n-encre, inherit); }
+.eban-etape-l { font-size: 13px; line-height: 1.35; color: var(--n-encre-2, #6E6E73); min-width: 0; overflow-wrap: anywhere; }
+.eban-etape-taux { color: var(--n-encre, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
+.eban-barre { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--n-carte-2, rgb(127 127 127 / .12)); overflow: hidden; }
+.eban-barre > i { display: block; height: 100%; border-radius: 3px; background: var(--n-graphe-barre-fort, var(--n-encre, #16181D)); }
+.eban-etape[data-eban-etape="ventes"] .eban-barre > i { background: var(--n-vert, var(--n-encre, #16181D)); }
+.eban-niveau { padding: 16px; display: grid; gap: 6px; }
+.eban-paliers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+.eban-palier { height: 6px; border-radius: 3px; background: var(--n-carte-2, rgb(127 127 127 / .14)); }
+.eban-palier.is-atteint { background: var(--n-graphe-barre-fort, var(--n-encre, #16181D)); }
+.eban-palier.is-ici { background: var(--n-accent, var(--n-encre, #16181D)); }
+.eban-niveau-nom { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--n-encre, inherit); overflow-wrap: anywhere; }
+.eban-niveau-sous { font-size: 13px; color: var(--n-encre-2, #6E6E73); line-height: 1.4; }
+@media (min-width: 900px) { .eban-entonnoir { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } .eban-etape { grid-template-columns: 1fr; } .eban-barre { grid-column: auto; } }
+
+/* ── (9 déc., lot espace-ebay ; soir : dessin v4, Julien « assez brouillon », « exactement comme le Stock ») L'ONGLET eBAY
+   (src/ecrans/EspaceEbay.jsx) : les pièces v4 (DuoCases, ListeGroupee) dans la colonne v4 (`n-v4-col`, gouttière 22) ; leurs
+   propres marges de côté sont donc remises à 0 (comme src/natif/v4-argent.css). Les QUATRE cases : 2 × 2 au téléphone, une rangée
+   à l'ordinateur. Même couche que
+   la v4 (`vrm-v3`), un cran plus précis : sinon ses !important passent devant. */
+@layer vrm-v3 {
+  :root:root body .vrm-ebe.n-v4-col { min-width: 0 !important; }
+  :root:root body .vrm-ebe.n-v4-col .n-v3-liste { margin: 0 0 28px !important; }
+  :root:root body .vrm-ebe.n-v4-col .n-v3-entete { padding: 0 0 10px !important; }
+  /* Au téléphone, les cases de la v4 telles quelles (2 × 2 : « Observateurs » ne tient pas dans un quart de 390 px sans couper le
+     mot, mesuré au banc) ; dès 760 px, les quatre sur UNE rangée. */
+  :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { margin: 0 0 28px !important; }
+  @media (min-width: 760px) { :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+  :root:root body .vrm-ebe-tete { display: grid !important; justify-items: start !important; gap: 4px !important; margin: 0 0 18px !important; padding: 0 22px !important; }
+  :root:root body .vrm-ebe-tete .n-v3-entete { padding: 0 !important; }
+  /* (10 déc., Julien : « un onglet eBay dédié ») LES QUATRE PARTIES : la capsule pleine largeur sous les cases, puis la partie
+     ouverte. Les écrans eBay de l'app qu'une partie monte gardent leur dessin ; leur gouttière est ramenée à celle de la v4 (22),
+     pour que tout tombe sur le bord des cases. « Plus » ferme l'écran. Rien n'a de hauteur qui dépend de la lecture. */
+  :root:root body .vrm-ebe-parties { margin: 0 0 18px !important; scroll-margin-top: 72px; }
+  /* Les quatre parties tiennent sur UNE ligne à 390 (quatre parts égales, jamais un mot coupé ni une partie hors de l'écran). */
+  :root:root body .vrm-ebe-parties .n-v3-capsule { margin: 0 !important; }
+  :root:root body .vrm-ebe-parties .n-v3-capsule-choix { flex: 1 1 0 !important; min-width: 0 !important; padding: 0 4px !important; white-space: nowrap !important; }
+  @media (min-width: 760px) { :root:root body .vrm-ebe-parties .n-v3-capsule { max-width: 560px !important; } }
+  @media (max-width: 430px) { :root:root body .vrm-ebe-parties .n-v3-capsule { gap: 6px !important; } :root:root body .vrm-ebe-parties .n-v3-capsule-choix { font-size: 14px !important; padding: 0 2px !important; } }
+  :root:root body .vrm-ebe.n-v4-col .vrm-ebe-partie { margin: 0 -22px 28px !important; min-width: 0; }
+  :root:root body .vrm-ebe-partie > .n-v3-pilules, :root:root body .vrm-ebe-partie .vrm-ebay-sales > .n-v3-pilules { padding: 0 22px !important; margin: 0 0 14px !important; }
+  :root:root body .vrm-ebe-partie .vrm-ebay-sales > .n-v3-pilules { padding: 0 !important; }
+  :root:root body .vrm-ebe-partie .vrm-ebay-sales, :root:root body .vrm-ebe-partie .vrm-ebay-annonces, :root:root body .vrm-ebe-partie .vrm-ebay-panneau { padding-left: 22px !important; padding-right: 22px !important; padding-top: 0 !important; }
+  :root:root body .vrm-ebe-partie .vrm-market-space { padding-top: 0 !important; }
+  :root:root body .vrm-ebe-vide { padding: 22px 0 !important; text-align: center; font-size: 15px; color: var(--n-v3-gris, #8E8E95); }
+  :root:root body .vrm-ebe-note { margin: 0 0 12px !important; font-size: 13px; line-height: 1.4; color: var(--n-v3-gris, #8E8E95); }
+  :root:root body .vrm-ebe-sous { margin: 4px 0 10px !important; font-size: 13px; font-weight: 600; color: var(--n-v3-gris, #8E8E95); }
+  :root:root body .vrm-ebe-plus .n-v4-lab { margin: 0 0 10px !important; }
+  :root:root body .vrm-ebe .eba-mode .n-v3-capsule { margin: 0 !important; }
+  :root:root body .vrm-ebe-partie [data-ebe-ventes-retours-lus] { margin-top: 18px; }
+  :root:root body .vrm-ebe-partie [data-ebe-ventes-retours-lus] .vrm-market-space, :root:root body .vrm-ebe-partie [data-ebe-ventes-retours-lus] .vrm-ebay-panneau { padding: 0 !important; margin: 0 !important; }
+}
+
+/* ── (9 déc., lot ebay-accompagnement) L'ACCOMPAGNEMENT eBAY (src/ebay/Accompagnement.jsx) : l'assistant « premier article »,
+   l'aperçu « comme l'acheteur » (NEUTRE : aucun logo ni couleur d'eBay), les bulles de la première fois, le mode simple / expert.
+   Jetons de la v4 (`--n-v3-*`, clair et sombre) ; cibles au doigt 44 ; mouvement 200–320 ms, courbe cubic-bezier(.32,.72,0,1) ;
+   `prefers-reduced-motion` ⇒ fondus seuls (en bas). Rien ne déborde à 390 px. */
+.eba-mode { padding: 10px 14px; }
+@media (min-width: 900px) { .eba-mode .n-v3-capsule { max-width: 380px; } }
+.eba-assistant { --eba-c: cubic-bezier(.32, .72, 0, 1); display: grid; gap: 18px; padding: 12px 16px 36px; min-width: 0; max-width: 640px; margin: 0 auto; scroll-margin-top: 72px; color: var(--n-v3-encre); }
+.eba-assistant * { box-sizing: border-box; }
+@layer vrm-v3 {
+  :root:root body .eba-assistant .n-v3-liste, :root:root body .eba-assistant .n-v3-entete { margin-left: 0 !important; margin-right: 0 !important; }
+  :root:root body .eba-assistant .n-v4-plein { margin: 0 !important; }
+  :root:root body .eba-assistant .eba-choisi .n-v3-ligne-titre { font-weight: 600 !important; }
+}
+/* La progression : six traits, celui en cours se remplit (le reste ne bouge pas). */
+.eba-progres { display: grid; gap: 8px; }
+.eba-progres-barres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; height: 4px; }
+.eba-progres-barres i { display: block; border-radius: 2px; background: var(--n-v3-surface-2); overflow: hidden; position: relative; }
+.eba-progres-barres i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--n-v3-encre); transform: scaleX(0); transform-origin: left; transition: transform 320ms var(--eba-c); }
+.eba-progres-barres i.fait::after, .eba-progres-barres i.on::after { transform: scaleX(1); }
+.eba-progres-barres i.on::after { opacity: .55; }
+.eba-progres-texte { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; line-height: 18px; color: var(--n-v3-gris); }
+.eba-progres-texte b { font-weight: 600; color: var(--n-v3-encre); }
+/* Une étape : elle entre de côté (de droite en avançant, de gauche en revenant). */
+.eba-etape { display: grid; gap: 16px; min-width: 0; animation: eba-entre 300ms var(--eba-c) both; }
+.eba-etape.is-retour { animation-name: eba-entre-retour; }
+@keyframes eba-entre { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes eba-entre-retour { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+.eba-etape-titre { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.eba-etape-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--n-v3-surface); color: var(--n-v3-encre); box-shadow: var(--n-v3-relief, none); }
+/* L'astuce : une bulle qui « parle » (pointe à gauche), posée avec un petit rebond doux. */
+.eba-astuce { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 0 8px; padding: 12px 14px; border-radius: 16px; background: var(--n-v3-surface); color: var(--n-v3-encre);
+  box-shadow: var(--n-v3-relief, none); animation: eba-pop 260ms var(--eba-c) both; }
+.eba-astuce::before { content: ''; position: absolute; left: -6px; top: 16px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.eba-astuce-ic { flex: none; display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: var(--n-v3-surface-2); color: var(--n-v3-encre); }
+.eba-astuce p { margin: 0; align-self: center; font-size: 15px; line-height: 21px; }
+@keyframes eba-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+/* Les photos : une grille de carrés, la vitrine en premier (étiquette), « Ajouter » en pointillé. */
+.eba-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 600px) { .eba-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.eba-photo { position: relative; margin: 0; aspect-ratio: 1; min-width: 0; border-radius: 16px; overflow: hidden; background: var(--n-v3-surface-2); animation: eba-pop 260ms var(--eba-c) both; }
+.eba-photo-corps { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.eba-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.eba-photo figcaption { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px; border-radius: 10px; background: rgb(0 0 0 / .62); color: #fff; font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.eba-photo.is-vitrine { box-shadow: 0 0 0 2px var(--n-v3-encre); }
+.eba-photo.is-envoi img { opacity: .5; }
+.eba-photo.is-echec figcaption { white-space: normal; }
+.eba-photo .eba-photo-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; }
+.eba-photo .eba-photo-x .n-glyphe { width: 26px; height: 26px; border-radius: 50%; background: rgb(0 0 0 / .55); display: inline-flex; align-items: center; justify-content: center; }
+.eba-photo-ajout { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: none; border: 1.5px dashed var(--n-v3-faible); color: var(--n-v3-encre); font-size: 13px; }
+.eba-photo-ajout input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.eba-photo-ajout:focus-within { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
+/* Les champs : libellé 13 gris, une case de 52 (rayon 14). */
+.eba-champ { display: grid; gap: 8px; min-width: 0; }
+.eba-champ-lib { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 18px; color: var(--n-v3-gris); }
+.eba-champ-lib em { font-style: normal; font-variant-numeric: tabular-nums; }
+.eba-champ :is(input, select, textarea) { width: 100%; min-height: 52px; padding: 14px 16px; border: 1px solid var(--n-v3-bord, transparent); border-radius: 14px; background: var(--n-v3-surface); color: var(--n-v3-encre); font: 400 16px/22px var(--n-police, inherit); appearance: none; -webkit-appearance: none; }
+.eba-champ textarea { min-height: 104px; resize: vertical; }
+.eba-champ :is(input, select, textarea):focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 1px; }
+.eba-champ-prix .eba-prix-saisie { display: flex; align-items: baseline; gap: 6px; padding: 6px 18px; border-radius: 18px; background: var(--n-v3-surface); }
+.eba-champ-prix input { min-height: 72px; padding: 0; border: 0; background: none; font: 700 48px/64px var(--n-police, inherit); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.eba-champ-prix input:focus-visible { outline: none; }
+.eba-champ-prix .eba-prix-saisie:focus-within { box-shadow: 0 0 0 2px var(--n-v3-encre); }
+.eba-champ-prix em { font-style: normal; font-size: 26px; font-weight: 600; color: var(--n-v3-gris); }
+.eba-details { display: grid; gap: 12px; }
+.eba-sous-titre { margin: 4px 0 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+.eba-note { margin: 0; font-size: 13px; line-height: 19px; color: var(--n-v3-gris); }
+.eba-note.is-fort { color: var(--n-v3-encre); font-size: 15px; line-height: 21px; }
+.eba-brut { display: block; margin-top: 4px; font-size: 12px; color: var(--n-v3-gris); overflow-wrap: anywhere; }
+.eba-coche { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 14px; border-radius: 50%; background: var(--n-v3-actif); color: var(--n-v3-sur-actif); animation: eba-pop 220ms var(--eba-c) both; pointer-events: none; }
+/* Le pied : LE bouton blanc, puis « Étape précédente ». */
+.eba-pied { display: grid; gap: 6px; justify-items: center; }
+.eba-pied > .n-v4-plein { width: 100%; }
+.eba-manque { text-align: center; }
+.eba-lien { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--n-v3-encre); }
+.eba-conf-texte { margin: 0 0 12px; font-size: 15px; line-height: 22px; }
+/* Réussi : le rond se trace, la coche suit. */
+.eba-reussi { display: grid; justify-items: center; gap: 6px; padding: 18px 0 4px; text-align: center; }
+.eba-reussi h2 { margin: 6px 0 0; font-size: 26px; line-height: 32px; font-weight: 700; }
+.eba-reussi p { margin: 0; color: var(--n-v3-gris); font-size: 15px; }
+.eba-reussi-rond { color: var(--n-v3-vert, var(--n-v3-encre)); }
+.eba-reussi-rond circle { stroke-dasharray: 164; stroke-dashoffset: 164; animation: eba-trace 520ms var(--eba-c) forwards; }
+.eba-reussi-rond path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: eba-trace 320ms var(--eba-c) 420ms forwards; }
+@keyframes eba-trace { to { stroke-dashoffset: 0; } }
+
+/* L'APERÇU « COMME L'ACHETEUR » : une page d'annonce neutre — la galerie qu'on fait glisser, puis le titre, le prix, l'état,
+   la livraison, les retours, les caractéristiques, la description. */
+.eba-apercu { border-radius: 22px; overflow: hidden; background: var(--n-v3-surface); color: var(--n-v3-encre); box-shadow: var(--n-v3-relief, none); min-width: 0; animation: eba-pop 300ms var(--eba-c, ease) both; }
+.eba-ap-galerie { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 1; background: var(--n-v3-surface-2); }
+.eba-ap-galerie::-webkit-scrollbar { display: none; }
+.eba-ap-galerie img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
+.eba-ap-sansphoto { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--n-v3-faible); }
+.eba-points { display: inline-flex; gap: 6px; align-items: center; }
+.eba-points i { display: block; width: 6px; height: 6px; border-radius: 3px; background: var(--n-v3-faible); transition: width 200ms cubic-bezier(.32, .72, 0, 1), background-color 200ms; }
+.eba-points i.on { width: 16px; background: var(--n-v3-encre); }
+.eba-ap-points { display: flex; justify-content: center; padding: 10px 0 0; }
+.eba-ap-corps { display: grid; gap: 4px; padding: 14px 18px 20px; min-width: 0; }
+.eba-ap-titre { margin: 0; font-size: 19px; line-height: 25px; font-weight: 600; overflow-wrap: anywhere; }
+.eba-ap-etat { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--n-v3-gris); }
+.eba-ap-prix { margin: 10px 0 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.eba-ap-fixe { margin: 0 0 8px; font-size: 13px; color: var(--n-v3-gris); }
+.eba-ap-faits, .eba-ap-carac { display: grid; margin: 6px 0 0; border-top: 1px solid var(--n-v3-trait); }
+.eba-ap-faits > div, .eba-ap-carac > div { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--n-v3-trait); }
+.eba-ap-faits dt, .eba-ap-carac dt { font-size: 13px; line-height: 19px; color: var(--n-v3-gris); overflow-wrap: anywhere; }
+.eba-ap-faits dd, .eba-ap-carac dd { margin: 0; display: grid; gap: 2px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.eba-ap-faits dd span { font-size: 13px; color: var(--n-v3-gris); }
+.eba-ap-sous { margin: 14px 0 0; font-size: 15px; line-height: 21px; font-weight: 600; }
+.eba-ap-desc { margin: 4px 0 0; font-size: 14px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere; }
+@media (min-width: 1024px) { .eba-ap-galerie { aspect-ratio: 4 / 3; } }
+
+/* LES BULLES DE LA PREMIÈRE FOIS : un voile, un projecteur sur ce qu'elles montrent, la bulle avec sa flèche. Un toucher
+   n'importe où passe à la suivante (la dernière ferme). */
+.eba-voile { position: fixed; inset: 0; z-index: 14000; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: eba-fondu 220ms ease-out both; }
+.eba-projecteur { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .52), 0 0 0 2px rgb(255 255 255 / .9); pointer-events: none;
+  transition: top 320ms cubic-bezier(.32, .72, 0, 1), left 320ms cubic-bezier(.32, .72, 0, 1), width 320ms cubic-bezier(.32, .72, 0, 1), height 320ms cubic-bezier(.32, .72, 0, 1); }
+.eba-projecteur.is-vide { top: 50%; left: 50%; width: 0; height: 0; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .52); }
+.eba-bulle { position: fixed; padding: 16px 16px 8px; border-radius: 18px; background: #FFFFFF; color: #16181D; box-shadow: 0 12px 40px rgb(0 0 0 / .28); cursor: default;
+  animation: eba-bulle 300ms cubic-bezier(.32, .72, 0, 1) both; }
+.eba-bulle.is-dessus { animation-name: eba-bulle-haut; }
+.eba-bulle-fleche { position: absolute; width: 14px; height: 14px; margin-left: -7px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
+.eba-bulle.is-dessous .eba-bulle-fleche { top: -6px; }
+.eba-bulle.is-dessus .eba-bulle-fleche { bottom: -6px; }
+.eba-bulle-texte { position: relative; margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+.eba-bulle-pied { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.eba-bulle .eba-points i { background: #C7C7CC; }
+.eba-bulle .eba-points i.on { background: #16181D; }
+.eba-bulle-ok { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: #16181D; font: 600 15px/20px var(--n-police, inherit); cursor: pointer; }
+.eba-bulle-ok:focus-visible { outline: 2px solid #16181D; outline-offset: 2px; border-radius: 8px; }
+:root[data-theme="dark"] .eba-bulle { background: #F5F5F7; }
+@keyframes eba-fondu { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eba-bulle { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes eba-bulle-haut { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .eba-etape, .eba-etape.is-retour, .eba-astuce, .eba-photo, .eba-coche, .eba-apercu, .eba-bulle, .eba-bulle.is-dessus { animation: eba-fondu 160ms linear both; }
+  .eba-progres-barres i::after, .eba-points i, .eba-projecteur { transition: none; }
+  .eba-reussi-rond circle, .eba-reussi-rond path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ── IMPORTER MES ANNONCES VINTED · L'ÉCRAN DE RÉUSSITE (9 déc., lot ebay-import-reussite) ─────────────────────
+   Jetons du natif (--n-*) seulement ; un seul accent (la coche de la réussite) ; cibles 44 px ; rien ne déborde. */
+.eimp-entree { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0 0 12px; padding: 10px 14px;
+  border: 1px solid var(--n-bord, #D5D8DD); border-radius: var(--n-r-carte, 16px); background: var(--n-carte, #fff); color: var(--n-encre, #16181D);
+  font: inherit; text-align: left; cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
+.eimp-entree:active { transform: scale(.985); }
+.eimp-entree:focus-visible { outline: 2px solid var(--n-accent, #3D4B5B); outline-offset: 2px; }
+.eimp-entree-ic { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--n-ic-tuile, #EEF0F3); color: var(--n-ic-encre, #16181D); }
+.eimp-entree-textes { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.eimp-entree-titre { font-size: 16px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-entree-detail { font-size: 13px; color: var(--n-encre-2, #5C636B); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-entree-chevron { flex-shrink: 0; color: var(--n-encre-3, #8A9098); }
+.eimp { display: grid; gap: 12px; min-width: 0; }
+.eimp-tete { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.eimp-phrase { margin: 0; font-size: 15px; line-height: 1.4; color: var(--n-encre, #16181D); flex: 1 1 auto; min-width: 0; }
+.eimp-tout { flex-shrink: 0; min-height: 44px; }
+.eimp-liste { list-style: none; margin: 0; padding: 0; border-radius: var(--n-r-carte, 16px); background: var(--n-carte, #fff); border: 1px solid var(--n-trait, #E4E6EA); overflow: hidden; }
+.eimp-ligne + .eimp-ligne { border-top: 1px solid var(--n-trait, #E4E6EA); }
+.eimp-choix { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; cursor: pointer; min-width: 0; }
+.eimp-choix input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: var(--n-accent, #3D4B5B); }
+.eimp-choix input:focus-visible { outline: 2px solid var(--n-accent, #3D4B5B); outline-offset: 3px; }
+.eimp-photo { flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--n-carte-2, #F1F2F4); }
+.eimp-textes { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.eimp-nom { font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--n-encre, #16181D); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-detail { font-size: 13px; color: var(--n-encre-2, #5C636B); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-ligne[data-fait] .eimp-detail { color: var(--n-encre, #16181D); font-weight: 600; }
+.eimp-raison { display: block; font-size: 13px; line-height: 1.5; }
+.eimp-pied { display: grid; gap: 8px; }
+.eimp-etat { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre, #16181D); }
+.eimp-etat.is-arret { font-weight: 600; }
+.eimp-note { margin: 0; font-size: 12px; color: var(--n-encre-2, #5C636B); text-align: center; }
+
+.efete { display: grid; justify-items: center; gap: 8px; padding: 8px 4px 4px; text-align: center; min-width: 0; }
+.efete-coche { margin: 4px 0 6px; }
+/* (9 déc.) Une CARTE dans Aujourd'hui, jamais une feuille qui s'ouvre seule. */
+.efete-carte { box-sizing: border-box; width: 100%; margin: 0 0 12px; padding: 18px 16px 14px; background: var(--n-carte, #fff); border: 1px solid var(--n-bord, rgba(0,0,0,.08)); border-radius: var(--n-r-carte, 16px); }
+.efete-carte .efete-plus-tard { justify-self: center; text-align: center; }
+.efete-carte .efete-titre { font-size: 20px; }
+.efete-carte .efete-montant { font-size: 30px; }
+.efete-cercle { stroke: var(--n-vert, #1E8E5A); opacity: .9; transform-origin: 44px 44px; animation: efete-cercle 420ms cubic-bezier(.32,.72,0,1) both; }
+.efete-trait { stroke: var(--n-vert, #1E8E5A); stroke-dasharray: 60; stroke-dashoffset: 60; animation: efete-trait 360ms cubic-bezier(.32,.72,0,1) 180ms forwards; }
+@keyframes efete-cercle { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: .9; } }
+@keyframes efete-trait { to { stroke-dashoffset: 0; } }
+.efete-titre { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--n-encre, #16181D); }
+.efete-montant { margin: 2px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--n-encre, #16181D); }
+.efete-sous, .efete-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #5C636B); }
+.efete-actions { display: grid; gap: 4px; width: 100%; max-width: 320px; margin-top: 10px; }
+.efete-plus-tard { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .eimp-entree:active { transform: none; }
+  .efete-cercle, .efete-trait { animation: none; }
+  .efete-trait { stroke-dashoffset: 0; }
+}
+
+/* ── (10 déc., revue du coordinateur) L'ONGLET eBAY FINI : ventes en rangées v4 (tableau à l'ordinateur), « Pour bien réussir »,
+   la tête de l'ordinateur, « Plus » en grille. Une seule surface (`--n-v3-surface`, celle des cases), l'accent jamais : l'étiquette
+   d'un geste à faire est l'encre pleine, le reste gris. Cibles 44 ; rien ne déborde à 390 (titres coupés en 2 lignes). */
+@layer vrm-v3 {
+  :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { margin-top: 14px !important; }
+  :root:root body .vrm-ebe-titre-ordi { display: none !important; }
+  @media (min-width: 900px) {
+    :root:root body .vrm-ebe-titre-ordi { display: flex !important; align-items: baseline !important; gap: 14px !important; margin: 8px 0 22px !important; }
+    :root:root body .vrm-ebe-titre-ordi h1 { margin: 0 !important; font: 700 34px/41px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -.01em; }
+    :root:root body .vrm-ebe-titre-ordi > span { font-size: 15px !important; color: var(--n-v3-gris) !important; }
+    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: auto !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
+    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
+    /* « Plus » : une grille d'entrées, pas une longue pile. */
+    :root:root body .vrm-ebe-plus [data-ebe-rubriques="principales"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 0 !important; }
+  }
+  /* « Pour bien réussir » */
+  :root:root body .ebr { margin: 0 0 26px !important; }
+  :root:root body .ebr .n-v3-liste { margin: 0 0 18px !important; }
+  :root:root body .ebr-etat { width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--n-v3-gris-2, #5C5C63); display: grid; place-items: center; flex: none; }
+  :root:root body .ebr-etat.is-fait { border: 0; background: var(--n-v3-surface-2, #202024); color: var(--n-v3-encre); }
+  :root:root body .ebr-etat.is-afaire { border-color: var(--n-v3-encre); }
+  :root:root body .ebr-etat.is-passu, :root:root body .ebr-etat.is-encours { border-style: dashed; }
+  :root:root body .ebr-ligne.is-fait .n-v3-ligne-titre { color: var(--n-v3-gris) !important; }
+  :root:root body .ebr-ligne.is-afaire .n-v3-ligne-valeur { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  :root:root body .ebr-os { display: inline-block; width: 56px; height: 14px; border-radius: 7px; }
+  @media (min-width: 900px) { :root:root body .ebr [data-ebr-points] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+  /* Les ventes de l'onglet : la liste v4 au téléphone, le tableau à l'ordinateur. */
+  :root:root body .vrm-ebe-partie .n-v3-compteurs { margin: 0 0 16px !important; }
+  :root:root body .vrm-ebe-partie .n-v3-compteur-l { white-space: normal !important; text-align: center; line-height: 1.15 !important; }
+  :root:root body .ebv-liste { background: var(--n-v3-surface); border-radius: 22px; overflow: hidden; }
+  :root:root body .ebv-tete { display: none; }
+  :root:root body .ebv-bloc + .ebv-bloc { border-top: 1px solid var(--n-v3-trait, #26262B); }
+  :root:root body .ebv-ligne { appearance: none; border: 0; background: none; color: var(--n-v3-encre); font: inherit; text-align: left; width: 100%; cursor: pointer;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "article montant" "article etat"; align-items: center; column-gap: 12px; row-gap: 4px; padding: 12px 16px; min-height: 88px; box-sizing: border-box; }
+  :root:root body .ebv-ligne:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: -2px; }
+  :root:root body .ebv-c-article { grid-area: article; display: flex; align-items: center; gap: 12px; min-width: 0; }
+  :root:root body .ebv-c-montant { grid-area: montant; justify-self: end; align-self: end; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  :root:root body .ebv-c-etat { grid-area: etat; justify-self: end; align-self: start; }
+  :root:root body .ebv-c-num, :root:root body .ebv-c-acheteur, :root:root body .ebv-c-date, :root:root body .ebv-c-plus { display: none; }
+  :root:root body .ebv-textes { display: grid; gap: 3px; min-width: 0; }
+  :root:root body .ebv-titre { font-size: 16px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  :root:root body .ebv-sous { font-size: 13px; color: var(--n-v3-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root:root body .ebv-frise { display: flex; gap: 4px; }
+  :root:root body .ebv-frise i { width: 18px; height: 3px; border-radius: 2px; background: var(--n-v3-trait, #26262B); }
+  :root:root body .ebv-frise i.is-fait { background: var(--n-v3-gris); }
+  :root:root body .ebv-etiquette { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--n-v3-surface-2, #202024); color: var(--n-v3-gris); white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  :root:root body .ebv-etiquette.is-geste { background: var(--n-v3-encre); color: var(--n-v3-fond); }
+  :root:root body .ebv-detail { padding: 0 16px 14px; }
+  :root:root body .ebv-plus { display: block; margin: 12px auto 0; min-height: 44px; }
+  :root:root body .vrm-ebe-vide { display: grid; justify-items: center; gap: 14px; }
+  :root:root body .vrm-ebe-vide p { margin: 0; max-width: 30ch; line-height: 1.4; }
+  :root:root body .vrm-ebe-vide-geste { min-height: 44px; padding: 0 18px; }
+  @media (min-width: 900px) {
+    :root:root body .ebv-tete, :root:root body .ebv-ligne { display: grid; grid-template-columns: minmax(240px, 2.6fr) 72px minmax(90px, 1.1fr) 76px minmax(110px, 1.2fr) 110px 32px; grid-template-areas: none; column-gap: 16px; align-items: center; }
+    :root:root body .ebv-tete { padding: 12px 16px; font-size: 12px; color: var(--n-v3-gris); border-bottom: 1px solid var(--n-v3-trait, #26262B); }
+    :root:root body .ebv-tete .ebv-c-montant { text-align: right; font-weight: 400; font-size: 12px; }
+    :root:root body .ebv-ligne { min-height: 76px; padding: 8px 16px; }
+    :root:root body .ebv-c-article, :root:root body .ebv-c-montant, :root:root body .ebv-c-etat { grid-area: auto; }
+    :root:root body .ebv-c-num, :root:root body .ebv-c-acheteur, :root:root body .ebv-c-date, :root:root body .ebv-c-plus { display: block; font-size: 14px; color: var(--n-v3-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :root:root body .ebv-c-etat { justify-self: start; align-self: center; }
+    :root:root body .ebv-c-montant { justify-self: end; align-self: center; }
+    :root:root body .ebv-ligne .ebv-sous { display: none; }
+  }
+}
+/* (10 déc., revue) Le logo d'eBay dans la barre du bas : même poids optique que les icônes au trait (le mot plein paraît plus noir) —
+   un peu plus petit et adouci quand il n'est pas choisi ; choisi, l'encre pleine comme les autres. */
+@layer vrm-v3 {
+  :root:root body .n-onglets .vrm-nav-logo[data-nav-logo="ebay"] { transform: scale(1.22) !important; opacity: .78 !important; }
+  :root:root body .n-onglets .n-onglet[aria-current="page"] .vrm-nav-logo[data-nav-logo="ebay"] { opacity: 1 !important; }
+}
+@layer vrm-v3 {
+  /* (10 déc.) La ligne de sens d'une case (« 1er : reste 2 h », « 12 observateurs ») : 12 gris, une ligne, place tenue. */
+  :root:root body .vrm-ebe [data-ebe-tuiles] .n-v4-case { height: 112px !important; }
+  :root:root body .n-v4-case-s { display: block; height: 16px; margin-top: 2px; font: 400 12px/16px var(--n-police); color: var(--n-v3-gris-2, #5C5C63); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@layer vrm-v3 {
+  /* (10 déc.) « Pour bien réussir » : l'anneau (encre sur trait), le titre, « Tout voir » ; puis les trois prochains gestes. */
+  :root:root body .ebr-tete { display: flex !important; align-items: center !important; gap: 14px !important; margin: 0 0 12px !important; }
+  :root:root body .ebr-anneau { position: relative; width: 48px; height: 48px; flex: none; display: grid; place-items: center; }
+  :root:root body .ebr-anneau svg { position: absolute; inset: 0; }
+  :root:root body .ebr-anneau-fond { fill: none; stroke: var(--n-v3-surface-2, #202024); stroke-width: 5; }
+  :root:root body .ebr-anneau-trait { fill: none; stroke: var(--n-v3-encre); stroke-width: 5; stroke-linecap: round; }
+  :root:root body .ebr-anneau b { position: relative; font: 700 15px/1 var(--n-police); color: var(--n-v3-encre); font-variant-numeric: tabular-nums; }
+  :root:root body .ebr-tete-textes { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+  :root:root body .ebr-tete-textes b { font: 600 17px/22px var(--n-police); color: var(--n-v3-encre); }
+  :root:root body .ebr-tete-textes small { font: 400 13px/17px var(--n-police); color: var(--n-v3-gris); }
+  :root:root body .ebr-tout { min-height: 44px; padding: 0 4px; flex: none; }
+  :root:root body .ebr [hidden] { display: none !important; }
+}
+@layer vrm-v3 {
+  :root:root body .ebv-liste .ebv-ligne, :root:root body .vrm-ebay-sales .ebv-ligne { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
+  /* (10 déc.) Le survol seulement à la souris : au doigt, un survol « collé » éclairait la rangée sous le dernier toucher. */
+  @media (hover: hover) { :root:root body .ebv-ligne:hover { background: var(--n-v3-surface-2, #202024) !important; } }
+}
+@layer vrm-v3 {
+  :root:root body .ebv-ligne-fixe { cursor: default; }
+  :root:root body .ebe-int-geste { display: block; width: fit-content; margin: 14px auto 0; }
+  @media (min-width: 900px) { :root:root body .ebv-ligne-fixe { grid-template-columns: minmax(0, 1fr) 140px; } }
+}
+@layer vrm-v3 {
+  /* (10 déc. fin d'après-midi) Annonces de l'onglet eBay en rangées v4 : la carte d'avant perd son cadre, la rangée est celle des
+     ventes (vignette 64, titre 2 lignes, N° · jours · observateurs, prix avec €) ; « Relier » est une pilule ronde sous le prix. */
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .vrm-eb-carte { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .vrm-eb-carte::before { display: none !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste > div + div { border-top: 1px solid var(--n-v3-trait, #26262B) !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .vrm-eb-tete.ebe-a { position: relative !important; display: block !important; padding: 0 !important; min-height: 0 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne { grid-template-areas: "article montant" "article ." !important; min-height: 88px !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne .ebv-c-montant { align-self: start !important; padding-top: 2px; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne .ebv-sous { display: block !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { position: absolute !important; right: 16px !important; bottom: 10px !important; z-index: 1; min-height: 36px !important; height: 36px !important; padding: 0 16px !important; border-radius: 999px !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier::after { content: ''; position: absolute; inset: -4px; }   /* cible de 44 */
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .vrm-eb-panneau { margin: 0 16px 12px !important; }
+  /* La barre de recherche de la liste : un champ en pilule, sans bouton carré à côté. */
+  :root:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebay-annonces .vrm-pf-barre-ebay input { border-radius: 999px !important; }
+  :root:root:root:root body .vrm-ebe .vrm-ebay-annonces .n-v3-pilules.n-v3-defile[data-ebe-filtres] { padding: 4px 0 18px !important; margin: 4px 0 0 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { background: var(--n-v3-surface-2, #202024) !important; color: var(--n-v3-encre) !important; }
+  /* La ligne d'état (« Vinted pas lu · réessaie plus tard ») : 13 gris, une ligne. */
+  :root:root body .vrm-ebe-etat { margin: 0 0 12px !important; font: 400 13px/18px var(--n-police); color: var(--n-v3-gris, #8E8E95); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Intéressés : « N annonces suivies » et son « ? », puis UN bouton plein. */
+  :root:root body .ebe-int-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; min-height: 44px; }
+  :root:root body .ebe-int-tete .n-v4-lab { margin: 0 !important; }
+  :root:root body .ebe-int-geste { display: block; width: 100%; margin: 22px 0 0; }
+  :root:root body .ebe-int-geste .n-v4-plein { width: 100%; }
+  /* La feuille du « ⋯ » porte la liste « Plus » (une fois). */
+  :root:root body [data-ebe-feuille] .vrm-ebe-plus { margin: 0 0 22px !important; }
+  @media (min-width: 900px) {
+    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne { grid-template-columns: minmax(0, 1fr) 140px !important; grid-template-areas: none !important; min-height: 84px !important; padding-right: 128px !important; }
+    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne .ebv-c-montant { align-self: center !important; }
+    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { top: calc(50% - 18px) !important; bottom: auto !important; transform: none !important; }
+    :root:root body .ebe-int-geste { width: 360px; margin: 22px auto 0; }
+  }
+}
+@layer vrm-v3 {
+  /* (10 déc. fin d'après-midi) La petite tendance d'une case (src/natif/v4.jsx `TraceCase`) : en haut à droite, au trait gris, le
+     dernier point à l'encre ; position absolue, la case ne change pas de hauteur. */
+  :root:root body .n-v4-case > .n-v4-case-trace { position: absolute !important; top: 22px !important; right: 18px !important; pointer-events: none; }
+  :root:root body .n-v4-case-trace path { stroke: var(--n-v3-gris-2, #5C5C63); }
+  :root:root body .n-v4-case-trace circle { fill: var(--n-v3-encre); }
+}
+@layer vrm-v3 {
+  /* (10 déc. fin d'après-midi) À L'ORDINATEUR (≥ 1200) : les quatre cases (2 × 2) et « Pour bien réussir » côte à côte — les
+     menus rangés à côté, la liste des ventes remonte sous la ligne de flottaison ; le « ⋯ » du titre est un ROND. */
+  :root:root:root:root:root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { border-radius: 50% !important; width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; }
+  @media (min-width: 1200px) {
+    :root:root body .vrm-ebe .vrm-ebe-jour { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 34px !important; align-items: start !important; margin: 0 0 30px !important; }
+    :root:root body .vrm-ebe .vrm-ebe-jour > [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
+    :root:root body .vrm-ebe .vrm-ebe-jour > .ebr { margin: 0 !important; }
+    :root:root body .vrm-ebe .vrm-ebe-jour > .ebr .ebr-tete { margin-top: 0 !important; }
+  }
+}
+@layer vrm-v3 {
+  /* (10 déc. soir — « rien ne bouge au chargement », « aucun paragraphe » ; banc bureau-chargement 1280 : la carte de 350 px poussait
+     les trois colonnes d'Aujourd'hui sous la ligne de flottaison) « Ta première vente eBay ! » devient une BANDE flottante d'une
+     ligne, posée en bas de l'écran (au-dessus de la barre au téléphone, en bas à droite à l'ordinateur) : elle ne pousse rien.
+     Ce n'est pas une feuille (rien ne bloque l'écran) ; la coche, le titre, ce qu'eBay verse, « Imprimer » et « Plus tard ». */
+  :root:root body .sj-alertes[data-ebay-fete-place] { position: fixed !important; z-index: 40 !important; left: 12px !important; right: 12px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important; margin: 0 auto !important; max-width: 520px !important; padding: 0 !important; height: 0 !important; overflow: visible !important; }
+  :root:root body [data-ebay-fete-place] .efete-carte { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; margin: 0 !important; padding: 10px 12px !important; display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto auto !important; grid-template-areas: "coche titre geste ferme" "coche montant geste ferme" !important; align-items: center !important; column-gap: 12px !important; row-gap: 0 !important; justify-items: start !important; text-align: left !important; border-radius: 22px !important; border: 0 !important; background: var(--n-v3-surface, #17171A) !important; box-shadow: 0 12px 32px rgb(0 0 0 / .32) !important; }
+  :root:root body [data-ebay-fete-place] .efete-coche { grid-area: coche !important; width: 40px !important; height: 40px !important; margin: 0 !important; }
+  :root:root body [data-ebay-fete-place] .efete-titre { grid-area: titre !important; font-size: 15px !important; line-height: 20px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; color: var(--n-v3-encre, #F5F5F7) !important; }
+  :root:root body [data-ebay-fete-place] .efete-montant { grid-area: montant !important; margin: 0 !important; font-size: 13px !important; line-height: 18px !important; font-weight: 600 !important; color: var(--n-v3-gris, #8E8E95) !important; }
+  :root:root body [data-ebay-fete-place] .efete-sous, :root:root body [data-ebay-fete-place] .efete-note { display: none !important; }
+  :root:root body [data-ebay-fete-place] .efete-actions { display: contents !important; }
+  :root:root body [data-ebay-fete-place] .efete-actions > :first-child { grid-area: geste !important; min-height: 44px !important; border-radius: 999px !important; padding: 0 14px !important; white-space: nowrap !important; }
+  :root:root body [data-ebay-fete-place] .efete-plus-tard { grid-area: ferme !important; min-height: 44px !important; padding: 0 4px !important; font-size: 13px !important; white-space: nowrap !important; }
+  @media (max-width: 420px) { :root:root body [data-ebay-fete-place] .efete-actions > :first-child .n-bouton-texte, :root:root body [data-ebay-fete-place] .efete-actions > :first-child > span:last-child { font-size: 14px; } }
+  @media (min-width: 760px) { :root:root body .sj-alertes[data-ebay-fete-place] { left: auto !important; right: 24px !important; bottom: 24px !important; width: 520px !important; } }
+}
