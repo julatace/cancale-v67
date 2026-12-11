@@ -102,6 +102,14 @@ const code = [
   // Les trois chemins d'impression l'appellent, juste après la garde de version.
   const appels = (APP.match(/await confirmerNumerosAVerifier\(/g) || []).length;
   dit(appels >= 3, 'les trois chemins d\'impression (un bordereau, un lot, bordereau + facture) posent la question', `${appels} appel(s)`);
+  // (11 déc., demarrage-30ko) `numerosDemandent` lit `sonde.demande` dès le retour de l'appel : la fonction doit être
+  // DÉFINIE dans App.jsx lui-même (lu en octets, sans recollage), jamais derrière un `import()` à la demande — sinon
+  // la sonde rend toujours « rien de dû » et la question est sautée (accessibilité « confirmation avant impression »).
+  let brut = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx')).toString('utf8');
+  if (PROUVE && process.argv.includes('--prouve-sonde')) brut = brut.replace(/const confirmerNumerosAVerifier = async \(numeros, sonde = null\) => \{/, "const confirmerNumerosAVerifier = async (...a) => (await import('./ecrans/Impression.js')).confirmerNumerosAVerifier(...a);\nconst _vieux = async (numeros, sonde = null) => {");
+  const sync = /\nconst confirmerNumerosAVerifier = async \(numeros, sonde = null\) => \{\n  try \{/.test(brut)
+    && !/confirmerNumerosAVerifier = async \(\.\.\.\w+\) => \(await import\(/.test(brut);
+  dit(sync, 'la sonde reste synchrone : confirmerNumerosAVerifier est défini dans App.jsx, pas chargé à la demande');
   console.log(ko ? `\n❌ ${ko} contrôle(s) en échec` : '\n✅ un numéro pas vérifié n\'est jamais tamponné sans question');
   process.exit(ko ? 1 : 0);
 })();
