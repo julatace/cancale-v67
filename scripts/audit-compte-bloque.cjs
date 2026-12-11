@@ -58,6 +58,8 @@ async function regle(fichier) {
   dit(R.cbPhase(undefined, banni, T) === 'question', 'R2 bloqué, aucun choix ⇒ LA question');
   const p = R.choixPose('pause', banni, 3, T - 30 * 60e3);
   dit(p && p.episode === banni.depuis && p.n === 3, 'R3 son choix garde l’épisode et le nombre', JSON.stringify(p));
+  const pasSu = ['', false, [], null, undefined, 'abc'].map((x) => R.choixPose('pause', banni, x, T).n);
+  dit(pasSu.every((x) => x === null) && R.choixPose('pause', banni, '4', T).n === 4 && R.choixPose('pause', banni, 0, T).n === 0, 'R3d un nombre d’annonces absent ou illisible reste « pas su » (null), jamais 0 ; un 0 lu reste 0', JSON.stringify(pasSu));
   dit(R.cbPhase(p, banni, T) === 'pause' && R.cbEnPause(p, banni) === true, 'R3b « pause » ⇒ en pause tant que bloqué');
   dit(R.cbEnPause(p, undefined) === false && R.cbEnPause(p, { etat: 'passu' }) === false, 'R3c état pas su ⇒ PAS en pause (rien retiré sur un doute)');
   const g = R.choixPose('garder', banni, 3, T);
