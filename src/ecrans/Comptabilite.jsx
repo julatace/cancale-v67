@@ -14546,7 +14546,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       vendue: { lu: true, t: o.date || null },
       bordereau: { lu: !!(bordE || bordC), t: (bordE && bordE.receivedAt) || (bordC && bordC.capturedAt) || null },
       // (8 nov.) + parti par une preuve sûre de la règle unique (api/_lib/depart-vente.js) : déposée, datée.
-      deposee: { lu: !enAttenteEnvoi && (posteMain || bougeLu || partisVinted.has(txL)), t: posteMain ? shipDone[txL] : ((partisVinted.get(txL) || {}).at || null) },
+      deposee: { lu: !enAttenteEnvoi && (posteMain || bougeLu || partisVinted.has(txL)), t: posteMain ? shipDone[txL] : ((partisVinted.get(txL) || {}).type === 'recue' ? null : ((partisVinted.get(txL) || {}).at || null)) },   // (11 déc.) « reçue » ne date pas le dépôt
       livree: { lu: livreeLue, t: fz.parTransporteur ? fz.livreAt : null },
       argent: { lu: !enAttenteEnvoi && finalisee, t: versement },
     });

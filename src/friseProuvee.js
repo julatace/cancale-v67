@@ -123,7 +123,8 @@ export function preuvesFriseVinted({ vente, bord = null, label = null, suiviPdf 
   const prise = nSur && departs ? departProuve(nSur, departs, { venteMs, ambigus }) : null;
 
   // Déposée : la règle unique du départ (§11), sinon l'état Vinted « déposé ».
-  if (depart && depart.type) p.deposee = lue(depart.at, depart.phrase || depart.type);
+  // (11 déc., colis-deduits) « reçue par l'acheteur » prouve le dépôt, pas SA date : déposée, sans date inventée.
+  if (depart && depart.type) p.deposee = lue(depart.type === 'recue' ? null : depart.at, depart.phrase || depart.type);
   else if (listeParle && RE_DEPOSE.test(st)) p.deposee = lue(null, 'vinted');
   else p.deposee = non;
 

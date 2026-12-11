@@ -43,6 +43,7 @@ const MUTATIONS = {
   'recue-avant-vente': [[DV, "    if (rx && !avantVente(rx.at)) return out({ type: 'recue'", "    if (rx) return out({ type: 'recue'"]],
   'serveur-sans-recues': [[DV, ', sur(REQ_RECUES), sur(REQ_ACHETEURS)]);', ', null, null]);']],
   'suivi-sans-recue': [['api/_lib/suivi-envoi.js', "  else if (lue(p.recue)) etapes.retire = fait(p.recue.t, 'acheteur');\n", '']],
+  'depot-date-inventee': [['src/friseProuvee.js', "lue(depart.type === 'recue' ? null : depart.at,", 'lue(depart.at,']],
   'frise-recue-avant-vente': [['src/friseProuvee.js', ' && !(venteMs != null && recueAt != null && recueAt < venteMs - TOLERANCE_AVANT_VENTE_MS) ? lue(', ' ? lue(']],
   'route-sans-ligne': [['api/email-inbound.js', "        const ok = await supabaseUpsert([{ id: rowId, data: ligneRecue(", "        const ok = true || await supabaseUpsert([{ id: rowId, data: ligneRecue("]],
   'route-par-titre': [['api/email-inbound.js', "        const rowId = cleRecue(lu, mail.messageId);", "        const rowId = 'email_recu_titre-' + lu.titre;"]],
@@ -194,6 +195,8 @@ const jour = (j) => new Date(Date.UTC(2026, 11, j, 10)).toISOString();
     dit(!p0.recue.lu, 'S3 un « reçu » daté avant la vente ne coche rien', JSON.stringify(p0.recue));
     const pn = FP.preuvesFriseVinted({ vente });
     dit(!pn.recue.lu && SE.parcoursEnvoi({ preuves: pn }).etapes.find((e) => e.cle === 'retire').etat === 'passu', 'S4 sans e-mail : « pas encore su », jamais coché');
+    const pd = FP.preuvesFriseVinted({ vente, depart: { type: 'recue', at: Date.parse(jour(9)), phrase: 'Reçue par l’acheteur' }, recue: { at: Date.parse(jour(9)), par: 'conversation' } });
+    dit(pd.deposee.lu === true && pd.deposee.t == null, 'S7 « reçue » prouve le dépôt sans en inventer la date (déposée, sans date)', JSON.stringify(pd.deposee));
     const fs = require('fs');
     const jsx = fs.readFileSync(path.join(R, 'src/SuiviEnvoi.jsx'), 'utf8');
     dit(/e\.source === 'acheteur' \? 'recue'/.test(jsx), 'S5 l’écran dit « Reçue par l’acheteur » quand la preuve est l’e-mail (clé envois.etape.recue)');

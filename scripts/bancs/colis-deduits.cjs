@@ -1,11 +1,11 @@
 // Banc : COLIS DÉDUITS (11 déc., Julien : « on reçoit des e-mails du genre "machin a reçu sa commande" … dire :
 // telle commande a été reçue par la personne »). L'e-mail Vinted « <acheteur> a reçu sa commande » relié à SA vente
 // PAR IDENTITÉ (la conversation de son lien, sinon le pseudo s'il ne désigne qu'UNE vente en cours) :
-//   1. 7003 « à envoyer » (needs_action) dont l'e-mail du lien de SA conversation dit « reçue » ⇒ sortie d'« À envoyer » ;
-//      7002 (aucune preuve) y reste ;
-//   2. 7004 et 7005 : DEUX ventes en cours au même acheteur, e-mail sans conversation ⇒ rien n'est relié, les deux restent ;
-//   3. 8006 (expédiée, jamais lue chez le transporteur) : la piste dit « Reçue par l'acheteur » (source = acheteur),
-//      à la date de l'e-mail ; 8001 (même état, sans e-mail) : « Retiré » pas su ;
+//   1. 1700007003 « à envoyer » (needs_action) dont l'e-mail du lien de SA conversation dit « reçue » ⇒ sortie d'« À envoyer » ;
+//      1700007002 (aucune preuve) y reste ;
+//   2. 1700007004 et 1700007005 : DEUX ventes en cours au même acheteur, e-mail sans conversation ⇒ rien n'est relié, les deux restent ;
+//   3. 1700008006 (expédiée, jamais lue chez le transporteur) : la piste dit « Reçue par l'acheteur » (source = acheteur),
+//      à la date de l'e-mail ; 1700008001 (même état, sans e-mail) : « Retiré » pas su ;
 //   4. aucun orange, aucun débordement, aucune erreur d'app ; 390 px tactile et 1512 px, clair et sombre.
 // Données INVENTÉES (dépôt public), à la FORME mesurée le 11 déc. (lignes `email_recu_*` lues par `meta->>`, détail
 // `harvest_*_txn_*` : buyer.login, user_msg_thread_id, user_side).
@@ -26,29 +26,30 @@ const il = (ms) => new Date(maintenant.getTime() - ms).toISOString();
 const A = '111';
 const vente = (id, titre, prix, statut, ilya, tus) => ({ transaction_id: id, conversation_id: 50000 + id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: il(ilya), photo: { url: `https://images1.vinted.net/t/b${id % 4}/f800/a.jpeg` } });
 const VENTES = [
-  vente(7002, 'Adidas Samba OG noir taille 40', 72, 'Le paiement a été validé', 1 * J, 'needs_action'),
-  vente(7003, 'Nike Air Force 1 blanche taille 41', 80, 'Le paiement a été validé', 2 * J, 'needs_action'),
-  vente(7004, 'Asics Gel-Kayano 14 taille 42', 95, 'Le paiement a été validé', 2 * J, 'needs_action'),
-  vente(7005, 'Asics Gel-Kayano 14 taille 43', 95, 'Le paiement a été validé', 2 * J, 'needs_action'),
-  vente(8001, 'New Balance 9060 gris taille 43', 110, "Commande expédiée et en cours d'acheminement ! ", 4 * J, 'waiting'),
-  vente(8006, 'Salomon XT-6 noir taille 42', 120, "Commande expédiée et en cours d'acheminement ! ", 5 * J, 'waiting'),
+  vente(1700007002, 'Adidas Samba OG noir taille 40', 72, 'Le paiement a été validé', 1 * J, 'needs_action'),
+  vente(1700007003, 'Nike Air Force 1 blanche taille 41', 80, 'Le paiement a été validé', 2 * J, 'needs_action'),
+  vente(1700007004, 'Asics Gel-Kayano 14 taille 42', 95, 'Le paiement a été validé', 2 * J, 'needs_action'),
+  vente(1700007005, 'Asics Gel-Kayano 14 taille 43', 95, 'Le paiement a été validé', 2 * J, 'needs_action'),
+  vente(1700008001, 'New Balance 9060 gris taille 43', 110, "Commande expédiée et en cours d'acheminement ! ", 4 * J, 'waiting'),
+  vente(1700008006, 'Salomon XT-6 noir taille 42', 120, "Commande expédiée et en cours d'acheminement ! ", 5 * J, 'waiting'),
 ];
 const ACCOUNTS = [{ id: 1, vinted_user_id: A, login: 'compte_test', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() }];
 const cap = maintenant.toISOString();
-const RECUE_8006 = il(6 * H);
+const RECUE_1700008006 = il(6 * H);
 const txn = (id, status, login) => ({ id: `harvest_${A}_txn_${id}`, data: { capturedAt: cap, id: String(id), status: String(status), payload: { transaction: { id, status, user_side: 'seller', user_msg_thread_id: 50000 + id, buyer: { login } } } } });
 const recue = (cle, x) => ({ id: `email_recu_${cle}`, data: { type: 'recue', account: 'compte_test', uid: A, receivedAt: x.emailAt, ...x } });
 const LIGNES = [
   { id: `harvest_${A}_orders_sold`, data: { capturedAt: cap, payload: { my_orders: VENTES } } },
-  txn(7003, 230, 'acheteur_un'), txn(7004, 230, 'acheteur_deux'), txn(7005, 230, 'acheteur_deux'), txn(8001, 430, 'acheteur_trois'), txn(8006, 430, 'acheteur_quatre'),
-  recue('conv-57003', { pseudo: 'acheteur_un', conv: '57003', emailAt: il(3 * H) }),
-  recue('conv-58006', { pseudo: 'acheteur_quatre', conv: '58006', emailAt: RECUE_8006 }),
+  txn(1700007003, 230, 'acheteur_un'), txn(1700007004, 230, 'acheteur_deux'), txn(1700007005, 230, 'acheteur_deux'), txn(1700008001, 230, 'acheteur_trois'), txn(1700008006, 230, 'acheteur_quatre'),
+  recue('conv-1700057003', { pseudo: 'acheteur_un', conv: '1700057003', emailAt: il(3 * H) }),
+  recue('conv-1700058006', { pseudo: 'acheteur_quatre', conv: '1700058006', emailAt: RECUE_1700008006 }),
   recue('mid-abc', { pseudo: 'acheteur_deux', conv: '', emailAt: il(2 * H) }),
 ];
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); } };
+let pgCourante = null;
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); if (SHOTS && pgCourante) await pgCourante.screenshot({ path: path.join(SHOTS, 'echec-' + nom.replace(/\W+/g, '-') + '-' + Date.now() + '.png') }).catch(() => {}); } };
 
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => {
@@ -87,7 +88,7 @@ const ouvrir = async (b, vp, sombre) => {
   await pg.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     if (route.request().method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
-    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
+    const j = (d) => { if (process.env.BANC_DEBUG && /email_recu|_txn_|email_inconnu/.test(u)) console.log('   · ' + u.slice(u.indexOf('/rest/v1/'), u.indexOf('/rest/v1/') + 260) + ' ⇒ ' + JSON.stringify(d).slice(0, 300)); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) }); };
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
@@ -163,7 +164,25 @@ const oranges = (pg, sel) => pg.evaluate((sel) => {
   return [...new Set(out)].slice(0, 5);
 }, sel);
 const et = (r, c) => r.etapes.find((e) => e.cle === c) || {};
-const listeEnvoyer = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-vn-liste="envoyer"] [data-vn-route]')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.getAttribute('data-vn-route')));
+const RANG = '[data-vn-rang], [data-vn-route]';
+const listeEnvoyer = (pg) => pg.evaluate((RANG) => [...document.querySelectorAll('[data-vn-liste="envoyer"]')].flatMap((l) => [...l.querySelectorAll(RANG)]).filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.getAttribute('data-vn-rang') || e.getAttribute('data-vn-route')), RANG);
+// « En route », puis la rangée de la vente PAR SA transaction, puis sa fiche (et son « ⋯ » au téléphone).
+const ouvrirFiche = async (pg, tx) => {
+  if (await pg.locator('[data-vn-v4-plus-feuille]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
+  const retour = pg.locator('.n-poussee .n-barre-retour:visible, [data-vn-v4-retour]:visible').first();
+  if (await retour.count()) { await retour.click().catch(() => {}); await pg.waitForTimeout(500); }
+  // « En route » : le sous-choix de l'ordinateur ; au téléphone, son groupe sous « À envoyer » (le même onglet).
+  const route = pg.locator('[data-vq-sous="envoyes"]:visible').first();
+  if (await route.count()) { await route.click(); await pg.waitForTimeout(700); }
+  const l = pg.locator(`[data-vn-rang="v:${tx}"], [data-vn-route="v:${tx}"]`).first();
+  await l.waitFor({ timeout: 15000 });
+  await l.scrollIntoViewIfNeeded();
+  await l.click();
+  await pg.locator('[data-vn-v4-plus-fiche]:visible').first().click({ timeout: 3000 }).catch(() => {});
+  await pg.locator(`[data-vn-parcours="v:${tx}"]`).first().waitFor({ state: 'visible', timeout: 15000 });
+  await pg.waitForTimeout(400);
+  return tx;
+};
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch(() => chromium.launch());
@@ -171,34 +190,34 @@ const listeEnvoyer = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
     for (const [vp, sombre, nom] of [[{ width: 390, height: 844 }, false, '390 clair'], [{ width: 390, height: 844 }, true, '390 sombre'], [{ width: 1512, height: 982 }, false, '1512 clair'], [{ width: 1512, height: 982 }, true, '1512 sombre']]) {
       console.log(`\n— ${nom}`);
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+      pgCourante = pg;
       const nf = nom.replace(/\s+/g, '-');
       await essaie('À envoyer', async () => {
         await pg.locator('[data-vq-sous="envoyer"], [data-colis-onglet-choix="envoyer"]').first().click({ timeout: 5000 }).catch(() => {});
         await pg.locator('button, [role="radio"], [role="tab"]').filter({ hasText: /^(À envoyer|À expédier)/ }).first().click({ timeout: 5000 }).catch(() => {});
-        await pg.locator('[data-vn-liste="envoyer"] [data-vn-route]').first().waitFor({ timeout: 15000 });
+        if (process.env.BANC_DEBUG) { await pg.waitForTimeout(3000); console.log(await pg.evaluate(() => { const e = [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && /Adidas Samba/.test(x.textContent)); const out = []; for (let a = e; a && a !== document.body; a = a.parentElement) out.push(a.tagName + ' ' + [...a.attributes].filter((t) => t.name.startsWith('data-')).map((t) => t.name + '=' + t.value).join(' ')); return out.join('\n'); })); }
+        await pg.locator('[data-vn-liste="envoyer"]').locator(RANG).first().waitFor({ timeout: 15000 });
         await pg.waitForTimeout(1200);
         const L = await listeEnvoyer(pg);
-        dit(L.includes('v:7002'), '7002 sans preuve reste dans « À envoyer »', JSON.stringify(L));
-        dit(!L.includes('v:7003'), '7003 « reçue par l’acheteur » (conversation de SON lien) sort d’« À envoyer »', JSON.stringify(L));
-        dit(L.includes('v:7004') && L.includes('v:7005'), '7004 et 7005 : même acheteur, deux ventes en cours ⇒ rien de relié, les deux restent', JSON.stringify(L));
+        dit(L.includes('v:1700007002'), '1700007002 sans preuve reste dans « À envoyer »', JSON.stringify(L));
+        dit(!L.includes('v:1700007003'), '1700007003 « reçue par l’acheteur » (conversation de SON lien) sort d’« À envoyer »', JSON.stringify(L));
+        dit(L.includes('v:1700007004') && L.includes('v:1700007005'), '1700007004 et 1700007005 : même acheteur, deux ventes en cours ⇒ rien de relié, les deux restent', JSON.stringify(L));
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         dit(deb <= 1, 'À envoyer : aucun débordement horizontal', `${deb}px`);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `a-envoyer-${nf}.png`) });
       });
-      await essaie('En route', async () => {
-        await pg.locator('button, [role="radio"], [role="tab"]').filter({ hasText: /^En route/ }).first().click({ timeout: 10000 });
-        await pg.locator('[data-mes-envois]').first().waitFor({ timeout: 20000 });
-        await pg.waitForTimeout(800);
-        const r = await lirePiste(pg, await ouvrirVente(pg, '8006', 'tous'));
+      await essaie('Piste', async () => {
+        const r = await lirePiste(pg, await ouvrirFiche(pg, '1700008006'));
         const re = et(r, 'retire');
-        dit(re.etat === 'fait' && re.source === 'acheteur' && re.t === String(Date.parse(RECUE_8006)), '8006 : « Reçue par l’acheteur », source = l’e-mail, date LUE', JSON.stringify(re));
-        dit(/Reçue par l’acheteur|Received by the buyer/.test(re.txt || ''), '8006 : le libellé « Reçue par l’acheteur »', re.txt);
-        dit(r.deb <= 1 && !r.hors.length, '8006 aucun débordement horizontal', `${r.deb}px ${r.hors.join(' | ')}`);
+        dit(re.etat === 'fait' && re.source === 'acheteur' && re.t === String(Date.parse(RECUE_1700008006)), '1700008006 : « Reçue par l’acheteur », source = l’e-mail, date LUE', JSON.stringify(re));
+        dit(et(r, 'depose').etat === 'fait' && !et(r, 'depose').t, '1700008006 : « Déposé » fait SANS date inventée (l’e-mail date la réception, pas le dépôt)', JSON.stringify(et(r, 'depose')));
+        dit(/Reçue par l’acheteur|Received by the buyer/.test(re.txt || ''), '1700008006 : le libellé « Reçue par l’acheteur »', re.txt);
+        dit(r.deb <= 1 && !r.hors.length, '1700008006 aucun débordement horizontal', `${r.deb}px ${r.hors.join(' | ')}`);
         const o = await oranges(pg, '[data-envoi-parcours]');
-        dit(!o.length, '8006 aucun orange dans la piste', o.join(' | '));
-        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `recue-8006-${nf}.png`) });
-        const r1 = await lirePiste(pg, await ouvrirVente(pg, '8001', 'tous'));
-        dit(et(r1, 'retire').etat === 'passu', '8001 sans e-mail : « Retiré » pas su', JSON.stringify(et(r1, 'retire')));
+        dit(!o.length, '1700008006 aucun orange dans la piste', o.join(' | '));
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `recue-1700008006-${nf}.png`) });
+        const r1 = await lirePiste(pg, await ouvrirFiche(pg, '1700008001'));
+        dit(et(r1, 'retire').etat === 'passu', '1700008001 sans e-mail : « Retiré » pas su', JSON.stringify(et(r1, 'retire')));
       });
       dit(!errs.length, 'aucune erreur d’app', errs.join(' | ').slice(0, 300));
       await ctx.close();
