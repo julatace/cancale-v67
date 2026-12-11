@@ -27,5 +27,7 @@ export default {
   "v4st.desc.etagere": "{r} niveaux · {n} cases",
   "v4st.chercher": "N° ou modèle",
   "v4st.rien": "Rien trouvé",
-  "v4st.ranger": "Ranger"
+  "v4st.ranger": "Ranger",
+  "v4st.resultat": "{n} résultat",
+  "v4st.resultats": "{n} résultats"
 };
