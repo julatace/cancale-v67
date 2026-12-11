@@ -138,10 +138,11 @@ import { verrouCheckout, MESSAGES_VERROU } from './_lib/checkout-unique.js';   /
 import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
 import { envoyerMailEssai } from './_lib/mail-essai.js';
-import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance, envoyerBienvenue } from './_lib/relances-essai.js';
+import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance, envoyerBienvenue, adresseDuCompte } from './_lib/relances-essai.js';
+import { tm, langueMail } from './_lib/mail-textes.js';   // (7 déc.) la page « ne plus recevoir » dans la langue du compte
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (webhook) et les liens signés vers Stripe.
 import { mailDuWebhook, routeStripeLien } from './_lib/cycle-mails.js';
-import { routeBilanSemaineMail } from './_lib/bilan-semaine-mail.js';
+import { routeBilanSemaineMail, lireJetonSemaine } from './_lib/bilan-semaine-mail.js';
 import { corsExtension } from './_lib/cors-extension.js';
 import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, apercuCode, poserNom, nomDe, filleulsDe, filleulDetail } from './_lib/parrainage.js';
 // (15 nov.) LE PROGRAMME PARTENAIRE : 3 € par mois et par client payant (api/_lib/partenaires.js, migration 043).
@@ -2361,32 +2362,47 @@ async function discordAttente(req, res) {
 //                          manque, au propriétaire seul), en essai ?, inscrit ?,
 //                          ce qui est parti ;
 //   POST (session) {abonne} son choix depuis Réglages.
-const pageRelance = (res, code, titre, texte, bouton) => {
+// (7 déc., fix-mails-cycle) LA PAGE PARLE LA LANGUE DE L'E-MAIL : celle du compte du jeton (`user_metadata.langue`,
+// `adresseDuCompte`), sinon celle du navigateur (Accept-Language), sinon le français — les cinq langues de VRM, mots
+// dans api/_lib/mail-textes.js (`desinsc.*`). Elle nomme ce qu'elle coupe : « les conseils et rappels de VRM » (essai,
+// inscription, essai fini, retour — le choix `relances_essai_choix`), jamais « les e-mails de l'essai » à qui n'en a eu.
+const langueNavigateurReq = (req) => { const m = /^\s*([a-z]{2})/i.exec(String((req && req.headers && req.headers['accept-language']) || '')); return langueMail(m ? m[1] : 'fr'); };
+async function langueDeLaPage(owner, req) {
+  if (owner) { try { const a = await adresseDuCompte(owner); if (a && a.etat === 'ok' && a.langue) return langueMail(a.langue); } catch (_) {} }
+  return langueNavigateurReq(req);
+}
+// `quoi` : conseils · mois · semaine ; `etat` : question · fait · inconnu · echec.
+const pageDesinscription = (res, code, langue, quoi, etat, bouton) => {
+  const L = langueMail(langue), T = (k) => tm(L, `desinsc.${k}`);
+  const titre = etat === 'question' ? T(`${quoi}Titre`) : etat === 'fait' ? T('faitTitre') : etat === 'inconnu' ? T('inconnuTitre') : T('echecTitre');
+  const texte = etat === 'question' ? T(quoi) : etat === 'fait' ? T(`${quoi}Fait`) : etat === 'inconnu' ? T('inconnu') : T('echec');
+  return pageRelance(res, code, titre, texte, bouton, L);
+};
+const pageRelance = (res, code, titre, texte, bouton, langue = 'fr') => {
+  const L = langueMail(langue);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Referrer-Policy', 'no-referrer');
   const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  res.status(code).send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VRM</title><meta name="robots" content="noindex"></head>`
+  res.status(code).send(`<!doctype html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VRM</title><meta name="robots" content="noindex"></head>`
     + `<body style="margin:0;padding:40px 16px;background:#fff;color:#1d1d1f;font:17px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">`
     + `<main style="max-width:480px;margin:0 auto"><h1 style="font-size:22px;margin:0 0 12px">${e(titre)}</h1><p style="margin:0 0 20px;color:#3a3a3c">${e(texte)}</p>`
-    + (bouton ? `<form method="post" action="${e(bouton)}" style="margin:0 0 20px"><button type="submit" style="font:inherit;font-weight:600;color:#fff;background:#0071e3;border:0;border-radius:12px;min-height:44px;padding:10px 20px;cursor:pointer">Ne plus recevoir ces e-mails</button></form>` : '')
-    + `<a href="${APP_URL}" style="color:#0071e3">Ouvrir VRM</a></main></body></html>`);
+    + (bouton ? `<form method="post" action="${e(bouton)}" style="margin:0 0 20px"><button type="submit" style="font:inherit;font-weight:600;color:#fff;background:#0071e3;border:0;border-radius:12px;min-height:44px;padding:10px 20px;cursor:pointer">${e(tm(L, 'desinsc.bouton'))}</button></form>` : '')
+    + `<a href="${APP_URL}" style="color:#0071e3">${e(tm(L, 'desinsc.ouvrir'))}</a></main></body></html>`);
 };
 async function relances(req, res) {
   const m = req.method;
   const d = String((req.query && req.query.d) || '');
   if (d) {
     const owner = lireJetonRelance(d);
-    if (!owner) return m === 'GET' ? pageRelance(res, 400, 'Lien non reconnu', "Ce lien de désinscription n'est pas valable. Tu peux aussi couper ces e-mails dans VRM : Réglages → Notifications.") : repondre(res, 400, { ok: false });
+    if (!owner) return m === 'GET' ? pageDesinscription(res, 400, langueNavigateurReq(req), 'conseils', 'inconnu') : repondre(res, 400, { ok: false });
     if (m === 'GET') {
-      return pageRelance(res, 200, 'Ne plus recevoir les e-mails de l\'essai ?', "Un seul geste : le bouton ci-dessous. Tu pourras les réactiver dans VRM : Réglages → Notifications.",
-        `/api/compte?mode=relances&d=${encodeURIComponent(d)}&page=1`);
+      return pageDesinscription(res, 200, await langueDeLaPage(owner, req), 'conseils', 'question', `/api/compte?mode=relances&d=${encodeURIComponent(d)}&page=1`);
     }
     if (m !== 'POST') return repondre(res, 405, { ok: false });
     const ok = await ecrireChoixRelance(owner, false);
     if (String((req.query && req.query.page) || '') !== '1') return repondre(res, ok ? 200 : 503, { ok });
-    return ok
-      ? pageRelance(res, 200, "C'est fait", "Tu ne recevras plus les e-mails de l'essai gratuit VRM. Tu peux les réactiver dans VRM : Réglages → Notifications.")
-      : pageRelance(res, 503, 'Pas encore enregistré', "Le serveur n'a pas pu enregistrer ton choix. Réessaie dans un instant avec le même lien.");
+    const L = await langueDeLaPage(owner, req);
+    return ok ? pageDesinscription(res, 200, L, 'conseils', 'fait') : pageDesinscription(res, 503, L, 'conseils', 'echec');
   }
   const u = await utilisateurDe(req);
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'connexion-injoignable' });
@@ -2432,14 +2448,13 @@ async function bilanMois(req, res) {
   const d = String((req.query && req.query.d) || '');
   if (d) {
     const owner = lireJetonBilan(d);
-    if (!owner) return m === 'GET' ? pageRelance(res, 400, 'Lien non reconnu', "Ce lien n'est pas valable. Tu peux aussi couper le bilan dans VRM : Réglages → Notifications.") : repondre(res, 400, { ok: false });
-    if (m === 'GET') return pageRelance(res, 200, 'Ne plus recevoir le bilan du mois ?', 'Un seul geste : le bouton ci-dessous. Tu pourras le réactiver dans VRM : Réglages → Notifications.', `/api/compte?mode=bilan-mois&d=${encodeURIComponent(d)}&page=1`);
+    if (!owner) return m === 'GET' ? pageDesinscription(res, 400, langueNavigateurReq(req), 'mois', 'inconnu') : repondre(res, 400, { ok: false });
+    if (m === 'GET') return pageDesinscription(res, 200, await langueDeLaPage(owner, req), 'mois', 'question', `/api/compte?mode=bilan-mois&d=${encodeURIComponent(d)}&page=1`);
     if (m !== 'POST') return repondre(res, 405, { ok: false });
     const ok = await ecrireChoixBilan(owner, false);
     if (String((req.query && req.query.page) || '') !== '1') return repondre(res, ok ? 200 : 503, { ok });
-    return ok
-      ? pageRelance(res, 200, "C'est fait", 'Tu ne recevras plus le bilan du mois par e-mail. Tu peux le réactiver dans VRM : Réglages → Notifications.')
-      : pageRelance(res, 503, 'Pas encore enregistré', "Le serveur n'a pas pu enregistrer ton choix. Réessaie dans un instant avec le même lien.");
+    const L = await langueDeLaPage(owner, req);
+    return ok ? pageDesinscription(res, 200, L, 'mois', 'fait') : pageDesinscription(res, 503, L, 'mois', 'echec');
   }
   const u = await utilisateurDe(req);
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'connexion-injoignable' });
@@ -2821,7 +2836,14 @@ export default async function handler(req, res) {
   if (mode === 'bilan-semaine-mail') {
     if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
     const r = await routeBilanSemaineMail({ req, methode: m, utilisateurDe, lireCorpsJson, configure: configurationRelances().pret });
-    if (r.page) return pageRelance(res, r.code, r.page.titre, r.page.texte, r.page.action);
+    // (7 déc.) La page dans la langue du compte du jeton : la route (api/_lib/bilan-semaine-mail.js) décide QUOI
+    // (inconnu 400 · question avec son bouton · fait 200 · échec 503), les mots viennent de `desinsc.semaine*`.
+    if (r.page) {
+      const d = String((req.query && req.query.d) || '');
+      const owner = d ? lireJetonSemaine(d) : null;
+      const etat = r.code === 400 ? 'inconnu' : r.page.action ? 'question' : r.code === 200 ? 'fait' : 'echec';
+      return pageDesinscription(res, r.code, owner ? await langueDeLaPage(owner, req) : langueNavigateurReq(req), 'semaine', etat, r.page.action);
+    }
     return repondre(res, r.code, r.corps);
   }
   return repondre(res, 404, { erreur: 'mode inconnu' });

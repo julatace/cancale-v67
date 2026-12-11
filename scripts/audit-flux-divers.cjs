@@ -190,8 +190,8 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
     dit(jugerPrixParTitre('Nike Air Max 90', { 1: F('Nike Air Max 90') }).etat === 'sans-prix', 'A7 une seule fiche sans prix ⇒ rien de chiffré');
     const phrases = [phraseConseilOffre(u, 60), phraseConseilOffre({ etat: 'ambigu', n: 2 }, 60), phraseConseilOffre(null, 60), phraseConseilOffre({ etat: 'sans-prix' }, 60)];
     dit(phrases.every((p) => !/Accepte|Refuse|net\b|\+\s*\d/.test(p)), 'A7 aucune phrase ne dit « Accepte : +X € net » ni « Refuse »', phrases.join(' | '));
-    dit(/reconnue au titre seulement/.test(phrases[0]) && /vérifie que c'est elle/.test(phrases[0]), 'A7 le prix trouvé au titre est dit comme une proposition à vérifier', phrases[0]);
-    dit(/paires portent ce titre/.test(phrases[1]), 'A7 ambigu ⇒ la phrase le dit et envoie à la conversation', phrases[1]);
+    dit(/reconnu au titre seulement/.test(phrases[0]) && /vérifie que c'est lui/.test(phrases[0]), 'A7 le prix trouvé au titre est dit comme une proposition à vérifier', phrases[0]);
+    dit(/articles portent ce titre/.test(phrases[1]), 'A7 ambigu ⇒ la phrase le dit et envoie à la conversation', phrases[1]);
     });
     // La vraie route, sur un email d'offre : deux paires du titre, une sans prix.
     base.clear();

@@ -108,7 +108,7 @@ async function verifier(src, ecrire) {
   dit(/terminer\(\[\.\.\.blobsRendus\(\), \.\.\.l\]\)/.test(raf) && /data-ea-raf-choisir/.test(raf) && /'refus'/.test(raf) && /'absente'/.test(raf), 'A. caméra refusée / absente : dit, et la photothèque reste proposée');
   dit(/<CadreFantome/.test(raf) && /data-pg-manque/.test(raf) && /tr\('pg\.manque'/.test(raf), 'A. cadre fantôme et « il manque » affichés');
   dit(!/fetch\(|publier|chrome\.runtime|sendMessage/i.test(raf.replace(/onPublier|ea\.raf/g, '')), 'A. l’appareil n’envoie rien à un site');
-  dit(/guide=\{guideVues\}/.test(ea) && /vuesPour\(\{ vend: vendCourant\(\), categories:/.test(ea), 'A. le nouvel article ouvre l’appareil avec les vues du vendeur');
+  dit(/guide=\{guideVues\}/.test(ea) && /vuesPour\(\{ vend: vendReel\(\), categories:/.test(ea), 'A. le nouvel article ouvre l’appareil avec les vues du vendeur');
 
   // T — textes
   const toutesVues = new Set([...Object.values(M.VUES_PAR_CATEGORIE).flat().map((v) => v.id), ...gen, PLUS]);

@@ -70,6 +70,7 @@ export function ajouterEntree(journal, e, maintenant = Date.now()) {
     url: urlSure(e.url),
     ...(e.genre && /^[a-z]{1,20}$/.test(e.genre) ? { genre: e.genre } : {}),
     ...(typeof e.cle === 'string' && e.cle ? { cle: e.cle.slice(0, 160) } : {}),
+    ...(Number.isSafeInteger(e.ech) && e.ech > 0 ? { ech: e.ech } : {}),   // (7 déc.) l'échéance de l'objet (ms)
     etat: ETATS.includes(e.etat) ? e.etat : 'envoyee',
   };
   const garde = [entree, ...avant].filter((x) => !(Date.parse(x.at) < maintenant - DUREE_MS)).slice(0, MAX_ENTREES);

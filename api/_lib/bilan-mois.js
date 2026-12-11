@@ -260,7 +260,7 @@ export function texteBilanMois(b, { lien = '', parDefaut = false, langue = 'fr' 
   // Le préentête : les deux chiffres qui comptent, tels qu'écrits dans le tableau.
   const preentete = T('bilan.apercu', { vendu: chiffres[1][1], recu: chiffres[2][1] });
   const { texte, html } = gabaritEmail({
-    titre, preentete, paras: [T('bilan.intro', { deMois: dm })], chiffres, suite, facultatif: true, langue: L,
+    titre, preentete, paras: [T('bilan.intro', { deMois: dm })], chiffres, suite, facultatif: true, langue: L, surtitre: T('g.st.mois'),
     bouton: { mot: T('bilan.bouton'), url: lienRecapMois(b.mois) },
     pied: { texte: parDefaut ? T('bilan.piedDefaut') : T('bilan.piedActive'), ...(lien ? { lien, motLien: T('bilan.desinscrire') } : {}) },
   });

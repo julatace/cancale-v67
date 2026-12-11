@@ -32,7 +32,7 @@ require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heure
 //   • vercel.json porte le second cron vers la MÊME route.
 //   (16 nov., lot alerte-soir-colis) :
 //   • le corps nomme les N° PAR IDENTITÉ (transaction → item_id du détail lu →
-//     `vinted_annonce_numeros`) : « 1 avant 23 h 59 : N°215 · 1 déjà en retard : N°193 » ;
+//     `vinted_annonce_numeros`) : « 1 avant 23 h 59 : N°215 · 1 encore à déposer ce soir, avant 23 h 59 : N°193 » (7 déc. : la limite de ce soir n’est pas « en retard ») ;
 //   • le lendemain soir, un colis déjà dit n'est PAS redit (ni N°215 ni N°193) ;
 //     seul le colis neuf l'est ; un colis déjà dit dont la limite LUE est le
 //     lendemain l'est encore ;
@@ -194,9 +194,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     console.log(`     sur le téléphone de A : « ${p.title} » / « ${p.body} »`);
     dit(a.length === 1, 'A reçoit UN rappel du soir sur son appareil', `A=${a.length} · HTTP ${r.code}`);
     dit(p.title === 'Demain : 2 colis à déposer', 'le titre dit « Demain : 2 colis à déposer » (1 limite lue demain + 1 en retard ; l’eBay dû dans 4 jours, la limite ESTIMÉE de demain et le colis coché « posté » ne sont pas dits)', p.title);
-    dit(/^1 avant 23 h 59\b/.test(p.body || '') && /1 déjà en retard/.test(p.body || '') && !/2 déjà en retard|à poster/.test(p.body || ''), 'le corps : l’heure LUE de la limite de demain, puis 1 déjà en retard — le bordereau du colis coché « posté » n’est pas compté', p.body);
+    dit(/^1 avant 23 h 59\b/.test(p.body || '') && /1 encore à déposer ce soir, avant 23 h 59/.test(p.body || '') && !/déjà en retard|à poster/.test(p.body || ''), 'le corps : l’heure LUE de la limite de demain, puis (7 déc.) la limite de CE SOIR dite « encore à déposer ce soir », jamais « déjà en retard » — le bordereau du colis coché « posté » n’est pas compté', p.body);
     dit((p.title || '').length <= 40 && (p.body || '').length <= 170, 'la forme passe par api/_lib/push.js (titre ≤ 40, corps ≤ 170)');
-    dit(/^1 avant 23 h 59 : N°215 · 1 déjà en retard : N°193$/.test(p.body || '') && !/N°777|N°12\b|N°14\b/.test(p.body || ''), '(16 nov.) le corps nomme les N° PAR IDENTITÉ (transaction → annonce → N°), jamais le n° lu dans le titre d’un e-mail', p.body);
+    dit(/^1 avant 23 h 59 : N°215 · 1 encore à déposer ce soir, avant 23 h 59 : N°193$/.test(p.body || '') && !/N°777|N°12\b|N°14\b/.test(p.body || ''), '(16 nov.) le corps nomme les N° PAR IDENTITÉ (transaction → annonce → N°), jamais le n° lu dans le titre d’un e-mail', p.body);
     dit(p.url === '/?tab=ventes&cible=colonne&colonne=prets', 'le clic ouvre Ventes · À expédier, sur la colonne « Prêts à imprimer » (31 oct. ; 11 nov.)', p.url);
     dit(b.length === 0, 'B n’a rien à poster ⇒ rien pour B', `B=${b.length}`);
     const lect = lus.filter((u) => /orders_sold|email\\?_bord|ebay_orders|ebay_comptes|vinted_accounts|soir_reminder_dedup/.test(u));
@@ -283,7 +283,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     console.log(`     le lendemain, sur le téléphone de A : « ${p.title} » / « ${p.body} »`);
     // (9 déc.) Il ne sonne que pour le colis NEUF, mais quand il part il compte TOUT (jamais un total partiel présenté comme complet) ;
     // les N° déjà dits ne sont pas redits.
-    dit(l.length === 2 && !/N°215|N°193/.test((p.title || '') + (p.body || '')) && p.title === 'Demain : 3 colis à déposer' && /^2 déjà en retard · 1 date estimée passée/.test(p.body || ''), 'le lendemain : le colis neuf (date estimée passée) fait sonner ; le total dit les 3 (2 déjà en retard compris), sans redire N°215 ni N°193', `${p.title} / ${p.body}`);
+    dit(l.length === 2 && !/N°215|N°193/.test((p.title || '') + (p.body || '')) && p.title === 'Demain : 3 colis à déposer' && /^1 encore à déposer ce soir, avant 23 h 59 · 1 déjà en retard · 1 date estimée passée/.test(p.body || ''), 'le lendemain : le colis neuf (date estimée passée) fait sonner ; le total dit les 3 (11 déc., #1851 : la limite d’aujourd’hui pas passée « encore à déposer ce soir », celle d’hier « déjà en retard »), sans redire N°215 ni N°193', `${p.title} / ${p.body}`);
     reset();
     await lancer(SOIR);
     V.A.bords[1].data.dateLimite = '23/10/2026 12:00';   // le bordereau de 107 (déjà dit) donne une limite LUE au lendemain
@@ -383,7 +383,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     const p = soirDe('A')[0] || {};
     console.log(`     sur le téléphone de A : « ${p.title} » / « ${p.body} »`);
     dit(soirDe('A').length === 1 && p.title === 'Demain : 2 colis, 1 retrait', 'A : UNE notification « Demain : 2 colis, 1 retrait » (le corps détaille à déposer · à retirer)', p.title);
-    dit(/1 avant 23 h 59 : N°215 · 1 déjà en retard : N°193 · À retirer à Tabac des Halles$/i.test(p.body || ''), 'le corps : le détail des colis puis le point du colis à retirer', p.body);
+    dit(/^1 avant 23 h 59(?: : N°215)? · 1 encore à déposer ce soir, avant 23 h 59(?: : N°193)? · À retirer à Tabac des Halles$/i.test(p.body || '') && !/retard/.test(p.body || ''), 'le corps : le détail des colis (11 déc., #1851 : la limite de ce soir n’est pas « en retard » ; N° retirés si > 90) puis le point du colis à retirer', p.body);
     dit(soirDe('B').length === 0, 'B (rien) : rien — chaque vendeur le sien, dans le même passage', `${soirDe('B').length}`);
   });
   await essaie('plusieurs vendeurs', async () => {
@@ -457,7 +457,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     reset(); froid(); V.A.langue = 'en'; V.A.tracks = [track('30000901', '2026-10-25')];
     await lancer(SOIR);
     const p = soirDe('A')[0] || {};
-    dit(p.title === 'Tomorrow: 2 parcels, 1 pickup' && /already late/.test(p.body || ''), 'la langue du compte (Paramètres → Langue) : en anglais', `${p.title} / ${p.body}`);
+    dit(p.title === 'Tomorrow: 2 parcels, 1 pickup' && /still to drop off tonight/.test(p.body || '') && !/already late/.test(p.body || ''), 'la langue du compte (Paramètres → Langue) : en anglais', `${p.title} / ${p.body}`);
     const A = await import('file://' + path.join(RACINE, 'api', '_lib', 'notif-apercus.js'));
     const ex = { colis: { demain: 3, retard: 0, aVerifier: 0 }, retraits: { n: 2, demain: 0 }, offres: { n: 0 } };
     const tous = A.LANGUES_SOIR.map((l) => A.texteSoir({ ...ex, langue: l }));

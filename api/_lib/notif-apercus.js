@@ -20,13 +20,15 @@
 //
 // Pur : aucune lecture, aucune écriture, aucun module Node — l'app l'importe.
 // ────────────────────────────────────────────────────────────────────────────
-import { texteArrivee } from './notif-textes.js';
-import { heureCourte } from './limite-envoi.js';
+import { texteArrivee, texteVerification } from './notif-textes.js';
+import { redigerResumeSoir, LANGUES_RESUME_SOIR } from './colis-rappel-textes.js';
 import { texteRappelRetrait } from './suivi-colis.js';
 import { notificationUrssaf } from './rappel-urssaf.js';
 import { texteBilan } from './bilan-semaine.js';
 // (11 nov., lot vocabulaire-article) Les aperçus sont lus par l'app (Paramètres) : le mot du vendeur connecté.
-import { motsVendeur } from '../../src/profilVendeur.js';
+import { motsArticle, MOT_DE_TOUS } from '../../src/profilVendeur.js';
+// (11 déc., article-pas-paire) « article » pour tous, serveur compris (sans source posée, `motsVendeur` dirait « paire »).
+const motsVendeur = () => motsArticle(MOT_DE_TOUS);
 import { notificationDoubleVente } from './double-vente.js';
 import { texteComptesARelire } from './comptes-a-relire.js';
 import { texteCompteRelie } from '../../src/compteRelie.js';
@@ -116,99 +118,11 @@ export const texteOffresMini = (n) => ({
 //   colis.nums : (16 nov., lot alerte-soir-colis) { demain: ['215', …], retard: [...] } — les N°
 //              trouvés PAR IDENTITÉ (api/_lib/soir-colis.js) : « 2 à déposer… : N°215, N°193 ».
 //              Trois au plus (« +1 ») ; corps trop long ⇒ redit sans les N° (≤ 90).
-const pl = (n, un, plusieurs) => (n > 1 ? plusieurs : un);
-const lieuCourt = (l) => String(l || '').split(',')[0].trim().slice(0, 30);
-// (9 déc., lot resume-soir-20h) LES MOTS DU RÉSUMÉ, dans la langue du compte (Paramètres → Langue,
-// `langueDuVendeur`) : le français fait foi (textes validés gardés), les quatre autres le suivent.
-//   retraits : { n, demain, lieu } — `n` = TOUS les colis à retirer (arrivée prouvée, aucune fin prouvée :
-//              api/_lib/suivi-colis.js `rappelsRetraitDuJour`, jourCible 'tous') ; `demain` = ceux dont le
-//              dernier jour LU est demain ; `lieu` = le point quand il n'y en a qu'un.
-const MOTS_SOIR = {
-  fr: { tColis: (n) => `${n} colis`, tRetraits: (n) => `${n} ${pl(n, 'retrait', 'retraits')}`, tOffres: (n) => `${n} ${pl(n, 'offre Vestiaire', 'offres Vestiaire')}`, demain: 'Demain', sep: ' : ', aDeposer: (n) => `${n} à déposer`, aRetirer: (n) => `${n} à retirer`, offresCourt: (n) => `${n} ${pl(n, 'offre', 'offres')}`,
-    colisADeposer: (n) => `${n} colis à déposer`, colisARetirer: (n) => `${n} colis à retirer`,
-    offresExpirent: (n) => `${n} ${pl(n, 'offre Vestiaire expire', 'offres Vestiaire expirent')}`, auMoins: 'au moins ',
-    heure: (h) => heureCourte(h), unAvant: (H) => `1 avant ${H}`, unColis: '1 colis à déposer', nPremier: (n, H) => `${n} à déposer, le premier avant ${H}`,
-    retard: (n) => `${n} déjà en retard`, verif: (n) => `${n} ${pl(n, 'date estimée passée', 'dates estimées passées')} : vérifie sur Vinted`,
-    dernierA: (l) => `dernier jour pour retirer à ${l}`, dernierN: (n) => `dernier jour pour ${n} ${pl(n, 'retrait', 'retraits')}`, retirerA: (l) => `à retirer à ${l}`, autres: (n) => `${n} ${pl(n, 'autre', 'autres')} à retirer`,
-    expireSoir: (n) => `${n} ${pl(n, 'offre Vestiaire expire', 'offres Vestiaire expirent')} demain soir`, manque: (m, k) => `${m} pas ${pl(k, 'relu', 'relus')} : peut-être plus`, et: ' et ' },
-  en: { tColis: (n) => `${n} ${pl(n, 'parcel', 'parcels')}`, tRetraits: (n) => `${n} ${pl(n, 'pickup', 'pickups')}`, tOffres: (n) => `${n} Vestiaire ${pl(n, 'offer', 'offers')}`, demain: 'Tomorrow', sep: ': ', aDeposer: (n) => `${n} to drop off`, aRetirer: (n) => `${n} to pick up`, offresCourt: (n) => `${n} ${pl(n, 'offer', 'offers')}`,
-    colisADeposer: (n) => `${n} ${pl(n, 'parcel', 'parcels')} to drop off`, colisARetirer: (n) => `${n} ${pl(n, 'parcel', 'parcels')} to pick up`,
-    offresExpirent: (n) => `${n} Vestiaire ${pl(n, 'offer expires', 'offers expire')}`, auMoins: 'at least ',
-    heure: (h) => h, unAvant: (H) => `1 by ${H}`, unColis: '1 parcel to drop off', nPremier: (n, H) => `${n} to drop off, the first by ${H}`,
-    retard: (n) => `${n} already late`, verif: (n) => `${n} estimated ${pl(n, 'date', 'dates')} passed: check on Vinted`,
-    dernierA: (l) => `last day to pick up at ${l}`, dernierN: (n) => `last day for ${n} ${pl(n, 'pickup', 'pickups')}`, retirerA: (l) => `to pick up at ${l}`, autres: (n) => `${n} more to pick up`,
-    expireSoir: (n) => `${n} Vestiaire ${pl(n, 'offer expires', 'offers expire')} tomorrow evening`, manque: (m) => `${m} not re-read: maybe more`, et: ' and ' },
-  es: { tColis: (n) => `${n} ${pl(n, 'paquete', 'paquetes')}`, tRetraits: (n) => `${n} ${pl(n, 'recogida', 'recogidas')}`, tOffres: (n) => `${n} ${pl(n, 'oferta', 'ofertas')} Vestiaire`, demain: 'Mañana', sep: ': ', aDeposer: (n) => `${n} por entregar`, aRetirer: (n) => `${n} por recoger`, offresCourt: (n) => `${n} ${pl(n, 'oferta', 'ofertas')}`,
-    colisADeposer: (n) => `${n} ${pl(n, 'paquete', 'paquetes')} por entregar`, colisARetirer: (n) => `${n} ${pl(n, 'paquete', 'paquetes')} por recoger`,
-    offresExpirent: (n) => `${n} ${pl(n, 'oferta Vestiaire caduca', 'ofertas Vestiaire caducan')}`, auMoins: 'al menos ',
-    heure: (h) => h, unAvant: (H) => `1 antes de las ${H}`, unColis: '1 paquete por entregar', nPremier: (n, H) => `${n} por entregar, el primero antes de las ${H}`,
-    retard: (n) => `${n} ya con retraso`, verif: (n) => `${n} ${pl(n, 'fecha estimada pasada', 'fechas estimadas pasadas')}: compruébalo en Vinted`,
-    dernierA: (l) => `último día para recoger en ${l}`, dernierN: (n) => `último día para ${n} ${pl(n, 'recogida', 'recogidas')}`, retirerA: (l) => `por recoger en ${l}`, autres: (n) => `${n} más por recoger`,
-    expireSoir: (n) => `${n} ${pl(n, 'oferta Vestiaire caduca', 'ofertas Vestiaire caducan')} mañana por la noche`, manque: (m) => `${m} sin releer: quizá más`, et: ' y ' },
-  it: { tColis: (n) => `${n} ${pl(n, 'pacco', 'pacchi')}`, tRetraits: (n) => `${n} ${pl(n, 'ritiro', 'ritiri')}`, tOffres: (n) => `${n} ${pl(n, 'offerta', 'offerte')} Vestiaire`, demain: 'Domani', sep: ': ', aDeposer: (n) => `${n} da consegnare`, aRetirer: (n) => `${n} da ritirare`, offresCourt: (n) => `${n} ${pl(n, 'offerta', 'offerte')}`,
-    colisADeposer: (n) => `${n} ${pl(n, 'pacco', 'pacchi')} da consegnare`, colisARetirer: (n) => `${n} ${pl(n, 'pacco', 'pacchi')} da ritirare`,
-    offresExpirent: (n) => `${n} ${pl(n, 'offerta Vestiaire scade', 'offerte Vestiaire scadono')}`, auMoins: 'almeno ',
-    heure: (h) => h, unAvant: (H) => `1 entro le ${H}`, unColis: '1 pacco da consegnare', nPremier: (n, H) => `${n} da consegnare, il primo entro le ${H}`,
-    retard: (n) => `${n} già in ritardo`, verif: (n) => `${n} ${pl(n, 'data stimata passata', 'date stimate passate')}: verifica su Vinted`,
-    dernierA: (l) => `ultimo giorno per ritirare a ${l}`, dernierN: (n) => `ultimo giorno per ${n} ${pl(n, 'ritiro', 'ritiri')}`, retirerA: (l) => `da ritirare a ${l}`, autres: (n) => `${pl(n, 'altro', 'altri')} ${n} da ritirare`,
-    expireSoir: (n) => `${n} ${pl(n, 'offerta Vestiaire scade', 'offerte Vestiaire scadono')} domani sera`, manque: (m) => `${m} non riletto: forse di più`, et: ' e ' },
-  de: { tColis: (n) => `${n} ${pl(n, 'Paket', 'Pakete')}`, tRetraits: (n) => `${n} ${pl(n, 'Abholung', 'Abholungen')}`, tOffres: (n) => `${n} Vestiaire-${pl(n, 'Angebot', 'Angebote')}`, demain: 'Morgen', sep: ': ', aDeposer: (n) => `${n} abgeben`, aRetirer: (n) => `${n} abholen`, offresCourt: (n) => `${n} ${pl(n, 'Angebot', 'Angebote')}`,
-    colisADeposer: (n) => `${n} ${pl(n, 'Paket', 'Pakete')} abgeben`, colisARetirer: (n) => `${n} ${pl(n, 'Paket', 'Pakete')} abholen`,
-    offresExpirent: (n) => `${n} Vestiaire-${pl(n, 'Angebot läuft', 'Angebote laufen')} ab`, auMoins: 'mindestens ',
-    heure: (h) => `${h} Uhr`, unAvant: (H) => `1 bis ${H}`, unColis: '1 Paket abgeben', nPremier: (n, H) => `${n} abgeben, das erste bis ${H}`,
-    retard: (n) => `${n} schon verspätet`, verif: (n) => `${n} ${pl(n, 'geschätztes Datum', 'geschätzte Daten')} vorbei: auf Vinted prüfen`,
-    dernierA: (l) => `letzter Tag zum Abholen bei ${l}`, dernierN: (n) => `letzter Tag für ${n} ${pl(n, 'Abholung', 'Abholungen')}`, retirerA: (l) => `abholen bei ${l}`, autres: (n) => `${n} weitere abholen`,
-    expireSoir: (n) => `${n} Vestiaire-${pl(n, 'Angebot läuft', 'Angebote laufen')} morgen Abend ab`, manque: (m) => `${m} nicht neu gelesen: evtl. mehr`, et: ' und ' },
-};
-export const LANGUES_SOIR = Object.freeze(Object.keys(MOTS_SOIR));
-export function texteSoir({ colis = null, retraits = null, offres = null, manque = null, langue = 'fr' } = {}) {
-  const M = MOTS_SOIR[langue] || MOTS_SOIR.fr;
-  const c = colis || {};
-  const nDemain = c.demain || 0, nRetard = c.retard || 0, nVerif = c.aVerifier || 0;
-  const nColis = nDemain + nRetard + nVerif;
-  const nRetraits = (retraits && retraits.n) || 0, nOffres = (offres && offres.n) || 0;
-  // `demain` absent (forme d'avant le 9 déc.) : chaque retrait était un « dernier jour demain ».
-  const nDernier = retraits && Number.isFinite(retraits.demain) ? Math.max(0, Math.min(retraits.demain, nRetraits)) : nRetraits;
-  const manques = Array.isArray(manque) ? manque.filter(Boolean) : [];
-  const am = manques.length ? M.auMoins : '';
-  const sortes = [nColis, nRetraits, nOffres].filter((x) => x > 0).length;
-  // Plusieurs sortes : le titre validé du 10 nov. (« Demain : 3 colis, 2 retraits »), le corps détaille (« 3 colis à
-  // déposer · 2 à retirer ») ; (9 déc.) ce qui ne tient pas dans 40 caractères reste au corps (jamais un mot coupé).
-  let title;
-  if (sortes > 1) {
-    const parts = [nColis ? am + M.tColis(nColis) : '', nRetraits ? M.tRetraits(nRetraits) : '', nOffres ? M.tOffres(nOffres) : ''].filter(Boolean);
-    title = M.demain + M.sep + parts.join(', ');
-    while (title.length > 40 && parts.length > 1) { parts.pop(); title = M.demain + M.sep + parts.join(', '); }
-  } else {
-    title = M.demain + M.sep + (nColis ? am + M.colisADeposer(nColis) : nRetraits ? M.colisARetirer(nRetraits) : M.offresExpirent(nOffres));
-  }
-  const H = c.heure ? M.heure(c.heure) : '';
-  // `niveau` 2 : N° et point ; 1 : le point sans les N° ; 0 : ni l'un ni l'autre (corps ≤ 90).
-  const corps = (niveau) => {
-    const nums = niveau >= 2 && c.nums ? c.nums : {};
-    const liste = (l) => { const v = Array.isArray(l) ? l.filter(Boolean) : []; return v.length ? ' : ' + v.slice(0, 3).map((x) => 'N°' + x).join(', ') + (v.length > 3 ? ` +${v.length - 3}` : '') : ''; };
-    const phrases = [];
-    // (15 nov.) Corps ≤ 90 (api/_lib/notif-redaction.js) : des morceaux courts joints par « · »
-    // (le titre dit déjà « Demain »), le retard, la date estimée et le point toujours dits.
-    if (nDemain) phrases.push((nDemain === 1 ? (H ? M.unAvant(H) : M.unColis) : (H ? M.nPremier(nDemain, H) : M.colisADeposer(nDemain))) + liste(nums.demain));
-    if (nRetard) phrases.push(M.retard(nRetard) + liste(nums.retard));
-    if (nVerif) phrases.push(M.verif(nVerif));
-    // (9 déc.) Un retrait : « dernier jour » seulement pour une date limite LUE demain (son point quand il est
-    // seul : `lieuDernier`) ; les autres, le point (s'il n'y en a qu'un) ou leur nombre.
-    if (nRetraits) {
-      const lieu = niveau >= 1 ? lieuCourt(retraits.lieu) : '', lieuD = niveau >= 1 && nDernier === 1 ? lieuCourt(retraits.lieuDernier || (nRetraits === 1 ? retraits.lieu : '')) : '';
-      if (nDernier) phrases.push(lieuD ? M.dernierA(lieuD) : M.dernierN(nDernier));
-      if (nRetraits > nDernier) phrases.push(nDernier ? M.autres(nRetraits - nDernier) : nRetraits === 1 && lieu ? M.retirerA(lieu) : M.aRetirer(nRetraits));
-    }
-    if (nOffres) phrases.push(M.expireSoir(nOffres));
-    if (manques.length && nColis) phrases.push(M.manque(manques.join(M.et), manques.length));
-    return phrases.join(' · ');
-  };
-  let corpsSoir = corps(2);
-  if (corpsSoir.length > 90) corpsSoir = corps(1);
-  if (corpsSoir.length > 90) corpsSoir = corps(0);
-  return { title, body: corpsSoir.charAt(0).toUpperCase() + corpsSoir.slice(1) };
-}
+// (9 déc., lot resume-soir-20h ; 11 déc., train des oubliés avec #1851) LE RÉSUMÉ DU SOIR vit dans
+// api/_lib/colis-rappel-textes.js (`redigerResumeSoir`, cinq langues, + « encore à déposer ce soir ») : la règle de
+// rédaction (sorte `resumeSoir`) et cet aperçu disent le MÊME texte.
+export const LANGUES_SOIR = LANGUES_RESUME_SOIR;
+export function texteSoir({ langue = 'fr', ...d } = {}) { return redigerResumeSoir(d, langue); }
 
 // ── L'APERÇU, famille par famille (ids de api/_lib/notif-textes.js, FAMILLES) ──
 // `quoi` : une ligne, ce qui fait sonner ; `exemples` : { title, body, mene }
@@ -266,13 +180,21 @@ export const APERCUS_NOTIF = {
     ],
   },
   rappels: {
-    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h.',
+    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h. Les pannes ont leur propre ligne.',
     get exemples() { return [
       { ...texteSoir({ colis: { demain: 2, heure: '12:00', retard: 0, aVerifier: 0, nums: { demain: ['215', '193'] } }, retraits: { n: 1, lieu: 'Tabac des Halles, 8 Rue des Lilas, 44000 Nantes' }, offres: { n: 0 } }), mene: 'Colis · À envoyer (le premier geste de demain)' },
       ...(URSSAF && URSSAF.envoyer ? [{ ...deux(URSSAF), mene: 'Comptabilité · ta déclaration' }] : []),
       { ...deux(BILAN()), mene: 'Ma journée' },
       { ...texteComptesARelire([{ nom: EX.compte, age: 'il y a 2 j' }]), mene: 'Paramètres · Comptes liés' },
     ]; },
+  },
+  // (7 déc., lot notifs-serveur) Les pannes : leur propre ligne (couper « Rappels » ne les coupe plus). Le vrai texte.
+  pannes: {
+    quoi: 'Vinted demande une vérification, un compte déconnecté ou qui n’arrive plus : l’extension s’arrête, tu le sais tout de suite.',
+    exemples: [
+      { ...texteVerification(EX.compte, 'captcha'), mene: 'Ma journée (Reprendre)' },
+      { ...texteVerification(EX.compte, 'deconnecte'), mene: 'Ma journée (Reprendre)' },
+    ],
   },
   // (8 nov.) Un compte relié pour la première fois (src/compteRelie.js, le vrai texte).
   comptes: {

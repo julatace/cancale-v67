@@ -272,7 +272,10 @@ const CATS = {
   const IN = lire('api/email-inbound.js').replace(/\/\/.*$/gm, '');
   const ordre = (a) => { const i = IN.indexOf(a); return i; };
   const i1 = ordre("await retirerDEbayServeur({ site: 'vinted', numeroLu, tx: data.transaction"), i2 = ordre('await notifierDoubleVente(numeroLu, data.modele || data.article);');
-  const i3 = ordre("await retirerDEbayServeur({ site: 'vinted', numeroLu: data.numero"), i4 = ordre('await notifierDoubleVente(data.numero, data.designation);');
+  // (2 déc., vente-email-marque ; reporté le 11 déc.) le N° des suites peut être `numeroSuites` (N° de l'e-mail ET de la marque,
+  // concordants) : même ordre exigé.
+  const pos = (re) => { const m = re.exec(IN); return m ? m.index : -1; };
+  const i3 = pos(/await retirerDEbayServeur\(\{ site: 'vinted', numeroLu: (?:data\.numero|numeroSuites)\b/), i4 = pos(/await notifierDoubleVente\((?:data\.numero|numeroSuites), data\.designation\);/);
   dit(i1 > 0 && i2 > i1 && i3 > 0 && i4 > i3 && /retirerDEbayServeur\(\{ site: 'vestiaire', numeroLu: nVc/.test(IN), 'V2 bordereau, « vendu » Vinted et vente Vestiaire : le retrait AVANT la notification (elle dit « retirée d\'eBay »)');
 
   console.log(`\n${ko ? '❌' : '✅'} audit-ebay-publication-complete : ${ok} verts, ${ko} rouge(s)`);

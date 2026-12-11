@@ -56,7 +56,7 @@ export const FICHES_AIDE = [
   { id: 'annonces-vestiaire', ecran: 'annonces', niveau: 'complet', q: 'Préparer une annonce sur Vestiaire', etapes: ['Annonces → Vestiaire.', 'Touche « Préparer sur Vestiaire ».'], aller: { lien: '?tab=annonces&site=vestiaire' }, mots: ['vestiaire', 'collective', 'publier', 'preparer'] },
   { id: 'annonces-confirmer', ecran: 'annonces', q: 'Comprendre « à confirmer » sur une annonce', etapes: ['Ce compte n’a pas été lu depuis 24 h.', 'Ouvre Vinted connecté sur ce compte.', 'Rien n’est supprimé entre-temps.'], aller: { lien: '?tab=annonces' }, mots: ['confirmer', 'confirmation', 'pas', 'jour', 'lu'] },
   { id: 'annonces-taille', ecran: 'annonces', seul: 'autre', q: 'Taille et marque sont-elles obligatoires ?', etapes: ['Non : elles sont facultatives.', 'VRM ne les réclame pas.'], aller: { lien: '?tab=annonces' }, mots: ['taille', 'marque', 'obligatoire', 'champ', 'facultatif'] },
-  { id: 'annonces-identiques', ecran: 'annonces', seul: 'sneakers', q: 'Ne pas confondre deux paires identiques', etapes: ['VRM relie chaque paire par son annonce, jamais par son titre.', 'Vérifie le N° à son emplacement avant d’emballer.'], aller: { lien: '?tab=annonces' }, mots: ['identique', 'pareil', 'meme', 'confondre', 'double', 'erreur'] },
+  { id: 'annonces-identiques', ecran: 'annonces', seul: 'sneakers', q: 'Ne pas confondre deux articles identiques', etapes: ['VRM relie chaque article par son annonce, jamais par son titre.', 'Vérifie le N° à son emplacement avant d’emballer.'], aller: { lien: '?tab=annonces' }, mots: ['identique', 'pareil', 'meme', 'confondre', 'double', 'erreur'] },
 
   // Ventes
   { id: 'ventes-retrouver', ecran: 'ventes', q: 'Retrouver une vente', etapes: ['Touche la loupe en haut.', 'Tape un N°, un pseudo ou un montant.', 'Touche la vente pour l’ouvrir.'], aller: { lien: '?tab=ventes' }, mots: ['retrouver', 'chercher', 'trouver', 'vente', 'pseudo', 'acheteur'] },
@@ -91,7 +91,7 @@ export const FICHES_AIDE = [
   { id: 'achats-photo', ecran: 'achats', q: 'Retrouver {un} avec une photo', etapes: ['Touche l’appareil photo de la loupe.', 'Prends {le} en photo.'], aller: { lien: '?tab=achats', feuille: 'vrm:recherche-photo' }, mots: ['photo', 'image', 'appareil', 'retrouver', 'reconnaitre'] },
 
   // Stock
-  { id: 'stock-trouver', ecran: 'garage', q: 'Trouver où est rangé{e} {un}', etapes: ['Ouvre Stock.', 'Tape son N°.', 'VRM dit le meuble et la case.'], aller: { lien: '?tab=garage' }, mots: ['trouver', 'ou', 'range', 'rangement', 'case', 'meuble', 'stock'] },
+  { id: 'stock-trouver', ecran: 'garage', q: 'Trouver où est rangé{e} {un}', etapes: ['Ouvre Stock.', 'Tape son N°.', 'VRM dit le meuble et la case.'], aller: { lien: '?tab=garage' }, mots: ['trouver', 'ou', 'range', 'rangee', 'rangement', 'case', 'meuble', 'stock'] },   // (11 déc.) « rangée » : la question d'avant (« ma paire ») trouve encore la fiche
   { id: 'stock-inventaire', ecran: 'garage', q: 'Faire l’inventaire de mon stock', etapes: ['Stock → « Faire l’inventaire ».', 'Coche ce que tu as sous la main.'], aller: { lien: '?tab=garage' }, mots: ['inventaire', 'compter', 'verifier', 'stock', 'fin', 'annee'] },
   { id: 'stock-numeros', ecran: 'garage', niveau: 'complet', q: 'Choisir comment s’écrivent mes numéros', etapes: ['Paramètres → Ventes, colis et stock → Numéros de rangement.', 'Choisis la forme, ou « Je numérote moi-même ».'], aller: { lien: '?tab=settings&reglage=numeros' }, mots: ['numero', 'format', 'prefixe', 'lettre', 'numeroter'] },
   { id: 'stock-rouge', ecran: 'garage', q: 'Comprendre un N° en rouge', etapes: ['Deux {noms} présent{es} sous le même N°.', 'Vérifie les deux à leur place.'], aller: { lien: '?tab=garage' }, mots: ['rouge', 'doublon', 'deux', 'meme', 'numero'] },
@@ -147,7 +147,7 @@ export const FICHES_AIDE = [
 // ── LES MOTS DU VENDEUR ──────────────────────────────────────────────────────
 // Les fiches : des formes ENTIÈRES de `motsArticle` ({tes}, {le}…).
 export function remplirMots(texte, vend) {
-  const m = motsArticle(vend);
+  const m = motsArticle('autre');   // (11 déc.) « article » pour tous, Sneakers compris
   return String(texte == null ? '' : texte).replace(/\{(\w+)\}/g, (x, k) => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : x));
 }
 // Les textes d'avant (gestes et questions du « ? », écrits pour Julien) : une
@@ -163,7 +163,7 @@ const GROUPES_AUTRE = [
 ];
 export function pourVendeur(texte, vend) {
   let t = String(texte == null ? '' : texte);
-  if (vend === 'sneakers') return t;
+  // (11 déc.) « article » pour tous, Sneakers compris (décision de Julien) : `vend` ne choisit plus le mot.
   for (const [a, b] of GROUPES_AUTRE) t = t.split(a).join(b);
   return t;
 }

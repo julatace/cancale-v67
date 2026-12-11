@@ -107,6 +107,9 @@ async function rendre(nav, { largeur, pdfs, pdfjs, panne = false, vide = false, 
   await pg.addInitScript((s) => {
     try { localStorage.setItem('vrm_session', JSON.stringify(s)); } catch (_) {}
     try { localStorage.setItem('vrm_imprimante', JSON.stringify('normale')); } catch (_) {}
+    // (9 déc.) La page test lance l'impression seule (visionneuse `auto`) : sans imprimante, le Chromium du banc en
+    // émulation téléphone plante sur print() (mesuré, 390 px, deux fois) — neutralisée comme dans les autres bancs d'impression.
+    try { window.print = () => {}; } catch (_) {}
     // (11 nov.) Le Chromium du banc parle anglais : depuis la traduction, l'app le suivrait. Le banc juge le français.
     try { localStorage.setItem('vrm_langue', JSON.stringify('fr')); } catch (_) {}
   }, SESSION);
@@ -197,6 +200,38 @@ async function rendre(nav, { largeur, pdfs, pdfjs, panne = false, vide = false, 
       figs: Array.from(el.querySelectorAll('[data-apercu]')).map((f) => { const c = f.querySelector('canvas'); let encre = 0; try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) encre++; } catch (_) { encre = -1; } return { etat: f.getAttribute('data-apercu'), w: c ? c.width : 0, h: c ? c.height : 0, encre }; }) }))[0] || null).catch(() => null);
     th.deborde = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (CAPT) { fs.mkdirSync(CAPT, { recursive: true }); await pg.locator('[data-impression-reglage]').first().screenshot({ path: path.join(CAPT, `impression-${nom}-thermique.png`) }).catch(() => {}); }
+    // (9 déc., lot thermique-imprimante) Régler l'imprimante une fois, page test, finesse de la tête, papiers ajoutés.
+    th.papiers = await pg.$$eval('#vrm-impression-papier option', (os) => os.map((o) => o.value)).catch(() => []);
+    th.dpiAvant = await pg.locator('[data-impression-dpi]').first().getAttribute('data-impression-dpi').catch(() => null);
+    await pg.locator('[data-impression-dpi-choix="300"]').first().click({ timeout: 3000 }).catch(() => {});
+    await pg.waitForTimeout(1200);
+    th.dpiEcrit = await pg.evaluate(() => { try { return (JSON.parse(localStorage.getItem('vrm_impression') || 'null') || {}).dpi; } catch (_) { return null; } });
+    th.carteAvant = await pg.locator('[data-thimp-carte]').first().getAttribute('data-thimp-carte').catch(() => null);
+    await pg.waitForSelector('[data-thimp-test="pret"]', { timeout: 30000 }).catch(() => {});
+    th.testEtat = await pg.locator('[data-thimp-test]').first().getAttribute('data-thimp-test').catch(() => null);
+    th.testCm = await pg.locator('[data-thimp-test]').first().getAttribute('data-thimp-test-cm').catch(() => null);
+    await pg.locator('[data-thimp-test-bouton]').first().click({ timeout: 3000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    await pg.keyboard.press('Escape').catch(() => {});
+    await pg.waitForTimeout(300);
+    th.question = await pg.locator('[data-thimp-question]').first().innerText().catch(() => '');
+    await pg.locator('[data-thimp-non]').first().click({ timeout: 3000 }).catch(() => {});
+    await pg.waitForTimeout(400);
+    th.carteApres = await pg.locator('[data-thimp-carte]').first().getAttribute('data-thimp-carte').catch(() => null);
+    th.reglages = await pg.$$eval('[data-thimp-reglage]', (els) => els.map((e) => e.getAttribute('data-thimp-reglage'))).catch(() => []);
+    th.os = await pg.$$eval('[data-thimp-os]', (els) => els.map((e) => e.getAttribute('data-thimp-os'))).catch(() => []);
+    th.titres = {};
+    for (const o of ['windows', 'mac', 'iphone']) {
+      await pg.locator(`[data-thimp-os="${o}"]`).first().click({ timeout: 3000 }).catch(() => {});
+      await pg.waitForTimeout(200);
+      th.titres[o] = await pg.$$eval('.vrm-thimp-etape-titre', (els) => els.map((e) => e.innerText.trim())).catch(() => []);
+    }
+    th.cibles = await pg.$$eval('[data-thimp-carte] button, [data-thimp-test] button, [data-thimp-test] a', (els) => els.filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().height))).catch(() => []);
+    th.debordeCarte = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (CAPT) {
+      await pg.locator('[data-thimp-carte]').first().screenshot({ path: path.join(CAPT, `regler-${nom}.png`) }).catch(() => {});
+      await pg.locator('[data-impression-reglage]').first().screenshot({ path: path.join(CAPT, `impression-${nom}-thermique-regler.png`) }).catch(() => {});
+    }
     await pg.locator('#vrm-impression-tampon').selectOption('num_titre_taille').catch(() => {});
     await pg.waitForTimeout(1200);
     // (16 nov., lot tampons-parametres) Ce que le tampon écrit vit dans LE réglage des tampons (`vrm_tampons`, cases A4 / thermique).
@@ -261,6 +296,20 @@ async function rendre(nav, { largeur, pdfs, pdfjs, panne = false, vide = false, 
       dit(T.deborde <= 1, 'thermique : aucun débordement horizontal', `${T.deborde} px`);
       dit(T.ecritTampon && T.ecritTampon.tamponTh === 'num_titre_taille' && T.ecritTampon.tamponA4 === 'num_titre', 'le tampon thermique se règle à part de l’A4', JSON.stringify(T.ecritTampon));
       dit(T.a4 === 'a4' && T.a4Tampon === 'num_titre' && T.a4Papier === 0, 'en A4 : pas de papier thermique, tampon « N° + titre »', `${T.a4} ${T.a4Tampon} ${T.a4Papier}`);
+      // (9 déc., lot thermique-imprimante)
+      dit((T.papiers || []).includes('4x6') && (T.papiers || []).includes('dhl'), 'papiers « 4 × 6 pouces » et « DHL 103 × 199 » proposés', (T.papiers || []).join(','));
+      dit(T.dpiAvant === '203', 'un réglage neuf part à 203 dpi', String(T.dpiAvant));
+      dit(T.dpiEcrit === 300, 'choisir 300 dpi écrit LE réglage `vrm_impression`', String(T.dpiEcrit));
+      dit(T.carteAvant === 'fermee', 'la carte « Régler ton imprimante » est là, repliée', String(T.carteAvant));
+      dit(T.testEtat === 'pret' && T.testCm === '10', 'la page test est prête d’avance (règle de 10 cm sur Dymo 4XL)', `${T.testEtat} ${T.testCm}`);
+      dit(/10 cm/.test(T.question || ''), 'après la page test : « La règle mesure 10 cm ? »', T.question);
+      dit(T.carteApres === 'ouverte', '« Non » ouvre la carte des réglages', String(T.carteApres));
+      dit((T.reglages || []).join(',') === 'papier,echelle,marges' && (T.os || []).join(',') === 'windows,mac,iphone', 'trois réglages, onglets Windows / Mac / iPhone', `${(T.reglages || []).join(',')} · ${(T.os || []).join(',')}`);
+      const titres = Object.values(T.titres || {}).flat();
+      dit(titres.length === 9 && titres.every((t) => t.split(/\s+/).filter((w) => !/^[→:·()%]+$/.test(w)).length <= 8), 'une phrase visible ≤ 8 mots par réglage (3 systèmes)', titres.join(' | ').slice(0, 220));
+      dit(titres.some((t) => /Dymo 4XL/.test(t)), 'le réglage du papier nomme le papier choisi', titres[0] || '');
+      dit((T.cibles || []).length > 0 && (T.cibles || []).every((h) => h >= 44), 'cibles au doigt ≥ 44 px', (T.cibles || []).join(','));
+      dit(T.debordeCarte <= 1, 'carte ouverte : aucun débordement horizontal', `${T.debordeCarte} px`);
     }
 
     console.log('\n── LES AUTRES ÉTATS (1512 px)');

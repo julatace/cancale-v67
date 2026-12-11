@@ -709,7 +709,8 @@ async function instantane(ctx) {
         try { window.__vrmEcrituresCopie = 0; } catch (_) {}
       }, [`return (${contenuVisible.toString()})(id);`, id]);
       await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'commit', timeout: 120000 });
-      for (const ms of [0, 300, 1000, 3000]) {
+      // (10 déc., chargement-rapide) `INSTANTS=500,1000,2000,4000` : les instants des captures (ms depuis la navigation).
+      for (const ms of String(process.env.INSTANTS || '0,300,1000,3000').split(',').map(Number)) {
         for (let k = 0; k < 400; k++) { const n = await pg.evaluate(() => performance.now()).catch(() => 0); if (n >= ms) break; await attendre(15); }
         if (dossier) await pg.screenshot({ path: path.join(dossier, `${etiquette}-${theme}-ouverture-${id}-${ms}.png`), scale: 'css' }).catch(() => {});
         if (process.env.APERCU && ms === 3000) console.log('     (essai : ' + JSON.stringify(await pg.evaluate(() => { const h = document.querySelector('#root [data-copie-ecran]'); if (!h) return null; const pad = () => getComputedStyle(h).paddingLeft; const out = { base: pad() }; for (const a of ['aria-busy', 'inert', 'data-copie-contenu', 'data-copie-ecran', 'data-copie-etat', 'data-copie-age', 'data-copie-t']) { const v = h.getAttribute(a); if (v == null) continue; h.removeAttribute(a); out[a] = pad(); h.setAttribute(a, v); } for (const c of ['vrm-ce', 'vrm-ce-contenu', 'vrm-attente-sans-fondu']) { h.classList.remove(c); out[c] = pad(); h.classList.add(c); } out.prec = h.previousElementSibling && h.previousElementSibling.className; return out; }).catch((e) => String(e))) + ')');

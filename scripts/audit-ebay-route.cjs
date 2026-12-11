@@ -930,6 +930,31 @@ const RA = {};
     remettre(); remettreBase(); mode.rupture = 'true';
     const oR2 = await app(JWT_J, { action: 'remettreretrait', itemId: '110000000001', confirme: true });
     dit(oR2.code >= 400 && !auCompte(oR2.journal).some((x) => x.appel === 'ReviseInventoryStatus'), '[RA-remise] aucune pause de VRM au journal ⇒ rien n\'est remis', `HTTP ${oR2.code} · ${appels(oR2.journal)}`);
+    // (11 déc., lot ebay-apres-vente) [RA-pause-defaite] Le journal dit « en pause par VRM », mais la quantité a été REMISE chez
+    // eBay (pause défaite, annonce révisée) : l'annonce est ACHETABLE. Avant, la route répondait « déjà fait » sans relire eBay.
+    // Maintenant : la quantité est relue (GetItem) ; ≥ 1 ⇒ la pause repart ; 0 ⇒ « déjà fait », rien n'est renvoyé.
+    {
+      const PAUSE_VRM = { itemId: '110000000001', sku: 'VRM-22', at: 1, ou: 'Vinted', mode: 'pause', quantiteAvant: 1, rupture: true, par: 'auto' };
+      for (const corps of [AUTO, { action: 'retirer', itemId: '110000000001', confirme: true, pause: true, sku: 'VRM-22', ou: 'Leboncoin' }]) {
+        remettre(); remettreBase(); mode.rupture = 'true';
+        lignes.push({ owner: J, id: 'ebay_retraits_auto', data: { items: [{ ...PAUSE_VRM }] } });
+        const oD = await app(JWT_J, corps);
+        const revD = auCompte(oD.journal).find((x) => x.appel === 'ReviseInventoryStatus');
+        dit(oD.code === 200 && oD.corps.deja !== true && oD.corps.mode === 'pause' && revD && /<Quantity>0<\/Quantity>/.test(revD.corps) && auCompte(oD.journal).some((x) => x.appel === 'GetItem'),
+          '[RA-pause-defaite] ' + (corps.auto ? 'automatique' : 'SON « Retirer »') + ' : journal « en pause » mais quantité 1 relue chez eBay ⇒ remise à 0 (jamais « déjà fait » sur la foi du journal)', `HTTP ${oD.code} · ${JSON.stringify(oD.corps)} · ${appels(oD.journal)}`);
+        remettre(); remettreBase(); mode.rupture = 'true'; ebay['at-J'].actives[0].quantity = 0;
+        lignes.push({ owner: J, id: 'ebay_retraits_auto', data: { items: [{ ...PAUSE_VRM }] } });
+        const oZ = await app(JWT_J, corps);
+        dit(oZ.code === 200 && oZ.corps.deja === true && oZ.corps.verifie === true && !auCompte(oZ.journal).some((x) => x.appel === 'ReviseInventoryStatus' || x.appel === 'EndFixedPriceItem'),
+          '[RA-pause-defaite] quantité 0 relue ⇒ « déjà en pause », rien n\'est renvoyé', `HTTP ${oZ.code} · ${JSON.stringify(oZ.corps)} · ${appels(oZ.journal)}`);
+        remettre(); remettreBase(); mode.rupture = 'true'; mode.getitemKoPour = '110000000001';
+        lignes.push({ owner: J, id: 'ebay_retraits_auto', data: { items: [{ ...PAUSE_VRM }] } });
+        const oK = await app(JWT_J, corps);
+        const geste = auCompte(oK.journal).some((x) => x.appel === 'ReviseInventoryStatus' || x.appel === 'EndFixedPriceItem');
+        dit(!geste && (corps.auto ? oK.code === 503 : (oK.code === 200 && oK.corps.deja === true && oK.corps.verifie === false)),
+          '[RA-pause-defaite] quantité PAS relue ⇒ aucun geste chez eBay' + (corps.auto ? ' (l\'automatique s\'arrête avant, SKU pas su)' : ', « déjà en pause » dit non vérifié'), `HTTP ${oK.code} · ${JSON.stringify(oK.corps)} · ${appels(oK.journal)}`);
+      }
+    }
     mode.rupture = null;
     remettre(); remettreBase(); lignes.push({ owner: J, id: 'main', data: { vrm_ebay_retrait_auto: false } });
     o = await app(JWT_J, AUTO);
