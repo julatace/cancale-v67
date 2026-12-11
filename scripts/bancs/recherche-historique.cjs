@@ -164,7 +164,7 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         // ── L1 : la loupe, un pseudo EXACT ⇒ le groupe « Acheteurs », une ligne pour CE pseudo (2 ventes), jamais le pseudo voisin ──
         await aller(pg, 'journee', null, 2500);
         await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} });
-        await pg.waitForSelector('input[data-recherche-champ]', { state: 'visible', timeout: 60000 });
+        await pg.waitForSelector('input[data-recherche-champ]', { state: 'visible', timeout: 120000 });
         await pg.waitForFunction(() => { const p = document.querySelector('[data-recherche-panneau]'); return !p || p.getAttribute('data-recherche-pret') === '1'; }, null, { timeout: 45000 }).catch(() => {});
         await pg.locator('input[data-recherche-champ]').filter({ visible: true }).first().fill('acheteuse_inventee');
         await pg.waitForFunction(() => /Acheteurs/.test((document.querySelector('[data-recherche-panneau]') || document.body).innerText), null, { timeout: 20000 }).catch(() => {});
@@ -177,7 +177,7 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         // ── H1 : la frise de la fiche N°7 (déjà couverte par parcours-recherche ; ici capturée) ──
         await aller(pg, 'journee', null, 1500);
         await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} });
-        await pg.waitForSelector('input[data-recherche-champ]', { state: 'visible', timeout: 60000 });
+        await pg.waitForSelector('input[data-recherche-champ]', { state: 'visible', timeout: 120000 });
         await pg.waitForFunction(() => { const p = document.querySelector('[data-recherche-panneau]'); return !p || p.getAttribute('data-recherche-pret') === '1'; }, null, { timeout: 45000 }).catch(() => {});
         await pg.evaluate(() => { const el = [...document.querySelectorAll('input[data-recherche-champ]')].find((x) => x.getClientRects().length); el.focus(); const dt = new DataTransfer(); dt.setData('text/plain', '7');
           el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
@@ -198,9 +198,13 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
           await pg.locator('[data-v4st-vers-liste]').first().click().catch(() => {});
           await pg.waitForTimeout(1500);
         }
-        const radio = pg.locator('[data-sr-segment] [role="radio"]').filter({ visible: true }).last();
-        if (await radio.count()) await radio.click().catch(() => {});
-        await pg.waitForSelector('[data-rh-stock-choisir]', { timeout: 20000 }).catch(() => {});
+        // La machine du banc peut être lente : le segment « Articles » est retouché tant que « Choisir » n'est pas là (3 fois au plus).
+        for (let essai = 0; essai < 3 && !(await pg.locator('[data-rh-stock-choisir]').count()); essai++) {
+          await pg.waitForSelector('[data-sr-segment] [role="radio"]', { state: 'visible', timeout: 60000 }).catch(() => {});
+          const radio = pg.locator('[data-sr-segment] [role="radio"]').filter({ visible: true }).last();
+          if (await radio.count()) await radio.click().catch(() => {});
+          await pg.waitForSelector('[data-rh-stock-choisir]', { timeout: 30000 }).catch(() => {});
+        }
         const nChoisir = await pg.evaluate(() => { const e = document.querySelector('[data-rh-stock-choisir]'); return e ? e.getAttribute('data-rh-stock-choisir') : null; });
         dit(!!nChoisir && Number(nChoisir) >= 3, 'S1 « Choisir » sur les articles du Stock', nChoisir);
         await pg.locator('[data-rh-stock-choisir]').first().click().catch(() => {});
@@ -210,6 +214,11 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         await sansAnim(pg); await pg.waitForTimeout(700);
         const s1 = await pg.evaluate(() => { const bar = document.querySelector('[data-v2-serie]'); return bar ? { n: bar.getAttribute('data-serie-n'), total: bar.getAttribute('data-serie-total'), principal: (bar.querySelector('[data-serie-principal]') || {}).getAttribute ? bar.querySelector('[data-serie-principal]').getAttribute('data-serie-portee') : null, t: bar.innerText.replace(/\s+/g, ' ') } : null; });
         dit(!!s1 && s1.n === '3', 'S1b trois articles cochés, la barre le dit', JSON.stringify(s1));
+        // La barre se VOIT : le point au centre de la barre lui appartient (rouge sur la 1re version : au téléphone, sous la feuille).
+        const vue = await pg.evaluate(() => { const bar = document.querySelector('[data-v2-serie]'); if (!bar) return null; const r = bar.getBoundingClientRect();
+          const x = r.left + r.width / 2, y = r.top + r.height / 2; const el = document.elementFromPoint(x, y);
+          return { dessus: !!(el && bar.contains(el)), dansEcran: r.bottom <= innerHeight + 1 && r.top >= 0, r: [Math.round(r.top), Math.round(r.bottom)] }; });
+        dit(!!vue && vue.dessus && vue.dansEcran, 'S1c la barre de série est visible, au-dessus de tout', JSON.stringify(vue));
         if (CAP) await pg.screenshot({ path: path.join(CAP, `stock-serie-${nomCap}.png`) }).catch(() => {});
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, 'aucun débordement horizontal', `${deb}px`);

@@ -41,6 +41,7 @@ import { AFFICHAGES, COULEURS_MEUBLE, reglagesDe, couleurMeuble } from '../etage
 import { ouvrirLigne, fermerLigne, attrsFicheLigne } from '../ficheLigne.js';   // (19 nov., fiche directe) la fiche d'un article est LA fiche de la paire
 import DansFiche from '../DansFiche.jsx';
 import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 nov., lot agent-rangement) l'assistant : une conversation, puis le plan
+import { createPortal } from 'react-dom';
 import './stock-v2.css';
 import './meubles.css';
 import './pont.css';
@@ -919,6 +920,7 @@ export default function StockV2({ s }) {
       if (!s.versAnnoncesAction || !s.versAnnoncesAction(g.action, ids)) return tr('rhs.stock.raison.sansAnnonce');
       return tr('rhs.stock.versAnnonces', { n: String(ok.length) }) + reste;
     } }));
+  const barreSerie = <BarreSerie serie={serie} actions={actionsSerie} unite={{ un: tr('rhs.stock.unite.un'), plusieurs: tr('rhs.stock.unite.plusieurs') }} rendreIcone={(n, t) => <Icon name={n} size={t}/>}/>;
   const coche = (l) => (serie.actif && l.cle && parCleSerie.has(l.cle) ? { cochee: serie.estCoche(l.cle), onChange: () => serie.cocher(l.cle), libelle: tr('rhs.stock.cocher', { num: String(l.numero) }) } : undefined);
   const etiq = s.etiquetage;
   const imprimer = etiq && etiq.support === 'imprimee' && nonRangees.length
@@ -1024,7 +1026,9 @@ export default function StockV2({ s }) {
           {s.blocs.aFaire}
           {s.blocs.importees}{s.blocs.aPart}{s.blocs.ecartes}
           {s.blocs.plus}
-          {ordreSerie.length ? <BarreSerie serie={serie} actions={actionsSerie} unite={{ un: tr('rhs.stock.unite.un'), plusieurs: tr('rhs.stock.unite.plusieurs') }} rendreIcone={(n, t) => <Icon name={n} size={t}/>}/> : null}
+          {/* Au téléphone, cette page vit dans la feuille « Tout le stock » (couche 19000) : la barre de série passe AU-DESSUS d'elle
+              (portail), sinon elle serait dessous, invisible (banc recherche-historique, 390). */}
+          {ordreSerie.length ? (ordinateur ? barreSerie : createPortal(<div className="sm-serie-dessus" data-sm-serie-dessus="">{barreSerie}</div>, document.body)) : null}
         </>}
       </> : null}
   </>);
