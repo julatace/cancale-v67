@@ -34348,9 +34348,15 @@ function heureAExpedierVc(v, lectures = null) {
   const l = objet(lectures) && objet(lectures['a-expedier']);
   return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
 }
+const VC_ETAT_ACTION = /^ACTION_NEEDED$/;
+function attendEnvoiLuVc(v) {
+  if (!objet(v) || !Array.isArray(v.sources) || !v.sources.includes('ventes')) return false;
+  return VC_ETAT_ACTION.test(String(v.etat == null ? '' : v.etat).trim());
+}
 function aExpedierVc(v, lectures = null) {
-  if (!objet(v) || v.aExpedier !== true) return false;
+  if (!objet(v)) return false;
   const p = expeditionVc(v);
+  if (v.aExpedier !== true) return !p.prouvee && attendEnvoiLuVc(v);
   if (!p.prouvee) return true;
   const ae = heureAExpedierVc(v, lectures);
   return !!(p.t && ae && ae > p.t);
@@ -49199,6 +49205,8 @@ function tracesVentesVc(prev, t, source, now) {
   const tout = Object.assign({}, base, { [cle]: propre });
   return { traces: Object.fromEntries(Object.entries(tout).sort((a, b) => String((b[1] && b[1].at) || '').localeCompare(String((a[1] && a[1].at) || ''))).slice(0, 8)) };
 }
+// 5.600 : un mot d'action de Vestiaire (`action.type`) rebâti, sinon ''.
+function motActionVc(t) { const s = typeof t === 'string' ? t.trim() : ''; return /^[A-Za-z][\w.-]{0,39}$/.test(s) ? s : ''; }
 let _vcVentesChaine = Promise.resolve();
 function rangerVcVentes(m) {
   const run = _vcVentesChaine.then(() => rangerVcVentesMaintenant(m)).catch(() => false);
@@ -49229,6 +49237,9 @@ async function rangerVcVentesMaintenant(m) {
     ventes[id] = {
       productId: x.productId || prev.productId || '', ref: x.ref || prev.ref || '',
       etat: x.etat || prev.etat || '', date: dv.date, ...(dv.dateDe ? { dateDe: dv.dateDe } : {}),
+      // 5.600 (11 déc.) — l'ACTION que Vestiaire attend (`action.type`, un mot machine) : relue avec son état (un état
+      // relu SANS action l'efface : l'action dite appartient à CET état) ; jamais deviné. L'app en tire le geste (`gesteVc`).
+      ...(source === 'ventes' && x.etat ? (motActionVc(x.actionVc) ? { actionVc: motActionVc(x.actionVc) } : {}) : (motActionVc(prev.actionVc) ? { actionVc: motActionVc(prev.actionVc) } : {})),
       montant: x.montant || prev.montant || null,
       // 5.340 : le prix de vente (`sellerPrice`) pour la facture Pro — seulement s'il est lu
       // en euros (`prixVenteVc`) ; absent ⇒ rien (jamais le montant versé à sa place).
