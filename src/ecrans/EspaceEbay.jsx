@@ -209,8 +209,11 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     Promise.resolve().then(() => lirePolitiques()).then((v) => { if (!vivant) return; const r = v === undefined ? null : v; setPolitiques(r); try { if (r) window.sessionStorage.setItem('vrm_ebe_politiques', JSON.stringify(r)); } catch (_) {} }, () => { if (vivant) setPolitiques(null); });
     return () => { vivant = false; };
   }, [relie, politiques, lirePolitiques]);
-  const reussir = React.useCallback(({ tableau, aExpedier, enLigne }) => (
-    <Reussir points={pointsReussir({ relie, politiques: lirePolitiques ? politiques : null, enLigne, tableau, aExpedier })}
+  // (11 déc. nuit, « 3 gros blocs au plus ») « Pour bien réussir » ne s'affiche sur l'accueil que tant qu'une étape de DÉPART reste à
+  // faire (relier, règles de vente, 1re annonce, annonces conformes) ; le reste (envois, offres, messages, niveau) est dans les cases
+  // et la ligne du robot.
+  const reussir = React.useCallback(({ tableau, aExpedier, enLigne }) => { const pts = pointsReussir({ relie, politiques: lirePolitiques ? politiques : null, enLigne, tableau, aExpedier }); return !pts.some((x) => x.etat === 'afaire' && DEPART_REUSSIR.includes(x.cle)) ? null : (
+    <Reussir points={pts}
       onGeste={(g) => {
         if (g === 'relier') { if (onRelier) onRelier(); }
         else if (g === 'publier') { if (onPublier) onPublier(); }
@@ -219,7 +222,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         else if (g === 'vite') montrerPartie('chiffres', 'mois');
         else ouvrir(g);
       }}/>
-  ), [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
+  ); }, [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
   // (11 déc., Julien : « fais un robot qui conseille ») LE conseil du robot : chaque geste mène à SON écran en un toucher.
   const conseil = React.useCallback((d) => (
     <ConseilEbay publier portes donnees={{ ...d, politiques: lirePolitiques ? politiques : null }} onGeste={(g) => {

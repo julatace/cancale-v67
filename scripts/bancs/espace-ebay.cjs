@@ -258,11 +258,12 @@ async function parcours(b, vp, sombre, nom) {
   });
   await essaie(nom + ' S', async () => {
     // (10 déc., Julien : « avec tout pour bien réussir dedans ») huit points lus ; « — » pour ce qu'eBay ne dit pas ; aucun 0 inventé.
-    await attendre(pg, '[data-ebe-reussir="lu"]');
-    const pts = await pg.$$eval('[data-ebr-point]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebr-point'), x.getAttribute('data-etat') + (x.getAttribute('data-n') ? ':' + x.getAttribute('data-n') : '')])));
-    dit(Object.keys(pts).join(',') === 'compte,politiques,annonce,conformes,envois,offres,messages,niveau', `S1 ${nom} : « Pour bien réussir » : huit points dans l'ordre`, JSON.stringify(pts));
-    dit(pts.compte === 'fait' && pts.annonce === 'fait:3' && pts.envois === 'afaire:1' && pts.offres === 'afaire:2' && pts.messages === 'afaire:3' && pts.conformes === 'fait' && pts.niveau === 'passu',
-      `S2 ${nom} : chaque point lu dans SES données (3 en ligne, 1 à envoyer, 2 offres, 3 messages ; niveau pas lu ⇒ —)`, JSON.stringify(pts));
+    // (11 déc. nuit, « 3 gros blocs au plus ») les étapes de départ toutes faites ⇒ « Pour bien réussir » n'est plus sur l'accueil
+    // (envois, offres, messages : les cases et la ligne du robot). Les huit points restent jugés par audit-ebay-reussir.
+    await attendre(pg, '[data-ebt-chiffre="echanges"]:not([data-n="en-cours"])');
+    await pg.waitForTimeout(400);
+    const ebr = await pg.$$eval('[data-ebe-reussir]', (l) => l.length);
+    dit(ebr === 0, `S1 ${nom} : départ fait (relié, 3 en ligne, conformes) ⇒ pas de « Pour bien réussir » sur l'accueil : cases, Publier, rangées`, ebr);
     const mois = await pg.$eval('[data-ebt-chiffre="mois"]', (x) => [x.getAttribute('data-n'), x.textContent.replace(/\s+/g, ' ').trim()]);
     dit(mois[0] === 'pas-su' && /—/.test(mois[1]) && !/0,00/.test(mois[1]), `S3 ${nom} : aucun versement lu ⇒ « — » et la raison, jamais « 0,00 € »`, JSON.stringify(mois));
     if (vp.width < 600) {

@@ -129,6 +129,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
      ouverte. Les écrans eBay de l'app qu'une partie monte gardent leur dessin ; leur gouttière est ramenée à celle de la v4 (22),
      pour que tout tombe sur le bord des cases. « Plus » ferme l'écran. Rien n'a de hauteur qui dépend de la lecture. */
   :root:root body .vrm-ebe-parties { margin: 0 0 18px !important; scroll-margin-top: 72px; }
+  /* (11 déc. nuit) L'accueil : UN plein « Publier un article » entre les cases et les rangées, détaché des deux. */
+  :root:root body .vrm-ebe-publier { margin: 4px 0 18px !important; }
   /* Les quatre parties tiennent sur UNE ligne à 390 (quatre parts égales, jamais un mot coupé ni une partie hors de l'écran). */
   :root:root body .vrm-ebe-parties .n-v3-capsule { margin: 0 !important; }
   :root:root body .vrm-ebe-parties .n-v3-capsule-choix { flex: 1 1 0 !important; min-width: 0 !important; padding: 0 4px !important; white-space: nowrap !important; }
@@ -351,7 +353,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
     :root:root body .vrm-ebe-titre-ordi { display: flex !important; align-items: baseline !important; gap: 14px !important; margin: 8px 0 22px !important; }
     :root:root body .vrm-ebe-titre-ordi h1 { margin: 0 !important; font: 700 34px/41px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -.01em; }
     :root:root body .vrm-ebe-titre-ordi > span { font-size: 15px !important; color: var(--n-v3-gris) !important; }
-    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: auto !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
+    /* (11 déc. nuit) le « ⋯ » juste après le nom du compte : à droite, l'île flottante de l'app (loupe, cloche) le couvrait. */
+    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: 4px !important; align-self: center !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
     :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
     /* « Plus » : une grille d'entrées, pas une longue pile. */
     :root:root body .vrm-ebe-plus [data-ebe-rubriques="principales"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 0 !important; }
@@ -484,9 +487,10 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   /* (10 déc. fin d'après-midi) À L'ORDINATEUR (≥ 1200) : les quatre cases (2 × 2) et « Pour bien réussir » côte à côte — les
      menus rangés à côté, la liste des ventes remonte sous la ligne de flottaison ; le « ⋯ » du titre est un ROND. */
   :root:root:root:root:root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { border-radius: 50% !important; width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; }
+  /* (11 déc. nuit) côte à côte seulement quand « Pour bien réussir » est là (départ pas fini) ; sinon les quatre cases sur une rangée. */
   @media (min-width: 1200px) {
-    :root:root body .vrm-ebe .vrm-ebe-jour { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 34px !important; align-items: start !important; margin: 0 0 30px !important; }
-    :root:root body .vrm-ebe .vrm-ebe-jour > [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
+    :root:root body .vrm-ebe .vrm-ebe-jour:has(> .ebr) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 34px !important; align-items: start !important; margin: 0 0 30px !important; }
+    :root:root body .vrm-ebe .vrm-ebe-jour:has(> .ebr) > [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
     :root:root body .vrm-ebe .vrm-ebe-jour > .ebr { margin: 0 !important; }
     :root:root body .vrm-ebe .vrm-ebe-jour > .ebr .ebr-tete { margin-top: 0 !important; }
   }
