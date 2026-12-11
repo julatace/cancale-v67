@@ -104,6 +104,24 @@ async function passe(nav, { W, theme }) {
     dit(/Expert/.test(r.texte) && /42/.test(r.texte) && /96\s?%/.test(r.texte), `${T} C · badge, articles vendus, conformité`, r.texte);
     dit(r.lignes.messages === '3' && r.lignes.offres === '2' && r.lignes.cours === '1' && r.lignes.annulees === '1' && r.lignes.achats === '1', `${T} C · Tout voir : 3 messages · 2 offres · 1 en cours · 1 annulée · 1 achat`, JSON.stringify(r.lignes));
     dit(r.hauteurs.length > 0 && r.hauteurs.every((h) => h >= 44), `${T} G · rangées du compte ≥ 44 px`, JSON.stringify(r.hauteurs));
+    // Une seule fois l'identité, un seul chemin par information, un retour jamais coupé (relecture du 11 déc.).
+    const u = await pg.evaluate(() => {
+      const page = document.querySelector('[data-adist-page-compte^="vestiaire:"]') || document.body;
+      const lib = [...document.querySelectorAll('.n-barre-retour-libelle')].find((e) => e.getClientRects().length);
+      return {
+        identites: page.querySelectorAll('.n-v4-av, .vrm-cl-avatar').length,
+        reglagesAnciens: page.querySelectorAll('[data-adist-reglages]').length,
+        ceCompte: page.querySelectorAll('[data-adist-vue], .n-adist-segment').length,
+        totaux: !!page.querySelector('[data-vct-reglages] [data-compte-totaux="vestiaire:70000001"]'),
+        ouvrir: (() => { const e = page.querySelector('[data-vct-ouvrir]'); return e ? Math.round(e.getBoundingClientRect().height) : 0; })(),
+        annonces: !!page.querySelector('[data-vct-ligne="annonces"]'),
+        retour: lib ? { t: lib.textContent, coupe: lib.scrollWidth > lib.clientWidth + 1 } : null,
+      };
+    });
+    dit(u.identites === 1 && u.reglagesAnciens === 0, `${T} C · pseudo et photo une seule fois (plus de carte d'identité dans Réglages du compte)`, JSON.stringify(u));
+    dit(u.totaux && u.ouvrir >= 44, `${T} C · Réglages du compte : « Dans les totaux » et « Ouvrir sur Vestiaire » en rangées`, JSON.stringify(u));
+    dit(u.ceCompte === 0 && u.annonces, `${T} C · un seul chemin par information (pas de « Ce compte » Messages/Annonces ; Annonces dans Tout voir)`, JSON.stringify(u));
+    dit(!!u.retour && u.retour.t === 'Comptes' && !u.retour.coupe, `${T} C · le retour dit « Comptes », jamais coupé`, JSON.stringify(u.retour));
     await pg.locator('[data-vc-compte]').first().scrollIntoViewIfNeeded().catch(() => {});
     await capture(pg, `${k}-2-compte-vestiaire`);
     // Les « Ventes annulées » mènent à Ventes → Annulées.

@@ -49,9 +49,10 @@ function useCompteVc() {
   return d;
 }
 
+const URL_VC = 'https://fr.vestiairecollective.com/';
 const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString());
 
-export function CarteCompteVc({ c, onNav = null }) {
+export function CarteCompteVc({ c, onNav = null, totaux = null }) {
   const i = c.infos;
   const aller = (t, quoi) => (onNav ? () => onNav(t, quoi) : null);
   const ventes = c.ventes;
@@ -60,7 +61,6 @@ export function CarteCompteVc({ c, onNav = null }) {
       <Groupe attrs={{ 'data-vct-tete': '' }}>
         <div className="vct-tete">
           <CompteV4 compte={{ uid: c.id, login: c.nom, site: 'vestiaire' }} taille={44}/>
-          <span className="vct-site">{tr('vct.site')}</span>
         </div>
         <Rangee titre={tr('vct.badge')} valeur={i && i.badge ? i.badge : '—'} attrs={{ 'data-vct-badge': i && i.badge ? i.badge : '' }}/>
         <Rangee titre={tr('vct.vendus')} valeur={nombre(i ? i.vendus : null)} attrs={{ 'data-vct-vendus': i && i.vendus != null ? String(i.vendus) : '' }}/>
@@ -72,13 +72,19 @@ export function CarteCompteVc({ c, onNav = null }) {
         <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('vct.offres')} valeur={nombre(c.offres)} fin={onNav ? 'chevron' : null} onClick={aller('messages')} attrs={{ 'data-vct-ligne': 'offres', 'data-vct-n': c.offres == null ? '' : String(c.offres) }}/>
         <Rangee icone={<Icon name="box" size={22}/>} titre={tr('vct.enCours')} valeur={nombre(ventes ? ventes.cours : null)} fin={onNav ? 'chevron' : null} onClick={aller('ventes', 'envoyer')} attrs={{ 'data-vct-ligne': 'cours', 'data-vct-n': ventes ? String(ventes.cours) : '' }}/>
         <Rangee icone={<Icon name="restore" size={22}/>} titre={tr('vct.annulees')} valeur={nombre(ventes ? ventes.annulees : null)} fin={onNav ? 'chevron' : null} onClick={aller('ventes', 'annulees')} attrs={{ 'data-vct-ligne': 'annulees', 'data-vct-n': ventes ? String(ventes.annulees) : '' }}/>
+        <Rangee icone={<Icon name="shop" size={22}/>} titre={tr('vct.annonces')} fin={onNav ? 'chevron' : null} onClick={aller('annonces')} attrs={{ 'data-vct-ligne': 'annonces' }}/>
         <Rangee icone={<Icon name="bag" size={22}/>} titre={tr('vct.achats')} valeur={nombre(c.achats)} sousTitre={c.achats == null ? tr('vct.achatsJamais') : ''} fin={onNav ? 'chevron' : null} onClick={aller('achats')} attrs={{ 'data-vct-ligne': 'achats', 'data-vct-n': c.achats == null ? '' : String(c.achats) }}/>
+      </Groupe>
+      {/* (11 déc.) Les réglages du compte en rangées simples : l'identité (pseudo, photo) n'est dite qu'une fois, en tête. */}
+      <Groupe titre={tr('br.comptes.reglages')} attrs={{ 'data-vct-reglages': '' }}>
+        {totaux ? <Rangee titre={tr('v4.comptes.totaux')} interrupteur={{ actif: !!totaux.actif, onChange: totaux.basculer, libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `vestiaire:${c.id}` } }} attrs={{ 'data-vct-totaux': totaux.actif ? '1' : '0' }}/> : null}
+        <Rangee icone={<Icon name="link" size={22}/>} titre={tr('vct.ouvrirSite')} fin="chevron" onClick={() => { try { window.open(URL_VC, '_blank', 'noopener,noreferrer'); } catch (_) {} }} attrs={{ 'data-vct-ouvrir': '' }}/>
       </Groupe>
     </div>
   );
 }
 
-export default function CompteVestiaire({ onNav = null, id = '' }) {
+export default function CompteVestiaire({ onNav = null, id = '', totaux = null }) {
   if (!iconePosee()) poserIcone(Icon);
   const d = useCompteVc();
   if (d === undefined) return <Groupe attrs={{ 'data-vct-etat': 'lecture' }}><Attente forme="rangees" n={3}/></Groupe>;
@@ -86,5 +92,5 @@ export default function CompteVestiaire({ onNav = null, id = '' }) {
   if (!d.length) return <Groupe attrs={{ 'data-vct-etat': 'aucun' }}><Rangee icone={<Icon name="link" size={22}/>} titre={tr('vct.aucun')} sousTitre={tr('vct.aucunSous')} sousLignes={2}/></Groupe>;
   const l = id ? d.filter((c) => c.id === String(id)) : d;   // la page d'UN compte (Mes comptes) : celui-là seul
   if (!l.length) return null;
-  return <div className="vct-liste" data-vct-etat={String(l.length)}>{l.map((c) => <CarteCompteVc key={c.id} c={c} onNav={onNav}/>)}</div>;
+  return <div className="vct-liste" data-vct-etat={String(l.length)}>{l.map((c) => <CarteCompteVc key={c.id} c={c} onNav={onNav} totaux={totaux}/>)}</div>;
 }

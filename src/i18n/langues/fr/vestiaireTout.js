@@ -1,6 +1,5 @@
 // fr · Le compte Vestiaire en entier (11 déc.) — src/vestiaire/CompteVestiaire.jsx.
 export default {
-  "vct.site": "Vestiaire Collective",
   "vct.badge": "Badge",
   "vct.vendus": "Articles vendus",
   "vct.conformite": "Conformité",
@@ -17,4 +16,7 @@ export default {
   "vct.passu": "Compte pas lu. Réessaie.",
   "vct.aucun": "Aucun compte Vestiaire",
   "vct.aucunSous": "Ouvre Vestiaire avec l’extension",
+  "vct.retour": "Comptes",
+  "vct.annonces": "Annonces",
+  "vct.ouvrirSite": "Ouvrir sur Vestiaire",
 };
