@@ -225,13 +225,23 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
     return () => { if (ro) ro.disconnect(); };
   }, [titre, v3, titreDessous]);
   if (v3) {
+    const barre = (
+      <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
+        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titre}</h1>}</div>
+        <div className="n-barre-droite">{actions}</div>
+      </header>
+    );
+    // ⚠️ (11 déc., entete-fixe — Julien : « à chaque fois où il y a le titre, ne bouge pas ») Le titre posé SOUS la barre (pages
+    // de Paramètres, E-mails…) partait avec la page : la barre ET sa ligne de titre sont UN bloc collé en haut (`data-v3-bloc`,
+    // v3.css) — au téléphone seulement ; ailleurs le bloc n'existe pas pour la mise en page (`display: contents`).
     return (
       <>
-        <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
-          <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titre}</h1>}</div>
-          <div className="n-barre-droite">{actions}</div>
-        </header>
-        {titreDessous ? <div className="n-v3-titre-ligne" data-v3-titre-ligne=""><h1 className="n-v3-titre-dessous" ref={refH1}>{titre}</h1></div> : null}
+        {titreDessous ? (
+          <div className="n-v3-bloc" data-v3-bloc="">
+            {barre}
+            <div className="n-v3-titre-ligne" data-v3-titre-ligne=""><h1 className="n-v3-titre-dessous" ref={refH1}>{titre}</h1></div>
+          </div>
+        ) : barre}
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
       </>
     );

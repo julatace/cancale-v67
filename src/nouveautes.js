@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., entete-fixe — Julien : le bandeau « Annonces » ne bouge pas quand on glisse) docs/passation/2026-12-11-entete-fixe.md.
+  { id: 'entete-fixe', date: '2026-12-11', titre: 'Le titre reste en place quand tu glisses', phrase: 'Plus d’élastique sous le bandeau du haut, sur chaque écran.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.

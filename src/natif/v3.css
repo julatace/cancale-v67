@@ -360,6 +360,8 @@
 :root body .vrm-etat-lecture[data-etat-lecture-sous-feuille] { display: none !important; }   /* jamais devant une feuille ouverte (EtatLecture.jsx) */
 @media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
 
+/* (11 déc., entete-fixe) Le bloc « barre + titre dessous » (Page.jsx) n'existe pour la mise en page qu'au téléphone (plus bas). */
+.n-v3-bloc { display: contents; }
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */
 /* (8 déc.) Un choix de segmenté fait 44 de large au moins (« 7 j », « Mois » : 30 avant) — 44 px au doigt, partout. */
@@ -378,6 +380,12 @@
      INTÉRIEURE d'un demi-pixel au bas de la barre — rien ne bouge, rien ne grandit (la barre est `contain: paint` : une ombre
      extérieure serait coupée), aucun fondu. */
   :root body .n-barre-titre.n-v3-tete[data-n-dessous] { box-shadow: inset 0 -.5px 0 var(--n-v3-trait) !important; }
+  /* (11 déc., entete-fixe) La barre + la ligne du titre posé dessous (`titreDessous`, Page.jsx) : UN bloc collé en haut, opaque ;
+     la barre n'y colle plus seule (elle colle par le bloc) ; le filet passe au bas du bloc. */
+  :root body .n-v3-bloc { position: sticky !important; top: 0 !important; z-index: 60 !important; display: block !important; background: var(--n-v3-fond) !important; }
+  :root body .n-v3-bloc > .n-barre-titre.n-v3-tete { position: relative !important; }
+  :root body .n-v3-bloc > .n-barre-titre.n-v3-tete[data-n-dessous] { box-shadow: none !important; }
+  :root body .n-v3-bloc > .n-barre-titre[data-n-dessous] + .n-v3-titre-ligne { box-shadow: inset 0 -.5px 0 var(--n-v3-trait) !important; }
   /* le rebond du défilement (iOS) ne découvre jamais le contenu au-dessus : la couleur de la barre monte de 120 px */
   :root body .n-barre-titre.n-v3-tete::after { content: '' !important; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 100% !important; height: 120px !important; background: var(--n-v3-fond) !important; pointer-events: none !important; }
   :root body .n-v3-tete .n-barre-gauche { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; container: vrm-v3-titre / inline-size; }

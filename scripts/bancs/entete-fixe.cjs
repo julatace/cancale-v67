@@ -22,7 +22,9 @@
 //    E5 l'élastique d'iOS (Chromium ne le reproduit pas) : le conteneur qui défile ne laisse pas l'élastique déplacer
 //       le bandeau — `overscroll-behavior-y: none` sur lui (WebKit : aucun rebond de ce conteneur), et le document
 //       lui-même ne défile pas (sa hauteur = l'écran) ;
-//    E6 la zone sûre : le haut du bandeau est à 0 et son fond est opaque (aucun contenu ne se voit à travers).
+//    E6 la zone sûre : le haut du bandeau est à 0 et son fond est opaque (aucun contenu ne se voit à travers) ;
+//    E7 le grand titre de l'écran (le premier h1 visible en haut, page en haut) est DANS le bandeau fixe : un titre posé sous
+//       la barre (pages de Paramètres, E-mails) partait avec la page.
 //  `MUTATION=sticky` (le bandeau rendu au flux) ou `MUTATION=rebond` (l'élastique rendu) doivent rougir.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -86,7 +88,7 @@ async function contexte(nav, W, sombre) {
   }, [SESSION, sombre]);
   if (MUTATION) await ctx.addInitScript((m) => {
     const st = document.createElement('style');
-    st.textContent = m === 'sticky' ? 'html body .vrm-main header.n-barre-titre, html body .vrm-main .n-barre-titre.n-v3-tete { position: static !important; }'
+    st.textContent = m === 'sticky' ? 'html body .vrm-main header.n-barre-titre, html body .vrm-main .n-barre-titre.n-v3-tete, html:root body .vrm-main .n-v3-bloc { position: static !important; }'
       : m === 'rebond' ? 'html body .vrm-main.vrm-main.vrm-main.vrm-main { overscroll-behavior-y: auto !important; }' : '';
     const poser = () => { if (document.head) document.head.appendChild(st); else setTimeout(poser, 5); };
     poser();
@@ -137,6 +139,9 @@ function outils() {
     const d = defileur(); if (!d) return null;
     const pousse = d.closest('.n-poussee');
     const racine = pousse || d;
+    // Le bloc « barre + titre posé dessous » (v3, téléphone) est LE bandeau quand il existe.
+    const bloc = [...racine.querySelectorAll('[data-v3-bloc]')].find((b) => vu(b) && getComputedStyle(b).display !== 'contents' && !dansFeuille(b));
+    if (bloc) return bloc;
     const cands = [...racine.querySelectorAll('header.n-barre-titre, header[data-n-tete], .vrm-screen-head')].filter((h) => vu(h) && !dansFeuille(h) || (pousse && vu(h)));
     const r0 = d.getBoundingClientRect();
     const hs = cands.filter((h) => { const r = h.getBoundingClientRect(); return r.height >= 30 && r.width >= 200 && r.top < r0.top + 260; });
@@ -150,7 +155,11 @@ function outils() {
       const d = defileur(), h = bandeau();
       const r = h && h.getBoundingClientRect();
       const t = h && (h.querySelector('h1, .n-v3-titre, .n-barre-centre, .vrm-display') || null);
-      return { ecran: document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran'), defileur: decrire(d), bandeau: decrire(h), titre: t ? t.textContent.trim().slice(0, 40) : '',
+      // Le grand titre de l'écran : le premier titre (h1) visible en haut du défileur, page en haut.
+      const r0 = d ? d.getBoundingClientRect() : { top: 0 };
+      const h1 = d ? [...(d.closest('.n-poussee') || d).querySelectorAll('h1')].find((x) => vu(x) && !dansFeuille(x) && x.getBoundingClientRect().top < r0.top + 320 && (x.textContent || '').trim()) : null;
+      return { ecran: document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran'), defileur: decrire(d), bandeau: decrire(h), titre: t ? t.textContent.trim().slice(0, 40) : (h1 ? h1.textContent.trim().slice(0, 40) : ''),
+        h1: h1 ? h1.textContent.trim().slice(0, 40) : null, h1DansBandeau: !!(h1 && h && h.contains(h1)),
         top: r ? r.top : null, haut: r ? r.height : null, scroll: d ? d.scrollTop : null, max: d ? d.scrollHeight - d.clientHeight : null,
         doc: document.scrollingElement ? document.scrollingElement.scrollTop : 0, docMax: document.scrollingElement ? document.scrollingElement.scrollHeight - innerHeight : 0 };
     },
@@ -269,6 +278,8 @@ async function mesurer(pg, cdp, W, etiq, fichier) {
   // E6 la zone sûre et le fond
   const f = await pg.evaluate(() => window.__ef.fond());
   dit(!!f && Math.abs(f.haut) <= 1 && f.opaque, `E6 ${ap} : collé en haut (0 px) sur un fond opaque`, JSON.stringify(f));
+  // E7 le grand titre de l'écran est DANS le bandeau fixe (un titre posé sous la barre partait avec la page).
+  if (e0.h1) dit(e0.h1DansBandeau, `E7 ${ap} : le grand titre « ${e0.h1} » est dans le bandeau fixe`, `bandeau ${e0.bandeau}`);
   // Un écran qui tient dans l'écran (Argent › Résumé, une boîte vide) ne défile pas : rien à faire glisser dessous — dit, pas
   // jugé (E1 à E3) ; tirer vers le bas et l'élastique (E4, E5) restent jugés.
   const court = (e0.max || 0) <= 60;
@@ -284,7 +295,7 @@ async function mesurer(pg, cdp, W, etiq, fichier) {
   if (SHOTS && fichier) await pg.screenshot({ path: path.join(SHOTS, `${fichier}-2000.png`) }).catch(() => {});
   const s1 = await pg.evaluate(() => window.__ef.relever());
   const defile = Math.max(e600.scroll || 0, e2000.scroll || 0);
-  dit(defile >= Math.min(300, Math.max(0, (e0.max || 0) - 20)), `E2 ${ap} : le contenu a défilé par le geste (${Math.round(e600.scroll)} puis ${Math.round(e2000.scroll)} px sur ${Math.round(e0.max)})`, JSON.stringify(e2000));
+  dit(defile >= Math.min(300, Math.max(0, Math.max(e2000.max || 0, 0) - 20)), `E2 ${ap} : le contenu a défilé par le geste (${Math.round(e600.scroll)} puis ${Math.round(e2000.scroll)} px sur ${Math.round(e2000.max)})`, JSON.stringify(e2000));
   dit(!!s1 && s1.pire <= SEUIL, `E1 ${ap} : immobile de 0 à ${Math.round(e2000.scroll)} px (${s1 ? s1.images : 0} images, pire ${s1 ? Math.round(s1.pire * 10) / 10 : '?'} px)`, s1 && s1.quand);
   dit(d600.ok && d2000.ok, `E3 ${ap} : au-dessus du contenu à 600 et ${Math.round(e2000.scroll)} px`, [d600.rate, d2000.rate].filter(Boolean).join(' || '));
   }
