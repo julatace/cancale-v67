@@ -176,7 +176,14 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const onPublier = React.useCallback(() => {
     montrerPartie('annonces', 'brouillons');
     let n = 0;
-    const viser = () => { const el = document.querySelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]'); if (el) { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; } if (++n < 30) setTimeout(viser, 100); };
+    // Le formulaire est replié derrière « Vendre sur eBay » (src/ecrans/Ebay.jsx `data-ebay-vendre`) : on le déplie, puis on y va.
+    const viser = () => {
+      const el = document.querySelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]');
+      if (el) { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; }
+      const entree = document.querySelector('[data-ebe-partie="annonces"] [data-ebay-vendre] button');
+      if (entree) { try { entree.click(); } catch (_) {} }
+      if (++n < 40) setTimeout(viser, 100);
+    };
     setTimeout(viser, 0);
   }, [montrerPartie]);
   const aller = React.useCallback((sec, autre) => {
