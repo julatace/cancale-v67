@@ -151,7 +151,7 @@ export function ecarter(ecartes, c, maintenant = Date.now()) {
 // l'écran « eBay relié » publie de même l'autorisation de SES comptes sous `ebay.conseils.compte` (l'espace ne lit pas les
 // jetons). Le moteur (src/conseils/LigneConseil.jsx) les relit ici. Pas publié (écran pas ouvert dans cette session) ⇒
 // undefined ; publié il y a plus de 30 min ⇒ undefined aussi (un fait vieux ne se redit pas comme frais). `requis:false` :
-// une source d'écran ne bloque jamais « Tout est à jour ». (11 déc. soir, coordination robot) `ecrans:['plat_ebay']` : Ma
+// une source d'écran ne bloque jamais « Tout est à jour ». (11 déc. soir, coordination robot) `ecrans:['ebay']` : Ma
 // journée voit tout ; l'espace eBay voit SES conseils par la MÊME ligne du moteur (une seule voie, jamais deux lignes).
 export const SOURCE_EBAY = 'ebay.conseils';
 export const SOURCE_EBAY_COMPTE = 'ebay.conseils.compte';
@@ -189,10 +189,10 @@ export function versMoteur(c, maintenant = Date.now()) {
     }
   }
   const partie = CLIC_PARTIE[c.geste.ecran];
-  const geste = { cle: c.geste.cle, tab: 'plat_ebay', clic: partie ? `[data-ebe-partie-choix="${partie}"]` : `[data-econ-ouvrir="${c.id}"]` };
-  return { id: 'ebay-' + c.id, site: 'ebay', urgence: c.urgence, phrase: { cle, v }, geste, preuve: { n: c.preuve.n, ouvre: { tab: 'plat_ebay' } }, fait: empreinte(c) };
+  const geste = { cle: c.geste.cle, tab: ECRAN_EBAY, clic: partie ? `[data-ebe-partie-choix="${partie}"]` : `[data-econ-ouvrir="${c.id}"]` };
+  return { id: 'ebay-' + c.id, site: 'ebay', urgence: c.urgence, phrase: { cle, v }, geste, preuve: { n: c.preuve.n, ouvre: { tab: ECRAN_EBAY } }, fait: empreinte(c) };
 }
-export const ECRAN_EBAY = 'plat_ebay';
+export const ECRAN_EBAY = 'ebay';   // l'onglet eBay (EspaceEbayEcran, App.jsx `tab==='ebay'`)
 // L'autorisation (publiée par « eBay relié ») : Ma journée seulement — sur l'espace, une source qu'il ne publie pas laisserait
 // sa ligne « en cours » pour toujours.
 const regle = (id, urgence, source = SOURCE_EBAY, ecrans = [ECRAN_EBAY]) => Object.freeze({

@@ -271,7 +271,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       <>
         <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>
         {/* (11 déc. soir) La ligne du robot SOUS le titre (src/robot/ici.jsx) : la coque la rend ici, une seule voie. */}
-        <PlaceRobot ecran="plat_ebay"/>
+        <PlaceRobot ecran="ebay"/>
         {rendre ? rendre('tableau', { aller, espace }) : null}
         <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties={partie}>
           <Capsule libelle={tr('ebe.s.libelle')} valeur={partie} onChange={(k) => montrerPartie(k)}

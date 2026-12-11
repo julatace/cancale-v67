@@ -214,7 +214,7 @@ async function parcours(b, vp, sombre, nom) {
     const vis = (sel) => pg.$$eval(sel, (l) => l.filter((x) => x.getClientRects().length).length);
     const rb = await pg.$$eval('[data-robot-ligne] [data-robot-conseil]', (l) => l.filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-robot-conseil'), x.getAttribute('data-robot-urgence'), x.getAttribute('data-robot-site'), x.getAttribute('data-robot-preuve')].join(':')));
     dit(rb.length === 1 && rb[0] === 'ebay-envoyer:presse:ebay:1', `C1 ${nom} : la ligne du moteur dit UN conseil eBay, le plus pressé (1 vente à envoyer)`, JSON.stringify(rb));
-    const deux = { lignes: await vis('[data-robot-ligne]'), econ: await vis('[data-econ]'), places: await pg.$$eval('[data-robot-ici="plat_ebay"]', (l) => l.length), robots: await vis('.econ, [data-econ-portes]') };
+    const deux = { lignes: await vis('[data-robot-ligne]'), econ: await vis('[data-econ]'), places: await pg.$$eval('[data-robot-ici="ebay"]', (l) => l.length), robots: await vis('.econ, [data-econ-portes]') };
     dit(deux.lignes === 1 && deux.econ === 0 && deux.robots === 0 && deux.places <= 1, `C0 ${nom} : UNE seule ligne de conseil sur l'écran (aucune ligne eBay à part, une seule place)`, JSON.stringify(deux));
     await capt(pg, 'robot-' + nom + '-accueil');
     await pg.click('[data-robot-ligne] [data-robot-ecarter="ebay-envoyer"]');

@@ -26,8 +26,8 @@
 import { jourParis } from '../dateParis.js';
 
 export const URGENCES = ['presse', 'vend', 'entretien'];
-// (11 déc. soir) + 'plat_ebay' : l'espace eBay, où seules les règles eBay (`ecrans:['plat_ebay']`) parlent.
-export const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages', 'plat_ebay'];
+// (11 déc. soir) + 'ebay' : l'onglet eBay, où seules les règles eBay (`ecrans:['ebay']`) parlent.
+export const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages', 'ebay'];
 export const LIGNE_ROBOT = 'vrm_robot_conseils';
 const JOUR_MS = 86400000;
 
