@@ -117,7 +117,7 @@ function FeuilleLivraison({ regle, compte, headers, confirm, offertPermis, onFer
 // ── LE PRIX D'UN MODE (et « offert », seulement si le serveur le permet) ─────────────────────────────
 // Le prix se pose sur la rangée, sans le cadre de focus global (une couche v4 en !important le dessine) : seul un style posé
 // sur l'élément passe devant ; le focus reste visible par le trait dessous (automatismes.css).
-function sansCadre(el) { if (el) { el.style.setProperty('outline', 'none', 'important'); el.style.setProperty('border-color', 'transparent', 'important'); el.style.setProperty('background', 'transparent', 'important'); } }
+function sansCadre(el) { if (el) { el.style.setProperty('outline', 'none', 'important'); el.style.setProperty('border-color', 'transparent', 'important'); el.style.setProperty('background', 'transparent', 'important'); el.style.setProperty('box-shadow', 'inset 0 -2px 0 var(--n-bord-controle, currentColor)', 'important'); } }
 
 function FeuillePrix({ s, prixC, offert, offertPermis, onFermer, onValider }) {
   const [t, setT] = useState(prixC == null ? '' : (prixC / 100).toFixed(2).replace('.', ','));
