@@ -5,12 +5,18 @@ service worker) sur Ma journée, Messages et Stock, pour que la CI ne dépende p
 aucune mesure changée.
 
 ## Ce qui a bougé (le code n'a pas changé, il arrive avec son geste)
-- **L'impression** (`generateAchatJustificatif`, `poserBordereau`, `tamponnerBordereau`, `confirmerNumerosAVerifier`,
+- **L'impression** (`generateAchatJustificatif`, `poserBordereau`, `tamponnerBordereau`,
   `composerBordereaux`, `annotateAndDownloadBordereauBrut`, `rendrePremierePage` et ce qu'elles seules utilisent :
   45 instructions, 75 Ko de source) part dans `src/ecrans/Impression.js`, déplacée telle quelle par
   `node scripts/decouper-app.cjs … --async --appliquer` (mode NOUVEAU : chaque racine doit être une fonction `async` ;
   App.jsx garde `const f = async (...a) => (await import('./ecrans/Impression.js')).f(...a);`). Les balises
   `⟦→ ecrans/Impression.js #k⟧` restent : `scripts/_source-app.cjs` recolle le texte pour les audits.
+  ⚠️ **`confirmerNumerosAVerifier` RESTE dans App.jsx** : `numerosDemandent` (Comptabilite) l'appelle avec une sonde et lit
+  `sonde.demande` dès le retour (une fonction `async` court jusqu'à son premier `await`). Derrière `await import()`, la
+  sonde rendait toujours « rien de dû » : la question « N° à vérifier » était sautée et le banc `accessibilite`
+  (« confirmation avant impression ») plantait en CI. Corrigé ; garde dans `audit-impression-carton` (rouge sur le code
+  d'avant et par `--prouve --prouve-sonde`). **Avant de rendre une fonction « à la demande », chercher ses appels SANS
+  `await`** : un appelant synchrone qui lit un effet de bord casse sans erreur.
 - **Visuel réseaux** : `src/visuelsReseaux.js` est importé à l'événement `vrm:visuels` (rien ne s'ouvre si le morceau
   ne vient pas : « Pas pu l'ouvrir : vérifie le réseau, puis réessaie. », clé `geste.morceauRate`, 5 langues).
 - **La loupe** : `montantCherche` (src/rechercheUnique.js) arrive avec la loupe ; le pilote des e-mails s'arme alors et lit
