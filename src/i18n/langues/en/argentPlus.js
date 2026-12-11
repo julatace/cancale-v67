@@ -41,6 +41,7 @@ export default {
   "argentPlus.bl.prix": {"one": "{n} sale price not read", "other": "{n} sale prices not read"},
   "argentPlus.svg.titre": "Download all my data",
   "argentPlus.svg.desc": "A zip made in this browser from your own rows: your data by category (JSON), your sales, purchases and listings as spreadsheets, and the shipping-label PDFs still stored. Nothing is sent anywhere; tokens and keys are left out.",
+  "argentPlus.svg.avecPdf": "Include shipping labels (PDF, slower)",
   "argentPlus.svg.bouton": "Download all my data",
   "argentPlus.svg.encours": "Preparing the zip…",
   "argentPlus.svg.etape.liste": "Listing your rows",
