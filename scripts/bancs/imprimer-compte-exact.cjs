@@ -325,6 +325,8 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
           catch (e) { await shot(pg, `${nom}-c9-clic-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, '[data-impr-apercu-imprimer]'))); }
           // Ordinateur : la visionneuse dans VRM ; iPhone (`estIOS`) : la feuille « Ton PDF est prêt » et son « Ouvrir le PDF » (un lien).
           const vu = await pg.waitForSelector('[data-visionneuse-pdf="pret"], a[data-impr-ouvrir][href]', { timeout: 30000 }).then(() => true).catch(() => false);
+          // (la feuille monte du bas : on attend qu'elle soit posée, le lien à l'écran, avant de juger)
+          if (vu && vp.width < 600) { await pg.locator('a[data-impr-ouvrir]').first().scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForFunction(() => { const a = document.querySelector('a[data-impr-ouvrir]'); if (!a) return false; const r = a.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400); }
           if (vu && vp.width < 600) { const rc2 = await recouvert(pg, 'a[data-impr-ouvrir]'); dit(!rc2.length, `${nom} : C9 « Ouvrir le PDF » (iPhone) se touche partout`, JSON.stringify(rc2)); }
           const b64 = vu ? await pg.evaluate(async () => { const f = document.querySelector('[data-visionneuse-cadre]') || document.querySelector('a[data-impr-ouvrir][href]'); if (!f) return null; const r = await fetch(f.src || f.href); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j++) s += String.fromCharCode(u[j]); return btoa(s); }) : null;
           const pages = b64 ? await lirePdf(b64) : [];
