@@ -29,6 +29,7 @@
 
 import jpeg from 'jpeg-js';   // décodeur JPEG en JS pur (BSD-3), aucun module natif
 import { lireMarqueCle, cleValide, idValide } from '../../src/enAttente/filigraneCle.js';
+import { cleNum } from './numerotation.js';   // l'identité d'un N° (§5), la même partout
 
 export const MARQUE_EMAIL_OCTETS_MAX = 400 * 1024;   // une vignette de 150 × 210 pèse 3 à 16 Ko (mesuré au banc)
 export const MARQUE_EMAIL_COTE_MAX = 1600;           // au-delà : pas une vignette d'e-mail, rien n'est décodé
@@ -37,8 +38,8 @@ export const MARQUE_EMAIL_BUDGET_MS = 7000;          // le tout (clé, image, le
 const RE_PHOTO = /^https:\/\/images\d*\.vinted\.net\/tc?\/[^\s"'<>]{8,480}$/i;
 
 const str = (v) => String(v == null ? '' : v).trim();
-// La clé d'un N° (« 007 » = « 7 », majuscules, sans espace) — la même que `cleNum` de l'app.
-const cleN = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+// La clé d'un N° : `cleNum` de api/_lib/numerotation.js, IMPORTÉE (« 007 » = « 7 », « B007 » = « B7 ») — jamais recopiée.
+const cleN = (v) => cleNum(str(v));
 
 // LE DOSSIER d'un identifiant lu : la fiche ouverte marquée qui le porte, SEULE. Rend { numero, fiche } ou null.
 // `fiches` : `vrm_fiches_neuves` (objet id → fiche). Deux fiches au même identifiant, ou au même N° ⇒ null.
