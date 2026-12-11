@@ -522,6 +522,8 @@ async function partieAccueil(nav, W, sombre) {
     await pg.waitForTimeout(900);
     ou = await borne(pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pn-ou]')].find((x) => x.getClientRects().length); return e ? { cle: e.getAttribute('data-pn-ou'), etape: e.getAttribute('data-pn-ou-etape'), texte: e.innerText } : null; }));
     if (ou === '__fige') { ou = null; fige++; continue; }
+    // La sous-page glisse : pendant son entrée, le texte peut se lire vide. On relit, sans recliquer.
+    if (ou && !String(ou.texte || '').trim() && k < 11) { ou = null; continue; }
     if (ou) break;
     const cle = await borne(pg.evaluate(() => {
       const vis = (x) => x.getClientRects().length;

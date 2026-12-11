@@ -74,7 +74,10 @@ imports ») ; la règle des photos dite.
    même aperçu, rien d'écrit avant « Importer ». **Après l'import : « N lignes importées · Annuler »** (deux touchers :
    « Annuler » puis « Retirer les N lignes » — le même retrait que « Tes imports »). Aperçu du stock : « Photos : celles
    de l'annonce, une fois reliée. » (jamais devinées).
-5. Textes par `tr()` en 5 langues (`demarrage.js`, `importAutreOutil.js`) ; Quoi de neuf `accueil-vendeurs`.
+5. **Bug corrigé** (`ecritures`, `src/importStock.js`) : un fichier qui portait le N° 13 et une ligne sans N° avec un
+   départ à 13 donnaient DEUX articles sous le N° 13 ; le N° neuf part désormais au-dessus de tout N° du fichier.
+6. Écarté ⇒ plus de bulle de visite « Une question ? » derrière sur Ma journée (aides de la journée notées vues).
+7. Textes par `tr()` en 5 langues (`demarrage.js`, `importAutreOutil.js`) ; Quoi de neuf `accueil-vendeurs`.
 
 Rien n'est chargé au démarrage en plus : Réglages, le parcours et l'import sont des morceaux à la demande ; App.jsx ne
 gagne qu'une ligne (la carte écartée).
@@ -86,14 +89,18 @@ gagne qu'une ligne (la carte écartée).
 | `node scripts/audit-import-autre-outil.cjs` | vert ; section C neuve (collé à tabulations, colonnes reliées dont le lieu, N° 7 déjà servi ⇒ conflit jamais écrit, N° neuf 13 sans trou, une seule écriture dans « Importer », « Importer » ne part que de SON bouton, coller n'écrit rien, Annuler en deux touchers, prix importé jamais écrasé par le reçu) |
 | `--prouve` | 4 mutations neuves rougissent : écrit dès l'aperçu, collé qui écrit, Importer lancé seul, Annuler en un toucher, reçu qui écrase un prix importé |
 | `audit-mode-exemple` | vert (rien de l'exemple écrit ; existant) |
-| banc `nouveau-vendeur-parcours` partie A (neuve) | voir le rapport de la PR |
-| banc `import-autre-outil` | voir le rapport de la PR |
+| avant le code (`git archive origin/main`) | audit import 3 rouges (dont `["13","13"]`), audit parcours 2 rouges |
+| banc `nouveau-vendeur-parcours` partie A (neuve) | 390 clair/sombre, 1512 clair/sombre : verts (A3 relit le texte pendant l'entrée de la sous-page : corrigé dans le banc) |
+| banc `import-autre-outil` | 200 OK, 0 KO |
+| banc `exemple-accueil` (mode découverte, inchangé) | tout vert sauf « l'écran est rempli » à 390 (seuil de 400 caractères ; la capture montre l'écran rempli) — non lié au lot, pas vérifié sur `main` |
 
 ## Décisions pour Julien
 - « Plus tard » écarte désormais pour de bon (plus de retour au bout de 3 jours). Si tu veux un rappel, il faudra le
   redemander.
 - Photos à l'import : aucune n'est devinée ; elles viennent de l'annonce une fois reliée. Glisser des fichiers photo
   par article importé n'est PAS fait (il faudrait un rangement de photos par N° : à décider).
+- L'import écrit en UNE écriture groupée (la sauvegarde habituelle, fusionnée avec le nuage) ; ce n'est pas un
+  comparer-et-échanger littéral sur `data.rev`.
 - Une colonne « prix de vente » n'est pas lue pour le stock : un tableur dit rarement si « Prix » est l'achat ou la
   vente (règle du 11 nov. : il choisit lui-même la colonne du prix d'achat).
 
