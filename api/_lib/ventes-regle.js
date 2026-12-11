@@ -142,7 +142,35 @@ export const indexDeclarations = (reg) => {
 
 export const moisDeclare = (reg, ym) => !!(reg && typeof reg === 'object' && reg[ym] && Array.isArray(reg[ym].ids));
 
-export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main } = {}) => {
+export const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';
+
+export const ETAT_VENTE_DEFINITIF = /rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i;
+
+export const finaliseeAuVersement = (o, versement) => {
+  if (!o || typeof o !== 'object') return false;
+  if (classifyOrderStatus(o.status) === 'completed') return false;
+  if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
+  if (String(o.transaction_user_status || '') === 'failed') return false;
+  return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
+};
+
+export const ventesAuVersement = (ventes, versements) => {
+  if (!Array.isArray(ventes) || !versements || typeof versements !== 'object') return ventes;
+  let change = false;
+  const out = ventes.map((o) => {
+    const tx = o ? (o.transaction_id != null ? o.transaction_id : o.id) : null;
+    if (tx == null) return o;
+    const v = versements[String(tx)];
+    if (!finaliseeAuVersement(o, v)) return o;
+    change = true;
+    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v };
+  });
+  return change ? out : ventes;
+};
+
+export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main } = {}) => {
+  // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
+  const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
   let exclues = 0;
   const garde = (l) => { if (vus.has(l.id)) return false; vus.add(l.id); return true; };
@@ -313,7 +341,10 @@ export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu
   return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu' };
 };
 
-export const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees, main } = {}) => {
+export const ventesFaites = ({ vinted: vintedListe, lbc, ebay, vestiaire, cachee, excluAutre, importees, main, versements } = {}) => {
+  // (11 déc.) `versements` (facultatif, tx → date, LA carte de `datesDeVersement`) : une vente VERSÉE est vendue, même si une
+  // liste plus ancienne la dit encore « retour initié » (litige clos sans retour, `ventesAuVersement`). Absent ⇒ la liste seule.
+  const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], vus = new Set();
   let sansDate = 0, ecartees = 0;   // ecartees : commandes eBay au montant reçu illisible (montantRecuEbay)
   // (1er nov., audits A2 et A10) Les ventes FAITES dont l'argent ne se lit pas
