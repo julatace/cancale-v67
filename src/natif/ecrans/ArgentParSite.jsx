@@ -151,7 +151,7 @@ export function ParCompte({ R, montant, titre = '', pourquoi = true, aussi = nul
           );
         })}
       </div>
-      {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-compte-pourquoi': '' }}>{tr('v4pc.pourquoi')}{raisons.map((t) => ' ' + t).join('')}</Pourquoi> : null}
+      {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-compte-pourquoi': '' }}>{tr('v4pc.pourquoi')}{raisons.map((r) => ' ' + r).join('')}</Pourquoi> : null}
     </div>
   );
 }

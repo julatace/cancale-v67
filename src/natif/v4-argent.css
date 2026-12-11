@@ -188,6 +188,7 @@
   :root:root body .n-v4a-ps-l3 > span { white-space: nowrap !important; }
   :root:root body .n-v4a-ps-couv { margin-left: auto !important; }
   /* (11 déc., confiance-argent) « Par compte » : un pseudo long se coupe (…), jamais le montant. */
+  :root:root body .n-v4a-ps-duo > .n-v4a-par-compte { margin-top: 28px !important; }
   :root:root body .n-v4a-par-compte .n-v4a-ps-nom { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
   :root:root body .n-v4a-par-compte .n-v4a-ps-part, :root:root body .n-v4a-par-compte .n-v4a-ps-ca { flex: none !important; }
   :root:root body button.n-v4a-ps-r .n-v4a-ps-couv { font-weight: 600 !important; color: var(--n-v3-encre) !important; }
