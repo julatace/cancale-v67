@@ -336,13 +336,13 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.click(`[data-ecx-compte-ouvrir="${K3}"]`);
         await pg.waitForSelector(`[data-ebay-deconnecter="${K3}"]`, { timeout: 5000 });
         await pg.click(`[data-ebay-deconnecter="${K3}"]`);
-        await feuille(pg).getByRole('button', { name: 'Oui, déconnecter' }).waitFor({ timeout: 5000 });
+        await feuille(pg).getByRole('button', { name: 'Déconnecter', exact: true }).waitFor({ timeout: 5000 });
         const t = await feuille(pg).innerText();
         await feuille(pg).getByRole('button', { name: 'Annuler' }).click();
         await pg.waitForTimeout(300);
         dit(/paire_trois/.test(t) && /autres comptes eBay ne sont pas touchés/.test(t) && envois.filter((x) => x.action === 'deconnecter').length === 0, 'la confirmation nomme le compte et dit que les autres ne sont pas touchés ; Annuler n\'envoie rien', t.split('\n')[0]);
         await pg.click(`[data-ebay-deconnecter="${K3}"]`);
-        await feuille(pg).getByRole('button', { name: 'Oui, déconnecter' }).click({ timeout: 5000 });
+        await feuille(pg).getByRole('button', { name: 'Déconnecter', exact: true }).click({ timeout: 5000 });
         await pg.waitForTimeout(1500);
         const d = envois.filter((x) => x.action === 'deconnecter');
         dit(d.length === 1 && d[0].compte === K3 && d[0].confirme === true, 'Oui ⇒ UN envoi, pour le compte 3 seulement, confirmé', JSON.stringify(d));

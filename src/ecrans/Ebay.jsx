@@ -2042,7 +2042,8 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     // chez eBay sont toujours dites (9 oct.).
     const ok = await askConfirm({
       title: tr('ecx.dec.titre', { compte: nom }),
-      desc: tr('ecx.dec.desc') + texteRegles,
+      // (11 déc.) Plusieurs comptes : on dit que les autres ne bougent pas (la route ne touche que celui-ci).
+      desc: tr('ecx.dec.desc') + ((Array.isArray(comptesStatut) ? comptesStatut.length : 0) > 1 ? '\n' + tr('ecx.dec.autres') : '') + texteRegles,
       ok: tr('ecx.dec.ok'), cancel: tr('ecx.dec.annuler'), danger: true,
     });
     if (!ok) return false;
@@ -2175,7 +2176,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
             const plusieurs = liste.length >= 2;
             return <>
               <TeteSite site="ebay" section="compte" titre={plusieurs ? tr('ss.cx.relies', { n: liste.length }) : tr('ss.cx.relie')}
-                droite={<BoutonNatif variante="texte" taille="compact" indisponible={syncing} onClick={synchroniser} attrs={{ 'data-ebay-actualiser': '' }}>{syncing ? 'Lecture eBay…' : tr('ss.cx.actualiser')}</BoutonNatif>}/>
+                droite={<BoutonNatif variante="texte" taille="compact" indisponible={syncing} onClick={synchroniser} attrs={{ 'data-ebay-actualiser': '' }}>{syncing ? tr('ecx.annonces.lecture') : tr('ss.cx.actualiser')}</BoutonNatif>}/>
               {/* (9 déc., ebay-connexion-belle) Les comptes : initiales, pseudo, site · statut LUS chez eBay, « Par défaut » ;
                   un toucher ouvre la feuille du compte (src/ebay/ConnexionEbayBelle.jsx). */}
               <ComptesEbay comptes={liste} busy={busy} defaut={compteDefautEbay(liste, defautMemo)} depart={depart} deconnexion={deconnexion}

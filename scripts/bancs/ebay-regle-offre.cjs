@@ -360,7 +360,20 @@ async function ouvrirFiches(pg) {
 }
 async function allerAnnonces(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('#vrm-sel-compte-ebay', { timeout: 15000 });
+  // (11 déc., v4) Au téléphone, l'écran eBay entier (annonces et leurs règles) s'ouvre par Annonces › « ⋯ » › « Tout l'écran eBay »
+  // (`?tab=plat_ebay` y mène aux Ventes) — le chemin d'un vendeur.
+  if ((pg.viewportSize() || { width: 1512 }).width < 700) {
+    await pg.waitForTimeout(1200);
+    if (!(await pg.$('#vrm-sel-compte-ebay'))) {
+      await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+      await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
+      await pg.waitForTimeout(1200);
+      const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+      if (!(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) { await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }
+      await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 }).catch(() => {});
+    }
+  }
+  await pg.waitForSelector('#vrm-sel-compte-ebay', { timeout: 15000 }).catch(async (e) => { try { require('fs').mkdirSync('/tmp/banc-ebay-regle-offre', { recursive: true }); await pg.screenshot({ path: '/tmp/banc-ebay-regle-offre/echec-' + (pg.viewportSize() || {}).width + '.png' }); console.log('    (écran : ' + (await pg.evaluate(() => location.search + ' · ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 300))) + ')'); } catch (_) {} throw e; });
   await sousOnglet(pg, 'Annonces');
   await pg.waitForSelector('[data-ebay-annonce]', { timeout: 12000 });
   // (6 nov.) La règle d'offre vit dans la FICHE de chaque annonce (« … ») : le

@@ -86,6 +86,7 @@ export default {
   "ecx.depuis": "seit {date}",
   "ecx.dec.titre": "„{compte}“ trennen?",
   "ecx.dec.desc": "Die Angebote bleiben auf eBay; VRM liest sie nicht mehr.",
+  "ecx.dec.autres": "Deine anderen eBay-Konten bleiben unberührt.",
   "ecx.dec.ok": "Trennen",
   "ecx.dec.annuler": "Abbrechen",
   "ecx.dec.fait": "„{compte}“ getrennt.",

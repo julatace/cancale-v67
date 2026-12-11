@@ -48,7 +48,7 @@ const remettre = (sc = {}) => {
     { id: 'ebay_listings', data: { items: [{ itemId: '110000000044', title: 'Nike Air Max 90 taille 42', price: '95.0', sku: 'VRM-99' }], capturedAt: MAINTENANT } },
     { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_pro', type: 'pro', site: 'FR' }] } },
     // Une vente payée : l'acheteur a payé 106,50 € (port compris) ; dû au vendeur 105, frais eBay 5 ⇒ REÇU 100 €.
-    { id: 'ebay_orders', data: { orders: [{ orderId: '07-11111-22222', creationDate: '2026-11-10T10:00:00.000Z', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', lineItems: [{ sku: 'VRM-99', title: 'Nike Air Max 90 taille 42', quantity: 1 }], pricingSummary: { total: { value: '106.50', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '105.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '5.00', currency: 'EUR' } }], capturedAt: MAINTENANT } },
+    { id: 'ebay_orders', data: { orders: [{ orderId: '07-11111-22222', creationDate: '2026-11-10T10:00:00.000Z', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', lineItems: [{ sku: 'VRM-99', title: 'Nike Air Max 90 taille 42', quantity: 1 }], pricingSummary: { priceSubtotal: { value: '100.00', currency: 'EUR' }, total: { value: '106.50', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '105.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '5.00', currency: 'EUR' } }], capturedAt: MAINTENANT } },
   ];
   envois = [];
 };
@@ -197,7 +197,7 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg.waitForSelector('[data-ebay-retour]', { timeout: 25000 }).catch(async (e) => { await capt(pg, `B-echec-${tag}`); console.log('    (B) url=' + pg.url() + ' section=' + !!(await pg.$('[data-ebay-compte-section]')) + ' guidee=' + !!(await pg.$('[data-ebay-connexion-guidee]'))); throw e; });
         const code = await pg.$eval('[data-ebay-retour]', (e) => e.getAttribute('data-ebay-retour'));
         const t = await pg.$eval('[data-ebay-retour]', (e) => e.innerText);
-        dit(code === 'navigateur' && /dans ce navigateur, en moins de 30 min/.test(t) && !/demande expirée ou faite/.test(t), 'B. retour raté : la phrase traduite et son geste, jamais le texte brut', t.replace(/\s+/g, ' '));
+        dit(code === 'navigateur' && /dans ce navigateur, (en moins de|sous) 30 min/.test(t) && !/demande expirée ou faite/.test(t), 'B. retour raté : la phrase traduite et son geste, jamais le texte brut', t.replace(/\s+/g, ' '));
         await capt(pg, `B-${tag}`);
         await pg.goto(`http://localhost:${PORT}/?ebay=connecte&compte=vendeur_pro&nouveau=1`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('[data-ebay-retour="connecte"]', { timeout: 25000 });
@@ -384,6 +384,13 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         const rang = '[data-vn-rang="e:principal:07-11111-22222"]';
         await pg2.waitForSelector(rang, { timeout: 25000 });
         await pg2.locator(rang).filter({ visible: true }).first().click({ timeout: 10000 });
+        // (11 déc., maquette v4 07) Au téléphone, la vente ouverte montre le prix de vente ; le détail d'avant (dont « Pour toi ») est
+        // derrière « ⋯ » de la fiche, tel quel — comme un vendeur, on le touche.
+        if (await pg2.locator('[data-vn-v4-plus-fiche]').filter({ visible: true }).count()) {
+          const heros = await pg2.$eval('[data-vn-v4-prix]', (e) => e.getAttribute('data-vn-v4-prix')).catch(() => null);
+          dit(/^100([,.]00)?\s?€?$/.test(String(heros || '').trim()), 'L. la vente ouverte (téléphone v4) dit le prix de vente (100 €, sans le port payé par l’acheteur)', heros);
+          await pg2.locator('[data-vn-v4-plus-fiche]').filter({ visible: true }).first().click({ timeout: 5000 });
+        }
         await pg2.waitForFunction(() => /Pour toi/.test(document.body.innerText), null, { timeout: 10000 });
         const t = await pg2.evaluate(() => { const x = document.body.innerText.replace(/\s+/g, ' '); const i = x.indexOf('Pour toi'); return { autour: x.slice(i, i + 24), tout: /106,50/.test(x) }; });
         dit(/^Pour toi 100(,00)?\s?€/.test(t.autour) && !t.tout, 'L. Ventes · eBay : « Pour toi » dit l’argent REÇU (100 €), jamais ce que l’acheteur a payé port compris (106,50 €)', JSON.stringify(t));

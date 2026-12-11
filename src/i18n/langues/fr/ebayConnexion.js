@@ -86,6 +86,7 @@ export default {
   "ecx.depuis": "depuis le {date}",
   "ecx.dec.titre": "Déconnecter « {compte} » ?",
   "ecx.dec.desc": "Ses annonces restent sur eBay ; VRM ne les lit plus.",
+  "ecx.dec.autres": "Tes autres comptes eBay ne sont pas touchés.",
   "ecx.dec.ok": "Déconnecter",
   "ecx.dec.annuler": "Annuler",
   "ecx.dec.fait": "« {compte} » déconnecté.",
