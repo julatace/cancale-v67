@@ -34348,8 +34348,17 @@ function heureAExpedierVc(v, lectures = null) {
   const l = objet(lectures) && objet(lectures['a-expedier']);
   return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
 }
+const STATUT_ENVOI_ATTENDU = /^shipmentInProgress$/i;
+function envoiAttenduVc(v) {
+  // Le mot de Vestiaire qui dit une étape d'APRÈS (annulée, envoyée, contrôle, livrée, terminée, versée) gagne : rien.
+  if (!objet(v) || expeditionVc(v).prouvee || etapeMotVc(v)) return false;
+  const e = objet(v.etapesVc);
+  const envoi = e && e.sellerShipment != null ? String(e.sellerShipment).trim().toLowerCase() : '';
+  return envoi === 'pending' || STATUT_ENVOI_ATTENDU.test(String(v.statutVc || '').trim());
+}
 function aExpedierVc(v, lectures = null) {
-  if (!objet(v) || v.aExpedier !== true) return false;
+  if (!objet(v)) return false;
+  if (v.aExpedier !== true) return envoiAttenduVc(v);
   const p = expeditionVc(v);
   if (!p.prouvee) return true;
   const ae = heureAExpedierVc(v, lectures);

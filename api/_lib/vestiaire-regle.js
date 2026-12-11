@@ -124,8 +124,23 @@ export function heureAExpedierVc(v, lectures = null) {
   const l = objet(lectures) && objet(lectures['a-expedier']);
   return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
 }
+// (11 déc., colis-deduits) LA VENTE DIT ELLE-MÊME QU'ELLE ATTEND L'ENVOI. Depuis la veille des ventes (extension
+// 5.590), une vente Vestiaire arrive par « Mes ventes » et sa frise, plus par la liste « à expédier » (jamais relue
+// depuis le 28 nov.) : `aExpedier: true` n'était plus jamais rangé, et un sac vendu le 7 déc., bordereau capté, frise
+// « envoi en attente », n'était dans AUCUN « À expédier » (mesuré le 11 déc., lecture seule). La frise lue de CETTE
+// vente fait foi : l'étape d'envoi du vendeur « pending », ou le statut MESURÉ « shipmentInProgress » (voir plus haut),
+// sans aucune preuve d'expédition et sans mot d'une étape d'après ⇒ à expédier. « Pas su » (frise pas lue) ⇒ rien de déduit.
+const STATUT_ENVOI_ATTENDU = /^shipmentInProgress$/i;
+export function envoiAttenduVc(v) {
+  // Le mot de Vestiaire qui dit une étape d'APRÈS (annulée, envoyée, contrôle, livrée, terminée, versée) gagne : rien.
+  if (!objet(v) || expeditionVc(v).prouvee || etapeMotVc(v)) return false;
+  const e = objet(v.etapesVc);
+  const envoi = e && e.sellerShipment != null ? String(e.sellerShipment).trim().toLowerCase() : '';
+  return envoi === 'pending' || STATUT_ENVOI_ATTENDU.test(String(v.statutVc || '').trim());
+}
 export function aExpedierVc(v, lectures = null) {
-  if (!objet(v) || v.aExpedier !== true) return false;
+  if (!objet(v)) return false;
+  if (v.aExpedier !== true) return envoiAttenduVc(v);
   const p = expeditionVc(v);
   if (!p.prouvee) return true;
   const ae = heureAExpedierVc(v, lectures);
