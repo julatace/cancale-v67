@@ -1048,6 +1048,8 @@ import { montant, fmt as fmtMontant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant,
 import { SheetShell as SheetShellBase } from "./composants/SheetShell.jsx";
 import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif « À faire ») les feuilles de src/ui reçoivent le vrai FermeAuRetour
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
+// (16 nov., lot partage-aidant) À la demande : ses textes ne pèsent pas dans la part du démarrage (audit-francais-differe).
+const PartageAidant = lazySur(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
 import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT } from "./ongletsChoix.js";
@@ -2068,6 +2070,7 @@ import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from
 import { trj, useLangue } from './i18n/react.js';
 // ⟦→ ecrans/Comptabilite.jsx #119⟧
 // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes, un écran plein (src/parcoursNouveau/).
+import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE } from "./mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
 import { CLE_PARCOURS_NOUVEAU, parcoursNouveauAOuvrir, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, reglagePlateformes, ETAPES_NOUVEAU, etapesPourSites, installationIci, etatExtensionDirect, comptesCaptes } from "./parcoursNouveau/regle.js";
 // ⟦→ ecrans/Feuilles.jsx #6⟧   // (20 nov.) l'état de la page Extension, dans « Bien démarrer »
 import { bacASableActif, bacASableEtape, bacASableAppareil } from "./modeExemple.js";
@@ -4406,6 +4409,9 @@ const SYNC_KEYS = [
   // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes (src/parcoursNouveau/regle.js) :
   // { etape, vues, fini, finiLe, plusTard, at } — repris à la même étape sur n'importe quel appareil.
   'vrm_parcours_nouveau',
+  // (16 nov., satisfaction-clients) Les 10 premières minutes (src/mesureDemarrage.js) : { v, t: { etape: secondes } }
+  // — l'étape atteinte et le temps passé dans le parcours, rien d'autre — et son interrupteur (coupée ⇒ rien écrit).
+  CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE,
   // (14 nov., accueil des nouveaux) Par compte VRM, vu sur un appareil, vu partout : les écrans
   // déjà ouverts (« Nouveau », src/ecransVus.js), le bilan en une minute vu (src/bilanMinute.js),
   // le premier colis accompagné vu (src/premierColis.js), la réponse à la question des
@@ -16293,6 +16299,8 @@ const ICON_PATHS = {
   gear: <><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></>,
   cloud: <><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></>,
   cloudOff: <><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></>,
+  // (16 nov., satisfaction-clients) « Mesure du démarrage » : un chronomètre.
+  chrono: <><circle cx="12" cy="14" r="7"/><path d="M12 14v-3.5M10 3h4M12 3v4"/></>,
   sync: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>,
   bell2: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>,
   trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></>,
@@ -24318,6 +24326,25 @@ const premiereCaseLibre = (plan) => {
   return null;
 };
 // ⟦→ ecrans/PanneauRecherche.jsx #8⟧
+// (16 nov., lot partage-aidant) Paramètres → Stock et rangement → « Partager le stock avec un aidant » : le stock
+// publié = chaque N° rangé (`stockPourRecherche`), son lieu, le titre et la photo de SA fiche (src/aidantStock.js) ;
+// le serveur le refiltre (api/_lib/aidant-lien.js : jamais un prix, un pseudo, une adresse).
+// (7 déc., reprise de #1241) `stockPourRecherche` vit dans le morceau de la loupe (ecrans/PanneauRecherche.jsx, découpe du
+// 2 déc.) : il est chargé ici à la demande, la même fonction (jamais une copie). Pas encore chargé ⇒ rien n'est montré.
+export function PartageAidantSetting() {
+  const [stockPR, setStockPR] = React.useState(null);
+  // (11 déc.) `vueDuStock` arrive avec elle (src/aidantStock.js) : rien de ce réglage dans la part du démarrage.
+  React.useEffect(() => { let vivant = true; Promise.all([import('./ecrans/PanneauRecherche.jsx'), import('./aidantStock.js')]).then(([m, a]) => { if (vivant && typeof m.stockPourRecherche === 'function' && typeof a.vueDuStock === 'function') setStockPR(() => ({ stock: m.stockPourRecherche, vue: a.vueDuStock })); }, () => {}); return () => { vivant = false; }; }, []);
+  const appel = React.useCallback(async (methode, corps) => {
+    try {
+      const r = await fetch('/api/compte?mode=aidant', { method: methode, headers: { ...enTeteSession(), ...(corps ? { 'Content-Type': 'application/json' } : {}) }, ...(corps ? { body: JSON.stringify(corps) } : {}) });
+      return await r.json().catch(() => null);
+    } catch (_) { return null; }
+  }, []);
+  if (!stockPR) return null;
+  const vue = () => { let brut = null; try { brut = localStorage.getItem('vrm_room_plan'); } catch (_) {} return stockPR.vue(stockPR.stock(brut, load('vinted_garage_grid', {}) || {}), load('vinted_annonce_numeros', {}) || {}, cleNum); };
+  return <React.Suspense fallback={null}><PartageAidant appel={appel} vue={vue} Bouton={Bouton} Segmente={Segmente}/></React.Suspense>;
+}
 // Où est posé ce numéro (comparé par IDENTITÉ de numéro, `cleNum`) ?
 const ouEstNumero = (plan, num) => {
   const t = cleNum(num); if (!t) return null;
