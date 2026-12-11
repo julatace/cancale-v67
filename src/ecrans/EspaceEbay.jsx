@@ -20,7 +20,8 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Glyphe, Attente, Capsule, Feuille } from '../natif/index.js';
 import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
-import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) le robot qui conseille (règles : src/ebay/conseils.js)
+import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) publie les conseils eBay pour le moteur (règles : src/ebay/conseils.js)
+import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc. soir) la ligne du robot sous le titre
 import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3, RangeePilules, Pilule } from '../natif/v3.jsx';
 import { Lab } from '../natif/v4.jsx';
 import '../natif/v4.css';
@@ -213,7 +214,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   ), [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
   // (11 déc., Julien : « fais un robot qui conseille ») LE conseil du robot : chaque geste mène à SON écran en un toucher.
   const conseil = React.useCallback((d) => (
-    <ConseilEbay publier donnees={{ ...d, politiques: lirePolitiques ? politiques : null }} onGeste={(g) => {
+    <ConseilEbay publier portes donnees={{ ...d, politiques: lirePolitiques ? politiques : null }} onGeste={(g) => {
       const e = g && g.ecran;
       if (e === 'ventes') montrerPartie('ventes');
       else if (e === 'echanges') montrerPartie('echanges', g.cible || 'offres');
@@ -269,6 +270,8 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     corps = (
       <>
         <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>
+        {/* (11 déc. soir) La ligne du robot SOUS le titre (src/robot/ici.jsx) : la coque la rend ici, une seule voie. */}
+        <PlaceRobot ecran="plat_ebay"/>
         {rendre ? rendre('tableau', { aller, espace }) : null}
         <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties={partie}>
           <Capsule libelle={tr('ebe.s.libelle')} valeur={partie} onChange={(k) => montrerPartie(k)}

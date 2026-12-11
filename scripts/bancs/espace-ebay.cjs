@@ -207,22 +207,25 @@ async function parcours(b, vp, sombre, nom) {
     dit(premiere === 'ventes', `J3 ${nom} : la partie Ventes ouverte dès la première image`, premiere);
     const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')));
     dit(parts.join(',') === 'annonces,ventes,echanges,chiffres', `J4 ${nom} : quatre parties (Annonces · Ventes · Messages · Chiffres)`, parts.join(','));
-    // (11 déc., ebay-incroyable) LE robot qui conseille : UN conseil, le plus pressé (1 vente à envoyer), sa preuve ; « Pas
-    // maintenant » ⇒ le suivant (2 offres) ; toucher la ligne ouvre SA partie (Messages). Jugé sur les data-* (§6.5).
-    await attendre(pg, '[data-econ]');
-    const rb = await pg.$$eval('[data-econ]', (l) => l.filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-econ'), x.getAttribute('data-econ-urgence'), x.getAttribute('data-econ-n')].join(':')));
-    dit(rb.length === 1 && rb[0] === 'envoyer:presse:1', `C1 ${nom} : le robot dit UN conseil, le plus pressé (1 vente à envoyer)`, JSON.stringify(rb));
+    // (11 déc. soir, coordination robot) LE robot qui conseille, par la SEULE voie : la ligne du moteur (src/conseils/), posée
+    // par la coque sous le titre. UN conseil, le plus pressé (1 vente à envoyer), sa preuve ; « Pas maintenant » ⇒ le suivant
+    // (2 offres) ; toucher la ligne ouvre SA partie (Messages). Jamais deux lignes, jamais un second robot. Jugé sur les data-*.
+    await attendre(pg, '[data-robot-ligne][data-robot-etat="conseils"] [data-robot-conseil]');
+    const vis = (sel) => pg.$$eval(sel, (l) => l.filter((x) => x.getClientRects().length).length);
+    const rb = await pg.$$eval('[data-robot-ligne] [data-robot-conseil]', (l) => l.filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-robot-conseil'), x.getAttribute('data-robot-urgence'), x.getAttribute('data-robot-site'), x.getAttribute('data-robot-preuve')].join(':')));
+    dit(rb.length === 1 && rb[0] === 'ebay-envoyer:presse:ebay:1', `C1 ${nom} : la ligne du moteur dit UN conseil eBay, le plus pressé (1 vente à envoyer)`, JSON.stringify(rb));
+    const deux = { lignes: await vis('[data-robot-ligne]'), econ: await vis('[data-econ]'), places: await pg.$$eval('[data-robot-ici="plat_ebay"]', (l) => l.length), robots: await vis('.econ, [data-econ-portes]') };
+    dit(deux.lignes === 1 && deux.econ === 0 && deux.robots === 0 && deux.places <= 1, `C0 ${nom} : UNE seule ligne de conseil sur l'écran (aucune ligne eBay à part, une seule place)`, JSON.stringify(deux));
     await capt(pg, 'robot-' + nom + '-accueil');
-    await pg.click('[data-econ] [data-econ-ecarter]');
-    await attendre(pg, '[data-econ="offres"]');
-    const rb2 = await pg.$eval('[data-econ]', (x) => [x.getAttribute('data-econ'), x.getAttribute('data-econ-n')].join(':'));
-    dit(rb2 === 'offres:2', `C2 ${nom} : « Pas maintenant » ⇒ le conseil suivant (2 offres attendent)`, rb2);
-    await pg.click('[data-econ] .econ-corps');
-    await pg.waitForFunction(() => (document.querySelector('[data-ebe-parties]') || {}).getAttribute && document.querySelector('[data-ebe-parties]').getAttribute('data-ebe-parties') === 'echanges', null, { timeout: 5000 }).catch(() => {});
+    await pg.click('[data-robot-ligne] [data-robot-ecarter="ebay-envoyer"]');
+    await attendre(pg, '[data-robot-ligne] [data-robot-conseil="ebay-offres"]');
+    const rb2 = await pg.$eval('[data-robot-ligne] [data-robot-conseil]', (x) => [x.getAttribute('data-robot-conseil'), x.getAttribute('data-robot-preuve')].join(':'));
+    dit(rb2 === 'ebay-offres:2', `C2 ${nom} : « Pas maintenant » ⇒ le conseil suivant (2 offres attendent)`, rb2);
+    await pg.click('[data-robot-ligne] [data-robot-geste="ebay-offres"]');
+    await pg.waitForFunction(() => (document.querySelector('[data-ebe-parties]') || {}).getAttribute && document.querySelector('[data-ebe-parties]').getAttribute('data-ebe-parties') === 'echanges', null, { timeout: 8000 }).catch(() => {});
     const p2 = await pg.$eval('[data-ebe-parties]', (x) => x.getAttribute('data-ebe-parties'));
     dit(p2 === 'echanges', `C3 ${nom} : toucher le conseil ouvre SA partie en un toucher (Messages · Offres)`, p2);
     await pg.click('[data-ebe-partie-choix="ventes"]').catch(() => {});
-    await pg.evaluate(() => { try { localStorage.removeItem('vrm_ebay_conseils_ecartes'); } catch (_) {} });
     const dessous = await pg.$$eval('[data-ebe-rubrique]', (l) => l.filter((x) => x.getClientRects().length).length);
     dit(dessous === 0, `L1 ${nom} : la pile « Plus » n'est pas répétée sous les parties`, dessous);
     if (vp.width < 600) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));

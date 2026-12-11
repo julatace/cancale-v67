@@ -23,9 +23,10 @@ export default {
   "other": "{n} parcels to send, the first {quand} at the latest."
  },
  "rc.envoyer.avantSansN": "The first parcel to send must go {quand} at the latest.",
+ "rc.envoyer.sansN": "Parcels are waiting to be shipped.",
  "rc.envoyer.retard": {
   "one": "{n} parcel to send ({r} late).",
-  "other": "{n} parcels to send, {r} of them late."
+  "other": "{n} parcels to send ({r} late)."
  },
  "rc.envoyer.retardSansN": {
   "one": "{n} parcel is late: send it first.",
@@ -40,6 +41,7 @@ export default {
   "other": "{n} parcels to pick up, the first {quand} at the latest."
  },
  "rc.retirer.avantSansN": "The first parcel to pick up waits until {quand} at the latest.",
+ "rc.retirer.sansN": "Parcels are waiting to be picked up.",
  "rc.retirer.urgent": {
   "one": "{n} parcel to pick up ({u} on its last day).",
   "other": "{n} parcels to pick up, {u} on their last day."
@@ -71,10 +73,10 @@ export default {
  },
  "rc.prixMini.sansN": "Without a minimum price, automatic offers accept nothing.",
  "rc.achat.n": {
-  "one": "{n} item without a purchase price: your profit leaves it out.",
-  "other": "{n} items without a purchase price: your profit leaves them out."
+  "one": "{n} item without a purchase price: add it so your profit counts it.",
+  "other": "{n} items without a purchase price: add them so your profit counts them."
  },
- "rc.achat.sansN": "Purchase prices are missing: your profit is incomplete.",
+ "rc.achat.sansN": "Purchase prices are missing: add them for an accurate profit.",
  "rc.repub.n": {
   "one": "{n} relisting stopped halfway.",
   "other": "{n} relistings stopped halfway."

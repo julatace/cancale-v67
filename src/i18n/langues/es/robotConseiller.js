@@ -23,6 +23,7 @@ export default {
   "other": "{n} paquetes por enviar, el primero como muy tarde {quand}."
  },
  "rc.envoyer.avantSansN": "El primer paquete sale como muy tarde {quand}.",
+ "rc.envoyer.sansN": "Hay paquetes esperando a ser enviados.",
  "rc.envoyer.retard": {
   "one": "{n} paquete por enviar ({r} con retraso).",
   "other": "{n} paquetes por enviar, {r} con retraso."
@@ -40,6 +41,7 @@ export default {
   "other": "{n} paquetes por recoger, el primero como muy tarde {quand}."
  },
  "rc.retirer.avantSansN": "El primer paquete te espera como muy tarde {quand}.",
+ "rc.retirer.sansN": "Hay paquetes esperando a ser recogidos.",
  "rc.retirer.urgent": {
   "one": "{n} paquete por recoger ({u} en su último día).",
   "other": "{n} paquetes por recoger, {u} en su último día."
@@ -71,10 +73,10 @@ export default {
  },
  "rc.prixMini.sansN": "Sin precio mínimo, las ofertas automáticas no aceptan nada.",
  "rc.achat.n": {
-  "one": "{n} artículo sin precio de compra: tu beneficio no lo cuenta.",
-  "other": "{n} artículos sin precio de compra: tu beneficio no los cuenta."
+  "one": "{n} artículo sin precio de compra: añádelo para que tu beneficio lo cuente.",
+  "other": "{n} artículos sin precio de compra: añádelos para que tu beneficio los cuente."
  },
- "rc.achat.sansN": "Faltan precios de compra: tu beneficio está incompleto.",
+ "rc.achat.sansN": "Faltan precios de compra: añádelos para un beneficio exacto.",
  "rc.repub.n": {
   "one": "{n} republicación se detuvo a medias.",
   "other": "{n} republicaciones se detuvieron a medias."

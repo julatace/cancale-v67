@@ -27,7 +27,7 @@ export const REGLES = [
         : quand ? { cle: 'rc.envoyer.avant', v: { n: v.n, quand, jour: p.jour, heure: p.heure || '' } }
           : { cle: 'rc.envoyer.n', v: { n: v.n } };
       const phraseSansN = retard ? { cle: 'rc.envoyer.retardSansN', v: { n: retard } }
-        : quand ? { cle: 'rc.envoyer.avantSansN', v: { quand, jour: p.jour, heure: p.heure || '' } } : null;
+        : quand ? { cle: 'rc.envoyer.avantSansN', v: { quand, jour: p.jour, heure: p.heure || '' } } : { cle: 'rc.envoyer.sansN' };
       return {
         urgence: 'presse', phrase, phraseSansN,
         geste: { cle: 'rc.geste.voirColis', tab: 'cat_bord', onglet: 'envoyer' },
@@ -47,7 +47,7 @@ export const REGLES = [
         : quand && quand !== 'passe' ? { cle: 'rc.retirer.avant', v: { n: v.n, quand, jour: v.premier } }
           : { cle: 'rc.retirer.n', v: { n: v.n } };
       const phraseSansN = urg ? { cle: 'rc.retirer.urgentSansN', v: { n: urg } }
-        : quand && quand !== 'passe' ? { cle: 'rc.retirer.avantSansN', v: { quand, jour: v.premier } } : null;
+        : quand && quand !== 'passe' ? { cle: 'rc.retirer.avantSansN', v: { quand, jour: v.premier } } : { cle: 'rc.retirer.sansN' };
       return {
         urgence: urg ? 'presse' : 'vend', phrase, phraseSansN,
         geste: { cle: 'rc.geste.voirRetraits', tab: 'cat_bord', onglet: 'retirer' },

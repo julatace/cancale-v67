@@ -32,8 +32,10 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., ebay-incroyable — Julien : « prendre les photos que j'ai prises dans l'application ») le formulaire eBay propose d'abord ses photos VRM.
   { id: 'ebay-photos-vrm', date: '2026-12-11', titre: 'eBay : tes photos VRM d’abord', phrase: 'Les photos préparées de l’article sont déjà choisies.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
-  // (11 déc., ebay-incroyable) Le robot qui conseille, en tête de l'espace eBay ; l'écran « eBay relié » refait (argent d'abord).
-  { id: 'ebay-robot-conseil', date: '2026-12-11', titre: 'eBay : le robot qui conseille', phrase: 'Un conseil à la fois, tiré de tes chiffres eBay.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
+  { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
+  { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.

@@ -80,6 +80,8 @@ const ConseilEbayL = lazySur(() => import('../ebay/ConseilEbay.jsx'));
 // (11 déc., Julien : « prendre les photos que j'ai prises dans l'application ») « Photos préparées dans VRM », en tête du bloc Photos.
 const ChoixPhotosVrmL = lazySur(() => import('../ebay/ChoixPhotosVrm.jsx'));
 const BASE_PHOTOS_VRM = { url: SUPABASE_URL, auth: (e) => sbAuth(e), get owner() { return (AUTH.user && AUTH.user.id) || ''; } };
+import { SOURCE_EBAY_COMPTE } from '../ebay/conseils.js';
+import '../ebay/conseil-ebay.css';   // le rond « Actualiser » de « eBay relié »
 function ConseilEbay(props) { return <React.Suspense fallback={null}><ConseilEbayL {...props}/></React.Suspense>; }
 import VendreEurope from '../ebay/VendreEurope.jsx';   // (9 déc.) eBay « de ouf » : vendre en Europe, soldes, authenticité
 import SoldesEbay from '../ebay/SoldesEbay.jsx';
@@ -2210,7 +2212,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
               <TeteSite site="ebay" section="compte" titre={plusieurs ? tr('ss.cx.relies', { n: liste.length }) : tr('ss.cx.relie')} ligne=""
                 droite={<button type="button" className="sb-rond ecx-rond-actualiser" aria-label={syncing ? tr('ecx.annonces.lecture') : tr('ss.cx.actualiser')} title={tr('ss.cx.actualiser')}
                   disabled={syncing} aria-busy={syncing ? 'true' : undefined} onClick={() => synchroniser()} data-ebay-actualiser="" data-lecture={syncing ? '1' : undefined}><Icon name="sync" size={18}/></button>}/>
-              <ConseilEbay donnees={{ comptes: liste }} onGeste={(g) => { if (g && g.ecran === 'compte') { const c = liste.find((x) => x && x.jeton && (x.jeton.etat === 'expire' || x.jeton.etat === 'bientot')); connecter(!!(c && !c.principal)); } }}/>
+              <ConseilEbay publier source={SOURCE_EBAY_COMPTE} donnees={{ comptes: liste }}/>
               <DonneesArgentEbay partie="argent" data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
                 comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
               {/* (9 déc., ebay-connexion-belle) Les comptes : initiales, pseudo, site · statut LUS chez eBay, « Par défaut » ;

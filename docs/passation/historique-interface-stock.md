@@ -4244,3 +4244,9 @@ Banc `scripts/bancs/pilules-contour.cjs` (390 px tactile, sombre et clair ; juge
 filet, neutralité, fond, police, poids, plein choisi, chevron) : rouge sur le build de main, vert après.
 Nom : la branche parallèle `claude/achats-entete-propre` n'avait rien poussé ; `Pastille` existait déjà (un compte ou un état
 court, non cliquable) — d'où `Puce` pour la pilule qu'on touche.
+
+
+## Déplacé de CLAUDE.md §9 le 11 déc. (tel quel)
+
+- **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
+- **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.

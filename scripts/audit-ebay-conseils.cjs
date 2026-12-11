@@ -17,9 +17,14 @@ const MUTATIONS = {
   'titre-pas-lu': ["if (t == null) continue;                       // un titre pas lu n'est ni court ni long", "if (t == null) { ids.push(String(x.itemId)); continue; }"],
   'jeton-ok': ["(c.jeton.etat === 'expire' || c.jeton.etat === 'bientot')", "(c.jeton.etat !== 'x')"],
   // Le contrat du moteur commun (Ma journée) :
-  'vieux-frais': ["if (maintenant - v.at > FRAIS_MS || v.at > maintenant + 60000) return { [SOURCE_EBAY]: undefined };", ""],
-  'pas-su-publie': ["if (v === undefined || v === null) return { [SOURCE_EBAY]: v };", "if (v === undefined || v === null) return { [SOURCE_EBAY]: { at: maintenant, conseils: [] } };"],
-  'requis': ["ecrans: Object.freeze([]), requis: false,", "ecrans: Object.freeze(['ventes']),"],
+  'vieux-frais': ["if (maintenant - v.at > FRAIS_MS || v.at > maintenant + 60000) return undefined;", ""],
+  'pas-su-publie': ["if (v === undefined || v === null) return v;", "if (v === undefined || v === null) return { at: maintenant, conseils: [] };"],
+  'requis': ["ecrans: Object.freeze(ecrans), requis: false,", "ecrans: Object.freeze(ecrans),"],
+  // (11 déc. soir) une seule voie : l'espace eBay voit SES conseils par la ligne du moteur ; jamais sur un autre écran.
+  'ecran-ebay': ["source = SOURCE_EBAY, ecrans = [ECRAN_EBAY]) =>", "source = SOURCE_EBAY, ecrans = []) =>"],
+  'porte-manquante': ["autorisation: 'compte', politiques: 'compte',", "politiques: 'compte',"],
+  'source-compte': ["regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, [])", "regle('autorisation', 'presse')"],
+  'compte-sur-espace': ["regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, [])", "regle('autorisation', 'presse', SOURCE_EBAY_COMPTE)"],
   'clic-partie': ["clic: partie ? `[data-ebe-partie-choix=\"${partie}\"]` : `[data-econ-ouvrir=\"${c.id}\"]`", "clic: null"],
 };
 
@@ -48,8 +53,8 @@ async function juger(mut) {
   // Le CONTRAT du moteur commun (src/conseils/moteur.js, exécuté tel quel) : REGLES_EBAY + donneesEbay.
   const Mo = await import('file://' + path.join(RACINE, 'src', 'conseils', 'moteur.js'));
   const R = M.REGLES_EBAY;
-  dit(Array.isArray(R) && R.length === M.JUGES_EBAY.length && R.every((r) => r && typeof r.id === 'string' && r.source === M.SOURCE_EBAY && Mo.URGENCES.includes(r.urgence)
-    && Array.isArray(r.ecrans) && r.ecrans.every((e) => Mo.ECRANS_ROBOT.includes(e)) && typeof r.juger === 'function' && !Mo.interditDe(r)),
+  dit(Array.isArray(R) && R.length === M.JUGES_EBAY.length && R.every((r) => r && typeof r.id === 'string' && [M.SOURCE_EBAY, M.SOURCE_EBAY_COMPTE].includes(r.source) && Mo.URGENCES.includes(r.urgence)
+    && Array.isArray(r.ecrans) && r.ecrans.join() === (r.source === M.SOURCE_EBAY_COMPTE ? '' : 'plat_ebay') && r.ecrans.every((e) => Mo.ECRANS_ROBOT.includes(e)) && typeof r.juger === 'function' && !Mo.interditDe(r)),
     'REGLES_EBAY : { id, source, urgence, ecrans, juger } — aucune refusée par INTERDITS', JSON.stringify(R && R.map((r) => [r.id, r.source, r.urgence, r.ecrans, Mo.interditDe(r)])));
   const T0 = Date.parse('2026-12-11T10:00:00Z');
   const dP = { aExpedier: 2, limite: Date.parse('2026-12-12T16:00:00Z'), tableau: { ok: true, offres: { n: 1 }, messages: { n: 0 }, sante: { aCorriger: [], niveau: { niveau: 'ABOVE_STANDARD' } } }, enLigne: { n: 4 }, politiques: { retour: [1], expedition: [1], activees: true }, titres: { n: 0, ids: [] } };
@@ -69,6 +74,30 @@ async function juger(mut) {
   const ec = Mo.ecarter(null, rj.liste[0], T0);
   const rE = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: pub } }, T0), regles: R, ecran: 'journee', memoire: ec, maintenant: T0 + 86400000 - 1 });
   dit(!rE.liste.some((c) => c.id === 'ebay-envoyer'), 'Ma journée : « Pas maintenant » tient tant que le fait n’a pas changé');
+
+  // (11 déc. soir, coordination robot) UNE SEULE VOIE : l'espace eBay (`plat_ebay`) montre SES conseils par la ligne du moteur ;
+  // les règles des autres écrans s'y taisent ; Ventes ne montre aucun conseil eBay.
+  const G = (await import('file://' + path.join(RACINE, 'src', 'conseils', 'regles.js'))).REGLES;
+  const tousR = G.concat(R.map((r) => ({ site: 'ebay', ...r })));
+  const rp = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: pub } }, T0), regles: tousR, ecran: 'plat_ebay', maintenant: T0 + 60000 });
+  dit(rp.etat === 'conseils' && rp.liste.length === 2 && rp.liste.every((c) => c.site === 'ebay') && rp.pasSu.length === 0 && rp.enCours.length === 0, 'espace eBay : la ligne du moteur dit SES conseils eBay, et seulement eux', JSON.stringify(rp.liste.map((c) => c.id)));
+  const rven = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: pub } }, T0), regles: tousR, ecran: 'ventes', maintenant: T0 + 60000 });
+  dit(!rven.liste.some((c) => c.site === 'ebay'), 'Ventes : aucun conseil eBay (sa ligne reste la sienne)');
+  // L'autorisation : publiée par « eBay relié » sous SA source ; son geste touche une porte de l'espace.
+  const pubC = M.aPublier({ comptes: [{ pseudo: 'a', jeton: { etat: 'bientot', joursRestants: 4 } }] }, T0);
+  const rc = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY_COMPTE]: pubC } }, T0), regles: R, ecran: 'journee', maintenant: T0 + 60000 });
+  dit(pubC.conseils.length === 1 && rc.liste.length === 1 && rc.liste[0].id === 'ebay-autorisation' && rc.liste[0].geste.clic === '[data-econ-ouvrir="autorisation"]', '« eBay relié » publie l’autorisation sous SA source ⇒ Ma journée la dit, le geste touche SA porte', JSON.stringify(rc.liste.map((c) => [c.id, c.geste])));
+  const gros = M.conseilsEbay({ ...BASE, aExpedier: 1, enLigne: { n: 0 }, politiques: { retour: [], expedition: [], activees: false }, comptes: [{ jeton: { etat: 'expire', joursRestants: 0 } }], tableau: T({ offres: { n: 1 }, sante: { aCorriger: [1], niveau: { niveau: 'BELOW_STANDARD' } } }), titres: { n: 2 } });
+  const sansPorte = gros.map((c) => M.versMoteur(c, T0)).filter((c) => c && !/data-ebe-partie-choix/.test(c.geste.clic)).filter((c) => { const id = /data-econ-ouvrir="([^"]+)"/.exec(c.geste.clic); return !id || !M.PORTES_EBAY[id[1]]; });
+  dit(gros.length === 8 && !sansPorte.length, 'chaque geste sans partie de l’espace a SA porte (PORTES_EBAY)', JSON.stringify(sansPorte.map((c) => c.id)));
+  if (!mut) {
+    const env = fs.readFileSync(path.join(RACINE, 'src', 'ebay', 'ConseilEbay.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
+    dit(!/Robot|econ-phrase|className=/.test(env) && /<div hidden/.test(env) && /tabIndex=\{-1\}/.test(env) && /PORTES_EBAY/.test(env), 'ConseilEbay : une enveloppe — publie et tient les portes, AUCUNE ligne dessinée (ni robot ni phrase)');
+    const autres = ['src/ecrans/EspaceEbay.jsx', 'src/ecrans/Ebay.jsx', 'src/ebay/EspaceEbay.jsx'].filter((f) => /<Robot[\s/>]|data-econ=|LigneConseil/.test(fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\/\/.*$/gm, '')));
+    dit(!autres.length, 'aucun écran eBay ne dessine son propre robot ni sa propre ligne de conseil', autres.join(', '));
+    const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+    dit(/const ECRANS_ROBOT = \[[^\]]*'plat_ebay'/.test(app) && /<PlaceRobot ecran="plat_ebay"\/>/.test(fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'EspaceEbay.jsx'), 'utf8')), 'la coque pose la ligne du moteur sur l’espace eBay, sous SON titre (PlaceRobot)');
+  }
 
   // envoyer
   const lim = Date.parse('2026-12-12T17:00:00Z');

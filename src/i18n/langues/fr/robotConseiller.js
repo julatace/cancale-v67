@@ -23,6 +23,7 @@ export default {
   "other": "{n} colis à envoyer, le premier au plus tard {quand}."
  },
  "rc.envoyer.avantSansN": "Le premier colis à envoyer part au plus tard {quand}.",
+ "rc.envoyer.sansN": "Des colis attendent d’être envoyés.",
  "rc.envoyer.retard": {
   "one": "{n} colis à envoyer ({r} en retard).",
   "other": "{n} colis à envoyer, dont {r} en retard."
@@ -40,6 +41,7 @@ export default {
   "other": "{n} colis à retirer, le premier au plus tard {quand}."
  },
  "rc.retirer.avantSansN": "Le premier colis à retirer t’attend au plus tard {quand}.",
+ "rc.retirer.sansN": "Des colis attendent d’être retirés.",
  "rc.retirer.urgent": {
   "one": "{n} colis à retirer ({u} au dernier jour de garde).",
   "other": "{n} colis à retirer, dont {u} au dernier jour de garde."
@@ -71,10 +73,10 @@ export default {
  },
  "rc.prixMini.sansN": "Sans prix mini, les offres automatiques n’acceptent rien.",
  "rc.achat.n": {
-  "one": "{n} article sans prix d’achat : ton bénéfice ne le compte pas.",
-  "other": "{n} articles sans prix d’achat : ton bénéfice ne les compte pas."
+  "one": "{n} article sans prix d’achat : saisis-le pour que ton bénéfice le compte.",
+  "other": "{n} articles sans prix d’achat : saisis-les pour que ton bénéfice les compte."
  },
- "rc.achat.sansN": "Des prix d’achat manquent : ton bénéfice est incomplet.",
+ "rc.achat.sansN": "Des prix d’achat manquent : saisis-les pour un bénéfice juste.",
  "rc.repub.n": {
   "one": "{n} republication s’est arrêtée en route.",
   "other": "{n} republications se sont arrêtées en route."

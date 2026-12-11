@@ -12,6 +12,7 @@ import React from 'react';
 import { tr, date } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import Robot from '../robot/Robot.jsx';
+import { estTelRc } from '../robot/ici.jsx';
 import { REGLES } from './regles.js';
 import { conseiller, ecarter, normaliserMemoire, modifierMemoire, LIGNE_ROBOT } from './moteur.js';
 import { donneesRobot } from './sources.js';
@@ -138,18 +139,29 @@ function Ligne({ c, ecran, aller, onEcarter, autres, ouvert, onAutres, principal
   const phrase = sansN(ecran, c.id) && c.phraseSansN ? c.phraseSansN : c.phrase;
   const geste = c.geste || null;
   const attitude = c.attitude === 'souci' ? 'souci' : 'afaire';
+  const dit = texte(phrase);
+  const corps = (
+    <>
+      {principale ? <Robot attitude={attitude} taille={28}/> : <span className="vrm-rc-retrait" aria-hidden="true"/>}
+      <span className="vrm-rc-texte">
+        {c.urgence === 'presse' ? <span className={'vrm-rc-point' + (c.doublon ? ' is-doublon' : '')} aria-hidden="true"/> : null}
+        <span>{dit}</span>
+      </span>
+    </>
+  );
+  // La rangée entière se touche (le geste) ; au téléphone le libellé du geste se range (place du texte), un chevron le dit.
   return (
     <div className="vrm-rc-ligne" data-robot-conseil={c.id} data-robot-urgence={c.urgence} data-robot-site={c.site || 'tous'}
       data-robot-preuve={c.preuve && Number.isInteger(c.preuve.n) ? String(c.preuve.n) : ''} data-robot-doublon={c.doublon ? '1' : undefined}
       data-robot-sans-n={phrase === c.phraseSansN ? '1' : undefined}>
-      {principale ? <Robot attitude={attitude} taille={28}/> : <span className="vrm-rc-retrait" aria-hidden="true"/>}
-      <p className="vrm-rc-texte">
-        {c.urgence === 'presse' ? <span className={'vrm-rc-point' + (c.doublon ? ' is-doublon' : '')} aria-hidden="true"/> : null}
-        <span>{texte(phrase)}</span>
-        {principale && autres > 0 ? <button type="button" className="sb-lien vrm-rc-autres" aria-expanded={ouvert} data-robot-autres={String(autres)}
-          aria-label={ouvert ? tr('rc.moins') : tr('rc.autres', { n: autres })} onClick={onAutres}>{ouvert ? tr('rc.moinsCourt') : `+${autres}`}</button> : null}
-      </p>
-      {geste ? <button type="button" className="sb-touche vrm-rc-geste" data-robot-geste={c.id} onClick={() => aller && aller({ geste })}>{tr(geste.cle)}</button> : null}
+      {geste ? <button type="button" className="vrm-rc-corps" data-robot-geste={c.id} aria-label={`${dit} · ${tr(geste.cle)}`} onClick={() => aller && aller({ geste })}>
+        {corps}
+        <span className="sb-touche vrm-rc-geste" aria-hidden="true">{tr(geste.cle)}</span>
+        <svg className="vrm-rc-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg>
+      </button> : <div className="vrm-rc-corps">{corps}</div>}
+      {principale && autres > 0 ? <button type="button" className="sb-lien vrm-rc-autres" aria-expanded={ouvert} data-robot-autres={String(autres)}
+        aria-label={ouvert ? tr('rc.moins') : tr('rc.autres', { n: autres })} onClick={onAutres}>{ouvert ? tr('rc.moinsCourt') : `+${autres}`}</button>
+        : principale ? <span className="vrm-rc-autres-place" aria-hidden="true"/> : null}
       <button type="button" className="sb-rond vrm-rc-ecarter" data-robot-ecarter={c.id} aria-label={tr('rc.pasMaintenant')} title={tr('rc.pasMaintenant')} onClick={() => onEcarter(c)}>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7"/></svg>
       </button>
@@ -157,42 +169,48 @@ function Ligne({ c, ecran, aller, onEcarter, autres, ouvert, onAutres, principal
   );
 }
 
-export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller, outils }) {
+export default function LigneConseil({ ecran = 'journee', dansPlace = false, notifs, comptes, aller, outils }) {
   useLangue();
   const ing = useIngredients(outils, notifs, comptes);
   const [memoire, ecarterConseil] = useMemoire(outils);
-  const [sites, setSites] = React.useState(() => []);
+  // Les règles des sites (eBay) : tant qu'elles ne sont pas chargées, rien n'est dit (un « +1 » arrivé après coup ferait glisser la ligne).
+  const [sites, setSites] = React.useState(undefined);
   const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => { let vivant = true; chargerSites().then((m) => { if (vivant) setSites(m); }); return () => { vivant = false; }; }, []);
   const maintenant = Date.now();
   const res = React.useMemo(() => {
     let donnees = donneesRobot(ing, maintenant);
     let regles = REGLES;
-    for (const m of sites) {
+    for (const m of sites || []) {
       if (m && typeof m.donneesEbay === 'function') { try { donnees = { ...donnees, ...m.donneesEbay(ing, maintenant) }; } catch (_) {} }
       if (m && Array.isArray(m.REGLES_EBAY)) regles = regles.concat(m.REGLES_EBAY.map((r) => ({ site: 'ebay', ...r })));
     }
     return conseiller({ donnees, regles, ecran, memoire: memoire === undefined ? null : memoire, maintenant, contexte: { appareil: estOrdinateur() ? 'ordinateur' : 'telephone' } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ing, memoire, sites, ecran]);
-  if (lectureSeuleActive()) return <div className="vrm-rc-place" data-robot-ligne="" data-robot-etat="tait" aria-hidden="true"/>;
+  // La place : téléphone (coque du téléphone, src/coque.js) ⇒ 60 px et la gouttière de 22 ; dans la place d'un écran ⇒ sans marge.
+  const place = 'vrm-rc-place' + (estTelRc() ? ' is-tel' : '') + (dansPlace ? ' is-dans' : '');
+  if (lectureSeuleActive()) return <div className={place} data-robot-ligne="" data-robot-etat="tait" aria-hidden="true"/>;
+  if (sites === undefined) return <div className={place} data-robot-ligne="" data-robot-etat="encours" aria-hidden="true"/>;
+  // La mémoire pas encore lue (ni copie ici) : un conseil écarté ne doit pas s'afficher une seconde puis disparaître.
+  if (memoire === undefined) return <div className={place} data-robot-ligne="" data-robot-etat="encours" aria-hidden="true"/>;
   const [premier, ...reste] = res.liste;
   // Le conseil montré se tait dans la bulle d'accompagnement (src/accompagnement.js : `data-robot-dit`) — jamais deux fois.
   const dit = res.liste.map((c) => c.bulle).filter(Boolean).join(' ');
   if (!premier) {
-    const etat = res.etat;
+    // « Pas su » n'est dit qu'après la pose (les écrans propriétaires ont eu le temps de publier) : avant, la place reste vide.
+    const etat = res.etat === 'passu' && Date.now() - T0 < POSE_EXTENSION_MS ? 'encours' : res.etat;
     return (
-      <div className="vrm-rc-place" data-robot-ligne="" data-robot-etat={etat} role="status">
-        {etat === 'encours' ? null : <div className="vrm-rc-ligne is-calme">
-          <Robot attitude={etat === 'ajour' ? 'bien' : 'passu'} taille={28}/>
-          <p className="vrm-rc-texte"><span>{tr(etat === 'ajour' ? 'rc.ajour' : 'rc.passu')}</span></p>
+      <div className={place} data-robot-ligne="" data-robot-etat={etat} role="status">
+        {etat === 'encours' ? null : <div className="vrm-rc-ligne is-calme" key={etat}>
+          <div className="vrm-rc-corps"><Robot attitude={etat === 'ajour' ? 'bien' : 'passu'} taille={28}/><span className="vrm-rc-texte"><span>{tr(etat === 'ajour' ? 'rc.ajour' : 'rc.passu')}</span></span></div>
         </div>}
       </div>
     );
   }
   return (
-    <section className="vrm-rc-place" data-robot-ligne="" data-robot-etat="conseils" data-robot-n={String(res.liste.length)} data-robot-dit={dit || undefined} aria-label={tr('rc.robot')}>
-      <Ligne c={premier} ecran={ecran} aller={aller} onEcarter={ecarterConseil} autres={reste.length} ouvert={ouvert} onAutres={() => setOuvert((x) => !x)} principale/>
+    <section className={place} data-robot-ligne="" data-robot-etat="conseils" data-robot-n={String(res.liste.length)} data-robot-dit={dit || undefined} aria-label={tr('rc.robot')}>
+      <Ligne key={premier.id + '|' + premier.fait} c={premier} ecran={ecran} aller={aller} onEcarter={ecarterConseil} autres={reste.length} ouvert={ouvert} onAutres={() => setOuvert((x) => !x)} principale/>
       {ouvert && reste.length ? <div className="vrm-rc-reste" data-robot-reste="">
         {reste.map((c) => <Ligne key={c.id} c={c} ecran={ecran} aller={aller} onEcarter={ecarterConseil}/>)}
       </div> : null}

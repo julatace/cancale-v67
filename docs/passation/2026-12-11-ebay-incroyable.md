@@ -61,6 +61,24 @@ Ce qui reste vu mais pas touché (hors de ce lot ou décision à prendre) :
   `--mutation` : 11/11 rougissent (pas su compté 0, offres en panne, ordre, « tout à jour » sans tout lu, écarté le jour même,
   titre pas lu, jeton ok, fait vieux, pas su publié, `requis`, geste sans partie).
 
+### 2 bis. Une seule voie (11 déc. soir, coordination robot)
+
+Le robot eBay avait d'abord SA ligne (`ConseilEbay`, en tête de l'espace) : deux robots possibles sur un écran. Refait :
+- `origin/claude/robot-conseiller-11dec` fusionné (vrai merge) ; la ligne est celle du moteur (`src/conseils/LigneConseil.jsx`),
+  posée par la coque sous le titre (`src/robot/ici.jsx`). `plat_ebay` ajouté à `ECRANS_ROBOT` (App.jsx ET moteur) ;
+  l'espace pose `<PlaceRobot ecran="plat_ebay"/>` sous SON titre (ordinateur).
+- `REGLES_EBAY` : `ecrans:['plat_ebay']` ⇒ Ma journée voit tout, l'espace eBay voit SES conseils et seulement eux, Ventes aucun.
+- `src/ebay/ConseilEbay.jsx` n'est plus qu'une ENVELOPPE sans rien dessiner : elle publie (`ebay.conseils` pour l'espace,
+  `ebay.conseils.compte` pour « eBay relié ») et tient des PORTES `hidden` (`PORTES_EBAY` : autorisation, politiques, première
+  annonce, à corriger, niveau) que le geste du moteur touche (`clic: [data-econ-ouvrir="<id>"]`) quand aucune partie de l'espace
+  ne correspond. Le style `.econ` est retiré.
+- Ce qui ne tenait pas dans le contrat : (1) l'espace eBay n'était pas un écran du moteur (`plat_ebay` ajouté) ; (2) les gestes
+  sans partie (reconnecter, régler, publier, corriger, niveau) n'ont pas de `tab`/`clic` naturel : d'où les portes ;
+  (3) l'autorisation (jetons) n'est connue que de « eBay relié » : sa source à part, et `ecrans:[]` (Ma journée seulement :
+  sur l'espace, une source jamais publiée laisserait la ligne « en cours »).
+- Gardes : `audit-ebay-conseils` (62 verts, 15 mutations rouges : `ecran-ebay`, `porte-manquante`, `source-compte`,
+  `compte-sur-espace`…) ; banc `espace-ebay` C0 (UNE ligne, aucune ligne eBay à part), C1-C3 sur `[data-robot-*]`.
+
 ## 3. Ce qui ne peut pas être vérifié sans un vrai compte eBay
 
 - Le parcours OAuth réel (consentement eBay, retour `?ebay=connecte`) : bancs sur réponses inventées seulement.

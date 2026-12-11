@@ -148,17 +148,23 @@ export function ecarter(ecartes, c, maintenant = Date.now()) {
 
 // ══ LE CONTRAT DU MOTEUR COMMUN (src/conseils/moteur.js, 11 déc.) ═══════════════════════════════════════════════════════
 // L'espace eBay publie, quand il a lu, `{ at, conseils }` sous `ebay.conseils` (src/accompagnement.js `publierChiffre`) ;
-// Ma journée le relit ici. Pas publié (l'espace eBay pas ouvert dans cette session) ⇒ undefined ; publié il y a plus de
-// 30 min ⇒ undefined aussi (un fait vieux ne se redit pas comme frais). `requis:false` : une source d'écran ne bloque jamais
-// « Tout est à jour » ; `ecrans:[]` : seulement sur Ma journée (qui voit tous les sites) — sur l'espace eBay, sa propre ligne.
+// l'écran « eBay relié » publie de même l'autorisation de SES comptes sous `ebay.conseils.compte` (l'espace ne lit pas les
+// jetons). Le moteur (src/conseils/LigneConseil.jsx) les relit ici. Pas publié (écran pas ouvert dans cette session) ⇒
+// undefined ; publié il y a plus de 30 min ⇒ undefined aussi (un fait vieux ne se redit pas comme frais). `requis:false` :
+// une source d'écran ne bloque jamais « Tout est à jour ». (11 déc. soir, coordination robot) `ecrans:['plat_ebay']` : Ma
+// journée voit tout ; l'espace eBay voit SES conseils par la MÊME ligne du moteur (une seule voie, jamais deux lignes).
 export const SOURCE_EBAY = 'ebay.conseils';
+export const SOURCE_EBAY_COMPTE = 'ebay.conseils.compte';
 export const FRAIS_MS = 30 * 60000;
+const frais = (v, maintenant) => {
+  if (v === undefined || v === null) return v;
+  if (!v || typeof v !== 'object' || !Array.isArray(v.conseils) || !Number.isFinite(v.at)) return null;
+  if (maintenant - v.at > FRAIS_MS || v.at > maintenant + 60000) return undefined;
+  return v;
+};
 export function donneesEbay(ing, maintenant = Date.now()) {
-  const v = ing && ing.chiffres ? ing.chiffres[SOURCE_EBAY] : undefined;
-  if (v === undefined || v === null) return { [SOURCE_EBAY]: v };
-  if (!v || typeof v !== 'object' || !Array.isArray(v.conseils) || !Number.isFinite(v.at)) return { [SOURCE_EBAY]: null };
-  if (maintenant - v.at > FRAIS_MS || v.at > maintenant + 60000) return { [SOURCE_EBAY]: undefined };
-  return { [SOURCE_EBAY]: v };
+  const ch = ing && ing.chiffres ? ing.chiffres : {};
+  return { [SOURCE_EBAY]: frais(ch[SOURCE_EBAY], maintenant), [SOURCE_EBAY_COMPTE]: frais(ch[SOURCE_EBAY_COMPTE], maintenant) };
 }
 // Ce que l'espace publie (PUR) : les conseils jugés, sans rien d'autre.
 export const aPublier = (d, maintenant = Date.now()) => ({ at: maintenant, conseils: conseilsEbay(d).map((c) => ({ id: c.id, urgence: c.urgence, phrase: c.phrase, geste: c.geste, preuve: c.preuve })) });
@@ -186,12 +192,17 @@ export function versMoteur(c, maintenant = Date.now()) {
   const geste = { cle: c.geste.cle, tab: 'plat_ebay', clic: partie ? `[data-ebe-partie-choix="${partie}"]` : `[data-econ-ouvrir="${c.id}"]` };
   return { id: 'ebay-' + c.id, site: 'ebay', urgence: c.urgence, phrase: { cle, v }, geste, preuve: { n: c.preuve.n, ouvre: { tab: 'plat_ebay' } }, fait: empreinte(c) };
 }
-const regle = (id, urgence) => Object.freeze({
-  id: 'ebay-' + id, source: SOURCE_EBAY, urgence, ecrans: Object.freeze([]), requis: false,
+export const ECRAN_EBAY = 'plat_ebay';
+// L'autorisation (publiée par « eBay relié ») : Ma journée seulement — sur l'espace, une source qu'il ne publie pas laisserait
+// sa ligne « en cours » pour toujours.
+const regle = (id, urgence, source = SOURCE_EBAY, ecrans = [ECRAN_EBAY]) => Object.freeze({
+  id: 'ebay-' + id, source, urgence, ecrans: Object.freeze(ecrans), requis: false,
   juger: (v, o) => { const c = v && Array.isArray(v.conseils) ? v.conseils.find((x) => x && x.id === id) : null; return c ? versMoteur(c, (o && o.maintenant) || Date.now()) : null; },
 });
 export const REGLES_EBAY = Object.freeze([
-  regle('envoyer', 'presse'), regle('offres', 'presse'), regle('autorisation', 'presse'),
+  regle('envoyer', 'presse'), regle('offres', 'presse'), regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, []),
   regle('premiere-annonce', 'vend'), regle('politiques', 'vend'), regle('a-corriger', 'vend'), regle('titres-courts', 'vend'),
   regle('niveau', 'entretien'),
 ]);
+// Les portes des gestes sans partie de l'espace (src/ebay/ConseilEbay.jsx) : l'id du conseil ⇒ l'écran du geste.
+export const PORTES_EBAY = Object.freeze({ autorisation: 'compte', politiques: 'compte', 'premiere-annonce': 'publier', 'a-corriger': 'sante', niveau: 'analyse' });
