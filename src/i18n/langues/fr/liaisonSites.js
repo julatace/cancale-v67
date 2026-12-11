@@ -134,6 +134,6 @@ export default {
   "lia.fait.plusTard": "Remise à plus tard",
   "lia.fait.repris": "Remise dans la file",
   "lia.fait.propre": "Notée : que sur ce site",
-  "lia.fait.propreNumero": "N°{numero} donné · écris-le sur son rangement",
+  "lia.fait.propreNumero": "N°{numero} donné",
   "lia.fait.garde": "Gardé",
 };

@@ -125,41 +125,18 @@ async function scenarioA(b, largeur, sombre, vend) {
   console.log(`\n── A. « VRM numérote » : les nouvelles annonces reçoivent leur N° et c'est dit (${tag})`);
   const { pg, ctx, errs, base } = await ouvrir(b, { url: '/', largeur, sombre, main: MAIN({ vend }), items: ITEMS_VRM });
   try {
-    await pg.waitForSelector('[data-job="numeros-nouveaux"]', { timeout: 25000 }).catch(() => {});
+    await pg.waitForTimeout(4000);
     const f = await fiches(pg);
     dit((f['9310'] || {}).numero === '8' && (f['9311'] || {}).numero === '9', `${tag} : lecture complète ⇒ la paire N°8, le sac N°9 (le plus haut + 1, dans l'ordre de mise en ligne, sans catégorie)`, JSON.stringify({ a: f['9310'], b: f['9311'] }).slice(0, 200));
     dit(!!((f['9310'] || {}).nouveau && (f['9311'] || {}).nouveau) && (f['9301'] || {}).numero === '7' && !(f['9301'] || {}).nouveau, `${tag} : les deux sont « à écrire », la N°7 n'est pas touchée`);
-    const j = await job(pg, 'numeros-nouveaux');
-    // Ma journée dit « articles » pour tous (Julien, 3 nov.) — la forme écrite en entier, accordée.
-    dit(j && j.n === '2' && /^2 nouveaux articles numérotés · N°8, 9/.test(j.txt), `${tag} : Ma journée : « 2 nouveaux articles numérotés · N°8, 9 » (accordé, jamais « nouvelles articles »)`, JSON.stringify(j));
-    dit(!!j && !/paire|nouvelles articles|numérotées/i.test(j.txt), `${tag} : aucun mot remplacé dans la phrase`, j && j.txt);
-    dit(!!j && j.avant <= 1, `${tag} : la ligne est en tête d'« À faire »`, j && String(j.avant));
-    dit(!(await job(pg, 'sans-numero')), `${tag} : pas de seconde ligne « annonces sans numéro » (le même sujet, une fois)`);
-    await pg.locator('[data-job="numeros-nouveaux"]').first().scrollIntoViewIfNeeded().catch(() => {});
+    // (11 déc., décision de Julien : « les numéros existent toujours bien sûr mais pas la suggestion de les écrire ») plus de tâche
+    // « nouveaux N° à écrire » ni de feuille « C'est écrit » : les N° sont posés (ci-dessus) et s'affichent sur l'article.
+    dit(!(await job(pg, 'numeros-nouveaux')), `${tag} : aucune tâche « nouveaux N° à écrire » dans Ma journée (11 déc.)`);
+    dit(!(await pg.$('[data-nn-feuille]')), `${tag} : aucune feuille « Nouveaux N° à écrire » (11 déc.)`);
     await capture(pg, `A-${cap}-journee`);
-    await toucher(pg, '[data-job="numeros-nouveaux"] button, button[data-job="numeros-nouveaux"]', mobile);
-    const feuille = await pg.waitForSelector('[data-nn-feuille]', { timeout: 8000 }).then(() => true).catch(() => false);
-    dit(feuille, `${tag} : « Écrire » ouvre « Nouveaux N° à écrire sur tes cartons »`);
-    if (feuille) {
-      const l = await pg.evaluate(() => [...document.querySelectorAll('[data-nn-ligne]')].map((e) => [e.getAttribute('data-nn-ligne'), e.getAttribute('data-nn-num')]));
-      dit(JSON.stringify(l) === JSON.stringify([['9310', '8'], ['9311', '9']]), `${tag} : une ligne par article (N°8 la paire, N°9 le sac)`, JSON.stringify(l));
-      const sous = await pg.locator('[data-nn-feuille]').innerText();
-      dit(vend === 'sneakers' ? /paires/.test(sous) : (/articles/.test(sous) && !/paire/i.test(sous)), `${tag} : la feuille parle de ${vend === 'sneakers' ? 'paires' : 'articles'}`);
-      const p = await petits(pg, '[data-nn-feuille] button');
-      dit(!mobile || p.length === 0, `${tag} : boutons de la feuille à 44 px`, p.join(' | '));
-      await pg.waitForTimeout(700);   // la feuille a fini de monter
-      await capture(pg, `A-${cap}-feuille`);
-      await toucher(pg, '[data-nn-ecrit="9310"]', mobile);
-      await pg.waitForTimeout(900);
-      const reste = await pg.evaluate(() => [...document.querySelectorAll('[data-nn-ligne]')].map((e) => e.getAttribute('data-nn-ligne')));
-      const f2 = await fiches(pg);
-      dit(JSON.stringify(reste) === '["9311"]' && !!((f2['9310'] || {}).nouveau || {}).ecrit && (f2['9310'] || {}).numero === '8', `${tag} : « C'est écrit » ⇒ la ligne sort, la marque est posée, le N°8 ne change pas`, JSON.stringify({ reste, f: f2['9310'] }).slice(0, 200));
-      await attendre(() => !!((((base.main || {}).vinted_annonce_numeros || {})['9310'] || {}).nouveau || {}).ecrit, 12000);
-      const n = (base.main || {}).vinted_annonce_numeros || {};
-      dit(ecritesMain(base).length > 0 && (n['9310'] || {}).numero === '8' && !!((n['9310'] || {}).nouveau || {}).ecrit && (n['9311'] || {}).numero === '9', `${tag} : le nuage garde N°8 (écrit) et N°9 (à écrire)`, JSON.stringify({ a: n['9310'], b: n['9311'] }).slice(0, 200));
-      const pool = (base.main || {}).vinted_used_numeros || [];
-      dit(pool.includes(8) && pool.includes(9), `${tag} : 8 et 9 au pool du nuage (jamais redonnés)`, JSON.stringify(pool));
-    }
+    await attendre(() => (((base.main || {}).vinted_annonce_numeros || {})['9311'] || {}).numero === '9', 12000);
+    const n = (base.main || {}).vinted_annonce_numeros || {};
+    dit((n['9310'] || {}).numero === '8' && (n['9311'] || {}).numero === '9', `${tag} : le nuage garde N°8 et N°9`, JSON.stringify({ a: n['9310'], b: n['9311'] }).slice(0, 200));
     dit(await pasDeCote(pg), `${tag} : aucune page qui défile de côté`);
     dit(errs.length === 0, `${tag} : aucune erreur d'app`, errs.join(' | ').slice(0, 200));
   } catch (e) { dit(false, `${tag} : le scénario A a tourné jusqu'au bout`, String(e && e.message).replace(/\x1b\[[0-9;]*m/g, '').slice(0, 600)); await capture(pg, `A-${cap}-erreur`); }

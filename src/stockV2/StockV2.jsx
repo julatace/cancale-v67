@@ -23,6 +23,7 @@
 //  ici : ce composant ne connaît que des clés `cleNum` et appelle les gestes de l'écran.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { tr, nombre, langueCourante } from '../i18n/index.js';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
@@ -898,8 +899,7 @@ export default function StockV2({ s }) {
     ? <Bouton variante="texte" attrs={{ 'data-sm-imprimer': nonRangees.length }} onClick={() => s.imprimerEtiquettes(nonRangees.map((l) => ({ num: l.numero, titre: l.titre })))}>{tr('sm.imprimer', { n: nonRangees.length })}</Bouton>
     : null;
   const corps = (<>
-      {/* (21 nov., style Vintex) « À écrire sur tes cartons » : SOUS le titre de l'écran (avant, au-dessus de lui). */}
-      {s.aEcrire || null}
+      {/* (11 déc., décision de Julien) Plus de « À écrire sur tes cartons » ici : le N° s'affiche sur l'article, c'est tout. */}
       {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
           par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
       {s.barreSC || null}
@@ -1028,6 +1028,7 @@ export default function StockV2({ s }) {
         <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
         </span>
       </div>
+      <PlaceRobot ecran="garage" marge={{ marginTop: 8 }}/>
       {corps}
       {feuilles}
     </div>

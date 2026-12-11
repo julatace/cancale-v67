@@ -825,7 +825,10 @@
         const cv = colisVente(e); const sv = suiviAchat(e);
         const fi = ficheAnnonce(e);
         const titre = [typeof e.brandName === 'string' ? e.brandName.trim() : '', fi.titre].filter(Boolean).join(' ').slice(0, 140);
-        return { id: idDe(e), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', ref: refVente(e), etat: sc.etat, date: sc.date, dateCle: sc.dateCle || '', montant: sc.montant, ...(sc.prixVente ? { prixVente: sc.prixVente } : {}), limite: cv.limite, etiquette: cv.etiquette, suivi: sv.suivi, transporteur: sv.transporteur, titre, photo: photoVc(e.imageUrl) || photoAnnonce(e) };
+        // 5.600 (11 déc.) — QUELLE ACTION Vestiaire attend (`action.type` de « Mes ventes », vu dans la forme mesurée) : un
+        // MOT machine seul (lettres, chiffres, _ . -, ≤ 40), jamais le titre ni l'adresse (`action.context.url`). Absent ⇒ ''.
+        const actionVc = e.action && typeof e.action === 'object' && typeof e.action.type === 'string' && /^[A-Za-z][\w.-]{0,39}$/.test(e.action.type.trim()) ? e.action.type.trim() : '';
+        return { id: idDe(e), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', ref: refVente(e), etat: sc.etat, actionVc, date: sc.date, dateCle: sc.dateCle || '', montant: sc.montant, ...(sc.prixVente ? { prixVente: sc.prixVente } : {}), limite: cv.limite, etiquette: cv.etiquette, suivi: sv.suivi, transporteur: sv.transporteur, titre, photo: photoVc(e.imageUrl) || photoAnnonce(e) };
       }).filter((x) => /^[\w-]{1,40}$/.test(x.id));
       // La FORME d'une vente (noms de clés et types, jamais une valeur) : pour viser juste ensuite.
       const forme = arr.length ? cheminsDeCles(arr[0]).map(sansId).filter((c) => !PAS_ACHETEUR.test(c.split(':')[0])).slice(0, 120) : [];
@@ -946,7 +949,9 @@
   function estListeAchats(u) {
     const ch = u.pathname;
     if (/current|cart|basket|checkout|sales|sold|awaiting-shipping|selling/i.test(ch)) return false;
-    return /\/users\/me\/[\w-]*(orders|purchases|bought|buyings?)[\w-]*\/?$/i.test(ch) || /\/purchases\/?$/i.test(ch);
+    // 5.608 (11 déc., Julien : « absolument tout voir », mesuré dans `vc_recon` le 11 déc.) : la page « Mes achats » demande
+    // `ots/orders` (le pendant de `ots/sales`, MÊME hôte apiv2) — jamais reconnue jusqu'ici, aucun achat Vestiaire n'était rangé.
+    return /\/users\/me\/[\w-]*(orders|purchases|bought|buyings?)[\w-]*\/?$/i.test(ch) || /\/purchases\/?$/i.test(ch) || /^\/(?:v\d+\/)?ots\/orders\/?$/i.test(ch);
   }
   function noteAchats(url, texte) {
     try {
@@ -967,7 +972,14 @@
         const prod = e.product && typeof e.product === 'object' ? e.product : (e.item && typeof e.item === 'object' ? e.item : null);
         const pid = prod && prod.id != null ? String(prod.id) : (e.productId != null ? String(e.productId) : (e.product_id != null ? String(e.product_id) : ''));
         const sc = scalairesAchat(e); const sv = suiviAchat(e);
-        return { id: String(e.id != null ? e.id : '').slice(0, 40), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', nom: nomArticle(prod), etat: sc.etat, date: sc.date, montant: sc.montant, suivi: sv.suivi, transporteur: sv.transporteur };
+        // 5.608 : une rangée de `ots/orders` a la forme de `ots/sales` (`productId`, `productName`, `brandName`, `imageUrl`,
+        // `orderConfirmationDate` — forme de `ots/sales` mesurée ; celle d'`ots/orders` pas encore vue PLEINE) : son identité est
+        // l'identifiant de l'ARTICLE acheté (aucun `id` à part). La photo : seulement une adresse d'images.vestiairecollective.com.
+        const idA = e.id != null ? String(e.id) : (e.orderId != null ? String(e.orderId) : (pid && e.id == null ? pid : ''));
+        const nomOts = coupe([typeof e.brandName === 'string' ? e.brandName : '', typeof e.productName === 'string' ? e.productName : ''].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim(), 80);
+        const ph = typeof e.imageUrl === 'string' && /^https:\/\/images\.vestiairecollective\.com\/[^\s"'<>\\]{1,300}$/i.test(e.imageUrl) ? e.imageUrl : '';
+        const dOts = typeof e.orderConfirmationDate === 'string' && dateLue(e.orderConfirmationDate.slice(0, 30)) ? e.orderConfirmationDate.slice(0, 30) : '';
+        return { id: idA.slice(0, 40), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', nom: nomArticle(prod) || nomOts, etat: sc.etat || (typeof e.status === 'string' && /^[\w .:-]{1,40}$/.test(e.status) ? e.status : ''), date: sc.date || dOts, montant: sc.montant, suivi: sv.suivi, transporteur: sv.transporteur, photo: ph };
       }).filter((x) => /^[\w-]{1,40}$/.test(x.id));
       const forme = arr.length ? cheminsDeCles(arr[0]).map(sansId).filter((c) => !PAS_ACHAT.test(c.split(':')[0])).slice(0, 120) : [];
       if (!listeConnue(obj, arr)) return { achats: [], offset, total: null, lus: 0, forme: [], inconnu: formeInconnue(obj), page: normChemin(sansId(location.pathname)), moi: moiId };
@@ -1132,27 +1144,41 @@
   // requête `user.user` de `__NEXT_DATA__` (`picture.path`, même forme). Le chemin `/profil/…` vit sous images.vestiairecollective.com ;
   // « missing_avatar » (pas de photo) ou une autre forme ⇒ rien ne part. Jamais la photo d'une autre personne.
   const avatarsVcVus = new Set();
+  // 5.608 (11 déc., Julien : « la photo de profil de son compte, toujours pas ») — MESURÉ dans `vc_recon` le 11 déc. : la photo
+  // n'était JAMAIS rangée (`profils_sites` absente de la base) : la page « Mes ventes » ne demande ni `users/me` ni `users/{id}` du
+  // compte, et la requête `user.user` de la page n'a pas été vue portant `picture.path`. La page du vendeur demande `seller/stats`
+  // (`data.userInfo.{id,username,picture}`, forme MESURÉE le 2 nov.) : son `userInfo` est le compte connecté — lu ici, seulement
+  // si son `id` est celui du document. Une photo redimensionnée (`images.vestiairecollective.com/…/profil/…`) est acceptée.
+  // Le PSEUDO (`username`, public : celui que voient les acheteurs) part avec la photo — jamais le prénom, l'e-mail, l'adresse.
   function avatarVcDe(d) {
-    const p = d && typeof d === 'object' && d.picture && typeof d.picture === 'object' ? d.picture.path : (d && typeof d.picture === 'string' ? d.picture : '');
-    const v = typeof p === 'string' ? p.trim() : '';
+    const p = d && typeof d === 'object' && d.picture && typeof d.picture === 'object' ? d.picture.path : (d && typeof d.picture === 'string' ? d.picture : (d && typeof d.picturePath === 'string' ? d.picturePath : ''));
+    let v = typeof p === 'string' ? p.trim() : '';
     if (!v || /missing_avatar|default_avatar|avatar_default/i.test(v)) return '';
-    if (/^\/profil\/[\w.-]{1,120}$/.test(v)) return 'https://images.vestiairecollective.com' + v;
-    if (/^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i.test(v)) return v;
-    return '';
+    if (/^\/?profil\/[\w.-]{1,120}$/.test(v)) v = 'https://images.vestiairecollective.com/' + v.replace(/^\//, '');
+    return /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(v) ? v : '';
   }
   function posterAvatarVc(d) {
     if (!moiId || !d || typeof d !== 'object' || Array.isArray(d) || String(d.id == null ? '' : d.id) !== moiId) return;
-    const url = avatarVcDe(d);
-    if (!url || avatarsVcVus.has(moiId + '|' + url)) return;
-    avatarsVcVus.add(moiId + '|' + url);
-    post({ kind: 'vcavatar', id: moiId, url });
+    const url = avatarVcDe(d), nom = pseudoVcDe(d);
+    if (!url && !nom) return;
+    if (avatarsVcVus.has(moiId + '|' + url + '|' + nom)) return;
+    avatarsVcVus.add(moiId + '|' + url + '|' + nom);
+    post({ kind: 'vcavatar', id: moiId, url, nom });
+  }
+  function pseudoVcDe(d) {
+    const u = d && typeof d === 'object' && typeof d.username === 'string' ? d.username.trim() : '';
+    return /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(u) ? u : '';
   }
   function noteAvatarVc(url, texte) {
     try {
       let u; try { u = new URL(url, location.origin); } catch (_) { return; }
-      if (!DE_VC(url) || !/^\/(?:v\d+\/)?users\/(?:profile\/)?(?:me|\d{1,15})\/?$/i.test(u.pathname)) return;
+      if (!DE_VC(url)) return;
+      const profil = /^\/(?:v\d+\/)?users\/(?:profile\/)?(?:me|\d{1,15})\/?$/i.test(u.pathname);
+      const stats = /^\/(?:v\d+\/)?seller\/stats\/?$/i.test(u.pathname);
+      if (!profil && !stats) return;
       let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
-      posterAvatarVc(obj && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data) ? obj.data : obj);
+      const d = obj && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data) ? obj.data : obj;
+      posterAvatarVc(stats ? (d && d.userInfo && typeof d.userInfo === 'object' ? d.userInfo : null) : d);
     } catch (_) {}
   }
   function noteMoi(url, texte) {

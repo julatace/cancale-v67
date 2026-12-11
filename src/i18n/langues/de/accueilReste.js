@@ -62,7 +62,7 @@ export default {
   "cj.tete": "Tipp des Tages · {n} von {total}",
   "cj.voir": "Ansehen",
   "cj.fermer": "Tipp für heute ausblenden",
-  "cj.1": "Schreib die Lagernummer auf jeden Karton: VRM stempelt sie aufs Etikett.",
+  "cj.1": "Jeder Artikel hat seine Lagernummer: VRM stempelt sie aufs Etikett.",
   "cj.2": "„Alles drucken“ druckt alle fertigen Etiketten auf einmal, mit Nr. gestempelt.",
   "cj.3": "An der Abholstelle öffne Einkäufe: Deine Abholcodes sind alle dort.",
   "cj.4": "Der Bestand ordnet deine Artikel nach Lagerplatz: Karton mit einem Tipp finden.",

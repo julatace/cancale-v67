@@ -47,7 +47,7 @@ jobs:
           if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET absent : AUCUN export serveur ne part (le cron du soir ne le fait plus)."; exit 1; fi
           code=$(curl -sS -o reponse.json -w '%{http_code}' -m 300 -H "Authorization: Bearer $CRON_SECRET" "https://vrm.center/api/ship-reminders?moment=sauvegarde")
           echo "HTTP $code"
-          node -e "const r=require('./reponse.json'); console.log(JSON.stringify({ok:r.ok,jour:r.jour,vendeurs:r.vendeurs,copies:r.copies,vides:r.vides,echecs:r.echecs,complet:r.complet,raison:r.raison}))" || true
+          node -e "const r=require('./reponse.json'); console.log(JSON.stringify({ok:r.ok,jour:r.jour,vendeurs:r.vendeurs,copies:r.copies,vides:r.vides,echecs:r.echecs,complet:r.complet,raison:r.raison,journal:r.journal}))" || true
           test "$code" = "200"
 
   sauvegarde:

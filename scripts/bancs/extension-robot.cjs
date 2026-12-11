@@ -123,6 +123,24 @@ async function sceneOutil(nav) {
     dit(!!e4 && !/C’est dans VRM/.test(e4.dit), '390 · R8 Kops : écriture ratée ⇒ « rien n’est encore ajouté », jamais « C’est dans VRM »', e4 && e4.dit);
   } finally { await t.fermer(); }
 }
+async function sceneVestiaire(nav, cfg, theme) {
+  // R9 (11 déc., Julien : « le robot doit dire sur quel compte Vestiaire il est connecté ») : la page a dit son compte
+  // (`vrmVcOnglets`, posé par vcMoi) et son pseudo a été lu (`vrmPseudosSites`, par seller/stats) ⇒ « Allumé sur
+  // Vestiaire Collective · pseudo ». Sans pseudo lu : le n° du compte (jamais un nom deviné).
+  const url = 'https://fr.vestiairecollective.com/my-account/sales/';
+  for (const [pseudo, attendu, n] of [['banc.vendeur', 'Allumé sur Vestiaire Collective · banc.vendeur', 'pseudo'], [null, 'Allumé sur Vestiaire Collective · n°\u00a070000001', 'numero']]) {
+    const store = { vrmVcOnglets: { 7: { compte: '70000001', at: Date.now() } } };
+    if (pseudo) store.vrmPseudosSites = { 'vestiaire:70000001': pseudo };   // la forme rangée par noterAvatarSite
+    const m = await P.monde({ url, store });
+    const t = await P.ouvrir(nav, m, Object.assign({}, cfg, { robot: true, url, scheme: theme === 'sombre' ? 'dark' : 'light' }));
+    try {
+      await teinter(t.pg, theme);
+      const e = await attendre(t.pg, (x) => x.dit === attendu, 10000);
+      dit(!!e && e.dit === attendu, `${cfg.largeur} ${theme} · R9 Vestiaire (${n}) : « ${attendu} »`, e && e.dit);
+      fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-vestiaire-${n}.png`) });
+    } finally { await t.fermer(); }
+  }
+}
 const photo390 = async (pg, n) => { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, `390-clair-${n}.png`) }); };
 
 async function sceneGarde(nav) {
@@ -156,6 +174,7 @@ async function sceneGarde(nav) {
   try {
     const CFGS = [{ largeur: 390, hauteur: 844, mobile: true, orion: true }, { largeur: 1512, hauteur: 900 }].filter((c) => TAILLES.includes(String(c.largeur)));
     for (const cfg of CFGS) for (const theme of THEMES) await scene(nav, cfg, theme, true);
+    for (const cfg of CFGS) for (const theme of THEMES) await sceneVestiaire(nav, cfg, theme);
     await sceneGarde(nav);
     await sceneOutil(nav);
   } finally { await nav.close(); }

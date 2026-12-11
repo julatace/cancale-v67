@@ -95,7 +95,8 @@ export function venteVcProuvee(v) {
 //
 // LA RÈGLE (`aExpedierVc`) — une seule, lue par Ventes, Colis, Ma journée, le Stock,
 // le widget et les rappels (tous passent par ce module) :
-//  · pas de `aExpedier: true` rangé ⇒ pas à expédier (comme avant) ;
+//  · pas de `aExpedier: true` rangé ⇒ à expédier seulement si « Mes ventes » dit
+//    `ACTION_NEEDED` et que rien ne prouve l'envoi (11 déc., `attendEnvoiLuVc` ci-dessous) ;
 //  · `aExpedier: true` sans preuve d'expédition ⇒ à expédier (« pas su » reste
 //    « pas su » : rien n'est déduit d'une absence, d'une date ou d'un délai) ;
 //  · `aExpedier: true` ET une preuve d'expédition : les DEUX datées ⇒ la plus
@@ -124,9 +125,36 @@ export function heureAExpedierVc(v, lectures = null) {
   const l = objet(lectures) && objet(lectures['a-expedier']);
   return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
 }
+// ── « À ENVOYER » DIT PAR « MES VENTES » (11 déc., ext. 5.600.0) ─────────────
+// Julien (11 déc.) : « l'extension capte pas bien le statut à expédier des ventes Vestiaire et les bordereaux ».
+// Mesuré (lecture seule, formes seulement) : la page « Mes ventes » de Vestiaire ne demande plus la liste
+// « articles à expédier » (`users/me/awaiting-shipping-items`, dernière lecture le 28 nov.) ; elle demande `/ots/sales`,
+// sans onglet et sur l'onglet `status=ACTION_NEEDED`. Chaque vente y porte `status` (rangé dans `etat`). La vente à
+// envoyer du 7 déc. y était lue `etat: 'ACTION_NEEDED'`, sa frise `sellerShipment: 'pending'`, `statutVc:
+// 'shipmentInProgress'`, son bordereau RANGÉ (`vc_label_…`)… et `aExpedier: false` — seule la liste « à expédier »
+// posait ce drapeau. Elle n'était donc ni dans « À envoyer », ni dans Colis, ni dans « Imprimer N bordereaux ».
+// LA RÈGLE : le mot `ACTION_NEEDED` lu par l'extension dans une liste de ventes de Vestiaire (`sources` contient
+// `ventes`) dit « une action du vendeur attend » ⇒ à envoyer, SAUF si une preuve d'expédition existe (`expeditionVc`,
+// quelle que soit son heure : après l'envoi, ce mot nomme une AUTRE action — un retour, un contrôle). Le mot vient de
+// Vestiaire, jamais déduit d'une absence ; une relecture qui écrit un autre mot (IN_PROGRESS, CANCELLED…) le remplace.
+// `actionVc` (le `action.type` de la vente, extension ≥ 5.600) dit QUELLE action, sans rien changer au verdict :
+// `gesteVc` en tire le geste à l'écran (« Confirme la vente sur Vestiaire » ou « envoyer »), '' = pas dit.
+const VC_ETAT_ACTION = /^ACTION_NEEDED$/;
+export function attendEnvoiLuVc(v) {
+  if (!objet(v) || !Array.isArray(v.sources) || !v.sources.includes('ventes')) return false;
+  return VC_ETAT_ACTION.test(String(v.etat == null ? '' : v.etat).trim());
+}
+export function gesteVc(v) {
+  const a = String((objet(v) && v.actionVc) || '').trim();
+  if (!a) return '';
+  if (/confirm|accept|valid|approve/i.test(a)) return 'confirmer';
+  if (/ship|send|label|print|dispatch|drop|deposit|envoi|exp[ée]di/i.test(a)) return 'envoyer';
+  return '';
+}
 export function aExpedierVc(v, lectures = null) {
-  if (!objet(v) || v.aExpedier !== true) return false;
+  if (!objet(v)) return false;
   const p = expeditionVc(v);
+  if (v.aExpedier !== true) return !p.prouvee && attendEnvoiLuVc(v);
   if (!p.prouvee) return true;
   const ae = heureAExpedierVc(v, lectures);
   return !!(p.t && ae && ae > p.t);
@@ -301,8 +329,12 @@ export function colisVcAPoster(d, maintenant = Date.now()) {
       // (2 nov., soir) pour la ligne de Colis, comme celle de Vinted : ce que
       // Vestiaire verse (`montantRecuVc` le juge), le compte de l'onglet.
       montant: objet(v.montant) ? v.montant : null, compte: typeof v.compte === 'string' ? v.compte : '',
+      // (11 déc.) le PRIX DE VENTE lu (`sellerPrice`, extension 5.340) pour la rangée « À envoyer » ; absent ⇒ null (jamais le versé).
+      prixVente: objet(v.prixVente) ? v.prixVente : null, sources: Array.isArray(v.sources) ? v.sources.slice() : [],
       // (10 déc., ventes-email-plateformes) connue PAR E-MAIL seulement (aucune lecture de Vestiaire) : « Reçue par e-mail ».
       parEmail: Array.isArray(v.sources) && v.sources.length > 0 && v.sources.every((s) => s === 'email'),
+      // (11 déc.) le geste que Vestiaire attend, s'il est dit (`gesteVc`) : 'confirmer' | 'envoyer' | ''.
+      geste: gesteVc(v),
     };
   }).sort((a, z) => String(a.limite || '9999').localeCompare(String(z.limite || '9999')));
 }

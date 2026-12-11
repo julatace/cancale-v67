@@ -563,7 +563,10 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
             const logo = side.querySelector('[data-n-marque] img[alt="VRM"], [data-n-marque] svg');
             const lq = logo ? logo.getBoundingClientRect() : null;
             const hitLogo = lq ? document.elementFromPoint(lq.left + lq.width / 2, lq.top + lq.height / 2) : null;
-            const logoEntier = !!lq && lq.width >= 24 && lq.height >= 24 && lq.left >= sr.left - 0.5 && lq.right <= sr.right + 0.5 && lq.top >= sr.top - 0.5 && !!hitLogo && side.contains(hitLogo);
+            // (3 déc., icones-minimales) Le logo est devenu le MOT « VRM » en vecteur (`[data-vrm-mot]`, 14 px de haut pour 28 de large) :
+            // un mot se juge entier à 24 px de large et 12 de haut ; l'ancienne image carrée gardait 24 × 24.
+            const motVrm = !!logo && logo.hasAttribute('data-vrm-mot');
+            const logoEntier = !!lq && lq.width >= 24 && lq.height >= (motVrm ? 12 : 24) && lq.left >= sr.left - 0.5 && lq.right <= sr.right + 0.5 && lq.top >= sr.top - 0.5 && !!hitLogo && side.contains(hitLogo);
             const groupes = [...side.querySelectorAll('.n-laterale-groupe')].map((g) => { const t = g.querySelector('.n-laterale-titre'); const tq = t ? t.getBoundingClientRect() : null; return { titre: !!t, titreVu: !!tq && tq.width > 1 && tq.height > 1 && t.scrollWidth <= t.clientWidth + 1, entrees: [...g.querySelectorAll('[data-n-entree]')].map((e) => e.getAttribute('data-n-entree')) }; });
             return { coupes, recouverts, logoEntier, largeur: Math.round(sr.width), reduite: side.getAttribute('data-n-reduite') === '1', groupes };
           });

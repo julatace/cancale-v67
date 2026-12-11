@@ -22,6 +22,8 @@ export default {
   "uxr.nouveau.titre": "Nuevo",
   "uxr.nouveau.plusTard": "Más tarde",
   "uxr.nouveau.voirTout": "Ver todo",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "Nuevo",
   "uxr.bd.titre": "Primeros pasos",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "Ocultar « Primeros pasos »",
