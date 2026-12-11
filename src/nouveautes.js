@@ -53,9 +53,9 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
-  { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
+  { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
   // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
-  { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., interface-oublies — reprise partielle de #1864) L'écran d'ouverture : le mot VRM en vecteur, et le pourcentage
@@ -221,7 +221,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', cible: '[data-kops-petite]' },
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
   { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous', cible: '[data-colis-onglet-choix="envoyer"], [data-colis-onglet-choix="envoyes"]' },
-  { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1685, lot photos-parcours) docs/passation/2026-12-03-photos-parcours.md : cinq étapes par article, aperçu.
   { id: 'photos-parcours', date: '2026-12-07', titre: 'Articles en attente : étapes et aperçu', phrase: 'Photos, N°, infos, achat, publier : on voit où on en est.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.
@@ -280,7 +279,6 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['extension'] },
-  { id: 'emails-premium', date: '2026-12-07', titre: 'E-mails : la sorte et le n° visibles', phrase: 'Un badge par sorte, le n° de suivi en évidence.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1241, lot partage-aidant) docs/passation/2026-11-17-partage-aidant.md
   { id: 'partage-aidant', date: '2026-12-07', titre: 'Partage ton stock avec un aidant', phrase: 'Un lien lecture seule, 24 h ou 7 jours, sans aucun prix.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1233, satisfaction-clients) docs/passation/2026-11-16-satisfaction-clients.md

@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'factures-pro-email': {
+    en: ['Pro invoices sent as soon as the sale e-mail arrives', 'Automatic or “Ask me”, account by account.'],
+    es: ['Facturas Pro enviadas en cuanto llega el e-mail de venta', 'Automático o «Preguntarme», cuenta por cuenta.'],
+    it: ['Fatture Pro inviate appena arriva l’e-mail di vendita', 'Automatico o «Chiedimelo», account per account.'],
+    de: ['Pro-Rechnungen gleich bei der Verkaufs-E-Mail verschickt', 'Automatisch oder „Mich fragen“, Konto für Konto.'],
+  },
+  'robot-conseiller': {
+    en: ['The little robot gives you advice', 'At the top of each screen: the urgent step, then the others.'],
+    es: ['El pequeño robot te aconseja', 'Arriba de cada pantalla: el gesto urgente, luego los demás.'],
+    it: ['Il piccolo robot ti consiglia', 'In cima a ogni schermata: il gesto urgente, poi gli altri.'],
+    de: ['Der kleine Roboter berät dich', 'Oben auf jedem Bildschirm: der dringende Schritt, dann die anderen.'],
+  },
   'ouverture-pourcentage': {
     en: ['Opening: the VRM word and a percentage', 'The bar shows how far loading has got, with no extra wait.'],
     es: ['La apertura: la palabra VRM y un porcentaje', 'La barra dice cuánto lleva la carga, sin esperar más.'],
