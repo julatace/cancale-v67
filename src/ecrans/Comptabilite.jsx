@@ -619,6 +619,7 @@ const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesAp
 const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
 import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
 import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
+import { LIGNE_VENDU_DIRECT, fusionnerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
 import { NUM_RETRAIT_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale)
 // (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
 // retirer (la liste publiée) ou le lien d'une notification — sinon Ma journée ne le charge pas (budget-vitesse).
@@ -23524,7 +23525,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // fiche, `recreeDe`, fusion faite sur SON clic) : la vente de l'une sur un compte fait « à retirer » l'autre,
     // encore en ligne sur un autre compte Vinted (src/deuxComptes.js `memesPairesFiches`) — jamais l'indice.
     const memes = memesPairesFiches(numeros, pairesFusionnees(load(CLE_FUSIONS, {}) || {}));
-    return { numeros, annonces, ventes, manques, completes, memes };
+    // (11 déc., eBay sans extension) les n° de commande eBay LUS (annulées comprises) : la ligne du serveur
+    // `ebay_tokens_vendu_direct` n'ajoute rien pour une commande que l'app a lue (src/ebay/venduDirect.js).
+    const commandesEbay = new Set((ev?.items || []).map((o) => String((o && o.orderId) || '')).filter(Boolean));
+    return { numeros, annonces, ventes, manques, completes, memes, commandesEbay };
   };
   // (2 nov., audit « plateformes » P2, GRAVE) LA GARDE DES OFFRES AUTOMATIQUES.
   // Moteur allumé ⇒ l'app publie les annonces Vinted vendues AILLEURS (eBay,
@@ -23558,6 +23562,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let dataRp = null;
       try { const data = await chargerRetraitsMulti(); dataRp = data; l = listeMasquerAilleurs(data, articlesVendusAilleurs(data)); rp = listeRetirerPartout(data); }
       catch (_) { l = listeMasquerAilleurs(null, null); rp = listeRetirerPartout(null); }
+      // (11 déc., eBay sans extension) une vente eBay vue en SECONDES par le serveur (notification signée, commande relue) :
+      // l'app la joint à ses deux listes (le chemin habituel fait le reste). Lecture ratée ⇒ rien d'ajouté, rien d'enlevé.
+      if (dataRp && l && rp) {
+        try {
+          const o = AUTH.user?.id;
+          const rows = o ? await lireTout(`owner=eq.${encodeURIComponent(o)}&id=eq.${LIGNE_VENDU_DIRECT}&select=masquer:data->masquer,retirer:data->retirer`, { strict: true }) : null;
+          if (Array.isArray(rows) && rows[0]) { const f = fusionnerVenduDirect(l, rp, rows[0], dataRp.commandesEbay); l = f.masq; rp = f.rp; }
+        } catch (_) {}
+      }
       // (22 nov., « beaucoup plus fluide ») Republiées à chaque passage avec une heure neuve (`at`), ces deux listes rendaient les
       // écrans gardés périmés à CHAQUE changement d'onglet (banc fluidite-generale : `vinted_masquer_ailleurs`,
       // `vrm_retirer_partout` avant chaque toucher ⇒ Ventes, Achats, Ma journée remontés, 1 à 4 s). Le même contenu n'est

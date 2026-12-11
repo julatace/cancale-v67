@@ -275,7 +275,7 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         const l2 = (await o.pg.$eval(`[data-ebay-compte-ligne="${K2}"]`, (e) => e.innerText)).replace(/\s+/g, ' ');
         const l3 = (await o.pg.$eval(`[data-ebay-compte-ligne="${K3}"]`, (e) => e.innerText)).replace(/\s+/g, ' ');
         dit(/BB/.test(l2) && /eBay\.de · Particulier/.test(l2) && /[Ee]xpire dans 18 jours/.test(l2) && !!(await o.pg.$(`[data-ebay-compte-ligne="${K2}"] [data-ebay-reconnecter]`)), `D ${tag} compte particulier eBay.de : initiales, site · statut lus, autorisation qui expire + « Reconnecter »`, l2);
-        dit(/— · —/.test(l3) && !/Particulier|Professionnel/.test(l3), `D ${tag} compte pas lu : « — · — »`, l3);
+        dit(!/—/.test(l3) && !/ · ·/.test(l3) && !/Particulier|Professionnel|eBay\.fr/.test(l3), `D ${tag} compte pas lu : seulement ce qui est connu (ni « — · — », ni statut ou site supposés)`, l3);
         const dep = await o.pg.$eval(`[data-ebay-compte-ligne="${K2}"] [data-ecx-depuis]`, (e) => [e.getAttribute('data-ecx-depuis'), e.innerText]).catch(() => null);
         dit(!!dep && Number(dep[0]) === MAINTENANT - (548 - 18) * JOUR && /^depuis le /.test(dep[1]), `D ${tag} la date de connexion LUE (l'autorisation rangée) dans la rangée`, JSON.stringify(dep));
         dit((await o.pg.$$('[data-ecx-defaut="1"]')).length === 1 && !!(await o.pg.$('[data-ebay-compte-ligne="principal"][data-ecx-defaut="1"]')), `D ${tag} « Par défaut » sur le premier relié (aucun réglage posé)`);

@@ -142,11 +142,11 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
   await essaie('indispo', async () => {
     const { ctx, pg, envois } = await ouvrir(b, vp, false, { pret: false, actif: false });
     await attendre(pg, '[data-edirect="indispo"]');
-    await pg.click('[data-edirect] [data-edirect-rangee]', { force: true }).catch(() => {});
     await pg.waitForTimeout(700);
     const s = await lire(pg);
-    dit(s.groupes[0].etat === 'indispo' && s.groupes[0].inter === '0' && !envois.some((x) => x.action === 'directregler'), 'indispo : clé absente sur le serveur ⇒ dit, l\'interrupteur n\'envoie RIEN', JSON.stringify(envois));
-    await pg.locator('[data-edirect]').first().scrollIntoViewIfNeeded();
+    // (11 déc.) pas servi ⇒ AUCUN groupe, aucun interrupteur (il ne ferait rien) ; rien envoyé.
+    const vu = await pg.evaluate(() => [...document.querySelectorAll('[data-edirect-rangee], [data-edirect-interrupteur]')].filter((e) => e.getClientRects().length).length);
+    dit(s.groupes[0].etat === 'indispo' && s.groupes[0].inter === null && vu === 0 && !envois.some((x) => x.action === 'directregler'), 'indispo : clé absente sur le serveur ⇒ aucun groupe ni interrupteur, rien envoyé', JSON.stringify({ vu, envois }));
     await pg.screenshot({ path: path.join(CAPT, '390-indispo.png') });
     await ctx.close();
   });

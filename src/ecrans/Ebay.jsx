@@ -2094,13 +2094,13 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
   }, [comptesEbay, comptesVue]);
   const chargerPlusCommandes=async ref=>{
     if(syncLock.current)return;
-    syncLock.current=true;setSyncing(true);setCommandesSuite(prev=>({...prev,[ref]:'Lecture en cours…'}));
+    syncLock.current=true;setSyncing(true);setCommandesSuite(prev=>({...prev,[ref]:{etat:'lecture'}}));
     try{
       const r=await fetch('/api/ebay',{method:'POST',headers:{'content-type':'application/json',...enTeteSession()},body:JSON.stringify({action:'commandessuite',...corpsCompteEbay(ref)})});
       const j=await r.json();if(!r.ok || !j.ok)throw new Error(j.error || 'La page suivante n’a pas pu être lue.');
-      setCommandesSuite(prev=>({...prev,[ref]:`${j.lues} commande${j.lues>1?'s':''} lue${j.lues>1?'s':''}${j.total!=null?` sur ${j.total}`:''} pour cette lecture eBay.${j.complete?' Lecture terminée.':j.issue?' La liste a changé : actualise ce compte avant de reprendre.':' Tu peux charger la suite.'}`}));
+      setCommandesSuite(prev=>({...prev,[ref]:{etat:'ok',lues:Number(j.lues)||0,total:j.total!=null?Number(j.total):null,complete:!!j.complete}}));
       signalerComptesEbay();await lireData();
-    }catch(e){setCommandesSuite(prev=>({...prev,[ref]:e.message}));}
+    }catch(e){setCommandesSuite(prev=>({...prev,[ref]:{etat:'erreur'}}));}
     finally{syncLock.current=false;setSyncing(false);}
   };
   const synchroniser = React.useCallback(async (refCible) => {
@@ -2187,126 +2187,10 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
               </Natif.Groupe>
             </>;
           })()}
-          <Natif.Groupe titre={tr('ss.cx.donnees')} nu>
-          <div className="ss-ebay-details">
-          <details style={{fontSize:12,marginBottom:12}}><summary style={{cursor:'pointer',minHeight:'var(--d-h-ctrl)',display:'flex',alignItems:'center'}}>Synchronisation par compte</summary><div style={{display:'grid',gap:8,marginTop:10}}>{(data?.lectures || []).map(l=>{const result=syncResult[l.compte.ref];const lecture=(v)=>v===undefined?'Lecture indisponible':v===null?'Jamais lu':Number(v.capturedAt)>0?new Date(Number(v.capturedAt)).toLocaleString('fr-FR'):'Date inconnue';return <div key={l.compte.ref} data-ebay-sync-compte={l.compte.ref} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:10}}><b>{nomCompteEbay(l.compte)}</b><div style={{color:C.muted,fontSize:11,marginTop:4}}>Annonces : {lecture(l.annonces)}{l.annonces && l.annonces.complet!==true?' · partiel':''}<br/>Commandes : {lecture(l.commandes)}{l.commandes && l.commandes.complet!==true?' · partiel':''}</div>{l.commandes?.lecture!=null && <p style={{fontSize:11,color:C.muted}}>{l.commandes.lecture}{l.commandes.totalLecture!=null?` sur ${l.commandes.totalLecture}`:''} commandes pour cette lecture eBay</p>}{commandesSuite[l.compte.ref] && <p role="status" style={{fontSize:11}}>{commandesSuite[l.compte.ref]}</p>}{result && <p role="status" style={{fontSize:11}}>{result.etat==='lecture'?'Lecture en cours…':result.etat==='ok'?'Actualisé':result.etat==='partiel'?[result.manque?.length?`Non relu : ${result.manque.join(', ')}.`:'',result.incompletes?.length?`Lecture partielle : ${result.incompletes.join(', ')}.`:'','Historique conservé.'].filter(Boolean).join(' '):'Lecture échouée. Dernières données conservées.'}</p>}<button type="button" disabled={syncing} onClick={()=>synchroniser(l.compte.ref)} style={{marginTop:6,border:`1px solid ${C.border}`,borderRadius:12,background:C.card,color:C.text,padding:'6px 9px',cursor:'pointer'}}>{result && (result.etat==='erreur' || result.manque?.length)?'Reprendre ce compte':'Actualiser ce compte'}</button>{l.commandes?.complet!==true && <button type="button" disabled={syncing} onClick={()=>chargerPlusCommandes(l.compte.ref)} style={{marginTop:6,marginLeft:6,border:`1px solid ${C.border}`,borderRadius:12,background:C.card,color:C.text,padding:'6px 9px',cursor:'pointer'}}>Lire davantage de commandes</button>}</div>;})}</div></details>
-          <details className="vrm-ebay-settings"><summary>Solde et paramètres du compte</summary>
-          {data == null ? (
-            <div style={{ fontSize: 13, color: C.muted }}>{syncing ? 'Première lecture de ton compte eBay…' : 'Chargement…'}</div>
-          ) : (<>
-            {/* ── Solde eBay à virer (getSellerFundsSummary). « disponible » et
-                « en attente » ne se confondent JAMAIS (§5.14) — deux montants,
-                deux mots. Absent ⇒ « — », jamais 0. Sans le droit « paiements »
-                (jeton accordé avant qu'on le demande) : on invite à se
-                reconnecter, on n'invente aucun chiffre. */}
-            {(soldes || []).map(({ compte: cpt, solde }) => {
-              // (9 octobre) Un solde PAR compte eBay : l'argent de deux comptes
-              // ne s'additionne pas en un chiffre qu'eBay ne montre nulle part.
-              const nomS = Array.isArray(comptesEbay) && comptesEbay.length >= 2 ? ` · ${nomCompteEbay(cpt)}` : '';
-              const eur = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + '\u00a0€';
-              if (solde && solde.reason === 'scope') return (
-                <div key={cpt.ref} style={{ border: `1px solid ${C.warn}`, background: `${C.warn}10`, borderRadius: 12, padding: '10px 12px', marginBottom: 10, fontSize: 13, color: C.text, lineHeight: 1.5 }}>
-                  L'accès aux paiements{nomS} n'est pas autorisé. Tes annonces et ventes restent accessibles.
-                  <div style={{ marginTop: 8 }}><button type="button" onClick={() => connecter(!cpt.principal)} disabled={busy} style={{ border: `1px solid ${C.accent}`, background: `${C.accent}12`, color: C.accentTexte, borderRadius: 12, padding: '8px 12px', fontSize: 13, fontWeight: 700, cursor: busy ? 'default' : 'pointer', fontFamily: 'inherit', opacity: busy ? 0.6 : 1 }}>{busy ? 'Ouverture d\'eBay…' : 'Autoriser les paiements'}</button></div>
-                </div>
-              );
-              if (solde && solde.ok && (solde.dispo != null || solde.retenu != null || solde.enAttente != null)) {
-                const item = (v, lib, col) => <div><div className="vrm-display" style={{ fontSize: 20, fontWeight: 700, color: col || C.text }}>{v == null ? '—' : (solde.devise && solde.devise !== 'EUR' ? prixEbayTexte(v, solde.devise) : eur(v))}</div><div style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>{lib}</div></div>;
-                const enRoute = (solde.enAttente != null || solde.retenu != null) ? (Number(solde.enAttente || 0) + Number(solde.retenu || 0)) : null;
-                return (
-                  <div key={cpt.ref} data-ebay-solde={cpt.ref} style={{ border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '12px 14px', marginBottom: 10 }}>
-                    <div style={{ fontSize: 11, color: C.muted, textTransform:'none', letterSpacing:'normal', fontWeight: 400, marginBottom: 8 }}>Solde eBay{nomS}</div>
-                    <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-                      {item(solde.dispo, 'disponible à virer', C.text)}
-                      {enRoute != null && enRoute > 0 && item(enRoute, 'en attente / retenu par eBay', C.muted)}
-                    </div>
-                    {/* (17 oct.) « Retirer l'argent » : sur eBay il n'y a rien à
-                        retirer à la main — eBay verse lui-même le disponible sur
-                        ton compte bancaire, selon ton calendrier de versements.
-                        VRM ne déplace jamais d'argent. (Page non mesurée ici.) */}
-                    <div data-ebay-retirer style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
-                      <span className="vrm-aide" style={{ flex: '1 1 180px', fontSize: 12, color: C.muted, lineHeight: 1.45 }}>eBay vire le disponible tout seul, selon ton calendrier.</span>
-                      <a href="https://www.ebay.fr/sh/fin" target="_blank" rel="noreferrer" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 12px', border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>Mes versements ↗</a>
-                    </div>
-                  </div>
-                );
-              }
-              return null;
-            })}
-            {data.illisibles && data.illisibles.length > 0 && (
-              <div data-ebay-compte-illisible={data.illisibles.length} style={{ fontSize: 13, color: C.warn, marginBottom: 10, lineHeight: 1.5 }}>Je n'ai pas pu lire les données {data.illisibles.length > 1 ? 'des comptes eBay' : 'du compte eBay'} {data.illisibles.map(nomCompteEbay).join(', ')} — rien n'est perdu ; les montants ci-dessous ne {data.illisibles.length > 1 ? 'les' : 'le'} comptent pas.</div>
-            )}
-            {/* Argent eBay : montants, en attente de paiement, payées, à expédier.
-                Calculé depuis les commandes captées (Fulfillment API) — jamais un
-                chiffre inventé. Ces montants viennent d'eBay, comme la ligne argent
-                de Vinted. */}
-            {(() => {
-              const ords = data.orders || [];
-              // (11 nov., revue robustesse) `null` = pas su ⇒ « — », jamais « 0,00 € ».
-              const eur = (n) => n == null || !Number.isFinite(Number(n)) ? '—' : (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
-              // (11 nov., revue eBay) L'ARGENT REÇU, pas ce que l'acheteur a payé : `pricingSummary.total`
-              // comprend le PORT (payé à eBay par l'acheteur, §2.8) — il gonflait « total des ventes ».
-              // UNE règle, `montantRecuEbay` (dû au vendeur − frais eBay), celle du CA et du bénéfice ;
-              // un montant inconnu n'est pas compté et le manque est dit (« sur N »).
-              const recu = (o) => montantRecuEbay(o).eur;
-              const paye = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID';
-              const livre = (o) => String((o && o.orderFulfillmentStatus) || '').toUpperCase() === 'FULFILLED';
-              const payeesL = ords.filter(paye);
-              const connus = payeesL.filter((o) => recu(o) != null);
-              const total = connus.length ? connus.reduce((s, o) => s + recu(o), 0) : null;
-              const nAttente = ords.filter((o) => !paye(o)).length;
-              const aExpedier = ords.filter(o => paye(o) && !livre(o)).length;
-              if (ords.length === 0) return <div style={{ fontSize: 13, color: C.muted, marginBottom: 10 }}>Aucune vente eBay pour l'instant.</div>;
-              const bloc = (v, lib, col) => <div><div className="vrm-display" style={{ fontSize: 20, fontWeight: 700, color: col || C.text }}>{v}</div><div style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>{lib}</div></div>;
-              return (
-                <div style={{ border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '12px 14px', marginBottom: 10 }}>
-                  <div style={{ ...eti, marginBottom: 8 }}>Argent eBay · {ords.length} vente{ords.length > 1 ? 's' : ''}</div>
-                  <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-                    <div data-ebay-argent-recu={total == null ? 'passu' : total.toFixed(2)} data-ebay-argent-sur={`${connus.length}/${payeesL.length}`}>{bloc(total == null ? '—' : eur(total), connus.length < payeesL.length ? `reçu au moins · ${connus.length} sur ${payeesL.length} ventes payées` : 'reçu (après frais eBay)')}</div>
-                    {nAttente > 0 && bloc(String(nAttente), 'en attente de paiement', C.muted)}
-                    {aExpedier > 0 && bloc(String(aExpedier), 'à envoyer', C.warn)}
-                  </div>
-                  {/* Liste des ventes : acheteur, montant, état de paiement/expédition. */}
-                  <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {ords.slice(0, 8).map((o, i) => {
-                      const li = (o.lineItems && o.lineItems[0]) || {};
-                      const titre = li.title || 'Vente eBay';
-                      const acheteur = (o.buyer && o.buyer.username) || '';
-                      const etat = !paye(o) ? { t: 'en attente de paiement', c: C.muted } : !livre(o) ? { t: 'à envoyer', c: C.warn } : { t: 'envoyée', c: C.muted };
-                      return (
-                        <div key={(o._compte || '') + (o.orderId || i)} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', borderTop: `1px solid ${C.border}`, paddingTop: 6 }}>
-                          <div style={{ flex: '1 1 150px', minWidth: 0 }}>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titre}</div>
-                            <div style={{ fontSize: 11, color: C.muted }}>{acheteur ? acheteur + ' · ' : ''}<span style={{ color: etat.c, fontWeight: 600 }}>{etat.t}</span> · <CompteVente compte={compteVenteEbay(o, comptesEbay)} plateforme="ebay" ou="ebay-reglage"/></div>
-                          </div>
-                          <div data-ebay-ligne-recu={recu(o) == null ? 'passu' : recu(o).toFixed(2)} style={{ flexShrink: 0, fontSize: 13, fontWeight: 700, color: C.text }}>{recu(o) == null ? '—' : eur(recu(o))}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-            {/* ⚠️ 4 octobre — Julien : « il y a deux fois le bouton pour poster
-                les paires, ça ne me convient pas du tout ». Le publieur avait été
-                « déplacé » vers l'onglet Annonces le 3 octobre (#390) en
-                l'AJOUTANT là-bas, sans le retirer d'ici — et la liste des
-                annonces, avec son « Modifier », était elle aussi écrite deux
-                fois. Mettre en vente et modifier vivent UNE fois, dans Annonces ;
-                ici il ne reste que le compte, l'argent et un renvoi. */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
-              <div style={{ flex: '1 1 180px', minWidth: 0, fontSize: 13, color: C.muted, lineHeight: 1.5 }}>
-                {data.listings.length} annonce{data.listings.length > 1 ? 's' : ''} eBay en ligne
-                {data.capturedAt ? <> · captées {(() => { const j = Math.round((Date.now() - data.capturedAt) / 3600000); return j < 1 ? 'à l\'instant' : j < 24 ? `il y a ${j} h` : `il y a ${Math.round(j / 24)} j`; })()}</> : null}.
-                {' '}Pour en mettre une en vente ou la modifier : l'onglet <b>Annonces</b>.
-              </div>
-              {onAnnonces && <button type="button" data-vers-annonces="ebay" onClick={onAnnonces}
-                style={{ flexShrink: 0, border: `1px solid ${C.border}`, background: C.card, color: C.text, borderRadius: 12, padding: '9px 13px', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>Voir mes annonces</button>}
-            </div>
-          </>)}
-          </details>
-          </div>
-          </Natif.Groupe>
+          {/* (11 déc., coordinateur — « absolument tout parfait ») « Données et argent » en v4 : des rangées, chaque texte par tr()
+              (5 langues, ≤ 12 mots), aucun chiffre inventé (« — » pour ce qui n'est pas lu), plus de pavé replié. */}
+          <DonneesArgentEbay data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
+            comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
         </div>
       ) : (
         <>
@@ -2317,6 +2201,72 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
       )}
     </div>
   );
+}
+// (11 déc.) LES LECTURES ET L'ARGENT D'eBAY, en rangées v4 (écran eBay relié). Tout LU (api/ebay, `ebay_listings`,
+// `ebay_orders`, `getSellerFundsSummary`) : pas lu ⇒ « — », jamais 0 ; « au moins » seulement avec un montant connu.
+function DonneesArgentEbay({ data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
+  const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
+  const quand = (v) => v === undefined ? tr('ecx.don.passu') : v === null ? tr('ecx.don.jamais') : Number(v.capturedAt) > 0 ? tr('ecx.don.lu', { date: dateTr(Number(v.capturedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : tr('ecx.don.passu');
+  const eur = (n, devise) => (n == null || !Number.isFinite(Number(n)) ? '—' : devise && devise !== 'EUR' ? prixEbayTexte(n, devise) : monnaieTr(Number(n), 'EUR'));
+  if (data == null) return (
+    <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lecture' }}>
+      <Natif.Rangee titre={tr('ecx.don.premiere')} valeur={<span className="n-v4-os ecx-os" aria-hidden="true"/>}/>
+    </Natif.Groupe>
+  );
+  const etatSync = (r) => !r ? '' : r.etat === 'lecture' ? tr('ecx.don.enCours') : r.etat === 'ok' ? tr('ecx.don.ok')
+    : r.etat === 'partiel' ? (r.manque && r.manque.length ? tr('ecx.don.manque', { quoi: r.manque.map((x) => tr(/annonce/i.test(x) ? 'ecx.don.annonces' : 'ecx.don.commandes')).join(', ') }) : tr('ecx.don.partiel'))
+    : tr('ecx.don.rate');
+  const etatSuite = (c) => !c ? '' : c.etat === 'lecture' ? tr('ecx.don.enCours') : c.etat === 'ok' ? tr('ecx.don.plusLues', { n: c.lues, total: c.total == null ? '—' : c.total }) : tr('ecx.don.rate');
+  const ords = Array.isArray(data.orders) ? data.orders : [];
+  const recu = (o) => montantRecuEbay(o).eur;
+  const paye = (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID';
+  const livre = (o) => String((o && o.orderFulfillmentStatus) || '').toUpperCase() === 'FULFILLED';
+  const payees = ords.filter(paye);
+  const connus = payees.filter((o) => recu(o) != null);
+  const total = connus.length ? connus.reduce((x, o) => x + recu(o), 0) : null;
+  return (<>
+    <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lu' }}>
+      {(data.lectures || []).map((l) => {
+        const ref = l.compte.ref, r = syncResult[ref], c = commandesSuite[ref];
+        const partiel = (l.annonces && l.annonces.complet !== true) || (l.commandes && l.commandes.complet !== true);
+        const sous = etatSync(r) || etatSuite(c) || (partiel ? tr('ecx.don.partiel') : '');
+        return <React.Fragment key={ref}>
+          <Natif.Rangee titre={plusieurs ? nomCompteEbay(l.compte) : quand(l.commandes)} sousTitre={plusieurs ? [quand(l.commandes), sous].filter(Boolean).join(' · ') : sous}
+            valeur={tr('ecx.don.actualiser')} onClick={syncing ? null : () => onSync(ref)} indisponible={syncing}
+            attrs={{ 'data-ebay-sync-compte': ref, 'data-ebay-sync-etat': r ? r.etat : '' }}/>
+          {l.commandes && l.commandes.complet !== true && !(c && c.etat === 'ok' && c.complete)
+            ? <Natif.Rangee titre={tr('ecx.don.plus')} fin="chevron" onClick={syncing ? null : () => onPlus(ref)} indisponible={syncing} attrs={{ 'data-ebay-plus-commandes': ref }}/> : null}
+        </React.Fragment>;
+      })}
+    </Natif.Groupe>
+    <Natif.Groupe titre={tr('ecx.arg.titre')} attrs={{ 'data-ebay-argent': '' }}
+      pied={data.illisibles && data.illisibles.length ? <span data-ebay-compte-illisible={data.illisibles.length}>{tr('ecx.arg.illisible', { comptes: data.illisibles.map(nomCompteEbay).join(', ') })}</span> : null}>
+      {(soldes || []).map(({ compte: cpt, solde }) => {
+        const nom = plusieurs ? ' · ' + nomCompteEbay(cpt) : '';
+        if (solde && solde.reason === 'scope') return <Natif.Rangee key={cpt.ref} titre={tr('ecx.arg.autoriser')} sousTitre={tr('ecx.arg.autoriserSous') + nom} fin="chevron"
+          onClick={busy ? null : () => onConnecter(!cpt.principal)} indisponible={busy} attrs={{ 'data-ebay-solde-scope': cpt.ref }}/>;
+        if (!(solde && solde.ok && (solde.dispo != null || solde.retenu != null || solde.enAttente != null))) return null;
+        const enRoute = (solde.enAttente != null || solde.retenu != null) ? Number(solde.enAttente || 0) + Number(solde.retenu || 0) : null;
+        return <React.Fragment key={cpt.ref}>
+          <Natif.Rangee titre={tr('ecx.arg.dispo') + nom} valeur={eur(solde.dispo, solde.devise)} valeurForte attrs={{ 'data-ebay-solde': cpt.ref }}/>
+          {enRoute != null && enRoute > 0 ? <Natif.Rangee titre={tr('ecx.arg.attente') + nom} valeur={eur(enRoute, solde.devise)}/> : null}
+        </React.Fragment>;
+      })}
+      {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < payees.length ? tr('ecx.arg.recuSur', { n: connus.length, total: payees.length }) : tr('ecx.arg.recuSous')}
+        valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${payees.length}` }}/>
+        : <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>}
+      <Natif.Rangee titre={tr('ecx.arg.versements')} href="https://www.ebay.fr/sh/fin" fin="chevron" attrs={{ 'data-ebay-retirer': '' }}/>
+    </Natif.Groupe>
+    {ords.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': Math.min(ords.length, 5) }}>
+      {ords.slice(0, 5).map((o, i) => {
+        const li = (o.lineItems && o.lineItems[0]) || {};
+        const etat = !paye(o) ? tr('ecx.arg.payer') : !livre(o) ? tr('ecx.arg.envoyer') : tr('ecx.arg.envoyee');
+        return <Natif.Rangee key={(o._compte || '') + (o.orderId || i)} titre={li.title || tr('ecx.arg.vente')}
+          sousTitre={<>{etat} · <CompteVente compte={compteVenteEbay(o, comptesEbay)} plateforme="ebay" ou="ebay-reglage"/></>}
+          valeur={recu(o) == null ? '—' : eur(recu(o))} attrs={{ 'data-ebay-ligne-recu': recu(o) == null ? 'passu' : recu(o).toFixed(2) }}/>;
+      })}
+    </Natif.Groupe> : null}
+  </>);
 }
 // ⟦← App.jsx #23⟧
 // (10 déc., onglet eBay — Julien : « ventes annulées, en cours, litige, retour. Du coup, retour va avec litige. ») `parEtat` : dans

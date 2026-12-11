@@ -51,6 +51,9 @@
   .ss-ebay-cx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 8px; }
   .ss-ebay-relie { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
   .ss-ebay-relie .n-groupe { margin: 0; }
+  /* (11 déc.) « eBay en direct » par compte ; pas servi par le serveur ⇒ rien, pas même sa marge. */
+  .ebay-direct-hote { margin: 16px -16px 0; }
+  .ebay-direct-hote:has(> [data-edirect="indispo"]) { display: none; }
   .ss-jeton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .ss-etiquette { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px;
     font: var(--n-t-legende-fort); color: var(--n-encre-2); background: var(--n-carte-2); white-space: nowrap; }

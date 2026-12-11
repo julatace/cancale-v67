@@ -192,10 +192,11 @@ export function ComptesEbay({ comptes, busy = false, defaut = null, depart = nul
                     {plusieurs && defaut === ref ? <span className="ecx-etiq" data-ecx-etiq="defaut">{tr('ecx.defaut')}</span> : null}
                   </span>
                   <span className="ecx-compte-sous" data-ebay-jeton={a.agir || a.e === 'passu' ? undefined : a.e}>
-                    <span data-ebay-compte-site={marcheLu(c) ? c.site : ''}>{siteTexte(c)}</span>
-                    <span aria-hidden="true"> · </span>
-                    <span data-ebay-compte-type={cleType(c) ? c.type : ''}>{typeTexte(c)}</span>
-                    {depuisLe(c) ? <><span aria-hidden="true"> · </span><span data-ecx-depuis={String(depuisLe(c))}>{tr('ecx.depuis', { date: dateTr(depuisLe(c)) })}</span></> : null}
+                    {/* (11 déc., coordinateur) seulement ce qui est CONNU : un site ou un statut pas lu n'écrit rien (plus de « — · — »). */}
+                    {[marcheLu(c) ? <span key="s" data-ebay-compte-site={c.site}>{siteTexte(c)}</span> : null,
+                      cleType(c) ? <span key="t" data-ebay-compte-type={c.type}>{typeTexte(c)}</span> : null,
+                      depuisLe(c) ? <span key="d" data-ecx-depuis={String(depuisLe(c))}>{tr('ecx.depuis', { date: dateTr(depuisLe(c)) })}</span> : null]
+                      .filter(Boolean).map((x, j) => j ? [<span key={'p' + j} aria-hidden="true"> · </span>, x] : x)}
                   </span>
                   {a.agir || a.e === 'passu' ? <span className="ecx-compte-alerte" data-ebay-jeton={a.e}>{a.texte}</span> : null}
                   {dec && dec !== '…' ? <span className="ecx-compte-alerte" role="status">{dec}</span> : null}

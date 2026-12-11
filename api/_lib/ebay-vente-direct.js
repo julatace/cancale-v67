@@ -16,8 +16,8 @@
 //      « double vente ») ⇒ le N° ; puis les annonces EN LIGNE de ce N° sur Vinted (sa fiche par identifiant
 //      d'annonce, `annoncesVintedParNumero`) et sur Leboncoin (`annoncesLbcParNumero`). Jamais un titre ;
 //   3. range ce qu'il y a à retirer dans SA ligne `ebay_tokens_vendu_direct` (préfixe gardé en base, migration 014 §6 :
-//      seul le serveur l'écrit, le navigateur la lit) : l'extension la relit à chaque passage (30 s) et la JOINT à la
-//      liste de l'app, par le chemin EXISTANT : `masquerAilleursTick` (Vinted : MASQUÉE, réversible) et
+//      seul le serveur l'écrit, le navigateur la lit) : depuis le 11 déc. (eBay sans extension) c'est l'APP qui la lit et la
+//      JOINT à ses listes (src/ebay/venduDirect.js, audit-ebay-vendu-direct) ; l'extension agit par le chemin EXISTANT : `masquerAilleursTick` (Vinted : MASQUÉE, réversible) et
 //      `retirerPartoutTick` (Leboncoin : mise en pause s'il l'a allumé ; Vestiaire : « à retirer toi-même »). Mêmes
 //      gardes (compte de l'onglet, plafonds, captcha, geste appris) — rien de neuf n'est cliqué.
 // Rejouable : la ligne est indexée par (commande, annonce) ; une deuxième livraison n'ajoute rien.

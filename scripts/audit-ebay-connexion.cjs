@@ -143,7 +143,7 @@ async function verifier(mutation) {
   const ra = visible(rangee(hc, 'principal')), rb = visible(rangee(hc, 'b'.repeat(16))), rc = visible(rangee(hc, 'c'.repeat(16)));
   dit(/VP/.test(ra) && /vendeur_pro/.test(ra) && /eBay\.fr/.test(ra) && /Professionnel/.test(ra), 'B2 compte pro : initiales, pseudo, « eBay.fr · Professionnel » (lus)', ra);
   dit(/eBay\.de/.test(rb) && /Particulier/.test(rb) && /Par défaut/.test(rb) && /[Ee]xpire dans 18 jours/.test(rb) && /data-ebay-reconnecter/.test(rangee(hc, 'b'.repeat(16))), 'B2 compte particulier sur eBay.de, « Par défaut », l’autorisation qui expire dite avec « Reconnecter »', rb);
-  dit(compte(rc, /—/g) === 2 && !/Particulier|Professionnel|eBay\.fr/.test(rc), 'B2 compte pas lu : « — · — » (ni statut ni site supposés)', rc);
+  dit(compte(rc, /—/g) === 0 && !/·\s*·/.test(rc) && !/Particulier|Professionnel|eBay\.fr/.test(rc), 'B2 compte pas lu : seulement ce qui est connu — ni « — · — », ni statut ou site supposés', rc);
   dit(compte(hc, /Par défaut/g) === 1 && /data-ebay-comptes="3"/.test(hc) && /data-ebay-connecter-autre/.test(hc) && /data-ecx-guide-reprendre="1"/.test(hc), 'B2 un seul « Par défaut » ; « Ajouter un compte eBay » ; « Bien démarrer · 1 sur 4 » à reprendre');
   const hcF = rend(CB.ComptesEbay, { comptes: CPT.slice(0, 1), defaut: 'principal', depart: RB.avecEtape(d0, 'fini'), onAjouter() {}, onReconnecter() {}, onDeconnecter() {}, onDefaut() {}, onGuide() {} });
   dit(!/data-ecx-guide-reprendre/.test(hcF) && !/Par défaut/.test(hcF), 'B2 un seul compte : pas de « Par défaut » ; accompagnement fini ⇒ plus aucune rangée');

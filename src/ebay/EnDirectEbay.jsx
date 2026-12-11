@@ -78,6 +78,9 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
     eteint: lu && lu.partiel ? tr('edirect.partiel') : tr('edirect.eteint'),
   }[etat];
   const reglable = etat === 'actif' || etat === 'eteint';
+  // (11 déc., coordinateur — « absolument tout parfait ») pas servi par le serveur (clé de signature absente) : AUCUN groupe,
+  // jamais un interrupteur qui ne fait rien. Une marque cachée reste pour les bancs.
+  if (etat === 'indispo') return <span hidden data-edirect="indispo" data-edirect-compte={compte}/>;
   return (
     <div className="edirect" data-edirect={etat} data-edirect-compte={compte}>
       <Groupe titre={titre} pied={tr('edirect.pied')}>
