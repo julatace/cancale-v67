@@ -204,6 +204,7 @@ import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';   // (21 nov., ux-r
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleChoix.js';   // (24 nov., style-graphite) les dix styles à essayer
 import { prefixeLike } from '../motifLike.js';
+import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
@@ -5804,7 +5805,7 @@ function SecuriteSetting() {
   // « Je ne sais pas » n'est ni « cloisonnées » ni « partagées ».
   const sondeInconnue = s.colonne == null || s.lisibleSansCompte == null
     || s.ecritureSansCompte == null || s.jetonsLisibles == null;
-  return (
+  return (<>
     <div style={{border:`1px solid ${proteges || sondeInconnue ? C.border : C.warn + '66'}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
       <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:2}}>
         {/* Le titre du sous-écran (téléphone) le dit déjà : caché là par CSS (§7) ;
@@ -5888,6 +5889,9 @@ function SecuriteSetting() {
       {/* (8 nov.) Les alertes de plantage groupées (src/composants/PlantagesTerrain.jsx) : propriétaire seul. */}
       {proprio ? <PlantagesTerrain entetes={enTeteSession} PanneEl={EtatPanne}/> : null}
     </div>
+    {/* (11 déc., lot coherence-donnees) La liste de la garde de cohérence, sous le même panneau (src/coherence/). */}
+    <CoherencePanneau/>
+    </>
   );
 }
 // ⟦← App.jsx #45⟧
