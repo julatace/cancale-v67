@@ -27,13 +27,20 @@ const code = [
   prend(/const reattribueAEcrire = [^\n]*;/, 'reattribueAEcrire'),
   prend(/const NUM_A_VERIFIER_ANNULE = [^\n]*;/, 'NUM_A_VERIFIER_ANNULE'),
   prend(/const confirmerNumerosAVerifier = async \(numeros(?:, sonde = null)?\) => \{[\s\S]*?\n\};/, 'confirmerNumerosAVerifier'),
+  // (7 déc., revue n° 52) SA réponse se RETIENT sur les fiches (le geste annulable de « C'est écrit »).
+  prend(/const opsCartonsVus = [\s\S]*?\n\}\)\)\.filter\(Boolean\);/, 'opsCartonsVus'),
+  prend(/const retenirCartonsVus = \(entrees, ecrit\) => \{[\s\S]*?\n\};/, 'retenirCartonsVus'),
 ].join('\n') + '\n;({ confirmerNumerosAVerifier })';
 
 (async () => {
   let fiches = {}, demandes = [], reponse = false;
   // (lot vocabulaire-article) la question dit « paire » / « article » : la vraie règle, sans source ⇒ Sneakers (les textes d'avant).
   const { motsVendeur } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'profilVendeur.js')).href);
-  const ctx = { load: () => fiches, askConfirm: async (o) => { demandes.push(o); return reponse; }, motsVendeur, String, Number, Object, Set, Array };
+  // (7 déc., revue n° 54) les textes passent par `tr()` : le VRAI dictionnaire français (src/i18n/langues/fr.js).
+  const FR = (await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'i18n', 'langues', 'fr.js')).href)).default;
+  const tr = (k, v = {}) => { let t = FR[k]; if (t && typeof t === 'object') t = (v.n === 1 ? t.one : t.other); if (typeof t !== 'string') throw new Error('clé absente ' + k); return t.replace(/\{(\w+)\}/g, (m, x) => (v[x] == null ? m : String(v[x]))); };
+  let gestes = [];
+  const ctx = { load: () => fiches, askConfirm: async (o) => { demandes.push(o); return reponse; }, motsVendeur, tr, gesteVrm: (texte, ops) => { gestes.push({ texte, ops }); }, window: { dispatchEvent() {} }, Event: class {}, Date, String, Number, Object, Set, Array };
   let f;
   try { f = vm.runInNewContext(code, ctx).confirmerNumerosAVerifier; } catch (e) { dit(false, 'la fonction se charge', e.message); }
   if (f) {
@@ -45,7 +52,10 @@ const code = [
     // « article » (prose de lancement) ; on tolère les deux, sinon cri au loup.
     dit(/82/.test(demandes[0] && demandes[0].title || '') && /mauvais(?:e)? (?:article|chaussure)/.test(demandes[0] && demandes[0].desc || ''), 'la question nomme le numéro et le risque', JSON.stringify(demandes[0] && demandes[0].title));
     demandes = []; reponse = true;
+    gestes = [];
     dit((await f(['82'])) === true, '« J\'ai vérifié, imprimer » laisse imprimer');
+    const opV = gestes[0] && gestes[0].ops && gestes[0].ops[0];
+    dit(gestes.length === 1 && opV && opV.id === 'a' && opV.apres && opV.apres.cartonVerifie && !opV.apres.reattribue, '« J\'ai vérifié » est RETENU sur la fiche (cartonVerifie), jamais le N°', JSON.stringify(opV && opV.apres));
     demandes = [];
     dit((await f(['7'])) === true && demandes.length === 0, 'un numéro d\'avant la panne : aucune question');
     fiches.a.cartonVerifie = '2026-10-18T10:00:00Z'; demandes = [];
@@ -62,6 +72,19 @@ const code = [
     // des doublons n'appelle plus « écris-le » : ni liste, ni question à l'impression. Le N° porté par DEUX fiches (au-dessus)
     // et le N° « à vérifier » de la panne (plus bas) DEMANDENT toujours.
     dit((await f(['90'])) === true && demandes.length === 0, 'N°90 changé (doublon réglé), pas « écrit » : aucune suggestion d’écrire, aucune question', `${demandes.length} question(s)`);
+    // (7 déc., revue n° 52) « J'ai vérifié » se RETIENT : un geste sur CETTE fiche (cartonVerifie), jamais le N° ; la question
+    // ne revient pas au bordereau suivant. (La moitié « Oui, c'est écrit » est partie avec sa question, 11 déc.)
+    {
+      const sauveV = fiches;
+      fiches = { p: { numero: '15', auto: true, numberedAt: '2026-10-15T10:00:00Z', title: 'Samba' } };
+      demandes = []; reponse = true; gestes = [];
+      const okV = await f(['15']);
+      const op = gestes[0] && gestes[0].ops && gestes[0].ops[0];
+      dit(okV === true && demandes.length === 1 && gestes.length === 1 && op && op.id === 'p' && op.k === 'vinted_annonce_numeros' && op.apres && op.apres.cartonVerifie && !('numero' in op.apres) && !('reattribue' in op.apres),
+        '« J\'ai vérifié » à l\'impression est RETENU sur la fiche (geste annulable, N° intact)', JSON.stringify(op && op.apres));
+      if (op) { Object.assign(fiches.p, op.apres); demandes = []; reponse = false; dit((await f(['15'])) === true && demandes.length === 0, '… et la question ne revient PAS au bordereau suivant', `${demandes.length} question(s)`); }
+      fiches = sauveV;
+    }
     fiches.a.reattribue.ecrit = '2026-10-20T11:00:00Z'; demandes = [];
     dit((await f(['90'])) === true && demandes.length === 0, '… « C\'est écrit » fait : aucune question');
     // 1er nov. (X5) : la paire N°12 republiée par VRM — l'ancienne fiche (annonce

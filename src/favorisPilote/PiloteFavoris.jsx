@@ -19,6 +19,7 @@ import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { Actions } from '../natif/Actions.jsx';
 import { useFaitsAgir, usePeutAgir, envoyerGeste, useSuiviCommande } from '../agir/porte.js';
+import { issueTexte } from '../agir/Agir.jsx';   // (7 déc., revue n° 53) un geste refusé DIT pourquoi et quoi faire
 import { requeteJsonBornee } from '../requeteJsonBornee.js';
 import { relireSiVisible } from '../rythmeLectures.js';
 import { vuePilote, rebours, heureCourte, PILOTE_MAX } from './pilote.js';
@@ -103,6 +104,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // dernière lecture de l'aperçu ARRIVÉE (undefined : on lit · null : pas su).
   const ordinateur = useOrdinateur();
   const [luLe, setLuLe] = React.useState(undefined);
+  const [refus, setRefus] = React.useState(null);   // (7 déc., revue n° 53) le dernier geste REFUSÉ : sa raison, dite
   const suivi = useSuiviCommande(cmd);
 
   // ⚠️ (7 déc., lot reglages-donnees) Le compte AFFICHÉ, lu après chaque attente : une réponse arrivée pour l'ANCIEN compte
@@ -111,7 +113,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   uidRef.current = uid;
   const relireFile = React.useCallback(async () => { if (!uid) return; const pour = uid; const v = await lireFile(pour); if (uidRef.current !== pour) return; setVue((x) => (v === null && x ? x : v)); }, [uid]);
   const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; setApercu((x) => (a === null && x ? x : a)); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
-  React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setMontre(PAGE); setLuLe(undefined); relireFile(); relireApercu(); }, [uid, relireFile, relireApercu]);
+  React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setMontre(PAGE); setLuLe(undefined); setRefus(null); relireFile(); relireApercu(); }, [uid, relireFile, relireApercu]);
 
   const p = vuePilote({ apercu, vue, presences, uid, porte, choix, maintenant });
   // En direct : la file relue toutes les 8 s pendant un envoi (écran visible), 60 s sinon ; tout de suite quand la présence
@@ -132,7 +134,11 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // UN geste = UNE commande (la porte relue au moment du geste, `envoyerGeste` ; un double toucher ne double rien).
   const deposer = async (distGeste, args, confirme = false) => {
     const r = await envoyerGeste({ site: 'vinted', compte: uid, geste: distGeste === 'favoris' ? 'favoris' : 'favorisPilote', distGeste, args, confirme });
-    if (r && r.ok) { setCmd(r.id); setTimeout(relireFile, 2500); }
+    // (7 déc., revue n° 53) Refusé (extension partie, base qui refuse, déjà en file) : la raison et le geste DITS sous les
+    // boutons — jamais un écran figé qui laisse croire que l'envoi (ou l'arrêt) est fait. « Déjà en file » ⇒ on suit CETTE commande.
+    if (r && r.ok) { setRefus(null); setCmd(r.id); setTimeout(relireFile, 2500); }
+    else if (r && r.raison === 'deja' && r.id) { setRefus(null); setCmd(r.id); }
+    else setRefus({ ...(r || { ok: false, raison: 'base' }), quoi: distGeste === 'favoris' ? 'envoyer' : String((args && args.quoi) || '') });
     return r;
   };
   const lancer = async (ids, cle) => {
@@ -236,6 +242,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       <div className="vfp-gestes" data-fp-gestes="">
         {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
         <Actions elements={actions} className="vfp-actions"/>
+        {refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))} {issueTexte(refus)}</span></p> : null}
       </div>
       <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
         <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
