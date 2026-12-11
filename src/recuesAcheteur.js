@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  « <ACHETEUR> A REÇU SA COMMANDE » — CE QUE L'APP LIT (11 déc., colis-deduits)
-//  La règle est api/_lib/commande-recue.js (`relierRecues`), la MÊME que le widget et les rappels
+//  La règle est api/_lib/recues-relier.js (`relierRecues`), la MÊME que le widget et les rappels
 //  (api/_lib/depart-vente.js `lirePreuvesDepart`). Ce module lit, rien d'autre :
 //    · les lignes rangées par le serveur (`email_recu_*`, scalaires) ;
 //    · les e-mails GARDÉS avant cette règle (`email_inconnu_*`, famille « Commande mise à jour »,
@@ -11,10 +11,12 @@
 //  Une lecture ratée ⇒ `null` pour elle (« pas su ») : la preuve manque, la vente reste à envoyer.
 //  Rien n'est écrit : c'est une relecture, idempotente.
 // ════════════════════════════════════════════════════════════════════════════
-import { recueDUnGarde, relierRecues, REQ_RECUES, REQ_ACHETEURS } from '../api/_lib/commande-recue.js';
+import { relierRecues, REQ_RECUES, REQ_ACHETEURS } from '../api/_lib/recues-relier.js';
+// La lecture d'un e-mail gardé (api/_lib/commande-recue.js) n'est chargée QUE s'il y en a un à relire (budget de vitesse).
+const lecteur = () => import('../api/_lib/commande-recue.js');
 
-export const FENETRE_RECUES_J = 45;
-export const MAX_GARDEES = 200;
+export const FENETRE_RECUES_J = 14;   // Vinted finalise seule ~2 jours après la réception : au-delà, l’e-mail ne sort plus rien (et le relire coûte ~2 Ko chacun)
+export const MAX_GARDEES = 80;
 const sansTable = (q) => String(q).replace(/^app_data\?/, '');
 export const requeteRecuesGardees = (maintenant = Date.now()) => {
   const depuis = new Date(maintenant - FENETRE_RECUES_J * 86400000).toISOString();
@@ -29,6 +31,7 @@ export async function lireRecuesAcheteur(lire, maintenant = Date.now()) {
   if (!rangees) return { lignes: null, acheteurs };
   const deja = new Set(rangees.map((r) => r && r.cle).filter(Boolean));
   const relues = [];
+  const { recueDUnGarde } = gardees && gardees.length ? await lecteur() : { recueDUnGarde: null };
   for (const g of gardees || []) {
     const l = recueDUnGarde(g);
     if (!l || deja.has(l.cleLigne)) continue;

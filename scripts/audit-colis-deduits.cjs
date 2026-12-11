@@ -30,13 +30,13 @@ const path = require('path');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const { prouver } = require('./_mutations-audit.cjs');
 
-const CR = 'api/_lib/commande-recue.js', DV = 'api/_lib/depart-vente.js';
+const CR = 'api/_lib/commande-recue.js', RL = 'api/_lib/recues-relier.js', DV = 'api/_lib/depart-vente.js';
 const MUTATIONS = {
-  'pseudo-ambigu-relie': [[CR, "    if (cands.length > 1) { nonRelies.push({ cle, pseudo, raison: 'pseudo-ambigu', n: cands.length }); continue; }", '    if (cands.length > 1) { poser(cands[0], l, \'pseudo\'); continue; }']],
-  'pseudo-sans-en-cours': [[CR, '    if (v.pseudo && v.enCours) {', '    if (v.pseudo) {']],
-  'inconnu-ignore': [[CR, "    if (inconnus.length) { nonRelies.push({ cle, pseudo, raison: 'acheteur-inconnu', n: inconnus.length }); continue; }\n", '']],
-  'conv-contraire': [[CR, ' return !(conv && v && v.conv && v.conv !== conv); });', ' return true; });']],
-  'conv-ambigue-choisie': [[CR, "      if (s && s.size > 1) { nonRelies.push({ cle, pseudo, raison: 'conversation-ambigue', n: s.size }); continue; }", "      if (s && s.size > 1) { poser([...s][0], l, 'conversation'); continue; }"]],
+  'pseudo-ambigu-relie': [[RL, "    if (cands.length > 1) { nonRelies.push({ cle, pseudo, raison: 'pseudo-ambigu', n: cands.length }); continue; }", '    if (cands.length > 1) { poser(cands[0], l, \'pseudo\'); continue; }']],
+  'pseudo-sans-en-cours': [[RL, '    if (v.pseudo && v.enCours) {', '    if (v.pseudo) {']],
+  'inconnu-ignore': [[RL, "    if (inconnus.length) { nonRelies.push({ cle, pseudo, raison: 'acheteur-inconnu', n: inconnus.length }); continue; }\n", '']],
+  'conv-contraire': [[RL, ' return !(conv && v && v.conv && v.conv !== conv); });', ' return true; });']],
+  'conv-ambigue-choisie': [[RL, "      if (s && s.size > 1) { nonRelies.push({ cle, pseudo, raison: 'conversation-ambigue', n: s.size }); continue; }", "      if (s && s.size > 1) { poser([...s][0], l, 'conversation'); continue; }"]],
   'phrase-negative': [[CR, String.raw`\s+a\s+(bien\s+)?re[çc]u\s+sa\s+commande\s*[.!]/u;`, String.raw`\s+(?:n['’])?a\s+(?:pas\s+)?(bien\s+)?re[çc]u\s+sa\s+commande/u;`]],
   'deux-conversations': [[CR, "conv: conv.size === 1 ? [...conv][0] : ''", "conv: conv.size ? [...conv][0] : ''"]],
   'recue-ignoree': [[DV, "    if (rx && !avantVente(rx.at)) return out({ type: 'recue', at: rx.at, par: rx.par });", '']],

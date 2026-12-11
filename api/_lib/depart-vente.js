@@ -44,7 +44,7 @@
 import { normaliserSuivi } from './etat-colis-email.js';
 import { departProuve, suivisAmbigus, jourCourtParis, TOLERANCE_AVANT_VENTE_MS } from './depart-colis.js';
 import { nomTransporteur } from './transporteurs.js';
-import { relierRecues, REQ_RECUES, REQ_ACHETEURS } from './commande-recue.js';
+import { relierRecues, REQ_RECUES, REQ_ACHETEURS } from './recues-relier.js';
 
 const msDe = (v) => { if (Number.isFinite(v)) return v; const x = Date.parse(String(v || '')); return Number.isFinite(x) ? x : null; };
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});

@@ -64,8 +64,15 @@ COMPTAGES en lecture seule (aucun pseudo, aucun titre, aucun n° réel dans ce d
 4. La piste de la vente (`src/friseProuvee.js` → `api/_lib/suivi-envoi.js` → `src/SuiviEnvoi.jsx`) : l'étape
    « Retiré » devient **« Reçue par l'acheteur »**, à la date de l'e-mail, source « e-mail « a reçu sa
    commande » » (5 langues).
-5. L'app relit aussi les e-mails déjà rangés en `email_inconnu_*` des 45 derniers jours (`src/recuesAcheteur.js`,
-   200 au plus, colonnes projetées) : les e-mails reçus AVANT ce lot comptent sans migration ni écriture.
+5. L'app relit aussi les e-mails déjà rangés en `email_inconnu_*` des 14 derniers jours (`src/recuesAcheteur.js`,
+   80 au plus, colonnes projetées) : les e-mails reçus AVANT ce lot comptent sans migration ni écriture. Au-delà
+   de 14 jours, Vinted a finalisé la vente (≈ 2 jours après la réception) : l'e-mail ne sort plus rien. Cette
+   relecture s'éteint d'elle-même deux semaines après le déploiement (les nouveaux e-mails sont rangés en
+   `email_recu_*`, quelques scalaires).
+6. Poids : la liaison vit dans `api/_lib/recues-relier.js` (aucun import), la lecture de l'e-mail dans
+   `api/_lib/commande-recue.js`, chargée par l'app SEULEMENT s'il y a un e-mail gardé à relire. Le banc de
+   vitesse servait `in.(…)` et `ilike.` sans les appliquer (il rendait toutes les lignes : +72 Ko fictifs) :
+   `scripts/bancs/_base-volume.cjs` les applique désormais comme PostgREST.
 
 ## 3. Décisions prises seul
 
