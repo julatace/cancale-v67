@@ -136,7 +136,7 @@ const PSEUDO = 'banc.vendeur';
     fond.store.vrmVcOnglets = { 8: { compte: MOI, at: Date.now() } };
     const r1 = await ici(0);
     dit(!!r1 && r1.site === 'vestiaire' && r1.premier === true, 'F4 compte connu ⇒ le bonjour (premier) est dit');
-    dit(!!r1 && r1.nom === 'n° ' + MOI, 'F5 sans pseudo lu : « n° {compte} » (jamais un nom deviné)', JSON.stringify(r1 && r1.nom));
+    dit(!!r1 && r1.nom === 'n°\u00a0' + MOI, 'F5 sans pseudo lu : « n° {compte} » (jamais un nom deviné)', JSON.stringify(r1 && r1.nom));
     // 3. Un pseudo d'un autre compte n'est jamais rangé.
     await fond.envoyer({ from: 'cancale-vc', action: 'vcAvatar', id: AUTRE, url: '', nom: 'autre.compte' }, vc); await attendre(30);
     dit(!((lignes.profils_sites || {}).vestiaire || {})[AUTRE], 'F6 le pseudo d\'un AUTRE compte n\'est jamais rangé');

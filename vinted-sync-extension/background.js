@@ -33983,7 +33983,7 @@ async function nomCompteCapte(p, compte) {
     // 5.604 (11 déc., Julien : « le robot doit dire sur quel compte VC il est connecté ») : il n'y avait AUCUN cas Vestiaire ici
     // — le robot disait « Allumé sur Vestiaire Collective. » sans compte. Le pseudo lu par la page (`vrmPseudosSites`), sinon
     // le n° du compte (son identité, jamais un nom deviné).
-    if (p === 'vestiaire') { const m = (await chrome.storage.local.get(PSEUDOS_SITES))[PSEUDOS_SITES] || {}; const n = m['vestiaire:' + String(compte)]; return pseudoSiteValide(n) ? String(n) : (/^\d{1,15}$/.test(String(compte)) ? 'n° ' + String(compte) : ''); }
+    if (p === 'vestiaire') { const m = (await chrome.storage.local.get(PSEUDOS_SITES))[PSEUDOS_SITES] || {}; const n = m['vestiaire:' + String(compte)]; return pseudoSiteValide(n) ? String(n) : (/^\d{1,15}$/.test(String(compte)) ? 'n°\u00a0' + String(compte) : ''); }
   } catch (_) {}
   return '';
 }

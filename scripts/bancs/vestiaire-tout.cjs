@@ -80,6 +80,7 @@ async function passe(nav, { W, theme }) {
   await pg.waitForSelector('text=Nouvelle vente', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(600); await o.fermerFeuille();
   const nomRangee = await rangee.innerText().catch(() => '');
   dit(/banc\.vendeur/.test(nomRangee), `${T} C · Mes comptes : la rangée Vestiaire porte le pseudo`, nomRangee);
+  await pg.waitForTimeout(700); await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
   await capture(pg, `${k}-1-mes-comptes`);
   // La rangée d'un compte connecté porte l'interrupteur « dans les totaux » ; « Ouvrir » est son action (clic droit / balayage).
   await rangee.click({ button: 'right' }).catch(() => {});
@@ -144,8 +145,8 @@ async function passe(nav, { W, theme }) {
     const code = await pg.evaluate(() => /\b(COMPLETED|CANCELLED|IN_PROGRESS)\b/.test(document.body.innerText));
     dit(!code, `${T} A · l'état de l'achat est un mot, jamais le code de Vestiaire`);
     await o.fermerFeuille();
-    await pg.locator('text=Article acheté').first().scrollIntoViewIfNeeded().catch(() => {});
-    await pg.waitForTimeout(400);
+    await pg.locator('text=Article acheté').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+    await pg.waitForTimeout(500);
   }
   await capture(pg, `${k}-5-achats`);
   dit(!o.journal.erreurs.length, `${T} G · aucune erreur JS (ventes, achats)`, o.journal.erreurs.join(' ¦ '));
