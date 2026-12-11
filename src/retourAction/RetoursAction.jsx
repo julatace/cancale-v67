@@ -11,7 +11,8 @@ import { createPortal } from 'react-dom';
 import { V4Dialogue } from '../natif/V4Dialogue.jsx';
 import { langueCourante, localeCourante } from '../i18n/index.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
-import { MOTS_RETOUR, ROBOT_SVG, ROBOT_CSS, retourTextes } from './textes.gen.js';
+import { MOTS_RETOUR, retourTextes } from './textes.gen.js';
+import RobotVrm from '../robot/Robot.jsx';
 import { noterRetourVu } from './aMontrer.js';
 import './retour-action.css';
 
@@ -22,13 +23,9 @@ const F = {
 };
 export const motsRetour = (r) => retourTextes(r, T, F);
 
-let cssPose = false;
-function poserCssRobot() { if (cssPose || typeof document === 'undefined') return; cssPose = true; const s = document.createElement('style'); s.setAttribute('data-vrm-robot', ''); s.textContent = '.n-robot ' + ROBOT_CSS.replace(/\}(?=[.\[@])/g, '}.n-robot ').replace(/\.n-robot @/g, '@').replace(/@keyframes vrm-cligne\{([^}]*\}[^}]*\})\}/, (x) => x); document.head.appendChild(s); }
-// Le robot de l'extension (le MÊME dessin), dans une attitude : regarde · content · souci · doute.
-export function Robot({ humeur = '', taille = 34 }) {
-  poserCssRobot();
-  return <span className="n-robot" data-humeur={humeur || undefined} aria-hidden="true" style={{ width: taille, height: taille }} dangerouslySetInnerHTML={{ __html: ROBOT_SVG }}/>;
-}
+// Le robot de l'extension (src/robot/Robot.jsx, LE MÊME dessin) : l'humeur du retour ⇒ son attitude.
+const ATTITUDE = { content: 'bien', souci: 'souci', doute: 'passu', regarde: 'afaire' };
+export const Robot = ({ humeur = '', taille = 34 }) => <RobotVrm attitude={ATTITUDE[humeur] || 'afaire'} taille={taille}/>;
 // La phrase rassurante d'une commande (Agir, `EtatEnvoi`) : la MÊME que le pop-up.
 export function PhraseRetour({ retour }) {
   const m = retour ? motsRetour(retour) : null;

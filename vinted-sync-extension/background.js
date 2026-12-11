@@ -35643,7 +35643,7 @@ async function poserBandeau(id, ton, ligne) {
 //                 messages PROUVÉS partis (la file), ou la relecture ; la phrase dit où on en est et comment finir ;
 //   · 'inconnu' : rien de prouvé (relecture ratée, geste parti sans réponse lue) ⇒ « Je n'ai pas pu vérifier » — JAMAIS
 //                 « toujours en ligne ». Mieux vaut un blanc qu'un faux (§5).
-// L'objet ne porte AUCUN texte : des codes et des valeurs ; les mots sont dans vrm-ui.js (`rr_*`, cinq langues, bloc
+// L'objet ne porte AUCUN texte : des codes et des valeurs ; les mots sont dans vrm-ui.js (`rt_*`, cinq langues, bloc
 // <retour-textes>), recopiés dans l'app par `scripts/audit-retours-rassurants.cjs --recopie`. Un geste automatique (règle)
 // n'a PAS de pop-up : `origine: 'auto'` ⇒ il est seulement rangé (journal, « Depuis ta dernière visite ») (§2.10).
 const RETOUR_ACTIONS = ['republier', 'prix', 'masquer', 'afficher', 'favoris', 'offre', 'message', 'publier', 'retirer', 'bordereau', 'lecture'];
@@ -35653,7 +35653,7 @@ const CODES_AVANT_ENVOI = ['onglet', 'origine', 'compte', 'session', 'vinted-abs
   'compte-bloque', 'pas-appris', 'pas-su', 'lecture', 'invalide', 'vide', 'en-cours', 'file', 'hors-file', 'precieux', 'offre', 'rien', 'version', 'onglet-vinted', 'retiree', 'ecriture'];
 // Ce qui ne mérite AUCUN pop-up : une question posée (SA confirmation, un chiffre à revoir), un double toucher.
 const CODES_SANS_RETOUR = ['confirmation', 'garde-confirmer', 'note', 'hausse-confirmer'];
-// La CAUSE, en un code court (traduite par vrm-ui.js `rr_c_*`) — jamais le code brut du site.
+// La CAUSE, en un code court (traduite par vrm-ui.js `rt_c_*`) — jamais le code brut du site.
 function causeRetour(code) {
   const c = String(code || '');
   if (['session'].includes(c)) return 'session';
@@ -35799,7 +35799,7 @@ async function publierRetour(r, opts = {}) {
     l.push(ent);
     await chrome.storage.local.set({ [RETOURS_CLE]: l.slice(-RETOURS_MAX) });
   } catch (_) { return null; }
-  try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'retour', id: ent.id })).catch(() => {}); } catch (_) {}
+  try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'retour-action', id: ent.id })).catch(() => {}); } catch (_) {}
   return ent;
 }
 async function retourVu(id) {

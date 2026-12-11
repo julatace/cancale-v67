@@ -499,6 +499,7 @@ import { poseEgale } from "./poseEgale.js";
 // (15 nov., chantier « ouverture ») JAMAIS `React.lazy` nu : un morceau qui rate (une mise en ligne entre-temps)
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
+import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
 import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.js";   // (4 déc., chantier A2) la vitrine d'Achats
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
@@ -16604,6 +16605,21 @@ function ChiffreConseilExtension() {
   return <><ChiffreConseil cle="coque.extension" valeur={!ext.on ? 'absente' : retard ? 'retard' : 'ok'}/>{retard ? <React.Suspense fallback={null}><MajExtensionDiff enRetard version={ext.v || ''} attendue={EXT_ATTENDUE}/></React.Suspense> : null}</>;
 }
 const MajExtensionDiff = lazySur(() => import('./MajExtension.jsx'));
+// (11 déc., ext. 5.599 `retourrassurant`) LE RETOUR D'UNE ACTION DE L'EXTENSION, DANS VRM : réussi (une ligne, 3 s) ou échec
+// (le pop-up rassurant, l'état RÉEL relu par l'extension). La source est l'extension seule (`etatPourApp().retours`) ;
+// la vue et ses mots sont chargés à la demande, seulement quand il y a quelque chose à dire (src/retourAction/).
+function RetoursExtension() {
+  const [liste, setListe] = useState([]);
+  useEffect(() => {
+    const lire = () => setListe(retoursAMontrer(__vmrEtat && __vmrEtat.retours, lireRetoursVus()));
+    const f = (e) => { const d = e && e.detail; if (d && d.type === 'maj' && d.quoi === 'retour-action') relireEtatExtBientot(); };
+    window.addEventListener('vrm:ext', f); lire();
+    const off = onVmrExt(lire);
+    return () => { off(); window.removeEventListener('vrm:ext', f); };
+  }, []);
+  return liste.length ? <React.Suspense fallback={null}><RetoursActionDiff retours={liste}/></React.Suspense> : null;
+}
+const RetoursActionDiff = lazySur(() => import('./retourAction/RetoursAction.jsx'));
 // ⟦→ ecrans/Comptabilite.jsx #186⟧
 function Card({children,style={}}) {
   // Rayon plus généreux + ombre douce : une carte doit se poser SUR le fond,
@@ -37713,6 +37729,7 @@ function AppCoeur() {
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
         silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
       {/* Les chiffres que la COQUE publie pour les conseils (la même règle que leurs bandeaux). */}
+      <RetoursExtension/>
       {ordi ? <ChiffreConseilExtension/> : <ChiffreConseil cle="coque.iphone" valeur={estIphoneSafari() ? (estInstallee() ? 'installee' : 'a-installer') : 'autre'}/>}
       <MemoireDefilement ecran={cleDefilement(tab, platSub, tab.startsWith('plat_')||estTacheSite(tab)||tab==='compta')}/>
       {/* Une seule navigation à la fois : latérale sur ordinateur, en bas sur
