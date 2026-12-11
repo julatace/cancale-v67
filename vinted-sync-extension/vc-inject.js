@@ -338,6 +338,15 @@
   // le doute garde tout.
   const PARAMS_NEUTRES = /^(offset|limit|page|per_?page|pagesize|page_?size|sort|sort_?by|sort_?order|order|order_?by|direction|lang|language|locale|iso_?country|country|currency|site_?id|_|t|ts)$/i;
   const sansFiltre = (u) => { for (const k of u.searchParams.keys()) if (!PARAMS_NEUTRES.test(k)) return false; return true; };
+  // 5.597 (10 déc., « l'extension lit mal les ventes sur Vestiaire ») — LES PARAMÈTRES DE LANGUE DE VESTIAIRE.
+  // Chaque appel `apiv2` porte `x-siteid`, `x-language`, `x-currency` (mesuré : protocole du 28 nov., « à expédier »
+  // `…?isoCountry=FR&x-siteid=1&x-language=fr&x-currency=EUR&limit=10&offset=0`). Ils disent le site et la langue, ils
+  // ne trient aucune vente — mais `sansFiltre` les prenait pour des filtres : AUCUNE liste de ventes n'était jamais
+  // « entière » (`total: null`, mesuré le 15 nov. et le 1er déc.), une vente expédiée ou annulée restait « à expédier »
+  // pour toujours. Pour les listes de VENTES seulement (annonces, messages, achats : inchangés, à décider), ces trois-là
+  // sont neutres ; `status` (« Mes ventes » par onglet) reste un filtre (le doute garde tout).
+  const PARAMS_LANGUE_VC = /^x-(siteid|language|currency)$/i;
+  const sansFiltreVentes = (u) => { for (const k of u.searchParams.keys()) if (!PARAMS_NEUTRES.test(k) && !PARAMS_LANGUE_VC.test(k)) return false; return true; };
   // 5.299 (1er nov.) — « RIEN LU » NE VAUT PAS « LISTE VIDE ». Quand aucune
   // liste n'est trouvée dans la réponse, ce n'est une liste VIDE que si la
   // réponse a la forme connue d'une liste vide (`[]`, `{data: []}`, ou un total
@@ -782,12 +791,33 @@
     if (document.readyState === 'complete' || document.readyState === 'interactive') plusTard();
     else if (document.addEventListener) document.addEventListener('DOMContentLoaded', plusTard, { once: true });
   } catch (_) {}
+  // 5.597 (10 déc.) — LA TRACE DE FORME D'UNE LISTE DE VENTES, SANS AUCUNE VALEUR. La PAGINATION de « Mes ventes »
+  // (`ots/sales`, `meta.limit` 10 mesuré) n'a jamais été vue au-delà de la page 1 : avec plus de 10 ventes dans un onglet,
+  // VRM ne sait pas comment Vestiaire demande la suite. On garde, pour la session suivante : le chemin, les NOMS des
+  // paramètres, l'onglet (`status`, un mot MAJUSCULE de Vestiaire, sinon rien), `offset`/`limit`/`page` (des nombres),
+  // les NOMS des clés de `meta`, le nombre annoncé (`meta.count`) et le nombre lu. Jamais un identifiant, un prix, un nom.
+  function traceListeVentes(u, obj, lus) {
+    try {
+      const n = (x) => { const v = Number(x); return Number.isInteger(v) && v >= 0 && v < 1e6 ? v : null; };
+      const p = u.searchParams;
+      const st = p.getAll('status').filter((s) => /^[A-Z][A-Z_]{1,29}$/.test(s)).slice(0, 4);
+      const meta = obj && obj.meta && typeof obj.meta === 'object' && !Array.isArray(obj.meta) ? obj.meta : null;
+      return {
+        chemin: u.pathname.replace(/\d{3,}/g, '{n}').slice(0, 80),
+        params: [...new Set([...p.keys()].filter((k) => /^[\w.-]{1,30}$/.test(k)))].sort().slice(0, 20),
+        status: st, offset: n(p.get('offset')), limit: n(p.get('limit')), page: n(p.get('page')),
+        meta: meta ? Object.keys(meta).filter((k) => /^[\w.-]{1,30}$/.test(k)).slice(0, 20) : [],
+        count: meta ? n(meta.count) : null, metaOffset: meta ? n(meta.offset) : null, metaLimit: meta ? n(meta.limit) : null,
+        lus: n(lus),
+      };
+    } catch (_) { return null; }
+  }
   // 5.365 : la lecture d'UNE page de ventes, sans rien envoyer (la visite ET l'import la partagent).
   function paquetVentes(u, obj, source) {
     {
       const arr = tableauAnnonces(obj) || [];
       const offset = Number(u.searchParams.get('offset') || (obj.meta && obj.meta.offset) || 0) || 0;
-      const total = obj.meta && typeof obj.meta.count === 'number' && sansFiltre(u) ? obj.meta.count : null;
+      const total = obj.meta && typeof obj.meta.count === 'number' && sansFiltreVentes(u) ? obj.meta.count : null;
       const ventes = arr.slice(0, 200).map((e) => {
         const prod = e.product && typeof e.product === 'object' ? e.product : (e.item && typeof e.item === 'object' ? e.item : null);
         const pid = prod && prod.id != null ? String(prod.id) : (e.productId != null ? String(e.productId) : (e.product_id != null ? String(e.product_id) : ''));
@@ -799,8 +829,9 @@
       }).filter((x) => /^[\w-]{1,40}$/.test(x.id));
       // La FORME d'une vente (noms de clés et types, jamais une valeur) : pour viser juste ensuite.
       const forme = arr.length ? cheminsDeCles(arr[0]).map(sansId).filter((c) => !PAS_ACHETEUR.test(c.split(':')[0])).slice(0, 120) : [];
-      if (!listeConnue(obj, arr)) return { source, ventes: [], offset, total: null, lus: 0, forme: [], inconnu: formeInconnue(obj), moi: moiId };
-      return { source, ventes, offset, total, lus: arr.length, forme, moi: moiId };
+      const trace = traceListeVentes(u, obj, arr.length);
+      if (!listeConnue(obj, arr)) return { source, ventes: [], offset, total: null, lus: 0, forme: [], inconnu: formeInconnue(obj), moi: moiId, trace };
+      return { source, ventes, offset, total, lus: arr.length, forme, moi: moiId, trace };
     }
   }
 
