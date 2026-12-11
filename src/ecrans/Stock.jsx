@@ -50,7 +50,7 @@ import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
-import { useNumerosAEcrire, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { useProfilVendeur, useNumerosAEcrire, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -490,7 +490,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const garder = { ...(load('vrm_stock_garde_hors_ligne', {}) || {}), ...(load('vrm_stock_garder', {}) || {}) };
   // Vestiaire : ses annonces jugées par la règle de Vestiaire, avec les N° du
   // moment (donnés par VRM, ou celui de Vinted qu'il a relié — `vrm_vc_liens`).
-  const vcStock = lecture ? (lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: vcLocStock.auto }) : null) : undefined;
+  const vcStock0 = lecture ? (lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: vcLocStock.auto }) : null) : undefined;
+  // (9 déc., vendeur eBay seul) Un site absent de SES plateformes et JAMAIS lu (aucune ligne rangée) n'est pas une lecture qui
+  // manque : il n'y vend pas. Vestiaire « jamais lu » ne fait plus « 12+ » ni « Pas lu : Vestiaire » chez un vendeur eBay seul.
+  // Une lecture ratée (`null`) ou partielle reste dite ; un vendeur qui a Vestiaire dans ses plateformes, rien ne change.
+  const profilStock = useProfilVendeur();
+  const sitesStock = Array.isArray(profilStock.plateformes) ? profilStock.plateformes : null;
+  const vcStock = vcStock0 && vcStock0.lue === false && sitesStock && !sitesStock.includes('vestiaire') ? undefined : vcStock0;
   const aa = lecture ? annoncesActuelles({
     vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
     numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vcStock, vendus, cle: cleNum, clePhoto: photoKey,
@@ -548,7 +554,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     : { site: x.plat, compte: x.pseudo || '', compteCle: x.compte ? x.plat + ':' + x.compte : '' });
   const ligneSC = (f) => ({ annonces: (Array.isArray(f && f.sites) ? f.sites : []).map(annonceSC) });
   const enLigneSC = aa ? partagerParEtat(aa.articles).enLigne.map(ligneSC) : [];
-  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))] : [];
+  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))].filter((id) => !sitesStock || sitesStock.includes(id)) : [];
   const optionsSitesSC = optionsSites(enLigneSC, { pasLus: pasLusSC });
   const sitesSC = sitesEffectifs(choixSitesSC.join(','), optionsSitesSC);
   const comptesTousSC = optionsComptesArticles(enLigneSC);
@@ -1261,7 +1267,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         {/* (6 nov.) La lecture garde la place des lignes qui suivront (trois lignes) : le Stock ne saute plus quand elles arrivent. */}
         {lecture === undefined && <div className="vrm-s2d-resume-l" data-stock-resume-attente="" style={{ minHeight: 'calc(3 * 1.45em)' }}>{tr('stock.jeLisAnnonces')}</div>}
         {/* (11 nov., états vides) Aucun compte Vinted relié (liste LUE et vide) : le geste qui remplit le Stock. */}
-        {comptesLus && Array.isArray(accounts) && accounts.length === 0 && lecture !== undefined && <div data-stock-sans-compte="" style={{ marginTop: 10 }}>
+        {comptesLus && Array.isArray(accounts) && accounts.length === 0 && lecture !== undefined && !(sitesStock && !sitesStock.includes('vinted')) && <div data-stock-sans-compte="" style={{ marginTop: 10 }}>
           <Bouton variante="primaire" icone="link" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }}>{tr('commun.relierCompte')}</Bouton>
         </div>}
         {lecture && !aa.su && <div className="vrm-s2d-resume-l" data-stock-passu="">{tr('stock.annoncesLues')}{manqueTxt ? ` (${manqueTxt})` : ''}{tr('stock.rienPerduOuvre')} {NAV.dans}.</div>}

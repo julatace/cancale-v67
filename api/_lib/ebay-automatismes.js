@@ -48,11 +48,14 @@ import { seuilMiniEbay, jugerSeuil, seuilsARetirer } from '../../src/ebay/automa
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
+import { etapeVintedVersEbay, lectureVinted } from './ebay-vinted-auto.js';   // (9 déc., lot vinted-vers-ebay) E8
+import { vveNormal } from '../../src/ebay/vintedVersEbay.js';
+import { randomUUID } from 'node:crypto';
 
 export const ID_AUTO = 'ebay_tokens_automatismes';
 export const JOURNAL_OFFRES = 'ebay_offres_envoyees';
 export const GESTES_PASSAGE = 12;                 // tous moteurs confondus, par compte et par passage
-export const GESTES_MOTEUR = { baisse: 6, offres: 6, paliers: 8, seuil: 8 };
+export const GESTES_MOTEUR = { baisse: 6, offres: 6, paliers: 8, seuil: 8, vinted: 3 };
 export const TEMPS_COMPTE_MS = 45000;
 const DELAI_LECTURE_MS = 10000, DELAI_ECRITURE_MS = 25000;
 const SAUTE_REDIT_MS = 24 * 3600000;              // un même « sauté » n'est redit qu'une fois par jour
@@ -178,7 +181,7 @@ export function etatNormal(d) {
   for (const [ref, c] of Object.entries(obj(x.comptes) || {})) {
     const b = obj(c) || {};
     comptes[ref] = { reglages: reglagesCompte(b.reglages), baisses: { ...(obj(b.baisses) || {}) }, offres: { ...(obj(b.offres) || {}) }, vusEligibles: { ...(obj(b.vusEligibles) || {}) },
-      paliers: { ...(obj(b.paliers) || {}) }, relances: { ...(obj(b.relances) || {}) }, seuils: { ...(obj(b.seuils) || {}) }, sautes: { ...(obj(b.sautes) || {}) }, dernier: obj(b.dernier) || null };
+      paliers: { ...(obj(b.paliers) || {}) }, relances: { ...(obj(b.relances) || {}) }, seuils: { ...(obj(b.seuils) || {}) }, sautes: { ...(obj(b.sautes) || {}) }, vve: vveNormal(b.vve), dernier: obj(b.dernier) || null };
   }
   return { v: 1, actif: Object.values(comptes).some(aTravail), comptes, journal: (Array.isArray(x.journal) ? x.journal : []).filter((e) => obj(e)).slice(0, JOURNAL_MAX), ...(x.rev != null ? { rev: x.rev } : {}) };
 }
@@ -203,7 +206,7 @@ export function surCompte(ref, f) {
 export async function passageCompte(k) {
   const t = k.maintenant;
   const R = reglagesCompte(k.reglages);
-  const bilan = { lu: false, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, incertains: 0, refus: 0, raison: null, scope: false };
+  const bilan = { lu: false, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, incertains: 0, refus: 0, raison: null, scope: false };
   if (!aTravail({ reglages: R, seuils: k.etat && k.etat.seuils })) { bilan.raison = 'eteint'; return bilan; }
   const pd = planchersDit(k.planchers, t);
   const tropTard = () => (k.horloge ? k.horloge() : Date.now()) > k.finA;
@@ -213,7 +216,7 @@ export async function passageCompte(k) {
   // Ce qui a été SAUTÉ (et pourquoi) : gardé en mémoire, rangé en UNE écriture à la fin du passage ; une même raison
   // pour une même annonce n'est redite qu'une fois par jour (au plus `SAUTES_MAX` lignes par passage).
   const sautes = [];
-  const saute = async (moteur, id, num, raison) => { if (sautes.length < SAUTES_MAX) sautes.push({ moteur, id, num, raison }); };
+  const saute = async (moteur, id, num, raison, plus) => { if (sautes.length < SAUTES_MAX) sautes.push({ moteur, id, num, raison, plancherC: plus && Number.isInteger(plus.plancherC) ? plus.plancherC : undefined }); };
   const fin = async (moteur, id, num, etat, raison, plus) => { if (etat === 'incertain') bilan.incertains++; if (etat === 'refuse') bilan.refus++; if (etat === 'fait') { bilan[moteur]++; } bilan.gestes++; };
   const peut = (moteur) => !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE && (GESTES_MOTEUR[moteur] == null || bilan[moteur] + (bilan['_' + moteur] || 0) < GESTES_MOTEUR[moteur]);
   const tente = (moteur) => { bilan['_' + moteur] = (bilan['_' + moteur] || 0) + 1; };
@@ -493,13 +496,15 @@ export async function passageCompte(k) {
     const perdues = Object.keys(seuilsAvant).filter((id) => !vus.has(id) && !parId.has(id) && obj(seuilsAvant[id]) && seuilsAvant[id].etat !== 'en-cours');
     if (activesCompletes && perdues.length && !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE) await noter((c) => { for (const id of perdues) delete c.seuils[id]; });
   }
+  // 7. E8 (9 déc., lot vinted-vers-ebay) — CHAQUE NOUVELLE ANNONCE VINTED PUBLIÉE AUSSI SUR eBAY (api/_lib/ebay-vinted-auto.js).
+  if (R.vinted.actif && !arret && !tropTard()) await etapeVintedVersEbay(k, { R, t, noter, saute, fin, peut, tente, bilan });
   for (const m of ['baisse', 'offres', 'paliers']) delete bilan['_' + m];
-  delete bilan._seuil;
+  delete bilan._seuil; delete bilan._vinted;
   if (sautes.length && !arret) {
     await noter((c, j) => {
       let n = 0;
       for (const s of Object.keys(c.sautes)) if (!(Number(c.sautes[s]) > t - 7 * 864e5)) delete c.sautes[s];
-      for (const x of sautes) { const cle = x.moteur + '|' + x.id + '|' + x.raison; if (Number(c.sautes[cle]) > t - SAUTE_REDIT_MS) continue; c.sautes[cle] = t; n++; j({ at: t, moteur: x.moteur, itemId: x.id, num: x.num, etat: 'saute', raison: x.raison }); }
+      for (const x of sautes) { const cle = x.moteur + '|' + x.id + '|' + x.raison; if (Number(c.sautes[cle]) > t - SAUTE_REDIT_MS) continue; c.sautes[cle] = t; n++; j({ at: t, moteur: x.moteur, itemId: x.id, num: x.num, etat: 'saute', raison: x.raison, ...(x.plancherC !== undefined ? { plancherC: x.plancherC } : {}) }); }
       return n ? undefined : false;
     });
     bilan.sautes = sautes.length;
@@ -565,6 +570,9 @@ async function passerUnCompteBrut(deps) {
     // (4 déc.) E4 : la paire déjà sur eBay, TOUS ses comptes (sans registre lisible ⇒ pas su ⇒ aucune remise en vente).
     // (4 déc., R7 bug 3) Les ventes apprises par e-mail (api/_lib/ventes-serveur.js) : `undefined` pas su.
     lireVentesServeur: async () => { try { return await lireDonnee(ID_VENTES_SERVEUR, owner); } catch (_) { return undefined; } },
+    // (9 déc., E8) Les annonces Vinted de CE vendeur (dressings, fiches) et l'état du moteur sur ses AUTRES comptes eBay.
+    lireVinted: reglagesCompte(c.reglages).vinted.actif && typeof deps.lireProjection === 'function' ? () => lectureVinted((ch) => deps.lireProjection(owner, ch), maintenant) : undefined,
+    vvesAutres: Object.entries(etat.comptes).filter(([r]) => r !== ref).map(([, x]) => x.vve), compte, uuid: () => randomUUID().replace(/-/g, ''),
     presenceEbay: typeof deps.lireComptes === 'function' && typeof deps.comptesActifs === 'function' ? async () => {
       const reg = await deps.lireComptes(owner);
       if (reg === undefined) return undefined;
@@ -577,7 +585,7 @@ async function passerUnCompteBrut(deps) {
 
 // ── LE PASSAGE HORAIRE (api/ship-reminders.js?moment=ebayauto) ──────────────
 // Seules les lignes dont un moteur est allumé (`data->>actif=eq.true`). La réponse ne porte que des NOMBRES.
-export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, acces = async () => true,
+export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, lireProjection, acces = async () => true,
   fetcher = (...a) => globalThis.fetch(...a), maintenant = Date.now(), budgetMs = 100000, exclus = [], horloge = () => Date.now() } = {}) {
   const debut = horloge();
   const rows = await lire(`app_data?id=eq.${ID_AUTO}&data->>actif=eq.true&select=owner`);
@@ -585,7 +593,7 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
   // (5 déc., chantier « milliers de vendeurs ») L'ordre TOURNE à chaque passage : jamais les mêmes vendeurs
   // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
   const vendeurs = ordreDuJour(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)), 'ebayauto|' + creneauPassage(maintenant, 3600000));
-  const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, incertains: 0, refus: 0, echecs: 0, budgetAtteint: false };
+  const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, vinted: 0, incertains: 0, refus: 0, echecs: 0, budgetAtteint: false };
   for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
     if ((await acces(owner)) === false) continue;
@@ -594,10 +602,10 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
     b.traites++;
     for (const compte of comptesActifs(reg)) {
       if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
-      const r = await passerUnCompte({ owner, compte, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, fetcher, maintenant, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_COMPTE_MS) });
+      const r = await passerUnCompte({ owner, compte, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, lireProjection, fetcher, maintenant, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_COMPTE_MS) });
       if (r.raison === 'eteint') continue;
       b.comptes++;
-      for (const n of ['gestes', 'baisse', 'offres', 'paliers', 'relance', 'seuil', 'incertains', 'refus']) b[n] += Number(r[n]) || 0;
+      for (const n of ['gestes', 'baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted', 'incertains', 'refus']) b[n] += Number(r[n]) || 0;
       if (r.raison && !['eteint'].includes(r.raison) && !r.lu) b.echecs++;
     }
   }
@@ -652,14 +660,18 @@ export function creerAutomatismesEbay(d) {
     const apres = avecReglages(avant, b.reglages);
     const neufs = allumes(avant, apres);
     if (neufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour allumer cet automatisme — rien n\'a changé.', { allumes: neufs });
-    const w = await d.modifierDonnee(ID_AUTO, ctx.owner, surCompte(ref, (c, j) => { c.reglages = apres; j({ at: Date.now(), moteur: 'reglage', etat: 'fait', allumes: neufs, eteints: allumes(apres, avant) }); }));
+    // (9 déc., E8) Allumé : l'heure de l'allumage est posée ICI (seules les annonces Vinted mises en ligne après comptent)
+    // et la photographie des annonces déjà là est refaite au prochain passage. Ce qui a déjà été tenté reste noté.
+    const allumeVinted = neufs.includes('vinted');
+    if (allumeVinted) apres.vinted = { ...apres.vinted, depuis: Date.now() };
+    const w = await d.modifierDonnee(ID_AUTO, ctx.owner, surCompte(ref, (c, j) => { c.reglages = apres; if (allumeVinted) c.vve = { ...vveNormal(c.vve), base: null }; j({ at: Date.now(), moteur: 'reglage', etat: 'fait', allumes: neufs, eteints: allumes(apres, avant) }); }));
     if (w !== true) return refus(503, 'note', 'Je n\'ai pas pu ranger ce réglage — rien n\'a changé. Réessaie dans un moment.');
     return { status: 200, body: { ok: true, reglages: apres, allumes: neufs } };
   }
 
   // LANCER MAINTENANT : le même passage que l'heure, sur SON clic, pour CE compte.
   async function lancer(b, ctx) {
-    const r = await passerUnCompte({ owner: ctx.owner, compte: ctx.compte, suffixe: ctx.compte.suffixe || '', lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, lireReglageVendeur: d.lireReglageVendeur, accessToken: d.accessToken, lireComptes: d.lireComptes, comptesActifs: d.comptesActifs, fetcher: d.fetcher, maintenant: Date.now(), finA: Date.now() + 40000 });
+    const r = await passerUnCompte({ owner: ctx.owner, compte: ctx.compte, suffixe: ctx.compte.suffixe || '', lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, lireReglageVendeur: d.lireReglageVendeur, accessToken: d.accessToken, lireComptes: d.lireComptes, comptesActifs: d.comptesActifs, lireProjection: d.lireProjection, fetcher: d.fetcher, maintenant: Date.now(), finA: Date.now() + 40000 });
     return { status: 200, body: { ok: true, bilan: r } };
   }
 

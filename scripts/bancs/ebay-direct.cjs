@@ -21,7 +21,7 @@ const auj = new Date();
 const CLE2 = 'abcdefabcdef0123';
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 const DERNIERS = [
-  { sorte: 'vente', id: '12-34567-89012', titre: 'Nike Dunk Low panda taille 42', eur: 95, at: Date.now() - 5 * 60000 },
+  { sorte: 'vente', id: '12-34567-89012', titre: 'Nike Dunk Low panda taille 42', eur: 95, at: Date.now() - 5 * 60000, retrait: { masquer: 1, retirer: 1 } },
   { sorte: 'offre', id: '5012345678', titre: 'Salomon XT-6 noir taille 41', eur: 70, at: Date.now() - 40 * 60000 },
   { sorte: 'message', id: '2100000001', titre: 'Asics Gel 1130 argent taille 39', eur: null, at: Date.now() - 90 * 60000 },
 ];
@@ -94,6 +94,7 @@ const lire = (pg) => pg.evaluate(() => ({
   groupes: [...document.querySelectorAll('[data-edirect]')].map((e) => ({ etat: e.getAttribute('data-edirect'), compte: e.getAttribute('data-edirect-compte'),
     inter: (e.querySelector('[data-edirect-interrupteur]') || { getAttribute: () => null }).getAttribute('data-edirect-interrupteur'),
     evenements: [...e.querySelectorAll('[data-edirect-evenement]')].map((x) => x.getAttribute('data-edirect-evenement')),
+    retrait: (e.querySelector('[data-edirect-evenement="vente"]') || { getAttribute: () => null }).getAttribute('data-edirect-retrait'),
     recu: (e.querySelector('[data-edirect-recu]') || { getAttribute: () => null }).getAttribute('data-edirect-recu'),
     reessayer: !!e.querySelector('[data-edirect-reessayer]') })),
   confirmation: !!document.querySelector('.vrm-confirmation'),
@@ -128,6 +129,7 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       dit(!s.confirmation, nom + ' : aucune feuille de confirmation (rien ne se vend)');
       dit(s.groupes[0].etat === 'actif' && s.groupes[0].inter === '1' && s.groupes[0].recu === '1' && JSON.stringify(s.groupes[0].evenements) === '["vente","offre","message"]', nom + ' : relu ⇒ allumé, dernière nouvelle et les 3 nouvelles listées', JSON.stringify(s.groupes[0]));
       dit(envois.filter((x) => x.action === 'directlire').length >= 2, nom + ' : l\'état est RELU après le geste');
+      dit(s.groupes[0].retrait === '2', nom + ' : la vente dit ce qu\'elle a fait partir (masquée sur Vinted, retirée de Leboncoin)', String(s.groupes[0].retrait));
       await pg.locator('[data-edirect]').first().scrollIntoViewIfNeeded();
       await pg.screenshot({ path: path.join(CAPT, nom + '-actif.png') });
       await pg.screenshot({ path: path.join(CAPT, nom + '-page.png'), fullPage: true });
@@ -139,12 +141,12 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
   const vp = { width: 390, height: 844 };
   await essaie('indispo', async () => {
     const { ctx, pg, envois } = await ouvrir(b, vp, false, { pret: false, actif: false });
-    await attendre(pg, '[data-edirect="indispo"]');
-    await pg.click('[data-edirect] [data-edirect-rangee]', { force: true }).catch(() => {});
+    await pg.waitForSelector('[data-edirect="indispo"]', { state: 'attached', timeout: 20000 });
     await pg.waitForTimeout(700);
     const s = await lire(pg);
-    dit(s.groupes[0].etat === 'indispo' && s.groupes[0].inter === '0' && !envois.some((x) => x.action === 'directregler'), 'indispo : clé absente sur le serveur ⇒ dit, l\'interrupteur n\'envoie RIEN', JSON.stringify(envois));
-    await pg.locator('[data-edirect]').first().scrollIntoViewIfNeeded();
+    // (11 déc.) pas servi ⇒ AUCUN groupe, aucun interrupteur (il ne ferait rien) ; rien envoyé.
+    const vu = await pg.evaluate(() => [...document.querySelectorAll('[data-edirect-rangee], [data-edirect-interrupteur]')].filter((e) => e.getClientRects().length).length);
+    dit(s.groupes[0].etat === 'indispo' && s.groupes[0].inter === null && vu === 0 && !envois.some((x) => x.action === 'directregler'), 'indispo : clé absente sur le serveur ⇒ aucun groupe ni interrupteur, rien envoyé', JSON.stringify({ vu, envois }));
     await pg.screenshot({ path: path.join(CAPT, '390-indispo.png') });
     await ctx.close();
   });

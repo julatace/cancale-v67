@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le novità arrivano in alto', 'Toccala: si apre la sua schermata, la novità evidenziata.'],
     de: ['Neuigkeiten erscheinen oben', 'Antippen: der Bildschirm öffnet sich, das Neue umrandet.'],
   },
+  'ebay-relie-v4': {
+    en: ['eBay connected: readings and money in rows', 'An eBay sale seen just now is removed elsewhere.'],
+    es: ['eBay conectado: lecturas y dinero en filas', 'Una venta de eBay vista al instante se retira en otros sitios.'],
+    it: ['eBay collegato: letture e soldi in righe', 'Una vendita eBay vista subito viene ritirata altrove.'],
+    de: ['eBay verbunden: Abrufe und Geld in Zeilen', 'Ein gerade gesehener eBay-Verkauf wird anderswo entfernt.'],
+  },
   'tete-un-modele': {
     en: ['The bell next to the title, everywhere', 'No more empty strip at the top; Money has a single navigation.'],
     es: ['La campana junto al título, en todas partes', 'Sin franja vacía arriba; Dinero tiene una sola navegación.'],

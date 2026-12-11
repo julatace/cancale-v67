@@ -1,0 +1,25 @@
+// de · Modèles par site et fiche depuis la photo (9 déc., lot modeles-fiche-photo) — src/modelesSite.js, src/fichePhoto/.
+export default {
+  "mfs.porteeSite": "Standard auf {s}",
+  "mfs.defautSur": "Standard auf",
+  "mfs.defautResume": "Standard: {l}",
+  "mfs.pose": "{s}-Vorlage eingefügt.",
+  "mfs.poseManques": "{s}-Vorlage eingefügt · noch ausfüllen: {l}",
+  "fp.titre": "Aus einem Foto",
+  "fp.absente": "Browser-KI auf diesem Gerät nicht verfügbar.",
+  "fp.choisis": "Wähle ein Foto.",
+  "fp.photoN": "Foto {n}",
+  "fp.proposer": "Vorschlagen",
+  "fp.photoIlisible": "Foto unlesbar: wähle ein anderes.",
+  "fp.rien": "Nichts Sicheres auf diesem Foto.",
+  "fp.aucunePhoto": "Kein Foto für diesen Artikel.",
+  "fp.champ.marque": "Marke",
+  "fp.champ.type": "Art",
+  "fp.champ.couleur": "Farbe",
+  "fp.champ.titre": "Titel",
+  "fp.propose": "Vorgeschlagen",
+  "fp.valide": "Bestätigt",
+  "fp.valider": "Bestätigen",
+  "fp.validerChamp": "Bestätigen: {c}",
+  "fp.pourquoi": "Die KI deines Browsers sieht sich das Foto auf dem Gerät an: nichts wird gesendet, kein Schlüssel. Sie schlägt nur vor: jedes Feld wartet auf dein „Bestätigen“. Nie ein Preis, nie eine Größe, und der Artikel wird nie über Ähnlichkeit verknüpft."
+};
