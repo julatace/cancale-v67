@@ -21,3 +21,13 @@
 .eexp-prix { display: inline-flex; align-items: center; gap: 6px; }
 .eexp-champ { padding: 4px 16px 12px; }
 .eexp-champ .n-champ-saisie { width: 100%; box-sizing: border-box; }
+/* Le prix d'un mode : un chiffre posé sur la rangée, sans cadre ; le focus se voit par un trait dessous. */
+.eexp-prix .n-champ-saisie { border: 0; background: transparent; box-shadow: none; font-size: 17px; padding: 6px 0; }
+.eexp-prix .n-champ-saisie:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--n-encre); }
+/* « Enregistrer », « Créer », « Valider » ÉTEINTS se lisent éteints (contour, pas l'aplat plein) — même règle, même couche que
+   « Publier » (src/ebay-interface.css, lot ebay-publier) : le plein des feuilles (v4.css, vrm-v3, !important) vise `:not(:disabled)`. */
+@layer vrm-v3 {
+  :root:root:root body .n-feuille .n-bouton[data-n-variante="plein"][aria-disabled="true"]:is([data-eexp-enregistrer], [data-eexp-creer], [data-eexp-prix-ok]) {
+    background: transparent !important; color: var(--n-encre-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord-controle) !important;
+  }
+}

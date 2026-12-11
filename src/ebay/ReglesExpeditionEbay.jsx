@@ -122,7 +122,7 @@ function FeuillePrix({ s, prixC, offert, offertPermis, onFermer, onValider }) {
   return (
     <Feuille ouverte onFermer={onFermer} titre={nomMode(s)} attrs={{ 'data-eexp-prix-feuille': cle(s) }}
       pied={<Bouton variante="plein" large indisponible={!ok} onClick={() => onValider(o ? null : c, o)} attrs={{ 'data-eexp-prix-ok': '' }}>{tr('eexp.valider')}</Bouton>}>
-      <Groupe titre={tr('eexp.prixAcheteur')}>
+      <Groupe>
         {!o ? <Rangee titre={tr('eexp.prixAcheteur')} fin={<span className="eexp-prix">
           <input className="n-champ-saisie" inputMode="decimal" autoFocus maxLength={7} aria-label={tr('eexp.prixAcheteur')} value={t}
             onChange={(e) => setT(e.target.value.replace(/[^\d.,]/g, '').slice(0, 7))} style={{ width: 88, textAlign: 'right' }} data-eexp-prix={cle(s)}/> €</span>}/> : null}
