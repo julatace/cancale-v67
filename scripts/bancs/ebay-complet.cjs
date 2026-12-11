@@ -386,6 +386,8 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg2.locator(rang).filter({ visible: true }).first().click({ timeout: 10000 });
         // (11 déc., maquette v4 07) Au téléphone, la vente ouverte montre le prix de vente ; le détail d'avant (dont « Pour toi ») est
         // derrière « ⋯ » de la fiche, tel quel — comme un vendeur, on le touche.
+        // La fiche ou le détail d'avant, rendus (§6.5 : l'état réel, jamais un délai) — puis on juge lequel.
+        await pg2.waitForFunction(() => /Pour toi/.test(document.body.innerText) || [...document.querySelectorAll('[data-vn-v4-plus-fiche]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
         if (await pg2.locator('[data-vn-v4-plus-fiche]').filter({ visible: true }).count()) {
           const heros = await pg2.$eval('[data-vn-v4-prix]', (e) => e.getAttribute('data-vn-v4-prix')).catch(() => null);
           dit(/^100([,.]00)?\s?€?$/.test(String(heros || '').trim()), 'L. la vente ouverte (téléphone v4) dit le prix de vente (100 €, sans le port payé par l’acheteur)', heros);
