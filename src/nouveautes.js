@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., extension-oublies — report de #1666) docs/passation/2026-12-11-extension-oublies.md : la marque de la photo de l'e-mail relie la vente à son N°.
+  { id: 'vente-email-marque', date: '2026-12-11', titre: 'Vente par e-mail : le N° retrouvé', phrase: 'La photo marquée de l’e-mail relie la vente à son dossier.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.

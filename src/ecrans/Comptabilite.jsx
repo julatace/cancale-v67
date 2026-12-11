@@ -11590,6 +11590,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lk = b ? bordLinks[bordKey(b)] : null; if (lk && lk.numero) src.push({ source: 'lien', numero: lk.numero });
     const cap = labelsCaptes[tx]; const fi = cap && cap.item ? numeros[String(cap.item)] : null; if (fi && fi.numero != null) src.push({ source: 'annonce', numero: fi.numero });
     const re = resolvedEntry(o); if (re && re.numero != null) src.push({ source: 'annonce', numero: re.numero });
+    // (2 déc., vente-email-marque ; reporté le 11 déc.) La MARQUE de la photo de l'e-mail, lue par le serveur : une identité (un seul dossier).
+    if (o && o._numeroMarque) src.push({ source: 'marque', numero: o._numeroMarque });
     const ec = b ? numeroEcritDansArticle(b) : ''; if (ec && numeroEmailAdmis(b, numeros)) src.push({ source: 'ecrit', numero: ec });
     if (numeroEcritActif()) { const lec = lireNumeroEcrit({ titre: o.title || '' }); if (lec.etat === 'lu' && numeroReprenable(lec.cle) && (coupureNumerotation() == null || venteApresCoupure(o))) src.push({ source: 'ecrit', numero: lec.cle }); }
     return decisionNumeroVenteEmail(src);

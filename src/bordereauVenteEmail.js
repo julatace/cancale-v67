@@ -56,7 +56,7 @@ export function numeroEcritDansArticle(b) {
 
 // Les sources : [{ source, numero }] — source ∈ 'transaction' (posé à la main
 // sur la vente), 'lien' (« Relier »), 'annonce' (identité Vinted ou photo),
-// 'ecrit' (écrit par lui). Rend :
+// 'ecrit' (écrit par lui), 'marque' (la marque de la photo de l'e-mail, lue par le serveur — reportée le 11 déc.). Rend :
 //   { etat: 'sur', numero, source }          une seule clé, toutes d'accord ;
 //   { etat: 'sans', numero: '' }             aucune source ;
 //   { etat: 'contredit', numero: '', numeros } deux clés différentes : aucun N°.
