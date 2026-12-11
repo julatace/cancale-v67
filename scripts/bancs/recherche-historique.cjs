@@ -146,7 +146,10 @@ const ouvrirLoupe = async (pg) => {
   }
   throw new Error('la loupe ne s’ouvre pas');
 };
-const sansAnim = (pg) => pg.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' }).catch(() => {});
+// MUTATION=colonne | pastille : remet le défaut d'avant (preuve que H2 / S1d savent rougir), sur le build courant.
+const MUTATIONS = { colonne: ':root:root body .n-v4a-g{grid-template-columns:none!important}',
+  pastille: ':root:root[data-serie-ouverte] body .n-v4-pastille{bottom:24px!important}' };
+const sansAnim = (pg) => pg.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' + (MUTATIONS[process.env.MUTATION] || '') }).catch(() => {});
 const MODES = [
   { nom: '1512 clair', vp: { width: 1512, height: 950 }, sombre: false },
   { nom: '1512 sombre', vp: { width: 1512, height: 950 }, sombre: true },
