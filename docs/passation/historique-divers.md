@@ -3183,3 +3183,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **11 déc. · eBay Publier** : livraison choisie (gérée, ou SES règles lues, jamais choisies par VRM), récap avant « Publier », auto relue chez eBay, série. `2026-12-11-ebay-publier.md`. Geste : décisions en fin de passation.
 - **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
 - **11 déc. · eBay après la vente (ebay-apres-vente)** : Ce matin dit « À répondre sur eBay » (date LUE) et « Vendues ailleurs, encore sur eBay » ; argent par vente. `2026-12-11-ebay-apres-vente.md`. Geste : aucun.
+### Ligne de §9 déplacée le 11 déc. (accueil-vendeurs, pour rester sous 60 Ko)
+- **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
+- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.

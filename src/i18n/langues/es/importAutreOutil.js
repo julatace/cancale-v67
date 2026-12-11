@@ -12,4 +12,15 @@ export default {
   "imps.neufs": {"one": "{n} con un N° nuevo", "other": "{n} con un N° nuevo"},
   "imps.neufsToast1": "N°{n}: anótalo en tu artículo",
   "imps.neufsToast": "N°{de} a {a}: anótalos en tus artículos",
+  // (11 déc., accueil-vendeurs)
+  "imps.colle.ouvrir": "Pegar desde mi hoja de cálculo",
+  "imps.colle.lib": "Pega tus filas, con los títulos de columna",
+  "imps.colle.exemple": "N.º\tTítulo\tMarca\tTalla\tPrecio de compra\n12\tAir Max 90\tNike\t42\t35",
+  "imps.colle.lire": "Ver la vista previa",
+  "imps.colle.vide": "Hacen falta la fila de títulos y al menos una fila.",
+  "imps.colle.nom": "Filas pegadas",
+  "imps.fait": {"one": "{n} fila importada", "other": "{n} filas importadas"},
+  "imps.fait.annuler": "Deshacer",
+  "imps.fait.retirer": {"one": "Quitar {n} fila", "other": "Quitar las {n} filas"},
+  "imps.photos": "Fotos: las del anuncio, una vez vinculado.",
 };

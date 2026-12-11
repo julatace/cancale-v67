@@ -44,3 +44,16 @@
 .vrm-imps-pied { display: flex; flex-direction: column; gap: 8px; }
 .vrm-imps-bloc { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .vrm-imps-h { margin: 0; font-size: 13px; font-weight: 600; text-transform: none; color: var(--vrm-muted, #6E6E73); }
+
+/* (11 déc., accueil-vendeurs) Coller depuis son tableur ; « Annuler » juste après un import. Jetons seulement. */
+.vrm-imps-colle { display: flex; flex-direction: column; gap: 8px; }
+.vrm-imps-colle-lib { font-size: 13px; font-weight: 600; color: var(--vrm-muted, #6E6E73); }
+.vrm-imps-colle-zone {
+  width: 100%; box-sizing: border-box; min-height: 132px; resize: vertical; border: 0; border-radius: 12px; padding: 10px 12px;
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--vrm-ink, #1D1D1F);
+  background: var(--vrm-surface, #fff); box-shadow: 0 0 0 .5px var(--vrm-line, rgba(60,60,67,.18));
+}
+.vrm-imps-colle-zone:focus-visible { outline: 2px solid var(--vrm-ink, #1D1D1F); outline-offset: 2px; }
+.vrm-imps-fait { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 56px; padding: 8px 8px 8px 14px; border-radius: 12px; box-sizing: border-box;
+  background: var(--vrm-surface, #fff); box-shadow: 0 0 0 .5px var(--vrm-line, rgba(60,60,67,.18)); }
+.vrm-imps-fait-texte { font-size: 15px; font-weight: 600; color: var(--vrm-ink, #1D1D1F); }

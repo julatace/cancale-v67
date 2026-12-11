@@ -130,4 +130,16 @@ export default {
   "dm.comptes.phraseEbay": "eBay se relie par sa propre page de connexion : aucune extension, aucun mot de passe donné à VRM.",
   "dm.sommaire.comptesEbay": "Par la connexion officielle d’eBay",
   "dm.comptes.relierEbay": "Relier mon compte eBay",
+  // (11 déc., accueil-vendeurs)
+  "dm.reglage.desc.court": "Le parcours de 2 minutes",
+  "dm.reglage.ou.pas": "Pas commencé",
+  "dm.reglage.ou.etape": "À reprendre : {etape}",
+  "dm.reglage.ou.ecarte": "Mis de côté : {etape}",
+  "dm.reglage.ou.fini": "Terminé",
+  "dm.sans.groupe": "Sans l’extension, déjà",
+  "dm.sans.ebay": "eBay",
+  "dm.sans.ebaySous": "Par la connexion officielle d’eBay",
+  "dm.sans.importer": "Importer mon stock",
+  "dm.sans.importerSous": "Un tableur ou un copier-coller",
+  "dm.premiere.groupe": "Ta première donnée",
 };

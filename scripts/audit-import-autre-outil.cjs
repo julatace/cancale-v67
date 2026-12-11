@@ -47,16 +47,23 @@ if (process.argv.includes('--prouve')) {
     ['annuler retire un coût corrigé à la main', 'src/importStock.js', 'if (nCouts[n] === p) { delete nCouts[n]; coutsRetires++; }', 'if (n in nCouts) { delete nCouts[n]; coutsRetires++; }'],
     ['annuler retire un autre import', 'src/importStock.js', 'const garde = (x) => !(x && (x.importId === imp.id || ids.has(x.id)));', 'const garde = (x) => !(x && x.source === SOURCE_IMPORT);'],
     ['proposition d’une autre marque', 'src/importStock.js', 'if (bi && ba && bi !== ba) continue;', ''],
-    ['l’écriture ne relit plus les N° servis', 'src/App.jsx', 'const pris2 = w.items.filter((x) => pris.has(cleNum(x.numero)));', 'const pris2 = [];'],
+    ['l’écriture ne relit plus les N° servis', 'src/ecrans/ReglagesPanneaux.jsx', 'const pris2 = w.items.filter((x) => pris.has(cleNum(x.numero)));', 'const pris2 = [];'],
     ['l’aperçu d’un bloc (sans tranches)', 'src/importStock.js', 'export const TRANCHE = 250;', 'export const TRANCHE = 100000;'],
     // (1er déc., lot import-autre-outil-2) l'identité de l'annonce, les N° neufs
     ['annonce déjà dans VRM importée', 'src/importStock.js', "if (deja) return { ...L, etat: 'double'", "if (false) return { ...L, etat: 'double'"],
     ['même annonce deux fois dans le fichier', 'src/importStock.js', "for (const k of ids) if (idsFichier.has(k)) return", "for (const k of ids) if (false) return"],
     ['identité par le titre', 'src/importStock.js', "const ids = identitesLigne({ annonce, lien });", "const ids = [...identitesLigne({ annonce, lien }), ...(titre ? ['titre:' + titre.toLowerCase()] : [])];"],
     ['« id » seul lu comme identifiant d’annonce', 'src/importStock.js', "['annonce', /^(id annonce|", "['annonce', /^(id|id annonce|"],
-    ['N° neuf qui part d’un trou', 'src/App.jsx', 'const departNeuf = (pris) => {', 'const departNeuf = (pris) => 1 || {'],
+    ['N° neuf qui part d’un trou', 'src/ecrans/ReglagesPanneaux.jsx', 'const departNeuf = (pris) => {', 'const departNeuf = (pris) => 1 || {'],
     ['N° neufs avec un trou', 'src/importStock.js', 'neufs.push(rec.numero); suivant += 1;', 'neufs.push(rec.numero); suivant += 2;'],
     ['ligne sans N° qui part sans N° neuf', 'src/importStock.js', '    if (l.neuf && suivant == null) continue;\n', ''],
+    // (11 déc., accueil-vendeurs)
+    ['import écrit sans son clic (dès l’aperçu)', 'src/composants/ImportStock.jsx', 'fini = true; setCalcul(null); setLignes(out);', 'fini = true; setCalcul(null); setLignes(out); outils.ecrire(mode, ecritures(mode, out, {}));'],
+    ['le collé écrit tout de suite', 'src/composants/ImportStock.jsx', "setFichier({ nom: tr('imps.colle.nom'), rows }); setColle(null);", "setFichier({ nom: tr('imps.colle.nom'), rows }); setColle(null); outils.ecrire(mode, { items: rows });"],
+    ['« Importer » lancé dès que l’aperçu est prêt', 'src/composants/ImportStock.jsx', 'const res = resume(lignes || []);', 'const res = resume(lignes || []); React.useEffect(() => { if (lignes) importer(); });'],
+    ['Annuler juste après en un seul toucher', 'src/composants/ImportStock.jsx', 'onClick={() => setAAnnuler(dernier.id)}', 'onClick={() => annuler(imports.find((x) => x.id === dernier.id))}'],
+    ['un N° neuf égal à un N° du fichier (deux articles sous un N°)', 'src/importStock.js', 'if (/^\\d+$/.test(n) && Number(n) >= suivant) suivant = Number(n) + 1;', ''],
+    ['le reçu écrase un prix importé', 'src/prixAchatRecu.js', "ops.push({ k: 'vinted_buyprice_by_num', type: 'cleSiVide',", "ops.push({ k: 'vinted_buyprice_by_num', type: 'cle',"],
     ['le lien Vinted lu comme une adresse', 'src/importStock.js', "if (/(^|\\.)vinted\\.[a-z.]+$/.test(h) && (m = /\\/items\\/(\\d{5,})/.exec(p))) return", "if (false) return"],
   ];
   let rouges = 0;
@@ -363,6 +370,44 @@ async function reglesApp() {
     dit(/importees/.test(srv), 'la copie serveur des règles (refabriquée) les connaît');
     // (15 nov., extension 5.390) Plus de geste de datation à l'écran : la raison reste publiée (mesure), la ligne discrète la compte.
     dit(/importee: \{\}/.test(lire('src/versementRaisons.js')) && !/data-adater-raison/.test(compta), 'les ventes importées sans versement : raison publiée, aucun geste à l’écran (5.390)');
+  });
+
+  // ── C (11 déc., accueil-vendeurs) ──────────────────────────────────────────
+  console.log('\n── C. coller depuis son tableur ; rien sans SON clic ; Annuler juste après');
+  await essaie('C', async () => {
+    // Un copier-coller d'Excel / Numbers / Google Sheets : des tabulations, un N° déjà servi, un N° vide.
+    const colle = 'N°\tTitre\tMarque\tTaille\tPrix d’achat\tLieu\n12\tAir Max 90\tNike\t42\t35\tÉtagère A\n7\tSamba OG\tAdidas\t41\t28\tÉtagère B\n\tDunk Low\tNike\t43\t40\t\n';
+    const rows = A.lireCsv(colle);
+    dit(rows.length === 4 && rows[1].length === 6 && rows[1][5] === 'Étagère A', 'le collé (tabulations) se lit comme un fichier', rows);
+    const cols = M.reconnaitreColonnes('stock', rows[0]);
+    dit(cols.join() === 'numero,titre,marque,taille,prix,emplacement', 'colonnes reliées : N°, titre, marque, taille, prix d’achat, lieu', cols);
+    const pris = new Map([['7', 'fiche']]);
+    const out = await M.apercuParTranches('stock', { rows, colonnes: cols, numeroDe: (v) => v, numeroPris: (n) => pris.get(String(n)) || '', identitesPrises: new Map(), numerosNeufs: true, depart: 13 }, { attendre: () => Promise.resolve() });
+    const par = Object.fromEntries(out.map((l) => [l.n, l]));
+    dit(out.length === 3 && out.filter((l) => l.etat === 'conflit').length === 1 && out.find((l) => l.etat === 'conflit').numero === '7', 'un N° déjà servi (7) : CONFLIT, jamais écrasé', out.map((l) => [l.etat, l.numero]));
+    let k = 0;
+    const w = M.ecritures('stock', out, { nouvelId: () => 'si_' + (++k), importId: 'imp_c', nom: 'Lignes collées', coutExiste: () => false, depart: 13 });
+    dit(out.some((l) => l.neuf) && Array.isArray(w.neufs) && w.neufs.join() === '13' && w.items.length === 2 && !w.items.some((x) => x.numero === '7'), 'au clic : la ligne sans N° reçoit le N° NEUF 13 (au-dessus du plus haut, jamais un trou) ; le 7 en conflit n’est pas écrit', { neufs: w.neufs, n: w.items.map((x) => x.numero) });
+    // Un N° du fichier AU-DESSUS du départ et une ligne sans N° : le neuf passe au-dessus des deux, jamais deux fois le même.
+    const rows2 = A.lireCsv('N°\tTitre\n13\tAir Max\n\tSamba\n');
+    const out2 = await M.apercuParTranches('stock', { rows: rows2, colonnes: M.reconnaitreColonnes('stock', rows2[0]), numeroDe: (v) => v, numeroPris: () => '', identitesPrises: new Map(), numerosNeufs: true, depart: 13 }, { attendre: () => Promise.resolve() });
+    const w2 = M.ecritures('stock', out2, { nouvelId: () => 'si_' + (++k), importId: 'imp_c2', depart: 13 });
+    const n2 = w2.items.map((x) => x.numero);
+    dit(n2.length === 2 && new Set(n2).size === 2 && w2.neufs.join() === '14', 'N°13 dans le fichier + une ligne sans N° (départ 13) : le neuf est 14, jamais deux articles N°13', n2);
+    void par;
+    // L'écran : rien n'est écrit sans SON clic.
+    const ui = lire('src/composants/ImportStock.jsx').replace(/\/\/[^\n]*/g, '');
+    const nEcrire = (ui.match(/outils\.ecrire\(/g) || []).length;
+    const imp0 = ui.indexOf('const importer = async'), imp1 = ui.indexOf('const annuler = async');
+    dit(nEcrire === 1 && ui.indexOf('outils.ecrire(') > imp0 && ui.indexOf('outils.ecrire(') < imp1, 'une seule écriture, dans « Importer » (rien d’écrit par l’aperçu ni par le collé)', nEcrire);
+    const usages = (ui.match(/\{importer\}|importer\(\)/g) || []).length;
+    dit(usages === 1 && /onClick=\{importer\}[^>]*data-imps-importer/.test(ui), '« Importer » ne part que de SON bouton', usages);
+    const lc = ui.slice(ui.indexOf('const lireColle = '), ui.indexOf('const changerMode = '));
+    dit(lc.length > 0 && !/ecrire|annuler\(/.test(lc) && /setFichier\(/.test(lc), 'coller ouvre l’aperçu, n’écrit rien');
+    dit(/setAAnnuler\(dernier\.id\)/.test(ui) && /aAnnuler === dernier\.id[\s\S]{0,80}annuler\(imports\.find/.test(ui), 'Annuler juste après : en bloc, en deux touchers (le même retrait que « Tes imports »)');
+    // Un prix d'achat importé est une SAISIE : le reçu ne le remplace jamais (`cleSiVide`).
+    const recu = lire('src/prixAchatRecu.js');
+    dit(/k: 'vinted_buyprice_by_num', type: 'cleSiVide'/.test(recu) && !/k: 'vinted_buyprice_by_num', type: '(?!cleSiVide)/.test(recu), 'un prix d’achat importé n’est jamais écrasé par le reçu (cleSiVide)');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);
