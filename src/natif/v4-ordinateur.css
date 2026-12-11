@@ -146,6 +146,11 @@
 
   /* ── 6 · FENÊTRE ≤ 960 DE HAUT (1440 × 900, 1366 × 768, 1024 × 768) : marque + « Nouveau » + le rond « Réduire » (44) sur une ligne
      débordaient de 34 px — le rond était coupé par le bord de la colonne. Le « + » du bouton se retire (le mot reste), l'écart se serre. ── */
+  /* (11 déc., bugs-ordi) Fenêtre basse (≤ 820) à la souris : les entrées à 32 px (44 en v4) — à 1280 × 800 et 1000 × 650
+     « État des actions » et « Communauté » sortaient de la vue (banc coque-ordi O4). Au doigt, 44 reste et la liste défile. */
+  @media (max-height: 820px) and (pointer: fine) {
+    html:root body .n-laterale .n-laterale-entree { min-height: 32px !important; }
+  }
   @media (max-height: 960px) {
     html:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { column-gap: 6px !important; }
     html:root:root:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-plus.n-laterale-plus { flex: 0 1 auto !important; min-width: 0 !important; padding: 0 9px !important; }
