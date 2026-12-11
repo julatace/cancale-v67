@@ -16,3 +16,8 @@
 .eauto-champ input { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-separateur, rgba(127,127,127,.35)); padding: 0 12px; font: inherit; background: var(--n-fond-groupe, transparent); color: inherit; }
 .eauto-message { margin: 4px 16px; font-size: 15px; line-height: 1.4; }
 .eauto-pied-feuille { padding: 8px 16px 16px; display: grid; gap: 10px; }
+
+/* (11 déc., lot ebay-tout-dans-vrm) Ses livraisons : le prix d'un mode (champ + « € ») et le nom d'une nouvelle livraison, en entier. */
+.eexp-prix { display: inline-flex; align-items: center; gap: 6px; }
+.eexp-champ { padding: 4px 16px 12px; }
+.eexp-champ .n-champ-saisie { width: 100%; box-sizing: border-box; }

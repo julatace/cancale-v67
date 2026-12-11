@@ -1,105 +1,163 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  eBAY › RÉGLAGES DE VENTE : SES RÈGLES D'EXPÉDITION (11 déc. 2026, lot ebay-tout-dans-vrm)
+//  eBAY › RÉGLAGES DE VENTE : SES LIVRAISONS (règles d'expédition) — 11 déc. 2026, lot ebay-tout-dans-vrm
 // ════════════════════════════════════════════════════════════════════════════
-// Lire, modifier (nom, délai, prix de chaque service), créer une copie — sur SON toucher, confirmé, relu chez eBay
-// (serveur : api/_lib/ebay-expedition.js). La lecture est celle de la publication (src/ebay/livraisonEbay.js).
-// §2.8 : « offert » n'existe ici que si le serveur le permet pour CE compte (jamais sur celui du propriétaire), se
-// choisit service par service, et demande une SECONDE confirmation. Composants v4 standard, textes par tr() (eexp.*).
+// Julien (capture 390 « nulle ») : un vendeur veut dire « je propose ces livraisons à ce prix ». Donc :
+//   · la liste : « Livraison · {nom} », ses modes en clair (« Point relais Colissimo 5,50 € ») ; « + » = une nouvelle ;
+//   · la feuille : titre vu par l'acheteur, UNE rangée par mode (nom lisible, prix à droite, toucher ⇒ le prix),
+//     « Expédié sous » en choix 1/2/3 jours, une phrase (« L'acheteur paie le port. »), UN plein « Enregistrer »,
+//     éteint tant que rien n'a changé ;
+//   · « Nouvelle livraison » : un geste à part (son nom en clair, la livraison de départ).
+// Chaque écriture : SON toucher, confirmée, relue chez eBay (serveur : api/_lib/ebay-expedition.js). Lecture et noms
+// lisibles PARTAGÉS avec la publication (src/ebay/livraisonEbay.js : `lireExpeditions`, `serviceLisible`).
+// §2.8 : « offert » n'existe que si le serveur le permet pour CE compte (jamais celui du propriétaire), se choisit
+// mode par mode dans la feuille du prix, et demande une SECONDE confirmation. Textes : tr('eexp.*').
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useState } from 'react';
 import { tr, monnaie } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
-import { Groupe, Rangee, Bouton, Feuille } from '../natif/index.js';
+import { Groupe, Rangee, Bouton, Feuille, Segmente } from '../natif/index.js';
+import { serviceLisible } from './livraisonEbay.js';
 import { issueDe } from './GestesApresVenteEbay.jsx';
 
 const corps = (compte) => (compte && compte !== 'principal' ? { compte } : {});
 const cle = (s) => (s.international ? 'I:' : 'D:') + s.code;
-const prixTxt = (s) => (s.offert ? tr('eexp.offert') : s.prixC == null ? tr('eexp.calcule') : monnaie(s.prixC / 100, 'EUR'));
-const enCentimes = (t) => { const s = String(t || '').trim().replace(',', '.'); return /^\d{1,4}(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null; };
-const resume = (r) => [r.delai != null ? tr('eexp.delai', { n: r.delai }) : '', r.services.slice(0, 3).map((s) => `${s.nom} ${prixTxt(s)}`).join(' · ')].filter(Boolean).join(' · ');
+const eur = (c) => monnaie(c / 100, 'EUR');
+const enCentimes = (t) => { const s = String(t || '').trim().replace(',', '.'); return /^\d{1,4}(\.\d{1,2})?$/.test(s) && Number(s) > 0 ? Math.round(Number(s) * 100) : null; };
+// « Point relais Colissimo », « Colissimo à domicile », « Lettre suivie La Poste » ; l'étranger le dit.
+export function nomMode(s) {
+  const l = serviceLisible(s.code);
+  const base = l.mode ? tr('eexp.mode.' + l.mode, { t: l.transporteur }) : (l.transporteur || s.code);
+  return s.international ? tr('eexp.etranger', { n: base }) : base;
+}
+const prixMode = (s, offert, prixC) => (offert ? tr('eexp.offert') : prixC == null ? tr('eexp.calcule') : eur(prixC));
 const avantVu = (r) => ({ nom: r.nom, delai: r.delai, services: r.services.map((s) => ({ code: s.code, international: s.international, prixC: s.prixC, offert: s.offert })) });
+const JOURS = [1, 2, 3];
 
 export default function ReglesExpeditionEbay({ compte = 'principal', headers, confirm }) {
-  const [l, setL] = useState(undefined), [raison, setRaison] = useState(''), [offertPermis, setOffertPermis] = useState(false), [ouverte, setOuverte] = useState(null), [dit, setDit] = useState('');
+  const [l, setL] = useState(undefined), [raison, setRaison] = useState(''), [offertPermis, setOffertPermis] = useState(false);
+  const [ouverte, setOuverte] = useState(null), [nouvelle, setNouvelle] = useState(false), [dit, setDit] = useState('');
   const lire = async () => {
     setL(undefined);
     try { const j = await appelerEbay('expeditionlire', corps(compte), headers); setL(Array.isArray(j.regles) ? j.regles : null); setOffertPermis(j.offertPermis === true); setRaison(''); }
     catch (e) { setL(null); setRaison(issueDe(e)); }
   };
   useEffect(() => { lire(); }, [compte]);
+  const fait = async (texte) => { setOuverte(null); setNouvelle(false); setDit(texte); await lire(); };
   return (
     <>
-      <Groupe titre={tr('eexp.titre')} pied={dit || tr('eexp.pied')} action={<Bouton variante="texte" onClick={lire} chargement={l === undefined}>{tr('etv.actualiser')}</Bouton>}
+      <Groupe titre={tr('eexp.titre')} pied={dit || tr('eexp.pied')}
+        action={Array.isArray(l) && l.length ? <Bouton variante="texte" onClick={() => { setDit(''); setNouvelle(true); }} attrs={{ 'data-eexp-nouvelle': '' }}>{tr('eexp.plus')}</Bouton> : null}
         attrs={{ 'data-eexp': l === undefined ? 'en-cours' : l === null ? 'pas-su' : String(l.length) }}>
         {l === undefined && <Rangee titre={tr('etv.lecture')}/>}
-        {l === null && <Rangee titre={tr('eexp.passu')} sousTitre={raison} sousLignes={2}/>}
-        {Array.isArray(l) && !l.length && <Rangee titre={tr('eexp.aucune')} sousTitre={tr('eexp.aucuneSous')} sousLignes={2} attrs={{ 'data-eexp-aucune': '' }}/>}
-        {(l || []).map((r) => <Rangee key={r.id} titre={r.nom || r.id} sousTitre={resume(r)} sousLignes={2} fin="chevron" onClick={() => { setDit(''); setOuverte(r); }} attrs={{ 'data-eexp-regle': r.id, 'data-eexp-offert': r.portOffert ? '1' : '0' }}/>)}
+        {l === null && <Rangee titre={tr('eexp.passu')} sousTitre={raison} sousLignes={2} onClick={lire} fin="chevron"/>}
+        {Array.isArray(l) && !l.length && <Rangee titre={tr('eexp.aucune')} sousTitre={tr('eexp.aucuneSous')} attrs={{ 'data-eexp-aucune': '' }}/>}
+        {(l || []).map((r) => (
+          <Rangee key={r.id} titre={tr('eexp.livraison', { nom: r.nom || r.id })} lignes={2} sousLignes={2}
+            sousTitre={r.services.slice(0, 3).map((s) => `${nomMode(s)} ${prixMode(s, s.offert, s.prixC)}`).join(' · ')}
+            valeur={r.delai != null ? tr('eexp.jours', { n: r.delai }) : null} fin="chevron"
+            onClick={() => { setDit(''); setOuverte(r); }} attrs={{ 'data-eexp-regle': r.id, 'data-eexp-offert': r.portOffert ? '1' : '0' }}/>
+        ))}
       </Groupe>
-      {ouverte ? <FeuilleRegle regle={ouverte} compte={compte} headers={headers} confirm={confirm} offertPermis={offertPermis}
-        onFermer={() => setOuverte(null)} onFait={async (texte) => { setOuverte(null); setDit(texte); await lire(); }}/> : null}
+      {ouverte ? <FeuilleLivraison regle={ouverte} compte={compte} headers={headers} confirm={confirm} offertPermis={offertPermis} onFermer={() => setOuverte(null)} onFait={fait}/> : null}
+      {nouvelle && Array.isArray(l) && l.length ? <FeuilleNouvelle regles={l} compte={compte} headers={headers} confirm={confirm} onFermer={() => setNouvelle(false)} onFait={fait}/> : null}
     </>
   );
 }
 
-function FeuilleRegle({ regle, compte, headers, confirm, offertPermis, onFermer, onFait }) {
-  const [nom, setNom] = useState(regle.nom), [delai, setDelai] = useState(regle.delai == null ? '' : String(regle.delai));
-  const [prix, setPrix] = useState(() => Object.fromEntries(regle.services.map((s) => [cle(s), s.offert || s.prixC == null ? '' : (s.prixC / 100).toFixed(2).replace('.', ',')])));
+// ── UNE LIVRAISON : ses modes et leur prix, son délai ─────────────────────────────────────────────
+function FeuilleLivraison({ regle, compte, headers, confirm, offertPermis, onFermer, onFait }) {
+  const [delai, setDelai] = useState(regle.delai);
+  const [prix, setPrix] = useState(() => Object.fromEntries(regle.services.map((s) => [cle(s), s.offert ? null : s.prixC])));
   const [offert, setOffert] = useState(() => Object.fromEntries(regle.services.map((s) => [cle(s), !!s.offert])));
-  const [copie, setCopie] = useState(''), [envoi, setEnvoi] = useState(false), [erreur, setErreur] = useState('');
-  // Les changements, seulement ce qui diffère de la règle lue.
-  const changements = () => {
-    const c = { prix: {}, offert: {} };
-    if (nom.trim() !== regle.nom) c.nom = nom.trim();
-    const d = delai === '' ? null : Number(delai);
-    if (d !== regle.delai && d != null) c.delai = d;
-    for (const s of regle.services) {
-      const k = cle(s);
-      if (offert[k] && !s.offert) c.offert[k] = true;
-      else if (!offert[k] && s.prixC != null) { const v = enCentimes(prix[k]); if (v != null && (s.offert || v !== s.prixC)) c.prix[k] = v; }
-      else if (!offert[k] && s.offert) { const v = enCentimes(prix[k]); if (v != null) c.prix[k] = v; }
-    }
-    return c;
-  };
-  const envoyer = async (action) => {
-    const c = changements();
-    if (action === 'expeditioncreer') c.nom = copie.trim();
-    const offre = Object.values(c.offert).some(Boolean);
-    if (!c.nom && c.delai == null && !Object.keys(c.prix).length && !offre) { setErreur(tr('eexp.rien')); return; }
-    if (!(await confirm({ title: tr(action === 'expeditioncreer' ? 'eexp.c.creer' : 'eexp.c.modifier', { nom: c.nom || regle.nom }), desc: tr('eexp.c.desc'), ok: tr(action === 'expeditioncreer' ? 'eexp.creer' : 'eexp.enregistrer'), cancel: tr('etv.non') }))) return;
+  const [mode, setMode] = useState(null), [envoi, setEnvoi] = useState(false), [erreur, setErreur] = useState('');
+  // Les changements : seulement ce qui diffère de la livraison lue.
+  const ch = { prix: {}, offert: {} };
+  if (delai != null && delai !== regle.delai) ch.delai = delai;
+  for (const s of regle.services) {
+    const k = cle(s);
+    if (offert[k] && !s.offert) ch.offert[k] = true;
+    else if (!offert[k] && prix[k] != null && (s.offert || prix[k] !== s.prixC)) ch.prix[k] = prix[k];
+  }
+  const offre = Object.values(ch.offert).some(Boolean);
+  const rien = ch.delai == null && !Object.keys(ch.prix).length && !offre;
+  const jours = JOURS.includes(regle.delai) || regle.delai == null ? JOURS : [...JOURS, regle.delai].sort((a, b) => a - b);
+  const enregistrer = async () => {
+    if (rien) return;
+    if (!(await confirm({ title: tr('eexp.c.modifier', { nom: regle.nom }), desc: tr('eexp.c.desc'), ok: tr('eexp.enregistrer'), cancel: tr('etv.non') }))) return;
     if (offre && !(await confirm({ title: tr('eexp.c.offertTitre'), desc: tr('eexp.c.offertDesc'), ok: tr('eexp.c.offertOk'), cancel: tr('etv.non'), danger: true, irreversible: true }))) return;
     setEnvoi(true); setErreur('');
+    const action = 'expeditionmodifier';
     try {
-      const j = await appelerEbay(action, { ...corps(compte), ...(action === 'expeditioncreer' ? { depuisId: regle.id } : { politiqueId: regle.id }), avantVu: avantVu(regle), changements: c, confirme: true, ...(offre ? { offertConfirme: true } : {}) }, headers, { write: true });
-      onFait(j.fait ? tr(action === 'expeditioncreer' ? 'eexp.creee' : 'eexp.faite') : tr('etv.envoye'));
+      const j = await appelerEbay(action, { ...corps(compte), politiqueId: regle.id, avantVu: avantVu(regle), changements: ch, confirme: true, ...(offre ? { offertConfirme: true } : {}) }, headers, { write: true });
+      onFait(j.fait ? tr('eexp.faite') : tr('etv.envoye'));
     } catch (e) { setErreur(issueDe(e)); }
     finally { setEnvoi(false); }
   };
   return (
-    <Feuille ouverte onFermer={onFermer} titre={regle.nom || tr('eexp.titre')} detente="pleine" attrs={{ 'data-eexp-feuille': regle.id }}
-      pied={<Bouton variante="plein" large indisponible={envoi} onClick={() => envoyer('expeditionmodifier')} attrs={{ 'data-eexp-enregistrer': '' }}>{tr('eexp.enregistrer')}</Bouton>}>
-      <Groupe titre={tr('eexp.regle')}>
-        <Rangee titre={tr('eexp.nom')} fin={<input className="n-champ-saisie" maxLength={64} aria-label={tr('eexp.nom')} value={nom} onChange={(e) => setNom(e.target.value)} style={{ textAlign: 'right' }} data-eexp-nom=""/>}/>
-        <Rangee titre={tr('eexp.delaiTitre')} fin={<input className="n-champ-saisie" inputMode="numeric" maxLength={2} aria-label={tr('eexp.delaiTitre')} value={delai} onChange={(e) => setDelai(e.target.value.replace(/\D/g, '').slice(0, 2))} style={{ width: 56, textAlign: 'right' }} data-eexp-delai=""/>}/>
-      </Groupe>
-      <Groupe titre={tr('eexp.services')} pied={offertPermis ? tr('eexp.offertPied') : tr('eexp.jamaisOffert')}>
+    <Feuille ouverte onFermer={onFermer} titre={tr('eexp.livraison', { nom: regle.nom || regle.id })} detente="pleine" attrs={{ 'data-eexp-feuille': regle.id }}
+      pied={<Bouton variante="plein" large indisponible={rien || envoi} chargement={envoi} onClick={enregistrer} attrs={{ 'data-eexp-enregistrer': rien ? '0' : '1' }}>{tr('eexp.enregistrer')}</Bouton>}>
+      <Groupe titre={tr('eexp.modes')} pied={tr('eexp.acheteurPaie')}>
         {regle.services.map((s) => {
-          const k = cle(s);
-          return (
-            <Rangee key={k} titre={s.nom || s.code} sousTitre={[s.international ? tr('eexp.etranger') : '', s.relais ? tr('eexp.relais') : ''].filter(Boolean).join(' · ')}
-              attrs={{ 'data-eexp-service': k }}
-              fin={s.prixC == null && !s.offert ? <span>{tr('eexp.calcule')}</span> : offert[k] ? <span data-eexp-est-offert="">{tr('eexp.offert')}</span>
-                : <input className="n-champ-saisie" inputMode="decimal" maxLength={7} aria-label={tr('eexp.prixDe', { s: s.nom || s.code })} value={prix[k]} onChange={(e) => setPrix((p) => ({ ...p, [k]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 7) }))} style={{ width: 80, textAlign: 'right' }} data-eexp-prix={k}/>}
-              pied={offertPermis && s.prixC != null ? <Bouton variante="texte" onClick={() => setOffert((o) => ({ ...o, [k]: !o[k] }))} attrs={{ 'data-eexp-offrir': k }}>{offert[k] ? tr('eexp.payant') : tr('eexp.offrir')}</Bouton> : null}/>
-          );
+          const k = cle(s), modifiable = s.prixC != null || s.offert;
+          return <Rangee key={k} titre={nomMode(s)} valeur={prixMode(s, offert[k], prix[k])} valeurForte={!!ch.prix[k] || !!ch.offert[k]}
+            fin={modifiable ? 'chevron' : null} onClick={modifiable ? () => setMode(s) : null} attrs={{ 'data-eexp-service': k }}/>;
         })}
       </Groupe>
-      <Groupe titre={tr('eexp.copie')} pied={tr('eexp.copiePied')}>
-        {/* Le libellé AU-DESSUS du champ : à 390 px, un libellé à côté coupait « Nom de la copie ». */}
-        <Rangee titre={tr('eexp.copieNom')} pied={<span className="ss-ret-gestes">
-          <input className="n-champ-saisie" maxLength={64} aria-label={tr('eexp.copieNom')} value={copie} onChange={(e) => setCopie(e.target.value)} style={{ flex: '1 1 160px', minWidth: 0 }} data-eexp-copie-nom=""/>
-          <Bouton variante="teinte" indisponible={envoi || !copie.trim()} onClick={() => envoyer('expeditioncreer')} attrs={{ 'data-eexp-creer': '' }}>{tr('eexp.creer')}</Bouton>
-        </span>}/>
+      <Groupe>
+        <Rangee titre={tr('eexp.delaiTitre')} attrs={{ 'data-eexp-delai': String(delai == null ? '' : delai) }}
+          fin={<Segmente libelle={tr('eexp.delaiTitre')} valeur={delai} onChange={setDelai} options={jours.map((n) => ({ cle: n, libelle: tr('eexp.jours', { n }), attrs: { 'data-eexp-jours': String(n) } }))}/>}/>
+      </Groupe>
+      {erreur ? <p role="status" data-eexp-erreur="">{erreur}</p> : null}
+      {mode ? <FeuillePrix s={mode} prixC={prix[cle(mode)]} offert={offert[cle(mode)]} offertPermis={offertPermis} onFermer={() => setMode(null)}
+        onValider={(p, o) => { const k = cle(mode); setPrix((x) => ({ ...x, [k]: p })); setOffert((x) => ({ ...x, [k]: o })); setMode(null); }}/> : null}
+    </Feuille>
+  );
+}
+
+// ── LE PRIX D'UN MODE (et « offert », seulement si le serveur le permet) ─────────────────────────────
+function FeuillePrix({ s, prixC, offert, offertPermis, onFermer, onValider }) {
+  const [t, setT] = useState(prixC == null ? '' : (prixC / 100).toFixed(2).replace('.', ','));
+  const [o, setO] = useState(!!offert);
+  const c = enCentimes(t), ok = o || c != null;
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={nomMode(s)} attrs={{ 'data-eexp-prix-feuille': cle(s) }}
+      pied={<Bouton variante="plein" large indisponible={!ok} onClick={() => onValider(o ? null : c, o)} attrs={{ 'data-eexp-prix-ok': '' }}>{tr('eexp.valider')}</Bouton>}>
+      <Groupe titre={tr('eexp.prixAcheteur')}>
+        {!o ? <Rangee titre={tr('eexp.prixAcheteur')} fin={<span className="eexp-prix">
+          <input className="n-champ-saisie" inputMode="decimal" autoFocus maxLength={7} aria-label={tr('eexp.prixAcheteur')} value={t}
+            onChange={(e) => setT(e.target.value.replace(/[^\d.,]/g, '').slice(0, 7))} style={{ width: 88, textAlign: 'right' }} data-eexp-prix={cle(s)}/> €</span>}/> : null}
+        {offertPermis && s.prixC != null || offertPermis && s.offert ? <Rangee titre={tr('eexp.offrir')} interrupteur={{ actif: o, onChange: (v) => setO(!!v), libelle: tr('eexp.offrir') }} attrs={{ 'data-eexp-offrir': cle(s) }}/> : null}
+      </Groupe>
+    </Feuille>
+  );
+}
+
+// ── NOUVELLE LIVRAISON : une copie d'une livraison, sous SON nom ─────────────────────────────────────
+function FeuilleNouvelle({ regles, compte, headers, confirm, onFermer, onFait }) {
+  const [nom, setNom] = useState(''), [depuis, setDepuis] = useState(regles[0].id), [envoi, setEnvoi] = useState(false), [erreur, setErreur] = useState('');
+  const r = regles.find((x) => x.id === depuis) || regles[0];
+  const pret = !!nom.trim() && !envoi;
+  const creer = async () => {
+    if (!nom.trim()) return;
+    if (!(await confirm({ title: tr('eexp.c.creer', { nom: nom.trim() }), desc: tr('eexp.c.creerDesc', { nom: r.nom }), ok: tr('eexp.creer'), cancel: tr('etv.non') }))) return;
+    setEnvoi(true); setErreur('');
+    const action = 'expeditioncreer';
+    try {
+      const j = await appelerEbay(action, { ...corps(compte), depuisId: r.id, avantVu: avantVu(r), changements: { nom: nom.trim() }, confirme: true }, headers, { write: true });
+      onFait(j.fait ? tr('eexp.creee') : tr('etv.envoye'));
+    } catch (e) { setErreur(issueDe(e)); }
+    finally { setEnvoi(false); }
+  };
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={tr('eexp.nouvelle')} detente="pleine" attrs={{ 'data-eexp-nouvelle-feuille': '' }}
+      pied={<Bouton variante="plein" large indisponible={!pret} chargement={envoi} onClick={creer} attrs={{ 'data-eexp-creer': '' }}>{tr('eexp.creer')}</Bouton>}>
+      <Groupe titre={tr('eexp.nom')}>
+        <div className="eexp-champ"><input className="n-champ-saisie" maxLength={64} aria-label={tr('eexp.nom')} placeholder={tr('eexp.nomExemple')} value={nom}
+          onChange={(e) => setNom(e.target.value)} data-eexp-copie-nom=""/></div>
+      </Groupe>
+      <Groupe titre={tr('eexp.depuis')}>
+        {regles.map((x) => <Rangee key={x.id} titre={tr('eexp.livraison', { nom: x.nom || x.id })} selectionnee={x.id === depuis} fin={x.id === depuis ? 'coche' : null}
+          onClick={() => setDepuis(x.id)} attrs={{ 'data-eexp-depuis': x.id }}/>)}
       </Groupe>
       {erreur ? <p role="status" data-eexp-erreur="">{erreur}</p> : null}
     </Feuille>
