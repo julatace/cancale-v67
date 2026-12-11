@@ -148,6 +148,9 @@ function outils() {
     const d = defileur(); if (!d) return null;
     const pousse = d.closest('.n-poussee, [data-fiche-paire]');
     const racine = pousse || d;
+    // Le bandeau est choisi page EN HAUT (etat()) puis suivi : une fois la page défilée, un autre « -tete » remonté plus haut
+    // ne doit pas le remplacer (la fiche à l'ordinateur : une tête du contenu à -496 px prise pour la barre).
+    if (window.__efH && window.__efH.isConnected && racine.contains(window.__efH)) return window.__efH;
     // Le bloc « barre + titre posé dessous » (v3, téléphone) est LE bandeau quand il existe.
     const bloc = [...racine.querySelectorAll('[data-v3-bloc]')].find((b) => vu(b) && getComputedStyle(b).display !== 'contents' && !dansFeuille(b));
     if (bloc) return bloc;
@@ -156,7 +159,7 @@ function outils() {
     const ordi = innerWidth >= 1024;
     const cands = [...racine.querySelectorAll(pousse ? 'header, .n-barre-titre, [class*="feuille-tete"], [class*="-tete"]' : (ordi ? 'header.n-barre-titre, header[data-n-tete]' : 'header.n-barre-titre, header[data-n-tete], .vrm-screen-head'))].filter((h) => vu(h) && (!dansFeuille(h) || pousse));
     const r0 = d.getBoundingClientRect();
-    const hs = cands.filter((h) => { const r = h.getBoundingClientRect(); return r.height >= 30 && r.width >= 200 && r.top < r0.top + 260; });
+    const hs = cands.filter((h) => { const r = h.getBoundingClientRect(); return r.height >= 30 && r.width >= 200 && r.top >= r0.top - 2 && r.top < r0.top + 260; });
     hs.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
     return hs[0] || null;
   };
@@ -164,7 +167,10 @@ function outils() {
   window.__ef = {
     defileur, bandeau, decrire,
     etat() {
-      const d = defileur(), h = bandeau();
+      const d0 = defileur();
+      if (d0 && d0.scrollTop <= 1) window.__efH = null;   // page en haut : le bandeau se choisit (puis se suit)
+      const d = d0, h = bandeau();
+      if (d && d.scrollTop <= 1 && h) window.__efH = h;
       const r = h && h.getBoundingClientRect();
       const t = h && (h.querySelector('h1, .n-v3-titre, .n-barre-centre, .vrm-display') || null);
       // Le grand titre de l'écran : le premier titre (h1) visible en haut du défileur, page en haut.
