@@ -270,7 +270,7 @@ async function verifier(racine) {
       'U4. les règles d’expédition sont montées ; confirmation, puis seconde confirmation pour « offert », puis l’appel ; « offrir » seulement si le serveur le permet');
     const cpt = sansCommentaires(fs.readFileSync(path.join(racine, 'src/ecrans/Comptabilite.jsx'), 'utf8'));
     const vn = sansCommentaires(fs.readFileSync(path.join(racine, 'src/natif/ecrans/Ventes.jsx'), 'utf8'));
-    dit(/ebayGestes:\s*ebayGestesDeRang/.test(cpt) && /m\.AnnulerCommandeEbay/.test(cpt) && /ebayCommande:\s*x\.orderId/.test(cpt) && /g\.ebayGestes\(r\)/.test(vn),
+    dit(/ebayGestes:\s*ebayGestesDeRang/.test(cpt) && /m\.AnnulerCommandeEbay/.test(cpt) && /ebayCommande:\s*x\.orderId/.test(cpt) && /g\.ebayGestes\(r\)/.test(vn) && /ebayCommande:\s*f\.ebayCommande/.test(sansCommentaires(fs.readFileSync(path.join(racine, 'src/ventes/modeleVentes.js'), 'utf8'))),
       'U5. « Annuler la commande » est aussi dans la fiche d’une vente eBay à envoyer (Ventes v4, l’écran réellement monté)');
   });
   return { ko, out };
