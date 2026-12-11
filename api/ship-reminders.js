@@ -78,6 +78,7 @@ import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titr
 // (24 oct.) Le statut des colis lu chez leur transporteur (C1, C5).
 import { passageTransporteurs, MAX_CRON, BUDGET_CRON_MS, MAX_DEPARTS_CRON } from './_lib/transporteurs-lecture.js';
 import { passageSauvegarde, stockageSupabase, sourceCle } from './_lib/sauvegarde-quotidienne.js';   // (12 nov., agent2-fiabilite-prod)
+import { purgerJournalNuit } from './_lib/purge-journal.js';   // (10 déc., echelle-base-serveur) migration 060
 import { accesVendeur } from './_lib/abonnement.js';
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
@@ -2190,7 +2191,11 @@ export default async function handler(req, res) {
   if (moment === 'sauvegarde') {
     let r = null;
     try { r = await sauvegardeDuJour(200000); } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
-    res.status(r && r.fait && !r.echecs ? 200 : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'sauvegarde', ...r });
+    // (10 déc., echelle-base-serveur) Puis la purge du journal des écritures (> 90 jours, migration 060).
+    // Elle ne décide PAS du statut : l'export des vendeurs est ce qui compte ; son issue est dite à part.
+    let journal = null;
+    try { journal = await purgerJournalNuit({ url: SUPABASE_URL, entetes: HEADERS, fetcher: fetchAvecDelai }); } catch (_) { journal = { fait: false, installee: null, raison: 'exception' }; }
+    res.status(r && r.fait && !r.echecs ? 200 : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'sauvegarde', ...r, journal });
     return;
   }
   // (11 nov., H14) UN SEUL PASSAGE À LA FOIS par moment (api/_lib/cron-lots.js `prendreBail`) :
