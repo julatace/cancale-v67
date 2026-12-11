@@ -8,6 +8,7 @@
 // Une écriture non confirmée ⇒ la rangée le dit et reste (« pas écrit » ≠ « écrit »).
 import React from 'react';
 import { questionDue, etatApres, doitNoterPaye, MOT_MAX } from '../satisfaction.js';
+import { tr } from '../i18n/index.js';   // (7 déc., revue n° 49) chaque texte dans SA langue
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45, margin: 0 },
@@ -45,7 +46,7 @@ export function NoteSatisfaction({ compteCreeLe, lireEtat, ecrireEtat, lireAbonn
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = questionDue({ maintenant: maintenant(), compteCreeLe, proprietaire: abo ? abo.proprietaire : undefined, statut: abo ? abo.statut : undefined, etat });
-  if (fini === 'merci') return <p style={{ ...S.muet, textAlign: 'center', margin: '24px 0 8px' }} data-note-satisfaction="merci">Merci, c’est noté.</p>;
+  if (fini === 'merci') return <p style={{ ...S.muet, textAlign: 'center', margin: '24px 0 8px' }} data-note-satisfaction="merci">{tr('popups.note.merci')}</p>;
   if (fini || !d.montrer) return null;
 
   const geste = async (g) => {
@@ -64,8 +65,8 @@ export function NoteSatisfaction({ compteCreeLe, lireEtat, ecrireEtat, lireAbonn
   return (
     <section data-note-satisfaction="question" aria-labelledby="vrm-note-titre"
       style={{ margin: '28px 0 8px', padding: '14px 16px', borderTop: '.5px solid var(--vrm-line)' }}>
-      <p id="vrm-note-titre" style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--vrm-ink)' }}>VRM t’aide-t-il ?</p>
-      <p style={{ ...S.muet, marginTop: 2 }}>De 1 (pas du tout) à 5 (beaucoup). On ne te le demandera qu’une fois.</p>
+      <p id="vrm-note-titre" style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--vrm-ink)' }}>{tr('popups.note.titre')}</p>
+      <p style={{ ...S.muet, marginTop: 2 }}>{tr('popups.note.echelle')}</p>
       <div role="radiogroup" aria-labelledby="vrm-note-titre" style={{ display: 'flex', gap: 6, marginTop: 10, maxWidth: 320 }}>
         {[1, 2, 3, 4, 5].map((k) => (
           <button key={k} type="button" role="radio" aria-checked={note === k} data-note-choix={k} onClick={() => setNote(k)}
@@ -75,20 +76,20 @@ export function NoteSatisfaction({ compteCreeLe, lireEtat, ecrireEtat, lireAbonn
       </div>
       {note ? (
         <div style={{ marginTop: 10, maxWidth: 480 }}>
-          <label htmlFor="vrm-note-mot" style={S.muet}>Un mot (facultatif)</label>
+          <label htmlFor="vrm-note-mot" style={S.muet}>{tr('popups.note.mot')}</label>
           <textarea id="vrm-note-mot" data-note-mot="" value={mot} maxLength={MOT_MAX} rows={2} onChange={(e) => setMot(e.target.value)}
-            placeholder="Ce qui t’aide, ce qui manque…"
+            placeholder={tr('popups.note.motPlace')}
             style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 4, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--vrm-line)', background: 'var(--vrm-surface)', color: 'var(--vrm-ink)', fontSize: 15, fontFamily: 'inherit', resize: 'vertical' }}/>
           <button type="button" data-note-envoyer="" disabled={envoi} onClick={() => geste('repondre')}
             style={{ marginTop: 8, minHeight: 44, padding: '0 18px', borderRadius: 12, border: 0, background: 'var(--vrm-accent)', color: 'var(--vrm-on-accent, #fff)', fontSize: 15, fontWeight: 600, cursor: envoi ? 'default' : 'pointer', opacity: envoi ? 0.6 : 1 }}>
-            {envoi ? 'Envoi…' : 'Envoyer'}
+            {envoi ? tr('popups.note.envoi') : tr('popups.note.envoyer')}
           </button>
         </div>
       ) : null}
-      {erreur ? <p style={{ ...S.muet, color: 'var(--vrm-warn)', marginTop: 6 }} data-note-erreur="" role="status">Pas enregistré — réessaie dans un instant.</p> : null}
+      {erreur ? <p style={{ ...S.muet, color: 'var(--vrm-warn)', marginTop: 6 }} data-note-erreur="" role="status">{tr('popups.note.erreur')}</p> : null}
       <div style={{ display: 'flex', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
-        <button type="button" data-note-plus-tard="" disabled={envoi} style={S.lien} onClick={() => geste('plus-tard')}>Plus tard</button>
-        <button type="button" data-note-jamais="" disabled={envoi} style={S.lien} onClick={() => geste('jamais')}>Ne plus demander</button>
+        <button type="button" data-note-plus-tard="" disabled={envoi} style={S.lien} onClick={() => geste('plus-tard')}>{tr('popups.note.plusTard')}</button>
+        <button type="button" data-note-jamais="" disabled={envoi} style={S.lien} onClick={() => geste('jamais')}>{tr('popups.note.jamais')}</button>
       </div>
     </section>
   );

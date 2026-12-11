@@ -4244,3 +4244,45 @@ Banc `scripts/bancs/pilules-contour.cjs` (390 px tactile, sombre et clair ; juge
 filet, neutralité, fond, police, poids, plein choisi, chevron) : rouge sur le build de main, vert après.
 Nom : la branche parallèle `claude/achats-entete-propre` n'avait rien poussé ; `Pastille` existait déjà (un compte ou un état
 court, non cliquable) — d'où `Puce` pour la pilule qu'on touche.
+## 7 déc. — Fenêtres et messages de l'app (lot fix-popups-app, revue nos 46-54, 60, 61 ; PR #1848)
+
+Revue des fenêtres, bandeaux et messages de la coque. Le n° 59 était déjà corrigé par #1836. L'extension n'est pas touchée :
+aucun correctif ne l'exige (le n° 51 se règle côté app, avec la règle recopiée telle quelle dans `background.js`).
+
+- **51 — une offre acceptée depuis l'app ne partait jamais** quand le vendeur avait réglé un seuil de garde (20 %) ou rangé
+  un achat sous le N°. L'app jugeait avec le seuil par défaut (40 %) et un plancher sans `vinted_buyprice_by_num`, ne demandait
+  rien ; l'extension refusait « confirme ce prix », et la même feuille revenait, sans moyen de confirmer. Correctif :
+  `src/agir/gardeApp.js` — la même règle (`gardePrixRegle`) avec les mêmes entrées que l'extension (`vrm_seuil_prix`,
+  `plancherBaisse(fiche, vinted_buyprice_by_num)`), utilisée par Accepter (Vinted, Leboncoin), la contre-offre, Vestiaire, la
+  baisse en série et le plancher de Messages. Aucun plancher abaissé. Filet : si l'extension refuse quand même
+  (`garde-confirmer`, un seuil changé sur un autre appareil), « Confirmer N € » rouvre LA feuille « Accepter » ; son « Oui »
+  repart avec `confirmeC` = ce prix exact (`audit-actions-app` garde une seule porte vers `accepter`). Preuve :
+  `audit-popups-app` G — 270 cas, verdict identique à la règle lue dans `background.js` ; rouge sur origin/main (gestes sans
+  seuil, plancher sans achats, aucun filet).
+- **52 — « Oui, c'est écrit » / « J'ai vérifié » à l'impression étaient oubliés** : la question revenait à chaque bordereau.
+  La réponse se retient sur la fiche par le geste annulable de « C'est écrit » (`reattribue.ecrit`, `cartonVerifie`), jamais
+  le N°. `audit-impression-carton` (exécute la vraie fonction) : 4 rouges sur origin/main.
+- **53 — favoris pilotés : un dépôt refusé (extension partie, base, déjà en file) ne disait rien.** La raison et le geste se
+  disent sous les boutons (`data-fp-refus`, `issueTexte`) ; « déjà en file » suit CETTE commande.
+- **60, 61 — l'anglais du navigateur et de pdf-lib** (« Failed to fetch », « Load failed », « No PDF header found »,
+  « is encrypted… ignoreEncryption ») dans les toasts et messages : `src/erreurLisible.js` (`messageErreur`,
+  `messageErreurPdf`). Un PDF chiffré n'est PAS chargé en ignorant le chiffrement (ses pages copiées sortiraient illisibles) :
+  la phrase dit de le retélécharger. Audit sur de VRAIES erreurs pdf-lib (fichier illisible, PDF au `/Encrypt`).
+- **46, 47 — Quoi de neuf** : 109 nouveautés pour un compte neuf, des nouveautés Vestiaire chez un vendeur Leboncoin, du
+  français dans l'app anglaise. Chaque nouveauté depuis le 6 déc. porte `sites` (`['tous']`, vinted, leboncoin, ebay, vestiaire,
+  extension) et ses quatre traductions (`src/nouveautesLangues.js`) ; hors français, une nouveauté non traduite ne se montre
+  pas ; la carte et la feuille : 7 jours, 10 au plus (Paramètres garde tout). `audit-quoi-de-neuf` l'exige (9 rouges sur main).
+- **48 — rappel d'essai** : la date et le prix venaient en français du serveur (« 12 décembre », « 16,99 € par mois ») au
+  milieu d'une phrase anglaise. Date formatée depuis `finIso`, prix depuis `prixDetail` (montant, devise, rythme) ; illisible
+  hors français ⇒ phrase sans prix (jamais deviné).
+- **49, 54 — textes en dur** : visionneuse du bordereau (et l'émoji 🖨 retiré), bandeaux d'incident et de suppression, note
+  « VRM t'aide-t-il ? », questions d'impression (doublon de N°, N° pas écrit, N° pas vérifié) : tout par `tr()`, clés
+  `popups.*` dans `src/i18n/langues/*/popupsApp.js` (5 langues).
+- **50 — panne longue chez un vendeur** : « réessaie dans quelques minutes » au troisième jour. Elle dit sa durée réelle
+  (« VRM est indisponible depuis 3 jours »), « VRM s'en occupe », le lien `/statut`, et que ses codes de retrait restent
+  lisibles en dessous. Banc `panne.cjs` mis à jour (vert).
+
+Reste hors de ce lot : `pairesDorment.js`, `ebayGestion.jsx`, `PrixPartout.jsx` appellent encore `gardePrixRegle` sans le
+seuil du vendeur (même défaut que le n° 51, autres écrans). Les mutations « titre de 9 mots », « phrase de 13 mots »,
+« carte retirée de Ma journée », « feuille hors SheetShell » d'`audit-quoi-de-neuf --prouve` étaient déjà introuvables sur
+origin/main (textes changés par d'autres lots).

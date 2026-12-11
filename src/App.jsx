@@ -1720,6 +1720,7 @@ const chargerNouveautes = () => import('./nouveautes.js').then((m) => { M_NOUVEA
 const nouveautesAVoir = (...a) => (M_NOUVEAUTES ? M_NOUVEAUTES.nouveautesAVoir(...a) : []);
 const nouveautesDuCompte = (...a) => (M_NOUVEAUTES ? M_NOUVEAUTES.nouveautesDuCompte(...a) : []);
 const lireVuesNouveautes = (r) => (M_NOUVEAUTES ? M_NOUVEAUTES.lireVues(r) : {});
+const nouveautesCarte = (...a) => (M_NOUVEAUTES ? M_NOUVEAUTES.nouveautesCarte(...a) : []);
 // (20 nov., iphone-rapide) Les composants « Quoi de neuf » à la demande avec leur liste ; leur feuille de style reste
 // importée ICI (la cascade ne bouge pas).
 import './quoi-de-neuf.css';
@@ -15731,20 +15732,20 @@ function VisionneusePdf() {
   imprimerCadreRef.current = imprimer;
   const btn = { minHeight:44, padding:'0 16px', borderRadius:12, border:`1px solid ${C.border}`, background:'transparent', color:C.text, fontSize:15, fontWeight:600, cursor:'pointer', fontFamily:'inherit', textDecoration:'none', display:'inline-flex', alignItems:'center' };
   return createPortal(
-    <div data-visionneuse-pdf={v.prep ? 'prep' : 'pret'} data-visionneuse-auto={v.auto ? (autoLancee === v.url ? 'lancee' : 'attend') : undefined} role="dialog" aria-modal="true" aria-label={v.titre || 'Bordereau'} onClick={fermer}
+    <div data-visionneuse-pdf={v.prep ? 'prep' : 'pret'} data-visionneuse-auto={v.auto ? (autoLancee === v.url ? 'lancee' : 'attend') : undefined} role="dialog" aria-modal="true" aria-label={v.titre || tr('popups.vis.bordereau')} onClick={fermer}
       style={{ position:'fixed', inset:0, zIndex:9500, background:'rgba(0,0,0,.55)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
       <FermeAuRetour fermer={fermer}/>
       <div onClick={(e) => e.stopPropagation()} style={{ width:'min(980px,100%)', height:'min(92vh,100%)', background:C.card, color:C.text, border:`1px solid ${C.border}`, borderRadius:12, display:'flex', flexDirection:'column', overflow:'hidden' }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 12px', borderBottom:`1px solid ${C.border}`, flexWrap:'wrap' }}>
-          <div style={{ fontWeight:700, fontSize:15, flex:'1 1 auto', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{v.prep ? 'Préparation du bordereau…' : (v.titre || 'Bordereau')}</div>
-          {!v.prep && <button type="button" data-visionneuse-imprimer="" onClick={imprimer} style={{ ...btn, border:'none', background:C.accent, color:C.onAccent || '#fff' }}>🖨 Imprimer</button>}
-          {!v.prep && <a data-visionneuse-onglet="" href={v.url} target="_blank" rel="noopener" style={btn}>Ouvrir dans un onglet</a>}
-          {!v.prep && <a data-visionneuse-telecharger="" href={v.url} download={v.nom} style={btn}>Télécharger</a>}
-          <button type="button" ref={boutonFermer} data-visionneuse-fermer="" onClick={fermer} aria-label="Fermer" style={btn}>Fermer</button>
+          <div style={{ fontWeight:700, fontSize:15, flex:'1 1 auto', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{v.prep ? tr('popups.vis.prep') : (v.titre || tr('popups.vis.bordereau'))}</div>
+          {!v.prep && <button type="button" data-visionneuse-imprimer="" onClick={imprimer} style={{ ...btn, border:'none', background:C.accent, color:C.onAccent || '#fff' }}>{tr('popups.vis.imprimer')}</button>}
+          {!v.prep && <a data-visionneuse-onglet="" href={v.url} target="_blank" rel="noopener" style={btn}>{tr('popups.vis.onglet')}</a>}
+          {!v.prep && <a data-visionneuse-telecharger="" href={v.url} download={v.nom} style={btn}>{tr('popups.vis.telecharger')}</a>}
+          <button type="button" ref={boutonFermer} data-visionneuse-fermer="" onClick={fermer} aria-label={tr('popups.vis.fermer')} style={btn}>{tr('popups.vis.fermer')}</button>
         </div>
         {v.prep
-          ? <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', color:C.muted, fontSize:15 }}>Préparation du bordereau…</div>
-          : <iframe ref={cadre} data-visionneuse-cadre="" data-stream-image="bordereau" title={v.titre || 'Bordereau'} src={v.url} onLoad={cadreCharge} onMouseEnter={() => { sourisDansPdf.current = true; }} onMouseLeave={() => { sourisDansPdf.current = false; reprendreFocus(); }} style={{ flex:1, width:'100%', border:0, background:'#fff' }}/>}
+          ? <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', color:C.muted, fontSize:15 }}>{tr('popups.vis.prep')}</div>
+          : <iframe ref={cadre} data-visionneuse-cadre="" data-stream-image="bordereau" title={v.titre || tr('popups.vis.bordereau')} src={v.url} onLoad={cadreCharge} onMouseEnter={() => { sourisDansPdf.current = true; }} onMouseLeave={() => { sourisDansPdf.current = false; reprendreFocus(); }} style={{ flex:1, width:'100%', border:0, background:'#fff' }}/>}
       </div>
     </div>, document.body);
 }
@@ -15752,7 +15753,9 @@ function VisionneusePdf() {
 // pendant la panne de synchro, il peut désigner une AUTRE paire — tamponné sur
 // le bordereau, c'est la mauvaise chaussure dans le colis. On demande avant.
 // Rend true si on peut tamponner (vérifié, pas concerné, ou il confirme).
-const NUM_A_VERIFIER_ANNULE = "Impression annulée : vérifie d'abord le numéro de l'article (Annonces → « numéros à vérifier »).";
+// (7 déc., revue n° 54) La phrase se dit dans SA langue : un objet dont le texte est lu AU MOMENT où il sert (`new Error(…)`,
+// `String(…)`), jamais figé en français au chargement. Les comparaisons passent par `String(NUM_A_VERIFIER_ANNULE)`.
+const NUM_A_VERIFIER_ANNULE = { toString: () => tr('popups.impr.annulee') };
 // (14 nov., impression-simple) `sonde` : { demande } — la MÊME règle, sans rien demander. Une fonction
 // `async` s'exécute d'un trait jusqu'à son premier `await` : avec une sonde, aucun `await` n'est atteint,
 // `sonde.demande` est donc posé AVANT que l'appel rende la main (`numerosDemandent`, synchrone). C'est ce
@@ -15787,11 +15790,12 @@ const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
     const doubles = Object.keys(parCle).filter((k) => parCle[k].length > 1);
     if (doubles.length) {
       if (sonde) { sonde.demande = true; return false; }
-      const liste = doubles.slice(0, 3).map((k) => `N°${k} : ${parCle[k].slice(0, 3).map((f) => f.title || 'un article').join(' · ')}`).join('\n');
+      const liste = doubles.slice(0, 3).map((k) => `N°${k} : ${parCle[k].slice(0, 3).map((f) => f.title || tr('popups.impr.unArticle')).join(' · ')}`).join('\n');
+      // (7 déc., revue n° 54) Dans SA langue : la seule question qui protège d'une erreur irréversible (§5).
       const ok = await askConfirm({
-        title: doubles.length > 1 ? `${doubles.length} numéros portés par deux ${motsVendeur().noms}` : `Le N°${doubles[0]} est porté par deux ${motsVendeur().noms}`,
-        desc: `${liste}\n\nTamponné sur le bordereau, ce numéro peut désigner le mauvais article. Vérifie la photo et le titre avant d'imprimer.`,
-        ok: 'C\'est le bon article, imprimer', cancel: 'Annuler',
+        title: doubles.length > 1 ? tr('popups.impr.doublesN', { n: doubles.length }) : tr('popups.impr.doubleUn', { num: doubles[0] }),
+        desc: `${liste}\n\n${tr('popups.impr.doubleDesc')}`,
+        ok: tr('popups.impr.doubleOk'), cancel: tr('popups.impr.annuler'),
       });
       if (!ok) return false;
     }
@@ -15799,27 +15803,50 @@ const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
     // pas : la nouvelle porte la même paire (X5, ci-dessus).
     const remplacees = new Set();
     for (const f of Object.values(fiches)) { if (f && f.recreeDe != null && cles.has(cleNum(f.numero))) { const a = fiches[String(f.recreeDe)]; if (a && cleNum(a.numero) === cleNum(f.numero)) remplacees.add(String(f.recreeDe)); } }
-    const vivantes = Object.entries(fiches).filter(([id]) => !remplacees.has(String(id))).map(([, f]) => f);
-    const pasEcrit = vivantes.filter((f) => f && cles.has(cleNum(f.numero)) && reattribueAEcrire(f));
+    // (7 déc., revue n° 52) Les fiches gardent leur IDENTIFIANT : « Oui, c'est écrit » et « J'ai vérifié » se RETIENNENT sur
+    // elles (le geste annulable de « C'est écrit » d'Annonces) — la question ne revient plus à chaque bordereau, la carte
+    // « à écrire sur tes cartons » se vide.
+    const vivantesId = Object.entries(fiches).filter(([id]) => !remplacees.has(String(id)));
+    const pasEcrit = vivantesId.filter(([, f]) => f && cles.has(cleNum(f.numero)) && reattribueAEcrire(f));
     if (pasEcrit.length) {
       if (sonde) { sonde.demande = true; return false; }
+      const fs0 = pasEcrit.map(([, f]) => f);
       const ok = await askConfirm({
-        title: `As-tu écrit le N°${pasEcrit[0].numero} là où l’article est rangé ?`,
-        desc: `${pasEcrit.slice(0, 3).map((f) => `N°${f.reattribue.de} → N°${f.numero} · ${f.title || 'un article'}`).join('\n')}\n\n${pasEcrit.every((f) => f.reattribue.main) ? 'Tu as changé ce numéro' : pasEcrit.some((f) => f.reattribue.main) ? 'Ces numéros ont changé (à la main ou doublon réglé)' : 'Cet article a reçu un numéro neuf (doublon réglé)'}. Là où il est rangé (carton, étagère, bac…), c'est peut-être encore l'ancien qui est écrit.`,
-        ok: 'Oui, c\'est écrit', cancel: 'Annuler',
+        title: tr('popups.impr.ecritTitre', { num: fs0[0].numero }),
+        desc: `${fs0.slice(0, 3).map((f) => `N°${f.reattribue.de} → N°${f.numero} · ${f.title || tr('popups.impr.unArticle')}`).join('\n')}\n\n${tr(fs0.every((f) => f.reattribue.main) ? 'popups.impr.ecritMain' : fs0.some((f) => f.reattribue.main) ? 'popups.impr.ecritMixte' : 'popups.impr.ecritNeuf')} ${tr('popups.impr.ecritOu')}`,
+        ok: tr('popups.impr.ecritOk'), cancel: tr('popups.impr.annuler'),
       });
       if (!ok) return false;
+      retenirCartonsVus(pasEcrit, true);
     }
-    const doute = vivantes.filter((f) => f && cles.has(cleNum(f.numero)) && ficheAVerifier(f));
+    const doute = vivantesId.filter(([, f]) => f && cles.has(cleNum(f.numero)) && ficheAVerifier(f));
     if (!doute.length) return true;
     if (sonde) { sonde.demande = true; return false; }
-    const liste = doute.slice(0, 4).map((f) => `N°${f.numero} · ${f.title || 'un article'}`).join('\n');
-    return await askConfirm({
-      title: doute.length > 1 ? `${doute.length} numéros pas encore vérifiés` : `Le N°${doute[0].numero} n'est pas encore vérifié`,
-      desc: `${liste}\n\nCe numéro a été redonné pendant la panne de synchronisation (11-18 octobre) : il peut désigner un autre article. Tamponné sur le bordereau, c'est le mauvais article dans le colis.\n\nRegarde l'étiquette de l'article avant d'imprimer.`,
-      ok: 'J\'ai vérifié, imprimer', cancel: 'Annuler',
+    const liste = doute.slice(0, 4).map(([, f]) => `N°${f.numero} · ${f.title || tr('popups.impr.unArticle')}`).join('\n');
+    const okV = await askConfirm({
+      title: doute.length > 1 ? tr('popups.impr.douteN', { n: doute.length }) : tr('popups.impr.douteUn', { num: doute[0][1].numero }),
+      desc: `${liste}\n\n${tr('popups.impr.douteDesc')}\n\n${tr('popups.impr.douteEtiquette')}`,
+      ok: tr('popups.impr.douteOk'), cancel: tr('popups.impr.annuler'),
     });
+    if (okV) retenirCartonsVus(doute, false);
+    return okV;
   } catch (_) { return true; }
+};
+// (7 déc., revue n° 52) SA réponse à l'impression se RETIENT sur les fiches : « Oui, c'est écrit » pose `reattribue.ecrit` et
+// `cartonVerifie` (comme « C'est écrit » d'Annonces), « J'ai vérifié » pose `cartonVerifie` — par le même geste annulable
+// (`gesteVrm`). Jamais le N° lui-même. Une écriture ratée ne bloque pas l'impression (la question reviendra, rien n'est perdu).
+const opsCartonsVus = (entrees, ecrit, at) => (entrees || []).map(([id, f]) => (!f || typeof f !== 'object' ? null : {
+  k: 'vinted_annonce_numeros', type: 'champs', id: String(id),
+  apres: ecrit && f.reattribue ? { reattribue: { ...f.reattribue, ecrit: at }, cartonVerifie: at } : { cartonVerifie: at },
+  avant: ecrit && f.reattribue ? { reattribue: f.reattribue, cartonVerifie: f.cartonVerifie } : { cartonVerifie: f.cartonVerifie },
+})).filter(Boolean);
+const retenirCartonsVus = (entrees, ecrit) => {
+  try {
+    const ops = opsCartonsVus(entrees, ecrit, new Date().toISOString());
+    if (!ops.length) return;
+    const n0 = entrees[0] && entrees[0][1] ? entrees[0][1].numero : '';
+    gesteVrm(ecrit ? (ops.length === 1 ? tr('bd.ne.faitUn', { n: n0 }) : tr('bd.ne.faitN', { n: ops.length })) : (ops.length === 1 ? tr('popups.impr.verifieUn', { num: n0 }) : tr('popups.impr.verifieN', { n: ops.length })), ops, {}, () => { try { window.dispatchEvent(new Event('vrm:save')); } catch (_) {} });
+  } catch (_) {}
 };
 // ⟦→ ecrans/Comptabilite.jsx #177⟧
 // (14 nov., n° 137) LE PREMIER COLIS ACCOMPAGNÉ : un bordereau imprimé SEUL le signale
@@ -20060,19 +20087,19 @@ function BandeauSuppressionPrevue({ tab }) {
   // Dans Paramètres, le panneau « Supprimer mon compte » dit déjà la date : la coque se tait (§7).
   if (!p || !p.effaceLe || tab === 'settings') return null;
   const t = Date.parse(p.effaceLe);
-  const quand = Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }) : '';
+  const quand = Number.isFinite(t) ? dateLangueCR(t, { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }) : '';   // (7 déc., revue n° 49) dans SA langue
   const annuler = async () => {
     if (occupe) return; setOccupe(true);
     let j = null;
     try { const r = await fetch('/api/compte?mode=supprimer-annuler', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: '{}' }); j = await r.json().catch(() => null); if (!r.ok && j) j.ok = false; } catch (_) { j = null; }
     setOccupe(false);
-    toast((j && j.message) || "Pas de réponse : la suppression n'est pas annulée. Réessaie.");
+    toast((j && j.message) || tr('popups.suppr.pasAnnulee'));
     if (j && j.ok) { setP(null); try { window.dispatchEvent(new Event('vrm:suppression-annulee')); } catch (_) {} }
   };
   return (
     <div data-bandeau-suppression={p.effaceLe} role="status" className="vrm-bandeau-abo">
-      <span className="vrm-bandeau-abo-texte">Ton compte sera supprimé le {quand}. Rien n’est effacé d’ici là.</span>
-      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={annuler} chargement={occupe} attrs={{'data-bandeau-suppression-annuler':''}}>{occupe ? 'Annulation…' : 'Annuler la suppression'}</Natif.Bouton>
+      <span className="vrm-bandeau-abo-texte">{tr('popups.suppr.texte', { quand })}</span>
+      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={annuler} chargement={occupe} attrs={{'data-bandeau-suppression-annuler':''}}>{occupe ? tr('popups.suppr.enCours') : tr('popups.suppr.annuler')}</Natif.Bouton>
     </div>
   );
 }
@@ -20126,11 +20153,26 @@ function voirAbonnement(setTab) {
   if (setTab) setTab('settings');
 }
 // (4 déc., A4) La phrase du bandeau de fin d'essai, dans la langue choisie (elle était écrite en français seulement).
+// (7 déc., revue n° 48) La date et le prix dans SA langue : la date formatée ici depuis `finIso` (heure de Paris), le prix
+// depuis ses champs (`monnaie` + le rythme traduit). Le texte français du serveur ne sert qu'en français ; ailleurs, un
+// prix illisible ⇒ la phrase sans prix (jamais du français au milieu d'une phrase anglaise, jamais un prix deviné).
+const RYTHMES_ABO = ['day', 'week', 'month', 'year'];
+function prixRappelTexte(r) {
+  const d = r && r.prixDetail;
+  if (d && RYTHMES_ABO.includes(d.intervalle)) {
+    const m = monnaieI18n(d.montant, d.devise);
+    return d.nIntervalles > 1 ? tr('popups.abo.tous.' + d.intervalle, { prix: m, n: d.nIntervalles }) : tr('popups.abo.par.' + d.intervalle, { prix: m });
+  }
+  return langueCourante() === 'fr' ? (r && r.prix) || '' : '';
+}
 function texteRappelEssai(r) {
   const quand = r.jours === 0 ? tr('abo.rappel.aujourdhui') : r.jours === 1 ? tr('abo.rappel.demain') : tr('abo.rappel.dans', { n: r.jours });
   if (r.resilie) return tr('abo.rappel.resilie', { quand });
-  const fin = r.finLe ? tr('abo.rappel.le', { date: r.finLe }) : '';
-  return r.prix ? tr('abo.rappel.prix', { quand, fin, prix: r.prix }) : tr('abo.rappel.sansPrix', { quand, fin });
+  const t = Date.parse(r.finIso || '');
+  const date = Number.isFinite(t) ? dateLangueCR(t, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
+  const fin = date ? tr('abo.rappel.le', { date }) : '';
+  const prix = prixRappelTexte(r);
+  return prix ? tr('abo.rappel.prix', { quand, fin, prix }) : tr('abo.rappel.sansPrix', { quand, fin });
 }
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
@@ -20261,8 +20303,8 @@ function BandeauStatut() {
   if (!bandeau || ferme) return null;
   return (
     <div data-bandeau-statut={bandeau.composant} role="status" style={{margin:'10px 16px 0',display:'flex',alignItems:'center',gap:10,padding:'8px 8px 8px 14px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,fontSize:13,lineHeight:1.4,color:C.text}}>
-      <span style={{flex:1,minWidth:0}}>{bandeau.phrase} <a href="/statut" target="_blank" rel="noreferrer" style={{color:C.accentTexte,fontWeight:600,whiteSpace:'nowrap'}}>Voir l’état</a></span>
-      <button type="button" aria-label="Fermer" onClick={() => setFerme(true)} style={{flexShrink:0,minWidth:44,minHeight:44,border:0,background:'transparent',color:C.muted,fontSize:17,cursor:'pointer'}}>×</button>
+      <span style={{flex:1,minWidth:0}}>{tr('popups.statut.' + bandeau.composant)} <a href="/statut" target="_blank" rel="noreferrer" style={{color:C.accentTexte,fontWeight:600,whiteSpace:'nowrap'}}>{tr('popups.statut.voir')}</a></span>
+      <button type="button" aria-label={tr('popups.vis.fermer')} onClick={() => setFerme(true)} style={{flexShrink:0,minWidth:44,minHeight:44,border:0,background:'transparent',color:C.muted,fontSize:17,cursor:'pointer'}}>×</button>
     </div>
   );
 }
@@ -20424,47 +20466,50 @@ function BaseInjoignable() {
   const h = dureePanne();
   const longue = h != null && h >= 1;
   const ref = refProjet();
+  // (7 déc., revue n° 49) Chaque phrase dans SA langue ; la durée aussi (« depuis 2 jours », « for 2 days »…).
   const depuis = h == null ? '' : h < 24
-    ? `depuis ${Math.max(1, Math.round(h))} h`
-    : `depuis ${Math.round(h / 24)} jour${Math.round(h / 24) > 1 ? 's' : ''}`;
+    ? tr('popups.panne.depuisH', { n: Math.max(1, Math.round(h)) })
+    : tr('popups.panne.depuisJ', { n: Math.round(h / 24) });
   return (
-    <div style={{padding:'20px 16px 8px'}}>
+    <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:6}}>
-          Je n'arrive pas à joindre tes données{longue ? ` — ${depuis}` : ''}
+          {tr('popups.panne.titre')}{longue ? ` — ${depuis}` : ''}
         </div>
         <div style={{fontSize:13,color:C.text,lineHeight:1.55}}>
-          Le serveur ne répond pas.
-          <b> Rien n'est perdu</b> : c'est la lecture qui échoue.
+          {tr('popups.panne.serveur')}
+          <b> {tr('popups.panne.rienPerdu')}</b>{tr('popups.panne.lecture')}
           <br/><br/>
-          {longue && !proprio ? <span data-panne-vendeur="">
-            <b>VRM est momentanément indisponible, réessaie dans quelques minutes.</b> Rien à faire de ton côté.
+          {longue && !proprio ? <span data-panne-vendeur="" data-panne-depuis={String(Math.round(h))}>
+            {/* (7 déc., revue n° 50) Une panne LONGUE se dit longue : sa durée réelle, jamais « réessaie dans quelques minutes »
+                au deuxième jour ; où suivre le retour (/statut, la page publique des sondes — le bandeau d'incident est coupé
+                pendant la panne) ; ses codes de retrait restent lisibles juste en dessous. */}
+            <b>{tr('popups.panne.vendeurLongue', { depuis })}</b> {tr('popups.panne.vendeurRien')}
+            {' '}<a href="/statut" target="_blank" rel="noreferrer" data-panne-statut="" style={{color:C.accentTexte,fontWeight:600}}>{tr('popups.statut.voir')}</a>
+            <br/><br/>{tr('popups.panne.codesPlusBas')}
           </span> : longue ? <>
-            Ça ne revient pas tout seul : <b>c'est ton hébergeur de données qui a un problème</b>.
+            {tr('popups.panne.proprio.pasSeul')}<b>{tr('popups.panne.proprio.hebergeur')}</b>.
             <br/><br/>
-            <b>Deux boutons existent là-bas, et ce n'est pas le même selon le cas :</b>
-            <br/>• si la page du projet affiche un gros bouton <i>Restore</i>, le projet est
-            simplement en pause : clique-le, c'est tout.
-            <br/>• s'il n'y a <b>pas</b> ce bouton, le projet est allumé mais bloqué. Il faut le
-            redémarrer : <i>Settings</i> → <i>General</i>, tout en bas, <b>Restart project</b>.
+            <b>{tr('popups.panne.proprio.deuxBoutons')}</b>
+            <br/>• {tr('popups.panne.proprio.restore')}
+            <br/>• {tr('popups.panne.proprio.restart')}
             <br/><br/>
-            <b>Reprendre ou repayer l'abonnement ne redémarre rien tout seul</b> — il faut l'un de
-            ces deux boutons.
+            <b>{tr('popups.panne.proprio.repayer')}</b>
             {ref && <>
               <br/><br/>
               <a href={`https://supabase.com/dashboard/project/${ref}`} target="_blank" rel="noreferrer"
-                 style={{color:C.accentTexte,fontWeight:600}}>Ouvrir mon projet sur supabase.com</a>
+                 style={{color:C.accentTexte,fontWeight:600}}>{tr('popups.panne.proprio.ouvrir')}</a>
               {' · '}
               <a href={`https://supabase.com/dashboard/project/${ref}/settings/general`} target="_blank" rel="noreferrer"
-                 style={{color:C.accentTexte,fontWeight:600}}>aller directement au bouton Restart</a>
+                 style={{color:C.accentTexte,fontWeight:600}}>{tr('popups.panne.proprio.allerRestart')}</a>
             </>}
             <br/><br/>
-            Tant que ce n'est pas réglé, les e-mails Vinted qui arrivent ne peuvent pas être rangés.
+            {tr('popups.panne.proprio.emails')}
           </> : <>
-            Vérifie ta connexion, puis recharge la page.
+            {tr('popups.panne.courte')}
           </>}
         </div>
-        <Bouton variante="primaire" icone="sync" onClick={()=>window.location.reload()} style={{marginTop:14}}>Recharger</Bouton>
+        <Bouton variante="primaire" icone="sync" onClick={()=>window.location.reload()} style={{marginTop:14}}>{tr('popups.panne.recharger')}</Bouton>
       </div>
       {/* CODES DE RETRAIT HORS LIGNE (G9) : s'affichent MÊME quand la base ne
           répond pas — c'est au point relais, réseau faible, qu'il en a besoin.
@@ -32362,7 +32407,10 @@ function useQuoiDeNeuf() {
   const reg = regimeFiscal();
   // (16 nov.) Une nouveauté « pour le propriétaire » (Partenaires) : Julien seul ; pas su ⇒ false (cachée).
   const estProprio = useEstProprietaire();
-  const ctx = { inscritLe: AUTH.user?.created_at || '', mode: p.mode === 'simple' ? 'simple' : 'complet', proprietaire: estProprio === true,
+  const langue = useLangue();   // (7 déc., revue n° 47) une langue changée relit la liste dans SA langue
+  // (7 déc., revue nos 46-47) + ses plateformes (une nouveauté Vestiaire ne parle pas à un vendeur Leboncoin seul ; pas su ⇒
+  // cachée) et SA langue (hors français : seulement ce qui est traduit).
+  const ctx = { inscritLe: AUTH.user?.created_at || '', mode: p.mode === 'simple' ? 'simple' : 'complet', proprietaire: estProprio === true, plateformes: Array.isArray(p.plateformes) ? p.plateformes : null, langue: typeof langue === 'string' ? langue : langueCourante(),
     // Ce qu'il vend : lu du réglage lui-même (le profil peut avoir été posé avant la lecture du nuage).
     vend: jeVendsEffectif(load(CLE_JE_VENDS, null), { proprietaire: proprioTri() }).vend, categories: lireReglageJeVends(load(CLE_JE_VENDS, null)).categories,
     pro: reg == null ? null : ['micro', 'societe', 'marge'].includes(reg) };
@@ -32373,7 +32421,8 @@ function useQuoiDeNeuf() {
   // Le profil (Simple/Complet, ce qu'il vend) pas encore posé par la coque, ou le nuage pas encore lu (« vu » sur un
   // autre appareil, son statut) ⇒ rien : jamais un compte faux qui change sous ses yeux ni une carte qui clignote.
   const pret = p.uid === (AUTH.user?.id || '') && !!p.uid && isCloudReady();
-  return { aVoir: pret ? nouveautesAVoir(ctx, vues) : [], tout: pret ? nouveautesDuCompte(ctx) : [], vues: lireVuesNouveautes(vues), marquer };
+  // (7 déc., revue n° 46) La carte et la feuille : 7 jours, 10 au plus (`nouveautesCarte`) ; Paramètres garde tout.
+  return { aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : [], tout: pret ? nouveautesDuCompte(ctx) : [], vues: lireVuesNouveautes(vues), marquer };
 }
 // ⟦→ ecrans/Comptabilite.jsx #263⟧
 export function QuoiDeNeufParametres({ onNav }) {

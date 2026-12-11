@@ -177,6 +177,7 @@ import ecran_ceQuiManque from './en/ceQuiManque.js';   // (20 nov.) chantier « 
 import ecran_compteBloque from './en/compteBloque.js';
 import ecran_reglagesDonnees from './en/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './en/assistantLitige.js';   // (9 déc.) lot litige-assistant
+import ecran_popupsApp from './en/popupsApp.js';   // (7 déc.) lot fix-popups-app
 import ecran_annulees from './en/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './en/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './en/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -2708,4 +2709,5 @@ export default {
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_fluide,
+  ...ecran_popupsApp,
 };
