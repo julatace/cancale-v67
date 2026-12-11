@@ -2497,7 +2497,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Les seules clés écrites : CLES_METHODE (src/etiquetage/methode.js) — aucun numéro, aucun pool.
       { id:'etiquetage', type:'panneau', nu:true, ic:'cintre', lib:tr('etq.lib'), desc:tr('etq.desc'), val:valEtiquetage, data:{ 'data-reglage-etiquetage':'' },
         el:<EtiquetageReglage lire={lireMethodeBrute} archive={archiveNumeros()} ecrire={ecrireMethode} onNumeros={()=>{ DEMANDE_REGLAGE_SOUS.id='numeros'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
-      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr(profilV.vend === 'sneakers' ? 'reglages.numeros.desc.paires' : 'reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
+      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
       // ⛔ Réponse automatique aux messages Vinted retirée (16 oct., sa décision).
       // ⛔ Détourage des photos retiré des Paramètres (17 oct., sa décision) :
       //    il n'existe plus que pour Vestiaire Collective, qui l'exige, sans réglage.
@@ -4651,7 +4651,7 @@ function JeVendsSetting() {
     <div data-reglage-je-vends={vend} data-reglage-je-vends-choix={r.choix}>
       <Segmente forme="pilules" label="Je vends" plein value={r.choix} onChange={choisir}
         options={[['auto', 'Automatique'], ['sneakers', 'Sneakers'], ['autre', 'Autre']].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM parle de « paires » et vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
+      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
       {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>Tu as dit vendre : {cats.join(', ')}.</div> : null}
       {/* (11 nov., lot DJ2) Les tuiles « Tu vends quoi ? », seules (la même question que la configuration). */}
       <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>Choisir dans la liste</Bouton>
@@ -5171,7 +5171,7 @@ function ReglagesStream() {
   const motPhoto = regles.marques[0] || regles.contient[0] || (regles.prefixes[0] ? regles.prefixes[0] + 'ina' : 'Marque');
   // (11 nov., lot DJ2) L'exemple ne parle de basket que chez un vendeur de sneakers.
   const snEx = vendActuel() === 'sneakers';
-  const photosEx = snEx ? [`${motPhoto} Air Max 90 · taille 42`, 'Autre paire · taille 41'] : [`${motPhoto} article d’exemple`, 'Autre article'];
+  const photosEx = snEx ? [`${motPhoto} Air Max 90 · taille 42`, 'Autre article · taille 41'] : [`${motPhoto} article d’exemple`, 'Autre article'];
   const lignes = [
     snEx ? `${marque} Air Max 90 · taille 42 · 89,00\u00a0€` : `${marque} article d’exemple · 89,00\u00a0€`,
     snEx ? 'Vendue sur ton_compte à acheteur_exemple' : 'Vendu sur ton_compte à acheteur_exemple',

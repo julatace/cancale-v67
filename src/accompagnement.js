@@ -117,9 +117,10 @@ export const CONSEILS = [
     quand: (v) => fini(v) && v >= 1,
     cibles: ['[data-vue-relancer]'],
     // (8 nov.) « paire » pour un vendeur de sneakers, « article » sinon (`contexte.vend`, src/profilVendeur.js).
-    titre: (v, ctx) => (ctx && ctx.vend !== 'sneakers' ? (v > 1 ? 'Des articles dorment' : 'Un article dort') : (v > 1 ? 'Des paires dorment' : 'Une paire dort')),
-    texte: (v, ctx) => `En ligne depuis plus de 30 jours : ${v > 1 ? 'regarde-les' : (ctx && ctx.vend !== 'sneakers' ? 'regarde-le' : 'regarde-la')}, tu choisis quoi faire.`,
-    geste: (v, ctx) => (ctx && ctx.vend !== 'sneakers' ? 'Voir les articles' : 'Voir les paires'),
+    // (11 déc.) « article » pour tous, Sneakers compris (décision de Julien).
+    titre: (v) => (v > 1 ? 'Des articles dorment' : 'Un article dort'),
+    texte: (v) => `En ligne depuis plus de 30 jours : ${v > 1 ? 'regarde-les' : 'regarde-le'}, tu choisis quoi faire.`,
+    geste: () => 'Voir les articles',
   },
   {
     cle: 'prix-mini', chiffre: 'annonces.prixMini',

@@ -113,7 +113,7 @@ export default {
   "vn.g.relier": "Verkauf für dieses Etikett wählen",
   "vn.g.poserNum": "Nr. setzen",
   "vn.numAPoser": "Nr. setzen",   // (7 déc.) une vente à envoyer sans N° : le geste
-  "vn.numAPoserPourquoi": "Vinted hat die Anzeige dieses Verkaufs noch nicht geliefert: VRM weiß nicht, welches Paar rausgeht. Setze seine Nr. (die auf dem Karton) vor dem Versand – wähle den Verkauf des Etiketts oder schreibe die Nr. Nie aus dem Titel geraten.",
+  "vn.numAPoserPourquoi": "Vinted hat die Anzeige dieses Verkaufs noch nicht geliefert: VRM weiß nicht, welcher Artikel rausgeht. Setze seine Nr. (die auf dem Karton) vor dem Versand – wähle den Verkauf des Etiketts oder schreibe die Nr. Nie aus dem Titel geraten.",
   "vn.g.fiche": "Details zum Artikel",
   "vn.g.masquer": "Dieses Paket ausblenden",
   "vn.g.lien.etiquette-ebay": "eBay-Versandetikett",

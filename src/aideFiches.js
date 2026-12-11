@@ -56,7 +56,7 @@ export const FICHES_AIDE = [
   { id: 'annonces-vestiaire', ecran: 'annonces', niveau: 'complet', q: 'Préparer une annonce sur Vestiaire', etapes: ['Annonces → Vestiaire.', 'Touche « Préparer sur Vestiaire ».'], aller: { lien: '?tab=annonces&site=vestiaire' }, mots: ['vestiaire', 'collective', 'publier', 'preparer'] },
   { id: 'annonces-confirmer', ecran: 'annonces', q: 'Comprendre « à confirmer » sur une annonce', etapes: ['Ce compte n’a pas été lu depuis 24 h.', 'Ouvre Vinted connecté sur ce compte.', 'Rien n’est supprimé entre-temps.'], aller: { lien: '?tab=annonces' }, mots: ['confirmer', 'confirmation', 'pas', 'jour', 'lu'] },
   { id: 'annonces-taille', ecran: 'annonces', seul: 'autre', q: 'Taille et marque sont-elles obligatoires ?', etapes: ['Non : elles sont facultatives.', 'VRM ne les réclame pas.'], aller: { lien: '?tab=annonces' }, mots: ['taille', 'marque', 'obligatoire', 'champ', 'facultatif'] },
-  { id: 'annonces-identiques', ecran: 'annonces', seul: 'sneakers', q: 'Ne pas confondre deux paires identiques', etapes: ['VRM relie chaque paire par son annonce, jamais par son titre.', 'Vérifie le N° à son emplacement avant d’emballer.'], aller: { lien: '?tab=annonces' }, mots: ['identique', 'pareil', 'meme', 'confondre', 'double', 'erreur'] },
+  { id: 'annonces-identiques', ecran: 'annonces', seul: 'sneakers', q: 'Ne pas confondre deux articles identiques', etapes: ['VRM relie chaque article par son annonce, jamais par son titre.', 'Vérifie le N° à son emplacement avant d’emballer.'], aller: { lien: '?tab=annonces' }, mots: ['identique', 'pareil', 'meme', 'confondre', 'double', 'erreur'] },
 
   // Ventes
   { id: 'ventes-retrouver', ecran: 'ventes', q: 'Retrouver une vente', etapes: ['Touche la loupe en haut.', 'Tape un N°, un pseudo ou un montant.', 'Touche la vente pour l’ouvrir.'], aller: { lien: '?tab=ventes' }, mots: ['retrouver', 'chercher', 'trouver', 'vente', 'pseudo', 'acheteur'] },
@@ -163,7 +163,7 @@ const GROUPES_AUTRE = [
 ];
 export function pourVendeur(texte, vend) {
   let t = String(texte == null ? '' : texte);
-  if (vend === 'sneakers') return t;
+  // (11 déc.) « article » pour tous, Sneakers compris (décision de Julien) : `vend` ne choisit plus le mot.
   for (const [a, b] of GROUPES_AUTRE) t = t.split(a).join(b);
   return t;
 }

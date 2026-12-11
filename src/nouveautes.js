@@ -1133,7 +1133,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'imprimer-compte-exact', date: '2026-11-17', titre: 'Imprimer compte ce qui est coché', phrase: 'Les retours cochés comptent ; les colis absents sont nommés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'ecrans-en-haut', date: '2026-11-17', titre: 'Chaque écran s’ouvre en haut', phrase: 'Après « J’ai déclaré » ou un segment d’Argent, plus au milieu.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (17 nov., lot stock-rangement) docs/passation/2026-11-17-stock-rangement.md — dans le nouveau design (essai)
-  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, une paire à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
+  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, un article à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
   // (17 nov., Julien : « que les personnes puissent se faire coucou […] sur Discord ») docs/passation/2026-11-17-groupes-coucou.md
   { id: 'groupes-coucou', date: '2026-11-17', titre: 'Groupes en trois étapes, et le coucou', phrase: 'Photo, QR code, Discord ; un coucou, puis on s’écrit sur Discord.', tab: 'communaute', pour: 'tous', mode: 'tous' },
   // (17 nov., lot design-v2 — Julien : « Le + dégueulasse ») plus de disque dans la barre ; ses gestes à leur place
@@ -1529,7 +1529,7 @@ export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) {
 // (26 nov., lot vocabulaire-article) Hors Sneakers, une nouveauté qui dit « paire » se montre dans sa
 // version « article » (`titreArt`, `phraseArt`, écrites en entier) ; Sneakers (ou pas su) : mot pour mot.
 export function pourSonMot(n, vend) {
-  if (!n || typeof vend !== 'string' || vend === 'sneakers' || (!n.titreArt && !n.phraseArt)) return n;
+  if (!n || (!n.titreArt && !n.phraseArt)) return n;   // (11 déc.) « article » pour tous, Sneakers compris
   return { ...n, titre: n.titreArt || n.titre, phrase: n.phraseArt || n.phrase };
 }
 

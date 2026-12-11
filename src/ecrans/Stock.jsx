@@ -1221,7 +1221,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           ? <><b style={{ fontWeight: 600 }}>Hors connexion — dernier état du {quandEtat(etatHl.at)}.</b> Cherche un N°, fais l’inventaire : ce que tu notes part au retour du réseau.</>
           : <><b style={{ fontWeight: 600 }}>Hors connexion — le Stock n’a jamais été lu sur cet appareil.</b> Ouvre-le une fois avec du réseau : il marchera ensuite sans.</>}
         <span data-hl-refuse="stock" style={{ display: 'block', color: C.muted, marginTop: 4 }}>Changer un N° ou publier une annonce demande le réseau : à faire au retour.</span>
-        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginTop: 6, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.warn}66`, background: `${C.warn}12` }}>Ce dernier état a plus d’un jour : {motsStock.nom === 'paire' ? 'une paire' : 'un article'} a pu se vendre depuis — vérifie au retour du réseau.</span> : null}
+        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginTop: 6, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.warn}66`, background: `${C.warn}12` }}>Ce dernier état a plus d’un jour : un article a pu se vendre depuis — vérifie au retour du réseau.</span> : null}
       </span>
     </div>) : null;
   // (14 nov., refonte — AJOUT 3) Plus de carte : une BANDE de chiffres (en ligne · rangées · à ranger)

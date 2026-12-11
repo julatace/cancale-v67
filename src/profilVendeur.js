@@ -187,7 +187,11 @@ const MOTS = {
     celle: 'celui', celles: 'ceux', toutes: 'tous', Toutes: 'Tous', laquelle: 'lequel', autre: 'un autre article', meme: 'le même article', Meme: 'Le même article', lui: 'lui', eux: 'eux', deNom: 'd’article', deNoms: 'd’articles', Tes: 'Tes articles', quelle: 'quel article', bonne: 'le bon article', AucuneDe: 'Aucun de ces articles', mes: 'mes articles', deMeme: 'du même article', quelles: 'quels articles', ancienne: 'ANCIEN article', nouvelle: 'le nouvel article', ta: 'ton article', deCe: 'de cet article', deLa: 'du' },
 };
 // </mots-article>
-export const motsArticle = (vend) => MOTS[vend === 'sneakers' ? 'sneakers' : 'autre'];
+// (11 déc.) Julien, mot pour mot : « Et dit article pas paires. » ⇒ VRM dit « article » à TOUS les
+// vendeurs, Sneakers compris (§2.11 : l'objet central est l'ARTICLE). La forme « sneakers » de la table
+// reste (recopiée telle quelle dans l'extension) mais n'est plus rendue ; `vend` ne choisit plus le mot
+// (il choisit encore les FONCTIONS de Sneakers : `vendCourant`, `champsFacultatifs`). Garde : audit-article-pas-paire.
+export const motsArticle = (_vend) => MOTS.autre;
 // « 3 paires » / « 1 article » (le nombre et le nom accordé).
 export const nArticles = (n, vend) => { const m = motsArticle(vend); return `${n} ${n > 1 ? m.noms : m.nom}`; };
 // (11 nov., lot vocabulaire-article) Le vocabulaire du vendeur CONNECTÉ, pour tout module
@@ -211,7 +215,7 @@ export const PHRASES_ARTICLE = {
   'Range chaque paire là où VRM l’indique.': 'Range chaque article là où VRM l’indique.',
   'Un N° en rouge : deux paires dessous, vérifie les deux.': 'Un N° en rouge : deux articles dessous, vérifie les deux.',
 };
-export const phraseVendeur = (t, vend = vendCourant()) => (vend === 'sneakers' || typeof t !== 'string' ? t : (PHRASES_ARTICLE[t] || t));
+export const phraseVendeur = (t) => (typeof t !== 'string' ? t : (PHRASES_ARTICLE[t] || t));   // (11 déc.) « article » pour tous
 // « 3 paires » / « 1 article », pour le vendeur connecté (ou `vend` donné).
 export const motArticle = (n, { vend } = {}) => nArticles(n, vend === undefined ? vendCourant() : vend);
 

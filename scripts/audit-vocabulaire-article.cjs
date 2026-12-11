@@ -74,7 +74,6 @@ const PERMIS = [
   ['src/OffresAuto.jsx', /^oa\.paires\./, 'des CLÉS de traduction (`oa.paires.…`), pas des textes : le texte vient de `tv` (variante `.art` hors Sneakers)'],
   ['src/i18n/langues/fr.js', /^(Vérifier la paire : \{n\} jours après réception|Le colis revient : vérifie la paire en l'ouvrant\.|Paire remise au stock avec son N°\.|Paire revenue|Paire revenue · N°\{n\}|Pas la bonne paire \/ abîmée)$/, 'Retours (lot retours-litiges) : la variante Sneakers d’une clé à deux formes (`pap.…` / `pap.….art`), choisie par `tv` (src/RetoursLitiges.jsx, intégration g1)'],
   ['src/i18n/langues/fr.js', /^(La paire|La paire sort du stock \(son N° est gardé\).*|N° pas sûr \(aucune fiche ou plusieurs\) : sors la paire du stock à la main\.)$/, 'remise en main propre (lbc-plus) : variante Sneakers de `lbcplus.remise.*` ; hors Sneakers, `tv` prend la variante `.art` (intégration 11nov-g2)'],
-  ['src/i18n/langues/fr.js', /^Comment s’écrivent les numéros de tes prochaines paires\.$/, 'la variante Sneakers d’une clé à deux formes (`reglages.numeros.desc.paires` / `.articles`), choisie par ce qu’il vend'],
   ['src/vocabulaireVendeur.js', null, 'les exemples de Sneakers (lot DJ2) et la liste des mots de chaussure de l’audit'],
   ['vinted-sync-extension/vrm-mots.js', null, 'la copie de la table (formes de Sneakers)'],
   ['src/Bienvenue.jsx', /^(Vinted, Leboncoin, eBay et Vestiaire Collective au même endroit|Un numéro par paire|Chaque paire reçoit)/, 'cartes de Sneakers : `demoBienvenue` les remplace hors Sneakers (audit-vendeurs-differents)'],
@@ -462,9 +461,23 @@ const MUTATIONS = [
   ['src/favorisAuto.js', 'une raison remise en paire (accord oublié)', 'get reservee() { return `${motsVendeur().Nom} réservé${motsVendeur().e} : aucun message.`; },', "reservee: 'Paire réservée : aucun message.',"],
 ];
 
+// (11 déc., lot article-pas-paire) `--releve` : le relevé S seul, une ligne par texte (PERMIS · GARDE · DEUX · HORS),
+// lu par scripts/audit-article-pas-paire.cjs (« article » pour tous : plus aucun texte gardé pour Sneakers).
+function releve(racine, { parse, traverse }) {
+  for (const rel of fichiersDe(racine)) {
+    const { l, erreur } = textesDe(racine, rel, parse, traverse);
+    if (erreur) { console.log(`ERREUR ${rel} ${erreur}`); continue; }
+    for (const t of l) {
+      const cat = PERMIS.some(([fi, re]) => fi === rel && (!re || re.test(t.v))) ? 'PERMIS' : GARDE.test(t.code) ? 'GARDE' : t.deux ? 'DEUX' : 'HORS';
+      console.log(`${cat} ${rel}:${t.ligne} ${t.v.slice(0, 160)}\t${t.code.trim().slice(0, 400)}`);
+    }
+  }
+  console.log('RELEVE-FIN');
+}
 (async () => {
   const argv = process.argv;
   if (argv.includes('--recopie')) { recopier(RACINE); process.exit(0); }
+  if (argv.includes('--releve')) { releve(RACINE, { parse: require(path.join(RACINE, 'node_modules/@babel/parser')).parse, traverse: require(path.join(RACINE, 'node_modules/@babel/traverse')).default }); process.exit(0); }
   const iAv = argv.indexOf('--avant');
   const avant = iAv > 0 ? argv[iAv + 1] : (() => { try { return cp.execSync('git merge-base HEAD origin/main', { cwd: RACINE }).toString().trim(); } catch (_) { return null; } })();
   if (!argv.includes('--prouve')) {
