@@ -106,11 +106,13 @@ Mesuré en lecture seule (formes et nombres seulement) :
   28 nov. (la veille 5.590 lit « Mes ventes » et la frise). `aExpedierVc` rendait donc faux : le sac n'était dans
   aucun « À envoyer », ni Colis, ni « Imprimer N bordereaux » — d'où « pas de bordereau » : le bordereau était relié,
   mais aucun écran d'envoi ne montrait la vente.
-- Règle (`envoiAttenduVc`, api/_lib/vestiaire-regle.js, recopiée dans l'extension 5.609.0) : sans `aExpedier: true`,
-  la frise de CETTE vente qui dit l'envoi du vendeur « pending » (ou le statut mesuré « shipmentInProgress »), sans
-  preuve d'expédition, sans mot d'une étape d'après, et rien de dit annulé/remboursé/retourné (statut ou frise) ⇒
-  à expédier. Le lot vestiaire-egalite pose une règle sœur (`attendEnvoiLuVc`, `etat` ACTION_NEEDED) : à la fusion,
-  garder les DEUX (ou), relancer `--recopie`.
+- Règle, après fusion avec vestiaire-egalite (déjà sur `main`) : `aExpedierVc` sans `aExpedier: true` =
+  aucune preuve d'expédition ET (`attendEnvoiLuVc` : le mot ACTION_NEEDED de « Mes ventes » — leur règle, qui couvre
+  le sac — OU `envoiAttenduVc` : AUCUN mot de « Mes ventes » lu, vente connue par une liste de ventes ou un e-mail,
+  frise « envoi en attente » ou statut « shipmentInProgress », rien de dit annulé/remboursé/retourné). Le mot relu
+  (IN_PROGRESS, CANCELLED…) gagne toujours ; une frise seule ne conclut rien. Recopiée dans l'extension 5.609.0.
+- Le bordereau du sac était relié par identité (même produit, même n° de suivi, même compte, `bordereau.id` = l'id
+  du bordereau, PDF présent) : il ne manquait que le verdict « à envoyer », dont dépendent tous les boutons d'impression.
 - Preuves : audit-colis-deduits §VC (VC1–VC8, 3 mutations), audit-statut-commandes 46 verts ; banc colis-deduits :
   le sac dans « À envoyer », « Imprimer le bordereau » allumé, une vente dite annulée par son statut absente.
 - Ventes Vinted du compte principal : sa liste n'est plus relue depuis le 21 nov. ; ses ventes récentes vivent en

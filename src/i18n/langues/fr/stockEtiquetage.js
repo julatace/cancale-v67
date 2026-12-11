@@ -50,7 +50,7 @@ export default {
   "etq.enregistre": "Méthode enregistrée. Aucun numéro n'a changé.",
   "etq.qui.titre": "Qui numérote ?",
   "etq.qui.vrm": "VRM numérote",
-  "etq.qui.vrm.sous": "Chaque nouvel article reçoit un N° ; tu l'écris là où tu le ranges.",
+  "etq.qui.vrm.sous": "Chaque nouvel article reçoit un N°.",
   "etq.qui.moi": "Je numérote moi-même",
   "etq.qui.moi.sous": "Tu écris le N° dans l'annonce ; VRM le lit et te demande celui de chaque nouvel article.",
   "etq.qui.ou": "Où VRM lit ton numéro",

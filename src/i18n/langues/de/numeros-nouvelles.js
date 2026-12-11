@@ -29,11 +29,14 @@ export default {
   "nn.reglage.titre": "Wer nummeriert?",
   "nn.reglage.vrm": "VRM",
   "nn.reglage.moi": "Ich",
-  "nn.reglage.vrm.phrase": "Eine neue Anzeige ohne Nummer bekommt eine, sobald dein Kleiderschrank vollständig gelesen ist; VRM sagt dir, welche du auf deine Kartons schreibst.",
+  "nn.reglage.vrm.phrase": "Eine neue Anzeige ohne Nummer bekommt eine, sobald dein Kleiderschrank vollständig gelesen ist; sie steht beim Artikel.",
   "nn.reglage.moi.phrase": "VRM vergibt keine Nummer: Es liest die in der Anzeige geschriebene und fragt dich nach einer Nummer für jede neue Anzeige ohne Nummer.",
   "nn.reglage.toast.vrm": "Notiert: VRM nummeriert neue Anzeigen und sagt es dir.",
   "nn.reglage.toast.moi": "Notiert: VRM vergibt keine Nummern mehr, liest deine und fragt nach den fehlenden.",
   "nn.stock.titre": "Auf deine Kartons schreiben · {n}",
   "nn.stock.pied": "Die Nummern, die VRM gerade vergeben hat. Wenn geschrieben, tippe „Geschrieben“.",
   "nn.stock.ecrit": "Geschrieben",
+  // (11 déc.) Le N° changé par un doublon réglé : une information passive dans la fiche d’un article PRÉSENT (jamais un « à écrire »).
+  "nsug.change": "Nr. geändert am {date}: {de} → {vers}",
+  "nsug.changeSans": "Nr. geändert: {de} → {vers}",
 };

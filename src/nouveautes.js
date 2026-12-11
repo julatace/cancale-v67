@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » relié à SA vente par identité — docs/passation/2026-12-11-colis-deduits.md
   { id: 'colis-recu-acheteur', date: '2026-12-11', titre: 'Colis reçu par l’acheteur : VRM le sait', phrase: 'L’e-mail de Vinted sort la vente de « À envoyer ».', tab: 'colis', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
+  { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
   { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
@@ -71,6 +73,11 @@ export const NOUVEAUTES = Object.freeze([
   // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige […] sur l'info qu'il dit ; ce qui a été ajouté entouré en
   //  surbrillance ») docs/passation/2026-12-08-nouveautes-surbrillance.md — entré dans main le 11 déc. (interface-oublies, #1871).
   { id: 'nouveautes-surbrillance', date: '2026-12-11', titre: 'Les nouveautés arrivent en haut', phrase: 'Touche-la : son écran s’ouvre, l’ajout entouré.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., favoris-envoi-revenu, ext. 5.602.0) Julien : « j'ai plus du tout les messages aux favoris » — la raison et le geste étaient SOUS 176 favoris lus.
+  { id: 'favoris-raison-en-haut', date: '2026-12-11', titre: 'Favoris : la raison et le geste en haut', phrase: 'Personne à qui écrire ? Les chiffres et un bouton d’abord.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (11 déc., vestiaire-a-expedier — Julien) docs/passation/2026-12-11-vestiaire-a-expedier.md : la vente « à envoyer » lue sur « Mes ventes ».
+  { id: 'vestiaire-a-envoyer', date: '2026-12-11', titre: 'Ventes Vestiaire à envoyer, avec leur bordereau', phrase: 'Photo, N°, prix et bordereau imprimable, comme une vente Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  { id: 'numeros-sans-suggestion', date: '2026-12-11', titre: 'Plus de « N° à écrire »', phrase: 'VRM numérote seul ; le N° s’affiche sur l’article.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.

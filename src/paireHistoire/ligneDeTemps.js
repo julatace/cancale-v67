@@ -76,7 +76,7 @@ export function ligneDeTemps(h, x = {}) {
   if (relie && x.reception && ms(x.reception.ms) != null) pose({ quoi: 'recue', at: x.reception.ms, preuve: x.reception.source === 'clic' ? 'clic' : 'livraison' });
   else if (relie && x.reception === undefined) pasSu.push('recue');
   // NUMÉROTÉE — `numberedAt` de la fiche ; un N° qui remplace un autre est dit.
-  for (const e of evDe('numero')) pose({ quoi: e.sorte === 'reattribue' ? 'renumerotee' : 'numerotee', at: e.at, preuve: e.preuve });
+  for (const e of evDe('numero')) pose({ quoi: e.sorte === 'reattribue' ? 'renumerotee' : 'numerotee', at: e.at, preuve: e.preuve, ...(e.sorte === 'reattribue' && e.de ? { de: e.de, vers: e.vers || '' } : {}) });   // (11 déc.) « 5 → 10 » : une information, jamais un « à écrire »
   // (23 nov., lot historique-paire) RANGÉE — la case du Stock posée sur LA fiche de CE N° (`vrm_fiches_neuves` :
   // `case` + `caseAt`, sinon `rangeAt`), par la clé du N° (`rangementDuNumero`) ; deux fiches sous ce N° ⇒ rien (on ne
   // choisit pas) ; pas lu ⇒ nommé ; une case sans date ⇒ « date inconnue » (jamais une date déduite).

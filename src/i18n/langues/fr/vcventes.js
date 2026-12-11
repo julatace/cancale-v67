@@ -43,4 +43,6 @@ export default {
   "vcventes.res.auMoins": "au moins",
   "vcventes.res.sur": "{n} sur {total}",
   "vcventes.res.vers": "vers le {date}",
+  "vcventes.geste.confirmer": "Confirme la vente sur Vestiaire",
+  "vcventes.bord.ouvrir": "Bordereau : ouvre la vente sur Vestiaire",
 };

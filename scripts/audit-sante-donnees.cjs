@@ -71,7 +71,7 @@ if (process.argv.includes('--mutations')) {
 
   // ── des données (inventées) telles que les propriétaires les publient ──
   const ST = memoire();
-  for (const [k, n] of Object.entries({ 'numeros-double': 1, 'numeros-a-ecrire': 2, 'colis-postes': 3, 'achats-sans-prix': 4 })) A.publierSource(ST, U, k, n, T);
+  for (const [k, n] of Object.entries({ 'numeros-double': 1, 'colis-postes': 3, 'achats-sans-prix': 4 })) A.publierSource(ST, U, k, n, T);
   const pubsTr = A.lirePublications(ST, U);
   const colisRetirer = { aVerifier: 1, at: T }, urssafMois = { aDater: { n: 6 }, at: T };
   const trancher = A.lignesATrancher({ pubs: pubsTr, colisRetirer, urssafMois, comptes: undefined, maintenant: T });
@@ -94,7 +94,7 @@ if (process.argv.includes('--mutations')) {
   // ── 1 : chaque nombre = la règle du propriétaire ──
   const tr = (cle) => trancher.lignes.find((l) => l.cle === cle).n;
   const attendu = {
-    'numeros-double': tr('numeros-double'), 'numeros-a-ecrire': tr('numeros-a-ecrire'), 'colis-postes': tr('colis-postes'),
+    'numeros-double': tr('numeros-double'), 'colis-postes': tr('colis-postes'),
     'achats-sans-prix': tr('achats-sans-prix'),
     'ventes-sans-achat': SA.beneficeParSource(sources.lignes).sansAchat,
     'comptes-a-relire': lignesF.filter((l) => l.geste).length,
@@ -107,7 +107,7 @@ if (process.argv.includes('--mutations')) {
   dit(lignesF.filter((l) => l.geste).length === 1, '1 · (contrôle) la fraîcheur dit 1 compte à relire (3 jours), le banni et le frais non');
   dit(r.lignes.length === S.LIGNES.length && new Set(r.lignes.map((l) => l.cle)).size === S.LIGNES.length, '1 · une ligne par vérification, aucune en double');
   // (15 nov., extension 5.390) « Ventes à dater » n'est plus une ligne qui cloche : l'extension les date (Julien).
-  const cles = ['numeros-double', 'numeros-a-ecrire', 'achats-sans-prix', 'ventes-sans-achat', 'comptes-a-relire', 'extension-en-retard', 'emails-mis-de-cote', 'emails-a-verifier', 'colis-postes', 'annonces-a-confirmer'];
+  const cles = ['numeros-double', 'achats-sans-prix', 'ventes-sans-achat', 'comptes-a-relire', 'extension-en-retard', 'emails-mis-de-cote', 'emails-a-verifier', 'colis-postes', 'annonces-a-confirmer'];
   dit(cles.every((c) => S.CLES_LIGNES.includes(c)) && !S.CLES_LIGNES.includes('ventes-a-dater'), '1 · les vérifications demandées sont toutes là (plus « ventes à dater », 15 nov.)', cles.filter((c) => !S.CLES_LIGNES.includes(c)).join(','));
 
   // ── 2 : pas su ⇒ null, jamais 0 ──
@@ -117,7 +117,7 @@ if (process.argv.includes('--mutations')) {
   dit(vide.lignes.every((l) => l.n === null && l.etat === 'passu' && l.raison), '2 · rien de lu : CHAQUE ligne « pas lu » avec sa raison, aucune à 0', vide.lignes.filter((l) => l.n !== null).map((l) => `${l.cle}=${l.n}`).join(' '));
   dit(!vide.toutAJour && S.resumeSante(vide).titre !== 'Tout est à jour ✓', '2 · rien de lu ⇒ jamais « Tout est à jour »', S.resumeSante(vide).titre);
   const vieux = S.lignesSante({ trancher: A.lignesATrancher({ pubs: pubsTr, colisRetirer, urssafMois, comptes: undefined, maintenant: T + 13 * 3600e3 }), pubsSante, sources, capture: av, misDeCote, aVerifier: 5, maintenant: T + 13 * 3600e3 });
-  dit(['colis-a-confirmer', 'annonces-a-confirmer', 'ventes-sans-achat'].every((c) => ligne(vieux, c).n === null) && ['numeros-double', 'numeros-a-ecrire'].every((c) => ligne(vieux, c).n === null),
+  dit(['colis-a-confirmer', 'annonces-a-confirmer', 'ventes-sans-achat'].every((c) => ligne(vieux, c).n === null) && ['numeros-double'].every((c) => ligne(vieux, c).n === null),
     '2 · une publication de plus de 12 h redevient « pas su » (les neuves comme celles d’À trancher)', vieux.lignes.map((l) => `${l.cle}=${l.n}`).join(' '));
   dit(Object.keys(S.lirePubsSante(SS, 'autre')).length === 0, '2 · une publication d’un autre compte VRM n’est jamais lue');
   dit(ligne(S.lignesSante({ trancher, pubsSante, sources: { ...sources, lignes: null }, capture: av, misDeCote, aVerifier: 5, maintenant: T }), 'ventes-sans-achat').n === null, '2 · ventes jamais publiées ⇒ pas su');
@@ -152,7 +152,7 @@ if (process.argv.includes('--mutations')) {
   dit(melange.lignes.every((l, i, t) => i === 0 || rang[t[i - 1].etat] <= rang[l.etat]), '4 · à corriger, puis pas lu, puis à jour', melange.lignes.map((l) => l.etat[0]).join(''));
   const gestes = r.lignes.filter((l) => l.etat === 'geste').map((l) => S.CLES_LIGNES.indexOf(l.cle));
   dit(gestes.every((v, i, t) => i === 0 || t[i - 1] < v), '4 · les gestes dans l’ordre de gravité de LIGNES');
-  dit(S.CLES_LIGNES.indexOf('numeros-a-ecrire') < S.CLES_LIGNES.indexOf('achats-sans-prix') && S.CLES_LIGNES.indexOf('colis-a-confirmer') < S.CLES_LIGNES.indexOf('ventes-sans-achat'), '4 · un N° et un colis avant l’argent');
+  dit(S.CLES_LIGNES.indexOf('numeros-double') < S.CLES_LIGNES.indexOf('achats-sans-prix') && S.CLES_LIGNES.indexOf('colis-a-confirmer') < S.CLES_LIGNES.indexOf('ventes-sans-achat'), '4 · un N° et un colis avant l’argent');
   dit(S.resumeSante(r).titre === `${r.nAFaire} choses à corriger` && r.nAFaire === r.lignes.filter((l) => l.n > 0).length, '4 · le résumé compte les lignes à corriger', S.resumeSante(r).titre);
 
   // ── 5 : `aVoirCapture` = l'ancien calcul de « Tout va bien ? » ──
