@@ -307,4 +307,12 @@ export default {
   "eauto.raison.pas-allume": "not turned on",
   "eauto.raison.garde-frappe": "price to check (ten times too much or too little?)",
   "eauto.raison.garde-zero": "zero price",
+  "eauto.sv.critere": "Criterion",
+  "eauto.sv.c.vente": "No sale",
+  "eauto.sv.c.vues": "No views, no watchers",
+  "eauto.sv.liste": "{n} with no views or watchers for 30 d",
+  "eauto.sv.aucune": "All have views or watchers",
+  "eauto.sv.pasSu": "{n}: views not given by eBay",
+  "eauto.sv.vuesPasLues": "eBay did not return the views",
+  "eauto.sv.gestes": "Lower or relist: eBay automations",
 };
