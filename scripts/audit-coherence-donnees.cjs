@@ -16,7 +16,7 @@
 //       à 2 quand Vinted en prouve 5 (l'urgence du 11 déc.), totaux qui divergent ;
 //   B.  le contrôle de la base (api/_lib/coherence-base.js) sur une base inventée :
 //       chaque famille mesurée en défaut est comptée, la base propre rend 0 ;
-//   S.  l'audit réel (scripts/audit-coherence-reelle.cjs) : GET seulement, projeté,
+//   S.  l'audit réel (scripts/mesure-coherence-reelle.cjs) : GET seulement, projeté,
 //       aucune écriture, aucun texte personnel imprimé ;
 //   A.  le contrôle échoue sur le code d'AVANT (`git show e24f845d43:…`) ;
 //   M.  `--prouve` : chaque mutation qui affaiblit un invariant rend l'audit ROUGE.
@@ -157,7 +157,7 @@ async function base(dir) {
 }
 
 function source(dir) {
-  const s = fs.readFileSync(path.join(dir, 'scripts', 'audit-coherence-reelle.cjs'), 'utf8');
+  const s = fs.readFileSync(path.join(dir, 'scripts', 'mesure-coherence-reelle.cjs'), 'utf8');
   const code = s.replace(/\/\/[^\n]*/g, '');
   dit(!/method:\s*['"](?!GET)/.test(code) && !/\b(POST|PATCH|PUT|DELETE)\b/.test(code) && !/writeFile|appendFile/.test(code), 'S1 l’audit réel ne fait que des GET et n’écrit aucun fichier');
   dit(!/\b(login|title|titre|pseudo|price|prix)\b/.test(code), 'S2 l’audit réel n’imprime aucun pseudo, titre ni montant (seulement les comptages)');
@@ -210,7 +210,7 @@ function copieArbre(dest) {
   const filtre = (f) => !/[\\/](node_modules|\.git)([\\/]|$)/.test(f) && !/\.(png|jpe?g|webp|zip|onnx|wasm)$/i.test(f);
   for (const d of ['src', 'api']) fs.cpSync(path.join(R, d), path.join(dest, d), { recursive: true, filter: filtre });
   fs.mkdirSync(path.join(dest, 'scripts'), { recursive: true });
-  fs.copyFileSync(path.join(R, 'scripts', 'audit-coherence-reelle.cjs'), path.join(dest, 'scripts', 'audit-coherence-reelle.cjs'));
+  fs.copyFileSync(path.join(R, 'scripts', 'mesure-coherence-reelle.cjs'), path.join(dest, 'scripts', 'mesure-coherence-reelle.cjs'));
   try { fs.symlinkSync(path.join(R, 'node_modules'), path.join(dest, 'node_modules')); } catch (_) {}
   fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ type: 'module' }));
 }

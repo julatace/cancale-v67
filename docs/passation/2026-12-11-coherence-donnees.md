@@ -51,7 +51,7 @@ estampillée d'un autre compte ou dans le futur, deux paires présentes sous un 
 - Côté serveur : `api/_lib/coherence-base.js` (23 mesures, lectures projetées), greffé
   sur le contrôle de nuit (`api/_lib/controle-nuit.js`, contrôle `coherence-donnees`,
   cron du matin — aucune fonction `api/` de plus). N'enregistre que « clé·nombre ».
-- Audit réel rejouable : `scripts/audit-coherence-reelle.cjs` (clé de service en
+- Audit réel rejouable : `scripts/mesure-coherence-reelle.cjs` (clé de service en
   variable d'environnement, GET projetés seulement, n'imprime que des comptages). Le nom
   demandé `audit-donnees-reelles.cjs` était déjà pris (gardien des adresses, 2 déc.).
 

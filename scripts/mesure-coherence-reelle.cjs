@@ -1,8 +1,8 @@
 // ════════════════════════════════════════════════════════════════════════════
-// L’AUDIT DES DONNÉES RÉELLES (11 déc., lot coherence-donnees) — nommé `audit-coherence-reelle` :
-// `audit-donnees-reelles.cjs` est déjà le gardien des adresses réelles (2 déc.). — LECTURE SEULE.
+// L’AUDIT DES DONNÉES RÉELLES (11 déc., lot coherence-donnees) — nommé `mesure-coherence-reelle` :
+// `audit-donnees-reelles.cjs` est déjà le gardien des adresses réelles (2 déc.), et un `audit-*` est lancé par la CI sans clé. — LECTURE SEULE.
 //
-//   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/audit-coherence-reelle.cjs
+//   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/mesure-coherence-reelle.cjs
 //
 // Refait, sur la VRAIE base, le contrôle de cohérence de chaque famille de lignes de
 // `app_data` (api/_lib/coherence-base.js — la même règle que le contrôle de nuit,
@@ -25,8 +25,8 @@ const PAGE = 1000;
 
 // La seule porte vers la base : GET, projeté, paginé.
 async function lire(chemin, { methode = 'GET' } = {}) {
-  if (methode !== 'GET') throw new Error('audit-coherence-reelle : lecture seule (GET uniquement)');
-  if (!/[?&]select=/.test(chemin) || /select=(?:[^&]*,)?data(?:,|&|$)/.test(chemin)) throw new Error('audit-coherence-reelle : lecture non projetée refusée');
+  if (methode !== 'GET') throw new Error('mesure-coherence-reelle : lecture seule (GET uniquement)');
+  if (!/[?&]select=/.test(chemin) || /select=(?:[^&]*,)?data(?:,|&|$)/.test(chemin)) throw new Error('mesure-coherence-reelle : lecture non projetée refusée');
   const out = [];
   for (let de = 0; ; de += PAGE) {
     const r = await fetch(`${URL_BASE}/rest/v1/${chemin}`, { method: 'GET', headers: { apikey: CLE, Authorization: `Bearer ${CLE}`, Range: `${de}-${de + PAGE - 1}`, 'Range-Unit': 'items' } });
@@ -40,7 +40,7 @@ async function lire(chemin, { methode = 'GET' } = {}) {
 
 async function main() {
   if (!URL_BASE || !CLE) {
-    console.log('audit-coherence-reelle : SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont nécessaires (lecture seule). Rien n’a été lu.');
+    console.log('mesure-coherence-reelle : SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont nécessaires (lecture seule). Rien n’a été lu.');
     process.exit(2);
   }
   const B = await import('file://' + path.join(R, 'api', '_lib', 'coherence-base.js'));
@@ -57,5 +57,5 @@ async function main() {
   console.log(`${defauts} famille(s) en défaut`);
 }
 
-if (require.main === module) main().catch((e) => { console.log('audit-coherence-reelle : ' + String((e && e.message) || e)); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.log('mesure-coherence-reelle : ' + String((e && e.message) || e)); process.exit(1); });
 module.exports = { lire };
