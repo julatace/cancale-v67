@@ -70,7 +70,10 @@ const PIED = 'data-vv="pied"';
         // B1
         exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="tete"') && h.includes('data-vv="titre"'), `B1 ${n} : la forme commune (mail-verre.js) n’est pas utilisée`);
         // B2
-        const corps = sansOutlook.split(PIED)[0];
+        // (11 déc. nuit) Le pied commence DANS la carte (`data-vv="raison"` : pourquoi, Ouvrir VRM, Gérer mes e-mails) et
+        // continue sous elle (`data-vv="pied"` : la signature) ; le corps s'arrête avant.
+        const coupe = sansOutlook.includes('data-vv="raison"') ? 'data-vv="raison"' : PIED;
+        const corps = sansOutlook.split(coupe)[0];
         const liens = (corps.match(/<a\s/g) || []).length;
         const pleins = (h.match(/<td[^>]*data-vv="plein"/g) || []).length;
         const vml = [...h.matchAll(/<v:roundrect\b[^>]*href="([^"]*)"[^>]*>[\s\S]*?<center[^>]*>([\s\S]*?)<\/center>/g)];
@@ -82,8 +85,8 @@ const PIED = 'data-vv="pied"';
         const dec = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\u2011/g, '-');
         exige(t.trim().length > 30 && (m.marque || t.includes(dec(titre))) && (!m.bouton || (aHref[0] && t.includes(dec(aHref[0][1])))), `B3 ${n} : texte brut vide, ou sans le titre / l’adresse du bouton`);
         // B4
-        const imgs = [...h.matchAll(/<img\b[^>]*>/gi)].map((x) => x[0]);
-        // (11 déc., lot emails-da-vrm) AUCUNE image : le mot « VRM » est du texte (rien à bloquer, aucun pixel possible).
+        const imgs = [...MV.sansSigne(h).matchAll(/<img\b[^>]*>/gi)].map((x) => x[0]);
+        // (11 déc. nuit) AUCUNE image hors LE signe de VRM (balise exacte, vrm.center, aucun pixel espion possible ailleurs).
         exige(imgs.length === 0, `B4 ${n} : image(s) dans l’e-mail (pixel espion ?) : ${imgs.map((i) => i.slice(0, 80)).join(' | ')}`);
         exige(!/background(-image)?\s*[:=]\s*["']?url\(/i.test(h.replace(FEUILLE, '')) && !/<(?:iframe|object|embed|script)\b/i.test(h), `B4 ${n} : ressource distante ou script`);
         // B5
@@ -120,7 +123,7 @@ const PIED = 'data-vv="pied"';
           exige(((sansOutlook.split(PIED)[1] || '').match(/<p class="vv-pied"/g) || []).length <= 2, `B10 ${n} : le pied fait plus de 2 lignes`);
         }
         // B8
-        const pied = sansOutlook.split(PIED)[1] || '';
+        const pied = sansOutlook.includes(coupe) ? sansOutlook.slice(sansOutlook.indexOf(coupe)) : '';
         exige(m.marque ? !/VRM/.test(h.replace(/xmlns:[a-z]="[^"]*"/g, '')) : (/>vrm\.center<\/a>/.test(pied) && /VRM/.test(pied) && /vrm\.center$/m.test(t.split('\n—\n')[1] || '')), `B8 ${n} : ${m.marque ? 'VRM nommé dans la facture d’un vendeur' : 'qui envoie (VRM · vrm.center) absent du pied'}`);
         if (!m.marque) exige(/section=notifications/.test(pied) === (FACULTATIFS.has(m.id) || m.facultatif === true), `B8 ${n} : « Gérer mes e-mails » ${(FACULTATIFS.has(m.id) || m.facultatif === true) ? 'absent d’un e-mail facultatif' : 'sur un e-mail obligatoire'}`);
       }

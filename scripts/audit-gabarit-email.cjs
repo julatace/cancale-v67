@@ -15,6 +15,7 @@
 //   G6 poids < 100 Ko (Gmail coupe à 102 Ko) ;
 //   G7 ÉCHAPPEMENT : un titre, un paragraphe, une liste, des chiffres, un mot de bouton, un pied, un nom de boutique
 //      HOSTILES ne posent jamais de balise ni d'attribut ; une URL `javascript:` ou `http:` n'est jamais posée.
+//   G8 (11 déc.) aucune variante sombre (« Mail que en blanc ») ; G9 le code d'un bloc, centré, insécable ;
 // `--prouve` : chaque règle rougit sur une mutation (G7 : le gabarit recopié avec un échappement retiré, EXÉCUTÉ).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -78,7 +79,8 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
     const tous = [...mails.map((m) => ({ nom: m.id, html: m.html, texte: m.texte, marque: !!m.marque })),
       ...modeles.flatMap((m) => { const b = blocsLangues(m.src); return b ? Object.entries(b).map(([l, html]) => ({ nom: `supabase ${m.id} ${l}`, html, texte: null })) : [{ nom: `supabase ${m.id}`, html: '', texte: null }]; })];
     for (const m of tous) {
-      const h = m.html;
+      // (11 déc. nuit) LA seule image permise : le signe de VRM (balise exacte, hébergée sur vrm.center) ; toute autre rougit.
+      const h = MV.sansSigne(m.html);
       exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="tete"'), `G2 ${m.nom} : ne passe pas par la forme commune`);
       if (m.texte !== null) {
         const titre = ((/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(h) || [])[1] || '').replace(/<[^>]+>/g, '').replace(/‑/g, '-').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
@@ -89,6 +91,15 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
       const hrefs = [...h.matchAll(/href="([^"]*)"/g)].map((x) => x[1]);
       exige(hrefs.every((x) => /^https:\/\//.test(x) || x === '{{ .ConfirmationURL }}'), `G5 ${m.nom} : lien pas https (${hrefs.filter((x) => !/^https:\/\//.test(x)).join(' ')})`);
       exige(Buffer.byteLength(h) < 100 * 1024, `G6 ${m.nom} : ${Math.round(Buffer.byteLength(h) / 1024)} Ko`);
+      // G8 (11 déc., Julien : « Mail que en blanc ») AUCUNE variante sombre — ne pas la remettre : ni media query sombre, ni
+      // règle Outlook (`[data-ogsc]`/`[data-ogsb]`), ni « light dark » ; « clair seulement » déclaré (meta + color-scheme).
+      exige(!/prefers-color-scheme|data-ogs[cb]|color-scheme"\s+content="[^"]*dark|color-scheme:[^;}"]*dark/i.test(h)
+        && h.includes('<meta name="color-scheme" content="light only">') && h.includes('<meta name="supported-color-schemes" content="light">') && h.includes('color-scheme:light only'), `G8 ${m.nom} : une variante sombre, ou « clair seulement » non déclaré`);
+      // G9 (11 déc., « améliore pour le code ») le code d'UN bloc dans le texte copiable (aucun espace, aucun morceau), CENTRÉ.
+      if (h.includes('data-vv="code"')) {
+        const ch = (/<div[^>]*data-vv="chiffres"[^>]*style="([^"]*)"[^>]*>([^<]*)<\/div>/.exec(h) || []);
+        exige(ch[2] === '{{ .Token }}' && /text-align:center/.test(ch[1] || '') && /white-space:nowrap/.test(ch[1] || '') && /data-vv="code" align="center"/.test(h), `G9 ${m.nom} : le code n'est pas d'un bloc, centré, insécable (« ${ch[2]} »)`);
+      }
     }
     // G7 l'échappement, EXÉCUTÉ
     const X = '<img src=x onerror=alert(1)>"\'&<script>alert(2)</script>';
@@ -96,7 +107,7 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
       bouton: { mot: `Mot ${X}`, url: 'https://vrm.center/?a="><script>alert(3)</script>' }, pied: { texte: `Pied ${X}`, lien: 'https://vrm.center/x"onmouseover="alert(4)', motLien: `lien ${X}` }, titreEcran: `Écran ${X}` });
     const rm = gab.gabaritMail({ titre: 'Facture', paras: ['x'], marque: { nom: `Boutique ${X}` } });
     for (const [nom, html] of [['e-mail', r.html], ['facture (nom de boutique)', rm.html]]) {
-      const sansFeuille = html.replace(FEUILLE, '');
+      const sansFeuille = MV.sansSigne(html).replace(FEUILLE, '');
       exige(!/<script|<img|<[^>]*\son(?:error|mouseover)=/i.test(sansFeuille), `G7 ${nom} : une valeur hostile a posé une balise ou un attribut`);
       exige(/&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;&lt;script&gt;/.test(html), `G7 ${nom} : la valeur n’est pas écrite échappée (elle doit se LIRE telle quelle)`);
     }
@@ -119,7 +130,7 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
   if (!fautes.length) {
     console.log('✓ G1 inventaire — chaque envoi porte le HTML du gabarit :');
     for (const e of envois) console.log(`    ${e.ou}${e.essai ? ' (essai de connexion, aucun message)' : ''}`);
-    console.log(`✓ G2–G6 ${vrm.length} e-mails de VRM et ${MODELES.length} modèles Supabase × 5 langues : forme commune, texte brut, un bouton au plus, aucune ressource distante, liens https, < 100 Ko`);
+    console.log(`✓ G2–G6 ${vrm.length} e-mails de VRM et ${MODELES.length} modèles Supabase × 5 langues : forme commune, texte brut, un bouton au plus, aucune ressource distante, liens https, < 100 Ko ; G8 clair seulement ; G9 code d’un bloc, centré`);
     console.log('✓ G7 échappement : titre, phrases, liste, chiffres, bouton, pied, nom de boutique hostiles écrits tels quels, jamais interprétés');
   }
 
@@ -134,6 +145,11 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
     await muter('G3 texte brut vide', { mails: vrm.map((m) => (m.id === 'appareil' ? { ...m, texte: '' } : m)) });
     await muter('G4 deux boutons', { mails: vrm.map((m) => (m.id === 'essai-j1' ? { ...m, html: m.html.replace(/(<td class="vv-plein" data-vv="plein"[\s\S]*?<\/td>)/, '$1$1') } : m)) });
     await muter('G5 image distante', { modeles: supa.map((m) => (m.id === 'recovery' ? { ...m, src: m.src.replace('</h1>', '</h1><img src="https://suivi.exemple.test/o.gif">') } : m)) });
+    await muter('G8 variante sombre remise', { mails: vrm.map((m) => (m.id === 'bilan' ? { ...m, html: m.html.replace('</head>', '<style>@media (prefers-color-scheme:dark){.vv-carte{background-color:#17171A!important}}</style></head>') } : m)) });
+    await muter('G8 « light dark » remis', { modeles: supa.map((m) => (m.id === 'invite' ? { ...m, src: m.src.split('content="light only"').join('content="light dark"') } : m)) });
+    await muter('G9 code coupé en deux (espace)', { modeles: supa.map((m) => (m.id === 'magic_link' ? { ...m, src: m.src.split('>{{ .Token }}</div>').join('>{{ slice .Token 0 3 }} {{ slice .Token 3 }}</div>') } : m)) });
+    await muter('G9 code collé à gauche', { modeles: supa.map((m) => (m.id === 'reauthentication' ? { ...m, src: m.src.split('text-align:center;white-space:nowrap').join('text-align:left;white-space:nowrap') } : m)) });
+    await muter('G5 signe servi d’ailleurs (pisteur)', { mails: vrm.map((m) => (m.id === 'ta-semaine' ? { ...m, html: m.html.split('https://vrm.center/vrm-icon-v5-96.png').join('https://suivi.exemple.test/vrm.png') } : m)) });
     await muter('G6 trop lourd', { mails: vrm.map((m) => (m.id === 'bilan' ? { ...m, html: m.html.replace('</body>', `<p style="margin:0">${'x'.repeat(110 * 1024)}</p></body>`) } : m)) });
     // G7 : le gabarit RECOPIÉ avec un échappement retiré, puis exécuté.
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-gabarit-'));

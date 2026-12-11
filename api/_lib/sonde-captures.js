@@ -279,7 +279,7 @@ export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes
 // le même sujet, les mêmes faits (le problème, où voir le détail, une fois par jour), texte brut ET HTML.
 export function mailSonde(t) {
   const { texte, html } = gabaritMail({
-    titre: t.title, paras: [t.body], suite: ['Détail : Paramètres → Tout va bien ?'],
+    titre: t.title, surtitre: 'Alerte', paras: [t.body], suite: ['Détail : Paramètres → Tout va bien ?'],
     bouton: { mot: 'Ouvrir Paramètres', url: `${SITE}/?tab=settings` },
     pied: { texte: 'Cette alerte part une fois par jour au plus tant que le problème dure.' },
   });

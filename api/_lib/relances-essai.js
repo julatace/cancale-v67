@@ -184,7 +184,7 @@ export function texteRelance(etape, { fin, annule = false, relie = {}, lien = ''
   // (1er déc. soir, direction C) Le visuel et les chapitres : bienvenue ⇒ l'accueil, les colis, les N° ; ce qui n'est pas
   // relié ⇒ l'extension ; la veille de la fin ⇒ l'abonnement.
   const forme = etape === 'j1' ? { visuel: 'accueil', chapitres: ['colis', 'numeros'] } : etape === 'j3' ? { visuel: 'extension', chapitres: ['ventes'] } : { visuel: 'abonnement' };
-  const { texte, html } = gabaritEmail({ titre, preentete, paras, liste, suite, bouton, pied, facultatif: true, langue: L, ...forme });
+  const { texte, html } = gabaritEmail({ titre, preentete, paras, liste, suite, bouton, pied, facultatif: true, langue: L, ...forme, surtitre: tm(L, 'g.st.essai') });
   return { sujet, texte, html };
 }
 

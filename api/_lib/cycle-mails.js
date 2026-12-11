@@ -204,7 +204,10 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const { texte, html } = gabaritMail({
     titre: T(`${M.k}.titre`, vars),
     preentete: p1,
-    paras: [p1, ...(/^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? [T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ')] : []), ],
+    paras: [p1],
+    // (11 déc. nuit) La carte refusée d'un impayé est LE geste à faire : un bloc ambre sobre (même phrase, même place).
+    afaire: /^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ') : '',
+    surtitre: /^ins-/.test(type) ? T('g.st.bienvenue') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
     chiffres: lignes,
     suite: p2 ? [p2] : [],
     bouton: { mot: T(M.bouton), url: urlBouton },

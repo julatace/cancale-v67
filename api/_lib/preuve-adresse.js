@@ -203,7 +203,7 @@ export function emailConfirmation(adresse, lien, langue = 'fr') {
   const sujet = T('preuve.sujet');
   const { texte, html } = gabaritEmail({
     visuel: 'securite',   // (1er déc. soir, direction C) l'écran de l'app qui parle de ce sujet
-    titre: T('preuve.titre'),
+    titre: T('preuve.titre'), surtitre: T('g.st.adresse'),
     preentete: T('preuve.apercu'),
     paras: [T('preuve.p1', { adresse }), T('preuve.p2')],
     bouton: { mot: T('preuve.bouton'), url: lien },

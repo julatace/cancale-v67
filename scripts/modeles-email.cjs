@@ -531,6 +531,25 @@ const COURT = {
 };
 for (const m of MODELES) for (const l of ['fr', 'en', 'es', 'it', 'de']) { Object.assign(m[l], COURT[m.id][l]); delete m[l].legende; delete m[l].ou; }
 
+// (11 déc., lot emails-da-vrm — Julien : « améliore pour le code ») LES E-MAILS DE CODE : la phrase du haut dit seulement
+// où le saisir ; la durée passe SOUS le code, en petit ; un libellé « Ton code » au-dessus. Le pré-en-tête commence par
+// le code (« Ton code VRM : 123456 ») : il apparaît tôt, la saisie automatique d'iOS et d'Android peut le proposer.
+const CODE_MOTS = {
+  fr: { libelle: 'Ton code', apercu: 'Ton code VRM\u00A0: ', texte: 'À saisir dans VRM.' },
+  en: { libelle: 'Your code', apercu: 'Your VRM code: ', texte: 'Enter it in VRM.' },
+  es: { libelle: 'Tu código', apercu: 'Tu código VRM: ', texte: 'Introdúcelo en VRM.' },
+  it: { libelle: 'Il tuo codice', apercu: 'Il tuo codice VRM: ', texte: 'Inseriscilo in VRM.' },
+  de: { libelle: 'Dein Code', apercu: 'Dein VRM-Code: ', texte: 'In VRM eingeben.' },
+};
+const VALIDITE = {
+  heure: { fr: 'Valable 1 heure', en: 'Valid for 1 hour', es: 'Válido 1 hora', it: 'Valido 1 ora', de: '1 Stunde gültig' },
+  unique: { fr: 'Une seule fois', en: 'Single use', es: 'Un solo uso', it: 'Una sola volta', de: 'Nur einmal' },
+};
+for (const m of MODELES) if (m.code) for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+  const w = CODE_MOTS[l];
+  Object.assign(m[l], { texte: w.texte, libelle: w.libelle, validite: VALIDITE[m.id === 'reauthentication' ? 'unique' : 'heure'][l], apercu: `${w.apercu}{{ .Token }}` });
+}
+
 // Les langues, dans l'ordre des blocs du modèle ; le français est le bloc `else` (défaut).
 const LANGUES = ['en', 'es', 'it', 'de', 'fr'];
 const TETE = '{{- $l := printf "%v" .Data.langue -}}';
@@ -540,27 +559,44 @@ const TETE = '{{- $l := printf "%v" .Data.langue -}}';
 // fond bleu profond (couleur unie #174C88 + dégradé en image de fond), logo hébergé + « VRM » et
 // le TITRE en blanc sur le bleu, carte blanche arrondie, code EN GRAND, UN plein d'encre, pied en
 // clair. Un document entier par langue (`{{ if $en }}…{{ else }}…{{ end }}`) : le `lang` suit.
-const { VERRE, teteVerre, phraseVerre, boutonVerre, codeVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
+const { VERRE, teteVerre, phraseVerre, boutonVerre, codeVerre, piedCarteVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
+// (11 déc. nuit, « Fais un beau design ») Le SUR-TITRE de chaque modèle, en capitales au-dessus du titre ; le pied de la
+// carte (« Ouvrir VRM ») et la signature sous la carte, comme les e-mails que VRM envoie.
+const SURTITRES = {
+  confirmation: ['Confirmation', 'Confirmation', 'Confirmación', 'Conferma', 'Bestätigung'],
+  invite: ['Invitation', 'Invitation', 'Invitación', 'Invito', 'Einladung'],
+  magic_link: ['Connexion', 'Sign-in', 'Inicio de sesión', 'Accesso', 'Anmeldung'],
+  email_change: ['Adresse e-mail', 'Email address', 'Correo electrónico', 'Indirizzo e-mail', 'E-Mail-Adresse'],
+  recovery: ['Mot de passe', 'Password', 'Contraseña', 'Password', 'Passwort'],
+  reauthentication: ['Vérification', 'Verification', 'Verificación', 'Verifica', 'Bestätigung'],
+};
+const SURTITRE_SECURITE = ['Sécurité', 'Security', 'Seguridad', 'Sicurezza', 'Sicherheit'];
+const ORDRE_L = ['fr', 'en', 'es', 'it', 'de'];
+const surtitreDe = (m, l) => (SURTITRES[m.id] || SURTITRE_SECURITE)[ORDRE_L.indexOf(l)];
+const OUVRIR = { fr: 'Ouvrir VRM', en: 'Open VRM', es: 'Abrir VRM', it: 'Apri VRM', de: 'VRM öffnen' };
+const SIGNATURE = { fr: 'Envoyé par VRM', en: 'Sent by VRM', es: 'Enviado por VRM', it: 'Inviato da VRM', de: 'Gesendet von VRM' };
 const SECOURS = { fr: 'Le bouton ne marche pas ? Copie ce lien dans ton navigateur :', en: 'Button not working? Copy this link into your browser:',
   es: '¿El botón no funciona? Copia este enlace en tu navegador:', it: 'Il pulsante non funziona? Copia questo link nel browser:', de: 'Der Button funktioniert nicht? Kopiere diesen Link in deinen Browser:' };
-// Le code en deux groupes de trois (« 482 913 ») : deux morceaux, un écart dessiné (une copie rend « 482913 ») ; un
-// jeton plus court que 6 s'écrit d'un bloc (jamais une erreur du moteur de Supabase).
-const CODE_EN_DEUX = '{{ if ge (len .Token) 6 }}{{ slice .Token 0 3 }}<span style="padding-left:14px">{{ slice .Token 3 }}</span>{{ else }}{{ .Token }}{{ end }}';
+// (11 déc.) Le code s'écrit d'UN bloc, `{{ .Token }}` seul : aucun espace ni morceau (un appui long copie « 123456 »),
+// l'écart entre les chiffres est dessiné par codeVerre (letter-spacing). Ne pas remettre « 482 913 » en deux morceaux.
+const CODE = '{{ .Token }}';
 const bloc = (m, l) => {
   // (11 déc., lot emails-da-vrm) LA FORME v4 de l'app (api/_lib/mail-verre.js), la même que les e-mails que VRM envoie :
   // le mot VRM, le titre, UNE phrase, le CODE en grand sur sa plaque (un e-mail de code), LE bouton plein, la note ; le
   // pied sous la carte. Aucun visuel, aucun chapitre : un e-mail de compte reste COURT.
   const t = m[l], P = VERRE.police;
   const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
-  const haut = teteVerre({ titreHtml: t.titre })
-    + phraseVerre(t.texte.replace(/ ([?!:;»])/g, '\u00A0$1'))
-    + (m.code ? rang(codeVerre({ codeHtml: CODE_EN_DEUX }), '28px 40px 0') : '')
+  const ins = (x) => x.replace(/ ([?!:;»])/g, '\u00A0$1');
+  const haut = teteVerre({ titreHtml: t.titre, surtitreHtml: surtitreDe(m, l) })
+    + phraseVerre(ins(t.texte))
+    + (m.code ? rang(codeVerre({ codeHtml: CODE, libelleHtml: t.libelle, validiteHtml: t.validite }), '26px 32px 0') : '')
     // (7 déc., accueil-parfait) Le lien de récupération porte la langue de CE bloc (`l=`) : la page /recuperation.html
     // s'ouvre dans la langue de l'e-mail (public/recuperation.textes.js), même sur un appareil où VRM n'a jamais tourné.
-    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), `${m.code ? '20px' : '28px'} 40px 0`) : '');
-  const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note.replace(/ ([?!:;»])/g, '\u00A0$1')}</p>`, '24px 40px 0') : '';
-  const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:12px;line-height:18px;color:${VERRE.gris}">${t.pied}</p>`;
-  return enveloppeVerre({ lang: l, titreDoc: 'VRM', apercuHtml: t.apercu, hautHtml: haut, corpsHtml: corps, piedHtml: pied });
+    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), `${m.code ? '24px' : '26px'} 32px 0`) : '');
+  const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:14px;line-height:20px;color:${VERRE.gris}">${ins(t.note)}</p>`, '20px 32px 0') : '';
+  const piedCarte = piedCarteVerre({ raisonHtml: ins(t.pied), liens: [['https://vrm.center', OUVRIR[l]]] });
+  const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:13px;line-height:19px;color:${VERRE.gris}">${SIGNATURE[l]} · <a href="https://vrm.center" style="color:${VERRE.gris};text-decoration:underline">vrm.center</a></p>`;
+  return enveloppeVerre({ lang: l, titreDoc: 'VRM', apercuHtml: t.apercu, hautHtml: haut, corpsHtml: corps, piedCarteHtml: piedCarte, piedHtml: pied });
 };
 
 // (17 nov.) Un document entier par langue : `{{ if eq $l "en" }}` … `{{ else if eq $l "es" }}` …

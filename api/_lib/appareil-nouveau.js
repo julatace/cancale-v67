@@ -59,7 +59,7 @@ export function mailNouvelAppareil({ signature, maintenant = Date.now() }) {
   const quand = quandParis(maintenant);
   const sujet = `Nouvelle connexion à VRM — ${sig} — ${quand}`;
   const { texte, html } = gabaritMail({
-    titre: 'Nouvelle connexion à VRM',
+    titre: 'Nouvelle connexion à VRM', surtitre: 'Sécurité',
     preentete: `${sig}, ${quand}.`,
     // (11 déc., lot emails-da-vrm) La phrase sous le titre : 10 mots au plus (la règle de tous les e-mails) — les mêmes
     // faits (l'appareil, l'heure de Paris), le « jamais vu » dit juste après le bouton.

@@ -307,7 +307,7 @@ async function identifiants(owner) {
 // (17 nov.) Dans la langue du compte (`langue`), avec son sujet (`sujetBoiteEssai`).
 export const sujetBoiteEssai = (langue = 'fr') => tm(langue, 'boite.sujet');
 export const mailBoiteEssai = (langue = 'fr') => gabaritMail({
-  titre: tm(langue, 'boite.titre'),
+  titre: tm(langue, 'boite.titre'), surtitre: tm(langue, 'g.st.factures'),
   preentete: tm(langue, 'boite.apercu'),
   paras: [tm(langue, 'boite.p1'), tm(langue, 'boite.p2')],
   pied: { texte: tm(langue, 'boite.pied') },

@@ -5,7 +5,7 @@
 // Chaque e-mail du catalogue (scripts/emails-catalogue.cjs, fabriqué par SA vraie fonction sur des données INVENTÉES)
 // et chaque modèle Supabase (scripts/modeles-email.cjs, variables remplacées par des valeurs d'exemple) est rendu dans
 // Chromium SANS RÉSEAU (toute requête est refusée : une ressource distante laisserait un trou visible), à 390 px et
-// 600 px, client clair et client sombre, échelle 2.
+// 600 px, client clair seulement (11 déc., « Mail que en blanc »), échelle 2.
 //   node scripts/emails-captures.cjs --sortie=<dossier> [--langue=fr] [--seul=id1,id2]
 // Les captures ne montent jamais dans le dépôt.
 // ════════════════════════════════════════════════════════════════════════════
@@ -17,6 +17,7 @@ const ME = require('./modeles-email.cjs');
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const RACINE = path.join(__dirname, '..');
+const { SIGNE } = require('../api/_lib/mail-verre.js');
 const SORTIE = path.resolve(arg('sortie', path.join(require('os').tmpdir(), 'emails-captures')));
 const LANGUE = arg('langue', 'fr');
 const SEUL = (arg('seul', '') || '').split(',').filter(Boolean);
@@ -25,7 +26,7 @@ const SEUL = (arg('seul', '') || '').split(',').filter(Boolean);
 function supabaseRendu(m, l) {
   const blocs = ME.blocsLangues(ME.html(m));
   return blocs[l]
-    .replace(/\{\{ if ge \(len \.Token\) 6 \}\}\{\{ slice \.Token 0 3 \}\}(<span[^>]*>)\{\{ slice \.Token 3 \}\}(<\/span>)\{\{ else \}\}\{\{ \.Token \}\}\{\{ end \}\}/g, '123$1456$2')
+    .replace(/\{\{ \.Token \}\}/g, '123456')
     .replace(/\{\{ \.ConfirmationURL \}\}/g, 'https://vrm.center/exemple')
     .replace(/\{\{ \.TokenHash \}\}/g, 'exemple')
     .replace(/\{\{ \.Token \}\}/g, '123456')
@@ -52,11 +53,12 @@ if (require.main === module) {
     const liste = (await tous()).filter((x) => !SEUL.length || SEUL.includes(x.id));
     let refusees = 0;
     for (const m of liste) {
-      for (const largeur of [390, 600]) for (const sombre of [false, true]) {
+      for (const largeur of [390, 600]) for (const sombre of [false]) {
         const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, colorScheme: sombre ? 'dark' : 'light', deviceScaleFactor: 2 });
         const page = await ctx.newPage();
-        await page.route('**/*', (r) => { refusees++; return r.abort(); });
-        await page.setContent(m.html, { waitUntil: 'load' });
+        // Le SIGNE de VRM (la seule image, hébergée sur vrm.center) est servi depuis public/ ; tout le reste est refusé.
+        await page.route('**/*', (r) => (r.request().url() === SIGNE.url ? r.fulfill({ path: path.join(__dirname, '..', 'public', 'vrm-icon-v5-96.png'), contentType: 'image/png' }) : (refusees++, r.abort())));
+        await page.setContent(m.html, { waitUntil: 'networkidle' });
         await page.screenshot({ path: path.join(SORTIE, `${m.id}-${largeur}-${sombre ? 'sombre' : 'clair'}.png`), fullPage: true });
         await ctx.close();
       }
