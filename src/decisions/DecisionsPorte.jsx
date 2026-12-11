@@ -20,11 +20,11 @@ import { ilesDecisions } from './textes.js';
 import { agirMaintenant, envoyerGeste } from '../agir/porte.js';
 import { texteCourt, texteRaison, issueTexte } from '../agir/Agir.jsx';
 import { tr } from '../i18n/index.js';
+import { cleNum } from '../../api/_lib/numerotation.js';   // §5 : deux N° se comparent par cleNum (la règle unique)
 
 const DELAI_MS = 2500;
 const RELIRE_MS = 10 * 60 * 1000;
 const estObjet = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-const cleN = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(\d)/, '$1$2');
 const photoDe = (p) => (typeof p === 'string' ? p : p && typeof p === 'object' ? String(p.url || p.full_size_url || '') : '');
 
 // L'article d'une décision, PAR IDENTITÉ (§5) : la vente (colis), l'identifiant d'annonce (sa fiche), le N° porté par
@@ -38,7 +38,7 @@ export function quoiDecision(d, fiches) {
   if (!num && c.sku) { const m = /^VRM-([A-Z]{0,2}\d{1,6})/i.exec(String(c.sku)); if (m) num = m[1]; }
   let fiche = fi;
   if (!fiche && num) {
-    const k = cleN(num); const l = Object.values(f).filter((x) => estObjet(x) && x.numero != null && cleN(x.numero) === k);
+    const k = cleNum(num); const l = Object.values(f).filter((x) => estObjet(x) && x.numero != null && cleNum(x.numero) === k);
     if (l.length === 1) fiche = l[0];
   }
   return { num, titre: fiche ? String(fiche.title || '') : '', photo: fiche ? photoDe(fiche.photo) : '', item: c.item || '' };

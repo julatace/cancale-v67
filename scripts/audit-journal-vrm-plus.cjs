@@ -72,7 +72,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     dit(tous.length === 6 && tous[0].at == null && tous.slice(1).every((e, i, a) => i === 0 || Number(a[i - 1].at) >= Number(e.at)), 'fusion : du plus récent au plus ancien, « en cours » en tête, une source null n’ajoute rien', tous.map((e) => e.type).join(','));
     const M = t('2026-12-11T15:00:00Z');
     const jour = J.filtrerPeriode(tous, 'jour', M).filter((e) => e.at != null);
-    dit(jour.length === 2 && jour.every((e) => ['facture_envoyee', 'emails_ranges'].includes(e.type)), 'période « aujourd’hui » : depuis minuit à Paris', jour.map((e) => e.type).join(','));
+    dit(jour.length === 2 && jour.every((e) => ['facture_envoyee', 'ranges_emails'].includes(e.type)), 'période « aujourd’hui » : depuis minuit à Paris', jour.map((e) => e.type).join(','));
     const vieux = { at: t('2026-12-04T10:00:00Z'), type: 'baisse_prix', resultat: 'ok', cle: {} };
     const limite = { at: t('2026-12-05T10:00:00Z'), type: 'baisse_prix', resultat: 'ok', cle: {} };
     const sem = J.filtrerPeriode([vieux, limite], 'semaine', M);

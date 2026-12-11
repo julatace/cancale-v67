@@ -2496,7 +2496,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'alertes', type:'switch', ic:'alert', lib:tr('reglages.alertes.lib'), desc:tr('reglages.alertes.desc'), on:!!notifEnabled, onClick:onToggleNotif, data:{ 'data-reglage-alertes': notifEnabled ? 'on' : 'off' } },
       // (14 nov., ext. 5.377) « L'extension a capté » : le petit message sur le site et ici — le même réglage que la carte du logo.
       // (11 déc., lot decisions-expliquees) « VRM a décidé » : la feuille qui dit chaque décision automatique, une fois.
-      { id:'decisions', type:'switch', ic:'eye', lib:tr('dec.reglage.lib'), desc:tr('dec.reglage.desc'), on:decisionsOn, onClick:basculerDecisions, data:{ 'data-reglage-decisions': decisionsOn ? 'on' : 'off' } },
+      { id:'decisions', type:'switch', ic:'porteVoix', lib:tr('dec.reglage.lib'), desc:tr('dec.reglage.desc'), on:decisionsOn, onClick:basculerDecisions, data:{ 'data-reglage-decisions': decisionsOn ? 'on' : 'off' } },
       { id:'capte', type:'switch', ic:'camera', lib:tr('capte.reglage.lib'), desc:capte.connu ? tr('capte.reglage.desc') : tr('capte.reglage.pasSu'), on:capte.on, onClick:capte.basculer, data:{ 'data-reglage-capte': capte.on ? 'on' : 'off' } },
     ]},
     // (15 nov.) « Mon abonnement » n'est plus un onglet ni un renvoi : c'est un panneau de « Mon compte »
@@ -3631,6 +3631,10 @@ function AppareilsConnectes() {
     </div>
   );
 }
+// Une puce de filtre du journal (période, type) : UN radio, le même pour les deux rangées.
+function PuceJournal({ actif, attrs, onClick, children }) {
+  return <button type="button" role="radio" aria-checked={actif} className={'vrm-compte-puce' + (actif ? ' is-actif' : '')} {...attrs} onClick={onClick}>{children}</button>;
+}
 function JournalVrm() {
   const [etat, setEtat] = React.useState(undefined);
   const [compte, setCompte] = React.useState('*');
@@ -3666,7 +3670,7 @@ function JournalVrm() {
   const tousEv = fusionnerJournal(etat.evenements, plus.factures, plus.numeros, plus.emails, plus.colis, plus.retraits);
   const comptesJ = comptesDuJournal(tousEv);
   const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type }), periodeJ);
-  const titreJ = (e, L) => (e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'emails_ranges' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
+  const titreJ = (e, L) => (e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
   const preuveJ = (e, L) => (e.source === 'factures' ? tr('journalPlus.preuve.facture') : e.source === 'numeros' ? tr('journalPlus.preuve.numero') : e.source === 'emails' ? tr('journalPlus.preuve.emails') : e.source === 'depart' ? tr('dec.journal.preuveColis') : e.source === 'retraits' ? tr('dec.journal.preuveRetraits') : L.preuve);
   const pasLuPlus = ['factures', 'numeros', 'emails', 'colis', 'retraits'].filter((k) => plus[k] === null);
   const jours = [];
@@ -3683,10 +3687,10 @@ function JournalVrm() {
       {/* (11 nov., lot suivi-travail) Les travaux longs suivis par la feuille « VRM travaille », gardés sur cet appareil. */}
       <TravauxPasses/>
       <div className="vrm-sec-filtres vrm-compte-puces" role="radiogroup" aria-label={tr('journalPlus.periode')} data-journal-periodes="">
-        {PERIODES_JOURNAL.map((id) => <button key={id} type="button" role="radio" aria-checked={periodeJ === id} data-journal-periode={id} className={'vrm-compte-puce' + (periodeJ === id ? ' is-actif' : '')} onClick={() => setPeriodeJ(id)}>{tr('journalPlus.periode.' + id)}</button>)}
+        {PERIODES_JOURNAL.map((id) => <PuceJournal key={id} actif={periodeJ === id} attrs={{ 'data-journal-periode': id }} onClick={() => setPeriodeJ(id)}>{tr('journalPlus.periode.' + id)}</PuceJournal>)}
       </div>
       <div className="vrm-sec-filtres vrm-compte-puces" role="radiogroup" aria-label="Type">
-        {[...FILTRES_TYPE, ['factures', tr('journalPlus.filtre.factures')], ['numeros', tr('journalPlus.filtre.numeros')], ['emails', tr('journalPlus.filtre.emails')], ['colis', tr('dec.journal.filtreColis')]].map(([id, lib]) => <button key={id} type="button" role="radio" aria-checked={type === id} data-journal-type={id} className={'vrm-compte-puce' + (type === id ? ' is-actif' : '')} onClick={() => setType(id)}>{lib}</button>)}
+        {[...FILTRES_TYPE, ['factures', tr('journalPlus.filtre.factures')], ['numeros', tr('journalPlus.filtre.numeros')], ['emails', tr('journalPlus.filtre.emails')], ['colis', tr('dec.journal.filtreColis')]].map(([id, lib]) => <PuceJournal key={id} actif={type === id} attrs={{ 'data-journal-type': id }} onClick={() => setType(id)}>{lib}</PuceJournal>)}
       </div>
       {comptesJ.length >= 2 && <ListeComptes id="vrm-journal-compte" valeur={compte} onChange={setCompte} options={comptesJ.map((c) => ({ val: c, site: /^\d+$/.test(c) ? 'vinted' : c === 'principal' ? 'ebay' : 'autre', nom: nomCompte(c) || (c === 'principal' ? 'eBay principal' : c) }))}/>}   {/* (4 déc.) le site : l'identifiant Vinted est numérique, « principal » est la référence eBay */}
       {!vus.length && <div className="vrm-sec-liste"><div className="vrm-sec-vide" data-journal-vide="">Rien pour l’instant.</div></div>}

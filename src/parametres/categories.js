@@ -59,7 +59,7 @@ export const CATEGORIES = [
     { id: 'compta', items: ['regime', 'objectif-mois', 'prixachat', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
-    { id: 'notifications', items: ['push', 'alertes', 'rappels', 'agenda'] },
+    { id: 'notifications', items: ['push', 'decisions', 'alertes', 'rappels', 'agenda'] },
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom'] },

@@ -16297,6 +16297,7 @@ const ICON_PATHS = {
   invite: <><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M18.5 8v6M15.5 11h6"/></>,
   // (15 nov.) « Nouveaux comptes » (le propriétaire) : un téléphone et la personne qui arrive.
   nouveauCompte: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><circle cx="12" cy="10" r="2.4"/><path d="M8.6 16.4a3.6 3.6 0 0 1 6.8 0"/></>,
+  porteVoix: <><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1Z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></>,   // (11 déc.) « Me dire ce que VRM décide »
   ampoule: <><path d="M9.5 17.5h5"/><path d="M10.5 20.5h3"/><path d="M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5.9 1.1.9 1.8v.2h5v-.2c0-.7.3-1.3.9-1.8A5.8 5.8 0 0 0 12 3.5Z"/></>,
   pile:   <><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M6.5 6h11M9 3h6"/></>,   // (23 nov.) des cartes empilées : « Voir tous les pop-ups »
   compte: <><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></>,
@@ -30581,12 +30582,13 @@ poserStockageEcransVus(() => load(CLE_ECRANS_VUS, null));
 // (11 déc., lot decisions-expliquees) Ce que « VRM a décidé » lit : le journal du serveur (le même que Réglages → Journal), les
 // registres synchronisés (mémo « déjà dit », réglage, N° réattribués) et une ligne projetée (`vrm_retraits_partout`).
 const lireJournalDecisions = async () => {
+  const controle = new AbortController(), delai = setTimeout(() => controle.abort(), 20000);   // pas d'AbortSignal.timeout (anciens Safari)
   try {
-    const r = await fetch('/api/compte?mode=journal', { headers: enTeteSession(), signal: AbortSignal.timeout(20000) });
+    const r = await fetch('/api/compte?mode=journal', { headers: enTeteSession(), signal: controle.signal });
     if (!r.ok) return null;
     const j = await r.json().catch(() => null);
     return j && Array.isArray(j.evenements) ? j.evenements : null;
-  } catch (_) { return null; }
+  } catch (_) { return null; } finally { clearTimeout(delai); }
 };
 const DEPS_DECISIONS = { load, save, lireTout, lireJournal: lireJournalDecisions };
 const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout, enTeteSession, askConfirm, toast: (m) => toast(m), chercherEntreprise, ouvrirPdfOnglet, FermeAuRetour, typeCompteVinted, lireProprietaire: () => lireProprietaire(), useVentesCoque, classifyOrderStatus, vendActuel: () => vendActuel(), exemples: () => exemplesActuels(),

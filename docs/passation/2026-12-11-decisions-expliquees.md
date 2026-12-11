@@ -151,7 +151,7 @@ Il sort quand même de « À envoyer ».
 | Baisse de prix par règle (Vinted) | extension (`regleBaisseTick`) | réglage par compte, plancher | à brancher |
 | Republication programmée (mise en ligne) | extension | SON lancement de l'atelier | à brancher (c'est SA série, pas une décision seule) |
 | Suppression d'une republication | extension | SON lancement | à brancher (c'est son geste, mais c'est une suppression : à dire ensuite) |
-| E-mail rangé / en quarantaine | serveur (`email-inbound`) | adresse de réception prouvée | à brancher (le journal a déjà `emails_ranges`) |
+| E-mail rangé / en quarantaine | serveur (`email-inbound`) | adresse de réception prouvée | à brancher (le journal a déjà `ranges_emails`) |
 | Facture envoyée seule (mode auto) | serveur | réglage « Envoyer seul » | à brancher (le journal a déjà les factures) |
 | Bordereau généré / PDF récupéré | serveur + extension | vente prouvée | à brancher |
 | Prix d'achat posé depuis le reçu | app (`prixAchatRecu`) | reçu relié par identité | à brancher |
