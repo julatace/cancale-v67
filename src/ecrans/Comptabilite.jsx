@@ -104,7 +104,7 @@ import { L, Lbas, VERBES, PAS_SU } from '../libelles.js';
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from '../republieTelephone.js';
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, aEcrireNouveaux, listeNumeros, demandesNumero } from '../numerosNouvelles.js';
 import { ChiffreConseil } from '../Conseils.jsx';
-import { accompagner } from '../accompagnement.js';
+import { accompagner, publierChiffre, retirerChiffre } from '../accompagnement.js';
 import { AccAvant, AccApres, AccEchec, AccVide } from '../ui/Accompagne.jsx';
 import { exempleActif } from '../modeExemple.js';
 import { AIDE_ECRANS } from '../aideEcrans.js';
@@ -11029,6 +11029,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offresConv, lectureOffres, vcEtat, listings.items, numeros, accountUids, hiddenAccts, panelAcctOff]);
+  // (11 déc., robot-conseiller) Le NOMBRE publié pour le robot qui conseille (src/conseils/regles.js, « offres-attente ») :
+  // la même liste, rien de recompté. En cours ⇒ rien ; pas su ⇒ null.
+  useEffect(() => {
+    const v = offresSR === undefined || (offresSR && offresSR.etat === 'encours') ? undefined : offresSR && offresSR.etat === 'lu'
+      ? { n: Number(offresSR.n) || 0, sig: (offresSR.lignes || []).map((l) => String((l && (l.id || l.conv || l.offre)) || '')).join(',').slice(0, 300) } : null;
+    publierChiffre('robot.offres', v);
+  }, [offresSR]);
+  useEffect(() => () => retirerChiffre('robot.offres'), []);
   // Le toucher : la conversation dans le PANNEAU de l'extension (page « offres », l'identifiant de la conversation ou de
   // l'offre Vestiaire) — c'est là qu'il accepte, refuse ou fait une contre-offre (§3). Rien ne part d'ici.
   // (1er déc., agir-connecte-partout) La porte du compte de CETTE offre (le panneau de l'extension d'ici) : sinon éteinte d'avance.
