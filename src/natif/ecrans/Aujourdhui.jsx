@@ -358,6 +358,20 @@ export function CeMatin({ ceMatin, lecture = false, Icon }) {
   return lecture ? groupe : <PlaceGardee cle={PLACE_CE_MATIN} pret>{groupe}</PlaceGardee>;
 }
 
+function LignesEbayTelephone({ ceMatin, Icon }) {
+  if (!ceMatin) return null;
+  const l = lignesCeMatin({ ebayRepondre: ceMatin.ebayRepondre === undefined ? { n: 0 } : ceMatin.ebayRepondre, ebayEncore: ceMatin.ebayEncore === undefined ? { n: 0 } : ceMatin.ebayEncore }).lignes
+    .filter((x) => x.cle === 'ebayRepondre' || x.cle === 'ebayEncore');
+  if (!l.length) return null;
+  return (
+    <Groupe attrs={{ 'data-v2-bloc': 'ebay-apres-vente', 'data-cm-ordre': l.map((x) => x.cle).join(',') }}>
+      {l.map((x) => (
+        <Rangee key={x.cle} icone={<Icon name={ICONE_CM[x.cle]} size={22}/>} titre={tr('cm.l.' + x.cle)} sousTitre={sousCM(x)} valeur={nombre(x.n)} valeurForte
+          fin={x.ouvrir ? 'chevron' : null} onClick={x.ouvrir} attrs={{ 'data-cm-ligne': x.cle, 'data-cm-ligne-n': String(x.n), 'data-cm-quand': x.quand ? x.quand.slice(0, 10) : undefined }}/>
+      ))}
+    </Groupe>
+  );
+}
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 function ParSite({ courbe, f, montant, nomMois = '' }) {
   const L = courbe && courbe.parSite ? courbe.parSite[f] : null;
@@ -878,6 +892,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
           </PhotosQuatre>
+          {/* (11 déc., lot ebay-apres-vente) Au téléphone « Ce matin » n'est plus sur Aujourd'hui (maquette v3) : ses deux lignes eBay
+              (ce qu'eBay attend de toi, date LUE ; vendue ailleurs encore achetable sur eBay) viennent ICI, sous les ventes (rien ne
+              pousse le haut de l'écran), seulement s'il y a quelque chose — chacune ouvre sa feuille. */}
+          <LignesEbayTelephone ceMatin={ceMatin} Icon={Icon}/>
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits}/></React.Suspense>
