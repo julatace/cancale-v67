@@ -72,7 +72,9 @@ export const journalAutoPublic = (j) => ({
   at: (j && j.at) || null,
   pause: j && j.pause && typeof j.pause === 'object' ? { code: String(j.pause.code || ''), texte: String(j.pause.texte || '') } : null,
   essais: Object.entries((j && j.essais) || {}).map(([tx, e]) => ({ tx, issue: String((e && e.issue) || ''), raison: String((e && e.raison) || ''), at: (e && e.at) || null,
-    ...(e && e.premier ? { premier: e.premier } : {}), ...(e && e.conv ? { conv: String(e.conv) } : {}) }))
+    ...(e && e.premier ? { premier: e.premier } : {}), ...(e && e.conv ? { conv: String(e.conv) } : {}),
+    // (11 déc., lot factures-pro-11dec) Le n° de la pièce GARDÉE (« Elle est gardée, numéro FA-… ») et si c'est un avoir.
+    ...(e && e.numero ? { numero: String(e.numero).slice(0, 40) } : {}), ...(e && e.avoir ? { avoir: true } : {}), ...(e && e.repli ? { repli: true } : {}) }))
     .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30),
 });
 export const ID_ENVOIS_JOUR = 'vrm_facture_envois_jour';
@@ -159,7 +161,7 @@ export async function lirePreuve(owner, tx, brouillon) {
 export async function lirePreuveEtCommandes(owner, tx, brouillon) {
   if (!/^\d{4,20}$/.test(String(tx))) return { preuve: preuveAcheteur({ tx }), commandes: [], mails: [] };
   const [mails, ventes] = await Promise.all([
-    lireListe(`id=like.email_sale_*&data->>transaction=eq.${tx}&data->>pro=eq.true&select=id,transaction:data->>transaction,receivedAt:data->>receivedAt,prix:data->>prix,email:data->>email,nom:data->>nomComplet,adresse:data->>adresse,uid:data->>uid,designation:data->>designation,pseudo:data->>pseudo`, owner),
+    lireListe(`id=like.email_sale_*&data->>transaction=eq.${tx}&data->>pro=eq.true&select=id,transaction:data->>transaction,receivedAt:data->>receivedAt,prix:data->>prix,email:data->>email,nom:data->>nomComplet,adresse:data->>adresse,uid:data->>uid,designation:data->>designation,pseudo:data->>pseudo,expediteur:data->>expediteur`, owner),
     lireListe(`id=like.harvest_*_orders_sold&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ transaction_id: Number(tx) }]))}&select=id,commandes:data->payload->my_orders`, owner),
   ]);
   if (mails === undefined || ventes === undefined) return undefined;
