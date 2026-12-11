@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ouverture-pourcentage': {
+    en: ['Opening: the VRM word and a percentage', 'The bar shows how far loading has got, with no extra wait.'],
+    es: ['La apertura: la palabra VRM y un porcentaje', 'La barra dice cuánto lleva la carga, sin esperar más.'],
+    it: ['L’apertura: la parola VRM e una percentuale', 'La barra dice a che punto è il caricamento, senza attese in più.'],
+    de: ['Der Start: das Wort VRM und ein Prozentwert', 'Der Balken zeigt den Ladestand, ohne längeres Warten.'],
+  },
   'icones-minimales': {
     en: ['Sharper icons, everywhere', 'One family with a fine stroke, and a crisp VRM logo.'],
     es: ['Iconos más nítidos, en todas partes', 'Una sola familia de trazo fino y el logo VRM nítido.'],
