@@ -66,7 +66,8 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       await cap(o, theme, 'argent');
       await o.pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 5000 }).catch(() => {});
       await att(o.pg, 1200);
-      await o.pg.waitForSelector('.n-feuille [data-v2-regler]', { timeout: 8000 }).catch(() => {});
+      // « À régler » est publié par Aujourd'hui (parfois des secondes après) : la feuille le prend dès qu'il arrive.
+      await o.pg.waitForSelector('.n-feuille [data-v2-regler]', { timeout: 20000 }).catch(() => {});
       await cap(o, theme, 'argent-feuille');
       const dansFeuille = await o.pg.evaluate(() => !!document.querySelector('[data-arg-v4-feuille] [data-v2-regler], .n-feuille [data-v2-regler]'));
       dire(dansFeuille, `${v} · B4 Argent · « À régler » dans la feuille « ⋯ »`);
@@ -84,7 +85,7 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       await o.pg.getByText('Finalisés', { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
       await att(o.pg, 1200);
       const rangA = o.pg.locator('[data-av-rangee], .av3 .n-v3-liste button, .av3 .n-liste-groupee button').first();
-      const prixListe = ((await rangA.innerText({ timeout: 8000 }).catch(() => '')).match(/\d[\d\s\u202f]*,\d\d\s?€/) || [''])[0].replace(/[\s\u202f]/g, '');
+      const prixListe = ([...(await rangA.innerText({ timeout: 8000 }).catch(() => '')).matchAll(/(?<![\d,])\d{1,3}(?:[\u202f\u00a0 ]\d{3})*,\d\d[\u202f\u00a0 ]?€/g)].pop() || [''])[0].replace(/[\s\u202f\u00a0]/g, '');
       await rangA.click({ timeout: 8000 }).catch(() => {});
       await o.pg.waitForSelector('.n-poussee.n-fiche', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 2500);
@@ -105,6 +106,27 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       dire(plein === attendu, `${v} · B5 Feuille · bouton plein ${plein || 'pas vu'} (attendu ${attendu})`);
       await cap(o, theme, 'feuille-photos');
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
+      await o.ctx.close().catch(() => {});
+    }
+    // B9 — un nouveau vendeur SANS AUCUN compte relié (base vide, les quatre sites lus) : Ma journée et Argent ne restent jamais
+    // en attente — l'état vide v4 (titre, une ligne, « Relier un compte »), plus de paragraphe de l'ancien design.
+    if (!process.env.SANS_VIDE) {
+      const at = '2026-11-01T10:00:00.000Z';
+      const b = { accounts: [], rows: [], main: [{ id: 'main', data: { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 }, vrm_parcours: { etat: 'fini', at }, vrm_bilan_minute: { vu: at, fin: 'vu' } } }] };
+      const o = await P.ouvrir(nav, { W: 390, sombre: true, b, url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2, contexte: { userAgent: IPHONE.userAgent, deviceScaleFactor: 2 },
+        ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+      for (const [tab, nom] of [['journee', 'Ma journée'], ['compta', 'Argent']]) {
+        await aller(o, tab);
+        await o.pg.waitForSelector('[data-v4-vide="sans-compte"]', { timeout: 20000 }).catch(() => {});
+        await att(o.pg, 1500);
+        const e = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="sans-compte"]'); const r = v ? v.getBoundingClientRect() : null;
+          const geste = v ? v.querySelector('[data-v4-vide-geste]') : null; const ligne = v ? v.querySelector('.n-v4-vide-ligne') : null;
+          return { vu: !!(r && r.height > 0), geste: geste ? geste.innerText.trim() : '', mots: ligne ? ligne.innerText.trim().split(/\s+/).length : 0, gauche: r ? Math.round(r.left) : null,
+            attente: !!document.querySelector('.vrm-main [data-v2-chiffres], .vrm-main [data-arg-v4-barre]'), paragraphe: !!document.querySelector('[data-compta-pas-calcule]') }; });
+        dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
+        await cap(o, 'sombre', tab + '-sans-compte');
+      }
+      if (o.erreurs.length) dire(false, `390 sombre vide · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
     // B7 — la base de 1 000 articles (3 comptes, 180 ventes) : chaque vente dans UNE case, la somme des quatre = « Toutes »
