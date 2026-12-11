@@ -1,134 +1,445 @@
 {
- "articles": 8,
- "photos": 24,
- "S": {
-  "jpeg-q60": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
+ "note": "3 clés reproductibles (--cle=1,2,3), 8 articles × 3 photos inventées chacune ; rapport complet : 2026-12-11-studio-photo.md §3",
+ "cles": {
+  "1": {
+   "cle": "1",
+   "articles": 8,
+   "photos": 24,
+   "S": {
+    "jpeg-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre2": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre3": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre4": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "totalS": [
+    264,
+    264
+   ],
+   "M": {
+    "v150-q90": {
+     "lus": 22,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q80": {
+     "lus": 18,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q70": {
+     "lus": 15,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q60": {
+     "lus": 10,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q60": {
+     "lus": 17,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q70": {
+     "lus": 23,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v250-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "vignetteSure": 300,
+   "faux": 0,
+   "sans": 60,
+   "autre": 36,
+   "identiques": {
+    "justes": 12,
+    "total": 12
+   },
+   "photoExacte": [
+    249,
+    264
+   ],
+   "photoAucune": {
+    "recadre5": 1,
+    "recadre5-800-webp75": 3,
+    "webp70-f800": 4,
+    "800-q60": 1,
+    "800-q75": 1,
+    "webp80-f800": 2,
+    "recadre2": 1,
+    "recadre3": 1,
+    "recadre4": 1
+   },
+   "photoAutre": {}
   },
-  "jpeg-q75": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
+  "2": {
+   "cle": "2",
+   "articles": 8,
+   "photos": 24,
+   "S": {
+    "jpeg-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lus": 23,
+     "total": 24,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre2": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre3": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre4": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "totalS": [
+    263,
+    264
+   ],
+   "M": {
+    "v150-q90": {
+     "lus": 19,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q80": {
+     "lus": 10,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q70": {
+     "lus": 2,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q60": {
+     "lus": 1,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q60": {
+     "lus": 12,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q70": {
+     "lus": 17,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v250-q70": {
+     "lus": 23,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "vignetteSure": 300,
+   "faux": 0,
+   "sans": 60,
+   "autre": 36,
+   "identiques": {
+    "justes": 12,
+    "total": 12
+   },
+   "photoExacte": [
+    220,
+    263
+   ],
+   "photoAucune": {
+    "800-q75": 4,
+    "webp70-f800": 5,
+    "recadre3": 6,
+    "recadre5": 6,
+    "recadre5-800-webp75": 6,
+    "webp80-f800": 4,
+    "800-q60": 2,
+    "recadre2": 5,
+    "recadre4": 5
+   },
+   "photoAutre": {}
   },
-  "800-q60": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "800-q75": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "webp70-f800": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "webp80-f800": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "recadre2": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "recadre3": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "recadre4": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "recadre5": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "recadre5-800-webp75": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
+  "3": {
+   "cle": "3",
+   "articles": 8,
+   "photos": 24,
+   "S": {
+    "jpeg-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "jpeg-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "800-q75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp70-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "webp80-f800": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre2": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre3": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre4": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "recadre5-800-webp75": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "totalS": [
+    264,
+    264
+   ],
+   "M": {
+    "v150-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q80": {
+     "lus": 21,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q70": {
+     "lus": 16,
+     "total": 24,
+     "faux": 0
+    },
+    "v150-q60": {
+     "lus": 6,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q60": {
+     "lus": 22,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v200-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v250-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q60": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q70": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    },
+    "v300-q90": {
+     "lus": 24,
+     "total": 24,
+     "faux": 0
+    }
+   },
+   "vignetteSure": 300,
+   "faux": 0,
+   "sans": 60,
+   "autre": 36,
+   "identiques": {
+    "justes": 12,
+    "total": 12
+   },
+   "photoExacte": [
+    250,
+    264
+   ],
+   "photoAucune": {
+    "800-q60": 2,
+    "webp80-f800": 1,
+    "recadre2": 2,
+    "recadre4": 2,
+    "recadre5-800-webp75": 3,
+    "webp70-f800": 2,
+    "jpeg-q60": 1,
+    "recadre5": 1
+   },
+   "photoAutre": {}
   }
- },
- "totalS": [
-  264,
-  264
- ],
- "M": {
-  "v150-q90": {
-   "lus": 23,
-   "total": 24,
-   "faux": 0
-  },
-  "v150-q80": {
-   "lus": 20,
-   "total": 24,
-   "faux": 0
-  },
-  "v150-q70": {
-   "lus": 15,
-   "total": 24,
-   "faux": 0
-  },
-  "v150-q60": {
-   "lus": 9,
-   "total": 24,
-   "faux": 0
-  },
-  "v200-q60": {
-   "lus": 18,
-   "total": 24,
-   "faux": 0
-  },
-  "v200-q70": {
-   "lus": 23,
-   "total": 24,
-   "faux": 0
-  },
-  "v200-q90": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "v250-q70": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "v300-q60": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "v300-q70": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  },
-  "v300-q90": {
-   "lus": 24,
-   "total": 24,
-   "faux": 0
-  }
- },
- "vignetteSure": 200,
- "faux": 0,
- "sans": 60,
- "autre": 36,
- "identiques": {
-  "justes": 12,
-  "total": 12
- },
- "photoExacte": [
-  258,
-  264
- ]
+ }
 }

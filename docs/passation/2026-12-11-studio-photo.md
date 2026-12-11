@@ -58,27 +58,47 @@ amplitude 3,2. Recopié dans l'extension (`audit-marque-cle-lue.cjs --recopie`).
 Vinted) au lieu de 3, dans SON ordre ; la 1re photo filigranée décide dès que les photos d'avant elle sont lues ; aucune
 marque sur toutes ⇒ l'annonce est notée `sans` (pour la règle « neuf »). Version montée partout, zips refaits.
 
-## 3. La miniature des e-mails de Vinted — le chiffre honnête
+## 3. Ce que la reconnaissance lit vraiment — le chiffre honnête
 
-Banc `scripts/bancs/studio-marque-100.cjs` (Chromium, 8 articles × 3 photos inventées, la vraie marque) :
+Banc `scripts/bancs/studio-marque-100.cjs` (Chromium, 8 articles × 3 photos inventées, la vraie marque). ⚠️ **La lecture
+DÉPEND DE LA CLÉ du vendeur** : un premier passage (une clé) donnait 264/264, un second (autre clé) 258/264. Le banc tourne
+donc sur 3 clés reproductibles (`--cle=1,2,3`, `resultat.json`) ; plus 2 passages à clé au hasard = **5 clés** :
 
-| chaîne | lues |
+| chaîne (photo du studio : 1 200 px, filigrane, JPEG 0,84) | 5 clés réunies |
 |---|---|
-| studio (1 200 px) puis JPEG q60/q75, 800 px q60/q75, WebP 70/80, recadrage 2–5 %, recadrage 5 % + 800 px + WebP 75 | **264/264 = 100 %**, 0 faux |
-| sans filigrane (60) · autre clé (36) · 12 photos identiques de 4 dossiers | 0 faux · 12/12 justes |
-| miniature 150 px JPEG q90 | 23/24 (95,8 %) |
-| 150 px q80 | 20/24 (83,3 %) |
-| 150 px q70 | 15/24 (62,5 %) |
-| 150 px q60 | 9/24 (37,5 %) |
-| 200 px q60 / q70 / q90 | 18/24 · 23/24 · 24/24 |
-| 250 px q70 | 24/24 |
-| **300 px q60 / q70 / q90** | **24/24 chacune** |
+| JPEG q60 / q75, 800 px q60 / q75, WebP 80 à 800 px, recadrage 2 / 3 / 4 / 5 %, recadrage 5 % + 800 px + WebP 75 | **100 %** sur chaque clé |
+| **WebP q70 à 800 px** | **113/120 = 94,2 %** (24, 18, 24, 23, 24 sur 24) |
+| toutes chaînes | **1 313/1 320 = 99,5 %** |
+| faux (sans filigrane 60, autre clé 36, 12 photos identiques de 4 dossiers) × 5 clés | **0 faux**, identiques 12/12 à chaque fois |
+
+**Les photos VRM ne sont donc PAS lues à 100 % dans tous les cas** : une photo ramenée à 800 px et recompressée en
+WebP 70 manque jusqu'à 1 fois sur 4 selon la clé. Un manque n'est jamais un faux. Mais par la règle « pas de filigrane ni
+d'identité ⇒ N° neuf », un article dont AUCUNE photo n'est lue recevrait un N° neuf. Garde-fous qui le rendent rare :
+- l'extension lit les 20 photos de l'annonce, et une seule photo lue suffit ;
+- on attend 72 h ;
+- l'identité (n° de transaction, photo par octets) passe avant.
+
+Rare n'est pas nul : avec 3 photos, 25 % de manque par photo et des manques indépendants, environ 1,6 % des articles
+sur la pire clé. Ce que Vinted fait réellement aux photos (format, taille, qualité) n'a pas pu être mesuré ici : son CDN
+est refusé par le proxy de la session. Le test de Julien (§5) le dira.
+
+La miniature des e-mails (150×210, JPEG), mêmes 3 clés (puis les 2 premiers passages) :
+
+| taille, qualité | clé 1 · clé 2 · clé 3 (sur 24) |
+|---|---|
+| 150 px q90 | 22 · 19 · 24 |
+| 150 px q80 | 18 · 10 · 21 |
+| 150 px q70 | 15 · 2 · 16 |
+| 150 px q60 | 10 · 1 · 6 |
+| 200 px q60 / q70 / q90 | 17/23/24 · 12/17/24 · 22/24/24 |
+| 250 px q70 | 24 · 23 · 24 |
+| 300 px q60 / q70 / q90 | 24 chacune sur les 3 clés (un passage au hasard : q60 23/24) |
 
 **100 % sur la miniature de 150 px n'est PAS atteignable sous la garde d'invisibilité (PSNR 44).** Essayé et mesuré
 (scratchpad, non versionné) : une 2e couche grossière (cas de 9 à 15 px) lit MOINS bien à budget égal ; partager
 l'énergie entre v2 et une couche grossière affaiblit les deux ; monter l'amplitude à 4,5 (PSNR 41,5) ou 6 (PSNR 39) ne
 donne toujours pas 100 % à 150 px q60 ; un décodage par candidats ne gagne que ~0,4 z. **Taille minimale qui lit à 100 % :
-300 px (q60 à q90)** ; 250 px à q70. Rien n'est affaibli : une miniature pas lue reste « pas su », jamais un faux, et ne
+300 px à q70–q90** (q60 : 119/120 sur 5 clés). Rien n'est affaibli : une miniature pas lue reste « pas su », jamais un faux, et ne
 change aucun N° (la vraie photo de l'annonce, lue par l'extension, fait foi).
 
 **Décision pour Julien** : accepter un filigrane plus visible (PSNR ~39–41, visible sur un fond uni en regardant de
@@ -90,7 +110,7 @@ près) pour gagner la miniature à haute qualité — même alors, 150 px q60 re
 - `scripts/audit-identite.cjs` §19 (50 identiques : 50 neuves, 0 question), `audit-etagere-a-poster` A6.
 - `scripts/audit-marque-cle-lue.cjs` K8 réécrit à la règle 5.603 (la 1re photo filigranée décide ; une 1re sans marque ⇒
   la 2e décide une fois lue ; aucune marque ⇒ rien).
-- `scripts/bancs/studio-marque-100.cjs` — vert ; `--mutation=code` (identifiant ^1) ⇒ ROUGE.
+- `scripts/bancs/studio-marque-100.cjs` — ROUGE honnête sur la clé 2 (WebP 70 à 800 px : 23/24) ; `--mutation=code` (identifiant ^1) ⇒ ROUGE.
 - `scripts/bancs/atelier-studio.cjs` — rendu 390 tactile et 1512, clair et sombre, « je numérote », mouvement réduit ; la
   fausse caméra de Chromium ; gravure image par image (0 → 620 ms) ; image de la gravure = photo écrite = marque relue ;
   `--prouve` : gravure sur une image retouchée, création avant Enregistrer, caméra jamais arrêtée, mouvement réduit
