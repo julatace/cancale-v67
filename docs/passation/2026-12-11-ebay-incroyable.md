@@ -84,3 +84,38 @@ Ce qui reste vu mais pas touché (hors de ce lot ou décision à prendre) :
   « En direct ») et le cas « pas encore lues ».
 - `scripts/bancs/ebay-connexion-belle.cjs` : le contrôle « l'en-tête reste collé » (11 déc. matin) est INVERSÉ (refusé par Julien
   sur sa capture) : il ne colle pas, rien par-dessus, le nombre de comptes écrit une fois.
+
+## 6. « Mes photos VRM » dans le formulaire eBay (demande du 11 déc.)
+
+Julien : « sur eBay, quand je veux ajouter un article, je vais pouvoir prendre les photos […] que j'ai prises dans l'application
+que j'ai déjà préparée. »
+
+**Où vivent ces photos (mesuré)** : UNE seule place, le dossier du N° — la ligne `app_data` `studio_photos_{clé du N°}` (pages
+`_s2`, `_s3`… au-delà de 20 photos), `data.photos = [{ id, img: dataURL JPEG/PNG, at }]`, `data.numero`, `data.majAt`.
+Y écrivent : le studio photo (`src/StudioPhoto.jsx`, cadre + détourage local U²-Net, `modifierStudio`), le « + » / l'atelier de
+mise en vente (`src/atelier/Atelier.jsx` ⇒ App `creerArticleEnAttente` ⇒ `ajouterPhotosDossier`), le dossier « En attente »
+(`src/enAttente/PhotosArticle.jsx`, `reecrireDossier`). Les photos de l'annonce Vinted sont des ADRESSES que le formulaire reprend
+déjà quand il choisit l'article (inchangé).
+
+**Ce qui est fait** (`src/ebay/photosVrm.js` pur, `src/ebay/ChoixPhotosVrm.jsx`, branché en tête du bloc « Photos » de
+`EbayPublier`, `src/ecrans/Ebay.jsx`) :
+- article CONNU (son N° choisi dans le formulaire) ⇒ SES photos du dossier, lues par SON identité, cochées seules, dans l'ordre
+  du dossier, la 1re = « Principale », ‹ › range ;
+- article sans dossier ou pas choisi ⇒ les 12 dossiers les plus récents, groupés par article (une vignette + « N°x ») ; ouvrir un
+  dossier ne coche rien : SON toucher choisit (jamais par ressemblance : le module ne lit ni titre, ni marque, ni taille) ;
+- la limite est celle du formulaire (`placesPhotos` : 12 ajoutées, 24 en tout chez eBay) : un choix au-delà est refusé et dit,
+  un départ trop long garde les premières et dit combien restent dehors ;
+- « Ajouter N photos » confie les fichiers à la file du formulaire (celle de l'appareil : hébergement d'images d'eBay, vignette
+  « Pas envoyée » + Réessayer, la publication ATTEND tant qu'une photo manque) ; une photo illisible est dite ; une photo
+  ajoutée n'est plus reproposée ; RIEN n'est publié avant « Publier » et sa confirmation. ⚠️ Comme pour l'appareil depuis le
+  5 nov., « Ajouter » HÉBERGE déjà les photos chez eBay (aucune annonce, rien de visible) : c'est ce qui permet de dire « Pas
+  envoyée » avant « Publier ». Si Julien veut qu'aucun octet ne parte avant « Publier », c'est une décision (§4, n° 4).
+- lectures projetées (§4.4) : les dossiers en scalaires (`id, numero, majAt`), puis UNE image par dossier montré.
+- Preuves : `node scripts/audit-ebay-photos-vrm.cjs` (28 verts ; `--mutation` 7/7 rouges) ; banc
+  `scripts/bancs/ebay-photos-vrm.cjs` (article connu, article neuf, aucune photo ; 390 clair/sombre, 1512).
+
+**La même grille ailleurs (§2.11)** : le composant ne dépend que du dossier du N°, d'un nombre de places et d'un
+`onAjouter(fichiers)` — il peut servir TEL QUEL à un formulaire qui prend des fichiers (Leboncoin, Vestiaire) ; Vinted, lui, reprend
+déjà les photos du dossier par l'extension (`src/annonceVinted.js`). NON étendu sans son accord.
+
+4. (décision) Héberger chez eBay au moment d'« Ajouter » (comme l'appareil aujourd'hui) ou seulement à « Publier » ?
