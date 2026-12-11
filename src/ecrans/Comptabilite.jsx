@@ -25879,7 +25879,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 ebayRepondre: ebayComptesN === 0 ? { n: 0 } : aRepondreEbayLu === undefined ? undefined : aRepondreEbayLu === null ? null
                   : { n: aRepondreEbayLu.n, quand: aRepondreEbayLu.limite || '', sansDate: aRepondreEbayLu.sansDate > 0, ouvrir: () => setFeuilleEav('repondre') },
                 ebayEncore: ebayComptesN === 0 ? { n: 0 } : encoreEbayLu === undefined ? undefined : encoreEbayLu === null ? null
-                  : { n: encoreEbayLu.ecarts.length, ouvrir: () => setFeuilleEav('encore') },
+                  : { n: encoreEbayLu.n, ouvrir: () => setFeuilleEav('encore') },
               }}
               // « Relier » : Achats et sa feuille « Relier achats et ventes » (la même que son bouton). (1er déc., rafale-plus) « Publier »
               // est dans la feuille du « + » de la barre (src/enAttente/Nouveau.jsx), plus sur Ma journée.
