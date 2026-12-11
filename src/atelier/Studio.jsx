@@ -15,7 +15,7 @@
 //     en a une, déclencheur rond, UNE action principale « Terminer ». Chaque prise est gardée sur l'appareil (reprise.js).
 //   · `FeuilleEnregistrer` : le mode de numérotation, le N° tapé s'il numérote, la note facultative, « Enregistrer ».
 //   · `Gravure` : l'animation du filigrane, photo par photo, au rythme des VRAIES poses (`surMarque`) : un balayage de
-//     lumière puis le N° qui s'estampe (ressort), 620 ms, interrompable (« Passer ») ; `prefers-reduced-motion` ⇒ fondu.
+//     lumière puis le N° qui s'estampe (ressort), 860 ms (code qui scintille, N° gravé, éclat), interrompable (« Passer ») ; `prefers-reduced-motion` ⇒ fondu.
 //     ⚠️ L'animation est un CALQUE au-dessus de l'image : l'image montrée et enregistrée est exactement la photo filigranée
 //     (le banc scripts/bancs/atelier-studio.cjs relit la marque sur l'image affichée ET sur celle écrite au dossier).
 //   · `Parcours` : N° (VRM / toi, à l'enregistrement) → Filigrane (n/n photos) → Reconnu (filigrane, annonce, empreinte).
@@ -31,7 +31,7 @@ import { CadreFantome, cameraPossible } from '../enAttente/Rafale.jsx';
 import { etatGuide, poserPrise, ordonnerPrises, choixApresPrise, VUE_EN_PLUS } from '../photosGuidees.js';
 
 const COTE_PRISE = 2000;
-export const DUREE_GRAVURE = 620;   // ms : balayage 0–380, estampage 240–620 (ressort), dans la fourchette 400–700 demandée
+export const DUREE_GRAVURE = 860;   // ms : pose 0–340, balayage 120–560, code 140–460, N° 400–720 (ressort), éclat 680–860 (fourchette 600–900)
 const vibrer = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
 const nomVue = (id) => tr('pg.vue.' + id);
 export { cameraPossible };
@@ -128,8 +128,9 @@ export function Viseur({ ouvert, guide, etiquette, depart = null, onPrise = null
       <FermeAuRetourUi fermer={fermer}/>
       <div className="stu-scene">
         <video ref={refVideo} className="stu-video" playsInline muted autoPlay aria-hidden="true"/>
-        <span className="stu-cadre" aria-hidden="true"><i/><i/><i/><i/></span>
-        {!repli && etat === 'pret' && g.vue ? <CadreFantome forme={g.vue.forme} vue={g.enCours}/> : null}
+        {/* Le guide de la vue est DANS le cadre aux quatre coins (centré avec lui, jamais sous les pastilles du haut). */}
+        <span className="stu-cadre" aria-hidden="true" data-stu-cadre=""><i/><i/><i/><i/>
+          {!repli && etat === 'pret' && g.vue ? <CadreFantome forme={g.vue.forme} vue={g.enCours}/> : null}</span>
         {eclair ? <span key={eclair} className="stu-eclair" aria-hidden="true"/> : null}
         {etat === 'demande' ? <span className="stu-attente" role="status"><i aria-hidden="true"/>{tr('stu.ouverture')}</span> : null}
         {repli ? (
@@ -256,8 +257,9 @@ export function Gravure({ poses, total, numero, fini, onFini }) {
         {src ? (
           <span key={enCours ? 'g' + vue : 'fin'} className={'stu-grave' + (enCours ? ' is-joue' : ' is-fini')} data-stu-grave={enCours ? 'joue' : 'fini'}>
             <img src={src} alt="" draggable="false" data-stu-grave-img=""/>
+            <span className="stu-grave-code" aria-hidden="true"/>
             <span className="stu-grave-lumiere" aria-hidden="true"/>
-            <span className="stu-grave-plaque" aria-hidden="true"><small>N°</small>{numero}</span>
+            <span className="stu-grave-plaque" aria-hidden="true"><small>N°</small>{numero}<span className="stu-grave-eclat"/></span>
           </span>) : <span className="stu-grave stu-grave-vide"><i aria-hidden="true"/></span>}
       </div>
       <div className="stu-grave-bande" aria-hidden="true">

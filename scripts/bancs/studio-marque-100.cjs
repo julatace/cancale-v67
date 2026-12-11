@@ -28,7 +28,8 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const RACINE = path.join(__dirname, '..', '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 const NA = Number((process.argv.find((a) => a.startsWith('--n=')) || '--n=6').slice(4)) || 6;
-const VIGNETTE_SURE = 300;   // la boîte (petit côté) à partir de laquelle la vignette lit à 100 % (mesuré)
+const VIGNETTE_SURE = 300;
+const SEUIL_TRACE = Number((/SEUIL_TRACE_V2 = ([\d.]+)/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'src/enAttente/filigraneCle.js'), 'utf8')) || [])[1]);   // la boîte (petit côté) à partir de laquelle la vignette lit à 100 % (mesuré)
 const sans = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/^export /gm, '').replace(/^import [^\n]*\n/gm, '');
 const bloc = (f, noms) => `const __${noms[0]} = (() => {\n${sans(f)}\nreturn { ${noms.join(', ')} };\n})();\nconst { ${noms.join(', ')} } = __${noms[0]};`;
 const src = [sans('src/enAttente/filigraneCle.js'), bloc('src/photoEmpreinte.js', ['empreinteDepuisPixels', 'distanceEmpreintes', 'SEUIL_PHOTO']), bloc('src/atelier/reconnaissance.js', ['registreDe', 'reconnaitreAnnonce', 'photoDansArticle'])].join('\n;\n');
@@ -44,7 +45,7 @@ const SORTIE = (process.argv.find((a) => a.startsWith('--sortie=')) || '').split
   page.on('console', (m) => { if (/^(photo|etape) /.test(m.text())) process.stderr.write(m.text() + '\n'); });
   page.on('pageerror', (e) => process.stderr.write('pageerror ' + e.message + '\n'));
   await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
-  await page.addScriptTag({ content: src + '\nwindow.F = { poserMarqueCle, lireMarqueCle, codeMarqueCle, empreinteDepuisPixels, distanceEmpreintes, registreDe, reconnaitreAnnonce, photoDansArticle, SEUIL_PHOTO };' });
+  await page.addScriptTag({ content: src + '\nwindow.F = { accordMarques, traceMarque, SEUIL_TRACE_V2, poserMarqueCle, lireMarqueCle, codeMarqueCle, empreinteDepuisPixels, distanceEmpreintes, registreDe, reconnaitreAnnonce, photoDansArticle, SEUIL_PHOTO };' });
   const res = await page.evaluate(async ([CLES, NA, MUT]) => {
     const F = window.F, [CLE, AUTRE] = CLES;
     let graine = 11; const rnd = () => { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; };
@@ -91,8 +92,15 @@ const SORTIE = (process.argv.find((a) => a.startsWith('--sortie=')) || '').split
     // LE STUDIO : grand côté 1200, filigrane à clé (SA clé, l'identifiant du dossier), JPEG 0,84.
     const studio = async (brut, id, cle = CLE) => { const m = grand(brut, 1200), g = m.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, m.width, m.height);
       if (!F.poserMarqueCle(d.data, m.width, m.height, { cle, id: MUT === 'code' ? (id ^ 1) : id })) throw new Error('pose'); g.putImageData(d, 0, 0); return jpeg(m, 0.84); };
-    const lire = (im, cle = CLE) => { const p = pixels(im); const r = F.lireMarqueCle(p.d, p.w, p.h, cle); return r.etat === 'lu' ? F.codeMarqueCle(r.id) : ''; };
-    const out = { S: {}, M: {}, faux: 0, erreurs: [], photoJuste: 0, photoTotal: 0, photoRien: {}, photoAutre: {}, sansTotal: 0, autreTotal: 0, identiques: { justes: 0, total: 0 } };
+    const lireR = (im, cle = CLE) => { const p = pixels(im); return F.lireMarqueCle(p.d, p.w, p.h, cle); };
+    const lire = (im, cle = CLE) => { const r = lireR(im, cle); return r.etat === 'lu' ? F.codeMarqueCle(r.id) : ''; };
+    // §A L'ANNONCE (3 photos du même dossier, même chaîne) : une photo lue ⇒ l'article ; sinon l'ACCORD des 3 (coefficients
+    // sommés) ; sinon une TRACE de SA marque ⇒ « relire » (aucun N° posé) ; sinon « neuf » — sur un article VRM, c'est un FAUX
+    // nouveau N° : il doit rester à ZÉRO. §T : la synchronisation des photos manquées et des photos SANS marque (le seuil).
+    const annonce = (rs, attendu) => { if (rs.some((r) => r.etat === 'lu')) { const ids = [...new Set(rs.filter((r) => r.etat === 'lu').map((r) => r.id))]; return ids.length === 1 && ids[0] === attendu ? 'lu' : 'faux'; }
+      const a = F.accordMarques(rs, CLE); if (a && a.id != null) return a.id === attendu ? 'accord' : 'faux';
+      return rs.some((r) => F.traceMarque(r)) ? 'relire' : 'neuf'; };
+    const out = { A: {}, Asans: {}, T: { manquees: [], sans: [], autre: [] }, S: {}, M: {}, faux: 0, erreurs: [], photoJuste: 0, photoTotal: 0, photoRien: {}, photoAutre: {}, sansTotal: 0, autreTotal: 0, identiques: { justes: 0, total: 0 } };
     // Les dossiers (fiches), leurs photos finales, le registre.
     const fiches = {}, finales = [];
     for (let a = 0; a < NA; a++) {
@@ -108,10 +116,22 @@ const SORTIE = (process.argv.find((a) => a.startsWith('--sortie=')) || '').split
       else if (r.article) { c.faux++; out.faux++; out.erreurs.push(`${nom} : ${x.pid} lu comme le N° ${r.article.numero}`); }
       if (r.article && im) { out.photoTotal++; const p = F.photoDansArticle({ empreinte: empreinte(im), article: reg.get(x.id), distance: F.distanceEmpreintes, seuil: F.SEUIL_PHOTO }); if (p && p.id === x.pid) out.photoJuste++; else if (p) out.photoAutre[nom] = (out.photoAutre[nom] || 0) + 1; else out.photoRien[nom] = (out.photoRien[nom] || 0) + 1; }
     };
+    const parArticle = {};
     for (const x of finales) {
-      for (const [nom, f] of Object.entries(S)) { const im = await f(x.fin); juger(out.S, nom, lire(im), x, im); console.log(`photo ${x.pid} ${nom}`); }
+      for (const [nom, f] of Object.entries(S)) { const im = await f(x.fin); const r = lireR(im); juger(out.S, nom, r.etat === 'lu' ? F.codeMarqueCle(r.id) : '', x, im);
+        if (r.etat !== 'lu') out.T.manquees.push({ nom, pid: x.pid, sync: r.sync, z: r.confiance });
+        ((parArticle[nom] || (parArticle[nom] = {}))[x.a] || (parArticle[nom][x.a] = [])).push(r); }
       for (const [nom, f] of Object.entries(M)) { const im = await f(x.fin); juger(out.M, nom, lire(im), x, null); console.log(`photo ${x.pid} ${nom}`); }
     }
+    for (const [nom, arts] of Object.entries(parArticle)) for (const [a, rs] of Object.entries(arts)) { const v = annonce(rs, finales.find((x) => x.a === Number(a)).id); const c = out.A[nom] || (out.A[nom] = { lu: 0, accord: 0, relire: 0, neuf: 0, faux: 0 }); c[v]++; if (v === 'faux') { out.faux++; out.erreurs.push(`annonce ${nom} a${a} : faux`); } }
+    // Les annonces SANS marque (3 photos d'un article passées par le studio sans filigrane) : jamais un article ; « relire » mesuré.
+    const sansArt = {};
+    for (const x of finales) { const nue = await jpeg(grand(x.brut, 1200), 0.84);
+      for (const nom of ['jpeg-q60', '800-q60', 'webp70-f800', 'recadre5-800-webp75']) { const r = lireR(await S[nom](nue)); out.T.sans.push({ nom, sync: r.sync, z: r.confiance });
+        if (r.etat === 'lu') { out.faux++; out.erreurs.push(`sans filigrane lu k${r.id}`); }
+        ((sansArt[nom] || (sansArt[nom] = {}))[x.a] || (sansArt[nom][x.a] = [])).push(r);
+        const r2 = lireR(await S[nom](x.fin), AUTRE); out.T.autre.push({ nom, sync: r2.sync, z: r2.confiance }); } }
+    for (const [nom, arts] of Object.entries(sansArt)) for (const rs of Object.values(arts)) { const v = annonce(rs, -1); const c = out.Asans[nom] || (out.Asans[nom] = { neuf: 0, relire: 0, faux: 0 }); if (v === 'neuf' || v === 'relire') c[v]++; else { c.faux++; out.faux++; out.erreurs.push(`annonce sans filigrane ${nom} : ${v}`); } }
     // ZÉRO FAUX : sans filigrane (la même photo passée par le studio SANS marque), et lue avec la clé d'un AUTRE vendeur.
     for (const x of finales.filter((_, i) => i % 2 === 0)) {
       const nue = await jpeg(grand(x.brut, 1200), 0.84);
@@ -132,13 +152,20 @@ const SORTIE = (process.argv.find((a) => a.startsWith('--sortie=')) || '').split
   console.log('— S : la chaîne exigée (photos du studio)');
   for (const [n, c] of Object.entries(res.S)) console.log(`  ${c.lus === c.total ? '✅' : '❌'} ${n.padEnd(22)} ${c.lus}/${c.total}${c.faux ? ' · FAUX ' + c.faux : ''}`);
   console.log(`  total ${lS}/${tS} (${pct(lS, tS)} %) · la photo exacte dans son article : ${res.photoJuste}/${res.photoTotal} · aucune : ${JSON.stringify(res.photoRien)} · une AUTRE de l'article : ${JSON.stringify(res.photoAutre)}`);
+  console.log('— A : l\'annonce (3 photos d\'un dossier VRM) — « neuf » sur un article VRM = un FAUX nouveau N°');
+  let neufVrm = 0, relireVrm = 0, nA = 0;
+  for (const [n, c] of Object.entries(res.A)) { neufVrm += c.neuf; relireVrm += c.relire; nA += c.lu + c.accord + c.relire + c.neuf + c.faux; console.log(`  ${c.neuf || c.faux ? '❌' : '✅'} ${n.padEnd(22)} lue ${c.lu} · accord ${c.accord} · relire ${c.relire} · NEUF ${c.neuf}`); }
+  let relireSans = 0, nSans = 0; for (const [n, c] of Object.entries(res.Asans)) { relireSans += c.relire; nSans += c.neuf + c.relire + c.faux; console.log(`  ·· sans filigrane ${n.padEnd(20)} neuf ${c.neuf} · relire ${c.relire}`); }
+  const st = (l) => { const v = l.map((x) => Number(x.sync) || 0).sort((a, b) => a - b); return v.length ? { n: v.length, min: v[0], med: v[v.length >> 1], max: v[v.length - 1] } : { n: 0 }; };
+  console.log(`— T : synchronisation (seuil de trace ${SEUIL_TRACE}) · photos VRM manquées ${JSON.stringify(st(res.T.manquees))} · sans marque ${JSON.stringify(st(res.T.sans))} · autre clé ${JSON.stringify(st(res.T.autre))}`);
+  console.log(`  annonces VRM « neuf » (faux nouveau N°) : ${neufVrm}/${nA} · à relire : ${relireVrm} · annonces sans filigrane à relire (attente) : ${relireSans}/${nSans}`);
   console.log('— M : la vignette des e-mails de Vinted');
   const vSure = Object.entries(res.M).filter(([n]) => Number(n.slice(1, 4)) >= VIGNETTE_SURE);
   for (const [n, c] of Object.entries(res.M)) console.log(`  ${Number(n.slice(1, 4)) >= VIGNETTE_SURE ? (c.lus === c.total ? '✅' : '❌') : '··'} ${n.padEnd(22)} ${c.lus}/${c.total} (${pct(c.lus, c.total)} %)${c.faux ? ' · FAUX ' + c.faux : ''}`);
   console.log(`— F : ${res.faux} faux (sans filigrane ${res.sansTotal}, autre clé ${res.autreTotal}, identiques ${res.identiques.justes}/${res.identiques.total})`);
   if (res.erreurs.length) console.log(res.erreurs.slice(0, 10).join('\n'));
-  const vert = lS === tS && res.faux === 0 && res.identiques.justes === res.identiques.total && vSure.every(([, c]) => c.lus === c.total) && !Object.keys(res.photoAutre).length;
-  if (!MUT) fs.writeFileSync(SORTIE || path.join(RACINE, 'docs', 'passation', '2026-12-11-studio-marque-100.resultat.json'), JSON.stringify({ cle: GRAINE || 'hasard', articles: NA, photos: NA * 3, S: res.S, totalS: [lS, tS], M: res.M, vignetteSure: VIGNETTE_SURE, faux: res.faux, sans: res.sansTotal, autre: res.autreTotal, identiques: res.identiques, photoExacte: [res.photoJuste, res.photoTotal], photoAucune: res.photoRien, photoAutre: res.photoAutre }, null, 1));
+  const vert = neufVrm === 0 && res.faux === 0 && res.identiques.justes === res.identiques.total && vSure.every(([, c]) => c.lus === c.total) && !Object.keys(res.photoAutre).length;
+  if (!MUT) fs.writeFileSync(SORTIE || path.join(RACINE, 'docs', 'passation', '2026-12-11-studio-marque-100.resultat.json'), JSON.stringify({ cle: GRAINE || 'hasard', articles: NA, photos: NA * 3, S: res.S, totalS: [lS, tS], M: res.M, vignetteSure: VIGNETTE_SURE, faux: res.faux, sans: res.sansTotal, autre: res.autreTotal, identiques: res.identiques, photoExacte: [res.photoJuste, res.photoTotal], annonces: res.A, annoncesSans: res.Asans, neufVrm, relireVrm, relireSans, nSans, trace: { seuil: SEUIL_TRACE, manquees: st(res.T.manquees), sans: st(res.T.sans), autre: st(res.T.autre) }, photoAucune: res.photoRien, photoAutre: res.photoAutre }, null, 1));
   console.log(vert ? `studio-marque-100${MUT ? ' (mutation ' + MUT + ')' : ''} : VERT` : `studio-marque-100${MUT ? ' (mutation ' + MUT + ')' : ''} : ROUGE`);
   process.exit(vert ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });

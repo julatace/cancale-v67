@@ -11053,11 +11053,12 @@ function lireMarqueV2(rgba, w, h, cle, { lum = null, rotations = true } = {}) {
   if (!f || !rgba || !(w > 0) || !(h > 0)) return { etat: 'rien', confiance: 0, score: 0, version: 2 };
   const L = lum || luminance(rgba, w, h);
   const cible = COTE_NORME_CLE * CASE_LUE_V2 / f.cas;
-  let dernier = { etat: 'rien', confiance: -Infinity, score: 0, version: 2 }, premier = null;
+  let dernier = { etat: 'rien', confiance: -Infinity, score: 0, version: 2 }, premier = null, syncMax = 0;
   const essai = (g, gw, gh, ref, e, extra) => {
     const n = reechantillonner(g, gw, gh, cible / (ref * e));
     const r = lireMarqueV2Norme(n.gris, n.w, n.h, f);
     if (r.etat === 'lu') return { ...r, echelle: e, ...extra };
+    if (r.soft && r.soft[0] > syncMax) syncMax = r.soft[0];
     if (!premier) premier = r;
     if (r.confiance > dernier.confiance) dernier = r;
     return null;
@@ -11071,8 +11072,18 @@ function lireMarqueV2(rgba, w, h, cle, { lum = null, rotations = true } = {}) {
   if (!Number.isFinite(dernier.confiance)) dernier.confiance = 0;
   // Les coefficients rendus pour l'accord : ceux du PREMIER essai (échelle entière, petit côté), fixé d'avance — jamais
   // ceux de l'essai le plus confiant, choisi parmi 30 (ils ne seraient plus du bruit centré réduit).
-  return { ...dernier, soft: premier && premier.soft ? premier.soft : null };
+  // (11 déc., studio-photo-11dec) `sync` : la plus forte synchronisation vue (unités de bruit) — la TRACE de SA marque sur une
+  // photo qui ne se lit pas (recompressée trop fort). Elle ne désigne aucun article ; elle interdit seulement de conclure
+  // « sans filigrane » (`traceMarque`) : l'annonce est relue, jamais numérotée comme neuve sur cette photo.
+  return { ...dernier, soft: premier && premier.soft ? premier.soft : null, sync: Math.round(syncMax * 100) / 100 };
 }
+
+// LA TRACE (11 déc., studio-photo-11dec — Julien : « une lecture ratée ne doit jamais fabriquer un faux nouveau N° ») : une
+// photo qui ne se LIT pas mais dont la synchronisation de SA clé dépasse SEUIL_TRACE_V2 porte un début de SA marque. Elle ne
+// désigne aucun article (jamais) ; elle interdit seulement de conclure « sans filigrane » : l'annonce est relue (autres
+// photos, plus grande image), jamais numérotée comme neuve. Seuil mesuré au banc scripts/bancs/studio-marque-100.cjs (§T).
+const SEUIL_TRACE_V2 = 5.5;
+const traceMarque = (r) => !!r && r.etat !== 'lu' && Number(r.sync) >= SEUIL_TRACE_V2;
 
 // ── POSER ET LIRE : LES DEUX VERSIONS ──────────────────────────────────────────
 // Pose : la version 2 (celle qui part depuis le 9 déc.) ; `version: 1` pose l'ancienne (bancs de compatibilité).
@@ -11151,7 +11162,7 @@ function accordMarques(lectures, cle) {
 const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');
 function idDuCode(code) { const m = /^k(\d{1,7})$/.exec(String(code == null ? '' : code).trim()); const id = m ? Number(m[1]) : null; return idValide(id) ? id : null; }
 // </filigrane-cle-regle>
-return { lireMarqueCle, codeMarqueCle, cleValide, accordMarques };
+return { lireMarqueCle, codeMarqueCle, cleValide, accordMarques, traceMarque, SEUIL_TRACE_V2 };
 })();
 // SA clé : la chaîne (64 hexadécimaux) · '' (aucune clé posée : l'ancienne marque seule) · null (lecture ratée : pas su).
 async function cleMarqueVendeurLue() {
@@ -11345,7 +11356,7 @@ async function marqueDeBlob(blob, cle) {
     if (FILIGRANE_CLE.cleValide(cle)) {
       // 5.584 (`marquev2`) : la version 2 d'abord (mot de code, confiance chiffrée), puis la version 1 ; `soft` sert l'accord.
       const k = FILIGRANE_CLE.lireMarqueCle(px, w, h, cle);
-      lecture = k ? { etat: k.etat, id: k.etat === 'lu' ? k.id : null, proj: Array.isArray(k.proj) ? k.proj : null, soft: Array.isArray(k.soft) ? k.soft : null, v: k.version || null } : null;
+      lecture = k ? { etat: k.etat, id: k.etat === 'lu' ? k.id : null, proj: Array.isArray(k.proj) ? k.proj : null, soft: Array.isArray(k.soft) ? k.soft : null, sync: Number(k.sync) || 0, v: k.version || null } : null;
       if (k && k.etat === 'lu') return { code: '', lecture };
     }
     const r = lireFiligraneImage(px, w, h);
@@ -11360,14 +11371,19 @@ async function rangerMarques() {
   const restent = [], parLigne = {};
   for (const e of file) if (e && /^photo_marque_(\d{1,15}|lbc|vc|ebay)$/.test(String(e.ligne || ''))) (parLigne[e.ligne] = parLigne[e.ligne] || []).push(e);
   for (const [ligne, liste] of Object.entries(parLigne)) {
-    const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques,s:data->payload->sans`);
+    const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques,s:data->payload->sans,t:data->payload->traces`);
     if (r === null) { restent.push(...liste); noterDiag('marques_lecture_ratee'); continue; }
     const marques = Object.assign({}, (r[0] && r[0].m && typeof r[0].m === 'object') ? r[0].m : {});
     // 5.603 (`marquetoutes`) : les annonces lues EN ENTIER sans filigrane ({ id: ms }) ; une marque lue ensuite l'emporte.
     const sansM = Object.assign({}, (r[0] && r[0].s && typeof r[0].s === 'object') ? r[0].s : {});
-    for (const e of liste) { if (e.sans) { if (!marques[e.id]) sansM[e.id] = Number(e.at) || Date.now(); } else { marques[e.id] = String(e.n); delete sansM[e.id]; } }
+    // 5.603 : les annonces dont une photo porte une TRACE de SA marque sans se lire ({ id: ms }) — jamais « sans ».
+    const traces = Object.assign({}, (r[0] && r[0].t && typeof r[0].t === 'object') ? r[0].t : {});
+    for (const e of liste) {
+      if (e.trace) { if (!marques[e.id]) { traces[e.id] = Number(e.at) || Date.now(); delete sansM[e.id]; } }
+      else if (e.sans) { if (!marques[e.id] && !traces[e.id]) sansM[e.id] = Number(e.at) || Date.now(); }
+      else { marques[e.id] = String(e.n); delete sansM[e.id]; delete traces[e.id]; } }
     const site = /^photo_marque_(lbc|vc|ebay)$/.exec(ligne);
-    const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques, sans: sansM } };
+    const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques, sans: sansM, traces } };
     if (site) data.site = site[1]; else data.uid = ligne.slice('photo_marque_'.length);
     const ok = await supabaseUpsert('app_data', [{ id: ligne, data }], 'id');
     if (ok === false) { restent.push(...liste); noterDiag('marques_ecriture_ratee'); } else noterDiag('marques_ecrites');
@@ -11463,12 +11479,12 @@ async function marquesUnTour() {
   const cleAnnonce = `${ligneMarques(cible)}|${cible.id}`;
   // 5.484 : l'ancienne marque (le N°) se range comme avant ; la marque À CLÉ attend l'ACCORD des photos de l'annonce
   // (jusqu'à 3) : deux lectures concordantes, ou une intègre sans contradiction, ou la lecture combinée intègre.
-  let n = lu.code, sansMarque = false;
+  let n = lu.code, sansMarque = false, traceMarque = null;
   if (!n && lu.lecture) {
     let acc = {}; try { acc = (await chrome.storage.local.get(MARQUES_ACCORD))[MARQUES_ACCORD] || {}; } catch (_) { return 0; }
     const ent = acc[cleAnnonce] && Array.isArray(acc[cleAnnonce].l) ? acc[cleAnnonce] : { nb: 0, l: [], at: Date.now() };
     ent.nb = Math.max(1, Math.min(MARQUES_PAR_ANNONCE, Number(cible.nb) || 1));
-    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, i: Number(cible.i) || 0, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null });
+    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, i: Number(cible.i) || 0, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null, sync: Number(lu.lecture.sync) || 0 });
     // 5.603 (`marquetoutes`) : la 1re photo filigranée (ordre de l'annonce) décide, dès que toutes celles d'avant sont lues
     // sans rien porter — jamais un vote, jamais une ressemblance (src/atelier/reconnaissance.js, la même règle).
     const premiere = marquePremiere(ent.l);
@@ -11479,6 +11495,10 @@ async function marquesUnTour() {
       const a = FILIGRANE_CLE.accordMarques(ent.l.filter((x) => x.etat !== 'lu'), cleVendeur);
       delete acc[cleAnnonce];
       if (a && a.id != null) { n = FILIGRANE_CLE.codeMarqueCle(a.id); noterDiag('marques_accord_' + a.par); }
+      // 5.603 : une photo porte une TRACE de SA marque (synchronisation de SA clé au-dessus du seuil, `traceMarque`) sans se
+      // lire ⇒ JAMAIS « sans filigrane » (un faux nouveau N°) : l'annonce est notée « trace », l'app ne lui donne aucun N° neuf,
+      // et ses photos sont relues au passage suivant (EMPREINTES_RETRY_MS).
+      else if (ent.l.some((x) => FILIGRANE_CLE.traceMarque(x))) { traceMarque = ent.l.map((x) => x.k); noterDiag('marques_trace'); }
       else { sansMarque = true; noterDiag('marques_accord_' + ((a && a.raison) || 'rien')); }
     } else acc[cleAnnonce] = ent;
     // Borné : une annonce dont les autres photos ne viennent jamais sort après 7 jours.
@@ -11489,13 +11509,14 @@ async function marquesUnTour() {
   // Le mémo reste borné (les plus anciennes adresses sortent ; une marque trouvée reste).
   const cles = Object.keys(memo);
   if (cles.length > MARQUES_MEMO_MAX) cles.sort((a, b) => Number(memo[a][0]) - Number(memo[b][0])).slice(0, cles.length - MARQUES_MEMO_MAX).forEach((c) => { if (!memo[c][2]) delete memo[c]; });
+  if (traceMarque) for (const k of traceMarque) memo[k] = [Date.now(), -1];   // relues au passage suivant (jamais « lues sans rien »)
   try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo }); } catch (_) {}
-  if (n || sansMarque) {
+  if (n || sansMarque || traceMarque) {
     let file = [];
     try { file = (await chrome.storage.local.get(MARQUES_FILE))[MARQUES_FILE] || []; } catch (_) {}
-    file.push(n ? { ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() } : { ligne: ligneMarques(cible), id: String(cible.id), sans: true, at: Date.now() });
+    file.push(n ? { ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() } : traceMarque ? { ligne: ligneMarques(cible), id: String(cible.id), trace: true, at: Date.now() } : { ligne: ligneMarques(cible), id: String(cible.id), sans: true, at: Date.now() });
     try { await chrome.storage.local.set({ [MARQUES_FILE]: file }); } catch (_) {}
-    noterDiag(n ? 'marques_lue' : 'marques_annonce_sans');
+    noterDiag(n ? 'marques_lue' : traceMarque ? 'marques_annonce_trace' : 'marques_annonce_sans');
     await rangerMarques();
   } else noterDiag('marques_sans_marque');
   return 1;

@@ -10,7 +10,7 @@
 //   E  « Enregistrer » ⇒ la feuille : VRM numérote (aucun champ exigé) / Je numérote (N° déjà servi ⇒ refusé, dit) ; la note
 //      est facultative ; aucune création avant SON « Enregistrer » ;
 //   G  la gravure : une animation par VRAIE pose ; l'image montrée = l'image filigranée écrite au dossier, octet pour octet,
-//      et sa marque se relit (l'identifiant du dossier) ; images arrêtées image par image (0 → 620 ms) ; mouvement réduit ⇒
+//      et sa marque se relit (l'identifiant du dossier) ; images arrêtées image par image (0 → 860 ms) ; mouvement réduit ⇒
 //      fondu seul ; « Passer » finit tout de suite ;
 //   D  le dossier : N°, filigrane n/n, le parcours (par VRM / par toi) ; chaque image affichée relue = SON dossier ;
 //   P  « Publier » : la liste des dossiers enregistrés, le choix ouvre la fiche ;
@@ -111,6 +111,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   if (!pret) { await shot('00-viseur-ko'); await ctx.close(); return; }
   const total = await page.evaluate(() => document.querySelectorAll('[data-stu-case]').length);
   await page.waitForTimeout(300);
+  // Le guide de la vue est DANS le cadre aux quatre coins, centré avec lui, et ne passe sous aucune pastille du haut.
+  const guide = await page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+    const c = r('[data-stu-cadre]'), p = r('[data-stu-cadre] [data-pg-cadre] path'), hauts = [...document.querySelectorAll('.stu-haut > *, .stu-vue, .stu-vue *')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 1);
+    if (!c || !p) return { c, p };
+    const dedans = p.l >= c.l - 1 && p.r <= c.r + 1 && p.t >= c.t - 1 && p.b <= c.b + 1;
+    const centre = Math.abs((p.l + p.r) / 2 - (c.l + c.r) / 2) < 0.08 * (c.r - c.l);
+    const sous = hauts.some((b) => !(b.right <= p.l || b.left >= p.r || b.bottom <= p.t || b.top >= p.b));
+    return { dedans, centre, sous, c, p }; });
+  dit(guide.dedans && guide.centre && !guide.sous, `${nom} V le guide de cadrage est DANS le cadre, centré, sous aucune pastille`, guide);
   await shot('01-viseur');
   for (let i = 1; i <= 3; i++) {
     await toucher(page, tactile, '[data-stu-declencheur]');
@@ -165,19 +174,24 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   await page.evaluate(() => { window.__lachers = []; window.__tenirMarque = () => new Promise((r) => window.__lachers.push(r)); });
   await toucher(page, tactile, '[data-stu-go]');
   await page.waitForFunction(() => window.__lachers.length === 1, null, { timeout: 15000 });
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5));
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1500));
   await page.evaluate(() => window.__lachers.shift()());
   await page.waitForSelector('[data-stu-grave="joue"]', { timeout: 15000 });
   const anims = await page.evaluate(() => document.querySelector('[data-stu-grave="joue"]').getAnimations({ subtree: true }).map((a) => ({ nom: a.animationName || '', d: a.effect && a.effect.getComputedTiming().endTime })));
   const fin = Math.max(0, ...anims.map((a) => Number(a.d) || 0));
   if (reduit) dit(fin > 0 && fin <= 300 && !anims.some((a) => /balaye|estampe/.test(a.nom)), `${nom} G mouvement réduit : un fondu seul (≤ 300 ms, ni balayage ni estampage)`, anims);
-  else dit(fin >= 400 && fin <= 700 && anims.some((a) => /balaye/.test(a.nom)) && anims.some((a) => /estampe/.test(a.nom)), `${nom} G la gravure : balayage + estampage, 400–700 ms (${fin} ms)`, anims);
-  // Le rythme : mouvement réduit ⇒ la photo suivante après le fondu (~220 ms) ; sinon après la gravure entière (620 ms).
+  else dit(fin >= 600 && fin <= 900 && ['balaye', 'estampe', 'scintille', 'eclat'].every((k) => anims.some((a) => a.nom.includes(k))), `${nom} G la gravure : balayage, code qui scintille, N° gravé (ressort), éclat — 600–900 ms (${fin} ms)`, anims);
+  // À la fin de l'animation, aucun calque ne reste sur la photo : on voit l'image filigranée telle quelle (et la plaque du N°).
+  const finCalques = await page.evaluate((fin) => { const g = document.querySelector('[data-stu-grave="joue"]'); const an = g.getAnimations({ subtree: true }); for (const a of an) { a.pause(); a.currentTime = fin; }
+    const o = {}; for (const k of ['code', 'lumiere', 'eclat']) { const e = g.querySelector('.stu-grave-' + k); o[k] = e ? Number(getComputedStyle(e).opacity) : 0; }
+    o.img = getComputedStyle(g.querySelector('[data-stu-grave-img]')).filter; for (const a of an) a.play(); return o; }, fin);
+  dit(finCalques.code === 0 && finCalques.lumiere === 0 && finCalques.eclat === 0 && finCalques.img === 'none', `${nom} G à la fin, aucun calque sur la photo (elle reste le fichier filigrané)`, finCalques);
+  // Le rythme : mouvement réduit ⇒ la photo suivante après le fondu (~220 ms) ; sinon après la gravure entière (860 ms).
   await page.clock.runFor(300);
   const apres300 = await page.evaluate(() => document.querySelector('[data-stu-gravure]').getAttribute('data-stu-gravure'));
-  dit(reduit ? /^1\//.test(apres300) : /^0\//.test(apres300), `${nom} G le rythme : ${reduit ? 'fondu ⇒ vue après 220 ms' : 'la gravure se voit en entier (rien avant 620 ms)'}`, apres300);
+  dit(reduit ? /^1\//.test(apres300) : /^0\//.test(apres300), `${nom} G le rythme : ${reduit ? 'fondu ⇒ vue après 220 ms' : 'la gravure se voit en entier (rien avant 860 ms)'}`, apres300);
   if (images && !PROUVE) {
-    for (const t of [0, 90, 180, 270, 360, 450, 540, 620]) {
+    for (const t of [0, 120, 220, 320, 420, 520, 620, 720, 800, 860]) {
       await page.evaluate((t) => { for (const a of document.querySelector('[data-stu-grave="joue"]').getAnimations({ subtree: true })) { a.pause(); a.currentTime = t; } }, t);
       await page.locator('.stu-grave-scene').screenshot({ path: path.join(SHOTS, `${nom}-06-gravure-${String(t).padStart(3, '0')}ms.png`) });
     }

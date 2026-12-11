@@ -48,16 +48,21 @@ export function marquesSitesDe(rows) {
 export async function lireAnnoncesSansMarque() {
   const { lireTout, AUTH } = await import('../App.jsx');
   const o = AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
-  let rows; try { rows = await lireTout(`id=like.photo_marque_*${o}&select=id,s:data->payload->sans`); } catch (_) { return null; }
+  let rows; try { rows = await lireTout(`id=like.photo_marque_*${o}&select=id,s:data->payload->sans,t:data->payload->traces`); } catch (_) { return null; }
   return annoncesSansMarqueDe(rows);
 }
 export function annoncesSansMarqueDe(rows) {
   if (!Array.isArray(rows)) return null;
-  const out = new Set();
+  const out = new Set(), traces = new Set();
   for (const r of rows) {
     if (!/^photo_marque_\d+$/.test(String(r && r.id || ''))) continue;
     const s = r && r.s && typeof r.s === 'object' ? r.s : {};
     for (const id of Object.keys(s)) if (/^\d{3,14}$/.test(id)) out.add(id);
+    // (5.603) Une TRACE de SA marque sur une photo qui ne se lit pas : jamais « sans filigrane », jamais un N° neuf.
+    const t = r && r.t && typeof r.t === 'object' ? r.t : {};
+    for (const id of Object.keys(t)) if (/^\d{3,14}$/.test(id)) traces.add(id);
   }
+  for (const id of traces) out.delete(id);
+  out.traces = traces;
   return out;
 }

@@ -300,7 +300,7 @@
   .stu-cadre i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; border-top-right-radius: 10px; }
   .stu-cadre i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 10px; }
   .stu-cadre i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 10px; }
-  .stu-scene .pg-cadre { position: absolute; left: 10%; right: 10%; top: 50%; width: 80%; height: 60%; transform: translateY(-56%); stroke: rgb(255 255 255 / .7); stroke-width: 1.6; stroke-dasharray: 6 6;
+  .stu-cadre > .pg-cadre { position: absolute; left: 8%; top: 8%; right: auto; width: 84%; height: 84%; transform: none; stroke: rgb(255 255 255 / .7); stroke-width: 1.6; stroke-dasharray: 6 6;
     animation: stu-cadre .36s cubic-bezier(.23, 1, .32, 1); pointer-events: none; }
   .stu-eclair { position: absolute; inset: 0; background: #fff; opacity: 0; animation: stu-eclair .26s ease-out; pointer-events: none; }
   .stu-attente { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; font-size: 15px; color: rgb(255 255 255 / .8); }
@@ -383,22 +383,35 @@
   .stu-etape-txt b { font-size: 15px; font-weight: 600; }
   .stu-etape-txt small { font-size: 13px; color: var(--n-encre-2); }
 
-  /* LA GRAVURE DU FILIGRANE — un calque au-dessus de la VRAIE photo filigranée : balayage de lumière (0–380 ms) puis
-     estampage du N° (240–620 ms, ressort). L'image elle-même n'est jamais transformée ni filtrée. */
+  /* LA GRAVURE DU FILIGRANE (860 ms, Julien : « une vraie animation ») — des calques AU-DESSUS de la VRAIE photo filigranée,
+     qui finissent tous transparents ; l'image elle-même n'est jamais transformée ni filtrée :
+       0–340   la photo se pose ;
+       120–560 un balayage de lumière franc traverse la photo ;
+       140–460 le motif du code scintille (une trame de points, décor seulement) ;
+       400–720 le N° arrive 2,4 fois plus grand et se grave avec un petit ressort ;
+       680–860 un éclat part de la plaque. */
   .stu-ecran-sombre { background: var(--n-fond); }
   .stu-gravure { display: grid; justify-items: center; gap: 18px; }
   .stu-grave-scene { width: min(100%, 420px); }
   .stu-grave { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; background: var(--n-carte); box-shadow: 0 18px 40px rgb(0 0 0 / .18); isolation: isolate; }
   .stu-grave img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .stu-grave.is-joue { animation: stu-pose .34s cubic-bezier(.23, 1, .32, 1); }
-  .stu-grave-lumiere { position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .0) 42%, rgb(255 255 255 / .42) 50%, rgb(255 255 255 / .0) 58%, transparent 62%);
-    mix-blend-mode: screen; transform: translateX(-70%); opacity: 0; pointer-events: none; }
-  .stu-grave.is-joue .stu-grave-lumiere { animation: stu-balaye .38s cubic-bezier(.45, 0, .2, 1) forwards; }
-  .stu-grave-plaque { position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: baseline; gap: 3px; padding: 6px 11px; border-radius: 9px; background: rgb(0 0 0 / .62); color: #fff;
-    font: 700 20px var(--n-police); font-variant-numeric: tabular-nums; letter-spacing: .02em; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .18); }
-  .stu-grave-plaque small { font-size: 11px; font-weight: 600; opacity: .8; }
-  .stu-grave.is-joue .stu-grave-plaque { opacity: 0; transform: scale(1.5); animation: stu-estampe .38s cubic-bezier(.34, 1.56, .64, 1) .24s forwards; }
+  .stu-grave-code { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+    background-image: radial-gradient(circle, rgb(255 255 255 / .9) 0 1.2px, transparent 1.8px), radial-gradient(circle, rgb(255 255 255 / .55) 0 1px, transparent 1.6px);
+    background-size: 14px 14px, 22px 22px; background-position: 0 0, 7px 11px; }
+  .stu-grave.is-joue .stu-grave-code { animation: stu-scintille .32s linear .14s forwards; }
+  .stu-grave-lumiere { position: absolute; top: -20%; bottom: -20%; left: -30%; width: 60%; pointer-events: none; opacity: 0;
+    background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / .0) 18%, rgb(255 255 255 / .55) 40%, rgb(255 255 255 / .95) 50%, rgb(255 255 255 / .55) 60%, rgb(255 255 255 / .0) 82%, transparent 100%);
+    mix-blend-mode: screen; transform: translateX(-60%) skewX(-12deg); }
+  .stu-grave.is-joue .stu-grave-lumiere { animation: stu-balaye .44s cubic-bezier(.45, 0, .25, 1) .12s forwards; }
+  .stu-grave-plaque { position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: baseline; gap: 3px; padding: 7px 12px; border-radius: 10px; background: rgb(0 0 0 / .66); color: #fff;
+    font: 700 22px var(--n-police); font-variant-numeric: tabular-nums; letter-spacing: .02em; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .18); transform-origin: 100% 100%; }
+  .stu-grave-plaque small { font-size: 12px; font-weight: 600; opacity: .8; }
+  .stu-grave.is-joue .stu-grave-plaque { opacity: 0; transform: scale(2.4); animation: stu-estampe .32s cubic-bezier(.34, 1.56, .64, 1) .4s forwards; }
   .stu-grave.is-fini .stu-grave-plaque { opacity: 1; transform: none; }
+  .stu-grave-eclat { position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; opacity: 0;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / .95), 0 0 24px 6px rgb(255 255 255 / .55); }
+  .stu-grave.is-joue .stu-grave-eclat { animation: stu-eclat .18s ease-out .68s forwards; }
   .stu-grave-vide { display: grid; place-items: center; }
   .stu-grave-vide i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--n-carte-2); border-top-color: var(--n-encre); animation: stu-tourne .8s linear infinite; }
   .stu-grave-bande { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 420px; }
@@ -415,18 +428,20 @@
   .stu-vide-rond { background: var(--n-carte-2); color: var(--n-encre-2); }
 
   @keyframes stu-entre { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
-  @keyframes stu-cadre { from { opacity: 0; transform: translateY(-56%) scale(.96); } to { opacity: 1; transform: translateY(-56%) scale(1); } }
+  @keyframes stu-cadre { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
   @keyframes stu-eclair { 0% { opacity: .9; } 100% { opacity: 0; } }
   @keyframes stu-tourne { to { transform: rotate(360deg); } }
   @keyframes stu-arrive { from { opacity: .9; transform: scale(1.4); } to { opacity: 0; transform: scale(1); } }
   @keyframes stu-pose { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
-  @keyframes stu-balaye { 0% { opacity: 0; transform: translateX(-70%); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(70%); } }
-  @keyframes stu-estampe { 0% { opacity: 0; transform: scale(1.5); } 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes stu-balaye { 0% { opacity: 0; transform: translateX(-60%) skewX(-12deg); } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(260%) skewX(-12deg); } }
+  @keyframes stu-estampe { 0% { opacity: 0; transform: scale(2.4); } 45% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes stu-scintille { 0% { opacity: 0; } 15% { opacity: .5; } 35% { opacity: .15; } 55% { opacity: .45; } 75% { opacity: .1; } 100% { opacity: 0; } }
+  @keyframes stu-eclat { 0% { opacity: .95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
   @keyframes stu-fondu { from { opacity: 0; } to { opacity: 1; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .stu-viseur, .stu-scene .pg-cadre, .stu-arrive, .stu-fait-rond, .stu-grave.is-joue { animation: stu-fondu .2s ease-out; }
-    .stu-grave.is-joue .stu-grave-lumiere { animation: none; opacity: 0; }
+    .stu-viseur, .stu-cadre > .pg-cadre, .stu-arrive, .stu-fait-rond, .stu-grave.is-joue { animation: stu-fondu .2s ease-out; }
+    .stu-grave.is-joue .stu-grave-lumiere, .stu-grave.is-joue .stu-grave-code, .stu-grave.is-joue .stu-grave-eclat { animation: none; opacity: 0; }
     .stu-grave.is-joue .stu-grave-plaque { transform: none; animation: stu-fondu .2s ease-out forwards; }
     .stu-case-img, .stu-grave-pt, .stu-rond, .stu-declencheur i { transition: none; }
     .stu-eclair { animation-duration: .12s; }

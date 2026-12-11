@@ -214,6 +214,7 @@ export function candidatsEnAttente({ cible = {}, ouvertes = [], prises = new Set
 //   appels existants le passent encore). Une réponse « oui » DÉJÀ donnée avant le 11 déc. reste honorée (son geste passé).
 export const LECTURE_MAX_MS = 72 * 3600e3;   // au-delà, une annonce jamais lue reçoit son N° neuf (dit dans la passation)
 export function attendLecture({ cible = {}, ouvertes = [], lecture, maintenant = Date.now() } = {}) {
+  if (lecture === 'trace') return true;                      // (5.603) une TRACE de SA marque : relue, JAMAIS un N° neuf (aucune limite de temps)
   if (lecture === 'sans') return false;                      // lue en entier, aucun filigrane : un nouvel article
   const t = ms(cible.creeMs);
   if (t == null || maintenant - t > LECTURE_MAX_MS) return false;

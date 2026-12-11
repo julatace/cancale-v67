@@ -464,11 +464,12 @@ export function lireMarqueV2(rgba, w, h, cle, { lum = null, rotations = true } =
   if (!f || !rgba || !(w > 0) || !(h > 0)) return { etat: 'rien', confiance: 0, score: 0, version: 2 };
   const L = lum || luminance(rgba, w, h);
   const cible = COTE_NORME_CLE * CASE_LUE_V2 / f.cas;
-  let dernier = { etat: 'rien', confiance: -Infinity, score: 0, version: 2 }, premier = null;
+  let dernier = { etat: 'rien', confiance: -Infinity, score: 0, version: 2 }, premier = null, syncMax = 0;
   const essai = (g, gw, gh, ref, e, extra) => {
     const n = reechantillonner(g, gw, gh, cible / (ref * e));
     const r = lireMarqueV2Norme(n.gris, n.w, n.h, f);
     if (r.etat === 'lu') return { ...r, echelle: e, ...extra };
+    if (r.soft && r.soft[0] > syncMax) syncMax = r.soft[0];
     if (!premier) premier = r;
     if (r.confiance > dernier.confiance) dernier = r;
     return null;
@@ -482,8 +483,18 @@ export function lireMarqueV2(rgba, w, h, cle, { lum = null, rotations = true } =
   if (!Number.isFinite(dernier.confiance)) dernier.confiance = 0;
   // Les coefficients rendus pour l'accord : ceux du PREMIER essai (échelle entière, petit côté), fixé d'avance — jamais
   // ceux de l'essai le plus confiant, choisi parmi 30 (ils ne seraient plus du bruit centré réduit).
-  return { ...dernier, soft: premier && premier.soft ? premier.soft : null };
+  // (11 déc., studio-photo-11dec) `sync` : la plus forte synchronisation vue (unités de bruit) — la TRACE de SA marque sur une
+  // photo qui ne se lit pas (recompressée trop fort). Elle ne désigne aucun article ; elle interdit seulement de conclure
+  // « sans filigrane » (`traceMarque`) : l'annonce est relue, jamais numérotée comme neuve sur cette photo.
+  return { ...dernier, soft: premier && premier.soft ? premier.soft : null, sync: Math.round(syncMax * 100) / 100 };
 }
+
+// LA TRACE (11 déc., studio-photo-11dec — Julien : « une lecture ratée ne doit jamais fabriquer un faux nouveau N° ») : une
+// photo qui ne se LIT pas mais dont la synchronisation de SA clé dépasse SEUIL_TRACE_V2 porte un début de SA marque. Elle ne
+// désigne aucun article (jamais) ; elle interdit seulement de conclure « sans filigrane » : l'annonce est relue (autres
+// photos, plus grande image), jamais numérotée comme neuve. Seuil mesuré au banc scripts/bancs/studio-marque-100.cjs (§T).
+export const SEUIL_TRACE_V2 = 5.5;
+export const traceMarque = (r) => !!r && r.etat !== 'lu' && Number(r.sync) >= SEUIL_TRACE_V2;
 
 // ── POSER ET LIRE : LES DEUX VERSIONS ──────────────────────────────────────────
 // Pose : la version 2 (celle qui part depuis le 9 déc.) ; `version: 1` pose l'ancienne (bancs de compatibilité).
