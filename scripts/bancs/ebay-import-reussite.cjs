@@ -148,8 +148,15 @@ async function versEcranEbay(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(1500);
-  await vu(pg, '[data-eg-actions]').click({ timeout: 15000 }).catch(() => {});
-  await vu(pg, '[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
+  // (11 déc., v4) Au téléphone, « Tout l'écran eBay » est une rangée de la feuille du « ⋯ » de la barre du haut (maquette 04).
+  if ((pg.viewportSize() || { width: 1512 }).width < 700 && !(await vu(pg, '[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) {
+    await vu(pg, '[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {});
+    await pg.waitForTimeout(500);
+  }
+  if (!(await vu(pg, '[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) {
+    await vu(pg, '[data-eg-actions]').click({ timeout: 15000 }).catch(() => {});
+    await vu(pg, '[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
+  }
   if (!(await vu(pg, '[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) await pg.keyboard.press('Escape').catch(() => {});
   await vu(pg, '[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
 }

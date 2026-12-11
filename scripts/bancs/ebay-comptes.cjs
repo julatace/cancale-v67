@@ -164,9 +164,13 @@ const ECRAN_EBAY = async (pg) => {
   await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
   const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
   const vu = (q) => pg.locator(q).filter({ visible: true }).first();
-  if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
+  // (11 déc., v4) Au téléphone, « Tout l'écran eBay » est une rangée de la feuille du « ⋯ » de la barre du haut (maquette 04) ;
+  // l'ancien chemin (puce eBay, ⋯ › Avancé) reste en repli.
+  const ecranVu = () => vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false);
+  if (tel && !(await ecranVu())) { await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }
+  if (tel && !(await ecranVu())) { await vu('[data-fp-site="ebay"]').click({ timeout: 3000 }).catch(() => {}); await vu('[data-eg-actions]').click({ timeout: 15000 }).catch(() => {}); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
   // (5 déc.) À l'ordinateur aussi, le site se choisit dans la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx).
-  else { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 15000 }); }
+  if (!tel && !(await ecranVu())) { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 5000 }).catch(() => {}); }
   await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
   await pg.waitForTimeout(900);
