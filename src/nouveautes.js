@@ -53,7 +53,7 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., ext. 5.615 `kopsbilan`) docs/passation/2026-12-11-robot-relie.md : Kops dit tout ce qu'il capte ; « Kops · achats ».
-  { id: 'kops-achats', date: '2026-12-11', titre: 'Kops : tout ce qui est capté', phrase: 'Le robot dit comptes et achats ajoutés ; « Vus seulement par Kops » dans Mes comptes.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'kops-achats', date: '2026-12-11', titre: 'Kops : tout ce qui est capté', phrase: 'Le robot dit ce qu’il ajoute ; Mes comptes groupe les comptes Kops.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (11 déc., ext. 5.615 `robotrelie`) docs/passation/2026-12-11-robot-relie.md : plus de faux « Pas relié » ; ventes et bordereaux dits avec le N°.
   { id: 'robot-relie', date: '2026-12-11', titre: 'Le robot dit ce qu’il envoie', phrase: '« Vente lue · N° 234 », « Bordereau envoyé à VRM », sur chaque site.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ext. 5.599 `retourrassurant`) docs/passation/2026-12-11-echecs-rassurants.md : chaque action dit son issue, l'état RÉEL relu.
