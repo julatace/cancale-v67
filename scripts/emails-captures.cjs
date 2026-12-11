@@ -58,13 +58,13 @@ if (require.main === module) {
         const page = await ctx.newPage();
         // Le SIGNE de VRM (la seule image, hébergée sur vrm.center) est servi depuis public/ ; tout le reste est refusé.
         await page.route('**/*', (r) => (r.request().url() === SIGNE.url ? r.fulfill({ path: path.join(__dirname, '..', 'public', 'vrm-icon-v5-96.png'), contentType: 'image/png' }) : (refusees++, r.abort())));
-        await page.setContent(m.html, { waitUntil: 'networkidle' });
+        await page.setContent(m.html, { waitUntil: 'load', timeout: 120000 });
         await page.screenshot({ path: path.join(SORTIE, `${m.id}-${largeur}-${sombre ? 'sombre' : 'clair'}.png`), fullPage: true });
         await ctx.close();
       }
     }
     await nav.close();
-    console.log(`${liste.length} e-mails × 4 captures dans ${SORTIE} · requêtes distantes refusées : ${refusees}`);
+    console.log(`${liste.length} e-mails × 2 captures dans ${SORTIE} · requêtes distantes refusées : ${refusees}`);
   })().catch((e) => { console.error(e && e.stack); process.exit(1); });
 }
 

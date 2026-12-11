@@ -170,7 +170,8 @@ async function banc(racine, { captures = true, dire = true } = {}) {
         if (facture) {
           dit(/Atelier Démo des Baskets Anciennes EI/.test(x.tete), `${ou} F : le nom de la boutique en tête`, x.tete);
           dit(!/\bVRM\b/.test(x.tete + x.corps), `${ou} F : aucun mot « VRM » dans l’e-mail du vendeur`, (x.tete + x.corps).match(/.{0,30}\bVRM\b.{0,30}/));
-          dit(x.corps.includes(facture.montant) && x.corps.includes(facture.libelle), `${ou} F : le montant et le libellé de la dernière ligne du PDF`, facture);
+          // (11 déc. nuit) le libellé du gros chiffre est en CAPITALES par la feuille (innerText les rend) : comparé sans la casse.
+          dit(x.corps.includes(facture.montant) && x.corps.toLocaleLowerCase('fr').includes(facture.libelle.toLocaleLowerCase('fr')), `${ou} F : le montant et le libellé de la dernière ligne du PDF`, facture);
           dit(x.corps.includes(facture.fichier), `${ou} F : la pièce jointe nommée`, facture.fichier);
           dit(x.boutons === 0, `${ou} F : aucun bouton ni lien dans le corps`, x.boutons);
         }
