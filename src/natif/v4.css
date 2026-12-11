@@ -458,6 +458,7 @@
   @media (max-width: 759px) {
     :root:root body .vt-v4-tel .n-vt-compte-tel { display: flex !important; justify-content: flex-start !important; padding: 0 22px !important; margin: 0 0 14px !important; }
     :root:root body .vt-v4-tel .n-vt-compte-tel .n-tt-filtre-seul { position: static !important; width: auto !important; }
+    :root:root body .vt-v4-tel .n-v3-sous-texte .n-vr-etat, :root:root body .vt-v4-tel .n-v3-sous-texte .n-vr-mot { display: inline !important; font: inherit !important; color: inherit !important; }
     :root:root body .vt-v4-tel .n-vt-compte-tel .n-tt-bouton { min-height: 44px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; }
     :root:root body .vt-v4-tel :is(.vrm-toutes-etats, .vrm-toutes-repli, .vrm-toutes-vide) { margin-left: 22px !important; margin-right: 22px !important; }
     :root:root body .vt-v4-tel .vrm-toutes-repli > summary { min-height: 44px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }

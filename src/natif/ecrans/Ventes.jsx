@@ -585,7 +585,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // en route + les autres en cours publiés), jamais un nombre d'une autre source. Pas su ⇒ « — » (la case garde sa place).
   // (10 déc., bugs iPhone) « les autres en cours » = les lignes d'En cours qu'aucune rangée À envoyer / En route montrée ne porte
   // (par identité, src/ventes/quatreCases.js `autresEnCours`) : la somme des cases = « Toutes », chaque vente dessinée une fois.
-  const autresTous = Array.isArray(NL.autres) && (E.lu || E.rangs.length) && rRangsP ? autresEnCours(NL.autres, [...eRangsP, ...rRangsP]) : null;
+  // Seulement quand À envoyer est LU en entier (une copie ou une lecture en cours montrerait « Autres · 12 » puis plus rien).
+  const autresTous = Array.isArray(NL.autres) && E.lu && rRangsP ? autresEnCours(NL.autres, [...eRangsP, ...rRangsP]) : null;
   const nAutresV = autresTous ? autresTous.length : null;
   // Ce qui est MONTRÉ sous En cours : les rangées à envoyer (lues), en route (lues), les autres publiées.
   const nEnvMontre = E.lu || E.rangs.length ? eRangsP.length : null, nRouteMontre = rRangsP ? rRangsP.length : null;

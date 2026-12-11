@@ -88,14 +88,20 @@ async function main() {
   // ── V6 (10 déc., bugs iPhone) ── la liste En route s'arrête à 45 jours : une vente en route plus ancienne, comptée dans « Toutes »,
   // était montrée NULLE PART (990 sur 1 002). `autresEnCours` rend chaque ligne d'En cours qu'aucune rangée montrée ne porte.
   {
-    const L = []; for (let i = 0; i < 30; i++) L.push({ cle: 'vinted:' + (7700000 + i), site: 'vinted', cat: i < 10 ? 'envoyer' : 'route', aVerifier: false, titre: 'Samba OG · 42' });
+    const MAINT = Date.parse('2026-12-10T12:00:00Z'), J = 86400000;
+    // Les 8 en route hors de la liste ont plus de 45 jours (aucune rangée ne viendra) ; « 7700099 », en route depuis 2 jours et
+    // sans rangée ENCORE (son site pas lu), n'est pas rendue : elle arrivera dans En route (rien n'apparaît puis ne disparaît).
+    const L = []; for (let i = 0; i < 30; i++) L.push({ cle: 'vinted:' + (7700000 + i), site: 'vinted', cat: i < 10 ? 'envoyer' : 'route', aVerifier: false, titre: 'Samba OG · 42', t: MAINT - (i >= 22 || i < 10 ? 60 : 3) * J });   // les « à envoyer » anciennes aussi : seule leur IDENTITÉ les dit montrées
     L.push({ cle: 'ebay:12-345', site: 'ebay', cat: 'envoyer', aVerifier: false }, { cle: 'vinted:7799999', site: 'vinted', cat: 'envoyer', aVerifier: true }, { cle: 'leboncoin:55', site: 'leboncoin', cat: '', aVerifier: false });
     const rangs = [];
     for (let i = 0; i < 10; i++) rangs.push({ cle: 'v:' + (7700000 + i), site: 'vinted', tx: String(7700000 + i) });   // À envoyer (sans preuve : le n° de transaction)
     for (let i = 10; i < 22; i++) rangs.push({ cle: 'v:' + (7700000 + i), site: 'vinted', tx: String(7700000 + i), preuve: { site: 'vinted', tx: String(7700000 + i) } });   // En route : 12 sur 20
     rangs.push({ cle: 'e:12-345', site: 'ebay', tx: '', preuve: { site: 'ebay', tx: '12-345' } }, { cle: 'v:7799999', site: 'vinted', tx: '7799999' });
     rangs.push({ cle: 'v:x', site: 'vinted', tx: '', titre: 'Samba OG · 42' });   // même titre, SANS identité : ne couvre rien
-    const A = Q.autresEnCours(L, rangs) || [];
+    const A = Q.autresEnCours(L, rangs, { maintenant: MAINT }) || [];
+    const Lr = [...L, { cle: 'ebay:99-1', site: 'ebay', cat: 'route', aVerifier: false, t: MAINT - 2 * J }];
+    const Ar = Q.autresEnCours(Lr, rangs, { maintenant: MAINT }) || [];
+    dit(Ar.length === A.length && !Ar.some((l) => l.cle === 'ebay:99-1'), 'V6 une vente en route RÉCENTE sans rangée encore (son site pas lu) n’est pas rendue : elle n’apparaît pas pour disparaître', Ar.map((l) => l.cle));
     dit(A.length === 10 && A.filter((l) => l.cat === 'route').length === 8 && A.some((l) => l.cle === 'vinted:7799999') && A.some((l) => l.cle === 'leboncoin:55') && !A.some((l) => l.cle === 'ebay:12-345'),
       'V6 les 8 ventes en route hors de la liste, la « à vérifier » et l’« autre » sont rendues ; celles qu’une rangée montre ne le sont pas', A.map((l) => l.cle));
     dit(10 + 12 + 1 + A.length === L.length, 'V6 à envoyer + en route + autres = toutes les lignes d’En cours (chacune une fois)', { lignes: L.length, autres: A.length });
@@ -132,7 +138,8 @@ function prouver() {
     ['src/ventes/caseVentes.js', "export const caseDOnglet = (o) => (o === 'terminees' || o === 'annulees' || o === 'retours' ? o : o === 'toutes' ? '' : 'cours');", "export const caseDOnglet = (o) => (o === 'envoyes' ? 'terminees' : o);"],
     ['src/ecrans/VentesToutes.jsx', "const dansCase = (l) => !caseL || caseVente(l) === caseL;", 'const dansCase = (l) => true;'],
     ['src/natif/ecrans/Ventes.jsx', 'nEnvMontre + nRouteMontre + nAutresV : null;', 'nEnvMontre + nRouteMontre : null;'],
-    ['src/ventes/quatreCases.js', "!['envoyer', 'route'].includes(l.cat) || !vus.has(String(l.cle))", "!['envoyer', 'route'].includes(l.cat)"],
+    ['src/ventes/quatreCases.js', "!['envoyer', 'route'].includes(l.cat) || (!vus.has(String(l.cle)) && ancienne(l))", "!['envoyer', 'route'].includes(l.cat)"],
+    ['src/ventes/quatreCases.js', "(!vus.has(String(l.cle)) && ancienne(l))", "!vus.has(String(l.cle))"],
     ['src/ventes/quatreCases.js', "  return r.site === 'vinted' && r.tx ? 'vinted:' + String(r.tx) : '';", "  return r.titre || '';"],
     ['src/natif/ecrans/Ventes.jsx', 'autresEnCours(NL.autres, [...eRangsP, ...rRangsP])', 'NL.autres.filter((l) => l.aVerifier || !["envoyer", "route"].includes(l.cat))'],
     ['src/achats/caseAchats.js', 'return !!v && caseDOnglet(v[1]) !== lireCaseVentes();', 'return false;'],

@@ -47,10 +47,16 @@ export const identiteRangee = (r) => {
   if (r.preuve && r.preuve.site && r.preuve.tx) return String(r.preuve.site) + ':' + String(r.preuve.tx);
   return r.site === 'vinted' && r.tx ? 'vinted:' + String(r.tx) : '';
 };
-export function autresEnCours(cours, rangs) {
+// Une ligne « à envoyer / en route » RÉCENTE (≤ `limiteJ`) qu'aucune rangée ne porte encore n'est pas rendue ici : sa rangée arrive
+// quand son site est lu (eBay, Leboncoin… après Vinted) — la rendre puis la retirer faisait sauter l'écran (onglets-v3 V1 à 1512,
+// « Autres en cours · 12 » apparu puis disparu). Au-delà de `limiteJ`, aucune rangée ne viendra jamais : elle est rendue.
+const LIMITE_ROUTE_J = 45;   // = LIMITE_ENVOYES_J (src/ecrans/Comptabilite.jsx), la fenêtre de la liste « En route »
+const msDe = (t) => { const x = Array.isArray(t) ? t.find((y) => y != null) : t; const n = typeof x === 'number' ? x : x ? Date.parse(x) : NaN; return Number.isFinite(n) ? n : null; };
+export function autresEnCours(cours, rangs, { limiteJ = LIMITE_ROUTE_J, maintenant = Date.now() } = {}) {
   if (!Array.isArray(cours)) return null;
   const vus = new Set((rangs || []).map(identiteRangee).filter(Boolean));
-  return cours.filter((l) => l && (l.aVerifier || !['envoyer', 'route'].includes(l.cat) || !vus.has(String(l.cle))));
+  const ancienne = (l) => { const ms = msDe(l.t); return ms != null && (maintenant - ms) / 86400000 > limiteJ; };
+  return cours.filter((l) => l && (l.aVerifier || !['envoyer', 'route'].includes(l.cat) || (!vus.has(String(l.cle)) && ancienne(l))));
 }
 
 // Le partage : { cours, terminees, annulees, retours (les lignes), aVerifier (les lignes d'En cours à vérifier), n: {…}, total }.
