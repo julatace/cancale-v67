@@ -58,7 +58,9 @@
 :root:root body .n-v4a-feuille .n-feuille-corps > .n-v4a-g:last-child { margin-bottom: 0 !important; }
 
 /* ═══ 02 Annonces au téléphone ═══ */
-@media (max-width: 759px) {
+/* (11 déc., bugs-ordi) Jusqu'à 1023 px : sous 1024, Annonces.jsx rend la LISTE du téléphone (useOrdinateur) ; entre 760 et 1023
+   (iPad 820) elle restait sans ces règles — cœurs géants posés sur les prix. La règle suit le rendu. */
+@media (max-width: 1023px) {
   /* le champ : 40, rayon 20, fond carte, la loupe 17 grise ; 18 sous lui, puis les pilules */
   :root:root body [data-ad-v4] .n-page-recherche { padding: 24px 22px 18px !important; margin: 0 !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }

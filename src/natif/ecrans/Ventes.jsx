@@ -16,7 +16,6 @@ import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVente
 import { lazySur } from '../../chargementSur.js';
 const VentesBureau = lazySur(() => import('./VentesBureau.jsx'));   // (10 déc.) l'ordinateur seulement
 import { useNombresListeVentes } from '../../ventes/nombresListeVentes.js';   // (5 déc.) « Toutes » et « Annulées » : leurs nombres
-import { autresEnCours } from '../../ventes/quatreCases.js';   // (10 déc., bugs iPhone) les ventes En cours qu'aucune rangée ne montre
 import { Pourquoi } from '../Actions.jsx';   // (30 nov.) « Pourquoi ? » du bordereau eBay prépayé
 import { PhotosPreuve, gestePhotoPreuve } from '../../PhotosPreuve.jsx';   // (9 déc., lot photo-preuve) « Photo du colis »
 import { useOrdinateur } from '../Coque.jsx';
@@ -227,7 +226,7 @@ function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
     <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined}>{ech}</span></span>}
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{ech}{r.parEmail ? (ech ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
@@ -477,7 +476,10 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
 // (10 déc., budget de vitesse) Le TABLEAU DE TRAVAIL de l'ordinateur (À envoyer · En route) vit dans ./VentesBureau.jsx, chargé à
 // la demande : le téléphone (et Aujourd'hui, qui monte Ventes) ne charge plus ses octets ni ceux de TableauTravail.
 
-export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null }) {
+export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null, emailSites = null }) {
+  // (10 déc., ventes-email-plateformes) `emailSites` : { n, noeud } — les ventes Leboncoin / eBay / Vestiaire connues par e-mail
+  // seulement (src/ventes/VentesEmailSites.jsx), dites EN TÊTE d'« À envoyer » ; présentes, « rien à envoyer » ne se dit pas.
+  const nEmailSites = emailSites && emailSites.n > 0 ? emailSites.n : 0;
   if (!iconePosee()) poserIcone(Icon);
   const [q, setQ] = React.useState('');
   const [choisie, setChoisie] = React.useState(null);
@@ -583,19 +585,35 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // litige ») LES QUATRE CASES : En cours (à envoyer, puis en route, puis les autres en cours) · Terminées · Annulées · Retours et
   // litiges. La règle : src/ventes/quatreCases.js (publiée par la liste, `NL`) ; « En cours » compte ce qu'il MONTRE (à envoyer +
   // en route + les autres en cours publiés), jamais un nombre d'une autre source. Pas su ⇒ « — » (la case garde sa place).
-  // (10 déc., bugs iPhone) « les autres en cours » = les lignes d'En cours qu'aucune rangée À envoyer / En route montrée ne porte
-  // (par identité, src/ventes/quatreCases.js `autresEnCours`) : la somme des cases = « Toutes », chaque vente dessinée une fois.
-  // Seulement quand À envoyer est LU en entier (une copie ou une lecture en cours montrerait « Autres · 12 » puis plus rien).
-  const autresTous = Array.isArray(NL.autres) && E.lu && rRangsP ? autresEnCours(NL.autres, [...eRangsP, ...rRangsP]) : null;
-  const nAutresV = autresTous ? autresTous.length : null;
-  // Ce qui est MONTRÉ sous En cours : les rangées à envoyer (lues), en route (lues), les autres publiées.
+  // (11 déc.) UNE vente, UNE place sous En cours : la liste publie TOUTES ses ventes En cours ; celles déjà MONTRÉES comme rangées à
+  // envoyer ou en route (ou dans le groupe « Reçues par e-mail ») ne sont ni redites ni recomptées, le reste est dit sous « autres ».
+  // Avant : « En cours 3 » à côté de « Toutes · 2 » (la vente Leboncoin, « En cours » dans la liste, comptée deux fois), et une vente
+  // « Livrée » absente des rangées n'était comptée nulle part (somme des cases ≠ Toutes). Identité `site:n°` (la clé de la rangée sans
+  // son préfixe : `l:`, `v:`, `p:`, `vc:`, `e:compte:`), jamais le titre.
+  const idRangV = (r) => (r && r.site && r.cle ? r.site + ':' + String(r.cle).split(':').pop() : '');
+  const montresV = new Set([...(E.rangs || []), ...((R && R.rangs) || [])].map(idRangV).filter(Boolean));
+  // Attendu tant que les rangées à envoyer ET en route ne sont pas lues : sinon une vente pas encore montrée passait un instant sous
+  // « autres » puis en sortait (banc onglets-v3 : « Autres en cours · 12 » apparu puis retiré, l'écran sautait).
+  const autresLus = Array.isArray(NL.autres) && E.lu && R && R.lu ? NL.autres.filter((x) => !montresV.has(String(x.cle)) && !x.emailBloc) : null;
+  // Une RELECTURE (la liste repasse un instant par « pas su ») ne retire pas le groupe déjà posé : la dernière liste lue reste jusqu'à
+  // la suivante (jamais inventée : avant la première lecture, « pas su » reste « pas su ») — banc onglets-v3, 1512 : le groupe
+  // « Autres en cours » disparaissait à ~11 s puis revenait.
+  const autresDernier = React.useRef(null);
+  if (autresLus) autresDernier.current = autresLus;
+  const autresNL = autresLus || autresDernier.current;
+  const nAutresV = autresNL ? autresNL.length : null;
+  // Les ventes SÛRES connues par e-mail seulement (le groupe « Reçues par e-mail », pas encore parties) : dans « Toutes » (la liste les
+  // range « À envoyer »), donc aussi dans En cours — comptées ici, montrées dans leur groupe. Même filtre que la liste.
+  const suresEmail = emailSites && Array.isArray(emailSites.sures) ? emailSites.sures : [];
+  const nEmailSures = comptesP.length ? 0 : sitesP.length ? suresEmail.filter((s) => sitesP.includes(s)).length : suresEmail.length;
+  // Ce qui est MONTRÉ sous En cours : les rangées à envoyer (lues), en route (lues), les autres publiées, les ventes reçues par e-mail.
   const nEnvMontre = E.lu || E.rangs.length ? eRangsP.length : null, nRouteMontre = rRangsP ? rRangsP.length : null;
-  const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null ? nEnvMontre + nRouteMontre + nAutresV : null;
+  const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null ? nEnvMontre + nRouteMontre + nAutresV + nEmailSures : null;
   const caseActive = m.onglet === 'envoyer' || m.onglet === 'envoyes' ? 'cours' : m.onglet;
   const CASES_V = [['cours', 'envoyer', tr('vq.cours'), nCoursV], ['terminees', 'terminees', tr('vq.terminees'), NL.terminees], ['annulees', 'annulees', tr('vq.annulees'), NL.annulees], ['retours', 'retours', tr('vq.retours'), NL.retours]];
   React.useEffect(() => { try { window.__vrmVq = { toutes: NL.toutes, cours: NL.cours, terminees: NL.terminees, annulees: NL.annulees, retours: NL.retours, autres: nAutresV, coursMontre: nCoursV }; } catch (_) {} });   // (10 déc.) pour les bancs
   const attrsCaseV = (c, o, n) => ({ 'data-vq-case': c, 'data-colis-onglet-choix': o, 'data-colis-onglet-n': n != null ? String(n) : '' });
-  const autresV = autresTous ? autresTous.filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const autresV = autresNL ? autresNL.filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
   const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
     <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString() })}</Lab></div>
     <ListeGroupee attrs={{ 'data-vn-liste': 'autres' }}>
@@ -713,9 +731,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
       {!comptesPrets ? attenteBureau
-      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe}
+      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
-        {/* (10 déc.) « Autres en cours » DANS le même Suspense que le tableau : posé sous l'attente, il était poussé hors de l'écran à son arrivée. */}
+        {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
+            était repoussé hors de l'écran à l'arrivée du tableau (banc onglets-v3, 1512 : « Autres en cours · 12 » 897 → hors vue). */}
         {caseActive === 'cours' ? groupeAutres(true) : null}</React.Suspense>}
       {children}
       {feuilles}
@@ -760,12 +779,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               attrs={{ 'data-vn-plein': E.lu ? String(P.n || 0) : undefined, 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': E.lu ? P.nVentes : undefined, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours,
                 'aria-busy': P.occupe ? 'true' : undefined, title: P.raison ? tr('vn.plein.' + P.raison) : undefined }}>{libImprimer}</BoutonBlanc>
           </div> : null}
+          {surEnvoyer && nEmailSites ? emailSites.noeud : null}
           {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString() : '—' })}</Lab></div> : null}
           {surEnvoyer ? <>
             {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
-              : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>
+              : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>)
               : <>
                 {presses.length ? <div className="n-v4-col" data-vn-v4-section="presses"><Lab>{tr('v4.vn.avantDemain', { n: presses.length.toLocaleString() })}</Lab></div> : null}
                 {presses.length ? <ListeGroupee attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'presses', 'data-fp-filtre': filtreP ? effP : undefined }}>

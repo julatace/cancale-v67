@@ -93,6 +93,7 @@ import ecran_import_achats_csv from './it/importAchatsCsv.js';   // (3 déc.) im
 import ecran_achats_kops from './it/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_kops_capte from './it/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './it/venteArrivee.js';   // (9 déc.) la vente qui arrive
+import ecran_ventesEmailSites from './it/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './it/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './it/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './it/fiched.js';
@@ -501,6 +502,13 @@ export default {
   "ecran.inventory": "Inventario",
   "ecran.litiges": "Controversie aperte",
   "ecran.masques": "Nascosti",
+  "ops.pasLu": "Organizzazione non letta",
+  "ops.pasLuDetail": "Riapri questa schermata tra un attimo.",
+  "ops.reessayer": "Riprova",
+  "masques.vide": "Nessun acquisto nascosto.",
+  "masques.videDetail": "L’occhio barrato di un acquisto lo mette qui.",
+  "masques.n.s": "{n} acquisto nascosto",
+  "masques.n.p": "{n} acquisti nascosti",
   "ecran.organisation": "Organizzazione",
   "ecran.semaine": "La mia settimana",
   "ecran.settings": "Impostazioni",
@@ -2666,6 +2674,7 @@ export default {
   ...ecran_achats_kops,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
+  ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,

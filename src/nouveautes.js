@@ -30,8 +30,18 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
+  { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
   { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (10 déc., ventes-email-plateformes — Julien : « je veux déjà que tu puisses lire le mail de la vente ») sans gabarit.
+  { id: 'ventes-email-plateformes', date: '2026-12-10', titre: 'Ventes lues dans tes e-mails', phrase: 'Vestiaire, Leboncoin ou eBay : la vente apparaît dès son e-mail.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite-paslu) Organisation pas lue : l'état vide v4 et « Réessayer », plus de phrase longue encadrée.
+  { id: 'v4-organisation-paslu', date: '2026-12-10', titre: 'Organisation : un échec dit plus court', phrase: 'Une phrase et « Réessayer » si rien n’est lu.', tab: 'organisation', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite-tvb) « Tout va bien ? » : plus de « Pourquoi ? » sur chaque ligne ; la ligne se déplie d'un toucher.
+  { id: 'v4-tvb-pourquoi', date: '2026-12-10', titre: 'Tout va bien : moins de « Pourquoi ? »', phrase: 'Touche une ligne pour lire sa raison.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite-masques) Masqués vide : l'état vide v4, une phrase courte, plus de « 0 achat masqué ».
+  { id: 'v4-masques-vide', date: '2026-12-10', titre: 'Masqués : un écran vide plus clair', phrase: 'Une icône et une phrase quand rien n’est masqué.', tab: 'masques', pour: 'tous', mode: 'tous' },
   // (10 déc., favoris-envoi, ext. 5.598.0) Julien : « favori Vestiaire, j'appuie sur Envoyer et ça fait rien » — la confirmation restait sous la liste.
   { id: 'favoris-vestiaire-envoi', date: '2026-12-10', titre: 'J’aime Vestiaire : « Envoyer » confirme à l’écran', phrase: 'La confirmation reste en bas, à portée de doigt.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (10 déc., ext. 5.597.0) Julien : « l'extension lit mal les ventes sur Vestiaire Collective » — liste « à expédier » lue en entier, vente finie, veille.

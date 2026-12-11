@@ -201,4 +201,5 @@ export default {
   "cmc.aucun": "Ancora nessun saluto. Tocca un segnaposto per salutare.",
   "cmc.note": "Un saluto per persona ogni 24 h. Per parlare c’è Discord: VRM non ha una chat.",
   "cmc.sourdineNote": "I suoi saluti non ti arriveranno più e quelli precedenti spariscono. Questa persona non viene avvisata.",
+  "cmc.pasSu": "Mappa non letta. Non si è perso nulla, riprova.",
 };

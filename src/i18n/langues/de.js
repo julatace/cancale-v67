@@ -93,6 +93,7 @@ import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) im
 import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_kops_capte from './de/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './de/venteArrivee.js';   // (9 déc.) la vente qui arrive
+import ecran_ventesEmailSites from './de/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './de/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './de/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './de/fiched.js';
@@ -501,6 +502,13 @@ export default {
   "ecran.inventory": "Inventar",
   "ecran.litiges": "Offene Streitfälle",
   "ecran.masques": "Ausgeblendet",
+  "ops.pasLu": "Organisation nicht gelesen",
+  "ops.pasLuDetail": "Öffne diese Ansicht gleich noch einmal.",
+  "ops.reessayer": "Erneut versuchen",
+  "masques.vide": "Keine ausgeblendeten Käufe.",
+  "masques.videDetail": "Das durchgestrichene Auge eines Kaufs legt ihn hier ab.",
+  "masques.n.s": "{n} ausgeblendeter Kauf",
+  "masques.n.p": "{n} ausgeblendete Käufe",
   "ecran.organisation": "Organisation",
   "ecran.semaine": "Meine Woche",
   "ecran.settings": "Einstellungen",
@@ -2666,6 +2674,7 @@ export default {
   ...ecran_achats_kops,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
+  ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,

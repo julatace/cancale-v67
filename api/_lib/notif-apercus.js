@@ -68,6 +68,8 @@ export const texteVenduVestiaire = ({ titre = '', montant = null, limite = '' } 
 // Le bordereau d'une vente est arrivé (e-mail « Bordereau d'envoi »). `dateLimite` : lue
 // dans l'e-mail (« JJ/MM[/AAAA] [HH:MM] », heure de Paris), dite en clair.
 export const texteBordereau = ({ modele = '', numero = '', tamponne = false, dateLimite = '' } = {}) => fabrique('bordereau', { modele, numero, tamponne: !!tamponne, dateLimite });
+// (10 déc.) Une vente Leboncoin, eBay ou Vestiaire reconnue dans son e-mail. `site` : 'leboncoin' · 'ebay' · 'vestiaire'.
+export const texteVenduSite = ({ site = '', titre = '', montant = null } = {}) => fabrique('venduSite', { site, titre, montant });
 // Une offre reçue (e-mail « Nouvelle offre »). ⚠️ `qui` (le pseudo de l'acheteur) n'est
 // PLUS dit (15 nov.) : accepté pour les anciens appelants, jamais rangé ni envoyé.
 // `juge` : le copilote ({ etat: 'unique' | 'ambigu', prix }), reconnu AU TITRE (« à vérifier »).

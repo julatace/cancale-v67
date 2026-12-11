@@ -85,36 +85,17 @@ async function main() {
     dit(b === 'cours', 'V5 stockage bloqué : rien ne casse, « En cours »', b);
     delete global.localStorage;
   }
-  // ── V6 (10 déc., bugs iPhone) ── la liste En route s'arrête à 45 jours : une vente en route plus ancienne, comptée dans « Toutes »,
-  // était montrée NULLE PART (990 sur 1 002). `autresEnCours` rend chaque ligne d'En cours qu'aucune rangée montrée ne porte.
-  {
-    const MAINT = Date.parse('2026-12-10T12:00:00Z'), J = 86400000;
-    // Les 8 en route hors de la liste ont plus de 45 jours (aucune rangée ne viendra) ; « 7700099 », en route depuis 2 jours et
-    // sans rangée ENCORE (son site pas lu), n'est pas rendue : elle arrivera dans En route (rien n'apparaît puis ne disparaît).
-    const L = []; for (let i = 0; i < 30; i++) L.push({ cle: 'vinted:' + (7700000 + i), site: 'vinted', cat: i < 10 ? 'envoyer' : 'route', aVerifier: false, titre: 'Samba OG · 42', t: MAINT - (i >= 22 || i < 10 ? 60 : 3) * J });   // les « à envoyer » anciennes aussi : seule leur IDENTITÉ les dit montrées
-    L.push({ cle: 'ebay:12-345', site: 'ebay', cat: 'envoyer', aVerifier: false }, { cle: 'vinted:7799999', site: 'vinted', cat: 'envoyer', aVerifier: true }, { cle: 'leboncoin:55', site: 'leboncoin', cat: '', aVerifier: false });
-    const rangs = [];
-    for (let i = 0; i < 10; i++) rangs.push({ cle: 'v:' + (7700000 + i), site: 'vinted', tx: String(7700000 + i) });   // À envoyer (sans preuve : le n° de transaction)
-    for (let i = 10; i < 22; i++) rangs.push({ cle: 'v:' + (7700000 + i), site: 'vinted', tx: String(7700000 + i), preuve: { site: 'vinted', tx: String(7700000 + i) } });   // En route : 12 sur 20
-    rangs.push({ cle: 'e:12-345', site: 'ebay', tx: '', preuve: { site: 'ebay', tx: '12-345' } }, { cle: 'v:7799999', site: 'vinted', tx: '7799999' });
-    rangs.push({ cle: 'v:x', site: 'vinted', tx: '', titre: 'Samba OG · 42' });   // même titre, SANS identité : ne couvre rien
-    const A = Q.autresEnCours(L, rangs, { maintenant: MAINT }) || [];
-    const Lr = [...L, { cle: 'ebay:99-1', site: 'ebay', cat: 'route', aVerifier: false, t: MAINT - 2 * J }];
-    const Ar = Q.autresEnCours(Lr, rangs, { maintenant: MAINT }) || [];
-    dit(Ar.length === A.length && !Ar.some((l) => l.cle === 'ebay:99-1'), 'V6 une vente en route RÉCENTE sans rangée encore (son site pas lu) n’est pas rendue : elle n’apparaît pas pour disparaître', Ar.map((l) => l.cle));
-    dit(A.length === 10 && A.filter((l) => l.cat === 'route').length === 8 && A.some((l) => l.cle === 'vinted:7799999') && A.some((l) => l.cle === 'leboncoin:55') && !A.some((l) => l.cle === 'ebay:12-345'),
-      'V6 les 8 ventes en route hors de la liste, la « à vérifier » et l’« autre » sont rendues ; celles qu’une rangée montre ne le sont pas', A.map((l) => l.cle));
-    dit(10 + 12 + 1 + A.length === L.length, 'V6 à envoyer + en route + autres = toutes les lignes d’En cours (chacune une fois)', { lignes: L.length, autres: A.length });
-    dit(Q.autresEnCours(null, rangs) === null, 'V6 lignes pas lues ⇒ pas su (null), jamais []');
-  }
   // ── B ──
   {
     const VT = sans(lire('src/ecrans/VentesToutes.jsx')), VN = sans(lire('src/natif/ecrans/Ventes.jsx')), AP = sans(lire('src/App.jsx')), CO = sans(lire('src/ecrans/Comptabilite.jsx'));
     dit(/const dansCase = \(l\) => !caseL \|\| caseVente\(l\) === caseL;/.test(VT) && /caseL \? lignesF\.filter\(dansCase\) : lignesF/.test(VT), 'B1 la liste d’une case = les ventes que `caseVente` y range (une règle)');
     dit(/const Q = React\.useMemo\(\(\) => quatreCases\(lignesF\)/.test(VT) && /cours: enCours \? null : Q\.n\.cours, terminees: enCours \? null : Q\.n\.terminees, retours: enCours \? null : Q\.n\.retours/.test(VT) && /nToutesSC = enCours \? null : Q\.total/.test(VT), 'B2 la liste publie les quatre nombres de LA règle (lecture en cours ⇒ pas su), « Toutes » = leur somme');
     dit(/CASES_V = \[\['cours', 'envoyer'/.test(VN) && /\['retours', 'retours', tr\('vq\.retours'\), NL\.retours\]/.test(VN) && /CASES_V\.map/.test(VN), 'B3 Ventes dessine les quatre cases (téléphone et ordinateur)');
-    dit(/const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null \? nEnvMontre \+ nRouteMontre \+ nAutresV : null;/.test(VN) && /nEnvMontre = E\.lu \|\| E\.rangs\.length \? eRangsP\.length : null, nRouteMontre = rRangsP \? rRangsP\.length : null;/.test(VN), 'B4 « En cours » compte ce qu’il MONTRE (à envoyer + en route + autres) ; un morceau pas su ⇒ « — »');
-    dit(/autresSC = React\.useMemo\(\(\) => \(enCours \? null : Q\.cours\s*\.map\(\(l\) => \(\{[^}]*cat: categorieVente/.test(VT) && /autresEnCours\(NL\.autres, \[\.\.\.eRangsP, \.\.\.rRangsP\]\)/.test(VN) && /const nAutresV = autresTous \? autresTous\.length : null;/.test(VN) && /groupeAutres\(false\)/.test(VN), 'B5 les ventes en cours qu’aucune rangée À envoyer / En route ne montre (et les « à vérifier ») sont dites sous En cours, jamais cachées');
+    // (11 déc.) + les ventes SÛRES reçues par e-mail (montrées dans leur groupe, rangées « À envoyer » dans Toutes).
+    dit(/const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null \? nEnvMontre \+ nRouteMontre \+ nAutresV \+ nEmailSures : null;/.test(VN) && /nEnvMontre = E\.lu \|\| E\.rangs\.length \? eRangsP\.length : null, nRouteMontre = rRangsP \? rRangsP\.length : null;/.test(VN), 'B4 « En cours » compte ce qu’il MONTRE (à envoyer + en route + autres + reçues par e-mail) ; un morceau pas su ⇒ « — »');
+    // (11 déc.) La liste publie TOUTE la case En cours ; Ventes retire par IDENTITÉ ce qu'il montre déjà (rangées, groupe e-mail) et dit
+    // le reste sous « autres » : rien n'est caché, rien n'est compté deux fois (somme des cases = Toutes : banc ventes-tableau Q).
+    dit(/autresSC = React\.useMemo\(\(\) => \(enCours \? null : Q\.cours\s*\.map\(/.test(VT) && /NL\.autres\.filter\(\(x\) => !montresV\.has\(String\(x\.cle\)\) && !x\.emailBloc\)/.test(VN) && /groupeAutres\(false\)/.test(VN), 'B5 toute vente en cours qui n’est pas déjà une rangée est dite sous En cours, jamais cachée, jamais comptée deux fois');
     dit(/useState\(\(\)=>\(reprise0&&reprise0\.colis\)\|\|ongletVentesDepart\(\)\)/.test(AP) && /ecrireCaseVentes\(caseDOnglet\(v\)\)/.test(AP) && !/ongletVentesDepart\(\)[^;]*nEnv/.test(AP), 'B6 la case de départ = SON choix ou « En cours » ; aucun nombre ne la choisit');
     dit(/route: routeNatif\(\) \}/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
     const argent = ['src/registres.js', 'api/_lib/urssaf-regle.js', 'api/_lib/ventes-regle.js'].map(lire).join('\n');
@@ -138,10 +119,6 @@ function prouver() {
     ['src/ventes/caseVentes.js', "export const caseDOnglet = (o) => (o === 'terminees' || o === 'annulees' || o === 'retours' ? o : o === 'toutes' ? '' : 'cours');", "export const caseDOnglet = (o) => (o === 'envoyes' ? 'terminees' : o);"],
     ['src/ecrans/VentesToutes.jsx', "const dansCase = (l) => !caseL || caseVente(l) === caseL;", 'const dansCase = (l) => true;'],
     ['src/natif/ecrans/Ventes.jsx', 'nEnvMontre + nRouteMontre + nAutresV : null;', 'nEnvMontre + nRouteMontre : null;'],
-    ['src/ventes/quatreCases.js', "!['envoyer', 'route'].includes(l.cat) || (!vus.has(String(l.cle)) && ancienne(l))", "!['envoyer', 'route'].includes(l.cat)"],
-    ['src/ventes/quatreCases.js', "(!vus.has(String(l.cle)) && ancienne(l))", "!vus.has(String(l.cle))"],
-    ['src/ventes/quatreCases.js', "  return r.site === 'vinted' && r.tx ? 'vinted:' + String(r.tx) : '';", "  return r.titre || '';"],
-    ['src/natif/ecrans/Ventes.jsx', 'autresEnCours(NL.autres, [...eRangsP, ...rRangsP])', 'NL.autres.filter((l) => l.aVerifier || !["envoyer", "route"].includes(l.cat))'],
     ['src/achats/caseAchats.js', 'return !!v && caseDOnglet(v[1]) !== lireCaseVentes();', 'return false;'],
     ['src/App.jsx', '||ongletVentesDepart());', '||null);'],
   ];
