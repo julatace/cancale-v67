@@ -140,7 +140,7 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
     try {
       for (const f of ['mail-gabarit.js', 'mail-verre.js', 'mail-textes.js', 'mail-textes-cycle.js']) fs.copyFileSync(path.join(RACINE, 'api/_lib', f), path.join(t, f));
       const g = fs.readFileSync(path.join(t, 'mail-gabarit.js'), 'utf8');
-      const sansEchap = g.replace("const para = (t) => echapperHtml(t).replace(", 'const para = (t) => String(t).replace(');
+      const sansEchap = g.replace('const para = (t) => echapperHtml(insecables(t)).replace(', 'const para = (t) => insecables(t).replace(');
       if (sansEchap === g) { console.error('✗ G7 mutation : texte introuvable'); rouge++; }
       fs.writeFileSync(path.join(t, 'mail-gabarit.js'), sansEchap);
       await muter('G7 paragraphes non échappés', { gab: await imp(path.join(t, 'mail-gabarit.js')) });

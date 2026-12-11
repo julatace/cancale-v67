@@ -70,7 +70,10 @@ export const echapperHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g
 export const urlSure = (u) => (/^https:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '');
 // Un paragraphe : échappé, ses retours à la ligne gardés.
 const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
-const para = (t) => echapperHtml(t).replace(/\r?\n/g, '<br>');
+// (11 déc.) Typographie française dans le HTML seulement : « ? ! : ; » » jamais seuls en début de ligne, « « » jamais seul
+// en fin de ligne (espace insécable). Le texte brut garde ses espaces.
+export const insecables = (t) => String(t).replace(/ ([?!:;»])/g, '\u00A0$1').replace(/« /g, '«\u00A0');
+const para = (t) => echapperHtml(insecables(t)).replace(/\r?\n/g, '<br>');
 
 // La largeur de la carte (600 au plus) : la même pour la table fantôme d'Outlook.
 export const LARGEUR = 600;
