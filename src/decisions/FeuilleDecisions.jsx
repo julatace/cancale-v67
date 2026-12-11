@@ -7,7 +7,7 @@
 // un geste quand il existe : « Pas parti ? » (ouvre la vente) sur un colis, « Voir » ailleurs. Le n° de suivi d'un colis est
 // caché derrière la ligne : la toucher le montre. Ce n'est PAS une confirmation (§2.10) : un seul bouton, « OK ».
 import React from 'react';
-import { tr, heure as heureLoc } from '../i18n/index.js';
+import { tr, heure as heureLoc, langueCourante } from '../i18n/index.js';
 import { V4Dialogue } from '../natif/V4Dialogue.jsx';
 import { Plaque } from '../natif/Plaque.jsx';
 import Robot from '../robot/Robot.jsx';
@@ -22,9 +22,14 @@ const ETAT_VINTED = { 300: 'expedie', 310: 'depose', 350: 'expedie', 400: 'livre
 // L'heure de Paris, et « hier » quand ce n'était pas aujourd'hui (la feuille ne parle que des 48 dernières heures).
 function quand(at, maintenant = Date.now()) {
   if (!Number.isFinite(at)) return '';
-  const h = heureLoc(at, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  // « 14 h 12 » en français (l'heure écrite comme Julien l'écrit) ; les autres langues gardent leur forme.
+  const h0 = heureLoc(at, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  const h = langueCourante() === 'fr' ? String(h0).replace(/^0?(\d{1,2}):(\d{2})$/, '$1 h $2') : h0;
   const jour = (t) => { try { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date(t)); } catch (_) { return ''; } };
-  return jour(at) === jour(maintenant) ? h : tr('dec.hier', { h });
+  if (jour(at) === jour(maintenant)) return tr('dec.aHeure', { h });
+  if (jour(at) === jour(maintenant - 864e5)) return tr('dec.hier', { h });
+  let j = ''; try { j = new Intl.DateTimeFormat(langueCourante() || 'fr', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }).format(new Date(at)); } catch (_) { j = ''; }
+  return tr('dec.leJour', { j, h });
 }
 
 // CE QUE VRM A FAIT (une ligne courte).

@@ -72,8 +72,14 @@ export default function DecisionsPorte({ deps, pret = false, silence = false }) 
     return [evenementsColisPartis(departsConstates()), journal, retraits, evenementsNumeros(nums)].flatMap((x) => (Array.isArray(x) ? x : []));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versionColis, journal, retraits, tic, deps]);
+  // Toutes les sources ont répondu (ou échoué) avant de parler : une feuille, pas trois à la suite. Le journal du serveur et
+  // les pauses Leboncoin sont lus ici ; les colis attendent la 1re publication de Colis (ou 60 s : un écran qui ne publie
+  // pas ne fait taire ni les retraits ni les N°).
+  const [patience, setPatience] = React.useState(false);
+  React.useEffect(() => { if (!pret) return undefined; const t = setTimeout(() => setPatience(true), 60000); return () => clearTimeout(t); }, [pret]);
+  const sourcesLues = journal !== undefined && retraits !== undefined && (versionColis > 0 || patience);
   React.useEffect(() => {
-    if (!pret || silence || dites || !evenements.length) return undefined;
+    if (!pret || silence || dites || !sourcesLues || !evenements.length) return undefined;
     let t = 0, n = 0;
     const essayer = () => {
       let vus = null; try { const v = deps.load(CLE_DECISIONS_VUES, {}); vus = estObjet(v) ? v : null; } catch (_) { vus = null; }
@@ -86,7 +92,7 @@ export default function DecisionsPorte({ deps, pret = false, silence = false }) 
     };
     t = setTimeout(essayer, DELAI_MS);
     return () => clearTimeout(t);
-  }, [pret, silence, dites, evenements, deps]);
+  }, [pret, silence, dites, sourcesLues, evenements, deps]);
   if (!dites) return null;
   const fiches = (() => { try { return deps.load('vinted_annonce_numeros', {}) || {}; } catch (_) { return {}; } })();
   const fermer = () => setDites(null);

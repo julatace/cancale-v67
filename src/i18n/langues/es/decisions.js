@@ -1,6 +1,8 @@
 // es · (11 déc., lot decisions-expliquees) « VRM a décidé » (src/decisions/) et ses lignes du journal.
 export default {
   "dec.hier": "ayer a las {h}",
+  "dec.aHeure": "a las {h}",
+  "dec.leJour": "el {j} a las {h}",
   "dec.fait.colis": "Quitado de Por enviar",
   "dec.fait.colisVerifier": "Quitado de Por enviar, a comprobar",
   "dec.fait.masquee": "Ocultado en Vinted",
@@ -10,7 +12,7 @@ export default {
   "dec.fait.numeroDe": "N.º {de} → {num}",
   "dec.fait.numero": "Nuevo N.º {num}",
   "dec.transporteur": "transportista",
-  "dec.src.suiviDepose": "Seguimiento {t} · depositado a las {h}",
+  "dec.src.suiviDepose": "Seguimiento {t} · depositado {h}",
   "dec.src.suivi": "Seguimiento {t} · recogido",
   "dec.src.emailDepot": "Correo de depósito {t}",
   "dec.src.emailDepotSeul": "Correo de depósito del transportista",
