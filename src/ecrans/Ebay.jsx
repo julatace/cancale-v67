@@ -77,6 +77,9 @@ const ComptesEbay = enAttenteConnexion('ComptesEbay');
 const GuideEbay = enAttenteConnexion('GuideEbay');
 // (11 déc., ebay-incroyable) Le robot qui conseille (règles : src/ebay/conseils.js) : un morceau à la demande, jamais dans Ventes.
 const ConseilEbayL = lazySur(() => import('../ebay/ConseilEbay.jsx'));
+// (11 déc., Julien : « prendre les photos que j'ai prises dans l'application ») « Photos préparées dans VRM », en tête du bloc Photos.
+const ChoixPhotosVrmL = lazySur(() => import('../ebay/ChoixPhotosVrm.jsx'));
+const BASE_PHOTOS_VRM = { url: SUPABASE_URL, auth: (e) => sbAuth(e), get owner() { return (AUTH.user && AUTH.user.id) || ''; } };
 function ConseilEbay(props) { return <React.Suspense fallback={null}><ConseilEbayL {...props}/></React.Suspense>; }
 import VendreEurope from '../ebay/VendreEurope.jsx';   // (9 déc.) eBay « de ouf » : vendre en Europe, soldes, authenticité
 import SoldesEbay from '../ebay/SoldesEbay.jsx';
@@ -837,7 +840,7 @@ async function categoriesEbayPour(titre) {
 // (aperçu local), et deux gestes : prendre une photo (appareil arrière) ou en
 // choisir plusieurs dans la galerie. Rien n'est publié ici.
 let _seqPhotoEbay = 0;
-function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, onReessayer, onRetirerEnvoi }) {
+function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, onReessayer, onRetirerEnvoi, numero = null }) {
   const C = EBAY_SKIN;
   const refAppareil = React.useRef(null), refGalerie = React.useRef(null);
   const choisis = (e) => { const l = Array.from((e.target && e.target.files) || []); try { e.target.value = ''; } catch (_) {} if (l.length) onAjouter(l); };
@@ -849,6 +852,10 @@ function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, o
   const nEchec = envois.filter((x) => x.etat === 'echec').length;
   return (
     <div data-ebay-photos-editeur={urls.length} data-ebay-photos-envoi={envois.length - nEchec} data-ebay-photos-echec={nEchec}>
+      {/* D'ABORD les photos déjà dans VRM (le dossier du N° : studio, « + », En attente) ; l'appareil et la galerie dessous. */}
+      <React.Suspense fallback={null}>
+        <ChoixPhotosVrmL key={numero || 'sans'} numero={numero} cleNum={cleNum} base={BASE_PHOTOS_VRM} places={places} onAjouter={(fichiers) => onAjouter(fichiers)}/>
+      </React.Suspense>
       {urls.length + envois.length > 0 ? (
         <div className="vrm-rangee" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
           {urls.map((u, i) => (
@@ -1733,7 +1740,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               couverture), chacune se retire. */}
           <BlocEbay n="1b" titre="Photos" right={<span data-ebay-photos-n={urls.length} style={{ fontSize: 11, color: C.muted }}>{urls.length}/{PHOTOS_EBAY_MAX}</span>}>
             <PhotosEbayEditeur urls={urls} envois={envois} places={placesPhotos(urls, envois.length)} message={photosMsg}
-              onUrls={setUrls} onAjouter={ajouterPhotos} onReessayer={reessayerPhoto} onRetirerEnvoi={retirerEnvoi} />
+              onUrls={setUrls} onAjouter={ajouterPhotos} onReessayer={reessayerPhoto} onRetirerEnvoi={retirerEnvoi} numero={!enLot && pairSel && pairSel.num ? String(pairSel.num) : null} />
           </BlocEbay>
 
           {/* (9 déc.) BOÎTE, ACCESSOIRES ET DÉFAUTS : par article (son N°), écrits sur SES gestes. */}

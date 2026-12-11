@@ -22,3 +22,34 @@
 .ecx-rond-actualiser[data-lecture] svg { animation: ecx-tourne 1s linear infinite; }
 @keyframes ecx-tourne { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ecx-rond-actualiser[data-lecture] svg { animation: none; } }
+/* ── (11 déc., ebay-incroyable) « Photos préparées dans VRM » en tête du bloc Photos du formulaire eBay (src/ebay/ChoixPhotosVrm.jsx).
+   v4 : la surface des listes, l'encre, aucune couleur d'accent ; une photo choisie = contour d'encre + son rang (« Principale » pour
+   la 1re). Cibles 44 (la vignette 88, les flèches 44) ; la grille passe à la ligne, rien ne déborde à 390. */
+.ephv { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0 0 14px; padding: 12px; border-radius: 16px;
+  background: var(--n-v3-surface-2, var(--n-carte-2, transparent)); }
+.ephv-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.ephv-titre { font: 600 15px/20px var(--n-police, inherit); color: var(--n-v3-encre, var(--n-encre)); min-width: 0; overflow-wrap: anywhere; }
+.ephv-compte { flex: none; font: 400 13px/18px var(--n-police, inherit); color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
+.ephv-ligne { margin: 0; font: 400 13px/18px var(--n-police, inherit); color: var(--n-v3-gris, var(--n-encre-2)); }
+.ephv-msg { color: var(--n-v3-encre, var(--n-encre)); font-weight: 600; }
+.ephv-grille { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.ephv-tuile { display: flex; flex-direction: column; width: 88px; }
+.ephv-vignette { position: relative; width: 88px; height: 88px; min-height: 44px; padding: 0; margin: 0; border: 2px solid transparent; border-radius: 12px;
+  overflow: hidden; background: var(--n-carte, transparent); cursor: pointer; }
+.ephv-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ephv-vignette[aria-pressed="true"] { border-color: var(--n-v3-encre, var(--n-encre)); }
+.ephv-vignette:focus-visible, .ephv-fleches button:focus-visible, .ephv-groupe:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
+.ephv-rang { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; font: 600 11px/16px var(--n-police, inherit);
+  background: var(--n-v3-encre, var(--n-encre)); color: var(--n-v3-surface, var(--n-carte)); }
+.ephv-rond { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.ephv-fleches { display: flex; }
+.ephv-fleches button { flex: 1; height: 44px; padding: 0; border: 0; background: none; color: var(--n-v3-encre, var(--n-encre)); font: 700 20px/1 var(--n-police, inherit); cursor: pointer; }
+.ephv-fleches button:disabled { opacity: .3; cursor: default; }
+.ephv-groupes { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; min-width: 0; }
+.ephv-groupe { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; min-height: 44px; padding: 4px; margin: 0;
+  border: 2px solid transparent; border-radius: 14px; background: none; cursor: pointer; color: var(--n-v3-encre, var(--n-encre)); }
+.ephv-groupe[aria-expanded="true"] { border-color: var(--n-v3-encre, var(--n-encre)); }
+.ephv-groupe img, .ephv-vide { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; display: block; background: var(--n-carte, transparent); }
+.ephv-num { font: 600 12px/16px var(--n-police, inherit); font-variant-numeric: tabular-nums; }
+.ephv-ajouter { align-self: flex-start; min-height: 44px; }
+.ephv-reessayer { min-height: 44px; }

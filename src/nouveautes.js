@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., ebay-incroyable — Julien : « prendre les photos que j'ai prises dans l'application ») le formulaire eBay propose d'abord ses photos VRM.
+  { id: 'ebay-photos-vrm', date: '2026-12-11', titre: 'eBay : tes photos VRM d’abord', phrase: 'Les photos préparées de l’article sont déjà choisies.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (11 déc., ebay-incroyable) Le robot qui conseille, en tête de l'espace eBay ; l'écran « eBay relié » refait (argent d'abord).
   { id: 'ebay-robot-conseil', date: '2026-12-11', titre: 'eBay : le robot qui conseille', phrase: 'Un conseil à la fois, tiré de tes chiffres eBay.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
