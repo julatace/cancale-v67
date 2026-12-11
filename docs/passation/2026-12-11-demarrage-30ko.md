@@ -30,11 +30,14 @@ aucune mesure changée.
   le rendent pas. Il reste préchargé partout ailleurs (Ma journée, Ventes, Annonces, Achats, Messages le rendent).
 
 ## Mesures (ancienne mesure : JS+CSS gz servis avant le service worker, 390 px, CPU ×2, `outils/avant-sw.cjs`)
-| écran | main `f5b3ac00` | branche | écart |
-|---|---|---|---|
-| Ma journée | 2039 | 2005 | −34 |
-| Messages | 1956 (1975 au 2ᵉ passage) | 1922 (deux passages) | −34 |
-| Stock | 1956 | 1522 | −434 |
+| écran | main `f5b3ac00` | branche | main `846f5cd3` | branche (après fusion, `9da72374`) | écart |
+|---|---|---|---|---|---|
+| Ma journée | 2039 | 2005 | 2049 | 2015 | −34 |
+| Messages | 1956 (1975 au 2ᵉ passage) | 1922 | 1966 (deux passages) | 1932 (deux passages) | −34 |
+| Stock | 1956 | 1522 | 1966 | 1531 | −435 |
+Mesure bimodale : quand le service worker prend la main tôt, Messages tombe vers 1 530–1 560 sur les deux arbres ;
+on compare passage complet à passage complet. ⚠️ Main `846f5cd3` est à 2 049 sur Ma journée, AU-DESSUS du plafond 2 033
+de cette mesure ; la branche y est à 2 015.
 Morceaux : App 983,7 → 954,7 Ko gz, Comptabilite 272,0 → 270,9 ; `importAchats` (4,2) ne part plus avant le service worker.
 
 ## Le français du démarrage
