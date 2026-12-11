@@ -983,7 +983,6 @@ import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif �
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 // (16 nov., lot partage-aidant) À la demande : ses textes ne pèsent pas dans la part du démarrage (audit-francais-differe).
 const PartageAidant = lazySur(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
-import { vueDuStock } from "./aidantStock.js";
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
@@ -25109,7 +25108,8 @@ const premiereCaseLibre = (plan) => {
 // 2 déc.) : il est chargé ici à la demande, la même fonction (jamais une copie). Pas encore chargé ⇒ rien n'est montré.
 export function PartageAidantSetting() {
   const [stockPR, setStockPR] = React.useState(null);
-  React.useEffect(() => { let vivant = true; import('./ecrans/PanneauRecherche.jsx').then((m) => { if (vivant && typeof m.stockPourRecherche === 'function') setStockPR(() => m.stockPourRecherche); }, () => {}); return () => { vivant = false; }; }, []);
+  // (11 déc.) `vueDuStock` arrive avec elle (src/aidantStock.js) : rien de ce réglage dans la part du démarrage.
+  React.useEffect(() => { let vivant = true; Promise.all([import('./ecrans/PanneauRecherche.jsx'), import('./aidantStock.js')]).then(([m, a]) => { if (vivant && typeof m.stockPourRecherche === 'function' && typeof a.vueDuStock === 'function') setStockPR(() => ({ stock: m.stockPourRecherche, vue: a.vueDuStock })); }, () => {}); return () => { vivant = false; }; }, []);
   const appel = React.useCallback(async (methode, corps) => {
     try {
       const r = await fetch('/api/compte?mode=aidant', { method: methode, headers: { ...enTeteSession(), ...(corps ? { 'Content-Type': 'application/json' } : {}) }, ...(corps ? { body: JSON.stringify(corps) } : {}) });
@@ -25117,7 +25117,7 @@ export function PartageAidantSetting() {
     } catch (_) { return null; }
   }, []);
   if (!stockPR) return null;
-  const vue = () => { let brut = null; try { brut = localStorage.getItem('vrm_room_plan'); } catch (_) {} return vueDuStock(stockPR(brut, load('vinted_garage_grid', {}) || {}), load('vinted_annonce_numeros', {}) || {}, cleNum); };
+  const vue = () => { let brut = null; try { brut = localStorage.getItem('vrm_room_plan'); } catch (_) {} return stockPR.vue(stockPR.stock(brut, load('vinted_garage_grid', {}) || {}), load('vinted_annonce_numeros', {}) || {}, cleNum); };
   return <React.Suspense fallback={null}><PartageAidant appel={appel} vue={vue} Bouton={Bouton} Segmente={Segmente}/></React.Suspense>;
 }
 // Où est posé ce numéro (comparé par IDENTITÉ de numéro, `cleNum`) ?
