@@ -20,6 +20,7 @@ export default {
   "epubl.liv.service.calcule": "{nom} prezzo eBay",
   "epubl.liv.service.relais": "punto di ritiro",
   "epubl.liv.offertTienne": "La tua regola regala la spedizione: tua scelta.",
+  "epubl.liv.premiere": "La tua prima regola eBay, predefinita.",
   "epubl.liv.regles": "Le tue regole di spedizione",
   "epubl.liv.etranger": "+ estero",
   "epubl.liv.sorte.relais": "punto di ritiro",

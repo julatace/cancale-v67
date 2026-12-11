@@ -32,7 +32,7 @@ import { optionsPublication, xmlOptions } from './ebay-parametres.js';
 import { choisirVve, prixPourEbay, publieesDuJour, VVE_PAR_PASSAGE, VVE_PAR_JOUR } from '../../src/ebay/vintedVersEbay.js';
 import { ficheArticle, planSite, envoiPour, lireMemoireAgent } from '../../src/publier/agent.js';
 import { parametresServeur, defautsDepuis } from '../../src/ebay/parametres.js';
-import { livraisonCompte } from '../../src/ebay/livraisonEbay.js';
+import { livraisonCompte, livraisonAuto } from '../../src/ebay/livraisonEbay.js';
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const json = (v) => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch (_) { return undefined; } };
@@ -119,13 +119,20 @@ export function itemXmlVve(it, marche, options, uuid = '') {
     + '</Item>';
 }
 // Ses réglages de publication par défaut (Paramètres › eBay), en prix fixe : une enchère ne part jamais seule.
-export function optionsVve(defaut, compte, categoryId, prixC) {
+// `expedition` (11 déc.) : SA règle d'expédition (« Mes règles eBay », déjà vérifiée par `livraisonAuto`) ; vide ⇒ livraison
+// gérée par eBay, aucune règle d'expédition envoyée (§2.8).
+export function optionsVve(defaut, compte, categoryId, prixC, expedition = '') {
   const p = parametresServeur(defautsDepuis(defaut), compte || {});
   const q = p ? { ...p } : null;
   if (q) { delete q.format; delete q.dureeJours; delete q.achatImmediat; delete q.prixReserve; delete q.categorie2; delete q.sousTitre; }
-  const o = optionsPublication({ parametres: q && Object.keys(q).length ? q : null, price: (prixC / 100).toFixed(2), categoryId, ebayGere: true }, compte || {});
+  const regle = /^\d{6,19}$/.test(String(expedition || '')) ? String(expedition) : '';
+  if (q && q.politiques) { q.politiques = { ...q.politiques }; delete q.politiques.expedition; }
+  if (regle && q) q.politiques = { ...(q.politiques || {}), expedition: regle };
+  const q2 = regle && !q ? { politiques: { expedition: regle } } : q;
+  const o = optionsPublication({ parametres: q2 && Object.keys(q2).length ? q2 : null, price: (prixC / 100).toFixed(2), categoryId, ebayGere: !regle }, compte || {});
   if (o.err) return { err: o.err };
-  if (o.options && o.options.politiques) delete o.options.politiques.expedition;   // §2.8, deux fois plutôt qu'une
+  if (!regle && o.options && o.options.politiques) delete o.options.politiques.expedition;   // §2.8, deux fois plutôt qu'une
+  if (regle && !(o.options && o.options.politiques && o.options.politiques.expedition === regle)) return { err: 'regle-expedition' };
   return { options: o.options };
 }
 // Les frais annoncés par la vérification : `ListingFee` (le total), en centimes ; null = pas dit.
@@ -177,11 +184,19 @@ export async function etapeVintedVersEbay(k, h) {
   if (lu.agent === undefined || lu.corr === undefined || lu.defaut === undefined) { await saute('vinted', '', '', 'memoire-pas-sue'); return; }
   const details = await lu.details(ch.candidats.map((c) => c.id));
   if (details === undefined) { await saute('vinted', '', '', 'fiches-pas-sues'); return; }
-  // (11 déc., lot ebay-publier) SA livraison par défaut sur CE compte : seule la livraison gérée par eBay part seule.
-  // Ses règles d'expédition (un autre vendeur) : rien ne part seul — il publie depuis le récapitulatif, où il voit la
-  // règle choisie (jamais une règle choisie par VRM, jamais « livraison gratuite » sans son geste). Illisible ⇒ rien.
+  // (11 déc., lot ebay-publier) SA livraison par défaut sur CE compte. Livraison gérée par eBay : rien de plus.
+  // (11 déc., choix de Julien) « Mes règles eBay » : l'annonce part avec SA règle (choisie par lui, sinon SA PREMIÈRE
+  // règle telle qu'eBay la liste) — LUE chez eBay avant le premier geste. Pas lue ⇒ rien ; une règle qui offre le port
+  // n'est jamais prise seule (§2.8 : jamais « livraison gratuite » sans son geste). Illisible ⇒ rien.
   if (lu.livraison === undefined) { await saute('vinted', '', '', 'memoire-pas-sue'); return; }
-  if (livraisonCompte(lu.livraison, k.ref || 'principal').mode !== 'geree') { await saute('vinted', '', '', 'livraison-politique'); return; }
+  const livC = livraisonCompte(lu.livraison, k.ref || 'principal');
+  let expedition = '';
+  if (livC.mode !== 'geree') {
+    const pols = k.client && typeof k.client.politiquesExpedition === 'function' ? await k.client.politiquesExpedition() : null;
+    const la = livraisonAuto(livC, pols);
+    if (!la.ok || la.mode !== 'politique' || !la.politique) { await saute('vinted', '', '', la.raison || 'livraison-politique'); return; }
+    expedition = la.politique;
+  }
   const memoire = lireMemoireAgent(lu.agent);
   const luDe = new Map(lu.comptes.map((c) => [String(c.uid), c.res && c.res.lu]));
   for (const cand of ch.candidats) {
@@ -214,7 +229,7 @@ export async function etapeVintedVersEbay(k, h) {
     if (env.p.marque) aspects.Marque = env.p.marque;
     if (env.p.taille) aspects['Pointure EU'] = env.p.taille;
     if (env.p.couleur) aspects.Couleur = env.p.couleur;
-    const op = optionsVve(lu.defaut, k.compte, env.categorie.id, px.prixC);
+    const op = optionsVve(lu.defaut, k.compte, env.categorie.id, px.prixC, expedition);
     if (op.err) { await saute('vinted', id, num, 'parametres'); continue; }
     const it = { title: env.p.title, description: env.p.desc, categoryId: String(env.categorie.id), conditionId: String(plan.valeurs.etat), prixC: px.prixC, sku: 'VRM-' + num, photos, aspects };
     tente('vinted');

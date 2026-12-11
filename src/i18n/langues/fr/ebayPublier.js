@@ -21,6 +21,7 @@ export default {
   "epubl.liv.service.calcule": "{nom} prix eBay",
   "epubl.liv.service.relais": "point relais",
   "epubl.liv.offertTienne": "Ta règle offre le port : ton choix.",
+  "epubl.liv.premiere": "Ta première règle eBay, par défaut.",
   "epubl.liv.regles": "Tes règles d’expédition",
   "epubl.liv.etranger": "+ étranger",
   "epubl.liv.sorte.relais": "relais",

@@ -20,6 +20,7 @@ export default {
   "epubl.liv.service.calcule": "{nom} eBay-Preis",
   "epubl.liv.service.relais": "Abholstelle",
   "epubl.liv.offertTienne": "Deine Regel bietet Gratisversand: deine Wahl.",
+  "epubl.liv.premiere": "Deine erste eBay-Regel, standardmäßig.",
   "epubl.liv.regles": "Deine Versandrichtlinien",
   "epubl.liv.etranger": "+ Ausland",
   "epubl.liv.sorte.relais": "Abholstelle",

@@ -62,8 +62,12 @@ async function sectionL() {
   const lect = L.choixLivraison({ compte: pol, politiques: undefined }), ps = L.choixLivraison({ compte: pol, politiques: null }), aucune = L.choixLivraison({ compte: pol, politiques: [] });
   dit(lect.blocage && lect.blocage.cle === 'lecture' && ps.blocage && ps.blocage.cle === 'passu' && aucune.blocage && aucune.blocage.cle === 'aucune',
     'L6 « Mes règles » : en lecture / pas su / aucune ⇒ BLOQUÉ avec sa raison (rien n\'est inventé)', [lect.etat, ps.etat, aucune.etat].join(','));
-  const seule = L.choixLivraison({ compte: pol, politiques: [r] });
-  dit(seule.etat === 'a-choisir' && seule.blocage && seule.blocage.cle === 'choisir' && !seule.politique, 'L7 une règle SEULE n\'est jamais prise par VRM : c\'est SON toucher qui choisit', JSON.stringify(seule));
+  // (11 déc., choix de Julien) Sans SON choix : SA PREMIÈRE règle telle qu'eBay la liste, dite (`parDefaut`) ; une première
+  // règle qui OFFRE le port n'est jamais prise (§2.8) — c'est alors SON toucher.
+  const premiere = L.choixLivraison({ compte: pol, politiques: [r, o] }), premOff = L.choixLivraison({ compte: pol, politiques: [o, r] });
+  dit(premiere.etat === 'pret' && premiere.parDefaut === true && premiere.politique && premiere.politique.id === r.id && !premiere.blocage
+    && premOff.etat === 'a-choisir' && premOff.blocage && premOff.blocage.cle === 'choisir' && !premOff.politique,
+    'L7 sans son choix : SA première règle eBay (dite) ; une première règle qui offre le port n\'est jamais prise seule', JSON.stringify([premiere.etat, premiere.politique && premiere.politique.id, premOff.etat]));
   const art = L.choixLivraison({ compte: { mode: 'politique', politique: r.id }, article: { mode: 'politique', politique: o.id }, politiques: pols });
   const intro = L.choixLivraison({ compte: { mode: 'politique', politique: '6199999999' }, politiques: pols });
   dit(art.etat === 'pret' && art.politique.id === o.id && intro.blocage && intro.blocage.cle === 'introuvable', 'L8 le choix de CET article gagne sur le défaut du compte ; une règle disparue chez eBay ⇒ « introuvable », bloqué', [art.politique && art.politique.id, intro.etat].join(','));
@@ -222,7 +226,7 @@ async function sectionV() {
   catch (e) { vert = false; sortie = String(e.stdout || ''); }
   const g = (re) => re.test(sortie);
   dit(vert && g(/✅ C4 /) && g(/✅ D1 /) && g(/✅ G1 /) && g(/✅ G2 /) && g(/✅ G3 /),
-    'V1 publication automatique : « fait » seulement relue chez eBay (sinon « incertain »), jamais deux, rien seul en « Mes règles »', (sortie.match(/❌[^\n]*/g) || []).slice(0, 3).join(' | '));
+    'V1 publication automatique : « fait » seulement relue chez eBay (sinon « incertain »), jamais deux, « Mes règles » avec SA règle (ou sa première, jamais une qui offre le port)', (sortie.match(/❌[^\n]*/g) || []).slice(0, 3).join(' | '));
 }
 
 // ── S. LA PUBLICATION EN SÉRIE : UN RÉSULTAT PAR ARTICLE ───────────────────
@@ -256,7 +260,8 @@ function copieArbre() {
 const remplace = (d, f, a, b) => { const p = path.join(d, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) throw new Error('mutation introuvable : ' + a.slice(0, 60)); fs.writeFileSync(p, s.split(a).join(b)); };
 const MUTATIONS = {
   gratuite: (d) => remplace(d, 'api/ebay.js', "(it.ebayGere || it.livraison === 'politique'\n      ? ''", "(it.ebayGere || it.livraison === 'politique'\n      ? '<ShippingDetails><ShippingServiceOptions><FreeShipping>true</FreeShipping></ShippingServiceOptions></ShippingDetails>'"),
-  'choix-seul': (d) => remplace(d, 'src/ebay/livraisonEbay.js', "const voulu = String((a && a.mode === 'politique' && a.politique) || (c.mode === 'politique' && c.politique) || '');", "const voulu = String((a && a.mode === 'politique' && a.politique) || (c.mode === 'politique' && c.politique) || (politiques[0] && politiques[0].id) || '');"),
+  'premiere-offerte': (d) => remplace(d, 'src/ebay/livraisonEbay.js', "if (!p0 || p0.portOffert) return", "if (!p0) return"),
+  'sans-premiere': (d) => remplace(d, 'src/ebay/livraisonEbay.js', "const p0 = politiques[0] || null;", "const p0 = null;"),
   offerte: (d) => remplace(d, 'src/ebay/livraisonEbay.js', "if (ch.politique.portOffert) return { ok: false, raison: 'livraison-offerte' };", ''),
   refus: (d) => remplace(d, 'src/ebay/recapPublier.js', "else if (v && v.err) bloque(v.reseau ? 'verifPasSu' : 'refusEbay', 'verif', { texte: String(v.err || ''), ebay: v.ebay || null });", ''),
   bloque: (d) => remplace(d, 'src/ebay/recapPublier.js', 'pret: !blocages.length && !!e.item', 'pret: !!e.item'),
@@ -265,7 +270,7 @@ const MUTATIONS = {
   // La publication automatique : ses mutations vivent dans audit-vinted-vers-ebay.cjs ; on les applique ICI à la copie.
   deux: (d) => remplace(d, 'src/ebay/vintedVersEbay.js', 'if (dejaTente([V, ...arr(vves)], id, num)) continue;', ''),
   relecture: (d) => remplace(d, 'api/_lib/ebay-vinted-auto.js', "if (!rl.ok) { etat = 'incertain'; raison = rl.raison; }", ''),
-  politique: (d) => remplace(d, 'api/_lib/ebay-vinted-auto.js', "if (livraisonCompte(lu.livraison, k.ref || 'principal').mode !== 'geree') { await saute('vinted', '', '', 'livraison-politique'); return; }", ''),
+  politique: (d) => remplace(d, 'api/_lib/ebay-vinted-auto.js', "if (!la.ok || la.mode !== 'politique' || !la.politique) { await saute('vinted', '', '', la.raison || 'livraison-politique'); return; }", ''),
 };
 
 (async () => {

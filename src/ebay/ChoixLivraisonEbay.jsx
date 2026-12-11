@@ -60,6 +60,8 @@ export default function ChoixLivraisonEbay({ choix, politiques, colisTexte = '',
         </p>
       ) : null}
       {mode === 'geree' ? noteGeree : null}
+      {/* (11 déc., choix de Julien) Sans son choix : SA première règle eBay, dite ; il la change d'un toucher. */}
+      {mode === 'politique' && choix && choix.parDefaut ? <p className="vrm-eb-livraison-note" data-ebay-liv-premiere="">{tr('epubl.liv.premiere')}</p> : null}
       {politique && politique.portOffert ? <p className="vrm-eb-livraison-note" data-ebay-liv-offerte="">{tr('epubl.liv.offertTienne')}</p> : null}
       {mode === 'geree' || (politique && politique.calcule) ? <p className="vrm-eb-livraison-note" data-ebay-liv-colis="">{colisTexte || tr('epubl.liv.colisRegle')}</p> : null}
       {/* « Garder pour ce compte » : une rangée à interrupteur (allumé = ce choix est celui du compte). */}

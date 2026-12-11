@@ -16,6 +16,8 @@
 //   · VRM ne pose JAMAIS « livraison gratuite » par lui-même : aucun port n'est écrit par VRM ; une règle qui offre le
 //     port n'est JAMAIS choisie par VRM (ni par défaut faute d'autre, ni par la publication automatique) — seulement
 //     si LUI l'a choisie, et c'est dit (`portOffert`) ;
+//   · (11 déc., choix de Julien) sans son choix, le défaut est SA PREMIÈRE règle telle qu'eBay la liste (sauf si elle offre
+//     le port) ; il la change d'un toucher ;
 //   · VRM n'achète jamais d'étiquette (api/_lib/fetch-delai.js `estAchatEtiquette`) ;
 //   · « pas su » ⇒ rien n'est inventé : règles pas lues ⇒ `pas-su`, la publication est bloquée avec son geste ;
 //   · le port n'est ni une recette ni une charge (rien ici ne touche à l'argent).
@@ -132,8 +134,14 @@ export function choixLivraison({ compte = null, article = null, politiques } = {
   if (politiques === null || !Array.isArray(politiques)) return { mode, etat: 'pas-su', politique: null, blocage: { cle: 'passu' }, ligne: { cle: 'passu' } };
   if (!politiques.length) return { mode, etat: 'aucune', politique: null, blocage: { cle: 'aucune' }, ligne: { cle: 'aucune' } };
   const voulu = String((a && a.mode === 'politique' && a.politique) || (c.mode === 'politique' && c.politique) || '');
-  // Jamais choisie par VRM : sans SON choix, même une seule règle n'est pas prise seule (elle pourrait offrir le port).
-  if (!voulu) return { mode, etat: 'a-choisir', politique: null, blocage: { cle: 'choisir' }, ligne: { cle: 'choisir' } };
+  // (11 déc., choix de Julien) Sans SON choix, la règle par défaut est SA PREMIÈRE règle d'expédition, dans l'ordre où eBay
+  // la liste (`parDefaut`, dite à l'écran ; il la change d'un toucher). Jamais une règle qui offre le port (§2.8 : VRM ne
+  // pose jamais « livraison gratuite » de lui-même) : la première offre le port ⇒ rien n'est pris, c'est SON toucher.
+  if (!voulu) {
+    const p0 = politiques[0] || null;
+    if (!p0 || p0.portOffert) return { mode, etat: 'a-choisir', politique: null, blocage: { cle: 'choisir' }, ligne: { cle: 'choisir' } };
+    return { mode, etat: 'pret', politique: p0, parDefaut: true, blocage: null, ligne: ligneAcheteur(p0) };
+  }
   const p = politiques.find((x) => x && x.id === voulu) || null;
   if (!p) return { mode, etat: 'introuvable', politique: null, blocage: { cle: 'introuvable' }, ligne: { cle: 'introuvable' } };
   return { mode, etat: 'pret', politique: p, blocage: null, ligne: ligneAcheteur(p) };
@@ -151,8 +159,8 @@ export function itemLivraison(ch) {
   if (ch.mode === 'geree') return {};
   return { livraison: 'politique', politiqueExpedition: ch.politique.id };
 }
-// La publication AUTOMATIQUE (serveur) : seulement en livraison gérée, ou une règle choisie par LUI qui n'offre pas le
-// port (jamais « livraison gratuite » sans son geste sur CETTE annonce). Rend { ok, raison }.
+// La publication AUTOMATIQUE (serveur) : en livraison gérée, ou SA règle (choisie par lui, sinon sa première règle, 11 déc.)
+// qui n'offre pas le port (jamais « livraison gratuite » sans son geste sur CETTE annonce). Rend { ok, raison }.
 export function livraisonAuto(compte, politiques) {
   const c = obj(compte) || { mode: 'geree' };
   if (c.mode !== 'politique') return { ok: true, mode: 'geree' };

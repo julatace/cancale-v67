@@ -20,6 +20,7 @@ export default {
   "epubl.liv.service.calcule": "{nom} eBay price",
   "epubl.liv.service.relais": "pickup point",
   "epubl.liv.offertTienne": "Your rule offers free shipping: your choice.",
+  "epubl.liv.premiere": "Your first eBay rule, by default.",
   "epubl.liv.regles": "Your shipping policies",
   "epubl.liv.etranger": "+ abroad",
   "epubl.liv.sorte.relais": "pickup point",

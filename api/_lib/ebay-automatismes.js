@@ -48,7 +48,8 @@ import { seuilMiniEbay, jugerSeuil, seuilsARetirer } from '../../src/ebay/automa
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
-import { etapeVintedVersEbay, lectureVinted } from './ebay-vinted-auto.js';   // (9 déc., lot vinted-vers-ebay) E8
+import { etapeVintedVersEbay, lectureVinted } from './ebay-vinted-auto.js';
+import { lireExpeditions } from '../../src/ebay/livraisonEbay.js';   // (11 déc.) ses règles d'expédition, lues   // (9 déc., lot vinted-vers-ebay) E8
 import { vveNormal } from '../../src/ebay/vintedVersEbay.js';
 import { randomUUID } from 'node:crypto';
 
@@ -93,7 +94,19 @@ export function clientEbay({ fetcher = (...a) => globalThis.fetch(...a), token, 
       return { status: r.status, ok: r.ok, data, coupe: false };
     } catch (_) { return { status: 0, ok: false, data: null, coupe: true }; }
   }
-  return { trading, nego };
+  // (11 déc., choix de Julien) SES règles d'expédition (Account API, LECTURE seule) pour la publication automatique en
+  // « Mes règles eBay ». Rend la liste lue (`lireExpeditions`), ou `null` = pas su (jamais une liste vide inventée).
+  async function politiquesExpedition() {
+    try {
+      const r = await fetcher(`${origine}/sell/account/v1/fulfillment_policy?marketplace_id=${encodeURIComponent(marche.marketplace)}`, { method: 'GET', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-EBAY-C-MARKETPLACE-ID': marche.marketplace },
+        signal: AbortSignal.timeout(DELAI_LECTURE_MS) });
+      if (!r.ok) return null;
+      const txt = await r.text().catch(() => '');
+      let data = null; try { data = txt ? JSON.parse(txt) : null; } catch (_) { data = null; }
+      return lireExpeditions(data);
+    } catch (_) { return null; }
+  }
+  return { trading, nego, politiquesExpedition };
 }
 
 // ── CE QU'eBAY REND ────────────────────────────────────────────────────────

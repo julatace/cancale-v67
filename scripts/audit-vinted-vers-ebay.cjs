@@ -40,7 +40,7 @@ if (MUT) {
     remplace('api/_lib/ebay-vinted-auto.js', "if (etat !== 'refuse') presEbay.add(num);", '');
   }
   if (MUT === 'relecture') remplace('api/_lib/ebay-vinted-auto.js', "if (!rl.ok) { etat = 'incertain'; raison = rl.raison; }", '');
-  if (MUT === 'politique') remplace('api/_lib/ebay-vinted-auto.js', "if (livraisonCompte(lu.livraison, k.ref || 'principal').mode !== 'geree') { await saute('vinted', '', '', 'livraison-politique'); return; }", '');
+  if (MUT === 'politique') remplace('api/_lib/ebay-vinted-auto.js', "if (!la.ok || la.mode !== 'politique' || !la.politique) { await saute('vinted', '', '', la.raison || 'livraison-politique'); return; }", '');
   if (MUT === 'confirmation') remplace('api/_lib/ebay-automatismes.js', 'if (neufs.length && b.confirme !== true) return', 'if (false) return');
   RACINE = tmp;
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });
@@ -127,9 +127,15 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   const ITEM = (a) => `<Item><ItemID>${a.itemId}</ItemID><Title>Annonce inventée</Title><SKU>${a.sku}</SKU><Currency>EUR</Currency><StartPrice currencyID="EUR">${a.prix}</StartPrice><ListingType>FixedPriceItem</ListingType><Quantity>1</Quantity>`
     + `<SellingStatus><CurrentPrice currencyID="EUR">${a.prix}</CurrentPrice><QuantitySold>0</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus><ListingDetails><StartTime>${new Date(T0 - 5 * 864e5).toISOString()}</StartTime></ListingDetails></Item>`;
   let neuf = 330000000000;
+  let regles = null;   // les règles d'expédition servies (11 déc.)
   const fetcher = async (url, opts = {}) => {
     const h = opts.headers || {}; const appel = h['X-EBAY-API-CALL-NAME'] || ''; const corps = String(opts.body || '');
     appels.push({ appel, corps });
+    // (11 déc.) SES règles d'expédition (Account API) : servies par le banc, ou en panne.
+    if (/\/sell\/account\/v1\/fulfillment_policy/.test(String(url))) {
+      if (pannes.regles || !regles) return new Response('panne', { status: 500 });
+      return new Response(JSON.stringify({ fulfillmentPolicies: regles }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
     const x = (s) => new Response(s, { status: 200, headers: { 'content-type': 'text/xml' } });
     if (appel === 'GetMyeBaySelling') {
       if (pannes.presence && /ScheduledList/.test(corps)) return new Response('panne', { status: 500 });
@@ -244,11 +250,32 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
       const f = etatDe(id);
       dit(adds().length === 1 && f && f.etat === 'incertain' && f.raison === raison, `G${panne === 'reseau' ? 1 : 2} relecture GetItem ${panne === 'reseau' ? 'injoignable' : 'à un autre prix'} ⇒ « incertain » (${raison}), jamais « fait »`, JSON.stringify({ f, adds: adds().length }));
     }
+    // (11 déc., choix de Julien) « Mes règles eBay » : l'annonce part avec SA règle — choisie par lui, sinon SA PREMIÈRE
+    // règle telle qu'eBay la liste ; jamais une règle qui offre le port prise seule ; règles pas lues ⇒ rien.
+    const REG = (id, offert) => ({ fulfillmentPolicyId: id, name: 'Règle ' + id, shippingOptions: [{ optionType: 'DOMESTIC', costType: 'FLAT_RATE', shippingServices: [offert ? { shippingServiceCode: 'FR_ColissimoLabel', freeShipping: true } : { shippingServiceCode: 'FR_MondialRelay', shippingCost: { value: '4.90', currency: 'EUR' } }] }] });
+    const profil = (a) => (/<ShippingProfileID>(\d+)<\/ShippingProfileID>/.exec(a.corps) || [])[1] || '';
+    const journalDit = (t) => JSON.stringify(store[A.ID_AUTO].journal || []).includes(t);
+    Object.assign(store.main.vrm_planchers_ebay.parNum, { 53: [4000, null], 54: [4000, null], 55: [4000, null], 56: [4000, null] });
+    regles = [REG('6100000001', false), REG('6123456000', false)];
     store.main.vrm_ebay_livraison = { principal: { mode: 'politique', politique: '6123456000' } };
     ajouter('9012', '53', '60.0'); appels.length = 0;
-    const r = await passer();
-    dit(!adds().length && JSON.stringify(store[A.ID_AUTO].journal || []).includes('livraison-politique'), 'G3 compte en « Mes règles eBay » : rien ne part seul (sauté, dit au journal)', JSON.stringify(r));
-    store.main.vrm_ebay_livraison = null;
+    await passer();
+    let a = adds();
+    dit(a.length === 1 && profil(a[0]) === '6123456000' && !/<ShippingDetails>|FreeShipping/.test(a[0].corps), 'G3 « Mes règles eBay » : l’annonce part avec SA règle choisie (SellerShippingProfile), aucun port écrit par VRM', a.map(profil).join(','));
+    store.main.vrm_ebay_livraison = { principal: { mode: 'politique', politique: '' } };
+    ajouter('9013', '54', '60.0'); appels.length = 0;
+    await passer();
+    a = adds();
+    dit(a.length === 1 && profil(a[0]) === '6100000001', 'G4 sans son choix : SA PREMIÈRE règle eBay (dans l’ordre d’eBay)', a.map(profil).join(','));
+    regles = [REG('6100000009', true), REG('6100000001', false)];
+    ajouter('9014', '55', '60.0'); appels.length = 0;
+    await passer();
+    dit(!adds().length && journalDit('livraison-a-choisir'), 'G5 sa première règle OFFRE le port ⇒ rien ne part seul (jamais « livraison gratuite » sans son geste)', adds().map(profil).join(','));
+    regles = [REG('6100000001', false)]; pannes.regles = true; appels.length = 0;
+    await passer();
+    pannes.regles = false;
+    dit(!adds().length && journalDit('livraison-pas-su'), 'G6 ses règles pas lues chez eBay ⇒ rien ne part (« pas su »)', adds().map(profil).join(','));
+    store.main.vrm_ebay_livraison = null; regles = null;
   });
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);
