@@ -11,13 +11,28 @@ import { designV2Actif } from '../designV2/reglage.js';
 
 const ecouteurs = new Set();
 let etat;
+let videEnAttente = 0, videPropose = null;
+const VIDE_CONFIRME_MS = 1500;
 
 export function poserRetraitsVitrine(v) {
   const n = v ? { points: Array.isArray(v.points) ? v.points : [], aides: v.aides || null, Photo: v.Photo || null, Logo: v.Logo || null, lu: v.lu !== false, at: Date.now() } : undefined;
   // Même liste (mêmes identités, mêmes codes) ⇒ rien ne bouge (évite une boucle de rendus).
   const sig = (x) => (x ? (x.lu ? '1' : '0') + '|' + x.points.map((p) => (p.cle || p.numero || '') + ':' + (p.arrives || []).map((c) => (c && (c.cle || c.id)) + '=' + (c && c.code || '') + (c && c.aVerifier ? '?' : '')).join(',')).join(';') : '');
   // Les aides (fonctions recréées à chaque rendu) sont mises à jour sans prévenir personne.
-  if (sig(n) === sig(etat)) { if (n && etat) etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; return; }
+  if (sig(n) === sig(etat)) { if (n && etat) etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; if (n && n.lu) { clearTimeout(videEnAttente); videEnAttente = 0; videPropose = null; } return; }
+  // (10 déc., train-10dec-b — banc onglets-v3 « rien ne bouge », Achats 1512 : « En route » remontait de 363 px puis redescendait
+  // 260 ms plus tard) Une RELECTURE ne vide pas ce qui a été lu : des points lus suivis d'un « pas encore lu » gardent les points ;
+  // des points lus suivis d'une liste vide n'effacent le bloc que si le vide est confirmé (la même liste vide encore là 1,5 s après).
+  // Un vrai retrait (son toucher) passe donc, 1,5 s plus tard ; un changement de compte (`poserRetraitsVitrine()` sans rien) passe tout de suite.
+  if (n && etat && etat.lu && etat.points.length) {
+    if (!n.lu) { etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; return; }   // le vide en attente, s'il y en a un, continue
+    if (!n.points.length) {
+      videPropose = n;   // le dernier vide publié ; le minuteur, lui, n'est PAS relancé (une liste vide republiée à chaque rendu passe quand même)
+      if (!videEnAttente) videEnAttente = setTimeout(() => { videEnAttente = 0; if (videPropose) { etat = videPropose; videPropose = null; for (const f of [...ecouteurs]) { try { f(); } catch (_) {} } } }, VIDE_CONFIRME_MS);
+      etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; return;
+    }
+  }
+  clearTimeout(videEnAttente); videEnAttente = 0; videPropose = null;   // des points (ou un autre compte) : le vide proposé tombe
   etat = n;
   // Publié pendant un rendu : les abonnés sont prévenus APRÈS (jamais un setState dans le rendu d'un autre composant).
   setTimeout(() => { for (const f of [...ecouteurs]) { try { f(); } catch (_) {} } }, 0);
