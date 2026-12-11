@@ -39,6 +39,16 @@ async function verifier(racine, { muet = false } = {}) {
     if (m) for (const x of m[1].matchAll(/^\s*([a-z_]+):/gm)) onglets.add(x[1]);
   }
   dit(onglets.size > 20, `ONGLETS_LIENS lu (${onglets.size} écrans)`);
+  let S = null; try { S = await import(pathToFileURL(path.join(racine, "src/surbrillanceNouveaute.js")).href + "?v=" + Math.random()); } catch (_) { S = null; }
+  dit(!!S && typeof S.cibleSure === 'function', 'src/surbrillanceNouveaute.js se charge (la cible de la surbrillance)');
+  // Les attributs data-* posés dans src/ (JSX `data-x=`, attrs `'data-x'`, setAttribute).
+  const attrsSrc = new Set();
+  const parcourir = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'i18n') parcourir(p); } else if (/\.(jsx?|mjs)$/.test(f.name)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/['"\s{](data-[a-z0-9-]+)['"]?\s*[=:,]/g)) attrsSrc.add(m[1]); } };
+  try { parcourir(path.join(racine, 'src')); } catch (_) {}
+  if (S) {
+    dit(S.cibleSure('[data-a]') === '[data-a]' && S.cibleSure('[data-a="x"], [data-b]') === '[data-a="x"], [data-b]', 'cibleSure : attributs data-* acceptés');
+    dit(['.classe', 'div', '[title="Nike"]', '[data-a]:has(b)', '[data-a] span', '', null].every((x) => S.cibleSure(x) === null), 'cibleSure : classe, balise, titre, :has, descendant refusés');
+  }
   const L = N.NOUVEAUTES || [];
   dit(Array.isArray(L) && L.length >= 8, `au moins 8 nouveautés (${L.length})`);
   const ids = new Set(); let precedente = '9999';
@@ -53,6 +63,13 @@ async function verifier(racine, { muet = false } = {}) {
     dit(onglets.has(n.tab), `${q} : écran « ${n.tab} » ouvrable par ?tab=`);
     dit(N.POUR.includes(n.pour) && N.MODES.includes(n.mode), `${q} : pour/mode connus`, [n.pour, n.mode]);
     dit(N.lienDe(n) === `?tab=${n.tab}`, `${q} : lien ?tab=`);
+    // (8 déc., nouveautes-surbrillance) La cible de la surbrillance : des attributs `data-*` seulement (jamais un texte, un
+    // titre ni une classe), et chaque attribut posé quelque part dans src/ (sinon rien ne s'entoure jamais).
+    if (n.cible !== undefined) {
+      const c = S ? S.cibleSure(n.cible) : null;
+      const noms = c ? [...c.matchAll(/\[(data-[a-z0-9-]+)/g)].map((x) => x[1]) : [];
+      dit(!!c && noms.every((nm) => attrsSrc.has(nm)), `${q} : cible « ${n.cible} » sûre et posée dans src/`, noms.filter((nm) => !attrsSrc.has(nm)));
+    }
   }
   dit(N.motsDe('« Créé par VRM », seulement') === 4, 'motsDe : la ponctuation seule n’est pas un mot');
   dit(L.some((n) => n.date === '2026-11-11' && n.id === 'facture-siret') && L.some((n) => n.id === 'tu-vends-quoi') && L.some((n) => n.id === 'cree-par-vrm'), 'les nouveautés du 11 nov. y sont');
@@ -102,6 +119,21 @@ async function verifier(racine, { muet = false } = {}) {
   const fJ = /function QuoiDeNeufJournee\(\{ onNav \}\) \{([\s\S]*?)\n\}/.exec(A);
   dit(!!fJ && /<QuoiDeNeufFeuille[^>]*SheetShell=\{SheetShell\}/.test(fJ[1]) && /\{ouvert && <QuoiDeNeufFeuille/.test(fJ[1]), 'la feuille passe par SheetShell (portail, FermeAuRetour), seulement sur son toucher');
   dit(!!fJ && /onNav && onNav\(n\.tab\)/.test(fJ[1]) && /q\.marquer\(\[n\.id\]\)/.test(fJ[1]), '« Voir » range la ligne et mène à l’écran');
+  // (8 déc., nouveautes-surbrillance) La feuille « Nouveau » et Paramètres → Quoi de neuf : la ligne touchée DEMANDE la surbrillance
+  // avant d'ouvrir l'écran ; la coque monte le composant qui l'entoure, avec l'écran ouvert.
+  // (8 déc., Julien : « Le pop-up, c'est vraiment de la grosse merde, ne le mettez pas […] les petits pop-up […] en haut de
+  // l'écran, un peu comme les iPhones ») La feuille « Nouveau » est REFUSÉE : jamais une feuille (ni `data-ux-nouveau` sur
+  // une feuille) dans l'app ; une ÎLE (montrerIle) par nouveauté À CIBLE ; la toucher demande la surbrillance puis ouvre l'écran.
+  const fF = /function IlesNouveauApp\(\{ onNav, retenu = false \}\) \{([\s\S]*?)\n\}/.exec(A);
+  dit(!/function FeuilleNouveauApp\b/.test(A) && !/'data-ux-nouveau': String/.test(A) && !/<FeuilleNouveauApp\b/.test(A), 'la feuille « Nouveau » n’existe plus (refusée le 8 déc.)');
+  dit(!!fF && !/<(?:Natif\.)?Feuille\b|<SheetShell\b/.test(fF[1]) && /montrerIle\(\{ cle: 'nouveau:' \+ n\.id/.test(fF[1]), '« Nouveau » : une île en haut par nouveauté, jamais une feuille');
+  dit(!!fF && /feuilleNouveau\(q\.aVoir\.filter\(\(n\) => !!n\.cible\)/.test(fF[1]), '« Nouveau » : sans cible, aucune île');
+  dit(!!fF && /ouvrir: \(\) => \{ q\.marquer\(\[n\.id\]\); demanderSurbrillance\(n\);[^}]*f\(n\.tab\)/.test(fF[1]), '« Nouveau » : l’île touchée demande la surbrillance puis ouvre son écran');
+  dit(/<IlesNouveauApp onNav=\{setTab\}/.test(A), 'la coque monte <IlesNouveauApp/>');
+  dit(!/vrm-surb-carte|data-vrm-surbrillance-carte/.test(sansCom(lire('src/SurbrillanceNouveaute.jsx'))), 'plus de carte d’explication (refusée avec la feuille)');
+  const fP = /export function QuoiDeNeufParametres\(\{ onNav \}\) \{([\s\S]*?)\n\}/.exec(A);
+  dit(!!fP && /demanderSurbrillance\(n\); onNav && onNav\(n\.tab\)/.test(fP[1]), 'Quoi de neuf (Paramètres) : « Voir » demande la surbrillance aussi');
+  dit(/<SurbrillanceNouveaute tab=\{tab\}\/>/.test(A), 'la coque monte <SurbrillanceNouveaute tab={tab}/>');
   const C = sansCom(lire('src/QuoiDeNeuf.jsx'));
   const carte = /export function QuoiDeNeufCarte[\s\S]*?\n\}/.exec(C);
   dit(!!carte && /<button type="button"/.test(carte[0]) && !/role="dialog"|aria-modal|createPortal/.test(carte[0]) && /if \(!Array\.isArray\(aVoir\) \|\| !aVoir\.length\) return null;/.test(carte[0]), 'la carte : un bouton discret, jamais une fenêtre ; rien à voir ⇒ rien');
@@ -179,6 +211,12 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/QuoiDeNeuf.jsx', 'libellé en dur', "{tr('popups.qdn.toutVu')}", 'Tout vu'],
     ['src/App.jsx', 'feuille hors SheetShell', 'SheetShell={SheetShell} Bouton={Bouton}', 'SheetShell={(p) => <div>{p.children}</div>} Bouton={Bouton}'],
     ['src/QuoiDeNeuf.jsx', 'la carte devient une fenêtre', '<button type="button" className="vrm-qdn-carte"', '<button type="button" role="dialog" className="vrm-qdn-carte"'],
+    ['src/nouveautes.js', 'cible par un titre', "cible: '[data-fpm-ouvrir]'", "cible: '[title=\"Messages\"]'"],
+    ['src/nouveautes.js', 'cible jamais posée', "cible: '[data-fpm-ouvrir]'", "cible: '[data-fpm-nulle-part]'"],
+    ['src/App.jsx', 'l’île « Nouveau » ne demande plus la surbrillance', 'ouvrir: () => { q.marquer([n.id]); demanderSurbrillance(n);', 'ouvrir: () => { q.marquer([n.id]);'],
+    ['src/App.jsx', 'une île pour une nouveauté sans cible', 'feuilleNouveau(q.aVoir.filter((n) => !!n.cible), ', 'feuilleNouveau(q.aVoir, '],
+    ['src/App.jsx', 'la feuille revient', "montrerIle({ cle: 'nouveau:' + n.id,", "(() => <Natif.Feuille attrs={{ 'data-ux-nouveau': String(1) }}/>)(), montrerIle({ cle: 'nouveau:' + n.id,"],
+    ['src/App.jsx', 'surbrillance pas montée', '        <SurbrillanceNouveaute tab={tab}/>\n', ''],
     ['src/ecrans/Reglages.jsx', 'Paramètres sans « Quoi de neuf »', "el:<QuoiDeNeufParametres onNav={setTab}/> },", 'el:null },'],
   ];
   let rates = 0;

@@ -15,11 +15,15 @@
 //   pour    'tous' · 'sneakers' · 'autre' (pas que des sneakers) · 'pro' (micro, société, marge) ·
 //           'proprietaire' (16 nov. : le propriétaire de l'installation SEUL — Julien ; pas su ⇒ caché) ;
 //   mode    'tous' · 'complet' (un écran que l'affichage Simple ne montre pas).
-//   sites   (7 déc., revue n° 46) OBLIGATOIRE dès le 2026-12-06 : les sites que la nouveauté concerne — ['tous'], ou
+//   sites   (7 déc., revue n° 46) OBLIGATOIRE dès le 2026-12-11 (SITES_DEPUIS) : les sites que la nouveauté concerne — ['tous'], ou
 //           parmi 'vinted' · 'leboncoin' · 'ebay' · 'vestiaire' · 'extension' (= Vinted, Leboncoin ou Vestiaire) ; un vendeur
 //           qui n'a AUCUN de ces sites ne la voit pas (ses plateformes pas sues ⇒ cachée, comme 'pro').
 //           Et sa TRADUCTION en/es/it/de (src/nouveautesLangues.js) : hors français, une nouveauté sans traduction ne se
-//           montre pas (jamais du français dans une autre langue) — audit-quoi-de-neuf l'exige dès le 2026-12-06.
+//           montre pas (jamais du français dans une autre langue) — audit-quoi-de-neuf l’exige dès SITES_DEPUIS.
+//   cible   (8 déc., facultatif) l'élément AJOUTÉ sur son écran, entouré quand on touche sa petite île en haut (App.jsx
+//           `IlesNouveauApp`, src/surbrillanceNouveaute.js) : des sélecteurs d'attributs `[data-…]` seulement, posés dans
+//           src/ (audit-quoi-de-neuf). Sans cible ⇒ AUCUNE île (seulement Paramètres → Quoi de neuf). La feuille « Nouveau »
+//           et sa carte d'explication sont REFUSÉES (Julien, 8 déc.) : ne jamais les remettre.
 //   titreArt, phraseArt  (26 nov.) la version « article » d'un titre / d'une phrase qui dit « paire »,
 //           montrée hors Sneakers (`pourSonMot`) — exigée par audit-vocabulaire-article (sauf `pour: 'sneakers'`).
 //
@@ -47,6 +51,9 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige […] sur l'info qu'il dit ; ce qui a été ajouté entouré en
+  //  surbrillance ») docs/passation/2026-12-08-nouveautes-surbrillance.md — entré dans main le 11 déc. (interface-oublies, #1871).
+  { id: 'nouveautes-surbrillance', date: '2026-12-11', titre: 'Les nouveautés arrivent en haut', phrase: 'Touche-la : son écran s’ouvre, l’ajout entouré.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
@@ -141,14 +148,14 @@ export const NOUVEAUTES = Object.freeze([
   // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
   { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
-  { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous', cible: '[data-fpm-ouvrir]' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
   //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
   { id: 'ext-579-panneau-libre', date: '2026-12-08', titre: 'Extension : le nouveau en surbrillance', phrase: 'Panneau libre pendant une tâche ; Arrêter ferme l’onglet de travail.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
-  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
+  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', cible: '[data-kops-petite]' },
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
-  { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous', cible: '[data-colis-onglet-choix="envoyer"], [data-colis-onglet-choix="envoyes"]' },
   // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.
   { id: 'stock-portants', date: '2026-12-07', titre: 'Stock : les portants ont leurs cintres', phrase: 'Chaque article pendu avec son N°, les places libres visibles.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur »).

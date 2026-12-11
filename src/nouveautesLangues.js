@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'nouveautes-surbrillance': {
+    en: ['What’s new now appears at the top', 'Tap it: its screen opens, the addition outlined.'],
+    es: ['Las novedades aparecen arriba', 'Tócala: se abre su pantalla, con lo nuevo resaltado.'],
+    it: ['Le novità arrivano in alto', 'Toccala: si apre la sua schermata, la novità evidenziata.'],
+    de: ['Neuigkeiten erscheinen oben', 'Antippen: der Bildschirm öffnet sich, das Neue umrandet.'],
+  },
   'tete-un-modele': {
     en: ['The bell next to the title, everywhere', 'No more empty strip at the top; Money has a single navigation.'],
     es: ['La campana junto al título, en todas partes', 'Sin franja vacía arriba; Dinero tiene una sola navegación.'],
