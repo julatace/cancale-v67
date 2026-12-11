@@ -211,6 +211,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
 // photo 48, le titre sur UNE ligne, dessous la plaque du N° (ou « N° à poser », le geste) puis l'échéance · le transporteur, le prix
 // à droite. La rangée entière se touche : sa fiche (PagePoussee) porte les gestes (imprimer, relier un achat, où est-elle…), la case
 // du lot vit dans « ⋯ › Choisir » (le bouton « Imprimer N bordereaux » dit le lot). Les repères `data-vn-*` sont ceux d'avant.
+const NOMS_SITE_V3 = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
   // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
@@ -228,7 +229,9 @@ function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
     <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech}{r.parEmail ? ((ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
+      // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
+      // site avant la plaque (§2.11, LogoSite du 20 nov.), comme la colonne « Site » de l'ordinateur — nommé pour le lecteur d'écran.
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech}{r.parEmail ? ((ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
