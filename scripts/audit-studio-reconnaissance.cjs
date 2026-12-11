@@ -21,6 +21,12 @@
 //   R8  la photo exacte DANS son article : octets, sinon empreinte ≤ seuil ; jamais une photo d'un autre article ;
 //   R9  câblage : l'écran de numérotation passe `lire` et saute l'annonce à lire ; aucun texte « C'est celle-ci » visible
 //       dans le studio.
+//   R10 identité à la publication (11 déc.) : « Publier » depuis un dossier relie l'identifiant que le site rend AU N° du
+//       dossier, au moment de la création — Vinted : `lierNumeroFiche(draftId, numero, uid, ficheId)` appelé après
+//       `idDeBrouillon`, lu par la numérotation (`reservesNum.parItem[item]`) AVANT la reconnaissance par filigrane ;
+//       Leboncoin / Vestiaire : tâche « faite » ⇒ `relierLbcFiche` / `relierVcFiche` ; eBay : SKU `VRM-{n°}`.
+//   R11 trace (11 déc.) : une photo qui porte un DÉBUT de code de CE vendeur (synchro ≥ SEUIL_TRACE_V2) sans se lire ⇒
+//       jamais « sans filigrane », relue, jamais un N° neuf (aucune limite de temps).
 // `--prouve` : chaque règle réaffaiblie (mutation) DOIT rendre l'audit rouge.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs');
@@ -38,6 +44,12 @@ const MUTATIONS = [
   { nom: 'question', fichier: 'src/enAttente.js', de: "  if (lire) return { action: 'lire' };\n  return { action: 'aucune' };", vers: "  if (lire) return { action: 'lire' };\n  if (candidats.length) return { action: 'attendre', candidats };\n  return { action: 'aucune' };" },
   { nom: 'lire-sans-fin', fichier: 'src/enAttente.js', de: 'if (t == null || maintenant - t > LECTURE_MAX_MS) return false;', vers: 'if (t == null) return false;' },
   { nom: 'reference-gagne', fichier: 'src/enAttente.js', de: "const parMarqueLue = trouves.find((t) => t.par === 'marque');", vers: 'const parMarqueLue = null;' },
+  { nom: 'publication-sans-lien', fichier: 'vinted-sync-extension/background.js', de: 'const lien = await lierNumeroFiche(draftId, numero, uid, ficheId);', vers: "const lien = { ok: false, raison: '' };" },
+  { nom: 'reserve-apres-filigrane', fichier: 'src/ecrans/Comptabilite.jsx', de: 'const r = reservesNum.parItem[String(it.id)];', vers: 'const r = null;' },
+  { nom: 'lbc-pas-relie', fichier: 'src/atelier/Publier.jsx', de: "m[fn](M, fiche, String(t.id), cle, 'publication');", vers: '' },
+  { nom: 'trace-oubliee', fichier: 'src/enAttente.js', de: "  if (lecture === 'trace') return true;", vers: '' },
+  { nom: 'trace-sans', fichier: 'src/enAttente/marquesLues.js', de: 'for (const id of traces) out.delete(id);', vers: '' },
+  { nom: 'trace-seuil', fichier: 'src/enAttente/filigraneCle.js', de: "export const traceMarque = (r) => !!r && r.etat !== 'lu' && Number(r.sync) >= SEUIL_TRACE_V2;", vers: 'export const traceMarque = () => false;' },
   { nom: 'doublon-n', fichier: 'src/enAttente.js', de: 'if (parMarqueLue) return porteAilleurs(cle(parMarqueLue.fiche.numero)) ? { conflit: true, porte: true } :', vers: 'if (parMarqueLue) return false ? null :' },
 ];
 
@@ -56,16 +68,19 @@ async function charger(racine, mut) {
   try {
     const R = await imp('src/atelier/reconnaissance.js');
     const E = await imp('src/enAttente.js');
+    const ML = await imp('src/enAttente/marquesLues.js');
+    const FC = await imp('src/enAttente/filigraneCle.js');
+    const texte = (rel) => { const s = fs.readFileSync(path.join(racine, rel), 'utf8'); return mut && mut.fichier === rel ? (s.includes(mut.de) ? s.replace(mut.de, mut.vers) : (() => { throw new Error('ancre introuvable : ' + mut.nom); })()) : s; };
     const app = fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8');
     const i = app.indexOf('const prochainLibre = (');
     const corps = app.slice(i, app.indexOf('\n};', i) + 3);
     const prochainLibre = new Function(corps + '\nreturn prochainLibre;')();
-    return { R, E, prochainLibre };
+    return { R, E, ML, FC, texte, prochainLibre };
   } finally { for (const g of tmp) try { fs.unlinkSync(g); } catch (_) {} }
 }
 
 async function verifier(racine, mut) {
-  const { R, E, prochainLibre } = await charger(racine, mut);
+  const { R, E, ML, FC, texte, prochainLibre } = await charger(racine, mut);
   const res = [];
   const dit = (ok, nom, det) => res.push({ ok: !!ok, nom, det });
   const cle = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(\d)/, '$1$2');
@@ -148,6 +163,32 @@ async function verifier(racine, mut) {
   const frAt = fs.readFileSync(path.join(racine, 'src/i18n/langues/fr/atelierVente.js'), 'utf8');
   const cable = /decisionEnAttente\(\{[^}]*\blire\b[^}]*\}\)/.test(comp) && /eaDec\.action === 'lire'\) continue/.test(comp) && !/celle-ci|tranche/i.test(studio) && !/celle-ci \?|c'est toi qui tranches/i.test(frAt);
   dit(cable, 'R9 l\'écran de numérotation passe `lire` et saute l\'annonce à lire ; aucun « C\'est celle-ci ? » dans le studio', null);
+
+  // R10 : l'identité à la publication (lue dans la source, commentaires retirés).
+  const sansCom = (x) => x.replace(/\/\/[^\n]*/g, '');
+  const bg = sansCom(texte('vinted-sync-extension/background.js'));
+  const lier = (bg.match(/async function lierNumeroFiche\(draftId, numero, uid, ficheId\)[\s\S]*?\n}\n/) || [''])[0];
+  const iLie = bg.indexOf('await lierNumeroFiche(draftId, numero, uid, ficheId)');
+  const iId = iLie > 0 ? bg.lastIndexOf('const draftId = idDeBrouillon(rb.json);', iLie) : -1;
+  const vinted = /r\.items\[String\(draftId\)\] = \{ numero: String\(numero\)[^}]*fiche: String\(ficheId\)/.test(lier) && iId > 0 && iLie > iId && iLie - iId < 3000;
+  const compT = sansCom(texte('src/ecrans/Comptabilite.jsx'));
+  const iRes = compT.search(/const r = reservesNum\.parItem\[String\(it\.id\)\]/), iDec = compT.indexOf('eaDec = decisionAnnonceEA(it,');
+  const ordre = iRes > 0 && iDec > iRes;
+  const pub = sansCom(texte('src/atelier/Publier.jsx'));
+  const autres = /t\.etat !== 'fait'/.test(pub) && /m\[fn\]\(M, fiche, String\(t\.id\), cle, 'publication'\)/.test(pub) && /relierLbcFiche/.test(pub) && /relierVcFiche/.test(pub);
+  const ebay = /const skuDe = \(numero\) => \{[^}]*'VRM-' \+ c/.test(fs.readFileSync(path.join(racine, 'api/ebay.js'), 'utf8'));
+  dit(vinted && ordre && autres && ebay, 'R10 identité à la publication : l\'identifiant rendu par le site est relié au N° du dossier à la création (Vinted, Leboncoin, Vestiaire, SKU eBay) et lu AVANT le filigrane', { vinted, ordre, autres, ebay });
+
+  // R11 : une trace de SA marque ⇒ relire, jamais « sans », jamais un N° neuf.
+  const tr1 = E.attendLecture({ cible: { creeMs: t0 }, ouvertes: [], lecture: 'trace', maintenant: t0 + 900 * 3600e3 });
+  const sm = ML.annoncesSansMarqueDe([{ id: 'photo_marque_12', s: { 111111: 1, 222222: 1 }, t: { 111111: 1 } }, { id: 'photo_marque_13', s: {}, t: { 333333: 1 } }]);
+  const lect = (id) => (sm.traces.has(id) ? 'trace' : sm.has(id) ? 'sans' : undefined);
+  const n11 = R.numeroDeLAnnonce({ lire: E.attendLecture({ cible: { creeMs: t0 }, ouvertes: [], lecture: lect('111111'), maintenant: t0 + 900 * 3600e3 }), prochain: () => '999' });
+  const S = FC.SEUIL_TRACE_V2;
+  const tm = [FC.traceMarque({ etat: 'rien', sync: S + 0.1 }), FC.traceMarque({ etat: 'rien', sync: S - 0.1 }), FC.traceMarque({ etat: 'lu', sync: 20 }), FC.traceMarque(null)];
+  dit(tr1 === true && !sm.has('111111') && sm.has('222222') && sm.traces.has('333333') && lect('111111') === 'trace' && n11.source === 'lire' && n11.numero === null
+    && tm.join() === 'true,false,false,false' && S > 0,
+  'R11 une trace de SA marque (synchro ≥ seuil, code pas lu) ⇒ jamais « sans filigrane », relue, jamais un N° neuf', { tr1, sm: [...sm], tr: [...sm.traces], n11, tm, S });
   return res;
 }
 
