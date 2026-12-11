@@ -116,6 +116,16 @@ même titre sans photo ⇒ rien d'emprunté ; câblage « à envoyer », « En r
 cours ») + 2 mutations tuées ; banc `vestiaire-acheteur` C : la vente à la forme du sac montre SA photo, une
 vente sans photo la vignette vide de Vinted, aucune image cassée (390/1512, clair/sombre).
 
+## 3 quater. La fiche d'une vente (revue de la capture Vestiaire, même composant que Vinted)
+
+Téléphone (v4) : montant pas lu ⇒ UNE ligne « Vendue le … · Montant pas encore lu » (plus de « — » géant ni de bande
+vide) ; bordereau rangé ⇒ « Imprimer le bordereau » actif, sinon pas de bouton éteint mais « Pas encore de bordereau
+pour cette vente. » ; « Envoyer avant » seulement avec une date limite lue ou estimée (Vestiaire : `v.limite` lue sur la
+frise ou l'e-mail) ; « Suivi du colis » montre le n° lu (lien quand le transporteur est connu), sinon pas de rangée ;
+acheteur pas su ⇒ pas de rangée. Ordinateur (volet) : le prix de la rangée quand le détail ne le porte pas ; ni vendu
+ni « pour toi » ⇒ une case « Montant pas encore lu » ; date limite, place, acheteur pas sus ⇒ pas de case. Banc
+`vestiaire-acheteur` D1–D6.
+
 ## 4. Preuves
 
 - `scripts/audit-vestiaire-egalite.cjs` : 79 verts (48 avant les sections F et G) ; mutations 19/19 (règle, câblage App, vrai `background.js` par

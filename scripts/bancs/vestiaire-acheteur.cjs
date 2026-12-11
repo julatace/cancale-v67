@@ -195,6 +195,24 @@ const sain = async (pg, ecran) => {
         const a = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vn-acheteur-av]')].find((x) => x.offsetParent !== null); const img = e && e.querySelector('img');
           return { av: e ? e.getAttribute('data-vn-acheteur-av') : '', src: img ? img.getAttribute('src') || '' : '', t: document.body.innerText.includes('lucie_b') }; });
         dit(a.av === 'photo' && /profil/.test(a.src) && a.t, 'B1 la vente dont la frise a donné l’acheteur : sa photo et son pseudo dans la fiche', JSON.stringify(a));
+
+        // D. LA FICHE (téléphone, v4) : aucun « — » seul, aucune rangée vide, « Imprimer » actif quand le bordereau existe.
+        const ficheV4 = () => pg.evaluate(() => {
+          const f = [...document.querySelectorAll('[data-vn-v4-fiche]')].find((x) => x.offsetParent !== null);
+          if (!f) return null;
+          const vis = (e) => e && e.offsetParent !== null;
+          const tiretSeul = [...f.querySelectorAll('[data-v4-inconnu]')].filter(vis).length;
+          const lignesVides = [...f.querySelectorAll('[data-vn-v4-faits] .n-v3-ligne')].filter(vis).filter((l) => { const v = l.querySelector('.n-v3-ligne-valeur'); const t = v ? v.textContent.trim() : ''; return (!t || t === '—') && !l.querySelector('[data-vn-acheteur-av]'); }).map((l) => l.textContent.trim());
+          const bouton = f.querySelector('button[data-vn-v4-imprimer]');
+          return { tiretSeul, lignesVides, bouton: bouton ? { actif: !bouton.disabled, n: bouton.getAttribute('data-vn-v4-imprimer') } : null, sansBord: !!f.querySelector('[data-vn-v4-sans-bordereau]'),
+            montant: (f.querySelector('[data-vn-v4-montant]') || {}).textContent || '', suivi: [...f.querySelectorAll('[data-vn-v4-suivi]')].map((x) => x.textContent.trim()) };
+        });
+        const fA = vp.width < 600 ? await ficheV4() : null;
+        if (vp.width < 600) {
+          dit(fA && fA.tiretSeul === 0 && /pas encore lu/i.test(fA.montant), 'D1 montant pas lu : une ligne courte, aucun « — » géant', JSON.stringify(fA));
+          dit(fA && !fA.bouton && fA.sansBord, 'D2 sans bordereau : pas de bouton éteint, la raison en une ligne', JSON.stringify(fA));
+          dit(fA && fA.lignesVides.length === 0, 'D3 aucune rangée vide (date limite, suivi) dans la fiche', JSON.stringify(fA));
+        }
         await sain(pg, 'Ventes');
         await capture(pg, 'vente-' + nomVp);
         if (vp.width < 600) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(800); await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => /Sac seau/.test(document.body.innerText), null, { timeout: 25000 }); await pg.waitForTimeout(800); }
@@ -202,6 +220,22 @@ const sain = async (pg, ecran) => {
         const b2 = await pg.evaluate(() => ({ av: [...document.querySelectorAll('[data-vn-acheteur-av]')].filter((x) => x.offsetParent !== null).length, lucie: /lucie_b/.test(document.body.innerText) }));
         dit(b2.av === 0 && !b2.lucie, 'B2 une vente sans identifiant d’acheteur : « — », aucun visage, aucun pseudo d’une autre vente', JSON.stringify(b2));
         await capture(pg, 'vente-sans-' + nomVp);
+        // D4. Le sac (bordereau rangé, suivi lu) : « Imprimer » ACTIF, le n° de suivi montré.
+        if (vp.width < 600) { await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => /Sac porté épaule/.test(document.body.innerText), null, { timeout: 25000 }); await pg.waitForTimeout(800); }
+        await ouvrir('Sac porté épaule inventé');
+        if (vp.width < 600) {
+          const fS = await ficheV4();
+          dit(fS && fS.bouton && fS.bouton.actif && fS.bouton.n === '1' && !fS.sansBord, 'D4 bordereau rangé : « Imprimer le bordereau » actif', JSON.stringify(fS));
+          dit(fS && fS.suivi.some((t) => /XY123456789FR/.test(t)) && fS.lignesVides.length === 0 && fS.tiretSeul === 0, 'D5 le n° de suivi lu est montré ; aucune rangée vide', JSON.stringify(fS));
+        }
+        if (vp.width >= 600) {
+          // D6. À l'ordinateur (le volet de la vente) : aucune case « — » seule, « Imprimer » présent quand le bordereau existe.
+          const v = await pg.evaluate(() => { const vis = (e) => e && e.offsetParent !== null;
+            const tirets = [...document.querySelectorAll('.n-fait-valeur[data-n-vide="1"]')].filter(vis).map((e) => (e.closest('.n-fait') || e).textContent.trim());
+            return { tirets, montant: !!document.querySelector('[data-vn-montant="pas-lu"]'), imprimer: [...document.querySelectorAll('[data-vn-geste="imprimer"]')].some(vis) }; });
+          dit(v.tirets.length === 0 && v.montant && v.imprimer, 'D6 volet (ordinateur) : aucune case « — », montant dit en clair, « Imprimer » présent', JSON.stringify(v));
+        }
+        await capture(pg, 'vente-sac-' + nomVp);
       });
       dit(profils.every((u) => /\/profil\/33334444-/.test(u)), `${nomVp} : seule la photo prouvée est demandée`, profils.join(' '));
       dit(errs.length === 0, `${nomVp} : aucune erreur d’app`, errs.join(' | ').slice(0, 200));

@@ -108,6 +108,8 @@ export function rangeeEnvoyer(f = {}) {
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
     // (11 déc., vestiaire-egalite) la photo de profil de l'acheteur, trouvée par SON identifiant (Vestiaire) ; null = initiales.
     acheteurPhoto: photoAcheteur(f.acheteurPhoto),
+    // (11 déc., revue de la fiche Vestiaire) le n° de suivi DÉJÀ lu pour CETTE vente (et son lien) : la fiche le montre.
+    suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
     compteCle: str(f.compteCle),   // (5 déc.) l'IDENTITÉ du compte (« vinted:{uid} »…, src/filtrePlateforme.js `cleCompteLigne`) : le filtre Comptes
     // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
