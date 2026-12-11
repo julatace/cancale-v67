@@ -210,7 +210,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const nRetirerVu = (P.retirer || []).length;
   // (10 déc. après-midi, banc onglets-v3 V1) Tant que les colis à retirer ne sont pas lus (`attente`, au plus 15 s), « En cours »
   // montre SON attente en rangées : les colis arrivaient au-dessus de « En route » et le poussaient de 369 px (layout-shift 0,19).
-  const contenuCours = attente ? <div className="n-v4-col" data-av-attente="" aria-busy="true"><Attente forme="rangees" n={6} vignette={50} titre/></div> : (<>
+  // (10 déc., bugs iPhone) l'attente SANS `n-v4-col` : son groupe porte déjà la gouttière de 22 — avec la colonne, le squelette
+  // était peint à 44 px du bord puis la liste arrivait à 22 (le bloc bougeait au chargement).
+  const contenuCours = attente ? <div data-av-attente="" aria-busy="true"><Attente forme="rangees" n={6} vignette={50} titre/></div> : (<>
     {nRetirerVu ? lab(tr('a3.aRetirer', { n: nb(nRetirerVu) }), { 'data-av4-groupe': 'retirer' }) : null}
     {blocPoints}
     {ligneVerif}

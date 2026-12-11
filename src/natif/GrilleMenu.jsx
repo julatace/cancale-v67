@@ -18,7 +18,7 @@ export function TuileMenu({ libelle, icone = null, pastille, libellePastille = '
   return (
     <button type="button" className="n-tuile-menu" aria-current={actif ? 'page' : undefined} onClick={onChoisir} {...(attrs || {})}>
       {icone ? <span className="n-tuile-menu-icone" aria-hidden="true">{icone}</span> : null}
-      <span className="n-tuile-menu-libelle">{libelle}</span>
+      <span className="n-tuile-menu-libelle">{typeof libelle === 'string' ? libelle.replace(/ ([?!:;»])/g, '\u00a0$1') : libelle}</span>{/* (10 déc., bugs iPhone) le « ? » ne passe plus seul à la ligne (« Une question ? ») */}
       {pastille ? <Pastille ton="ambre-plein" libelle={libellePastille} className="n-tuile-menu-pastille">{pastille > 99 ? '99+' : pastille}</Pastille>
         : valeur ? <span className="n-tuile-menu-valeur">{valeur}</span> : null}
     </button>

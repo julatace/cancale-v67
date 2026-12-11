@@ -139,6 +139,18 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
   );
 }
 
+// (10 déc., bugs iPhone) L'ÉTAT VIDE v4 : un titre, UNE ligne grise (≤ 8 mots), LE bouton blanc. Pour un écran qui n'a rien à
+// montrer et le SAIT (jamais pendant une lecture : c'est le squelette) — ex. aucun compte relié sur aucun site.
+export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
+  return (
+    <div className="n-v4-vide" {...(attrs || {})}>
+      <p className="n-v4-vide-titre">{titre}</p>
+      {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
+      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
+    </div>
+  );
+}
+
 // DEUX CASES : le chiffre (26/700) puis le libellé (13 gris) dessous ; valeur undefined = squelette, null = « — ».
 export function DuoCases({ cases = [], attrs = null }) {
   return (

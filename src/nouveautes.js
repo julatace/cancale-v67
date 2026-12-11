@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
+  { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc., ventes-email-plateformes — Julien : « je veux déjà que tu puisses lire le mail de la vente ») sans gabarit.
   { id: 'ventes-email-plateformes', date: '2026-12-10', titre: 'Ventes lues dans tes e-mails', phrase: 'Vestiaire, Leboncoin ou eBay : la vente apparaît dès son e-mail.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite-paslu) Organisation pas lue : l'état vide v4 et « Réessayer », plus de phrase longue encadrée.

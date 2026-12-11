@@ -32,7 +32,7 @@ import '../relier-facile.css';
 const PAS = 60;
 // Les tranches de prix (« Prix ▾ ») : bornes en euros, incluses ; la dernière n'a pas de plafond.
 export const TRANCHES_PRIX = [['0-20', 0, 20], ['20-40', 20, 40], ['40-60', 40, 60], ['60-100', 60, 100], ['100+', 100, null]];
-const prixCourt = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toFixed(Number(n) % 1 ? 2 : 0).replace('.', ',')} €`);
+const prixCourt = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toFixed(2).replace('.', ',')} €`);
 const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })   /* (intégration 21 nov.) la langue choisie, plus le français figé */; } catch (_) { return ''; } };
 
 function Pilule({ cle, libelle, valeur, options, onChoix, tous }) {

@@ -57,7 +57,10 @@ export default {
   "av3.rienArrive": "Rien d’arrivé.",
   // (9 déc., v4 validée par Julien)
   "v4.vendu.semaine": "Vendu cette semaine",
-  "v4.vendu.semaineMoins": "Vendu cette semaine · au moins",
+  "v4.vide.compte.titre": "Relie ton premier compte",
+  "v4.vide.compte.ligne": "Tes ventes et ton argent arriveront ici.",
+  "v4.vendu.semaineMoins": "Vendu cette semaine · pas tout lu",
+  "v4.pm.sur": "{n}/{m} comptes",
   "v4.ventes": {"one": "{n} vente", "other": "{n} ventes"},
   "v4.imprimer": "Imprimer les bordereaux",
   "v4.rienImprimer": "Aucun bordereau à imprimer",
