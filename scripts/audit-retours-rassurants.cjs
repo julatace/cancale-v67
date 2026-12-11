@@ -137,9 +137,13 @@ async function juger(src, opts = {}) {
   let fv = await cm.retourFinFavoris('fini', st(13, 15));
   dit(fv && fv.issue === 'ok' && fv.vars.n === 13 && fv.vars.s === 2, `favoris · série finie ⇒ UNE info « 13 envoyés, 2 sautés »`);
   fv = await cm.retourFinFavoris('plafond', st(10, 15, 'plafond', Date.now() + 3600e3));
-  dit(fv && fv.issue === 'echec' && fv.etat === 'change' && fv.vars.n === 10 && fv.vars.m === 3 && fv.vars.heure > Date.now(), `favoris · plafond ⇒ « 10 partis, 3 restent pour HH:MM »`);
+  dit(fv && fv.issue === 'ok' && fv.phrase === 'ok_favoris_reste' && fv.vars.n === 10 && fv.vars.m === 3 && fv.vars.heure > Date.now(), `favoris · plafond, 10 partis ⇒ une info « 10 envoyés · 3 restent pour HH:MM » (la file reprend seule)`);
+  fv = await cm.retourFinFavoris('plafond', st(0, 15, 'plafond', Date.now() + 3600e3));
+  dit(fv && fv.issue === 'echec' && fv.etat === 'intact' && fv.phrase === 'intact_reprise', `favoris · plafond, rien parti ⇒ « Rien n'est perdu, ça reprend à HH:MM »`);
+  fv = await cm.retourFinFavoris('captcha', st(12, 15, 'captcha'));
+  dit(fv && fv.issue === 'echec' && fv.phrase === 'captcha_file' && fv.vars.n === 12 && fv.geste === 'ouvrir', `favoris · vérification du site ⇒ « 12 envoyés, 1 restent en file. Rien n'est perdu. » · Ouvrir (SON geste attendu)`);
   const pourApp = await cm.retoursPourApp();
-  dit(Array.isArray(pourApp) && pourApp.length === 2 && pourApp.every((x) => !('refaire' in x) && x.v === 1), `l'app relit les retours (etatPourApp) sans le message d'origine`);
+  dit(Array.isArray(pourApp) && pourApp.length === 4 && pourApp.every((x) => !('refaire' in x) && x.v === 1), `l'app relit les retours (etatPourApp) sans le message d'origine`);
 
   // ── 4. L'APP ─────────────────────────────────────────────────────────────────────────────────────────────────
   const am = await import(opts.aMontrer || path.join(R, 'src', 'retourAction', 'aMontrer.js'));

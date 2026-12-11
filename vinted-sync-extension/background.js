@@ -35990,8 +35990,12 @@ async function retourFinFavoris(raison, st) {
   const n = Number(fi.envoyes) || 0, s = (Number(fi.refuses) || 0) + (Number(fi.ignores) || 0), inc = Number(fi.incertains) || 0;
   const m = Math.max(0, total - n - s - inc);
   const fin = String(raison || 'fini');
+  const reprise = Number(st.prochain) > Date.now() ? Number(st.prochain) : 0;
+  // Une série qui ATTEND son heure (plafond, le site demande de ralentir) avec des messages partis n'est pas un échec :
+  //   « 12 envoyés · 3 restent pour 20:45 » (la file reprend seule). Sans message parti : « Rien n'est perdu, ça reprend à… ».
   const ret = fin === 'fini' && !m && !inc ? reussiteRetour('favoris', { n, s })
-    : echecRassurant('favoris', { code: fin === 'robot' ? 'captcha' : fin, n, m, incertains: inc, reprise: Number(st.prochain) > Date.now() ? Number(st.prochain) : 0 });
+    : (fin === 'plafond' || fin === 'pause') && reprise && n > 0 && m > 0 && !inc ? reussiteRetour('favoris', { n, s, m, heure: reprise })
+    : echecRassurant('favoris', { code: fin === 'robot' ? 'captcha' : fin, n, m, incertains: inc, reprise });
   return publierRetour(ret, { origine: 'clic', uid: String(st.uid || '') });
 }
 async function capteLotVol(url, tabId) {
