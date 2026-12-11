@@ -30,7 +30,8 @@ import { PlaceGardee, placeConnue } from '../PlaceGardee.jsx';   // (25 nov.) «
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
-import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre } from '../v4.jsx';
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
+import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 
@@ -374,6 +375,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
   stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, retrait = null, bas = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
+  const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) true = aucun compte relié sur aucun site (PROUVÉ), sinon rien ne change
   const [modifier, setModifier] = React.useState(false);
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
   const [pChoisi, setP] = React.useState(null);
@@ -800,6 +802,20 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // TAILLES FIXES (Julien : « les boutons doivent être figés ») : chaque bloc a sa hauteur dès la première image (src/natif/v4.css) ;
   // pas encore lu = squelette de la même taille, pas su = « — » (§5) ; le bouton reste à sa place, éteint, quand rien n'est à imprimer.
   // Les nombres viennent des MÊMES sources qu'avant (`chiffres.stats.semaine`, `courbe.jours`, `plein`, `porteMonnaie`, `ventes`).
+  // (10 déc., bugs iPhone) UN NOUVEAU VENDEUR SANS AUCUN COMPTE RELIÉ (les quatre sites lus, aucun compte : src/aucunCompte.js) :
+  // « Vendu cette semaine », En attente · Disponible et les ventes restaient en attente pour toujours — rien ne viendrait. L'état
+  // vide v4 : un titre, une ligne, LE bouton « Relier un compte ». « Bien démarrer » (`haut`) reste au-dessus.
+  if (!ordinateur && aucunCpt === true) {
+    return (
+      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-sans-compte': '' }}>
+        <div className="n-v4-journee">
+          {haut || null}
+          <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+            onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
+        </div>
+      </Page>
+    );
+  }
   if (!ordinateur) {
     const v4 = lignesV.slice(0, 4);
     const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats && chiffres.stats.semaine);

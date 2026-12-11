@@ -57,6 +57,8 @@ export default {
   "av3.rienArrive": "Nothing arrived.",
   // (9 déc., v4 validée par Julien)
   "v4.vendu.semaine": "Sold this week",
+  "v4.vide.compte.titre": "Link your first account",
+  "v4.vide.compte.ligne": "Your sales and money will show here.",
   "v4.vendu.semaineMoins": "Sold this week · at least",
   "v4.ventes": {"one": "{n} sale", "other": "{n} sales"},
   "v4.imprimer": "Print labels",

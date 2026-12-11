@@ -36,6 +36,7 @@ import {
   Bouton, SheetShell, PhotoVinted, enTeteSession, load, save,
 } from './App.jsx';
 import './styles-compte-relie.css';
+import { aucunCompteDe, publierAucunCompte } from './aucunCompte.js';   // (10 déc., bugs iPhone) « aucun compte, nulle part » pour Ma journée et Argent
 
 export const EVT_REVOIR = 'vrm:comptes-relies-revoir';
 export const revoirAccueilComptes = () => { try { window.dispatchEvent(new Event(EVT_REVOIR)); } catch (_) {} };
@@ -124,6 +125,7 @@ export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onN
   const [tour, setTour] = React.useState(0);
   const presents = React.useMemo(() => (pret ? presentsDe(comptesVinted, autres) : undefined), [pret, comptesVinted, autres]);
   presentsRef.current = presents;
+  React.useEffect(() => { publierAucunCompte(aucunCompteDe(presents)); }, [presents]);
   const signature = presents ? presents.lues.join(',') + '|' + presents.liste.map((c) => c.cle).sort().join(',') : '';
   const feuilleRef = React.useRef(feuille); feuilleRef.current = feuille;
   const silenceRef = React.useRef(silence); silenceRef.current = silence;

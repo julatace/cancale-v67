@@ -148,7 +148,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -477,6 +477,9 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
       <section ref={racine} className="n-arg n-arg-mois n-arg-v4" data-v2-argent-mois="" data-arg-v4="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
+        {/* (10 déc., bugs iPhone) Aucun compte relié sur aucun site (src/aucunCompte.js, PROUVÉ) : l'état vide v4 à la place des
+            chiffres qui attendaient pour toujours (« — », « ouvre Ventes une fois », le paragraphe de l'ancien design). */}
+        {sansCompte ? <div className="n-v4-col" data-arg-v4-sans-compte="">{sansCompte}</div> : <>
         <div className="n-v4a-barre" data-arg-v4-barre="">
           <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
           {/* (10 déc. après-midi) À l'ordinateur, la tête d'Argent n'a pas le « ⋯ » du téléphone : le même rond, à droite des pilules. */}
@@ -492,6 +495,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>
           <ParSiteLazy R={R} montant={montant}/>
         </div>}
+        </>}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
           {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
               dans la feuille ; la refermer le rendait introuvable. */}
