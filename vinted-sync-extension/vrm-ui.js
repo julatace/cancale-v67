@@ -2681,9 +2681,8 @@
   const LANGUE = langue();
   // (5.455.1, vocabulaire-article) Une clé à deux formes : `cle` dit « paire » (Sneakers, mot pour mot), `cle_art`
   // dit « article » ; hors Sneakers (vrm-mots.js, `VRM_MOTS.vend()`), T() prend `cle_art`. Rien de su ⇒ les textes d'avant.
-  const horsSneakers = () => { try { return !!(globalThis.VRM_MOTS && globalThis.VRM_MOTS.vend() !== 'sneakers'); } catch (_) { return false; } };
   const T = (cle, vars) => {
-    const m = (MOTS[cle + '_art'] && horsSneakers() ? MOTS[cle + '_art'] : null) || MOTS[cle];
+    const m = MOTS[cle + '_art'] || MOTS[cle];   // (11 déc., Julien : « dis article, pas paires ») « article » pour tous
     let s = m ? (m[LANGUE] || m.fr) : String(cle);
     return vars ? String(s).replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s;
   };

@@ -6574,7 +6574,7 @@ const MOTS = {
 })();
 let _vendExt = 'sneakers';
 try { chrome.storage.local.get('vrm_vend_ext').then((o) => { const v = o && o.vrm_vend_ext; _vendExt = v && v.vend === 'autre' ? 'autre' : 'sneakers'; }).catch(() => {}); } catch (_) {}
-function motsExt() { return MOTS_ARTICLE[_vendExt === 'autre' ? 'autre' : 'sneakers']; }
+function motsExt() { return MOTS_ARTICLE.autre; }   // (11 déc., Julien : « dis article, pas paires »)
 function vendDeReglage(r, proprietaire) {
   const c = r && typeof r === 'object' ? r.choix : r;
   if (c === 'sneakers' || c === 'autre') return c;
