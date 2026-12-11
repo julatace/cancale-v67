@@ -818,7 +818,6 @@ const EcranServeur = lazySur(() => import('./serveur/EcranServeur.jsx'));   // (
 const generateAchatJustificatif = async (...a) => (await import('./ecrans/Impression.js')).generateAchatJustificatif(...a);
 const poserBordereau = async (...a) => (await import('./ecrans/Impression.js')).poserBordereau(...a);
 const tamponnerBordereau = async (...a) => (await import('./ecrans/Impression.js')).tamponnerBordereau(...a);
-const confirmerNumerosAVerifier = async (...a) => (await import('./ecrans/Impression.js')).confirmerNumerosAVerifier(...a);
 const composerBordereaux = async (...a) => (await import('./ecrans/Impression.js')).composerBordereaux(...a);
 const annotateAndDownloadBordereauBrut = async (...a) => (await import('./ecrans/Impression.js')).annotateAndDownloadBordereauBrut(...a);
 const rendrePremierePage = async (...a) => (await import('./ecrans/Impression.js')).rendrePremierePage(...a);
@@ -15027,6 +15026,76 @@ function VisionneusePdf() {
 // le bordereau, c'est la mauvaise chaussure dans le colis. On demande avant.
 // Rend true si on peut tamponner (vérifié, pas concerné, ou il confirme).
 const NUM_A_VERIFIER_ANNULE = "Impression annulée : vérifie d'abord le numéro de l'article (Annonces → « numéros à vérifier »).";
+// (11 déc., demarrage-30ko) RESTE dans App, synchrone jusqu'à son premier `await` : `numerosDemandent` (Comptabilite)
+// lit `sonde.demande` dès le retour de l'appel — derrière un import à la demande, la question due serait sautée.
+// (14 nov., impression-simple) `sonde` : { demande } — la MÊME règle, sans rien demander. Une fonction
+// `async` s'exécute d'un trait jusqu'à son premier `await` : avec une sonde, aucun `await` n'est atteint,
+// `sonde.demande` est donc posé AVANT que l'appel rende la main (`numerosDemandent`, synchrone). C'est ce
+// qui permet d'ouvrir le PDF dans le geste quand aucune question n'est due — et de DEMANDER sinon.
+const confirmerNumerosAVerifier = async (numeros, sonde = null) => {
+  try {
+    const fiches = load('vinted_annonce_numeros', {}) || {};
+    const cles = new Set((numeros || []).filter(Boolean).map((n) => cleNum(n)));
+    if (!cles.size) return true;
+    // ⚠️ 20 octobre (« j'ai failli perdre 100 euros ») : DEUX fiches sous le même
+    // numéro, c'est deux paires — tamponner ce numéro peut envoyer la mauvaise.
+    // ⚠️ 1er nov. (audit X5) : une paire REPUBLIÉE laisse DEUX fiches au même N°
+    // — celle de l'annonce supprimée et celle de la nouvelle, qui la reprend par
+    // `recreeDe` (une IDENTITÉ posée par VRM, `src/repriseNumero.js`). C'est UNE
+    // paire, un carton : la question sortait sur presque chaque colis republié,
+    // et serait cliquée sans lire le jour où elle est vraie. On compte les PAIRES
+    // (fiches reliées par `recreeDe`, de proche en proche), jamais les fiches.
+    const parCle = {};
+    for (const [id, f] of Object.entries(fiches)) { const k = f && cleNum(f.numero); if (k && cles.has(k)) (parCle[k] = parCle[k] || []).push({ id: String(id), f }); }
+    const pairesDe = (liste) => {
+      const chef = new Map(liste.map((x) => [x.id, x.id]));
+      const trouve = (a) => { while (chef.get(a) !== a) a = chef.get(a); return a; };
+      for (const x of liste) {
+        const de = x.f && x.f.recreeDe != null ? String(x.f.recreeDe) : '';
+        if (de && chef.has(de)) chef.set(trouve(x.id), trouve(de));
+      }
+      const groupes = new Map();
+      for (const x of liste) { const r = trouve(x.id); if (!groupes.has(r)) groupes.set(r, x.f); }
+      return [...groupes.values()];
+    };
+    for (const k of Object.keys(parCle)) parCle[k] = pairesDe(parCle[k]);
+    const doubles = Object.keys(parCle).filter((k) => parCle[k].length > 1);
+    if (doubles.length) {
+      if (sonde) { sonde.demande = true; return false; }
+      const liste = doubles.slice(0, 3).map((k) => `N°${k} : ${parCle[k].slice(0, 3).map((f) => f.title || 'un article').join(' · ')}`).join('\n');
+      const ok = await askConfirm({
+        title: doubles.length > 1 ? `${doubles.length} numéros portés par deux ${motsVendeur().noms}` : `Le N°${doubles[0]} est porté par deux ${motsVendeur().noms}`,
+        desc: `${liste}\n\nTamponné sur le bordereau, ce numéro peut désigner le mauvais article. Vérifie la photo et le titre avant d'imprimer.`,
+        ok: 'C\'est le bon article, imprimer', cancel: 'Annuler',
+      });
+      if (!ok) return false;
+    }
+    // La fiche d'une annonce REMPLACÉE par sa republication (même N°) ne se redit
+    // pas : la nouvelle porte la même paire (X5, ci-dessus).
+    const remplacees = new Set();
+    for (const f of Object.values(fiches)) { if (f && f.recreeDe != null && cles.has(cleNum(f.numero))) { const a = fiches[String(f.recreeDe)]; if (a && cleNum(a.numero) === cleNum(f.numero)) remplacees.add(String(f.recreeDe)); } }
+    const vivantes = Object.entries(fiches).filter(([id]) => !remplacees.has(String(id))).map(([, f]) => f);
+    const pasEcrit = vivantes.filter((f) => f && cles.has(cleNum(f.numero)) && reattribueAEcrire(f));
+    if (pasEcrit.length) {
+      if (sonde) { sonde.demande = true; return false; }
+      const ok = await askConfirm({
+        title: `As-tu écrit le N°${pasEcrit[0].numero} là où l’article est rangé ?`,
+        desc: `${pasEcrit.slice(0, 3).map((f) => `N°${f.reattribue.de} → N°${f.numero} · ${f.title || 'un article'}`).join('\n')}\n\n${pasEcrit.every((f) => f.reattribue.main) ? 'Tu as changé ce numéro' : pasEcrit.some((f) => f.reattribue.main) ? 'Ces numéros ont changé (à la main ou doublon réglé)' : 'Cet article a reçu un numéro neuf (doublon réglé)'}. Là où il est rangé (carton, étagère, bac…), c'est peut-être encore l'ancien qui est écrit.`,
+        ok: 'Oui, c\'est écrit', cancel: 'Annuler',
+      });
+      if (!ok) return false;
+    }
+    const doute = vivantes.filter((f) => f && cles.has(cleNum(f.numero)) && ficheAVerifier(f));
+    if (!doute.length) return true;
+    if (sonde) { sonde.demande = true; return false; }
+    const liste = doute.slice(0, 4).map((f) => `N°${f.numero} · ${f.title || 'un article'}`).join('\n');
+    return await askConfirm({
+      title: doute.length > 1 ? `${doute.length} numéros pas encore vérifiés` : `Le N°${doute[0].numero} n'est pas encore vérifié`,
+      desc: `${liste}\n\nCe numéro a été redonné pendant la panne de synchronisation (11-18 octobre) : il peut désigner un autre article. Tamponné sur le bordereau, c'est le mauvais article dans le colis.\n\nRegarde l'étiquette de l'article avant d'imprimer.`,
+      ok: 'J\'ai vérifié, imprimer', cancel: 'Annuler',
+    });
+  } catch (_) { return true; }
+};
 // ⟦→ ecrans/Impression.js #12⟧
 const signalerBordereauImprime = (serie, avant) => { try { window.dispatchEvent(new CustomEvent(EVT_BORDEREAU_IMPRIME, { detail: { serie, avant } })); } catch (_) {} };
 // ⟦→ ecrans/Impression.js #13⟧
