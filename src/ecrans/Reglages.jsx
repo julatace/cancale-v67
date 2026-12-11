@@ -2054,7 +2054,7 @@ function groupesFamillesNotif(familles) {
   if (reste.length) out.push({ id: 'autres', titre: 'Autres', familles: reste });
   return out;
 }
-// (7 déc., lot notifs-serveur) Le nom et la phrase d'une famille dans la langue choisie (src/i18n/langues/*/notifFamilles.js) ;
+// (7 déc., lot notifs-serveur) Le nom et la phrase d'une famille dans la langue choisie (src/i18n/langues/{langue}/notifFamilles.js) ;
 // une famille ajoutée plus tard sans traduction garde le texte du serveur (jamais une clé à l'écran).
 const trFam = (cle, defaut) => { const v = tr(cle); return v && v !== cle ? v : defaut; };
 function LigneFamilleNotif({ c, on, disabled, onBascule }) {

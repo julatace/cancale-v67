@@ -15,7 +15,7 @@ import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { sendPushToAll } from './push.js';
-import { DESTINATIONS } from './lien-notif.js';
+import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { MAIN_MOTS, motsServeur } from './mots-vendeur.js';
 import { motsArticle } from '../../src/profilVendeur.js';
 import { guideRetraits, texteBilan, bilanPret, journalEbayParId } from './retrait-guide.js';
