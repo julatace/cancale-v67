@@ -15,15 +15,15 @@
 //      le NOM de la boutique pour la facture d'un vendeur), le TITRE 30/700 serré, UNE phrase grise, LE bouton plein
 //      d'encre (le seul plein ; blanc la nuit, comme l'app), puis le code ou les vrais chiffres sur une plaque, le reste ;
 //   3. sous la carte, sur la page, le pied court et gris.
-// Couleurs = jetons v4 (clair : page #F2F2F4, carte #FFFFFF, encre #16181D, gris #6B6B73, trait #E6E6EA, plaque #EDEDF0 ;
+// Couleurs = jetons v4 (clair : page #F2F2F4, carte #FFFFFF, encre #16181D, gris #6B6B73, trait #E6E6EA, plaque #F2F2F4 (la page de l'app, posée dans la carte blanche) ;
 // sombre : page #0B0B0D, carte #17171A, encre #F5F5F7, gris #8E8E95, trait #26262B, plaque #202024). L'accent bleu
 // #0068D6 n'est PAS posé (rare : aucun e-mail n'en a besoin) ; jamais de violet, jamais de rouge, aucun vert.
 // Le clair est écrit EN LIGNE (Outlook, Gmail web le gardent ; Gmail sur téléphone l'inverse proprement) ; le sombre
 // vient de `prefers-color-scheme` (Apple Mail, iOS, Outlook macOS) et des attributs d'Outlook.com (`[data-ogsc]`).
 // Tableaux, styles EN LIGNE (le bloc <style> ne sert qu'au sombre et au téléphone), largeur 600 (table fantôme
 // d'Outlook), police du système, aucune feuille ni police ni image distante.
-// Contrastes (audit-emails-verre F8) : encre/carte 17,6:1 · gris/carte 5,3:1 · gris/page 4,9:1 · mot/plein 17,6:1 ·
-// encre/plaque 15,3:1 ; nuit : encre/carte 16,6:1 · gris/carte 5,6:1 · gris/page 6,2:1 · mot/plein 19,6:1.
+// Contrastes (audit-emails-verre F8) : encre/carte 17,6:1 · gris/carte 5,3:1 · gris/page et gris/plaque 4,7:1 ·
+// mot/plein 17,8:1 ; nuit : encre/carte 16,6:1 · gris/carte 5,6:1 · gris/page 6,2:1 · mot/plein 19,6:1.
 export const VERRE = Object.freeze({
   largeur: 600,
   police: "-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue','Segoe UI',Roboto,Inter,Arial,sans-serif",
@@ -31,7 +31,7 @@ export const VERRE = Object.freeze({
   policeCode: "-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','Segoe UI',Roboto,Inter,Arial,sans-serif",
   // le clair (en ligne)
   toile: '#F2F2F4', carte: '#FFFFFF', fond: '#FFFFFF', encre: '#16181D', titre: '#16181D', gris: '#6B6B73', phrase: '#6B6B73',
-  filet: '#E6E6EA', puits: '#EDEDF0', lien: '#16181D',
+  filet: '#E6E6EA', puits: '#F2F2F4', lien: '#16181D',
   // LE bouton : le plein de l'app (encre en clair, blanc la nuit)
   plein: '#16181D', pleinMot: '#FFFFFF', hauteurBouton: 50, rayonBouton: 14,
   rayonCarte: 20, rayonPlaque: 14,
@@ -111,16 +111,16 @@ export function codeVerre({ codeHtml, legendeHtml = '' }) {
 export function ecranVerre(lignes, heros = null) {
   const P = VERRE.police;
   const tete = heros ? `<tr><td data-vv="heros" style="padding:22px 22px ${lignes.length ? '18px' : '22px'}">`
-    + `<div class="vv-gris" style="font-family:${P};font-size:13px;line-height:18px;font-weight:600;color:${VERRE.gris}">${heros[0]}</div>`
-    + `<div class="vv-heros vv-encre" style="font-family:${VERRE.policeAffiche};font-size:48px;line-height:52px;font-weight:700;letter-spacing:-1.6px;color:${VERRE.encre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum';padding:6px 0 0;white-space:nowrap">${heros[1]}</div>`
-    + (heros[2] ? `<div class="vv-gris" style="font-family:${P};font-size:13px;line-height:18px;color:${VERRE.gris};padding:6px 0 0">${heros[2]}</div>` : '')
+    + `<div class="vv-gris" style="font-family:${P};font-size:14px;line-height:18px;font-weight:600;color:${VERRE.gris}">${heros[0]}</div>`
+    + `<div class="vv-heros vv-encre" style="font-family:${VERRE.policeAffiche};font-size:48px;line-height:52px;font-weight:700;letter-spacing:-1.6px;color:${VERRE.encre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum';padding:6px 0 0">${heros[1]}</div>`
+    + (heros[2] ? `<div class="vv-gris" style="font-family:${P};font-size:14px;line-height:20px;color:${VERRE.gris};padding:6px 0 0">${heros[2]}</div>` : '')
     + `</td></tr>` : '';
   return `<table role="presentation" class="vv-puits" width="100%" cellpadding="0" cellspacing="0" border="0" data-vv="ecran" bgcolor="${VERRE.puits}" style="background-color:${VERRE.puits};border-radius:${VERRE.rayonPlaque}px">`
     + tete
     + lignes.map(([l, v, n], i) => `<tr><td style="padding:0 22px"><table role="presentation" class="vv-filet" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:${i || heros ? `1px solid ${VERRE.filet}` : '0'}"><tr>`
       + `<td class="vv-gris" valign="top" style="padding:14px 0 ${n ? '2px' : '14px'};font-family:${P};font-size:15px;line-height:20px;color:${VERRE.gris}">${l}</td>`
       + `<td class="vv-encre" valign="top" align="right" style="padding:14px 0 ${n ? '2px' : '14px'};text-align:right;white-space:nowrap;font-family:${P};font-size:16px;line-height:20px;font-weight:600;color:${VERRE.encre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum'">${v}</td></tr>`
-      + (n ? `<tr><td class="vv-gris" colspan="2" style="padding:0 0 14px;font-family:${P};font-size:12px;line-height:16px;color:${VERRE.gris}">${n}</td></tr>` : '')
+      + (n ? `<tr><td class="vv-gris" colspan="2" style="padding:2px 0 14px;font-family:${P};font-size:14px;line-height:19px;color:${VERRE.gris}">${n}</td></tr>` : '')
       + `</table></td></tr>`).join('')
     + `</table>`;
 }

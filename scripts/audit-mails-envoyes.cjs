@@ -120,7 +120,7 @@ async function banc(R, { silencieux = false } = {}) {
     // la facture d'un vendeur : son nom, rien de VRM (ni mot, ni logo).
     const imgs = [...m.html.matchAll(/<img\b[^>]*src="([^"]*)"/gi)].map((x) => x[1]);
     // (1er déc. soir, direction C) le logo BLANC monochrome hébergé, puis les écrans de l'app (vrm.center/mails/), rien d'autre.
-    dit(marque ? (!imgs.length && !/>VRM</.test(m.html)) : (imgs[0] === 'https://vrm.center/mails/vrm-logo-plaque.png' && imgs.slice(1).every((u) => /^https:\/\/vrm\.center\/mails\/(v|ch)-[a-z]+\.jpg$/.test(u)) && imgs.length <= 4 && /alt="VRM"/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM' : 'le logo blanc hébergé (texte de remplacement « VRM ») en tête, puis les écrans de l’app'}, aucune image en base64`, JSON.stringify(imgs));
+    dit(marque ? (!imgs.length && !/>VRM</.test(m.html)) : (!imgs.length && /data-vv="logo"[^>]*>VRM<\/span>/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM' : 'le mot « VRM » en texte en tête (11 déc., v4 : aucune image)'}, aucune image en base64`, JSON.stringify(imgs));
     if (facultatif !== undefined) dit(/Gérer mes e-mails/.test(m.html) === facultatif && /Gérer mes e-mails/.test(m.texte) === facultatif, `${nom} : « Gérer mes e-mails » ${facultatif ? 'au pied (e-mail facultatif)' : 'absent (e-mail non facultatif)'}`);
     dit(m.sujet.length > 0 && m.sujet.length <= 60, `${nom} : sujet court (${m.sujet.length} car.)`, m.sujet);
   };
@@ -239,7 +239,7 @@ async function banc(R, { silencieux = false } = {}) {
       dit(((vide.html.split(PIED)[1] || '').match(/<p class="vv-pied"/g) || []).length === 2 && vide.texte.split('—\n')[1].split('\n').length === 2 && /Envoyé par VRM/.test(vide.texte) && !/Éditeur inventé/.test(vide.html) && /Éditeur inventé · EI/.test(plein.html) && /1 rue inventée/.test(plein.texte), 'gabarit : l’identité de l’éditeur au pied seulement si elle est remplie (rien d’inventé)');
       // (1er déc., Julien : « pas d'URL brute ») le lien en clair reste dans le TEXTE BRUT, plus dans le HTML.
       dit(!/Le bouton ne marche pas \?/.test(plein.html) && /https:\/\/vrm\.center/.test(plein.texte), 'gabarit : le lien en clair dans le texte brut seulement (aucune URL brute dans le HTML)');
-      dit(/data-vv="plein"[^>]*bgcolor="#5BD68F"/.test(plein.html) && /line-height:50px/.test(plein.html) && /color:#13241A/.test(plein.html) && !/#(7c3aed|8b5cf6|a855f7|6d28d9)/i.test(plein.html), 'gabarit : UN bouton vert de l’app de 50 px (direction C), aucun violet');
+      dit(/data-vv="plein"[^>]*bgcolor="#16181D"/.test(plein.html) && /line-height:50px/.test(plein.html) && /color:#FFFFFF/.test(plein.html) && /\.vv-plein-mot\{background-color:#F5F5F7!important;color:#000000!important\}/.test(plein.html) && !/#(7c3aed|8b5cf6|a855f7|6d28d9)/i.test(plein.html), 'gabarit : UN bouton plein d’encre de 50 px (blanc la nuit, v4), aucun violet');
     });
   } catch (e) {
     dit(false, 'le banc a levé', e && e.stack);

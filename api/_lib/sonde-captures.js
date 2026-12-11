@@ -276,16 +276,14 @@ export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes
 }
 
 // (11 déc., lot emails-da-vrm) L'alerte au propriétaire passe par LE gabarit des e-mails (api/_lib/mail-gabarit.js) :
-// le même sujet et le même texte brut qu'avant (mot pour mot), plus le HTML de la forme commune.
+// le même sujet, les mêmes faits (le problème, où voir le détail, une fois par jour), texte brut ET HTML.
 export function mailSonde(t) {
-  const sujet = `VRM : ${t.title}`;
-  const texte = `${t.body}\n\nDétail : vrm.center, Paramètres → Tout va bien ?\n\nCette alerte part une fois par jour au plus tant que le problème dure.`;
-  const { html } = gabaritMail({
-    titre: t.title, paras: [t.body],
-    bouton: { mot: 'Voir « Tout va bien ? »', url: `${SITE}/?tab=settings` },
+  const { texte, html } = gabaritMail({
+    titre: t.title, paras: [t.body], suite: ['Détail : Paramètres → Tout va bien ?'],
+    bouton: { mot: 'Ouvrir Paramètres', url: `${SITE}/?tab=settings` },
     pied: { texte: 'Cette alerte part une fois par jour au plus tant que le problème dure.' },
   });
-  return { sujet, texte, html };
+  return { sujet: `VRM : ${t.title}`, texte, html };
 }
 
 // Les lectures de la base (le cron les branche sur `fetchPaginated`) : projections seules.

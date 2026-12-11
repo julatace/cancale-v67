@@ -96,11 +96,13 @@ const MESURE = () => {
     if (!t) continue;
     const el = n.parentElement; if (!el || !visible(el)) continue;
     const s = getComputedStyle(el); const px = parseFloat(s.fontSize);
-    if (px < 14) petits.push(`${px}px « ${t.slice(0, 40)} »`);
+    // (11 déc.) Le pied, sous la carte, est en 13 px (décision du 1er déc. : « pied ≤ 2 lignes en 13 px ») : 13 au moins.
+    if (px < (el.closest('[data-vv="pied"]') ? 13 : 14)) petits.push(`${px}px « ${t.slice(0, 40)} »`);
     const c = lum(s.color), f = fondDe(el);
     if (c && f) { const a = L(c), b = L(f); const k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < 4.5) contrastes.push(`${k.toFixed(2)}:1 « ${t.slice(0, 40)} » (${s.color} sur rgb(${f.r},${f.g},${f.b}))`); }
   }
-  const carte = document.querySelector('.vrm-carte');
+  // (11 déc., lot emails-da-vrm) La carte de la forme commune : `data-vv="carte"` (l'ancienne classe .vrm-carte n'existe plus).
+  const carte = document.querySelector('[data-vv="carte"]');
   const corps = carte ? carte.innerText : '';
   return {
     largeurDoc: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
@@ -114,9 +116,9 @@ const MESURE = () => {
     lang: document.documentElement.getAttribute('lang') || '',
     h1: [...document.querySelectorAll('h1')].map((h) => h.innerText.trim()),
     tablesSansRole: [...document.querySelectorAll('table')].filter((t) => t.getAttribute('role') !== 'presentation').length,
-    tete: (() => { const t = document.querySelector('.vrm-carte') && document.querySelector('.vrm-carte').closest('table'); const d = t && t.querySelector('tr td'); return d ? d.innerText.trim() : ''; })(),
+    tete: (() => { const d = document.querySelector('[data-vv="tete"]'); return d ? d.innerText.trim() : ''; })(),
     corps,
-    boutons: [...document.querySelectorAll('.vrm-carte a')].length,
+    boutons: [...document.querySelectorAll('[data-vv="carte"] a')].length,
   };
 };
 
@@ -133,7 +135,7 @@ async function banc(racine, { captures = true, dire = true } = {}) {
       if (!m || m.__erreur || typeof m.html !== 'string') { dit(false, `${nom} : l’e-mail se fabrique`, m && m.__erreur); continue; }
       // T — la version texte, et le même titre.
       const h1src = (m.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '';
-      const titre = h1src.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
+      const titre = h1src.replace(/<[^>]+>/g, '').replace(/\u2011/g, '-').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
       dit(typeof m.texte === 'string' && m.texte.trim().length > 20, `${nom} T : version texte présente`);
       dit(!facture ? m.texte.startsWith(titre) : m.texte.trim().length > 20, `${nom} T : la version texte dit le même titre`, titre);
       // S — dans le SOURCE (aucun script, aucun on…, aucune feuille externe).
@@ -174,14 +176,14 @@ async function banc(racine, { captures = true, dire = true } = {}) {
 
 // ── Les mutations : chaque règle réaffaiblie DOIT faire rougir le banc ──────
 const MUTATIONS = [
-  ['pied revenu en 12 px', 'api/_lib/mail-gabarit.js', 'margin:0 0 10px;font-size:14px', 'margin:0 0 10px;font-size:12px'],
-  ['bouton bleu clair en sombre (3,6:1)', 'api/_lib/mail-gabarit.js', "+ `${s('hr.vrm-filet')}{border-top-color:#38383a!important}`;", "+ `${s('hr.vrm-filet')}{border-top-color:#38383a!important}${s('.vrm-bouton')}{background:#0a84ff!important}`;"],
-  ['logo VRM distant revenu', 'api/_lib/mail-gabarit.js', ": `<div class=\"vrm-doux\" style=\"font-size:14px;line-height:1.3;font-weight:700;color:${DOUX};letter-spacing:0.06em\">VRM</div>`;", ": `<img src=\"https://vrm.center/vrm-logo-v5-192.png\" width=\"32\" height=\"32\" alt=\"VRM\">`;"],
+  ['pied revenu en 12 px', 'api/_lib/mail-gabarit.js', 'margin:0 0 4px;font-family:${P};font-size:13px', 'margin:0 0 4px;font-family:${P};font-size:11px'],
+  ['bouton bleu clair en sombre (3,6:1)', 'api/_lib/mail-verre.js', "plein: '#F5F5F7', pleinMot: '#000000'", "plein: '#0a84ff', pleinMot: '#FFFFFF'"],
+  ['logo VRM distant revenu', 'api/_lib/mail-verre.js', 'color:${VERRE.encre}">VRM</span>`;', 'color:${VERRE.encre}"><img src="https://vrm.center/vrm-logo-v5-192.png" width="32" height="32" alt="VRM"></span>`;'],
   ['lien http accepté', 'api/_lib/mail-gabarit.js', "/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
   ['« via VRM » dans la facture', 'src/facturePro/regle.js', "    marque: { nom },\n  });", "    marque: { nom },\n  });\n  html = html.replace('</h1>', '</h1><p style=\"font-size:16px\">Envoyée via VRM</p>');"],
   ['montant retiré de la facture', 'src/facturePro/regle.js', '      ...(total ? [total] : []),', ''],
-  ['gris doux trop pâle', 'api/_lib/mail-gabarit.js', "DOUX = '#636366'", "DOUX = '#a1a1a6'"],
-  ['carte large et rigide', 'api/_lib/mail-gabarit.js', 'style="width:100%;max-width:${LARGEUR}px"', 'style="width:640px"'],
+  ['gris doux trop pâle', 'api/_lib/mail-verre.js', "gris: '#6B6B73', phrase", "gris: '#A2A2AA', phrase"],
+  ['carte large et rigide', 'api/_lib/mail-verre.js', 'style="width:100%;max-width:${L}px"', 'style="width:640px"'],
 ];
 
 (async () => {
