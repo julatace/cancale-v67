@@ -5,7 +5,7 @@ export default {
   "epubl.liv.mode": "Modalità di spedizione",
   "epubl.liv.mode.geree": "Gestita da eBay",
   "epubl.liv.mode.politique": "Le mie regole eBay",
-  "epubl.liv.acheteur.geree": "L’acquirente sceglie la spedizione e la paga.",
+  "epubl.liv.acheteur.geree": "L’acquirente sceglie la spedizione eBay e paga.",
   "epubl.liv.acheteur.politique": "L’acquirente sceglie: {services}",
   "epubl.liv.acheteur.politiqueVide": "L’acquirente vede la tua regola «{nom}».",
   "epubl.liv.acheteur.etranger.oui": "Spedizione all’estero: sì",

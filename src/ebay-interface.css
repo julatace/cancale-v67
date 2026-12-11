@@ -90,3 +90,11 @@
 .vrm-eb-recap-tete-texte span { font-size: 12px; color: var(--n-gris); }
 .vrm-eb-recap-pied { display: grid; gap: 6px; padding: 8px 0 0; }
 .vrm-eb-recap-pied > p { margin: 0; font-size: 12px; color: var(--n-gris); text-align: center; }
+/* (11 déc., ebay-publier) « Publier » éteint (un blocage reste) : un contour, pas un aplat plein qui se lit comme actif.
+   Le plein des feuilles (v4.css, couche vrm-v3, !important) vise `:not(:disabled)` et un bouton `aria-disabled` y tombe :
+   la règle vit donc dans la même couche, plus précise. Les jetons partagés ne sont pas touchés. */
+@layer vrm-v3 {
+  :root:root:root body .n-feuille .vrm-eb-recap-pied .n-bouton[data-n-variante="plein"][data-ebay-recap-publier="0"][aria-disabled="true"] {
+    background: transparent !important; color: var(--n-encre-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord-controle) !important;
+  }
+}

@@ -5,7 +5,7 @@ export default {
   "epubl.liv.mode": "Versandart",
   "epubl.liv.mode.geree": "Von eBay verwaltet",
   "epubl.liv.mode.politique": "Meine eBay-Richtlinien",
-  "epubl.liv.acheteur.geree": "Der Käufer wählt den Versand und zahlt ihn.",
+  "epubl.liv.acheteur.geree": "Der Käufer wählt den eBay-Versand und zahlt.",
   "epubl.liv.acheteur.politique": "Der Käufer wählt: {services}",
   "epubl.liv.acheteur.politiqueVide": "Der Käufer sieht deine Regel „{nom}“.",
   "epubl.liv.acheteur.etranger.oui": "Versand ins Ausland: ja",

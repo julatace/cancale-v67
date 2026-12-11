@@ -257,6 +257,11 @@ async function recapBloque(b, vp, sombre, nom) {
       dis: (() => { const x = document.querySelector('[data-ebay-recap-publier]'); return !!(x.disabled || x.getAttribute('aria-disabled') === 'true'); })(),
       premier: (() => { const g = document.querySelector('[data-ebay-recap-groupe="blocages"]'); const lg = document.querySelector('[data-ebay-recap-ligne]'); return !!(g && lg && (g.compareDocumentPosition(lg) & Node.DOCUMENT_POSITION_FOLLOWING)); })() }));
     dit(r.pub === '0' && r.dis && r.bl.includes('livraison') && r.bl.includes('aspectManque') && r.premier, `R7 ${nom}. récap bloqué : blocages EN HAUT (couleur, livraison), « Publier » éteint`, JSON.stringify(r));
+    // R7b (11 déc.) « Publier » éteint se LIT éteint : aucun aplat (contour seul), en clair comme en sombre — le plein des
+    //  feuilles (v4.css) le peignait comme un bouton allumé (aplat blanc la nuit).
+    const fond = await pg.$eval('[data-ebay-recap-publier="0"]', (x) => getComputedStyle(x).backgroundColor);
+    const alpha = (() => { const m = /rgba?\(([^)]+)\)/.exec(fond); if (!m) return fond === 'transparent' ? 0 : 1; const p = m[1].split(',').map((t) => parseFloat(t)); return p.length > 3 ? p[3] : 1; })();
+    dit(alpha === 0, `R7b ${nom}. « Publier » éteint n'a pas d'aplat (il ne se lit pas allumé)`, fond);
     const raison = await pg.evaluate(() => (document.querySelector('[data-ebay-recap]') || {}).innerText || '');
     dit(/Règle|règles|Couleur/.test(raison), `R8 ${nom}. la raison est dite`, raison.replace(/\s+/g, ' ').slice(0, 200));
     await capt(pg, `${nom}-recap-bloque`);
