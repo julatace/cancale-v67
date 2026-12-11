@@ -14463,10 +14463,18 @@ function bilanNet(b) {
   }
   if (Object.keys(n.ecartes).length && !n.anomalies.some((a) => a.code === 'ecartes')) n.anomalies.unshift({ code: 'ecartes', n: Object.values(n.ecartes).reduce((s, v) => s + v, 0) });
   n.pasSu = typeof b.pasSu === 'string' && /^[a-z-]{2,30}$/.test(b.pasSu) ? b.pasSu : '';
+  // 5.607 (`kopsbilan`) : sur l'outil, CE qui a été écrit — comptes nouveaux (leurs pseudos, pour la page seulement),
+  //  achats ajoutés / mis à jour PAR compte, achats complétés. `null` = pas su (rien n'est dit comme écrit).
+  if (b.source !== 'vinted') {
+    const cn = bilanEntier(b.comptesNouveaux); n.comptesNouveaux = cn === undefined ? null : cn;
+    const cp = bilanEntier(b.complements); n.complements = cp === undefined ? null : cp;
+    n.nomsNouveaux = (Array.isArray(b.nomsNouveaux) ? b.nomsNouveaux : []).map((x) => String(x || '').trim()).filter((x) => /^[\p{L}\p{N}._-]{1,40}$/u.test(x)).slice(0, 5);
+    n.parCompte = Array.isArray(b.parCompte) ? b.parCompte.slice(0, 30).map((x) => ({ nom: /^[\p{L}\p{N}._-]{1,40}$/u.test(String((x && x.nom) || '')) ? String(x.nom) : '', nouveaux: bilanEntier(x && x.nouveaux) || 0, maj: bilanEntier(x && x.maj) || 0 })).filter((x) => x.nouveaux + x.maj > 0) : null;
+  }
   return n;
 }
 // Quelque chose de NOUVEAU dans VRM (un nouveau ou une mise à jour écrits) ?
-const bilanAChange = (n) => Object.values(n.nouveaux).some((v) => v > 0) || n.maj > 0;
+const bilanAChange = (n) => Object.values(n.nouveaux).some((v) => v > 0) || n.maj > 0 || n.comptesNouveaux > 0 || n.complements > 0;
 // Les identités vues dans la passe, pour l'animation (jamais rangées) : n° de transaction, n° d'article, photo exacte.
 function bilanLignes(l) {
   const out = [];
@@ -14513,7 +14521,7 @@ async function bilanEcrireBase(n) {
   const owner = ownerDeSession(await loadSession());
   if (!/^[0-9a-f-]{20,40}$/i.test(owner)) return false;
   const c = n.compte.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').slice(0, 40) || '_';
-  const { premier: _p, ...data } = n;
+  const { premier: _p, nomsNouveaux: _nn, parCompte: _pc, ...data } = n;   // 5.607 : les pseudos restent sur la page (la ligne : des nombres)
   return supabaseUpsert('app_data', [{ id: `bilan_lecture_${owner}_${n.source}_${c}`, data: { type: 'bilan_lecture', v: 1, version: CODE_VERSION, capturedAt: new Date(n.at).toISOString(), ...data } }], 'id');
 }
 async function bilanListe() {
@@ -58478,7 +58486,7 @@ function tiersPaquet(msg) {
 const tiersVide = (q) => !q.achats.length && !q.complements.length && !q.comptes.length && !Object.keys(q.ecartes).length && !q.inconnue && !q.ailleurs;
 async function tiersRangerAchats(code, q) {
   if (tiersVide(q)) return { ok: false, code: 'vide' };
-  const trace = { nouveaux: 0, maj: 0, lignes: [] };
+  const trace = { nouveaux: 0, maj: 0, lignes: [], parCompte: {}, comptesNouveaux: [], complements: 0 };
   const owner = ownerDeSession(await loadSession());
   if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_achats_sans_session'); return { ok: false, code: 'session' }; }
   let tout;
@@ -58547,8 +58555,13 @@ function tiersBilan(code, o, q, trace, rate) {
   const prix = q.achats.filter((a) => a.montantIncertain === true).length;
   if (prix) anomalies.push({ code: 'prix-non-pose', n: prix });
   const ecartes = {}; for (const [k, v] of Object.entries(q.ecartes || {})) ecartes[k] = v;
+  // 5.607 (`kopsbilan`) : le nom d'un compte d'achat = son pseudo rangé (par identifiant), sinon celui de la rangée.
+  const nomDe = (x) => { const c = x.id ? (o.comptes || {})['id:' + x.id] : null; return String((c && c.pseudo) || x.pseudo || ''); };
+  const parCompte = rate ? null : Object.values(trace.parCompte || {}).map((x) => ({ nom: nomDe(x), nouveaux: x.nouveaux, maj: x.maj })).sort((a, b) => (b.nouveaux + b.maj) - (a.nouveaux + a.maj));
   return { source: code, compte: '', vue: q.achats.length || !q.comptes.length ? 'achats' : 'comptes', lus: q.achats.length,
     nouveaux: { achats: rate ? null : trace.nouveaux }, maj: rate ? null : trace.maj, pasSu: rate || '',
+    comptesNouveaux: rate ? null : (trace.comptesNouveaux || []).length, nomsNouveaux: rate ? [] : (trace.comptesNouveaux || []).map(nomDe).filter(Boolean),
+    parCompte, complements: rate ? null : (trace.complements || 0),
     comptes: comptes.length, comptesZero: comptes.filter((c) => !aDes(c)).length, ecartes, anomalies, lignes: trace.lignes.concat(q.ecartesIds || []) };
 }
 // Un compte posé : sa clé d'identifiant d'abord ; une entrée « pseudo seul » du MÊME pseudo, dans la même source, est
@@ -58580,7 +58593,9 @@ function tiersAppliquer(o, q, trace) {
     const diff = !avant || JSON.stringify({ ...neuf, vuLe: 0, etatLuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0, etatLuLe: 0 });
     if (diff) change = true;
     // 5.584 (<bilan-lecture>) : CETTE passe, par identité — nouveau (jamais rangé), mis à jour, ou déjà identique.
-    if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange'; if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' }); }
+    if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange'; if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
+      // 5.607 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
+      if (trace.parCompte && (v === 'nouveau' || v === 'maj')) { const ck = neuf.compteId ? 'id:' + neuf.compteId : neuf.compte ? 'p:' + String(neuf.compte).toLowerCase() : ''; const e = trace.parCompte[ck] || (trace.parCompte[ck] = { id: neuf.compteId || '', pseudo: neuf.compte || '', nouveaux: 0, maj: 0 }); if (!e.pseudo && neuf.compte) e.pseudo = neuf.compte; e[v === 'nouveau' ? 'nouveaux' : 'maj']++; } }
     neuf.vuLe = maintenant;
     if (k && k !== neuf.cle) delete o.achats[k];
     o.achats[neuf.cle] = neuf; for (const x of tiersIds(neuf)) parId.set(x, neuf.cle);
@@ -58590,11 +58605,17 @@ function tiersAppliquer(o, q, trace) {
   for (const c of q.complements) {
     const k = parId.get(c.cle); const rec = k ? o.achats[k] : null;
     if (!rec) continue;
-    for (const f of ['codeRetrait', 'photo', 'conv']) if (c[f] && !rec[f]) { rec[f] = c[f]; change = true; }
-    if (c.suivi && c.transporteur && !rec.suivi) { rec.suivi = c.suivi; rec.transporteur = rec.transporteur || c.transporteur; change = true; }
-    if (c.depasse === true && rec.depasse !== true) { rec.depasse = true; change = true; }
+    let plus = false;
+    for (const f of ['codeRetrait', 'photo', 'conv']) if (c[f] && !rec[f]) { rec[f] = c[f]; plus = true; }
+    if (c.suivi && c.transporteur && !rec.suivi) { rec.suivi = c.suivi; rec.transporteur = rec.transporteur || c.transporteur; plus = true; }
+    if (c.depasse === true && rec.depasse !== true) { rec.depasse = true; plus = true; }
+    if (plus) { change = true; if (trace) trace.complements = (trace.complements || 0) + 1; }
   }
+  // 5.607 (`kopsbilan`) : les comptes JAMAIS rangés avant cette passe (un pseudo déjà connu qui reçoit son identifiant
+  //  n'est pas « nouveau » : le même compte).
+  const comptesAvant = new Set(Object.keys(o.comptes)), pseudosAvant = new Set(Object.values(o.comptes).map((x) => String((x && x.pseudo) || '').toLowerCase()).filter(Boolean));
   for (const c of q.comptes) if (tiersPoserCompte(o, c, maintenant)) change = true;
+  if (trace && Array.isArray(trace.comptesNouveaux)) for (const [k, x] of Object.entries(o.comptes)) if (!comptesAvant.has(k) && !(x && x.pseudo && pseudosAvant.has(String(x.pseudo).toLowerCase()))) trace.comptesNouveaux.push({ id: (x && x.id) || '', pseudo: (x && x.pseudo) || '' });
   for (const [k, v] of Object.entries(q.ecartes)) if ((o.ecartes[k] || 0) < v) { o.ecartes[k] = v; change = true; }
   if (q.inconnue && !o.inconnues.includes(q.inconnue)) { o.inconnues.push(q.inconnue); change = true; }
   if (q.ailleurs && !o.ailleurs.includes(q.ailleurs)) { o.ailleurs.push(q.ailleurs); change = true; }

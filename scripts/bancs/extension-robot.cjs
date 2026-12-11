@@ -116,8 +116,9 @@ async function sceneOutil(nav) {
     await photo390(t.pg, 'kops-1-bonjour');
     await attendre(t.pg, (e) => !e.parle, 9000);
     await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 12 }, maj: 0, anomalies: [] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
-    const e2 = await attendre(t.pg, (e) => /captés ici\.$/.test(e.dit));
-    dit(!!e2 && e2.dit === '12 achats captés ici.', '390 · R8 Kops : « 12 achats captés ici. »', e2 && e2.dit);
+    // 5.607 (`kopsbilan`) : le robot dit ce qui a été ÉCRIT, en mots précis (« 12 achats ajoutés »).
+    const e2 = await attendre(t.pg, (e) => e.dit === '12 achats ajoutés');
+    dit(!!e2 && e2.dit === '12 achats ajoutés', '390 · R8 Kops : « 12 achats ajoutés »', e2 && e2.dit);
     await photo390(t.pg, 'kops-2-achats');
     const e3 = await attendre(t.pg, (e) => /C’est dans VRM\./.test(e.dit) && e.coche, 6000);
     dit(!!e3, '390 · R8 Kops : « C’est dans VRM. »');

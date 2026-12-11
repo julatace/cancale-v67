@@ -175,6 +175,40 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         await m.f.ctx.capteLbc('ventes', [{ account: 'lbc-account:77', txId: 'L1', dateVente: new Date().toISOString() }], (x) => x.account, (x) => x.txId, (x) => x.dateVente);
         const e = await attendre(t.pg, (x) => x.dit === 'Vente lue'); dit(!!e && e.dit === 'Vente lue', 'K6 Leboncoin : une vente rangée ⇒ « Vente lue »', e && e.dit);
         await t.pg.waitForTimeout(150); await photo(t.pg, 'k6-leboncoin-vente'); } finally { await t.fermer(); } }
+    // ── K7 Kops (5.607 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : le VRAI fond range une passe
+    //  (deux comptes, trois achats) puis le robot de la page dit chaque chose écrite ; écriture refusée ⇒ aucun nombre.
+    for (const [largeur, hauteur, mobile] of [[390, 844, true], [1512, 900, false]]) {
+      // (la ligne `harvest_{compte VRM}_achats_tiers_t3` exige un identifiant de compte VRM de la forme réelle)
+      const m = await monde({ session: Object.assign(SESSION_OK(), { user_id: '00000000-0000-4000-8000-0000000000b7' }), allume: true, url: 'https://kops.gg/purchases' });
+      m.f.ctx.tiersBattement = async () => ({ lis: true });
+      const t = await P.ouvrir(nav, m, { largeur, hauteur, mobile, robot: true, corps: '<h1>Purchases</h1>', url: 'https://kops.gg/purchases' });
+      try {
+        await t.pg.waitForTimeout(1500); await attendre(t.pg, (x) => !x.parle, 9000);
+        const q = m.f.ctx.tiersPaquet({ achats: [
+          { tx: '6100001', items: ['61001'], compte: 'achat_lea', compteId: '7101', prixC: 1500, totalC: 1700 },
+          { tx: '6100002', items: ['61002'], compte: 'achat_lea', compteId: '7101', prixC: 900, totalC: 1100 },
+          { tx: '6100003', items: ['61003'], compte: 'achat_max', compteId: '7102', prixC: 2000, totalC: 2300 }] });
+        const r = await m.f.ctx.tiersRangerAchats('t3', q);
+        const b = m.f.ctx.bilanNet(r.bilan);
+        const envoyerBilan = (bb) => t.pg.evaluate((x) => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: x }, { id: 'ext-banc' }, () => {}); } catch (_) {} } }, bb);
+        await envoyerBilan(b);
+        const attendus = ['2 nouveaux comptes : achat_lea, achat_max', 'achat_lea · 2 achats ajoutés', 'achat_max · 1 achat ajouté', 'En tout : 3 achats ajoutés'];
+        for (const [i, a] of attendus.entries()) {
+          const e = await attendre(t.pg, (x) => x.dit === a, 8000);
+          dit(!!e && e.dit === a, `K7 Kops ${largeur} : « ${a} » (du résultat RÉEL de l'écriture)`, e && e.dit);
+          await t.pg.waitForTimeout(120); await photo(t.pg, `k7-${largeur}-kops-${i + 1}`);
+        }
+        const fin = await attendre(t.pg, (x) => /C’est dans VRM\./.test(x.dit) && x.coche, 8000);
+        dit(!!fin, `K7 Kops ${largeur} : puis « C'est dans VRM. »`);
+        await attendre(t.pg, (x) => !x.parle, 9000);
+        // La même passe relue : rien de neuf écrit ⇒ le robot se tait (aucun « 0 achat »).
+        const r2 = await m.f.ctx.tiersRangerAchats('t3', q);
+        await envoyerBilan(m.f.ctx.bilanNet(r2.bilan));
+        const vus = await ecouter(t.pg, 2500);
+        dit(!vus.some((x) => /ajouté|nouveaux? comptes?|Nouveau compte/.test(x)), `K7 Kops ${largeur} : rien de neuf ⇒ rien d'annoncé`, vus);
+        dit(t.erreurs.length === 0, `K7 Kops ${largeur} : aucune erreur de page`, t.erreurs.join(' | '));
+      } finally { await t.fermer(); }
+    }
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} robot-relie : ${ok} vert(s), ${ko} rouge(s) — images : ${SORTIE}`);
   process.exit(ko ? 1 : 0);

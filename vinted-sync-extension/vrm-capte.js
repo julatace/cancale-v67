@@ -41,7 +41,15 @@
     bord_ko_num: { fr: 'Bordereau pas envoyé · N° {num} · réessaie', en: 'Label not sent · No. {num} · try again', es: 'Etiqueta no enviada · N.º {num} · reinténtalo', it: 'Etichetta non inviata · N. {num} · riprova', de: 'Etikett nicht gesendet · Nr. {num} · erneut versuchen' },
     bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
     bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
-    outil_bravo: { fr: ['{n} achat capté ici.', '{n} achats captés ici.'], en: ['{n} purchase picked up here.', '{n} purchases picked up here.'], es: ['{n} compra captada aquí.', '{n} compras captadas aquí.'], it: ['{n} acquisto rilevato qui.', '{n} acquisti rilevati qui.'], de: ['{n} Kauf hier erfasst.', '{n} Käufe hier erfasst.'] },
+    k_comptes: { fr: ['Nouveau compte : {noms}', '{n} nouveaux comptes : {noms}'], en: ['New account: {noms}', '{n} new accounts: {noms}'], es: ['Cuenta nueva: {noms}', '{n} cuentas nuevas: {noms}'], it: ['Nuovo account: {noms}', '{n} nuovi account: {noms}'], de: ['Neues Konto: {noms}', '{n} neue Konten: {noms}'] },
+    k_comptes_n: { fr: ['1 nouveau compte', '{n} nouveaux comptes'], en: ['1 new account', '{n} new accounts'], es: ['1 cuenta nueva', '{n} cuentas nuevas'], it: ['1 nuovo account', '{n} nuovi account'], de: ['1 neues Konto', '{n} neue Konten'] },
+    k_ajoutes: { fr: ['1 achat ajouté', '{n} achats ajoutés'], en: ['1 purchase added', '{n} purchases added'], es: ['1 compra añadida', '{n} compras añadidas'], it: ['1 acquisto aggiunto', '{n} acquisti aggiunti'], de: ['1 Kauf hinzugefügt', '{n} Käufe hinzugefügt'] },
+    k_maj: { fr: ['1 mis à jour', '{n} mis à jour'], en: ['1 updated', '{n} updated'], es: ['1 actualizada', '{n} actualizadas'], it: ['1 aggiornato', '{n} aggiornati'], de: ['1 aktualisiert', '{n} aktualisiert'] },
+    k_sans_compte: { fr: 'Compte pas lu', en: 'Account not read', es: 'Cuenta no leída', it: 'Account non letto', de: 'Konto nicht gelesen' },
+    k_autres: { fr: ['+ 1 autre compte', '+ {n} autres comptes'], en: ['+ 1 more account', '+ {n} more accounts'], es: ['+ 1 cuenta más', '+ {n} cuentas más'], it: ['+ 1 altro account', '+ {n} altri account'], de: ['+ 1 weiteres Konto', '+ {n} weitere Konten'] },
+    k_total: { fr: 'En tout : {x}', en: 'In all: {x}', es: 'En total: {x}', it: 'In tutto: {x}', de: 'Insgesamt: {x}' },
+    k_complets: { fr: ['1 achat complété', '{n} achats complétés'], en: ['1 purchase completed', '{n} purchases completed'], es: ['1 compra completada', '{n} compras completadas'], it: ['1 acquisto completato', '{n} acquisti completati'], de: ['1 Kauf ergänzt', '{n} Käufe ergänzt'] },
+    k_prix: { fr: ['1 prix à vérifier', '{n} prix à vérifier'], en: ['1 price to check', '{n} prices to check'], es: ['1 precio por revisar', '{n} precios por revisar'], it: ['1 prezzo da verificare', '{n} prezzi da verificare'], de: ['1 Preis zu prüfen', '{n} Preise zu prüfen'] },
     outil_garde: { fr: 'Pas encore dans VRM.', en: 'Not in VRM yet.', es: 'Aún no en VRM.', it: 'Non ancora in VRM.', de: 'Noch nicht in VRM.' },
     sorte_ventes: { fr: 'Vente', en: 'Sale', es: 'Venta', it: 'Vendita', de: 'Verkauf' },
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
@@ -388,6 +396,31 @@
     });
   } catch (_) {}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); } });
+  // 5.607 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
+  //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
+  //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un
+  //  nombre « pas su » (null) n'est jamais dit ; rien d'écrit ⇒ rien.
+  const phrasesOutil = (b) => {
+    const out = [];
+    const ent = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
+    const cn = ent(b.comptesNouveaux);
+    if (cn) {
+      const noms = (Array.isArray(b.nomsNouveaux) ? b.nomsNouveaux : []).filter(Boolean).slice(0, 3);
+      const reste = cn - noms.length;
+      out.push({ texte: noms.length ? T('k_comptes', { n: cn, noms: noms.join(', ') + (reste > 0 ? ' ' + T('k_autres', { n: reste }) : '') }) : T('k_comptes_n', { n: cn }), humeur: 'content', ms: 2400 });
+    }
+    const morceaux = (a, m) => [a ? T('k_ajoutes', { n: a }) : '', m ? T('k_maj', { n: m }) : ''].filter(Boolean).join(' · ');
+    const pc = Array.isArray(b.parCompte) ? b.parCompte.filter((x) => x && ent(x.nouveaux) + ent(x.maj) > 0) : [];
+    const MAX = 4;
+    for (const x of pc.slice(0, MAX)) out.push({ texte: (x.nom || T('k_sans_compte')) + ' · ' + morceaux(ent(x.nouveaux), ent(x.maj)), humeur: 'content', ms: 2200 });
+    if (pc.length > MAX) out.push({ texte: T('k_autres', { n: pc.length - MAX }), ms: 1600 });
+    const na = ent(b.nouveaux && b.nouveaux.achats), nm = ent(b.maj);
+    if ((na || nm) && (pc.length !== 1 || pc[0].nom === '')) out.push({ texte: pc.length ? T('k_total', { x: morceaux(na, nm) }) : morceaux(na, nm), humeur: 'content', ms: 2200 });
+    const cp = ent(b.complements); if (cp) out.push({ texte: T('k_complets', { n: cp }), humeur: 'content', ms: 2000 });
+    const px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((a) => a && a.code === 'prix-non-pose');
+    if (px && out.length && ent(px.n)) out.push({ texte: T('k_prix', { n: ent(px.n) }), ms: 2000 });
+    return out;
+  };
   // 5.594 : sur Kops / V-tools, le bilan d'une lecture (le fond l'envoie APRÈS l'écriture : « nouveaux » = ce que la base a pris).
   try {
     chrome.runtime.onMessage.addListener((m, s) => {
@@ -396,9 +429,9 @@
         const b = m.bilan || {};
         if (!['t1', 't2', 't3'].includes(b.source) || reglage === 'non' || reglage === 'ventes') return;
         const ratee = Array.isArray(b.anomalies) && b.anomalies.some((a) => a && (a.code === 'ecriture-ratee' || a.code === 'lecture-ratee'));
-        const n = Object.values(b.nouveaux || {}).reduce((x, v) => x + (Number(v) > 0 ? Number(v) : 0), 0);
         if (ratee) { dire([{ texte: T('outil_garde'), ms: 2600 }]); return; }
-        if (n > 0) dire([{ texte: T('outil_bravo', { n }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
+        const etapes = phrasesOutil(b);
+        if (etapes.length) dire(etapes.concat([{ texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]));
       } catch (_) {}
     });
   } catch (_) {}
