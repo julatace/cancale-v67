@@ -29,7 +29,7 @@ export default {
   "ecx.plusTard": "Later",
   "ecx.fermer": "Close",
   "ecx.comptes.un": "My eBay account",
-  "ecx.comptes.n": "My eBay accounts · {n}",
+  "ecx.comptes.n": "My eBay accounts",
   "ecx.compte.ouvrir": "Open account {compte}",
   "ecx.defaut": "Default",
   "ecx.defaut.choisir": "Make default",

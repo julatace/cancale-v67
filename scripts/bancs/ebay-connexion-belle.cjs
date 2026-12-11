@@ -288,6 +288,13 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         dit(!pt.length, `D ${tag} cibles ≥ 44 px`, JSON.stringify(pt));
         await o.pg.evaluate(() => { const e = document.querySelector('[data-ecx="comptes"]'); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); });
         await o.pg.waitForTimeout(300);
+        // (11 déc., coordinateur) l'en-tête « N comptes eBay reliés » ne passe pas sous le haut de page au défilement : après le
+        // défilement, son milieu est à l'écran et c'est LUI qu'on touche là (rien par-dessus) ; le nombre de comptes n'est écrit qu'une fois.
+        const tete = await o.pg.evaluate(() => { const h = document.querySelector('.ss-ebay-relie > .ss-tete'); if (!h) return null; const r = h.getBoundingClientRect(); const t = h.querySelector('.ss-tete-titre') || h; const rt = t.getBoundingClientRect(); const x = rt.left + Math.min(40, rt.width / 2);
+          const haut = document.elementFromPoint(x, rt.top + 2), bas = document.elementFromPoint(x, rt.bottom - 2);
+          const qui = (e) => (e ? (e.className && String(e.className).split(' ')[0]) || e.tagName : 'rien');
+          return { top: Math.round(r.top), dessus: !!(haut && haut.closest('.ss-ebay-relie > .ss-tete') && bas && bas.closest('.ss-ebay-relie > .ss-tete')), haut: qui(haut), n: (document.querySelector('[data-ebay-cx-page]') || document.body).innerText.split(/\b3 comptes eBay|· 3\b/).length - 1 }; });
+        dit(!!tete && tete.top >= 0 && tete.dessus && tete.n === 1, `D ${tag} « 3 comptes eBay reliés » reste à l'écran au défilement, rien par-dessus ; le 3 écrit une fois`, JSON.stringify(tete));
         await capt(o.pg, `D1-comptes-${tag}`);
         await o.pg.click(`[data-ecx-compte-ouvrir="${K2}"]`);
         await o.pg.waitForSelector(`[data-ecx-feuille="compte"][data-ecx-compte="${K2}"]`, { timeout: 5000 });
