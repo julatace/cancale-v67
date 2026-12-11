@@ -4,8 +4,9 @@ Partie de `claude/train-10dec-b`. Vrai `dist/`, base de démo v4 (`_base-demo-v4
 (`_base-volume.cjs`) ; rien ne sort (garde réseau des bancs). Vues : 1512 × 982, 1920 × 1080, 2560 × 1440,
 1440 × 900, 1024 × 768, sombre puis clair ; iPad 820 × 1180 tactile. Chaque capture a été regardée.
 
-Banc : `scripts/bancs/ordi-bugs-10dec.cjs` (N1, N2, S1, M1, V1, E1, A1, L1, P1, I1 — 68 vues, toutes vertes sur la tête ; chacun rouge sur le build d'avant sa
-correction). Audit : `scripts/audit-lbc-sans-ouvrir.cjs`.
+Banc : `scripts/bancs/ordi-bugs-10dec.cjs` (N1, N2, S1, M1, V1, E1, A1, L1, P1, I1, puis le 11 déc. C1, K1, X1, X2, D1, H1, R1,
+E2 — toutes vertes sur la tête ; chacune rouge sur le build d'avant sa correction). Audits : `scripts/audit-lbc-sans-ouvrir.cjs`,
+`scripts/audit-textes-courts-10dec.cjs`. Banc `coque-ordi` : 54 verts (22 rouges avant).
 
 ## 0. Pourquoi « c'est encore gris » en production
 
@@ -29,28 +30,35 @@ ne trouve plus de gris hors jetons, sauf la fiche d'une paire (corrigée ici, §
 | 9 | Stock sans meuble | ≥ 900 | « Aucun meuble » coincé dans la 1re case de 360 px, décentré de 397 px | `.n-vide` dans la grille `.sm-tous` sans `grid-column: 1 / -1` | `f1ca15b457` · V1 |
 | 10 | Messages | ≥ 760 | « eBay : pas pu lire » collé au bord gauche du volet | `<p>` sans la marge des rangées | `5fe961d738` · M1 |
 
+### 1 bis. Deuxième passe (11 déc., demandes du coordinateur et décisions de Julien)
+
+| # | écran | symptôme | correction | commit · preuve |
+|---|---|---|---|---|
+| 11 | Argent › Statistiques | la page sautait (≈ 1 000 px du Pilotage posés d'un coup au-dessus de la vitrine) | le Pilotage tient sa place pendant que son morceau arrive | `d95b6d2630` · X1 (0,38 ⇒ < 0,02, morceau TENU 3 s) |
+| 12 | Colonne latérale | < 820 px de haut : « État des actions », « Communauté » hors de la vue | entrées à 32 px à la souris, défilement interne gardé ; banc `coque-ordi` mis à la v4 (O2 fond plein, O3 nom + cible 44) | `ed32857ffc` · coque-ordi 54/54 |
+| 13 | Notifications | squelette ET « Rien pour l'instant » | la ligne de fraîcheur « en cours » garde sa place sans se montrer | `d0bcb56ad5` · C1 |
+| 14 | Communauté, Meilleures sources | textes en dur, 16 et 19 mots | `tr()` 5 langues, 7 et 10 mots | `8413fd3174` · audit-textes-courts-10dec |
+| 15 | Tableaux | cible de case 32 px | 44 × 44 (case visible 18) | `88224f6e51` · K1 |
+| 16 | E-mails, Messages | sauts à l'ouverture (0,21 ; 0,05 à 0,08) | quarantaine après la liste ; barre de Messages à 44 px ; squelette de Messages à la largeur des volets | `ea1268b89a`, `d3c926b5d4`, `fcee10af2e` · X2 |
+| 17 | Ventes (décision) | deux « Toutes » | le choix des sites dit « Tous les sites » | `500ead6f78` · D1 |
+| 18 | E-mails < 1 100 (décision) | méta coupées | la rangée garde expéditeur, sujet, date | `47f2e2c1ae` · E2 |
+| 19 | Argent (décision) | deux navigations ; « — » en barre blanche | UNE rangée Mois · Année · Statistiques · Déclarer · Factures ; « — » gris | `d6e496305f` · R1 |
+| 20 | Haut d'écran, iPad (décision) | barre séparée avec une cloche seule ; Ventes sans cloche ; Aujourd'hui et Argent sans titre sur iPad | la barre flotte sur la ligne du titre (île à droite), Ventes a sa cloche ; 744–1023 : même modèle, titre posé selon la coque (MQ_ORDINATEUR) | `fdaa2f1081` · H1 (1512, 1920, 820) |
+
+Gardé tel quel (décision) : ≥ 1920, largeur de contenu fixe. Menu (sans titre) garde sa barre.
+
 ## 2. Trouvés, pas corrigés
 
 | gravité | écran | largeur | symptôme | cause / piste |
 |---|---|---|---|---|
-| haute | Argent › Statistiques | toutes | **la page saute** ~6 s après l'ouverture (CLS 0,27 à 0,43) : la vitrine (670 px) et la ligne de chiffres disparaissent | `src/ecrans/Stats.jsx` (~712-730) : la vitrine d'attente est remplacée par `StatsPilotageV2` chargé à la demande. Touche au chargement de l'écran, à confier au lot « rien ne bouge » |
-| moyenne | Colonne latérale | hauteur ≤ 800 (1280 × 800, 1024 × 768) | « État des actions » et « Communauté » hors de la vue sans défiler | déjà rouge sur `train-10dec-b` (banc `coque-ordi` O4, 22 rouges avant comme après, O2/O3 aussi) : à reprendre avec la v4 de la colonne |
-| moyenne | E-mails | 1024 | colonnes de méta (lieu, délai, compte) coupées (« Relais… », « délai … ») | trop de colonnes pour 724 px ; choisir lesquelles tombent (décision) |
-| moyenne | Argent › Statistiques | 820 | même saut au chargement, CLS 0,49 | voir plus haut |
-| basse | Aujourd'hui, Ventes | 760 à 1023 | composition du téléphone dans la coque de l'ordinateur (pas de titre ni de cloche sur Aujourd'hui) | `useOrdinateur` = 1024 px ; la coque passe à 760 |
 | basse | Aujourd'hui (1 000 articles) | ≥ 760 | « — 13 prix manquants » : cible de 22 px de haut | `.n-heros-trio-porte` |
-| moyenne | Communauté | toutes | « Je n'ai pas pu lire la carte — rien n'est perdu, c'est la lecture qui a échoué. » : 16 mots, en dur, hors `tr()` | `src/communaute/Communaute.jsx:51` (`PAS_SU`) |
-| moyenne | Achats › Meilleures sources | toutes | phrase de 19 mots en dur, hors `tr()` | `src/meilleuresSources.js:241` |
-| moyenne | Notifications (cloche) | ≥ 760 | une rangée squelette ET « Rien pour l'instant » en même temps | état « en cours » et « vide » affichés ensemble |
-| moyenne | E-mails, Messages, Favoris, Extension | ≥ 760 | petits sauts au chargement (CLS 0,05 à 0,2) | non instruits |
-| basse | Annonces, Ventes (tableaux) | ≥ 760 | cases à cocher de 18 × 18 (la rangée entière se touche, mais la case seule est petite) | `.n-tt-coche` |
+| moyenne | Favoris, Extension | ≥ 760 | petits sauts au chargement (CLS 0,05 à 0,2) | non instruits (E-mails et Messages corrigés, §1 bis) |
 | basse | Aujourd'hui | 1920 | « Ce matin · lecture… » reste affiché au premier passage | lecture lente de la démo, à revoir sur la vraie base |
 | basse | Aujourd'hui | ≥ 760 | les groupes « Ce matin » rentrés de 8 px par rapport aux grandes cartes (296 / 288) | marges de `Groupe` ≠ cartes héros |
 | basse | Messages | ≥ 760 | avatar « A » doublé d'une pastille « A » | pastille de compte identique à l'initiale |
 | basse | Nouveau (feuille) | ≥ 760 | groupe intérieur encore cerclé d'un filet | anneau `--pr-filet` dans la feuille |
-| basse | Toutes | 1920, 2560 | contenu borné (~1 400 px) : grand vide à droite | largeur maximale voulue ? (décision) |
 
-## 3. Décisions à prendre (Julien)
+## 3. Décisions (posées le 10 déc. ; 2 à 8 tranchées par Julien le 11 déc., voir §1 bis)
 
 1. **Fusionner le train qui porte la PR #1933** : sans elle, le noir n'est pas à l'ordinateur en production.
 2. **La tête des écrans** : Messages, Argent, Paramètres, E-mails, Stock, Menu, Achats ont une barre du haut à part (cloche seule + filet, titre dessous) ; Aujourd'hui, Ventes, Annonces non. Une seule composition ?
@@ -65,4 +73,4 @@ ne trouve plus de gris hors jetons, sauf la fiche d'une paire (corrigée ici, §
 ## 4. Captures
 
 `/tmp/claude-0/-home-user-cancale-v67/517b0990-19ad-5f5f-a558-552f2498e1f5/scratchpad/captures-10dec/bugs-ordi/` (hors dépôt) :
-une paire `…-avant.png` / `…-apres.png` par correctif.
+une paire `…-avant.png` / `…-apres.png` par correctif ; la deuxième passe dans `apres-2/` (une capture par vérification et vue).
