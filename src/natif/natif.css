@@ -92,12 +92,7 @@
   .n-coin-point { position: absolute; top: 7px; right: 5px; width: 10px; height: 10px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
 
   /* ── le focus au clavier, partout pareil ────────────────────────────────── */
-  .n-bouton:focus-visible, .n-bouton[data-n-force="focus"],
-  .n-bouton-icone-seule:focus-visible, .n-bouton-icone-seule[data-n-force="focus"],
-  .n-segmente-choix:focus-visible, .n-onglet:focus-visible, .n-laterale-entree:focus-visible, .n-laterale-compte:focus-visible,
-  .n-fait-touche:focus-visible, .n-groupe-repli:focus-visible, .n-barre-retour:focus-visible,
-  .n-feuille-croix:focus-visible, .n-feuille-poignee:focus-visible, .n-toast-action:focus-visible,
-  .n-recherche-bouton:focus-visible, .n-interrupteur:focus-visible {
+  .n-bouton:focus-visible, .n-bouton[data-n-force="focus"], .n-bouton-icone-seule:focus-visible, .n-bouton-icone-seule[data-n-force="focus"], .n-segmente-choix:focus-visible, .n-onglet:focus-visible, .n-laterale-entree:focus-visible, .n-laterale-compte:focus-visible, .n-fait-touche:focus-visible, .n-groupe-repli:focus-visible, .n-barre-retour:focus-visible, .n-feuille-croix:focus-visible, .n-feuille-poignee:focus-visible, .n-recherche-bouton:focus-visible, .n-interrupteur:focus-visible {
     outline: 2px solid var(--n-accent); outline-offset: 2px;
   }
   .n-rangee-corps:focus-visible, .n-rangee-corps[data-n-force="focus"], .n-rangee-action:focus-visible {
@@ -728,8 +723,6 @@
   .n-marque-vrm { flex: 0 0 auto; display: block; margin-inline-start: 8px; color: var(--n-encre); }
   .n-laterale-outils { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: var(--n-cible); margin: 0; }
   .n-laterale-outils:empty { display: none; }
-  .n-coque-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 var(--n-marge); }
-  .n-coque-etats:empty { display: none; }
   .n-laterale-pied { flex: 0 0 auto; padding-top: 10px; }
   /* Le pied : UNE carte (le compte, puis les outils sous un trait fin). */
   .n-laterale-carte { display: flex; flex-direction: column; padding: 4px; border-radius: var(--n-r-carte); background: var(--n-fond); box-shadow: var(--n-ombre-carte), 0 0 0 1px var(--n-trait); }

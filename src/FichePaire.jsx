@@ -4,7 +4,7 @@
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
 import React from 'react';
-import { motsVendeur, vendCourant } from './profilVendeur.js';
+import { motsVendeur, vendReel } from './profilVendeur.js';
 import {HistoriqueModifications} from './OutilsParcours.jsx';
 import './styles-fiche-paire.css';
 import './styles-annonces-outils.css';
@@ -375,7 +375,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // (28 nov., lot sneakers-cote) « Modèle » : la référence (proposée depuis le titre, posée par SON toucher), la pointure,
         // les étiquettes. Jamais une identité (§5) ; pas de cote ici (§3 : la fiche montre une annonce en ligne).
         // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
-        modele: vendCourant() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
+        modele: vendReel() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
         courbe: (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
         // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
         courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);

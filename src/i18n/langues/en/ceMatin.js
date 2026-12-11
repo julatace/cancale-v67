@@ -14,5 +14,12 @@ export default {
   "cm.nom.bordereaux": "labels",
   "cm.nom.retraits": "parcels",
   "cm.nom.offres": "offers",
-  "cm.nom.verifications": "accounts"
+  "cm.nom.verifications": "accounts",
+  "cm.l.ebayRepondre": "Reply on eBay",
+  "cm.l.ebayEncore": "Still for sale on eBay",
+  "cm.nom.ebayRepondre": "eBay returns",
+  "cm.nom.ebayEncore": "eBay listings",
+  "cm.avant": "By {date}",
+  "cm.delaiNonLu": "Deadline not read",
+  "cm.vendueAilleurs": "Sold elsewhere",
 };

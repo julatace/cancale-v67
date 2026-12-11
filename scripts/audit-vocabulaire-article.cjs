@@ -74,7 +74,6 @@ const PERMIS = [
   ['src/OffresAuto.jsx', /^oa\.paires\./, 'des CLÉS de traduction (`oa.paires.…`), pas des textes : le texte vient de `tv` (variante `.art` hors Sneakers)'],
   ['src/i18n/langues/fr.js', /^(Vérifier la paire : \{n\} jours après réception|Le colis revient : vérifie la paire en l'ouvrant\.|Paire remise au stock avec son N°\.|Paire revenue|Paire revenue · N°\{n\}|Pas la bonne paire \/ abîmée)$/, 'Retours (lot retours-litiges) : la variante Sneakers d’une clé à deux formes (`pap.…` / `pap.….art`), choisie par `tv` (src/RetoursLitiges.jsx, intégration g1)'],
   ['src/i18n/langues/fr.js', /^(La paire|La paire sort du stock \(son N° est gardé\).*|N° pas sûr \(aucune fiche ou plusieurs\) : sors la paire du stock à la main\.)$/, 'remise en main propre (lbc-plus) : variante Sneakers de `lbcplus.remise.*` ; hors Sneakers, `tv` prend la variante `.art` (intégration 11nov-g2)'],
-  ['src/i18n/langues/fr.js', /^Comment s’écrivent les numéros de tes prochaines paires\.$/, 'la variante Sneakers d’une clé à deux formes (`reglages.numeros.desc.paires` / `.articles`), choisie par ce qu’il vend'],
   ['src/vocabulaireVendeur.js', null, 'les exemples de Sneakers (lot DJ2) et la liste des mots de chaussure de l’audit'],
   ['vinted-sync-extension/vrm-mots.js', null, 'la copie de la table (formes de Sneakers)'],
   ['src/Bienvenue.jsx', /^(Vinted, Leboncoin, eBay et Vestiaire Collective au même endroit|Un numéro par paire|Chaque paire reçoit)/, 'cartes de Sneakers : `demoBienvenue` les remplace hors Sneakers (audit-vendeurs-differents)'],
@@ -206,7 +205,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
   dit(kS === kA, 'M1 mêmes formes pour Sneakers et pour « article »', { kS, kA });
   const avecPaire = Object.entries(A).filter(([, v]) => MOT.test(v));
   dit(!avecPaire.length && A.nom === 'article' && A.noms === 'articles' && A.ce === 'cet article' && A.le === 'l’article', 'M2 aucune forme « article » ne dit paire (« cet article », « l’article »)', avecPaire);
-  dit(S.nom === 'paire' && S.noms === 'paires' && S.ce === 'cette paire' && S.le === 'la paire' && S.Un === 'Une paire', 'M3 les formes de Sneakers sont celles d’avant');
+  dit(S.nom === 'paire' && S.noms === 'paires' && S.ce === 'cette paire' && S.le === 'la paire' && S.Un === 'Une paire', 'M3 les formes de Sneakers sont celles d’avant (la table, recopiée dans l’extension ; l’app ne les rend plus depuis le 11 déc.)');
   dit(PV.motArticle(3, { vend: 'autre' }) === '3 articles' && PV.motArticle(1, { vend: 'autre' }) === '1 article' && PV.motArticle(3, { vend: 'sneakers' }) === '3 paires', 'M4 `motArticle(n, { vend })` : « 3 articles », « 1 article », « 3 paires »');
   const sansSource = PV.vendCourant();
   dit(sansSource === 'sneakers', 'M5 sans source posée (règle seule, banc) ⇒ Sneakers : les textes d’avant', sansSource);
@@ -246,12 +245,14 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     try { PV.poserSourceVend(() => 'autre'); const m = await imp(racine, f); apresA = rendre(m, ctx(true)); } catch (e) { dit(false, `E1 ${f} : rendu « article »`, e.message); continue; } finally { PV.poserSourceVend(null); }
     if (arbreAvant) {
       try { const m = await imp(arbreAvant, f); avantS = rendre(m, { mots: undefined, requete: () => {} }); } catch (e) { avantS = { erreur: e.message }; }
-      if (JSON.stringify(avantS) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, avant: avantS, apres: apresS });
+      // (11 déc., article-pas-paire) Le SERVEUR dit « article » à tous (`motsServeur`, défauts) : ses témoins rendus
+      // « Sneakers » ne disent plus « paire » ; les règles de src/ (source « sneakers » posée à la main) restent mot pour mot.
+      if (/^api\//.test(f) ? !(apresS || []).some((t) => MOT.test(String(t))) : JSON.stringify(avantS) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, avant: avantS, apres: apresS });
     }
     const reste = (apresA || []).filter((t) => MOT.test(String(t)));
     if (reste.length) pasDit.push({ f, reste: reste.map((t) => String(t).slice(0, 160)) });
   }
-  if (arbreAvant) dit(!change.length, `E2 Sneakers : ${egaux.length}/${TEMOINS.length} modules rendent EXACTEMENT les textes d’avant (${avant})`, change);
+  if (arbreAvant) dit(!change.length, `E2 Sneakers : ${egaux.length}/${TEMOINS.length} modules rendent EXACTEMENT les textes d’avant (src/) ou « article » (api/, 11 déc.) (${avant})`, change);
   dit(!pasDit.length, 'E3 pour un vendeur « autre », aucun texte témoin ne dit « paire »', pasDit);
 
   // ── E4 (26 nov.) : t() EXÉCUTÉ sur les clés à deux formes, dans les cinq langues ──
@@ -284,8 +285,8 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     const sn = N.nouveautesDuCompte({ ...ctx, vend: 'sneakers', categories: ['sneakers'] });
     const disent = aut.filter((n) => MOT.test(n.titre) || MOT.test(n.phrase)).map((n) => n.id);
     const brut = new Map(N.NOUVEAUTES.map((n) => [n.id, n]));
-    const changes = sn.filter((n) => n.titre !== brut.get(n.id).titre || n.phrase !== brut.get(n.id).phrase).map((n) => n.id);
-    dit(aut.length > 100 && !disent.length && !changes.length, `E6 « Quoi de neuf » : hors Sneakers, aucune des ${aut.length} nouveautés ne dit « paire » ; Sneakers mot pour mot`, { disent, changes });
+    const changes = sn.filter((n) => n.titre !== (brut.get(n.id).titreArt || brut.get(n.id).titre) || n.phrase !== (brut.get(n.id).phraseArt || brut.get(n.id).phrase)).map((n) => n.id);
+    dit(aut.length > 100 && !disent.length && !changes.length, `E6 « Quoi de neuf » : hors Sneakers, aucune des ${aut.length} nouveautés ne dit « paire » ; Sneakers voit la forme « article » aussi (11 déc.)`, { disent, changes });
   } catch (e) { dit(false, 'E6 src/nouveautes.js se charge', e.message); }
 
   // ── V : serveur et extension = la règle de l'app ──
@@ -391,7 +392,8 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
   // ── B : le branchement ──
   // (24 nov., main-vert) App.jsx découpé (src/ecrans/*.jsx) : l'app se lit RECOLLÉE (_source-app.cjs).
   const app = require('./_source-app.cjs').sourceApp(racine);
-  dit(/poserSourceVend\(\(\) => vendActuel\(\)\);/.test(app), 'B1 l’app pose la source du vocabulaire (`poserSourceVend(() => vendActuel())`)');
+  // (11 déc., article-pas-paire) le MOT est « article » pour tous ; ce qu'il vend vraiment a sa propre source (`vendReel`).
+  dit(/poserSourceVend\(\(\) => MOT_DE_TOUS\);/.test(app) && /poserSourceVendReel\(\(\) => vendActuel\(\)\);/.test(app), 'B1 l’app pose la source du vocabulaire (`poserSourceVend(() => MOT_DE_TOUS)`, 11 déc.) et celle de ce qu’il vend (`poserSourceVendReel(() => vendActuel())`)');
   dit(/poserVarianteArticle\(\(\) => vendCourant\(\) !== 'sneakers'\);/.test(app), 'B11 l’app pose la source des clés à deux formes (`poserVarianteArticle(() => vendCourant() !== \'sneakers\')`)');
   {
     const ui = lire(racine, 'vinted-sync-extension/vrm-ui.js'), dep = lire(racine, 'vinted-sync-extension/vrm-depot.js');
@@ -428,7 +430,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
 const MUTATIONS = [
   ['src/profilVendeur.js', 'la forme « article » redit paire', "Ce: 'Cet article',", "Ce: 'Cette paire',"],
   ['src/profilVendeur.js', 'sans source ⇒ article (Sneakers changé)', "const v = sourceVend ? sourceVend() : 'sneakers';", "const v = sourceVend ? sourceVend() : 'autre';"],
-  ['src/App.jsx', 'la source n’est plus posée', 'poserSourceVend(() => vendActuel());', ''],
+  ['src/App.jsx', 'la source n’est plus posée', 'poserSourceVend(() => MOT_DE_TOUS);', ''],
   ['src/ecrans/Comptabilite.jsx', 'un texte remis en « paire »', '`${motsVendeur().Aucune} à baisser`', "'Aucune paire à baisser'"],
   ['src/ecrans/Comptabilite.jsx', 'un texte remis en « paire » (JSX)', '>Régler par {motsVendeur().nom}, voir l’historique ›</button>', '>Régler par paire, voir l’historique ›</button>'],
   ['src/aTrancher.js', 'une règle pure remise en « paire »', "get 'numeros-double'() { return `N° portés par deux ${motsVendeur().noms}`; },", "'numeros-double': 'N° portés par deux paires',"],
@@ -462,9 +464,23 @@ const MUTATIONS = [
   ['src/favorisAuto.js', 'une raison remise en paire (accord oublié)', 'get reservee() { return `${motsVendeur().Nom} réservé${motsVendeur().e} : aucun message.`; },', "reservee: 'Paire réservée : aucun message.',"],
 ];
 
+// (11 déc., lot article-pas-paire) `--releve` : le relevé S seul, une ligne par texte (PERMIS · GARDE · DEUX · HORS),
+// lu par scripts/audit-article-pas-paire.cjs (« article » pour tous : plus aucun texte gardé pour Sneakers).
+function releve(racine, { parse, traverse }) {
+  for (const rel of fichiersDe(racine)) {
+    const { l, erreur } = textesDe(racine, rel, parse, traverse);
+    if (erreur) { console.log(`ERREUR ${rel} ${erreur}`); continue; }
+    for (const t of l) {
+      const cat = PERMIS.some(([fi, re]) => fi === rel && (!re || re.test(t.v))) ? 'PERMIS' : GARDE.test(t.code) ? 'GARDE' : t.deux ? 'DEUX' : 'HORS';
+      console.log(`${cat} ${rel}:${t.ligne} ${t.v.slice(0, 160)}\t${t.code.trim().slice(0, 400)}`);
+    }
+  }
+  console.log('RELEVE-FIN');
+}
 (async () => {
   const argv = process.argv;
   if (argv.includes('--recopie')) { recopier(RACINE); process.exit(0); }
+  if (argv.includes('--releve')) { releve(RACINE, { parse: require(path.join(RACINE, 'node_modules/@babel/parser')).parse, traverse: require(path.join(RACINE, 'node_modules/@babel/traverse')).default }); process.exit(0); }
   const iAv = argv.indexOf('--avant');
   const avant = iAv > 0 ? argv[iAv + 1] : (() => { try { return cp.execSync('git merge-base HEAD origin/main', { cwd: RACINE }).toString().trim(); } catch (_) { return null; } })();
   if (!argv.includes('--prouve')) {

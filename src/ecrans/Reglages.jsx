@@ -1638,21 +1638,21 @@ function RelancesEssaiSetting() {
   }, []);
   useEffect(() => { lire(); }, [lire]);
   if (r === undefined) return null;
-  if (r === null) return <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>E-mails de l’essai : —</div>;
-  if (!r.proprietaire && !r.essai) return null;
+  if (r === null) return <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>{tr('mcy.conseils.passu')}</div>;
+  // (7 déc., fix-mails-cycle) L'interrupteur à TOUT compte : il coupe aussi l'inscription (ins-*), l'essai fini et le retour,
+  // pas seulement l'essai. Avant : rendu null hors essai, l'inscrit ou l'ex-essai ne trouvait aucun réglage.
   const basculer = async () => {
     if (busy || r.abonne === null) return; setBusy(true);
     try {
       const x = await fetch('/api/compte?mode=relances', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ abonne: !r.abonne }) });
       const j = x.ok ? await x.json() : null;
-      if (j && j.ok) setR({ ...r, abonne: j.abonne }); else toast('Choix non enregistré — réessaie dans un instant.');
-    } catch (_) { toast('Choix non enregistré — réessaie quand tu as du réseau.'); }
+      if (j && j.ok) setR({ ...r, abonne: j.abonne }); else toast(tr('mcy.conseils.erreur'));
+    } catch (_) { toast(tr('mcy.conseils.erreurReseau')); }
     setBusy(false);
   };
-  const envoyes = r.envois ? Object.values(r.envois).filter((e) => e && e.issue === 'envoye').length : null;
   return (
     <div data-relances-essai={r.configure ? 'pret' : 'non-configure'} style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
-      <div className="vrm-np-titre">E-mails de l’essai gratuit</div>
+      <div className="vrm-np-titre">{tr('mcy.conseils.titre')}</div>
       {r.proprietaire ? (
         <div className="vrm-np-relance" data-relances-proprio="">
           {r.configure
@@ -1660,13 +1660,11 @@ function RelancesEssaiSetting() {
             : <><b>Pas configurés : aucun e-mail ne part.</b> À poser sur Vercel (Settings → Environment Variables), avec une boîte d’envoi de VRM : {(r.manque || []).map((m, i) => <React.Fragment key={m}>{i ? ', ' : ''}<code>{m}</code></React.Fragment>)}.</>}
         </div>
       ) : null}
-      {r.essai ? (
-        <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
-          <span className="vrm-np-lib">Conseils par e-mail pendant l’essai<small>{!r.configure ? 'L’envoi d’e-mails n’est pas configuré : aucun ne part.' : envoyes ? `${envoyes} reçu${envoyes > 1 ? 's' : ''} sur 3 au plus.` : 'Trois au plus, à l’adresse de ton compte.'}</small></span>
-          {r.abonne === null ? <span className="vrm-np-relance">—</span>
-            : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={`Conseils par e-mail : ${r.abonne ? 'activés' : 'désactivés'}`}/>}
-        </div>
-      ) : null}
+      <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
+        <span className="vrm-np-lib">{tr('mcy.conseils.lib')}<small>{!r.configure ? tr('mcy.conseils.nonConfigure') : tr('mcy.conseils.liste')}</small></span>
+        {r.abonne === null ? <span className="vrm-np-relance">—</span>
+          : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr(r.abonne ? 'mcy.conseils.on' : 'mcy.conseils.off')}/>}
+      </div>
     </div>
   );
 }
@@ -2497,7 +2495,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Les seules clés écrites : CLES_METHODE (src/etiquetage/methode.js) — aucun numéro, aucun pool.
       { id:'etiquetage', type:'panneau', nu:true, ic:'cintre', lib:tr('etq.lib'), desc:tr('etq.desc'), val:valEtiquetage, data:{ 'data-reglage-etiquetage':'' },
         el:<EtiquetageReglage lire={lireMethodeBrute} archive={archiveNumeros()} ecrire={ecrireMethode} onNumeros={()=>{ DEMANDE_REGLAGE_SOUS.id='numeros'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
-      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr(profilV.vend === 'sneakers' ? 'reglages.numeros.desc.paires' : 'reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
+      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
       // ⛔ Réponse automatique aux messages Vinted retirée (16 oct., sa décision).
       // ⛔ Détourage des photos retiré des Paramètres (17 oct., sa décision) :
       //    il n'existe plus que pour Vestiaire Collective, qui l'exige, sans réglage.
@@ -4653,7 +4651,7 @@ function JeVendsSetting() {
     <div data-reglage-je-vends={vend} data-reglage-je-vends-choix={r.choix}>
       <Segmente forme="pilules" label="Je vends" plein value={r.choix} onChange={choisir}
         options={[['auto', 'Automatique'], ['sneakers', 'Sneakers'], ['autre', 'Autre']].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM parle de « paires » et vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
+      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
       {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>Tu as dit vendre : {cats.join(', ')}.</div> : null}
       {/* (11 nov., lot DJ2) Les tuiles « Tu vends quoi ? », seules (la même question que la configuration). */}
       <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>Choisir dans la liste</Bouton>
@@ -5173,7 +5171,7 @@ function ReglagesStream() {
   const motPhoto = regles.marques[0] || regles.contient[0] || (regles.prefixes[0] ? regles.prefixes[0] + 'ina' : 'Marque');
   // (11 nov., lot DJ2) L'exemple ne parle de basket que chez un vendeur de sneakers.
   const snEx = vendActuel() === 'sneakers';
-  const photosEx = snEx ? [`${motPhoto} Air Max 90 · taille 42`, 'Autre paire · taille 41'] : [`${motPhoto} article d’exemple`, 'Autre article'];
+  const photosEx = snEx ? [`${motPhoto} Air Max 90 · taille 42`, 'Autre article · taille 41'] : [`${motPhoto} article d’exemple`, 'Autre article'];
   const lignes = [
     snEx ? `${marque} Air Max 90 · taille 42 · 89,00\u00a0€` : `${marque} article d’exemple · 89,00\u00a0€`,
     snEx ? 'Vendue sur ton_compte à acheteur_exemple' : 'Vendu sur ton_compte à acheteur_exemple',
@@ -6070,7 +6068,7 @@ function EmailsSetting({onComptes}) {
     return ok === true;
   };
   const ajouter = async () => {
-    const a = await askText({ desc: "Tes adresses personnelles, où Vinted t’écrit.\n\nPlusieurs : sépare-les par des virgules.", value: '', ok: 'Ajouter' });
+    const a = await askText({ desc: tr('mcy.adr.ajouter'), value: '', ok: 'Ajouter' });
     const adresses=[...new Set(String(a||'').split(/[,;\n]+/).map(normAdresse).filter(Boolean))];
     if(!adresses.length)return;
     if(adresses.some(adr=>!ADRESSE_RECEPTION_OK.test(adr))){toast('Une adresse est incorrecte — vérifie la liste avant de l’ajouter.');return;}
@@ -6151,7 +6149,7 @@ function EmailsSetting({onComptes}) {
       ? { t: "Aucune adresse déclarée, et un autre compte a déclaré les siennes : e-mails mis de côté." + (pers ? '' : ' Ajoute tes adresses de réception.'), alerte: true }
     : misDeCote
       ? { t: "Aucune adresse déclarée : aucun e-mail ne t'est attribué. Ajoute la tienne.", alerte: true }
-      : { t: "Aucune adresse déclarée. Ajoute celle où Vinted t’écrit.", alerte: false };
+      : { t: tr('mcy.adr.aucune'), alerte: false };
   // ── L'état de preuve de chaque adresse, tel que le SERVEUR le décide ──────
   const etatsPreuve = preuves && preuves.cloisonnee ? (preuves.adresses || {}) : null;
   const etatDe = (adr) => (etatsPreuve ? (etatsPreuve[normAdresse(adr)] || null) : null);
@@ -6160,7 +6158,10 @@ function EmailsSetting({onComptes}) {
   const boite = preuves ? preuves.collecteur : null;               // null = pas su
   const boiteAge = boite && boite.at ? Date.now() - Date.parse(boite.at) : null;
   const dureeLisible = (ms) => { const h = ms / 3600e3; return h < 1 ? `${Math.max(1, Math.round(ms / 60000))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} jours`; };
-  const phraseBoite = !enPreparation || !boite ? null
+  // (7 déc., fix-mails-cycle) Plafond du jour atteint (le serveur le dit, `plafondJour`) : « demain matin », jamais « dans les prochaines minutes ».
+  const phraseBoite = !enPreparation ? null
+    : preuves && preuves.plafondJour === true ? tr('mcy.adr.plafond')
+    : !boite ? null
     : !boite.at ? "La boîte d'envoi de VRM n'a pas encore tourné : le lien partira ensuite."
     : boiteAge > 30 * 60000 ? `La boîte d'envoi de VRM n'a pas tourné depuis ${dureeLisible(boiteAge)} : le lien partira dès qu'elle reprend.`
     : `Il part de la boîte VRM (${ADRESSE_COLLECTRICE}) dans les prochaines minutes — regarde aussi les indésirables.`;
@@ -6189,7 +6190,7 @@ function EmailsSetting({onComptes}) {
     {/* (10 nov., soir) L'adresse VRM n'est plus répétée ici : LE parcours est en tête de « Relier ma boîte », juste au-dessus. */}
     <div data-reglage-adresses="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
       <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>Mes adresses de réception</div>
-      <p className="vrm-email-intro-adresses">Ajoute les adresses où Vinted t’écrit, puis configure leur transfert vers VRM.</p>
+      <p className="vrm-email-intro-adresses">{tr('mcy.adr.intro')}</p>
       {/* ⚠️ (16 octobre) Julien : « je ne comprends pas à quoi ça sert ». Le
           paragraphe d'avant disait la RÈGLE (« l'adresse d'arrivée décide »)
           sans dire l'USAGE. Trois lignes visibles — à quoi ça sert, un exemple,
@@ -6302,9 +6303,9 @@ function EmailsSetting({onComptes}) {
       <div data-adresses-explication="" style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',margin:'6px 0 12px'}}>
         <div style={{display:'grid',gridTemplateColumns:'auto 1fr',columnGap:9,rowGap:6,fontSize:13,lineHeight:1.45,color:C.text}}>
           <span aria-hidden="true" style={{color:C.accentTexte,marginTop:2}}><Icon name="mail" size={14}/></span>
-          <span>VRM range tes e-mails Vinted (bordereaux, ventes, colis) dans ta boutique <b>grâce à l'adresse où ils arrivent</b>.</span>
+          <span>{tr('mcy.adr.range1')}<b>{tr('mcy.adr.range2')}</b>.</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="check" size={14}/></span>
-          <span><span style={{color:C.muted}}>Exemple :</span> Vinted t'écrit sur <b style={{whiteSpace:'nowrap'}}>tonnom@exemple.fr</b> → ajoute cette adresse ici.</span>
+          <span><span style={{color:C.muted}}>{tr('mcy.adr.exemple1')}</span>{tr('mcy.adr.exemple2')}<b style={{whiteSpace:'nowrap'}}>tonnom@exemple.fr</b>{tr('mcy.adr.exemple3')}</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="clock" size={14}/></span>
           <span data-adresses-promesse={promesse}>{promesse === 'confirmation'
             ? "Adresse absente ou pas confirmée ? E-mails gardés, proposés une fois confirmée."
@@ -6314,10 +6315,10 @@ function EmailsSetting({onComptes}) {
         </div>
         <div data-adresse-transfert-vrm="" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:10,fontSize:12}}><span>Adresse de transfert : <b style={{overflowWrap:'anywhere'}}>{ADRESSE_COLLECTRICE}</b></span><Bouton variante="secondaire" taille="petit" onClick={async()=>{try{await navigator.clipboard.writeText(ADRESSE_COLLECTRICE);toast('Adresse de transfert copiée.');}catch(_){toast('Sélectionne l’adresse affichée pour la copier.');}}}>Copier l’adresse</Bouton></div>
         <details style={{marginTop:8}}>
-          <summary style={{cursor:'pointer',fontSize:13,fontWeight:600,color:C.accentTexte,padding:'13px 0',minHeight:44,boxSizing:'border-box'}}>Comment faire suivre mes e-mails Vinted vers VRM&nbsp;?</summary>
+          <summary style={{cursor:'pointer',fontSize:13,fontWeight:600,color:C.accentTexte,padding:'13px 0',minHeight:44,boxSizing:'border-box'}}>{tr('mcy.adr.comment')}</summary>
           <ol style={{margin:'8px 0 0',paddingLeft:18,fontSize:12,color:C.text,lineHeight:1.5,display:'grid',gap:5}}>
             <li>Sur Vinted, dans chaque compte : <b>Paramètres → Notifications</b>, laisse les e-mails activés (ventes, bordereaux, messages).</li>
-            <li>Ajoute ici <b>ton adresse personnelle</b>, celle où Vinted t’écrit.</li>
+            <li>{tr('mcy.adr.etape2a')}<b>{tr('mcy.adr.etape2b')}</b>{tr('mcy.adr.etape2c')}</li>
             <li>Dans Gmail : <b>Paramètres → Voir tous les paramètres → Transfert et POP/IMAP → Ajouter une adresse de transfert</b>, puis <b>{ADRESSE_COLLECTRICE}</b>. Outlook, iCloud : une règle de transfert.</li>
             <li>Google peut demander une validation : sans elle, rien ne part.</li>
             <li>Transfère seulement <b>Vinted et tes transporteurs</b>, pièces jointes comprises.</li>

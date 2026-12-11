@@ -43,7 +43,6 @@
   .vrm-app-shell .vrm-main .vrm-day-task {
     background: var(--ep-teinte) !important; border-left-width: 0 !important; border-radius: 12px !important;
   }
-  .vrm-app-shell .vrm-main .vrm-day-task .vrm-day-task-ic,
   .vrm-app-shell .vrm-main .vrm-day-task > span:first-child { background: transparent !important; border: 0 !important; }
   /* Les quatre compteurs : des chiffres, pas des cases. */
   .vrm-app-shell .vrm-main .vrm-day-bar > button {

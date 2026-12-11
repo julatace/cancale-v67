@@ -9,7 +9,7 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
-import { tr, localeCourante } from '../../i18n/index.js';
+import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
 import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
@@ -37,7 +37,9 @@ import { demanderOuEst } from '../../ouEstLaPaire.js';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
-import { DonneesDu } from '../../DonneesDu.jsx';
+import { DonneesDu, useIncidentsFraicheur } from '../../DonneesDu.jsx';
+import { dateDonneesDu } from '../../fraicheurIncidents.js';
+import { jourParis } from '../../dateParis.js';
 import { BoutonBlanc, Lab, useGlisseAction, titreTaille, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
@@ -121,6 +123,27 @@ export function NoteAConfirmer({ rangs }) {
     attrs={{ 'data-vn-note-a-confirmer': String(x.n), 'data-vn-note-comptes': x.comptes.join('|') }}
     pied={x.heures == null && !x.geste ? null : <Bouton variante="plein" onClick={() => { try { window.open('https://www.vinted.fr/my_orders/sold', '_blank', 'noopener'); } catch (_) {} }}>{tr('v3.alerte.ouvrirVentes')}</Bouton>}>
     <p data-vn-note-texte="">{x.texte}</p>{x.geste ? <p>{x.geste}</p> : null}</AlerteFeuille>;
+}
+
+// (10 déc., chargement-rapide — coordination, d'après la vidéo de Julien) LA LIGNE D'ÉTAT DE VENTES, EN TÊTE, À HAUTEUR RÉSERVÉE.
+// « données du 23 nov. » était une note grise SOUS la liste (sa place dépendait de la longueur de la liste) : sur son téléphone, des
+// comptes n'avaient plus leurs ventes relues depuis 17 jours (lu en base, `vrm_fraicheur`). La ligne dit maintenant, en tête, la chose
+// la plus urgente — ventes pas relues (avec le geste : ouvrir ses ventes sur Vinted), sinon les ventes à confirmer — dans une place de
+// 44 px réservée dès la 1re image (vide tant que rien n'est à dire) : rien ne pousse la liste.
+function LigneEtatVentes({ rangs }) {
+  const l = useIncidentsFraicheur();
+  const depuis = dateDonneesDu(l, ['ventes', 'commandes']);
+  const inc = Array.isArray(l) ? l.find((i) => i && Array.isArray(i.flux) && i.flux.some((f) => f === 'ventes' || f === 'commandes')) : null;
+  const nComptes = inc && Number(inc.comptes) > 1 ? Number(inc.comptes) : 0;
+  let contenu = null;
+  if (depuis != null) {
+    const jour = dateLangue(depuis, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+    contenu = <AlerteFeuille texte={nComptes ? tr('vn.perime.n', { n: nComptes, date: jour }) : tr('vn.perime', { date: jour })} titre={tr('vn.perime.titre')}
+      attrs={{ 'data-vn-perime': jourParis(depuis), 'data-vn-perime-comptes': nComptes || undefined }}
+      pied={<Bouton variante="plein" onClick={() => { try { window.open('https://www.vinted.fr/my_orders/sold', '_blank', 'noopener'); } catch (_) {} }}>{tr('v3.alerte.ouvrirVentes')}</Bouton>}>
+      <p>{tr('vn.perime.pourquoi')}</p></AlerteFeuille>;
+  } else if (Array.isArray(rangs) && rangs.length && noteAConfirmer(rangs)) contenu = <NoteAConfirmer rangs={rangs}/>;
+  return <div className="n-vn-ligne-etat" data-vn-ligne-etat={contenu ? 'pleine' : 'vide'}>{contenu}</div>;
 }
 
 // (2 déc.) Le pied d'une rangée : « Relier un achat » ou « ✓ Relié », puis le champ ouvert au balayage ; rien ⇒ aucun pied.
@@ -791,6 +814,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               attrs={{ 'data-vn-plein': E.lu ? String(P.n || 0) : undefined, 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': E.lu ? P.nVentes : undefined, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours,
                 'aria-busy': P.occupe ? 'true' : undefined, title: P.raison ? tr('vn.plein.' + P.raison) : undefined }}>{libImprimer}</BoutonBlanc>
           </div> : null}
+          {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
           {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString() : '—' })}</Lab></div> : null}
           {surEnvoyer ? <>
@@ -830,9 +854,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                   {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
                 </ListeGroupee>}
           </> : null}
-          {/* sous la liste (jamais au-dessus) : la note « à confirmer » et « données du … » */}
-          {surEnvoyer && E.rangs.length ? <NoteAConfirmer rangs={rangs}/> : null}
-          <DonneesDu flux={['ventes', 'commandes']}/>
+          {/* (10 déc.) la note « à confirmer » et « données du … » sont dans la ligne d'état EN TÊTE (`LigneEtatVentes`), à place réservée */}
           {accesVu ? <Feuille ouverte={feuilleAvant} onFermer={() => setFeuilleAvant(false)} titre={tr('vn.acces.titre')} detente="pleine" attrs={{ 'data-vn-acces-feuille': '' }}>
             <div className="n-vn-acces-corps" data-vn-acces-corps="">{avantA}</div>
           </Feuille> : null}
