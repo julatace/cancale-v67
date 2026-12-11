@@ -55,7 +55,7 @@ export const NOUVEAUTES = Object.freeze([
   // (11 déc., extension-autonome, ext. 5.613) configuration distante signée ; une lecture en panne répétée est dite une fois.
   { id: 'extension-autonome-11dec', date: '2026-12-11', titre: 'Extension : elle suit Vinted seule', phrase: 'Une adresse changée par Vinted est dite et notée.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (11 déc., urgence-ventes) statuts Vinted lus en toute langue ; une liste des ventes ancienne est dite, jamais montrée à jour.
-  { id: 'urgence-ventes-11dec', date: '2026-12-11', titre: 'Ventes : une liste ancienne est dite', phrase: '« Ventes de ce compte lues le … · ouvre Mes ventes ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'urgence-ventes-11dec', date: '2026-12-11', titre: 'Ventes : une liste ancienne est dite', phrase: '« Ventes de ce compte lues le … · ouvre Mes ventes ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs

@@ -13,10 +13,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Erweiterung: folgt Vinted von selbst', 'Eine von Vinted geänderte Adresse wird gemeldet und notiert.'],
   },
   'urgence-ventes-11dec': {
-    en: ['Sales: an old list is flagged', '“Sales of this account read on … · open My sales”.'],
-    es: ['Ventas: se avisa de una lista antigua', '«Ventas de esta cuenta leídas el … · abre Mis ventas».'],
-    it: ['Vendite: un elenco vecchio viene segnalato', '«Vendite di questo account lette il … · apri Le mie vendite».'],
-    de: ['Verkäufe: eine alte Liste wird gemeldet', '„Verkäufe dieses Kontos gelesen am … · öffne Meine Verkäufe“.'],
+    en: ['Sales: an old list is now flagged', '“Sales of this account read on … · open My sales”.'],
+    es: ['Ventas: una lista antigua ahora se indica', '«Ventas de esta cuenta leídas el … · abre Mis ventas».'],
+    it: ['Vendite: un elenco vecchio ora è segnalato', '«Vendite di questo account lette il … · apri Le mie vendite».'],
+    de: ['Verkäufe: eine alte Liste wird jetzt gemeldet', '„Verkäufe dieses Kontos gelesen am … · öffne Meine Verkäufe“.'],
   },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],
