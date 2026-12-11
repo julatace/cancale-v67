@@ -122,7 +122,9 @@ async function finitionsAchats(pg, T) {
     const tete = [...document.querySelectorAll('[data-n-tete]')].find((x) => x.getClientRects().length && x.getBoundingClientRect().height > 0);
     const fsc = document.querySelector('.n-fsc-colle'); const tt = document.querySelector('.n-tt-colle');
     const R = (e) => (e && e.getClientRects().length ? e.getBoundingClientRect() : null);
-    const th = R(tete), fr = R(fsc), tr2 = R(tt);
+    const th = R(tete), fr = R(fsc);
+    // l'en-tête de la liste : le haut de son CONTENU visible (à l'ordinateur, sa boîte garde une marge transparente sous la rangée des sites)
+    let tr2 = null; if (tt && tt.getClientRects().length) { const b = tt.getBoundingClientRect(); let haut = Infinity; for (const e of tt.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.height > 0 && r.width > 0 && ((e.textContent || '').trim() || e.tagName === 'svg' || e.tagName === 'INPUT')) haut = Math.min(haut, r.top); } tr2 = { top: haut === Infinity ? b.top : haut, bottom: b.bottom }; }
     out.colle = { tete: th && Math.round(th.bottom), fsc: fr && [Math.round(fr.top), Math.round(fr.bottom)], tt: tr2 && [Math.round(tr2.top), Math.round(tr2.bottom)] };
     out.sousTete = !!(th && fr && fr.top < th.bottom - 1 && fr.bottom > th.bottom);
     out.ttDessous = !!(fr && tr2 && tr2.top < fr.bottom - 2 && tr2.bottom > fr.bottom + 2);
