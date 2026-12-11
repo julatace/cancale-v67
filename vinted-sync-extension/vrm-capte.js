@@ -332,11 +332,15 @@
     });
   } catch (_) {}
   // ══ 5.599 (`retourrassurant`, 11 déc. — Julien : « quand une action ne réussit pas […] un pop-up qui rassure »,
-  //    « quand une action réussit, on reçoit le pop-up ou une info », « mets le petit robot ») — LE RETOUR D'UNE ACTION ════
-  //  La même carte noire que les bandeaux (du haut, ressort), avec le robot à la place du sigle :
-  //   · RÉUSSI : une ligne (« Prix passé à 49 € »), 3 s, elle s'efface seule (UNE par série, jamais une par message) ;
-  //   · ÉCHEC : 3 lignes — ce qui n'a pas marché · l'état RÉEL d'après (prouvé par le fond, jamais un texte fixe) · UN plein
-  //     (« Réessayer », « Reprendre », « Ouvrir Vinted ») + « Fermer ». Elle reste jusqu'à son toucher (un échec = un pop-up).
+  //    « quand une action réussit, on reçoit le pop-up ou une info », « mets le petit robot », puis, en voyant la feuille :
+  //    « Tu peux juste faire le robot qui parle ») — LE RETOUR D'UNE ACTION, DIT PAR LE ROBOT ════════════════════════════
+  //  Le robot (le MÊME dessin, `bot`), dans son coin, et UNE bulle de parole compacte à côté de lui ; aucun voile, rien de
+  //  couvert ni d'éteint sur le site (hôte `pointer-events: none` : seuls la bulle et ses boutons se touchent) :
+  //   · RÉUSSI : `role="status"`, il sourit (« Prix passé à 49 € »), la bulle part seule après 4 s (tenue sous la souris) ;
+  //   · ÉCHEC / PAS SU : `role="alert"`, ce qui n'a pas marché · l'état RÉEL d'après (prouvé par le fond, jamais un texte
+  //     fixe) · le geste court (« Réessayer », « Reprendre », « Ouvrir Vinted ») + une croix (44 px) ; elle RESTE ;
+  //   · plusieurs retours ⇒ UNE bulle qui dit le compte (« 3 retours ») et se déplie, jamais une pile ;
+  //   · Échap la ferme ; `prefers-reduced-motion` ⇒ des fondus.
   //  Source : `vrmRetours` (le fond, <retour-action-regle>) ; un retour AUTOMATIQUE (`auto`, une règle) n'est jamais dit ici ;
   //  un retour est dit UNE fois (`retourVu`) dans l'onglet visible, seulement s'il a moins de 2 min.
   const hoteR = document.createElement('vrm-retour');
@@ -344,21 +348,29 @@
   const ombreR = hoteR.attachShadow({ mode: 'closed' });
   ombreR.innerHTML = `<style>
     :host{all:initial}
+    [hidden]{display:none!important}
     *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-    .pile{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(400px,calc(100vw - 24px));pointer-events:none}
-    .carte{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:22px;background:rgba(11,11,13,.96);color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.32);touch-action:pan-y}
-    .carte[data-retour="ok"]{align-items:center}
-    .tete{flex:none;width:34px;height:34px;display:block;overflow:visible}
-    [data-humeur]{flex:none;width:34px;height:34px;display:block}
-    .txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-    .txt b{display:block;font-size:14px;line-height:1.35;font-weight:600}
-    .txt small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
-    .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-    button{min-height:44px;padding:0 16px;border:0;border-radius:22px;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none;max-width:calc(100vw - 32px)}
+    .tete{flex:none;width:48px;height:48px;display:block;overflow:visible;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+    .bulle{pointer-events:auto;position:relative;width:min(340px,calc(100vw - 90px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:4px 4px 12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);transition:opacity 200ms ease,transform 200ms ease}
+    .coin[data-part] .bulle{opacity:0;transform:translateY(8px)}
+    .haut{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
+    .coin[data-n="1"] .ligne[data-principale]{margin-top:-30px;padding-right:48px}
+    .coin:not([data-n="1"]) .haut{margin-bottom:4px}
+    .ligne{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-right:10px}
+    .ligne+.ligne{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+    .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
+    .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
+    button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     button:active{transform:scale(.97)}
     button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
-    .plein{background:#F5F5F7;color:#000}
-    .doux{background:#202024;color:#F5F5F7}
+    .geste{position:relative;min-height:36px;margin-top:8px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600}
+    .geste::before{content:"";position:absolute;inset:-4px -2px}
+    .croix{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#F5F5F7}
+    .croix::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#202024}
+    .croix svg{position:relative;display:block;width:16px;height:16px}
+    .compte{display:flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;color:#C9C9CF;font-size:12px;font-weight:600}
+    .compte svg{width:12px;height:12px;display:block}
     .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms cubic-bezier(0.32,0.72,0,1),opacity 160ms ease}
     .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
     @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
@@ -366,17 +378,24 @@
     [data-humeur="content"] .yeux{opacity:0}[data-humeur="content"] .joie{opacity:1}
     [data-humeur="souci"] .yeux{transform:scaleY(.45)}[data-humeur="souci"] .oeil{animation:none}
     [data-humeur="doute"] .yeux{opacity:.38}[data-humeur="doute"] .oeil{animation:none}
-    @media (prefers-reduced-motion: reduce){.oeil{animation:none}.yeux,.joie{transition:none}}
-    @media (prefers-reduced-motion: reduce){button{transition:none}}
-  </style><div class="pile" data-retours></div>`;
-  const pileR = ombreR.querySelector('[data-retours]');
+    @media (prefers-reduced-motion: reduce){.oeil{animation:none}.yeux,.joie,button,.bulle{transition:none}button:active{transform:none}.coin[data-part] .bulle{transform:none}}
+  </style><div class="coin" data-retours hidden></div>`;
+  const coinR = ombreR.querySelector('[data-retours]');
   const poserR = () => { if (!hoteR.isConnected || hoteR.nextSibling) (document.documentElement || document.body).appendChild(hoteR); };
   const UI = () => window.VRM_UI || null;
   const RETOURS_DITS = new Set();
-  function partirR(b) {
-    if (!b || !b.isConnected) return;
-    const a = !reduit() && b.animate ? b.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-130%)', opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' }) : null;
-    if (a) a.finished.then(() => b.remove(), () => b.remove()); else b.remove();
+  let ITEMS = [], ouvertR = false, tenuR = false, minuteR = null;
+  const CROIX = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // Le robot du coin se tait pendant qu'il parle d'un retour (un seul robot à l'écran).
+  const robotDuCoin = (montre) => { try { coin.hidden = !montre; } catch (_) {} };   // [hidden] : display none (sa bulle aussi)
+  function finirR(ids) {
+    const l = ids || ITEMS.map((y) => y.x.id);
+    ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));
+    if (ITEMS.length) { rendreR(); return; }
+    clearInterval(minuteR); minuteR = null;
+    const fin = () => { coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
+    if (reduit()) { fin(); return; }
+    coinR.setAttribute('data-part', ''); setTimeout(fin, 220);
   }
   function ouvrirSite(x) {
     const site = (x.vars && x.vars.site) || 'vinted';
@@ -384,49 +403,64 @@
       : /^\d{1,20}$/.test(String(x.uid || '')) ? 'https://' + (/(^|\.)vinted\.[a-z.]+$/i.test(location.hostname) ? location.hostname : 'www.vinted.fr') + '/member/' + x.uid : 'https://www.vinted.fr/';
     try { if (new URL(u).hostname === location.hostname) location.href = u; else window.open(u, '_blank', 'noopener'); } catch (_) {}
   }
+  function ligneR({ x, m }, principale) {
+    const l = document.createElement('div'); l.className = 'ligne';
+    l.setAttribute('data-retour', m.issue); if (m.etat) l.setAttribute('data-retour-etat', m.etat);
+    l.setAttribute('data-retour-action', x.action); l.setAttribute('data-retour-phrase', x.phrase);
+    if (principale) l.setAttribute('data-principale', '');
+    const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); l.appendChild(l1);
+    if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); l.appendChild(l2); }
+    if (m.issue === 'echec' && m.geste) {
+      const g = document.createElement('button'); g.type = 'button'; g.className = 'geste'; g.textContent = m.geste; g.setAttribute('data-retour-geste', m.cleGeste);
+      g.addEventListener('click', () => {
+        g.disabled = true;
+        if (m.cleGeste === 'ouvrir') { envoyer('retourVu', { id: x.id }); ouvrirSite(x); finirR([x.id]); return; }
+        if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} finirR([x.id]); return; }
+        envoyer('retourGeste', { id: x.id, geste: m.cleGeste }).then(() => finirR([x.id]));
+      });
+      l.appendChild(g);
+    }
+    return l;
+  }
+  function rendreR() {
+    const echec = ITEMS.some((y) => y.m.issue === 'echec');
+    const n = ITEMS.length, p = ITEMS[0];
+    coinR.textContent = ''; coinR.hidden = false; coinR.removeAttribute('data-part');
+    coinR.setAttribute('data-n', String(n)); coinR.setAttribute('data-retour-issue', echec ? 'echec' : 'ok');
+    const tete = document.createElement('span'); tete.className = 'tete'; tete.setAttribute('data-humeur', p.m.humeur); tete.setAttribute('aria-hidden', 'true'); tete.innerHTML = bot.innerHTML;
+    const b = document.createElement('div'); b.className = 'bulle'; b.setAttribute('data-retour-bulle', '');
+    b.setAttribute('role', echec ? 'alert' : 'status'); b.setAttribute('aria-live', echec ? 'assertive' : 'polite');
+    const haut = document.createElement('div'); haut.className = 'haut';
+    if (n > 1) {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'compte'; c.setAttribute('data-retour-compte', ''); c.setAttribute('aria-expanded', ouvertR ? 'true' : 'false');
+      const ui = UI(); c.textContent = ui && ui.T ? ui.T('rt_n_retours', { n }) : n + '';
+      c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${ouvertR ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+      c.addEventListener('click', () => { ouvertR = !ouvertR; rendreR(); try { coinR.querySelector('[data-retour-compte]').focus({ preventScroll: true }); } catch (_) {} });
+      haut.appendChild(c);
+    } else haut.appendChild(document.createElement('span'));
+    const f = document.createElement('button'); f.type = 'button'; f.className = 'croix'; f.innerHTML = CROIX; f.setAttribute('data-retour-fermer', '');
+    f.setAttribute('aria-label', p.m.fermer); f.title = p.m.fermer; f.addEventListener('click', () => finirR());
+    haut.appendChild(f); b.appendChild(haut);
+    b.appendChild(ligneR(p, true));
+    if (n > 1 && ouvertR) for (const y of ITEMS.slice(1)) b.appendChild(ligneR(y, false));
+    b.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); finirR(); } });
+    b.addEventListener('pointerenter', () => { tenuR = true; }); b.addEventListener('pointerleave', () => { tenuR = false; });
+    coinR.append(tete, b);
+    robotDuCoin(false);
+    clearInterval(minuteR); minuteR = null;
+    if (!echec) { const fin = Date.now() + 4000; minuteR = setInterval(() => { if (Date.now() > fin && !tenuR) finirR(); }, 200); }
+  }
   function carteRetour(x) {
     const ui = UI(); if (!ui || typeof ui.retour !== 'function') return null;
-    const m = ui.retour(x); if (!m) return null;
+    const m = ui.retour(x); if (!m || (m.issue !== 'echec' && m.issue !== 'ok')) return null;
     poserR();
-    while (pileR.children.length >= 3) pileR.firstElementChild.remove();
-    const b = document.createElement('div'); b.className = 'carte';
-    b.setAttribute('data-retour', m.issue); if (m.etat) b.setAttribute('data-retour-etat', m.etat);
-    b.setAttribute('data-retour-action', x.action); b.setAttribute('data-retour-phrase', x.phrase);
-    b.setAttribute('role', m.issue === 'echec' ? 'alertdialog' : 'status'); b.setAttribute('aria-live', m.issue === 'echec' ? 'assertive' : 'polite');
-    const tete = document.createElement('span'); tete.setAttribute('data-humeur', m.humeur); tete.setAttribute('aria-hidden', 'true'); tete.innerHTML = bot.innerHTML;
-    const txt = document.createElement('span'); txt.className = 'txt';
-    const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); txt.appendChild(l1);
-    if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); txt.appendChild(l2); }
-    if (m.issue === 'echec') {
-      b.setAttribute('aria-label', m.quoi);
-      const acts = document.createElement('span'); acts.className = 'acts';
-      if (m.geste) {
-        const g = document.createElement('button'); g.type = 'button'; g.className = 'plein'; g.textContent = m.geste; g.setAttribute('data-retour-geste', m.cleGeste);
-        g.addEventListener('click', () => {
-          g.disabled = true;
-          if (m.cleGeste === 'ouvrir') { envoyer('retourVu', { id: x.id }); ouvrirSite(x); partirR(b); return; }
-          if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} partirR(b); return; }
-          envoyer('retourGeste', { id: x.id, geste: m.cleGeste }).then(() => partirR(b));
-        });
-        acts.appendChild(g);
-      }
-      const f = document.createElement('button'); f.type = 'button'; f.className = m.geste ? 'doux' : 'plein'; f.textContent = m.fermer; f.setAttribute('data-retour-fermer', '');
-      f.addEventListener('click', () => partirR(b));
-      acts.appendChild(f); txt.appendChild(acts);
-    }
-    b.append(tete, txt);
-    pileR.appendChild(b);
-    if (!reduit() && b.animate) b.animate([{ transform: 'translateY(-130%)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-    // Glisser vers le haut ⇒ il part (comme les bandeaux).
-    let y0 = null;
-    b.addEventListener('pointerdown', (e) => { if (e.target && e.target.closest && e.target.closest('button')) return; y0 = e.clientY; });
-    b.addEventListener('pointerup', (e) => { if (y0 != null && e.clientY - y0 < -24) partirR(b); y0 = null; });
-    if (m.issue !== 'echec') {
-      let tenu = false; b.addEventListener('pointerenter', () => { tenu = true; }); b.addEventListener('pointerleave', () => { tenu = false; });
-      const fin = Date.now() + 3200;
-      const t2 = setInterval(() => { if (!b.isConnected) { clearInterval(t2); return; } if (Date.now() > fin && !tenu) { clearInterval(t2); partirR(b); } }, 200);
-    } else { try { (b.querySelector('[data-retour-geste]') || b.querySelector('[data-retour-fermer]')).focus({ preventScroll: true }); } catch (_) {} }
-    return b;
+    ITEMS = ITEMS.filter((y) => y.x.id !== x.id); ITEMS.push({ x, m });
+    // l'échec d'abord (il attend un geste), le plus récent d'abord dans chaque groupe
+    ITEMS.sort((a, b) => (a.m.issue === 'echec' ? 0 : 1) - (b.m.issue === 'echec' ? 0 : 1) || Number(b.x.at || 0) - Number(a.x.at || 0));
+    const neuf = coinR.hidden;
+    rendreR();
+    if (neuf && !reduit()) { const b = coinR.querySelector('.bulle'); if (b && b.animate) b.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
+    return coinR;
   }
   function lireRetoursPage(liste) {
     if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;

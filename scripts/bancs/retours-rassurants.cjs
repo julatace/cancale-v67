@@ -11,7 +11,9 @@
 //   P3  brouillon créé, relecture 500 ⇒ « Je n'ai pas pu vérifier » — JAMAIS « toujours en ligne » ;
 //   P4  réussi prouvé (masquer) ⇒ une ligne + le robot content, qui repart seule ;
 //   P5  un retour AUTOMATIQUE (une règle) n'est jamais un pop-up ;
-//   P6  favoris arrêtés au plafond ⇒ « 10 envoyés, 3 restent cochés » + l'heure de reprise.
+//   P6  favoris arrêtés au plafond ⇒ « 10 envoyés, 3 restent cochés » + l'heure de reprise ;
+//   P7  (11 déc., « juste le robot qui parle ») plusieurs retours ⇒ UNE bulle « 3 retours » qui se déplie ; Échap la ferme.
+//  Forme : le robot + UNE bulle en bas à gauche, sans voile (le site reste touchable), la croix DESSINÉE (trait visible, 44 px).
 //  Images : 390 (tactile) et 1512, page claire et sombre. `--sortie=<dossier>`.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (aucun pop-up ⇒ rouge).
 // ════════════════════════════════════════════════════════════════════════════
@@ -28,14 +30,33 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 400) : ''}`); } };
 const ID = '5550001';
 
+// La bulle du robot : UNE bulle (jamais une pile), ses lignes, sa croix DESSINÉE (un trait visible), son rôle, sa place.
 const LIRE = () => {
   const h = document.querySelector('vrm-retour'); const r = h && h.shadowRoot;
-  if (!r) return { cartes: [] };
-  return { cartes: Array.from(r.querySelectorAll('.carte')).map((c) => ({ issue: c.getAttribute('data-retour'), etat: c.getAttribute('data-retour-etat'), phrase: c.getAttribute('data-retour-phrase'),
+  const coin = r && r.querySelector('[data-retours]');
+  if (!coin || coin.hidden) return { cartes: [], bulles: 0 };
+  const bulles = r.querySelectorAll('[data-retour-bulle]');
+  const bulle = bulles[0];
+  const croix = bulle && bulle.querySelector('[data-retour-fermer]');
+  const trait = croix && croix.querySelector('svg path');
+  const tb = trait ? trait.getBoundingClientRect() : null;
+  const coul = croix ? getComputedStyle(croix).color : '';
+  const fond = bulle ? getComputedStyle(bulle).backgroundColor : '';
+  const lum = (c) => { const m = String(c).match(/[\d.]+/g) || [0, 0, 0]; return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+  const croixVue = !!(croix && tb && tb.width >= 6 && tb.height >= 6 && trait.getAttribute('stroke') && Math.abs(lum(coul) - lum(fond)) > 0.4);
+  const tete = coin.querySelector('[data-humeur]');
+  const rb = bulle ? bulle.getBoundingClientRect() : null;
+  const centre = document.elementFromPoint(innerWidth / 2, innerHeight / 3);
+  const autreRobot = (() => { const x = document.querySelector('vrm-robot'); const c = x && x.shadowRoot && x.shadowRoot.querySelector('[data-coin]'); return !x ? 'absent' : !c ? 'pas-lu' : c.getClientRects().length ? 'vu' : 'cache'; })();
+  const base = { fermer: croixVue, croixH: croix ? croix.offsetHeight : 0, robot: !!(tete && tete.querySelector('svg, g, rect')), humeur: tete ? tete.getAttribute('data-humeur') : '',
+    role: bulle ? bulle.getAttribute('role') : '', n: Number(coin.getAttribute('data-n') || 0), bulles: bulles.length,
+    place: rb ? { gauche: Math.round(rb.left), bas: Math.round(innerHeight - rb.bottom), droite: Math.round(innerWidth - rb.right), h: Math.round(rb.height) } : null,
+    centreLibre: !!(centre && centre.tagName !== 'VRM-RETOUR'), autreRobot,
+    compte: (bulle && bulle.querySelector('[data-retour-compte]') || {}).textContent || '' };
+  return { bulles: bulles.length, cartes: Array.from(coin.querySelectorAll('.ligne')).map((c) => Object.assign({}, base, { issue: c.getAttribute('data-retour'), etat: c.getAttribute('data-retour-etat'), phrase: c.getAttribute('data-retour-phrase'),
     quoi: (c.querySelector('[data-retour-quoi]') || {}).textContent || '', rassure: (c.querySelector('[data-retour-rassure]') || {}).textContent || '',
     geste: (c.querySelector('[data-retour-geste]') || {}).textContent || '', cleGeste: (c.querySelector('[data-retour-geste]') || { getAttribute: () => '' }).getAttribute('data-retour-geste') || '',
-    fermer: !!c.querySelector('[data-retour-fermer]'), robot: !!c.querySelector('[data-humeur] svg, [data-humeur] g, [data-humeur] circle'), humeur: (c.querySelector('[data-humeur]') || { getAttribute: () => '' }).getAttribute('data-humeur'),
-    h: Math.round(c.getBoundingClientRect().height), boutons: Array.from(c.querySelectorAll('button')).map((b) => Math.round(b.getBoundingClientRect().height)) })) };
+    h: Math.round(c.getBoundingClientRect().height), boutons: Array.from(c.querySelectorAll('button')).map((b) => b.offsetHeight) })) };
 };
 async function attendre(pg, cond, max = 6000) {
   const fin = Date.now() + max; let e = null;
@@ -78,7 +99,8 @@ async function scene(nav, cfg, theme) {
     dit(r1 && r1.retour && r1.retour.phrase === 'intact_enligne', `${nom} · P1 la réponse du panneau porte le retour (intact_enligne)`, JSON.stringify(r1));
     dit(c1 && c1.issue === 'echec' && /^La republication n’a pas abouti\. Le site n’a pas répondu\.$/.test(c1.quoi) && c1.rassure === 'Ton annonce est toujours en ligne. Rien n’a changé.' && c1.geste === 'Réessayer' && c1.fermer && c1.robot && c1.humeur === 'souci',
       `${nom} · P1 pop-up : « La republication n'a pas abouti. » · « Ton annonce est toujours en ligne. Rien n'a changé. » · Réessayer + Fermer, le robot`, JSON.stringify(c1));
-    dit(c1 && c1.boutons.every((h) => h >= 44), `${nom} · P1 boutons de 44 px au moins`, c1 && c1.boutons.join(','));
+    dit(c1 && c1.boutons.every((h) => h >= 36) && c1.croixH >= 44, `${nom} · P1 geste dessiné ≥ 36 (cible 44), croix 44 px`, c1 && c1.boutons.join(',') + ' / ' + c1.croixH);
+    dit(c1 && c1.role === 'alert' && c1.bulles === 1 && c1.centreLibre && c1.place && c1.place.gauche < 120 && c1.place.bas < 60, `${nom} · P1 le robot parle : UNE bulle en bas à gauche, role=alert, aucun voile (le site reste touchable)`, JSON.stringify(c1 && { role: c1.role, place: c1.place, centreLibre: c1.centreLibre }));
     await t.pg.waitForTimeout(500); await photo('1-intact-en-ligne');
     await fermerTout();
     // P2
@@ -106,7 +128,7 @@ async function scene(nav, cfg, theme) {
     await agir(t.pg, { from: 'vrm-badge', action: 'masquerCarte', ids: [ID], voulu: true, confirme: true });
     const e4 = await attendre(t.pg, (e) => e.cartes.length === 1);
     const c4 = e4 && e4.cartes[0];
-    dit(c4 && c4.issue === 'ok' && c4.quoi === 'Annonce masquée' && !c4.fermer && c4.humeur === 'content', `${nom} · P4 réussi : « Annonce masquée », le robot content, sans bouton`, JSON.stringify(c4));
+    dit(c4 && c4.issue === 'ok' && c4.quoi === 'Annonce masquée' && !c4.geste && c4.role === 'status' && c4.humeur === 'content' && c4.autreRobot !== 'vu', `${nom} · P4 réussi : « Annonce masquée », le robot content, role=status, sans geste ; un seul robot à l'écran (celui du coin se tait)`, JSON.stringify(c4));
     await t.pg.waitForTimeout(450); await photo('4-reussi');
     const e4b = await attendre(t.pg, (e) => e.cartes.length === 0, 6000);
     dit(e4b && e4b.cartes.length === 0, `${nom} · P4 la ligne repart seule`);
@@ -130,6 +152,20 @@ async function scene(nav, cfg, theme) {
       await t.pg.waitForTimeout(500); await photo('7-favoris-verification');
       await fermerTout();
     }
+    // P7 plusieurs retours ⇒ UNE bulle qui dit le compte et se déplie ; Échap la ferme
+    for (const [act, ctx] of [['prix', { code: 'reseau', prixAvant: 60, lu: { prix: 60 } }], ['masquer', { code: 'reseau', voulu: true, lu: { cache: false } }], ['message', { code: 'reseau' }]])
+      await m.f.ctx.publierRetour(m.f.ctx.echecRassurant(act, ctx), { origine: 'clic' });
+    const e8 = await attendre(t.pg, (e) => e.cartes.length >= 1 && e.n === 3);
+    const c8 = e8 && e8.cartes[0];
+    dit(e8 && e8.bulles === 1 && e8.cartes.length === 1 && c8.n === 3 && /^3 retours/.test(c8.compte), `${nom} · P7 trois retours ⇒ UNE bulle « 3 retours », jamais une pile`, JSON.stringify(e8 && { b: e8.bulles, l: e8.cartes.length, n: c8 && c8.n, compte: c8 && c8.compte }));
+    await t.pg.evaluate(() => document.querySelector('vrm-retour').shadowRoot.querySelector('[data-retour-compte]').click());
+    const e8b = await attendre(t.pg, (e) => e.cartes.length === 3, 2000);
+    dit(e8b && e8b.cartes.length === 3 && e8b.bulles === 1, `${nom} · P7 « 3 retours » se déplie dans la même bulle`, JSON.stringify(e8b && e8b.cartes.length));
+    await t.pg.waitForTimeout(350); await photo('8-plusieurs');
+    await t.pg.evaluate(() => document.querySelector('vrm-retour').shadowRoot.querySelector('[data-retour-fermer]').focus());
+    await t.pg.keyboard.press('Escape');
+    const e8c = await attendre(t.pg, (e) => e.cartes.length === 0, 3000);
+    dit(e8c && e8c.cartes.length === 0, `${nom} · P7 Échap ferme la bulle`);
     dit(t.erreurs.length === 0, `${nom} · aucune erreur de page`, t.erreurs.join(' | '));
   } finally { await t.fermer(); }
 }

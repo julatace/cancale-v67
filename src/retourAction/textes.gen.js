@@ -64,6 +64,7 @@ export const MOTS_RETOUR = {"rt_a_afficher":{"fr":"L’annonce n’a pas été r
   "rt_intact_rien":{"fr":"Rien n’est parti. Rien n’a changé.","en":"Nothing was sent. Nothing changed.","es":"No se envió nada. No ha cambiado nada.","it":"Non è partito nulla. Non è cambiato nulla.","de":"Nichts wurde gesendet. Nichts hat sich geändert."},
   "rt_intact_vente":{"fr":"Ta vente n’a pas bougé.","en":"Your sale hasn’t changed.","es":"Tu venta no ha cambiado.","it":"La tua vendita non è cambiata.","de":"Dein Verkauf ist unverändert."},
   "rt_intact_visible":{"fr":"Ton annonce est toujours visible.","en":"Your listing is still visible.","es":"Tu anuncio sigue visible.","it":"Il tuo annuncio è ancora visibile.","de":"Deine Anzeige ist weiter sichtbar."},
+  "rt_n_retours":{"fr":"{n} retours","en":"{n} updates","es":"{n} avisos","it":"{n} avvisi","de":"{n} Meldungen"},
   "rt_ok_afficher":{"fr":"Annonce remise en vente","en":"Listing back on sale","es":"Anuncio de nuevo a la venta","it":"Annuncio di nuovo in vendita","de":"Anzeige wieder im Verkauf"},
   "rt_ok_bordereau":{"fr":"Bordereau prêt","en":"Label ready","es":"Etiqueta lista","it":"Etichetta pronta","de":"Etikett bereit"},
   "rt_ok_favoris":{"fr":"{n} messages envoyés","en":"{n} messages sent","es":"{n} mensajes enviados","it":"{n} messaggi inviati","de":"{n} Nachrichten gesendet"},

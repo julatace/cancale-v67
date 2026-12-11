@@ -2,13 +2,18 @@
 // Julien : « quand j'appuie depuis VRM pour republier quelque chose, je veux que quand une action réussit, on reçoit le pop-up
 // ou une info […] et même quand ça réussit pas, dire où ça en est », avec le petit robot de l'extension.
 // Chargé à la demande (rien au démarrage) quand l'extension a publié un retour que l'app n'a pas encore dit (aMontrer.js).
-//   · RÉUSSI : une ligne noire en haut, le robot content, 3 s, elle s'efface (UNE par série) ;
-//   · ÉCHEC : le dialogue v4 — le robot (souci : état prouvé ; doute : pas su) · ce qui n'a pas marché · l'état RÉEL d'après
-//     (la phrase choisie PAR L'EXTENSION après sa relecture : l'app ne la choisit jamais) · UN plein + « Fermer ».
+// (11 déc., Julien en voyant la feuille : « Tu peux juste faire le robot qui parle ») — PLUS de feuille ni de voile :
+//   LE ROBOT (src/robot/Robot.jsx) et UNE bulle de parole à côté de lui, non bloquante (rien derrière n'est couvert ni éteint) :
+//   · au téléphone, au-dessus de la barre d'onglets (mesurée : jamais sur elle ni sur un bouton plein du bas) ; à l'ordinateur,
+//     en bas à droite ;
+//   · RÉUSSI (prouvé par l'extension) : `role="status"`, le robot sourit, la bulle se referme seule (tenue sous le doigt/la souris) ;
+//   · ÉCHEC / PAS SU : `role="alert"`, elle RESTE jusqu'à son geste ou la croix — ce qui n'a pas marché · l'état RÉEL d'après
+//     (la phrase choisie PAR L'EXTENSION après sa relecture : l'app ne la choisit jamais) · le geste court dans la bulle ;
+//   · plusieurs retours ⇒ UNE bulle qui dit le compte (« 3 retours ») et se déplie, jamais une pile ;
+//   · la croix est DESSINÉE ici (un trait SVG), jamais un glyphe posé par l'app (une croix vide ne se voit pas : 11 déc.).
 // Les mots : textes.gen.js, copie refabriquée de vinted-sync-extension/vrm-ui.js (les MÊMES que la page du site).
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { V4Dialogue } from '../natif/V4Dialogue.jsx';
 import { langueCourante, localeCourante } from '../i18n/index.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { MOTS_RETOUR, retourTextes } from './textes.gen.js';
@@ -42,30 +47,97 @@ function gesteRetour(r) {
   try { ouvrirPanneau({ site: site === 'ebay' ? 'vinted' : site, page, ids, action: r.geste === 'reprendre' && r.action === 'republier' ? 'republier' : '' }); } catch (_) {}
 }
 
-function Reussi({ r, onFin }) {
-  const m = motsRetour(r);
+// Où poser la bulle : au-dessus de la barre d'onglets VISIBLE du bas (mesurée), sinon le bas de l'écran.
+function basLibre() {
+  try {
+    const H = window.innerHeight || 0;
+    let haut = H;
+    for (const b of document.querySelectorAll('[data-n-onglets]')) {
+      const r = b.getBoundingClientRect();
+      if (r.height > 0 && r.width > 0 && r.top > H / 2 && r.top < haut && getComputedStyle(b).visibility !== 'hidden') haut = r.top;
+    }
+    return Math.max(0, Math.round(H - haut));
+  } catch (_) { return 0; }
+}
+
+const Croix = () => (
+  <svg className="n-retour-croix-trait" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+    <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+  </svg>
+);
+
+function Ligne({ x, onGeste, principale = false }) {
+  const { r, m } = x;
+  return (
+    <div className="n-retour-ligne" data-retour={m.issue === 'echec' ? 'echec' : 'ok'} data-retour-etat={m.etat || undefined}
+      data-retour-action={r.action} data-retour-phrase={r.phrase} data-retour-principale={principale ? '' : undefined}>
+      <b className="n-retour-quoi" data-retour-quoi="">{m.quoi}</b>
+      {m.phrase ? <span className="n-retour-phrase" data-retour-rassure="" data-retour-etat={m.etat}>{m.phrase}</span> : null}
+      {m.issue === 'echec' && m.geste
+        ? <button type="button" className="sb-touche n-retour-geste" data-retour-geste={m.cleGeste} onClick={() => onGeste(x)}>{m.geste}</button> : null}
+    </div>
+  );
+}
+
+function Bulle({ items, onFin, onGeste }) {
+  const echec = items.some((x) => x.m.issue === 'echec');
+  const [ouverte, setOuverte] = React.useState(false);
+  const [bas, setBas] = React.useState(() => basLibre());
   const [part, setPart] = React.useState(false);
-  React.useEffect(() => { const a = setTimeout(() => setPart(true), 3200); const b = setTimeout(onFin, 3500); return () => { clearTimeout(a); clearTimeout(b); }; }, [onFin]);
-  if (!m) return null;
-  return createPortal(
-    <div className="n-retour-ok" role="status" aria-live="polite" data-retour="ok" data-retour-action={r.action} data-retour-part={part ? '' : undefined} onClick={onFin}>
-      <Robot humeur="content" taille={30}/><span data-retour-quoi="">{m.quoi}</span>
-    </div>, document.body);
+  const tenu = React.useRef(false);
+  const ids = items.map((x) => x.r.id).join(',');
+  React.useLayoutEffect(() => {
+    const poser = () => setBas(basLibre());
+    poser(); const t = setTimeout(poser, 400);
+    window.addEventListener('resize', poser);
+    return () => { clearTimeout(t); window.removeEventListener('resize', poser); };
+  }, []);
+  // Réussi seul : la bulle part seule (4 s, tenue tant qu'on la touche ou la survole ; le focus clavier la tient aussi).
+  React.useEffect(() => {
+    if (echec) return undefined;
+    const fin = Date.now() + 4000;
+    const t = setInterval(() => { if (Date.now() > fin && !tenu.current) { clearInterval(t); setPart(true); setTimeout(onFin, 220); } }, 200);
+    return () => clearInterval(t);
+  }, [echec, ids, onFin]);
+  const premier = items[0];
+  const autres = items.slice(1);
+  const n = items.length;
+  const tenir = (v) => () => { tenu.current = v; };
+  return (
+    <div className="n-retour-bulle" style={{ '--n-retour-bas': bas + 'px' }} data-retour-bulle="" data-retour-n={n}
+      data-retour-part={part ? '' : undefined} data-retour-issue={echec ? 'echec' : 'ok'}
+      role={echec ? 'alert' : 'status'} aria-live={echec ? 'assertive' : 'polite'}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onFin(); } }}
+      onPointerEnter={tenir(true)} onPointerLeave={tenir(false)} onFocus={tenir(true)} onBlur={tenir(false)}>
+      <Robot humeur={premier.m.humeur} taille={40}/>
+      <div className="n-retour-parole">
+        <div className="n-retour-tete">
+          {n > 1
+            ? <button type="button" className="sb-lien n-retour-compte" aria-expanded={ouverte} data-retour-compte="" onClick={() => setOuverte((o) => !o)}>
+                {T('rt_n_retours', { n })}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d={ouverte ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </button>
+            : <span/>}
+          <button type="button" className="sb-rond n-retour-croix" aria-label={premier.m.fermer} title={premier.m.fermer} data-retour-fermer="" onClick={onFin}><Croix/></button>
+        </div>
+        <Ligne x={premier} onGeste={onGeste} principale/>
+        {n > 1 && ouverte ? autres.map((x) => <Ligne key={x.r.id} x={x} onGeste={onGeste}/>) : null}
+      </div>
+    </div>
+  );
 }
 
 export default function RetoursAction({ retours = [] }) {
   const [faits, setFaits] = React.useState(() => new Set());
-  const l = retours.filter((x) => x && !faits.has(x.id));
-  const r = l.find((x) => x.issue === 'echec') || l[0] || null;
-  const finir = React.useCallback((id) => { noterRetourVu(id); setFaits((s) => new Set([...s, id])); }, []);
-  if (!r) return null;
-  if (r.issue === 'ok') return <Reussi key={r.id} r={r} onFin={() => finir(r.id)}/>;
-  const m = motsRetour(r);
-  if (!m) return null;
-  return (
-    <V4Dialogue ouverte onFermer={() => finir(r.id)} icone={<Robot humeur={m.humeur}/>} titre={m.quoi} texte={m.phrase}
-      attrs={{ 'data-retour': 'echec', 'data-retour-etat': m.etat, 'data-retour-action': r.action, 'data-retour-phrase': r.phrase }}
-      principal={m.geste ? { libelle: m.geste, onClick: () => { gesteRetour(r); finir(r.id); }, attrs: { 'data-retour-geste': m.cleGeste } } : { libelle: m.fermer, onClick: () => finir(r.id), attrs: { 'data-retour-fermer': '' } }}
-      secondaire={m.geste ? { libelle: m.fermer, onClick: () => finir(r.id) } : null}/>
-  );
+  const items = retours.filter((x) => x && !faits.has(x.id)).map((r) => ({ r, m: motsRetour(r) })).filter((x) => x.m && (x.m.issue === 'echec' || x.m.issue === 'ok'))
+    // l'échec d'abord (il attend un geste), le plus récent d'abord dans chaque groupe
+    .sort((a, b) => (a.m.issue === 'echec' ? 0 : 1) - (b.m.issue === 'echec' ? 0 : 1) || Number(b.r.at || 0) - Number(a.r.at || 0));
+  const cles = items.map((x) => x.r.id).join(',');
+  const finirTout = React.useCallback(() => {
+    const l = cles ? cles.split(',') : [];
+    for (const id of l) noterRetourVu(id);
+    setFaits((s) => new Set([...s, ...l]));
+  }, [cles]);
+  const geste = React.useCallback((x) => { gesteRetour(x.r); noterRetourVu(x.r.id); setFaits((s) => new Set([...s, x.r.id])); }, []);
+  if (!items.length) return null;
+  return createPortal(<Bulle key={items[0].r.id} items={items} onFin={finirTout} onGeste={geste}/>, document.body);
 }

@@ -53,17 +53,29 @@ cause · phrase · geste · robot). L'app en a une **copie refabriquée** : `src
 Rangés dans `chrome.storage.local.vrmRetours` (12 au plus, 24 h) ; `etatPourApp().retours` les donne à l'app (sans le message
 d'origine).
 
-## 3. Où ils se disent
+## 3. Où ils se disent — LE ROBOT QUI PARLE (11 déc., soir)
 
-- **Sur la page du site** (`vrm-capte.js`, hôte `<vrm-retour>`) : la carte noire des bandeaux, du haut, avec le robot (souci :
-  état prouvé ; yeux éteints : pas su ; sourire : réussi). Réussi = une ligne, 3 s. Échec = 3 lignes au plus + UN plein +
-  « Fermer » (44 px), reste jusqu'à son toucher. Dit UNE fois (`retourVu`), onglet visible, moins de 2 min. Un retour `auto`
-  n'est **jamais** un pop-up (§2.10 : journal, « Depuis ta dernière visite »).
+Julien, en voyant la feuille du bas (et sa croix vide) : « **Tu peux juste faire le robot qui parle** ». Plus de feuille, plus
+de voile : le robot et UNE bulle de parole compacte à côté de lui, non bloquante (rien n'est couvert ni éteint derrière).
+
+- **Forme commune** (site et VRM) : le robot (souci : état prouvé ; yeux éteints : pas su ; sourire : réussi) · la bulle :
+  ce qui n'a pas marché + l'état RELU (la phrase choisie par le fond, jamais par l'affichage) + le geste court
+  (« Réessayer » / « Reprendre » / « Ouvrir Vinted ») + une croix DESSINÉE (un trait SVG dans le composant, 44 px au doigt —
+  jamais un glyphe posé par l'app : la croix vide de la capture venait d'un `Glyphe` sans `poserIcone`, monté hors de l'app).
+  Réussi prouvé : `role="status"`, la bulle part seule après 4 s (tenue sous le doigt / la souris / le focus). Échec ou pas
+  su : `role="alert"`, elle reste jusqu'à son geste ou la croix ; Échap la ferme. Plusieurs retours ⇒ UNE bulle « 3 retours »
+  qui se déplie (`rt_n_retours`), jamais une pile ; l'échec d'abord. `prefers-reduced-motion` ⇒ des fondus.
+- **Sur la page du site** (`vrm-capte.js`, hôte `<vrm-retour>`) : dans le coin du robot (en bas à gauche) ; le robot du coin
+  se tait (`coin.hidden`) pendant qu'il parle d'un retour — un seul robot à l'écran. Dit UNE fois (`retourVu`), onglet
+  visible, moins de 2 min. Un retour `auto` n'est **jamais** dit (§2.10 : journal, « Depuis ta dernière visite »).
 - **Dans VRM** : `RetoursExtension` (App.jsx, une porte de quelques lignes) lit `__vmrEtat.retours` par `onVmrExt` et
-  l'évènement `maj · retour-action` ; la vue (`src/retourAction/RetoursAction.jsx`, le dialogue v4 + le robot PARTAGÉ
-  `src/robot/Robot.jsx`) et ses mots sont **chargés à la demande**, seulement s'il y a quelque chose à dire. Échec = le
-  dialogue v4 ; réussi = la ligne noire 3 s. App fermée pendant l'action ⇒ l'info l'attend à la réouverture (24 h), dite une
-  fois (`vrm_retours_vus`). Une commande de VRM dit la MÊME phrase sous son état (`EtatEnvoi`, `PhraseRetour` à la demande).
+  l'évènement `maj · retour-action` ; la vue (`src/retourAction/RetoursAction.jsx`, le robot PARTAGÉ `src/robot/Robot.jsx`)
+  et ses mots sont **chargés à la demande**. Téléphone : au-dessus de la barre d'onglets (sa place MESURÉE, jamais sur un
+  bouton plein) ; ordinateur : en bas à droite. App fermée pendant l'action ⇒ l'info l'attend à la réouverture (24 h), dite
+  une fois (`vrm_retours_vus`). Une commande de VRM dit la MÊME phrase sous son état (`EtatEnvoi`, `PhraseRetour`).
+- **« Article », pas « paire »** (Julien, 11 déc.) : les 16 textes de `vrm-ui.js` qui disaient « paire » (et leur
+  traduction « pair / par / paio / Paar ») prennent le texte de leur variante `_art`, dans la même 5.599.0 (pas encore
+  servie par `main`).
 
 ## 4. Inventaire — action, échec, ce qu'il voit, état vérifié
 
@@ -97,10 +109,13 @@ que si CHAQUE annonce est prouvée en ligne ; une mise en ligne planifiée (+1�
   les moteurs (commande de VRM, favoris), l'app (`retoursAMontrer`, commande sans retour ⇒ rien), les mots (5 langues, aucun
   « paire », ≤ 110 signes, copie de l'app). `--prouve` : 3 mutations rouges (« toujours en ligne » sans relecture ; un rangé dit
   « réussi » ; l'app qui montre un geste automatique). Sur le code d'avant (`--src` de c8cbaaed5d) : rouge.
-- `node scripts/bancs/retours-rassurants.cjs` — le VRAI vrm-capte.js sur vinted.fr relié au VRAI fond : P1–P6, 390 / 1512,
-  clair / sombre.
-- `node scripts/bancs/retours-app.cjs` — les VRAIS composants de l'app (esbuild) servis par les retours publiés par le vrai
-  fond : A1–A7, 390 / 1512, clair / sombre.
+- `node scripts/bancs/retours-rassurants.cjs` — le VRAI vrm-capte.js sur vinted.fr relié au VRAI fond : P1–P7 (P7 : trois
+  retours ⇒ une bulle « 3 retours » qui se déplie, Échap), la croix dessinée (trait ≥ 6 px, contraste), une bulle, aucun
+  voile, un seul robot ; 390 / 1512, clair / sombre.
+- `node scripts/bancs/retours-app.cjs` — LA VRAIE APP (`dist/`, coque, barre d'onglets, vendeur inventé) et une extension
+  inventée qui sert les retours publiés par le vrai fond : A1–A6, A8 (place au-dessus de la barre / en bas à droite, aucun
+  bouton plein couvert, croix visible 44 px, aucun voile, role) ; A7 (pièces, esbuild) la phrase d'une commande.
+  `MUTATION=croix` (trait caché) ⇒ rouge.
 
 ## 6. Ce qui n'est pas vérifié
 
