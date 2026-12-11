@@ -55,26 +55,24 @@ export const NOUVEAUTES = Object.freeze([
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
   { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
-  { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
   // (11 déc., ebay-incroyable — Julien : « prendre les photos que j'ai prises dans l'application ») le formulaire eBay propose d'abord ses photos VRM.
   // (11 déc. nuit, ebay-incroyable — Julien : « l'onglet eBay est nul et incompréhensible ») docs/passation/2026-12-11-ebay-incroyable.md §8.
-  { id: 'ebay-accueil', date: '2026-12-11', titre: 'eBay : tout se comprend d’un coup', phrase: 'Ce qui est en ligne, ce qu’il faut faire, Publier.', tab: 'ebay', pour: 'tous', mode: 'tous' },
-  { id: 'ebay-photos-vrm', date: '2026-12-11', titre: 'eBay : tes photos VRM d’abord', phrase: 'Les photos préparées de l’article sont déjà choisies.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-accueil', date: '2026-12-11', titre: 'eBay : tout se comprend d’un coup', phrase: 'Ce qui est en ligne, ce qu’il faut faire, Publier.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-photos-vrm', date: '2026-12-11', titre: 'eBay : tes photos VRM d’abord', phrase: 'Les photos préparées de l’article sont déjà choisies.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
-  { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., ebay-publier) docs/passation/2026-12-11-ebay-publier.md : livraison choisie, récapitulatif avant « Publier », publication auto relue.
-  { id: 'ebay-publier-recap', date: '2026-12-11', titre: 'eBay : livraison choisie, tout revu avant publier', phrase: 'L’acheteur voit tes modes de livraison ; rien ne part incomplet.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-publier-recap', date: '2026-12-11', titre: 'eBay : livraison choisie, tout revu avant publier', phrase: 'L’acheteur voit tes modes de livraison ; rien ne part incomplet.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (11 déc., ebay-tout-dans-vrm) docs/passation/2026-12-11-ebay-tout-dans-vrm.md : objet non reçu, retour reçu, annulation.
-  { id: 'ebay-tout-dans-vrm', date: '2026-12-11', titre: 'eBay : réclamations et annulations sans ouvrir eBay', phrase: 'Envoie le suivi, rembourse, annule : relu chez eBay.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-tout-dans-vrm', date: '2026-12-11', titre: 'eBay : réclamations et annulations sans ouvrir eBay', phrase: 'Envoie le suivi, rembourse, annule : relu chez eBay.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
-  { id: 'ebay-apres-vente', date: '2026-12-11', titre: 'eBay : retours et litiges dans Ce matin', phrase: 'La date lue chez eBay ; vendue ailleurs, retirée d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-apres-vente', date: '2026-12-11', titre: 'eBay : retours et litiges dans Ce matin', phrase: 'La date lue chez eBay ; vendue ailleurs, retirée d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
-  { id: 'benefice-par-compte', date: '2026-12-11', titre: 'Le bénéfice de chaque compte, près des sites', phrase: 'Argent montre ce que rapporte chaque compte Vinted, couverture comprise.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  { id: 'benefice-par-compte', date: '2026-12-11', titre: 'Le bénéfice de chaque compte, près des sites', phrase: 'Argent montre ce que rapporte chaque compte Vinted, couverture comprise.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (11 déc., accueil-vendeurs) docs/passation/2026-12-11-accueil-vendeurs.md : importer en copier-coller, parcours écarté pour de bon.
-  { id: 'accueil-vendeurs', date: '2026-12-11', titre: 'Importer ton stock en copier-coller', phrase: 'Colle les lignes de ton tableur ; aperçu, puis Annuler en un toucher.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'accueil-vendeurs', date: '2026-12-11', titre: 'Importer ton stock en copier-coller', phrase: 'Colle les lignes de ton tableur ; aperçu, puis Annuler en un toucher.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., recherche-historique — Julien : « fais tout ce que tu as dit ») acheteurs dans la loupe, vente Vestiaire dans la frise,
   // gestes en série du Stock, issue par article.
-  { id: 'recherche-historique', date: '2026-12-11', titre: 'Cocher plusieurs articles du Stock, un geste', phrase: 'La loupe trouve un acheteur ; chaque article dit son résultat.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'recherche-historique', date: '2026-12-11', titre: 'Cocher plusieurs articles du Stock, un geste', phrase: 'La loupe trouve un acheteur ; chaque article dit son résultat.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
   { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
