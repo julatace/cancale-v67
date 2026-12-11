@@ -203,10 +203,11 @@ export default function LigneConseil({ ecran = 'journee', dansPlace = false, not
   const dit = res.liste.map((c) => c.bulle).filter(Boolean).join(' ');
   if (!premier) {
     // « Pas su » n'est dit qu'après la pose (les écrans propriétaires ont eu le temps de publier) : avant, la place reste vide.
-    // (11 déc.) 'ailleurs' : l'écran le dit lui-même ⇒ la place reste, vide (comme « en cours »), jamais « Tout est à jour ».
+    // (11 déc.) 'ailleurs' : l'écran le dit lui-même ⇒ rien n'est dit (jamais « Tout est à jour ») et la place se REFERME (`is-vide`,
+    // hauteur 0, la place de l'écran à l'ordinateur aussi) : une bande vide réservée ressemble à une panne.
     const etat = res.etat === 'ailleurs' ? 'encours' : res.etat === 'passu' && Date.now() - T0 < POSE_EXTENSION_MS ? 'encours' : res.etat;
     return (
-      <div className={place} data-robot-ligne="" data-robot-etat={res.etat === 'ailleurs' ? 'ailleurs' : etat} role="status">
+      <div className={place + (res.etat === 'ailleurs' ? ' is-vide' : '')} data-robot-ligne="" data-robot-etat={res.etat === 'ailleurs' ? 'ailleurs' : etat} role="status">
         {etat === 'encours' ? null : <div className="vrm-rc-ligne is-calme" key={etat}>
           <div className="vrm-rc-corps"><Robot attitude={etat === 'ajour' ? 'bien' : 'passu'} taille={28}/><span className="vrm-rc-texte"><span>{tr(etat === 'ajour' ? 'rc.ajour' : 'rc.passu')}</span></span></div>
         </div>}

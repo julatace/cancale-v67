@@ -10730,9 +10730,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (11 déc., urgence ventes) LES COMPTES DONT LA LISTE DES VENTES EST PROUVÉE EN RETARD (src/ventes/ventesPasRelues.js) : une vente
   // reçue par e-mail après sa dernière lecture, ou ses annonces relues plus d'une heure après elle. Ventes et « Dernières ventes »
   // le disent (« Ventes de … lues le … · ouvre Mes ventes ») : une ancienne lecture ne passe jamais pour à jour.
-  const ventesPasReluesL = useMemo(() => ventesPasRelues({ comptes: accounts, lectures: lecturesVentesVinted(accounts),
+  const ventesPasReluesL = useMemo(() => { const l = ventesPasRelues({ comptes: accounts, lectures: lecturesVentesVinted(accounts),
     annonces: Object.fromEntries((accounts || []).map((a) => { const u = String((a && a.vinted_user_id) || ''); const t = u ? _harvestSeen[`${u}_listings`] : NaN; return [u, Number.isFinite(t) ? t : null]; })),
-    ventesEmail, ecarte: acctOff, nomDe: accNameOf }),
+    ventesEmail, ecarte: acctOff, nomDe: accNameOf }); publierPasRelues(l, { silencieux: true }); return l; },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff]);
   useEffect(() => { publierPasRelues(ventesPasReluesL); }, [ventesPasReluesL]);   // (11 déc.) le robot ne redit pas ces comptes

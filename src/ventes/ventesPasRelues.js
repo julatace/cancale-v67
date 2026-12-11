@@ -44,11 +44,15 @@ export function ventesPasRelues({ comptes, lectures, annonces = null, ventesEmai
 // L'écran Ventes (Comptabilite, propriétaire de la règle) publie les uid qu'il vient de nommer ; le robot (src/conseils/
 // LigneConseil.jsx) les lit et ne redit pas la fraîcheur de CES comptes sur Ventes et Ma journée (une seule voix).
 // Rien de publié ⇒ un ensemble vide (le robot parle comme avant). Un événement `vrm:ventes-pas-relues` dit le changement.
-let _publies = new Set();
-export function publierPasRelues(liste) {
+// `silencieux` : posé PENDANT le calcul de l'écran (avant la première peinture), sans événement (on ne réveille pas un autre
+// composant pendant un rendu) ; l'appel suivant, après le rendu, dit le changement.
+let _publies = new Set(), _aDire = false;
+export function publierPasRelues(liste, { silencieux = false } = {}) {
   const s = new Set((Array.isArray(liste) ? liste : []).map((x) => String((x && x.uid) || '')).filter(Boolean));
-  if (s.size === _publies.size && [...s].every((u) => _publies.has(u))) return;
-  _publies = s;
+  const pareil = s.size === _publies.size && [...s].every((u) => _publies.has(u));
+  if (silencieux) { if (!pareil) { _publies = s; _aDire = true; } return; }
+  if (pareil && !_aDire) return;
+  _publies = s; _aDire = false;
   try { window.dispatchEvent(new Event('vrm:ventes-pas-relues')); } catch (_) {}
 }
 export function pasReluesPublies() { return _publies; }

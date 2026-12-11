@@ -60,7 +60,9 @@ async function juger(mutation) {
   console.log('P5 — branchée, traduite');
   const ok = (c, m) => { if (!c) { ko++; console.log('  ✗ ' + m); } };
   const CO = lire('src/ecrans/Comptabilite.jsx');
-  ok(/const ventesPasReluesL = useMemo\(\(\) => ventesPasRelues\(/.test(CO), 'Comptabilite ne calcule pas ventesPasReluesL');
+  ok(/const ventesPasReluesL = useMemo\(\(\) => (?:\{ const l = )?ventesPasRelues\(/.test(CO), 'Comptabilite ne calcule pas ventesPasReluesL');
+  // (11 déc.) les comptes nommés sont publiés pour le robot (une seule voix) : avant la peinture, puis après le rendu.
+  ok(/publierPasRelues\(l, \{ silencieux: true \}\)/.test(CO) && /useEffect\(\(\) => \{ publierPasRelues\(ventesPasReluesL\); \}, \[ventesPasReluesL\]\)/.test(CO), 'Comptabilite ne publie pas les comptes nommés au robot');
   ok(/pasRelues: voitSite\('vinted'\) \? ventesPasReluesL/.test(CO), 'le modèle de Ventes ne porte pas pasRelues');
   ok(/return \{ etat: 'lu', lignes, pasRelues: ventesPasReluesL \}/.test(CO), '« Dernières ventes » ne porte pas pasRelues');
   ok((CO.indexOf('const ventesPasReluesL') > CO.indexOf('const accNameOf = ')), 'ventesPasReluesL lu avant accNameOf (piège TDZ, §4.6)');

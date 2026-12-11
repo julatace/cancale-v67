@@ -9,6 +9,7 @@
 //   B. la note n'est pas coupée (aucun texte en ellipse dedans : le geste ne disparaît jamais) ;
 //   C. Achats (pas de note) : si le robot parle de compte_a, il nomme ce qui est vieux (« Ventes de compte_a lues le »),
 //      jamais « n'a pas été relu depuis ».
+//   D. rien à dire ici ⇒ la place du robot se REFERME (écart titre → 1re case ≤ celui sans aucune place du robot).
 //  Captures dans BANC_CAPTURES (défaut : scripts/bancs/captures/), à REGARDER (§6.2).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -39,7 +40,7 @@ function base() {
   ];
 }
 
-let ko = 0, ok = 0;
+let ko = 0, ok = 0, ecartsJuges = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d ? ' — ' + d : '')); };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => {
@@ -109,8 +110,25 @@ async function scenario(b, scen, largeur, sombre) {
   dit(!/compte_a/.test(r1.texte), `${nom} Ventes : aucune autre phrase du robot sur compte_a`, r1.texte.slice(0, 200));
   const aJour = await pg.evaluate(() => /Tout est à jour/.test((document.querySelector('[data-robot-ligne]') || {}).innerText || ''));
   dit(!aJour, `${nom} Ventes : le robot ne dit pas « Tout est à jour » à côté de la note`);
-  await pg.waitForTimeout(300);
+  // D. La place du robot, sans rien à dire ici, se REFERME : l'écart titre → première case n'excède pas celui de l'écran
+  //    sans aucune place du robot (la même page, la place retirée du DOM).
+  const ecart = () => pg.evaluate(() => { const cs = [...document.querySelectorAll('[data-vq-case]')].filter((e) => e.getClientRects().length); const c = cs[0];
+    const ts = [...document.querySelectorAll('h1, [role="heading"], .n-titre, .n-v3-titre')].filter((e) => e.getClientRects().length && /^\s*Ventes\s*$/.test(e.textContent || ''));
+    const t = ts[0]; return c && t ? Math.round(c.getBoundingClientRect().top - t.getBoundingClientRect().bottom) : null; });
+  const g1 = await ecart();
+  const etatRobot = await pg.evaluate(() => { const p = document.querySelector('[data-robot-ligne]'); return p ? p.getAttribute('data-robot-etat') : null; });
   await pg.screenshot({ path: path.join(CAPT, `ventes-une-voix-${nom}-ventes.png`) });
+  await pg.evaluate(() => document.querySelectorAll('.vrm-rc-ici, [data-robot-ligne]').forEach((e) => e.remove()));
+  await pg.waitForTimeout(100);
+  const g0 = await ecart();
+  // Le robot peut avoir AUTRE chose à dire ici (à l'ordinateur sans extension : « L'extension n'est pas dans ce navigateur ») :
+  // sa ligne est alors légitime. Le contrôle porte sur l'état « rien à dire ici » ; au téléphone il est EXIGÉ (aucune autre règle).
+  if (etatRobot !== 'conseils') {
+    ecartsJuges++;
+    dit(etatRobot === 'ailleurs', `${nom} Ventes : le robot est « ailleurs » (la note le dit), pas « à jour »`, etatRobot);
+    dit(g1 != null && g0 != null && g1 <= g0 + 1, `${nom} Ventes : la place du robot se referme (écart titre → 1re case ${g1} px, sans place ${g0} px)`, `${g1} > ${g0}`);
+  } else console.log(`   (${nom} : le robot dit autre chose ici — ${r1.texte.slice(0, 80)} — l'écart n'est pas jugé)`);
+  if (largeur < 600) dit(etatRobot !== 'conseils', `${nom} Ventes : au téléphone, rien d'autre à dire ⇒ l'écart est jugé`, etatRobot);
   // C. Achats
   await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => document.querySelector('[data-robot-conseil]'), null, { timeout: 20000 }).catch(() => {});
@@ -131,6 +149,7 @@ async function scenario(b, scen, largeur, sombre) {
     for (const [l, sombre] of [[390, true], [1512, false]]) {
       try { await scenario(b, 'ventes', l, sombre); } catch (e) { dit(false, `${l} s’exécute`, String(e.message || e).slice(0, 200)); }
     }
+    dit(ecartsJuges >= 1, 'l’écart titre → 1re case a été jugé au moins une fois', String(ecartsJuges));
   } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 200)); }
   finally {
     if (b) await b.close(); srv.close();
