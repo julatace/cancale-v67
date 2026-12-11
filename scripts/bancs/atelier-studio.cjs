@@ -84,7 +84,12 @@ const TEINTES = () => { const mal = [];
   return [...new Set(mal)].slice(0, 6); };
 const DEBORD = () => document.scrollingElement.scrollWidth - innerWidth;
 const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }));
+// Chaque commande du viseur est ENTIÈRE dans l'écran (la bande des vues défile : elle seule peut sortir).
+const DEDANS = (sel) => { const out = []; for (const el of document.querySelectorAll(sel + ' button, ' + sel + ' label')) { if (el.closest('.stu-vues')) continue;
+  const b = el.getBoundingClientRect(); if (b.width <= 1) continue; if (b.left < -0.5 || b.top < -0.5 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20), l: Math.round(b.left), r: Math.round(b.right), w: innerWidth }); }
+  return out; };
 async function visuels(page, nom, quoi, sel) {
+  const de = await page.evaluate(DEDANS, sel); dit(!de.length, `${nom} ${quoi} : chaque commande entière dans l'écran`, de);
   const c = await page.evaluate(CIBLES, sel); dit(!c.length, `${nom} ${quoi} : cibles ≥ 44`, c);
   const d = await page.evaluate(DEBORD); dit(d <= 0, `${nom} ${quoi} : aucun débordement`, d);
   const t = await page.evaluate(TEINTES); dit(!t.length, `${nom} ${quoi} : ni orange ni violet`, t);
@@ -148,7 +153,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
     await toucher(page, tactile, '[data-stu-go]');
     await page.waitForSelector('[data-stu-raison]', { timeout: 15000 });
     const refus = await page.evaluate(() => ({ creees: window.__creations.filter((c) => c.numero).length, raison: !!document.querySelector('[data-stu-raison]') }));
-    dit(refus.creees === 0 && refus.raison, `${nom} E « Je numérote » : un N° déjà servi (229) est refusé et dit ; rien créé`, refus);
+    const refus2 = await page.evaluate(() => ({ mode: document.querySelector('[data-stu-mode]').getAttribute('data-stu-mode'), num: (document.querySelector('[data-stu-numero]') || {}).value }));
+    dit(refus.creees === 0 && refus.raison && refus2.mode === 'moi' && refus2.num === '229', `${nom} E « Je numérote » : un N° déjà servi (229) est refusé et dit ; rien créé ; SON choix et SON N° restent à corriger`, { ...refus, ...refus2 });
     await page.fill('[data-stu-numero]', '512');
     await page.fill('[data-stu-note]', 'Semelle un peu jaunie');
     await page.waitForTimeout(250);

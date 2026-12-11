@@ -202,7 +202,8 @@ export function FeuilleEnregistrer({ ouverte, nPhotos, modeInitial = 'vrm', rais
   const [mode, setMode] = React.useState(modeInitial);
   const [num, setNum] = React.useState('');
   const [note, setNote] = React.useState('');
-  React.useEffect(() => { if (ouverte) { setMode(modeInitial); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Rouverte sur un refus (SON N° déjà servi) : SON choix et SON N° restent là, à corriger — jamais remis à « VRM numérote ».
+  React.useEffect(() => { if (ouverte && !raison) { setMode(modeInitial); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ouverte) return null;
   const pret = mode === 'vrm' || /\d/.test(num);
   return (

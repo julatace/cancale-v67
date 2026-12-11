@@ -290,7 +290,7 @@
    Jetons du natif seulement ; le viseur est NOIR quel que soit le thème (une scène photo), ses textes blancs.
    Mouvement : transform / opacity seulement ; ressort cubic-bezier(.34,1.56,.64,1) pour l'estampage ; réduit ⇒ fondus. */
 @layer vrm-natif {
-  .stu-viseur { position: fixed; inset: 0; z-index: 19200; background: #000; color: #fff; display: grid; grid-template-rows: auto 1fr auto; outline: none;
+  .stu-viseur { position: fixed; inset: 0; z-index: 19200; background: #000; color: #fff; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; outline: none;
     font-family: var(--n-police); -webkit-user-select: none; user-select: none; touch-action: manipulation; animation: stu-entre .32s cubic-bezier(.32, .72, 0, 1); }
   .stu-scene { position: absolute; inset: 0; overflow: hidden; }
   .stu-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
