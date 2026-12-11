@@ -16,6 +16,8 @@
 //    L1 · colonne latérale, fenêtre ≤ 960 de haut (1440 × 900, 1024 × 768) : la tête (marque, « Nouveau », « Réduire ») ne
 //         déborde pas, le rond « Réduire » reste entier dans la colonne ;
 //    P1 · Paramètres à 820 (iPad) : la page ouverte à droite garde au moins 260 px (126 px avant : « A… », « Se d… ») ;
+//    I1 · Annonces sur iPad (820) : le grand titre n'est pas mangé par le masque de 32 px de la barre collée, et chaque cœur de la
+//         liste garde sa petite taille (≤ 20 px ; des cœurs de 40 px posés sur les prix avant) ;
 //    E9 · aucune erreur de page.
 //    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -29,7 +31,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1').split(',').filter(Boolean);
 const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768], 1440: [1440, 900], 820: [820, 1180] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
@@ -43,6 +45,7 @@ CAS.push(['V1', 'garage', ['1920-sombre', '1512-clair']]);
 CAS.push(['A1', 'achats', ['1024-sombre', '1024-clair']]);
 CAS.push(['L1', 'journee', ['1024-sombre', '1440-clair']]);
 CAS.push(['P1', 'settings', ['820-sombre', '1024-clair']]);
+CAS.push(['I1', 'annonces', ['820-sombre', '820-clair']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -123,6 +126,16 @@ function juger({ quoi }) {
     if (!c || !vis(c)) out.push('la page ouverte des Paramètres n’est pas montrée');
     else if (c.getBoundingClientRect().width < 260) out.push(`page ouverte écrasée à ${Math.round(c.getBoundingClientRect().width)} px`);
   }
+  if (quoi === 'I1') {
+    const h = document.querySelector('.vrm-main h1.n-grand-titre'), b = document.querySelector('.vrm-main > .vrm-barre-haut');
+    if (h && b && vis(h)) { const m = getComputedStyle(b).boxShadow.match(/0px -(\d+)px 0px 0px/);
+      const haut = b.getBoundingClientRect().top - (m ? Number(m[1]) : 0), bas = h.getBoundingClientRect().bottom;
+      if (m && haut < bas - 2) out.push(`grand titre mangé de ${Math.round(bas - haut)} px par le masque de la barre`); }
+    const coeurs = [...document.querySelectorAll('.n-ar-liste .n-ar svg')].filter(vis).filter((s) => s.closest('.n-ar-v4-fav, .n-ar-v4-droite'));
+    if (!coeurs.length) out.push('aucune rangée d’annonce avec son cœur');
+    const gros = coeurs.filter((s) => s.getBoundingClientRect().height > 20);
+    if (gros.length) out.push(`${gros.length} cœur(s) de ${Math.round(gros[0].getBoundingClientRect().height)} px`);
+  }
   return out;
 }
 
@@ -149,6 +162,7 @@ function juger({ quoi }) {
           await o.pg.waitForSelector('[data-n-etat="ouverte"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
         }
         if (quoi === 'M1') await o.pg.waitForSelector('[data-fils-pas-lus]', { timeout: 20000 }).catch(() => {});
+        if (quoi === 'I1') await o.pg.waitForSelector('.n-ar-v4-fav', { timeout: 30000 }).catch(() => {});
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
         const r = await o.pg.evaluate(juger, { quoi });
         juges++;

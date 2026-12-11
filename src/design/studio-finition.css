@@ -165,6 +165,10 @@
      elle reste au lecteur d'écran (la frise dit chaque étape) ; sans geste à droite, la frise prend la colonne vide ;
    · « N colis sans transporteur lu » : le nombre reste, ses raisons dans l'infobulle et au lecteur d'écran ;
    · « À envoyer » : l'échéance au bout de la rangée, alignée à droite d'une rangée à l'autre (elle flottait au milieu). */
+/* (11 déc., bugs-ordi) Le même masque coupait « Annonces » entre 760 et 1023 px (iPad 820) : la barre n'en a pas plus besoin là. */
+@media (min-width: 760px) and (max-width: 1023px) {
+  :root body .vrm-app-shell .vrm-main > .vrm-barre-haut { box-shadow: 0 10px 24px -22px rgb(var(--sb-o, 20 40 70) / .45) !important; }
+}
 @media (min-width: 1024px) {
   /* (29 nov., finitions-29) Plus le masque « 0 -32px 0 0 » au-dessus de la barre : à l'ordinateur, la barre est collée à top:0 de
      .vrm-main (rien à masquer au-dessus quand elle colle) et, en haut de page, elle est posée SOUS le grand titre natif — le
