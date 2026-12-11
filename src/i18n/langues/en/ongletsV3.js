@@ -126,5 +126,5 @@ export default {
   "vpr.titre": "Sales list not read again",
   "vpr.texte": "{nom}'s sales list was last read on {date}. Sales since then are only known from their e-mails: “Latest sales” and “To send” may be incomplete.",
   "vpr.email": {"one": "{n} sale received by e-mail since.", "other": "{n} sales received by e-mail since."},
-  "vpr.geste": "On your computer, in the browser with the VRM extension, signed in to this account: open Vinted › My orders › Sold. VRM reads it on its own."
+  "vpr.geste": "In the browser where this Vinted account is open: install the up-to-date VRM extension (an older version can no longer read sales since Nov 23), then open Vinted › My orders › Sold once. VRM then reads it on its own."
 };

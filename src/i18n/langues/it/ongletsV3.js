@@ -126,5 +126,5 @@ export default {
   "vpr.titre": "Elenco vendite non riletto",
   "vpr.texte": "L’elenco delle vendite di {nom} è stato letto l’ultima volta il {date}. Le vendite successive sono note solo dalle e-mail: «Ultime vendite» e «Da spedire» possono essere incompleti.",
   "vpr.email": {"one": "{n} vendita ricevuta via e-mail da allora.", "other": "{n} vendite ricevute via e-mail da allora."},
-  "vpr.geste": "Sul computer, nel browser con l’estensione VRM, collegato a questo account: apri Vinted › I miei ordini › Venduti. VRM lo rilegge da solo."
+  "vpr.geste": "Nel browser in cui è aperto questo account Vinted: installa l’estensione VRM aggiornata (una versione vecchia non legge più le vendite dal 23 nov.), poi apri una volta Vinted › I miei ordini › Venduti. VRM lo rilegge poi da solo."
 };

@@ -126,5 +126,5 @@ export default {
   "vpr.titre": "Verkaufsliste nicht neu gelesen",
   "vpr.texte": "Die Verkaufsliste von {nom} wurde zuletzt am {date} gelesen. Spätere Verkäufe sind nur aus ihren E-Mails bekannt: „Letzte Verkäufe“ und „Zu versenden“ können unvollständig sein.",
   "vpr.email": {"one": "{n} Verkauf seitdem per E-Mail erhalten.", "other": "{n} Verkäufe seitdem per E-Mail erhalten."},
-  "vpr.geste": "Auf deinem Computer, im Browser mit der VRM-Erweiterung, mit diesem Konto angemeldet: öffne Vinted › Meine Bestellungen › Verkauft. VRM liest sie von selbst."
+  "vpr.geste": "Im Browser, in dem dieses Vinted-Konto geöffnet ist: installiere die aktuelle VRM-Erweiterung (eine ältere Version kann Verkäufe seit dem 23. Nov. nicht mehr lesen), öffne dann einmal Vinted › Meine Bestellungen › Verkauft. VRM liest sie danach von selbst."
 };

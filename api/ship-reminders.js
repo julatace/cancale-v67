@@ -116,7 +116,7 @@ import { regleDuVendeur } from './_lib/plan-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan } from './_lib/plan-regle.js';
 import { resumeDuSoir, offresVcDemain } from './_lib/resume-soir.js';
 import { colisVintedDuSoir, colisEbayDuSoir, aDireCeSoir, memoColisApres, numerosDesColis } from './_lib/soir-colis.js';   // (16 nov., alerte-soir-colis)
-import { comptesARelire, dernieresCaptures, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
+import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
 // (8 nov.) Les alertes de plantage restées en attente pendant l'heure de repos : dites ici.
@@ -839,12 +839,14 @@ async function rappelPannesCapture(maintenant = Date.now()) {
   if (!Array.isArray(comptesL) || m === undefined || panneau === undefined || etats === undefined || noirs === undefined || !Array.isArray(lignes)
     || lbcA === undefined || lbcL === undefined || vcS === undefined || vcL === undefined || vcV === undefined) return vide('lecture ratée — rien envoyé');
   const caps = dernieresCaptures(lignes) || {};
+  // (11 déc.) la date de la liste des VENTES de chaque compte : une extension trop ancienne n'est une panne que si elle est figée.
+  const ventesCap = {}; for (const r of lignes) { const mm = /^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')); if (mm) { const t = dateCapture(r); if (t > 0) ventesCap[mm[1]] = t; } }
   const masques = ensemble(m && m.vinted_accounts_hidden), supprimes = ensemble(noirs && noirs.uids), et = objet(etats && etats.comptes), pan = objet(panneau);
   const comptes = [];
   for (const c of comptesL) {
     const uid = String((c && c.vinted_user_id) || ''); if (!/^\d+$/.test(uid)) continue;
     const ecarte = supprimes.has(uid) || compteEcarte(uid, masques, pan) || !!(et[uid] && et[uid].etat === 'banni');
-    comptes.push({ plateforme: 'vinted', id: uid, nom: String((c && c.login) || '').trim(), lu: Number.isFinite(caps[uid]) ? caps[uid] : null, ecarte });
+    comptes.push({ plateforme: 'vinted', id: uid, nom: String((c && c.login) || '').trim(), lu: Number.isFinite(caps[uid]) ? caps[uid] : null, ventesLu: Number.isFinite(ventesCap[uid]) ? ventesCap[uid] : null, ecarte });
   }
   for (const c of comptesLbcLies(objet(lbcA && lbcA.accounts), objet(lbcL && lbcL.lectures))) comptes.push({ ...c, ecarte: false });
   for (const c of comptesVcLies(vcS, { captures: [vcL && vcL.capturedAt, vcV && vcV.capturedAt] })) comptes.push({ ...c, ecarte: !!c.nonIdentifie });

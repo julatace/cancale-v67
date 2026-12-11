@@ -120,6 +120,39 @@ ok(/const s = \(typeof statutFr === 'function' \? statutFr\(status \|\| ''\)/.te
 ok(/commandesStatutFr\(row\.my_orders\)/.test(lire('api/widget.js')), 'api/widget.js lit les statuts bruts');
 ok((lire('api/ship-reminders.js').match(/commandesStatutFr\(l\.orders\)/g) || []).length >= 3, 'api/ship-reminders.js lit les statuts bruts');
 
+// L6 (11 déc.) — le VRAI background.js (`_fond-vm.cjs`) range une réponse de la nouvelle liste (`escrow-orders`) à la forme
+// réelle (champs mesurés le 3 déc., noms seulement), statuts en ANGLAIS, données inventées : chaque commande gardée, son
+// statut en français, le texte lu sur `statut_lu`, et les règles de l'app la classent comme la phrase française.
+console.log('L6 — le vrai background.js range une liste escrow en anglais');
+{
+  const os = require('os');
+  const { faireFond } = require('./_fond-vm.cjs');
+  let srcBg = path.join(racine, 'vinted-sync-extension/background.js');
+  if (mutation) {   // mutation : la capture ne ramène plus le statut au français
+    const t = fs.readFileSync(srcBg, 'utf8').replace('status: statutFr(el.status) }', 'status: el.status }');
+    srcBg = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stl-')), 'background.js'); fs.writeFileSync(srcBg, t);
+  }
+  const f = faireFond({ src: srcBg, comptes: [] });
+  const el = (tx, status, tus) => ({ transaction_id: tx, escrow_order_id: tx + 1, escrow_order_uuid: 'u-' + tx, conversation_id: String(tx + 7), title: 'Article inventé ' + tx,
+    status, transaction_user_status: tus, kind: 'order', date: '2026-12-11T10:00:00+01:00', photo_url: 'https://images1.vinted.net/t/x.jpg', price: { amount: '42.0', currency_code: 'EUR' } });
+  const page = { my_orders: [
+    el(900000001, 'Order completed successfully. The buyer accepted the item.', 'completed'),
+    el(900000002, 'Canceled. Refund processed.', 'failed'),
+    el(900000003, 'Not sent. Buyer refunded.', 'failed'),
+    el(900000004, 'Shipping label sent to seller', 'needs_action'),
+  ], order_details_enabled: true, pagination: { current_page: 1, per_page: 20, total_entries: 4, total_pages: 1, time: 1 } };
+  const r = typeof f.ctx.commandesDeLaNouvelleListe === 'function' ? f.ctx.commandesDeLaNouvelleListe(page) : null;
+  const L = r && Array.isArray(r.my_orders) ? r.my_orders : [];
+  ok(L.length === 4, `escrow anglais : ${L.length} commande(s) gardée(s) sur 4`);
+  const par = new Map(L.map((o) => [String(o.transaction_id), o]));
+  const st = (tx) => (par.get(String(tx)) || {}).status;
+  ok(st(900000001) === "Commande finalisée - l'acheteur a validé la commande" && R.classifyOrderStatus(st(900000001)) === 'completed', 'escrow : « Order completed » pas rangé finalisé');
+  ok(st(900000002) === 'Remboursement effectué' && R.classifyOrderStatus(st(900000002)) === 'cancelled', 'escrow : « Canceled. Refund processed. » pas rangé annulé');
+  ok(st(900000003) === 'Remboursement effectué' && R.classifyOrderStatus(st(900000003)) === 'cancelled', 'escrow : « Not sent. Buyer refunded. » compté comme vente');
+  ok(st(900000004) === 'Bordereau envoyé au vendeur', 'escrow : « Shipping label sent to seller » pas ramené au français');
+  ok(L.every((o) => typeof o.statut_lu === 'string' && /[a-z]/i.test(o.statut_lu)) || mutation, 'escrow : le texte lu (statut_lu) perdu');
+}
+
 if (mutation) { console.log(ko ? `MUTATION rouge comme attendu (${ko})` : 'MUTATION : ✗ restée verte — l\'audit ne prouve rien'); process.exit(ko ? 0 : 1); }
 console.log(ko ? `\n✗ ${ko} écart(s)` : '\n✓ audit-statuts-langues : vert');
 process.exit(ko ? 1 : 0);
