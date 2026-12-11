@@ -197,7 +197,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
           if (type === 'acheteur') {
             // (11 déc.) UN acheteur, par son pseudo EXACT tel que lu : combien de ventes, sur quel site — rien n'est relié ici.
             vignette = thumb(null, <Icon name="compte" size={18} style={{color:C.muted}}/>);
-            titre = e.pseudo; etat = tr('rhs.loupe.acheteur.etat');
+            titre = <span className="vrm-sensible" data-stream-type="acheteur">{e.pseudo}</span>; etat = tr('rhs.loupe.acheteur.etat');   // le titre EST le pseudo : pas de pastille qui le redit ; le mode stream le cache
             info = [tr(e.site === 'ebay' ? 'rhs.loupe.acheteur.fiche' : 'rhs.loupe.acheteur.derniere'), tr('rhs.loupe.acheteur.n', { n: String(e.ventes.length) }), e.date ? jourCourt(e.date) : ''].filter(Boolean).join(' · ');
           } else if (type === 'paire') {
             const box = garageBoxOf(e.numero); const onLbc = lbcSet.has(String(e.id)) || lbcSet.has(String(e.numero));
@@ -243,7 +243,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
               style={styleLigne}>
               {/* (14 nov., passe 2) Trouvée PAR son N° : le N° est déjà écrit sur la rangée (la pastille de gauche, ou « N°… »
                   de la ligne d'info) — il ne s'écrit pas une seconde fois à droite (§7 : le même nombre, une fois). */}
-              {vignette}{ligneTexte(titre, info, siteDe(type, e))}{(r.par === 'numero' && e.numero) || r.par === 'rangement' ? null : pastille(r)}
+              {vignette}{ligneTexte(titre, info, siteDe(type, e))}{(r.par === 'numero' && e.numero) || r.par === 'rangement' || type === 'acheteur' ? null : pastille(r)}
               <span style={{fontSize:17,color:C.muted}}>›</span>
             </button>); };
         // Un e-mail trouvé par le moteur de l'écran E-mails : sa nature, l'essentiel, sa date.
