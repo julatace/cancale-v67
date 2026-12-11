@@ -1,0 +1,24 @@
+/* ── (11 déc., ebay-incroyable) LE ROBOT QUI CONSEILLE (src/ebay/ConseilEbay.jsx) : UNE ligne v4, la surface des listes, le robot de
+   l'extension à gauche, la phrase, le geste en encre grasse, × pour « Pas maintenant ». Aucune couleur d'accent, ni orange ni ambre
+   (src/CLAUDE.md) : un geste = l'encre en gras. Cibles 44 ; rien ne déborde à 390. Même couche que la v4, un cran plus précis. */
+@layer vrm-v3 {
+  :root:root body .econ { display: flex !important; align-items: stretch !important; min-width: 0 !important; margin: 0 0 16px !important;
+    border-radius: 18px !important; background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: var(--n-v3-relief, none) !important; overflow: hidden !important; }
+  :root:root body .econ[data-econ="bien"] { align-items: center !important; gap: 12px !important; padding: 10px 16px !important; min-height: 52px !important; }
+  :root:root body .econ .econ-corps { flex: 1 1 auto !important; min-width: 0 !important; min-height: 56px !important; display: flex !important; align-items: center !important; gap: 12px !important;
+    margin: 0 !important; padding: 10px 4px 10px 16px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+    color: var(--n-v3-encre, var(--n-encre)) !important; font: inherit !important; text-align: left !important; cursor: pointer; }
+  :root:root body .econ .econ-phrase { flex: 1 1 auto !important; min-width: 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; overflow-wrap: anywhere; }
+  :root:root body .econ .econ-geste { flex: none !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; white-space: nowrap !important; }
+  :root:root body .econ .econ-geste::after { content: ' ›'; }
+  :root:root body .econ .econ-ecarter { flex: none !important; width: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+    display: grid !important; place-items: center !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; cursor: pointer; }
+  :root:root body .econ .econ-corps:focus-visible, :root:root body .econ .econ-ecarter:focus-visible { outline: 2px solid var(--n-v3-encre, currentColor) !important; outline-offset: -2px !important; }
+  @media (hover: hover) { :root:root body .econ .econ-corps:hover { background: var(--n-v3-surface-2, transparent) !important; } }
+  :root:root body .econ .econ-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+}
+/* L'écran eBay relié : le rond « Actualiser » de la tête, la ligne d'un retour (jamais une boîte). */
+.ecx-retour { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); }
+.ecx-rond-actualiser[data-lecture] svg { animation: ecx-tourne 1s linear infinite; }
+@keyframes ecx-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ecx-rond-actualiser[data-lecture] svg { animation: none; } }

@@ -926,7 +926,7 @@ const EspaceEbayEcran = aLaDemande(() => import('./ecrans/EspaceEbay.jsx'));
 // Le total d'observateurs d'un compte eBay (la ligne des annonces, la même projection que partout ; la règle : src/ebay/espace.js).
 const lireObservateursEbay = async (ref) => { const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null); const { observateursDe } = await import('./ebay/espace.js'); return observateursDe(lu, ref); };
 // (10 déc., onglet eBay) UNE lecture des annonces pour deux cases : « En ligne » (annoncesEnLigneDe) et les observateurs.
-const lireAnnoncesEspaceEbay = async (ref) => { const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null); const { observateursDe, annoncesEnLigneDe } = await import('./ebay/espace.js'); return { obs: observateursDe(lu, ref), enLigne: annoncesEnLigneDe(lu, ref) }; };
+const lireAnnoncesEspaceEbay = async (ref) => { const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null); const [{ observateursDe, annoncesEnLigneDe }, { titresCourtsDe }] = await Promise.all([import('./ebay/espace.js'), import('./ebay/conseils.js')]); return { obs: observateursDe(lu, ref), enLigne: annoncesEnLigneDe(lu, ref), titres: titresCourtsDe(lu, ref) }; };
 // Les repères d'une offre eBay : SON N° par identité (`numEbayLu`, jamais le titre), les fiches et les prix d'achat (src/ebayGestion.jsx).
 // Le « Reçu par commande » de l'onglet (rubrique Argent) : LA règle `montantRecuEbay`, sur les ventes du CA eBay (payées, pas
 // annulées : `commandeEbayEngagee`). Des flèches : rien n'est lu avant leur déclaration (plus bas dans ce fichier).

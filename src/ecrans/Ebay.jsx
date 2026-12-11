@@ -75,6 +75,9 @@ const AccueilEbay = enAttenteConnexion('AccueilEbay');
 const RetourEbay = enAttenteConnexion('RetourEbay');
 const ComptesEbay = enAttenteConnexion('ComptesEbay');
 const GuideEbay = enAttenteConnexion('GuideEbay');
+// (11 déc., ebay-incroyable) Le robot qui conseille (règles : src/ebay/conseils.js) : un morceau à la demande, jamais dans Ventes.
+const ConseilEbayL = lazySur(() => import('../ebay/ConseilEbay.jsx'));
+function ConseilEbay(props) { return <React.Suspense fallback={null}><ConseilEbayL {...props}/></React.Suspense>; }
 import VendreEurope from '../ebay/VendreEurope.jsx';   // (9 déc.) eBay « de ouf » : vendre en Europe, soldes, authenticité
 import SoldesEbay from '../ebay/SoldesEbay.jsx';
 import AuthenticiteEbay, { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
@@ -2124,10 +2127,10 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
   };
   const synchroniser = React.useCallback(async (refCible) => {
     if(syncLock.current)return;
-    if(!Array.isArray(comptesStatut)){setRetour('Les comptes eBay n’ont pas pu être lus. Actualise leur connexion avant de reprendre.');return;}
+    if(!Array.isArray(comptesStatut)){setRetour(tr('ecx.sync.comptesPasLus'));return;}
     const ref=typeof refCible==='string'?refCible:null;
     const liste=comptesStatut.filter(c=>c.relie===true && (ref?(c.principal?'principal':c.cle)===ref:dansVueEbay({_compte:c.principal?'principal':c.cle},vue)));
-    if(!liste.length){setRetour('Aucun compte connecté dans cette sélection.');return;}
+    if(!liste.length){setRetour(tr('ecx.sync.aucun'));return;}
     syncLock.current=true;setSyncing(true);let erreurs=0,partielles=0;
     try{
       for(const c of liste){
@@ -2143,7 +2146,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         }catch(_){erreurs++;setSyncResult(prev=>({...prev,[id]:{etat:'erreur',at:Date.now()}}));}
       }
       signalerComptesEbay();await lireData();
-      setRetour(erreurs?'Certaines lectures ont échoué. Tu peux reprendre uniquement le compte concerné.':partielles?'Lecture partielle : les données non relues conservent leur dernière capture.':'Comptes eBay actualisés.');
+      setRetour(erreurs?tr('ecx.sync.echec'):partielles?tr('ecx.sync.partiel'):'');   // (11 déc.) réussi : la rangée de la lecture le dit, pas une boîte de plus
     }finally{syncLock.current=false;setSyncing(false);}
   }, [lireData,comptesStatut,vue]);
   React.useEffect(() => {
@@ -2165,7 +2168,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     <div data-ebay-cx-page="" className="ss-ebay-cx">
       {/* (10 déc. soir, connexion minimaliste) Le bilan des lectures seulement quand un compte est relié : pas relié, rien à lire. */}
       {connected === true ? <BilanSynchronisation owner={AUTH.user?.id||''} sources={['annonces','commandes'].map(type=>({id:'ebay-'+type,libelle:type==='annonces'?'Annonces eBay':'Commandes eBay',comptes:(data?.lectures||[]).map(l=>({uid:l.compte.ref,nom:nomCompteEbay(l.compte)})),items:data?(type==='annonces'?data.listings:data.orders).map(x=>({id:type==='annonces'?x.itemId:x.orderId,compte:x._compte||'principal',titre:x.title||x.lineItems?.[0]?.title,valeurs:type==='annonces'?[x.title,x.price,x.quantity,x.listingStatus]:[x.orderPaymentStatus,x.orderFulfillmentStatus,x.cancelStatus]})):null,charge:syncing,echecs:(data?.lectures||[]).filter(l=>!l[type]||syncResult[l.compte.ref]?.etat==='erreur'||syncResult[l.compte.ref]?.manque?.includes(type)).map(l=>l.compte.ref),partiel:(data?.lectures||[]).some(l=>l[type]?.complet!==true),revision:(data?.lectures||[]).map(l=>[l.compte.ref,l[type]?.capturedAt])}))}/> : null}
-      {retour && <div style={{ fontSize: 13, color: C.text, background: C.bg || 'transparent', border: `1px solid ${C.border}`, borderRadius: 12, padding: '8px 10px', marginBottom: 10 }}>{retour}</div>}
+      {retour && <p className="ecx-retour" role="status" data-ebay-cx-retour="">{retour}</p>}
       {retourCx && <RetourEbay retour={retourCx} comptes={comptesStatut} guideAOuvrir={departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')}
         onReessayer={() => { setRetourCx(null); connecter(retourCx.nouveau === true); }}
         onFermer={() => { if (departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')) poserDepart(departOuvert(depart, Date.now())); setRetourCx(null); }}
@@ -2189,12 +2192,20 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         <EtatSite site="ebay" sorte="jamais" titre={tr(proprio ? 'ss.cx.runame.titre' : 'ss.cx.pasActive.titre')} phrase={tr(proprio ? 'ss.cx.runame.phrase' : 'ss.cx.pasActive.phrase')} attrs={{ 'data-ebay-statut': 'sans-runame', 'data-ebay-admin': proprio ? 'proprietaire' : 'vendeur' }}/>
       ) : connected === true ? (
         <div className="ss-ebay-relie" data-ebay-relie="">
+          {/* (11 déc., ebay-incroyable — capture renvoyée par Julien) L'écran relié, de haut en bas : un titre court et UN rond
+              « Actualiser » (plus de phrase permanente ni de mot répété) ; le conseil du robot (une ligne, src/ebay/conseils.js) ;
+              ce que le vendeur veut voir d'abord (son argent, ses dernières ventes) ; puis ses comptes et la publication ; l'état
+              des lectures et « En direct » en bas. L'en-tête ne colle plus : rien ne passe à moitié dessous au repos. */}
           {(() => {
             const liste = Array.isArray(comptesStatut) ? comptesStatut : [];
             const plusieurs = liste.length >= 2;
             return <>
-              <TeteSite site="ebay" section="compte" titre={plusieurs ? tr('ss.cx.relies', { n: liste.length }) : tr('ss.cx.relie')}
-                droite={<BoutonNatif variante="texte" taille="compact" indisponible={syncing} onClick={synchroniser} attrs={{ 'data-ebay-actualiser': '' }}>{syncing ? tr('ecx.annonces.lecture') : tr('ss.cx.actualiser')}</BoutonNatif>}/>
+              <TeteSite site="ebay" section="compte" titre={plusieurs ? tr('ss.cx.relies', { n: liste.length }) : tr('ss.cx.relie')} ligne=""
+                droite={<button type="button" className="sb-rond ecx-rond-actualiser" aria-label={syncing ? tr('ecx.annonces.lecture') : tr('ss.cx.actualiser')} title={tr('ss.cx.actualiser')}
+                  disabled={syncing} aria-busy={syncing ? 'true' : undefined} onClick={() => synchroniser()} data-ebay-actualiser="" data-lecture={syncing ? '1' : undefined}><Icon name="sync" size={18}/></button>}/>
+              <ConseilEbay donnees={{ comptes: liste }} onGeste={(g) => { if (g && g.ecran === 'compte') { const c = liste.find((x) => x && x.jeton && (x.jeton.etat === 'expire' || x.jeton.etat === 'bientot')); connecter(!!(c && !c.principal)); } }}/>
+              <DonneesArgentEbay partie="argent" data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
+                comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
               {/* (9 déc., ebay-connexion-belle) Les comptes : initiales, pseudo, site · statut LUS chez eBay, « Par défaut » ;
                   un toucher ouvre la feuille du compte (src/ebay/ConnexionEbayBelle.jsx). */}
               <ComptesEbay comptes={liste} busy={busy} defaut={compteDefautEbay(liste, defautMemo)} depart={depart} deconnexion={deconnexion}
@@ -2204,12 +2215,10 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
                 <Natif.Rangee titre={tr('ebay.param.titreDefauts')} fin="chevron" onClick={ouvrirDefauts} attrs={{ 'data-ebay-defauts-ouvrir': '' }}
                   sousTitre={<span data-ebay-defauts-resume={resumeReglagesEbay(defautsEbay).length}>{resumeReglagesEbay(defautsEbay).length ? resumeReglagesEbay(defautsEbay).map((x) => tr(x.cle, x.vars)).join(' · ') : tr('ebay.param.commeAvant')}</span>}/>
               </Natif.Groupe>
+              <DonneesArgentEbay partie="lectures" data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
+                comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
             </>;
           })()}
-          {/* (11 déc., coordinateur — « absolument tout parfait ») « Données et argent » en v4 : des rangées, chaque texte par tr()
-              (5 langues, ≤ 12 mots), aucun chiffre inventé (« — » pour ce qui n'est pas lu), plus de pavé replié. */}
-          <DonneesArgentEbay data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
-            comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
         </div>
       ) : (
         <>
@@ -2223,17 +2232,19 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
 }
 // (11 déc.) LES LECTURES ET L'ARGENT D'eBAY, en rangées v4 (écran eBay relié). Tout LU (api/ebay, `ebay_listings`,
 // `ebay_orders`, `getSellerFundsSummary`) : pas lu ⇒ « — », jamais 0 ; « au moins » seulement avec un montant connu.
-function DonneesArgentEbay({ data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
+function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
   const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
-  const quand = (v) => v === undefined ? tr('ecx.don.passu') : v === null ? tr('ecx.don.jamais') : Number(v.capturedAt) > 0 ? tr('ecx.don.lu', { date: dateTr(Number(v.capturedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : tr('ecx.don.passu');
+  // (11 déc., ebay-incroyable) « pas encore lu » (aucune ligne) n'est PAS une panne ; la date de la dernière lecture RÉUSSIE est dite.
+  const quand = (v) => v === undefined ? tr('ecx.don.pasEncore') : v === null ? tr('ecx.don.jamais') : Number(v.capturedAt) > 0 ? tr('ecx.don.lu', { date: dateTr(Number(v.capturedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : tr('ecx.don.pasEncore');
   const eur = (n, devise) => (n == null || !Number.isFinite(Number(n)) ? '—' : devise && devise !== 'EUR' ? prixEbayTexte(n, devise) : monnaieTr(Number(n), 'EUR'));
-  if (data == null) return (
-    <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lecture' }}>
+  if (data == null) return partie === 'argent' ? (
+    <Natif.Groupe titre={tr('ecx.arg.titre')} attrs={{ 'data-ebay-donnees': 'lecture' }}>
       <Natif.Rangee titre={tr('ecx.don.premiere')} valeur={<span className="n-v4-os ecx-os" aria-hidden="true"/>}/>
     </Natif.Groupe>
-  );
+  ) : null;
+  const majuscule = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
   const etatSync = (r) => !r ? '' : r.etat === 'lecture' ? tr('ecx.don.enCours') : r.etat === 'ok' ? tr('ecx.don.ok')
-    : r.etat === 'partiel' ? (r.manque && r.manque.length ? tr('ecx.don.manque', { quoi: r.manque.map((x) => tr(/annonce/i.test(x) ? 'ecx.don.annonces' : 'ecx.don.commandes')).join(', ') }) : tr('ecx.don.partiel'))
+    : r.etat === 'partiel' ? (r.manque && r.manque.length ? majuscule(tr('ecx.don.manque', { quoi: r.manque.map((x) => tr(/annonce/i.test(x) ? 'ecx.don.annonces' : 'ecx.don.commandes')).join(tr('ecx.don.et')) })) : tr('ecx.don.partiel'))
     : tr('ecx.don.rate');
   const etatSuite = (c) => !c ? '' : c.etat === 'lecture' ? tr('ecx.don.enCours') : c.etat === 'ok' ? tr('ecx.don.plusLues', { n: c.lues, total: c.total == null ? '—' : c.total }) : tr('ecx.don.rate');
   const ords = Array.isArray(data.orders) ? data.orders : [];
@@ -2243,21 +2254,29 @@ function DonneesArgentEbay({ data, syncing, syncResult, commandesSuite, soldes, 
   const payees = ords.filter(paye);
   const connus = payees.filter((o) => recu(o) != null);
   const total = connus.length ? connus.reduce((x, o) => x + recu(o), 0) : null;
-  return (<>
+  if (partie === 'lectures') return (
     <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lu' }}>
       {(data.lectures || []).map((l) => {
         const ref = l.compte.ref, r = syncResult[ref], c = commandesSuite[ref];
         const partiel = (l.annonces && l.annonces.complet !== true) || (l.commandes && l.commandes.complet !== true);
         const sous = etatSync(r) || etatSuite(c) || (partiel ? tr('ecx.don.partiel') : '');
+        const rate = !!(r && (r.etat === 'erreur' || r.etat === 'partiel'));
+        // Un compte : la rangée DIT (le rond du haut relit) ; plusieurs : toucher la rangée relit CE compte (aucun mot « Actualiser » répété).
         return <React.Fragment key={ref}>
           <Natif.Rangee titre={plusieurs ? nomCompteEbay(l.compte) : quand(l.commandes)} sousTitre={plusieurs ? [quand(l.commandes), sous].filter(Boolean).join(' · ') : sous}
-            valeur={tr('ecx.don.actualiser')} onClick={syncing ? null : () => onSync(ref)} indisponible={syncing}
-            attrs={{ 'data-ebay-sync-compte': ref, 'data-ebay-sync-etat': r ? r.etat : '' }}/>
+            valeur={plusieurs ? <Icon name="sync" size={16}/> : null} ton={rate ? 'geste' : undefined}
+            onClick={plusieurs && !syncing ? () => onSync(ref) : null} indisponible={plusieurs && syncing}
+            attrs={{ 'data-ebay-sync-compte': ref, 'data-ebay-sync-etat': r ? r.etat : '', ...(plusieurs ? { 'aria-label': tr('ecx.don.relireCompte', { compte: nomCompteEbay(l.compte) }) } : {}) }}/>
           {l.commandes && l.commandes.complet !== true && !(c && c.etat === 'ok' && c.complete)
             ? <Natif.Rangee titre={tr('ecx.don.plus')} fin="chevron" onClick={syncing ? null : () => onPlus(ref)} indisponible={syncing} attrs={{ 'data-ebay-plus-commandes': ref }}/> : null}
         </React.Fragment>;
       })}
     </Natif.Groupe>
+  );
+  // « Aucune vente » seulement quand les commandes de CHAQUE compte ont été lues EN ENTIER ; sinon, « pas encore lues » (« rien lu »
+  // ne vaut pas « rien » — §5) : une vente apprise en direct avant la relecture ne se contredit plus avec « Aucune vente ».
+  const commandesToutesLues = (data.lectures || []).length > 0 && (data.lectures || []).every((l) => l.commandes && l.commandes.complet === true);
+  return (<>
     <Natif.Groupe titre={tr('ecx.arg.titre')} attrs={{ 'data-ebay-argent': '' }}
       pied={data.illisibles && data.illisibles.length ? <span data-ebay-compte-illisible={data.illisibles.length}>{tr('ecx.arg.illisible', { comptes: data.illisibles.map(nomCompteEbay).join(', ') })}</span> : null}>
       {(soldes || []).map(({ compte: cpt, solde }) => {
@@ -2273,7 +2292,8 @@ function DonneesArgentEbay({ data, syncing, syncResult, commandesSuite, soldes, 
       })}
       {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < payees.length ? tr('ecx.arg.recuSur', { n: connus.length, total: payees.length }) : tr('ecx.arg.recuSous')}
         valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${payees.length}` }}/>
-        : <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>}
+        : commandesToutesLues ? <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>
+          : <Natif.Rangee titre={tr('ecx.arg.pasLues')} valeur="—" attrs={{ 'data-ebay-argent-recu': 'pas-lues' }}/>}
       <Natif.Rangee titre={tr('ecx.arg.versements')} href="https://www.ebay.fr/sh/fin" fin="chevron" attrs={{ 'data-ebay-retirer': '' }}/>
     </Natif.Groupe>
     {ords.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': Math.min(ords.length, 5) }}>

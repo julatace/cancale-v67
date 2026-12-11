@@ -20,6 +20,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Glyphe, Attente, Capsule, Feuille } from '../natif/index.js';
 import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
+import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) le robot qui conseille (règles : src/ebay/conseils.js)
 import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3, RangeePilules, Pilule } from '../natif/v3.jsx';
 import { Lab } from '../natif/v4.jsx';
 import '../natif/v4.css';
@@ -210,8 +211,20 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         else ouvrir(g);
       }}/>
   ), [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
+  // (11 déc., Julien : « fais un robot qui conseille ») LE conseil du robot : chaque geste mène à SON écran en un toucher.
+  const conseil = React.useCallback((d) => (
+    <ConseilEbay donnees={{ ...d, politiques: lirePolitiques ? politiques : null }} onGeste={(g) => {
+      const e = g && g.ecran;
+      if (e === 'ventes') montrerPartie('ventes');
+      else if (e === 'echanges') montrerPartie('echanges', g.cible || 'offres');
+      else if (e === 'titres') montrerPartie('annonces', 'enligne');
+      else if (e === 'compte') { if (onRelier) onRelier(); }
+      else if (e === 'publier') { if (onPublier) onPublier(); }
+      else if (e) ouvrir(e);
+    }}/>
+  ), [politiques, lirePolitiques, montrerPartie, onRelier, onPublier, ouvrir]);
   // Les cases ouvrent LEUR partie (pas une autre page) ; la liste « Plus » vient après les parties.
-  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir }), [mode, montrerPartie, reussir]);
+  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil }), [mode, montrerPartie, reussir, conseil]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';

@@ -112,12 +112,13 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
   const [t, relire, at, lecture] = useLectureEbay('tableau', compte, headers);
   const [obs, setObs] = useState(undefined);
   const [enLigne, setEnLigne] = useState(undefined);   // (10 déc.) la case « En ligne » : undefined en cours · null pas su · { n }
+  const [titres, setTitres] = useState(undefined);     // (11 déc., robot) les titres courts : undefined en cours · null pas su · { n, ids }
   const lireAnn = espace && typeof espace.lireAnnonces === 'function' ? espace.lireAnnonces : null;
   const lireObs = !lireAnn && espace && typeof espace.lireObservateurs === 'function' ? espace.lireObservateurs : null;
   useEffect(() => {
     if (!lireObs && !lireAnn) return undefined;
-    let vivant = true; setObs(undefined); setEnLigne(undefined);
-    if (lireAnn) Promise.resolve().then(() => lireAnn(compte)).then((v) => { if (!vivant) return; setObs(v && v.obs !== undefined ? v.obs : null); setEnLigne(v && v.enLigne !== undefined ? v.enLigne : null); }, () => { if (vivant) { setObs(null); setEnLigne(null); } });
+    let vivant = true; setObs(undefined); setEnLigne(undefined); setTitres(undefined);
+    if (lireAnn) Promise.resolve().then(() => lireAnn(compte)).then((v) => { if (!vivant) return; setObs(v && v.obs !== undefined ? v.obs : null); setEnLigne(v && v.enLigne !== undefined ? v.enLigne : null); setTitres(v && v.titres !== undefined ? v.titres : null); }, () => { if (vivant) { setObs(null); setEnLigne(null); setTitres(null); } });
     else Promise.resolve().then(() => lireObs(compte)).then((v) => { if (vivant) setObs(v === undefined ? null : v); }, () => { if (vivant) setObs(null); });
     return () => { vivant = false; };
   }, [lireObs, lireAnn, compte]);
@@ -156,6 +157,8 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
       const trVerse = vmSur ? traceVerse(t.argent.versements, maintenant) : null;
       return (
         <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
+          {/* (11 déc., Julien : « fais un robot qui conseille ») UN conseil, tiré de CES lectures (src/ebay/conseils.js), en tête. */}
+          {typeof espace.conseil === 'function' ? espace.conseil({ tableau: t, aExpedier, enLigne, titres, limite: Array.isArray(colis) && colis.length ? limiteEnvoiEbay(colis[0]) : null }) : null}
           <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[
             { cle: 'enligne', valeur: enLigne === undefined ? undefined : enLigne ? nombre(enLigne.n) : null, libelle: tr('ebe.tuile.enligne'), onClick: () => espace.onCase('annonces'), sous: obs && obs.n > 0 ? tr('ebe.sous.obs', { n: nombre(obs.n) + (obs.partiel ? '+' : '') }) : '',
               attrs: { 'data-ebt-chiffre': 'enligne', 'data-n': enLigne === undefined ? 'en-cours' : enLigne === null ? 'pas-su' : enLigne.n } },

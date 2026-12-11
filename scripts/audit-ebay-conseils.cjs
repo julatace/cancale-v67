@@ -1,0 +1,138 @@
+// Audit : LES CONSEILS DU ROBOT, côté eBay (11 déc., ebay-incroyable — Julien : « fais un robot qui conseille »).
+// EXÉCUTE src/ebay/conseils.js sur des jeux INVENTÉS. Pour chaque règle : un cas vrai (le conseil, sa preuve n, l'écran qu'il ouvre),
+// un cas faux (rien), un cas « pas su » (rien — jamais un 0 deviné). Puis : l'ordre (presse · vend · entretien), « tout est à jour »
+// seulement quand TOUT est lu, « Pas maintenant » (le fait doit changer, et pas le jour même), aucun conseil refusé (§3, 11 oct.),
+// chaque phrase traduite en 5 langues, aucun « paire » (décision du 11 déc. : « article »).
+//   node scripts/audit-ebay-conseils.cjs            — vert attendu
+//   node scripts/audit-ebay-conseils.cjs --mutation — chaque mutation doit rougir
+const fs = require('fs'), path = require('path'), os = require('os');
+const RACINE = path.join(__dirname, '..');
+const SRC = path.join(RACINE, 'src', 'ebay', 'conseils.js');
+const MUTATIONS = {
+  'pas-su-zero': ["if (!d || !entier(d.aExpedier) || d.aExpedier === 0) return null;", "if (!d || d.aExpedier === 0) return null;"],
+  'offres-ko': ["const lu = (t, part) => (t && t.ok !== false && t[part] && !t[part].ko ? t[part] : null);", "const lu = (t, part) => (t && t[part] ? t[part] : null);"],
+  'ordre': ["return out.sort((a, b) => URGENCES.indexOf(a.urgence) - URGENCES.indexOf(b.urgence));", "return out.reverse();"],
+  'bien-sans-tout-lu': ["if (!liste.length && toutLu(d)) return { sorte: 'bien' };", "if (!liste.length) return { sorte: 'bien' };"],
+  'ecarte-meme-jour': ["if (x && (x.e === empreinte(c) || x.j === jour)) continue;", "if (x && x.e === empreinte(c)) continue;"],
+  'titre-pas-lu': ["if (t == null) continue;                       // un titre pas lu n'est ni court ni long", "if (t == null) { ids.push(String(x.itemId)); continue; }"],
+  'jeton-ok': ["(c.jeton.etat === 'expire' || c.jeton.etat === 'bientot')", "(c.jeton.etat !== 'x')"],
+};
+
+async function charger(mut) {
+  let src = fs.readFileSync(SRC, 'utf8');
+  if (mut) { const [a, b] = MUTATIONS[mut]; if (!src.includes(a)) throw new Error('mutation introuvable : ' + mut); src = src.replace(a, b); }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'econ-'));
+  const f = path.join(dir, 'conseils.mjs'); fs.writeFileSync(f, src);
+  return import('file://' + f);
+}
+
+async function juger(mut) {
+  const M = await charger(mut);
+  let ok = 0, ko = 0;
+  const dit = (c, m, d) => { if (c) ok++; else ko++; if (!mut || !c) console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 240) : '')); };
+  const un = (id, d) => M.conseilsEbay(d).find((c) => c.id === id) || null;
+  const T = (x) => ({ ok: true, offres: { n: 0 }, messages: { n: 0 }, sante: { aCorriger: [], niveau: { niveau: 'ABOVE_STANDARD' } }, ...x });
+  const POL = { retour: [{ id: 1 }], expedition: [{ id: 2 }], activees: true };
+  const BASE = { aExpedier: 0, tableau: T(), enLigne: { n: 12 }, politiques: POL, titres: { n: 0, ids: [] } };
+
+  // Le contrat (lot robot-conseiller).
+  const c0 = un('envoyer', { ...BASE, aExpedier: 3 });
+  dit(c0 && c0.site === 'ebay' && c0.urgence === 'presse' && c0.phrase.cle && c0.geste.cle && c0.geste.ecran === 'ventes' && c0.preuve.n === 3 && c0.preuve.ouvre === 'ventes', 'contrat : { id, site, urgence, phrase:{cle,v}, geste:{cle,ecran}, preuve:{n,ouvre} }', JSON.stringify(c0));
+  dit(Array.isArray(M.REGLES_EBAY) && M.REGLES_EBAY.length >= 8 && M.REGLES_EBAY.every((r) => typeof r === 'function'), 'REGLES_EBAY : un tableau de règles pures');
+
+  // envoyer
+  const lim = Date.parse('2026-12-12T17:00:00Z');
+  const ce = un('envoyer', { ...BASE, aExpedier: 2, limite: lim });
+  dit(ce && ce.phrase.cle === 'econ.envoyer.avant' && ce.phrase.v.limite === lim, 'envoyer : la date limite LUE est dite');
+  dit(!un('envoyer', { ...BASE, aExpedier: 0 }), 'envoyer : 0 ⇒ rien');
+  dit(!un('envoyer', { ...BASE, aExpedier: null }) && !un('envoyer', { ...BASE, aExpedier: undefined }), 'envoyer : pas su ⇒ rien (jamais un 0 deviné)');
+  // offres
+  const co = un('offres', { ...BASE, tableau: T({ offres: { n: 2, auMoins: true } }) });
+  dit(co && co.preuve.n === 2 && co.phrase.v.plus === '+' && co.geste.ecran === 'echanges' && co.geste.cible === 'offres', 'offres : 2+ ⇒ « Répondre », ouvre les offres');
+  dit(!un('offres', BASE), 'offres : 0 ⇒ rien');
+  dit(!un('offres', { ...BASE, tableau: T({ offres: { ko: { raison: 'pas-su' } } }) }) && !un('offres', { ...BASE, tableau: { ok: false } }) && !un('offres', { ...BASE, tableau: undefined }) && !un('offres', { ...BASE, tableau: { ok: false, offres: { n: 2 } } }), 'offres : lecture en panne / en cours ⇒ rien');
+  // autorisation
+  const ca = un('autorisation', { ...BASE, comptes: [{ pseudo: 'a', jeton: { etat: 'ok', joursRestants: 300 } }, { pseudo: 'b', jeton: { etat: 'bientot', joursRestants: 5.6 } }] });
+  dit(ca && ca.phrase.v.jours === 5 && ca.urgence === 'presse' && ca.geste.ecran === 'compte', 'autorisation : expire dans 5 j ⇒ « Reconnecter »', JSON.stringify(ca));
+  dit(!un('autorisation', { ...BASE, comptes: [{ pseudo: 'a', jeton: { etat: 'ok', joursRestants: 300 } }] }), 'autorisation : loin ⇒ rien');
+  dit(!un('autorisation', { ...BASE, comptes: [{ pseudo: 'a' }] }) && !un('autorisation', BASE), 'autorisation : jeton pas lu ⇒ rien');
+  const cx = un('autorisation', { ...BASE, comptes: [{ pseudo: 'a', jeton: { etat: 'expire', joursRestants: -3 } }] });
+  dit(cx && cx.phrase.cle === 'econ.autorisation.expiree', 'autorisation : expirée ⇒ « a expiré »');
+  // première annonce
+  dit(un('premiere-annonce', { ...BASE, enLigne: { n: 0 } }) && !un('premiere-annonce', BASE) && !un('premiere-annonce', { ...BASE, enLigne: null }), 'première annonce : 0 ⇒ « Publier » ; 12 ⇒ rien ; pas su ⇒ rien');
+  // politiques
+  dit(un('politiques', { ...BASE, politiques: { retour: [], expedition: [{}], activees: true } }).phrase.cle === 'econ.politiques.retour', 'politiques : retour manquant ⇒ dit');
+  dit(!un('politiques', BASE) && !un('politiques', { ...BASE, politiques: null }) && !un('politiques', { ...BASE, politiques: { retour: null } }), 'politiques : posées ⇒ rien ; pas lues ⇒ rien');
+  // à corriger
+  dit(un('a-corriger', { ...BASE, tableau: T({ sante: { aCorriger: [1, 2, 3], niveau: {} } }) }).preuve.n === 3, 'à corriger : 3 selon eBay ⇒ dit, ouvre Santé');
+  dit(!un('a-corriger', BASE) && !un('a-corriger', { ...BASE, tableau: T({ sante: { ko: {} } }) }), 'à corriger : 0 ⇒ rien ; panne ⇒ rien');
+  // titres
+  const lect = { items: [{ itemId: 1, title: 'Nike' }, { itemId: 2, title: 'x'.repeat(60) }, { itemId: 3 }, { itemId: 4, title: 'Asics', _compte: 'k2' }] };
+  const tc = M.titresCourtsDe(lect, 'principal');
+  dit(tc && tc.n === 1 && tc.ids[0] === '1', 'titres : un titre de 4 car. compté, un de 60 non, un titre PAS LU ni l’un ni l’autre, l’autre compte à part', JSON.stringify(tc));
+  dit(M.titresCourtsDe(undefined) === undefined && M.titresCourtsDe(null) === null && M.titresCourtsDe({ items: [], illisibles: [{ ref: 'principal' }] }) === null, 'titres : en cours / pas su / compte illisible ⇒ pas de nombre');
+  dit(un('titres-courts', { ...BASE, titres: { n: 4, ids: [] } }).preuve.ouvre === 'titres' && !un('titres-courts', BASE) && !un('titres-courts', { ...BASE, titres: null }), 'titres : 4 ⇒ « Compléter » ; 0 / pas su ⇒ rien');
+  // niveau
+  dit(un('niveau', { ...BASE, tableau: T({ sante: { aCorriger: [], niveau: { niveau: 'BELOW_STANDARD' } } }) }).urgence === 'entretien' && !un('niveau', BASE) && !un('niveau', { ...BASE, tableau: T({ sante: { aCorriger: [], niveau: { ko: {} } } }) }), 'niveau : sous le standard ⇒ entretien ; au-dessus / pas lu ⇒ rien');
+
+  // L'ordre : presse avant vend avant entretien, quel que soit l'ordre des faits.
+  const tous = M.conseilsEbay({ ...BASE, aExpedier: 1, tableau: T({ offres: { n: 1 }, sante: { aCorriger: [1], niveau: { niveau: 'BELOW_STANDARD' } } }), titres: { n: 2 } });
+  const rangs = tous.map((c) => M.URGENCES.indexOf(c.urgence));
+  dit(rangs.every((r, i) => i === 0 || rangs[i - 1] <= r) && tous[0].urgence === 'presse' && tous[tous.length - 1].urgence === 'entretien', 'ordre : presse · vend · entretien', tous.map((c) => c.id).join(','));
+  // Le niveau sous le standard seul, l'envoi ensuite : l'envoi passe devant.
+  const o2 = M.conseilsEbay({ ...BASE, aExpedier: 1, tableau: T({ sante: { aCorriger: [], niveau: { niveau: 'BELOW_STANDARD' } } }) });
+  dit(o2[0].id === 'envoyer', 'ordre : l’argent / le délai d’abord');
+
+  // « Tout est à jour » : seulement TOUT lu.
+  const maint = Date.parse('2026-12-11T10:00:00Z');
+  dit(JSON.stringify(M.conseilAMontrer(BASE, {}, maint)) === JSON.stringify({ sorte: 'bien' }), 'tout lu, rien à faire ⇒ « Rien à faire, tout est à jour »');
+  dit(M.conseilAMontrer({ ...BASE, titres: undefined }, {}, maint) === null && M.conseilAMontrer({ ...BASE, tableau: { ok: false } }, {}, maint) === null && M.conseilAMontrer({}, {}, maint) === null, 'un fait pas lu ⇒ le robot se tait (jamais « tout est à jour »)');
+
+  // « Pas maintenant » : jusqu'à ce que le fait change, et jamais le jour même.
+  const d3 = { ...BASE, aExpedier: 3 };
+  const c3 = M.conseilAMontrer(d3, {}, maint).conseil;
+  const E = M.ecarter({}, c3, maint);
+  const apres = M.conseilAMontrer(d3, E, maint);
+  dit(!apres || apres.sorte !== 'conseil' || apres.conseil.id !== 'envoyer', 'écarté ⇒ plus montré');
+  const lendemain = maint + 86400000;
+  dit(!(M.conseilAMontrer(d3, E, lendemain) || {}).conseil, 'écarté, même fait le lendemain ⇒ toujours caché');
+  const change = M.conseilAMontrer({ ...BASE, aExpedier: 5 }, E, maint);
+  dit(!change || !change.conseil || change.conseil.id !== 'envoyer', 'le fait change le jour même ⇒ pas remontré le jour même');
+  const change2 = M.conseilAMontrer({ ...BASE, aExpedier: 5 }, E, lendemain);
+  dit(change2 && change2.conseil && change2.conseil.id === 'envoyer', 'le fait a changé, un autre jour ⇒ revient');
+  const deux = M.conseilAMontrer({ ...BASE, aExpedier: 3, tableau: T({ offres: { n: 2 } }) }, E, maint);
+  dit(deux && deux.conseil && deux.conseil.id === 'offres', 'écarté ⇒ le conseil suivant prend la place');
+
+  // Les refus de Julien (§3, 11 oct.) : aucune règle n'en parle.
+  const src = fs.readFileSync(SRC, 'utf8').replace(/\/\/.*$/gm, '');
+  const interdits = /prixConseill|bonneAffaire|bonne-affaire|saison|fidele|evaluation|sansReponse|argentBloque|jamaisArrive|\bmessages\(/i;
+  dit(!interdits.test(src), 'aucun conseil refusé le 11 oct. (prix conseillé, bonne affaire, saisonnalité, fidèles, évaluations, messages sans réponse, argent bloqué)');
+  dit(!/fetch\(|\/api\/ai|anthropic|openai/i.test(src), 'aucune IA, aucune requête : des règles sur des faits lus (§2.9)');
+
+  // Chaque phrase et chaque geste traduits en 5 langues ; « article », jamais « paire ».
+  if (!mut) {
+    const cles = new Set();
+    for (const c of tous.concat(M.conseilsEbay({ ...BASE, enLigne: { n: 0 }, politiques: { retour: [], expedition: [], activees: false }, comptes: [{ jeton: { etat: 'expire', joursRestants: 0 } }] }))) { cles.add(c.phrase.cle); cles.add(c.geste.cle); }
+    ['econ.bien', 'econ.pasMaintenant', 'econ.envoyer', 'econ.envoyer.avant', 'econ.autorisation', 'econ.politiques.retour', 'econ.politiques.expedition'].forEach((k) => cles.add(k));
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+      const f = fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', l, 'espaceEbay.js'), 'utf8');
+      const manque = [...cles].filter((k) => !f.includes('"' + k + '":'));
+      dit(!manque.length, 'traduit en ' + l, manque.join(', '));
+      const econ = f.split('\n').filter((x) => /"econ\./.test(x)).join('\n');
+      dit(!/paire|pair\b|pares\b|paia|Paar/i.test(econ), l + ' : « article », jamais « paire »');
+    }
+  }
+  return { ok, ko };
+}
+
+(async () => {
+  if (process.argv.includes('--mutation')) {
+    let rouges = 0;
+    for (const m of Object.keys(MUTATIONS)) { const r = await juger(m); console.log((r.ko ? '✅ rouge  ' : '❌ VERT   ') + m + ' (' + r.ko + ' KO)'); if (r.ko) rouges++; }
+    console.log(`\n${rouges}/${Object.keys(MUTATIONS).length} mutations rougissent`);
+    process.exit(rouges === Object.keys(MUTATIONS).length ? 0 : 1);
+  }
+  const r = await juger(null);
+  console.log(`\n${r.ok} ✅ · ${r.ko} ❌`);
+  process.exit(r.ko ? 1 : 0);
+})();

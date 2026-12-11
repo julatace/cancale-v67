@@ -16,7 +16,9 @@ import { tr, monnaie, date as dateTr, heure as heureTr } from '../i18n/index.js'
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
 
-const quand = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? dateTr(Number(t), { day: 'numeric', month: 'short' }) + ' · ' + heureTr(Number(t)) : '—');
+// (11 déc.) Aujourd'hui : l'heure seule ; un autre jour : la date et l'heure.
+const memeJour = (t) => { const a = new Date(Number(t)), b = new Date(); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
+const quand = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? (memeJour(t) ? heureTr(Number(t)) : dateTr(Number(t), { day: 'numeric', month: 'short' }) + ' · ' + heureTr(Number(t))) : '—');
 
 // L'état à montrer, à partir de la lecture (PUR, exécuté par le banc) :
 //   'lecture' · 'panne' · 'indispo' (clé de signature absente sur le serveur) · 'inconnu' (eBay pas lu) · 'actif' · 'eteint'
@@ -37,9 +39,10 @@ export function retraitTexte(r) {
   const m = Number(r.masquer) || 0, x = Number(r.retirer) || 0;
   if (!m && !x) return tr('edirect.retrait.aucun');
   const p = [];
-  if (m) p.push(tr('edirect.retrait.vinted', { n: m }));
-  if (x) p.push(tr('edirect.retrait.lbc', { n: x }));
-  return p.join(' · ');
+  // (11 déc., ebay-incroyable) Plus de « (1) » : le nombre seulement quand il y en a plusieurs.
+  if (m) p.push(m > 1 ? tr('edirect.retrait.vintedN', { n: m }) : tr('edirect.retrait.vinted'));
+  if (x) p.push(x > 1 ? tr('edirect.retrait.lbcN', { n: x }) : tr('edirect.retrait.lbc'));
+  return p.join(', ');
 }
 
 export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusieurs = false, headers }) {
@@ -83,8 +86,8 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
   if (etat === 'indispo') return <span hidden data-edirect="indispo" data-edirect-compte={compte}/>;
   return (
     <div className="edirect" data-edirect={etat} data-edirect-compte={compte}>
-      <Groupe titre={titre} pied={tr('edirect.pied')}>
-        <Rangee titre={tr('edirect.lib')} sousTitre={sous} sousLignes={2}
+      <Groupe titre={titre}>
+        <Rangee titre={tr('edirect.lib')} sousTitre={sous}
           indisponible={!reglable || envoi} raison={!reglable ? sous : envoi ? tr('edirect.envoi') : ''}
           interrupteur={{ actif: etat === 'actif', onChange: (v) => regler(!!v), attrs: { 'data-edirect-interrupteur': etat === 'actif' ? '1' : '0' } }}
           attrs={{ 'data-edirect-rangee': '' }}/>
