@@ -499,3 +499,4 @@
   :root:root body .n-v4-choix-sans { cursor: default !important; }
   :root:root body .n-v4-choix-mot { color: var(--n-v3-gris) !important; }
 }
+@layer vrm-v3 { :root:root body .n-v4-choix-imprime { flex: none !important; display: inline-grid !important; place-items: center !important; color: var(--n-v3-gris) !important; } :root:root body .n-v4-choix-imprime svg { width: 14px !important; height: 14px !important; } }

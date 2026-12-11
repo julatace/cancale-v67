@@ -242,13 +242,16 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
   // preuve de dépôt, §3) ou, sans rond, pourquoi (« bordereau pas encore là », « étiquette dans eBay »).
   const sel = !route ? rondSelection(r) : null;
   const cleMot = sel ? motChoix(r) : '';
-  const etatChoix = cleMot ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.rond ? 'imprime' : sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
+  // « imprimé » : une petite imprimante après la plaque (le mot pour le lecteur d'écran) — la date limite garde sa place sur la ligne.
+  // Sans rond : la raison passe AVANT la date (c'est elle qui dit pourquoi rien ne se coche).
+  const imprimeMarque = cleMot && sel.rond ? <span className="n-v4-choix-imprime" data-vn-choix-mot="imprime" title={tr(cleMot)}><IconeV3 nom="imprimer" taille={14}/><span className="n-lu-seul">{tr(cleMot)}</span></span> : null;
+  const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{tr(cleMot) + (ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '')}</span> : null;
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech}{r.parEmail ? ((ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}{etatChoix}</span></span>}
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{etatChoix}{!route && r.delai && r.delai.lu ? <span data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech}{r.parEmail ? ((ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',

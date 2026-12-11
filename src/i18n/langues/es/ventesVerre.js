@@ -163,6 +163,6 @@ export default {
   "vn.aVerifier.pourquoi": "El punto: fecha límite no leída. VRM la estima en la venta + 7 días, y ese día ya pasó. No es un retraso: mira la fecha real en el sitio.",
   // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
   "bc.imprime": "impresa",
-  "bc.sans.attente": "etiqueta aún no llega",
-  "bc.sans.ebay": "etiqueta en eBay",
+  "bc.sans.attente": "Sin etiqueta",
+  "bc.sans.ebay": "Etiqueta en eBay",
 };

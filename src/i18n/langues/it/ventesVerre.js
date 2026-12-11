@@ -163,6 +163,6 @@ export default {
   "vn.aVerifier.pourquoi": "Il punto: scadenza non letta. VRM la stima alla vendita + 7 giorni, e quel giorno è passato. Non è un ritardo: guarda la data vera sul sito.",
   // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
   "bc.imprime": "stampata",
-  "bc.sans.attente": "etichetta non ancora arrivata",
-  "bc.sans.ebay": "etichetta su eBay",
+  "bc.sans.attente": "Senza etichetta",
+  "bc.sans.ebay": "Etichetta su eBay",
 };
