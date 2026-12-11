@@ -121,6 +121,9 @@
 
 /* ═══ Ventes au téléphone (06-ventes.png) ═══ */
 :root:root body .n-v4-col { display: block !important; padding: 0 22px !important; }
+/* (10 déc., train-10dec, banc onglets-v3 V4) L'attente d'une colonne v4 (Achats « En cours » tant que les colis à retirer se lisent) :
+   la colonne porte déjà la gouttière de 22, le groupe d'attente n'en rajoute pas (il tombait à 44 px du bord). */
+:root:root body .vrm-main .n-v4-col > .n-attente .n-groupe.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
 :root:root body .n-segmente[data-v3-forme] .n-segmente-choix .n-segmente-n.n-segmente-n-place, :root:root body .n-segmente-n-place { display: inline-block !important; min-width: 2ch !important; text-align: left !important; }
 @media (max-width: 759px) {
   :root:root body [data-vn-v4] .n-vn-colle.n-v3-pilules.n-v3-defile { padding-top: 28px !important; margin-bottom: 0 !important; }
@@ -413,8 +416,23 @@
   :root:root body .vrm-main [data-mail-tete-v2] { display: none !important; }
 
   :root:root body .vrm-main .vrm-fav-tous { padding: 0 22px !important; }
+
+  /* ═══ (10 déc., v4-suite) Les autres écrans ouverts du Menu et « Ma semaine » : la même tête que Messages (rond de retour, grand titre
+     34/700 SOUS la barre, gouttière 22) ; le titre que l'écran posait lui-même (ScreenHead, le même mot) est caché — le « ? » et les
+     boutons de sa ligne restent. Un en-tête vide ne garde aucune hauteur. ═══ */
+  :root:root body [data-v4-page] + .n-v3-titre-ligne { padding: 4px 22px 20px !important; }
+  :root:root body [data-v4-page] + .n-v3-titre-ligne > h1.n-v3-titre-dessous { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main .vrm-screen-head-doublon .vrm-display, :root:root body .vrm-main .vrm-screen-head-doublon .vrm-screen-repere { display: none !important; }
+  :root:root body .vrm-main header.vrm-tache-tete[data-titre-ecran-grand] > h1 { display: none !important; }   /* Communauté : la tête générique d'App, le même mot */
+  :root:root body .vrm-main .vrm-screen-head-doublon:not(:has(.vrm-screen-actions, .vrm-phrase-ecran, [data-sous-titre], [data-date-tete])) { display: none !important; }
 }
 }
 
 /* (10 déc. après-midi, onglets-v3 V1 à 1512) Les quatre compteurs d'Achats réservent 3 chiffres : « — » puis « 280 » décalait les suivants. */
 @layer vrm-v3 { :root:root body .av3-compteurs .n-v3-compteur-n { min-width: 3ch !important; } }
+/* (10 déc., nouveau-vendeur) Ventes vide : le geste unique est le plein blanc v4, centré sous la phrase, 320 px au plus. Dans la
+   couche ; une largeur FIXE (un pourcentage d’un parent ajusté au contenu se résolvait à rien : à 1512, 40 px sans texte). */
+@layer vrm-v3 {
+  :root:root body .vrm-vide-plein { display: block !important; width: 320px !important; max-width: 100% !important; margin: 6px auto 0 !important; }
+  :root:root body .vrm-vide-plein .n-v4-plein { margin: 0 !important; width: 100% !important; }
+}

@@ -198,42 +198,42 @@ function PorteNouveauOAuth({ fournisseur, email, onContinuer }) {
       // Google/Discord (connexion de moins de 10 min), son clic ici est la confirmation.
       const r = await fetch('/api/compte?mode=supprimer', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ confirmation: 'SUPPRIMER' }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { setErr(j?.message || 'Le compte n’a pas pu être supprimé. Réessaie.'); setBusy(false); return; }
+      if (!r.ok) { setErr(j?.message || tr('oanv.errRate')); setBusy(false); return; }
       // (13 nov., lot 51) Un compte qui n'est PAS vide part dans 30 jours (le serveur décide) : la phrase du serveur, telle quelle.
-      if (j && j.prevue) { setErr(j.message || 'La suppression de ce compte est prévue dans 30 jours.'); setBusy(false); return; }
+      if (j && j.prevue) { setErr(j.message || tr('oanv.errPrevue')); setBusy(false); return; }
       setEtape('fait');
       setTimeout(() => { authSignOut(); }, 6000);
-    } catch (_) { setErr('Le serveur ne répond pas. Rien n’a été supprimé, réessaie.'); setBusy(false); }
+    } catch (_) { setErr(tr('oanv.errServeur')); setBusy(false); }
   };
   const boite = { maxWidth: 460, margin: '10vh auto 0', padding: 24, borderRadius: 14, background: C.card, color: C.text, border: `1px solid ${C.border}` };
   return <div data-porte-nouveau-oauth={etape} style={{ minHeight: '100vh', background: C.bg, padding: 16, boxSizing: 'border-box' }}>
     <div style={boite} role="dialog" aria-modal="true" aria-labelledby="vrm-nouveau-oauth-titre">
       {etape === 'choix' && <>
-        <h1 id="vrm-nouveau-oauth-titre" style={{ fontSize: 20, margin: '0 0 10px' }}>{deja ? 'Ce Discord est déjà sur ton compte VRM' : 'Nouveau compte VRM ?'}</h1>
+        <h1 id="vrm-nouveau-oauth-titre" style={{ fontSize: 20, margin: '0 0 10px' }}>{deja ? tr('oanv.titreDeja') : tr('oanv.titre')}</h1>
         {deja
-          ? <p data-nouveau-oauth-deja={deja.email} style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', color: C.muted }}>{deja.pseudo ? `« ${deja.pseudo} »` : 'Ce compte Discord'} sert de pseudo à <strong style={{ color: C.text }}>{deja.email}</strong>, pas pour te connecter. Ce nouveau compte est vide.</p>
-          : <p style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', color: C.muted }}>Ce compte {nom} n’était relié à aucun compte VRM : VRM vient d’en créer un nouveau, vide.</p>}
+          ? <p data-nouveau-oauth-deja={deja.email} style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', color: C.muted }}>{deja.pseudo ? tr('oanv.dejaPseudo', { pseudo: deja.pseudo, email: deja.email }) : tr('oanv.dejaSans', { email: deja.email })}</p>
+          : <p style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', color: C.muted }}>{tr('oanv.nouveau', { nom })}</p>}
         <div style={{ display: 'grid', gap: 10 }}>
-          {deja && <Bouton variante="primaire" plein  data-nouveau-oauth="existant" onClick={() => setEtape('confirmer')}>Supprimer ce compte vide et revenir au mien</Bouton>}
-          <button type="button" className={`vrm-b ${deja ? 'vrm-b-discret' : 'vrm-b-primaire'} vrm-b-plein`} data-nouveau-oauth="continuer" onClick={onContinuer}>Oui, c’est un nouveau compte</button>
-          {!deja && <Bouton variante="secondaire" plein  data-nouveau-oauth="existant" onClick={() => setEtape('confirmer')}>J’ai déjà un compte VRM</Bouton>}
+          {deja && <Bouton variante="primaire" plein  data-nouveau-oauth="existant" onClick={() => setEtape('confirmer')}>{tr('oanv.revenir')}</Bouton>}
+          <button type="button" className={`vrm-b ${deja ? 'vrm-b-discret' : 'vrm-b-primaire'} vrm-b-plein`} data-nouveau-oauth="continuer" onClick={onContinuer}>{tr('oanv.oui')}</button>
+          {!deja && <Bouton variante="secondaire" plein  data-nouveau-oauth="existant" onClick={() => setEtape('confirmer')}>{tr('oanv.deja')}</Bouton>}
         </div>
       </>}
       {etape === 'confirmer' && <>
-        <h1 id="vrm-nouveau-oauth-titre" style={{ fontSize: 20, margin: '0 0 10px' }}>Supprimer ce compte vide ?</h1>
-        <p style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 6px', color: C.muted }}>Ton vrai compte n’est pas touché. Ensuite :</p>
-        <ol data-nouveau-oauth-etapes="" style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', paddingLeft: 22, color: C.muted }}><li>connecte-toi {deja ? <>avec <strong>{deja.email}</strong></> : 'avec ton e-mail'} ;</li><li>ta photo de profil → Paramètres → Mon compte → « Relier {nom} ».</li></ol>
+        <h1 id="vrm-nouveau-oauth-titre" style={{ fontSize: 20, margin: '0 0 10px' }}>{tr('oanv.confTitre')}</h1>
+        <p style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 6px', color: C.muted }}>{tr('oanv.confPhrase')}</p>
+        <ol data-nouveau-oauth-etapes="" style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', paddingLeft: 22, color: C.muted }}><li>{deja ? tr('oanv.pas1Email', { email: deja.email }) : tr('oanv.pas1')}</li><li>{tr('oanv.pas2', { nom })}</li></ol>
         {err && <p role="alert" style={{ fontSize: 13, color: C.warn || C.text, margin: '0 0 12px' }}>{err}</p>}
         <div style={{ display: 'grid', gap: 10 }}>
-          <Bouton variante="primaire" plein  data-nouveau-oauth="supprimer" disabled={busy} onClick={supprimer}>{busy ? 'Suppression…' : 'Supprimer ce compte vide'}</Bouton>
-          <Bouton variante="discret" plein  onClick={() => setEtape('choix')} disabled={busy}>Annuler</Bouton>
+          <Bouton variante="primaire" plein  data-nouveau-oauth="supprimer" disabled={busy} onClick={supprimer}>{busy ? tr('oanv.suppression') : tr('oanv.supprimer')}</Bouton>
+          <Bouton variante="discret" plein  onClick={() => setEtape('choix')} disabled={busy}>{tr('oanv.annuler')}</Bouton>
         </div>
       </>}
       {etape === 'fait' && <>
-        <h1 id="vrm-nouveau-oauth-titre" style={{ fontSize: 20, margin: '0 0 10px' }}>C’est fait</h1>
-        <p style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 6px', color: C.muted }}>Le compte vide est supprimé. Ensuite :</p>
-        <ol style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', paddingLeft: 22, color: C.muted }}><li>connecte-toi avec ton e-mail ;</li><li>ta photo de profil → Paramètres → Mon compte → « Relier {nom} ».</li></ol>
-        <Bouton variante="primaire" plein  onClick={() => authSignOut()}>Aller à la connexion</Bouton>
+        <h1 id="vrm-nouveau-oauth-titre" style={{ fontSize: 20, margin: '0 0 10px' }}>{tr('oanv.faitTitre')}</h1>
+        <p style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 6px', color: C.muted }}>{tr('oanv.faitPhrase')}</p>
+        <ol style={{ fontSize: 15, lineHeight: 1.5, margin: '0 0 18px', paddingLeft: 22, color: C.muted }}><li>{tr('oanv.pas1')}</li><li>{tr('oanv.pas2', { nom })}</li></ol>
+        <Bouton variante="primaire" plein  onClick={() => authSignOut()}>{tr('oanv.allerConnexion')}</Bouton>
       </>}
     </div>
   </div>;
@@ -416,6 +416,8 @@ function AuthScreen() {
   const [apercuParrain, setApercuParrain] = React.useState(undefined);
   React.useEffect(() => { const c = codeParrainGarde(); if (!c) { setApercuParrain(null); return; } let stop = false; lireApercuParrain(c).then((x) => { if (!stop) setApercuParrain(x); }); return () => { stop = true; }; }, []);
   const [needConfirm, setNeedConfirm] = React.useState(false);   // compte créé, email pas encore confirmé
+  // (10 déc., nouveau-vendeur) Le compte vient d'être créé ICI : le titre ne dit pas « Content de te revoir » à un inconnu.
+  const [vientDeCreer, setVientDeCreer] = React.useState(false);
   const [confirmLink, setConfirmLink] = React.useState('');      // lien du mail, collé à la main
   const [resetEnvoye, setResetEnvoye] = React.useState('');      // (8 nov.) adresse à qui le lien vient de partir
   // 22 oct. : GoTrue a refusé un email redemandé trop tôt (« after N seconds »)
@@ -440,6 +442,7 @@ function AuthScreen() {
   }, []);
 
   const changerMode = (suivant) => {
+    setVientDeCreer(false);
     if(busy||demandeEnCours.current)return;
     setMode(suivant);setErr('');setInfo('');setNeedConfirm(false);setConfirmLink('');
     // L'attente posée par NOTRE envoi réussi ne suit pas sur un autre écran (un refus de Supabase, lui, garde la sienne).
@@ -527,7 +530,7 @@ function AuthScreen() {
         try { if (prenom.trim()) { localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); save('vrm_prenom', prenom.trim()); } } catch (_) {}
         const r = await authSignUp(email, pw, prenom);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
-        else if (r.needsConfirm) { setNeedConfirm(true); setMode('in'); setInfo(tr('auth.info.compteCree')); }
+        else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(tr('auth.info.compteCree')); }
         else location.reload();
       } else {
         const r = await authSignIn(email, pw);
@@ -660,7 +663,7 @@ function AuthScreen() {
               pas de session) : sans lui, l'écran de connexion est un cul-de-sac. */}
           <a href="/" data-retour-accueil="" className="vrm-cx-retour">← {tr('auth.decouvrir')}</a>
         </div>
-        <h1 className="vrm-cx-titre">{mode==='up' ? <>{tr('auth.marque.bienvenue')}<span>{tr('auth.marque.espace')}</span></> : <>{tr('auth.marque.revoir')}<span>{tr('auth.marque.attend')}</span></>}</h1>
+        <h1 className="vrm-cx-titre" data-cx-titre={vientDeCreer && mode==='in' ? 'presque' : mode}>{vientDeCreer && mode==='in' ? <>{tr('auth.marque.presque')}<span>{tr('auth.marque.confirme')}</span></> : mode==='up' ? <>{tr('auth.marque.bienvenue')}<span>{tr('auth.marque.espace')}</span></> : <>{tr('auth.marque.revoir')}<span>{tr('auth.marque.attend')}</span></>}</h1>
         <ul className="vrm-cx-points">
           <li><i>1</i><span><b>{tr('auth.point1.titre')}</b>{tr('auth.point1.texte')}</span></li>
           <li><i>2</i><span><b>{tr('auth.point2.titre')}</b>{tr('auth.point2.texte')}</span></li>

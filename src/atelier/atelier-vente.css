@@ -246,3 +246,41 @@
     .atv-bande-place, .atv-progres i { transition: none; }
   }
 }
+
+/* ── (10 déc., v4 « plus-photos » — Julien : « Fais un meilleur design pour le plus, quand on ajoute des photos ») ──────────────
+   Chaque photo dit son état À SA PLACE (rien ne bouge) : anneau pendant la mise au format, « Pas lue » + réessayer ; la grande photo
+   porte « Reprendre » (l'appareil, à la même place) et « Retirer » ; vide, elle dit quoi faire. Jetons v4 (--n-v3-*), 44 px au doigt,
+   le doigt qui appuie voit la pression (scale .97, 100 ms), une photo tirée se soulève. Mouvement réduit : l'anneau ne tourne pas. */
+@layer vrm-natif {
+  .atv-grande { position: relative; }
+  .atv-grande-vide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; }
+  .atv-grande-vide-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px; background: var(--n-v3-surface-2, var(--n-carte-2)); color: var(--n-v3-encre, var(--n-encre)); }
+  .atv-grande-vide b { font: 700 20px/26px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }
+  .atv-grande-vide small { max-width: 260px; font: 400 14px/19px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+  .atv-grande[data-atv-grande-etat="file"] img { filter: saturate(.6) brightness(.8); transition: filter .2s cubic-bezier(.23, 1, .32, 1); }
+  .atv-grande-gestes { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; }
+  .atv-grande-geste { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgb(11 11 13 / .72); color: #F5F5F7; font: 600 14px/1 var(--n-police); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform .1s cubic-bezier(.23, 1, .32, 1);
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .atv-grande-geste:active { transform: scale(.97); }
+  .atv-grande-geste:focus-within, .atv-grande-geste:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
+  .atv-grande-rate { position: absolute; inset: auto 12px 68px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 16px;
+    background: var(--n-v3-surface, var(--n-carte)); color: var(--n-v3-encre, var(--n-encre)); font: 600 15px/1 var(--n-police); cursor: pointer; }
+  .atv-grande-rate:active { transform: scale(.97); }
+  .atv-bande-photo { transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .16s ease; }
+  .atv-bande-photo:active { transform: scale(.97); }
+  .atv-bande-place.is-tiree .atv-bande-photo { box-shadow: 0 10px 24px rgb(0 0 0 / .35), 0 0 0 2px var(--n-v3-encre, var(--n-encre)); }
+  .atv-couv { font-size: 10px; line-height: 14px; padding: 2px 0; letter-spacing: .1px; background: rgb(11 11 13 / .66); color: #F5F5F7; }
+  .atv-etat { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .atv-etat-file { background: rgb(11 11 13 / .38); }
+  .atv-etat-file i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgb(245 245 247 / .28); border-top-color: #F5F5F7; animation: atv-tourne .8s linear infinite; }
+  .atv-etat-erreur { background: rgb(11 11 13 / .62); color: #F5F5F7; }
+  .atv-bande-plus { border: 0; background: var(--n-v3-surface, var(--n-carte)); color: var(--n-v3-encre, var(--n-encre)); transition: transform .1s cubic-bezier(.23, 1, .32, 1); }
+  .atv-bande-plus:active { transform: scale(.97); }
+  @keyframes atv-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .atv-etat-file i { animation: none; border-top-color: rgb(245 245 247 / .28); border-color: #F5F5F7; opacity: .6; }
+    .atv-grande-geste, .atv-bande-photo, .atv-bande-plus { transition: none; }
+    .atv-grande-geste:active, .atv-bande-photo:active, .atv-bande-plus:active, .atv-grande-rate:active { transform: none; }
+  }
+}

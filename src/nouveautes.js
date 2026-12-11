@@ -40,12 +40,18 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-graphiques', date: '2026-12-10', titre: 'Argent : ton bénéfice et un graphique', phrase: 'Ce que tu vends jour par jour, ta marge, mois au choix.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (10 déc., lot argent-benefice) Julien : « le bénéfice ici, l'argent généré au total et par plateforme ».
   { id: 'argent-par-site', date: '2026-12-10', titre: 'Argent : ventes et bénéfice par site', phrase: 'Vinted, eBay, Leboncoin, Vestiaire, au mois et à l’année.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite) Communauté, Brancher VRM, Parrainage, Ma semaine… : la tête v4 (rond de retour, un seul titre).
+  { id: 'v4-pages-menu', date: '2026-12-10', titre: 'Les autres écrans au même dessin', phrase: 'Un rond pour revenir, un seul grand titre.', tab: 'communaute', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») un rond « grille » en haut de chaque onglet ouvre le Menu.
   { id: 'menu-en-haut', date: '2026-12-10', titre: 'Le Menu revient en haut', phrase: 'Le rond grille en haut à droite ouvre tous les écrans.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., lot « Pop-ups v4 » — Julien : « fais un vrai pop-up beau ») la mise à jour de l'extension en dialogue v4.
   { id: 'popups-v4', date: '2026-12-10', titre: 'Mise à jour de l’extension, plus claire', phrase: 'Tes versions dites, un bouton, trois étapes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., extension-magnifique, ext. 5.594.0) Julien : « une extension magnifique […] on voit ce qu'elle a capté » — robot, Accueil d'un coup d'œil.
   { id: 'extension-magnifique', date: '2026-12-10', titre: 'L’extension dit tout d’un coup d’œil', phrase: 'Lien avec VRM, comptes, ce qui est capté et ce qui reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « Fais un meilleur design pour le plus, quand on ajoute des photos ») le « + » et l'atelier photos en v4.
+  { id: 'plus-photos-v4', date: '2026-12-10', titre: 'Le « + » et tes photos, plus clairs', phrase: 'Chaque photo dit si elle est prête ; reprendre d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., nouveau-vendeur-parfait) docs/passation/2026-12-10-nouveau-vendeur.md : « Bien démarrer » en 4 étapes au plus, 3 pour eBay seul.
+  { id: 'bien-demarrer-court', date: '2026-12-10', titre: 'Bien démarrer : seulement les étapes utiles', phrase: 'Quatre étapes au plus ; eBay seul : trois, sans extension.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
   { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».
