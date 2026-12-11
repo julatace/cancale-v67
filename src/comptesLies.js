@@ -81,12 +81,15 @@ export function comptesLbcLies(accounts, lectures, ouvert = '') {
 
 // ── VESTIAIRE ── l'identifiant seul ; « non identifié » quand une capture existe
 // sans compte relevé (c'est le cas chez lui le 3 nov. : `vc_session` jamais écrit).
-export function comptesVcLies(session, { captures = [], sansCompte = false } = {}, ouvert = '') {
+// (11 déc., vestiaire-tout) `profils` : `profils_sites.vestiaire` projetée — le PSEUDO public lu par l'extension 5.604
+// (`{ [id]: { nom } }`) devient le nom du compte ; sans pseudo lu, rien n'est deviné (« n° … » par `nomCompteLie`).
+export function comptesVcLies(session, { captures = [], sansCompte = false, profils = null } = {}, ouvert = '') {
   const s = session && typeof session === 'object' ? session : {};
   const vus = new Map();
   for (const [id, at] of Object.entries(s.comptes && typeof s.comptes === 'object' ? s.comptes : {})) if (/^[\w-]{1,40}$/.test(id)) vus.set(id, plusRecent(vus.get(id), at));
   if (/^[\w-]{1,40}$/.test(String(s.id || ''))) vus.set(String(s.id), plusRecent(vus.get(String(s.id)), s.at));
-  const out = [...vus.entries()].map(([id, lu]) => ({ plateforme: 'vestiaire', id, nom: '', lu, ouvert: !!ouvert && ouvert === id }));
+  const pseudo = (id) => { const e = profils && typeof profils === 'object' ? profils[id] : null; const n = e && typeof e.nom === 'string' ? e.nom.trim() : ''; return /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(n) ? n : ''; };
+  const out = [...vus.entries()].map(([id, lu]) => ({ plateforme: 'vestiaire', id, nom: pseudo(id), lu, ouvert: !!ouvert && ouvert === id }));
   const cap = plusRecent(...captures);
   if (sansCompte || (!out.length && cap != null)) out.push({ plateforme: 'vestiaire', id: SANS_COMPTE_VC, nom: '', nonIdentifie: true, lu: cap, ouvert: false });
   return out;

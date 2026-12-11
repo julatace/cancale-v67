@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
+  { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
   // (11 déc., favoris-envoi-revenu, ext. 5.602.0) Julien : « j'ai plus du tout les messages aux favoris » — la raison et le geste étaient SOUS 176 favoris lus.

@@ -321,6 +321,7 @@ import './styles-groupes-comptes.css'; // (8 nov.) style de ./GroupesComptes.jsx
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : DiagnosticLeboncoin (était importé en statique)
 const DiagnosticLeboncoin = aLaDemandeDiscret(() => import('./DiagnosticLeboncoin.jsx'));
 const AchatsSiteLazy = aLaDemande(() => import('./achats/AchatsSite.jsx'));
+const CompteVestiaireLazy = aLaDemande(() => import('./vestiaire/CompteVestiaire.jsx'));   // (11 déc., vestiaire-tout) le compte Vestiaire en entier
 // ⟦→ ecrans/Plateformes.jsx #3⟧   // (14 nov., refonte des sites) la bande de chiffres des listes
 import './plateformes/plateformes.css';   // (14 nov., refonte visible) Leboncoin, eBay, Vestiaire, Paramètres, connexion
 import './design/studio-reste.css';   // (14 nov., Studio bleu clair) Argent, Messages, Paramètres, Communauté, E-mails, connexion, feuilles
@@ -26542,6 +26543,8 @@ function lireAutresSitesLignes(force) {
     lireBaseRelue(`${B}id=eq.vc_ventes&select=cap:data->>capturedAt,ventes:data->ventes`),
     lireRegistreEbayBrut(force),
     lireBaseRelue(`${B}id=like.ebay_orders*&select=id,cap:data->>capturedAt`),
+    // (11 déc., vestiaire-tout) Le pseudo public des comptes Vestiaire (extension 5.604) : sa lecture ratée n'efface rien (n° …).
+    lireBaseRelue(`${B}id=eq.profils_sites&select=v:data->vestiaire`).catch(() => null),
   ]);
   const ent = { at: Date.now(), uid, p };
   _autresSites = ent;
@@ -26557,7 +26560,7 @@ function useComptesAutresSites(actif = true) {
     let mort = false;
     const f = force.current; force.current = false;
     (async () => {
-      const [acc, lec, ses, vcl, vcv, reg, cap] = await lireAutresSitesLignes(f).catch(() => [null, null, null, null, null, null, null]);
+      const [acc, lec, ses, vcl, vcv, reg, cap, prof] = await lireAutresSitesLignes(f).catch(() => [null, null, null, null, null, null, null, null]);
       if (mort) return;
       const ouvLbc = Array.isArray(acc) && acc[0] ? compteLbcOuvert(acc[0].a || {}) : '';
       const leboncoin = (!Array.isArray(acc) || !Array.isArray(lec)) ? null : comptesLbcLies((acc[0] && acc[0].a) || {}, (lec[0] && lec[0].l) || {}, ouvLbc);
@@ -26565,7 +26568,7 @@ function useComptesAutresSites(actif = true) {
       if (Array.isArray(ses) && Array.isArray(vcl) && Array.isArray(vcv)) {
         const s = ses[0] || null;
         const ventes = (vcv[0] && vcv[0].ventes && typeof vcv[0].ventes === 'object') ? Object.values(vcv[0].ventes) : [];
-        vestiaire = comptesVcLies(s, { captures: [vcl[0] && vcl[0].cap, vcv[0] && vcv[0].cap], sansCompte: ventes.some((v) => v && !String(v.compte || '').trim()) }, compteVcOuvert(s));
+        vestiaire = comptesVcLies(s, { captures: [vcl[0] && vcl[0].cap, vcv[0] && vcv[0].cap], sansCompte: ventes.some((v) => v && !String(v.compte || '').trim()), profils: Array.isArray(prof) && prof[0] ? prof[0].v : null }, compteVcOuvert(s));
       }
       let ebay = null;
       if (Array.isArray(reg) && Array.isArray(cap)) {
@@ -35253,6 +35256,8 @@ function AppCoeur() {
   const rendreVestiaire=(t)=>(t==='achats' && !baseKO ? <AchatsVestiaire/> :
     <section className="vrm-market-space" aria-label="Vestiaire" data-tache-vestiaire={t} style={{padding:'12px 16px 16px',display:'flex',flexDirection:'column',alignItems:'stretch',gap:t==='annonces'?12:18}}>
       {t==='messages' && <TeteSite site="vestiaire" section="messages"/>}
+      {/* (11 déc., vestiaire-tout) Le compte Vestiaire en entier, en tête de l'écran Vestiaire (Ventes et Messages). */}
+      {!baseKO && (t==='ventes'||t==='messages') ? <Suspense fallback={null}><CompteVestiaireLazy onNav={(x,quoi)=>{ setTab(x); if(x==='ventes'&&quoi) choisirOngletColis(quoi); }}/></Suspense> : null}
       <ExtVestiaireCompte/>
       {baseKO ? <LignePanne>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</LignePanne>
         : t==='ventes' ? <><CarteStatsApp page="vestiaire" aide className="vrm-fu-ecran" ici="cat_ventes" onNav={setTab} sel={{ site: 'vestiaire', compte: null, periode: null }}/><VentesVestiaire comptes={vintedAccounts}/></>
