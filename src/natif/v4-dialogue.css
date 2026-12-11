@@ -36,4 +36,18 @@
     :root:root body .n-feuille.n-v4d .n-feuille-corps { padding-bottom: 24px; }
   }
   @media (prefers-reduced-motion: reduce) { :root:root body .n-feuille.n-v4d { transition: none !important; } }
+  /* (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » : la liste des ventes du pop-up (une case 44 px par vente
+     quand il y en a plusieurs ; l'article, le montant, le compte et la date, le canal ; « Voir la facture »). */
+  .n-fd-liste { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 46dvh; overflow-y: auto; }
+  .n-fd-ligne { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: start; padding: 12px 14px; border-radius: 18px; background: var(--n-v3-surface-2, var(--n-carte-2)); }
+  .n-fd-ligne > .n-fd-ligne-corps:first-child, .n-fd-ligne > .n-fd-ligne-titre:first-child { grid-column: 1 / -1; }
+  .n-fd-ligne > .n-fd-ligne-sous { grid-column: 1 / -1; }
+  .n-fd-case { width: 22px; height: 22px; margin: 11px; accent-color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; }
+  .n-fd-ligne-corps { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
+  .n-fd-ligne-haut { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; min-width: 0; }
+  .n-fd-ligne-titre { font: 600 15px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .n-fd-montant { flex: none; font: 700 15px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-v3-encre, var(--n-encre)); }
+  .n-fd-ligne-sous { display: block; font: 400 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); overflow-wrap: anywhere; }
+  .n-fd-voir { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; font: 600 14px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; }
+  .n-fd-voir:focus-visible, .n-fd-case:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
 }
