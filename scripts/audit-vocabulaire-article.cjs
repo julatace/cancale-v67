@@ -325,7 +325,8 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     };
     const a = await page({ vend: 'autre', owner: 'x', at: 1 }), s0 = await page(undefined), s1 = await page({ vend: 'sneakers' });
     a.ecoutes.forEach((f) => f({ vrm_vend_ext: { newValue: { vend: 'sneakers' } } }, 'local'));
-    dit(s0.M.mots().nom === 'paire' && s1.M.mots().nom === 'paire' && a.M.vend() === 'sneakers', 'X1 vrm-mots.js : rien de rangé ⇒ « paire » (textes d’avant) ; un changement rangé est suivi');
+    // (11 déc., Julien : « dis article, pas paires ») l'extension dit « article » à TOUS, Sneakers compris.
+    dit(s0.M.mots().nom === 'article' && s1.M.mots().nom === 'article' && a.M.vend() === 'sneakers', 'X1 vrm-mots.js : rien de rangé, ou Sneakers ⇒ « article » (11 déc.) ; un changement rangé est suivi');
     const a2 = await page({ vend: 'autre' });
     dit(a2.M.mots().ce === 'cet article' && a2.M.mots().Aucune === 'Aucun article', 'X2 vrm-mots.js : « autre » rangé ⇒ « cet article », « Aucun article »');
   } catch (e) { dit(false, 'X1 vrm-mots.js s’exécute', e.message); }
@@ -342,14 +343,14 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     const f2 = faireFond({ src, lignes: { main: {} }, vrm: vrm(true) });
     await new Promise((r) => setTimeout(r, 10));
     const v2 = await f2.ctx.rafraichirVendExt(null, 'owner-banc');
-    dit(v2 === 'sneakers' && f2.ctx.motsExt().ce === 'cette paire' && appels.some((a) => /mode=abonnement/.test(a)), 'X4 fond : automatique + propriétaire (lu chez vrm.center) ⇒ « paire »', { v2, appels });
+    dit(v2 === 'sneakers' && f2.ctx.motsExt().ce === 'cet article' && appels.some((a) => /mode=abonnement/.test(a)), 'X4 fond : automatique + propriétaire (lu chez vrm.center) ⇒ Sneakers, et pourtant « article » (11 déc.)', { v2, appels });
     const f3 = faireFond({ src, lignes: { main: {} }, vrm: vrm(false) });
     await new Promise((r) => setTimeout(r, 10));
     const v3 = await f3.ctx.rafraichirVendExt({ choix: 'auto' }, 'owner-banc');
     dit(v3 === 'autre' && f3.ctx.motsExt().le === 'l’article', 'X5 fond : automatique + pas le propriétaire ⇒ « article »', v3);
     const f4 = faireFond({ src, lignes: {} });
     await new Promise((r) => setTimeout(r, 10));
-    dit(f4.ctx.motsExt().ce === 'cette paire', 'X6 fond : rien de su ⇒ les textes d’avant (« cette paire »)');
+    dit(f4.ctx.motsExt().ce === 'cet article', 'X6 fond : rien de su ⇒ « cet article » (11 déc.)');
     // Un texte réel du fond, pour un vendeur « autre ».
     const f5 = faireFond({ src, lignes: {}, store: { vrm_vend_ext: { vend: 'autre', owner: 'owner-banc', at: Date.now() } } });
     await new Promise((r) => setTimeout(r, 15));
@@ -361,7 +362,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     const gesteBloc = (f) => { try { return String(vm.runInContext("(GARDES_APP.problemesAnnonce({ dejaEnLigne: true }, 'vinted').find((x) => x.code === 'enligne') || {}).geste", f.ctx)); } catch (e) { return 'erreur : ' + e.message; } };
     const gA = gesteBloc(f5), gS = gesteBloc(f4);
     dit(/\barticle\b/.test(gA) && !MOT.test(gA), 'X8 fond : le bloc <gardes-app> (copie de src/) dit « article » à un vendeur « autre » (source du mot posée sur `motsExt()`)', gA);
-    dit(/\bpaire\b/.test(gS), 'X9 fond : le bloc <gardes-app>, rien de su ⇒ le texte d’avant (« paire »)', gS);
+    dit(/\barticle\b/.test(gS) && !MOT.test(gS), 'X9 fond : le bloc <gardes-app>, rien de su ⇒ « article » (11 déc.)', gS);
     // la source est LUE à chaque texte (jamais figée au démarrage) : un changement de mot est suivi.
     await f4.ctx.rafraichirVendExt({ choix: 'autre' }, 'owner-banc');
     const g2 = gesteBloc(f4);
@@ -397,8 +398,8 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
   dit(/poserVarianteArticle\(\(\) => vendCourant\(\) !== 'sneakers'\);/.test(app), 'B11 l’app pose la source des clés à deux formes (`poserVarianteArticle(() => vendCourant() !== \'sneakers\')`)');
   {
     const ui = lire(racine, 'vinted-sync-extension/vrm-ui.js'), dep = lire(racine, 'vinted-sync-extension/vrm-depot.js');
-    dit(/const m = \(MOTS\[cle \+ '_art'\] && horsSneakers\(\) \? MOTS\[cle \+ '_art'\] : null\) \|\| MOTS\[cle\];/.test(ui) && /VRM_MOTS\.vend\(\) !== 'sneakers'/.test(ui)
-      && /const m = \(hors && MOTS\[cle \+ '_art'\]\) \|\| MOTS\[cle\];/.test(dep), 'B12 extension : T() (vrm-ui.js, vrm-depot.js) prend `cle_art` hors Sneakers (`VRM_MOTS.vend()`)');
+    dit(/const m = MOTS\[cle \+ '_art'\] \|\| MOTS\[cle\];/.test(ui) && /const m = MOTS\[cle \+ '_art'\] \|\| MOTS\[cle\];/.test(dep) && !/horsSneakers/.test(ui),
+      'B12 extension : T() (vrm-ui.js, vrm-depot.js) prend `cle_art` pour TOUS (11 déc., « dis article, pas paires »)');
   }
   const aide = lire(racine, 'src/composants/AideEcranFeuille.jsx');   // (10 déc.) la feuille du « ? », à la demande
   dit(/phraseVendeur\(e, vend\)/.test(aide) && /phraseVendeur\(qq, vend\)/.test(aide) && /phraseVendeur\(r, vend\)/.test(aide), 'B2 l’aide du « ? » (étapes, questions, réponses) passe par `phraseVendeur`');

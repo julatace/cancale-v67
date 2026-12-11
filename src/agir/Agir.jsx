@@ -160,6 +160,7 @@ export const MOTS_BEAUX = { 'agir.suivi.attente': 'beau.file', 'agir.suivi.atten
   'agir.suivi.refuse': 'beau.echec', 'agir.suivi.refuseSans': 'beau.echec', 'agir.suivi.incertain': 'beau.doute', 'agir.suivi.perimee': 'beau.perime',
   'agir.suivi.annulee': 'beau.annule', 'agir.suivi.passu': 'beau.passu' };
 const heureCourte = (ms) => { const d = Number(ms) > 0 ? new Date(Number(ms)) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
+const PhraseRetourDiff = lazySur(() => import('../retourAction/RetoursAction.jsx').then((m) => ({ default: m.PhraseRetour })));
 export function etatCourt(vue, cles = null) {
   const p = phraseSuivi(vue);
   const ton = TON_ETAT[p.etat] || 'doute';
@@ -178,6 +179,8 @@ export function EtatEnvoi({ vue, cles = null, vars = null, forme = '', apres = n
       {h ? <time dateTime={new Date(e.quand).toISOString()} data-mb-heure="">{h}</time> : null}
       {e.ton === 'echec' && apres ? apres : null}
       {e.raison && e.ton !== 'ok' ? <span className="vrm-mb-etat-raison" data-mb-raison="">{e.raison}</span> : null}
+      {/* (11 déc., ext. 5.599) l'état RÉEL après l'échec, relu par l'extension : la MÊME phrase que son pop-up (chargée à la demande) */}
+      {e.ton !== 'ok' && vue && vue.retour && vue.retour.issue === 'echec' ? <React.Suspense fallback={null}><PhraseRetourDiff retour={vue.retour}/></React.Suspense> : null}
     </p>
   );
 }
