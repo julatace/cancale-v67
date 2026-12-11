@@ -29739,7 +29739,9 @@ async function atelierRepubTick(maintenant = Date.now()) {
     if (!fait) { a2.etat = 'arretee'; a2.finLe = Date.now(); a2.arret = { id, code: String((r && r.code) || 'sans-reponse'), raison: a2.paires[id].raison }; }
     // 5.599 (`retourrassurant`) : la paire arrêtée ⇒ l'état PROUVÉ d'après (étape datée, ancienne relue) ; la série finie ⇒ UNE info.
     if (!fait) sansRejet((async () => { const c0 = await constatRepublication(a.uid, id); const ret = echecRassurant('republier', Object.assign({ code: String((r && r.code) || 'sans-reponse') }, c0)); await publierRetour(ret, { origine: 'clic', uid: a.uid, cible: id, titre: fiche.numero ? 'N°' + fiche.numero : '' }); })(), 'retour');
-    else if (a2.i + 1 >= a2.ids.length) sansRejet(publierRetour(reussiteRetour('republier', { n: a2.ids.length, heure: Date.now() }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
+    // « Republiée · en ligne » seulement si CHAQUE paire est PROUVÉE en ligne (`fait`) : une mise en ligne planifiée (+1–3 min) n'est
+    //   pas encore en ligne — rien n'est dit plutôt qu'un faux (l'atelier et « En direct » la montrent).
+    else if (a2.i + 1 >= a2.ids.length) { if (a2.ids.every((x) => a2.paires[x] && a2.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a2.ids.length, heure: Date.now() }), { origine: 'clic', uid: a.uid, cible: id }), 'retour'); }
     else {
       a2.i += 1;
       // 5.437 : la paire faite sera relue avant de commencer la suivante (en vérification chez Vinted ⇒ la série attend).
@@ -35650,9 +35652,10 @@ const RETOUR_ACTIONS = ['republier', 'prix', 'masquer', 'afficher', 'favoris', '
 // Les codes rendus par une GARDE avant tout envoi (aucune requête d'écriture partie) : rien n'a pu changer.
 const CODES_AVANT_ENVOI = ['onglet', 'origine', 'compte', 'session', 'vinted-absent', 'autre-compte', 'plafond', 'plafond-jour', 'quota', 'quota-jour', 'secu-jour',
   'secu-type', 'secu-rodage', 'secu-espace', 'secu-reveil', 'discretion', 'vinted-pause', 'pause', 'verification', 'secu-robot', 'captcha', 'tout-arrete', 'frein-refus',
-  'compte-bloque', 'pas-appris', 'pas-su', 'lecture', 'invalide', 'vide', 'en-cours', 'file', 'hors-file', 'precieux', 'offre', 'rien', 'version', 'onglet-vinted', 'retiree', 'ecriture'];
+  'compte-bloque', 'pas-appris', 'pas-su', 'lecture', 'invalide', 'vide', 'en-cours', 'file', 'hors-file', 'precieux', 'offre', 'rien', 'version', 'onglet-vinted', 'retiree', 'ecriture',
+  'brouillon', 'fermee', 'inconnue', 'deja', 'prix', 'sans-article', 'stockage'];
 // Ce qui ne mérite AUCUN pop-up : une question posée (SA confirmation, un chiffre à revoir), un double toucher.
-const CODES_SANS_RETOUR = ['confirmation', 'garde-confirmer', 'note', 'hausse-confirmer'];
+const CODES_SANS_RETOUR = ['confirmation', 'garde-confirmer', 'note', 'hausse-confirmer', 'sans-retour'];
 // La CAUSE, en un code court (traduite par vrm-ui.js `rt_c_*`) — jamais le code brut du site.
 function causeRetour(code) {
   const c = String(code || '');
@@ -35871,6 +35874,12 @@ const RETOUR_PANNEAU = {
   remettreLbcCarte: () => ({ action: 'publier', site: 'leboncoin', immediat: true }),
   bordereauCarte: () => ({ action: 'bordereau', immediat: true }),
   favorisPerso: (m) => (m && m.quoi === 'envoi' ? { action: 'favoris', file: true } : null),
+  supprimerVintedCarte: (m) => ({ action: 'retirer', ids: [String(m.id || '')], immediat: true }),
+  supprimerLbcCarte: () => ({ action: 'retirer', site: 'leboncoin', immediat: true }),
+  supprimerVcCarte: () => ({ action: 'retirer', site: 'vestiaire', immediat: true }),
+  relancesEnvoyer: () => ({ action: 'message', file: true }),
+  ecrireInteressesLbc: () => ({ action: 'message', site: 'leboncoin', file: true }),
+  publierAussiLancer: () => ({ action: 'publier', file: true }),
 };
 // Le retour d'UNE réponse du panneau : rend l'objet (ou null quand rien n'est à dire : question posée, rangé en file).
 async function retourDeReponse(nom, msg, r, sender) {
@@ -35883,7 +35892,7 @@ async function retourDeReponse(nom, msg, r, sender) {
   let site = d.site || 'vinted'; try { const o = ongletCarte(sender); if (o && !d.site) site = plateformeDe(o.url) === 'leboncoin' ? 'leboncoin' : plateformeDe(o.url) === 'vestiaire' ? 'vestiaire' : 'vinted'; } catch (_) {}
   if (!echec) {
     if (d.file) return null;                                     // rangé : l'issue viendra de son moteur
-    if (d.action === 'republier') return r.nouvelId ? reussiteRetour('republier', { site, heure: Date.now() }) : null;
+    if (d.action === 'republier') return r.nouvelId ? reussiteRetour('republier', { site, ...(r.etape === 'fait' ? { heure: Date.now() } : {}) }) : null;   // « en ligne à » seulement si l'étape PROUVÉE est « fait »
     if (d.action === 'masquer' || d.action === 'afficher') { const f0 = Array.isArray(r.faits) ? r.faits : []; return f0.length && f0.every((x) => x && x.ok) ? reussiteRetour(d.action, { site, n: f0.length }) : null; }
     return reussiteRetour(d.action, { site });
   }
@@ -35957,7 +35966,7 @@ async function retourIssue(action, { etat, code, site, uid, id, prixAvant, prixV
   const s = ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? site : 'vinted';
   if (etat === 'fait') {
     if (action === 'prix') return reussiteRetour('prix', { site: s, prix: prixVu != null ? prixVu : prixVoulu });
-    if (action === 'republier') return reussiteRetour('republier', { site: s, heure: Date.now() });
+    if (action === 'republier') return reussiteRetour('republier', { site: s });   // acceptée, peut-être planifiée (+1–3 min) : « faite », jamais « en ligne à » sans preuve
     return reussiteRetour(action, { site: s });
   }
   if (!['refuse', 'incertain', 'expiree', 'perimee'].includes(etat)) return null;

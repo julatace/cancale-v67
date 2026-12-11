@@ -2641,7 +2641,7 @@
     rt_inconnu_site: { fr: "Je n’ai pas pu vérifier. Ouvre {site} pour regarder.", en: "I couldn’t check. Open {site} to look.", es: "No pude comprobarlo. Abre {site} para mirar.", it: "Non ho potuto controllare. Apri {site} per guardare.", de: "Ich konnte es nicht prüfen. Öffne {site} und schau nach." },
     rt_ok_republier: { fr: "Republiée · en ligne à {heure}", en: "Relisted · live at {heure}", es: "Republicado · publicado a las {heure}", it: "Ripubblicato · online alle {heure}", de: "Neu eingestellt · online um {heure}" },
     rt_ok_republier_n: { fr: "{n} annonces republiées · {heure}", en: "{n} listings relisted · {heure}", es: "{n} anuncios republicados · {heure}", it: "{n} annunci ripubblicati · {heure}", de: "{n} Anzeigen neu eingestellt · {heure}" },
-    rt_ok_republier_sans: { fr: "Republiée · en ligne", en: "Relisted · live", es: "Republicado · publicado", it: "Ripubblicato · online", de: "Neu eingestellt · online" },
+    rt_ok_republier_sans: { fr: "Republication faite", en: "Relisting done", es: "Republicación hecha", it: "Ripubblicazione fatta", de: "Neu-Einstellen erledigt" },
     rt_ok_prix: { fr: "Prix passé à {prix}", en: "Price now {prix}", es: "Precio ahora {prix}", it: "Prezzo ora {prix}", de: "Preis jetzt {prix}" },
     rt_ok_prix_sans: { fr: "Prix changé", en: "Price changed", es: "Precio cambiado", it: "Prezzo cambiato", de: "Preis geändert" },
     rt_ok_masquer: { fr: "Annonce masquée", en: "Listing hidden", es: "Anuncio oculto", it: "Annuncio nascosto", de: "Anzeige ausgeblendet" },

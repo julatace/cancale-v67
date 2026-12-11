@@ -78,7 +78,7 @@ export const MOTS_RETOUR = {"rt_a_afficher":{"fr":"L’annonce n’a pas été r
   "rt_ok_publier":{"fr":"Publiée sur {site}","en":"Published on {site}","es":"Publicado en {site}","it":"Pubblicato su {site}","de":"Veröffentlicht auf {site}"},
   "rt_ok_republier":{"fr":"Republiée · en ligne à {heure}","en":"Relisted · live at {heure}","es":"Republicado · publicado a las {heure}","it":"Ripubblicato · online alle {heure}","de":"Neu eingestellt · online um {heure}"},
   "rt_ok_republier_n":{"fr":"{n} annonces republiées · {heure}","en":"{n} listings relisted · {heure}","es":"{n} anuncios republicados · {heure}","it":"{n} annunci ripubblicati · {heure}","de":"{n} Anzeigen neu eingestellt · {heure}"},
-  "rt_ok_republier_sans":{"fr":"Republiée · en ligne","en":"Relisted · live","es":"Republicado · publicado","it":"Ripubblicato · online","de":"Neu eingestellt · online"},
+  "rt_ok_republier_sans":{"fr":"Republication faite","en":"Relisting done","es":"Republicación hecha","it":"Ripubblicazione fatta","de":"Neu-Einstellen erledigt"},
   "rt_ok_retirer":{"fr":"Retirée","en":"Removed","es":"Retirado","it":"Ritirato","de":"Entfernt"},
   "rt_robot":{"fr":"Le robot VRM","en":"The VRM robot","es":"El robot de VRM","it":"Il robot VRM","de":"Der VRM-Roboter"}};
 export function retourTextes(r, T, f) {
