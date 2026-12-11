@@ -57,7 +57,7 @@ export default function BaisseSerie({ annonces = [], onFermer, autres = null }) 
       </label>
       {suspects.length && confirme ? <p className="vrm-agir-feuille-p" role="alert" data-agir-baisse-garde={suspects.length}>{tr('agir.baisse.garde', { n: suspects.length })}</p> : null}
       {issue ? <p className="vrm-agir-feuille-p" role="status" data-agir-baisse-issue={issue.n}>{issue.n ? tr('agir.baisse.parti', { n: issue.n }) : texteRaison(issue.verdict) || tr('agir.envoi.base')}</p> : null}
-      {issue && issue.parArticle ? (() => { const b = bilanSerie(issue.parArticle, vues); return <p className="vrm-agir-feuille-p" role="status" aria-live="polite" data-rh-bilan="" data-rh-fait={b.fait} data-rh-refuse={b.refuse} data-rh-attente={b.attente} data-rh-passu={b.passu}>{tr('rh.serie.bilan', { fait: String(b.fait), refuse: String(b.refuse), attente: String(b.attente + b.passu) })}</p>; })() : null}
+      {issue && issue.parArticle ? (() => { const b = bilanSerie(issue.parArticle, vues); return <p className="vrm-agir-feuille-p" role="status" aria-live="polite" data-rh-bilan="" data-rh-fait={b.fait} data-rh-refuse={b.refuse} data-rh-attente={b.attente} data-rh-passu={b.passu}>{tr('rhs.serie.bilan', { fait: String(b.fait), refuse: String(b.refuse), attente: String(b.attente + b.passu) })}</p>; })() : null}
       <Groupe>
         {l.slice(0, 60).map(({ a, v, vers }) => (
           <Rangee key={String(a.uid) + ':' + a.id} titre={a.titre || a.title || '—'} sousTitre={v.ok ? (a.compte || '') : texteRaison(v)} sousLignes={2}

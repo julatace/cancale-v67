@@ -86,7 +86,7 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
     <Feuille ouverte onFermer={onFermer} detente="pleine" titre={tr('modif.titre')} attrs={{ 'data-modif-annonces': l.length }}
       pied={issue ? <div style={{ display: 'grid', gap: 8 }}>
           <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" data-modif-issue={issue.n}>{issue.n ? tr('modif.parti', { n: issue.n }) : issue.deja ? tr('agir.envoi.deja') : texteRaison(issue.verdict) || tr('agir.envoi.base')}</p>
-          {(() => { const b = bilanSerie(issue.parArticle, vues); return <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" aria-live="polite" data-rh-bilan="" data-rh-fait={b.fait} data-rh-refuse={b.refuse} data-rh-attente={b.attente} data-rh-passu={b.passu}>{tr('rh.serie.bilan', { fait: String(b.fait), refuse: String(b.refuse), attente: String(b.attente + b.passu) })}</p>; })()}
+          {(() => { const b = bilanSerie(issue.parArticle, vues); return <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" aria-live="polite" data-rh-bilan="" data-rh-fait={b.fait} data-rh-refuse={b.refuse} data-rh-attente={b.attente} data-rh-passu={b.passu}>{tr('rhs.serie.bilan', { fait: String(b.fait), refuse: String(b.refuse), attente: String(b.attente + b.passu) })}</p>; })()}
           <Bouton variante="plein" onClick={onFermer} attrs={{ 'data-modif-fini': '' }}>{tr('modif.fini')}</Bouton>
         </div>
         : <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start' }} data-modif-pied="">

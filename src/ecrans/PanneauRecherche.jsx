@@ -197,8 +197,8 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
           if (type === 'acheteur') {
             // (11 déc.) UN acheteur, par son pseudo EXACT tel que lu : combien de ventes, sur quel site — rien n'est relié ici.
             vignette = thumb(null, <Icon name="compte" size={18} style={{color:C.muted}}/>);
-            titre = e.pseudo; etat = tr('rh.loupe.acheteur.etat');
-            info = [tr(e.site === 'ebay' ? 'rh.loupe.acheteur.fiche' : 'rh.loupe.acheteur.derniere'), tr('rh.loupe.acheteur.n', { n: String(e.ventes.length) }), e.date ? jourCourt(e.date) : ''].filter(Boolean).join(' · ');
+            titre = e.pseudo; etat = tr('rhs.loupe.acheteur.etat');
+            info = [tr(e.site === 'ebay' ? 'rhs.loupe.acheteur.fiche' : 'rhs.loupe.acheteur.derniere'), tr('rhs.loupe.acheteur.n', { n: String(e.ventes.length) }), e.date ? jourCourt(e.date) : ''].filter(Boolean).join(' · ');
           } else if (type === 'paire') {
             const box = garageBoxOf(e.numero); const onLbc = lbcSet.has(String(e.id)) || lbcSet.has(String(e.numero));
             vignette = <>{numBadge(e.numero)}{thumb(e.photo)}</>;
@@ -261,7 +261,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         const plus = (type, reste) => reste > 0 ? <button type="button" className="vrm-lien-action" data-recherche-plus={type} onClick={()=>setGsMax(m=>({...m,[type]:500}))} style={{minHeight:44,width:'100%',border:0,background:'transparent',color:C.accentTexte,fontFamily:'inherit',fontSize:13,fontWeight:600,cursor:'pointer',textAlign:'left',padding:'0 10px'}}>Voir les {reste} autres</button> : null;
         // (10 nov., lot AX) Paires · Ventes · Achats · Colis · Retraits · … (src/rechercheUnique.js).
         // (15 nov., vendre plus) + Stock et Retours ; les groupes suivent `ordre` (le plus probable d'abord).
-        const libGroupe = (t, l) => (t === 'acheteur' ? tr('rh.loupe.acheteurs') : t === 'paire' ? motsVendeur().Noms : t === 'stock' ? tr('vp.loupe.stock') : t === 'retour' ? tr('vp.loupe.retour') : l);
+        const libGroupe = (t, l) => (t === 'acheteur' ? tr('rhs.loupe.acheteurs') : t === 'paire' ? motsVendeur().Noms : t === 'stock' ? tr('vp.loupe.stock') : t === 'retour' ? tr('vp.loupe.retour') : l);
         const GROUPES = (trouve && Array.isArray(trouve.ordre) ? trouve.ordre.map((t) => GROUPES_LOUPE.find(([k]) => k === t)).filter(Boolean) : GROUPES_LOUPE).map(([t, l]) => [t, libGroupe(t, l)]);
         // La TÊTE : la correspondance exacte d'identité, et PAR QUOI (« par son n° de suivi »).
         const parExacte = (l) => [...new Set(l.map(r => IDENTITES_EXACTES[r.par]).filter(Boolean))].join(', ');
