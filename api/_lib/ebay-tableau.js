@@ -23,6 +23,7 @@
 import { entetesSignes, refusSignature } from './ebay-signature.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { offresEbay } from './ebay-gestion.js';
+import { retenuesEbay, resumePaiements } from './ebay-paiements.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const texte = (v) => (v == null ? '' : typeof v === 'object' ? String(v['#text'] ?? v.value ?? '') : String(v));
@@ -396,6 +397,35 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     if (ranger) range = await ranger(ctx, (avant) => ligneVersements(avant, { commandes, versements: r.versements, solde: r.solde, hors, depuis: r.depuis, maintenant: maintenant() }));
     return { status: 200, body: { ok: true, solde: r.solde, versements: r.versements, commandes, horsVente: hors, complet: r.complet !== false, depuis: r.depuis, range: range === true ? true : range === false ? false : null } };
   }
+  // ── (9 déc., lot ebay-paiements-fideles) Les paiements EN ATTENTE : solde (dont retenu), versements
+  //    (90 j) et le détail des retenues (`transactionStatus:{FUNDS_ON_HOLD}`, 3 pages de 200 au plus).
+  //    Lecture seule, rien n'est rangé. Solde pas lu ⇒ ok:false (l'écran dit « — » et « Réessayer ») ;
+  //    détail des retenues pas lu ⇒ `retenues: null` et sa raison, le reste garde ce qui est lu.
+  async function paiements(b, ctx) {
+    const a = await jeton(ctx); if (a.ko) return a.ko;
+    const fin = maintenant(), debut = fin - 90 * 86400000;
+    const plage = `[${new Date(debut).toISOString()}..${new Date(fin).toISOString()}]`;
+    const [s, p] = await Promise.all([
+      json(`${apizOrigin}/sell/finances/v1/seller_funds_summary`, a.token, { signer: true }),
+      json(`${apizOrigin}/sell/finances/v1/payout?filter=${encodeURIComponent('payoutDate:' + plage)}&limit=50&sort=payoutDate`, a.token, { signer: true }),
+    ]);
+    const solde = s.ok ? soldeEbay(s.data) : null;
+    if (!solde) { const x = s.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour ton solde." } : raison(s, 'ton solde eBay', true); return { status: 200, body: { ok: false, reason: x.raison, error: x.erreur } }; }
+    const versements = p.ok ? versementsEbay(p.data) : null;
+    const koVersements = versements ? null : (p.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour tes versements." } : raison(p, 'tes versements eBay', true));
+    let retenues = [], koRetenues = null, url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionStatus:{FUNDS_ON_HOLD}')}&limit=200`;
+    for (let page = 0; page < 3 && url; page++) {
+      const r = await json(url, a.token, { signer: true });
+      if (!r.ok) { koRetenues = raison(r, 'le détail de ton argent retenu', true); break; }
+      const l = retenuesEbay(r.status === 204 ? { transactions: [] } : r.data);
+      if (!l) { koRetenues = { raison: 'illisible', erreur: "Réponse d'eBay illisible pour l'argent retenu." }; break; }
+      retenues.push(...l);
+      url = r.data && typeof r.data.next === 'string' && r.data.next.startsWith(apizOrigin + '/sell/finances/') ? r.data.next : '';
+    }
+    if (koRetenues) retenues = null;
+    const resume = resumePaiements({ solde, versements, retenues, complet: !url });
+    return { status: 200, body: { ok: true, ...resume, ko: { versements: koVersements, retenues: koRetenues }, lu: maintenant() } };
+  }
   // ── Le trafic : 30 jours, jusqu'à hier (eBay compte avec un jour de retard).
   async function lireTrafic(token) {
     const fin = maintenant() - 86400000, debut = fin - 29 * 86400000;
@@ -500,5 +530,5 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
       capturedAt: maintenant(),
     } };
   }
-  return { argent, trafic, sante, evaluationsrecues, litiges, tableau, lireArgent };
+  return { argent, paiements, trafic, sante, evaluationsrecues, litiges, tableau, lireArgent };
 }
