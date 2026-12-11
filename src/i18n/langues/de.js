@@ -254,6 +254,7 @@ import ecran_v4Argent from './de/v4Argent.js';
 import ecran_ongletsChoix from './de/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
+import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
@@ -2756,5 +2757,6 @@ export default {
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,
+  ...ecran_coherence,
   ...ecran_popupsApp,
 };

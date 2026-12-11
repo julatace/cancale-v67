@@ -601,6 +601,7 @@ import { deuxChoisies } from '../comparerPaires.js';
 // ⟦← App.jsx #107⟧
 import { ComparerFeuille } from '../ui/ComparerFeuille.jsx';
 import { useGlisserSelection } from '../ui/useGlisserSelection.js';
+import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coherence-donnees)
 // ⟦← App.jsx #108⟧   // (15 nov.) Annonces → « Sans achat relié » : la carte compacte (classes `vrm-aar-*`, docs/passation/2026-11-15-annonces-achats.md)
 // (14 nov., Studio bleu clair) Ma journée en grille Bento : la tête, l'affiche, les tuiles et ce qu'elles déplient —
 // portée par `.sj-journee` seulement, EN DERNIER (docs/passation/2026-11-14-studio-journee.md).
@@ -11477,6 +11478,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // VENDU sur une période (aujourd'hui, ce mois) — sur `vendus`, la même liste
   // que le graphique : la carte et la colonne du jour ne peuvent pas diverger.
   const bilanVentes = React.useCallback((depuisTs, jusquaTs) => bilanLignes(vendus.lignes, depuisTs, jusquaTs), [vendus]);
+  // (11 déc., lot coherence-donnees) Le VENDU du mois que Ventes affiche, déposé pour la garde (le même que Ma journée et Argent).
+  useEffect(() => { try { deposerTotal('ventes', { lignes: vendus.lignes, complet: Array.isArray(ventesListe) && !!lbcLu && Array.isArray(ebayCmd) && Array.isArray(ventesVc) }); } catch (_) {} }, [vendus, ventesListe, lbcLu, ebayCmd, ventesVc]);
   // Les 14 derniers jours, VENDU et REÇU côte à côte (`joursVenduRecu`).
   const jours14 = useMemo(() => joursVenduRecu(vendus.lignes, declarables ? declarables.lignes : null, 14), [vendus, declarables]);
   const semaine = useMemo(() => joursSemaine(vendus.lignes, declarables ? declarables.lignes : null), [vendus, declarables]);
