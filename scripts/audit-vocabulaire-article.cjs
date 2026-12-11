@@ -214,7 +214,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
 
   // ── E : exécution, avant contre après ──
   const TEMOINS = [
-    ['src/aTrancher.js', (m) => [m.NOMS['numeros-double'], m.SOURCES[0].quoi(3), m.SOURCES[0].pourquoi, m.SOURCES.find((s) => s.cle === 'achats-sans-prix').pourquoi, m.QUESTIONS['numeros-double'].n(), m.QUESTIONS['numeros-double'].x(), m.QUESTIONS['remise-en-ligne'].x({ de: '12' }), m.QUESTIONS['numeros-a-ecrire'].x()]],
+    ['src/aTrancher.js', (m) => [m.NOMS['numeros-double'], m.SOURCES[0].quoi(3), m.SOURCES[0].pourquoi, m.SOURCES.find((s) => s.cle === 'achats-sans-prix').pourquoi, m.QUESTIONS['numeros-double'].n(), m.QUESTIONS['numeros-double'].x(), m.QUESTIONS['remise-en-ligne'].x({ de: '12' }), m.QUESTIONS['numeros-a-verifier'].x()]],
     ['src/enLigneDeuxFois.js', (m) => { const g = { numeros: [], comptes: ['a'], memeCompte: true, annonces: [{ nom: 'shop' }, { nom: 'shop' }] }; return [m.texteCarte([g]).titre, m.texteCarte([g]).complet, m.texteCarte([{ ...g, numeros: ['1', '2'] }]).complet, m.texteCarte([g, g]).titre]; }],
     ['src/favorisAuto.js', (m) => [m.RAISONS_AUTO.vendue, m.RAISONS_AUTO.reservee, m.RAISONS_AUTO.garde_absente, m.RAISONS_AUTO.dressing_absent, m.ETATS_AUTO.garde_absente]],
     ['src/journeeWidgets.js', (m) => [m.WIDGETS_JOURNEE.prix.desc, m.WIDGETS_JOURNEE.tendances.desc]],

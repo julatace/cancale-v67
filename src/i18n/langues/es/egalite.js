@@ -94,7 +94,7 @@ export default {
   "egalite.action.verifVinted": "Vinted la revisa",
   "egalite.ecranSite": "Toda la pantalla de {site}",
   "egalite.ecranSite.sous": "Las herramientas propias de este sitio",
-  "egalite.numerosDonnes": { one: "{n} N.º nuevo para escribir en su caja", other: "{n} N.º nuevos para escribir en sus cajas" },
+  "egalite.numerosDonnes": {"one": "{n} N.º nuevo asignado", "other": "{n} N.º nuevos asignados"},
   "annonces.refaireDisparus": { one: "{n} borrador ya no está en Vinted: sale de la lista (VRM guarda su copia).", other: "{n} borradores ya no están en Vinted: salen de la lista (VRM guarda su copia)." },
   "annonces.refairePasSu": { one: "{n} borrador: VRM no sabe si sigue en Vinted (su armario no se ha releído entero). Abre vinted.fr en esta cuenta.", other: "{n} borradores: VRM no sabe si siguen en Vinted (sus armarios no se han releído enteros). Abre vinted.fr en estas cuentas." },
   "egalite.groupe.sansCompte": "Sin cuenta",

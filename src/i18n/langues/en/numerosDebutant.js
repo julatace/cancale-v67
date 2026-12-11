@@ -7,7 +7,7 @@ export default {
   "nd.schema.bordereau": "Label",
   "nd.schema.num": "No. {n}",
   "nd.choix.vrm": "VRM numbers for me",
-  "nd.choix.vrm.consequence": "Each listing gets a number to write.",
+  "nd.choix.vrm.consequence": "Each listing gets a number.",
   "nd.choix.moi": "I number myself",
   "nd.choix.moi.consequence": "You write it in the listing; VRM reads it.",
   "nd.demo": "See an example",

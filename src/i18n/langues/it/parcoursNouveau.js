@@ -80,7 +80,7 @@ export default {
   "pn.numeros.phrase": "Il numero scritto sulla scatola trova il paio in un secondo. Un numero non viene mai riassegnato.",
   "pn.numeros.phrase.art": "Il numero scritto dove è riposto trova l’articolo in un secondo. Un numero non viene mai riassegnato.",
   "pn.numeros.vrm": "Numera VRM",
-  "pn.numeros.vrm.desc": "Ogni nuovo annuncio riceve un numero da scrivere sulla sua scatola.",
+  "pn.numeros.vrm.desc": "Ogni nuovo annuncio riceve un numero.",
   "pn.numeros.moi": "Numero io",
   "pn.numeros.moi.desc": "Termina la descrizione con «N° 123»: VRM legge il tuo.",
   "pn.numeros.cartons": "Ho già i miei numeri sulle scatole",

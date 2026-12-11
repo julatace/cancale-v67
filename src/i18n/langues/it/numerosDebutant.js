@@ -7,7 +7,7 @@ export default {
   "nd.schema.bordereau": "Etichetta",
   "nd.schema.num": "N. {n}",
   "nd.choix.vrm": "VRM numera per me",
-  "nd.choix.vrm.consequence": "Ogni annuncio riceve un numero da scrivere.",
+  "nd.choix.vrm.consequence": "Ogni annuncio riceve un numero.",
   "nd.choix.moi": "Numero da solo",
   "nd.choix.moi.consequence": "Lo scrivi nell’annuncio, VRM lo legge.",
   "nd.demo": "Vedi un esempio",

@@ -919,7 +919,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
   return (<>
     {groupe('vestiaire', lu.vestiaire, (c) => {
       const etat = etatCompteLie({ ouvert: c.ouvert, lu: c.lu, maintenant });
-      return <CarteCompteLie key={c.id} plateforme="vestiaire" id={c.id} nom={nomCompteLie(c)} etat={etat} age={ageLecture(c.lu, maintenant)}
+      return <CarteCompteLie key={c.id} plateforme="vestiaire" id={c.id} nom={nomCompteLie(c)} photo={c.photo || null} etat={etat} age={ageLecture(c.lu, maintenant)}
         inclus={!estExclu(exclus, 'vestiaire', c.id)} onInclus={() => basculer('vestiaire', c.id)} action={ouvrir('vestiaire')}/>;
     })}
     {/* (10 déc., Julien : « enlève à côté de compte lbc le lien ouvrir car si c'est pas le même navigateur ça sert à rien ») Plus de
