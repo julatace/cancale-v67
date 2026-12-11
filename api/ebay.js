@@ -789,7 +789,8 @@ function itemXml(it) {
     // choisir le transporteur via l'API — c'est le geste de l'appli eBay, pas du
     // nôtre. `ebayGere` (vrai par défaut) ⇒ on n'émet rien. Le mode tarif-fixe
     // reste possible pour un compte NON géré (rétro-compat).
-    (it.ebayGere
+    // (11 déc.) SA règle d'expédition (<SellerShippingProfile>, dans `X.fin`) : aucun bloc de livraison écrit par VRM.
+    (it.ebayGere || it.livraison === 'politique'
       ? ''
       : '<ShippingDetails><ShippingType>Flat</ShippingType>' +
         '<ShippingServiceOptions><ShippingServicePriority>1</ShippingServicePriority>' +
@@ -883,6 +884,12 @@ function avecSku(it, compte) {
   const brut = it && it.numero != null ? String(it.numero).trim() : '';
   // (11 nov.) Les réglages eBay relus ICI, champ par champ (`optionsPublication`) :
   // `itemXml` ne lit que `options`, jamais `parametres` tel que le navigateur l'a envoyé.
+  // (11 déc., lot ebay-publier) La règle d'expédition choisie (`prixEtPort` l'a relue) rejoint les politiques du compte.
+  if (it && it.livraison === 'politique' && /^\d{6,19}$/.test(String(it.politiqueExpedition || ''))) {
+    const pa = it.parametres && typeof it.parametres === 'object' && !Array.isArray(it.parametres) ? it.parametres : {};
+    const po = pa.politiques && typeof pa.politiques === 'object' && !Array.isArray(pa.politiques) ? pa.politiques : {};
+    it = { ...it, ebayGere: false, parametres: { ...pa, politiques: { ...po, expedition: String(it.politiqueExpedition) } } };
+  }
   const op = optionsPublication(it, compte || {});
   if (op.err) return { err: op.err, reason: 'parametres' };
   if (op.options && op.options.format === 'enchere' && parseInt(it.quantity || 1, 10) !== 1) return { err: 'Une enchère vend un seul article (quantité 1) : rien n\'a été envoyé à eBay.', reason: 'parametres' };
@@ -921,7 +928,15 @@ const PRIX_ILLISIBLE = 'Un prix en euros, par exemple 74 ou 74,50 : rien n\'a é
 // partait en tarif fixe avec un port à 0,00 € (le défaut de `shippingCost`).
 // Désormais : livraison GÉRÉE par eBay sauf demande explicite (`ebayGere:false`)
 // AVEC un port lisible et non nul — sinon rien ne part.
+// (11 déc., lot ebay-publier) SES RÈGLES D'EXPÉDITION eBay (`livraison:'politique'`) : l'identifiant d'une règle LUE
+// chez eBay et choisie par LUI (src/ebay/livraisonEbay.js) part en <SellerShippingProfile> ; VRM n'écrit alors AUCUN
+// port ni transporteur (aucun <ShippingDetails>). Identifiant illisible ⇒ rien ne part. Jamais « gratuite » posée ici.
 function livraisonDe(it) {
+  if (it && it.livraison === 'politique') {
+    const id = String(it.politiqueExpedition == null ? '' : it.politiqueExpedition);
+    if (!/^\d{6,19}$/.test(id)) return { err: 'Règle d\'expédition illisible : choisis-la de nouveau dans « Livraison » — rien n\'a été envoyé à eBay.' };
+    return { ebayGere: false, politique: id };
+  }
   if (!it || it.ebayGere !== false) return { ebayGere: true };
   const port = prixLu(it.shippingCost);
   if (port == null) return { err: 'Frais de port : un montant en euros, non nul (VRM ne pose jamais « livraison gratuite ») — rien n\'a été envoyé à eBay.' };
@@ -934,7 +949,8 @@ function prixEtPort(it0) {
   if (px == null) return { err: PRIX_ILLISIBLE, reason: 'prix' };
   const l = livraisonDe(it0);
   if (l.err) return { err: l.err, reason: 'port' };
-  return { item: { ...it0, price: px.toFixed(2), ebayGere: l.ebayGere, ...(l.ebayGere ? { shippingCost: undefined } : { shippingCost: l.shippingCost }) } };
+  if (l.politique) return { item: { ...it0, price: px.toFixed(2), ebayGere: false, livraison: 'politique', politiqueExpedition: l.politique, shippingCost: undefined, shippingService: undefined } };
+  return { item: { ...it0, price: px.toFixed(2), ebayGere: l.ebayGere, livraison: undefined, politiqueExpedition: undefined, ...(l.ebayGere ? { shippingCost: undefined } : { shippingCost: l.shippingCost }) } };
 }
 // La règle d'offre d'une NOUVELLE annonce (`item.offre`), validée par la
 // route contre le prix de l'item (l'annonce n'existe pas encore chez eBay).

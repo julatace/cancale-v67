@@ -124,7 +124,8 @@ import ecran_ebayDirect from './es/ebayDirect.js';   // (4 déc., lot ebay-temps
 import ecran_ebayPlus from './es/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
 import ecran_ebayMarketing from './es/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
 import ecran_ebayImpayesFrais from './es/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
-import ecran_ebayPub from './es/ebayPub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import ecran_ebayPub from './es/ebayPub.js';
+import ecran_ebayPublier from './es/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './es/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './es/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -2611,6 +2612,7 @@ export default {
   ...ecran_ebayMarketing,
   ...ecran_ebayImpayesFrais,
   ...ecran_ebayPub,
+  ...ecran_ebayPublier,
   ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,

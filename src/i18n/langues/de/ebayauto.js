@@ -273,8 +273,8 @@ export default {
   "eauto.j.groupe.refuse": "{num}: eBay hat die Änderung abgelehnt",
   // (9 déc., lot vinted-vers-ebay) E8 · chaque nouvelle annonce Vinted publiée aussi sur eBay.
   "eauto.vinted.titre": "Von Vinted zu eBay",
-  "eauto.vinted.lib": "Jedes neue Vinted-Angebot auf eBay einstellen",
-  "eauto.vinted.pied": "Nur ein Angebot, das nach dem Einschalten online geht, mit Nummer. Nie zweimal, nie unter deiner Untergrenze. Versand über eBay, vom Käufer bezahlt.",
+  "eauto.vinted.lib": "Neue Artikel automatisch auf eBay einstellen",
+  "eauto.vinted.pied": "Deine neuen Vinted-Angebote mit Nummer, online nach dem Einschalten. Nie zweimal, nie unter deiner Untergrenze, „eingestellt“ erst nach dem Nachlesen bei eBay. Versand über eBay, vom Käufer bezahlt.",
   "eauto.vinted.resume.meme": "Zum gleichen Preis wie auf Vinted",
   "eauto.vinted.resume.plus": "Vinted-Preis + {pct} %",
   "eauto.vinted.resume.gratuit": "{prix}, nur ohne Gebühren",
