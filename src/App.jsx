@@ -1084,7 +1084,7 @@ const ApercuAvantImpression = aLaDemandeFeuille(() => import('./impression/Aperc
 // ⟦→ ecrans/Comptabilite.jsx #58⟧
 import './styles-tampons.css'; // (8 nov.) style de ./impression/BordereauPret.jsx, gardé à sa place (son écran est chargé à la demande)
 import { occuperPendant, figerBouton, libererBoutonsImprime } from './impression/occuper.js';   // (16 nov.) un bouton d'impression garde sa taille   // (16 nov.) « Bordereau prêt » refait   // (16 nov., lot tampons-parametres) l'aperçu avant impression   // (14 nov., impression-simple) les deux feuilles
-import { CLE_IMPRESSION, reglageImpression, papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, seuillerNoir, tramerNoir, zonesAdresse, CONTRASTES, MODULE_MIN_MM, BANDE_CONTINU_MM } from './impression/thermique.js';
+import { CLE_IMPRESSION, reglageImpression, papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, tramerNoir, zonesAdresse, CONTRASTES, MODULE_MIN_MM, BANDE_CONTINU_MM } from './impression/thermique.js';
 // ⟦→ ecrans/Comptabilite.jsx #59⟧
 // (15 nov., Julien : « on range une ANNONCE, pas un achat ») La feuille « Ranger cet achat » n'est plus montée : la règle
 // des cases d'un gros lot, le rattrapage du pool et le N° de l'atelier d'arrivée (sans case : la case vient APRÈS, sur l'article).
@@ -15287,9 +15287,11 @@ const composerEtiquette = async (PL, page, e, sens, papier, bande) => {
   d.addPage([pl.W, pl.H]).drawPage(emb, { x: pl.x, y: pl.y, xScale: pl.s, yScale: pl.s, rotate: PL.degrees(pl.angle) });
   return { d, pl };
 };
-// ③ Le noir pur : la page repassée en noir et blanc (≤ 300 dpi, ≤ 10 Mpx), une image.
-const noircirPage = async (PL, d, W, H, seuil) => {
-  const dpi = Math.min(300, Math.sqrt(10e6 / Math.max(1, (W / 72) * (H / 72))));
+// ③ Le noir pur : la page repassée en noir et blanc, une image. (9 déc., lot thermique-imprimante) au dpi EXACT de
+// la tête (`reg.dpi` : 203 ou 300 — un pixel de l'image = un point imprimé, aucun rééchantillonnage par le pilote qui
+// épaissirait une barre sur deux) ; réglage d'avant sans dpi ⇒ 300, comme avant ; jamais plus de 10 Mpx.
+const noircirPage = async (PL, d, W, H, seuil, dpiTete = null) => {
+  const dpi = Math.min(dpiRendu(dpiTete), Math.sqrt(10e6 / Math.max(1, (W / 72) * (H / 72))));
   const rendu = await rendrePremierePage(d, dpi / 72);
   seuillerNoir(rendu.pixels, seuil);
   const c = document.createElement('canvas'); c.width = rendu.w; c.height = rendu.h;
@@ -15361,7 +15363,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
     const bande = papier.continu && (contenu.numero || contenu.titre || (imp && imp.retour)) ? BANDE_CONTINU_MM * MM_PT : 0;
     let { d, pl } = await composerEtiquette(PL, page, e, e.sens, papier, bande);
     let rendu = null, noir = false;
-    if (reg.encre === 'noir') { try { const nn = await noircirPage(PL, d, pl.W, pl.H, CONTRASTES[reg.contraste]); d = nn.d; rendu = nn.rendu; noir = true; } catch (_) { rendu = null; } }
+    if (reg.encre === 'noir') { try { const nn = await noircirPage(PL, d, pl.W, pl.H, CONTRASTES[reg.contraste], reg.dpi); d = nn.d; rendu = nn.rendu; noir = true; } catch (_) { rendu = null; } }
     // ④ Les codes : la plus fine barre une fois imprimée, et chacun RETROUVÉ sur la page posée.
     const codes = (e.codes || []).map((q) => ({ mm: q.modulePt != null ? moduleImprimeMm(q.modulePt, pl.s) : null, boite: versPapier(e, pl, q) }));
     let retrouves = null;
@@ -15384,7 +15386,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
     modes.push(t.mode);
     const mms = codes.map((c) => c.mm).filter((x) => x != null);
     details.push({ mode: t.mode, raison: t.raison || '', echelle: pl.s, tourne: pl.tourne, noir, W: pl.W, H: pl.H, codes: codes.length, retrouves,
-      moduleMm: mms.length ? Math.min(...mms) : null, fins: codes.filter((c) => !codeAssezGros(c.mm)).length, mention: !!t.mention, place: t.place || null, boite: boiteAff, bloques });
+      moduleMm: mms.length ? Math.min(...mms) : null, fins: codes.filter((c) => !codeAssezGros(c.mm, reg.dpi)).length, dpi: dpiRendu(reg.dpi), rendu: noir && rendu ? { w: rendu.w, h: rendu.h } : null, mention: !!t.mention, place: t.place || null, boite: boiteAff, bloques });
     poses.push({ page: out.getPageCount(), cle: td.cle, W: pl.W, H: pl.H, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite, interdits: t.interdits, interditsMention: t.interditsMention, codes: t.codes, repousse: !!t.repousse, libre: !!choix });
     (await out.copyPages(d, d.getPageIndices())).forEach((p) => out.addPage(p));
     k++;
@@ -15638,6 +15640,30 @@ const dessinerPdf = async (canvas, octets, { page = 1, largeur = 220, zone = nul
   return d.numPages;
   } finally { await d.destroy(); }
 };
+// (9 déc., lot thermique-imprimante) « Envoyer à l'app de mon imprimante » (iPhone) : chaque page d'un PDF rendue en
+// UNE image PNG au dpi de la tête (un pixel = un point imprimé), en noir et blanc pur (une tête thermique ne fait pas de
+// gris). Les apps des imprimantes (Munbyn, Phomemo, Rollo, Zebra, Brother iPrint&Label) reçoivent une image par le
+// partage, souvent mieux qu'un PDF. Rend [{ octets, w, h }] ; lève si pdf.js manque (l'appelant éteint le bouton).
+const pagesEnPng = async (octets, { dpi = 203, max = 30, seuil = 150 } = {}) => {
+  const L = await chargerPdfjs();
+  const d = await L.getDocument({ data: octets.slice ? octets.slice(0) : octets, isEvalSupported: false }).promise;
+  try {
+    const out = [];
+    for (let i = 1; i <= Math.min(d.numPages, max); i++) {
+      const pg = await d.getPage(i), v = pg.getViewport({ scale: dpi / 72 });
+      const w = Math.ceil(v.width), h = Math.ceil(v.height);
+      if (w * h > 12000000) throw Error('page trop grande');
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+      await pg.render({ canvasContext: x, viewport: v }).promise;
+      const im = x.getImageData(0, 0, w, h); seuillerNoir(im.data, seuil); x.putImageData(im, 0, 0);
+      const b = await new Promise((ok, ko) => c.toBlob((bl) => (bl ? ok(bl) : ko(Error('png'))), 'image/png'));
+      out.push({ octets: new Uint8Array(await b.arrayBuffer()), w, h });
+    }
+    return out;
+  } finally { try { await d.destroy(); } catch (_) {} }
+};
+export { pagesEnPng };
 // ⟦→ ecrans/Reglages.jsx #27⟧
 
 // ── OUVRIR UN PDF, JAMAIS LE TÉLÉCHARGER EN DOUCE (3 octobre) ──────────────

@@ -7,7 +7,7 @@ export default {
   "impr.rien": "Ninguna etiqueta lista para imprimir por ahora.",
   "impr.rienDeNeuf": "Nada nuevo que imprimir: elige cuáles reimprimir.",
   "impr.format.normale": "Clásica · A4",
-  "impr.format.thermique": "Térmica · 10×15",
+  "impr.format.thermique": "Térmica · {papier}",
   "impr.format.planche4": "4 por página A4",
   "impr.formatAria": "Papel: {format}. Cambiar",
   "impr.choisir": "Elegir",

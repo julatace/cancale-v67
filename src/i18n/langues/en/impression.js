@@ -7,7 +7,7 @@ export default {
   "impr.rien": "No label ready to print yet.",
   "impr.rienDeNeuf": "Nothing new to print: choose which to reprint.",
   "impr.format.normale": "Standard · A4",
-  "impr.format.thermique": "Thermal · 10×15",
+  "impr.format.thermique": "Thermal · {papier}",
   "impr.format.planche4": "4 per A4 page",
   "impr.formatAria": "Paper: {format}. Change",
   "impr.choisir": "Choose",
