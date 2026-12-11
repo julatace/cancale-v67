@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_retrait_guide from './es/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './es/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './es/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -248,6 +249,7 @@ import ecran_ongletsChoix from './es/ongletsChoix.js';   // (9 déc.) la barre d
 import ecran_ebayConnexion from './es/ebayConnexion.js';
 import ecran_fluide from './es/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
+  ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,

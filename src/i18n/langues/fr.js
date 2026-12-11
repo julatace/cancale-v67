@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './fr/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -253,6 +254,7 @@ import ecran_ongletsChoix from './fr/ongletsChoix.js';   // (9 déc.) la barre d
 import ecran_ebayConnexion from './fr/ebayConnexion.js';
 import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
+  ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,

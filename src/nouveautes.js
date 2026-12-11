@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., decisions-expliquees — Julien : « on doit pouvoir comprendre les décisions de l'application ») src/decisions/.
+  { id: 'vrm-a-decide', date: '2026-12-11', titre: 'VRM dit ce qu’il a décidé seul', phrase: 'Colis partis, annonces retirées ailleurs, N° changés : une fois, avec la preuve.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
   // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».

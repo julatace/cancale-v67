@@ -85,3 +85,23 @@ export function filtrerPeriode(evts, periode = 'tout', maintenant = Date.now()) 
 
 // Le seuil de lecture des e-mails (7 jours) : un ISO à passer au filtre `data->>at=gte.`.
 export const depuisSeptJours = (maintenant = Date.now()) => new Date(maintenant - 7 * 86400000).toISOString();
+
+// ── (11 déc., lot decisions-expliquees) DEUX DÉCISIONS DE PLUS, LUES DANS LEUR SOURCE (aucun second registre) ────────────
+// · Les colis PARTIS : la règle unique du départ (`partisVinted`, publiée par Colis), src/colisPartis/regle.js — un événement
+//   `colis_parti` (preuve sûre) ou `colis_a_verifier` (une seule source faible) par vente « à expédier » qui a une preuve.
+export { evenementsColisPartis } from './colisPartis/regle.js';
+// · Leboncoin mis en PAUSE par l'extension parce que la paire est vendue ailleurs (`vrm_retraits_partout`, ligne dédiée de
+//   l'extension : `etat: 'retiree'`, `voulu: true`, `retireeLe`). Une pause faite par lui, refusée, incertaine : rien.
+//   `items` : { 'leboncoin:{id}': { site, id, num, compte, etat, voulu, retireeLe } } ; null ⇒ null (pas lu).
+export function evenementsRetraitsPartout(items) {
+  if (items == null || typeof items !== 'object' || Array.isArray(items)) return null;
+  const out = [];
+  for (const [k, r] of Object.entries(items)) {
+    if (!r || typeof r !== 'object' || r.site !== 'leboncoin' || r.etat !== 'retiree' || r.voulu !== true) continue;
+    const at = ms(r.retireeLe); if (at == null) continue;
+    const id = txt(r.id) || txt(k.split(':')[1]);
+    if (!/^\d{1,20}$/.test(id)) continue;
+    out.push({ at, type: 'lbc_pause_auto', site: 'leboncoin', auto: true, resultat: 'ok', compte: null, cle: { lbc: id }, num: txt(r.num) || null, preuve: 'retraits', source: 'retraits' });
+  }
+  return out;
+}

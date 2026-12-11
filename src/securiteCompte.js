@@ -77,6 +77,10 @@ export const LIBELLES_TYPE = {
   facture_envoyee: 'Facture envoyée',
   numero_reattribue: 'N° réattribué (doublon)',
   emails_ranges: 'E-mails rangés',
+  // (11 déc., lot decisions-expliquees) colis vus partir (règle du départ), Leboncoin mis en pause (vendue ailleurs)
+  colis_parti: 'Colis parti · retiré de À envoyer',
+  colis_a_verifier: 'Colis peut-être parti · à vérifier',
+  lbc_pause_auto: 'Mise en pause sur Leboncoin · vendue ailleurs',
 };
 export const LIBELLES_RESULTAT = { ok: 'Fait', refuse: 'Refusé', pause: 'En pause', verifier: 'À vérifier', en_cours: 'En cours' };
 // Les filtres de type (puces) : regroupés comme Julien les nomme.
@@ -88,7 +92,8 @@ const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
   : t === 'bordereau_demande' ? 'bordereau'
   : t === 'offre_acceptee' || t === 'offre_refusee' || t === 'offre_faite' || t === 'message_envoye' ? 'offres'
   : t === 'baisse_prix' || t === 'baisse_prix_attente' || t === 'annonce_modifiee' ? 'prix'
-  : t === 'lbc_publication' ? 'leboncoin'
+  : t === 'lbc_publication' || t === 'lbc_pause_auto' ? 'leboncoin'
+  : t === 'colis_parti' || t === 'colis_a_verifier' ? 'colis'
   : t === 'facture_envoyee' ? 'factures' : t === 'numero_reattribue' ? 'numeros' : t === 'emails_ranges' ? 'emails'
   : /^moderation_/.test(String(t || '')) ? 'moderation' : t);
 
@@ -105,6 +110,7 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   let article = null;
   if (c.item && numeroDeItem) { const n = numeroDeItem(c.item); if (n) article = 'N°' + n; }
   if (!article && c.ancien && numeroDeItem) { const n = numeroDeItem(c.ancien); if (n) article = 'N°' + n; }
+  if (!article && e && e.num && (e.type === 'lbc_pause_auto' || e.type === 'colis_parti' || e.type === 'colis_a_verifier')) article = 'N°' + e.num;
   if (!article && c.sku) article = 'SKU ' + c.sku;
   if (!article && c.item) article = 'article ' + c.item;
   if (!article && c.facture) article = c.facture;   // (11 déc.) la facture par SON numéro (FA-2026-0040)

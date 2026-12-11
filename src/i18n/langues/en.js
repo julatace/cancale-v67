@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './en/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -248,6 +249,7 @@ import ecran_ongletsChoix from './en/ongletsChoix.js';   // (9 déc.) la barre d
 import ecran_ebayConnexion from './en/ebayConnexion.js';
 import ecran_fluide from './en/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
+  ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,

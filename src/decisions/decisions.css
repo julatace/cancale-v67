@@ -1,0 +1,21 @@
+/* (11 déc., lot decisions-expliquees) « VRM a décidé » — la liste de la feuille (src/decisions/FeuilleDecisions.jsx), dans le
+   dialogue v4. Les jetons du dialogue (v4-dialogue.css, .n-fd-*) : surface 2, encre, gris ; aucun accent, aucun ambre. */
+@layer vrm-natif {
+  .n-dec-liste { display: flex; flex-direction: column; gap: 14px; max-height: 52dvh; overflow-y: auto; margin: 0 -2px; padding: 0 2px; text-align: left; }
+  .n-dec-groupe ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .n-dec-entete { margin: 0 0 6px; font: 600 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+  .n-dec-ligne { display: flex; flex-direction: column; border-radius: 18px; background: var(--n-v3-surface-2, var(--n-carte-2)); padding: 4px 4px 0; }
+  .n-dec-corps { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 44px; padding: 8px 10px; margin: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; border-radius: 14px; }
+  button.n-dec-corps { cursor: pointer; }
+  button.n-dec-corps:focus-visible, .n-dec-geste:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
+  .n-dec-photo { flex: none; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background: var(--n-v3-surface, var(--n-carte)); display: grid; place-items: center; }
+  .n-dec-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .n-dec-photo svg { width: 28px; height: 14px; fill: none; stroke: var(--n-v3-gris, var(--n-encre-2)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .n-dec-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .n-dec-haut { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .n-dec-titre { font: 600 15px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .n-dec-fait { font: 600 14px/19px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }
+  .n-dec-pourquoi, .n-dec-suivi { font: 400 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); overflow-wrap: anywhere; }
+  .n-dec-suivi { font-variant-numeric: tabular-nums; }
+  .n-dec-geste { align-self: flex-start; min-height: 44px; margin-left: 66px; padding: 0 2px; border: 0; background: transparent; font: 600 14px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+}
