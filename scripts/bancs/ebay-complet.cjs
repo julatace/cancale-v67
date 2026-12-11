@@ -170,7 +170,7 @@ const garde = (q, f) => (SEUL.length && !SEUL.includes(q) ? Promise.resolve() : 
 const quandMeme = async (pg) => { try { await pg.getByRole('button', { name: /Publier quand même/ }).last().click({ timeout: 4000 }); } catch (e) { if (process.env.DBG) console.log('quandMeme', String(e.message).slice(0, 600)); } };
 // (11 déc., lot ebay-publier) « Publier » passe par le RÉCAPITULATIF (src/ebay/RecapPublierEbay.jsx) : il remplace la
 // confirmation de texte ; son bouton « Publier » s'allume quand eBay a vérifié l'annonce à blanc.
-const parRecap = async (pg) => { const r = await pg.waitForSelector('[data-ebay-recap="pret"]', { timeout: 15000 }).catch(() => null); if (!r) return false; await pg.click('[data-ebay-recap-publier="1"]'); return true; };
+const parRecap = async (pg) => { const r = await pg.waitForSelector('[data-ebay-recap="pret"]', { timeout: 15000 }).catch(() => null); if (!r) { const bl = await pg.$$eval('[data-ebay-recap-bloque]', (l) => l.map((x) => x.getAttribute('data-ebay-recap-bloque') + ' : ' + x.innerText.replace(/\s+/g, ' ').slice(0, 120))).catch(() => []); console.log('   (récap pas prêt) ' + (bl.join(' | ') || 'aucun blocage rendu')); return false; } await pg.click('[data-ebay-recap-publier="1"]'); return true; };
 const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom))) { if (await pg.waitForSelector('[data-ebay-recap]', { timeout: 6000 }).catch(() => null)) { if (await parRecap(pg)) return; } await quandMeme(pg); } await pg.getByRole('button', { name: nom }).last().click({ timeout: 8000 }); };
 
 (async () => {
