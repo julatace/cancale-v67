@@ -210,4 +210,5 @@ export default {
   "econ.j.envoyer": { "one": "{n} vendita eBay da spedire.", "other": "{n} vendite eBay da spedire." },
   "ebe.accueil.reglages": "Impostazioni",
   "ebe.accueil.libelle": "Tutto il tuo eBay",
+  "ebe.accueil.pasapas": "Pubblica passo dopo passo",
 };

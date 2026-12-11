@@ -210,4 +210,5 @@ export default {
   "econ.j.envoyer": { "one": "{n} venta de eBay por enviar.", "other": "{n} ventas de eBay por enviar." },
   "ebe.accueil.reglages": "Ajustes",
   "ebe.accueil.libelle": "Todo tu eBay",
+  "ebe.accueil.pasapas": "Publicar paso a paso",
 };

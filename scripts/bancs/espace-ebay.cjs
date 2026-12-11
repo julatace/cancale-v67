@@ -212,6 +212,15 @@ async function parcours(b, vp, sombre, nom) {
     const pl = await pg.evaluate(() => ({ pleins: [...document.querySelectorAll('[data-espace-ebay] [data-n-variante="plein"], [data-espace-ebay] .sb-btn-plein')].filter((x) => x.getClientRects().length).length, publier: !!document.querySelector('[data-ebe-publier-plein] [data-ebe-publier]'), corps: !!document.querySelector('[data-ebe-corps]') }));
     dit(pl.publier && pl.pleins <= 1 && !pl.corps, `J6 ${nom} : UN bouton plein « Publier un article » sur l'accueil, aucune partie dessous`, JSON.stringify(pl));
     await capt(pg, nom + '-accueil-haut');
+    // (11 déc. nuit, fusion de ebay-publier) « Publier un article » ⇒ le FORMULAIRE complet (Annonces · Brouillons), celui du
+    // récapitulatif avant « Publier » : un seul parcours.
+    await pg.click('[data-ebe-publier-plein] [data-ebe-publier]');
+    const j8 = await pg.waitForSelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]', { timeout: 15000 }).then(() => true, () => false);
+    const sousA = await pg.$eval('[data-ebe-annonces]', (x) => x.getAttribute('data-ebe-annonces')).catch(() => '');
+    dit(j8 && sousA === 'brouillons', `J8 ${nom} : « Publier un article » ouvre le formulaire complet (Annonces · Brouillons), celui du récapitulatif`, sousA);
+    if (j8) await capt(pg, nom + '-publier-formulaire');
+    await pg.click('[data-ebe-annonces-choix="enligne"]').catch(() => {});
+    await accueil(pg);
     // (11 déc. soir, coordination robot) LE robot qui conseille, par la SEULE voie : la ligne du moteur (src/conseils/), posée
     // par la coque sous le titre. UN conseil, le plus pressé (1 vente à envoyer), sa preuve ; « Pas maintenant » ⇒ le suivant
     // (2 offres) ; toucher la ligne ouvre SA partie (Messages). Jamais deux lignes, jamais un second robot. Jugé sur les data-*.

@@ -44,7 +44,7 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
   return (
     <>
       {onPublier ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'publier' }}>
-        <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} attrsCorps={{ 'data-ebe-publier': '' }}/>
+        <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('ebe.accueil.pasapas')} fin="chevron" onClick={onPublier} attrsCorps={{ 'data-ebe-publier': '' }}/>
       </ListeGroupee> : null}
       {vues.length ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'principales', 'data-ebe-mode-vu': mode }}>{vues.filter((r) => mode !== 'expert' || r.liste || sauf).map(ligne)}</ListeGroupee> : null}
       {onMode ? <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
@@ -173,12 +173,21 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     if (onSub && sub) onSub(null);
     try { window.scrollTo({ top: 0 }); } catch (_) {}
   }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const onPublier = React.useCallback(() => {
+    montrerPartie('annonces', 'brouillons');
+    let n = 0;
+    const viser = () => { const el = document.querySelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]'); if (el) { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; } if (++n < 30) setTimeout(viser, 100); };
+    setTimeout(viser, 0);
+  }, [montrerPartie]);
   const aller = React.useCallback((sec, autre) => {
     const pd = PARTIE_DE_SECTION[String(sec || '')];
     if (pd) { montrerPartie(pd[0], pd[1]); return; }
     const s = subDeSection(sec); if (s) { if (onSub) onSub(s); } else if (typeof autre === 'function') autre(sec);
   }, [onSub, montrerPartie]);
-  const onPublier = React.useMemo(() => (publication && onSub ? () => onSub(SUB_PUBLIER) : null), [publication, onSub]);
+  // L'assistant pas à pas (feuille du « ⋯ ») ; « Publier un article » de l'accueil et le robot mènent au FORMULAIRE complet
+  // (Annonces · Brouillons) et à SON récapitulatif avant « Publier » (lot ebay-publier, src/ebay/RecapPublierEbay.jsx) :
+  // un seul parcours, la même vérification que partout ailleurs.
+  const onAssistant = React.useMemo(() => (publication && onSub ? () => onSub(SUB_PUBLIER) : null), [publication, onSub]);
   const onMode = React.useCallback((m) => ecrire(avecMode(reglages, m)), [ecrire, reglages]);
   const onRevoir = React.useCallback(() => { ecrire(revoirAide(reglages)); if (onSub) onSub(null); try { window.scrollTo({ top: 0 }); } catch (_) {} }, [ecrire, reglages, onSub]);
   // (10 déc., revue) « Affichage » (simple / expert) et « Revoir l'aide » vivent dans le « ⋯ » de la tête (sa feuille), plus en bas de liste.
@@ -194,7 +203,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     setFeuille(false);
     setTimeout(go, 300);
   }, []);
-  const rubriques = React.useMemo(() => <Rubriques onOuvrir={(k) => apresFeuille(() => ouvrir(k))} mode={mode} onPublier={onPublier ? () => apresFeuille(onPublier) : null} sauf={DANS_PARTIES}/>, [ouvrir, mode, onPublier, apresFeuille]);
+  const rubriques = React.useMemo(() => <Rubriques onOuvrir={(k) => apresFeuille(() => ouvrir(k))} mode={mode} onPublier={onAssistant ? () => apresFeuille(onAssistant) : null} sauf={DANS_PARTIES}/>, [ouvrir, mode, onAssistant, apresFeuille]);
   React.useEffect(() => {
     const plus = (e) => { if (e && e.detail && e.detail.tab === 'ebay') { e.preventDefault(); setFeuille(true); } };
     const pub = () => { if (onPublier) onPublier(); };
