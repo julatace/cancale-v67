@@ -45,7 +45,7 @@ function phraseBlocage(b) {
 
 // recap : `recapPublication(...)` ; livraison : `choixLivraison(...)` ; revoir : [{ texte, geste }] (la vérification de VRM) ;
 // onAller(bloc) : ferme et amène au bloc du formulaire ; onPublier() ; onReessayer() : relance la vérification d'eBay.
-export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], photo = '', titre = '', occupe = false, onAller, onPublier, onReessayer }) {
+export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer }) {
   if (!recap) return null;
   const nb = recap.blocages.length;
   const premier = nb ? phraseBlocage(recap.blocages[0]) : null;
@@ -91,7 +91,7 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
         ))}
       </Groupe>
       <Groupe titre={tr('epubl.recap.acheteur')} attrs={{ 'data-ebay-recap-groupe': 'acheteur' }}>
-        <Rangee titre={texteAcheteur(livraison && livraison.ligne, livraison && livraison.politique && livraison.politique.nom)} lignes={3}
+        <Rangee titre={texteAcheteur(livraison && livraison.ligne, livraison && livraison.politique && livraison.politique.nom)} lignes={3} sousTitre={colisTexte || undefined}
           onClick={() => onAller && onAller('livraison')} fin="chevron" attrs={{ 'data-ebay-recap-acheteur': (livraison && livraison.ligne && livraison.ligne.cle) || '' }}/>
       </Groupe>
       {revoir.length ? (

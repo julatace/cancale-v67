@@ -39,6 +39,8 @@ if (MUT) {
     remplace('api/_lib/ebay-vinted-auto.js', 'if (presEbay.has(num)) {', 'if (presEbay instanceof Set && presEbay.has(num)) {');
     remplace('api/_lib/ebay-vinted-auto.js', "if (etat !== 'refuse') presEbay.add(num);", '');
   }
+  if (MUT === 'relecture') remplace('api/_lib/ebay-vinted-auto.js', "if (!rl.ok) { etat = 'incertain'; raison = rl.raison; }", '');
+  if (MUT === 'politique') remplace('api/_lib/ebay-vinted-auto.js', "if (livraisonCompte(lu.livraison, k.ref || 'principal').mode !== 'geree') { await saute('vinted', '', '', 'livraison-politique'); return; }", '');
   if (MUT === 'confirmation') remplace('api/_lib/ebay-automatismes.js', 'if (neufs.length && b.confirme !== true) return', 'if (false) return');
   RACINE = tmp;
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });
@@ -112,7 +114,7 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     if (/id=like\.harvest_%25_listings/.test(ch)) return pannes.dressing ? undefined : [{ id: 'harvest_' + dressing.uid + '_listings', cap: dressing.cap, items: clone(dressing.items).map((x) => { delete x._num; return x; }) }];
     if (/id=like\.harvest_%25_enligne/.test(ch)) return [];
     if (/id=like\.harvest_%25_supprimees/.test(ch)) return [];
-    if (/id=eq\.main/.test(ch)) return [{ fiches: clone(store.main.vinted_annonce_numeros), masques: clone(store.main.vinted_accounts_hidden), agent: clone(store.main.vrm_agent_publier), corr: null, defaut: null }];
+    if (/id=eq\.main/.test(ch)) return [{ fiches: clone(store.main.vinted_annonce_numeros), masques: clone(store.main.vinted_accounts_hidden), agent: clone(store.main.vrm_agent_publier), corr: null, defaut: null, liv: clone(store.main.vrm_ebay_livraison === undefined ? null : store.main.vrm_ebay_livraison) }];
     if (/id=eq\.vinted_item_details/.test(ch)) {
       if (pannes.details) return undefined;
       const out = {}; const sel = decodeURIComponent(ch.split('select=')[1]);
@@ -136,6 +138,8 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     }
     if (appel === 'VerifyAddFixedPriceItem') return x(XML_OK(appel, '<Fees><Fee><Name>InsertionFee</Name><Fee currencyID="EUR">0.0</Fee></Fee><Fee><Name>ListingFee</Name><Fee currencyID="EUR">0.0</Fee></Fee></Fees>'));
     if (appel === 'AddFixedPriceItem') { const id = String(neuf++); ebayActives.push({ itemId: id, sku: (/<SKU>([^<]*)<\/SKU>/.exec(corps) || [])[1], prix: (/<StartPrice>([^<]*)</.exec(corps) || [])[1] }); return x(XML_OK(appel, `<ItemID>${id}</ItemID><StartTime>${new Date().toISOString()}</StartTime>`)); }
+    // (11 déc., lot ebay-publier) « fait » n'est dit qu'après la relecture GetItem de l'annonce posée (même SKU, même prix).
+    if (appel === 'GetItem') { if (pannes.relecture === 'reseau') return new Response('panne', { status: 500 }); if (pannes.relecture === 'prix') { const id2 = (/<ItemID>(\d+)<\/ItemID>/.exec(corps) || [])[1]; const a2 = ebayActives.find((e) => e.itemId === id2); if (a2) return x(XML_OK(appel, ITEM({ ...a2, prix: '1.00' }))); } const id = (/<ItemID>(\d+)<\/ItemID>/.exec(corps) || [])[1]; const a = ebayActives.find((e) => e.itemId === id); return a ? x(XML_OK(appel, ITEM(a))) : x(XML_OK(appel, '').replace('Success', 'Failure')); }
     return x(XML_OK(appel, ''));
   };
   const COMPTE = { principal: true, cle: '', suffixe: '', site: 'FR', pseudo: 'banc' };
@@ -227,6 +231,24 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     await passer();
     const a = adds();
     dit(a.length === 1 && /<SKU>VRM-48<\/SKU>/.test(a[0].corps) && /<StartPrice>55\.00<\/StartPrice>/.test(a[0].corps), 'F1 son réglage « + 10 % » : 50 € sur Vinted ⇒ 55 € sur eBay', a.map((x) => (/<StartPrice>[^<]*/.exec(x.corps) || [''])[0]).join(','));
+  });
+
+  // ── G. « PUBLIÉE » SEULEMENT RELUE ; SES RÈGLES D'EXPÉDITION RESPECTÉES (11 déc., lot ebay-publier) ──
+  await essaie('G', async () => {
+    Object.assign(store.main.vrm_planchers_ebay.parNum, { 51: [4000, null], 52: [4000, null], 53: [4000, null] });
+    const etatDe = (id) => ((store[A.ID_AUTO].comptes.principal.vve || {}).faits || {})[id];
+    for (const [panne, id, num, raison] of [['reseau', '9010', '51', 'pas-relu'], ['prix', '9011', '52', 'prix-change']]) {
+      pannes.relecture = panne; ajouter(id, num, '60.0'); appels.length = 0;
+      await passer();
+      pannes.relecture = null;
+      const f = etatDe(id);
+      dit(adds().length === 1 && f && f.etat === 'incertain' && f.raison === raison, `G${panne === 'reseau' ? 1 : 2} relecture GetItem ${panne === 'reseau' ? 'injoignable' : 'à un autre prix'} ⇒ « incertain » (${raison}), jamais « fait »`, JSON.stringify({ f, adds: adds().length }));
+    }
+    store.main.vrm_ebay_livraison = { principal: { mode: 'politique', politique: '6123456000' } };
+    ajouter('9012', '53', '60.0'); appels.length = 0;
+    const r = await passer();
+    dit(!adds().length && JSON.stringify(store[A.ID_AUTO].journal || []).includes('livraison-politique'), 'G3 compte en « Mes règles eBay » : rien ne part seul (sauté, dit au journal)', JSON.stringify(r));
+    store.main.vrm_ebay_livraison = null;
   });
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);

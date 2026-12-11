@@ -77,3 +77,16 @@
 
 /* (9 déc., lot espace-ebay) Les repères d'une offre : N°, prix mini, prix d'achat (src/ebayGestion.jsx `ReperesOffre`). */
 .vrm-ebay-offre-reperes { font-size: 12px; margin-top: 4px; color: var(--n-gris, #6E6E73); font-variant-numeric: tabular-nums; }
+
+/* (11 déc., lot ebay-publier) Choix de la livraison (src/ebay/ChoixLivraisonEbay.jsx) et
+   récapitulatif avant « Publier » (src/ebay/RecapPublierEbay.jsx). Jetons --n-*, aucune couleur neuve. */
+.vrm-eb-livraison { display: grid; gap: 12px; min-width: 0; }
+.vrm-eb-livraison-acheteur { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-eb-livraison-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--n-gris); overflow-wrap: anywhere; }
+.vrm-eb-livraison-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; }
+.vrm-eb-recap-tete { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0 0 16px; }
+.vrm-eb-recap-tete-texte { display: grid; gap: 2px; min-width: 0; }
+.vrm-eb-recap-tete-texte b { font-size: 15px; font-weight: 700; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-eb-recap-tete-texte span { font-size: 12px; color: var(--n-gris); }
+.vrm-eb-recap-pied { display: grid; gap: 6px; padding: 8px 0 0; }
+.vrm-eb-recap-pied > p { margin: 0; font-size: 12px; color: var(--n-gris); text-align: center; }
