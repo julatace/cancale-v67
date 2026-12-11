@@ -274,7 +274,7 @@ export default {
   // (9 déc., lot vinted-vers-ebay) E8 · chaque nouvelle annonce Vinted publiée aussi sur eBay.
   "eauto.vinted.titre": "De Vinted a eBay",
   "eauto.vinted.lib": "Publicar solo en eBay los artículos nuevos",
-  "eauto.vinted.pied": "Tus nuevos anuncios de Vinted con número, publicados después de encenderlo. Nunca dos veces, nunca por debajo de tu mínimo, «publicado» solo tras releerlo en eBay. Envío gestionado por eBay, pagado por el comprador.",
+  "eauto.vinted.pied": "Nunca dos veces, nunca bajo tu mínimo.",
   "eauto.vinted.resume.meme": "Al mismo precio que en Vinted",
   "eauto.vinted.resume.plus": "Precio de Vinted + {pct} %",
   "eauto.vinted.resume.gratuit": "{prix}, solo sin comisiones",
