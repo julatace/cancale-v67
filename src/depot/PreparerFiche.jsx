@@ -10,11 +10,16 @@ import React from 'react';
 import { Feuille, Groupe, Rangee, Bouton, ListeOrdonnee, Champ } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
-import { ETATS_DEPOT, COLIS_DEPOT, CHAMPS_DEPOT, manquesDepot, ordrePhotos, descriptionProposee, couleursDe } from './regles.js';
+import { ETATS_DEPOT, COLIS_DEPOT, CHAMPS_DEPOT, manquesDepot, ordrePhotos, couleursDe } from './regles.js';
 import './preparer.css';
 // (28 nov.) « Relier à un achat » et « Prix minimum accepté » AVANT de déposer (src/publier/AvantPublier.jsx).
 import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from '../publier/AvantPublier.jsx';
 import { champsLien, ecritureMini } from '../publier/avantPublier.js';
+// (9 déc., lot modeles-fiche-photo) Le modèle par défaut de VINTED (src/modelesSite.js) et la fiche depuis la photo
+// (l'IA du navigateur PROPOSE, SON toucher valide — chargée à la demande).
+import { descriptionPourSite } from '../modelesSite.js';
+import { lazySur } from '../chargementSur.js';
+const FicheDepuisPhoto = lazySur(() => import('../fichePhoto/FicheDepuisPhoto.jsx'));
 
 const COULEURS_VINTED = ['Noir', 'Blanc', 'Gris', 'Gris clair', 'Gris foncé', 'Beige', 'Crème', 'Marron', 'Bleu', 'Bleu clair', 'Marine', 'Rouge', 'Bordeaux', 'Vert', 'Kaki', 'Jaune', 'Moutarde', 'Rose', 'Orange', 'Violet', 'Lila', 'Turquoise', 'Argenté', 'Doré', 'Multicolore'];
 const nomChamp = (k) => tr('depot.m.' + k);
@@ -45,7 +50,7 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
   const vues = ordrePhotos(dans, couv);
   const prixN = Number(String(v.prix).replace(',', '.'));
   const ficheVue = { ...f0, ...v, prix: Number.isFinite(prixN) && prixN > 0 ? prixN : null, couleurs: [v.couleur, v.couleur2].filter(Boolean) };
-  const propose = descriptionProposee(modeles, ficheVue);
+  const propose = descriptionPourSite(modeles, ficheVue, 'vinted');
   const mq = manquesDepot(ficheVue, vues.length, 'publier');
   const utiliser = () => { if (propose) setV((o) => ({ ...o, description: propose.texte })); };
   // Une description VIDE reçoit le modèle proposé (jamais un texte qu'il a écrit).
@@ -59,7 +64,7 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
     if (r === false) { setDit(tr('depot.pasEnregistre')); return; }
     onFermer && onFermer();
   };
-  const portee = propose ? (propose.portee === 'modele' ? tr('depot.porteeModele', { m: v.modele }) : propose.portee === 'marque' ? tr('depot.porteeMarque', { m: v.marque }) : tr('depot.porteeDefaut')) : '';
+  const portee = propose ? (propose.portee === 'modele' ? tr('depot.porteeModele', { m: v.modele }) : propose.portee === 'marque' ? tr('depot.porteeMarque', { m: v.marque }) : propose.portee === 'site' ? tr('mfs.porteeSite', { s: 'Vinted' }) : tr('depot.porteeDefaut')) : '';
   const champ = (k, props = {}) => <Champ libelle={libChamp(k)} valeur={v[k]} onChange={poser(k)} attrs={{ 'data-prep-champ': k }} {...props}/>;
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('depot.titre', { n: f0.numero || '' })} attrs={{ 'data-preparer': f0.id || '' }}
@@ -79,6 +84,10 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
           elements={horsAnnonce.map((id) => { const p = studio.find((y) => y.id === id); return { cle: id, nom: tr('depot.horsAnnonce'), icone: <img className="prep-vig" src={p ? p.img : ''} alt=""/> }; })}
           onBasculer={(cle) => setOrdre([...vues, cle])} libelles={{ ajouter: () => tr('depot.ajouterPhoto') }}/> : null}
       </Groupe>
+      {Array.isArray(studio) && vues.length ? <React.Suspense fallback={null}>
+        <FicheDepuisPhoto photos={vues.map((id) => studio.find((y) => y.id === id)).filter(Boolean)}
+          onValider={(patch) => setV((o) => ({ ...o, ...Object.fromEntries(Object.entries(patch).filter(([k]) => k in o)) }))}/>
+      </React.Suspense> : null}
       <Groupe titre={tr('depot.annonce')}>
         <div className="prep-champs">
           {champ('titre')}

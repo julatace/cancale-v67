@@ -2791,7 +2791,16 @@ const RA = {};
       const blocV = dV >= 0 && finV > dV ? t.slice(dV, finV) : '';
       const iAddV = blocV.indexOf("'AddItem'");
       const okV = iAddV > 0 && blocV.indexOf("if (b.confirme !== true) return") >= 0 && blocV.indexOf("if (b.confirme !== true) return") < blocV.indexOf("'VerifyAddItem'") && blocV.indexOf("'VerifyAddItem'") < blocV.indexOf('d.terminer(') && blocV.indexOf('d.terminer(') < iAddV;
-      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP) && !(okV && m[0] === "'AddItem'" && m.index > dV && m.index < finV)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
+      // (9 déc., lot ebay-dormantes-groupe — Julien : « Vas-y fais tout ») RECRÉER une annonce qui dort : permis SEULEMENT dans
+      // `recreer` d'ebay-dormantes.js, sur SON toucher (`confirme !== true` refusé AVANT eBay), jugé par `jugerRelance`
+      // (identité, prix vu, livraison gratuite), marqué « en cours » AVANT, et le Relist APRÈS la fin d'annonce
+      // (EndFixedPriceItem). Tenu par audit-ebay-dormantes-groupe.
+      const dD = path.basename(f) === 'ebay-dormantes.js' ? t.indexOf('async function recreer(') : -1;
+      const finD = dD < 0 ? -1 : t.indexOf('\n  }\n', dD);
+      const blocD = dD >= 0 && finD > dD ? t.slice(dD, finD) : '';
+      const okD = !!blocD && blocD.indexOf("b.confirme !== true") >= 0 && blocD.indexOf("b.confirme !== true") < blocD.indexOf('trading(') && /jugerRelance\(/.test(blocD)
+        && blocD.indexOf("'en-cours'") < blocD.indexOf("'EndFixedPriceItem'") && blocD.indexOf("'EndFixedPriceItem'") < blocD.indexOf("'RelistFixedPriceItem'") && /xmlRelance\(id\)/.test(blocD);
+      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(okD && m.index > dD && m.index < finD) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP) && !(okV && m[0] === "'AddItem'" && m.index > dV && m.index < finV)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
     }
     try {
       const { appelTrading } = await import(require('url').pathToFileURL(path.join(RACINE, 'api', '_lib', 'ebay-parametres.js')).href);

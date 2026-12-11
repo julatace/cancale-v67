@@ -24,6 +24,8 @@ import { lireValeurStock } from '../coutVente.js';
 import { lireStockValeur, EVT_STOCK_VALEUR } from '../stockValeurAffiche.js';
 import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { lirePriorite, rangeeAujourdhui, EVT_REPUB_PRIORITE } from '../republierPriorite.js';   // (21 nov., prio-recherche)
+// (9 déc., lot mode-vacances) le jour du retour : « Je suis rentré » — chargé seulement pendant un séjour parti.
+import RappelSiParti from '../vacances/RappelSiParti.jsx';
 import CalendrierSemaine from '../calendrierSemaine/CalendrierSemaine.jsx';   // (23 nov., lot calendrier-semaine) les 7 prochains jours des colis
 
 const SEL_TOUT = { site: 'toutes', compte: null, periode: null };
@@ -150,6 +152,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   // (30 nov., décision de Julien « ok fais tout ») L'ordinateur et la lecture ancienne vont dans la feuille « N choses à régler »
   // (src/aujourdhui/AlertesGroupees.jsx) : plus une ligne qui paraît puis disparaît au-dessus des cartes.
   return <><AlerteGroupee cle="ordinateur"><LigneOrdinateur onNav={reste.onNav} Icon={reste.Icon}/></AlerteGroupee><AlerteGroupee cle="lecture-ancienne"><LigneLectureAncienne Icon={reste.Icon}/></AlerteGroupee>
+    <RappelSiParti load={outils && outils.load} onOuvrir={reste.onReglage || null} Icon={reste.Icon}/>
     <Aujourdhui {...reste} {...plus} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;

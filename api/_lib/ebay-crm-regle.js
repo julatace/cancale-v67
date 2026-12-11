@@ -33,7 +33,26 @@ export const acheteurDeCommande = (o) => cleAcheteur(o && o.buyer && o.buyer.use
 // un litige, une annulation, un remboursement, ni pour un acheteur exclu.
 export const AUTOMATISMES = Object.freeze(['apresVente', 'expedition', 'livraison', 'demandeEval', 'evalAuto']);
 export const AUTO_MESSAGE = Object.freeze(['apresVente', 'expedition', 'livraison', 'demandeEval']);
-export const VARIABLES = Object.freeze(['acheteur', 'article', 'suivi']);
+export const VARIABLES = Object.freeze(['acheteur', 'article', 'suivi', 'prenom']);
+// (9 déc., lot message-vente-source) {prenom} est FACULTATIF : le prénom de l'acheteur s'il est LU
+// (`prenomAcheteur`), sinon il disparaît avec l'espace qui le précède (« Bonjour {prenom}, » ⇒ « Bonjour, »).
+// Jamais deviné depuis le pseudo, jamais un nom de famille pris pour un prénom.
+export const VARIABLES_FACULTATIVES = Object.freeze(['prenom']);
+// Le prénom LU sur la commande : le nom d'inscription de l'acheteur (`buyer.buyerRegistrationAddress.fullName`,
+// API Fulfillment) — jamais le destinataire du colis (un cadeau porte le nom d'un autre). Deux mots au moins, le
+// premier en lettres, ni tout en capitales (« MARTIN Jean » : on ne sait pas lequel est le prénom ⇒ null).
+export function prenomAcheteur(order) {
+  const b = order && order.buyer && order.buyer.buyerRegistrationAddress;
+  const n = String((b && b.fullName) || '').replace(/\s+/g, ' ').trim();
+  const mots = n.split(' ');
+  if (mots.length < 2) return null;
+  const p = mots[0];
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'-]{1,29}$/.test(p)) return null;
+  if (p === p.toUpperCase()) return null;
+  return p.charAt(0).toUpperCase() + p.slice(1);
+}
+// Un lien externe (adresse web, domaine) : jamais dans un message automatique (eBay l'interdit ; §3 « sans lien »).
+export const lienExterne = (t) => /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|fr|net|org|io|me|ly|be|de|es|it|co|shop|store)\b)/i.test(String(t == null ? '' : t));
 export const TEXTES_MAX = 5;
 export const LONGUEUR_MESSAGE = 2000;
 export const LONGUEUR_EVALUATION = 80;     // eBay : 80 caractères pour une évaluation et pour sa réponse
@@ -48,17 +67,18 @@ export const variablesDe = (t) => [...new Set([...String(t == null ? '' : t).mat
 // (le texte ne part pas avec un trou, ni avec un « {suivi} » brut).
 export function remplir(texte, vars) {
   const t = String(texte == null ? '' : texte);
+  const absente = (v) => { const val = vars && vars[v]; return val == null || String(val).trim() === ''; };
   for (const v of variablesDe(t)) {
     if (!VARIABLES.includes(v)) return null;
-    const val = vars && vars[v];
-    if (val == null || String(val).trim() === '') return null;
+    if (absente(v) && !VARIABLES_FACULTATIVES.includes(v)) return null;
   }
-  return t.replace(/\{([a-zA-Z]+)\}/g, (_, v) => String(vars[v]).trim());
+  return t.replace(/[ \t]?\{([a-zA-Z]+)\}/g, (m, v) => (absente(v) ? '' : m.replace(/\{[a-zA-Z]+\}/, String(vars[v]).trim())));
 }
 // Un texte acceptable pour un réglage : non vide, borné, variables connues.
-export function texteValide(t, max = LONGUEUR_MESSAGE) {
+// `sansLien` : un message AUTOMATIQUE ne porte aucun lien externe.
+export function texteValide(t, max = LONGUEUR_MESSAGE, { sansLien = false } = {}) {
   const s = String(t == null ? '' : t).trim();
-  return !!s && s.length <= max && variablesDe(s).every((v) => VARIABLES.includes(v));
+  return !!s && s.length <= max && variablesDe(s).every((v) => VARIABLES.includes(v)) && !(sansLien && lienExterne(s));
 }
 // Une version AU HASARD parmi celles qui peuvent se remplir (jamais toujours la
 // première). `aleatoire` ∈ [0, 1[ (injecté : un banc le fixe). Rien de remplissable ⇒ null.
@@ -77,7 +97,7 @@ export function normaliserReglages(d) {
   for (const k of AUTOMATISMES) {
     const a = src[k] && typeof src[k] === 'object' ? src[k] : {};
     const max = k === 'evalAuto' ? LONGUEUR_EVALUATION : LONGUEUR_MESSAGE;
-    const textes = (Array.isArray(a.textes) ? a.textes : []).filter((t) => texteValide(t, max)).map((t) => String(t).trim()).slice(0, TEXTES_MAX);
+    const textes = (Array.isArray(a.textes) ? a.textes : []).filter((t) => texteValide(t, max, { sansLien: true })).map((t) => String(t).trim()).slice(0, TEXTES_MAX);
     const depuis = Number.isSafeInteger(a.depuis) && a.depuis > 0 ? a.depuis : null;
     auto[k] = {
       actif: a.actif === true && textes.length > 0 && depuis != null,
@@ -204,8 +224,33 @@ export function resumeAchats(commandes) {
   lignes.sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0));
   return { commandes: lignes, total: { eur: nEur ? (eur / 100).toFixed(2) : null, nCompte: nEur, illisibles, autresDevises: Object.entries(autres).map(([devise, n]) => ({ devise, n })) } };
 }
+// (9 déc., lot ebay-paiements-fideles) LES ACHETEURS QUI REVIENNENT — INFORMATION SEULE.
+// Un achat = une commande PAYÉE de CET identifiant eBay (jamais un nom), pas annulée ; un paiement
+// pas confirmé ou une annulation en cours n'est pas compté, il est NOMMÉ (`aVerifier`). Deux achats ou
+// plus ⇒ `revient`. Les dates sont celles des commandes, la plus ancienne d'abord.
+// ⚠️ Julien a REFUSÉ toute action vers les anciens acheteurs (segments, offres, relances : §3,
+// 11 oct. et 28 nov.) : cette règle ne déclenche RIEN, elle ne sert qu'à l'affichage.
+export const SEUIL_REVIENT = 2;
+export function fideliteAcheteur(commandes) {
+  const dates = []; let aVerifier = 0;
+  const vues = new Set();
+  for (const o of (Array.isArray(commandes) ? commandes : [])) {
+    if (!o || typeof o.orderId !== 'string' || vues.has(o.orderId)) continue;
+    vues.add(o.orderId);
+    const k = etatCommandeEbay(o).kind;
+    if (k === 'cancelled') continue;
+    // Paiement pas confirmé, ou annulation en cours : pas su ⇒ pas compté, NOMMÉ.
+    const annulationEnCours = !['', 'NONE_REQUESTED', 'CANCEL_REJECTED'].includes(String((o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase());
+    if (k === 'payment' || annulationEnCours) { aVerifier++; continue; }
+    const t = Date.parse(o.creationDate || '');
+    dates.push(Number.isFinite(t) ? new Date(t).toISOString() : null);
+  }
+  dates.sort((a, b) => (a ? Date.parse(a) : Infinity) - (b ? Date.parse(b) : Infinity));
+  return { achats: dates.length, dates, aVerifier, revient: dates.length >= SEUIL_REVIENT };
+}
 // L'annuaire : un acheteur par identifiant (jamais par nom), le plus récent d'abord.
 // `q` cherche dans l'IDENTIFIANT seulement (une proposition ; c'est son toucher qui ouvre la fiche).
+// Chaque acheteur porte sa fidélité (achats, dates, `revient`) — information seule.
 export function annuaireAcheteurs(orders, q = '', max = 200) {
   const par = new Map();
   const qq = String(q || '').trim().toLowerCase();
@@ -213,10 +258,10 @@ export function annuaireAcheteurs(orders, q = '', max = 200) {
     const c = acheteurDeCommande(o);
     if (!c || acheteurMasque(c)) continue;
     if (qq && !c.includes(qq)) continue;
-    const x = par.get(c) || { acheteur: String(o.buyer.username).trim(), n: 0, dernier: 0, comptes: new Set() };
-    x.n++; x.dernier = Math.max(x.dernier, Date.parse(o.creationDate || '') || 0); x.comptes.add(o._compte || 'principal');
+    const x = par.get(c) || { acheteur: String(o.buyer.username).trim(), n: 0, dernier: 0, comptes: new Set(), commandes: [] };
+    x.n++; x.dernier = Math.max(x.dernier, Date.parse(o.creationDate || '') || 0); x.comptes.add(o._compte || 'principal'); x.commandes.push(o);
     par.set(c, x);
   }
   return [...par.values()].sort((a, b) => b.dernier - a.dernier || a.acheteur.localeCompare(b.acheteur)).slice(0, max)
-    .map((x) => ({ acheteur: x.acheteur, n: x.n, dernier: x.dernier ? new Date(x.dernier).toISOString() : null, comptes: [...x.comptes] }));
+    .map((x) => { const f = fideliteAcheteur(x.commandes); return { acheteur: x.acheteur, n: x.n, dernier: x.dernier ? new Date(x.dernier).toISOString() : null, comptes: [...x.comptes], achats: f.achats, dates: f.dates.slice(-12), aVerifier: f.aVerifier, revient: f.revient }; });
 }

@@ -108,6 +108,30 @@ async function jetonApplication(maintenant = Date.now()) {
   } catch (_) { return null; }
 }
 
+// (9 déc., lot ebay-plus) Un jeton D'APPLICATION pour UN droit précis (ex. `buy.marketplace.insights`, accès
+// RESTREINT chez eBay). Trois états : {ok:true, token} · {ok:false, reason:'acces'} (eBay répond `invalid_scope` :
+// l'appli VRM n'a pas reçu ce droit) · {ok:false, reason:'pas-su'} (clés absentes, réseau, autre refus). Gardé par
+// droit jusqu'à 5 min avant l'expiration — ce n'est la donnée d'aucun vendeur.
+const _jetonsScope = new Map();
+async function jetonApplicationScope(scope, maintenant = Date.now()) {
+  const g = _jetonsScope.get(scope);
+  if (g && g.expire > maintenant + 5 * 60 * 1000) return { ok: true, token: g.jeton };
+  if (!keysReady()) return { ok: false, reason: 'pas-su' };
+  try {
+    const r = await fetchAvecDelai(EBAY_TOKEN_URL, {
+      method: 'POST',
+      headers: { Authorization: basicAuth(), 'content-type': 'application/x-www-form-urlencoded' },
+      body: `grant_type=client_credentials&scope=${encodeURIComponent(scope)}`,
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) return { ok: false, reason: j && /invalid_scope|unauthorized_client/i.test(String(j.error || '')) ? 'acces' : 'pas-su' };
+    if (!j || typeof j.access_token !== 'string' || !j.access_token) return { ok: false, reason: 'pas-su' };
+    const s = Number(j.expires_in);
+    _jetonsScope.set(scope, { jeton: j.access_token, expire: maintenant + (Number.isFinite(s) && s > 0 ? s : 3600) * 1000 });
+    return { ok: true, token: j.access_token };
+  } catch (_) { return { ok: false, reason: 'pas-su' }; }
+}
+
 // ── À QUI APPARTIENT UNE LIGNE eBAY ? (5 octobre, chaque vendeur son eBay) ────
 // Julien : « tout doit être adaptable en fonction de la personne en face ».
 // Jusqu'ici `ebay_tokens` et les lignes `ebay_*` étaient celles de
@@ -618,6 +642,21 @@ async function lireDonnee(id, owner) {
   } catch (_) { return undefined; }
 }
 
+// (9 déc., lot vinted-vers-ebay) Une lecture PROJETÉE des lignes de CE vendeur (`chemin` = `app_data?…&select=…`, jamais
+// `select=data` sur une ligne lourde, §4.4) : les lignes, ou `undefined` (pas su). Au plus 1 000 lignes : au-delà, pas su.
+async function lireProjection(owner, chemin) {
+  const c = String(chemin || '');
+  if (!sbKey() || !/^app_data\?/.test(c) || !/[?&]select=/.test(c) || /select=data(?:[,&]|$)/.test(c)) return undefined;
+  const p = await portee(owner);
+  if (!p) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${c}${p.filtre}`, { headers: { ...sbCle(sbKey()) } });
+    if (!r.ok) return undefined;
+    const rows = await r.json();
+    return Array.isArray(rows) && rows.length < 1000 ? rows : undefined;
+  } catch (_) { return undefined; }
+}
+
 // Le curseur de commandes suffit pour préparer la page suivante. L'historique
 // entier n'est lu qu'au moment de la fusion protégée par comparaison de version.
 async function lireResumeCommandes(id, owner) {
@@ -773,6 +812,6 @@ function seuilTropBas(accepte, prix) {
   return 2 * Math.round(accepte * 100) < Math.round(prix * 100);
 }
 
-export { lireEtatJeton, oublierAcces, SCOPES, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
+export { lireProjection, lireEtatJeton, oublierAcces, SCOPES, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
   COMPTES_ID, CLE_COMPTE, suffixeCompte, cleCompteDe, identiteEbay, lireComptes, normaliserRegistre, modifierComptes, comptesActifs, rangerConnexion, apprendrePrincipal, apprendreTypes, resoudreCompte, deconnecterCompte,
   MONTANT_MAX, montantOk, valideRegleOffre, seuilTropBas };

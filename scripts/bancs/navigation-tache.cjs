@@ -252,8 +252,10 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // Les libellés passent par tr() : jugés contre le dictionnaire de la langue ACTIVE (src/i18n/langues/<lang>.js).
           const langue = await pg.evaluate(() => (document.documentElement.getAttribute('lang') || 'fr').slice(0, 2));
           const dico = await dicoLangue(langue);
-          const attendu = ['nav.journee.court', 'nav.annonces', 'nav.ventes', 'nav.achats', 'nav.compta'].map((k) => dico[k]);
-          dit(barre.map((x) => x.entree).join('|') === 'journee|paires|ventes|achats|compta' && attendu.every(Boolean) && barre.map((x) => x.lib).join('|') === attendu.join('|'), `A. la barre du bas : Aujourd’hui · Annonces · Ventes · Achats · Argent (21 nov., onglets-menu ; langue ${langue})`, JSON.stringify({ barre, attendu }));
+          // ⚠️ (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») CE JEU A UN COMPTE eBAY RELIÉ (`ebay_comptes`) et rien
+          // de posé : la barre par défaut est celle de src/ongletsChoix.js `ONGLETS_DEFAUT_EBAY` — eBay à la place d'Argent (Argent dans le Menu).
+          const attendu = [...['nav.journee.court', 'nav.annonces', 'nav.ventes', 'nav.achats'].map((k) => dico[k]), 'eBay'];
+          dit(barre.map((x) => x.entree).join('|') === 'journee|paires|ventes|achats|ebay' && attendu.every(Boolean) && barre.map((x) => x.lib).join('|') === attendu.join('|'), `A. la barre du bas (compte eBay relié) : Aujourd’hui · Annonces · Ventes · Achats · eBay (10 déc., ebay-onglet ; langue ${langue})`, JSON.stringify({ barre, attendu }));
           dit(barre.length === 5 && barre.every((x) => x.h >= 44), 'A. chaque onglet ≥ 44 px', JSON.stringify(barre.map((x) => x.h)));
           const nVentes = (barre.find((x) => x.entree === 'ventes') || {}).n || '';
           pub = await lirePub();
@@ -284,7 +286,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           dit(!!f && f.ecran === 'menu' && f.groupes.length >= 2, 'J. la photo du compte ouvre le Menu, groupé (Gestion · Dans l’extension · Aide)', JSON.stringify(f && f.groupes));
           dit(!!f && !f.entrees.some((x) => PLATEFORMES.test(x)), 'J. aucune entrée de site dans le Menu (décision du 8 nov. ; fce3155d1 : plus de sélecteur de plateforme)', JSON.stringify(f && f.entrees));
           dit(!!f && f.groupes.every((g) => g.n > 0), 'I. aucun groupe vide', JSON.stringify(f && f.groupes));
-          dit(!!f && !['journee', 'annonces', 'ventes', 'achats', 'compta', 'paires', 'messages'].some((x) => f.entrees.includes(x)), 'I. rien de la barre du bas (ni la bulle Messages) en double dans le Menu', JSON.stringify(f && f.entrees));
+          dit(!!f && !['journee', 'annonces', 'ventes', 'achats', 'ebay', 'paires', 'messages'].some((x) => f.entrees.includes(x)) && f.entrees.includes('compta'), 'I. rien de la barre du bas (ni la bulle Messages) en double dans le Menu ; Argent, sorti de la barre par eBay, y est', JSON.stringify(f && f.entrees));
           dit(!!f && new Set(f.entrees).size === f.entrees.length, 'I. aucune entrée deux fois', JSON.stringify(f && f.entrees));
           dit(!!f && ['garage', 'emails', 'communaute'].every((x) => f.entrees.includes(x)) && !(f.groupes.find((g) => g.t === 'gestion') || { ids: [] }).ids.includes('compta'), 'I. le Menu porte Stock, E-mails, Communauté (Argent est dans la barre, lot AO puis 21 nov.)', JSON.stringify(f && f.groupes));
           dit(!!f && f.compte && f.entrees.filter((x) => x === 'settings').length === 1, 'I. au téléphone, Paramètres derrière la photo du profil : la carte du compte, en tête du Menu, une fois', JSON.stringify(f && { compte: f.compte }));
@@ -300,8 +302,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           });
           await capture(pg, 'colonne-ordinateur');
           const toutes = col ? col.groupes.flatMap((g) => g.ids) : [];
-          dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|annonces|ventes|achats|compta', 'A. la colonne : en tête Aujourd’hui · Annonces · Ventes · Achats · Argent (les onglets du téléphone, 21 nov.)', JSON.stringify(col && col.groupes));
-          dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && !toutes.some((x) => PLATEFORMES.test(x)), 'A/J. puis des groupes titrés, jamais vides — aucune entrée par plateforme (8 nov., fce3155d1)', JSON.stringify(col && col.groupes));
+          dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|annonces|ventes|achats|ebay|compta', 'A. la colonne : en tête Aujourd’hui · Annonces · Ventes · Achats · eBay, puis Argent à la suite (les onglets du téléphone, compte eBay relié, 10 déc.)', JSON.stringify(col && col.groupes));
+          dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && !col.groupes.slice(1).flatMap((g) => g.ids).some((x) => PLATEFORMES.test(x)) && !(col.groupes[0] || { ids: [] }).ids.filter((x) => x !== 'ebay').some((x) => PLATEFORMES.test(x)), 'A/J. puis des groupes titrés, jamais vides — aucune entrée par plateforme (8 nov., fce3155d1)', JSON.stringify(col && col.groupes));
           dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
           dit(!!col && ['garage', 'messages', 'emails', 'communaute'].every((x) => toutes.includes(x)), 'J. la colonne porte Stock, Messages, E-mails, Communauté', toutes.join('|'));
           // (21 nov., onglets-menu) UNE source par pastille, la même sur tous les écrans : Ventes = à poster, Achats = à retirer

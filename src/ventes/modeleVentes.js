@@ -118,6 +118,9 @@ export function rangeeEnvoyer(f = {}) {
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
     coche: caseDeRangee(f.ligneLot || null, f.coches || null, !!f.lotEnLecture),
     echeance: echeanceRangee(f.echeance || null, { estimee: !!f.limiteEstimee, presse: !!f.presse }),
+    // (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à la date LUE chez eBay (`delaiEnvoiEbay`, posé par
+    // l'écran) — `{ texte, ms, passe, lu }` ; une date pas lue garde `lu:false` et le texte « — ». Les autres sites : null.
+    delai: f.delai && typeof f.delai.texte === 'string' ? { texte: f.delai.texte, ms: Number.isFinite(f.delai.ms) ? f.delai.ms : null, passe: !!f.delai.passe, lu: !!f.delai.lu } : null,
     place: placeDeRangee(f.place || null),
     vendueIlYa: Number.isFinite(f.attente) ? f.attente : null,
     depose: !!f.depose,
