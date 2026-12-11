@@ -86,13 +86,14 @@ export function numeroDeLAnnonce({ numeroIdentite = '', reco = null, lire = fals
 }
 
 // LA PHOTO EXACTE dans SON article (jamais entre articles) : les octets d'abord (la même photo, telle que VRM l'a produite),
-// sinon la plus proche des photos de CET article par l'empreinte (`distance`, injectée : src/photoEmpreinte.js). Rend
+// sinon la plus proche des photos de CET article par l'empreinte (`distance`, injectée : src/photoEmpreinte.js), à
+// `seuil` au plus (SEUIL_PHOTO = 16 : la même photo recompressée est à ≤ 13, une autre à ≥ 19). Rend
 // { id, par: 'octets' | 'empreinte' } ou null (l'article reste sûr : c'est le filigrane qui le dit).
-export function photoDansArticle({ octets = '', empreinte = '', article = null, distance = () => null } = {}) {
+export function photoDansArticle({ octets = '', empreinte = '', article = null, distance = () => null, seuil = 16 } = {}) {
   const l = article && Array.isArray(article.photos) ? article.photos : [];
   if (str(octets)) { const x = l.find((p) => p && p.octets === octets); if (x) return { id: String(x.id), par: 'octets' }; }
   let best = null;
-  for (const p of l) { const d = p && p.empreinte ? distance(empreinte, p.empreinte) : null; if (d != null && (!best || d < best.d)) best = { id: String(p.id), d }; }
+  for (const p of l) { const d = p && p.empreinte ? distance(empreinte, p.empreinte) : null; if (d != null && d <= seuil && (!best || d < best.d)) best = { id: String(p.id), d }; }
   return best ? { id: best.id, par: 'empreinte', distance: best.d } : null;
 }
 
