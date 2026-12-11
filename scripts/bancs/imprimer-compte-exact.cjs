@@ -34,7 +34,7 @@ const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_a', domain: 'ww
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d && !c ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).replace(/\s+/g, ' ').slice(0, 400)); } };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).replace(/\s+/g, ' ').slice(0, 3000)); } };
 
 async function lignes() {
   const { PDFDocument, StandardFonts, rgb } = require(path.join(NM, 'pdf-lib'));
@@ -103,9 +103,13 @@ const projette = (row, sel) => {
 };
 const reDe = (motif) => new RegExp('^' + motif.replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$');
 
-async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = null, brut = null }) {
-  const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: sombre ? 'dark' : 'light', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+// `ios` : l'iPhone de Julien (Safari) — l'app y prend SES chemins (`estIOS` : aucune visionneuse réservée au toucher, le PDF
+// s'ouvre par le bouton de la modale).
+const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = null, brut = null, ios = false }) {
+  const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: sombre ? 'dark' : 'light', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}), ...(ios ? { userAgent: UA_IPHONE, deviceScaleFactor: 3 } : {}) });
   const pg = await ctx.newPage();
+  if (Number(process.env.IC_CPU) > 1) { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.IC_CPU) }); }
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const main = ROWS.find((r) => r.id === 'main').data;
   await pg.addInitScript(({ s, m, g, r }) => {
@@ -170,6 +174,26 @@ const rougeIci = (pg, sel) => pg.evaluate((s) => {
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const shot = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ path: path.join(SHOTS, `imprimer-compte-${nom}.png`), fullPage: false, timeout: 60000 }); } catch (_) {} } };
 
+// Ce qui est au point du clic d'un bouton (le centre), et ses ancêtres `inert` / désactivés.
+const quiCouvre = (pg, sel) => pg.evaluate((s) => {
+  const b = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!b) return { bouton: null };
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const nomDe = (e) => e ? (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 4).join('.') : '') + [...e.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 4).map((a) => `[${a.name}=${a.value.slice(0, 30)}]`).join('')) : null;
+  const ici = document.elementFromPoint(x, y);
+  let inert = null; for (let e = b; e; e = e.parentElement) if (e.inert || e.hasAttribute('inert')) { inert = nomDe(e); break; }
+  const pile = []; for (let e = ici; e && pile.length < 6; e = e.parentElement) pile.push(nomDe(e) + ' z=' + getComputedStyle(e).zIndex + ' pe=' + getComputedStyle(e).pointerEvents);
+  return { rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], vue: [innerWidth, innerHeight], dedans: !!ici && (ici === b || b.contains(ici)), ici: pile, inert, desactive: b.disabled, pe: getComputedStyle(b).pointerEvents };
+}, sel);
+// Le bouton se touche-t-il PARTOUT ? Cinq points (le centre et les quatre coins rentrés de 6 px) : ce qui est au point doit être
+// le bouton ou un de ses enfants. Rend la liste de ce qui le recouvre (vide = touchable partout).
+const recouvert = (pg, sel) => pg.evaluate((s) => {
+  const b = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!b) return ['(pas de bouton)'];
+  const r = b.getBoundingClientRect(), m = 6;
+  const pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + m, r.top + m], [r.right - m, r.top + m], [r.left + m, r.bottom - m], [r.right - m, r.bottom - m]];
+  const out = [];
+  for (const [x, y] of pts) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) out.push(e ? (e.tagName.toLowerCase() + '.' + String(e.className || '').trim().split(/\s+/).slice(0, 2).join('.') + (e.closest('[role="status"]') ? '[status]' : '')) : '(hors écran)'); }
+  return [...new Set(out)];
+}, sel);
 const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Number(m[1]) : null; };
 (async () => {
   let b;
@@ -218,7 +242,10 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         await bt.scrollIntoViewIfNeeded().catch(() => {});
         if (vp.width < 600) await bt.tap(); else await bt.click();
         const ap = await pg.waitForSelector('[data-impr-apercu="pret"] [data-impr-apercu-imprimer]:not([disabled])', { timeout: 60000 }).then(() => true).catch(() => false);
-        if (ap) await pg.click('[data-impr-apercu-imprimer]');
+        // (11 déc.) Un clic refusé DIT ce qui recouvre le bouton (l'élément au point du clic, `inert`, désactivé) — en CI on
+        // ne voyait que « visible, enabled and stable - s… ».
+        if (ap) { const rc = await recouvert(pg, '[data-impr-apercu-imprimer]'); dit(!rc.length, `${nom} : C4 « Imprimer » de l’aperçu se touche partout (rien posé dessus)`, JSON.stringify(rc)); }
+        if (ap) { try { await pg.click('[data-impr-apercu-imprimer]', { timeout: 30000 }); } catch (e) { await shot(pg, `${nom}-clic-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, '[data-impr-apercu-imprimer]'))); } }
         await pg.waitForSelector('[data-visionneuse-pdf="pret"]', { timeout: 30000 }).catch(() => {});
         const b64 = await pg.evaluate(async () => { const f = document.querySelector('[data-visionneuse-cadre]'); if (!f) return null; const r = await fetch(f.src); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j++) s += String.fromCharCode(u[j]); return btoa(s); });
         dit(!!b64, `${nom} : C4 le PDF du lot s’ouvre`);
@@ -240,7 +267,7 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
       await j.ctx.close();
       {
         // Le design v4 (`vrm_design_v2`, posé comme chez Julien) en SOMBRE : l'écran qu'il a capturé.
-        const v4 = await ouvrir(b, { vp, ROWS, tab: 'journee', sombre: true, brut: { vrm_design_v2: '1' } });
+        const v4 = await ouvrir(b, { vp, ROWS, tab: 'journee', sombre: true, brut: { vrm_design_v2: '1' }, ios: vp.width < 600 });
         const j = v4;
         await v4.pg.waitForSelector('[data-v4-journee], .n-laterale', { timeout: 30000 }).catch(() => {}); await v4.pg.waitForTimeout(3000);
         if (vp.width < 600) {
@@ -258,6 +285,35 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         dit(vig.some((v) => /^N° 41$/.test(v.repli)), `${nom} : C7 la vente à la photo absente porte SON N° (41)`, JSON.stringify(vig));
         }
         await shot(v4.pg, `${nom}-v4-sombre`);
+        // C9 (11 déc., Julien sur iPhone, sombre : « le bouton imprimer dans ma journée ne marche pas ») LE parcours réel :
+        // Ma journée v4 → « Imprimer N bordereaux » → l'aperçu → « Imprimer » → le PDF des N étiquettes. Au doigt à 390.
+        await essaie(`${nom} : C9 Ma journée v4 sombre, « Imprimer » mène au PDF`, async () => {
+          const pg = v4.pg;
+          const selJ = vp.width < 600 ? '[data-v4-journee] button[data-v2-geste-jour="imprimer"]' : '[data-v2-geste-jour="imprimer"] [data-v2-principal], button[data-v2-geste-jour="imprimer"]';
+          await pg.evaluate(() => { const e = document.querySelector('.vrm-main, main'); if (e) e.scrollTop = 0; window.scrollTo(0, 0); });
+          const bj = pg.locator(selJ).filter({ visible: true }).first();
+          await bj.waitFor({ timeout: 20000 });
+          await bj.scrollIntoViewIfNeeded().catch(() => {});
+          try { if (vp.width < 600) await bj.tap({ timeout: 15000 }); else await bj.click({ timeout: 15000 }); }
+          catch (e) { await shot(pg, `${nom}-c9-journee-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, selJ))); }
+          const ap = await pg.waitForSelector('[data-impr-apercu="pret"] [data-impr-apercu-imprimer]:not([disabled])', { timeout: 60000 }).then(() => true).catch(() => false);
+          dit(ap, `${nom} : C9 l’aperçu s’ouvre prêt après le toucher de Ma journée`);
+          if (!ap) { await shot(pg, `${nom}-c9-sans-apercu`); return; }
+          await shot(pg, `${nom}-c9-apercu`);
+          const rc = await recouvert(pg, '[data-impr-apercu-imprimer]');
+          dit(!rc.length, `${nom} : C9 « Imprimer » de l’aperçu se touche partout (rien posé dessus)`, JSON.stringify(rc));
+          const bi = pg.locator('[data-impr-apercu-imprimer]').filter({ visible: true }).first();
+          try { if (vp.width < 600) await bi.tap({ timeout: 15000 }); else await bi.click({ timeout: 15000 }); }
+          catch (e) { await shot(pg, `${nom}-c9-clic-refuse`); throw new Error(e.message + ' ‖ au point du clic : ' + JSON.stringify(await quiCouvre(pg, '[data-impr-apercu-imprimer]'))); }
+          // Ordinateur : la visionneuse dans VRM ; iPhone (`estIOS`) : la feuille « Ton PDF est prêt » et son « Ouvrir le PDF » (un lien).
+          const vu = await pg.waitForSelector('[data-visionneuse-pdf="pret"], a[data-impr-ouvrir][href]', { timeout: 30000 }).then(() => true).catch(() => false);
+          if (vu && vp.width < 600) { const rc2 = await recouvert(pg, 'a[data-impr-ouvrir]'); dit(!rc2.length, `${nom} : C9 « Ouvrir le PDF » (iPhone) se touche partout`, JSON.stringify(rc2)); }
+          const b64 = vu ? await pg.evaluate(async () => { const f = document.querySelector('[data-visionneuse-cadre]') || document.querySelector('a[data-impr-ouvrir][href]'); if (!f) return null; const r = await fetch(f.src || f.href); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j++) s += String.fromCharCode(u[j]); return btoa(s); }) : null;
+          const pages = b64 ? await lirePdf(b64) : [];
+          const nEt = pages.filter((t) => /ETIQUETTE \S+/.test(t)).length;
+          dit(nEt === 4, `${nom} : C9 « Imprimer » de l’aperçu ouvre le PDF des 4 étiquettes`, JSON.stringify({ visionneuse: vu, etiquettes: nEt }));
+          await shot(pg, `${nom}-c9-pdf`);
+        });
         await v4.pg.evaluate(() => { const e = document.querySelector('.vrm-main, main'); if (e) e.scrollTop = 99999; window.scrollTo(0, 99999); }); await v4.pg.waitForTimeout(500);
         await shot(v4.pg, `${nom}-v4-sombre-bas`);
         await v4.ctx.close();

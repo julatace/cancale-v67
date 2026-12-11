@@ -376,7 +376,7 @@
 /* ═══ (10 déc., lot « Pop-ups v4 ») LA PASTILLE D'ÉTAT (src/natif/PastilleEtat.jsx) et « Nouvelle version » (src/AppInstallable.jsx) :
    flottantes, hors de la page (rien ne bouge), en bas au-dessus de la barre d'onglets ; carte v4, sans bordure, un geste blanc. ═══ */
 :root:root body .n-v4-pastille, :root:root body .vrm-maj {
-  position: fixed !important; z-index: 18500 !important; left: 50% !important; transform: translateX(-50%) !important; bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  position: fixed !important; z-index: 8900 !important; left: 50% !important; transform: translateX(-50%) !important; bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
   display: flex !important; align-items: center !important; gap: 10px !important; box-sizing: border-box !important; width: max-content !important; max-width: calc(100vw - 32px) !important; min-height: 52px !important;
   margin: 0 !important; padding: 6px 6px 6px 16px !important; border: 0 !important; border-radius: 26px !important;
   background: var(--n-v3-surface-2, #202024) !important; color: var(--n-v3-encre, #F5F5F7) !important; box-shadow: 0 10px 34px rgba(0, 0, 0, .35) !important;
@@ -395,6 +395,13 @@
 :root:root body .n-v4-pastille-geste::after { content: ''; position: absolute; inset: -2px; }
 :root:root body .n-v4-pastille-geste:focus-visible, :root:root body .vrm-maj-oui:focus-visible { outline: 2px solid var(--n-v3-encre, #F5F5F7); outline-offset: 2px; }
 :root:root body .vrm-maj-non { color: var(--n-v3-gris, #8E8E95) !important; }
+/* (11 déc., Julien sur iPhone : « le bouton imprimer dans ma journée ne marche pas ») La pastille était à z 18500, AU-DESSUS de
+   l'aperçu avant impression (9300) et de toute feuille de l'app sous 18500 : « 15 changements en attente » se posait sur le bouton
+   « Imprimer N bordereaux » de l'aperçu (ordinateur : centrée en bas, sur le pied de la carte) et avalait le toucher. Elle passe
+   SOUS les feuilles (8900 < fiche 9000) et ne prend plus le doigt : seul son geste (« Mettre à jour »…) se touche — ce qu'elle
+   couvre sur la page reste touchable à travers elle. Banc imprimer-compte-exact C4/C9 (rouge avant). */
+:root:root body .n-v4-pastille, :root:root body .vrm-maj { pointer-events: none !important; }
+:root:root body .n-v4-pastille :is(button, a, [role="button"]), :root:root body .vrm-maj :is(button, a, [role="button"]) { pointer-events: auto !important; }
 @keyframes n-v4-pastille-entre { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { :root:root body .n-v4-pastille, :root:root body .vrm-maj { animation: none !important; } }
 /* (10 déc., budget de vitesse) Les règles v4 de Messages que l'APP rend au démarrage (la tête des écrans poussés, ce que la
