@@ -76,7 +76,7 @@ export const LIBELLES_TYPE = {
   // (11 déc., lot confiance-argent) lus dans leur registre par l'écran (src/journalVrmPlus.js) ; le texte affiché passe par tr()
   facture_envoyee: 'Facture envoyée',
   numero_reattribue: 'N° réattribué (doublon)',
-  emails_ranges: 'E-mails rangés',
+  ranges_emails: 'E-mails rangés',
 };
 export const LIBELLES_RESULTAT = { ok: 'Fait', refuse: 'Refusé', pause: 'En pause', verifier: 'À vérifier', en_cours: 'En cours' };
 // Les filtres de type (puces) : regroupés comme Julien les nomme.
@@ -89,7 +89,7 @@ const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
   : t === 'offre_acceptee' || t === 'offre_refusee' || t === 'offre_faite' || t === 'message_envoye' ? 'offres'
   : t === 'baisse_prix' || t === 'baisse_prix_attente' || t === 'annonce_modifiee' ? 'prix'
   : t === 'lbc_publication' ? 'leboncoin'
-  : t === 'facture_envoyee' ? 'factures' : t === 'numero_reattribue' ? 'numeros' : t === 'emails_ranges' ? 'emails'
+  : t === 'facture_envoyee' ? 'factures' : t === 'numero_reattribue' ? 'numeros' : t === 'ranges_emails' ? 'emails'
   : /^moderation_/.test(String(t || '')) ? 'moderation' : t);
 
 export function filtrerJournal(evts, { compte = '*', type = 'tous' } = {}) {

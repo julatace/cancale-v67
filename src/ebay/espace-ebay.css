@@ -497,7 +497,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   /* (11 déc. nuit) côte à côte seulement quand « Pour bien réussir » est là (départ pas fini) ; sinon les quatre cases sur une rangée. */
   @media (min-width: 1200px) {
     :root:root body .vrm-ebe .vrm-ebe-jour:has(> .ebr) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 34px !important; align-items: start !important; margin: 0 0 30px !important; }
-    :root:root body .vrm-ebe .vrm-ebe-jour:has(> .ebr) > [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
+    /* `:has()` SUJET (les cases précèdent « Pour bien réussir », sœurs) : même spécificité, pas de restyle de l'écran (audit-has-non-sujet). */
+    :root:root body .vrm-ebe .vrm-ebe-jour > [data-ebe-tuiles].n-v4-duo:has(~ .ebr) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
     :root:root body .vrm-ebe .vrm-ebe-jour > .ebr { margin: 0 !important; }
     :root:root body .vrm-ebe .vrm-ebe-jour > .ebr .ebr-tete { margin-top: 0 !important; }
   }

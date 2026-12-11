@@ -96,7 +96,7 @@ const filtreOwner = (base) => (base && base.owner ? `&owner=eq.${encodeURICompon
 // Les dossiers : SCALAIRES seulement (id, numero, date) — jamais les images de tous les dossiers (§4.4).
 export async function lireDossiers(base) {
   try {
-    const r = await fetch(`${base.url}/rest/v1/app_data?id=like.${encodeURIComponent('studio\\_photos\\_')}*${filtreOwner(base)}&select=id,numero:data->>numero,maj:data->>majAt&limit=1000`, { headers: base.auth() });
+    const r = await fetch(`${base.url}/rest/v1/app_data?id=like.${encodeURIComponent('studio\\_photos\\_')}*${filtreOwner(base)}&select=id,numero:data->>numero,maj:data->>majAt&order=id.asc&limit=1000`, { headers: base.auth() });
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j) ? j : null;

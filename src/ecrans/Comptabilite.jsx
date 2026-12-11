@@ -13313,7 +13313,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           ]);
           litiges = n === 0 ? [] : lit;
           const liste = load(RETIRER_CLE, null);
-          encore = n === 0 ? { ecarts: [], aVerifier: [], pasSurs: [], ok: 0 } : !jr || jr.illisibles.length ? null : encoreSurEbay({ liste, lectures, journal: journalEbayParId(jr.items) });
+          encore = n === 0 ? { n: 0, ecarts: [], aVerifier: [], pasSurs: [], ok: 0 } : !jr || jr.illisibles.length ? null : encoreSurEbay({ liste, lectures, journal: journalEbayParId(jr.items) });
         }
       } catch (_) { /* pas su */ }
       c.litiges = litiges; c.encore = encore; c.n = n; c.at = Date.now();
@@ -25911,7 +25911,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 ebayRepondre: ebayComptesN === 0 ? { n: 0 } : aRepondreEbayLu === undefined ? undefined : aRepondreEbayLu === null ? null
                   : { n: aRepondreEbayLu.n, quand: aRepondreEbayLu.limite || '', sansDate: aRepondreEbayLu.sansDate > 0, ouvrir: () => setFeuilleEav('repondre') },
                 ebayEncore: ebayComptesN === 0 ? { n: 0 } : encoreEbayLu === undefined ? undefined : encoreEbayLu === null ? null
-                  : { n: encoreEbayLu.ecarts.length, ouvrir: () => setFeuilleEav('encore') },
+                  : { n: encoreEbayLu.n, ouvrir: () => setFeuilleEav('encore') },
               }}
               // « Relier » : Achats et sa feuille « Relier achats et ventes » (la même que son bouton). (1er déc., rafale-plus) « Publier »
               // est dans la feuille du « + » de la barre (src/enAttente/Nouveau.jsx), plus sur Ma journée.

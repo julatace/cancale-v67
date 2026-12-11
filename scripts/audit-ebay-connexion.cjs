@@ -160,7 +160,8 @@ async function verifier(mutation) {
   const g = rend(CB.GuideEbay, { depart: d1, onDepart() {}, onFermer() {}, comptes: CPT, listings: L, onImporter() {}, lirePolitiques: () => null, lireAutomatismes: () => null, onAnnonces() {}, onAutomatismes() {} });
   dit(/data-ecx-etape="politiques"/.test(g) && compte(g, /data-ecx-passer=/g) === 1 && /aria-valuenow="3"/.test(g), 'B4 l’accompagnement reprend à la 1re étape pas réglée (politiques, 3 sur 5), « Passer » présent');
   const g2 = rend(CB.GuideEbay, { depart: RB.avecEtape(d0, 'annonces', 'fait'), onDepart() {}, onFermer() {}, comptes: CPT, listings: L, onImporter() {} });
-  dit(/data-ecx-numeros="2\/5"/.test(g2) && /SKU/.test(visible(g2)), 'B4 étape N° : 2 annonces reliées sur 5 (SKU lus)', (g2.match(/data-ecx-numeros="[^"]*"/) || [''])[0]);
+  // (11 déc., ebay-incroyable : « plus de SKU ni de « politique » à l'écran ») le compte des N° reliés reste, le jargon part.
+  dit(/data-ecx-numeros="2\/5"/.test(g2) && !/SKU/.test(visible(g2)), 'B4 étape N° : 2 annonces reliées sur 5 (lues par leur N°), sans le mot « SKU » à l’écran', (g2.match(/data-ecx-numeros="[^"]*"/) || [''])[0]);
   const g3 = rend(CB.GuideEbay, { depart: d0, onDepart() {}, onFermer() {}, comptes: CPT, listings: null, onImporter() {} });
   dit(/data-ecx-annonces=",,"/.test(g3) && /data-ecx-importer/.test(g3), 'B4 étape annonces : pas lues ⇒ « — » par compte, et le geste « Lire mes annonces »', (g3.match(/data-ecx-annonces="[^"]*"/) || [''])[0]);
 

@@ -78,7 +78,8 @@ if (PROUVE) prouver();
   }
   // ── Z · rien, pas su, lecture ──
   {
-    const zero = { messages: { n: 0 }, bordereaux: { n: 0 }, retraits: { n: 0 }, offres: { n: 0 }, verifications: { n: 0 } };
+    // (11 déc., lot ebay-apres-vente) deux sources eBay en fin de liste ; un vendeur sans eBay leur donne { n: 0 }.
+    const zero = { messages: { n: 0 }, bordereaux: { n: 0 }, retraits: { n: 0 }, offres: { n: 0 }, verifications: { n: 0 }, ebayRepondre: { n: 0 }, ebayEncore: { n: 0 } };
     const r0 = L(zero);
     dit(r0.etat === 'rien' && r0.lignes.length === 0, 'Z1 · tout à 0 ⇒ « Rien d’urgent », aucune ligne', r0);
     const r1 = L({ ...zero, offres: { n: 2, ouvrir: f } });

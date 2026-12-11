@@ -81,7 +81,8 @@ export function encoreSurEbay({ liste, lectures, journal = {}, maintenant = Date
     pasSurs.push({ num: str(e.num), itemId: str(e.id), compte: vu ? vu.compte : str(e.compte || 'principal'), venduSur: str(e.venduSur), titre: str(e.titre), photo: e.photo || null, qty: q });
   }
   const tri = (a, b) => a.num.localeCompare(b.num, 'fr', { numeric: true }) || a.itemId.localeCompare(b.itemId);
-  return { ecarts: ecarts.sort(tri), aVerifier: aVerifier.sort(tri), pasSurs: pasSurs.sort(tri), ok };
+  // `n` : le nombre d'écarts, compté ICI (le propriétaire de la règle) — « Ce matin » le lit, il ne recompte rien.
+  return { n: ecarts.length, ecarts: ecarts.sort(tri), aVerifier: aVerifier.sort(tri), pasSurs: pasSurs.sort(tri), ok };
 }
 // </ebay-encore-regle>
 const isoOuNull = (v) => { const t = Date.parse(str(v)); return Number.isFinite(t) ? new Date(t).toISOString() : null; };

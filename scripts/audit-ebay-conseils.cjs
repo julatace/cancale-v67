@@ -36,6 +36,8 @@ async function charger(mut) {
   let src = fs.readFileSync(SRC, 'utf8');
   if (mut) { const [a, b] = MUTATIONS[mut]; if (!src.includes(a)) throw new Error('mutation introuvable : ' + mut); src = src.replace(a, b); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'econ-'));
+  // La copie vit hors du dépôt : ses imports relatifs (`../dateParis.js`, la règle du jour de Paris) pointent vers les vrais fichiers.
+  src = src.replace(/from '(\.\.?\/[^']+)'/g, (m, rel) => `from '${require('url').pathToFileURL(path.resolve(path.dirname(SRC), rel)).href}'`);
   const f = path.join(dir, 'conseils.mjs'); fs.writeFileSync(f, src);
   return import('file://' + f);
 }

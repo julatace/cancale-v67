@@ -102,12 +102,12 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
       {/* Ses réglages eBay qui partent avec l'annonce (offres, retours…) et ce qu'ils coûtent (sponsorisée) : dits ici. */}
       {reglages.length ? (
         <Groupe titre={tr('epubl.recap.reglages')} attrs={{ 'data-ebay-recap-groupe': 'reglages' }}>
-          {reglages.map((t, i) => <Rangee key={i} titre={t} lignes={3} attrs={{ 'data-ebay-recap-reglage': String(i) }}/>)}
+          {reglages.map((t, i) => <Rangee key={'r:' + t} titre={t} lignes={3} attrs={{ 'data-ebay-recap-reglage': String(i) }}/>)}
         </Groupe>
       ) : null}
       {revoir.length ? (
         <Groupe titre={tr('epubl.recap.revoir')} attrs={{ 'data-ebay-recap-groupe': 'revoir' }}>
-          {revoir.slice(0, 6).map((r, i) => <Rangee key={i} titre={r.texte} sousTitre={r.geste || ''} sousLignes={2} lignes={2} attrs={{ 'data-ebay-recap-revoir': r.code || '' }}/>)}
+          {revoir.slice(0, 6).map((r, i) => <Rangee key={(r.code || '') + ':' + r.texte} titre={r.texte} sousTitre={r.geste || ''} sousLignes={2} lignes={2} attrs={{ 'data-ebay-recap-revoir': r.code || '' }}/>)}
         </Groupe>
       ) : null}
     </Feuille>

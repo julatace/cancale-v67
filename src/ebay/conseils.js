@@ -14,6 +14,7 @@
 // qu'eBay ne documente pas ou ce que SES chiffres ne prouvent pas (« se vend moins », « mis moins en avant » : jamais dit).
 // §2.10 : « Pas maintenant » écarte un conseil jusqu'à ce que son FAIT change (son empreinte), et jamais deux fois le même jour.
 // Exécuté par scripts/audit-ebay-conseils.cjs (cas vrai · faux · pas su par règle, + --mutation).
+import { jourParis } from '../dateParis.js';
 
 export const URGENCES = Object.freeze(['presse', 'vend', 'entretien']);
 export const TITRE_MAX = 80;            // la longueur d'un titre eBay (limite d'eBay)
@@ -121,7 +122,8 @@ export function conseilsEbay(d) {
 // L'empreinte d'un conseil : ce qui doit CHANGER pour qu'un conseil écarté revienne.
 export const empreinte = (c) => (c ? c.id + ':' + String(c.preuve && c.preuve.n) : '');
 // Le jour de Paris d'un instant (AAAA-MM-JJ).
-export const jourParis = (ms) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms)); } catch (_) { return new Date(ms).toISOString().slice(0, 10); } };
+// (11 déc., intégration) LA règle du jour de Paris (src/dateParis.js), pas une copie : rien n'est daté à l'UTC.
+export { jourParis };
 
 // LE conseil à montrer (UN à la fois). `ecartes` : { [id]: { e: empreinte, j: jour } } — écarté ⇒ caché tant que le fait n'a pas
 // changé, et jamais remontré le jour même. Rend { sorte:'conseil', conseil } · { sorte:'bien' } (tout lu, rien à faire) · null

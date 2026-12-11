@@ -58,7 +58,7 @@ export function evenementsEmails(rows) {
     g.n += 1; if (at > g.at) g.at = at;
     parJour.set(j, g);
   }
-  return [...parJour.values()].map((g) => ({ at: g.at, type: 'emails_ranges', n: g.n, auto: true, resultat: 'ok', compte: null, cle: {}, preuve: 'emails', source: 'emails' }));
+  return [...parJour.values()].map((g) => ({ at: g.at, type: 'ranges_emails', n: g.n, auto: true, resultat: 'ok', compte: null, cle: {}, preuve: 'emails', source: 'emails' }));
 }
 
 // La fusion : les événements du serveur + ceux-ci, du plus récent au plus ancien (un événement sans heure, « en cours »,
