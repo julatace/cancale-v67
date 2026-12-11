@@ -15,6 +15,11 @@
 // faite), `photos: [a, b]` + `fusion` (deux photos côte à côte qui glissent l'une dans l'autre), `t2` (une 2e ligne grise :
 // la raison), `garder` (pas de minuterie : elle reste jusqu'à ce qu'on la touche ou la balaie), `fermer` (posé par
 // `fermerIle` : elle se referme comme d'habitude), `actionDroite` (UNE pilule à droite de la ligne : l'île reste basse). Voir src/natif/voyage.js et src/natif/relier-anim.js.
+// (11 déc., lot decisions-expliquees — Julien : « des petits pop-up en haut, comme les notifications d'iPhone », il ADORE ceux-ci
+// et leur animation d'apparition) L'île porte aussi un GROUPE : `detail: [{ cle, photo, t0, t1, t2, t3, ouvrir, actions, attrs }]`.
+// Fermée, elle dit le groupe (« 3 colis partis ») ; un toucher la DÉPLIE sur le même ressort (le détail, une ligne par élément,
+// chacune touchable avec son geste) et la garde ouverte ; touchée dépliée, elle part. `t3` : une ligne cachée (le n° de suivi)
+// montrée par un APPUI LONG (450 ms) — sur une île seule ou une ligne du détail. L'animation d'apparition ne change pas.
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
@@ -27,6 +32,7 @@ import './ile.css';
 const CAPSULE_MS = 60;     // la capsule posée avant de s'ouvrir (le temps d'une image)
 const FERME_MS = 440;      // la pilule se resserre
 const PARTI_MS = 180;      // la capsule s'efface
+const LONG_MS = 450;       // l'appui long qui déplie (n° de suivi, détail)
 const RE_PHOTO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 const COUVRANT = '[role="dialog"][aria-modal="true"], [data-n-poussee]:not([data-n-volet]), .vrm-fp';
 const couvert = () => { try { return !!document.querySelector(COUVRANT); } catch (_) { return false; } };
@@ -80,6 +86,60 @@ function libre(el, haut) {
   } catch (_) { return 380; }
 }
 
+// Un geste de l'île. ÉTEINT (`eteint`, la porte `peutAgir` a dit non) : visible, `aria-disabled`, rien ne part, et sa raison
+// COURTE est dite à côté (`raison`) ; la phrase longue (`raisonLongue`) en infobulle et pour le lecteur d'écran (11 déc.).
+function Action({ a, ouvert, partir, discret = false }) {
+  const id = React.useId();
+  const cls = 'n-ile-action' + (discret ? ' n-ile-action-discret' : '');
+  if (a.eteint) {
+    return (
+      <span className="n-ile-action-eteinte">
+        <button type="button" className={cls} tabIndex={ouvert ? 0 : -1} aria-disabled="true" aria-describedby={a.raison ? id : undefined}
+          title={a.raisonLongue || a.raison || undefined} data-n-ile-eteint="" {...(a.attrs || {})} onClick={(x) => x.stopPropagation()}>
+          {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
+        </button>
+        {a.raison ? <span className="n-ile-raison" id={id} data-n-ile-raison="">{a.raison}</span> : null}
+      </span>
+    );
+  }
+  return (
+    <button type="button" className={cls} tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
+      onClick={(x) => { x.stopPropagation(); partir('action'); try { a.faire(); } catch (_) {} }}>
+      {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
+    </button>
+  );
+}
+
+// Une ligne du détail d'un groupe : touchée, elle ouvre SON élément ; un appui long montre sa ligne cachée (`t3`) ; ses
+// gestes (« Pas parti ? ») à droite, discrets.
+function LigneDetail({ l, ouvert, partir }) {
+  const [vu, setVu] = React.useState(false);
+  const t = React.useRef(0), long = React.useRef(false);
+  const attrs = l.attrs && typeof l.attrs === 'object' ? Object.fromEntries(Object.entries(l.attrs).filter(([k]) => /^data-[a-z0-9-]+$/.test(k)).map(([k, v]) => [k, String(v)])) : {};
+  const actions = Array.isArray(l.actions) ? l.actions.filter((a) => a && a.libelle && typeof a.faire === 'function') : [];
+  return (
+    <li className="n-ile-ligne" {...attrs}>
+      <button type="button" className="n-ile-ligne-toucher" tabIndex={ouvert ? 0 : -1} aria-label={[l.t0, l.t1, l.t2].filter(Boolean).join(' · ')}
+        onPointerDown={() => { long.current = false; clearTimeout(t.current); if (l.t3) t.current = setTimeout(() => { long.current = true; setVu(true); }, LONG_MS); }}
+        onPointerUp={() => clearTimeout(t.current)} onPointerLeave={() => clearTimeout(t.current)}
+        onClick={(x) => { x.stopPropagation(); if (long.current) { long.current = false; return; } partir('ouverte'); if (typeof l.ouvrir === 'function') { try { l.ouvrir(); } catch (_) {} } }}>
+        <Rond e={l}/>
+        <span className="n-ile-col">
+          {l.t0 ? <span className="n-ile-t0">{l.t0}</span> : null}
+          <span className="n-ile-t1">{l.t1}</span>
+          {l.t2 ? <span className="n-ile-t2">{l.t2}</span> : null}
+          {l.t3 && vu ? <span className="n-ile-t2" data-n-ile-t3="">{l.t3}</span> : null}
+        </span>
+      </button>
+      {actions.length ? (
+        <span className="n-ile-ligne-gestes" data-n-ile-gestes={actions.length > 1 || actions.some((a) => a.eteint) ? 'rangee' : undefined}>
+          {actions.map((a) => <Action key={a.libelle} a={a} ouvert={ouvert} partir={partir} discret/>)}
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
 export function Ile() {
   useLangue();
   const [file, setFile] = React.useState([]);
@@ -87,8 +147,10 @@ export function Ile() {
   const [phase, setPhase] = React.useState('');           // '' · capsule · ouvert · ferme · parti
   const [dims, setDims] = React.useState(null);           // { l, h } mesurés sur le contenu
   const [tire, setTire] = React.useState(null);           // { x, y } pendant un balayage
+  const [deplie, setDeplie] = React.useState(false);      // le détail d'un groupe, ou la ligne cachée (`t3`)
+  const longT = React.useRef(0);
   const contenu = React.useRef(null);
-  const tenue = React.useRef({ souris: false, doigt: false, focus: false, cache: false });
+  const tenue = React.useRef({ souris: false, doigt: false, focus: false, cache: false, deplie: false });
   const minuteur = React.useRef({ t: 0, reste: 0, depuis: 0 });
   const geste = React.useRef(null), sansClic = React.useRef(false);
   const fermeT = React.useRef([]);                         // les minuteries de fermeture (annulées si l'île est rafraîchie)
@@ -117,7 +179,7 @@ export function Ile() {
   }, []);
   const lancer = React.useCallback(() => {
     const m = minuteur.current; if (m.t || !(m.reste > 0)) return;
-    const r = tenue.current; if (r.souris || r.doigt || r.focus || r.cache) return;
+    const r = tenue.current; if (r.souris || r.doigt || r.focus || r.cache || r.deplie) return;
     if (ref.current.e && ref.current.e.garder) return;   // elle reste jusqu'à ce qu'on la touche, la balaie ou la ferme
     m.depuis = Date.now(); m.t = setTimeout(() => { m.t = 0; partir('seule'); }, m.reste);
   }, [partir]);
@@ -153,6 +215,22 @@ export function Ile() {
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setTimeout(() => setPhase((p) => (p === 'capsule' ? 'ouvert' : p)), CAPSULE_MS)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
   }, [id, e && e.rafraichie]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { setDeplie(false); tenue.current.deplie = false; }, [id]);
+  // Dépliée (ou repliée) : l'île se remesure et se remodèle sur place (le ressort vif), sans repasser par la capsule ; le
+  // temps s'arrête tant qu'elle est dépliée.
+  const deplieAvant = React.useRef(false);
+  React.useLayoutEffect(() => {
+    tenue.current.deplie = deplie;
+    if (deplieAvant.current === deplie) return;
+    deplieAvant.current = deplie;
+    if (deplie) arreter(); else if (ref.current.phase === 'ouvert') lancer();
+    const el = contenu.current; if (!el || !ref.current.e) return;
+    el.style.width = 'max-content';
+    const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+    const l = Math.round(Math.min(max, Math.max(deplie ? max : 232, el.offsetWidth + 1)));
+    el.style.width = l + 'px';
+    setDims({ l, h: Math.round(el.offsetHeight) });
+  }, [deplie]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (phase === 'ouvert') lancer(); }, [phase, id, lancer, e && e.rafraichie]);
   // `fermerIle(id)` : son écran la referme (rien d'affirmé), comme une fin de minuterie.
   React.useEffect(() => { if (e && e.fermer && (phase === 'ouvert' || phase === 'capsule')) partir('fermee'); }, [e && e.fermer, phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -173,16 +251,19 @@ export function Ile() {
     if (!e || (x.button != null && x.button > 0) || (x.target && x.target.closest && x.target.closest('.n-ile-action'))) return;
     geste.current = { x: x.clientX, y: x.clientY, t: performance.now(), axe: '', id: x.pointerId };
     tenir('doigt', true);
+    clearTimeout(longT.current);
+    if (e.t3 || (Array.isArray(e.detail) && e.detail.length)) longT.current = setTimeout(() => { const g = geste.current; if (g && !g.axe) { sansClic.current = true; setDeplie(true); } }, LONG_MS);
   };
   const bouge = (x) => {
     const g = geste.current; if (!g || x.pointerId !== g.id) return;
     const dx = x.clientX - g.x, dy = x.clientY - g.y;
-    if (!g.axe) { if (Math.hypot(dx, dy) < 8) return; g.axe = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; try { x.currentTarget.setPointerCapture(x.pointerId); } catch (_) {} }
+    if (!g.axe) { if (Math.hypot(dx, dy) < 8) return; clearTimeout(longT.current); g.axe = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; try { x.currentTarget.setPointerCapture(x.pointerId); } catch (_) {} }
     g.dx = dx; g.dy = dy;
     setTire(g.axe === 'x' ? { x: dx, y: 0 } : { x: 0, y: dy < 0 ? dy : Math.sqrt(dy) * 3 });
   };
   const haut = () => {
-    const g = geste.current; geste.current = null; tenir('doigt', false);
+    const g = geste.current; geste.current = null; tenir('doigt', false); clearTimeout(longT.current);
+    if (sansClic.current && g && !g.axe) { setTimeout(() => { sansClic.current = false; }, 60); return; }
     if (!g || !g.axe) return;
     sansClic.current = true; setTimeout(() => { sansClic.current = false; }, 60);
     const v = Math.hypot(g.dx || 0, g.dy || 0) / Math.max(1, performance.now() - g.t);
@@ -192,6 +273,9 @@ export function Ile() {
   };
   const toucher = () => {
     if (sansClic.current || !e) return;
+    // Un groupe : le premier toucher le déplie (le détail) ; touché déplié, il part.
+    if (Array.isArray(e.detail) && e.detail.length && !deplie) { setDeplie(true); return; }
+    if (Array.isArray(e.detail) && e.detail.length) { partir('touchee'); return; }
     const o = e.ouvrir;
     partir(o ? 'ouverte' : 'touchee');
     if (typeof o === 'function') { try { o(); } catch (_) {} }
@@ -210,7 +294,8 @@ export function Ile() {
       {e ? (
         <div key={e.id} className="n-ile" style={style} data-n-ile={e.sorte || 'info'} data-n-ile-phase={phase || 'capsule'} data-n-ile-cle={e.cle}
           data-n-ile-compact={e.compact ? '1' : undefined} data-n-ile-enplace={e.enPlace ? '1' : undefined} data-n-ile-adroite={e.actionDroite && actions.length === 1 ? '1' : undefined}
-          data-n-ile-ouvrir={e.ouvrir ? '1' : '0'} data-n-ile-glisse={tire ? '1' : undefined} {...attrs}
+          data-n-ile-ouvrir={e.ouvrir ? '1' : '0'} data-n-ile-glisse={tire ? '1' : undefined} data-n-ile-forme={e.forme || undefined}
+          data-n-ile-groupe={Array.isArray(e.detail) && e.detail.length ? String(e.detail.length) : undefined} data-n-ile-deplie={deplie ? '1' : undefined} {...attrs}
           onPointerEnter={(x) => { if (x.pointerType === 'mouse') tenir('souris', true); }} onPointerLeave={(x) => { if (x.pointerType === 'mouse') tenir('souris', false); }}
           onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}
           onFocus={(x) => { let clavier = false; try { clavier = x.target.matches(':focus-visible'); } catch (_) {} if (clavier) tenir('focus', true); }}
@@ -223,17 +308,18 @@ export function Ile() {
                 {e.t0 ? <span className="n-ile-t0">{e.t0}</span> : null}
                 <span className="n-ile-t1">{e.t1}</span>
                 {e.t2 ? <span className="n-ile-t2">{String(e.t2)}</span> : null}
+                {e.t3 && deplie ? <span className="n-ile-t2" data-n-ile-t3="">{String(e.t3)}</span> : null}
               </span>
               {e.droite ? <span className="n-ile-droite" data-ton={e.vert ? 'vert' : undefined} data-n-ile-montant="">{e.droite}</span> : null}
             </button>
+            {deplie && Array.isArray(e.detail) && e.detail.length ? (
+              <ul className="n-ile-detail" data-n-ile-detail="">
+                {e.detail.map((l) => <LigneDetail key={l.cle} l={l} ouvert={ouvert} partir={partir}/>)}
+              </ul>
+            ) : null}
             {actions.length ? (
               <span className="n-ile-actions">
-                {actions.map((a) => (
-                  <button key={a.libelle} type="button" className="n-ile-action" tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
-                    onClick={(x) => { x.stopPropagation(); partir('action'); try { a.faire(); } catch (_) {} }}>
-                    {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
-                  </button>
-                ))}
+                {actions.map((a) => <Action key={a.libelle} a={a} ouvert={ouvert} partir={partir}/>)}
               </span>
             ) : null}
             {e.progres != null && e.progres !== false ? (

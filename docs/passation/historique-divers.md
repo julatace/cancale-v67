@@ -3247,8 +3247,15 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 11 déc. (fusion de main dans bordereaux-choix-11dec, CLAUDE.md à 60 Ko), telles quelles
 - **11 déc. · Choisir les bordereaux (bordereaux-choix-11dec)** : au téléphone, un rond par vente d'« À envoyer » (le lot de l'ordinateur ; imprimés décochés mais sélectionnables, sans bordereau = pas de rond + raison) ; bordereaux RELUS au retour sur l'app (un e-mail arrivé pendant le sommeil de l'iPhone n'apparaissait pas). `2026-12-11-choisir-bordereaux.md`. Geste : aucun.
 
+### Lignes de §9 déplacées le 11 déc. (3ᵉ fusion de main dans decisions-expliquees, CLAUDE.md à 60 Ko), telles quelles
+- **11 déc. · Confiance et argent** : bénéfice par compte dans Argent, journal plus complet, sauvegarde sans PDF par défaut, /etat en 5 langues. `2026-12-11-confiance-argent.md`. Geste : aucun.
+- **11 déc. · Factures Pro dès l'e-mail** : e-mail Vinted Pro SIGNÉ ⇒ facture envoyée sans app ni extension ; Automatique (défaut dès le 11 déc.) ou « Me demander » par compte. `2026-12-11-factures-pro.md`. Geste : aucun.
+
 ### Ligne de §9 déplacée le 11 déc. (2ᵉ fusion de main dans coherence-donnees, CLAUDE.md sous 60 Ko) — telle quelle
 - **11 déc. · Vestiaire « à envoyer » lu sur « Mes ventes » (ext. 5.602.0)** : `ACTION_NEEDED` d'une liste ⇒ à envoyer (règle unique `aExpedierVc`), rangée comme Vinted (photo, N°, prix, bordereau imprimable, filtre Vestiaire). `2026-12-11-vestiaire-a-expedier.md`. Geste : extension 5.600.0.
 
-### Ligne de §9 déplacée le 11 déc. (3ᵉ fusion de main dans bordereaux-choix-11dec, CLAUDE.md sous 60 Ko), telle quelle
+### Ligne de §9 déplacée le 11 déc. (4ᵉ fusion de main dans decisions-expliquees, CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.
+
+### Ligne de §9 déplacée le 11 déc. (4ᵉ fusion de main dans bordereaux-choix-11dec, CLAUDE.md sous 60 Ko), telle quelle
+- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.

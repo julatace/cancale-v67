@@ -216,6 +216,11 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(/installerGardeEcriture\(SUPABASE_URL\)/.test(app) && /<BandeauAbonnement setTab=\{setTab\}\/>/.test(app) && /<ApercuSansAbonnement tab=\{tab\} setTab=\{setTab\}\/>/.test(app), '  la garde est posée ; la ligne de l’abonnement et l’aperçu flouté sont sur la coque');
     const reg = lire('src/ecrans/Reglages.jsx');
     dit(/onExport=\{async\(\)=>\{ if\(lectureSeuleActive\(\)\)\{ toast\(EXPORT_FERME\); return; \}/.test(app), '  sans abonnement, la sauvegarde complète est fermée');
+    // (11 déc., confiance-argent) L'export COMPTABLE (CSV, tableau d'import, zip « Pour mon comptable ») est fermé sans
+    // abonnement dans le CODE, pas seulement par l'écran voilé : chaque fonction d'export commence par la garde.
+    const cpt = lire('src/ecrans/Compta.jsx');
+    const gardee = (nom) => new RegExp('const ' + nom + ' = async \\([^)]*\\) => \\{\\n    if \\(!D \\|\\| enCours\\) return;\\n    if \\(lectureSeuleActive\\(\\)\\) \\{ toast\\(EXPORT_FERME\\); return; \\}').test(cpt);
+    dit(gardee('telecharger') && gardee('preparerZip'), '  sans abonnement, l’export comptable (CSV, import, zip) est fermé');
     // (9 nov., Julien + RGPD art. 20) L'export de SES données reste ouvert sans abonnement.
     dit(/async function exporterMesDonnees\(\) \{/.test(reg) && !/async function exporterMesDonnees\(\) \{[^}]*lectureSeuleActive/.test(reg), '  sans abonnement, « Exporter mes données » reste ouvert (portabilité)');
   });
