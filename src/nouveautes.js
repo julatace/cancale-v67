@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., favoris-envoi-revenu, ext. 5.602.0) Julien : « j'ai plus du tout les messages aux favoris » — la raison et le geste étaient SOUS 176 favoris lus.
+  { id: 'favoris-raison-en-haut', date: '2026-12-11', titre: 'Favoris : la raison et le geste en haut', phrase: 'Personne à qui écrire ? Les chiffres et un bouton d’abord.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.

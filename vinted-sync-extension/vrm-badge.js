@@ -475,6 +475,18 @@ function vrmVerifVisible(sel) {
   .ap-tout .lu { margin: 0; }
   .bulle { background: var(--plan); box-shadow: var(--plan-ombre); }
   .fav { border-top: 0; padding-top: 0; }
+  /* 5.602.0 : l'état d'en haut quand personne ne peut recevoir de message — AVANT la liste : une phrase, ses chiffres, UN geste. */
+  .fav-haut { background: var(--vu-plaque); color: var(--vu-encre); border: 1px solid var(--vu-filet); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
+  .fav-haut-t { margin: 0; font: 700 15px/1.3 var(--vu-police); color: var(--vu-encre); }
+  .fav-haut-c { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--vu-muet); }
+  .fav-haut-c b { color: var(--vu-encre); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fav-haut-pq { font-size: 13px; color: var(--vu-muet); }
+  .fav-haut-pq > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; color: var(--vu-sur-2); }
+  .fav-haut-pq > summary:focus-visible { outline: 2px solid var(--vu-encre); outline-offset: 2px; border-radius: 6px; }
+  .fav-haut-pq p { margin: 4px 0 0; }
+  .fav-haut-g { display: grid; gap: 8px; }
+  .fav-haut-g .outils { margin: 0; }
+  .fav-haut-b { width: 100%; min-height: 44px; }
   .fav .b { margin-top: 12px; }
   .plaque { box-shadow: inset 0 .5px 1px rgb(var(--o) / .26), inset 0 0 0 .5px rgb(var(--o) / .08), 0 .5px 0 rgb(255 255 255 / .6); }
   .autre { background: var(--plan); box-shadow: var(--plan-ombre); border-radius: 16px; padding: 10px 12px; }
