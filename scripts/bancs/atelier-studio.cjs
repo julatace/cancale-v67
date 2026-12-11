@@ -156,6 +156,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
     const refus2 = await page.evaluate(() => ({ mode: document.querySelector('[data-stu-mode]').getAttribute('data-stu-mode'), num: (document.querySelector('[data-stu-numero]') || {}).value }));
     dit(refus.creees === 0 && refus.raison && refus2.mode === 'moi' && refus2.num === '229', `${nom} E « Je numérote » : un N° déjà servi (229) est refusé et dit ; rien créé ; SON choix et SON N° restent à corriger`, { ...refus, ...refus2 });
     await page.fill('[data-stu-numero]', '512');
+    dit(!(await page.$('[data-stu-raison]')), `${nom} E un autre N° tapé ⇒ la raison du refus s'efface`);
     await page.fill('[data-stu-note]', 'Semelle un peu jaunie');
     await page.waitForTimeout(250);
     await shot('05-feuille-moi');

@@ -202,6 +202,8 @@ export function FeuilleEnregistrer({ ouverte, nPhotos, modeInitial = 'vrm', rais
   const [mode, setMode] = React.useState(modeInitial);
   const [num, setNum] = React.useState('');
   const [note, setNote] = React.useState('');
+  const [numRefuse, setNumRefuse] = React.useState(null);   // le N° que la raison concerne : il le change ⇒ la raison s'efface
+  React.useEffect(() => { setNumRefuse(raison ? num : null); }, [raison]); // eslint-disable-line react-hooks/exhaustive-deps
   // Rouverte sur un refus (SON N° déjà servi) : SON choix et SON N° restent là, à corriger — jamais remis à « VRM numérote ».
   React.useEffect(() => { if (ouverte && !raison) { setMode(modeInitial); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ouverte) return null;
@@ -223,7 +225,7 @@ export function FeuilleEnregistrer({ ouverte, nPhotos, modeInitial = 'vrm', rais
         <label className="stu-champ" data-stu-champ="note"><span>{tr('stu.note')}</span>
           <textarea rows={2} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} placeholder={tr('stu.notePh')} data-stu-note=""/></label>
         <Parcours numero={mode === 'moi' ? num.trim() : ''} par={mode} total={0}/>
-        {raison ? <p className="atv-dit" role="status" data-stu-raison="">{raison}</p> : null}
+        {raison && (numRefuse === null || numRefuse === num) ? <p className="atv-dit" role="status" data-stu-raison="">{raison}</p> : null}
         <button type="button" className="atv-pilule atv-pilule-plein stu-enr-go" disabled={!pret} onClick={() => onEnregistrer({ numeroSaisi: mode === 'moi' ? num.trim() : '', note: note.trim() })} data-stu-go="">
           <Glyphe nom="save" taille={16}/>{tr('stu.enregistrer')}</button>
       </div>
