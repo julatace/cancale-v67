@@ -32295,11 +32295,14 @@ function AppCoeur() {
   useEffect(()=>{
     if(!gsOpen) return undefined;
     // (11 déc., demarrage-30ko) La règle du montant (`montantCherche`) arrive avec la loupe (son morceau porte le même module).
+    // Le pilote lit le texte DÉJÀ tapé en s'armant (`lancer()` d'abord) : rien de perdu pendant l'arrivée du morceau.
     let vivant=true, arreter=null;
-    import('./rechercheUnique.js').then(({ montantCherche })=>{ if(!vivant) return;
-      arreter=piloterEmails({ fil: FIL_RECHERCHE, delai: 250, actif: ()=>!!AUTH.user, montant: (q)=>montantCherche(q)!=null,
+    const armer=(montantCherche)=>{
+      return piloterEmails({ fil: FIL_RECHERCHE, delai: 250, actif: ()=>!!AUTH.user, montant: (q)=>montantCherche(q)!=null,
         chercher: async (m, signal)=>{ const r=await requeteJsonBornee(`/api/email-rattacher?mode=journal&page=0&cherche=${encodeURIComponent(m)}`,{headers:sbAuth(),cache:'no-store',signal},8000); return r.ok?r.json:null; },
-        apres: (liste)=>jetonsStream('acheteurs_recherche_emails',liste.map(x=>x.email&&x.email.resume&&x.email.resume.de)) }); }).catch(()=>{});
+        apres: (liste)=>jetonsStream('acheteurs_recherche_emails',liste.map(x=>x.email&&x.email.resume&&x.email.resume.de)) });
+    };
+    import('./rechercheUnique.js').then(({ montantCherche })=>{ if(vivant) arreter=armer(montantCherche); }).catch(()=>{});
     return ()=>{ vivant=false; if(typeof arreter==='function') arreter(); };
   },[gsOpen]);
   // Le mode stream reconnaît aussi les pseudos que la loupe a lus (e-mails de vente) et

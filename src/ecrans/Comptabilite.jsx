@@ -19497,8 +19497,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const enregistrerCollage = (ecritures) => {
     if (!isCloudReady()) { toast(tr('ac.coller.pasLu')); return null; }
     // La feuille porte le même module : il est là dès qu'elle s'affiche. Pas encore (réseau coupé à l'ouverture) ⇒ rien n'est écrit, c'est dit.
-    if (!_verifierCollage) { chargerVerifierCollage().catch(() => {}); toast(tr('geste.morceauRate')); return null; }
-    const { garder, changees } = _verifierCollage(ecritures, fichesCollage);
+    const verifierAvantEcriture = _verifierCollage;   // (11 déc., demarrage-30ko) arrivé avec la feuille « Coller un tableau »
+    if (!verifierAvantEcriture) { chargerVerifierCollage().catch(() => {}); toast(tr('geste.morceauRate')); return null; }
+    const { garder, changees } = verifierAvantEcriture(ecritures, fichesCollage);
     const lus = garder.map((w) => ({ w, e: ecriturePrixSaisi(w.prix) })).filter((x) => x.e.etat === 'ok');
     if (lus.length) {
       pointAvant('collage', `Collage de ${lus.length} prix d’achat`);   // revenir en arrière (Paramètres)
