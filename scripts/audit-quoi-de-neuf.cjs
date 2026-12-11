@@ -207,7 +207,8 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/nouveautes.js', 'plateformes pas sues ⇒ montrée', '  if (!Array.isArray(plateformes)) return false;\n  const vises', '  if (!Array.isArray(plateformes)) return true;\n  const vises'],
     ['src/nouveautes.js', 'français dans une autre langue', "phraseArt: undefined } : null;", "phraseArt: undefined } : n;"],
     ['src/nouveautes.js', 'carte au-delà de 10', 'export const CARTE_MAX = 10;', 'export const CARTE_MAX = 200;'],
-    ['src/nouveautes.js', 'ligne du jour sans sites', ", tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },", ", tab: 'messages', pour: 'tous', mode: 'tous' },"],
+    // (11 déc., interface-oublies) SITES_DEPUIS est passé au 11 déc. : la mutation vise une ligne de ce jour-là.
+    ['src/nouveautes.js', 'ligne du jour sans sites', "titre: 'L’ouverture : le mot VRM et un pourcentage', phrase: 'La barre dit où en est le chargement, sans attendre plus.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },", "titre: 'L’ouverture : le mot VRM et un pourcentage', phrase: 'La barre dit où en est le chargement, sans attendre plus.', tab: 'journee', pour: 'tous', mode: 'tous' },"],
     ['src/QuoiDeNeuf.jsx', 'libellé en dur', "{tr('popups.qdn.toutVu')}", 'Tout vu'],
     ['src/App.jsx', 'feuille hors SheetShell', 'SheetShell={SheetShell} Bouton={Bouton}', 'SheetShell={(p) => <div>{p.children}</div>} Bouton={Bouton}'],
     ['src/QuoiDeNeuf.jsx', 'la carte devient une fenêtre', '<button type="button" className="vrm-qdn-carte"', '<button type="button" role="dialog" className="vrm-qdn-carte"'],
