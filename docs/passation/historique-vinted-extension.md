@@ -1570,3 +1570,12 @@ Preuves : `scripts/audit-notifs-extension-5565.cjs` (vrai background.js par `_fo
 et `langue` à la demande ; vrais vrm-badge.js et vrm-ui.js pour l'île) : 20 verts ; sur `origin/main` 14 rouges ;
 `--prouve` 7/7 mutations. Banc Chromium `scripts/bancs/verif-sans-action.cjs` : 16 verts, 8 rouges sur le code d'avant,
 2/2 mutations. Geste de Julien : installer 5.566.0.
+
+### Déplacé tel quel de CLAUDE.md §8 (11 déc., vestiaire-egalite, pour rester sous 60 Ko)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `lirecloche` | `lireClocheParPage` | **5.490.0** (1er déc.) | Favoris → « Lire tous mes favoris » : la page des notifications lue jusqu'à sa dernière page, aucune requête de VRM — `2026-12-01-client-complet.md` |
+| `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
+| `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
+| `vcfavmessages` | `envoyerVcFav` | **5.562.0** (7 déc.) | Vestiaire · J'aime : cloche lue par la page, message (Stream) et offre bornée minOffer/maxOffer aux personnes qui ont aimé, tableau du panneau, sur SON clic ; Leboncoin « Leur écrire » respecte `vrm_crm_exclus` — `2026-11-28-vestiaire-favoris.md` |
