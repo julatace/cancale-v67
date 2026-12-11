@@ -31,7 +31,8 @@ export const APPAREIL_VISIBLE_MS = 30 * 864e5;  // un appareil muet depuis 30 j 
 export const RE_ID_APPAREIL = /^ext_appareil_([a-f0-9]{16})$/;
 export const PREFIXE_APPAREIL = 'ext_appareil_';
 // Ce qu'on lit d'une ligne d'appareil : des champs courts, jamais `data` entier (§4.4).
-export const SELECT_APPAREILS = 'id,ap:data->appareil,ver:data->>ver,code:data->>code,at:data->>atMs,flux:data->flux,vus:data->vus';
+// (11 déc., ext. 5.613 `autodiag`) `pl` : les lectures essentielles en panne répétée (clé, code, chemin — aucune valeur).
+export const SELECT_APPAREILS = 'id,ap:data->appareil,ver:data->>ver,code:data->>code,at:data->>atMs,flux:data->flux,vus:data->vus,pl:data->pl';
 export const PLATEFORMES_EXT = Object.freeze(['vinted', 'leboncoin', 'vestiaire']);
 export const CAT_CAPTURE = 'capture';
 export const ID_MEMO_CAPTURE = 'capture_panne_dedup';
@@ -122,9 +123,38 @@ export function lireAppareil(row) {
   const paquet = ['orion', 'firefox', 'chromium'].includes(ap.paquet) ? ap.paquet : 'chromium';
   const app = { id: m[1], paquet, nav: NOM_NAV[ap.nav] ? ap.nav : '', systeme: NOM_SYS[ap.systeme] ? ap.systeme : '',
     ver: versionOk(row.ver) ? String(row.ver) : '', code: versionOk(row.code) ? String(row.code) : '', at,
-    flux: lireFlux(row.flux), vus: lireVus(row.vus) };
+    flux: lireFlux(row.flux), vus: lireVus(row.vus), pannesLecture: lirePannesLecture(row.pl) };
   app.nom = nomAppareil(app);
   return app;
+}
+// (11 déc., ext. 5.613 `autodiag`) Les pannes de lecture qu'une extension SIGNALE (3 échecs en 24 h) : des étiquettes
+// courtes, jamais une valeur. Forme fausse ⇒ écartée.
+function lirePannesLecture(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const x of v.slice(0, 8)) {
+    const o = objet(x);
+    const c = String(o.c || ''), s = String(o.s || ''), p = String(o.p || '');
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(c) || !/^[A-Za-z0-9_]{1,12}$/.test(s) || !/^[\w{}./-]{0,120}$/.test(p)) continue;
+    const at = ms(o.at); if (!at) continue;
+    out.push({ cle: c, code: s, chemin: p, n: Math.max(0, Math.min(999, Number(o.n) || 0)), at, version: versionOk(o.v) ? String(o.v) : '' });
+  }
+  return out;
+}
+// Toutes les pannes de lecture signalées par les appareils actifs, une par (clé, code, chemin), la plus récente d'abord.
+export function pannesLectureDe(appareils, maintenant = Date.now()) {
+  if (!Array.isArray(appareils)) return [];
+  const m = new Map();
+  for (const a of appareils) {
+    if (!a || !(maintenant - a.at <= ACTIF_MS)) continue;
+    for (const p of (Array.isArray(a.pannesLecture) ? a.pannesLecture : [])) {
+      if (!(maintenant - p.at <= 24 * 3600e3)) continue;
+      const k = `${p.cle}|${p.code}|${p.chemin}`;
+      const d = m.get(k);
+      if (!d || p.at > d.at) m.set(k, { ...p, signature: k });
+    }
+  }
+  return [...m.values()].sort((x, y) => y.at - x.at);
 }
 // Les appareils montrés : vus depuis moins de 30 j, le plus récent d'abord.
 export function lireAppareils(rows, maintenant = Date.now()) {

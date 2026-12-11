@@ -7611,10 +7611,11 @@ function vrmVerifVisible(sel) {
   // 5.406 : un bandeau FIN (« Version 5.406 disponible · Mettre à jour ») ; les étapes ne
   // s'ouvrent qu'au toucher (« Comment ? »). Plus le bloc qui prenait la moitié de la carte.
   function majHtml(m) {
-    if (!m || m.nouvelle !== true || m.origine === 'boutique' || !LIENS_PAQUET.includes(String(m.lien || ''))) return '';
+    const depassee = !!(m && Array.isArray(m.depassees) && m.depassees.length);   // 5.613 : la configuration distante la dit trop ancienne
+    if (!m || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET.includes(String(m.lien || ''))) return '';
     const orion = m.moteur === 'firefox';
     const etapes = orion ? ['c_maj_orion1', 'c_maj_orion2', 'c_maj_orion3'] : ['c_maj_chrome1', 'c_maj_chrome2', 'c_maj_chrome3'];
-    return `<div class="maj5" data-maj="${esc(m.servie)}"><div class="vu-bandeau"><span>${esc(TU('c_maj', { v: m.servie }))}</span>`
+    return `<div class="maj5" data-maj="${esc(m.servie || '')}"${depassee ? ` data-maj-depassee="${esc(m.depassees.join(','))}"` : ''}><div class="vu-bandeau"><span>${esc(depassee ? TU('c_maj_depassee') : TU('c_maj', { v: m.servie }))}</span>`
       + `<a class="vu-btn" data-maj-telecharger href="${esc(m.lien)}" target="_blank" rel="noopener" download>${esc(TU('c_maj_b'))}</a></div>`
       + `<details data-maj-comment><summary>${esc(TU('c_maj_comment'))}</summary><ol data-maj-etapes="${etapes.length}">${etapes.map((x) => `<li>${esc(TU(x))}</li>`).join('')}</ol></details></div>`;
   }
