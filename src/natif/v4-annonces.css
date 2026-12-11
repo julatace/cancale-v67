@@ -46,7 +46,7 @@
    gauche, rond ✕ de 38 (fond carte) à droite. */
 :root:root body .n-feuille.n-v4a-feuille { border: 0 !important; border-radius: 30px 30px 0 0 !important; background: color-mix(in srgb, var(--n-v3-fond) 55%, var(--n-v3-surface)) !important; box-shadow: none !important; }
 :root:root body .n-v4a-feuille .n-feuille-tete { padding: 10px 22px 0 !important; background: transparent !important; border: 0 !important; }
-:root:root body .n-v4a-feuille .n-feuille-poignee { height: 23px !important; min-height: 23px !important; padding: 0 0 18px !important; margin: 0 auto !important; }
+:root:root body .n-v4a-feuille .n-feuille-poignee { height: 44px !important; min-height: 44px !important; padding: 0 0 39px !important; margin: 0 auto !important; }   /* (10 déc., bugs iPhone) 44 de haut au doigt (elle était à 23) ; posée en absolu sous la barre du titre : rien ne bouge */
 :root:root body .n-v4a-feuille .n-feuille-poignee-trait { width: 36px !important; height: 5px !important; border-radius: 3px !important; background: var(--n-v3-split-3) !important; }
 :root:root body .n-v4a-feuille .n-feuille-barre { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 44px !important; margin: 0 0 22px !important; padding: 0 !important; }
 :root:root body .n-v4a-feuille .n-feuille-gauche { display: none !important; }
