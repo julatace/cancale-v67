@@ -118,4 +118,7 @@
 
   /* La tête de Ranger : « 1 sur 12 » au centre, en gris 13 (src/App.jsx pose `data-v4st-centre`). */
   :root:root body .n-v3-tete[data-v4st-centre] .n-v3-titre { position: absolute !important; left: 0 !important; right: 0 !important; text-align: center !important; pointer-events: none !important; font: 400 13px/49px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
+
+  /* (11 déc., stock-400-v4) Deux paires présentes sous un N° : la case (ou le crochet) cerclée de ROUGE — le seul rouge (§5, §7). */
+  :root:root body .v4st-case.is-doublon, :root:root body .v4st-crochet.is-doublon { outline: 2px solid var(--n-doublon, #BF2A21) !important; outline-offset: -1px !important; border-radius: 7px !important; }
 }
