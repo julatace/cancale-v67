@@ -13,7 +13,7 @@ export default {
   "v4st.caseX": "{m} · case {n}",
   "v4st.aRanger": "À ranger",
   "v4st.vide.titre": "Aucune étagère",
-  "v4st.vide.ligne": "Crée-la pour ranger tes paires.",
+  "v4st.vide.ligne": "Crée-en une pour ranger tes articles.",
   "v4st.vide.creer": "Créer une étagère",
   "v4st.crochetLibre": "{n} crochet libre",
   "v4st.crochetsLibres": "{n} crochets libres",

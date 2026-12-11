@@ -13,7 +13,7 @@ export default {
   "v4st.caseX": "{m} · Fach {n}",
   "v4st.aRanger": "Einzuräumen",
   "v4st.vide.titre": "Noch kein Regal",
-  "v4st.vide.ligne": "Leg eins an für deine Paare.",
+  "v4st.vide.ligne": "Leg eins an für deine Artikel.",
   "v4st.vide.creer": "Regal anlegen",
   "v4st.crochetLibre": "{n} freier Haken",
   "v4st.crochetsLibres": "{n} freie Haken",

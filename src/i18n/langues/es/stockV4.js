@@ -13,7 +13,7 @@ export default {
   "v4st.caseX": "{m} · casilla {n}",
   "v4st.aRanger": "Por guardar",
   "v4st.vide.titre": "Ninguna estantería",
-  "v4st.vide.ligne": "Créala para guardar tus pares.",
+  "v4st.vide.ligne": "Crea una para guardar tus artículos.",
   "v4st.vide.creer": "Crear una estantería",
   "v4st.crochetLibre": "{n} gancho libre",
   "v4st.crochetsLibres": "{n} ganchos libres",

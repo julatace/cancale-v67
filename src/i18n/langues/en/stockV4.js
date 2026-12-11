@@ -13,7 +13,7 @@ export default {
   "v4st.caseX": "{m} · slot {n}",
   "v4st.aRanger": "To put away",
   "v4st.vide.titre": "No shelf yet",
-  "v4st.vide.ligne": "Create one to store your pairs.",
+  "v4st.vide.ligne": "Create one to store your items.",
   "v4st.vide.creer": "Create a shelf",
   "v4st.crochetLibre": "{n} free hook",
   "v4st.crochetsLibres": "{n} free hooks",
