@@ -53,6 +53,9 @@ async function catalogue(racine, langue = 'fr') {
   const CY = await imp('api/_lib/cycle-mails.js');
   const RP = await imp('api/_lib/rappel-prelevement.js');
   const SM = await imp('api/_lib/bilan-semaine-mail.js');
+  // (11 déc., lot emails-da-vrm) les deux derniers qui partaient sans être au catalogue : nouvel appareil, alerte de la sonde.
+  const AN = await imp('api/_lib/appareil-nouveau.js');
+  const SO = await imp('api/_lib/sonde-captures.js').catch(() => ({}));
   globalThis.VRM_EDITEUR = undefined;          // l'éditeur pas rempli : rien d'inventé au pied
   const L = langue;
   const fin = new Date(FIN).toISOString();
@@ -72,6 +75,8 @@ async function catalogue(racine, langue = 'fr') {
     { id: 'avis', nom: 'Avis avant suppression (abonnement fini)', m: CP.mailAvis({ quand: '20/12/2026', quandMs: FIN + 30 * 864e5, langue: L }), bouton: 1 },
     { id: 'demande', nom: 'Suppression demandée (30 jours)', m: SD.mailDemande({ effaceLe, contact: 'contact@exemple.test', langue: L }), bouton: 1 },
     { id: 'supprime', nom: 'Compte supprimé', m: SC.mailSuppression({ fait: ['abonnement résilié (aucun nouveau prélèvement)', 'tes données effacées (1240 éléments)'], etapes, abonnement: 'resilie', contact: 'contact@exemple.test', maintenant: FIN, langue: L }), bouton: 0 },
+    { id: 'appareil', nom: 'Nouvelle connexion (appareil jamais vu)', m: AN.mailNouvelAppareil({ signature: 'Mac · Chrome', maintenant: FIN }), bouton: 1 },
+    ...(SO.mailSonde ? [{ id: 'sonde', nom: 'Alerte des captures (au propriétaire)', m: SO.mailSonde({ title: 'Captures en retard', body: 'Aucune vente lue depuis 26 h sur compte_demo.' }), bouton: 1, francaisSeul: true }] : []),
     // (1er déc., lot mails-cycle) Le cycle d'abonnement — données d'EXEMPLE, jamais la production.
     ...cycle(CY, RP, SM, L, fin),
     // La facture et l'avoir : la langue de L'ACHETEUR (le PDF, bilingue ou non) — jamais celle du vendeur.

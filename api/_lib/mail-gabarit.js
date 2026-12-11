@@ -57,7 +57,7 @@
 // bouton n'est plus bleu (#0071e3) mais d'encre (mot blanc 16,9:1), le gris est #3F5468.
 // 
 
-import { VERRE, VISUELS, CHAPITRES, teteVerre, phraseVerre, boutonVerre, ecranVerre, visuelVerre, chapitreVerre, enveloppeVerre } from './mail-verre.js';
+import { VERRE, teteVerre, phraseVerre, boutonVerre, ecranVerre, enveloppeVerre } from './mail-verre.js';
 import { tm, langueMail } from './mail-textes.js';
 
 export const SITE = 'https://vrm.center';
@@ -111,8 +111,9 @@ export function lignesEditeur(E = globalThis.VRM_EDITEUR) {
 //             extension, securite) — défaut « accueil » ; null ⇒ aucun ; jamais sur la facture d'un vendeur.
 //             Des `chiffres` remplacent l'image par un écran en HTML (ses VRAIS chiffres).
 // chapitres : (facultatif) au plus DEUX clés (CHAPITRES : colis, numeros, ventes) — un e-mail de sécurité n'en a aucun.
-// (1er déc. soir, lot mails-neuf — Julien choisit la direction C « App ») LA FORME : le haut graphite (logo blanc,
-// titre, UNE phrase, le bouton vert), un visuel, le bas blanc (le reste, puis les chapitres), un pied court.
+// (11 déc., lot emails-da-vrm — « Fais des mails dans la DA de VRM ») LA FORME v4 : une carte unie, le mot VRM, le titre,
+// UNE phrase, LE bouton plein d'encre (blanc la nuit), les vrais chiffres sur une plaque, le reste ; le pied sous la carte.
+// `visuel` et `chapitres` ne rendent plus rien (gardés dans la signature pour les appelants).
 export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chiffres = [], suite = [], bouton = null, apres = '', pied = null, facultatif = false, marque = null, editeur, langue = 'fr', visuel = 'accueil', chapitres = [], titreEcran = '' } = {}) {
   const urlBouton = bouton ? urlSure(bouton.url) : '';
   const lienPied = pied ? urlSure(pied.lien) : '';
@@ -120,8 +121,9 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   const apercu = String(preentete || paras[0] || titre || '').replace(/\s+/g, ' ').trim().slice(0, 140);
   const lang = langueMail(langue);
   const signature = marque ? '' : tm(lang, 'g.signature');
-  const chaps = marque ? [] : [...new Set(chapitres)].filter((c) => CHAPITRES[c]).slice(0, 2);
-  const vis = marque || chiffres.length || !VISUELS[visuel] ? null : visuel;
+  // (11 déc.) `visuel` et `chapitres` sont encore acceptés (les appelants les passent) mais ne rendent plus rien :
+  // un e-mail v4 dit quoi faire, sans illustration (api/_lib/mail-verre.js).
+  void visuel; void chapitres;
 
   // ── Le texte brut : le même contenu, dans le même ordre ───────────────────
   // (1er déc., lot mails-cycle — Julien : « il ne doit pas y avoir de frictions ») LE BOUTON D'ABORD : une seule
@@ -136,7 +138,6 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   if (liste.length) lignes.push(...liste.map((x) => `· ${x}`), '');
   lignes.push(...suite.flatMap((x) => [x, '']));
   if (apres) lignes.push(apres, '');
-  for (const c of chaps) lignes.push(`${tm(lang, CHAPITRES[c].t)} ${tm(lang, CHAPITRES[c].p)}`, '');
   // Le pied : SA phrase · « Ne plus recevoir » (lien signé) · « Gérer mes e-mails » (facultatif), puis QUI envoie
   // (« Envoyé par VRM… · vrm.center »), puis les mentions de l'éditeur si elles sont remplies.
   const piedTxt = [];
@@ -151,6 +152,8 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   const texte = lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
   // ── Le HTML (api/_lib/mail-verre.js) ───────────────────────────────────────
+  // (11 déc., lot emails-da-vrm) UNE carte v4 : le mot VRM, le titre, UNE phrase, LE bouton, puis les chiffres, le reste.
+  // Chaque bloc pose son écart AU-DESSUS (24 px entre blocs, 14 entre deux phrases) : rien ne flotte, rien ne colle.
   const V = VERRE, P = V.police;
   const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
   const p = (t, style = '') => `<p class="vv-gris" style="margin:0;font-family:${P};font-size:16px;line-height:24px;color:${V.gris};${style}">${para(t)}</p>`;
@@ -158,16 +161,15 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   const haut = teteVerre({ titreHtml: marque ? echapperHtml(titre).replace(/(\w)-(?=\w)/g, '$1\u2011') : echapperHtml(titre), marqueHtml: marque ? echapperHtml(marque.nom || '') : '' })
     + (tete1 ? phraseVerre(para(tete1)) : '')
     + (bouton && urlBouton ? rang(boutonVerre({ urlHtml: echapperHtml(urlBouton), motHtml: echapperHtml(bouton.mot) }), '28px 40px 0') : '')
-    + (chiffres.length && titreEcran ? rang(`<p style="margin:0;font-family:${P};font-size:15px;line-height:20px;font-weight:600;color:${V.titre}">${echapperHtml(titreEcran.replace(/\s*:\s*$/, ''))}</p>`, '36px 40px 0') : '')
-    + (chiffres.length ? rang(ecranVerre(...ecranAvecHeros(chiffres.map(([l, v, n]) => [echapperHtml(l), echapperHtml(v), n ? echapperHtml(n) : '']))), `${titreEcran ? '12px' : '36px'} 40px 44px`)
-      : vis ? visuelVerre(vis, echapperHtml(tm(lang, VISUELS[vis].alt)))
-        : rang('', '0 40px 44px'));
-  const corps = reste1.map((t) => rang(p(t), '0 40px 16px')).join('')
-    + (liste.length ? rang(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${liste.map((x) => `<tr><td valign="top" style="width:20px;padding:9px 0 10px;font-size:0;line-height:0"><div class="vv-puce" style="width:6px;height:6px;border-radius:3px;background-color:${V.encre};font-size:0;line-height:0">&nbsp;</div></td><td class="vv-encre" style="padding:0 0 10px;font-family:${P};font-size:16px;line-height:24px;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>`, '0 40px 8px') : '')
-    + suite.map((t) => rang(p(t), '0 40px 16px')).join('')
-    + (apres ? rang(p(apres, 'font-size:14px;line-height:20px'), '0 40px 16px') : '')
-    + (chaps.length && (reste1.length || liste.length || suite.length || apres) ? rang('', '0 0 24px') : '')
-    + chaps.map((c) => chapitreVerre(c, { titreHtml: echapperHtml(tm(lang, CHAPITRES[c].t)), texteHtml: echapperHtml(tm(lang, CHAPITRES[c].p)), altHtml: echapperHtml(tm(lang, CHAPITRES[c].alt)) })).join('');
+    + (chiffres.length && titreEcran ? rang(`<p class="vv-encre" style="margin:0;font-family:${P};font-size:15px;line-height:20px;font-weight:600;color:${V.encre}">${echapperHtml(titreEcran.replace(/\s*:\s*$/, ''))}</p>`, '32px 40px 0') : '')
+    + (chiffres.length ? rang(ecranVerre(...ecranAvecHeros(chiffres.map(([l, v, n]) => [echapperHtml(l), echapperHtml(v), n ? echapperHtml(n) : '']))), `${titreEcran ? '12px' : '32px'} 40px 0`) : '');
+  const blocs = [
+    ...reste1.map((t) => p(t)),
+    ...(liste.length ? [`<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${liste.map((x) => `<tr><td valign="top" style="width:18px;padding:10px 0 8px;font-size:0;line-height:0"><div class="vv-puce" style="width:5px;height:5px;border-radius:3px;background-color:${V.gris};font-size:0;line-height:0">&nbsp;</div></td><td class="vv-encre" style="padding:0 0 8px;font-family:${P};font-size:16px;line-height:24px;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>`] : []),
+    ...suite.map((t) => p(t)),
+    ...(apres ? [p(apres, 'font-size:14px;line-height:20px')] : []),
+  ];
+  const corps = blocs.map((h, i) => rang(h, `${i ? '14px' : '28px'} 40px 0`)).join('');
   // Le pied, petit et gris ; ses liens soulignés.
   const petit = (t) => `<p class="vv-pied" style="margin:0 0 4px;font-family:${P};font-size:13px;line-height:19px;color:${V.gris}">${t}</p>`;
   const lienDoux = (url, mot) => `<a href="${echapperHtml(url)}" style="color:${V.gris};text-decoration:underline">${echapperHtml(mot)}</a>`;

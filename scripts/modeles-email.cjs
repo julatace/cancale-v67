@@ -19,6 +19,9 @@ const path = require('path');
 
 const RACINE = path.join(__dirname, '..');
 const DOSSIER = path.join(RACINE, 'supabase', 'templates');
+// (11 déc., lot emails-da-vrm) La copie « à coller » rangée avec le pas-à-pas de Julien : docs/emails/supabase/ (mêmes
+// octets que supabase/templates/, vérifiés par --verifier ; supabase/templates reste lu par configurer-auth-production.mjs).
+const DOSSIER_DOCS = path.join(RACINE, 'docs', 'emails', 'supabase');
 const LIEN_RECUPERATION = 'https://vrm.center/recuperation.html#token_hash={{ .TokenHash }}&amp;type=recovery';
 
 // Ordre de l'écran Supabase (Authentication → Emails → Templates).
@@ -537,33 +540,25 @@ const TETE = '{{- $l := printf "%v" .Data.langue -}}';
 // fond bleu profond (couleur unie #174C88 + dégradé en image de fond), logo hébergé + « VRM » et
 // le TITRE en blanc sur le bleu, carte blanche arrondie, code EN GRAND, UN plein d'encre, pied en
 // clair. Un document entier par langue (`{{ if $en }}…{{ else }}…{{ end }}`) : le `lang` suit.
-const { VERRE, VISUELS, teteVerre, phraseVerre, boutonVerre, codeVerre, visuelVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
+const { VERRE, teteVerre, phraseVerre, boutonVerre, codeVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
 const SECOURS = { fr: 'Le bouton ne marche pas ? Copie ce lien dans ton navigateur :', en: 'Button not working? Copy this link into your browser:',
   es: '¿El botón no funciona? Copia este enlace en tu navegador:', it: 'Il pulsante non funziona? Copia questo link nel browser:', de: 'Der Button funktioniert nicht? Kopiere diesen Link in deinen Browser:' };
-// Le texte alternatif des visuels, par langue (les mêmes mots que api/_lib/mail-textes.js).
-const ALT = {
-  accueil: { fr: 'Trois écrans de VRM : Colis, Aujourd’hui, Ventes', en: 'Three VRM screens: Parcels, Today, Sales', es: 'Tres pantallas de VRM: Paquetes, Hoy, Ventas', it: 'Tre schermate di VRM: Pacchi, Oggi, Vendite', de: 'Drei VRM-Bildschirme: Pakete, Heute, Verkäufe' },
-  securite: { fr: 'L’écran Sécurité de VRM : appareils et comptes reliés', en: 'The VRM Security screen: devices and linked accounts', es: 'La pantalla Seguridad de VRM: dispositivos y cuentas vinculadas', it: 'La schermata Sicurezza di VRM: dispositivi e account collegati', de: 'Der VRM-Bildschirm Sicherheit: Geräte und verknüpfte Konten' },
-};
-
 // Le code en deux groupes de trois (« 482 913 ») : deux morceaux, un écart dessiné (une copie rend « 482913 ») ; un
 // jeton plus court que 6 s'écrit d'un bloc (jamais une erreur du moteur de Supabase).
 const CODE_EN_DEUX = '{{ if ge (len .Token) 6 }}{{ slice .Token 0 3 }}<span style="padding-left:14px">{{ slice .Token 3 }}</span>{{ else }}{{ .Token }}{{ end }}';
 const bloc = (m, l) => {
-  // (1er déc. soir, direction C « App », choisie par Julien) Le haut graphite : logo blanc, titre, UNE phrase, puis le
-  // CODE en grand (c'est le visuel d'un e-mail de code) et LE bouton vert ; sans code, l'écran Sécurité de l'app
-  // (l'invitation : l'accueil). Un e-mail de compte reste COURT : aucun chapitre. Le bas : la note, puis le pied.
+  // (11 déc., lot emails-da-vrm) LA FORME v4 de l'app (api/_lib/mail-verre.js), la même que les e-mails que VRM envoie :
+  // le mot VRM, le titre, UNE phrase, le CODE en grand sur sa plaque (un e-mail de code), LE bouton plein, la note ; le
+  // pied sous la carte. Aucun visuel, aucun chapitre : un e-mail de compte reste COURT.
   const t = m[l], P = VERRE.police;
   const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
-  const vis = m.code ? null : (m.id === 'invite' ? 'accueil' : 'securite');
   const haut = teteVerre({ titreHtml: t.titre })
     + phraseVerre(t.texte)
     + (m.code ? rang(codeVerre({ codeHtml: CODE_EN_DEUX }), '28px 40px 0') : '')
     // (7 déc., accueil-parfait) Le lien de récupération porte la langue de CE bloc (`l=`) : la page /recuperation.html
     // s'ouvre dans la langue de l'e-mail (public/recuperation.textes.js), même sur un appareil où VRM n'a jamais tourné.
-    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
-    + (vis ? visuelVerre(vis, ALT[vis][l]) : rang('', '0 40px 44px'));
-  const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note}</p>`, '0 40px 16px') : '';
+    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), `${m.code ? '20px' : '28px'} 40px 0`) : '');
+  const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note}</p>`, '24px 40px 0') : '';
   const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:12px;line-height:18px;color:${VERRE.gris}">${t.pied}</p>`;
   return enveloppeVerre({ lang: l, titreDoc: 'VRM', apercuHtml: t.apercu, hautHtml: haut, corpsHtml: corps, piedHtml: pied });
 };
@@ -594,19 +589,19 @@ const sujet = (m) => `${TETE}${LANGUES.map((l, i) => (l === 'fr' ? `{{ else }}${
 
 const fichiers = () => {
   const out = {};
-  for (const m of MODELES) out[path.join(DOSSIER, `${m.id}.html`)] = html(m);
+  for (const m of MODELES) { out[path.join(DOSSIER, `${m.id}.html`)] = html(m); out[path.join(DOSSIER_DOCS, `${m.id}.html`)] = html(m); }
   out[path.join(DOSSIER, 'sujets.json')] = JSON.stringify(Object.fromEntries(MODELES.map((m) => [m.id, { onglet: m.onglet, sujet: sujet(m), sujetFr: m.sujet.fr, sujetEn: m.sujet.en, sujetEs: m.sujet.es, sujetIt: m.sujet.it, sujetDe: m.sujet.de }])), null, 2) + '\n';
   return out;
 };
 
-module.exports = { SECURITE, LIEN_SECURITE, MODELES, html, sujet, fichiers, DOSSIER, LIEN_RECUPERATION, LANGUES, blocsLangues, SECOURS };
+module.exports = { DOSSIER_DOCS, SECURITE, LIEN_SECURITE, MODELES, html, sujet, fichiers, DOSSIER, LIEN_RECUPERATION, LANGUES, blocsLangues, SECOURS };
 
 if (require.main === module) {
   const f = fichiers();
   if (process.argv.includes('--ecrire')) {
-    fs.mkdirSync(DOSSIER, { recursive: true });
+    fs.mkdirSync(DOSSIER, { recursive: true }); fs.mkdirSync(DOSSIER_DOCS, { recursive: true });
     for (const [p, c] of Object.entries(f)) fs.writeFileSync(p, c);
-    console.log(`${Object.keys(f).length} fichiers écrits dans supabase/templates/.`);
+    console.log(`${Object.keys(f).length} fichiers écrits dans supabase/templates/ et docs/emails/supabase/.`);
   } else {
     const diff = Object.entries(f).filter(([p, c]) => !fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== c).map(([p]) => path.relative(RACINE, p));
     if (diff.length) { console.error('Modèles à refabriquer (node scripts/modeles-email.cjs --ecrire) : ' + diff.join(', ')); process.exit(1); }
