@@ -273,8 +273,10 @@
       { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 },
     ]);
   }
-  async function bonjour() {
-    const r = await envoyer('capteIci');
+  async function bonjour(essai = 0) {
+    const r = await envoyer('capteIci', { essai });
+    // 5.608 : le compte de l'onglet pas encore su (la page le dit après son chargement) ⇒ redemander, sans consommer le bonjour.
+    if (r && r.ok && r.attendre === true && essai < 3) { setTimeout(() => bonjour(essai + 1), 2000); return; }
     if (!r || !r.ok || !r.site) return;
     ici = r;
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;

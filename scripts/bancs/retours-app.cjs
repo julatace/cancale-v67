@@ -80,9 +80,9 @@ createRoot(document.getElementById('root')).render(<Banc/>);
 `;
 
 
-// ── L'extension inventée : elle répond « prête » (5.606.0) et donne son état, avec les retours posés par le banc ──
+// ── L'extension inventée : elle répond « prête » (5.614.0) et donne son état, avec les retours posés par le banc ──
 const extension = (pg) => pg.addInitScript(() => {
-  const ID = 'abcdefghijklmnopabcdefghijklmnop', version = '5.606.0';
+  const ID = 'abcdefghijklmnopabcdefghijklmnop', version = '5.614.0';
   try { localStorage.setItem('vrm_langue', 'fr'); localStorage.removeItem('vrm_conseils_appareil'); localStorage.setItem('vrm_banc_conseils', '1'); } catch (_) {}
   const etat = () => ({ ok: true, version, code: version, ext: ID, vrm: { ok: true, connecte: true, email: 'banc@vrm.test', user_id: '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b' }, cmds: {},
     retours: (() => { try { return JSON.parse(localStorage.getItem('banc_retours') || '[]'); } catch (_) { return []; } })() });

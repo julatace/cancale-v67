@@ -57,7 +57,8 @@ import '../natif/v4-messages.css';   // (10 déc., budget de vitesse) la liste v
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
-import { CompteV4 } from '../natif/CompteV4.jsx';   // (9 déc., v4) le compte : photo + pseudo
+import { CompteV4 } from '../natif/CompteV4.jsx';
+import { profilsVcDe } from '../vestiaire/compteVc.js';   // (11 déc.) le pseudo Vestiaire lu   // (9 déc., v4) le compte : photo + pseudo
 import { titreTaille } from '../natif/v4.jsx';   // (9 déc., v4) « Modèle · taille »
 
 const initialeCompte = (t) => String(t || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
@@ -77,7 +78,7 @@ function useAutresSites() {
   const [d, setD] = React.useState({ lbc: undefined, vc: undefined });
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => { let stop = false; (async () => {
-    const [jf, jm, je, vf, vm, vl, ve] = await Promise.all([
+    const [jf, jm, je, vf, vm, vl, ve, vp] = await Promise.all([
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.lbc_fil_*&select=id,n:meta->>n,da:meta->>dernierAt,ap:meta->>apercu,dm:meta->>dernierDeMoi,compte:meta->>compte`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_messages&select=comptes:data->comptes`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at`),
@@ -85,6 +86,8 @@ function useAutresSites() {
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_messages&select=conversations:data->conversations`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at,chemin:data->>chemin`),
+      // (11 déc., vestiaire-tout) Le PSEUDO public des comptes Vestiaire (extension 5.608) : le groupe dit « Vestiaire · pseudo ».
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.profils_sites&select=v:data->vestiaire`).catch(() => null),
     ]);
     if (stop) return;
     let lbc = null;
@@ -121,7 +124,7 @@ function useAutresSites() {
         fils.push({ conv, pid, num, compte: v.compte || '', apercu: v.apercu || '', date: v.date || '', deMoi: v.apercuDeMoi === true ? true : v.apercuDeMoi === false ? false : null,
           nonLu: v.nonLu === true ? true : v.nonLu === false ? false : null, titre: (f && f.titre) || String(v.titre || ''), photo: (f && f.photo) || urlPhotoVc(v.photo || '') || null, n: 0 });
       }
-      vc = { fils, envoi: Array.isArray(ve) ? (ve[0] ? { appris: ve[0].appris === true, raison: /^\/chat\/channel\/?$/.test(String(ve[0].chemin || '')) ? '' : (ve[0].raison || '') } : { appris: false, raison: '' }) : null };
+      vc = { pseudos: Array.isArray(vp) && vp[0] ? profilsVcDe(vp[0].v) : {}, fils, envoi: Array.isArray(ve) ? (ve[0] ? { appris: ve[0].appris === true, raison: /^\/chat\/channel\/?$/.test(String(ve[0].chemin || '')) ? '' : (ve[0].raison || '') } : { appris: false, raison: '' }) : null };
     }
     setD({ lbc, vc });
   })(); return () => { stop = true; }; }, [tick]);
@@ -380,7 +383,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     const t = (f) => (Number.isFinite(Number(f.at)) ? Number(f.at) : -Infinity);
     // (21 nov.) Vestiaire aussi : le compte ouvert dans l'onglet Vestiaire d'abord (règle du 12 nov., comptes SÉPARÉS) ;
     // Vestiaire ne donne pas de nom de compte : « Autre compte Vestiaire », « compte pas encore su ».
-    const nomVc = (g) => (!g.compte ? `${NOM_SITE.vestiaire} · ${tr('vcMsg.sansCompte')}` : vcOuvert && g.compte === String(vcOuvert) ? NOM_SITE.vestiaire : tr('vcMsg.autreCompte'));
+    const pseudoVc = (id) => { const p = autres && autres.vc && autres.vc.pseudos ? autres.vc.pseudos[id] : null; return p && p.nom ? p.nom : ''; };
+    const nomVc = (g) => (!g.compte ? `${NOM_SITE.vestiaire} · ${tr('vcMsg.sansCompte')}` : pseudoVc(g.compte) ? `${NOM_SITE.vestiaire} · ${pseudoVc(g.compte)}` : vcOuvert && g.compte === String(vcOuvert) ? NOM_SITE.vestiaire : tr('vcMsg.autreCompte'));
     const L = [...m.values()].map((g) => ({ ...g, ...(g.plateforme === 'vestiaire' ? { nom: nomVc(g) } : {}),
       // (2 déc.) `statutExt.onglet` : le compte de l'onglet garde sa place et son libellé même avec une extension en retard
       // (« connectée, mais différente ») ; seuls les GESTES suivent la porte `peutAgir` (inchangée).

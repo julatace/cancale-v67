@@ -487,3 +487,9 @@
 @layer vrm-v3 { :root:root body [data-compta-cache] { display: none !important; } }
 /* (10 déc., bugs iPhone) « Toutes · N » sous les quatre cases de Ventes : le texte à la gouttière de 22 (il était à 30). */
 @layer vrm-v3 { @media (max-width: 759px) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes { padding-left: 0 !important; } } }
+/* (11 déc., vestiaire-tout) Le compte Vestiaire en tête de sa carte (src/vestiaire/CompteVestiaire.jsx) : la photo de 44 et le pseudo
+   (la pièce commune CompteV4), le site dessous, à la gouttière des rangées. */
+@layer vrm-v3 {
+  :root:root body .vct-tete { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; padding: 14px 16px 12px !important; min-width: 0 !important; }
+  :root:root body .vct-tete .n-v4-compte.is-grand .n-v4-compte-nom { font: 600 17px/22px var(--n-police) !important; }
+}
