@@ -6642,7 +6642,7 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAcha
     let vivant = true;
     (async () => {
       let lu = null, lbc = null;
-      try { const m = await import('./Stock.jsx'); [lu, lbc] = await Promise.all([m.lireAnnoncesStock(accounts || []), lireLbcPreuve()]); } catch (_) { lu = null; }
+      try { const m = await import('../lectureAnnoncesStock.js'); [lu, lbc] = await Promise.all([m.lireAnnoncesStock(accounts || []), lireLbcPreuve()]); } catch (_) { lu = null; }
       if (vivant) setLecture(lu ? { ...lu, lbcPreuve: lbc } : null);
     })();
     return () => { vivant = false; };
@@ -16724,7 +16724,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       ...((declarables && declarables.ecartees) || []).filter((x) => x && x.manque).map((x) => ({ ...x, eur: null, sansPrix: true }))];
     const ebayParId = new Map((Array.isArray(ebayCmd) ? ebayCmd : []).filter((e) => e && e.orderId).map((e) => [String(e.orderId), e]));
     const vcParId = new Map((Array.isArray(ventesVc) ? ventesVc : []).filter((v) => v && v.id).map((v) => [String(v.id), v]));
-    Promise.all([import('../FacturePro.jsx'), import('../tvaMarge.js'), import('../facturePro/sources.js')]).then(async ([fp, tm, so]) => {
+    Promise.all([import('../facturePro/fiche.js'), import('../tvaMarge.js'), import('../facturePro/sources.js')]).then(async ([fp, tm, so]) => {   // (11 déc., budget-stable) le régime seul, sans FacturePro.jsx
       const regime = await fp.regimeTvaFiche(DEPS_FACTURE);
       if (mort || regime === null) return;                 // fiche pas lue : on ne touche à rien
       if (regime !== 'marge') { tm.retirerTvaMarge(); return; }

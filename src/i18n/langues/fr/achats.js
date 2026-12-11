@@ -390,4 +390,9 @@ export default {
   "achats.serie.titre": { one: "{n} achat arrivé sans vente", other: "{n} achats arrivés sans vente" },
   "achats.serie.sous": "Les relier en série, un par un",
   "achats.calculette": "Calculette",
+  "achats.ms.attente.tout": "tout est revendu",
+  "achats.ms.attente.n": "{n} pas revendus · {j} j en moyenne",
+  "achats.ms.attente.n1": "{n} pas revendu · {j} j en moyenne",
+  "achats.ms.attente.sans": "{n} pas revendus",
+  "achats.ms.attente.max": " · max {k} j",
 };

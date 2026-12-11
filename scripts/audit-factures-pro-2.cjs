@@ -196,7 +196,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     const it = { etat: 'a-envoyer', venteLe: iso(maintenant - 3600e3), envois: 0 };
     const depuis = iso(maintenant - 86400e3);
     const src = fs.readFileSync(path.join(racine, 'src', 'FacturePro.jsx'), 'utf8');
-    const VIDE = /const VIDE = (\{[^\n]*\});/.exec(src);
+    const VIDE = /const VIDE = (\{[^\n]*\});/.exec(fs.readFileSync(path.join(racine, 'src', 'facturePro', 'fiche.js'), 'utf8'));   // (11 déc., budget-stable) la fiche vide vit dans src/facturePro/fiche.js
     dit(VIDE && /envoiAuto: false/.test(VIDE[1]) && !REG.eligibleAuto(it, { cfg: {}, maintenant }), 'E1 ÉTEINT par défaut (fiche vide, `envoiAuto: false`)');
     dit(!REG.eligibleAuto(it, { cfg: { envoiAuto: true }, maintenant }), 'E2 allumé sans date ⇒ éteint (jamais d’envoi sans SON geste daté)');
     dit(REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E3 allumé + vente prouvée après ⇒ part');

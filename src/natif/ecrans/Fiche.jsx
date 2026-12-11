@@ -332,6 +332,12 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
     const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
     const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
+    // (10 déc., bugs iPhone) UNE LIGNE SANS PAIRE (un achat « Sans N° ») : la fiche disait « — » sous Prix et Achat alors que la
+    // liste touchée écrivait 28,00 €. Sans article, la case prend le prix de CETTE ligne (le même texte que la rangée, posé par
+    // `attrsFicheLigne`) : un achat ⇒ « Achat », une vente ⇒ « Prix ». Rien n'est deviné : pas de prix sur la ligne ⇒ « — ».
+    const prixDeLaLigne = !A && sans && sans.prix ? String(sans.prix) : null;
+    const prixLigne = prixDeLaLigne && sans.contexte !== 'achat' ? prixDeLaLigne : null;
+    const achatLigne = prixDeLaLigne && sans.contexte === 'achat' ? prixDeLaLigne : null;
     const rondsV4 = <span className="n-v4f-ronds">
       <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
       <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IcoV4 nom="plus3" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
@@ -353,8 +359,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           </div>
           {blocs.alerte || null}
           <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
-            { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : null, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
-            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : null, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+            { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
+            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : achatLigne, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
           ]}/>
           {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
             {rangees.map((s, i) => {

@@ -389,4 +389,9 @@ export default {
   "achats.serie.titre": { one: "{n} acquisto arrivato senza vendita", other: "{n} acquisti arrivati senza vendita" },
   "achats.serie.sous": "Collegali in serie, uno alla volta",
   "achats.calculette": "Calcolatrice",
+  "achats.ms.attente.tout": "tutto rivenduto",
+  "achats.ms.attente.n": "{n} non rivenduti · {j} g in media",
+  "achats.ms.attente.n1": "{n} non rivenduto · {j} g in media",
+  "achats.ms.attente.sans": "{n} non rivenduti",
+  "achats.ms.attente.max": " · max {k} g",
 };

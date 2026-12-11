@@ -737,6 +737,9 @@
   position: absolute !important; width: 1px !important; height: 1px !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important;
 }
 :root:root body .vrm-fs.vrm-cn-feuille .vrm-cn-entete { margin: 0 0 var(--d-e-3); }
+/* (11 déc., bugs-ordi) Squelette OU « Rien pour l'instant », jamais les deux : la ligne de fraîcheur en cours de lecture (sa brique
+   de squelette) garde sa place sans se montrer au-dessus d'une liste déjà dite. */
+:root:root body .vrm-fs.vrm-cn-feuille .vrm-cn-entete [data-fraicheur-unique="encours"] { visibility: hidden !important; }
 :root:root body .vrm-fs.vrm-cn-feuille .vrm-cn-entete .vrm-fraicheur-hote { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip-path: none !important; white-space: normal !important; margin: 0 !important; }
 :root:root body .vrm-cn-cloche .vrm-cn-alerte { position: absolute; left: 26px; bottom: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--d-point-ambre); box-shadow: 0 0 0 2px var(--vrm-hdr-anneau, var(--vrm-bg, var(--d-fond))); pointer-events: none; }
 :root:root body .vrm-cn-cloche[data-vrm-d99] .vrm-cn-alerte { left: 10px; }

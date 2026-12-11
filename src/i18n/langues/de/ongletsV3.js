@@ -57,7 +57,10 @@ export default {
   "av3.rienArrive": "Nichts angekommen.",
   // (9 déc., v4 validée par Julien)
   "v4.vendu.semaine": "Diese Woche verkauft",
-  "v4.vendu.semaineMoins": "Diese Woche verkauft · mindestens",
+  "v4.vide.compte.titre": "Verbinde dein erstes Konto",
+  "v4.vide.compte.ligne": "Deine Verkäufe und dein Geld erscheinen hier.",
+  "v4.vendu.semaineMoins": "Diese Woche verkauft · nicht alles gelesen",
+  "v4.pm.sur": "{n}/{m} Konten",
   "v4.ventes": {"one": "{n} Verkauf", "other": "{n} Verkäufe"},
   "v4.imprimer": "Etiketten drucken",
   "v4.rienImprimer": "Kein Etikett zu drucken",

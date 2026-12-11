@@ -8,6 +8,8 @@ import { DESCRIPTION_ORGANISATION } from './description.js';
 import Atelier from './Atelier.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { jourParis } from '../dateParis.js';
+import { Vide } from '../natif/Vide.jsx';
+import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
 const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 const euros=n=>EUR.format(n/100);
 const date=n=>n?new Date(n).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Sans échéance';
@@ -57,6 +59,8 @@ function BoutonsAlerte({x,occupe,envoyer,ouvrirAction}){
  if(x.alerte!==true)return <button disabled={occupe} data-veille-alerte="eteinte" onClick={formulaire}>{tr('alertesEbay.allumer')}</button>;
  return <><button disabled={occupe} data-veille-alerte="allumee" onClick={()=>envoyer('veille.alerte',{cible:x.id,alerte:false,revente:Number.isSafeInteger(x.revente)?x.revente:null,site:x.reventeSite||'vinted'})}>{tr('alertesEbay.arreter')}</button><button disabled={occupe} onClick={formulaire}>{tr('alertesEbay.prixRevente')}</button></>;
 }
+// Les phrases d'échec génériques (serveur muet, réponse refusée, coupure) : l'état vide v4 dit les siennes, plus courtes.
+const ERREURS_GENERIQUES=new Set(['Le serveur VRM n’a pas répondu — rien n’est perdu, réessaie dans un instant.','Organisation pas lue — rien n’est perdu. Réessaie dans un instant.','Connexion interrompue.']);
 export default function Operations({headers,vendeur,initialSection,contexteEbay=false,sombre=false,uid=''}){
  // (10 nov., lot N) Le responsable arrive sur l'Atelier ; l'équipe et eBay gardent leur section.
  const [section,setSection]=useState(initialSection||(vendeur||contexteEbay?'missions':'atelier')),[donnees,setDonnees]=useState(null),[equipe,setEquipe]=useState([]),[erreur,setErreur]=useState(''),[charge,setCharge]=useState(true),[occupe,setOccupe]=useState(false),[nouveau,setNouveau]=useState(false),[action,setAction]=useState(null),[filtre,setFiltre]=useState(''),[archives,setArchives]=useState(false),[edition,setEdition]=useState(null),[tri,setTri]=useState('recent'),[proches,setProches]=useState(false),[maintenant,setMaintenant]=useState(new Date().toISOString());
@@ -88,11 +92,16 @@ export default function Operations({headers,vendeur,initialSection,contexteEbay=
  const items=trierOperations(recherches,section,maintenant,tri);
  // (30 oct.) « Dans le fil » seulement pour les recherches que le fil relit vraiment (la même règle, §11).
  const filIds=section==='veilles'&&donnees?new Set(veillesDuFil(donnees.veilles).fil.map(v=>v.id)):null;
+ const pasLu=!!erreur&&!donnees&&!pending.current&&!contexteEbay;
  const changerSection=id=>{setSection(id);setNouveau(false);setEdition(null);setAction(null);setFiltre('');setProches(false);setTri('recent');setModeMission('');};
  return <section className="vrm-operations" data-ops-section={section} data-ops-dark={sombre?'true':'false'} aria-label={vendeur?'Missions de l’équipe':'Organisation'}>
  <header className={'ops-entete'+(!vendeur&&!contexteEbay?' ops-entete-doublon':'')}><div><span className="ops-surtitre" data-ops-surtitre="">{vendeur?'Équipe':contexteEbay?'Gestion':'Paramètres'}</span><h2>{vendeur?'Mes missions':contexteEbay?'Recherches enregistrées':'Organisation'}</h2><p data-ops-accroche="">{!vendeur&&!contexteEbay?DESCRIPTION_ORGANISATION:TITRES[section]}</p></div><div className="ops-actions"><button onClick={charger} disabled={charge||occupe} title={charge?'Lecture en cours…':occupe?'Une écriture est en cours : attends qu’elle finisse.':undefined}>Actualiser</button>{!vendeur&&donnees&&<button onClick={exporter}>Exporter</button>}</div></header>
- {!vendeur&&!contexteEbay&&<nav className="ops-onglets" aria-label="Outils d’organisation">{SECTIONS.map(([id,label])=><button key={id} aria-current={section===id?'page':undefined} onClick={()=>changerSection(id)}>{label}</button>)}</nav>}
- {erreur&&!(contexteEbay&&!donnees&&!pending.current)&&<div className="ops-erreur" role="alert">{erreur}{pending.current&&<button disabled={occupe||charge} onClick={async()=>{const j=await charger();if(j&&pending.current)await envoyer(null,null,true,j.donnees.revision);}}>Vérifier / réessayer</button>}{!donnees&&!pending.current&&<button disabled={charge} onClick={charger}>Réessayer</button>}</div>}
+ {!vendeur&&!contexteEbay&&!pasLu&&<nav className="ops-onglets" aria-label="Outils d’organisation">{SECTIONS.map(([id,label])=><button key={id} aria-current={section===id?'page':undefined} onClick={()=>changerSection(id)}>{label}</button>)}</nav>}
+ {/* (10 déc., v4-suite-paslu) Rien de lu : l'état vide v4 (une phrase, une ligne courte, « Réessayer »), plus de phrase longue
+     encadrée sous des onglets qui ne mènent à rien. Un message PRÉCIS du serveur (accès fermé…) reste dit tel quel. */}
+ {pasLu&&<div role="alert" data-ops-pas-lu=""><Vide phrase={tr('ops.pasLu')} detail={ERREURS_GENERIQUES.has(erreur)?tr('ops.pasLuDetail'):erreur}
+   action={<BoutonNatif variante="teinte" indisponible={charge} onClick={charger}>{tr('ops.reessayer')}</BoutonNatif>}/></div>}
+ {erreur&&!pasLu&&!(contexteEbay&&!donnees&&!pending.current)&&<div className="ops-erreur" role="alert">{erreur}{pending.current&&<button disabled={occupe||charge} onClick={async()=>{const j=await charger();if(j&&pending.current)await envoyer(null,null,true,j.donnees.revision);}}>Vérifier / réessayer</button>}{!donnees&&!pending.current&&<button disabled={charge} onClick={charger}>Réessayer</button>}</div>}
  {charge&&!donnees?<p role="status">Lecture de ton espace…</p>:!donnees?(erreur?null:<p>Impossible de lire cet espace. <button onClick={charger}>Réessayer</button></p>):section==='atelier'&&!vendeur?<Atelier donnees={donnees} envoyer={envoyer} occupe={occupe||charge} maintenant={maintenant} uid={uid}/>:<>
  <div className="ops-outils"><label className="ops-recherche"><span className="ops-sr">Rechercher</span><input placeholder="Rechercher…" value={filtre} onChange={e=>setFiltre(e.target.value)}/></label><label className="ops-archives"><input type="checkbox" checked={archives} onChange={e=>setArchives(e.target.checked)}/> Historique</label>{!vendeur&&<button className="ops-primaire" onClick={()=>{setEdition(null);setNouveau(edition?true:!nouveau);setAction(null);}} disabled={occupe||charge}>+ Ajouter</button>}</div>
  {donnees&&!charge&&section==='missions'&&<PassationMissions missions={donnees.missions||[]} maintenant={maintenant} mode={modeMission} onMode={m=>{setModeMission(m);setFiltre('');setProches(false);setTri('echeance');}}/>}

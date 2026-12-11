@@ -201,4 +201,5 @@ export default {
   "cmc.aucun": "Aucun coucou pour l’instant. Touche une épingle pour dire bonjour.",
   "cmc.note": "Un coucou par personne et par 24 h. Pour discuter, c’est sur Discord : VRM n’a pas de messagerie.",
   "cmc.sourdineNote": "Ses coucous ne t’arriveront plus, et ceux d’avant disparaissent. Cette personne n’est pas prévenue.",
+  "cmc.pasSu": "Carte pas lue. Rien n’est perdu, réessaie.",
 };
