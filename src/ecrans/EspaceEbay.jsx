@@ -277,9 +277,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     return (
       <>
         {n > 0 ? (
-          {/* (11 déc., choix de Julien) « Imprimer le bordereau » : eBay fournit l'étiquette PRÉPAYÉE (l'acheteur a payé le port,
-              §2.8) — VRM n'achète rien, il ouvre la vente pour l'imprimer. */}
           <ListeGroupee attrs={{ 'data-ebe-geste': 'envoyer' }}>
+            {/* (11 déc., choix de Julien) « Imprimer le bordereau » : eBay fournit l'étiquette PRÉPAYÉE (l'acheteur a payé le
+                port, §2.8) — VRM n'achète rien, il ouvre la vente pour l'imprimer. */}
             <LigneListe icone={<IconeV3 nom="imprimer"/>} titre={tr(un ? 'ebe.accueil.envoyer' : 'ebe.accueil.envoyerTout')} sous={un ? (un.titre || null) : (r.delai || null)}
               valeur={un && r.delai ? r.delai : null} fin="chevron" onClick={() => ouvrirVente(un)} attrsCorps={{ 'data-ebe-envoyer': un ? un.orderId : 'toutes' }}/>
           </ListeGroupee>
