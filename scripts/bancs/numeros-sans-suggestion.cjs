@@ -136,6 +136,20 @@ const invitations = (pg) => pg.evaluate(() => {
           const f = (await ls(pg, 'vinted_annonce_numeros')) || {};
           dit((f['9301'] || {}).numero === '7' && (f['9310'] || {}).numero === '8' && (f['9313'] || {}).numero === '10', `${T} : les N° 7, 8, 10 ne bougent pas`, JSON.stringify(f).slice(0, 200));
           if (ecran === 'journee') dit((f['9314'] || {}).numero === '11', `${T} : l'annonce sans N° reçoit le N°11 seule (l'app numérote toujours)`, JSON.stringify(f['9314']));
+          if (ecran === 'stock') {   // la fiche de N°10 (doublon réglé 5 → 10, présent) : UNE ligne passive « N° changé … : 5 → 10 », aucun bouton
+            await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+            await pg.locator('text=New Balance 550 blanche 43').first().click({ timeout: 8000 }).catch(() => {});
+            await pg.waitForTimeout(1500);
+            if (largeur < 700) {   // au téléphone, l'histoire est derrière « ⋯ » → Histoire
+              await pg.locator('[data-fd-v4-plus]').first().click({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(800);
+              await pg.locator('[data-fd-v4-histoire]').first().click({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(1200);
+            }
+            // La fiche de l'article (frise « Histoire ») ou l'ancienne fiche du Stock (`data-fiche-numero-change`) : la même information.
+            const ch = await pg.evaluate(() => { const e = document.querySelector('[data-fiche-numero-change]'); const t = (document.body.innerText || '').replace(/\s+/g, ' ');
+              return { attr: e ? e.getAttribute('data-fiche-numero-change') : null, frise: /N° changé[^·]{0,20}5 → 10/.test(t), ecrire: (t.match(/.{0,40}(écris|à écrire|C’est écrit).{0,40}/gi) || []).join(' | ') }; });
+            dit((ch.attr === '5>10' || ch.frise) && !ch.ecrire, `${T} : la fiche de N°10 dit « N° changé : 5 → 10 », sans « écris »`, JSON.stringify(ch));
+            if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${largeur}-${ecran}-fiche.png`) }).catch(() => {});
+          }
           dit(errs.length === 0, `${T} : aucune erreur d'app`, errs.join(' | ').slice(0, 200));
         } finally { await ctx.close(); }
       }
