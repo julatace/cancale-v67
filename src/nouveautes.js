@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., ventes-email-plateformes — Julien : « je veux déjà que tu puisses lire le mail de la vente ») sans gabarit.
+  { id: 'ventes-email-plateformes', date: '2026-12-10', titre: 'Ventes lues dans tes e-mails', phrase: 'Vestiaire, Leboncoin ou eBay : la vente apparaît dès son e-mail.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc., favoris-envoi, ext. 5.598.0) Julien : « favori Vestiaire, j'appuie sur Envoyer et ça fait rien » — la confirmation restait sous la liste.
   { id: 'favoris-vestiaire-envoi', date: '2026-12-10', titre: 'J’aime Vestiaire : « Envoyer » confirme à l’écran', phrase: 'La confirmation reste en bas, à portée de doigt.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (10 déc., ext. 5.597.0) Julien : « l'extension lit mal les ventes sur Vestiaire Collective » — liste « à expédier » lue en entier, vente finie, veille.
