@@ -431,6 +431,7 @@ export default {
   "commun.retour": "Retour",
   // ── visuels (11 nov., lot visuels-reseaux)
   "visuels.titre": "Visuel réseaux",
+  "geste.morceauRate": "Pas pu l’ouvrir : vérifie le réseau, puis réessaie.",
   "visuels.titreLot": "Nouveautés de la semaine",
   "visuels.format": "Format",
   "visuels.format.carre": "Carré",

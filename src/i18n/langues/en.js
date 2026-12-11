@@ -426,6 +426,7 @@ export default {
   "commun.retour": "Back",
   // ── visuels (11 nov., lot visuels-reseaux)
   "visuels.titre": "Social visual",
+  "geste.morceauRate": "Couldn’t open it: check your connection, then try again.",
   "visuels.titreLot": "New this week",
   "visuels.format": "Format",
   "visuels.format.carre": "Square",

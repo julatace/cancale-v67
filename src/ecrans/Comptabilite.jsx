@@ -607,7 +607,10 @@ import { variantesLues } from "../variantesMessage.js";
 import { creerMagasinPartage } from "../magasinPartage.js";
 // ⟦← App.jsx #118⟧
 import { fusionnerVersements, garderDatesConnues } from "../versementsConnus.js";
-import { verifierAvantEcriture } from "../collerPrixAchat.js";
+// (11 déc., demarrage-30ko) src/collerPrixAchat.js (et ce qu'il tire : la recherche, la lecture d'un fichier d'achats) arrive avec
+// la feuille « Coller un tableau » (son morceau le porte déjà) : `verifierCollage`, posé quand elle s'ouvre — plus au démarrage.
+let _verifierCollage = null;
+const chargerVerifierCollage = () => import("../collerPrixAchat.js").then((m) => { _verifierCollage = m.verifierAvantEcriture; return _verifierCollage; });
 import { raisonsProposition, propositionsPourAchat, etatLot } from '../relierPropositions.js';   // (22 nov., intégration finale)
 import { pistesArticle } from '../liaisonAchat.js';   // (22 nov., intégration finale)
 import { achatDisponible } from '../suggestionsAchat.js';   // (22 nov., intégration finale)
@@ -19455,12 +19458,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // L'écriture est celle d'un prix TAPÉ (`ecriturePrixSaisi`, comme la saisie en série), en UNE
   // fois : relue sur les fiches du moment (comparer-et-échanger), jamais sans base chargée.
   const [collerOuvert, setCollerOuvert] = useState(false);
+  useEffect(() => { if (collerOuvert && !_verifierCollage) chargerVerifierCollage().catch(() => {}); }, [collerOuvert]);
   const fichesCollage = React.useCallback((cle) => Object.entries(numeros || {})
     .filter(([, e]) => e && e.numero != null && String(e.numero).trim() && cleNum(e.numero) === cle)
     .map(([k, e]) => ({ key: k, numero: String(e.numero).trim(), prix: prixAchatDe(e, buyByNum), titre: String(e.title || ''), photo: e.photo || '' })), [numeros, buyByNum]);
   const enregistrerCollage = (ecritures) => {
     if (!isCloudReady()) { toast(tr('ac.coller.pasLu')); return null; }
-    const { garder, changees } = verifierAvantEcriture(ecritures, fichesCollage);
+    // La feuille porte le même module : il est là dès qu'elle s'affiche. Pas encore (réseau coupé à l'ouverture) ⇒ rien n'est écrit, c'est dit.
+    if (!_verifierCollage) { chargerVerifierCollage().catch(() => {}); toast(tr('geste.morceauRate')); return null; }
+    const { garder, changees } = _verifierCollage(ecritures, fichesCollage);
     const lus = garder.map((w) => ({ w, e: ecriturePrixSaisi(w.prix) })).filter((x) => x.e.etat === 'ok');
     if (lus.length) {
       pointAvant('collage', `Collage de ${lus.length} prix d’achat`);   // revenir en arrière (Paramètres)
