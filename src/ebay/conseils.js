@@ -195,12 +195,14 @@ export function versMoteur(c, maintenant = Date.now()) {
 export const ECRAN_EBAY = 'ebay';   // l'onglet eBay (EspaceEbayEcran, App.jsx `tab==='ebay'`)
 // L'autorisation (publiée par « eBay relié ») : Ma journée seulement — sur l'espace, une source qu'il ne publie pas laisserait
 // sa ligne « en cours » pour toujours.
-const regle = (id, urgence, source = SOURCE_EBAY, ecrans = [ECRAN_EBAY]) => Object.freeze({
-  id: 'ebay-' + id, source, urgence, ecrans: Object.freeze(ecrans), requis: false,
+// `poids` : l'ordre de l'espace eBay à urgence égale (une vente à envoyer passe avant des offres, quel que soit leur nombre :
+// sans lui, le moteur départage par le nombre de la preuve — 2 offres passaient devant 1 colis dont le délai court).
+const regle = (id, urgence, source = SOURCE_EBAY, ecrans = [ECRAN_EBAY], poids = 0) => Object.freeze({
+  id: 'ebay-' + id, source, urgence, ecrans: Object.freeze(ecrans), requis: false, poids,
   juger: (v, o) => { const c = v && Array.isArray(v.conseils) ? v.conseils.find((x) => x && x.id === id) : null; return c ? versMoteur(c, (o && o.maintenant) || Date.now()) : null; },
 });
 export const REGLES_EBAY = Object.freeze([
-  regle('envoyer', 'presse'), regle('offres', 'presse'), regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, []),
+  regle('envoyer', 'presse', SOURCE_EBAY, [ECRAN_EBAY], 0), regle('offres', 'presse', SOURCE_EBAY, [ECRAN_EBAY], 1), regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, []),
   regle('premiere-annonce', 'vend'), regle('politiques', 'vend'), regle('a-corriger', 'vend'), regle('titres-courts', 'vend'),
   regle('niveau', 'entretien'),
 ]);

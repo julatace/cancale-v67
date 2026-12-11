@@ -18,7 +18,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Glyphe, Attente, Capsule, Feuille } from '../natif/index.js';
+import { Glyphe, Attente, Capsule, Feuille, Bouton } from '../natif/index.js';
 import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
 import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) publie les conseils eBay pour le moteur (règles : src/ebay/conseils.js)
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc. soir) la ligne du robot sous le titre
@@ -126,6 +126,11 @@ function Reussir({ points, onGeste }) {
 
 const DEPART_REUSSIR = Object.freeze(['compte', 'politiques', 'annonce', 'conformes']);
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
+// (11 déc. nuit, Julien : « l'onglet eBay est nul et incompréhensible ») L'ACCUEIL d'abord : en 3 secondes ce qui est en ligne, ce
+// qu'il y a à faire, comment publier — les cases, UN bouton plein « Publier un article », puis des rangées (Annonces · Ventes ·
+// Offres et messages · Chiffres · Réglages). Une partie touchée s'ouvre seule, avec « ‹ eBay » pour revenir.
+const VUES = Object.freeze(['accueil'].concat(PARTIES));
+const ICONE_PARTIE = Object.freeze({ annonces: 'chaussure', ventes: 'colis', echanges: 'message', chiffres: 'euro' });
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
 const DANS_PARTIES = Object.freeze(['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours']);
@@ -157,7 +162,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const ouvrir = React.useCallback((cle) => { if (onSub) onSub(cle ? 'espace:' + cle : null); }, [onSub]);
   // Un écran eBay qui mène à une section (« Tout voir », « Offres ») : la rubrique de l'onglet ; une section qu'il n'a pas
   // (« compte ») suit le chemin d'avant (`autre`).
-  const [partie, setPartie] = useChoixSession('vrm_ebe_partie', 'ventes', PARTIES);
+  const [partie, setPartie] = useChoixSession('vrm_ebe_partie', 'accueil', VUES);
   const [sousAnn, setSousAnn] = useChoixSession('vrm_ebe_annonces', 'enligne', SOUS.annonces);
   const [sousEch, setSousEch] = useChoixSession('vrm_ebe_echanges', 'offres', SOUS.echanges);
   const [sousCh, setSousCh] = useChoixSession('vrm_ebe_chiffres', 'mois', SOUS.chiffres);
@@ -166,7 +171,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const montrerPartie = React.useCallback((p, sous) => {
     setPartie(p); if (sous && posers[p]) posers[p](sous);
     if (onSub && sub) onSub(null);
-    try { const el = refParties.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' }); } catch (_) {}
+    try { window.scrollTo({ top: 0 }); } catch (_) {}
   }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
   const aller = React.useCallback((sec, autre) => {
     const pd = PARTIE_DE_SECTION[String(sec || '')];
@@ -270,12 +275,28 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o) })
       : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{sousEch === 'interesses' ? rendre('annonces', { ...o, partie: 'interesses' }) : rendre(sousEch, o)}</>
       : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
-    corps = (
+    const tete = <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>;
+    corps = partie === 'accueil' ? (
       <>
-        <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>
+        {tete}
         {/* (11 déc. soir) La ligne du robot SOUS le titre (src/robot/ici.jsx) : la coque la rend ici, une seule voie. */}
         <PlaceRobot ecran="ebay"/>
         {rendre ? rendre('tableau', { aller, espace }) : null}
+        {onPublier ? <div className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}>{tr('eba.entree')}</Bouton></div> : null}
+        <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties="accueil">
+          <ListeGroupee attrs={{ 'data-ebe-accueil': '', 'aria-label': tr('ebe.accueil.libelle') }}>
+            {PARTIES.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)} fin="chevron" onClick={() => montrerPartie(k)} attrsCorps={{ 'data-ebe-partie-choix': k }}/>)}
+            <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.accueil.reglages')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
+          </ListeGroupee>
+        </div>
+      </>
+    ) : (
+      <>
+        {tete}
+        <PlaceRobot ecran="ebay"/>
+        <div className="vrm-ebe-tete">
+          <BoutonTexteV3 className="n-v3-lien" onClick={() => montrerPartie('accueil')} attrs={{ 'data-ebe-accueil-retour': '', 'aria-label': tr('ebe.retourVers') }}>{'‹ ' + tr('ebe.titre')}</BoutonTexteV3>
+        </div>
         <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties={partie}>
           <Capsule libelle={tr('ebe.s.libelle')} valeur={partie} onChange={(k) => montrerPartie(k)}
             options={PARTIES.map((k) => ({ cle: k, libelle: tr('ebe.s.' + k), attrs: { 'data-ebe-partie-choix': k } }))}/>

@@ -192,6 +192,8 @@ const ouvrirRubrique = async (pg, cle) => { await pg.click(`[data-ebe-rubrique="
 const retour = async (pg) => { await pg.click('[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
 
 const partie = async (pg, k) => { await pg.click(`[data-ebe-partie-choix="${k}"]`); await attendre(pg, `[data-ebe-partie="${k}"]`); };
+// (11 déc. nuit) L'accueil d'abord : les cases, UN plein « Publier un article », puis les rangées ; une partie a « ‹ eBay ».
+const accueil = async (pg) => { if (await pg.$('[data-ebe-accueil-retour]')) await pg.click('[data-ebe-accueil-retour]'); await attendre(pg, '[data-ebe-parties="accueil"] [data-ebe-accueil]'); };
 async function parcours(b, vp, sombre, nom) {
   remettre();
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
@@ -204,9 +206,12 @@ async function parcours(b, vp, sombre, nom) {
     const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
     dit(Object.keys(ch).join(',') === 'expedier,echanges,mois,enligne', `J1 ${nom} : quatre cases, ce qu'il y a à faire d'abord : À envoyer · Offres et messages · Versé ce mois · En ligne`, JSON.stringify(ch));
     dit(ch.enligne === '3' && ch.echanges === '5' && ch.expedier === '1', `J2 ${nom} : 3 en ligne, 1 à envoyer, 5 offres et messages (2 + 3)`, JSON.stringify(ch));
-    dit(premiere === 'ventes', `J3 ${nom} : la partie Ventes ouverte dès la première image`, premiere);
+    dit(premiere === 'accueil', `J3 ${nom} : l'ACCUEIL d'abord (cases, Publier, rangées), aucune partie dépliée dessous`, premiere);
     const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')));
-    dit(parts.join(',') === 'annonces,ventes,echanges,chiffres', `J4 ${nom} : quatre parties (Annonces · Ventes · Messages · Chiffres)`, parts.join(','));
+    dit(parts.join(',') === 'annonces,ventes,echanges,chiffres' && !!(await pg.$('[data-ebe-accueil] [data-ebe-reglages]')), `J4 ${nom} : les rangées Annonces · Ventes · Offres et messages · Chiffres · Réglages`, parts.join(','));
+    const pl = await pg.evaluate(() => ({ pleins: [...document.querySelectorAll('[data-espace-ebay] [data-n-variante="plein"], [data-espace-ebay] .sb-btn-plein')].filter((x) => x.getClientRects().length).length, publier: !!document.querySelector('[data-ebe-publier-plein] [data-ebe-publier]'), corps: !!document.querySelector('[data-ebe-corps]') }));
+    dit(pl.publier && pl.pleins <= 1 && !pl.corps, `J6 ${nom} : UN bouton plein « Publier un article » sur l'accueil, aucune partie dessous`, JSON.stringify(pl));
+    await capt(pg, nom + '-accueil-haut');
     // (11 déc. soir, coordination robot) LE robot qui conseille, par la SEULE voie : la ligne du moteur (src/conseils/), posée
     // par la coque sous le titre. UN conseil, le plus pressé (1 vente à envoyer), sa preuve ; « Pas maintenant » ⇒ le suivant
     // (2 offres) ; toucher la ligne ouvre SA partie (Messages). Jamais deux lignes, jamais un second robot. Jugé sur les data-*.
@@ -227,7 +232,7 @@ async function parcours(b, vp, sombre, nom) {
       await pg.waitForFunction(() => (document.querySelector('[data-ebe-parties]') || {}).getAttribute && document.querySelector('[data-ebe-parties]').getAttribute('data-ebe-parties') === 'echanges', null, { timeout: 8000 }).catch(() => {});
       const p2 = await pg.$eval('[data-ebe-parties]', (x) => x.getAttribute('data-ebe-parties'));
       dit(p2 === 'echanges', `C3 ${nom} : toucher le conseil ouvre SA partie en un toucher (Messages · Offres)`, p2);
-      await pg.click('[data-ebe-partie-choix="ventes"]').catch(() => {});
+      await accueil(pg).catch(() => {});
     } catch (e) { dit(false, `C ${nom} : la ligne du robot`, String(e && e.message || e).slice(0, 120)); await capt(pg, 'robot-' + nom + '-accueil'); }
     const dessous = await pg.$$eval('[data-ebe-rubrique]', (l) => l.filter((x) => x.getClientRects().length).length);
     dit(dessous === 0, `L1 ${nom} : la pile « Plus » n'est pas répétée sous les parties`, dessous);
@@ -261,7 +266,7 @@ async function parcours(b, vp, sombre, nom) {
     const mois = await pg.$eval('[data-ebt-chiffre="mois"]', (x) => [x.getAttribute('data-n'), x.textContent.replace(/\s+/g, ' ').trim()]);
     dit(mois[0] === 'pas-su' && /—/.test(mois[1]) && !/0,00/.test(mois[1]), `S3 ${nom} : aucun versement lu ⇒ « — » et la raison, jamais « 0,00 € »`, JSON.stringify(mois));
     if (vp.width < 600) {
-      const ronds = await pg.$$eval('button', (l) => l.filter((x) => { const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
+      const ronds = await pg.$$eval('button', (l) => l.filter((x) => { if (x.closest('[data-robot-ligne]')) return false; const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
       // (10 déc. soir, train) + le rond « grille » (le Menu) que la coque pose sur chaque onglet de la barre (décision de Julien du 10 déc.).
       const grille = !!(await pg.$('[data-v4-grille-menu]'));
       dit(ronds >= 1 && ronds <= 3 && grille, `S4 ${nom} : trois ronds au plus dans la tête (« + », « ⋯ » et la grille du Menu)`, ronds + ' grille:' + grille);
@@ -277,6 +282,9 @@ async function parcours(b, vp, sombre, nom) {
     await capt(pg, nom + '-accueil');
   });
   await essaie(nom + ' V', async () => {
+    await partie(pg, 'ventes');
+    const rt = !!(await pg.$('[data-ebe-accueil-retour]')) && !(await pg.$('[data-ebe-tuiles]'));
+    dit(rt, `J7 ${nom} : une partie ouverte seule, « ‹ eBay » pour revenir (pas l'accueil répété au-dessus)`, rt);
     await attendre(pg, '[data-ebe-ventes-etats]');
     const n = await pg.$$eval('[data-ebe-ventes-etat]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-ventes-etat'), x.getAttribute('data-n')])));
     dit(n.encours === '1' && n.terminees === '2' && n.annulees === '1' && n.retours === '1', `V2 ${nom} : En cours 1 · Terminées 2 · Annulées 1 · Retours et litiges 1`, JSON.stringify(n));
@@ -318,6 +326,7 @@ async function parcours(b, vp, sombre, nom) {
     await pg.click('[data-ebe-annonces-choix="enligne"]');
   });
   await essaie(nom + ' O', async () => {
+    await accueil(pg);
     await pg.click('[data-ebt-chiffre="echanges"]'); await attendre(pg, '[data-ebe-partie="echanges"]');
     await attendre(pg, '[data-ebay-offre-reperes]');
     const r = await pg.$$eval('[data-ebay-offre-reperes]', (l) => l.map((x) => [x.getAttribute('data-ebay-offre-reperes'), x.getAttribute('data-mini'), x.getAttribute('data-achat'), x.textContent.trim()]));
@@ -343,6 +352,7 @@ async function parcours(b, vp, sombre, nom) {
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
   });
   await essaie(nom + ' A', async () => {
+    await accueil(pg);
     await pg.click('[data-ebt-chiffre="mois"]'); await attendre(pg, '[data-ebe-partie="chiffres"]');
     await attendre(pg, '[data-ebc-bloc="mois-v4"][data-etat="lu"]');
     const c = await pg.evaluate(() => {
@@ -387,6 +397,7 @@ async function pireCas(b, vp, sombre, nom) {
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' P', async () => {
     await aller(pg, 'tab=ebay');
+    await partie(pg, 'ventes');
     await attendre(pg, '[data-ebe-ventes-etat="encours"]:not([data-n="0"])');
     const n = await pg.$eval('[data-ebe-ventes-etat="encours"]', (x) => x.getAttribute('data-n'));
     const lignes = await pg.$$eval('[data-ebe-ventes-liste] [data-ebay-vente]', (l) => l.map((x) => Math.round(x.getBoundingClientRect().height)));
@@ -432,6 +443,7 @@ async function moisPlein(b, vp, sombre, nom) {
     await aller(pg, 'tab=ebay');
     await attendre(pg, '[data-ebe-tuiles]');
     await capt(pg, nom + '-plein-accueil');
+    await partie(pg, 'ventes');
     await attendre(pg, '[data-ebe-ventes-etats]');
     await pg.click('[data-ebe-ventes-etat="terminees"]'); await attendre(pg, '[data-ebe-ventes-etats="terminees"]');
     const nT = await pg.$eval('[data-ebe-ventes-etat="terminees"]', (x) => x.getAttribute('data-n'));

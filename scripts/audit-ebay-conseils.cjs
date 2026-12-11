@@ -21,7 +21,9 @@ const MUTATIONS = {
   'pas-su-publie': ["if (v === undefined || v === null) return v;", "if (v === undefined || v === null) return { at: maintenant, conseils: [] };"],
   'requis': ["ecrans: Object.freeze(ecrans), requis: false,", "ecrans: Object.freeze(ecrans),"],
   // (11 déc. soir) une seule voie : l'espace eBay voit SES conseils par la ligne du moteur ; jamais sur un autre écran.
-  'ecran-ebay': ["source = SOURCE_EBAY, ecrans = [ECRAN_EBAY]) =>", "source = SOURCE_EBAY, ecrans = []) =>"],
+  'ecran-ebay': ["source = SOURCE_EBAY, ecrans = [ECRAN_EBAY], poids = 0) =>", "source = SOURCE_EBAY, ecrans = [], poids = 0) =>"],
+  // (11 déc. nuit) une vente à envoyer passe avant des offres plus nombreuses (le moteur départage sinon par le nombre).
+  'poids': ["regle('offres', 'presse', SOURCE_EBAY, [ECRAN_EBAY], 1)", "regle('offres', 'presse', SOURCE_EBAY, [ECRAN_EBAY], 0)"],
   'porte-manquante': ["autorisation: 'compte', politiques: 'compte',", "politiques: 'compte',"],
   'source-compte': ["regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, [])", "regle('autorisation', 'presse')"],
   'compte-sur-espace': ["regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, [])", "regle('autorisation', 'presse', SOURCE_EBAY_COMPTE)"],
@@ -81,6 +83,9 @@ async function juger(mut) {
   const tousR = G.concat(R.map((r) => ({ site: 'ebay', ...r })));
   const rp = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: pub } }, T0), regles: tousR, ecran: 'ebay', maintenant: T0 + 60000 });
   dit(rp.etat === 'conseils' && rp.liste.length === 2 && rp.liste.every((c) => c.site === 'ebay') && rp.pasSu.length === 0 && rp.enCours.length === 0, 'espace eBay : la ligne du moteur dit SES conseils eBay, et seulement eux', JSON.stringify(rp.liste.map((c) => c.id)));
+  const pub12 = M.aPublier({ ...dP, aExpedier: 1, tableau: { ...dP.tableau, offres: { n: 2 } } }, T0);
+  const r12 = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: pub12 } }, T0), regles: tousR, ecran: 'ebay', maintenant: T0 + 60000 });
+  dit(r12.liste.map((c) => c.id).join() === 'ebay-envoyer,ebay-offres', 'espace eBay : 1 vente à envoyer passe AVANT 2 offres (poids, pas le nombre)', JSON.stringify(r12.liste.map((c) => c.id)));
   const rven = Mo.conseiller({ donnees: M.donneesEbay({ chiffres: { [M.SOURCE_EBAY]: pub } }, T0), regles: tousR, ecran: 'ventes', maintenant: T0 + 60000 });
   dit(!rven.liste.some((c) => c.site === 'ebay'), 'Ventes : aucun conseil eBay (sa ligne reste la sienne)');
   // L'autorisation : publiée par « eBay relié » sous SA source ; son geste touche une porte de l'espace.
