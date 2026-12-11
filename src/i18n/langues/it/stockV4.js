@@ -27,5 +27,7 @@ export default {
   "v4st.desc.etagere": "{r} ripiani · {n} caselle",
   "v4st.chercher": "N. o modello",
   "v4st.rien": "Nessun risultato",
-  "v4st.ranger": "Sistema"
+  "v4st.ranger": "Sistema",
+  "v4st.resultat": "{n} risultato",
+  "v4st.resultats": "{n} risultati"
 };
