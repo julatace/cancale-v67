@@ -22,6 +22,8 @@ export default {
   "uxr.nouveau.titre": "New",
   "uxr.nouveau.plusTard": "Later",
   "uxr.nouveau.voirTout": "See all",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "New",
   "uxr.bd.titre": "Get started",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "Hide « Get started »",
