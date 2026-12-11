@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Track the parcel",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Sales",
+  "vn.perime": "Sales not re-read since {date}",
+  "vn.perime.n": "Sales of {n} accounts not re-read since {date}",
+  "vn.perime.titre": "Your sales are not up to date",
+  "vn.perime.pourquoi": "Open your sales on Vinted with the extension on: VRM re-reads them and this line goes away.",
   "vn.detail": "Sale",
   "vn.numAttente": "No. pending",
   "vn.b.depose": "Dropped off",

@@ -26,7 +26,6 @@
   }
   /* Posé sur le BLEU (la tête, la barre d'Achats, les liens sous le titre) et la nuit : l'inverse — filet blanc, liseré d'encre. */
   :root[data-theme="dark"] :focus-visible,
-  .vrm-app-header .vrm-header-actions :focus-visible,
   button.vrm-seg-btn[data-achats-onglet]:focus-visible,
   [data-compta-pas-calcule] .vrm-b:focus-visible {
     outline-color: #FFFFFF !important; box-shadow: 0 0 0 5px #1C1C20 !important;
@@ -56,7 +55,6 @@
     color: var(--sv-clair-2, #F3F4F6) !important;
   }
   .vrm-main [data-ann-resume] b { color: var(--sv-clair, #FFFFFF) !important; }
-  .vrm-achats-sources .vrm-ms-calcul > summary { color: var(--sv-clair-lien, #FFFFFF) !important; text-decoration: underline; text-underline-offset: 3px; }
 
   /* ── 3. NUIT : « Relier un achat » (2,57:1) ─────────────────────────────────
      La pastille claire du jour (blanc à 55 %) restait la nuit, sous un texte clair. */
@@ -72,7 +70,6 @@
   }
   /* Le choix du site (Vinted, Leboncoin, Vestiaire en logo : 22–28 px de large) et les ronds de l'en-tête (38 px). */
   .vrm-sel-sites > button { min-width: 44px !important; }
-  .vrm-app-header .vrm-header-actions :is(button.vrm-hbtn, button.vrm-cn-cloche) { min-width: 44px !important; min-height: 44px !important; }
 }
 
 /* ── 5. LE LIEN D'ÉVITEMENT (2.4.1) : caché hors du clavier, une touche d'encre quand il a le focus. */

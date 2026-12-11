@@ -17,7 +17,6 @@
 .vrm-day-layout .vrm-day-card, .vrm-day-layout .vrm-day-week, .vrm-day-layout .vrm-day-money { border-radius: 20px !important; }
 
 /* Boutons : une seule forme, plus ronde, qui répond au doigt. */
-.vrm-button { border-radius: 12px; letter-spacing: -.015em; font-weight: 600; }
 .vrm-main button { -webkit-tap-highlight-color: transparent; }
 .vrm-main button:not(:disabled):active { transform: scale(.97); }
 .vrm-main button { transition: transform .12s cubic-bezier(.23,1,.32,1), background-color .14s ease, box-shadow .14s ease; }
@@ -48,8 +47,6 @@
    par ligne. Elle a sa propre ligne, sur toute la largeur. */
 @media (max-width: 767px) {
   .vrm-day-money [data-vendu-manque] { grid-column: 1 / -1; grid-row: 3; }
-  .vrm-day-money[data-vrm-d84] .vrm-day-meta { grid-row: 4; }
-  .vrm-day-money[data-vrm-d84] .vrm-day-recu { grid-row: 5; grid-column: 1 / -1; max-width: none; border-left: 0 !important; padding: 10px 0 0 !important; border-top: 1px solid var(--vrm-line) !important; flex-direction: row; justify-content: space-between; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -88,13 +85,6 @@
   .vrm-widgets:not([data-edition]) .vrm-widget:hover > .vrm-widget-in > :is(.vrm-day-card, .vrm-day-week, .vrm-day-money) {
     transform: translateY(-3px); box-shadow: 0 2px 6px rgba(0,0,0,.06), 0 18px 40px rgba(0,0,0,.11) !important;
   }
-  .vrm-button { position: relative; overflow: hidden; }
-  .vrm-button::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%);
-    transform: translateX(-120%);
-  }
-  .vrm-button:hover:not(:disabled)::after { transform: translateX(120%); transition: transform .6s cubic-bezier(.23,1,.32,1); }
 }
 
 /* 5. Le trait de l'écran actif du rail apparaît en glissant. */
@@ -102,7 +92,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vrm-day-layout .vrm-day-bar > button, .vrm-widgets .vrm-widget, .vrm-day-layout .vrm-day-bar-n { animation: none !important; }
-  .vrm-button::after { display: none; }
   .vrm-widgets .vrm-widget:hover > .vrm-widget-in > * { transform: none !important; }
 }
 
@@ -116,4 +105,3 @@
 
 /* (28 oct.) Stock « Mes meubles », vue de loin : la case est trop petite pour
    « pas de photo » — le N° suffit. */
-[data-meuble-grille][data-zoom="loin"] .vrm-sans-photo { font-size: 0 !important; }

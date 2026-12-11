@@ -29,15 +29,11 @@
 .vrm-aso-ligne + .vrm-aso-ligne { border-top: 1px solid var(--fu-filet, rgba(0,0,0,.06)); }
 .vrm-aso-ligne.is-achat { grid-template-columns: 48px minmax(0, 1fr) auto; }
 .vrm-aso-ligne.is-choix { display: block; padding: 0; }
-.vrm-aso-rang { font-size: 13px; font-weight: 600; color: var(--fu-gris3, #aeaeb2); text-align: center; font-variant-numeric: tabular-nums; }
 .vrm-aso-centre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vrm-aso-nom { font-size: 15px; font-weight: 700; color: var(--fu-encre, #1d1d1f); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.01em; }
 .vrm-aso-nom.is-gris { color: var(--fu-gris, #6e6e73); }
 .vrm-aso-sous { font-size: 13px; color: var(--fu-gris, #6e6e73); font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
-.vrm-aso-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .vrm-aso-montant { font-size: 17px; font-weight: 700; letter-spacing: -.02em; color: var(--fu-encre, #1d1d1f); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vrm-aso-benef { font-size: 13px; font-weight: 600; color: var(--fu-encre, #1d1d1f); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vrm-aso-benef[data-vide] { color: var(--fu-gris3, #aeaeb2); }
 .vrm-aso-photo { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: var(--fu-case, #f2f2f7); display: block; flex: none; }
 .vrm-aso-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vrm-aso-btn { border: 0; cursor: pointer; font-family: inherit; }

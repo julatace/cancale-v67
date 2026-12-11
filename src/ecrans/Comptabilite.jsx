@@ -666,12 +666,20 @@ const aDesRetraits = () => {
   const l = load(RETIRER_CLE, null);
   return !!(l && ((Array.isArray(l.items) && l.items.length) || (Array.isArray(l.pasSurs) && l.pasSurs.length)));
 };
+// (10 déc., chargement-rapide — vidéo de Julien, 15:28 : deux cartes « Retirée partout » arrivaient EN TÊTE après l'écran, tout
+// descendait de ~147 px) LA PLACE EST DÉCIDÉE À LA 1RE IMAGE : une liste rangée sur l'appareil ⇒ une rangée de 72 px réservée
+// tout de suite (le morceau, puis les lectures du registre la remplissent en place ; plus rien à faire ⇒ « Retraits à jour » à la
+// même place). Une liste qui arrive APRÈS l'image (vente prouvée pendant la visite) ne s'insère pas au-dessus de l'écran montré :
+// la rangée flotte au-dessus de la barre d'onglets (`data-rpg-place="flottante"`) jusqu'à la prochaine ouverture.
+const H_RETRAITS = 72;
 function CarteRetraits(props) {
-  if (!aDesRetraits()) return null;
-  return <Suspense fallback={null}><CarteRetraitsParesseuse {...props}/></Suspense>;
+  const [reservee] = React.useState(aDesRetraits);
+  if (!reservee && !aDesRetraits()) return null;
+  const attente = <section className="rpg-carte rpg-carte-rangee" aria-hidden="true" data-rpg-carte=""><div className="rpg-carte-l rpg-carte-attente" style={{ height: H_RETRAITS, borderRadius: 22, background: 'var(--n-carte)', flex: '0 0 100%' }}/></section>;
+  return <div className="rpg-place" data-rpg-place={reservee ? 'reservee' : 'flottante'} style={reservee ? { height: H_RETRAITS, marginBottom: 12, overflow: 'hidden' } : undefined}>
+    <Suspense fallback={attente}><CarteRetraitsParesseuse {...props} rangee/></Suspense>
+  </div>;
 }
-// Le nombre de cartes : le vrai compte dès que le morceau est là ; avant, « il y en a peut-être » s'il y a une liste.
-const nCarteRetraits = () => (!aDesRetraits() ? 0 : _modRetrait ? _modRetrait.nCarteRetraits() : 1);
 // Vente annulée ⇒ l'annonce eBay mise en pause par VRM revient. Le journal eBay est lu ICI (la même lecture qu'avant) ; le
 // morceau ne part que si une annonce eBay est en pause par VRM (rien en pause ⇒ rien à remettre).
 async function remettreEbayAnnulees(data, liste) {
@@ -25595,7 +25603,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (15 nov., retrait-ailleurs) « À retirer ailleurs » EN TÊTE, au-dessus des autres alertes d'argent.
               const raTete = articlesTeteRA().length > 0;
               // (9 déc.) « Retirée partout » : une carte par vente prouvée encore en ligne ailleurs, en tout premier (src/retrait/).
-              const rpTete = nCarteRetraits() > 0 || !!NUM_RETRAIT_LIEN;
+              // (10 déc.) La place ne dépend que de la liste rangée (synchrone) : un compte qui tombe à 0 ne la retire plus.
+              const rpTete = aDesRetraits();
               const alertesHaut = alertesAF.length || raTete || rpTete ? (
                 <section className="sj-alertes" ref={retenirAlertesHaut} aria-label={tr('sj.alertes')} data-sj-alertes={alertesAF.length}>
                   {rpTete ? <CarteRetraits/> : null}

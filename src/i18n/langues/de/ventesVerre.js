@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Paket verfolgen",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Verkäufe",
+  "vn.perime": "Verkäufe seit {date} nicht neu gelesen",
+  "vn.perime.n": "Verkäufe von {n} Konten seit {date} nicht neu gelesen",
+  "vn.perime.titre": "Deine Verkäufe sind nicht aktuell",
+  "vn.perime.pourquoi": "Öffne deine Verkäufe auf Vinted mit aktiver Erweiterung: VRM liest sie neu und diese Zeile verschwindet.",
   "vn.detail": "Verkauf",
   "vn.numAttente": "Nr. ausstehend",
   "vn.b.depose": "Abgegeben",

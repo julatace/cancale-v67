@@ -249,6 +249,3 @@
 :root[data-theme="dark"] .vrm-app-shell .vrm-day-task .vrm-day-task-action { background: transparent !important; color: var(--vrm-muted, #AEAEB2) !important; }
 /* (30 oct.) La recherche de Réglages : même dessin que celle des achats — le champ vit
    DANS sa pastille, plus de second cadre gris à l'intérieur. */
-:root body .vrm-app-shell .vrm-main .vrm-settings-search input[type=search]:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]) {
-  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-width: 0; flex: 1 1 auto;
-}

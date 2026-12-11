@@ -500,6 +500,7 @@ import { poseEgale } from "./poseEgale.js";
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
 import { lazySur } from "./chargementSur.js";
+import { apresEcran, noterEcran, installerPorteEcran } from "./lecturesEcran.js";   // (10 déc., chargement-rapide) les lectures de l'écran montré d'abord
 import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.js";   // (4 déc., chantier A2) la vitrine d'Achats
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
@@ -598,7 +599,7 @@ function aLaDemande(charger, feuille = false) {
   const MorceauALaDemande = function MorceauALaDemande(props) {
     return <Suspense fallback={<MorceauAttente feuille={feuille}/>}><Paresseux {...props}/></Suspense>;
   };
-  MorceauALaDemande.precharger = Paresseux.precharger;
+  MorceauALaDemande.precharger = Paresseux.precharger; MorceauALaDemande.prechargerSansStyle = Paresseux.prechargerSansStyle;
   return MorceauALaDemande;
 }
 // (17 nov., fiabilité-vitesse) Une feuille (pastille « Ouverture… ») ; un petit bloc posé DANS un écran
@@ -610,7 +611,7 @@ function aLaDemandeDiscret(charger) {
   const BlocALaDemande = function BlocALaDemande(props) {
     return <Suspense fallback={null}><Paresseux {...props}/></Suspense>;
   };
-  BlocALaDemande.precharger = Paresseux.precharger;
+  BlocALaDemande.precharger = Paresseux.precharger; BlocALaDemande.prechargerSansStyle = Paresseux.prechargerSansStyle;
   return BlocALaDemande;
 }
 // (9 déc., fluide) Tirer vers le bas pour actualiser (lectures existantes seulement) : chargé à part, au doigt seulement (hors du
@@ -907,7 +908,7 @@ function prechargerOnglets(apresGeste) {
     const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); repos(() => { try { VentesTableau.precharger && VentesTableau.precharger(); } catch (_) {} }); };
     for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
   }
-  const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.precharger ? c.precharger() : null; Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
+  const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.prechargerSansStyle ? c.prechargerSansStyle() : c && c.precharger ? c.precharger() : null;  /* (10 déc.) feuille téléchargée, appliquée au premier rendu (src/chargementSur.js) */ Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
   repos(() => suivant(0));
 }
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })));
@@ -2711,6 +2712,9 @@ installerGardeEcriture(SUPABASE_URL);
 // n'a pas refait la vérification, aucune requête vers la base ou nos routes ne
 // part et aucun message n'est envoyé à l'extension (lecture seule de l'appareil).
 installerGardeHorsLigne(SUPABASE_URL);
+// (10 déc., chargement-rapide) Les lignes qu'un SEUL écran montre attendent que l'écran ouvert soit montré (src/lecturesEcran.js,
+// `RETENUES`) : posée la dernière, au-dessus de tout, une lecture retenue ne touche ni le partage ni le magasin avant de partir.
+installerPorteEcran(SUPABASE_URL);
 // (21 nov., fluidité) Une lecture de la base qui ne répond jamais finit en « pas su » (src/lectureBornee.js) : posée plus
 // haut, SOUS le partage des lectures (22 nov.).
 // (8 nov.) Le lien de parrainage (`?parrain=CODE`) est gardé jusqu'à ce qu'un
@@ -4120,10 +4124,12 @@ const prechargerDemarrage = () => {
     // `creerMemoCourt`, `fetchMemo`), que l'écran et la cloche retrouvent. Seulement à une ouverture SUIVANTE sur cet
     // appareil (`memo` : les comptes liés connus, les commandes servies par la copie) — à la toute première, le débit va
     // d'abord aux commandes. Rien n'est posé ni décidé ici.
-    if (memo) {
+    // (10 déc., chargement-rapide) Seulement quand l'onglet ouvert les MONTRE (src/lecturesEcran.js, lot `tetesJournee`) ;
+    // ailleurs, après l'écran montré (ou à l'arrivée sur un écran qui les montre).
+    if (memo) apresEcran('tetesJournee').then(() => {
       try { fetchEmailTracking().catch(() => {}); fetchTranspLignes().catch(() => {}); fetchEmailBordereaux().catch(() => {}); } catch (_) {}
       import('./ecrans/Comptabilite.jsx').then((m) => { if (m && typeof m.prechargerTetes === 'function') m.prechargerTetes(memo); }).catch(() => {});
-    }
+    });
     // Les comptes que la lecture commune couvre. ⚠️ §4.1 : une liste VIDE n'est
     // pas une réponse — aucune ligne pour les comptes retenus ⇒ chacun est relu à part.
     const couvre = (rows, uid) => Array.isArray(rows) && (!memo || (rows.length > 0 && memo.includes(String(uid))));
@@ -24018,10 +24024,12 @@ const compressImage = (file, maxDim = 1400, quality = 0.6) => new Promise((resol
 // boîtes, penderie), déplace-les, puis ouvre chaque meuble EN VUE DE FACE pour
 // ranger tes N° dans ses tiroirs/rayons (empilables). La recherche te montre le
 // meuble + la case. Rangé dans une ligne Supabase dédiée (vrm_room).
-const loadRoomPlan = async () => {
+// (10 déc., chargement-rapide) `fond` : un passage de fond (les chiffres publiés) accepte la réponse de l'écran Stock lue il y a
+// moins de 15 s (`vrmFond`, src/lecturesPartagees.js) — jamais d'avant une écriture de la ligne. Le reste lit comme avant.
+const loadRoomPlan = async (opts = {}) => {
   // Trois états : l'objet lu · null (aucune ligne) · undefined (la base n'a
   // pas répondu — « pas su », l'assistant de rangement ne propose rien).
-  try { const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_room&select=data`, { headers: sbAuth() }); if (!res.ok) return undefined; const rows = await res.json(); if (!Array.isArray(rows)) return undefined; return rows[0]?.data || null; } catch (_) { return undefined; }
+  try { const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_room&select=data`, opts && opts.fond ? { headers: sbAuth(), vrmFond: true } : { headers: sbAuth() }); if (!res.ok) return undefined; const rows = await res.json(); if (!Array.isArray(rows)) return undefined; return rows[0]?.data || null; } catch (_) { return undefined; }
 };
 // ⚠️ Le garage porte la VERSION de la numérotation (migration 013) : la base
 //    refuse un garage qui ne la porte pas (un écran d'avant la remise à zéro
@@ -31873,6 +31881,7 @@ function AppCoeur() {
   const v2Ann = designV2App && !ordi && (tab === 'annonces' || tab === 'messages' || tab === 'emails' || tab === 'compta' || tab === 'dashboard' || tab === 'settings' || tab === 'garage');
   // (6 nov.) L'écran ouvert et celui d'avant, pour « Signaler un problème ».
   noterEcranVu(tab);
+  noterEcran(tab);   // (10 déc., chargement-rapide) les lectures des autres écrans attendent celui-ci (src/lecturesEcran.js)
   // (6 nov., v36) Et pour les temps réels : une visite d'écran par onglet ouvert.
   mesuresEcran(tab);
   useEffect(() => { if (!exempleActif()) demarrerMesures({ jeton: () => (exempleActif() ? '' : String((readSession() || {}).access_token || '')), ouverture: SESSION_AU_CHARGEMENT }); }, []);
@@ -34059,7 +34068,7 @@ function AppCoeur() {
       // (`vrm_room`, ~2 Ko, celui que montre l'écran Stock) d'abord, sinon la copie de l'appareil ;
       // rien de lu ou plan illisible ⇒ null (« — »), jamais 0 (mesuré : 0 publié pour 76 N° rangés).
       let pairesStock=null;
-      try{ const nuagePlan=await loadRoomPlan(); pairesStock=pairesAuGarage({ nuage:nuagePlan, local:load('vrm_room_plan',null), normaliser:normalizePlan }); }
+      try{ const nuagePlan=await loadRoomPlan({ fond:true }); pairesStock=pairesAuGarage({ nuage:nuagePlan, local:load('vrm_room_plan',null), normaliser:normalizePlan }); }
       catch(_){ pairesStock=null; }
       // (Ancien recalcul du CA du mois à partir des emails email_sale : SUPPRIMÉ.
       // Toutes les données viennent maintenant de la moisson Vinted/extension —
@@ -34531,6 +34540,14 @@ function AppCoeur() {
       // `isCloudReady()` regardé à la fin disait « prêt » sur des données lues
       // avant (revue du 6 octobre).
       const nuageAuDepart = isCloudReady();
+      // (10 déc., chargement-rapide) Ouvert ailleurs qu'Aujourd'hui, le passage attend que l'écran montré soit prêt puis
+      // un repos du navigateur (src/lecturesEcran.js, lot `cloche`) : ses ~40 lectures ne disputent plus le réseau ni le fil
+      // à celles de l'écran ouvert. Même passage, mêmes lectures, mêmes règles — plus tard.
+      // ⚠️ Après `nuageAuDepart` (audit-ebay-retrait-auto) : l'état du nuage est noté AVANT l'attente — un nuage arrivé pendant
+      // elle ne compte pas pour ce passage (le retrait automatique d'eBay reste prudent ; le passage suivant le verra).
+      await apresEcran('cloche');
+      if(cancelled) return;
+      try{ performance.mark('vrm:cloche-passe'); }catch(_){}   // (10 déc.) daté pour le banc lectures-ouverture
       // Messages : on ne signale QUE le NOUVEAU depuis la dernière ouverture.
       // Une conversation non lue que Julien laisse traîner volontairement ne doit
       // plus re-sonner à chaque lancement. On mémorise, par conversation, le
