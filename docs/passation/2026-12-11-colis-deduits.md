@@ -81,7 +81,7 @@ COMPTAGES en lecture seule (aucun pseudo, aucun titre, aucun n° réel dans ce d
 - Audits voisins verts : identite, statuts, coherence, traduction, quoi-de-neuf, suivi-envoi, frise-source,
   colis-trois, colis-envoi, achat-attend-relais, retrait-preuves, retrait, colis-retrait, retraits-fiables,
   fonctions-api, colis-sortants, frise-transporteur, une-frise ; `npm run build`.
-- Banc `scripts/bancs/colis-deduits.cjs` (390 tactile et 1512, clair et sombre, données inventées) : 44 verts ; captures regardées. « Déposé » d’Ne vente sortie par « reçue » est coché SANS date (l’e-mail date la réception, pas le dépôt).
+- Banc `scripts/bancs/colis-deduits.cjs` (390 tactile et 1512, clair et sombre, données inventées) : 44 verts ; captures regardées. « Déposé » d’une vente sortie par « reçue » est coché SANS date (l’e-mail date la réception, pas le dépôt).
 
 ## 5. Pas vérifié
 
