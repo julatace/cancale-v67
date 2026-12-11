@@ -117,9 +117,11 @@ async function un(nav, { W, theme, pire }) {
     // « Toutes » : les 2 ventes captées/rangées (Vestiaire, Leboncoin) + les 2 SÛRES reçues par e-mail (Leboncoin, eBay) = 4 ;
     // les « à confirmer » / « en double ? » hors totaux. La vente Leboncoin capturée (à envoyer) n'est pas recomptée parmi les « autres ».
     const C = await pg.waitForFunction(() => { const v = window.__vrmVq; return v && v.toutes != null && v.coursMontre != null ? v : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+    // Le nombre ÉCRIT sur la case (pas seulement l'attribut) : attendu jusqu'à 10 s, comme l'écran le montre à Julien.
+    const tuileCours = await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="cours"]'); return x && /\d/.test(x.innerText) ? x.innerText.replace(/\s+/g, ' ') : null; }, null, { timeout: 10000 }).then((h) => h.jsonValue()).catch(() => '');
     const casesN = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].map((x) => [x.getAttribute('data-vq-case'), Number(x.getAttribute('data-colis-onglet-n'))])));
     const sommeC = ['cours', 'terminees', 'annulees', 'retours'].reduce((t, k) => t + (Number.isFinite(casesN[k]) ? casesN[k] : NaN), 0);
-    dit(!!C && C.toutes === 4 && casesN.cours === 4 && sommeC === C.toutes && C.autres === 0, `C ${T} · Toutes = 4 (2 rangées + 2 sûres par e-mail), En cours = 4, somme des cases = Toutes, aucune vente comptée deux fois`, JSON.stringify({ vq: C, cases: casesN }));
+    dit(!!C && C.toutes === 4 && casesN.cours === 4 && /\b4\b/.test(tuileCours) && sommeC === C.toutes && C.autres === 0, `C ${T} · Toutes = 4 (2 rangées + 2 sûres par e-mail), En cours = 4, somme des cases = Toutes, aucune vente comptée deux fois`, JSON.stringify({ vq: C, cases: casesN, tuile: tuileCours }));
     if (pire) dit(a.lignes.some((x) => /123\s?456/.test(x.texte)), `P ${T} · montant à 6 chiffres écrit entier`, JSON.stringify(a.lignes.map((x) => x.texte)));
     await capture(pg, nom('ventes'));
     if (W < 800) await capture(pg, nom('ventes-page'), true);
