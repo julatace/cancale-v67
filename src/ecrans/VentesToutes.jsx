@@ -474,11 +474,15 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   if (ordiT) {
     const depuisT = { tout: null, j7: 7, j30: 30 }[filtreT.periode];
     const lignesT = enCours && !lignes.length ? undefined : (visibles.some((e) => e[1] === 'pas-su') && !lignes.length ? null
-      : lignes.filter((l) => depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)));
+      : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute)));
+    // (11 déc., train #1869) Ma journée « N ventes à vérifier sur Vinted › » à l'ordinateur : le tableau aussi n'a que celles-là
+    // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
     // (5 déc.) Le site et le compte : la barre Plateformes · Comptes au-dessus du tableau (plus une entrée cachée du menu).
     const filtresT = [
       { cle: 'periode', libelle: tr('tableau.filtre.periode'), valeur: filtreT.periode, onChange: (v) => setFiltreT((f) => ({ ...f, periode: v })),
         options: [{ cle: 'tout', libelle: tr('tableau.filtre.toutePeriode') }, { cle: 'j7', libelle: tr('tableau.filtre.jours', { n: 7 }) }, { cle: 'j30', libelle: tr('tableau.filtre.jours', { n: 30 }) }] },
+      ...(vFiltre === 'averifier' ? [{ cle: 'averifier', libelle: tr('tableau.statut'), valeur: 'averifier', onChange: (v) => { if (v !== 'averifier') setVFiltre(FILTRE_VENTES_DEFAUT); },
+        options: [{ cle: 'averifier', libelle: tr('envoi.doute.label') }, { cle: 'tous', libelle: tr('tableau.tousStatuts') }] }] : []),
     ];
     const etatsT = visibles.length ? visibles.map(([, , txt]) => txt).join(' ') : '';
     return (
