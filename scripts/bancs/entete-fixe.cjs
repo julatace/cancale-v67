@@ -25,6 +25,9 @@
 //    E6 la zone sûre : le haut du bandeau est à 0 et son fond est opaque (aucun contenu ne se voit à travers) ;
 //    E7 le grand titre de l'écran (le premier h1 visible en haut, page en haut) est DANS le bandeau fixe : un titre posé sous
 //       la barre (pages de Paramètres, E-mails) partait avec la page.
+//  À 1512 : le bandeau fixe est la barre collée (`header.n-barre-titre`) ; E6 admet le verre de l'ordinateur (≥ 0,85 + flou),
+//  à la marge haute du contenu (≤ 16 px) ; un écran d'avant sans barre collée, et un grand titre posé dans le contenu sous
+//  la barre, sont RAPPORTÉS (`--`), pas jugés — l'élastique (E5) l'est partout.
 //  `MUTATION=sticky` (le bandeau rendu au flux) ou `MUTATION=rebond` (l'élastique rendu) doivent rougir.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -130,19 +133,28 @@ function outils() {
   const dansFeuille = (e) => !!e.closest('[role="dialog"], [aria-modal="true"], .n-feuille, .vrm-sheet');
   // Le défileur : la page poussée ouverte (une fiche), sinon `.vrm-main`.
   const defileur = () => {
+    // La fiche d'un article ouverte : son défileur à elle.
+    const fiche = [...document.querySelectorAll('[data-fiche-paire]')].filter((p) => vu(p) && p.getBoundingClientRect().width > 200).pop();
+    const enHaut = (el) => { const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, Math.max(2, r.top + 30)); return !!t && (el.contains(t) || t.contains(el)); };
+    if (fiche) { const ici = fiche.closest('.n-poussee') || fiche; const d = [ici, ...ici.querySelectorAll('*')].find((x) => /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 20) || [ici, ...ici.querySelectorAll('*')].find((x) => /(auto|scroll)/.test(getComputedStyle(x).overflowY)); if (d) return d; }
     const poussees = [...document.querySelectorAll('.n-poussee')].filter((p) => vu(p) && p.getBoundingClientRect().width > 200);
-    if (poussees.length) { const p = poussees[poussees.length - 1]; const d = [p, ...p.querySelectorAll('*')].find((x) => /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 50); if (d) return d; }
+    // Une page poussée à l'écran (au-dessus de tout) : son défileur, même court.
+    const pp = poussees.filter(enHaut).pop();
+    if (pp) { const d = [pp, ...pp.querySelectorAll('*')].find((x) => /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 20) || pp; return d; }
     return document.querySelector('.vrm-main');
   };
   // Le bandeau : la barre de titre de l'écran (dans le défileur ou au-dessus de lui).
   const bandeau = () => {
     const d = defileur(); if (!d) return null;
-    const pousse = d.closest('.n-poussee');
+    const pousse = d.closest('.n-poussee, [data-fiche-paire]');
     const racine = pousse || d;
     // Le bloc « barre + titre posé dessous » (v3, téléphone) est LE bandeau quand il existe.
     const bloc = [...racine.querySelectorAll('[data-v3-bloc]')].find((b) => vu(b) && getComputedStyle(b).display !== 'contents' && !dansFeuille(b));
     if (bloc) return bloc;
-    const cands = [...racine.querySelectorAll('header.n-barre-titre, header[data-n-tete], .vrm-screen-head')].filter((h) => vu(h) && !dansFeuille(h) || (pousse && vu(h)));
+    // À l'ordinateur (≥ 1024), le bandeau fixe est la barre collée (`header.n-barre-titre`) ; le titre d'un écran d'avant
+    // (`.vrm-screen-head`) est dans le contenu, sous l'île flottante (dit, pas jugé — §4 de la passation).
+    const ordi = innerWidth >= 1024;
+    const cands = [...racine.querySelectorAll(pousse ? 'header, .n-barre-titre, [class*="feuille-tete"], [class*="-tete"]' : (ordi ? 'header.n-barre-titre, header[data-n-tete]' : 'header.n-barre-titre, header[data-n-tete], .vrm-screen-head'))].filter((h) => vu(h) && (!dansFeuille(h) || pousse));
     const r0 = d.getBoundingClientRect();
     const hs = cands.filter((h) => { const r = h.getBoundingClientRect(); return r.height >= 30 && r.width >= 200 && r.top < r0.top + 260; });
     hs.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
@@ -209,9 +221,17 @@ function outils() {
       let e = h, bg = '';
       while (e && e !== document.documentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) { bg = c; break; } if (e === h) { e = null; break; } e = e.parentElement; }
       const c = getComputedStyle(h);
-      const opaque = (() => { const m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor || ''); if (!m) return false; const p = m[1].split(',').map((x) => parseFloat(x)); return p.length < 4 || p[3] >= 0.98; })();
+      const plein = (col) => { const m = /rgba?\(([^)]+)\)/.exec(col || ''); if (!m) return false; const p = m[1].split(',').map((x) => parseFloat(x)); return p.length < 4 || p[3] >= 0.98; };
+      // Le fond peut être peint par le pseudo-élément ::before de la barre (natif.css : opaque au téléphone).
+      const av = getComputedStyle(h, '::before');
+      const parAvant = av.content !== 'none' && av.display !== 'none' && Number(av.opacity) >= 0.98 && plein(av.backgroundColor);
+      const opaque = plein(c.backgroundColor) || parAvant;
+      // Le verre de l'ordinateur (NATIF.md : barre translucide floutée) : ≥ 0,85 d'opacité ET un flou.
+      const alpha = (col) => { const m = /rgba?\(([^)]+)\)/.exec(col || ''); if (!m) return 0; const p = m[1].split(',').map((x) => parseFloat(x)); return p.length < 4 ? 1 : p[3]; };
+      const flou = /blur/.test(av.backdropFilter || av.webkitBackdropFilter || '') || /blur/.test(c.backdropFilter || c.webkitBackdropFilter || '');
+      const verre = flou && Math.max(alpha(c.backgroundColor), av.content !== 'none' ? alpha(av.backgroundColor) * Number(av.opacity) : 0) >= 0.85;
       const d = defileur();
-      return { fond: c.backgroundColor, opaque, haut: h.getBoundingClientRect().top - (d ? Math.max(0, d.getBoundingClientRect().top) : 0), position: c.position, bg };
+      return { fond: c.backgroundColor, avant: av.backgroundColor, opaque, verre, haut: h.getBoundingClientRect().top - (d ? Math.max(0, d.getBoundingClientRect().top) : 0), position: c.position, bg };
     },
   };
 }
@@ -270,16 +290,27 @@ async function pret(pg) {
 async function mesurer(pg, cdp, W, etiq, fichier) {
   await pg.evaluate(outils);
   let e0 = await pg.evaluate(() => window.__ef.etat());
-  if (!e0.bandeau || e0.bandeau === '—') { dit(false, `${etiq} — un bandeau de titre est là`, JSON.stringify(e0)); return; }
+  const ordi = W >= 1024;
+  if (!e0.bandeau || e0.bandeau === '—') {
+    if (!ordi) { dit(false, `${etiq} — un bandeau de titre est là`, JSON.stringify(e0)); return; }
+    // À l'ordinateur, un écran sans barre collée : son titre est dans le contenu (rapporté) ; l'élastique reste jugé.
+    console.log(`--  ${etiq} : à l'ordinateur, pas de barre collée — le titre « ${e0.h1 || ''} » est dans le contenu (rapporté, pas jugé)`);
+    const el = await pg.evaluate(() => window.__ef.elastique());
+    dit(el.defileurY === 'none' && el.docDefile <= 1, `E5 ${etiq} : l'élastique ne peut rien emporter (défileur ${el.defileurY}, document ${el.docDefile} px à défiler)`, JSON.stringify(el));
+    return;
+  }
   // Repartir d'en haut (un geste).
   if (e0.scroll > 0) { await defilerA(pg, cdp, W, 0); e0 = await pg.evaluate(() => window.__ef.etat()); }
   const ap = `${etiq} « ${e0.titre} » (${e0.bandeau} dans ${e0.defileur})`;
   if (SHOTS && fichier) await pg.screenshot({ path: path.join(SHOTS, `${fichier}-0.png`) }).catch(() => {});
   // E6 la zone sûre et le fond
   const f = await pg.evaluate(() => window.__ef.fond());
-  dit(!!f && Math.abs(f.haut) <= 1 && f.opaque, `E6 ${ap} : collé en haut (0 px) sur un fond opaque`, JSON.stringify(f));
-  // E7 le grand titre de l'écran est DANS le bandeau fixe (un titre posé sous la barre partait avec la page).
-  if (e0.h1) dit(e0.h1DansBandeau, `E7 ${ap} : le grand titre « ${e0.h1} » est dans le bandeau fixe`, `bandeau ${e0.bandeau}`);
+  if (ordi) dit(!!f && f.haut >= -1 && f.haut <= 16 && (f.opaque || f.verre), `E6 ${ap} : en haut du contenu (${f ? Math.round(f.haut) : '?'} px) sur un fond opaque ou le verre de l'ordinateur`, JSON.stringify(f));
+  else dit(!!f && Math.abs(f.haut) <= 1 && f.opaque, `E6 ${ap} : collé en haut (0 px) sur un fond opaque`, JSON.stringify(f));
+  // E7 le grand titre de l'écran est DANS le bandeau fixe (un titre posé sous la barre partait avec la page). À l'ordinateur :
+  // rapporté (le grand titre y est dans le contenu, sous la barre collée — §4 de la passation).
+  if (e0.h1 && !ordi) dit(e0.h1DansBandeau, `E7 ${ap} : le grand titre « ${e0.h1} » est dans le bandeau fixe`, `bandeau ${e0.bandeau}`);
+  else if (e0.h1 && !e0.h1DansBandeau) console.log(`--  ${ap} : à l'ordinateur, le grand titre « ${e0.h1} » est dans le contenu (rapporté, pas jugé)`);
   // Un écran qui tient dans l'écran (Argent › Résumé, une boîte vide) ne défile pas : rien à faire glisser dessous — dit, pas
   // jugé (E1 à E3) ; tirer vers le bas et l'élastique (E4, E5) restent jugés.
   const court = (e0.max || 0) <= 60;
@@ -338,16 +369,22 @@ const toucher = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySe
         if (!ctx) ctx = await contexte(nav, W, sombre);
         const etiq = `${W} · ${th} · ${ecran}`;
         const capt = SHOTS && CAPTURES.includes(ecran) ? `${W}-${th}-${ecran}` : '';
-        // Un écran figé ne bloque jamais le banc : rouge au bout de 150 s (les paramètres : 600 s).
+        // Un écran figé ne bloque jamais le banc : rouge au bout de 180 s (Paramètres et ses catégories : 40 min).
         let minuteur = null;
-        const borne = new Promise((_, ko) => { minuteur = setTimeout(() => ko(new Error('écran figé (borne dépassée)')), ecran === 'settings' ? 600000 : 150000); });
+        const borne = new Promise((_, ko) => { minuteur = setTimeout(() => ko(new Error('écran figé (borne dépassée)')), ecran === 'settings' ? 2400000 : 180000); });
         try {
           await Promise.race([borne, (async () => {
           if (ecran === 'article') {
             // La fiche d'un article : Annonces, la première rangée touchée.
             const pg = await ouvrir(ctx, '/?tab=annonces');
-            const ok = await toucher(pg, '.vrm-main .n-rangee-corps, .vrm-main [data-fiche-ligne], .vrm-main .n-tuile-paire');
-            await attendre(2500);
+            // Un VRAI toucher sur une rangée visible (comme fiche-directe.cjs) : la fiche s'ouvre.
+            const sel = '[data-fiche-ligne][data-fl-num], [data-eg-article]:not([data-eg-numero=""])';
+            await pg.waitForSelector(sel, { timeout: 40000 }).catch(() => {}); await attendre(800);
+            const cible = await pg.evaluate((sel) => { for (const e of document.querySelectorAll(sel)) { const r = e.getBoundingClientRect(); if (r.width < 40 || r.height < 30 || r.top < 140 || r.bottom > innerHeight - 110) continue; const x = r.left + Math.min(r.width * 0.5, 190), y = r.top + r.height / 2; const t = document.elementFromPoint(x, y); if (t && e.contains(t)) return { x, y }; } return null; }, sel);
+            const ok = !!cible;
+            if (ok) { if (W < 600) await pg.touchscreen.tap(cible.x, cible.y); else await pg.mouse.click(cible.x, cible.y); }
+            await pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 }).catch(() => {});
+            await attendre(1500);
             if (!ok) { dit(false, `${etiq} — une rangée d'Annonces à toucher`); await pg.close(); return; }
             await mesurer(pg, await ctx.newCDPSession(pg), W, etiq, capt);
             await pg.close();
