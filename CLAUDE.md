@@ -436,6 +436,7 @@ déploient pas (`vercel.json`) ; ne jamais « promouvoir » une prévisualisatio
 - Une même phrase sur chaque ligne est UNE phrase (dans l'en-tête du groupe) ; le même
   nombre ne s'écrit jamais deux fois sur un écran ; pas de « n/d ».
 - Un nom d'icône absent de `ICON_PATHS` ne dessine rien sans erreur (`audit-icones`).
+- On dit « article », jamais « paire » dans un texte visible — décision du 11 déc. ; `audit-article-pas-paire`.
 - **Tout nouveau texte visible passe par `tr()`** (`src/i18n/`, clé d'abord dans `fr.js` puis en/es/it/de ; `audit-traduction`, méthode : `docs/passation/2026-11-11-traduction.md`).
 - « Quoi de neuf » : chaque lot visible ajoute sa ligne dans `src/nouveautes.js` (titre ≤ 8 mots, écran cible ; `audit-quoi-de-neuf`).
 - Sur ordinateur, les actions du haut sont une île flottante : tout ce qu'un écran pose

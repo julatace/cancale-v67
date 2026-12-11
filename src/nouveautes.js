@@ -34,6 +34,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vente-email-marque', date: '2026-12-11', titre: 'Vente par e-mail : le N° retrouvé', phrase: 'La photo marquée de l’e-mail relie la vente à son dossier.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
   { id: 'ebay-apres-vente', date: '2026-12-11', titre: 'eBay : retours et litiges dans Ce matin', phrase: 'La date lue chez eBay ; vendue ailleurs, retirée d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (11 déc., article-pas-paire — Julien : « Et dit article pas paires. ») un seul mot pour tout ce qu'il vend.
+  { id: 'article-pas-paire', date: '2026-12-11', titre: 'VRM dit « article » partout', phrase: 'Un même mot pour tout ce que tu vends, sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
@@ -1194,7 +1196,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'imprimer-compte-exact', date: '2026-11-17', titre: 'Imprimer compte ce qui est coché', phrase: 'Les retours cochés comptent ; les colis absents sont nommés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'ecrans-en-haut', date: '2026-11-17', titre: 'Chaque écran s’ouvre en haut', phrase: 'Après « J’ai déclaré » ou un segment d’Argent, plus au milieu.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (17 nov., lot stock-rangement) docs/passation/2026-11-17-stock-rangement.md — dans le nouveau design (essai)
-  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, une paire à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
+  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, un article à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
   // (17 nov., Julien : « que les personnes puissent se faire coucou […] sur Discord ») docs/passation/2026-11-17-groupes-coucou.md
   { id: 'groupes-coucou', date: '2026-11-17', titre: 'Groupes en trois étapes, et le coucou', phrase: 'Photo, QR code, Discord ; un coucou, puis on s’écrit sur Discord.', tab: 'communaute', pour: 'tous', mode: 'tous' },
   // (17 nov., lot design-v2 — Julien : « Le + dégueulasse ») plus de disque dans la barre ; ses gestes à leur place
@@ -1590,7 +1592,7 @@ export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) {
 // (26 nov., lot vocabulaire-article) Hors Sneakers, une nouveauté qui dit « paire » se montre dans sa
 // version « article » (`titreArt`, `phraseArt`, écrites en entier) ; Sneakers (ou pas su) : mot pour mot.
 export function pourSonMot(n, vend) {
-  if (!n || typeof vend !== 'string' || vend === 'sneakers' || (!n.titreArt && !n.phraseArt)) return n;
+  if (!n || (!n.titreArt && !n.phraseArt)) return n;   // (11 déc.) « article » pour tous, Sneakers compris
   return { ...n, titre: n.titreArt || n.titre, phrase: n.phraseArt || n.phrase };
 }
 

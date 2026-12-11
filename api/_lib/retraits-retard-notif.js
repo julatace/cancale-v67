@@ -51,8 +51,8 @@ export function retraitsEnRetard(items, maintenant = Date.now()) {
   return out.sort((a, b) => a.depuis - b.depuis);
 }
 // (26 nov., vocabulaire-article) `mots` : « paire » (Sneakers, le texte d'avant) ou « article » (`motsServeur`).
-export function texteRetraits(l, mots = motsArticle('sneakers')) {
-  const n = l.length, m = mots || motsArticle('sneakers');
+export function texteRetraits(l, mots = motsArticle('autre')) {
+  const n = l.length, m = mots || motsArticle('autre');
   const sites = [...new Set(l.map((x) => NOM[x.site]))].join(', ');
   const nums = l.slice(0, 3).map((x) => (x.num ? 'N°' + x.num : '')).filter(Boolean).join(', ');
   return {
