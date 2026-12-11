@@ -3169,6 +3169,16 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
 - **10 déc. · Achats et Ventes en quatre cases (PR #1927)** : En cours · Finalisés/Terminées · Annulés · Retours et litiges, chaque élément dans UNE case (`src/achats/troisEtats.js`, `src/ventes/quatreCases.js`) ; annulé jamais à retirer ; case : En cours ou son choix. `2026-12-10-achats-ventes-etats.md`. Geste : aucun.
 - **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
+- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
+- **7 déc. · Codes de retrait : par point relais, puis transporteur** (Achats, mode relais ; point inconnu en dernier) — `grouperParPointTransporteur`, banc `retrait-tri-point`. Geste : aucun.
+- **7 déc. · Stock : les portants dessinés en portants** (« les portants sont mal représentés ») : tringle par barre, montants, socle, chaque article PENDU sur un cintre avec SON N° (plusieurs par case, dans l'ordre), cintres vides = places libres, « 6/8 » par barre, dans Meubles ET l'étagère en photos ; vue seule (`src/stockV2/MeubleDessin.jsx` `Portant`, banc `stock-portants`). Le Stock 3D (`RoomPlan`) n'est rendu nulle part. Geste : aucun.
+
+### Ligne de §9 de #1871 (claude/nouveautes-surbrillance, 8 déc.), entrée dans main le 11 déc. (interface-oublies) — telle quelle
+- **8 déc. · « Nouveau » en petites îles en haut, l'ajout entouré** (Julien : « le pop-up, c'est vraiment de la grosse merde ») : la FEUILLE « Nouveau » et sa carte sont REFUSÉES, ne jamais les remettre ; une île par nouveauté à `cible` `data-*`, toucher ⇒ écran + anneau · `2026-12-08-nouveautes-surbrillance.md` · geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration de icones-minimales)
+- **3 déc. · Icônes : une seule famille** : 108 icônes sur la grille 24, trait 1,5, tracés Lucide (ISC, carte dans `NOTICE.md`) ; mot VRM en vecteur ; marques des sites monochromes (`audit-icones-style` I1/I6/I7). Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (11 déc., interface-oublies, pour rester sous 60 Ko)
 - **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
 
 ### Lignes de §9 déplacées le 10 déc. soir (fusion de train-10dec-b dans ebay-onglet-integration)
@@ -3177,3 +3187,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
 - **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
 - **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
+- **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.

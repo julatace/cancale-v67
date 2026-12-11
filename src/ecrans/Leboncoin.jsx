@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
+import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { pauseLbcAgir, supprimerLbcAgir, compteLbcDe, publierLbcDepuisVrm, BoutonPublierLbc } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
 import { problemesAnnonce } from '../verifAnnonce.js';
 import { bilanEnLigneLbc, quandLectureLbc, LIEN_MES_ANNONCES_LBC } from '../enLigneLbc.js';
@@ -255,7 +256,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
   const adjustBordPlacement = async () => {
     const r = bordResult; if (!r?.pdfBuf) return;
     try { const r2 = await annotateAndDownloadBordereau(r.numero, r.title, r.pdfBuf, null, { apercu: 'force', site: 'leboncoin' }); setBordResult({ ...r2, numero: r.numero, title: r.title, pdfBuf: r.pdfBuf, key: r.key, w: r.w, h: r.h }); }
-    catch (err) { libererOngletPdf(); if (!estTamponAnnule(err)) toast('Erreur : ' + String(err)); }
+    catch (err) { libererOngletPdf(); if (!estTamponAnnule(err)) toast(messageErreurPdf(err)); }
   };
   const ventes = lbcVentes.ventes || [];
   const aLabel = (o) => !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
@@ -294,7 +295,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
       const r = await annotateAndDownloadBordereau(n || '', o.title || '', bytes, pos, { site: 'leboncoin' });
       // On garde le PDF SOUS LA MAIN pour permettre de DÉPLACER ensuite (comme Vinted).
       setBordResult({ ...r, numero: n || '', title: o.title || '', pdfBuf: bytes, key, w: width, h: height });
-    } catch (e) { libererOngletPdf(); if (!estTamponAnnule(e)) toast('Impossible de tamponner ce bordereau : ' + String(e)); }
+    } catch (e) { libererOngletPdf(); if (!estTamponAnnule(e)) toast(messageErreurPdf(e)); }
   };
   // Carte d'un colis — même squelette que l'écran Colis Vinted : photo 58 ·
   // N° + titre · transporteur + prix · UNE action principale (🖨 Imprimer) + Colis fait.
