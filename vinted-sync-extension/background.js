@@ -3635,7 +3635,8 @@ function commandeDeLaNouvelleListe(el0) {
   const tx = el.transaction_id;
   if ((typeof tx !== 'number' && typeof tx !== 'string') || !RE_ID_ESCROW.test(String(tx))) return null;
   if (typeof el.status !== 'string' || el.status.trim() === '') return null;
-  const o = { transaction_id: tx, status: statutFrAdapte(el.status) };   // 5.613 : puis les morceaux de la configuration distante   // 5.611 : le statut ramené au français (`<statut-vinted-regle>`)
+  const o = { transaction_id: tx, status: statutFr(el.status) };
+  if (o.status === el.status) o.status = statutFrAdapte(el.status);   // 5.613 : la table du code d'abord, puis la configuration distante   // 5.611 : le statut ramené au français (`<statut-vinted-regle>`)
   if (o.status !== el.status) o.statut_lu = el.status;   // le texte lu, jamais perdu
   if (typeof el.title === 'string') o.title = el.title;
   if (typeof el.date === 'string') o.date = el.date;
