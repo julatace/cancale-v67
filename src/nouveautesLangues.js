@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'coherence-donnees': {
+    en: ['Doubtful data is flagged “to check”', 'English “completed” sales now count in what you received.'],
+    es: ['Los datos dudosos se marcan «a revisar»', 'Las ventas inglesas «completed» cuentan en lo recibido.'],
+    it: ['I dati dubbi sono segnati «da verificare»', 'Le vendite inglesi «completed» contano nel ricevuto.'],
+    de: ['Zweifelhafte Daten heißen „zu prüfen“', 'Englische „completed“-Verkäufe zählen jetzt zum Erhaltenen.'],
+  },
   'stock-400-v4': {
     en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],
     es: ['Stock: un N.º duplicado rodeado de rojo', 'La lupa dice cuántos artículos encuentra y los muestra todos.'],
