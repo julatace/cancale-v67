@@ -213,6 +213,13 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-statut-n { font: 700 22px/1.1 var(--n-police); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .et-statut-l { font: 500 12.5px/1.2 var(--n-police); color: var(--n-encre-2); }
   .et-statut[aria-pressed="true"] .et-statut-l { color: var(--n-encre); font-weight: 600; }
+  /* (10 déc., v4-suite) À l'ordinateur, la case choisie est PLEINE comme les compteurs v4 d'Achats (blanc la nuit, noir le jour), plus
+     un cercle blanc de 2 px autour d'une case sombre. */
+  @media (min-width: 760px) {
+    .et-statut { box-shadow: none !important; }   /* !important : une couche plus haute repose le fond et le filet */
+    .et-statut[aria-pressed="true"] { box-shadow: none !important; background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; }
+    .et-statut[aria-pressed="true"] .et-statut-l { color: var(--n-v3-fond) !important; }
+  }
   .et-statut-l[data-ton="aposter"] { text-decoration: underline dashed; text-underline-offset: 3px; }
   /* (4 déc., audit-vitesse / stock) Texte « Très grand » sur un petit téléphone (la page zoomée : la rangée fait moins de 330 px CSS) : les
      quatre tuiles passaient sur 3 lignes chacune (240 px) et repoussaient « À ranger » sous la moitié de l'écran (banc
