@@ -137,6 +137,15 @@ const aller = async (pg, tab, repere, ms = 1500) => {
   if (repere) await pg.waitForFunction((r) => document.querySelector(r) || /pas pu s'afficher/.test(document.body.innerText), repere, { timeout: 60000 }).catch(() => {});
   await pg.waitForTimeout(ms);
 };
+// La loupe s'ouvre par son événement ; sur une machine chargée l'écouteur peut ne pas être encore posé : l'événement est redit
+// toutes les 3 s tant que le champ n'est pas visible (2 min au plus).
+const ouvrirLoupe = async (pg) => {
+  for (let i = 0; i < 40; i++) {
+    await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} });
+    if (await pg.waitForSelector('input[data-recherche-champ]', { state: 'visible', timeout: 3000 }).then(() => true).catch(() => false)) return;
+  }
+  throw new Error('la loupe ne s’ouvre pas');
+};
 const sansAnim = (pg) => pg.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' }).catch(() => {});
 const MODES = [
   { nom: '1512 clair', vp: { width: 1512, height: 950 }, sombre: false },
@@ -163,8 +172,7 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         const { ctx, pg, errs } = await page(b, T, { main: { ...MAIN0, vinted_dark: !!T.sombre } });
         // ── L1 : la loupe, un pseudo EXACT ⇒ le groupe « Acheteurs », une ligne pour CE pseudo (2 ventes), jamais le pseudo voisin ──
         await aller(pg, 'journee', null, 2500);
-        await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} });
-        await pg.waitForSelector('input[data-recherche-champ]', { state: 'visible', timeout: 120000 });
+        await ouvrirLoupe(pg);
         await pg.waitForFunction(() => { const p = document.querySelector('[data-recherche-panneau]'); return !p || p.getAttribute('data-recherche-pret') === '1'; }, null, { timeout: 45000 }).catch(() => {});
         await pg.locator('input[data-recherche-champ]').filter({ visible: true }).first().fill('acheteuse_inventee');
         await pg.waitForFunction(() => /Acheteurs/.test((document.querySelector('[data-recherche-panneau]') || document.body).innerText), null, { timeout: 20000 }).catch(() => {});
@@ -176,8 +184,7 @@ const MAIN0 = { vinted_regime: 'micro', vinted_annonce_numeros: FICHES, vinted_u
         if (CAP) await pg.screenshot({ path: path.join(CAP, `loupe-acheteur-${nomCap}.png`) }).catch(() => {});
         // ── H1 : la frise de la fiche N°7 (déjà couverte par parcours-recherche ; ici capturée) ──
         await aller(pg, 'journee', null, 1500);
-        await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} });
-        await pg.waitForSelector('input[data-recherche-champ]', { state: 'visible', timeout: 120000 });
+        await ouvrirLoupe(pg);
         await pg.waitForFunction(() => { const p = document.querySelector('[data-recherche-panneau]'); return !p || p.getAttribute('data-recherche-pret') === '1'; }, null, { timeout: 45000 }).catch(() => {});
         await pg.evaluate(() => { const el = [...document.querySelectorAll('input[data-recherche-champ]')].find((x) => x.getClientRects().length); el.focus(); const dt = new DataTransfer(); dt.setData('text/plain', '7');
           el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
