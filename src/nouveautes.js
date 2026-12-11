@@ -150,10 +150,14 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-publier, ext. 5.589 vintedfile) Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier ».
   { id: 'atelier-publier', date: '2026-12-09', titre: 'Publier sur plusieurs sites d’un bouton', phrase: 'Depuis l’atelier : « En ligne » seulement quand l’annonce est vue.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., envois-qr — Julien : « Ok pour les envois sans impression ») le QR de dépôt Leboncoin, hors du lot à imprimer.
+  { id: 'envois-qr', date: '2026-12-09', titre: 'Envoi au QR : rien à imprimer', phrase: 'Le QR Leboncoin en grand au dépôt, même hors ligne.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (9 déc., litige-assistant) Julien : « la date limite, les preuves, et pas à pas jusqu'à la remise en stock ».
   { id: 'litige-assistant', date: '2026-12-09', titre: 'Litige ou retour : l’assistant pas à pas', phrase: 'Date limite, preuves rassemblées, puis retour en stock sous son N°.', tab: 'litiges', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
   { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot thermique-imprimante — Julien : « fais bien les bordereaux pour les imprimantes thermiques, regarde comment font les autres »)
+  { id: 'thermique-imprimante', date: '2026-12-09', titre: 'Imprimante thermique : réglée une fois, page test', phrase: 'Papier, échelle, marges ; 203 ou 300 dpi ; images vers l’app.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Messages, une conversation, Favoris, E-mails et Retours au dessin des maquettes v4 (téléphone).
@@ -187,11 +191,21 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
   { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « j'en peux plus d'avoir une paire marquée à envoyer alors que j'ai reçu l'argent ») `douteEnvoi`.
+  { id: 'envoi-a-verifier', date: '2026-12-08', titre: 'Plus de vente payée « à envoyer »', phrase: 'Limite passée sans relecture Vinted : « À vérifier », hors du compte.', tab: 'cat_ventes', pour: 'tous', mode: 'tous' },
+  // (8 déc., relier-colonnes — « c'est marqué relié alors que non ») la carte choisie dit l'état de l'ACHAT seul.
+  { id: 'relier-etat-achat', date: '2026-12-08', titre: 'Relier : « relié » veut dire achat relié', phrase: 'Sans achat relié, la carte dit « Pas d’achat relié ».', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., relier-colonnes — « faut juste des colonnes plus petites », « avoir les deux c'est bien ») historique-interface-stock.md.
+  { id: 'relier-colonnes', date: '2026-12-08', titre: 'Relier : deux colonnes plus petites', phrase: 'Une pilule par colonne, le clavier ne cache plus rien.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., capture iPhone de Julien) « Argent à venir » rognée en ovale : la feuille garde sa forme (banc feuille-intacte).
+  { id: 'feuille-argent-intacte', date: '2026-12-08', titre: 'Argent à venir : la feuille reste droite', phrase: 'Plus rognée ni décalée : chaque ligne tient dans l’écran.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
   //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
   { id: 'ext-579-panneau-libre', date: '2026-12-08', titre: 'Extension : le nouveau en surbrillance', phrase: 'Panneau libre pendant une tâche ; Arrêter ferme l’onglet de travail.', tab: 'adistance', pour: 'tous', mode: 'tous' },
+  // (8 déc., capture iPhone de Julien : « c'est pas ouf ») Le scanner : caméra plein écran, une fenêtre = la zone lue.
+  { id: 'scanner-plein-ecran', date: '2026-12-08', titre: 'Scanner plein écran, plus net', phrase: 'La caméra bord à bord, une fenêtre pour le code.', tab: 'colis', pour: 'tous', mode: 'tous' },
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
   { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
@@ -229,6 +243,8 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., fix-mails-cycle) historique-compta-urssaf-abonnement.md : conseils par e-mail pour tout compte, pages et liens
   // dans ta langue, « sites de vente » plutôt que Vinted seul, factures Pro en pause si l'abonnement est coupé.
   { id: 'mails-cycle-justes', date: '2026-12-07', titre: 'E-mails de VRM : justes et dans ta langue', phrase: 'Conseils réglables par tous, factures et liens plus clairs.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (7 déc., lot notifs-serveur) Rappels colis justes et dans ta langue, pannes à part, paire vendue encore en ligne la nuit.
+  { id: 'notifs-serveur-justes', date: '2026-12-07', titre: 'Notifications plus justes, dans ta langue', phrase: 'Colis, retraits et pannes : au bon moment, une seule fois.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },

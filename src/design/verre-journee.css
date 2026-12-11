@@ -362,3 +362,6 @@
   :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-cases { margin-right: 40px !important; }   /* la grille entière (la case de droite dépend de `order`) */
 }
 }
+/* (8 déc., vendu-payé-pas-à-envoyer) « N ventes à vérifier sur Vinted › » : une rangée touchable au-dessus du bouton d'impression. */
+:root:root:root:root:root:root body .sj-journee .sj-t-envoyer .sj-plein-place .sj-a-verifier { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; width: 100% !important; min-height: 44px !important; margin: 0 0 8px !important; padding: 0 2px !important; font: 600 15px/1.25 Inter, system-ui, sans-serif !important; color: var(--sv-encre) !important; text-align: left !important; background: none !important; border: 0 !important; }
+:root:root:root:root:root:root body .sj-journee .sj-t-envoyer .sj-plein-place .sj-a-verifier > svg { flex: none !important; color: var(--sv-encre-2) !important; }

@@ -71,7 +71,7 @@ const lireNumeroEcritReglages = (o) => lireNumeroEcritRegle({ ou: lireReglageNum
 import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReglageJeVends, SEUIL_VENTES_SIMPLE, JOURS_VENTES_SIMPLE, reglageJeVendsDepuisChoix, nomsCategories } from '../profilVendeur.js';
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -118,7 +118,9 @@ import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., 
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov.) « Ouvrir le paiement · N › » du propriétaire
 import { preparerApercusModes } from '../apercusBordereaux.js';
-import { CLE_IMPRESSION, FORMATS_THERMIQUES, TAMPONS, ENCRES, CONTRASTES, MARGE_MAX_MM, AUTRE_MIN_MM, AUTRE_MAX_MM, reglageImpression, papierThermique, fmtMm } from '../impression/thermique.js';   // (11 nov., lot thermique)
+import { CLE_IMPRESSION, FORMATS_THERMIQUES, TAMPONS, ENCRES, CONTRASTES, MARGE_MAX_MM, AUTRE_MIN_MM, AUTRE_MAX_MM, reglageImpression, papierThermique, fmtMm, DPIS, moduleMinMm } from '../impression/thermique.js';
+import { CarteReglerImprimante, PageTestImprimante, DEMANDE_REGLER } from '../impression/ReglerImprimante.jsx';   // (9 déc., lot thermique-imprimante)
+// (11 nov., lot thermique) — ci-dessus ; (9 déc.) PourquoiNatif est importé plus bas
 import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import TamponsBordereaux from '../parametres/TamponsBordereaux.jsx';   // (16 nov., lot tampons-parametres)
 import { reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
@@ -504,6 +506,9 @@ const ImpressionBordereaux = ({ mode, reg, changer }) => {
   const choisirTamponCourt = (v) => { const c = contenuDuMode(v); if (!c) return; const n = avecChoixTampons(tps, 'tous', { contenu: c }, { support: th ? 'th' : 'a4' }); ecrireReglageTampons(n); setTps(reglageTamponsChoisi()); };
   const papier = papierThermique(reg);
   const fmt = FORMATS_THERMIQUES.find((f) => f.id === reg.format) || FORMATS_THERMIQUES[0];
+  // (9 déc., lot thermique-imprimante) La carte « Régler ton imprimante » : ouverte par « Non » à la page test, ou par
+  // le lien de l'aperçu avant impression (drapeau de séance `DEMANDE_REGLER`, lu une fois).
+  const [carteOuverte, setCarteOuverte] = React.useState(() => { try { const v = sessionStorage.getItem(DEMANDE_REGLER) === '1'; if (v) sessionStorage.removeItem(DEMANDE_REGLER); return v; } catch (_) { return false; } });
   const [ap, setAp] = React.useState(null);   // null · {etat:'charge'} · {etat:'ko'} · {etat:'lu', octets, pages, r1}
   const cle = JSON.stringify([mode, reg, tps]);
   React.useEffect(() => { setAp(null); }, [cle]);
@@ -555,6 +560,17 @@ const ImpressionBordereaux = ({ mode, reg, changer }) => {
           <Segmente forme="pilules" label={tr('impression.contraste')} plein value={reg.contraste} onChange={(v) => changer({ contraste: v })}
             options={Object.keys(CONTRASTES).map((v) => ({ v, l: tr(`impression.contraste.${v}`), data: { 'data-impression-contraste': v } }))}/>
         </div>}
+        {/* (9 déc., lot thermique-imprimante) La finesse de la tête : le noir pur est rendu à CE dpi, le contrôle des barres aussi. */}
+        <div style={{ marginTop: 12 }} data-impression-dpi={reg.dpi == null ? 'avant' : reg.dpi}>
+          <Segmente label={tr('thimp.dpi.titre')} plein value={reg.dpi} onChange={(v) => changer({ dpi: v })}
+            options={DPIS.map((v) => ({ v, l: tr('thimp.dpi.v', { dpi: v }), data: { 'data-impression-dpi-choix': v } }))}/>
+          <div style={aide}>{tr(reg.dpi == null ? 'thimp.dpi.pasChoisi' : 'thimp.dpi.aide')}</div>
+          <PourquoiNatif>{tr('thimp.dpi.pourquoi', { mm: fmtMm(moduleMinMm(reg.dpi)) })}</PourquoiNatif>
+        </div>
+        {mode === 'thermique' && <>
+          <CarteReglerImprimante reg={reg} ouverte={carteOuverte} onOuverte={setCarteOuverte} Segmente={Segmente} Bouton={Bouton}/>
+          <PageTestImprimante reg={reg} Bouton={Bouton} ouvrirVisionneuse={_poserVisionneuse} onNon={() => setCarteOuverte(true)}/>
+        </>}
       </> : <div style={aide}>{tr('impression.a4')}</div>}
       <div style={{ marginTop: 12 }}>
         {/* Une liste, pas des pastilles : quatre choix ne tiennent pas sur 390 px (« Rie… » coupé). */}
@@ -1884,7 +1900,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       <div className="vrm-notif-groupes" data-notif-groupes="">
         {groupesFamillesNotif(PUSH_FAMILLES).map(g => (
           <section key={g.id} className="vrm-notif-groupe" data-notif-groupe={g.id}>
-            <h4 className="vrm-notif-groupe-titre">{g.titre}</h4>
+            <h4 className="vrm-notif-groupe-titre">{g.titreCle ? trFam(g.titreCle, g.titre) : g.titre}</h4>
             <div className="vrm-notif-groupe-corps">
               {g.familles.map(c => <LigneFamilleNotif key={c.id} c={c} on={actif(c)} disabled={!prefs||busy} onBascule={()=>bascule(c)}/>)}
             </div>
@@ -2025,7 +2041,7 @@ const GROUPES_NOTIF = [
   { id: 'argent', titre: 'Ventes, argent et rappels', ids: ['ventes', 'doublevente', 'rappels'] },
   { id: 'colis', titre: 'Colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
   { id: 'echanges', titre: 'Échanges avec les acheteurs', ids: ['offres', 'messages'] },
-  { id: 'comptes', titre: 'Comptes et avis', ids: ['comptes', 'avis'] },
+  { id: 'comptes', titre: 'Comptes, pannes et avis', titreCle: 'notifFam.groupe.comptes', ids: ['pannes', 'comptes', 'avis'] },   // (7 déc.) + « Pannes et arrêts »
   { id: 'achats', titre: 'Achats', ids: ['alertesebay'] },
   { id: 'communaute', titre: 'Communauté', ids: ['communaute'] },
 ];
@@ -2036,8 +2052,13 @@ function groupesFamillesNotif(familles) {
   if (reste.length) out.push({ id: 'autres', titre: 'Autres', familles: reste });
   return out;
 }
+// (7 déc., lot notifs-serveur) Le nom et la phrase d'une famille dans la langue choisie (src/i18n/langues/{langue}/notifFamilles.js) ;
+// une famille ajoutée plus tard sans traduction garde le texte du serveur (jamais une clé à l'écran).
+const trFam = (cle, defaut) => { const v = tr(cle); return v && v !== cle ? v : defaut; };
 function LigneFamilleNotif({ c, on, disabled, onBascule }) {
   const ap = apercuFamilleNotif(c.id);
+  const titreFam = trFam('notifFam.titre.' + c.id, c.titre);
+  const quoiFam = ap ? trFam('notifFam.quoi.' + c.id, ap.quoi) : null;
   const pf = useProfilFiscal();
   // Le rappel URSSAF n'existe que pour un micro-entrepreneur (le serveur le même :
   // api/_lib/rappel-urssaf.js) — la ligne le dit, selon SON statut.
@@ -2053,11 +2074,11 @@ function LigneFamilleNotif({ c, on, disabled, onBascule }) {
       <div className="vrm-notif-famille-tete">
         <span className="vrm-notif-famille-icone" aria-hidden="true"><Icon name={ICONE_FAMILLE_NOTIF[c.id] || 'info'} size={17}/></span>
         <span className="vrm-notif-famille-txt">
-          <b>{c.titre}</b>
-          {ap ? <span className="vrm-notif-famille-quoi">{ap.quoi}</span> : null}
+          <b>{titreFam}</b>
+          {ap ? <span className="vrm-notif-famille-quoi">{quoiFam}</span> : null}
           {noteRappels ? <span className="vrm-notif-famille-quoi" data-rappels-urssaf={pf.urssaf ? 'oui' : 'non'}>{noteRappels}</span> : null}
         </span>
-        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={`${c.titre} : ${on?'activé':'désactivé'}`}/>
+        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={`${titreFam} : ${on?'activé':'désactivé'}`}/>
       </div>
       {ap && ap.exemples.length ? <>
         <button type="button" className="vrm-notif-apercu-bouton" aria-expanded={vue} aria-controls={idAp} data-apercu-ouvrir={c.id} onClick={()=>setVue(v=>!v)}>

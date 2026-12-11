@@ -268,9 +268,12 @@ async function traiter(req, res) {
       const r = await sendPushToAll({
         cat: 'test',
         title: '🔔 VRM — test réussi !',
-        body: 'Les notifications push fonctionnent sur cet appareil.',
+        // (7 déc., lot notifs-serveur) L'essai sonne sur TOUS ses appareils (« sur cet appareil » était faux),
+        // dans la langue de son compte.
+        body: 'Les notifications push fonctionnent sur tes appareils.',
         tag: 'vrm-test',
         url: '/',
+        redaction: { sorte: 'test' },
       });
       res.status(200).json({ ok: true, ...r });
       return;

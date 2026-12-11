@@ -2956,6 +2956,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · Ventes et achats lus par la boîte, comme Vintex, ext. 5.570.0** (boîte → détail ; état = code machine, inconnu jamais deviné) · `2026-12-07-ventes-achats-vintex.md` · geste : installer 5.570.0.
 
+
 ### Déplacé tel quel de CLAUDE.md §9 (8 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (« tout comme Vintex, juste le délai aléatoire » ; remplace l'onglet épinglé et les 8–20 s) : SON onglet adopté, suite et écarts de Vintex, refus 403 noté · `historique-favoris-messages.md` · geste : installer 5.568.0.
 
@@ -2975,6 +2976,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 
 ### Lignes de CLAUDE.md §9 déplacées le 8 déc. (telles quelles)
+- **7 déc. · Notifs serveur justes** (rappels colis et retraits, langue, pannes à part, contrôle de nuit ; n° 14 laissé à `bilan-mois`) · `historique-securite-base-serveur.md` · geste : aucun.
+- **8 déc. · Vendue et payée ≠ « à envoyer »** : limite passée sans relecture Vinted ⇒ « À vérifier », hors du compte (`douteEnvoi`) · `2026-12-08-vendu-paye-pas-a-envoyer.md` · geste : installer 5.583.
 - **8 déc. · Ext. 5.579.0 : panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail** (voile sous le panneau ; « déjà vu » par identité ; onglet à lui seulement déverrouillé) · `historique-vinted-extension.md` · geste : installer 5.579.0.
 - **8 déc. · VRM Kops = copieur de découverte (5.580.0.1)** : copie tout ce que Kops montre (réponses, WebSocket, instantanés), aucun calque ni requête ; import retiré · `2026-12-08-kops-copieur.md` · geste : installer, « Tout copier », envoyer le fichier.
 - **7 déc. · E-mails « dégradés » les 4-5 déc. : vrai refus, pas un retard général** : 3 e-mails iCloud refusés 24 h, le reste < 1 min ; sonde sans faux « ok », script : signature de Gmail · `2026-12-07-emails-sonde.md` · geste : recoller `gmail-forwarder.gs`.
@@ -3191,6 +3194,16 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Déplacé tel quel de CLAUDE.md §9 (11 déc., fusion de fix-mails-cycle dans emails-da-vrm, pour rester sous 60 Ko)
 - **7 déc. · E-mails du cycle justes** (rappel annuel, sites de vente, offre ouverte, pages traduites, factures en pause) · `historique-compta-urssaf-abonnement.md` · geste : recoller 9 modèles Supabase + allumer les 6 « Security ».
 - **7 déc. · Nouveau client en 5 langues** (accueil ardoise, erreurs de connexion, lien expiré `l=`, Stripe ; reprend #1679 et #1836) · `2026-12-07-accueil-parfait.md` · geste : recoller les modèles Supabase.
+### Lignes §9 des PR du train des oubliés (11 déc., claude/train-oublies-11dec), telles quelles
+- **8 déc. · Scanner plein écran** (« c'est pas ouf », « pas le logo en haut ») : caméra bord à bord, fenêtre = zone lue, croix seule, 3 mots, pilules v3 « Contour actif » (34/44 px) · `historique-interface-stock.md` · banc `scanner-plein-ecran` (WebKit) · geste : aucun.
+- **8 déc. · Relier achats et ventes au téléphone : deux colonnes compactes** (« faut juste des colonnes plus petites ») : une pilule v3 par colonne, un cadre de recherche, la feuille suit le clavier ; « relié » = achat relié seul (« Pas d’achat relié ») · `historique-interface-stock.md` · geste : aucun.
+- **8 déc. · Feuille « Argent à venir » en ovale** : sa classe `vrm-av` était celle de l'avatar rond ; la forme d'une feuille est tenue par la coque ; l'entrée native jamais à mi-chemin (`useEntree`) · banc `feuille-intacte` · geste : aucun.
+- **9 déc. · Imprimante thermique : réglée une fois** (carte papier/échelle/marges Windows-Mac-iPhone, page test « la règle mesure 10 cm ? », 203/300 dpi, pastille au vrai papier, 4×6 in et DHL, PNG vers l’app de l’imprimante) · `2026-12-09-thermique.md` · geste : imprimer la page test.
+- **9 déc. · Envois sans impression : QR de dépôt Leboncoin hors du lot « Imprimer N »** (règle unique `src/envoiDepot.js` imprimer · qr · pas su ; seule forme mesurée : `lbc_ventes` label.qrUrl, même colis que le PDF ; Vinted Go : aucune forme en base ⇒ rien deviné ; ligne « À présenter au dépôt · QR » dans Ventes, « Montrer le QR » sur Aujourd'hui v4, feuille plein écran hors ligne ; équipe : non, `lbc_ventes` porte les prix) · `2026-12-09-envois-qr.md` · geste : aucun.
+
+### Ligne(s) de §9 déplacée(s) le 11 déc. (train des oubliés, CLAUDE.md à 60 Ko), telle(s) quelle(s)
+- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
+
 ### Lignes de §9 déplacées le 10 déc. soir (fusion de train-10dec-b dans ebay-onglet-integration)
 - **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
 
@@ -3209,3 +3222,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 déplacée le 11 déc. (3e fusion de main dans chargement-rapide, CLAUDE.md à 60 Ko), telle quelle
 - **10 déc. · Chargement rapide** : l'écran ouvert lit d'abord (`src/lecturesEcran.js`, plafond 8 s, banc `lectures-ouverture`) ; CSS mort retiré (`scripts/css-morte.cjs`, App.css −330 Ko) ; feuilles des onglets préchargées sans s'appliquer. `2026-12-10-chargement-rapide.md`. Geste : aucun.
 - **11 déc. · eBay après la vente (ebay-apres-vente)** : Ce matin dit « À répondre sur eBay » (date LUE) et « Vendues ailleurs, encore sur eBay » ; argent par vente. `2026-12-11-ebay-apres-vente.md`. Geste : aucun.
+- **11 déc. · Train des oubliés (`claude/train-oublies-11dec`)** : 8 PR finies du 7-9 déc. entrées par vrais merges sur la v4 — #1869 vendue payée « À vérifier » (une case : En cours), #1851 notifs serveur (soir de main + « ce soir »), #1868 prix mini à l'ordinateur, #1862 scanner, #1861 relier en colonnes, #1860 feuille Argent à venir, #1883 thermique, #1886 QR de dépôt · lignes : `historique-divers.md` (fin) · geste : aucun.

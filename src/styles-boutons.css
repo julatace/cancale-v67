@@ -167,14 +167,15 @@
    bandeau ne gonfle plus le bandeau). Le bouton « Fermer » écrit en mots de la
    visionneuse et le retour de conversation (classe) ne sont pas concernés ; les composants natifs
    (`class="n-…"`, src/natif/) non plus : ils portent leurs mesures (19 nov. : la croix et la poignée
-   de la feuille « Ce qui reste » débordaient de 8 px). */
-:is(.vrm-app-shell, body > :not(#root)) button[aria-label^="Fermer"]:not([data-visionneuse-fermer]):not(.vrm-chat-back):not(.vrm-b):not([class^="n-"]):not([class*=" n-"]) {
+   de la feuille « Ce qui reste » débordaient de 8 px), ni la croix du scanner (`.vrm-rtv-rond`, 8 déc. : 44 px
+   déjà, la marge la sortait de 2 px au-dessus de l'écran). */
+:is(.vrm-app-shell, body > :not(#root)) button[aria-label^="Fermer"]:not([data-visionneuse-fermer]):not(.vrm-chat-back):not(.vrm-b):not(.vrm-rtv-rond):not([class^="n-"]):not([class*=" n-"]) {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 44px !important; min-height: 44px !important; margin: -8px !important;
   border-radius: 12px !important;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.vrm-app-shell, body > :not(#root)) button[aria-label^="Fermer"]:not([data-visionneuse-fermer]):not(.vrm-chat-back):not(.vrm-b):not([class^="n-"]):not([class*=" n-"]):not([style*="rgba(255, 255, 255"]):hover { background: var(--vrm-b-teinte) !important; }
+  :is(.vrm-app-shell, body > :not(#root)) button[aria-label^="Fermer"]:not([data-visionneuse-fermer]):not(.vrm-chat-back):not(.vrm-b):not(.vrm-rtv-rond):not([class^="n-"]):not([class*=" n-"]):not([style*="rgba(255, 255, 255"]):hover { background: var(--vrm-b-teinte) !important; }
 }
 
 /* Le petit (tables denses, barres d'outils) : 34 px à la souris, 44 au doigt. */

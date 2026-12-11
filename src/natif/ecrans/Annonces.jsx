@@ -396,6 +396,20 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (barre d'outils, Statut à compteurs, colonnes,
   // sélection). Mêmes articles, mêmes saisies, mêmes actions ; la fiche s'ouvre en panneau à droite, la liste reste visible.
   const actionsTableau = actions;
+  // (8 déc., prix mini à l'ordinateur) Le tableau n'a pas de « ⋯ » : « Prix mini · N à poser » et « N à confirmer » vont dans SON menu
+  // « Choisir une action », avec le MÊME nombre (compteurs de l'atelier, `prixMiniManquants`) et les MÊMES feuilles.
+  const miniTableau = !onCompleter || nMiniCpl === undefined || (nMiniCpl === 0 && !(nMiniAc > 0)) ? null : ({ fermer, Choix }) => (
+    <div className="n-eg-mini-tt" data-eg-prixmini={nMiniCpl == null ? 'pas-su' : String(nMiniCpl)}>
+      {nMiniCpl !== 0 ? <>
+        <p className="n-eg-mini-tt-titre">{nMiniCpl == null ? tr('egm.mini.pasSu') : tr('egm.mini.titre', { n: nMiniCpl })}</p>
+        <Choix choisi={false} libelle={tr('egm.mini.liste')} onClick={() => { fermer(); ouvrirCompleter({ sujet: 'mini', lot: true }); }} attrs={{ 'data-eg-prixmini-mode': 'liste', role: 'menuitem' }}/>
+        <Choix choisi={false} libelle={tr('egm.mini.unParUn')} onClick={() => { fermer(); ouvrirCompleter({ sujet: 'mini', serie: true }); }} attrs={{ 'data-eg-prixmini-mode': 'serie', role: 'menuitem' }}/>
+      </> : null}
+      {nMiniAc > 0 ? <div className="n-eg-mini-ac" data-eg-prixmini-ac={String(nMiniAc)}>
+        <p className="n-eg-mini-ac-ligne">{tr('egm.mini.aConfirmer', { n: nMiniAc })}</p>
+        <Pourquoi libelle={tr('egm.mini.pourquoi')} attrs={{ 'data-eg-prixmini-pourquoi': '' }}>{tr('egm.mini.aConfirmerPourquoi')}</Pourquoi>
+      </div> : null}
+    </div>);
   // (24 nov., vente-mail-annonce) Les annonces VENDUES d'après l'e-mail de vente, Vinted pas encore relu : hors d'« En ligne » et des
   // totaux, dites ici une fois (gris, jamais ambre) — « Vendue · par e-mail, en attente de Vinted » ; un toucher ouvre SA fiche.
   const parMailHaut = Array.isArray(parMail) && parMail.length && filtre.etat === 'enligne' && !A ? <Groupe titre={tr('vm.statut')} attrs={{ 'data-vm-annonces': String(parMail.length) }}>
@@ -424,7 +438,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {/* (5 déc.) La rangée Plateformes · Comptes, tout en haut, collée au défilement (un seul contrôle des comptes). */}
         {barreSites ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null}
         <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
-          actions={actionsTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
+          actions={actionsTableau} actionsPlus={miniTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={onPublier || null} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
           haut={<>{parMailHaut}{aReglerHaut}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}/>

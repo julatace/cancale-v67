@@ -60,7 +60,10 @@ export const CONTROLES = [
   { cle: 'pool-retreci', ou: 'vendeur', nom: 'Liste des N° rétrécie', notifie: true,
     phrase: (n) => `${n} N° ${pl(n, 'manque', 'manquent')} dans ta liste de numéros`,
     geste: { libelle: 'Voir', aller: '/?tab=settings&section=securite' } },
-  { cle: 'enligne-24h', ou: 'vendeur', nom: 'Annonces à confirmer', notifie: true,
+  // (7 déc., lot notifs-serveur) PLUS notifié : chez un vendeur à plusieurs comptes, l'ensemble des comptes lus il y a
+  // plus de 24 h change chaque nuit ⇒ une notification presque chaque matin, sans dire lequel (§2.10, pas de reproche
+  // récurrent). Il reste dans « Tout va bien ? » (Ma journée), comme `comptes-48h`.
+  { cle: 'enligne-24h', ou: 'vendeur', nom: 'Annonces à confirmer',
     phrase: (n) => `${n} ${pl(n, 'compte', 'comptes')} : annonces pas relues depuis 24 h`,
     geste: { libelle: 'Mes comptes', aller: '/?tab=vintedaccounts' } },
   // (7 déc.) Un bilan (e-mail « Ta semaine », e-mail du mois, notification du dimanche) RETENU par le garde-fou
@@ -120,7 +123,9 @@ export function ventesSansNumero({ ventes, txItem, fiches, overrides, liens, mai
 // La liste des N° utilisés (`vinted_used_numeros`, append-only, §5) qui a RÉTRÉCI : un N°
 // porté par une fiche ou une vente qui n'y est plus, ou moins de N° que la nuit d'avant
 // (`avant` = le nombre rangé par le contrôle précédent). Rien n'est réparé : c'est dit.
-// Rend { ids, n } (ids : les N° manquants, puis « moins-K » si le nombre a baissé) ou null.
+// Rend { ids, n, manque } (ids : les N° manquants, puis « moins-K » si le nombre a baissé ; `manque` : COMBIEN de N°
+// manquent — les manquants nommés plus K, jamais la longueur de `ids`, 7 déc.) ou null. `avant` : le PLUS GRAND
+// nombre jamais vu (`poolMax`), pas celui de la nuit d'avant — sinon l'alerte s'efface seule la nuit suivante.
 export function poolRetreci({ pool, fiches, overrides, avant = null }) {
   if (!Array.isArray(pool) || !objet(fiches)) return null;
   const P = new Set();
@@ -130,8 +135,9 @@ export function poolRetreci({ pool, fiches, overrides, avant = null }) {
   for (const f of Object.values(fiches)) if (f && typeof f === 'object') voir(f.numero);
   for (const o of Object.values(objet(overrides) || {})) if (o && typeof o === 'object') voir(o.numero);
   const ids = [...manquent].sort((a, b) => (parseInt(a.replace(/\D/g, ''), 10) || 0) - (parseInt(b.replace(/\D/g, ''), 10) || 0) || a.localeCompare(b));
-  if (Number.isInteger(avant) && avant > P.size) ids.push(`moins-${avant - P.size}`);
-  return { ids, n: P.size };
+  const k = Number.isInteger(avant) && avant > P.size ? avant - P.size : 0;
+  if (k) ids.push(`moins-${k}`);
+  return { ids, n: P.size, manque: manquent.size + k };
 }
 // Les comptes Vinted GARDÉS dans les totaux dont la lecture « en ligne » a plus de 24 h
 // (la règle `<enligne-regle>` : des annonces « à confirmer »). `parCompte` : Map uid → le
@@ -189,6 +195,20 @@ export function aNotifierControle(data, memo, maintenant = Date.now()) {
   return { lignes, sig };
 }
 export const memoControleApres = (n, maintenant = Date.now()) => ({ v: 1, sig: n.sig, at: new Date(maintenant).toISOString() });
+// (7 déc., lot notifs-serveur) Le contrôle frais où CHAQUE contrôle notifié a été LU et ne trouve rien : le problème est
+// réglé, le mémo s'efface (sig ''), et le même problème qui REVIENT sera dit. « Pas su » n'efface rien.
+export function controleEnOrdre(data, maintenant = Date.now()) {
+  const c = objet(data) && objet(data.controles);
+  if (!c) return false;
+  const at = Date.parse(String(data.at || ''));
+  if (!Number.isFinite(at) || maintenant - at > FRAIS_MS) return false;
+  for (const C of CONTROLES) {
+    if (!CONTROLES_NOTIFIES.has(C.cle)) continue;
+    const x = objet(c[C.cle]);
+    if (!x || !Number.isInteger(x.n) || x.n > 0) return false;
+  }
+  return true;
+}
 
 // ── LES RÈGLES ──────────────────────────────────────────────────────────────────
 // `parNumero` : Map N° → [{ id }] (les annonces Vinted EN LIGNE par N°,
@@ -275,6 +295,8 @@ export function resultatControle(valeurs, raisons = {}, maintenant = Date.now(),
   for (const [cle, v] of Object.entries(valeurs || {})) {
     if (!CLES_CONTROLES.includes(cle)) continue;
     if (Array.isArray(v)) controles[cle] = { n: v.length, ids: v.slice(0, IDS_MAX).map((x) => String(typeof x === 'object' && x ? (x.cause || x.id || '') : x).slice(0, 40)) };
+    // (7 déc.) { ids, n } : un NOMBRE qui n'est pas la longueur de la liste (« moins-50 » = 50 N°, pas 1).
+    else if (objet(v) && Array.isArray(v.ids) && Number.isInteger(v.n) && v.n >= 0) controles[cle] = { n: v.n, ids: v.ids.slice(0, IDS_MAX).map((x) => String(x).slice(0, 40)) };
     else if (Number.isInteger(v) && v >= 0) {
       controles[cle] = { n: v };
       const d = objet(details && details[cle]);
@@ -287,7 +309,8 @@ export function resultatControle(valeurs, raisons = {}, maintenant = Date.now(),
   }
   // (15 nov., lot fiabilite-auto) `pool` : le nombre de N° de la liste, relu la nuit suivante.
   const x = objet(extra) || {};
-  return { v: 1, at: new Date(maintenant).toISOString(), controles, ...(Number.isInteger(x.pool) && x.pool >= 0 ? { pool: x.pool } : {}) };
+  // (7 déc.) `poolMax` : le plus grand nombre de N° jamais vu — la référence de la nuit suivante.
+  return { v: 1, at: new Date(maintenant).toISOString(), controles, ...(Number.isInteger(x.pool) && x.pool >= 0 ? { pool: x.pool } : {}), ...(Number.isInteger(x.poolMax) && x.poolMax >= 0 ? { poolMax: x.poolMax } : {}) };
 }
 
 // ── CE QUE MA JOURNÉE MONTRE ────────────────────────────────────────────────────

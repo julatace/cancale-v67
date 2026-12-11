@@ -112,6 +112,22 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
     a.onfinish = () => { if (refAnim.current === a) refAnim.current = null; };
     return () => arreterAnim();
   }, []);
+  // (8 déc., capture de Julien : feuille déformée) Au RETOUR (l'app revient de l'arrière-plan, l'écran tourne, la page
+  // est rendue par le cache), aucune image intermédiaire ne reste : une animation en cours est menée à sa fin (celle
+  // d'une fermeture ferme), sinon la feuille est reposée à 0. Un doigt posé décide seul (rien n'est touché).
+  React.useEffect(() => {
+    const auRepos = () => {
+      try { if (document.visibilityState === 'hidden') return; } catch (_) {}
+      if (refGeste.current) return;
+      const a = refAnim.current;
+      if (a) { try { a.finish(); } catch (_) {} return; }
+      const el = refFeuille.current;
+      if (el && el.style.transform) poser(0);
+    };
+    const evs = [[document, 'visibilitychange'], [window, 'pageshow'], [window, 'orientationchange'], [window, 'resize']];
+    for (const [c, e] of evs) c.addEventListener(e, auRepos);
+    return () => { for (const [c, e] of evs) c.removeEventListener(e, auRepos); };
+  }, []);
   // Le focus entre dans la feuille (sauf si un champ s'y est déjà donné le focus),
   // y reste (Tab et Maj+Tab tournent DANS la feuille du dessus : rien derrière le
   // voile ne se prend au clavier), et revient à ce qui l'avait à la fermeture.

@@ -39,7 +39,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { cx, focusables, mouvementReduit, portailNatif, useDernier } from './outils.js';
+import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
 import { useSaisieDifferee } from '../composants/saisieDifferee.jsx';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
@@ -300,13 +300,13 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
   React.useEffect(() => {
     if (ouverte) {
       setMonte(true); setEtat('entree');
-      const r = requestAnimationFrame(() => requestAnimationFrame(() => setEtat('ouverte')));
-      return () => cancelAnimationFrame(r);
+      return undefined;
     }
     setEtat('sortie');
     const t = setTimeout(() => setMonte(false), volet || mouvementReduit() ? 0 : DUREE_SORTIE);
     return () => clearTimeout(t);
   }, [ouverte, volet]);
+  useEntree(ouverte, { etat, setEtat });   // (8 déc.) l'entrée jamais à mi-chemin (outils.js)
 
   // En page qui couvre l'écran : le focus y entre et revient. Dans le volet de détail : le focus reste dans la liste (↑ ↓).
   React.useEffect(() => {

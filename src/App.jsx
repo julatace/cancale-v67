@@ -1113,7 +1113,7 @@ import {annoncesVcEnLigne,stockVestiaire,retraitsVestiaire,VC_VENTE_ETAPES,VC_AN
 // ⟦→ ecrans/VentesToutes.jsx #2⟧
 import {SELECT_DEPART_META,departsParSuivi,txVintedParties,mrSansCodePostal} from '../api/_lib/depart-colis.js';
 // ⟦→ ecrans/Comptabilite.jsx #54⟧
-import {publierDepartsVinted,raisonDepartPubliee} from './departVente.js';
+import {publierDepartsVinted,raisonDepartPubliee,douteEnvoiPublie} from './departVente.js';
 // ⟦→ ecrans/Comptabilite.jsx #55⟧
 import {CLE_COMPTES_EXCLUS,SANS_COMPTE_VC,excluAutreDe,estExclu,basculerExclu,compteDeVente,exclusNormes} from '../api/_lib/comptes-exclus.js';
 import {PLATEFORMES_COMPTES,etatCompteLie,ageLecture,comptesLbcLies,comptesVcLies,comptesEbayLies,refDeLigneEbay,nomCompteLie,LIBELLE_ETAT} from './comptesLies.js';
@@ -11143,6 +11143,15 @@ const aExpedier = (o) => {
 // Sortie des composants le 16 octobre : la recherche globale (dans la coque)
 // affichait le statut BRUT de Vinted pendant que les cartes disaient « À
 // expédier ». Les deux lisent maintenant ces fonctions.
+// (8 déc.) La phrase d'une vente « à vérifier » : la MÊME source que la décision (`cause`, `limiteAt`, `luAt`).
+function texteDouteEnvoi(d) {
+  if (!d) return '';
+  const jour = (ms) => (Number.isFinite(ms) ? dateLangueCR(ms, { day: 'numeric', month: 'short' }) : '');
+  const lim = jour(d.limiteAt), lu = jour(d.luAt);
+  const tete = lim ? tr('envoi.doute.limite', { jour: lim }) : tr('envoi.doute.sansLimite');
+  const corps = d.cause === 'jamais-relue' ? tr('envoi.doute.jamais') : tr('envoi.doute.lu', { jour: lu || '—' });
+  return `${tete} ${corps} ${tr('envoi.doute.geste')}`;
+}
 function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   const s = o.status || ''; const tus = tusDe(o);
   // (6 nov.) Vue par e-mail, pas encore dans la liste lue chez Vinted (src/venteEmailFraiche.js) :
@@ -11183,6 +11192,10 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
     if (poste(o)) return { label: 'Posté', color: C.blue || C.accent, step: 2, aide: "Tu l'as marqué posté : Vinted confirmera l'envoi au premier passage chez le transporteur." };
     const rd = raisonDepartPubliee(o.transaction_id);
     if (rd) return { label: rd.type === 'colis-fait' ? 'Posté' : 'Envoyée', color: C.blue || C.accent, step: 2, depart: rd.type, aide: `${rd.phrase}. Vinted ne l'a pas encore relu : il confirmera l'envoi à ta prochaine visite.` };
+    // (8 déc., « vendu, payé, pas à envoyer ») Limite d'envoi passée et Vinted pas relu depuis (api/_lib/depart-vente.js
+    // `douteEnvoi`, publiée par Colis) : ni « à expédier », ni « partie » — « à vérifier », avec la raison.
+    const dv = douteEnvoiPublie(o.transaction_id);
+    if (dv) return { label: tr('envoi.doute.label'), color: C.warn, step: 1, doute: dv.cause, aide: texteDouteEnvoi(dv) };
     return { label: 'À expédier', color: C.warn, step: 1 };
   }
   if (isAtRelayStatus(s)) return { label: 'Au relais', color: C.blue || C.accent, step: 3 };
@@ -14949,6 +14962,30 @@ const dessinerPdf = async (canvas, octets, { page = 1, largeur = 220, zone = nul
   return d.numPages;
   } finally { await d.destroy(); }
 };
+// (9 déc., lot thermique-imprimante) « Envoyer à l'app de mon imprimante » (iPhone) : chaque page d'un PDF rendue en
+// UNE image PNG au dpi de la tête (un pixel = un point imprimé), en noir et blanc pur (une tête thermique ne fait pas de
+// gris). Les apps des imprimantes (Munbyn, Phomemo, Rollo, Zebra, Brother iPrint&Label) reçoivent une image par le
+// partage, souvent mieux qu'un PDF. Rend [{ octets, w, h }] ; lève si pdf.js manque (l'appelant éteint le bouton).
+const pagesEnPng = async (octets, { dpi = 203, max = 30, seuil = 150 } = {}) => {
+  const L = await chargerPdfjs();
+  const d = await L.getDocument({ data: octets.slice ? octets.slice(0) : octets, isEvalSupported: false }).promise;
+  try {
+    const out = [];
+    for (let i = 1; i <= Math.min(d.numPages, max); i++) {
+      const pg = await d.getPage(i), v = pg.getViewport({ scale: dpi / 72 });
+      const w = Math.ceil(v.width), h = Math.ceil(v.height);
+      if (w * h > 12000000) throw Error('page trop grande');
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+      await pg.render({ canvasContext: x, viewport: v }).promise;
+      const im = x.getImageData(0, 0, w, h); seuillerNoir(im.data, seuil); x.putImageData(im, 0, 0);
+      const b = await new Promise((ok, ko) => c.toBlob((bl) => (bl ? ok(bl) : ko(Error('png'))), 'image/png'));
+      out.push({ octets: new Uint8Array(await b.arrayBuffer()), w, h });
+    }
+    return out;
+  } finally { try { await d.destroy(); } catch (_) {} }
+};
+export { pagesEnPng };
 // ⟦→ ecrans/Reglages.jsx #27⟧
 
 // ── OUVRIR UN PDF, JAMAIS LE TÉLÉCHARGER EN DOUCE (3 octobre) ──────────────
@@ -16954,7 +16991,7 @@ function rechercheParNumero(q, numData, comptes) {
     numVcAnnonce: (it, id) => numeroVcIdentite(id, it, nd.vcLiens || null),
     etatLbc: (ad) => etatAnnonceLeboncoin(ad, [], lbcSortieDe).etat,
     etatVc: (it) => etatAnnonceVcBrut(it, false, null),
-    aPoster: (o) => aExpedier(o) && !shipDone[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id),
+    aPoster: (o) => aExpedier(o) && !shipDone[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id) && !douteEnvoiPublie(o.transaction_id),
     // Posté = le colis est parti (transit, relais, livré, finalisé) — la
     // même étiquette que la carte de la vente (`etapeVente`, §11).
     expediee: (o) => etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).step >= 2,
@@ -34659,7 +34696,7 @@ function AppCoeur() {
           // Repli seulement (la ligne publiée par Ma journée passe devant, plus
           // bas) — mais avec la MÊME règle qu'elle : `aExpedier`, hors ventes
           // masquées à la main, hors colis cochés « posté ».
-          toShipCount += sold.my_orders.filter(o=>aExpedier(o) && !shipDoneN[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id) && !ventesMasqueesN.has(String(o.transaction_id))).length;
+          toShipCount += sold.my_orders.filter(o=>aExpedier(o) && !shipDoneN[String(o.transaction_id)] && !raisonDepartPubliee(o.transaction_id) && !douteEnvoiPublie(o.transaction_id) && !ventesMasqueesN.has(String(o.transaction_id))).length;
         }
         // Annonces en ligne (moisson, 0 requête) : compte celles qui DORMENT
         // (≥30 j → baisser le prix, action GRATUITE) et celles SANS numéro.

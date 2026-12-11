@@ -29,7 +29,7 @@ import { empreinte, ancienneEmpreinte, cleCompatible } from './_lib/empreinte.js
 import { sendPushToAll, pushCategorieActive } from './_lib/push.js';
 import { suiteProduction, signalerProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
-import { texteArrivee } from './_lib/notif-textes.js';
+import { texteArrivee, lieuCourtNotif, codeAffichable } from './_lib/notif-textes.js';
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
@@ -2303,6 +2303,8 @@ export function bodyNotifColis(track, carrier) {
   }
   // (23 oct.) Le transporteur ÉCRIT que le colis repart : on le dit, sans dire
   // « perdu » (Vinted rembourse souvent tout seul), avec le geste.
+  // (7 déc.) Le colis d'une VENTE (sortant) : l'acheteur est remboursé, le vendeur suit sa vente.
+  if (t.status === 'retour' && t.sens === 'sortant') return `${nom}${t.suivi ? ' — n°' + t.suivi : ''} : le transporteur te le renvoie. Vérifie la vente sur Vinted.`;
   if (t.status === 'retour') return `${nom}${t.suivi ? ' — n°' + t.suivi : ''} : le transporteur écrit qu'il repart chez l'expéditeur. Vérifie le remboursement dans la conversation Vinted.`;
   // (revue du 23 oct., n° 7) Un colis qu'il a VENDU : c'est l'acheteur qui l'a retiré.
   if (t.status === 'delivered' && t.sens === 'sortant') return `${nom}${t.suivi ? ' — n°' + t.suivi : ''} : l'acheteur a retiré son colis.`;
@@ -3151,6 +3153,7 @@ export async function traiterEmail(req, res) {
         // fois. La ligne de colis, elle, est rangée (visible dans À retirer).
         if (!retire && arr.code) try { const t = texteArrivee({ article: arr.titre, lieu: arr.lieu, code: arr.code }); await pushOnce({
           title: t.title, body: t.body,
+          redaction: { sorte: 'arrivee', article: arr.titre || '', lieu: lieuCourtNotif(arr.lieu), code: codeAffichable(arr.code) },   // (7 déc.) cinq langues
           tag: `relais-conv-${arr.conv || rowId}`, url: DESTINATIONS.retrait({}),
         }, 'colis', [], [cleCodeRetrait(arr.code)]); } catch (_) {}
         if (st) st.resumeExtra = { code: arr.code, lieu: arr.lieu, article: arr.titre };
@@ -3352,10 +3355,18 @@ export async function traiterEmail(req, res) {
       const artLie = arriveeIci && !sortiAilleurs ? await titreAchatDuColis(track) : '';
       const notifColis = arriveeIci
         ? texteArrivee({ article: artLie || track.artTitle, transporteur: nomTransporteur(carrier), lieu: track.lieu, code: codeNotif(track.code), code2: codeNotif(track.code2), limite: track.limite })
-        : (track.status === 'retour' ? { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier) } : null);
+        // (7 déc., lot notifs-serveur) Le colis d'une VENTE qui revient (sens sortant) : c'est l'acheteur qui est
+        // remboursé — « Ta vente revient », le geste et l'écran de la VENTE, jamais Achats ni « le remboursement ».
+        : (track.status === 'retour' ? (sensLigne === 'sortant'
+          ? { title: '↩️ Ta vente revient', body: bodyNotifColis({ ...track, sens: 'sortant' }, carrier), redaction: { sorte: 'venteRevient', article: track.artTitle || '' } }
+          : { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier) }) : null);
+      // (7 déc.) L'arrivée se refait dans la langue du vendeur (lieu et code déjà courts et propres).
+      const redColis = notifColis && notifColis.redaction ? notifColis.redaction
+        : arriveeIci ? { sorte: 'arrivee', article: artLie || track.artTitle || '', transporteur: nomTransporteur(carrier), lieu: lieuCourtNotif(track.lieu), code: codeAffichable(codeNotif(track.code)), code2: codeAffichable(codeNotif(track.code2)), limite: track.limite || '' } : null;
       if (!sortiAilleurs && notifColis) try { await pushOnce({
-        title: notifColis.title, body: notifColis.body,
-        tag: cleNotifColis(track, rowId), url: track.status === 'available' ? DESTINATIONS.retrait({ suivi: track.suivi }) : DESTINATIONS.achat({}),
+        title: notifColis.title, body: notifColis.body, ...(redColis ? { redaction: redColis } : {}),
+        tag: cleNotifColis(track, rowId), url: track.status === 'available' ? DESTINATIONS.retrait({ suivi: track.suivi })
+          : (track.status === 'retour' && sensLigne === 'sortant' ? DESTINATIONS.vente({ tx: txLigne }) : DESTINATIONS.achat({})),
       }, 'colis', [],
       track.status === 'available' ? [cleCodeRetrait(track.code)] : []); } catch (_) {}
       // (3 nov.) « Action requise : le colis semble avoir été perdu — <article> »
