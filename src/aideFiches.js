@@ -147,7 +147,7 @@ export const FICHES_AIDE = [
 // ── LES MOTS DU VENDEUR ──────────────────────────────────────────────────────
 // Les fiches : des formes ENTIÈRES de `motsArticle` ({tes}, {le}…).
 export function remplirMots(texte, vend) {
-  const m = motsArticle(vend);
+  const m = motsArticle('autre');   // (11 déc.) « article » pour tous, Sneakers compris
   return String(texte == null ? '' : texte).replace(/\{(\w+)\}/g, (x, k) => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : x));
 }
 // Les textes d'avant (gestes et questions du « ? », écrits pour Julien) : une

@@ -10,10 +10,16 @@ Le lot vocabulaire-article (11-26 nov.) avait déjà écrit chaque texte en deux
 vendeur Sneakers, « article » sinon. Ce lot ne réécrit donc pas 300 phrases : il rend la forme
 « article » pour TOUS, à la source :
 
-- `src/profilVendeur.js` : `motsArticle()` rend toujours les formes « article » (la table garde les formes
-  Sneakers, recopiées telles quelles dans l'extension) ; `phraseVendeur` toujours la phrase « article ».
-  `vendCourant()` ne change pas : il choisit encore les FONCTIONS de Sneakers (cote, pointure…), plus le mot.
-  Le serveur (`api/_lib/mots-vendeur.js` : notifications, e-mails, Ma semaine, erreurs eBay) suit seul.
+- `src/profilVendeur.js` : `motsArticle` et `vendCourant` restent OCTET POUR OCTET (ils sont recopiés par
+  esbuild dans le bloc `<gardes-app>` de `background.js` : les changer aurait exigé une version d'extension).
+  Ajouts : `MOT_DE_TOUS` (`'autre'`) et `vendReel()` / `poserSourceVendReel()`. L'app pose
+  `poserSourceVend(() => MOT_DE_TOUS)` : `motsVendeur()` dit « article » à tous ; elle pose
+  `poserSourceVendReel(() => vendActuel())` : les FONCTIONS de Sneakers (cote, pointure, semelle, feuille
+  Sneakers, « Modèle », exemples) lisent `vendReel()`, plus le mot. Sans source posée (banc, règle seule),
+  `vendCourant()` dit encore « sneakers » : les audits des règles pures n'ont pas bougé.
+  `phraseVendeur` rend toujours la phrase « article ».
+- Serveur : `api/_lib/mots-vendeur.js` (`motsServeur`, `motsCourants`) et les défauts des notifications,
+  d'email-inbound, de Ma semaine et de `notif-apercus.js` rendent `motsArticle(MOT_DE_TOUS)`.
 - `src/i18n/index.js` : t() rend la variante `.art` d'une clé quand elle existe, quel que soit le vendeur ;
   une clé par profil `x.sneakers` rend sa sœur `x.autre`.
 - `src/nouveautes.js` : `pourSonMot` rend `titreArt` / `phraseArt` pour tous ; une nouveauté Sneakers
@@ -62,4 +68,8 @@ devra suivre (« article » aussi pour Sneakers).
 ## Preuves
 
 `node scripts/audit-article-pas-paire.cjs` (t() exécuté sur toutes les clés des cinq langues, Sneakers et sans
-source ; vocabulaire ; aide ; Quoi de neuf ; serveur ; textes en dur) et `--prouve` (4 mutations ⇒ rouge).
+source ; vocabulaire posé comme l'app ; aide ; Quoi de neuf ; serveur ; textes en dur) et `--prouve`
+(4 mutations ⇒ rouge, dont « l'app repose le mot du vrai profil »). Suivis : audit-vocabulaire-article (E2 :
+le serveur dit « article »), audit-vendeur-generaliste (portes Sneakers par `vendReel`, 25/25 mutations),
+audit-centre-aide, audit-simulation-compte, audit-flux-divers (A7), banc en-ligne-deux-fois ;
+`recopier-gardes-extension --verifie` vert (le bloc de l'extension est inchangé).

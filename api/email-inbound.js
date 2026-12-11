@@ -1258,7 +1258,7 @@ async function prixAchatParTitre(title) {
 // elle ». Pure, exécutée par `audit-flux-divers.cjs`.
 export function phraseConseilOffre(juge, offre) {
   const o = Number(offre);
-  const m = (juge && juge.mots) || motsArticle('sneakers');
+  const m = (juge && juge.mots) || motsArticle('autre');
   if (!juge || !juge.etat) return ' — expire en 24h.';
   if (juge.etat === 'ambigu') return ` — ${juge.n || 'plusieurs'} ${m.noms} portent ce titre dans VRM : ouvre la conversation pour savoir ${m.laquelle} avant de répondre.`;
   if (juge.etat === 'unique' && Number.isFinite(o)) return ` — ${m.un} à ce titre a coûté ${Math.round(juge.prix)} € dans VRM (reconnu${m.e} au titre seulement) : vérifie que c'est ${m.lui} avant de répondre.`;

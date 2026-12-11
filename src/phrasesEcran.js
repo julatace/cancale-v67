@@ -37,7 +37,8 @@ export const PHRASES_ECRAN_ARTICLES = {
   annonces: 'Tes articles en ligne : numéro, prix d’achat, offres.',
   garage: 'Où est rangé chaque article : cherche un N°.',
 };
-export const phraseEcranPour = (cle, vend) => (vend !== 'sneakers' && PHRASES_ECRAN_ARTICLES[cle] !== undefined && PHRASES_ECRAN[cle] ? PHRASES_ECRAN_ARTICLES[cle] : PHRASES_ECRAN[cle]);
+// (11 déc.) « article » pour tous, Sneakers compris : `vend` reste dans la signature, il ne choisit plus le mot.
+export const phraseEcranPour = (cle, _vend) => (PHRASES_ECRAN_ARTICLES[cle] !== undefined && PHRASES_ECRAN[cle] ? PHRASES_ECRAN_ARTICLES[cle] : PHRASES_ECRAN[cle]);
 export const MOTS_MAX_PHRASE = 10;
 // Les mots de la machine, pas de la personne (D2/D3).
 export const JARGON = /\b(capt[ée]e?s?|captur\w*|harvest|payload|sync\w*|synchro\w*|relu[es]?|relire|moisson\w*|scrap\w*|fetch\w*|api)\b/i;

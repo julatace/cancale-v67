@@ -113,7 +113,7 @@ async function controles(T, ok) {
   ok(/manquesEnvoi\(sx, apercu, \{[\s\S]{0,200}?facultatifs: champsFacultatifs\(vendActuel\(\)\)/.test(app) && /facultatifs: facultatifs === true \}, SITE_VERIF\[site\]/.test(T.publier || ''), 'C6 « Publier ailleurs » (manquesEnvoi) passe `facultatifs`');
   if (P) {
     const m = P.motsArticle('autre');
-    ok(Object.values(m).every((x) => !/paire/i.test(x)) && P.motsArticle('sneakers').nom === 'article', 'C7 les mots « article » ne disent jamais « paire » ; Julien aussi dit « article » (11 déc.)');
+    ok(Object.values(m).every((x) => !/paire/i.test(x)) && /paire/.test(P.motsArticle('sneakers').nom), 'C7 les mots « article » ne disent jamais « paire » ; Julien garde « paire »');
     ok(P.jeVendsEffectif(null, { proprietaire: true }).vend === 'sneakers' && P.jeVendsEffectif(null, { proprietaire: false }).vend === 'autre' && P.jeVendsEffectif({ choix: 'sneakers' }, { proprietaire: false }).vend === 'sneakers', 'C8 « Je vends » : Sneakers pour Julien par défaut, Autre sinon, son choix gagne');
   }
   // ── D ────────────────────────────────────────────────────────────────────

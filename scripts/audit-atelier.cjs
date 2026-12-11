@@ -68,7 +68,7 @@ const dit = (vrai, quoi, detail) => { if (vrai) { ok++; console.log('  ✅ ' + q
   dit(d.atelier.paires.filter((p) => p.etape === 'nettoyee').map((p) => p.id).join() === 'a:900000007', 'avancer UNE carte ne bouge qu’elle (par son id)');
   let refus = '';
   try { M.appliquer(d, cmd('atelier.placer', { cible: 'Nike Air Max', etape: 'recue' }), { acteur: 'u', maintenant: now, empreinte: 'z' }); } catch (e) { refus = e.message; }
-  dit(/non reconnu/.test(refus), 'un titre n’est pas une identité (refusé)', refus);
+  dit(/non reconnue/.test(refus), 'un titre n’est pas une identité (refusé)', refus);
   dit(A.idNumero('007') === 'n:7' && A.idNumero(' b125 ') === 'n:B125' && A.idNumero('Nike') === '', 'N° normalisé comme partout (« 007 » = « 7 », B125)');
   const pub = A.achatsPourAtelier({ vinted: [{ transaction_id: 111111, title: 'X', date: '2026-11-01T00:00:00Z', status: 'Commande annulée' }, { transaction_id: 222222, title: 'X', date: '2026-11-01T00:00:00Z' }, { transaction_id: 333333, title: 'X', date: '2026-11-01T00:00:00Z' }], annule: (o) => /annul/i.test(o.status || ''), numParTx: { 333333: 'B12' }, maintenant: Date.parse(now) });
   dit(pub.map((x) => x.id).join() === 'a:222222,a:333333' && pub[1].num === 'B12', 'achats publiés : par n° de transaction, hors annulés, N° seulement s’il est relié', JSON.stringify(pub.map((x) => [x.id, x.num])));

@@ -205,9 +205,8 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
   dit(kS === kA, 'M1 mêmes formes pour Sneakers et pour « article »', { kS, kA });
   const avecPaire = Object.entries(A).filter(([, v]) => MOT.test(v));
   dit(!avecPaire.length && A.nom === 'article' && A.noms === 'articles' && A.ce === 'cet article' && A.le === 'l’article', 'M2 aucune forme « article » ne dit paire (« cet article », « l’article »)', avecPaire);
-  // (11 déc., article-pas-paire) Julien : « Et dit article pas paires. » ⇒ « article » pour TOUS, Sneakers compris.
-  dit(JSON.stringify(S) === JSON.stringify(A), 'M3 (11 déc.) Sneakers : les mêmes formes « article » que tout le monde (audit-article-pas-paire)');
-  dit(PV.motArticle(3, { vend: 'autre' }) === '3 articles' && PV.motArticle(1, { vend: 'autre' }) === '1 article' && PV.motArticle(3, { vend: 'sneakers' }) === '3 articles', 'M4 `motArticle(n, { vend })` : « 3 articles », « 1 article », Sneakers compris (11 déc.)');
+  dit(S.nom === 'paire' && S.noms === 'paires' && S.ce === 'cette paire' && S.le === 'la paire' && S.Un === 'Une paire', 'M3 les formes de Sneakers sont celles d’avant (la table, recopiée dans l’extension ; l’app ne les rend plus depuis le 11 déc.)');
+  dit(PV.motArticle(3, { vend: 'autre' }) === '3 articles' && PV.motArticle(1, { vend: 'autre' }) === '1 article' && PV.motArticle(3, { vend: 'sneakers' }) === '3 paires', 'M4 `motArticle(n, { vend })` : « 3 articles », « 1 article », « 3 paires »');
   const sansSource = PV.vendCourant();
   dit(sansSource === 'sneakers', 'M5 sans source posée (règle seule, banc) ⇒ Sneakers : les textes d’avant', sansSource);
   dit(Object.keys(PV.PHRASES_ARTICLE).every((k) => MOT.test(k)) && Object.values(PV.PHRASES_ARTICLE).every((v) => !MOT.test(v)), 'M6 PHRASES_ARTICLE : chaque phrase de Sneakers a sa version « article », écrite en entier, sans « paire »');
@@ -246,13 +245,14 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     try { PV.poserSourceVend(() => 'autre'); const m = await imp(racine, f); apresA = rendre(m, ctx(true)); } catch (e) { dit(false, `E1 ${f} : rendu « article »`, e.message); continue; } finally { PV.poserSourceVend(null); }
     if (arbreAvant) {
       try { const m = await imp(arbreAvant, f); avantS = rendre(m, { mots: undefined, requete: () => {} }); } catch (e) { avantS = { erreur: e.message }; }
-      // (11 déc.) Sneakers rend désormais les textes « article » (ceux d'un autre vendeur), plus ceux d'avant.
-      if (JSON.stringify(apresA) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, article: apresA, sneakers: apresS });
+      // (11 déc., article-pas-paire) Le SERVEUR dit « article » à tous (`motsServeur`, défauts) : ses témoins rendus
+      // « Sneakers » ne disent plus « paire » ; les règles de src/ (source « sneakers » posée à la main) restent mot pour mot.
+      if (/^api\//.test(f) ? !(apresS || []).some((t) => MOT.test(String(t))) : JSON.stringify(avantS) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, avant: avantS, apres: apresS });
     }
     const reste = (apresA || []).filter((t) => MOT.test(String(t)));
     if (reste.length) pasDit.push({ f, reste: reste.map((t) => String(t).slice(0, 160)) });
   }
-  if (arbreAvant) dit(!change.length, `E2 Sneakers : ${egaux.length}/${TEMOINS.length} modules rendent les MÊMES textes qu’un vendeur « article » (11 déc.)`, change);
+  if (arbreAvant) dit(!change.length, `E2 Sneakers : ${egaux.length}/${TEMOINS.length} modules rendent EXACTEMENT les textes d’avant (src/) ou « article » (api/, 11 déc.) (${avant})`, change);
   dit(!pasDit.length, 'E3 pour un vendeur « autre », aucun texte témoin ne dit « paire »', pasDit);
 
   // ── E4 (26 nov.) : t() EXÉCUTÉ sur les clés à deux formes, dans les cinq langues ──
@@ -392,7 +392,8 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
   // ── B : le branchement ──
   // (24 nov., main-vert) App.jsx découpé (src/ecrans/*.jsx) : l'app se lit RECOLLÉE (_source-app.cjs).
   const app = require('./_source-app.cjs').sourceApp(racine);
-  dit(/poserSourceVend\(\(\) => vendActuel\(\)\);/.test(app), 'B1 l’app pose la source du vocabulaire (`poserSourceVend(() => vendActuel())`)');
+  // (11 déc., article-pas-paire) le MOT est « article » pour tous ; ce qu'il vend vraiment a sa propre source (`vendReel`).
+  dit(/poserSourceVend\(\(\) => MOT_DE_TOUS\);/.test(app) && /poserSourceVendReel\(\(\) => vendActuel\(\)\);/.test(app), 'B1 l’app pose la source du vocabulaire (`poserSourceVend(() => MOT_DE_TOUS)`, 11 déc.) et celle de ce qu’il vend (`poserSourceVendReel(() => vendActuel())`)');
   dit(/poserVarianteArticle\(\(\) => vendCourant\(\) !== 'sneakers'\);/.test(app), 'B11 l’app pose la source des clés à deux formes (`poserVarianteArticle(() => vendCourant() !== \'sneakers\')`)');
   {
     const ui = lire(racine, 'vinted-sync-extension/vrm-ui.js'), dep = lire(racine, 'vinted-sync-extension/vrm-depot.js');
@@ -429,7 +430,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
 const MUTATIONS = [
   ['src/profilVendeur.js', 'la forme « article » redit paire', "Ce: 'Cet article',", "Ce: 'Cette paire',"],
   ['src/profilVendeur.js', 'sans source ⇒ article (Sneakers changé)', "const v = sourceVend ? sourceVend() : 'sneakers';", "const v = sourceVend ? sourceVend() : 'autre';"],
-  ['src/App.jsx', 'la source n’est plus posée', 'poserSourceVend(() => vendActuel());', ''],
+  ['src/App.jsx', 'la source n’est plus posée', 'poserSourceVend(() => MOT_DE_TOUS);', ''],
   ['src/ecrans/Comptabilite.jsx', 'un texte remis en « paire »', '`${motsVendeur().Aucune} à baisser`', "'Aucune paire à baisser'"],
   ['src/ecrans/Comptabilite.jsx', 'un texte remis en « paire » (JSX)', '>Régler par {motsVendeur().nom}, voir l’historique ›</button>', '>Régler par paire, voir l’historique ›</button>'],
   ['src/aTrancher.js', 'une règle pure remise en « paire »', "get 'numeros-double'() { return `N° portés par deux ${motsVendeur().noms}`; },", "'numeros-double': 'N° portés par deux paires',"],

@@ -170,7 +170,7 @@ export function jouerScenario(sc, { maintenant = Date.now() } = {}) {
   const conf = lireConfiguration(base.main[CLE_CONFIGURATION]);
   const configurationFaite = !!(conf && conf.etat === 'fait');
   const vend = jeVendsEffectif(base.main[CLE_JE_VENDS], { proprietaire: false }).vend;
-  const mots = motsArticle(vend);
+  const mots = motsArticle('autre');   // (11 déc.) « article » pour tous : ce que VRM dit à chaque vendeur simulé
   // 3. Extension : le pont dit ce que dirait la vraie (connectée à CE compte ou non).
   //    Connectée ⇒ elle range les comptes Vinted (seule elle en écrit).
   const vinted = Array.isArray(sc.vinted) ? sc.vinted : [];

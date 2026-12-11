@@ -80,7 +80,7 @@ const QR_A_APPROUVER = typeof window !== 'undefined' ? ticketDeLAdresse() : '';
 const LIEN_AIDE_JETON = typeof window !== 'undefined' ? jetonAideDeLAdresse() : '';
 // ⟦→ ecrans/Comptabilite.jsx #10⟧
 import { JourneePersoEditeur, nCachees as nCartesCachees } from './JourneePerso.jsx';
-import { CLE_AFFICHAGE, CLE_JE_VENDS, affichageEffectif, jeVendsEffectif, entreeMontree, siteMontre, caseJourneeMontree, motsArticle, champsFacultatifs, ventesSur30j, lireReglageJeVends, poserSourceVend, motsVendeur, motArticle, vendCourant } from './profilVendeur.js';
+import { CLE_AFFICHAGE, CLE_JE_VENDS, affichageEffectif, jeVendsEffectif, entreeMontree, siteMontre, caseJourneeMontree, motsArticle, MOT_DE_TOUS, poserSourceVendReel, vendReel, champsFacultatifs, ventesSur30j, lireReglageJeVends, poserSourceVend, motsVendeur, motArticle, vendCourant } from './profilVendeur.js';
 import { exemplesVendeur, motTaille } from './vocabulaireVendeur.js';   // (11 nov., lot DJ2) exemples et petits mots selon ce qu'il vend
 // (9 nov.) Le bandeau discret d'un incident ouvert par les sondes de /statut.
 import { bandeauStatut, CLE_VUS as CLE_STATUT_VUS } from './statutBandeau.js';
@@ -17319,7 +17319,7 @@ function BoutonScanRecherche() {
 function BoutonPhotoRecherche() {
   return (
     <Natif.BoutonIcone libelle="Chercher par photo" icone={<Icon name="camera" size={20}/>} className="vrm-micro" onClick={(e) => { e.preventDefault(); ouvrirRecherchePhoto(); }}
-      attrs={{ 'data-recherche-photo-ouvrir': '', title: `Chercher par photo : prends ${motsArticle(vendActuel()).le}, VRM montre les annonces qui lui ressemblent` }}/>
+      attrs={{ 'data-recherche-photo-ouvrir': '', title: `Chercher par photo : prends ${motsArticle(MOT_DE_TOUS).le}, VRM montre les annonces qui lui ressemblent` }}/>
   );
 }
 // (11 nov., parler à la loupe) Le moteur est commun (src/dicteeNavigateur.js) :
@@ -31697,11 +31697,14 @@ function vendActuel() {
   return PROFIL_VENDEUR.vend || jeVendsEffectif(load(CLE_JE_VENDS, null), { proprietaire: proprioTri() }).vend;
 }
 // (11 nov., lot vocabulaire-article) La source du vocabulaire de TOUT module (`motsVendeur()`).
-poserSourceVend(() => vendActuel());
+// (11 déc., article-pas-paire) Julien : « Et dit article pas paires. » ⇒ le mot est « article » pour tous ; ce qu'il
+// vend VRAIMENT (les fonctions de Sneakers) se lit par `vendReel()` (src/profilVendeur.js).
+poserSourceVend(() => MOT_DE_TOUS);
+poserSourceVendReel(() => vendActuel());
 // (26 nov., lot vocabulaire-article) Et des clés de traduction à deux formes : hors Sneakers, `tr(cle)` rend `cle.art`.
 poserVarianteArticle(() => vendCourant() !== 'sneakers');
 // Les mots (« paire » / « article ») du vendeur, pour un écran qui s'abonne.
-function useMotsArticle() { const p = useProfilVendeur(); return motsArticle(p.vend || vendActuel()); }
+function useMotsArticle() { useProfilVendeur(); return motsArticle(MOT_DE_TOUS); }   // (11 déc.) « article » pour tous
 // (11 nov., lot DJ2) Les EXEMPLES (note, annonce, placeholders) selon ce qu'il vend
 // (src/vocabulaireVendeur.js) : jamais un exemple de chaussure hors « Sneakers ».
 function exemplesActuels() {
@@ -33568,7 +33571,7 @@ function AppCoeur() {
   useEffect(()=>{const ouvrir=()=>setCalcOuverte(true);window.addEventListener('vrm:calculette',ouvrir);return()=>window.removeEventListener('vrm:calculette',ouvrir);},[]);
   // (28 nov., lot sneakers-cote) « Sneakers » : `vrm:sneakers` (detail : la vue — valeur · entonnoir · tags · masse).
   const [snkOuverte,setSnkOuverte]=useState(null);
-  useEffect(()=>{const ouvrir=(e)=>{ if (vendCourant() !== 'sneakers') return; setSnkOuverte(e&&typeof e.detail==='string'&&e.detail?e.detail:'valeur'); };   /* (28 nov., main-vert) la feuille Sneakers : un vendeur de Sneakers seulement */window.addEventListener('vrm:sneakers',ouvrir);return()=>window.removeEventListener('vrm:sneakers',ouvrir);},[]);
+  useEffect(()=>{const ouvrir=(e)=>{ if (vendReel() !== 'sneakers') return; setSnkOuverte(e&&typeof e.detail==='string'&&e.detail?e.detail:'valeur'); };   /* (28 nov., main-vert) la feuille Sneakers : un vendeur de Sneakers seulement */window.addEventListener('vrm:sneakers',ouvrir);return()=>window.removeEventListener('vrm:sneakers',ouvrir);},[]);
   const [neuveRecente,setNeuveRecente]=useState(null);   // (3 nov.) la fiche dupliquée à l'instant (avant l'écriture différée de `save`)
   useEffect(()=>{const ouvrir=e=>{const n=e&&e.detail; if(typeof n!=='string'||!n.trim()||n.length>64)return; setFicheNum(n.trim());};window.addEventListener('vrm:fiche-paire',ouvrir);return()=>window.removeEventListener('vrm:fiche-paire',ouvrir);},[]);
   // (3 nov.) « Changer le prix » d'un N° : ouvert depuis la fiche, ou depuis une
@@ -36904,7 +36907,7 @@ function AppCoeur() {
   const micLoupe = <MicDictee nu canal="loupe" titre="Chercher à la voix" onDirect={directRecherche} onText={dicterRecherche} onErreur={erreurVoixLoupe}/>;
   const champRecherche = (mobile) => <RechercheVivante rendre={(fil)=>(
     <input ref={gsChampRef} type="search" className="vrm-recherche-champ" data-recherche-champ="" enterKeyHint="search" autoComplete="off" spellCheck={false}
-      aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : `Rechercher ${motsArticle(PROFIL_VENDEUR.vend || vendActuel()).un}`} placeholder={mobile ? 'N°, pseudo, suivi, code…' : 'N°, pseudo, suivi, code de retrait, montant, titre…'}
+      aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : `Rechercher ${motsArticle(MOT_DE_TOUS).un}`} placeholder={mobile ? 'N°, pseudo, suivi, code…' : 'N°, pseudo, suivi, code de retrait, montant, titre…'}
       role="combobox" aria-autocomplete="list" aria-expanded={gsOpen} aria-controls="vrm-recherche-resultats" aria-keyshortcuts={mobile ? undefined : '/ Meta+K Control+K'}
       title={mobile ? undefined : 'Rechercher : N°, pseudo, n° de suivi, code de retrait, n° de transaction ou de commande, montant, facture, e-mail, message, titre, marque, taille (touche / ou ⌘K)'}
       value={fil.q} onChange={e=>{ collerOuvrir.current=''; setGsQ(e.target.value); if(!gsOpen) setGsOpen(true); }} onFocus={()=>{ if(!gsOpen) setGsOpen(true); }}

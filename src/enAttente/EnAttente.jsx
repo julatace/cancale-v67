@@ -35,8 +35,8 @@ import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.js
 // (9 déc., photos-guidees) L'appareil d'un NOUVEL article est guidé : les vues de ce qu'il vend (src/photosGuidees.js), une à la
 // fois ; les photos reviennent dans l'ordre des vues (la 1re = la couverture), puis le même chemin qu'avant (`ajouter`).
 import { vuesPour } from '../photosGuidees.js';
-import { CLE_JE_VENDS, lireReglageJeVends, vendCourant } from '../profilVendeur.js';
-const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.getItem(CLE_JE_VENDS) || 'null'); } catch (_) { r = null; } return vuesPour({ vend: vendCourant(), categories: lireReglageJeVends(r).categories }); };
+import { CLE_JE_VENDS, lireReglageJeVends, vendReel } from '../profilVendeur.js';
+const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.getItem(CLE_JE_VENDS) || 'null'); } catch (_) { r = null; } return vuesPour({ vend: vendReel(), categories: lireReglageJeVends(r).categories }); };
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)

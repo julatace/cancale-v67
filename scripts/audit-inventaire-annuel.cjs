@@ -93,7 +93,7 @@ global.Event = class { constructor(t) { this.type = t; } };
   const L0 = IA.listeInventaire([mk('z1', '1', null), mk('z2', '2', '')], opts);
   dit(L0.v.centimes === null && IA.enTeteExport({ ...L0, partiel: false, at: 1 }, { date: '2026-12-31' }).valeur === '-', 'L5 aucun prix ⇒ « — », jamais 0 €', JSON.stringify(L0.v));
   const e1 = IA.enTeteExport({ ...L1, partiel: false, at: 1 }, { date: '2026-12-31' });
-  dit(/^au moins /.test(e1.valeur) && /sur 5 articles/.test(e1.sur) && /2 sans prix/.test(e1.sans), 'L6 couverture dite : « au moins … · sur 5 articles · 2 sans prix »', JSON.stringify(e1));
+  dit(/^au moins /.test(e1.valeur) && /sur 5 paires/.test(e1.sur) && /2 sans prix/.test(e1.sans), 'L6 couverture dite : « au moins … · sur 5 paires · 2 sans prix »', JSON.stringify(e1));
   const e2 = IA.enTeteExport({ v: IA.listeInventaire([mk('p1', '1', '10')], opts).v, lignes: [], partiel: true, at: 1 }, { date: '2026-12-31' });
   dit(/^au moins /.test(e2.valeur), 'L7 une lecture d’annonces manque ⇒ « au moins » même tout au prix', e2.valeur);
 
@@ -145,7 +145,7 @@ global.Event = class { constructor(t) { this.type = t; } };
   const inv = { ...L1, partiel: false, at };
   const csv = IA.csvInventaire({ ...inv, lignes: [...inv.lignes, { id: 'f', numero: '77', cle: '77', titre: '=HYPERLINK("x")', compte: 'c', achat: 1000 }] }, { date: '2026-12-31', ecarts: E1 });
   dit(csv.charCodeAt(0) === 0xFEFF && /Inventaire au 31\/12\/2026/.test(csv), 'X1 CSV : BOM et titre daté');
-  dit(/;au moins 135,50 €;sur 5 articles;2 sans prix/.test(csv), 'X2 CSV : « au moins » et la couverture', csv.split('\r\n')[2]);
+  dit(/;au moins 135,50 €;sur 5 paires;2 sans prix/.test(csv), 'X2 CSV : « au moins » et la couverture', csv.split('\r\n')[2]);
   const lB = csv.split('\r\n').find((x) => x.startsWith('B125;'));
   dit(lB && lB.split(';')[3] === '' && lB.split(';')[4] === 'trouvée', 'X3 CSV : prix absent = cellule VIDE (jamais 0) ; vérification dite', lB);
   dit(csv.includes(`'=HYPERLINK`) && !/;=HYPERLINK/.test(csv), 'X4 CSV : une formule dans un titre est neutralisée');

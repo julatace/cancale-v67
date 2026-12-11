@@ -63,7 +63,7 @@ import { figerAttendu, ecrireAttendu } from "../inventaireHorsLigne.js";
 import { figerLecture, ecrireLectureHl, lireLectureHl, etatStockVieux, adressePhotoHl, retenirPhoto } from "../stockHorsLigne.js";
 import { horsLigneActif, suivreHorsLigne } from "../porteHorsLigne.js";
 import { quandEtat } from "../journeeHorsLigne.js";
-import { motsVendeur } from '../profilVendeur.js';
+import { motsVendeur, vendReel } from '../profilVendeur.js';   // (11 déc.) les fonctions de Sneakers (taille lue, explication) : ce qu'il vend VRAIMENT
 import { jourParis } from '../dateParis.js';   // (11 nov.) jour à l'heure de Paris
 import { planSynchroInventaire, relierProposition } from "../inventaireSynchro.js";   // (11 nov.) synchro par identité
 import { trj } from '../i18n/react.js';
@@ -1117,7 +1117,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       const pl = m ? placeDansMeubles(modal.i, m) : null;
       const ailleurs = Object.keys(slots).filter((k) => slots[k] && !(slots[k].m === modal.m && slots[k].i === modal.i)).map((k) => ficheParCle[k]).filter((f) => f && !estVendu(f)).sort((x, y) => triNum(x.numero, y.numero));
       corps = <FeuillePlacer meuble={m} place={pl} aRanger={aRanger.map((f) => ({ ...f, cle: cleDeFiche(f) }))} rangesAilleurs={ailleurs.map((f) => ({ ...f, cle: cleDeFiche(f) }))}
-        taille={(f) => (motsStock.nom === 'paire' ? extractSize(f.title || '') : null)}
+        taille={(f) => (vendReel() === 'sneakers' ? extractSize(f.title || '') : null)}
         rendrePhoto={(f) => (f.photo && etatHl ? <PhotoStockHl src={f.photo} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} initiale={String(f.title || '').trim().slice(0, 1).toUpperCase() || '·'}/>
           : f.photo ? <PhotoVinted src={f.photo} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}/> : <span className="vrm-s2d-sansphoto" aria-hidden="true"><Icon name="box" size={18}/></span>)}
         onChoisir={(cle) => { fermerModal(); poser(cle, modal.m, modal.i); }}/>;
@@ -1556,7 +1556,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     {elAnnuel}
     {blocHorsLigne}
     {blocResume}
-    <StockExplication sneakers={motsStock.nom === 'paire'} />
+    <StockExplication sneakers={vendReel() === 'sneakers'} />
     {aa && aa.su && !aa.n && <Card style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{aa.auMoins ? tr('stock.aucuneAnnonceLue2') : tr('stock.aucuneAnnonceLigne2')}</Card>}
   </>);
 
@@ -1610,7 +1610,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           type="search" enterKeyHint="search" autoComplete="off"
           placeholder={tr('stock.marqueTaille')} aria-label={tr('stock.retrouverArticleDans')}
           style={{ width: '100%', boxSizing: 'border-box', padding: `13px ${DICTEE_OK ? 92 : 40}px 13px 40px`, borderRadius: 12, border: `1.5px solid ${filtre ? C.accent : C.line}`, background: C.card, color: C.text, fontSize: 17, outline: 'none', minHeight: 48 }} />
-        <span style={{ position: 'absolute', right: (q || cibles.length > 0) ? 46 : 5, top: '50%', transform: 'translateY(-50%)' }}><MicDictee titre={motsStock.nom === 'paire' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => { setQ(requeteDeLaVoix(t).requete); setCibles([]); }} /></span>
+        <span style={{ position: 'absolute', right: (q || cibles.length > 0) ? 46 : 5, top: '50%', transform: 'translateY(-50%)' }}><MicDictee titre={vendReel() === 'sneakers' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => { setQ(requeteDeLaVoix(t).requete); setCibles([]); }} /></span>
         {(q || cibles.length > 0) && <button type="button" onClick={() => { setQ(''); setCibles([]); }} aria-label={tr('reglages.recherche.effacer')} style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', width: 44, height: 44, background: 'transparent', border: 'none', color: C.muted, fontSize: 20, cursor: 'pointer' }}>×</button>}
       </div>
       {filtre && (
@@ -1711,7 +1711,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const f = a.cle ? ficheParCle[a.cle] : null;
     const fOu = f ? ((ouEst(f) ? f : null) || (a.aussi || []).map((n) => ficheParCle[cleNum(n)]).filter(Boolean).find((x) => ouEst(x)) || null) : null;
     return { key: a.ids[0], cle: a.cle && f ? a.cle : '', numero: a.numero, titre: a.titre, photo: a.photo || (f && f.photo) || null, ou: fOu ? ouEst(fOu) : null,
-      taille: motsStock.nom === 'paire' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
+      taille: vendReel() === 'sneakers' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
       // (29 nov., idees-29) « Par pointure » : la pointure d'un CHAMP (annonce, sinon une fiche de SON N°) — jamais du titre.
       pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []),
       statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne', ...reperesSC(a) };
@@ -1719,7 +1719,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     // (1er déc., lot etagere-a-poster) Les fiches PRÉPARÉES « À poster » (rangées ou pas) et les VENDUES encore sur l'étagère
     // (« Vendu, à expédier ») : la même rangée, leur statut à côté (src/etagereStatut.js). Aucun N° n'est écrit ici.
     const k = cleDeFiche(f);
-    return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: motsStock.nom === 'paire' ? extractSize(f.title) : null,
+    return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: vendReel() === 'sneakers' ? extractSize(f.title) : null,
       double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }), ...reperesSC(f) };
   }));
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
@@ -1883,7 +1883,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       },
     },
     ouvrirPhoto: ouvrirRecherchePhoto, ouvrirInventaire: () => setInventaire(true),
-    blocs: { inventaire: elInventaire, annuel: elAnnuel, horsLigne: blocHorsLigne, explication: <StockExplication sneakers={motsStock.nom === 'paire'} />,
+    blocs: { inventaire: elInventaire, annuel: elAnnuel, horsLigne: blocHorsLigne, explication: <StockExplication sneakers={vendReel() === 'sneakers'} />,
       aFaire: sectionAFaire, liste: blocListe, importees: blocImportees, aPart: blocAPart, plus: sectionPlus, modale: Modale(),
       ecartes: nEcartes > 0 ? <div data-stock-ecartes={nEcartes} className="sr-note">{nEcartes} {nEcartes > 1 ? motsStock.noms : motsStock.nom} d'un compte retiré ou masqué {nEcartes > 1 ? 'ne sont' : "n'est"} pas montré{motsStock.e}{nEcartes > 1 ? 's' : ''} ici.</div> : null },
   } : null;
@@ -2000,7 +2000,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       {/* (23 nov., intégration de stock-mieux) Avec des meubles, « Comment ça marche ? » est sous la légende ; pièce vide : ici. */}
       {!meubles.length && !explication && <Bouton variante="discret" data-stock-explication-ouvrir="" onClick={() => setExplication(true)}>{tr('stock.commentCaMarche')}</Bouton>}
     </div>
-    {explication && <StockExplication sneakers={motsStock.nom === 'paire'} onFermer={() => setExplication(false)} />}
+    {explication && <StockExplication sneakers={vendReel() === 'sneakers'} onFermer={() => setExplication(false)} />}
 
     </section>
 
@@ -2836,7 +2836,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
           <div style={{fontWeight:600,marginBottom:10,color:C.text}}>{tr('stock.nouvelArticle')}</div>
           <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
             <input value={addForm.numero} onChange={e=>setAddForm(f=>({...f,numero:e.target.value}))} placeholder={tr('stock.numeroEx2057')} style={{...inputStyle,width:150}}/>
-            <input value={addForm.title} onChange={e=>setAddForm(f=>({...f,title:e.target.value}))} placeholder={motsStock.nom === 'paire' ? tr('stock.titreExAdidas') : tr('stock.titre', { achat: String(exemplesInv.achat) })} style={{...inputStyle,flex:1,minWidth:180}}/>
+            <input value={addForm.title} onChange={e=>setAddForm(f=>({...f,title:e.target.value}))} placeholder={vendReel() === 'sneakers' ? tr('stock.titreExAdidas') : tr('stock.titre', { achat: String(exemplesInv.achat) })} style={{...inputStyle,flex:1,minWidth:180}}/>
             <select value={addForm.status} onChange={e=>setAddForm(f=>({...f,status:e.target.value}))} style={inputStyle}>
               <option value="stock">{tr('stock.stock2')}</option>
               <option value="online">{tr('stock.ligne2')}</option>

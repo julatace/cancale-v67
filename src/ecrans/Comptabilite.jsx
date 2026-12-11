@@ -24378,7 +24378,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // « Voir » ouvre Annonces → « À relancer » : chaque geste y reste SON clic.
         { const datesOkJ = listingDatesLu === true && Array.isArray(listings.items) && !listings.error;
           const cD = datesOkJ ? cartePairesQuiDorment(stockDort, seuilDort) : null;
-          if (cD) { const mA = motsArticle(vendActuel()); const nom = cD.n > 1 ? mA.noms : mA.nom;
+          if (cD) { const mA = motsArticle('autre');   /* (11 déc.) « article » pour tous */ const nom = cD.n > 1 ? mA.noms : mA.nom;
             const court = `${cD.partiel ? 'Au moins ' : ''}${cD.n} ${nom} en ligne depuis ${cD.seuil}\u00a0j ou plus`;
             jobs.push({ id: 'paires-dorment', n: cD.n, icon: 'sleep', color: C.text, court, detail: tr('journee.republierPreparerAilleurs'), title: court, tab: 'cat_annonces', prio: 3.6, avant: () => demanderVue('dorment') }); } }
         // (11 nov., lot quoi-republier) « QUELLES ANNONCES REPUBLIER ? » : UNE ligne, seulement s'il y en a (la liste LUE de

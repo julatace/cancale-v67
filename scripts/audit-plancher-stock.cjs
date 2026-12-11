@@ -129,7 +129,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   const r50 = compte('Nike Air Max 90 blanc 42', cinquante);
   dit(r50.n === 50 && r50.paires.length === 50, 'S1 50 paires identiques en stock ⇒ « 50 paires de ce modèle »', String(r50.n));
   dit(JSON.stringify(cinquante) === gele && !r50.paires.some((p) => 'buyFromId' in p || 'lie' in p || 'numero' in p), 'S2 rien n’est écrit ni relié (le stock est intact, aucun champ de liaison)');
-  dit(D.phraseDejaEnStock(50) === 'Tu as déjà 50 articles de ce modèle en stock' && D.phraseDejaEnStock(1, { autres: true }) === 'Tu as déjà 1 autre article de ce modèle en stock' && D.phraseDejaEnStock(0) === '', 'S3 la phrase (et rien à zéro)');
+  dit(D.phraseDejaEnStock(50) === 'Tu as déjà 50 paires de ce modèle en stock' && D.phraseDejaEnStock(1, { autres: true }) === 'Tu as déjà 1 autre paire de ce modèle en stock' && D.phraseDejaEnStock(0) === '', 'S3 la phrase (et rien à zéro)');
   dit(compte('Adidas Air Max 90 blanc 42', cinquante).n === 0, 'S4 marque différente ⇒ écartée');
   dit(compte('Nike Air Force 1 blanche 42', cinquante).n === 0, 'S5 deux modèles connus et différents (Air Force 1 / Air Max 90) ⇒ écartée');
   dit(compte('Nike blanche 42', cinquante).n === 0 && compte('Nike Pegasus noire 42', [st(1, 'Nike Vomero noire 42')]).n === 0, 'S6 aucun mot de modèle commun (une couleur ne compte pas) ⇒ écartée');

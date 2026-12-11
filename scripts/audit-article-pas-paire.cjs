@@ -56,10 +56,16 @@ async function verifier(racine, { muet = false } = {}) {
 
   // ── M : le vocabulaire ──
   const PV = await imp('src/profilVendeur.js');
-  PV.poserSourceVend(() => 'sneakers');
+  // Comme l'app (src/App.jsx) : le MOT est celui de tous, le vrai profil ne sert qu'aux fonctions Sneakers.
+  PV.poserSourceVend(() => PV.MOT_DE_TOUS);
+  PV.poserSourceVendReel(() => 'sneakers');
   const m = PV.motsVendeur();
-  dit(PV.vendCourant() === 'sneakers' && m.nom === 'article' && m.ce === 'cet article' && m.Aucune === 'Aucun article', 'M1 vendeur Sneakers : `motsVendeur()` dit « article » (« cet article », « Aucun article »)', m);
-  dit(PV.motArticle(3) === '3 articles' && PV.motArticle(3, { vend: 'sneakers' }) === '3 articles' && PV.motsArticle('sneakers').nom === 'article', 'M2 `motArticle(3)` = « 3 articles », Sneakers compris');
+  dit(PV.vendReel() === 'sneakers' && m.nom === 'article' && m.ce === 'cet article' && m.Aucune === 'Aucun article', 'M1 vendeur Sneakers : `motsVendeur()` dit « article » (« cet article », « Aucun article »)', m);
+  dit(PV.motArticle(3) === '3 articles' && PV.motsArticle(PV.MOT_DE_TOUS).nom === 'article', 'M2 `motArticle(3)` = « 3 articles » pour un vendeur Sneakers (fonctions Sneakers gardées par `vendReel`)');
+  {
+    const app = require('./_source-app.cjs').sourceApp(racine);
+    dit(app.includes('poserSourceVend(() => MOT_DE_TOUS);') && app.includes('poserSourceVendReel(() => vendActuel());'), 'M6 l’app pose le mot de tous (`MOT_DE_TOUS`) et garde le vrai profil pour les fonctions (`vendReel`)');
+  }
   const ph = Object.keys(PV.PHRASES_ARTICLE).map((k) => PV.phraseVendeur(k)).filter((x) => estPaire('fr', x));
   dit(!ph.length, 'M3 `phraseVendeur` (aide du « ? ») : chaque phrase sort en « article » pour un vendeur Sneakers', ph);
   // L'aide du « ? » (aideEcrans, aideEtapes, fiches) telle qu'AideEcranFeuille la rend : pourVendeur(phraseVendeur(x)).
@@ -72,7 +78,7 @@ async function verifier(racine, { muet = false } = {}) {
     const fiches = AF.fichesPour({ vend: 'sneakers' }).flatMap((f) => [f.q, ...f.etapes]).map((x) => AF.pourVendeur(x, 'sneakers')).filter((x) => estPaire('fr', x));
     dit(textes.length > 100 && !restes.length && !fiches.length, `M5 l'aide du « ? » rendue à un vendeur Sneakers (${textes.length} phrases + fiches) ne dit pas « paire »`, [...restes, ...fiches]);
   }
-  const tousMots = Object.values(PV.motsArticle('sneakers')).filter((x) => estPaire('fr', x));
+  const tousMots = Object.values(PV.motsVendeur()).filter((x) => estPaire('fr', x));
   dit(!tousMots.length, 'M4 aucune forme rendue par `motsArticle` ne dit « paire »', tousMots);
 
   // ── L : t() exécuté, cinq langues, chaque clé ──
@@ -138,7 +144,7 @@ async function verifier(racine, { muet = false } = {}) {
 // ── Mutations : chacune doit rendre l'audit rouge ──
 const MUTATIONS = [
   ['la variante `.art` rebranchée sur « hors Sneakers »', 'src/i18n/index.js', (s) => s.replace("  // `poserVarianteArticle` reste (l'app la pose) mais ne choisit plus rien. Garde : audit-article-pas-paire.\n", "  if (!horsSneakers || horsSneakers() !== true) return null;\n")],
-  ['`motsArticle` rendu à l’ancienne', 'src/profilVendeur.js', (s) => s.replace('export const motsArticle = (_vend) => MOTS.autre;', "export const motsArticle = (vend) => MOTS[vend === 'sneakers' ? 'sneakers' : 'autre'];")],
+  ['l’app repose le mot du vrai profil', 'src/App.jsx', (s) => s.replace('poserSourceVend(() => MOT_DE_TOUS);', 'poserSourceVend(() => vendActuel());')],
   ['une valeur anglaise remise à « pair »', 'src/i18n/langues/en/clotureSimple.js', (s) => s.replace('"one": "{n} item",', '"one": "{n} pair",')],
   ['une nouveauté remise à « paire »', 'src/nouveautes.js', (s) => s.replace("  if (!n || (!n.titreArt && !n.phraseArt)) return n;", "  if (!n || vend === 'sneakers' || (!n.titreArt && !n.phraseArt)) return n;")],
 ];

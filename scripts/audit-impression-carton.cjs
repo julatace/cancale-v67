@@ -55,7 +55,7 @@ const code = [
     // 20 octobre : deux fiches sous le même numéro, et un numéro neuf pas encore écrit.
     fiches = { a: { numero: '51', auto: true, numberedAt: '2026-10-14T10:00:00Z', title: 'Patta' }, b: { numero: '51', auto: true, numberedAt: '2026-10-14T11:00:00Z', title: 'Samba' } };
     demandes = []; reponse = false;
-    dit((await f(['51'])) === false && demandes.length === 1 && /deux articles/.test(demandes[0].title), 'N°51 porté par deux fiches : on DEMANDE, « Annuler » n\'imprime pas', `${demandes.length} question(s)`);
+    dit((await f(['51'])) === false && demandes.length === 1 && /deux paires/.test(demandes[0].title), 'N°51 porté par deux fiches : on DEMANDE, « Annuler » n\'imprime pas', `${demandes.length} question(s)`);
     fiches = { a: { numero: '90', auto: true, numberedAt: '2026-10-20T10:00:00Z', title: 'Samba', reattribue: { de: '51', vers: '90', at: '2026-10-20T10:00:00Z' } } };
     demandes = []; reponse = false;
     dit((await f(['90'])) === false && demandes.length === 1 && /90/.test(demandes[0].title), 'N°90 neuf pas encore écrit sur le carton : on DEMANDE', `${demandes.length} question(s)`);
@@ -79,7 +79,7 @@ const code = [
     fiches = sauve;
     fiches[5000000009] = { numero: '12', title: 'Nike Air Max 90 blanc 42', auto: true, numberedAt: '2026-10-25T10:00:00Z' };
     demandes = []; reponse = false;
-    dit((await f(['12'])) === false && demandes.length === 1 && /deux articles/.test(demandes[0].title), 'la chaîne republiée + une AUTRE paire au même titre sous le N°12 : on DEMANDE', `${demandes.length} question(s)`);
+    dit((await f(['12'])) === false && demandes.length === 1 && /deux paires/.test(demandes[0].title), 'la chaîne republiée + une AUTRE paire au même titre sous le N°12 : on DEMANDE', `${demandes.length} question(s)`);
     fiches = { a: { numero: '13', title: 'X', recreeDe: '99999' }, b: { numero: '13', title: 'Y' } };
     demandes = []; reponse = false;
     dit((await f(['13'])) === false && demandes.length === 1, 'un `recreeDe` vers une fiche d\'un AUTRE N° ne dispense rien', `${demandes.length} question(s)`);
