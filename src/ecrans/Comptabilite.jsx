@@ -21521,7 +21521,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (19 nov., audit d'utilité : « Imprimer N bordereaux » d'Aujourd'hui doit IMPRIMER) La demande `'imprimer'` (le plein
     // d'Aujourd'hui) fait le geste du plein de Ventes — `imprimerLot()` (l'aperçu de ce qui part d'office, puis « Imprimer »),
     // ou la feuille du choix s'il n'y a rien d'office ; les autres demandes (extension, notification) ouvrent la feuille.
-    const t=setTimeout(()=>{ if(!_pendingBordPrint || !prendImpression()) return; const direct=_pendingBordPrint==='imprimer'; poserPendingBordPrint(false);
+    const t=setTimeout(()=>{ if(!_pendingBordPrint || !prendImpression()) return; const dem=_pendingBordPrint; const direct=_pendingBordPrint==='imprimer'; poserPendingBordPrint(false);
+      // (11 déc.) « Imprimer le bordereau » de la feuille « Retirée partout » : le bordereau de CETTE paire, par son N° (une identité,
+      // §5 — jamais le titre) ; l'aperçu de ce seul bordereau, puis « Imprimer ». Pas prêt ⇒ dit, la feuille du choix s'ouvre.
+      if(dem && typeof dem==='object' && dem.num){
+        const voulu=cleNum(String(dem.num)); let L0=[]; try{ L0=lignesLotTous()||[]; }catch(_){ L0=[]; }
+        const siens=L0.filter((l)=>l && (cleNum(String(l.num||''))===voulu || (Array.isArray(l.nums) && l.nums.some((x)=>cleNum(String(x))===voulu))));
+        if(siens.length && imprimerLotRef.current){ try{ imprimerLotRef.current(new Set(siens.map((l)=>l.cle)), { retours: new Set() }); }catch(_){} return; }   // SON bordereau seul : aucun retour coché d'office
+        toast(tr('tableau.imprimer.aucunPret'));
+      }
       try{ if(direct && imprimerDOfficeRef.current && imprimerDOfficeRef.current()) return; ouvrirLotRef.current && ouvrirLotRef.current(); }catch(_){} }, 400);
     return ()=>clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
