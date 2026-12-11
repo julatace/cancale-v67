@@ -70,6 +70,7 @@ async function monde({ session, auth = 'ok', url = 'https://www.vinted.fr/inbox/
     main: { vinted_annonce_numeros: { [ITEM]: { numero: '234', accountId: P.UID }, 111000: { numero: '120', accountId: P.UID } } },
     [`harvest_${P.UID}_txn_${TX}`]: { type: 'txn', payload: { transaction: { id: Number(TX), item_id: Number(ITEM) } } },
     vc_ventes: { ventes: {} },
+    ebay_comptes: { comptes: { u1: { username: 'sophie_ebay' } } },
   } });
   const fe = m.f.ctx.fetch;
   m.f.ctx.fetch = (u, o) => {
@@ -154,6 +155,9 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
       try { await t2.pg.waitForTimeout(1200); await m2.f.ctx.storeLabel('www.vinted.fr', 'https://s3.banc/label.pdf', PDF); const e = await attendre(t2.pg, (x) => x.dit === attendu, 8000); await t2.pg.waitForTimeout(150); if (e) await photo(t2.pg, `k5-bordereau-${nom}`); } finally { await t2.fermer(); }
     }
     // ── K6 eBay, Vestiaire, Leboncoin
+    { const m = await monde({ session: SESSION_OK(), url: 'https://www.ebay.fr/sh/ord' }); const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { corps: '<h1>Commandes eBay</h1>', url: 'https://www.ebay.fr/sh/ord' }));
+      try { const e = await attendre(t.pg, (x) => x.dit === 'Allumé sur eBay · sophie_ebay'); dit(!!e && e.dit === 'Allumé sur eBay · sophie_ebay', 'K6 eBay : « Allumé sur eBay · sophie_ebay » (son seul compte eBay relié dans VRM)', e && e.dit);
+        await photo(t.pg, 'k6-ebay-allume'); } finally { await t.fermer(); } }
     { const m = await monde({ session: SESSION_OK(), allume: true, url: 'https://www.ebay.fr/sh/ord' }); const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { corps: '<h1>Commandes eBay</h1>', url: 'https://www.ebay.fr/sh/ord' }));
       try { await t.pg.waitForTimeout(1200); await m.f.ctx.robotDit({ p: 'ebay', quoi: 'bordereau', issue: 'ok' });
         const e = await attendre(t.pg, (x) => x.dit === 'Bordereau envoyé à VRM'); dit(!!e && e.dit === 'Bordereau envoyé à VRM', 'K6 eBay : étiquette rangée ⇒ « Bordereau envoyé à VRM »', e && e.dit);

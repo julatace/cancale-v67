@@ -35113,6 +35113,18 @@ async function bordereauxUnPdf(msg, sender) {
 //  Vinted : ses lignes `vinted_accounts` (owner = sa session) ; Leboncoin : `lbc_accounts` (les comptes à lui, même règle
 //  que `comptesMiens`) ; Vestiaire : `vc_session.comptes` ; eBay : `ebay_comptes.comptes` (aucun jeton n'y est). Lectures
 //  PROJETÉES (jamais `select=data` entier). Rien n'agit d'ici : agir se fait sur le compte de l'onglet, comme toujours.
+// 5.607 — le nom de SON compte eBay pour le robot : un seul compte eBay relié dans VRM ⇒ son nom ; zéro, plusieurs ou
+//  lecture ratée ⇒ '' (le robot dit « Allumé sur eBay. »). Projection `data->comptes` seulement.
+async function nomEbayRobot() {
+  let rows = null;
+  try { rows = await avecDelai(sbGet('app_data?id=eq.ebay_comptes&select=c:data->comptes'), 4000, null); } catch (_) { rows = null; }
+  const r = Array.isArray(rows) ? rows[0] : null;
+  if (!r || !r.c) return '';
+  const l = (Array.isArray(r.c) ? r.c : Object.entries(r.c).map(([k, a]) => Object.assign({ id: k }, a || {}))).filter((a) => a && a.actif !== false && a.deconnecte !== true && (a.id || a.userId || a.username));
+  if (l.length !== 1) return '';
+  const a = l[0];
+  return String(a.name || a.nom || a.login || a.pseudo || a.username || a.userName || a.userId || a.id || '').slice(0, 60);
+}
 async function comptesPanneau() {
   const out = [];
   const nomDe = (o, id) => String((o && (o.name || o.nom || o.login || o.pseudo || o.username || o.userName)) || id || '').slice(0, 60);
@@ -35628,7 +35640,11 @@ async function capteIci(url, tabId) {
     const lien = await lienVrmRobot();
     let premier = false;
     try { const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {}; if (!(Date.now() - Number(m.ebay || 0) < CAPTE_ALLUME_MS)) { premier = true; m.ebay = Date.now(); await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); } } catch (_) { premier = false; }
-    return { ok: true, site: 'ebay', compte: '', nom: '', relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
+    // 5.607 : « Allumé sur eBay · compte » — le NOM vient de SA base VRM (`ebay_comptes`, lecture projetée, aucune requête
+    //  vers eBay ni Vinted, aucune lecture de la page) et seulement s'il n'a qu'UN compte eBay relié : avec deux, la page ne
+    //  dit pas lequel est ouvert, donc aucun nom (jamais deviné). Lien pas prouvé ⇒ rien lu.
+    const nom = lien.relie === true ? await nomEbayRobot().catch(() => '') : '';
+    return { ok: true, site: 'ebay', compte: '', nom, relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
   }
   if (!CAPTE_PLATEFORMES.includes(o.p)) return { ok: true, site: null };
   const lien = await lienVrmRobot();

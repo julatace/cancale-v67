@@ -192,6 +192,19 @@ async function juger(src, opts = {}) {
     dit(r && r.site === 'ebay' && r.relie === true && (await dits(f)).some((x) => x.p === 'ebay' && x.issue === 'ok'), `B3 eBay : le robot y est allumé (site ebay, relié) et lit le dit (rendu : ${r && r.site})`);
   }
   {
+    // B6 eBay : « Allumé sur eBay · compte » — le nom vient de SA base VRM, seulement avec UN compte eBay relié ; deux comptes
+    //  ⇒ aucun nom (la page ne dit pas lequel est ouvert) ; lien pas prouvé ⇒ aucun nom (rien lu).
+    const un = monde(src, { session: SESSION_OK(), lignes: { ebay_comptes: { comptes: { u1: { username: 'julien_ebay' } } } } });
+    const r1 = await ici(un, 'https://www.ebay.fr/sh/ord');
+    dit(r1 && r1.site === 'ebay' && r1.nom === 'julien_ebay', `B6 eBay, un compte relié ⇒ « Allumé sur eBay · julien_ebay » (nom rendu : ${r1 && JSON.stringify(r1.nom)})`);
+    const deux = monde(src, { session: SESSION_OK(), lignes: { ebay_comptes: { comptes: { u1: { username: 'a' }, u2: { username: 'b' } } } } });
+    const r2 = await ici(deux, 'https://www.ebay.fr/sh/ord');
+    dit(r2 && r2.site === 'ebay' && r2.nom === '', `B6 eBay, deux comptes ⇒ aucun nom deviné (nom rendu : ${r2 && JSON.stringify(r2.nom)})`);
+    const pasSu = monde(src, { session: SESSION_PERIMEE(), auth: 'pend', lignes: { ebay_comptes: { comptes: { u1: { username: 'julien_ebay' } } } } });
+    const r3 = await ici(pasSu, 'https://www.ebay.fr/sh/ord');
+    dit(r3 && r3.relie === null && !r3.nom, `B6 eBay, lien pas su ⇒ ni « Pas relié » ni nom (relie ${r3 && r3.relie})`);
+  }
+  {
     // B4 : une vente lue — Vinted (lecture rangée) et Leboncoin (session de l'onglet) ; base KO ⇒ rien.
     const f = monde(src, { session: SESSION_OK() });
     // Point de départ posé (comme une première lecture), puis une vente NÉE après lui.
@@ -252,6 +265,7 @@ async function juger(src, opts = {}) {
       ['lot-avant-ecriture', 'bg', "        if (ok === true) await capteVc('bordereaux', compte, [{ id: pid }]).catch(() => null);", "        if (true) await capteVc('bordereaux', compte, [{ id: pid }]).catch(() => null);"],
       ['ko-sans-dit', 'bg', "await robotBordereauPasRange('vinted', uid, tx ? `harvest_${uid}_label_${tx}` : `harvest_${uid}_label_latest`, tx).catch(() => false); return false; }", "return false; }"],
       ['num-autre-compte', 'bg', "if (n && m.cTx && m.cTx[tx] === String(lot.compte)) out[tx] = String(n);", "if (n) out[tx] = String(n);"],
+      ['ebay-nom-devine', 'bg', "  if (l.length !== 1) return '';", "  if (!l.length) return '';"],
       ['page-pas-relie-sur-null', 'capte', "r.relie === false ? { texte: T('pas_relie')", "r.relie !== true ? { texte: T('pas_relie')"],
     ];
     let rouge = 0;

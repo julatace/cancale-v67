@@ -50,7 +50,7 @@ dit « Je vérifie le lien avec VRM… » sur un pas su.
 | Vinted | « Vente lue · N° 234 » / « 3 ventes lues » ; « Bordereau envoyé à VRM · N° 234 » / « 2 bordereaux envoyés à VRM » ; puis « C'est dans VRM. » | bordereau gardé dans la file : « Bordereau pas encore envoyé · N° 234 · je réessaie seul » ; refusé (pas gardé) : « Bordereau pas envoyé · N° 234 · réessaie » |
 | Leboncoin | « Vente lue » / « N ventes lues » (pas de N° : aucune identité vente → fiche ici) | (lecture gardée : « Gardé ici, renvoyé plus tard. », comme avant) |
 | Vestiaire | « Vente lue » ; « Bordereau envoyé à VRM » (`vc_label_*` rangé — nouveau lot `bordereaux`) | « Bordereau pas encore envoyé · je réessaie seul » / « Bordereau pas envoyé · réessaie » |
-| eBay | le robot y est maintenant allumé (bonjour, lien) ; « Bordereau envoyé à VRM » quand l'étiquette prépayée est rangée (`ebay_label_*`) | « Bordereau pas envoyé · réessaie » |
+| eBay | le robot y est maintenant allumé : « Allumé sur eBay · compte » (le nom vient de `ebay_comptes` de SA base VRM, lecture projetée, et seulement s'il n'a qu'UN compte eBay relié — avec deux, aucun nom, la page ne dit pas lequel est ouvert ; aucune lecture de page eBay, aucune requête vers eBay) ; « Bordereau envoyé à VRM » quand l'étiquette prépayée est rangée (`ebay_label_*`) | « Bordereau pas envoyé · réessaie » |
 
 - Le N° est celui de la pastille (`numerosPourAffichage` : transaction → annonce → N°, du compte de la vente), jamais deviné ;
   pas su ⇒ la phrase sans N°.
