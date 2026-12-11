@@ -32940,17 +32940,10 @@ function AppCoeur() {
   // l'écran, centré. En haut de page il reste transparent, sans filet : le titre
   // n'est jamais écrit deux fois à l'écran. On lit `.vrm-main` (c'est lui qui
   // défile, pas le document) ; un seuil, pas une animation pilotée au pixel.
-  const [defile, setDefile] = useState(false);
-  React.useEffect(() => {
-    const main = document.querySelector('.vrm-main');
-    if (!main) return undefined;
-    let raf = 0;
-    const lire = () => { raf = 0; setDefile(main.scrollTop > 44); };
-    const surDefilement = () => { if (!raf) raf = requestAnimationFrame(lire); };
-    lire();
-    main.addEventListener('scroll', surDefilement, { passive: true });
-    return () => { main.removeEventListener('scroll', surDefilement); if (raf) cancelAnimationFrame(raf); };
-  }, [tab]);
+  // (8 déc., lot stock-400, commit 338f6dbcfa de #1866 ; repris le 11 déc. sur le Stock v4) L'état `defile` (seuil de 44 px)
+  // n'était lu nulle part : chaque passage du seuil re-rendait TOUTE l'app (Stock à 400 paires, CPU ×4 : une tâche de plusieurs
+  // centaines de ms au milieu du défilement, banc stock-400 D). Retiré ; la barre suit le défilement par `Natif.TetePage`
+  // (src/natif/Page.jsx, `useTitreReduit`), sans état dans l'app.
   const titreCourant = titreEcran(tab); TITRE_BARRE = titreCourant;
   // (12 nov.) Plus de jetons Vinted dans la page : rien à répercuter (api/vinted-proxy.js les range).
 

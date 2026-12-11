@@ -27,5 +27,7 @@ export default {
   "v4st.desc.etagere": "{r} levels · {n} slots",
   "v4st.chercher": "No. or model",
   "v4st.rien": "Nothing found",
-  "v4st.ranger": "Put away"
+  "v4st.ranger": "Put away",
+  "v4st.resultat": "{n} result",
+  "v4st.resultats": "{n} results"
 };

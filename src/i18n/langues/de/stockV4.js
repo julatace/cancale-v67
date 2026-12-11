@@ -27,5 +27,7 @@ export default {
   "v4st.desc.etagere": "{r} Ebenen · {n} Fächer",
   "v4st.chercher": "Nr. oder Modell",
   "v4st.rien": "Nichts gefunden",
-  "v4st.ranger": "Einräumen"
+  "v4st.ranger": "Einräumen",
+  "v4st.resultat": "{n} Ergebnis",
+  "v4st.resultats": "{n} Ergebnisse"
 };
