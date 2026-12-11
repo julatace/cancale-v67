@@ -240,7 +240,9 @@ async function parcours(b, vp, sombre, nom) {
     dit(mois[0] === 'pas-su' && /—/.test(mois[1]) && !/0,00/.test(mois[1]), `S3 ${nom} : aucun versement lu ⇒ « — » et la raison, jamais « 0,00 € »`, JSON.stringify(mois));
     if (vp.width < 600) {
       const ronds = await pg.$$eval('button', (l) => l.filter((x) => { const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
-      dit(ronds >= 1 && ronds <= 2, `S4 ${nom} : deux ronds au plus dans la tête (« + » et « ⋯ »)`, ronds);
+      // (10 déc. soir, train) + le rond « grille » (le Menu) que la coque pose sur chaque onglet de la barre (décision de Julien du 10 déc.).
+      const grille = !!(await pg.$('[data-v4-grille-menu]'));
+      dit(ronds >= 1 && ronds <= 3 && grille, `S4 ${nom} : trois ronds au plus dans la tête (« + », « ⋯ » et la grille du Menu)`, ronds + ' grille:' + grille);
     } else dit(!!(await pg.$('[data-ebe-titre-ordi] h1')), `S4 ${nom} : à l'ordinateur, le grand titre « eBay » et le compte`);
     const tr = await pg.$eval('[data-ebt-chiffre="expedier"]', (x) => { const s = x.querySelector('[data-v4-trace]'); return s ? s.getAttribute('data-v4-trace') : ''; });
     dit(/^(\d+,){13}\d+$/.test(tr) && tr.split(',').reduce((a, b) => a + Number(b), 0) === 3, `K1 ${nom} : « À expédier » porte la tendance des ventes des 14 derniers jours (3 ventes comptées : ni l'annulée ni la remboursée en partie)`, tr);

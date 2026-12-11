@@ -269,7 +269,8 @@ async function tournee(nav, { W, sombre }) {
   const titresCmd = COMMANDES.map((c) => c.lineItems[0].title);
   // (les titres d'eBay passent tels quels ; l'écran peut les couper : on cherche leurs 24 premiers caractères)
   if (vu.journee) dit(/\b2\b[^\n]{0,40}(exp[ée]di|envoyer|poster)|(exp[ée]di|envoyer|poster)[^\n]{0,40}\b2\b/i.test(t('journee')) || titresCmd.slice(0, 2).every((x) => t('journee').includes(x.slice(0, 24))), `${T} E3 Aujourd'hui : les 2 commandes eBay à expédier`, t('journee').slice(0, 300).replace(/\s+/g, ' '));
-  if (vu.ventes) { const manque = titresCmd.filter((x) => !t('ventes').includes(x.slice(0, 24))); dit(!manque.length, `${T} E4 Ventes : chaque vente eBay`, manque.join(' ¦ ')); }
+  // (10 déc. soir) La v4 écrit « Modèle · taille » (titreTaille) : on cherche le MODÈLE (le titre sans « taille N »), coupé à 18.
+  if (vu.ventes) { const manque = titresCmd.filter((x) => !t('ventes').includes(x.replace(/\s+taille\s+\S+$/i, '').slice(0, 18))); dit(!manque.length, `${T} E4 Ventes : chaque vente eBay`, manque.join(' ¦ ')); }
   if (vu.annonces) { const n = ANNONCES.filter((a) => t('annonces').includes(a.title.slice(0, 24))).length; dit(n >= 6, `${T} E5 Annonces : les annonces eBay (${n}/12 titres vus)`, t('annonces').slice(0, 200).replace(/\s+/g, ' ')); }
   if (vu.garage) dit(ANNONCES.slice(0, 8).some((a) => t('garage').includes(a.title)) || /\b8\b[^\n]{0,30}(paires?|articles?)/.test(t('garage')), `${T} E6 Stock : les N° des SKU VRM-{n°} des annonces eBay`, t('garage').slice(0, 300).replace(/\s+/g, ' '));
   if (vu.compta) { const s = t('compta'); dit(/[1-9][\d\s  ]*(?:,\d\d)?\s*€/.test(s) && !/\b0,00\s*€\s*\n?\s*(?:vendu|chiffre)/i.test(s), `${T} E7 Argent : un chiffre lu des ventes eBay`, s.slice(0, 300).replace(/\s+/g, ' ')); }

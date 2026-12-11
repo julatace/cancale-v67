@@ -377,7 +377,11 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
           attrs={{ 'data-vn-v4-prix': r.prix || '', 'data-vn-v4-marge': marge == null ? '' : String(marge) }}/>
       </div>
       {!route ? <div className="n-v4-col n-vn-v4-geste">
-        <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={imprimer ? (ev) => imprimer(ev) : null} attrs={{ 'data-vn-geste': 'imprimer', 'data-vn-v4-imprimer': imprimer ? '1' : '0' }}>{tr('v4v.imprimer')}</BoutonBlanc>
+        {/* (10 déc. soir, eBay sans extension) aucun bordereau à imprimer mais une page d'envoi (eBay : l'étiquette prépayée se prend
+            chez eBay, §2.8) ⇒ le bouton y mène d'un toucher, au lieu d'un « Imprimer » éteint. */}
+        {!imprimer && G.lien && G.lien.url
+          ? <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(G.lien.url, '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-vn-geste': 'lien', 'data-href': G.lien.url, 'data-vn-v4-imprimer': 'lien' }}>{tr('vn.g.lien.' + G.lien.sorte)}</BoutonBlanc>
+          : <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={imprimer ? (ev) => imprimer(ev) : null} attrs={{ 'data-vn-geste': 'imprimer', 'data-vn-v4-imprimer': imprimer ? '1' : '0' }}>{tr('v4v.imprimer')}</BoutonBlanc>}
       </div> : null}
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-vn-v4-faits': r.cle }}>
         {!route ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}

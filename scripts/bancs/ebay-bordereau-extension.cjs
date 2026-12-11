@@ -68,7 +68,8 @@ const PONT = ({ version }) => {
 const lire = (pg, cles) => pg.evaluate((cles) => {
   const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('[hidden]');
   const de = (id) => { const e = [...document.querySelectorAll(`[data-vn-rang="${id}"], [data-tt-ligne="${id}"]`)].filter(vis)[0]; if (!e) return null;
-    const c = e.querySelector('input'); return { coche: c ? !c.disabled : null }; };
+    // (10 déc. soir, train v4) au téléphone la rangée n'a plus de case : « dans le lot d'Imprimer N » se lit sur `data-vn-coche-on`.
+    const c = e.querySelector('input'); return { coche: c ? !c.disabled : e.hasAttribute('data-vn-coche-on') ? e.getAttribute('data-vn-coche-on') === '1' : null }; };
   return { r: Object.fromEntries(cles.map((k) => [k, de(k)])), deb: document.documentElement.scrollWidth - innerWidth };
 }, cles);
 const ouvrirDetail = async (pg, k) => {
@@ -94,7 +95,7 @@ const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await attendre(pg, (k) => !!document.querySelector(`[data-vn-rang="${k}"], [data-tt-ligne="${k}"]`), 40000, cle(A));
-      await attendre(pg, (k) => { const e = document.querySelector(`[data-vn-rang="${k}"] input, [data-tt-ligne="${k}"] input`); return !!e && !e.disabled; }, 15000, cle(A));
+      await attendre(pg, (k) => { const e = document.querySelector(`[data-vn-rang="${k}"] input, [data-tt-ligne="${k}"] input, [data-vn-rang="${k}"][data-vn-coche-on="1"]`); return !!e && !e.disabled; }, 15000, cle(A));
       await pg.waitForTimeout(1000);
       const m = await lire(pg, [cle(A), cle(B), cle(C)]);
       await pg.screenshot({ path: path.join(SHOTS, `colis-${W}-${version}.png`) });
@@ -119,7 +120,7 @@ const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(
       // 3. / 4. B
       await ouvrirDetail(pg, cle(B));
       const aBouton = await visible(pg, '[data-vn-geste="recuperer-ebay"]');
-      const lien = await pg.evaluate(() => { const a = document.querySelector('[data-vn-geste="lien"]'); return a ? (a.getAttribute('href') || (a.querySelector('a') || { getAttribute: () => '' }).getAttribute('href')) : null; });
+      const lien = await pg.evaluate(() => { const a = document.querySelector('[data-vn-geste="lien"]'); return a ? (a.getAttribute('href') || a.getAttribute('data-href') || (a.querySelector('a') || { getAttribute: () => '' }).getAttribute('href')) : null; });
       await pg.screenshot({ path: path.join(SHOTS, `detail-B-${W}-${version}.png`) });
       if (sansCap) {
         dit(!aBouton, 'extension 5.521 (sans la capacité) : aucun « Récupérer le bordereau »');
