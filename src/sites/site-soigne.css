@@ -82,6 +82,10 @@
    Les gestes en pied, alignés sur le texte, qui passent à la ligne ; le motif d'un refus en champ natif (44 au doigt). */
 @layer vrm-natif {
   [data-ebay-retour] > .n-rangee-pied, [data-ebay-annulation] > .n-rangee-pied { justify-content: flex-start; }
+  /* (11 déc., ebay-tout-dans-vrm) un geste ne se coupe jamais en deux lignes : la rangée passe à la ligne, pas le libellé. */
+  [data-ebay-retour] > .n-rangee-pied { flex-wrap: wrap; }
+  [data-ebay-retour] > .n-rangee-pied > .ss-ret-gestes { flex: 0 0 auto; max-width: 100%; }
+  [data-ebay-retour] > .n-rangee-pied .n-bouton { white-space: nowrap; flex: 0 0 auto; }
   .ss-ret-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
   .ss-ret-gestes-motif { flex-direction: column; align-items: stretch; flex: 1 1 100%; }
   .ss-ret-motif { min-width: 0; }

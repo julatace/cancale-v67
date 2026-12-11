@@ -307,4 +307,12 @@ export default {
   "eauto.raison.pas-allume": "nicht eingeschaltet",
   "eauto.raison.garde-frappe": "Preis prüfen (zehnmal zu viel oder zu wenig?)",
   "eauto.raison.garde-zero": "Preis null",
+  "eauto.sv.critere": "Kriterium",
+  "eauto.sv.c.vente": "Ohne Verkauf",
+  "eauto.sv.c.vues": "Ohne Aufrufe und Beobachter",
+  "eauto.sv.liste": "{n} ohne Aufrufe und Beobachter seit 30 T",
+  "eauto.sv.aucune": "Alle haben Aufrufe oder Beobachter",
+  "eauto.sv.pasSu": "{n}: Aufrufe von eBay nicht genannt",
+  "eauto.sv.vuesPasLues": "eBay hat die Aufrufe nicht geliefert",
+  "eauto.sv.gestes": "Senken oder neu einstellen: eBay-Automatiken",
 };

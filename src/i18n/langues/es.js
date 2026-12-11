@@ -128,6 +128,7 @@ import ecran_ebayMarketing from './es/ebayMarketing.js';   // (9 déc., lot ebay
 import ecran_ebayImpayesFrais from './es/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
 import ecran_ebayPub from './es/ebayPub.js';
 import ecran_ebayPublier from './es/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
+import ecran_ebayToutVrm from './es/ebayToutVrm.js';   // (11 déc., ebay-tout-dans-vrm)   // (9 déc., ebay-impayes-frais)
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './es/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './es/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -202,6 +203,7 @@ import ecran_arrivee from './es/arrivee.js';   // (15 nov.) atelier d'arrivée, 
 import ecran_stock_rangement from './es/stockRangement.js';
 import ecran_arrivee_scan from './es/arriveeScan.js';
 import ecran_ce_matin from './es/ceMatin.js';
+import ecran_ebay_apres_vente from './es/ebayApresVente.js';   // (11 déc., lot ebay-apres-vente)
 import ecran_achats_plus from './es/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './es/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './es/prioRecherche.js';   // (21 nov., lot prio-recherche)
@@ -2617,6 +2619,7 @@ export default {
   ...ecran_ebayPlus,
   ...ecran_ebayMarketing,
   ...ecran_ebayImpayesFrais,
+  ...ecran_ebayToutVrm,
   ...ecran_ebayPub,
   ...ecran_ebayPublier,
   ...ecran_ebayReglagesVente,
@@ -2674,6 +2677,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_ebay_apres_vente,
   ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,

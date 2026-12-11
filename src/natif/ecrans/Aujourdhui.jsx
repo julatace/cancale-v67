@@ -327,7 +327,13 @@ export function Une({ une, montant = (x) => String(x) }) {
     fin={<span className="n-une-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={18}/></span>}>{corps}</TuileUne>;
 }
 
-const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', offres: 'tag', verifications: 'shield' };
+const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', offres: 'tag', verifications: 'shield', ebayRepondre: 'restore', ebayEncore: 'alert' };
+// (11 déc., lot ebay-apres-vente) La seconde ligne d'une rangée eBay : la date LUE chez eBay (« Avant le 14 déc. »), sinon
+// « Délai non lu » ; « Vendues ailleurs » pour une annonce encore achetable. Rien n'est calculé ici.
+const dateCourteCM = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+const sousCM = (l) => (l.cle === 'retraits' ? (l.ferme ? tr('cm.ferme', { h: l.ferme }) : '\u00a0')
+  : l.cle === 'ebayRepondre' ? (l.quand ? tr('cm.avant', { date: dateCourteCM(l.quand) }) : tr('cm.delaiNonLu'))
+  : l.cle === 'ebayEncore' ? tr('cm.vendueAilleurs') : '');
 // (8 déc., captures iPhone de Julien : « ça bouge quand ça charge ») Pendant la lecture, la liste ne se remplit plus ligne par
 // ligne (une ligne arrivée tard s'insérait AU-DESSUS d'une autre et poussait « Vendu ») : une seule forme d'attente, à la hauteur
 // que « Ce matin » avait la dernière fois sur cet appareil (src/natif/PlaceGardee.jsx), sinon la rangée « Je lis… » ; la liste
@@ -343,9 +349,9 @@ export function CeMatin({ ceMatin, lecture = false, Icon }) {
     <Groupe titre={tr('cm.titre')} pied={pied} attrs={{ 'data-v2-bloc': 'ce-matin', 'data-cm-etat': r.etat, 'data-cm-ordre': r.lignes.map((l) => l.cle).join(','),
       'data-cm-n': r.lignes.map((l) => l.n).join(','), 'data-cm-passu': r.pasSu.join(','), 'aria-busy': r.etat === 'lecture' ? 'true' : undefined }}>
       {r.etat === 'liste' ? r.lignes.map((l) => (
-        <Rangee key={l.cle} icone={<Icon name={ICONE_CM[l.cle]} size={22}/>} titre={tr('cm.l.' + l.cle)} sousTitre={l.ferme ? tr('cm.ferme', { h: l.ferme }) : l.cle === 'retraits' ? '\u00a0' : ''}
+        <Rangee key={l.cle} icone={<Icon name={ICONE_CM[l.cle]} size={22}/>} titre={tr('cm.l.' + l.cle)} sousTitre={sousCM(l)}
           valeur={nombre(l.n)} valeurForte fin={l.ouvrir ? 'chevron' : null} onClick={l.ouvrir}
-          attrs={{ 'data-cm-ligne': l.cle, 'data-cm-ligne-n': String(l.n), 'data-cm-ferme': l.ferme || undefined }}/>
+          attrs={{ 'data-cm-ligne': l.cle, 'data-cm-ligne-n': String(l.n), 'data-cm-ferme': l.ferme || undefined, 'data-cm-quand': l.quand ? l.quand.slice(0, 10) : undefined }}/>
       )) : <Rangee icone={<Icon name={r.etat === 'rien' ? 'check' : 'clock'} size={22}/>} titre={r.etat === 'rien' ? tr('cm.rien') : r.etat === 'lecture' ? tr('v2.jour.lecture') : tr('cm.passu')}
         attrs={{ 'data-cm-vide': r.etat }}/>}
     </Groupe>
@@ -353,6 +359,20 @@ export function CeMatin({ ceMatin, lecture = false, Icon }) {
   return lecture ? groupe : <PlaceGardee cle={PLACE_CE_MATIN} pret>{groupe}</PlaceGardee>;
 }
 
+function LignesEbayTelephone({ ceMatin, Icon }) {
+  if (!ceMatin) return null;
+  const l = lignesCeMatin({ ebayRepondre: ceMatin.ebayRepondre === undefined ? { n: 0 } : ceMatin.ebayRepondre, ebayEncore: ceMatin.ebayEncore === undefined ? { n: 0 } : ceMatin.ebayEncore }).lignes
+    .filter((x) => x.cle === 'ebayRepondre' || x.cle === 'ebayEncore');
+  if (!l.length) return null;
+  return (
+    <Groupe attrs={{ 'data-v2-bloc': 'ebay-apres-vente', 'data-cm-ordre': l.map((x) => x.cle).join(',') }}>
+      {l.map((x) => (
+        <Rangee key={x.cle} icone={<Icon name={ICONE_CM[x.cle]} size={22}/>} titre={tr('cm.l.' + x.cle)} sousTitre={sousCM(x)} valeur={nombre(x.n)} valeurForte
+          fin={x.ouvrir ? 'chevron' : null} onClick={x.ouvrir} attrs={{ 'data-cm-ligne': x.cle, 'data-cm-ligne-n': String(x.n), 'data-cm-quand': x.quand ? x.quand.slice(0, 10) : undefined }}/>
+      ))}
+    </Groupe>
+  );
+}
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 function ParSite({ courbe, f, montant, nomMois = '' }) {
   const L = courbe && courbe.parSite ? courbe.parSite[f] : null;
@@ -874,6 +894,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
           </PhotosQuatre>
+          {/* (11 déc., lot ebay-apres-vente) Au téléphone « Ce matin » n'est plus sur Aujourd'hui (maquette v3) : ses deux lignes eBay
+              (ce qu'eBay attend de toi, date LUE ; vendue ailleurs encore achetable sur eBay) viennent ICI, sous les ventes (rien ne
+              pousse le haut de l'écran), seulement s'il y a quelque chose — chacune ouvre sa feuille. */}
+          <LignesEbayTelephone ceMatin={ceMatin} Icon={Icon}/>
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits}/></React.Suspense>

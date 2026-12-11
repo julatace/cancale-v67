@@ -70,6 +70,8 @@ import { lireProjection, lireEtatJeton, keysReady, canConsent, ruName, authUrl, 
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (28 nov., lot ebay-crm) Le CRM eBay : fiche acheteur, messages automatiques, évaluation auto, exclusions, avis, litiges.
 import { creerCrmEbay, lecteurCommandes } from './_lib/ebay-crm.js';
+import { creerToutEbay } from './_lib/ebay-tout.js';
+import { creerExpeditionEbay } from './_lib/ebay-expedition.js';   // (11 déc.) SES règles d'expédition : lire, modifier, créer (sur SON clic)   // (11 déc., « rien à faire sur eBay ») réclamations, retour reçu, annulation par le vendeur
 import { envoyerFactureEbay } from './_lib/facture-ebay-message.js';   // (29 nov., lot factures-acheteur-2)
 
 // ── LE CONTEXTE D'UNE ACTION : QUI (le vendeur de la session) ET SUR QUEL
@@ -80,7 +82,7 @@ const jetonDe = (ctx) => accessToken(ctx.owner, ctx.compte.suffixe);
 const ligneDe = (base, ctx) => base + (ctx.compte.suffixe || '');
 const nomCompte = (c) => (c && c.pseudo) ? `« ${c.pseudo} »` : (c && c.principal ? 'principal' : '');
 import { numeroExterne } from './_lib/numerotation.js';
-import { retraitEbayAllume, retirerOuPauser, remettreQuantite, pauseEnCours, lireRupture, XML_PREFERENCES_RUPTURE } from './_lib/ebay-pause.js';   // (9 déc.) en pause si on peut, sinon terminée
+import { retraitEbayAllume, retirerOuPauser, remettreQuantite, pauseEnCours, lireRupture, XML_PREFERENCES_RUPTURE, quantitesItem } from './_lib/ebay-pause.js';   // (9 déc.) en pause si on peut, sinon terminée
 import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay/lotDetails.js';   // (9 déc.) lot, boîte et défauts
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
 // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes (un N° chacune) · plusieurs exemplaires d'un N°.
@@ -1765,7 +1767,18 @@ async function handleRetirer(b, ctx) {
   if (enPause || b.terminer === true) {
     journalAvant = await lireDonnee(ligneJournal, ctx.owner);
     const deja = journalAvant && typeof journalAvant === 'object' ? pauseEnCours(journalAvant.items, itemId) : null;
-    if (deja && enPause) return { status: 200, body: { ok: true, deja: true, mode: 'pause', ...(auto ? { auto: true, journal: true } : {}) } };
+    // (11 déc., lot ebay-apres-vente) Le journal dit « en pause par VRM » — mais eBay a le dernier mot : une pause DÉFAITE chez
+    // eBay (quantité remise, annonce révisée) laissait l'annonce achetable pendant que VRM répondait « déjà fait ». La quantité
+    // est RELUE chez eBay (GetItem) : encore ≥ 1 disponible ⇒ le retrait repart (même chemin, mêmes gardes) ; 0 ⇒ déjà fait ;
+    // pas su ⇒ « déjà fait » comme avant, mais dit (`verifie: false`) — jamais un geste sur une lecture ratée.
+    if (deja && enPause) {
+      let xml = xmlItemLu;
+      if (!xml) { const g = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID>`); xml = g && g.ok ? g.xml : null; }
+      const q = xml ? quantitesItem(xml) : null;
+      const dispo = q ? q.total - q.vendus : null;
+      if (!(dispo != null && dispo >= 1)) return { status: 200, body: { ok: true, deja: true, mode: 'pause', verifie: dispo != null, ...(auto ? { auto: true, journal: true } : {}) } };
+      xmlItemLu = xml;
+    }
   }
   let r, mode = 'fin', rupture = null, quantiteAvant = null;
   if (enPause) {
@@ -2401,6 +2414,11 @@ const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOri
 
 // (9 déc., ebay-impayes-frais) Annuler « l'acheteur n'a pas payé » (SON toucher, confirmé, relu avant/après ;
 // la commande rangée n'est marquée annulée que si eBay la dit CANCELED) et les frais détaillés par vente (lecture).
+// (11 déc., lot ebay-tout-dans-vrm) api/_lib/ebay-tout.js : ce qui se faisait encore sur eBay (objet non reçu, retour reçu,
+// annulation par le vendeur), sur SON toucher confirmé, « fait » seulement relu chez eBay.
+const expeditionEbay=creerExpeditionEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay()});
+const toutEbay=creerToutEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+  marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
 const impayesFraisEbay=creerImpayesFraisEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
 
@@ -2714,6 +2732,15 @@ async function handleApp(req, res) {
       finances: (ctx) => handleFinances(ctx),
       // (9 déc., ebay-impayes-frais) api/_lib/ebay-impayes-frais.js
       annulerimpaye: (ctx) => impayesFraisEbay.annulerImpaye(b, ctx),
+      reclamations: (ctx) => toutEbay.reclamations(b, ctx),
+      reclamationsuivi: (ctx) => toutEbay.reclamationSuivi(b, ctx),
+      reclamationrembourser: (ctx) => toutEbay.reclamationRembourser(b, ctx),
+      retourrecu: (ctx) => toutEbay.retourRecu(b, ctx),
+      annulerverif: (ctx) => toutEbay.annulerVerif(b, ctx),
+      annulervendeur: (ctx) => toutEbay.annulerVendeur(b, ctx),
+      expeditionlire: (ctx) => expeditionEbay.lire(b, ctx),
+      expeditionmodifier: (ctx) => expeditionEbay.modifier(b, ctx),
+      expeditioncreer: (ctx) => expeditionEbay.creer(b, ctx),
       fraisventes: (ctx) => impayesFraisEbay.fraisVentes(b, ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
       argent: (ctx) => tableauEbay.argent(b, ctx),
@@ -2825,7 +2852,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
