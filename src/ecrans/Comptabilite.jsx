@@ -16933,6 +16933,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         statut: (o) => classifyOrderStatus(o.status), montant: montantCommandeLu,
         achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))),   // (11 nov.) un lot : UNE vente, le prix d'achat du LOT
         frais: (o) => chargesVente(entreeVenteLot(o, effEntry(o))),
+        compte: (o) => (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',   // (11 déc., confiance-argent) le bénéfice par compte d'Argent : la clé du relevé
         ajouter: ajouterVenteBenefice, vide: beneficeVide, enTableau: jourBeneficeEnTableau });
       const charge = pubJ.jours, chargeEnCours = pubJ.encours;
       const avant = chargerPublie('vrm_benefice_jours', null);   // (13 nov.) une publication en attente compte
@@ -16940,7 +16941,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // pas sûr sont hors du bénéfice et publiées en NOMBRE (`horsVestiaire`) :
       // la case Bénéfice le dit (« sans N vente Vestiaire »), jamais tues.
       const horsVestiaire = ventesVc === null ? null : vcHorsBenefice(ventesVc, excluAutre);
-      if (!(avant && Number(avant.v) === 3 && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees))) save('vrm_benefice_jours', { v: 3, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, horsVestiaire, at: Date.now() });   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
+      if (!(avant && Number(avant.v) === 3 && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees) && JSON.stringify(avant.comptes || null) === JSON.stringify(pubJ.comptes || null))) save('vrm_benefice_jours', { v: 3, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, comptes: pubJ.comptes, horsVestiaire, at: Date.now() });   // (11 déc.) + `comptes` : par mois, une case par compte (Argent · Par compte)   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
       // (31 oct.) LE RELEVÉ VENTE PAR VENTE, pour les marges par marque, modèle,
       // taille, plateforme et compte de Statistiques : les MÊMES ventes et le
       // même prix d'achat que les jours ci-dessus (finalisées, hors masquées,
