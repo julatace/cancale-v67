@@ -7166,8 +7166,14 @@ const sondeLectureSansCompte = async () => {
 // en ligne, la base fait foi comme avant (« pas su » ⇒ null).
 const CLE_COMPTES_COPIE = 'vrm_comptes_copie';
 const SECRET_COMPTE = /token|cookie|secret|session|password|csrf|anon_id|jwt/i;
+// (11 déc., train A) Réécrite seulement si elle CHANGE (même vendeur, même liste) : chaque relecture des comptes (Tout va
+// bien ?, la ligne de fraîcheur…) la réécrivait à l'identique — une écriture de l'appareil pour rien (banc espace-demo D4).
 const garderComptesCopie = (owner, list) => {
-  try { localStorage.setItem(CLE_COMPTES_COPIE, JSON.stringify({ qui: owner, at: Date.now(), list: list.map((a) => Object.fromEntries(Object.entries(a || {}).filter(([k]) => !SECRET_COMPTE.test(k)))) })); } catch (_) {}
+  try {
+    const l = list.map((a) => Object.fromEntries(Object.entries(a || {}).filter(([k]) => !SECRET_COMPTE.test(k))));
+    try { const o = JSON.parse(localStorage.getItem(CLE_COMPTES_COPIE) || 'null'); if (o && o.qui === owner && JSON.stringify(o.list) === JSON.stringify(l)) return; } catch (_) {}
+    localStorage.setItem(CLE_COMPTES_COPIE, JSON.stringify({ qui: owner, at: Date.now(), list: l }));
+  } catch (_) {}
 };
 const comptesCopieHorsLigne = (owner) => {
   if (!horsLigneMaintenant()) return null;
