@@ -49,7 +49,8 @@ function useCompteVc() {
   return d;
 }
 
-const URL_VC = 'https://fr.vestiairecollective.com/';
+// L'adresse où « Ouvrir sur Vestiaire » MÈNE (une navigation, jamais une ressource chargée par l'app).
+const SITE_VC = 'https://fr.vestiairecollective.com/';
 const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString());
 
 export function CarteCompteVc({ c, onNav = null, totaux = null }) {
@@ -78,7 +79,7 @@ export function CarteCompteVc({ c, onNav = null, totaux = null }) {
       {/* (11 déc.) Les réglages du compte en rangées simples : l'identité (pseudo, photo) n'est dite qu'une fois, en tête. */}
       <Groupe titre={tr('br.comptes.reglages')} attrs={{ 'data-vct-reglages': '' }}>
         {totaux ? <Rangee titre={tr('v4.comptes.totaux')} interrupteur={{ actif: !!totaux.actif, onChange: totaux.basculer, libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `vestiaire:${c.id}` } }} attrs={{ 'data-vct-totaux': totaux.actif ? '1' : '0' }}/> : null}
-        <Rangee icone={<Icon name="link" size={22}/>} titre={tr('vct.ouvrirSite')} fin="chevron" onClick={() => { try { window.open(URL_VC, '_blank', 'noopener,noreferrer'); } catch (_) {} }} attrs={{ 'data-vct-ouvrir': '' }}/>
+        <Rangee icone={<Icon name="link" size={22}/>} titre={tr('vct.ouvrirSite')} fin="chevron" onClick={() => { try { window.open(SITE_VC, '_blank', 'noopener,noreferrer'); } catch (_) {} }} attrs={{ 'data-vct-ouvrir': '' }}/>
       </Groupe>
     </div>
   );
