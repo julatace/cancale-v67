@@ -53,7 +53,7 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., choisir-bordereaux — Julien, iPhone) un rond par vente d'« À envoyer » ; bordereaux relus au retour sur l'app.
-  { id: 'choisir-bordereaux', date: '2026-12-11', titre: 'Choisis les bordereaux à imprimer', phrase: 'Un rond par vente ; un bordereau reçu apparaît au retour.', tab: 'cat_ventes', pour: 'tous', mode: 'tous' },
+  { id: 'choisir-bordereaux', date: '2026-12-11', titre: 'Choisis les bordereaux à imprimer', phrase: 'Un rond par vente ; un bordereau reçu apparaît au retour.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vn-choix]' },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
   { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
