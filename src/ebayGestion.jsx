@@ -30,7 +30,7 @@ import React,{useEffect,useState,useRef} from 'react';
 import { retourAControler } from './ebay/retourControle.js';   // (9 déc., lot ebay-retour-video) « Contrôler la paire » d'un retour arrivé
 import { lazySur } from './chargementSur.js';
 // (11 déc., lot ebay-tout-dans-vrm) « rien à faire sur eBay » : objet non reçu, retour reçu, annulation par le vendeur.
-import { ReclamationsEbay, RetourRecuEbay, AnnulerCommandeEbay } from './ebay/GestesApresVenteEbay.jsx';
+import { ReclamationsEbay, RetourRecuEbay, AnnulerCommandeEbay, etatRetourMots, retourARecevoir } from './ebay/GestesApresVenteEbay.jsx';
 const ControleRetourEbay=lazySur(()=>import('./ebay/ControleRetourEbay.jsx'));
 import { publierAchatsSite } from './achats/nombresAchatsSites.js';
 import { publierTuilesSite } from './achats/tuilesAchatsSites.js';
@@ -354,22 +354,26 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
   catch(x){setFaits(f=>({...f,[k]:x.reason==='incertain'?'incertain':''}));setMessage(x.message);}finally{setBusy(false);}}
  const ouverts=Array.isArray(ret)?ret.filter(r=>!/^(CLOSED|RETURN_CLOSED|REFUND_ISSUED|CLOSED_WITH_REFUND)$/i.test(r.etat)):ret;
  const aDecider=Array.isArray(ann)?ann.filter(c=>/^(CANCEL_REQUESTED|CANCEL_PENDING)$/i.test(c.etat)):ann;
+ const desListes=Array.isArray(ouverts) && Array.isArray(aDecider) && (ouverts.length>0 || aDecider.length>0);
+ const actualiser=<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>;
  return <section data-ebay-retours={ouverts===undefined?'en-cours':ouverts===null?'pas-su':ouverts.length} data-ebay-annulations={aDecider===undefined?'en-cours':aDecider===null?'pas-su':aDecider.length}>
   {/* (28 nov., sites soignés) L'état des demandes en liste groupée native : plus de lignes de texte nu. */}
   {/* (29 nov.) Quand les deux lectures ont rendu des demandes, l'état n'a rien à dire : le groupe garde son titre et
       « Actualiser », sans carte vide (elle se dessinait en simple trait sous le titre). */}
-  <Groupe titre={trEbt('ss.ret.titre')} nu={Array.isArray(ouverts) && Array.isArray(aDecider) && (ouverts.length>0 || aDecider.length>0)} action={<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>} attrs={{'data-ss-retours':''}}>
+  {/* (11 déc., lot ebay-tout-dans-vrm — « un seul niveau de titre ») Des demandes lues : plus de titre « Retours et annulations »
+      au-dessus de « Retours » ; « Actualiser » passe sur le premier groupe de demandes. */}
+  {!desListes && <Groupe titre={trEbt('ss.ret.titre')} action={actualiser} attrs={{'data-ss-retours':''}}>
    {(ouverts===undefined || aDecider===undefined) && <Rangee titre={trEbt('ss.ret.lecture')}/>}
    {aDecider===null && <Rangee titre={trEbt('ss.ret.annulations')} sousTitre={raisons.a || trEbt('ss.ret.passu')} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'annulations'}}/>}
    {ouverts===null && <Rangee titre={trEbt('ss.ret.retours')} sousTitre={raisons.r || trEbt('ss.ret.passu')} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'retours','data-raison':raisons.rr || undefined}}/>}
    {onReconnecter && (GESTE_RECONNECTER.has(raisons.rr) || GESTE_RECONNECTER.has(raisons.ar)) && <Rangee titre={trEbt('ebt.reconnecter')} fin="chevron" onClick={onReconnecter} attrs={{'data-ebay-reconnecter':''}}/>}
    {Array.isArray(ouverts) && Array.isArray(aDecider) && !ouverts.length && !aDecider.length && <Rangee titre={trEbt('ss.ret.aucune')} attrs={{'data-ss-retours-vide':''}}/>}
-  </Groupe>
+  </Groupe>}
   <Erreur message={message}/>
   {/* (29 nov., finitions-29) Les demandes elles-mêmes en liste groupée native, comme le reste d'eBay (SiteSoigne) : plus
       de cartes bordées d'avant. Une rangée par demande (ce qui est demandé, qui, combien), ses gestes en pied (jamais un
       bouton dans un bouton), le motif d'un refus dans un champ natif. Aucun geste ni texte de confirmation ne change. */}
-  {(aDecider||[]).length>0 && <Groupe titre={trEbt('ss.ret.annulations')} attrs={{'data-ss-annulations':String(aDecider.length)}}>
+  {(aDecider||[]).length>0 && <Groupe titre={trEbt('ss.ret.annulations')} action={actualiser} attrs={{'data-ss-annulations':String(aDecider.length)}}>
    {aDecider.map(c=>{const k='c:'+c.cancelId,f=faits[k];return <Rangee key={k} titre={trEbt('ss.ret.annul.titre',{id:String(c.orderId)})} lignes={2}
     sousTitre={[c.acheteur?trEbt('ss.ret.acheteur',{nom:c.acheteur}):'',c.montant?trEbt('ss.ret.aRembourser',{montant:euros(c.montant)}):'',c.date?heureCourte(c.date):''].filter(Boolean).join(' · ')} sousLignes={2}
     attrs={{'data-ebay-annulation':c.cancelId}}
@@ -378,14 +382,12 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
      <Bouton variante="texte" indisponible={busy} attrs={{'data-geste':'annulation-refuser'}} onClick={()=>agir(k,'decannulation',{cancelId:c.cancelId,orderId:c.orderId,decision:'refuser'},{title:'Refuser l’annulation ?',desc:`Commande ${c.orderId}\n\nLa vente est maintenue : tu dois expédier ${motsVendeur().le}.`,ok:'Refuser',cancel:'Annuler'})}>{trEbt('ss.ret.refuser')}</Bouton>
     </span>}/>;})}
   </Groupe>}
-  {(ouverts||[]).length>0 && <Groupe titre={trEbt('ss.ret.retours')} attrs={{'data-ss-retours-liste':String(ouverts.length)}}>
+  {(ouverts||[]).length>0 && <Groupe titre={trEbt('ss.ret.retours')} action={(aDecider||[]).length?null:actualiser} attrs={{'data-ss-retours-liste':String(ouverts.length)}}>
    {ouverts.map(r=>{const k='r:'+r.returnId,f=faits[k],attend=String(r.etat).toUpperCase()==='RETURN_REQUESTED';return <Rangee key={k} titre={trEbt('ss.ret.retour.titre',{titre:r.titre || trEbt('ss.ret.retour.annonce',{id:String(r.itemId)})})} lignes={2}
     sousTitre={[r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):''].filter(Boolean).join(' · ')} sousLignes={2}
     note={r.commentaire?`« ${r.commentaire} »`:''}
     attrs={{'data-ebay-retour':r.returnId}}
-    pied={issueTexte(f,C) || <>{controle && retourAControler(r) && <span className="ss-ret-gestes">
-     <Bouton variante="teinte" icone={null} attrs={{'data-geste':'retour-controler','data-erv-ouvrir':r.returnId}} onClick={()=>setControleId(r.returnId)}>{trEbt('erv.ouvrir')}</Bouton>
-    </span>}{(attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
+    pied={issueTexte(f,C) || <>{(attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
      <span className="ss-ret-gestes">
       <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-accepter'}} onClick={()=>agir(k,'deciderretour',{returnId:r.returnId,decision:'ACCEPT'},{title:'Accepter le retour ?',desc:`${r.titre || r.itemId}\n\nL’acheteur renvoie ${motsVendeur().le}. Tu devras le rembourser${r.remboursementPrevu?' ('+euros(r.remboursementPrevu)+')':''} à réception.`,ok:'Accepter le retour',cancel:'Annuler'})}>{trEbt('ss.ret.retour.accepter')}</Bouton>
       <Bouton variante="texte" indisponible={busy} attrs={{'data-geste':'retour-refuser'}} onClick={()=>{const t=String(motifs[k]||'').trim();if(!t){setMessage('Écris pourquoi tu refuses : eBay le transmet à l’acheteur.');return;}return agir(k,'deciderretour',{returnId:r.returnId,decision:'DECLINE',commentaire:t},{title:'Refuser le retour ?',desc:`${r.titre || r.itemId}\nMotif : « ${t} »\n\nL’acheteur peut demander à eBay d’intervenir.`,ok:'Refuser le retour',cancel:'Annuler'});}}>{trEbt('ss.ret.refuser')}</Bouton>
@@ -394,7 +396,12 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
     </span> : r.remboursementPrevu && !r.rembourse ? <span className="ss-ret-gestes">
      <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-rembourser'}} onClick={()=>agir(k,'rembourserretour',{returnId:r.returnId,montantVu:r.remboursementPrevu.value,devise:r.remboursementPrevu.currency},{title:`Rembourser ${euros(r.remboursementPrevu)} ?`,desc:`${r.titre || r.itemId}${r.acheteur?' · '+r.acheteur:''}\n\n${euros(r.remboursementPrevu)} partent vers l’acheteur. Un remboursement ne se reprend pas.`,ok:`Rembourser ${euros(r.remboursementPrevu)}`,cancel:'Annuler'})}>{trEbt('ss.ret.rembourser',{montant:euros(r.remboursementPrevu)})}</Bouton>
      <RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/>
-    </span> : <span className="ss-ret-etat">{r.rembourse?trEbt('ss.ret.rembourse',{montant:euros(r.rembourse)}):trEbt('ss.ret.encours',{etat:r.etat || trEbt('ss.ret.etatInconnu')})}<RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/></span>)}</>}/>;})}
+    </span> : <span className="ss-ret-etat">{r.rembourse?trEbt('ss.ret.rembourse',{montant:euros(r.rembourse)}):etatRetourMots(r.etat)}<RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/></span>)}
+    {/* (11 déc., lot ebay-tout-dans-vrm) UN geste principal par retour : quand « Article reçu » est proposé, « Contrôler à
+        l'arrivée » est un lien, après lui. */}
+    {controle && retourAControler(r) && <span className="ss-ret-gestes">
+     <Bouton variante={retourARecevoir(r)?'texte':'teinte'} icone={null} attrs={{'data-geste':'retour-controler','data-erv-ouvrir':r.returnId}} onClick={()=>setControleId(r.returnId)}>{trEbt('erv.ouvrir')}</Bouton>
+    </span>}</>}/>;})}
   </Groupe>}
   <ReclamationsEbay compte={compte} headers={headers} confirm={confirm}/>
   {/* (9 déc., lot ebay-retour-video) La feuille de contrôle à l'arrivée (src/ebay/ControleRetourEbay.jsx), chargée à la demande. */}

@@ -5,7 +5,6 @@ export default {
   "etv.non": "Abbrechen",
   "etv.envoye": "Gesendet, bei eBay noch nicht gesehen",
   "etv.rec.titre": "Artikel nicht erhalten",
-  "etv.rec.pied": "Antworte hier, ohne eBay zu öffnen.",
   "etv.rec.passu": "Fälle nicht gelesen",
   "etv.rec.commande": "Bestellung {id}",
   "etv.rec.montant": "Gefordert {m}",
@@ -110,5 +109,11 @@ export default {
   "etv.r.service": "Ungültiger Dienst: nichts gesendet.",
   "etv.r.rien": "Nichts geändert.",
   "etv.r.changements": "Ungültige Änderung: nichts gesendet.",
-  "etv.r.illisible": "eBay-Antwort unlesbar."
+  "etv.r.illisible": "eBay-Antwort unlesbar.",
+  "etv.etat.envoye": "Der Käufer hat den Artikel zurückgeschickt.",
+  "etv.etat.arrive": "Der zurückgeschickte Artikel ist da.",
+  "etv.etat.attendu": "Rückgabe angenommen, Artikel erwartet.",
+  "etv.etat.recu": "Artikel erhalten.",
+  "etv.etat.ebay": "An eBay übergeben.",
+  "etv.etat.remb": "Erstattung läuft."
 };

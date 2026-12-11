@@ -130,6 +130,12 @@ const SEUL = process.env.BANC_SEUL || '';
         dit(/98,00\s*€/.test(t1) && /6A12345678901/.test(t1), nom + ' : la réclamation dit le montant et le suivi de la commande', t1.slice(0, 160));
         const sansSuivi = await pg.$eval('[data-etv-reclamation="5100000002"]', (e) => [!!e.querySelector('[data-etv-geste="suivi"]'), !!e.querySelector('input'), e.innerText.replace(/\s+/g, ' ')]);
         dit(!sansSuivi[0] && !sansSuivi[1] && /Aucun suivi/.test(sansSuivi[2]), nom + ' : sans suivi sur la commande ⇒ pas de bouton, aucun champ à taper, dit', sansSuivi[2].slice(0, 120));
+        const page = await pg.$eval('[data-tache-section="agent"]', (e) => e.innerText);
+        dit(!/\b[A-Z]{3,}_[A-Z_]{3,}\b/.test(page), nom + ' : aucun code brut d’eBay à l’écran (ITEM_SHIPPED…)', (page.match(/\b[A-Z]{3,}_[A-Z_]{3,}\b/) || [''])[0]);
+        dit(!/Comment faire/.test(page) && !/Réponds d’ici/.test(page) && !/Retours et annulations/.test(page), nom + ' : ni « Comment faire ? », ni phrase de pied, ni titre répété');
+        dit((await pg.$$('[data-tache-tete="ventes"] [data-aide-ouvrir]')).length === 0, nom + ' : pas de « ? » seul au-dessus des onglets');
+        const g = await pg.$eval('[data-ebay-retour="5000777"]', (e) => [...e.querySelectorAll('[data-geste="retour-controler"], [data-etv-geste="recu"]')].map((b) => b.getAttribute('data-geste') || b.getAttribute('data-etv-geste')).join(','));
+        dit(g === 'recu,retour-controler', nom + ' : le retour : « Article reçu » d’abord, « Contrôler à l’arrivée » ensuite', g);
         if (CAPT) { await pg.locator('[data-etv-reclamations]').scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(CAPT, `ebay-tout-reclamations-${nom}.png`) }); }
         await pg.click('[data-etv-reclamation="5100000001"] [data-etv-geste="suivi"]');
         await feuille(pg).getByRole('button', { name: 'Envoyer le suivi' }).waitFor({ timeout: 5000 });

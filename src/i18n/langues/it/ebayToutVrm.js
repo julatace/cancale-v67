@@ -5,7 +5,6 @@ export default {
   "etv.non": "Annulla",
   "etv.envoye": "Inviato, non ancora visto su eBay",
   "etv.rec.titre": "Oggetto non ricevuto",
-  "etv.rec.pied": "Rispondi da qui, senza aprire eBay.",
   "etv.rec.passu": "Reclami non letti",
   "etv.rec.commande": "Ordine {id}",
   "etv.rec.montant": "Richiesti {m}",
@@ -110,5 +109,11 @@ export default {
   "etv.r.service": "Servizio non valido: nulla è partito.",
   "etv.r.rien": "Nulla è cambiato.",
   "etv.r.changements": "Modifica non valida: nulla è partito.",
-  "etv.r.illisible": "Risposta di eBay illeggibile."
+  "etv.r.illisible": "Risposta di eBay illeggibile.",
+  "etv.etat.envoye": "L’acquirente ha rispedito l’articolo.",
+  "etv.etat.arrive": "L’articolo reso è stato consegnato.",
+  "etv.etat.attendu": "Reso accettato, articolo atteso.",
+  "etv.etat.recu": "Articolo ricevuto.",
+  "etv.etat.ebay": "Affidato a eBay.",
+  "etv.etat.remb": "Rimborso in corso."
 };

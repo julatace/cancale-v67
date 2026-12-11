@@ -52,7 +52,7 @@ export function ReclamationsEbay({ compte = 'principal', headers, confirm }) {
   useEffect(() => { charger(); }, [compte]);
   if (Array.isArray(l) && !l.length) return null;
   return (
-    <Groupe titre={tr('etv.rec.titre')} pied={tr('etv.rec.pied')} action={<Bouton variante="texte" onClick={charger} chargement={l === undefined}>{tr('etv.actualiser')}</Bouton>}
+    <Groupe titre={tr('etv.rec.titre')} action={<Bouton variante="texte" onClick={charger} chargement={l === undefined}>{tr('etv.actualiser')}</Bouton>}
       attrs={{ 'data-etv-reclamations': l === undefined ? 'en-cours' : l === null ? 'pas-su' : String(l.length) }}>
       {l === undefined && <Rangee titre={tr('etv.lecture')}/>}
       {l === null && <Rangee titre={tr('etv.rec.passu')} sousTitre={raison} sousLignes={2} attrs={{ 'data-pas-su': 'reclamations' }}/>}
@@ -75,6 +75,15 @@ export function ReclamationsEbay({ compte = 'principal', headers, confirm }) {
     </Groupe>
   );
 }
+
+// ── L'état d'un retour, en mots ───────────────────────────────────────────────────────────
+// Jamais le code d'eBay à l'écran (« ITEM_SHIPPED ») : un état connu se dit en mots simples, un état inconnu ne se dit pas.
+const ETATS_RETOUR = [
+  [/^(ITEM_SHIPPED|ITEM_IN_TRANSIT)$/, 'envoye'], [/^ITEM_DELIVERED$/, 'arrive'],
+  [/^(RETURN_ACCEPTED|AWAITING_ITEM|ITEM_READY_TO_SHIP|READY_FOR_SHIPPING|RETURN_LABEL_REQUESTED|RETURN_LABEL_PENDING)$/, 'attendu'],
+  [/RECEIVED/, 'recu'], [/ESCALAT/, 'ebay'], [/REFUND_(INITIATED|PENDING)|PARTIAL_REFUND/, 'remb'],
+];
+export const etatRetourMots = (etat) => { const e = String(etat || '').toUpperCase(); const t = ETATS_RETOUR.find(([re]) => re.test(e)); return t ? tr('etv.etat.' + t[1]) : ''; };
 
 // ── Le retour est arrivé ───────────────────────────────────────────────────────────────────
 export const retourARecevoir = (r) => { const e = String((r && r.etat) || '').toUpperCase(); return !!e && e !== 'RETURN_REQUESTED' && !/CLOSED|REFUND_ISSUED|RECEIVED/.test(e) && !(r && r.rembourse); };

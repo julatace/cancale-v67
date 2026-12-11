@@ -272,6 +272,9 @@ async function verifier(racine) {
     const vn = sansCommentaires(fs.readFileSync(path.join(racine, 'src/natif/ecrans/Ventes.jsx'), 'utf8'));
     dit(/ebayGestes:\s*ebayGestesDeRang/.test(cpt) && /m\.AnnulerCommandeEbay/.test(cpt) && /ebayCommande:\s*x\.orderId/.test(cpt) && /g\.ebayGestes\(r\)/.test(vn) && /ebayCommande:\s*f\.ebayCommande/.test(sansCommentaires(fs.readFileSync(path.join(racine, 'src/ventes/modeleVentes.js'), 'utf8'))),
       'U5. « Annuler la commande » est aussi dans la fiche d’une vente eBay à envoyer (Ventes v4, l’écran réellement monté)');
+    const ret = sansCommentaires(fs.readFileSync(path.join(racine, 'src/ebayGestion.jsx'), 'utf8'));
+    dit(/etatRetourMots\(r\.etat\)/.test(ret) && !/etat:r\.etat/.test(ret) && /variante=\{retourARecevoir\(r\)\?'texte':'teinte'\}/.test(ret),
+      'U6. un retour ne montre jamais le code d’eBay (ITEM_SHIPPED…) ; « Contrôler à l’arrivée » est un lien quand « Article reçu » est proposé');
   });
   return { ko, out };
 }

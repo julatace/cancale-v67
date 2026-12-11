@@ -95,8 +95,11 @@ function FeuilleRegle({ regle, compte, headers, confirm, offertPermis, onFermer,
         })}
       </Groupe>
       <Groupe titre={tr('eexp.copie')} pied={tr('eexp.copiePied')}>
-        <Rangee titre={tr('eexp.copieNom')} fin={<input className="n-champ-saisie" maxLength={64} aria-label={tr('eexp.copieNom')} value={copie} onChange={(e) => setCopie(e.target.value)} style={{ textAlign: 'right' }} data-eexp-copie-nom=""/>}
-          pied={<Bouton variante="teinte" indisponible={envoi || !copie.trim()} onClick={() => envoyer('expeditioncreer')} attrs={{ 'data-eexp-creer': '' }}>{tr('eexp.creer')}</Bouton>}/>
+        {/* Le libellé AU-DESSUS du champ : à 390 px, un libellé à côté coupait « Nom de la copie ». */}
+        <Rangee titre={tr('eexp.copieNom')} pied={<span className="ss-ret-gestes">
+          <input className="n-champ-saisie" maxLength={64} aria-label={tr('eexp.copieNom')} value={copie} onChange={(e) => setCopie(e.target.value)} style={{ flex: '1 1 160px', minWidth: 0 }} data-eexp-copie-nom=""/>
+          <Bouton variante="teinte" indisponible={envoi || !copie.trim()} onClick={() => envoyer('expeditioncreer')} attrs={{ 'data-eexp-creer': '' }}>{tr('eexp.creer')}</Bouton>
+        </span>}/>
       </Groupe>
       {erreur ? <p role="status" data-eexp-erreur="">{erreur}</p> : null}
     </Feuille>

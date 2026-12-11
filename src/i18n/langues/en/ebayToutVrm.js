@@ -5,7 +5,6 @@ export default {
   "etv.non": "Cancel",
   "etv.envoye": "Sent, not yet seen on eBay",
   "etv.rec.titre": "Item not received",
-  "etv.rec.pied": "Reply here, without opening eBay.",
   "etv.rec.passu": "Claims not read",
   "etv.rec.commande": "Order {id}",
   "etv.rec.montant": "Claimed {m}",
@@ -110,5 +109,11 @@ export default {
   "etv.r.service": "Invalid service: nothing was sent.",
   "etv.r.rien": "Nothing changed.",
   "etv.r.changements": "Invalid change: nothing was sent.",
-  "etv.r.illisible": "Unreadable eBay reply."
+  "etv.r.illisible": "Unreadable eBay reply.",
+  "etv.etat.envoye": "The buyer sent the item back.",
+  "etv.etat.arrive": "The returned item was delivered.",
+  "etv.etat.attendu": "Return accepted, item expected.",
+  "etv.etat.recu": "Item received.",
+  "etv.etat.ebay": "Handed to eBay.",
+  "etv.etat.remb": "Refund in progress."
 };

@@ -5,7 +5,6 @@ export default {
   "etv.non": "Annuler",
   "etv.envoye": "Envoyé, pas encore vu chez eBay",
   "etv.rec.titre": "Objet non reçu",
-  "etv.rec.pied": "Réponds d’ici, sans ouvrir eBay.",
   "etv.rec.passu": "Réclamations pas lues",
   "etv.rec.commande": "Commande {id}",
   "etv.rec.montant": "Réclamé {m}",
@@ -110,5 +109,11 @@ export default {
   "etv.r.service": "Service invalide : rien n’est parti.",
   "etv.r.rien": "Rien n’a changé.",
   "etv.r.changements": "Changement invalide : rien n’est parti.",
-  "etv.r.illisible": "Réponse d’eBay illisible."
+  "etv.r.illisible": "Réponse d’eBay illisible.",
+  "etv.etat.envoye": "L’acheteur a renvoyé l’article.",
+  "etv.etat.arrive": "L’article renvoyé est livré.",
+  "etv.etat.attendu": "Retour accepté, article attendu.",
+  "etv.etat.recu": "Article reçu.",
+  "etv.etat.ebay": "Confié à eBay.",
+  "etv.etat.remb": "Remboursement en cours."
 };
