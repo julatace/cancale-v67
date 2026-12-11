@@ -55,6 +55,7 @@ import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comp
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const VIEUX_MS = 48 * 3600000;
 const nomOrdi = (p) => (p ? [NOMS_NAV[p.nav] || 'Chrome', NOMS_SYS[p.sys] || ''].filter(Boolean).join(' · ') : '');
@@ -389,7 +390,7 @@ function ReglagesCompte({ compte, comptesVinted, setComptesVinted, baseKO, autre
   );
 }
 
-function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRetour, gestes, calmer, dire, notes, reglages = null }) {
+function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRetour, gestes, calmer, dire, notes, reglages = null, onNav = null, totaux = null }) {
   const [conv, setConv] = React.useState(null);
   const [vue, setVue] = React.useState('messages');
   const [pages, setPages] = React.useState(1);
@@ -410,12 +411,15 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
   const nV = (g) => (ventes && Array.isArray(ventes.ventes) ? ventes.ventes.filter((x) => x.groupe === g).length : undefined);
   return (
     <>
-      <PagePoussee ouverte={!!compte && !conv} titre={compte ? compte.nom || compte.id : ''} libelleRetour={tr('adist.titre')} onRetour={onRetour} attrs={{ 'data-adist-page-compte': compte ? `${compte.site}:${compte.id}` : '' }}>
+      <PagePoussee ouverte={!!compte && !conv} titre={compte ? (compte.site === 'vestiaire' ? NOMS_SITES.vestiaire : compte.nom || compte.id) : ''} libelleRetour={tr('vct.retour')} onRetour={onRetour} attrs={{ 'data-adist-page-compte': compte ? `${compte.site}:${compte.id}` : '' }}>
         {compte ? (
           <>
             {compte.site === 'vinted' ? <GroupeNote note={notes === undefined ? undefined : notes ? notes[compte.id] || null : null} maintenant={maintenant}/> : null}
-            {reglages ? reglages(compte) : null}
-            {ebay ? null : <>
+            {/* (11 déc., vestiaire-tout) Le compte Vestiaire en entier : pseudo, photo, infos, puis messages, offres, ventes, achats. */}
+            {compte.site === 'vestiaire' ? <React.Suspense fallback={null}><CompteVestiaireLazy id={compte.id} onNav={onNav} totaux={totaux ? { actif: totaux.actif(compte.site, compte.id), basculer: () => totaux.basculer(compte.site, compte.id) } : null}/></React.Suspense> : null}
+            {/* (11 déc.) Vestiaire : la carte du compte porte ses réglages et « Tout voir » (un seul chemin par information). */}
+            {reglages && compte.site !== 'vestiaire' ? reglages(compte) : null}
+            {ebay || compte.site === 'vestiaire' ? null : <>
             <Groupe titre={tr('adist.groupe.actions')}>
               {/* (1er déc.) « pas ouvert sur un ordinateur allumé » ne se dit que si un ordinateur répond (sinon il contredirait « Branché »). */}
               {ordis.niveau === 'allume' ? <Rangee titre={NOMS_SITES[compte.site]} sousTitre={p && p.ouvert ? tr('adist.compte.ouvertSur', { nom: nomOrdi(p.p) }) : tr('adist.compte.pasOuvert')}/> : null}
@@ -775,7 +779,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
       {/* En bas : ce qui vaut pour tous les comptes (masqués, déjà reliés ailleurs, l'accueil des comptes reliés). */}
       {!comptesV4 && setComptesVinted && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><ReglagesVinted mode="global" accounts={comptesVinted} setAccounts={setComptesVinted} baseKO={!!baseKO}/></React.Suspense> : null}
-      <PageCompte reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres} onRetour={() => setOuvert(null)}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
+      <PageCompte totaux={{ actif: dansTotaux, basculer: basculerTotaux }} onNav={onNav ? (t, quoi) => { setOuvert(null); onNav(t, quoi); } : null} reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres} onRetour={() => setOuvert(null)}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
 
       <Feuille ouverte={!!aAccepter} onFermer={() => setAAccepter(null)} titre={aAccepter ? tr('adist.offre.confirmeTitre', { prix: eur(aAccepter.prix) }) : ''}
         pied={<Bouton variante="plein" onClick={() => { const a = aAccepter; setAAccepter(null); envoyer({ geste: 'accepter', site: 'vinted', compte: ouvert && ouvert.id, args: { tx: a.tx, oid: a.oid, conv: a.conv, ...(a.prix != null ? { prix: a.prix } : {}) }, confirme: true }); }} attrs={{ 'data-adist-accepter-confirmer': '' }}>{tr('adist.offre.confirmer')}</Bouton>}>

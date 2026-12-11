@@ -108,7 +108,7 @@ export default {
   "rg.num.fin": "al final de la descripción",
   "rg.num.sans": "Ningún N.º que escribir en el anuncio.",
   "rg.num.refus": "N.º no puesto: {raison}.",
-  "rg.num.archive": "El N.º {num} es un número antiguo: nunca se vuelve a dar. El anuncio nuevo recibirá un N.º nuevo, que escribirás donde está guardado el artículo.",
+  "rg.num.archive": "El N.º {num} es un número antiguo: nunca se vuelve a dar. El anuncio nuevo recibirá un N.º nuevo.",
   "rg.num.venteSans": "Esta venta no tiene N.º: el anuncio nuevo recibirá uno, como cualquier anuncio.",
   "rg.num.sansNouvelle": "Este anuncio no tiene N.º: el nuevo recibirá uno, como cualquier anuncio.",
   "rg.prixTitre.resume": "Precio y título: mantenidos · Cambiar",

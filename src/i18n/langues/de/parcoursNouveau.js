@@ -80,7 +80,7 @@ export default {
   "pn.numeros.phrase": "Die Nummer auf dem Karton findet das Paar in einer Sekunde. Eine Nummer wird nie neu vergeben.",
   "pn.numeros.phrase.art": "Die Nummer dort, wo er liegt, findet den Artikel in einer Sekunde. Eine Nummer wird nie neu vergeben.",
   "pn.numeros.vrm": "VRM nummeriert",
-  "pn.numeros.vrm.desc": "Jede neue Anzeige bekommt eine Nummer für ihren Karton.",
+  "pn.numeros.vrm.desc": "Jede neue Anzeige bekommt eine Nummer.",
   "pn.numeros.moi": "Ich nummeriere selbst",
   "pn.numeros.moi.desc": "Beende deine Beschreibung mit „N° 123“: VRM liest deine.",
   "pn.numeros.cartons": "Meine Nummern stehen schon auf den Kartons",
