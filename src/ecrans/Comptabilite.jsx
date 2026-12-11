@@ -655,7 +655,8 @@ import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 d
 import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
 import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFeuilles.jsx';
 import { LIGNE_VENDU_DIRECT, fusionnerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
-import { NUM_RETRAIT_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale)
+import { NUM_RETRAIT_LIEN, EBAY_ENCORE_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale ; 11 déc. : la notification eBay)
+let _eavLienPris = false;   // le lien de la notification n'ouvre la liste qu'une fois par chargement
 // (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
 // retirer (la liste publiée) ou le lien d'une notification — sinon Ma journée ne le charge pas (budget-vitesse).
 let _modRetrait = null;
@@ -13289,7 +13290,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [litigesEbayLus, setLitigesEbayLus] = useState(undefined);
   const [encoreEbayLu, setEncoreEbayLu] = useState(undefined);
   const [ebayComptesN, setEbayComptesN] = useState(undefined);
-  const [feuilleEav, setFeuilleEav] = useState(null);   // 'repondre' | 'encore' | null
+  // (11 déc., ebay-vendue-ailleurs-serveur) La notification du serveur (`cible=ebayencore`) ouvre la liste « encore sur eBay ».
+  const [feuilleEav, setFeuilleEav] = useState(() => (only === 'journee' && EBAY_ENCORE_LIEN && !_eavLienPris ? (_eavLienPris = true, 'encore') : null));   // 'repondre' | 'encore' | null
   const [eavTour, setEavTour] = useState(0);
   useEffect(() => {
     if (only !== 'journee') return;

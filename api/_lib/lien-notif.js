@@ -81,6 +81,7 @@ export const DESTINATIONS = {
   favorisFile: () => lienNotif('messages', { site: 'vinted', vue: 'favoris' }),
   favori: () => lienNotif('annonces', { site: 'vinted' }),
   agentEbay: () => lienNotif('plat_ebay', { section: 'agent' }),
+  ebayEncore: () => lienNotif('journee', { cible: 'ebayencore' }),   // (11 déc.) vendu ailleurs, encore sur eBay : la liste
   facture: () => lienNotif('compta', { section: 'factures' }),
   journee: () => lienNotif('journee'),
   // (15 nov., retrait-ailleurs) Une paire vendue, encore en ligne ailleurs : Ma journée, « À retirer
