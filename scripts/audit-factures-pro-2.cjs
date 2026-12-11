@@ -357,7 +357,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     ['src/facturePro/registre.js', 'ventes d’avant envoyées seules', '  if (!Number.isFinite(vente) || vente < depuis) return false;', ''],
     ['src/facturePro/registre.js', 'facture renvoyée seule', '  if (it.envois > 0) return false;\n  if (essai && essai.issue !== \'pas-prouvee\' && essai.repli !== true) return false;', ''],
     ['src/facturePro/registre.js', 'vente annulée facturée', "  if (annulee) return { ...base, etat: emise ? 'a-annuler' : 'annulee-sans-facture' };", ''],
-    ['src/facturePro/registre.js', 'brouillon compté comme trou', "(estAvoir(x) ? series.avoir : series.facture).set(n, x.emiseLe ? 'emise' : 'brouillon');", "if (x.emiseLe) (estAvoir(x) ? series.avoir : series.facture).set(n, 'emise');"],
+    ['src/facturePro/registre.js', 'brouillon compté comme trou', "parType.get(p).set(n, x.emiseLe ? 'emise' : 'brouillon');", "parType.get(p).set(n, 'emise');"],
     ['src/facturePro/registre.js', 'reçu d’achat dans le registre', "const estPiece = (x) => !!(x && (x.type === 'facture_pro' || x.type === 'avoir_pro'));", 'const estPiece = (x) => !!x;'],
     ['src/FacturePro.jsx', 'zip partiel', "      if (manque.length) {", "      if (false) {"],
     ['api/ship-reminders.js', 'moment factures absent', "  if (moment === 'factures') {", '  if (false) {'],
