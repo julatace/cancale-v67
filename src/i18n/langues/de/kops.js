@@ -19,5 +19,10 @@ export default {
   "kops.lecteur.personne": "Gerade liest keine Erweiterung Kops",
   "kops.lecteur.dernier": "Letztes Lebenszeichen um {quand}",
   "kops.petite.installer": "VRM Kops installieren (Kopierer)",
-  "kops.petite.pourquoi": "Sie kopiert alles, was Kops zeigt, zum Senden"
+  "kops.petite.pourquoi": "Sie kopiert alles, was Kops zeigt, zum Senden",
+  "kseul.etiq": "Kops · Käufe",
+  "kseul.etiqVtools": "VTools · Käufe",
+  "kseul.sous": "Einkaufskonto · nur Kops",
+  "kseul.sousVtools": "Einkaufskonto · nur VTools",
+  "kseul.pourquoi": "„Kops · Käufe“: Dieses Konto wird nur über Kops gesehen. Es ist ein EINKAUFSKONTO ohne direkte Verbindung (kein Vinted-Tab, keine Sitzung der Erweiterung darauf): VRM liest seine Käufe, kann auf diesem Konto aber nichts tun."
 };

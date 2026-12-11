@@ -51,6 +51,7 @@ import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coch
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
+import { sourcesComptes, kopsSeul } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.615) « Kops · achats »
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
@@ -581,6 +582,12 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   }, []);
   const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: [...(Array.isArray(ajoutes) ? ajoutes : []), ...(Array.isArray(comptesTiers) ? comptesTiers : [])], masques });
   const nComptes = compteursComptes(toutes);
+  // (11 déc., ext. 5.615 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire) La source se décide sur
+  // les deux listes LUES (`vinted_accounts` et les lignes de l'outil), jamais devinée ; pas su ⇒ aucune étiquette.
+  const sourcesKs = sourcesComptes(Array.isArray(comptesVinted) ? comptesVinted : null, Array.isArray(comptesTiers) ? comptesTiers : null);
+  const kopsSeulDe = (r) => (r && r.site === 'vinted' && r.via && r.statut === 'attente' ? kopsSeul(sourcesKs, { id: r.id, nom: r.nom }) : null);
+  const etiqKopsSeul = (ks) => <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops-seul" data-kops-seul={ks}>{tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq')}</span>;
+  const pourquoiKopsSeul = (l) => (l.some((r) => kopsSeulDe(r)) ? <Pourquoi attrs={{ 'data-kops-seul-pourquoi': '' }}><p>{tr('kseul.pourquoi')}</p></Pourquoi> : null);
   const roles = load(CLE_ROLES_COMPTES, null);
   const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
   const [segComptes, setSegComptes] = React.useState('tous');
@@ -667,6 +674,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
     const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '' };
+    const ks = kopsSeulDe(r);
+    if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={tr(ks === 'vtools' ? 'kseul.sousVtools' : 'kseul.sous')} valeur={etiqKopsSeul(ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
     if (r.statut !== 'connecte' || achats) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} valeur={r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null} fin="chevron" onClick={ouvrir} attrs={aj}/>;
     return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
       interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
@@ -681,6 +690,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       {sansVinted ? null : <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
         {vinted.length ? vinted.map(ligneCompteV4) : <Rangee titre={tr('aj.vide.titre')}/>}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
+        {pourquoiKopsSeul(vinted)}
       </Groupe>}
       {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
     </>;
@@ -714,7 +724,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               {fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null}
               {r.statut === 'connecte' && r.etat && !fete ? <Etiquette etat={r.etat}/> : <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/>}
               {hors ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="horsoffre">{tr('aj.e.horsoffre')}</span> : null}
-              {r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
+              {kopsSeulDe(r) ? etiqKopsSeul(kopsSeulDe(r)) : r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
             </span>;
             const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-via': r.via || undefined, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
@@ -732,7 +742,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
           })}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
-        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p></Pourquoi>
+        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{visibles.some((r) => kopsSeulDe(r)) ? <p data-kops-seul-pourquoi="">{tr('kseul.pourquoi')}</p> : null}</Pourquoi>
       </Groupe>
 
       </>}

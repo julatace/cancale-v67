@@ -1901,6 +1901,7 @@ import { deconnecterSansPerte, TEXTES_DECONNEXION } from "./deconnexionSure.js";
 import { sessionAAdopter, sousVerrou, VERROU_RENOUVELLEMENT, rangerSessionOnglets, lireSessionOnglets } from "./sessionOnglets.js";
 import { modifierLigneCas, ecrireDifference } from "./ligneCas.js";
 import { LIGNE_IMPORT, donneesApresImport, fusionAchatsImportes } from "./importAchatsCsv.js";   // (3 déc., lot import-achats-csv)
+import { poserComptesDirects, poserComptesTiers } from "./comptesKopsSeul.js";   // (11 déc., ext. 5.615 `kopsbilan`) « Kops · achats »
 import { MOTIF_LIGNES_TIERS, achatsDeLignesTiers, fusionImportesEtCaptes, comptesDeLignesTiers, resumeTiers, lecteurKops, liensAdressesKops, emailsComptesAvecKops, adressesADeclarer } from "./kopsCapte.js";   // (7 déc., ext. 5.577 `kopscapte`)
 import { SELECT_EMAIL_ACHAT, SELECT_EMAIL_REMB, SELECT_EMAIL_TRACK, emailsPropres, relierEmailsTiers } from "./achatsTiersEmails.js";   // (7 déc., ext. 5.578) achats d'un outil ⇒ leurs e-mails, par identité
 import { MOTIF_SUIVI_TIERS, SELECT_SUIVI_TIERS, suiviDeLignes } from "./outilSuivi.js";   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion
@@ -4022,6 +4023,8 @@ async function lireComptesTiers() {
   if (c == null && dImport == null) return null;
   const vus = new Set(), out = [];
   for (const e of [...(c || []), ...(dImport || [])]) { const k = e.id ? 'id:' + e.id : 'p:' + String(e.pseudo).toLowerCase(); if (!vus.has(k)) { vus.add(k); out.push(e); } }
+  // (11 déc.) « Kops · achats » : seulement des lignes LUES (une lecture ratée de l'outil ne pose rien).
+  if (c != null) poserComptesTiers(out);
   return out;
 }
 // L'écriture : RELIRE la ligne, fusionner (`donneesApresImport` : une case vide ne vide rien, un statut ne recule
@@ -7184,6 +7187,10 @@ const fetchVintedAccounts = async () => {
     }
     list = list.map(sansJetonsVinted);   // (12 nov.) jamais un jeton Vinted dans la page, même d'une vieille base
     memoriserComptesLies(owner, list);   // (6 nov.) ce que le préchargement lira à la prochaine ouverture
+    // (11 déc., ext. 5.615 `kopsbilan`) Les comptes reliés DIRECTEMENT (liste LUE) et ceux de l'outil : un compte vu par Kops
+    // seulement porte « Kops · achats » dans les sélecteurs (src/comptesKopsSeul.js ; pas su ⇒ aucune étiquette).
+    poserComptesDirects(list);
+    lireComptesTiers().catch(() => null);
     garderComptesCopie(owner, list);
     return list;
   } catch (_) { return comptesCopieHorsLigne(owner); }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)

@@ -19,5 +19,10 @@ export default {
   "kops.lecteur.personne": "Ninguna extensión lee Kops ahora",
   "kops.lecteur.dernier": "Última señal a las {quand}",
   "kops.petite.installer": "Instalar VRM Kops (copiador)",
-  "kops.petite.pourquoi": "Copia todo lo que muestra Kops, para enviarlo"
+  "kops.petite.pourquoi": "Copia todo lo que muestra Kops, para enviarlo",
+  "kseul.etiq": "Kops · compras",
+  "kseul.etiqVtools": "VTools · compras",
+  "kseul.sous": "Cuenta de compra · solo Kops",
+  "kseul.sousVtools": "Cuenta de compra · solo VTools",
+  "kseul.pourquoi": "«Kops · compras»: esta cuenta solo se ve a través de Kops. Es una cuenta de COMPRA sin conexión directa (ninguna pestaña de Vinted, ninguna sesión de la extensión en ella): VRM lee sus compras, pero no puede hacer nada en esta cuenta."
 };
