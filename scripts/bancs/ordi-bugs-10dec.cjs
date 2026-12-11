@@ -20,6 +20,8 @@
 //         liste garde sa petite taille (≤ 20 px ; des cœurs de 40 px posés sur les prix avant) ;
 //    C1 · panneau des notifications : jamais un squelette visible ET « Rien pour l'instant » en même temps (relevé toutes les
 //         150 ms pendant 6 s dès l'ouverture) ;
+//    K1 · cases des tableaux (Annonces, Ventes) : la cible au doigt fait 44 × 44 (32 avant ; la case visible reste 18) et le coin
+//         de la cible touche bien la case ;
 //    E9 · aucune erreur de page.
 //    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -33,7 +35,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1,K1').split(',').filter(Boolean);
 const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768], 1440: [1440, 900], 820: [820, 1180] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
@@ -49,6 +51,8 @@ CAS.push(['L1', 'journee', ['1024-sombre', '1440-clair']]);
 CAS.push(['P1', 'settings', ['820-sombre', '1024-clair']]);
 CAS.push(['I1', 'annonces', ['820-sombre', '820-clair']]);
 CAS.push(['C1', 'journee', ['1512-sombre', '1920-clair'], 'button[aria-label*="otification"]']);
+CAS.push(['K1', 'annonces', ['1512-sombre']]);
+CAS.push(['K1', 'ventes', ['1920-clair']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -146,6 +150,13 @@ function juger({ quoi }) {
     const vide = [...p.querySelectorAll('[data-centre-vide]')].filter(vis);
     if (os.length && vide.length) out.push(`squelette (${nom(os[0])}) ET « Rien pour l’instant » ensemble`);
   }
+  if (quoi === 'K1') {
+    const cibles = [...document.querySelectorAll('.n-tt-cible-case')].filter(vis).slice(0, 12);
+    if (!cibles.length) out.push('aucune case de tableau visible');
+    for (const c of cibles) { const r = c.getBoundingClientRect();
+      if (r.width < 44 || r.height < 44) { out.push(`cible de case ${Math.round(r.width)} × ${Math.round(r.height)}`); break; }
+      const e = document.elementFromPoint(r.left + 3, r.top + 3); if (!e || !c.contains(e)) { out.push('le coin de la cible ne touche pas la case'); break; } }
+  }
   return out;
 }
 
@@ -183,6 +194,7 @@ function juger({ quoi }) {
           await o.pg.waitForSelector('[data-n-etat="ouverte"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
         }
         if (quoi === 'M1') await o.pg.waitForSelector('[data-fils-pas-lus]', { timeout: 20000 }).catch(() => {});
+        if (quoi === 'K1') await o.pg.waitForSelector('.n-tt-cible-case', { timeout: 30000 }).catch(() => {});
         if (quoi === 'I1') await o.pg.waitForSelector('.n-ar-v4-fav', { timeout: 30000 }).catch(() => {});
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
         const r = await o.pg.evaluate(juger, { quoi });
