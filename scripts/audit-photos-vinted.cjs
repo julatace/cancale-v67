@@ -157,6 +157,9 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'StudioPhoto :: ph.detoure': 'la même photo détourée dans le navigateur, data:image/webp|png (jamais une adresse Vinted)',
       'BrandIcon :: source': 'logos locaux : dictionnaire fermé /brands/{vinted,leboncoin,ebay}.svg',
       'PhotoVente :: secours': 'octets raster du secours serveur, convertis en data:image (type et taille vérifiés)',
+      // (10 déc., train-10dec-b, lot nouveau-vendeur-parfait) la vitrine (src/Accueil.jsx) : deux fichiers du site lui-même.
+      "Capture :: `/accueil/${nom}-${sombre ? 'sombre' : 'clair'}.webp`": 'captures de la vitrine servies par le site (public/accueil/*.webp, nom fermé) ; aucune photo Vinted',
+      'Accueil :: "/vrm-icon-v5-96.png"': 'icône de VRM servie par le site (public/vrm-icon-v5-96.png) ; aucune photo Vinted',
       'PhotoVinted :: *': 'la règle elle-même (no-referrer, secours, pictogramme)',
       'PhotoVintedBase :: *': 'la règle elle-même : PhotoVinted (23 nov., photos-nettes) choisit la taille connue puis passe ici (no-referrer, secours, pictogramme)',
       'PhotoVc :: url': 'photo d’une annonce VESTIAIRE (1er nov., 5.296) : `url` n’est posée que pour https://*.vestiairecollective.com, sans identifiants — jamais une adresse Vinted ; repli « — » si elle ne charge pas',

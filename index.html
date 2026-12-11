@@ -637,6 +637,15 @@
       .vrm-boot-sq{--bs-barre:rgb(242 242 244 / .92);--bs-bord:#E4E4E8}
       html[data-theme="dark"] .vrm-boot-sq{--bs-barre:rgb(11 11 13 / .92);--bs-bord:#18181B}
       .vrm-boot-sq .bs-carte{border-radius:22px;box-shadow:none}
+      /* (10 déc., chargement-stable — Julien : « ça bouge encore ») Le corps de la forme gardait la carte d'AVANT (ardoise bleutée
+         #2E3339, gouttière 16, une recherche) : à chaque ouverture, une carte claire puis la sombre de l'app à une autre place. Les
+         surfaces et la gouttière de la v4 (src/natif/v3.css : #17171A / #FFFFFF, 22 px) ; plus de champ de recherche (la v4 n'en a pas). */
+      .vrm-boot-sq{--bs-carte:#FFFFFF}
+      html[data-theme="dark"] .vrm-boot-sq{--bs-carte:#17171A}
+      .vrm-boot-sq .bs-groupe{margin:0 22px 20px}
+      .vrm-boot-sq .bs-affiche,.vrm-boot-sq .bs-faits{padding-left:22px;padding-right:22px}
+      .vrm-boot-sq .bs-champ{padding:4px 22px 8px}
+      .vrm-boot-sq .bs-champ:not(.bs-seg){display:none}
       .vrm-boot-sq .bs-onglets{grid-template-columns:repeat(5,1fr);height:calc(50px + env(safe-area-inset-bottom,0px));padding-top:9px}
       .vrm-boot-sq .bs-onglets > span{justify-content:flex-start;gap:4px;height:41px}
       .vrm-boot-sq .bs-onglets > span i:first-child{width:23px;height:23px}

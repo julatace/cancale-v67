@@ -131,7 +131,7 @@ const lire = (pg) => pg.evaluate(() => { const s = document.querySelector('[data
 const cmds = (pg) => pg.evaluate(() => window.__cmds.slice());
 const relacher = (pg, resp) => pg.evaluate((r) => window.__relacher(r), resp);
 const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recursive: true }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }).catch(() => {}); };
-const confirmer = async (pg) => { await pg.waitForSelector('.vrm-confirmation', { timeout: 8000 }); const t = await pg.locator('.vrm-confirmation').innerText(); await pg.locator('.vrm-confirmation .vrm-b-primaire').first().click(); return t; };
+const confirmer = async (pg) => { await pg.waitForSelector('.vrm-confirmation', { timeout: 8000 }); const t = await pg.locator('.vrm-confirmation').innerText(); await pg.locator('.vrm-confirmation :is(.vrm-b-primaire, [data-v4d-principal])').first().click(); return t; };
 
 (async () => {
   let b;

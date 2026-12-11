@@ -160,7 +160,8 @@ const texteSegment = (pg, seg, retirer) => pg.evaluate(([seg, retirer]) => {
   const c = e.cloneNode(true); c.querySelectorAll(retirer + ', .n-lu-seul').forEach((x) => x.remove());
   c.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + e.clientWidth + 'px'; document.body.appendChild(c); const t = c.innerText; c.remove(); return t;
 }, [seg, retirer]);
-const montantsRedits = (t) => { const m = (t.match(MONTANT) || []).map((x) => x.replace(/[\u202f\u00a0 ]/g, ' ').replace(/\s?€/, ' €')); return { n: m.length, redits: [...new Set(m.filter((x, i) => m.indexOf(x) !== i))] }; };
+// (10 déc., vue v4) « 0 € » de deux rangées différentes (frais nuls, rien en attente) n'est pas un nombre redit : il n'est pas jugé.
+const montantsRedits = (t) => { const m = (t.match(MONTANT) || []).map((x) => x.replace(/[\u202f\u00a0 ]/g, ' ').replace(/\s?€/, ' €')).filter((x) => !/^0(,00)? €$/.test(x)); return { n: m.length, redits: [...new Set(m.filter((x, i) => m.indexOf(x) !== i))] }; };
 
 async function mode(b, vp, sombre) {
   const nom = `${vp.width}${sombre ? '-sombre' : '-clair'}`;
@@ -232,7 +233,7 @@ async function mode(b, vp, sombre) {
       // texte VISIBLE (hors lecteur d'écran) ne porte aucun montant quand le grand chiffre est le sien (Vendu ; hier, le reçu).
       if (qs[0]) await toucherQuestion(pg, 'vendu');
       // (9 déc., v4) la barre du mois en cours de la v4 (`.n-v4-barres > div.on`, sa valeur ne paraît qu'au toucher) ; l'affiche : `data-arg-recu`.
-      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v') || document.querySelector('[data-v2-argent-mois] .n-v4-barres > div.on'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
+      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v') || document.querySelector('[data-v2-argent-mois] .n-v4-barres > div.on') || document.querySelector('[data-v2-argent-mois] [data-arg-graphe] .n-v4a-gr-plot .n-v4a-gr-barres > span.on'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
         const g = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
         const aff = document.querySelector('[data-v2-argent-recu]') || [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-recu]')].find((e) => e.getClientRects().length && e.getAttribute('data-arg-recu'));
         return { t: c.textContent.trim(), affiche: g ? g.getAttribute('data-arg-grand-v') : aff ? aff.getAttribute('data-v2-argent-recu') || aff.getAttribute('data-arg-recu') : '' }; });

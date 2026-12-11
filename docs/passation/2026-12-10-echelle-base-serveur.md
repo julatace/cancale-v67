@@ -11,6 +11,15 @@ Ce qui est livré : la **migration 060** (purge nocturne du journal des écritur
 serveur, l'audit `scripts/audit-journal-purge.cjs` (exécute la fonction SQL ET la vraie route), le **test de charge
 k6** prêt (`scripts/charge/k6-montee.js` + `k6-preparer.mjs`, jamais lancé, la production est refusée), et ce document.
 
+### Mise à jour du 11 déc. (fusion de `main`, PR #1937)
+
+- **La 060 EST APPLIQUÉE en production** (10 déc. au soir, avec l'accord de Julien ; registre des migrations :
+  `060_journal_purge_nuit`). Relu le 11 déc. en lecture seule : le corps de `public.vrm_purger_journal_nuit()` est
+  identique à `supabase/migrations/060-journal-purge-nuit.sql`, droit d'exécution au seul `service_role` (et au
+  propriétaire), index `journal_ecritures_at` présent. **Ne pas la réappliquer.** Partout plus bas où ce récit dit
+  « pas appliquée / à appliquer » pour la 060, c'est l'état du 10 déc. après-midi, gardé tel quel.
+- Le geste restant de ce lot : 057 (non vue dans le registre des migrations le 11 déc.) et Vercel Pro.
+
 ### Reprise du 10 déc. soir (un second agent a repris le lot)
 
 - **Renumérotée 058 → 060** : la revue `securite-milliers` (branche `claude/securite-milliers`) a pris **058**

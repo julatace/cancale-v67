@@ -393,11 +393,18 @@ export const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre,
     const pl = v.plateforme || 'Autre';
     const t = /^\d{4}-\d{2}-\d{2}$/.test(String(v.date || '')) ? Date.parse(v.date + 'T12:00:00') : 0;
     const eur = eurImp(v.prix);
-    if (eur == null) { nonComptees.push({ plateforme: pl, raison: 'montant vide dans ton fichier', ts: t || null, importee: true }); continue; }
+    // (10 déc., ventes-email-plateformes) Une vente Leboncoin / eBay / Vestiaire connue PAR E-MAIL seulement (`source: 'email'`,
+    // src/ventesEmailSites.js `pourVendu`) passe par la même entrée : même identité `plateforme:n°` (la capture du même n° la
+    // fait sortir), mais elle n'est pas « importée » et son montant manquant se dit « pas lu dans l'e-mail ».
+    const parEmail = v.source === 'email';
+    const marque = parEmail ? { email: true } : { importee: true };
+    if (eur == null) { nonComptees.push({ plateforme: pl, raison: parEmail ? 'montant pas lu dans l’e-mail' : 'montant vide dans ton fichier', ts: t || null, ...marque }); continue; }
     // (1er déc., tout-compter) Sans date : NOMMÉE à son site (« vente pas datée »), plus comptée dans `sansDate` — que
     // chaque écran dit « Leboncoin sans date » (une vente importée ou vendue ailleurs y était annoncée « Leboncoin »).
-    if (!t) { nonComptees.push({ plateforme: pl, raison: 'vente pas datée', ts: null, importee: true }); continue; }
-    lignes.push({ plateforme: pl, ts: t, eur, compte: '', heureLue: false, importee: true });
+    if (!t) { nonComptees.push({ plateforme: pl, raison: 'vente pas datée', ts: null, ...marque }); continue; }
+    // (10 déc.) Une vente par e-mail porte SON identité (`tx` : le n° de commande ou d'annonce lu) et son titre (affichage) :
+    // « Dernières ventes » d'Aujourd'hui la montre comme les autres (jamais par le titre).
+    lignes.push({ plateforme: pl, ts: t, eur, compte: '', heureLue: false, ...marque, ...(parEmail ? { tx: String(v.ref || v.id), titre: String(v.titre || '') } : {}) });
   }
   // (11 nov., saisie rapide) VENDU AILLEURS, au jour SAISI (src/venteAilleurs.js).
   for (const m of (main || [])) {

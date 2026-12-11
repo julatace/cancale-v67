@@ -150,6 +150,7 @@ import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
 import { CAT_VEILLE } from '../src/veilleChiffres.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
 import { prefixeLike } from '../src/motifLike.js';
+import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
 const RELANCES_JUSQUA_MS = 60000;
@@ -341,7 +342,7 @@ const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // Lit tout ce que le bilan d'UN vendeur demande. Chaque source vaut `null`
 // quand sa lecture a échoué — jamais `[]` à sa place (« rien lu » ≠ « rien »).
 async function lireDonneesBilan() {
-  const [comptesL, m, panneau, lignes, lbcL, ebayL, txn, vcV, vcL, dep, regle, releveL, versConvL, versMailL] = await Promise.all([
+  const [comptesL, m, panneau, lignes, lbcL, ebayL, txn, vcV, vcL, dep, regle, releveL, versConvL, versMailL, ventesMailSites] = await Promise.all([
     fetchPaginated(scoped('vinted_accounts?select=vinted_user_id,login')),
     getRowProjete('main', MAIN_BILAN),
     getRow('panel_accounts_off'),
@@ -365,6 +366,8 @@ async function lireDonneesBilan() {
     fetchPaginated(scoped('app_data?id=like.harvest_%25_releve_%25&select=id,l:data->lignes')),
     fetchPaginated(scoped('app_data?id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source')),
     fetchPaginated(scoped('app_data?id=like.email_final_%25&data->>transaction=not.is.null&select=tx:data->>transaction,at:data->>receivedAt')),
+    // (10 déc.) Les ventes Leboncoin / eBay / Vestiaire lues dans leur e-mail (`vente_email_*`, scalaires projetés).
+    fetchPaginated(scoped('app_data?' + requeteVentesEmailSites())),
   ]);
   const departs = Array.isArray(dep) ? departsParSuivi(dep) : null;
   // (8 nov., « à envoyer » prouvé) Les bordereaux (leur n° de suivi) et les preuves de départ :
@@ -416,6 +419,9 @@ async function lireDonneesBilan() {
     main: mm,
     // (16 nov.) Ses ventes importées (un tableau ; absent ⇒ aucune). `main` illisible ⇒ `null`, le bilan le NOMME.
     importees: mm ? (Array.isArray(mm.vrm_ventes_importees) ? mm.vrm_ventes_importees : []) : null,
+    // (10 déc.) La MÊME règle que l'app (api/_lib/ventes-email-sites.js) : la capture du même n° gagne, une capture pas sue ⇒
+    // rien de ce site ; `null` = e-mails illisibles (rien d'ajouté, jamais un faux zéro).
+    ...(() => { const l = ventesEmailDuBanc(ventesMailSites, lbcL, vcV, ebayL); return { ventesEmail: l, ventesEmailVendu: l ? pourVendu(l.sures) : [] }; })(),
   };
 }
 
@@ -426,7 +432,7 @@ async function lireDonneesBilan() {
 function colisAExpedier(d) {
   const t = txsAExpedier(d);
   if (!t) return null;
-  return t.vinted.size + (t.ebay ? t.ebay.total : 0) + (t.leboncoin ? t.leboncoin.total : 0) + (t.vestiaire ? t.vestiaire.total : 0);
+  return t.vinted.size + (t.ebay ? t.ebay.total : 0) + (t.leboncoin ? t.leboncoin.total : 0) + (t.vestiaire ? t.vestiaire.total : 0) + (t.email ? t.email.total : 0);
 }
 // Un site illisible parmi ceux qui portent des colis : le nombre est « au moins ».
 const colisManque = (t) => (t ? [!t.ebay && 'eBay', !t.leboncoin && 'Leboncoin', !t.vestiaire && 'Vestiaire'].filter(Boolean) : []);
@@ -469,7 +475,8 @@ function txsAExpedier(d) {
   const vinted = new Set(txs.map(String).filter(pasPartie));
   // (8 nov.) + les ventes vues par e-mail dont le bordereau est là — le nombre de Ma journée et du widget.
   for (const t of ventesEmailColis(d).txs) vinted.add(String(t));
-  return { vinted, ebay: eb, leboncoin: autres.leboncoin, vestiaire: autres.vestiaire };
+  // (10 déc.) + les colis Leboncoin / eBay connus PAR E-MAIL seulement (sûres, ni reçues, ni versées) ; pas su ⇒ rien ajouté.
+  return { vinted, ebay: eb, leboncoin: autres.leboncoin, vestiaire: autres.vestiaire, email: colisEmailAEnvoyer(d.ventesEmail) };
 }
 // (8 nov.) LES VENTES VUES PAR E-MAIL DONT LE BORDEREAU EST LÀ (api/_lib/colis-ventes-email.js — les
 // règles de l'app, importées telles quelles). Les listes lues ici sont ENTIÈRES (`orders`) : « n°
@@ -1486,7 +1493,7 @@ async function lireDonneesColis() {
   const BORD = BORD_COLIS;
   const lireListes = () => fetchPaginated(scoped(`app_data?id=like.harvest_%25_orders_sold&select=${SEL_LISTE_VENTES}`));
   const comptesP = fetchPaginated(scoped('vinted_accounts?select=vinted_user_id,login'));
-  const [comptesL, m, ventes, ebay, bords, lbcL, vcV, vcL, dep, mailsVentes, panneau] = await Promise.all([
+  const [comptesL, m, ventes, ebay, bords, lbcL, vcV, vcL, dep, mailsVentes, panneau, ventesMailSites] = await Promise.all([
     comptesP,
     getRowProjete('main', MAIN_COLIS),
     comptesP.then((c) => lireVentesColis(c, lireListes)),
@@ -1501,6 +1508,8 @@ async function lireDonneesColis() {
     // (8 nov.) Les ventes vues par e-mail (scalaires `meta->>`) et le choix « hors des totaux » du panneau.
     fetchPaginated(scoped(reqVentesEmail(Date.now()))),
     getRow('panel_accounts_off'),
+    // (10 déc.) Les ventes Leboncoin / eBay lues dans leur e-mail (scalaires projetés) : le même « à envoyer » que l'app et le widget.
+    fetchPaginated(scoped('app_data?' + requeteVentesEmailSites())),
   ]);
   const departs = Array.isArray(dep) ? departsParSuivi(dep) : null;
   // (8 nov., « à envoyer » prouvé) Les preuves de départ de la règle de Colis (api/_lib/depart-vente.js).
@@ -1515,10 +1524,18 @@ async function lireDonneesColis() {
       if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null, ...(l.dates !== undefined ? { dates: l.dates } : {}) };
     }
   }
-  return completerVentesColis({ comptes, commandes, listesEntieres: !ventes || ventes.entieres, main: m === undefined ? null : objet(m), ebay, bords, departs, preuves,
+  const ventesEmail = ventesEmailDuBanc(ventesMailSites, lbcL, vcV, ebay);
+  return completerVentesColis({ ventesEmail, comptes, commandes, listesEntieres: !ventes || ventes.entieres, main: m === undefined ? null : objet(m), ebay, bords, departs, preuves,
     mailsVentes: Array.isArray(mailsVentes) ? mailsVentes : null, panneau: panneau === undefined ? null : objet(panneau),
     lbcVentes: lbcL === undefined ? null : (objet(lbcL && lbcL.ventes) || {}),
     vc: (vcV === undefined || vcL === undefined) ? null : { ventes: (vcV && vcV.ventes) || null, liens: (vcL && vcL.liens) || {}, auto: numerosVcAvecLiens((objet(m) && objet(m).vrm_vc_numeros) || {}, objet(m) && objet(m).vrm_vc_liens), fait: (objet(m) && objet(m).vrm_vc_colis_done) || {}, departs } }, lireListes);
+}
+// (10 déc.) La liste des ventes e-mail des autres sites (api/_lib/ventes-email-sites.js), la règle de l'app : `null` = e-mails
+// illisibles (rien ajouté). Une capture pas sue (Leboncoin, Vestiaire, eBay) ⇒ rien de ce site (on ne sait pas si c'est un double).
+function ventesEmailDuBanc(lignes, lbcL, vcV, ebay) {
+  if (!Array.isArray(lignes)) return null;
+  const vc = vcV === undefined ? null : Object.entries(objet(vcV && vcV.ventes) || {}).map(([id, v]) => ({ id, productId: v && v.productId }));
+  return ventesEmailSites({ lignes, vc, lbc: lbcL === undefined ? null : Object.values(objet(lbcL && lbcL.ventes) || {}), ebay: Array.isArray(ebay) ? ebay : null });
 }
 // Les ventes par transaction (leur DATE sert à la limite estimée), des seuls
 // comptes encore liés — la même portée que `txsAExpedier`.

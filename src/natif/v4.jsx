@@ -41,13 +41,16 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
 // dans un emplacement de hauteur fixe pris sur l'écart qui existait déjà (rien ne bouge) ; relâcher = retour à l'état normal.
 // Aucune infobulle, aucune animation ; le défilement vertical reste libre (touch-action: pan-y, un défilement annule le geste).
 const valeurTexte = (v) => (v == null ? '—' : monnaie(Number(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
-function useToucheGraphe(n) {
+// (10 déc. après-midi) `colonnes` : des barres posées chacune dans SA colonne (le graphique d'Argent, 31 jours) — le point est la
+// colonne sous le doigt (et non le point le plus proche d'une courbe, où le premier et le dernier sont aux bords).
+export function useToucheGraphe(n, colonnes = false) {
   const [i, setI] = React.useState(null);
   const ref = React.useRef(null);
   const depuisX = (e) => {
     const el = ref.current; if (!el || n <= 0) return null;
     const r = el.getBoundingClientRect(); if (!r.width) return null;
     const t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    if (colonnes) return Math.min(n - 1, Math.floor(t * n));
     return n > 1 ? Math.round(t * (n - 1)) : 0;
   };
   const pose = (e) => { if (e.pointerType === 'mouse' || e.buttons || e.type === 'pointerdown') { const k = depuisX(e); if (k != null) setI(k); } };
@@ -64,7 +67,7 @@ function useToucheGraphe(n) {
   };
   return { i, attrs };
 }
-function EmplacementValeur({ valeur = '', date = '' }) {
+export function EmplacementValeur({ valeur = '', date = '' }) {
   return <span className="n-v4-touche-val" aria-hidden="true">{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
 }
 
