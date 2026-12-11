@@ -127,6 +127,14 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: 'ouvre Annonces' }}
           sous="en ligne depuis plus de 30 jours"
           onClick={onNav ? () => onNav('annonces') : null}/>
+        {M.ebay && M.ebay.etat !== 'rien' ? (
+          // (9 déc.) La part eBay : seulement s'il y a des ventes eBay cette semaine (ou si eBay n'a pas été lu).
+          <Widget cle="ebay" l={tr('eimp.semaine.titre')} t="eur" large
+            x={M.ebay.etat === 'pas-su' || M.ebay.eur == null ? { valeur: null, hors: tr('eimp.semaine.pasLu') } : { valeur: M.ebay.eur, partiel: M.ebay.etat === 'partiel', manque: [] }}
+            sous={M.ebay.etat === 'pas-su' ? tr('eimp.semaine.pasLu')
+              : tr('eimp.semaine.ventes', { n: M.ebay.ventes }) + (M.ebay.sansMontant ? ' · ' + tr('eimp.semaine.frais', { n: M.ebay.sansMontant }) : '')}
+            onClick={onNav ? () => onNav('cat_ventes') : null}/>
+        ) : null}
         {/* (16 nov., satisfaction-clients, point 6) L'argent à venir (aujourd'hui, semaine en cours seulement) et le
             temps gagné (estimation du calculateur sur SES ventes de la semaine). */}
         {M.aVenir ? <Widget cle="avenir" l={tr('satisf.semaine.aVenir')} x={M.aVenir} t="eur" onClick={onNav ? () => onNav('compta') : null}/> : null}
@@ -139,6 +147,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
         </div> : null}
         {vitesse}
       </div>
+      {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
       <p className="vrm-ms-pied">Vendu : jour de la vente. Reçu : jour du versement.</p>
     </div>
   );

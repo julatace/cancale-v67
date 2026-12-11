@@ -323,9 +323,10 @@ const attr = (pg, sel, at) => pg.$eval(sel, (e, a) => e.getAttribute(a), at).cat
       const etat = { comptes: [COMPTE_A], lecturesComptes: 0 };
       const { ctx, pg, errs } = await ouvrir(b, vp3, etat, 'settings');
       await pg.waitForTimeout(1500);
-      await pg.getByText('Comptes eBay', { exact: true }).first().click({ timeout: 10000 });
+      // (11 déc., v4) Au téléphone, les comptes eBay s'ouvrent aussi par leur lien (`?tab=plat_ebay&section=compte`, celui de l'onglet eBay).
+      const ok = await pg.getByText('Comptes eBay', { exact: true }).first().click({ timeout: 10000 }).then(() => true).catch(() => false);
+      if (!ok) await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=plat_ebay&section=compte', { waitUntil: 'domcontentloaded' });
       await attendre(pg, '[data-vente-compte-ou="ebay-reglage"]', 15000);
-      await pg.getByText('Solde et paramètres du compte').first().click({ timeout: 8000 }).catch(() => {});
       await pg.waitForTimeout(500);
       await pg.locator('[data-vente-compte-ou="ebay-reglage"]').first().scrollIntoViewIfNeeded().catch(() => {});
       await capture(pg, 'ebay-reglage-' + vp3.width);

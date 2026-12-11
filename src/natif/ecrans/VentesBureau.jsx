@@ -111,7 +111,10 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       // puis « dans 5 j ») au lieu d'une longue : la colonne garde la largeur de la date.
       rendu: (l) => { const e = l.r.echeance; const masque = e && e.code === 'estimee-depassee' && aVerifierPartout; const t = masque ? '' : texteEcheance(e); if (!t) return null;
         const deux = e && e.code === 'date' && e.sorte !== 'estimee' && e.dans;
-        return <span className="n-vt-limite" data-vt-ambre={e.ambre ? '1' : undefined} title={t}>{deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
+        // (9 déc., lot ebay-heure-delai) eBay : le compte à rebours sur la 2e ligne (« Reste 1 j 4 h »), à la place de « dans N j ».
+        const dl = l.r.delai && l.r.delai.lu ? l.r.delai : null;
+        return <span className="n-vt-limite" data-vt-ambre={e.ambre ? '1' : undefined} title={t}>{dl ? <><span className="n-vt-limite-l">{deux ? tr('vv.ech.avantLe', { date: e.texte }) : t}</span><span className="n-vt-limite-l n-vt-limite-dans" data-vt-delai-ebay={String(dl.ms)}>{dl.texte}</span></>
+          : deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
   ];
   const statuts = surEnvoyer
     ? STATUTS_ENVOYER.map((c) => ({ cle: c, libelle: tr('vt.st.' + c), ton: 'ambre' }))

@@ -35,6 +35,11 @@ import { parcoursArticle } from './parcours.js';
 import { Frise, Pastilles, Apercu } from './Parcours.jsx';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
 import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
+// (9 déc., photos-guidees) L'appareil d'un NOUVEL article est guidé : les vues de ce qu'il vend (src/photosGuidees.js), une à la
+// fois ; les photos reviennent dans l'ordre des vues (la 1re = la couverture), puis le même chemin qu'avant (`ajouter`).
+import { vuesPour } from '../photosGuidees.js';
+import { CLE_JE_VENDS, lireReglageJeVends, vendCourant } from '../profilVendeur.js';
+const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.getItem(CLE_JE_VENDS) || 'null'); } catch (_) { r = null; } return vuesPour({ vend: vendCourant(), categories: lireReglageJeVends(r).categories }); };
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
@@ -407,6 +412,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [raison, setRaison] = React.useState('');
   const [sortie, setSortie] = React.useState('');
   const [cam, setCam] = React.useState(false);       // (1er déc., rafale-plus) l'appareil photo de VRM, ouvert
+  const guideVues = React.useMemo(() => (cam ? vuesDuVendeur() : null), [cam]);   // (9 déc., photos-guidees) relues à chaque ouverture
   // (1er déc., rafale-plus — Julien : « une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ») La
   // préparation montrée pas à pas, sur les VRAIS évènements : `phase` photos → traitement → fin ; `etapes` = le dossier (N°
   // réservé), la marque (photo par photo), l'enregistrement (la ligne studio écrite). Aucun minuteur : une étape cochée est FAITE.
@@ -613,7 +619,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   }
   const total = photos.length;
   const nPrets = photos.filter((p) => p.etat === 'pret').length;
-  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
+  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} guide={guideVues} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {
     const e = etapes || {};
     const mq = e.marque;

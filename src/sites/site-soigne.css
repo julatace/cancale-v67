@@ -46,9 +46,19 @@
   @media (max-width: 599px) { .ss-etat { padding: 16px; } .ss-etat .n-bouton-bloc { width: 100%; } }
 
   /* ── eBay : la connexion reliée, en liste groupée (Réglages) ── */
-  .ss-ebay-cx { display: grid; gap: 16px; padding-top: 8px; }
-  .ss-ebay-relie { display: grid; gap: 20px; }
+  /* (10 déc. soir) Une colonne qui ne s'élargit jamais à son contenu (minmax(0, 1fr)) : une ligne longue d'un compte (« depuis le … »)
+     poussait la liste des comptes hors de l'écran à 390 px, rognée à droite (banc ebay-connexion-belle D). */
+  .ss-ebay-cx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 8px; }
+  .ss-ebay-relie { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
   .ss-ebay-relie .n-groupe { margin: 0; }
+  /* (11 déc., coordinateur) « N comptes eBay reliés » ne passe plus sous le haut de page au défilement : collée sous la barre,
+     sur le fond de la page (comme l'en-tête des tableaux, `.n-tt-colle`). */
+  .ss-ebay-relie > .ss-tete { position: sticky; top: calc(var(--n-h-barre, 0px) + var(--n-haut-sur, 0px)); z-index: 25; background: var(--n-fond); }
+  /* Au téléphone, la barre v3/v4 (`.n-barre-titre.n-v3-tete`, src/natif/v4.css) fait 66 px + l'encoche. */
+  @media (max-width: 759px) { .ss-ebay-relie > .ss-tete { top: calc(66px + env(safe-area-inset-top, 0px)); } }
+  /* (11 déc.) « eBay en direct » par compte ; pas servi par le serveur ⇒ rien, pas même sa marge. */
+  .ebay-direct-hote { margin: 16px -16px 0; }
+  .ebay-direct-hote:has(> [data-edirect="indispo"]) { display: none; }
   .ss-jeton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .ss-etiquette { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px;
     font: var(--n-t-legende-fort); color: var(--n-encre-2); background: var(--n-carte-2); white-space: nowrap; }
@@ -79,4 +89,23 @@
   .ss-ret-motif .n-champ-saisie { width: 100%; }
   .ss-ret-issue, .ss-ret-etat { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
   .ss-ret-issue[data-ss-issue="incertain"] { color: var(--n-ambre); }
+}
+
+/* (9 déc., lot ebay-retour-video) La feuille « Contrôle du retour » eBay (src/ebay/ControleRetourEbay.jsx) :
+   les photos côte à côte (fiche · annonce · colis), les cases Oui / Non, la retenue saisie. Jetons --n-* seulement. */
+@layer vrm-natif {
+  .erv-cote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px 16px 16px; }
+  .erv-photos { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .erv-photos-titre { font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+  .erv-photos-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+  .erv-photos-liste img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--n-r-vignette); background: var(--n-carte-2); border: 1px solid var(--n-bord); display: block; }
+  .erv-photos-vide { font: var(--n-t-legende); color: var(--n-encre-2); padding: 18px 8px; border-radius: var(--n-r-vignette); border: 1px dashed var(--n-bord); text-align: center; overflow-wrap: anywhere; }
+  .erv-oui-non { display: flex; gap: 8px; flex-wrap: wrap; }
+  .erv-oui-non .n-bouton[aria-pressed="true"] { background: var(--n-plein); color: var(--n-sur-plein); }
+  .erv-retenue { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 100%; min-width: 0; }
+  .erv-retenue .n-champ-saisie { width: 100%; }
+  .erv-note { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
+  p.erv-note { margin: 4px 16px 16px; }
+  .erv-oui-non { flex-wrap: nowrap; }
+  @media (max-width: 520px) { .erv-cote { gap: 8px; padding: 10px 12px 14px; } .erv-photos-liste { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } .erv-photos-vide { padding: 12px 4px; } }
 }

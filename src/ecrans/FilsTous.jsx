@@ -210,7 +210,7 @@ function useEbayTous() {
 }
 // (28 nov., lot ebay-crm) La fiche de l'acheteur (par son identifiant eBay) et les modèles de réponse du CRM.
 // Importés ICI, au plus près de FilEbay (les imports du haut sont retouchés par d'autres lots).
-import { enTeteSession } from '../App.jsx';
+import { enTeteSession, useProfilVendeur } from '../App.jsx';
 import { ouvrirFicheAcheteur } from '../crm/api.js';
 import ModelesReponse from '../crm/ModelesReponse.jsx';
 // Le fil d'un échange eBay : la question, ses réponses, et « Envoyer » sur SON clic
@@ -325,6 +325,11 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   }) : fils;
   const filsSite = !sitesF.length ? filsVus : filsVus.filter((f) => f.plateformes.some((p) => sitesF.includes(p)));
   const sitesFils = [...new Set(fils.flatMap((f) => f.plateformes))];
+  // (9 déc., vendeur eBay seul) L'extension ne sert qu'à Vinted, Leboncoin et Vestiaire : chez un vendeur dont les plateformes
+  // ne sont qu'eBay (son choix, ou Vinted retiré faute de compte), son état (« Extension pas joignable ») n'est pas montré ici —
+  // eBay se lit par la connexion officielle. Pas su (aucun profil) ⇒ montré, comme avant.
+  const profilMsg = useProfilVendeur();
+  const extInutile = Array.isArray(profilMsg.plateformes) && profilMsg.plateformes.length > 0 && profilMsg.plateformes.every((x) => x === 'ebay');
   // Le compte d'un fil = celui de son DERNIER message (la clé des groupes plus bas : `plateforme:compte`), par IDENTITÉ.
   const cleCompteFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`; };
   // (1er déc., messages-comptes) Le NOM d'un compte, jamais le nom d'un site pris pour un compte : avant, un compte sans nom lu
@@ -541,7 +546,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           <div className="vrm-ms-tete-liste" data-msg-tete-liste="">
             {/* (5 déc., Messages en deux volets) À l'ordinateur, l'état de l'extension est UNE pastille dans la barre du haut de
                 l'écran (à côté de la cloche) — plus une ligne en tête de la liste. Au téléphone, il reste ici. */}
-            {slotBarre ? (montreEcran ? createPortal(<StatutExtensionMessages pastille/>, slotBarre) : null) : telV4 ? null : <StatutExtensionMessages/>}
+            {extInutile ? null : slotBarre ? (montreEcran ? createPortal(<StatutExtensionMessages pastille/>, slotBarre) : null) : telV4 ? null : <StatutExtensionMessages/>}
             {/* (5 déc.) Le site et le compte sont la rangée du haut de l'écran (`BarreSitesComptes`, plus haut) ; ici, « Relire eBay ». */}
             {sitesFils.includes('ebay') && !telV4 ? <div className="n-msg-filtres" data-msg-filtres="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
               <BoutonNatif variante="texte" icone={<Icon name="sync" size={16}/>} onClick={() => relireEbay()} attrs={{ 'data-msg-relire-ebay': '' }}>{tr('tableau.msg.relireEbay')}</BoutonNatif>

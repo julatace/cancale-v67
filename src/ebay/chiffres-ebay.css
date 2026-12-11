@@ -46,3 +46,23 @@
   .ebc-cases .ebc-case:last-child { border-right: 0; }
   .ebc-export > * { flex: 0 0 auto; }
 }
+/* (10 déc.) Les six derniers mois : le total écrit en clair au-dessus des barres (la pièce BarresMois de la v4). */
+.ebc-six-total { margin: 0 0 10px; font-size: 14px; color: var(--n-v3-gris, #8E8E95); }
+.ebc-six-total b { font-size: 28px; font-weight: 700; color: var(--n-v3-encre, #F5F5F7); margin-right: 4px; font-variant-numeric: tabular-nums; }
+
+/* (10 déc. fin d'après-midi) L'onglet eBay → Chiffres · Le mois : le graphique d'Argent, puis TROIS nombres sur une rangée (Ventes ·
+   Frais · Reçu), 26/700 tabulaires, libellé 13 gris ; une ligne de couverture de hauteur fixe (vide = espace insécable : rien ne
+   bouge). Gouttière 22 au téléphone, comme tout bloc v4. */
+.ebc.ebc-onglet { padding: 4px 22px 32px; gap: 0; }
+.ebc-v4 { display: grid; gap: 26px; min-width: 0; }
+.ebc-v4 > .n-v3-pilules { margin: 0 -22px; padding: 0 22px; }
+.ebc-trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ebc-trois-c { display: grid; gap: 2px; min-width: 0; }
+.ebc-trois-c b { display: block; height: 32px; font: 700 22px/32px var(--n-police, system-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-v3-encre, var(--n-encre, inherit)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ebc-trois-c span { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, var(--n-gris, #6E6E73)); }
+.ebc-os-n { display: inline-block; width: 64px; height: 24px; vertical-align: middle; border-radius: 6px; }
+.ebc-v4-ligne { margin: -14px 0 0; height: 18px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, var(--n-gris, #6E6E73)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 760px) {
+  .ebc.ebc-onglet { grid-template-columns: minmax(0, 1fr); padding: 4px 22px 40px; max-width: none; }
+  .ebc-trois-c b { font-size: 28px; line-height: 34px; height: 34px; }
+}
