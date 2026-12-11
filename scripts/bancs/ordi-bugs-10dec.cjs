@@ -179,7 +179,8 @@ function juger({ quoi }) {
     if (os.length && vide.length) out.push(`squelette (${nom(os[0])}) ET « Rien pour l’instant » ensemble`);
   }
   if (quoi === 'K1') {
-    const cibles = [...document.querySelectorAll('.n-tt-cible-case')].filter(vis).slice(0, 12);
+    // seulement les cases ENTIÈRES à l'écran : le coin d'une rangée coupée par le bas de la fenêtre ne se touche pas
+    const cibles = [...document.querySelectorAll('.n-tt-cible-case')].filter(vis).filter((c) => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).slice(0, 12);
     if (!cibles.length) out.push('aucune case de tableau visible');
     for (const c of cibles) { const r = c.getBoundingClientRect();
       if (r.width < 44 || r.height < 44) { out.push(`cible de case ${Math.round(r.width)} × ${Math.round(r.height)}`); break; }
@@ -262,6 +263,8 @@ function juger({ quoi }) {
         if (clic && quoi === 'C1') {   // relevé serré dès le toucher : l'état transitoire est celui qui compte
           await o.pg.locator(clic).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
           await o.pg.locator(clic).first().click({ timeout: 15000 }).catch(() => {});
+          // le relevé part dès que le panneau est là (avant, un premier relevé pris avant l'image du panneau disait « pas ouvert »)
+          await o.pg.waitForSelector('[data-centre-notifs]', { timeout: 8000 }).catch(() => {});
           const vus = new Set();
           for (let i = 0; i < 40; i++) { for (const x of await o.pg.evaluate(juger, { quoi })) vus.add(x); await o.pg.waitForTimeout(150); }
           if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
