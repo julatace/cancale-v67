@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'icones-minimales': {
+    en: ['Sharper icons, everywhere', 'One family with a fine stroke, and a crisp VRM logo.'],
+    es: ['Iconos más nítidos, en todas partes', 'Una sola familia de trazo fino y el logo VRM nítido.'],
+    it: ['Icone più nitide, ovunque', 'Una sola famiglia a tratto sottile e il logo VRM nitido.'],
+    de: ['Schärfere Symbole, überall', 'Eine Familie mit feiner Linie und ein klares VRM-Logo.'],
+  },
   'nouveautes-surbrillance': {
     en: ['What’s new now appears at the top', 'Tap it: its screen opens, the addition outlined.'],
     es: ['Las novedades aparecen arriba', 'Tócala: se abre su pantalla, con lo nuevo resaltado.'],

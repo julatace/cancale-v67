@@ -3100,3 +3100,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 de #1871 (claude/nouveautes-surbrillance, 8 déc.), entrée dans main le 11 déc. (interface-oublies) — telle quelle
 - **8 déc. · « Nouveau » en petites îles en haut, l'ajout entouré** (Julien : « le pop-up, c'est vraiment de la grosse merde ») : la FEUILLE « Nouveau » et sa carte sont REFUSÉES, ne jamais les remettre ; une île par nouveauté à `cible` `data-*`, toucher ⇒ écran + anneau · `2026-12-08-nouveautes-surbrillance.md` · geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration de icones-minimales)
+- **3 déc. · Icônes : une seule famille** : 108 icônes sur la grille 24, trait 1,5, tracés Lucide (ISC, carte dans `NOTICE.md`) ; mot VRM en vecteur ; marques des sites monochromes (`audit-icones-style` I1/I6/I7). Geste : aucun.

@@ -51,6 +51,9 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot icones-minimales, #1692 — entré dans main le 11 déc., interface-oublies) Une seule famille d'icônes (grille 24,
+  // trait 1,5, tracés Lucide), le mot VRM net en vecteur, marques des sites sobres (une encre, plus d'orange).
+  { id: 'icones-minimales', date: '2026-12-11', titre: 'Des icônes plus nettes, partout', phrase: 'Une seule famille au trait fin, et le logo VRM net.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige […] sur l'info qu'il dit ; ce qui a été ajouté entouré en
   //  surbrillance ») docs/passation/2026-12-08-nouveautes-surbrillance.md — entré dans main le 11 déc. (interface-oublies, #1871).
   { id: 'nouveautes-surbrillance', date: '2026-12-11', titre: 'Les nouveautés arrivent en haut', phrase: 'Touche-la : son écran s’ouvre, l’ajout entouré.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
