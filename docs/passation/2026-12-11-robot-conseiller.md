@@ -47,6 +47,13 @@ filtré sur SES règles (`ecrans`). Le nombre que l'écran écrit déjà n'est p
 `colis-envoyer` sur Ventes ; `colis-retirer` sur Achats). Le conseil montré se tait dans la bulle d'accompagnement
 (`data-robot-dit`, `src/accompagnement.js`) : jamais deux fois le même conseil sur un écran.
 Sans abonnement (`lectureSeuleActive`) : la ligne se tait. Base injoignable (`baseKO`) : pas de ligne.
+**Toujours SOUS le titre de l'écran** (jamais au-dessus). Au téléphone, le titre est dans la barre de la coque : la ligne
+se pose en tête de l'écran (`AttenteEcran`), dans la gouttière de 22 px. À l'ordinateur, un écran qui écrit SON titre dans
+la page pose `PlaceRobot` (`src/robot/ici.jsx`) juste dessous — Ma journée (`natif/ecrans/Aujourdhui.jsx`), Achats et
+Messages (tête `v2-tete-tache`, `App.jsx`), Argent (`ecrans/Compta.jsx`), Stock (`stockV2/StockV2.jsx`) — et la coque y
+rend la ligne par un portail (`RobotIci`) ; sans place (Annonces, Ventes : titre dans la coque), en tête de l'écran.
+La place réserve la hauteur de la ligne : rien ne glisse à son arrivée (banc R6, R7). Base injoignable : la place reste
+vide (52 px) sur ces écrans.
 
 ## La ligne
 

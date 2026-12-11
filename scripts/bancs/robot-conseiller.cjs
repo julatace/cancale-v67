@@ -105,10 +105,10 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   try {
-    for (const vue of VUES) {
+    for (const vue of VUES) for (const sc of SCENARIOS) try {
       const sombre = /sombre/.test(vue);
       // ── R1 + R2 + R6 · conseil pressant ─────────────────────────────────────────────────────────
-      if (SCENARIOS.includes('presse')) {
+      if (sc === 'presse') {
         const base = B.fabriquer({ comptes: 3 });
         const { pg, ctx } = await B.ouvrir(nav, vue, base);
         const mem = { ligne: null, ecritures: [] }; await memoireServie(pg, mem);
@@ -145,7 +145,7 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
         await ctx.close();
       }
       // ── R3 · tout à jour ────────────────────────────────────────────────────────────────────────
-      if (SCENARIOS.includes('ajour')) {
+      if (sc === 'ajour') {
         const { pg, ctx } = await B.ouvrir(nav, vue, baseCalme());
         const mem = { ligne: null, ecritures: [] }; await memoireServie(pg, mem);
         await pg.addInitScript(EXT_ICI);
@@ -156,7 +156,7 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
         await ctx.close();
       }
       // ── R4 · pas su ─────────────────────────────────────────────────────────────────────────────
-      if (SCENARIOS.includes('passu')) {
+      if (sc === 'passu') {
         const base = baseCalme();
         const { pg, ctx } = await B.ouvrir(nav, vue, base);
         const mem = { ligne: null, ecritures: [] }; await memoireServie(pg, mem);
@@ -170,7 +170,7 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
         await ctx.close();
       }
       // ── R5 · écarté, puis fait changé ───────────────────────────────────────────────────────────
-      if (SCENARIOS.includes('ecarte')) {
+      if (sc === 'ecarte') {
         const base = B.fabriquer({ comptes: 3 });
         const mem = { ligne: null, ecritures: [] };
         let ctx1, pg1;
@@ -179,7 +179,7 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
         await B.demarrer(pg1, ICI, 'journee'); await attendreRobot(pg1); await pg1.waitForTimeout(6000);
         const avant = await pg1.evaluate(LIRE);
         const x = pg1.locator('[data-robot-ecarter]').first();
-        if (!avant || avant.etat !== 'conseils' || !(await x.count())) { J.dit(vue, 'R5 · un conseil à écarter', false, resume(avant)); await ctx1.close(); continue; }
+        if (!avant || avant.etat !== 'conseils' || !(await x.count())) { J.dit(vue, 'R5 · un conseil à écarter', false, resume(avant)); await ctx1.close(); throw new Error('rien à écarter'); }
         await x.click(); await pg1.waitForTimeout(1500);
         const apres = await pg1.evaluate(LIRE);
         J.dit(vue, 'R5 · « Pas maintenant » retire CE conseil tout de suite', !!apres && apres.conseil !== avant.conseil, `${avant.conseil} ⇒ ${resume(apres)}`);
@@ -201,7 +201,7 @@ const couleursOk = (r) => r && r.teintes.every((t) => !(t.hh >= 15 && t.hh <= 55
           if (vue === 'tel' || vue === 'ordi-sombre') await capture(pg, `${vue}-5b-fait-change`);
           await ctx.close(); }
       }
-    }
+    } catch (e) { J.dit(vue, `${sc} · le scénario a tourné jusqu’au bout`, false, String(e && e.message || e).slice(0, 300)); for (const c of nav.contexts()) await c.close().catch(() => {}); }
   } catch (e) { J.dit('banc', 'le banc a tourné jusqu’au bout', false, String(e && e.stack || e).slice(0, 400)); }
   finally { await nav.close().catch(() => {}); srv.close(); }
   const ko = J.fin(SORTIE);
