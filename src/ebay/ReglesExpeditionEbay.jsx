@@ -2,13 +2,13 @@
 //  eBAY › RÉGLAGES DE VENTE : SES LIVRAISONS (règles d'expédition) — 11 déc. 2026, lot ebay-tout-dans-vrm
 // ════════════════════════════════════════════════════════════════════════════
 // Julien (capture 390 « nulle ») : un vendeur veut dire « je propose ces livraisons à ce prix ». Donc :
-//   · la liste : « Livraison · {nom} », ses modes en clair (« Point relais Colissimo 5,50 € ») ; « + » = une nouvelle ;
+//   · la liste : « Livraison · {nom} », ses modes en clair (« Colissimo point relais 5,50 € ») ; « + » = une nouvelle ;
 //   · la feuille : titre vu par l'acheteur, UNE rangée par mode (nom lisible, prix à droite, toucher ⇒ le prix),
 //     « Expédié sous » en choix 1/2/3 jours, une phrase (« L'acheteur paie le port. »), UN plein « Enregistrer »,
 //     éteint tant que rien n'a changé ;
 //   · « Nouvelle livraison » : un geste à part (son nom en clair, la livraison de départ).
 // Chaque écriture : SON toucher, confirmée, relue chez eBay (serveur : api/_lib/ebay-expedition.js). Lecture et noms
-// lisibles PARTAGÉS avec la publication (src/ebay/livraisonEbay.js : `lireExpeditions`, `serviceLisible`).
+// lisibles PARTAGÉS avec la publication (src/ebay/livraisonEbay.js : `lireExpeditions`, `nomServiceLisible`, UNE seule fonction avec ebay-publier).
 // §2.8 : « offert » n'existe que si le serveur le permet pour CE compte (jamais celui du propriétaire), se choisit
 // mode par mode dans la feuille du prix, et demande une SECONDE confirmation. Textes : tr('eexp.*').
 // ════════════════════════════════════════════════════════════════════════════
@@ -16,18 +16,18 @@ import React, { useEffect, useState } from 'react';
 import { tr, monnaie } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Bouton, Feuille, Segmente } from '../natif/index.js';
-import { serviceLisible } from './livraisonEbay.js';
+import { nomServiceLisible } from './livraisonEbay.js';
 import { issueDe } from './GestesApresVenteEbay.jsx';
 
 const corps = (compte) => (compte && compte !== 'principal' ? { compte } : {});
 const cle = (s) => (s.international ? 'I:' : 'D:') + s.code;
 const eur = (c) => monnaie(c / 100, 'EUR');
 const enCentimes = (t) => { const s = String(t || '').trim().replace(',', '.'); return /^\d{1,4}(\.\d{1,2})?$/.test(s) && Number(s) > 0 ? Math.round(Number(s) * 100) : null; };
-// « Point relais Colissimo », « Colissimo à domicile », « Lettre suivie La Poste » ; l'étranger le dit.
+// Le nom d'un mode : LA fonction partagée avec la publication (`nomServiceLisible`), ses mots traduits —
+// « Colissimo point relais », « Colissimo à domicile » ; l'étranger le dit.
 export function nomMode(s) {
-  const l = serviceLisible(s.code);
-  const base = l.mode ? tr('eexp.mode.' + l.mode, { t: l.transporteur }) : (l.transporteur || s.code);
-  return s.international ? tr('eexp.etranger', { n: base }) : base;
+  const base = nomServiceLisible(s.code, { relais: tr('eexp.mot.relais'), domicile: tr('eexp.mot.domicile'), international: tr('eexp.mot.international') });
+  return s.international && !/international|intl|world|europe|monde/i.test(String(s.code || '')) ? tr('eexp.etranger', { n: base }) : base;
 }
 const prixMode = (s, offert, prixC) => (offert ? tr('eexp.offert') : prixC == null ? tr('eexp.calcule') : eur(prixC));
 const avantVu = (r) => ({ nom: r.nom, delai: r.delai, services: r.services.map((s) => ({ code: s.code, international: s.international, prixC: s.prixC, offert: s.offert })) });

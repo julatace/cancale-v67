@@ -199,13 +199,13 @@ const SEUL = process.env.BANC_SEUL || '';
         await pg.evaluate(() => window.dispatchEvent(new Event('vrm:ebay-vente')));
         await pg.waitForSelector('[data-eexp="2"]', { timeout: 30000 });
         const t = await pg.$eval('[data-eexp-regle="6100000001"]', (e) => e.innerText.replace(/\s+/g, ' '));
-        dit(/Livraison · Colissimo/.test(t) && /Point relais Colissimo 5,50\s*€/.test(t) && /Colissimo à domicile 7,90\s*€/.test(t) && /2 j/.test(t) && !/Label|FR_/.test(t),
-          nom + ' : la liste dit chaque livraison en clair (« Point relais Colissimo 5,50 € »), jamais le libellé brut', t.slice(0, 160));
+        dit(/Livraison · Colissimo/.test(t) && /Colissimo point relais 5,50\s*€/.test(t) && /Colissimo à domicile 7,90\s*€/.test(t) && /2 j/.test(t) && !/Label|FR_/.test(t),
+          nom + ' : la liste dit chaque livraison en clair (« Colissimo point relais 5,50 € »), jamais le libellé brut', t.slice(0, 160));
         if (CAPT) { await pg.locator('[data-eexp]').scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(CAPT, `ebay-tout-expedition-${nom}.png`) }); }
         await pg.click('[data-eexp-regle="6100000001"]');
         await pg.waitForSelector('[data-eexp-feuille="6100000001"] [data-eexp-jours="2"]', { timeout: 8000 });
         const f = await pg.$eval('[data-eexp-feuille="6100000001"]', (e) => e.innerText.replace(/\s+/g, ' '));
-        dit(/Livraison · Colissimo/.test(f) && /Point relais Colissimo/.test(f) && /6,20|5,50\s*€/.test(f) && !/Label|Nouvelle règle|Créer la copie|Nom de la copie/.test(f), nom + ' : la feuille : titre vu par l’acheteur, modes en clair, plus de bloc « copie »', f.slice(0, 200));
+        dit(/Livraison · Colissimo/.test(f) && /Colissimo point relais/.test(f) && /6,20|5,50\s*€/.test(f) && !/Label|Nouvelle règle|Créer la copie|Nom de la copie/.test(f), nom + ' : la feuille : titre vu par l’acheteur, modes en clair, plus de bloc « copie »', f.slice(0, 200));
         const eteint = await pg.$eval('[data-eexp-enregistrer]', (e) => e.getAttribute('data-eexp-enregistrer') === '0' && (e.disabled || e.getAttribute('aria-disabled') === 'true') && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor));
         dit(eteint, nom + ' : « Enregistrer » éteint tant que rien n’a changé, et il SE LIT éteint (contour, pas d’aplat)');
         await pg.waitForTimeout(700);
