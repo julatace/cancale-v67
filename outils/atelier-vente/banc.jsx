@@ -23,9 +23,11 @@ poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
 
-// La caméra en direct ne doit JAMAIS être demandée par l'atelier.
+// La caméra en direct n'est demandée QUE par le viseur du studio (11 déc.) : sans ?camera=1, elle est refusée (le banc compte
+// les demandes) ; avec ?camera=1, la fausse caméra de Chromium (--use-fake-device-for-media-stream) répond.
 window.__getUserMedia = 0;
-try { if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.__getUserMedia++; throw new Error('interdit'); }; } catch (_) {}
+try { if (navigator.mediaDevices) { const vrai = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia = async (c) => { window.__getUserMedia++; if (P.get('camera') === '1') return vrai(c); const e = new Error('interdit'); e.name = 'NotAllowedError'; throw e; }; } } catch (_) {}
 // La feuille de partage du téléphone (« Enregistrer N images »).
 window.__partages = [];
 navigator.canShare = (d) => !!(d && d.files && d.files.length);
@@ -41,18 +43,23 @@ if (P.get('ia') === '1') {
 
 const CLE = 'a1'.repeat(32);
 const store = { vrm_fiches_neuves: { e228: { id: 'e228', numero: '228', origine: 'en-attente', titre: 'Asics Gel 1130', marque: 'Asics', taille: '43', creeAt: '2026-11-30T10:00:00Z' } },
-  vinted_used_numeros: ['1', '2', '5', '228', '229', '230'], vrm_cle_marque: { v: 1, cle: CLE }, vrm_marquer_photos: null };
+  vinted_used_numeros: ['1', '2', '5', '228', '229', '230'], vrm_cle_marque: { v: 1, cle: CLE }, vrm_marquer_photos: null,
+  ...(P.get('moi') === '1' ? { vrm_numero_ecrit: { actif: true } } : {}) };
+window.__finales = [];
 window.__creations = []; window.__modifs = [];
 const M = {
   load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettreClesRelues: () => {},
   cleNum: (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, ''),
   lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }],
   creerArticleEnAttente: async (c) => {
-    window.__creations.push({ n: (c.photos || []).length, at: Date.now(), atelier: c.atelier || '' });
-    const numero = String(Math.max(0, ...store.vinted_used_numeros.map((x) => parseInt(x, 10)).filter(Number.isFinite)) + 1);
+    window.__creations.push({ n: (c.photos || []).length, at: Date.now(), atelier: c.atelier || '', numeroSaisi: c.numeroSaisi || '', note: c.description || '' });
+    // (11 déc., studio) « Je numérote » : SON N° tapé (refusé s'il est déjà servi), sinon le plus haut servi + 1 (prochainLibre).
+    const saisi = String(c.numeroSaisi || '').trim();
+    if (saisi && store.vinted_used_numeros.includes(saisi)) return { ok: false, raison: 'pris' };
+    const numero = saisi || String(Math.max(0, ...store.vinted_used_numeros.map((x) => parseInt(x, 10)).filter(Number.isFinite)) + 1);
     store.vinted_used_numeros = [...store.vinted_used_numeros, numero];
     const id = 'f' + numero;
-    const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: '', marque: '', marqueId: 400000 + Number(numero), atelier: c.atelier || '' };
+    const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: '', marque: '', description: c.description || '', marqueId: 400000 + Number(numero), atelier: c.atelier || '', numeroPar: saisi ? 'moi' : 'vrm', depot: { photos: (c.photos || []).map((_, i) => 'p' + i) } };
     store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, [id]: fiche };
     let finales = c.photos;
     if (c.marquer !== false && c.photos.length) {
@@ -66,6 +73,7 @@ const M = {
       if (out.length === c.photos.length) { finales = out; fiche.marquees = true; }
     }
     window.__creations[window.__creations.length - 1].numero = numero;
+    window.__finales = finales;
     return { ok: true, numero, id, fiche, photosOk: true, finales };
   },
   modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; window.__modifs.push({ id, ...ch }); store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; },
@@ -74,6 +82,8 @@ window.__store = store;
 window.__ouvrir = (o) => ouvrirAtelierVente(o || { appareil: true });
 // Relire la marque d'un fichier partagé (preuve que la marque à clé est VRAIMENT posée) : { etat, id } ou null.
 window.__lireMarque = async (i, j) => { const f = window.__partages[i][j]; return lireMarqueCleImage(f, CLE); };
+// (11 déc.) Relire la marque d'une image de la page (dataURL ou adresse) : l'image AFFICHÉE et celle ÉCRITE au dossier.
+window.__lireMarqueSrc = async (src) => lireMarqueCleImage(src, CLE);
 
 function Hote() {
   const [e, setE] = React.useState({ ouverte: false, depart: null, n: 0 });
