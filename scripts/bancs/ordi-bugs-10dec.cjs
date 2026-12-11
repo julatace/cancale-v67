@@ -24,6 +24,9 @@
 //         de la cible touche bien la case ;
 //    X1 · Argent › Statistiques : rien ne saute à l'ouverture — somme des décalages (layout-shift) < 0,02 sur 12 s, le morceau
 //         du Pilotage TENU 3 s (0,38 avant : ~1 000 px posés d'un coup au-dessus de la vitrine) ;
+//    X2 · E-mails et Messages (base de 1 000 articles) : rien ne saute à l'ouverture, décalage cumulé < 0,02 sur 14 s (0,2 sur
+//         E-mails : « E-mails à rattacher » posés avant la liste, poussés hors de l'écran ; 0,05 à 0,08 sur Messages : la barre
+//         du haut grandissait de 8 px à l'arrivée de la pastille de l'extension) ;
 //    E9 · aucune erreur de page.
 //    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -37,7 +40,14 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1,K1,X1').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1,K1,X1,X2').split(',').filter(Boolean);
+// La base de 1 000 articles (3 comptes, 1 000 annonces, 1 000 ventes, 600 achats), inventée (`_base-volume.cjs`).
+function baseMille() {
+  const { fabriquer } = require('./_base-volume.cjs'); const AT = new Date().toISOString();
+  const b = fabriquer({ comptes: 3, annonces: 1000, ventes: 1000, achats: 600 });
+  Object.assign(b.main[0].data, { vrm_bienvenue_vue: { at: AT }, vrm_visite_vue: { at: AT }, vrm_configuration: { etat: 'fait', at: AT, statut: null, version: 1 }, vrm_parcours: { etat: 'fini', at: AT }, vrm_bilan_minute: { vu: AT, fin: 'vu' } });
+  return b;
+}
 const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768], 1440: [1440, 900], 820: [820, 1180] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
@@ -56,6 +66,8 @@ CAS.push(['C1', 'journee', ['1512-sombre', '1920-clair'], 'button[aria-label*="o
 CAS.push(['K1', 'annonces', ['1512-sombre']]);
 CAS.push(['K1', 'ventes', ['1920-clair']]);
 CAS.push(['X1', 'dashboard', ['1512-sombre', '1920-clair', '1024-sombre']]);
+CAS.push(['X2', 'emails', ['1920-sombre', '1512-clair']]);
+CAS.push(['X2', 'messages', ['1920-sombre', '1512-sombre']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -160,9 +172,9 @@ function juger({ quoi }) {
       if (r.width < 44 || r.height < 44) { out.push(`cible de case ${Math.round(r.width)} × ${Math.round(r.height)}`); break; }
       const e = document.elementFromPoint(r.left + 3, r.top + 3); if (!e || !c.contains(e)) { out.push('le coin de la cible ne touche pas la case'); break; } }
   }
-  if (quoi === 'X1') {
+  if (quoi === 'X1' || quoi === 'X2') {
     const ls = (window.__ls || []); const t = ls.reduce((a, x) => a + x.v, 0);
-    if (!document.querySelector('[data-stats-pilotage] .n-ps')) out.push('le Pilotage n’est pas arrivé');
+    if (quoi === 'X1' && !document.querySelector('[data-stats-pilotage] .n-ps')) out.push('le Pilotage n’est pas arrivé');
     if (t >= 0.02) out.push(`la page saute : décalage cumulé ${t.toFixed(3)} (${ls.filter((x) => x.v >= 0.005).map((x) => x.src).slice(0, 2).join(' ; ')})`);
   }
   return out;
@@ -180,15 +192,16 @@ function juger({ quoi }) {
       for (const vue of vues) {
         if (VUES && !VUES.includes(vue)) continue;
         const [Ws, theme] = vue.split('-'); const [W, H] = DIM[Ws]; const sombre = theme !== 'clair';
-        const o = await P.ouvrir(nav, { W: 1512, sombre, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
+        const o = await P.ouvrir(nav, { W: 1512, sombre, b: quoi === 'X2' ? baseMille() : fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
           contexte: { viewport: { width: W, height: H } }, ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
-        if (quoi === 'X1') {   // les décalages depuis le tout début de l'écran, et le morceau du Pilotage TENU 3 s
+        if (quoi === 'X1' || quoi === 'X2') {   // les décalages depuis le tout début de l'écran, et le morceau du Pilotage TENU 3 s
           await o.pg.addInitScript(() => { window.__ls = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__ls.push({ v: e.value, src: (e.sources || []).map((x) => { const d = x.node && (x.node.nodeType === 1 ? x.node : x.node.parentElement); return d ? `${d.tagName.toLowerCase()}.${String(d.className).split(' ')[0]} ${Math.round(x.previousRect.y)}→${Math.round(x.currentRect.y)}` : '?'; }).join(', ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
-          await o.pg.route(/StatsBranche[^/]*\.js/, async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+          if (quoi === 'X1') await o.pg.route(/StatsBranche[^/]*\.js/, async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
         }
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
         if (quoi === 'X1') { await o.pg.waitForSelector('[data-stats-pilotage] .n-ps', { timeout: 30000 }).catch(() => {}); await o.pg.waitForTimeout(6000); }
+        if (quoi === 'X2') await o.pg.waitForTimeout(10000);
         await o.pg.waitForTimeout(4000);
         if (clic && quoi === 'C1') {   // relevé serré dès le toucher : l'état transitoire est celui qui compte
           await o.pg.locator(clic).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
