@@ -15,6 +15,7 @@
 //    A1 · Achats à 1024 : la recherche garde au moins 200 px (elle tombait à 46 px, un rond vide) ;
 //    L1 · colonne latérale, fenêtre ≤ 960 de haut (1440 × 900, 1024 × 768) : la tête (marque, « Nouveau », « Réduire ») ne
 //         déborde pas, le rond « Réduire » reste entier dans la colonne ;
+//    P1 · Paramètres à 820 (iPad) : la page ouverte à droite garde au moins 260 px (126 px avant : « A… », « Se d… ») ;
 //    E9 · aucune erreur de page.
 //    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -28,8 +29,8 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1').split(',').filter(Boolean);
-const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768], 1440: [1440, 900] };
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1').split(',').filter(Boolean);
+const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768], 1440: [1440, 900], 820: [820, 1180] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
 const CAS = [];
@@ -41,6 +42,7 @@ CAS.push(['M1', 'messages', ['1512-sombre', '2560-sombre']]);
 CAS.push(['V1', 'garage', ['1920-sombre', '1512-clair']]);
 CAS.push(['A1', 'achats', ['1024-sombre', '1024-clair']]);
 CAS.push(['L1', 'journee', ['1024-sombre', '1440-clair']]);
+CAS.push(['P1', 'settings', ['820-sombre', '1024-clair']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -115,6 +117,11 @@ function juger({ quoi }) {
       const a = r.getBoundingClientRect(), b = col.getBoundingClientRect();
       if (a.right > b.right - 2) out.push(`« Réduire » coupé par le bord de la colonne (${Math.round(a.right)} > ${Math.round(b.right)})`);
     }
+  }
+  if (quoi === 'P1') {
+    const c = document.querySelector('.vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu');
+    if (!c || !vis(c)) out.push('la page ouverte des Paramètres n’est pas montrée');
+    else if (c.getBoundingClientRect().width < 260) out.push(`page ouverte écrasée à ${Math.round(c.getBoundingClientRect().width)} px`);
   }
   return out;
 }

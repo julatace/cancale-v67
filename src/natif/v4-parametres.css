@@ -113,9 +113,11 @@
 :root:root body .vrm-set [data-sous-ecran] .n-rangee-valeur { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 
 /* ═══ L'ORDINATEUR (maquette 54) : la colonne des catégories (360) et la page ouverte (620 au plus), 34 entre les deux ═══ */
+/* (11 déc., bugs-ordi) Les deux colonnes se serrent ensemble : à 820 (iPad) la colonne des catégories fixe à 360 laissait 126 px
+   à la page ouverte (« A… », « C… », « Se d… ») ; elle descend à 200 px au plus serré, la page garde 280 px. */
 @media (min-width: 768px) {
   :root:root body .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"]:not([data-sous-ecran-ouvert]):not([data-sous-ecran-ouvert=""]) { }
-  :root:root body .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { display: grid !important; grid-template-columns: 360px minmax(0, 620px) !important; column-gap: 34px !important;
+  :root:root body .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { display: grid !important; grid-template-columns: minmax(200px, 360px) minmax(280px, 620px) !important; column-gap: 34px !important;
     align-items: start !important; padding: 0 !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > * { grid-column: 1 / -1 !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-set-tete { margin: 0 0 34px !important; }
