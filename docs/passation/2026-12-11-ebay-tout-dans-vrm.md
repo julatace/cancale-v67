@@ -98,15 +98,29 @@ Colonne « État » : (a) déjà faisable dans VRM · (b) VRM renvoie chez eBay 
      - « Rembourser X € » : son clic, une confirmation irréversible ; le montant vu doit être celui qu'eBay annonce
        ENCORE (`issue_refund`, signé).
    - **« Article reçu »** sur un retour accepté (`mark_as_received`).
-4. **Annulation par le vendeur** (nouveau), dans « Gérer la commande » d'une vente pas encore expédiée :
+4. **Annulation par le vendeur** (nouveau), dans la fiche d'une vente eBay à envoyer (Ventes v4, `g.ebayGestes`,
+   `src/ecrans/Comptabilite.jsx`) et dans « Gérer la commande » de l'écran eBay d'avant :
    - eBay vérifie d'abord (`check_eligibility`) ;
    - trois motifs : plus disponible, demande de l'acheteur, problème d'adresse (l'impayé garde son geste à lui) ;
    - le total remboursé est dit ; une confirmation irréversible ; le total vu doit être celui de la commande relue ;
    - « fait » seulement si la commande est relue `CANCELED`. Alors la commande rangée est marquée annulée par le
      chemin d'avant (`annulerCommandeRangee`), et le N° revient au stock.
 5. **Évaluation** : déjà là (`evaluer`, sur son clic). Aucun rappel (refus du 11 oct.).
-6. **Règles de retour** : déjà là (Réglages de vente). **Règles d'expédition** : lues seulement. La modification reste
-   une exception de ce lot (voir plus bas).
+6. **Règles de retour** : déjà là (Réglages de vente). **Règles d'expédition** (ajout du 11 déc., Julien : « fais tout
+   ce que tu as dit ») : Réglages → eBay → Réglages de vente → « Règles d'expédition »
+   (`src/ebay/ReglesExpeditionEbay.jsx`, serveur `api/_lib/ebay-expedition.js`, actions `expeditionlire`,
+   `expeditionmodifier`, `expeditioncreer`) :
+   - LIRE : `GET /sell/account/v1/fulfillment_policy?marketplace_id=…`, par la lecture PARTAGÉE avec la publication
+     (`lireExpeditions` de `src/ebay/livraisonEbay.js`, copié TEL QUEL de `claude/ebay-publier-11dec` : même blob ; à la
+     fusion des deux branches, git ne voit aucun conflit) ;
+   - MODIFIER le nom, le délai d'expédition (0–30 j), le prix de chaque service : SON toucher, confirmé ; la règle VUE
+     doit être la règle relue chez eBay (sinon « la règle a changé », rien ne part) ; le PUT reprend la règle relue
+     et ne change que SES champs ; « fait » seulement si la relecture les montre ;
+   - CRÉER une copie (nom obligatoire) avec ses changements : `POST`, puis relue ;
+   - §2.8 : un tarif calculé par eBay ne se modifie pas ici ; « offert » est REFUSÉ par le serveur sur le compte du
+     propriétaire (`VRM_OWNER_UID`), même confirmé, et le bouton n'y est pas ; pour un autre vendeur, « Offrir le
+     port » se choisit service par service et demande une SECONDE confirmation (`offertConfirme`) ; VRM ne le pose
+     jamais seul.
 
 **Règles tenues par chaque geste** :
 
@@ -119,8 +133,8 @@ Colonne « État » : (a) déjà faisable dans VRM · (b) VRM renvoie chez eBay 
 **Preuves** :
 
 - `node scripts/audit-ebay-tout-dans-vrm.cjs` exécute la VRAIE route `api/ebay.js` contre un faux eBay qui garde
-  l'état : 30 contrôles.
-- `--prouve` : 9 mutations, toutes rouges :
+  l'état : 44 contrôles (dont E1–E12 pour les règles d'expédition, U4–U5 pour le montage).
+- `--prouve` : 15 mutations, toutes rouges :
   - un suivi choisi parmi plusieurs ;
   - pas de clic ;
   - « fait » sans relecture ;
@@ -129,7 +143,12 @@ Colonne « État » : (a) déjà faisable dans VRM · (b) VRM renvoie chez eBay 
   - pas de vérification d'éligibilité ;
   - « annulée » sans preuve ;
   - pas de journal ;
-  - geste débranché.
+  - geste débranché (écran eBay, puis fiche de la vente) ;
+  - règle vue pas comparée à la règle relue ;
+  - « offert » permis sur le compte du propriétaire ;
+  - « offert » sans seconde confirmation ;
+  - règle « faite » sans relecture ;
+  - une lecture des règles à part (pas la lecture partagée).
 - `--avant` (origin/main) : rouge.
 - Le banc `scripts/bancs/ebay-tout-dans-vrm.cjs` rend l'écran à 390 et 1512 px, en clair et en sombre.
 
@@ -141,7 +160,8 @@ Colonne « État » : (a) déjà faisable dans VRM · (b) VRM renvoie chez eBay 
 | `src/ecrans/Ebay.jsx` (`SELLER_HUB_PROGRAMMEES`) | Seller Hub, annonces programmées | Repli seulement quand eBay refuse la lecture ; la gestion des programmées est dans VRM |
 | `src/ecrans/Ebay.jsx` (Argent, « Versements ») | `ebay.fr/sh/fin` | Les versements sont lus dans VRM. Déclencher ou changer un virement : aucune API (eBay verse seul) |
 | `src/litiges.js` `gesteDe`, `src/retoursParCompte.js` `lienCas`, `Comptabilite.jsx` | « Répondre sur eBay » (retour, litige) | **Pas fait dans ce lot.** Les gestes existent dans eBay → À traiter ; il reste à faire pointer ce lien vers l'écran de VRM, ce qui touche des règles partagées avec Vinted (à faire avec l'agent `ebay-incroyable`) |
-| `src/ebay/parametres.js` `GUIDES.politique` | `ebay.fr/bp/manage` (règles d'expédition) | Modifier `fulfillment_policy` n'est pas fait dans ce lot. Garde-fou à tenir : jamais « livraison gratuite » (§2.8) |
+| `src/ebay/parametres.js` `GUIDES.politique` | `ebay.fr/bp/manage` | Guide d'aide d'avant. Les règles d'expédition se modifient maintenant dans VRM (Réglages de vente). Restent chez eBay : ajouter un SERVICE à une règle, les zones exclues, l'international détaillé (le formulaire de VRM ne les propose pas) |
+| `src/natif/ecrans/Ventes.jsx` (`G.commandeEbay`) | « Commande sur eBay » dans la fiche d'une vente | Voir la page de la commande. Les gestes (suivi, annulation, message) sont dans VRM |
 | `src/ebay/parametres.js` `GUIDES.vente` / `retour` | `sh/ord` | Guides d'aide d'avant ; les gestes sont dans VRM |
 | `src/aRetirerAilleurs.js`, `src/RetirerAilleurs.jsx` | `sh/lst/active` | Seulement sans identifiant d'annonce : aucune identité ne désigne l'annonce (§5), et une ressemblance n'est jamais suivie |
 | `ebay.fr/itm/…` (plusieurs) | la page publique de l'annonce | Voulu : c'est voir l'annonce, pas un geste |
