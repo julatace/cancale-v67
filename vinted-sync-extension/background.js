@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.594.0';
+const CODE_VERSION = '5.598.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -41917,6 +41917,33 @@ function candidatsSuiviVc(ventes, vus, maintenant = Date.now(), max = VC_VEILLE_
   }
   return out;
 }
+// Pure (5.597) : la liste où une vente NOUVELLE apparaît — « articles à expédier », ou « Mes ventes » (`…/sales`) sans
+// onglet ou sur l'onglet ACTION_NEEDED (mot mesuré : la vente à envoyer). Toute autre adresse : false.
+function listeNouvellesVentesVc(url) {
+  let u; try { u = new URL(String(url || '')); } catch (_) { return false; }
+  if (/\/awaiting-shipping-items\/?$/i.test(u.pathname)) return true;
+  if (!/\/sales\/?$/i.test(u.pathname)) return false;
+  const st = u.searchParams.getAll('status');
+  return st.length === 0 || (st.length === 1 && st[0] === 'ACTION_NEEDED');
+}
+// Pure (5.597) : les ventes RANGÉES de CE compte dont la frise reste à suivre — prouvées (liste de Vestiaire ou e-mail),
+// identité = productId (chiffres), ni annulées, ni finies, ni payées selon leur frise, ni versées. Une vente « en cours »
+// (contrôle, livraison) n'est plus dans l'onglet ACTION_NEEDED : avant, sa frise n'était JAMAIS relue par la veille
+// (candidats tirés des seules listes relues) — le paiement, la date de versement, l'envoi restaient figés.
+function ventesRangeesASuivreVc(ventesObj, compte) {
+  const out = [];
+  if (!ventesObj || typeof ventesObj !== 'object' || Array.isArray(ventesObj) || !/^[\w-]{1,40}$/.test(String(compte || ''))) return out;
+  for (const v of Object.values(ventesObj)) {
+    if (!v || typeof v !== 'object' || String(v.compte || '') !== String(compte)) continue;
+    const pid = String(v.productId || '');
+    if (!/^\d{3,15}$/.test(pid) || VC_ETAT_FINI.test(String(v.etat || ''))) continue;
+    if (!(Array.isArray(v.sources) && v.sources.some((s) => s === 'ventes' || s === 'a-expedier' || s === 'email'))) continue;
+    const e = v.etapesVc && typeof v.etapesVc === 'object' ? v.etapesVc : {};
+    if (String(e.sellerPayment || '').toLowerCase() === 'done' || verseLeVc(v.verseLe)) continue;
+    out.push({ productId: pid, etat: String(v.etat || ''), t: Date.parse(v.date || v.premiereVue || '') || 0 });
+  }
+  return out.sort((a, b) => b.t - a.t).map(({ productId, etat }) => ({ productId, etat }));
+}
 async function lireVeilleVc() { try { return (await chrome.storage.local.get(VC_VEILLE))[VC_VEILLE] || {}; } catch (_) { return null; } }
 async function poserVeilleVc(compte, e) { try { const m = (await chrome.storage.local.get(VC_VEILLE))[VC_VEILLE] || {}; m[String(compte)] = e; const garde = Object.fromEntries(Object.entries(m).slice(-8)); await chrome.storage.local.set({ [VC_VEILLE]: garde }); return true; } catch (_) { return false; } }
 // Un modèle vu par la page, rangé pour CE compte (ventes : deux listes au plus, la plus récente remplace la plus ancienne).
@@ -41933,7 +41960,11 @@ async function noterModeleVeilleVc(compte, quoi, url) {
     const l = Object.assign({}, e.ventes || {}); const k = cleListeModele(u.href) || u.href;
     if (l[k] && l[k].url === u.href) return true;
     l[k] = { url: u.href, at: Date.now() };
-    e.ventes = Object.fromEntries(Object.entries(l).sort((a, b) => Number(b[1].at) - Number(a[1].at)).slice(0, VC_VEILLE_LISTES_MAX));
+    // 5.597 (10 déc.) — LES LISTES OÙ ARRIVE UNE NOUVELLE VENTE D'ABORD. Avant, les deux plus RÉCENTES : ouvrir les onglets
+    // « en cours » puis « terminées » de « Mes ventes » chassait « à expédier » et l'onglet ACTION_NEEDED — la veille ne
+    // relisait plus que des ventes anciennes, la vente du jour n'entrait jamais. Gardées d'abord : « articles à expédier »
+    // et « Mes ventes » sans onglet ou sur l'onglet ACTION_NEEDED (`listeNouvellesVentesVc`) ; puis la plus récente.
+    e.ventes = Object.fromEntries(Object.entries(l).sort((a, b) => (listeNouvellesVentesVc(a[1].url) ? 0 : 1) - (listeNouvellesVentesVc(b[1].url) ? 0 : 1) || Number(b[1].at) - Number(a[1].at)).slice(0, VC_VEILLE_LISTES_MAX));
   }
   return poserVeilleVc(compte, e);
 }
@@ -41976,7 +42007,17 @@ async function veilleVentesVcUn(tabId, compte, { maintenant = Date.now() } = {})
     if (Array.isArray(r.ventes)) lues.push(...r.ventes);
   }
   const suivis = Object.fromEntries(Object.entries(e.suivis || {}).filter(([, t]) => maintenant - Number(t) < 7 * 86400000).slice(-200));
-  for (const pid of (e.suivi ? candidatsSuiviVc(lues, suivis, maintenant) : [])) {
+  // 5.597 : les ventes RANGÉES de ce compte encore en cours s'ajoutent aux listes relues (projection `ventes` seule ; lecture
+  // ratée ⇒ seulement les listes relues, comme avant). Une vente finie DANS la liste relue n'est pas reprise par la base.
+  let rangees = [];
+  if (e.suivi) {
+    const rv = await sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes');
+    if (Array.isArray(rv)) {
+      const finiesLues = new Set(lues.filter((x) => x && VC_ETAT_FINI.test(String(x.etat || ''))).map((x) => String(x.productId || '')));
+      rangees = ventesRangeesASuivreVc(rv[0] && rv[0].v, compte).filter((x) => !finiesLues.has(x.productId));
+    }
+  }
+  for (const pid of (e.suivi ? candidatsSuiviVc(lues.concat(rangees), suivis, maintenant) : [])) {
     const url = urlSuiviVc(e.suivi, pid); if (!url) break;
     await pauseVeilleVc();
     const c = await compterLecture(cle); if (!c.ok) { noterDiag('vc_veille_budget'); break; }
@@ -49142,6 +49183,22 @@ function dateVenteVcRangee(prev, x, source) {
   if (de === 'a-expedier' && p.dateDe !== 'ventes') return { date: d, dateDe: 'a-expedier' };
   return p;
 }
+// 5.597 (10 déc.) — LES TRACES DE FORME des listes de ventes (`vc_ventes.traces`, une par liste : source + onglet, 8 au plus,
+// la plus récente gardée). Rebâties champ par champ : noms de paramètres et de clés, mots MAJUSCULES de Vestiaire, nombres.
+// Aucune valeur personnelle. Elles disent à la session suivante comment Vestiaire pagine « Mes ventes » (jamais vu).
+function tracesVentesVc(prev, t, source, now) {
+  const base = prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {};
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return Object.keys(base).length ? { traces: base } : {};
+  const nb = (x) => (Number.isInteger(x) && x >= 0 && x < 1e6 ? x : null);
+  const noms = (a, re, n) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string' && re.test(s)).slice(0, n) : []);
+  const status = noms(t.status, /^[A-Z][A-Z_]{1,29}$/, 4);
+  const propre = { source: source === 'a-expedier' ? 'a-expedier' : 'ventes', chemin: /^\/[\w/{}.-]{0,79}$/.test(String(t.chemin || '')) ? String(t.chemin) : '',
+    params: noms(t.params, /^[\w.-]{1,30}$/, 20), status, offset: nb(t.offset), limit: nb(t.limit), page: nb(t.page),
+    meta: noms(t.meta, /^[\w.-]{1,30}$/, 20), count: nb(t.count), metaOffset: nb(t.metaOffset), metaLimit: nb(t.metaLimit), lus: nb(t.lus), at: now };
+  const cle = (propre.source + '|' + (status.join('+') || '-') + '|' + (propre.offset != null ? 'o' + propre.offset : propre.page != null ? 'p' + propre.page : 'o0')).slice(0, 80);
+  const tout = Object.assign({}, base, { [cle]: propre });
+  return { traces: Object.fromEntries(Object.entries(tout).sort((a, b) => String((b[1] && b[1].at) || '').localeCompare(String((a[1] && a[1].at) || ''))).slice(0, 8)) };
+}
 let _vcVentesChaine = Promise.resolve();
 function rangerVcVentes(m) {
   const run = _vcVentesChaine.then(() => rangerVcVentesMaintenant(m)).catch(() => false);
@@ -49163,6 +49220,12 @@ async function rangerVcVentesMaintenant(m) {
     const prev = ventes[id] || {};
     const sources = Array.from(new Set([...(prev.sources || []), source]));
     const dv = dateVenteVcRangee(prev, x, source);
+    // 5.597 (10 déc.) — « MES VENTES » RELUE DIT LA VENTE FINIE : annulée, remboursée, retournée, terminée, versée
+    // (`VC_ETAT_FINI`, le mot que Vestiaire écrit À CETTE lecture). Il n'y a plus rien à expédier : avant, le `aExpedier`
+    // d'une liste « à expédier » plus ANCIENNE restait collé (une vente annulée s'affichait « À envoyer » et comptait dans
+    // Colis, jamais « annulée » — `vcVenteAnnulee` cède à « à expédier »). L'état le plus frais gagne (§5) : une liste
+    // « à expédier » relue APRÈS qui la liste encore la remet à expédier (ci-dessous). « IN_PROGRESS » ne prouve rien.
+    const finieLue = source === 'ventes' && VC_ETAT_FINI.test(String((x && x.etat) || ''));
     ventes[id] = {
       productId: x.productId || prev.productId || '', ref: x.ref || prev.ref || '',
       etat: x.etat || prev.etat || '', date: dv.date, ...(dv.dateDe ? { dateDe: dv.dateDe } : {}),
@@ -49181,7 +49244,10 @@ async function rangerVcVentesMaintenant(m) {
       ...(source === 'a-expedier' ? { aExpedierAt: now } : (prev.aExpedierAt ? { aExpedierAt: prev.aExpedierAt } : {})),
       ...(prev.etapesAt ? { etapesAt: prev.etapesAt } : {}),
       etiquette: x.etiquette === true || x.etiquette === false ? x.etiquette : (prev.etiquette === true || prev.etiquette === false ? prev.etiquette : null),
-      aExpedier: source === 'a-expedier' ? true : (prev.aExpedier === true),
+      aExpedier: source === 'a-expedier' ? true : (finieLue ? false : prev.aExpedier === true),
+      // 5.597 : « plus à expédier » (liste entière, ou vente finie lue) est GARDÉ d'une lecture à l'autre ; une liste
+      // « à expédier » qui la liste de nouveau l'efface.
+      ...(source === 'a-expedier' ? {} : (finieLue && prev.aExpedier === true ? { plusAExpedierDepuis: now } : (prev.plusAExpedierDepuis ? { plusAExpedierDepuis: prev.plusAExpedierDepuis } : {}))),
       sources, vuAt: now, premiereVue: prev.premiereVue || now,
       // 5.296 : le compte Vestiaire de l'onglet qui l'a lue (vide = pas su).
       compte: (m.compte && /^[\w-]{1,40}$/.test(String(m.compte))) ? String(m.compte) : (prev.compte || ''),
@@ -49206,7 +49272,7 @@ async function rangerVcVentesMaintenant(m) {
     if (!lus.size) {
       const cleForme = 'inconnu-' + (origine === 'page' ? 'page-' : '') + source;
       const forme0 = Object.assign({}, cur.forme || {}, { [cleForme]: m.inconnu.slice(0, 60) }, origine === 'page' && /^[\w .:{}\/-]{1,80}$/.test(String(m.cleRequete || '')) ? { ['requete-page-' + source]: String(m.cleRequete) } : {});
-      const ok0 = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: Object.assign({}, cur, { forme: forme0 }) }], 'id'); return ok0 === true;
+      const ok0 = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: Object.assign({}, cur, { forme: forme0 }, tracesVentesVc(cur.traces, m.trace, source, now)) }], 'id'); return ok0 === true;
     }
   }
   // 5.374 — une lecture PARTIELLE n'écrase jamais une lecture ENTIÈRE (`listePlusRiche`, §4.2) :
@@ -49217,7 +49283,7 @@ async function rangerVcVentesMaintenant(m) {
   const lectures = Object.assign({}, cur.lectures || {}, { [source]: lecture });
   const forme = Object.assign({}, cur.forme || {});
   if (Array.isArray(m.forme) && m.forme.length) forme[source] = m.forme.slice(0, 120);
-  const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ventes, lectures, forme, capturedAt: now } }], 'id');
+  const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ventes, lectures, forme, capturedAt: now, ...tracesVentesVc(cur.traces, m.trace, source, now) } }], 'id');
   if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
   if (ok === true) await capteVc('ventes', compteM, [...lus].map((id) => ({ id, t: (ventes[id] || {}).date || null })));   // 5.377
   return ok === true;
