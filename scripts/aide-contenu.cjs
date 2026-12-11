@@ -422,7 +422,7 @@ const ETAPES_ECRANS = {
   ],
   annonces: [
     'Passe sur Vinted avec l’extension : tes annonces arrivent ici.',
-    'Écris le N° là où tu ranges l’article.',
+    'Chaque article reçoit son N° tout seul.',
     'Saisis le prix d’achat sur la carte de l’annonce.',
     'Touche une photo pour la voir en grand.',
   ],

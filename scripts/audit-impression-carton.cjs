@@ -58,7 +58,10 @@ const code = [
     dit((await f(['51'])) === false && demandes.length === 1 && /deux paires/.test(demandes[0].title), 'N°51 porté par deux fiches : on DEMANDE, « Annuler » n\'imprime pas', `${demandes.length} question(s)`);
     fiches = { a: { numero: '90', auto: true, numberedAt: '2026-10-20T10:00:00Z', title: 'Samba', reattribue: { de: '51', vers: '90', at: '2026-10-20T10:00:00Z' } } };
     demandes = []; reponse = false;
-    dit((await f(['90'])) === false && demandes.length === 1 && /90/.test(demandes[0].title), 'N°90 neuf pas encore écrit sur le carton : on DEMANDE', `${demandes.length} question(s)`);
+    // (11 déc., décision de Julien, lot numeros-sans-suggestion) « As-tu écrit le N° ? » est RETIRÉE : un N° changé n'est plus une
+    // question à l'impression (une ligne passive dans la fiche). Les deux questions qui protègent restent : deux fiches sous un N°
+    // (ci-dessus) et un N° redonné pendant la panne (plus bas).
+    dit((await f(['90'])) === true && demandes.length === 0, 'N°90 changé, pas marqué « écrit » : plus de question « As-tu écrit le N° ? » (décision du 11 déc.)', `${demandes.length} question(s)`);
     fiches.a.reattribue.ecrit = '2026-10-20T11:00:00Z'; demandes = [];
     dit((await f(['90'])) === true && demandes.length === 0, '… « C\'est écrit » fait : aucune question');
     // 1er nov. (X5) : la paire N°12 republiée par VRM — l'ancienne fiche (annonce
