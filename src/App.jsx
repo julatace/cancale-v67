@@ -874,7 +874,7 @@ const Sales = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ defa
 // l'app ouverte (un à la fois, jamais pendant le démarrage) : le premier toucher d'un onglet ne passe plus par l'attente
 // d'un morceau — un squelette ou rien pendant une image, puis l'écran (src/chargementSur.js `lazySur`).
 let _ongletsPrecharges = false;
-function prechargerOnglets() {
+function prechargerOnglets(apresGeste) {
   if (_ongletsPrecharges || typeof window === 'undefined') return;
   _ongletsPrecharges = true;
   const liste = [ARegler, VentesNatif, AchatsTableau, RetoursVentes, AnnoncesEgaliteLazy, RetraitsPoints, RienARetirer, ComptaPro, FilsTous];   // (22 nov.) + « À régler » (en tête de Ventes, Achats, Annonces)
@@ -882,9 +882,13 @@ function prechargerOnglets() {
   // (10 déc., quatre cases — budget-vitesse) Ventes s'ouvre sur « En cours » : le tableau et la liste de Terminées · Annulées ·
   // Retours (./natif/ecrans/VentesTableau.jsx, avec TableauTravail ≈ 13 Ko) ne sont plus sur la première image. Préchargé au repos
   // APRÈS le premier geste de la personne (comme la fiche d'une paire) : jamais pendant l'ouverture, toujours avant son toucher.
-  const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
-  const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); repos(() => { try { VentesTableau.precharger && VentesTableau.precharger(); } catch (_) {} }); };
-  for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+  // (11 déc., budget-stable) Le tout part désormais APRÈS le premier geste (`apresGeste`) : le tableau vient en fin de file.
+  if (apresGeste) liste.push(VentesTableau);
+  else {
+    const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); repos(() => { try { VentesTableau.precharger && VentesTableau.precharger(); } catch (_) {} }); };
+    for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+  }
   const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.precharger ? c.precharger() : null; Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
   repos(() => suivant(0));
 }
@@ -32630,11 +32634,19 @@ function AppCoeur() {
   // posé avant l'affichage (plus d'image pleine puis vide).
   // (21 nov., fluidité) Une fois le premier écran PRÊT (ou au plus 20 s), les morceaux des onglets principaux se
   // préchargent au repos (`prechargerOnglets`).
+  // (11 déc., budget-stable — Julien : « ne charger que ce qu'on voit ») ET seulement après le PREMIER GESTE de la
+  // personne (toucher, clavier, molette) : l'ouverture ne charge que l'écran montré ; le reste part au repos, avant
+  // son deuxième toucher. budget-vitesse ne mesure plus un préchargement tombé ou non dans sa fenêtre (bimodal).
   React.useEffect(() => {
-    let n = 0, t = 0;
-    const voir = () => { n++; let pret = false; try { pret = !!document.querySelector('.vrm-main [data-attente="pret"], .vrm-main [data-attente="plafond"]'); } catch (_) {} if (pret || n > 40) { t = setTimeout(prechargerOnglets, 1500); return; } t = setTimeout(voir, 500); };
+    // Sans aucun geste, au plus 60 s après l'écran prêt : hors de la fenêtre de budget-vitesse (≤ 50 s).
+    let n = 0, t = 0, t2 = 0, pret = false, geste = false, parti = false;
+    const GESTES = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'click'];
+    const lancer = () => { if (parti || !pret || !geste) return; parti = true; clearTimeout(t2); t = setTimeout(() => prechargerOnglets(true), 300); };
+    const auGeste = () => { geste = true; for (const g of GESTES) window.removeEventListener(g, auGeste, true); lancer(); };
+    for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+    const voir = () => { n++; let vu = false; try { vu = !!document.querySelector('.vrm-main [data-attente="pret"], .vrm-main [data-attente="plafond"]'); } catch (_) {} if (vu || n > 40) { pret = true; t2 = setTimeout(() => { geste = true; lancer(); }, 60000); lancer(); return; } t = setTimeout(voir, 500); };
     t = setTimeout(voir, 500);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); clearTimeout(t2); for (const g of GESTES) window.removeEventListener(g, auGeste, true); };
   }, []);
   React.useLayoutEffect(() => {
     const m = document.querySelector('.vrm-main');
