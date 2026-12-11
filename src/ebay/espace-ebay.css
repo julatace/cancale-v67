@@ -131,6 +131,13 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   :root:root body .vrm-ebe-parties { margin: 0 0 18px !important; scroll-margin-top: 72px; }
   /* (11 déc. nuit) L'accueil : UN plein « Publier un article » entre les cases et les rangées, détaché des deux. */
   :root:root body .vrm-ebe-publier { margin: 4px 0 18px !important; }
+  /* (11 déc. nuit) Le geste du moment (une vente à envoyer) en tête ; « 1 à envoyer » en gras au bout de la rangée Ventes. */
+  :root:root body .vrm-ebe [data-ebe-geste].n-v3-liste { margin: 0 0 18px !important; }
+  :root:root body .vrm-ebe [data-ebe-valeur-forte] { font-weight: 700; color: var(--n-v3-encre); }
+  /* Un vendeur NEUF : une phrase, puis le plein. */
+  :root:root body .vrm-ebe-neuf { margin: 10px 0 20px; }
+  :root:root body .vrm-ebe-neuf-titre { margin: 0; font: 700 24px/30px var(--n-police); color: var(--n-v3-encre); letter-spacing: -.01em; }
+  :root:root body .vrm-ebe-neuf-sous { margin: 6px 0 0; font-size: 15px; line-height: 21px; color: var(--n-v3-gris); }
   /* Les quatre parties tiennent sur UNE ligne à 390 (quatre parts égales, jamais un mot coupé ni une partie hors de l'écran). */
   :root:root body .vrm-ebe-parties .n-v3-capsule { margin: 0 !important; }
   :root:root body .vrm-ebe-parties .n-v3-capsule-choix { flex: 1 1 0 !important; min-width: 0 !important; padding: 0 4px !important; white-space: nowrap !important; }

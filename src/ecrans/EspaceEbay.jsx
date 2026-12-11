@@ -168,8 +168,10 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const [sousCh, setSousCh] = useChoixSession('vrm_ebe_chiffres', 'mois', SOUS.chiffres);
   const posers = { annonces: setSousAnn, echanges: setSousEch, chiffres: setSousCh };
   const refParties = React.useRef(null);
+  // (11 déc. nuit) « Envoyer cette vente » ouvre CETTE vente dans Ventes (la commande, par SON n° et SON compte — une identité).
+  const [venteCible, setVenteCible] = React.useState(null);
   const montrerPartie = React.useCallback((p, sous) => {
-    setPartie(p); if (sous && posers[p]) posers[p](sous);
+    setVenteCible(null); setPartie(p); if (sous && posers[p]) posers[p](sous);
     if (onSub && sub) onSub(null);
     try { window.scrollTo({ top: 0 }); } catch (_) {}
   }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,6 +187,10 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       if (++n < 40) setTimeout(viser, 100);
     };
     setTimeout(viser, 0);
+  }, [montrerPartie]);
+  const ouvrirVente = React.useCallback((c) => {
+    montrerPartie('ventes');
+    if (c && c.orderId) setVenteCible({ id: String(c.orderId), compte: c.compte || 'principal', section: 'ventes' });
   }, [montrerPartie]);
   const aller = React.useCallback((sec, autre) => {
     const pd = PARTIE_DE_SECTION[String(sec || '')];
@@ -252,7 +258,42 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     }}/>
   ), [politiques, lirePolitiques, montrerPartie, onRelier, onPublier, ouvrir]);
   // Les cases ouvrent LEUR partie (pas une autre page) ; la liste « Plus » vient après les parties.
-  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil }), [mode, montrerPartie, reussir, conseil]);
+  // (11 déc. nuit, Julien : « c'est mieux, tu peux faire encore mieux ») L'ACCUEIL, rendu avec les lectures du tableau
+  // (src/ebay/EspaceEbay.jsx `espace.accueil`) : le geste du moment (une vente à envoyer), les cases (ce qu'aucune rangée ne dit),
+  // « Pour bien réussir » tant que le départ n'est pas fini, UN plein « Publier un article », puis les rangées avec, au bout, ce
+  // qui attend. Chaque nombre UNE fois. Un vendeur NEUF (0 en ligne, rien à envoyer) : une phrase, puis le plein.
+  const accueil = React.useCallback((r) => {
+    const n = Number.isFinite(r.aExpedier) ? r.aExpedier : 0;
+    const un = n === 1 && Array.isArray(r.colis) && r.colis.length === 1 ? r.colis[0] : null;
+    const neuf = !!(r.enLigne && r.enLigne.n === 0) && n === 0;
+    const of = r.offres && Number.isFinite(r.offres.n) ? r.offres.n : 0, ms = r.messages && Number.isFinite(r.messages.n) ? r.messages.n : 0;
+    const valeurs = {
+      annonces: r.enLigne && r.enLigne.n > 0 ? tr('ebe.accueil.enligne', { n: r.enLigne.n }) : null,
+      ventes: n > 0 ? <b data-ebe-valeur-forte="">{tr('ebe.accueil.aenvoyer', { n })}</b> : null,
+      echanges: of > 0 || ms > 0 ? [of > 0 ? tr('ebe.accueil.offres', { n: of }) + (r.offres.auMoins ? '+' : '') : '', ms > 0 ? tr('ebe.accueil.messages', { n: ms }) + (r.messages.auMoins ? '+' : '') : ''].filter(Boolean).join(' · ') : null,
+      chiffres: null,
+    };
+    return (
+      <>
+        {n > 0 ? (
+          <ListeGroupee attrs={{ 'data-ebe-geste': 'envoyer' }}>
+            <LigneListe icone={<IconeV3 nom="camion"/>} titre={tr(un ? 'ebe.accueil.envoyer' : 'ebe.accueil.envoyerTout')} sous={un ? (un.titre || null) : (r.delai || null)}
+              valeur={un && r.delai ? r.delai : null} fin="chevron" onClick={() => ouvrirVente(un)} attrsCorps={{ 'data-ebe-envoyer': un ? un.orderId : 'toutes' }}/>
+          </ListeGroupee>
+        ) : null}
+        {neuf ? <div className="vrm-ebe-neuf" data-ebe-neuf=""><p className="vrm-ebe-neuf-titre">{tr('ebe.accueil.neuf.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.accueil.neuf.sous')}</p></div> : r.cases}
+        {r.reussir}
+        {onPublier ? <div className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}>{tr('eba.entree')}</Bouton></div> : null}
+        <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties="accueil">
+          <ListeGroupee attrs={{ 'data-ebe-accueil': '', 'aria-label': tr('ebe.accueil.libelle') }}>
+            {PARTIES.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)} valeur={valeurs[k]} fin="chevron" onClick={() => montrerPartie(k)} attrsCorps={{ 'data-ebe-partie-choix': k }}/>)}
+            <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.accueil.reglages')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
+          </ListeGroupee>
+        </div>
+      </>
+    );
+  }, [onPublier, ouvrirVente, montrerPartie]);
+  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil, accueil }), [mode, montrerPartie, reussir, conseil, accueil]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
@@ -291,7 +332,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const o = { aller, sansSelecteur: true };
     const contenu = !rendre ? null
       : partie === 'annonces' ? <>{pil('a', sousAnn, setSousAnn, SOUS.annonces, 'data-ebe-annonces')}{rendre('annonces', { ...o, partie: sousAnn })}</>
-      : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o) })
+      : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o), cible: venteCible, onClearCible: () => setVenteCible(null) })
       : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{sousEch === 'interesses' ? rendre('annonces', { ...o, partie: 'interesses' }) : rendre(sousEch, o)}</>
       : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
     const tete = <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>;
@@ -301,13 +342,6 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         {/* (11 déc. soir) La ligne du robot SOUS le titre (src/robot/ici.jsx) : la coque la rend ici, une seule voie. */}
         <PlaceRobot ecran="ebay"/>
         {rendre ? rendre('tableau', { aller, espace }) : null}
-        {onPublier ? <div className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}>{tr('eba.entree')}</Bouton></div> : null}
-        <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties="accueil">
-          <ListeGroupee attrs={{ 'data-ebe-accueil': '', 'aria-label': tr('ebe.accueil.libelle') }}>
-            {PARTIES.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)} fin="chevron" onClick={() => montrerPartie(k)} attrsCorps={{ 'data-ebe-partie-choix': k }}/>)}
-            <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.accueil.reglages')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
-          </ListeGroupee>
-        </div>
       </>
     ) : (
       <>

@@ -202,8 +202,11 @@ const regle = (id, urgence, source = SOURCE_EBAY, ecrans = [ECRAN_EBAY], poids =
   juger: (v, o) => { const c = v && Array.isArray(v.conseils) ? v.conseils.find((x) => x && x.id === id) : null; return c ? versMoteur(c, (o && o.maintenant) || Date.now()) : null; },
 });
 export const REGLES_EBAY = Object.freeze([
-  regle('envoyer', 'presse', SOURCE_EBAY, [ECRAN_EBAY], 0), regle('offres', 'presse', SOURCE_EBAY, [ECRAN_EBAY], 1), regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, []),
-  regle('premiere-annonce', 'vend'), regle('politiques', 'vend'), regle('a-corriger', 'vend'), regle('titres-courts', 'vend'),
+  // (11 déc. nuit, coordinateur : « le bandeau du robot répète la case À expédier : garde UN seul des deux ») À envoyer, les offres et
+  // la 1re annonce ont LEUR place sur l'accueil de l'onglet (le geste du moment, la rangée « Offres et messages », « Publier un
+  // article ») : le robot ne les redit que sur Ma journée (`ecrans: []`), jamais deux fois le même nombre à l'écran (§7).
+  regle('envoyer', 'presse', SOURCE_EBAY, [], 0), regle('offres', 'presse', SOURCE_EBAY, [], 1), regle('autorisation', 'presse', SOURCE_EBAY_COMPTE, []),
+  regle('premiere-annonce', 'vend', SOURCE_EBAY, []), regle('politiques', 'vend'), regle('a-corriger', 'vend'), regle('titres-courts', 'vend'),
   regle('niveau', 'entretien'),
 ]);
 // Les portes des gestes sans partie de l'espace (src/ebay/ConseilEbay.jsx) : l'id du conseil ⇒ l'écran du geste.
