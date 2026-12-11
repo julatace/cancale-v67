@@ -44,6 +44,12 @@ const lignes = () => [
       montant: { valeur: 180.5, devise: 'EUR', cle: 'sellerEarning' }, transporteur: 'Chronopost', acheteurId: '33334444' },
     V2: { productId: '71000010', aExpedier: true, date: ilYaH(6), titre: 'Sac seau inventé', photo: PHOTO(71000010), etat: 'ACTION_NEEDED', compte: MOI,
       montant: { valeur: 90, devise: 'EUR', cle: 'sellerEarning' }, transporteur: 'Chronopost' },
+    // (Julien, le sac du 7 déc.) la FORME mesurée de sa vente : partie (« shipmentInProgress »), bordereau et suivi, photo
+    // `…/produit/{id}-1_2.jpg` rangée sur la vente ; « à envoyer » faux. Sa photo d'article doit se voir.
+    71000011: { productId: '71000011', aExpedier: false, date: ilYaH(30), titre: 'Sac porté épaule inventé', photo: 'https://images.vestiairecollective.com/produit/71000011-1_2.jpg', etat: 'ACTION_NEEDED',
+      statutVc: 'shipmentInProgress', etapesVc: { sellerShipment: 'inProgress' }, compte: MOI, suivi: 'XY123456789FR', transporteur: 'Colissimo', bordereau: { id: 'vc_label_71000011' }, sources: ['ventes'] },
+    // une vente connue sans photo : la vignette vide de Vinted, jamais une image cassée.
+    71000012: { productId: '71000012', aExpedier: false, date: ilYaH(40), titre: 'Ceinture sans photo inventée', etat: 'ACTION_NEEDED', statutVc: 'paymentComplete', compte: MOI, sources: ['ventes'] },
   } } },
 ];
 let LIGNES = lignes();
@@ -167,6 +173,24 @@ const sain = async (pg, ecran) => {
           await r.click({ timeout: 8000 });
           await pg.waitForTimeout(1500);
         };
+        // C. LA PHOTO DE L'ARTICLE de chaque vente Vestiaire (par SA vente, jamais par le titre) : le sac parti la montre.
+        const enCours = pg.locator('[data-vq-case="cours"]').first();
+        if (await enCours.isVisible().catch(() => false)) { await enCours.click().catch(() => {}); await pg.waitForTimeout(1200); }
+        await pg.waitForFunction(() => /Sac porté épaule/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
+        await pg.waitForTimeout(1200);
+        const ph = await pg.evaluate(() => {
+          const ligne = (mot) => { const c = [...document.querySelectorAll('[role="listitem"], [role="row"], tr, li, button')].filter((e) => e.innerText && e.innerText.includes(mot) && e.innerText.length < 400).sort((a, b) => a.innerText.length - b.innerText.length)[0];
+            if (!c) return { vue: false };
+            const img = [...c.querySelectorAll('img')].map((i) => i.getAttribute('src') || '');
+            return { vue: true, img, casse: [...c.querySelectorAll('img')].some((i) => i.complete && i.naturalWidth === 0) }; };
+          return { sac: ligne('Sac porté épaule'), sans: ligne('Ceinture sans photo') };
+        });
+        dit(ph.sac.vue && ph.sac.img.some((u) => /71000011-1_2/.test(u)), 'C1 la vente partie (le sac) montre la photo de SON article', JSON.stringify(ph.sac));
+        dit(!ph.sans.vue || (!ph.sans.img.some((u) => /produit\//.test(u)) && !ph.sans.casse), 'C2 une vente sans photo : aucune image d’un autre article, aucune image cassée', JSON.stringify(ph.sans));
+        await capture(pg, 'en-cours-' + nomVp);
+        await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForFunction(() => /Gucci Ace blanche/.test(document.body.innerText), null, { timeout: 25000 });
+        await pg.waitForTimeout(1000);
         await ouvrir('Gucci Ace blanche');
         const a = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vn-acheteur-av]')].find((x) => x.offsetParent !== null); const img = e && e.querySelector('img');
           return { av: e ? e.getAttribute('data-vn-acheteur-av') : '', src: img ? img.getAttribute('src') || '' : '', t: document.body.innerText.includes('lucie_b') }; });

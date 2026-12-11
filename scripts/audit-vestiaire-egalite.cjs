@@ -71,6 +71,10 @@ const MUTATIONS = {
   'personnes-hote': { bg: (s) => rem(s, "const photo = ph === '' ? '' : ph && /^https:\\/\\/images\\.vestiairecollective\\.com\\/(?:[\\w=,.%-]{1,60}\\/){0,6}profil\\/[\\w.-]{1,120}$/i.test(ph) ? ph : null;\n    const ps = x && typeof x.pseudo", "const photo = ph === '' ? '' : ph && /^https:\\/\\//i.test(ph) ? ph : null;\n    const ps = x && typeof x.pseudo", 'personnes-hote') },
   // (F) Une lecture ratée de `vc_personnes` écrit quand même (elle effacerait les personnes déjà rangées).
   'personnes-lecture-ko': { bg: (s) => rem(s, "    const rows = await sbGet('app_data?id=eq.vc_personnes&select=data');\n    if (rows === null) return false;", "    const rows = await sbGet('app_data?id=eq.vc_personnes&select=data');", 'personnes-lecture-ko') },
+  // (G) La rangée « à envoyer » d'une vente Vestiaire perd la photo de SON article.
+  'photo-vente-perdue': { app: (s) => rem(s, "e.__autre === 'lbc' ? photoArticle(o) : (v.photo || null);", "e.__autre === 'lbc' ? photoArticle(o) : null;", 'photo-vente-perdue') },
+  // (G) La règle des colis Vestiaire ne porte plus la photo de la vente.
+  'photo-regle-perdue': { regle: (s) => rem(s, "photo: typeof v.photo === 'string' ? v.photo : ''", "photo: ''", 'photo-regle-perdue') },
   'page-clique': { infos: (s) => rem(s, "  const bientot = () =>", "  try { document.querySelector('button') && document.querySelector('button').click(); } catch (_) {}\n  const bientot = () =>", 'page-clique') },
 };
 if (args.includes('--mutations')) {
@@ -362,6 +366,24 @@ const charger = async (rel, nom, transforme, remplacements = {}) => {
     const V = lire('src/natif/ecrans/Ventes.jsx');
     dit(/r\.site === 'vestiaire' && \(r\.acheteurPhoto \|\| r\.acheteur\) \? <AvatarPersonne photo=\{r\.acheteurPhoto\}/.test(V) && /acheteurPhoto: photoAcheteur\(f\.acheteurPhoto\)/.test(lire('src/ventes/modeleVentes.js')), 'F25 la fiche de la vente montre la photo, sinon les initiales, sinon « — »');
     dit(/vcacheteur: '5\.\d+\.\d+'/.test(APP) && /vcacheteur:'rangerVcPersonnes'/.test(lire('scripts/audit-coherence.cjs')), 'F26 capacité `vcacheteur` déclarée (EXT_CAPACITES, audit-coherence)');
+  });
+
+  // ── G. LA PHOTO DE L'ARTICLE DE CHAQUE VENTE VESTIAIRE (11 déc., Julien : le sac vendu le 7 déc.) ──
+  // Mesuré (lecture seule) : la vente du sac porte sa photo (`…/produit/{id}-1_2.jpg`, la même que son annonce) ; la photo
+  // vient de LA vente (son identité, `productId`), jamais d'un titre. La règle exécutée, puis chaque écran qui la montre.
+  console.log('\nG. La photo de l’article de chaque vente Vestiaire (par SA vente)');
+  await essaie('G', async () => {
+    const R = M && M.regle ? await charger('api/_lib/vestiaire-regle.js', 'regle-g', M.regle) : regle;
+    const P = 'https://images.vestiairecollective.com/produit/74000001-1_2.jpg';
+    const ventes = { 74000001: { productId: '74000001', aExpedier: true, titre: 'Sac', photo: P, compte: 'vc1', date: '2026-12-07T17:23:22+01:00' },
+      74000002: { productId: '74000002', aExpedier: true, titre: 'Sac', compte: 'vc1', date: '2026-12-07T18:00:00+01:00' } };
+    const L = (R && R.colisVcAPoster({ ventes, liens: {}, lectures: { 'a-expedier': { at: new Date().toISOString(), complet: true } } })) || [];
+    const a = L.find((x) => x.id === '74000001'), b = L.find((x) => x.id === '74000002');
+    dit(a && a.photo === P, 'G1 la vente « à envoyer » garde la photo de SON article', JSON.stringify(a));
+    dit(b && !b.photo, 'G2 même titre, sans photo rangée ⇒ aucune photo empruntée à l’autre vente (jamais par titre)', JSON.stringify(b));
+    dit(/e\.__autre === 'lbc' \? photoArticle\(o\) : \(v\.photo \|\| null\);/.test(APP), 'G3 Ventes « à envoyer » : la photo de la vente Vestiaire passe à sa rangée');
+    dit((APP.match(/photo: v\.photo \|\| null, titre: v\.titre \|\| 'Article Vestiaire'/g) || []).length >= 3 && /const ph = x\.photo \|\|/.test(APP), 'G4 « En route » et Colis (faites, envoyées, parties) : la photo de la vente');
+    dit(/photo: photoArticle\(v\) \|\| null/.test(lire('src/ecrans/VentesToutes.jsx')) && /image=\{x\.photo && Photo \? <Photo src=\{x\.photo\}/.test(lire('src/natif/ecrans/Ventes.jsx')), 'G5 « Toutes » et « Autres en cours » : la photo de la vente');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);

@@ -102,9 +102,23 @@ Les offres (`negotiations`) : la présence de `buyer.id` n'a pas été mesurée 
 Ce que VRM garde : identifiant, pseudo public, adresse de la photo publique — jamais un nom réel,
 un e-mail ou une adresse postale (la coupe de 5.323 reste).
 
+## 3 ter. La photo de l'ARTICLE de la vente du sac (correction de Julien : c'est elle qui manquait)
+
+**Mesure (lecture seule, 11 déc.)** : la vente du sac (vendue le 7 déc., `shipmentInProgress`, « à envoyer »
+faux, bordereau et suivi rangés) PORTE sa photo dans `vc_ventes` (`https://images.vestiairecollective.com/produit/{id}-1_2.jpg`),
+la même que son annonce dans `vc_listings` (même `productId`). Hôte permis par la CSP (`img-src https:`), affiché
+sans proxy (ce n'est pas une photo Vinted). Les 4 ventes Vestiaire rangées ont toutes une photo ; 2 ne sont plus
+dans `vc_listings` (vendues) : la photo de la vente suffit. La rangée sans photo était le groupe « Autres en
+cours » (logo du site seulement) : corrigé dans main par `be13ccf776` (lot vestiaire-a-expedier), la photo de
+la vente s'y affiche. Rien à joindre ici : la photo vient de LA vente, par son identité, jamais d'un titre.
+**Preuves ajoutées** : `audit-vestiaire-egalite` G (règle `colisVcAPoster` exécutée : la photo de SA vente,
+même titre sans photo ⇒ rien d'emprunté ; câblage « à envoyer », « En route », Colis, « Toutes », « Autres en
+cours ») + 2 mutations tuées ; banc `vestiaire-acheteur` C : la vente à la forme du sac montre SA photo, une
+vente sans photo la vignette vide de Vinted, aucune image cassée (390/1512, clair/sombre).
+
 ## 4. Preuves
 
-- `scripts/audit-vestiaire-egalite.cjs` : 74 verts (48 avant la section F) (règle, câblage App, vrai `background.js` par
+- `scripts/audit-vestiaire-egalite.cjs` : 79 verts (48 avant les sections F et G) ; mutations 19/19 (règle, câblage App, vrai `background.js` par
   `_fond-vm.cjs`, `vc-infos.js` sans clic ni requête, offres jamais sous le mini, moteur éteint par
   défaut, tampon N°) ; sur `origin/main` : 19 rouges ; `--mutations` : 12 mutations, toutes tuées.
 - `scripts/bancs/vestiaire-egalite.cjs` : 60 OK à 390 et 1512 px, clair et sombre (Annonces :
