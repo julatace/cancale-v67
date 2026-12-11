@@ -22,6 +22,7 @@
 
 import './_lib/sans-bruit.js';
 import crypto from 'node:crypto';
+import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme, langueDuVendeur } from './_lib/push.js';
 import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, partagerRetardServeur, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
 import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG, programmesManques, memoApres as memoRepubApres, texteManque as texteRepubManque, cleManque as cleRepubManque, URL_REPUBLIER, FENETRE_DEPART_MS as FENETRE_REPUB_MS, MARGE_APPAREIL_MS as MARGE_REPUB_MS, MAX_AGE_MS as AGE_REPUB_MS } from './_lib/repub-programme-notif.js';
@@ -386,7 +387,7 @@ async function lireDonneesBilan() {
     commandes = {};
     for (const l of lignes) {
       const um = String((l && l.id) || '').match(/^harvest_(.+?)_orders_sold$/);
-      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null };
+      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? commandesStatutFr(l.orders) : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null };
     }
     // (16 nov. au soir, décision de Julien, lot deux-prix-compter) Sur un compte Vinted PRO, la règle des
     // deux prix de l'app (`appliquerPrixPro`, src/vintedPro.js) est posée sur ses ventes AVANT le bilan :
@@ -1464,7 +1465,7 @@ async function completerVentesColis(d, lireListes) {
   if (!d || !d.commandes || d.listesEntieres) return d;
   const mettre = (lignes) => {
     if (!Array.isArray(lignes)) { d.commandes = null; return; }
-    for (const l of lignes) { const u = uidLigneVentes(l && l.id); if (u && d.commandes[u]) d.commandes[u].orders = Array.isArray(l.orders) ? l.orders : []; }
+    for (const l of lignes) { const u = uidLigneVentes(l && l.id); if (u && d.commandes[u]) d.commandes[u].orders = Array.isArray(l.orders) ? commandesStatutFr(l.orders) : []; }
   };
   // 1. Une vente vue par e-mail se juge sur les n° de TOUTES les listes : si le
   //    résumé seul en laisse une à juger, toutes les listes sont relues (comme avant).
@@ -1521,7 +1522,7 @@ async function lireDonneesColis() {
     commandes = {};
     for (const l of lignes) {
       const um = String((l && l.id) || '').match(/^harvest_(.+?)_orders_sold$/);
-      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null, ...(l.dates !== undefined ? { dates: l.dates } : {}) };
+      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? commandesStatutFr(l.orders) : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null, ...(l.dates !== undefined ? { dates: l.dates } : {}) };
     }
   }
   const ventesEmail = ventesEmailDuBanc(ventesMailSites, lbcL, vcV, ebay);

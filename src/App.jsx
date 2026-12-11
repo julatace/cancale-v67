@@ -2059,6 +2059,7 @@ import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégratio
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
 import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
 import './retrait/lien.js';   // (9 déc., retirer-partout-auto) le lien de la notification « à retirer » capté tôt
+import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc., urgence ventes) le statut Vinted lu dans n'importe quelle langue
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
@@ -2091,7 +2092,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.598.0';
+const EXT_ATTENDUE = '5.611.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -3803,8 +3804,16 @@ function ligneCommandes(r) {
   const data = {};
   if (r.cap != null) data.capturedAt = r.cap;
   if (r.supprime != null) data.supprime = r.supprime;
-  if (r.payload != null) data.payload = r.payload;
+  if (r.payload != null) data.payload = payloadStatutFr(r.payload);
   return { id: r.id, updated_at: r.updated_at, cap: r.cap, data };
+}
+// (11 déc., urgence ventes) Les commandes lues : leur statut ramené au français (src/statutVinted.js) — la nouvelle liste
+// de Vinted l'écrit parfois en anglais (« Order completed successfully », « Not sent. Buyer refunded. ») et chaque règle de
+// texte de VRM (finalisée, remboursée, à poster, au relais) lit le français. Le texte lu reste sur `statut_lu`.
+function payloadStatutFr(p) {
+  if (!p || typeof p !== 'object' || !Array.isArray(p.my_orders)) return p;
+  const l = commandesStatutFr(p.my_orders);
+  return l === p.my_orders ? p : { ...p, my_orders: l };
 }
 function idsCommandes(uids) { return (uids || []).flatMap((u) => [`harvest_${u}_orders_sold`, `harvest_${u}_orders_purchased`]); }
 // ── (20 nov., lectures-legeres) LES COMMANDES PAR LA ROUTE LÉGÈRE ──────────────
@@ -9734,7 +9743,7 @@ const fetchHarvestOrders = async (uid, side, opts = {}) => {
     // Même principe : une moisson datée s'affiche au lieu de disparaître.
     const maxAge = opts.maxAgeMs != null ? opts.maxAgeMs : 0;
     if (maxAge > 0 && !isNaN(ts) && (Date.now() - ts) > maxAge) return null;
-    return r.data?.payload || null;
+    return payloadStatutFr(r.data?.payload) || null;
   }
   return null;
 };
@@ -10113,7 +10122,7 @@ const classifyOrderStatus = (status) => {
   const memo = typeof status === 'string' ? (classifyOrderStatus.memo || (classifyOrderStatus.memo = new Map())) : null;
   if (memo && memo.has(status)) return memo.get(status);
   const r = ((status) => {
-    const s = status || '';
+    const s = (typeof statutFr === 'function' ? statutFr(status || '') : (status || ''));   // (11 déc.) le statut dans n'importe quelle langue (src/statutVinted.js)
     // Retour / remboursement / suspension = PAS une vente aboutie (l'article revient
     // ou la transaction n'est pas validée). Si Vinted finalise ensuite, le statut
     // capté redevient « finalisée » et la vente se reclasse automatiquement.
@@ -11062,14 +11071,14 @@ const isAwaitingShipStatus = (s) => /bordereau\s+envoy[ée]\s+au\s+vendeur|borde
 // c'est LA MÊME règle que `aGenererBordereau` de l'extension (§5.15 : une seule
 // règle par notion, copiée à l'identique et comparée par audit-coherence).
 const aGenererBordereau = (s) => {
-  const t = String(s || '');
+  const t = String(typeof statutFr === 'function' ? statutFr(s || '') : (s || ''));   // (11 déc.) toute langue
   if (/bordereau/i.test(t)) return false;
   if (/annul|cancel|refus|rembours|retour|suspend|finalis/i.test(t)) return false;
   return /paiement.*valid/i.test(t);
 };
 
 const needsBordereau = (status) => {
-  const s = (status || '').toLowerCase();
+  const s = String(typeof statutFr === 'function' ? statutFr(status || '') : (status || '')).toLowerCase();   // (11 déc.) toute langue
   if (!s) return true;
   if (/annul|refus|rembours|cancel|retour|suspend/.test(s)) return false;
   // « Le paiement a échoué » : aucune paire ne part (mesuré : statut 220 en base).
@@ -11120,7 +11129,7 @@ const tusDe = (o) => String((o && o.transaction_user_status) || '').toLowerCase(
 const COLIS_DEJA_BOUGE = /d[ée]pos[ée]|exp[ée]di[ée]|achemin|transit|livr[ée]e?\b|non\s+r[ée]clam|r[ée]ceptionn/i;
 const aExpedier = (o) => {
   if (!o) return false;
-  const s = String(o.status || '');
+  const s = String(typeof statutFr === 'function' ? statutFr(o.status || '') : (o.status || ''));   // (11 déc.) toute langue
   if (PAS_UN_ENVOI.test(s)) return false;
   // Le détail de la transaction, plus frais que la liste (litige, retour,
   // suspension, annulation, finalisée) : jamais un colis à poster.

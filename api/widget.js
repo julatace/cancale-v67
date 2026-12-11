@@ -33,6 +33,7 @@ import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compt
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
+import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { enLigneWidget } from './_lib/enligne-widget.js';
 import { requeteVentesEmailSites, ventesEmailSites, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
 // api/widget.js
@@ -370,7 +371,7 @@ async function harvestOrders(kind, vivants) {
       if (ligneDunCompteRetire(vivants, row.id)) continue;
       { const u = uidDeLigne(row.id); const c = Date.parse(row.cap || ''); if (u && Number.isFinite(c)) lueParUid[u] = Math.max(lueParUid[u] || 0, c); }
       // Projeté (§4.4) : seule la liste des commandes voyage, jamais la ligne entière.
-      const items = Array.isArray(row.my_orders) ? row.my_orders : [];
+      const items = Array.isArray(row.my_orders) ? commandesStatutFr(row.my_orders) : [];
       for (const o of items) if (o && o.transaction_id != null) out[o.transaction_id] = o; // dédoublonne par transaction
     }
     const liste = Object.values(out); Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); return liste;

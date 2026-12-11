@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.598.0';
+const CODE_VERSION = '5.611.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -3324,12 +3324,47 @@ function coteEscrow(url, el) {
 // le n° de transaction (§5 : transaction → détail → `item_id`, `identiteAnnonce`), jamais le titre.
 // Une ligne sans n° de transaction ou sans statut écrit est ÉCARTÉE (jamais devinée) ; un prix d'une autre forme qu'un
 // objet `{amount}` n'est pas recopié (« — » plutôt qu'un faux).
+// ══ 5.611 (11 déc., urgence ventes) — LE STATUT RAMENÉ AU FRANÇAIS, QUELLE QUE SOIT LA LANGUE DE LA PAGE ═══════════════
+// Mesuré le 11 déc. : la nouvelle liste rend « Order completed successfully », « Not sent. Buyer refunded. »… et les
+// règles de texte (finalisée, remboursée, à poster, au relais) lisent le français. Copie AU CARACTÈRE PRÈS de
+// src/statutVinted.js (comparée par scripts/audit-statuts-langues.cjs) ; appliquée à chaque commande rangée.
+// <statut-vinted-regle>
+const STATUT_DEJA_FR = /commande|colis|bordereau|paiement|rembours|finalis|vendeu|acheteu|exp[ée]di|livr[ée]|retour|r[ée]clam|[ée]chou|relais/i;
+const STATUTS_LANGUES = [
+  [/payment\s+(?:has\s+)?(?:failed|declined|unsuccessful)|pago\s+(?:fallido|rechazado|no\s+realizado)|pagamento\s+(?:non\s+riuscito|fallito|rifiutato)|zahlung\s+(?:ist\s+)?(?:fehlgeschlagen|abgelehnt)|betaling\s+(?:is\s+)?mislukt|płatność\s+(?:nie\s+powiodła|nieudana|odrzucona)|pagamento\s+falhou|platba\s+(?:selhala|zamítnuta)|mokėjimas\s+nepavyko/i, 'Le paiement a échoué'],
+  [/refund|reembols|rimbors|erstatt|terugbetaal|zwrot\s+(?:środków|pieniędzy|płatności)|zwrócono\s+(?:środki|pieniądze)|vrácen[íi]\s+pen|grąžin/i, 'Remboursement effectué'],
+  [/cancel+ed|cancelad|annullat|storniert|abgebrochen|geannuleerd|anulowan|zrušen|atšaukt/i, 'Commande annulée'],
+  [/not\s+(?:collected|picked\s+up)|returned\s+to\s+(?:the\s+)?sender|no\s+recogid|devuelt[oa]\s+al\s+remitente|non\s+ritirat|restituit[oa]\s+al\s+mittente|nicht\s+abgeholt|an\s+den\s+absender\s+zurück|niet\s+opgehaald|nie\s+odebran|zwrócon[aoy]\s+do\s+nadawcy/i, "Commande non réclamée - Retournée à l'expéditeur"],
+  [/return\s+(?:initiated|started|requested|in\s+progress|opened)|devoluci[oó]n|\breso\b|rücksendung|ruecksendung|retourzending|zwrot\s+(?:rozpocz|zainicj|w\s+toku)|vr[áa]cen[íi]\s+zbo/i, 'Retour initié'],
+  [/suspend|sospes|ausgesetzt|opgeschort|wstrzyman|zawieszon|pozastaven|sustabdyt/i, 'Transaction suspendue - en attente de vérification.'],
+  [/(?:order|purchase|transaction)\s+completed|completed\s+successfully|buyer\s+accepted|pedido\s+(?:completado|finalizado)|compra\s+(?:completada|finalizada)|ordine\s+completato|acquisto\s+completato|bestellung\s+abgeschlossen|kauf\s+abgeschlossen|bestelling\s+voltooid|zamówienie\s+(?:zakończone|zrealizowane)|encomenda\s+conclu[íi]da|objednávka\s+dokončena|užsakymas\s+(?:užbaigtas|įvykdytas)/i, "Commande finalisée - l'acheteur a validé la commande"],
+  [/(?:shipping|postage)\s+label\s+(?:has\s+been\s+)?sent\s+to\s+(?:the\s+)?seller|etiqueta\s+de\s+env[íi]o\s+enviada|etichetta\s+di\s+spedizione\s+inviata|versandetikett\s+(?:wurde\s+)?an\s+(?:den\s+)?verkäufer|verzendlabel\s+(?:is\s+)?(?:naar|verstuurd)|etykieta\s+(?:wysyłkowa\s+)?(?:została\s+)?wysłana\s+do\s+sprzedaj/i, 'Bordereau envoyé au vendeur'],
+  [/(?:shipping|postage)\s+label\s+ordered|etiqueta\s+de\s+env[íi]o\s+(?:solicitada|pedida)|etichetta\s+di\s+spedizione\s+ordinata|versandetikett\s+bestellt|verzendlabel\s+besteld/i, "Bordereau d'envoi commandé"],
+  [/payment\s+(?:successful|validated|confirmed|accepted|completed)|pago\s+(?:realizado|validado|confirmado)|pagamento\s+(?:riuscito|confermato|convalidato|validato)|zahlung\s+(?:erfolgreich|bestätigt)|betaling\s+(?:geslaagd|bevestigd)|płatność\s+(?:zatwierdzona|potwierdzona|zakończona\s+sukcesem)/i, 'Le paiement a été validé'],
+  [/ready\s+(?:for|to\s+be)\s+(?:pick[\s-]*up|collect)|listo\s+para\s+(?:recoger|ser\s+recogido)|pronto\s+per\s+(?:il\s+)?ritiro|abholbereit|bereit\s+zur\s+abholung|klaar\s+om\s+(?:op\s+te\s+halen|opgehaald)|gotow[ea]\s+do\s+odbioru/i, 'Le colis est prêt à être retiré au point relais'],
+  [/dropped\s+off|deposited\s+at|depositad|depositat|abgegeben|afgegeven|nadan[aoy]/i, "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais"],
+  [/delivered|entregad|consegnat|zugestellt|geliefert|bezorgd|dostarczon|doručen|pristatyt/i, 'Commande livrée !'],
+  [/shipped|on\s+its\s+way|in\s+transit|enviad[oa]|en\s+camino|en\s+tr[áa]nsito|spedit[oa]|in\s+viaggio|in\s+transito|versendet|verschickt|unterwegs|verzonden|onderweg|wysłan|w\s+drodze|odeslán|išsiųst/i, "Commande expédiée et en cours d'acheminement !"],
+];
+function statutFr(s) {
+  if (typeof s !== 'string' || !s.trim() || STATUT_DEJA_FR.test(s)) return s;
+  for (const [re, fr] of STATUTS_LANGUES) if (re.test(s)) return fr;
+  return s;
+}
+// Une commande dont le statut est ramené au français ; le texte lu reste sur `statut_lu` (jamais perdu). Même objet si
+// rien ne change.
+function commandeStatutFr(o) {
+  if (!o || typeof o !== 'object' || typeof o.status !== 'string') return o;
+  const fr = statutFr(o.status);
+  return fr === o.status ? o : Object.assign({}, o, { status: fr, statut_lu: o.status });
+}
+// </statut-vinted-regle>
 function commandeDeLaNouvelleListe(el) {
   if (!el || typeof el !== 'object' || Array.isArray(el)) return null;
   const tx = el.transaction_id;
   if ((typeof tx !== 'number' && typeof tx !== 'string') || !RE_ID_ESCROW.test(String(tx))) return null;
   if (typeof el.status !== 'string' || el.status.trim() === '') return null;
-  const o = { transaction_id: tx, status: el.status };
+  const o = { transaction_id: tx, status: statutFr(el.status) };   // 5.611 : le statut ramené au français (`<statut-vinted-regle>`)
   if (typeof el.title === 'string') o.title = el.title;
   if (typeof el.date === 'string') o.date = el.date;
   if (typeof el.transaction_user_status === 'string') o.transaction_user_status = el.transaction_user_status;
