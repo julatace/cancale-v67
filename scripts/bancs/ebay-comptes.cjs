@@ -164,9 +164,13 @@ const ECRAN_EBAY = async (pg) => {
   await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
   const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
   const vu = (q) => pg.locator(q).filter({ visible: true }).first();
-  if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
+  // (11 déc., v4) Au téléphone, « Tout l'écran eBay » est une rangée de la feuille du « ⋯ » de la barre du haut (maquette 04) ;
+  // l'ancien chemin (puce eBay, ⋯ › Avancé) reste en repli.
+  const ecranVu = () => vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false);
+  if (tel && !(await ecranVu())) { await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }
+  if (tel && !(await ecranVu())) { await vu('[data-fp-site="ebay"]').click({ timeout: 3000 }).catch(() => {}); await vu('[data-eg-actions]').click({ timeout: 15000 }).catch(() => {}); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
   // (5 déc.) À l'ordinateur aussi, le site se choisit dans la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx).
-  else { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 15000 }); }
+  if (!tel && !(await ecranVu())) { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 5000 }).catch(() => {}); }
   await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
   await pg.waitForTimeout(900);
@@ -222,8 +226,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { ctx, pg, errs } = await ouvrir(b, vp);
       await essaie('Tous les comptes : ventes', async () => {
         await sousOnglet(pg, 'Offres');
+        // (11 déc.) La liste de comptes v4 rend le pseudo seul dans l'option (le site va en sous-titre, `ListeComptes`).
         const opts = await pg.$$eval('#vrm-sel-compte-ebay option', (l) => l.map((o) => [o.value, o.textContent]));
-        dit(opts.length === 4 && opts[0][0] === '*' && opts.some(([v, t]) => v === 'principal' && t === 'paire_perso') && opts.some(([v, t]) => v === K2 && t === 'paire_pro · eBay.co.uk') && opts.some(([v, t]) => v === K3 && t === 'paire_trois'),
+        dit(opts.length === 4 && opts[0][0] === '*' && opts.some(([v, t]) => v === 'principal' && t === 'paire_perso') && opts.some(([v, t]) => v === K2 && /^paire_pro\b/.test(t)) && opts.some(([v, t]) => v === K3 && t === 'paire_trois'),
           'le sélecteur de l’écran eBay propose « Tous les comptes » + une entrée par compte eBay, nommée par son pseudo', JSON.stringify(opts));
         await VENTES_NATIF(pg);
         const v = await ventesNatif(pg);
@@ -327,14 +332,17 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.waitForSelector('[data-ebay-comptes]', { timeout: 10000 });
         const n = await pg.$eval('[data-ebay-comptes]', (e) => e.getAttribute('data-ebay-comptes'));
         dit(n === '3' && (await pg.$$('[data-ebay-connecter-autre]')).length === 1, '« Compte eBay » liste ses 3 comptes, et propose « Connecter un autre compte eBay »', n);
+        // (9 déc.) Déconnecter vit dans la feuille du compte : on l'ouvre d'abord.
+        await pg.click(`[data-ecx-compte-ouvrir="${K3}"]`);
+        await pg.waitForSelector(`[data-ebay-deconnecter="${K3}"]`, { timeout: 5000 });
         await pg.click(`[data-ebay-deconnecter="${K3}"]`);
-        await feuille(pg).getByRole('button', { name: 'Oui, déconnecter' }).waitFor({ timeout: 5000 });
+        await feuille(pg).getByRole('button', { name: 'Déconnecter', exact: true }).waitFor({ timeout: 5000 });
         const t = await feuille(pg).innerText();
         await feuille(pg).getByRole('button', { name: 'Annuler' }).click();
         await pg.waitForTimeout(300);
         dit(/paire_trois/.test(t) && /autres comptes eBay ne sont pas touchés/.test(t) && envois.filter((x) => x.action === 'deconnecter').length === 0, 'la confirmation nomme le compte et dit que les autres ne sont pas touchés ; Annuler n\'envoie rien', t.split('\n')[0]);
         await pg.click(`[data-ebay-deconnecter="${K3}"]`);
-        await feuille(pg).getByRole('button', { name: 'Oui, déconnecter' }).click({ timeout: 5000 });
+        await feuille(pg).getByRole('button', { name: 'Déconnecter', exact: true }).click({ timeout: 5000 });
         await pg.waitForTimeout(1500);
         const d = envois.filter((x) => x.action === 'deconnecter');
         dit(d.length === 1 && d[0].compte === K3 && d[0].confirme === true, 'Oui ⇒ UN envoi, pour le compte 3 seulement, confirmé', JSON.stringify(d));

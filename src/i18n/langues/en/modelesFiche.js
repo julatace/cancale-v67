@@ -1,0 +1,25 @@
+// en · Modèles par site et fiche depuis la photo (9 déc., lot modeles-fiche-photo) — src/modelesSite.js, src/fichePhoto/.
+export default {
+  "mfs.porteeSite": "default on {s}",
+  "mfs.defautSur": "Default on",
+  "mfs.defautResume": "default: {l}",
+  "mfs.pose": "{s} template added.",
+  "mfs.poseManques": "{s} template added · to fill in: {l}",
+  "fp.titre": "From a photo",
+  "fp.absente": "Browser AI not available on this device.",
+  "fp.choisis": "Pick a photo.",
+  "fp.photoN": "Photo {n}",
+  "fp.proposer": "Suggest",
+  "fp.photoIlisible": "Unreadable photo: pick another one.",
+  "fp.rien": "Nothing certain in this photo.",
+  "fp.aucunePhoto": "No photo for this item.",
+  "fp.champ.marque": "Brand",
+  "fp.champ.type": "Type",
+  "fp.champ.couleur": "Colour",
+  "fp.champ.titre": "Title",
+  "fp.propose": "Suggested",
+  "fp.valide": "Confirmed",
+  "fp.valider": "Confirm",
+  "fp.validerChamp": "Confirm: {c}",
+  "fp.pourquoi": "Your browser’s AI looks at the photo on the device: nothing is sent, no key. It only suggests: each field waits for your “Confirm”. Never a price, never a size, and the item is never linked to anything by resemblance."
+};

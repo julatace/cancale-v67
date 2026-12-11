@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+// ══ LA BARRE D'ONGLETS AU CHOIX (9 déc., Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») ══
+// Exécute la VRAIE règle (src/ongletsChoix.js, copie posée à côté de l'original) sur des choix INVENTÉS, et lit l'app.
+// `--mutation=<nom>` réaffaiblit une règle : l'audit doit virer au rouge (`--mutation` seul : toutes, une à une).
+//   A · rien posé (ou un choix abîmé, vide, inconnu) ⇒ LA BARRE D'AUJOURD'HUI, EXACTEMENT (la liste `BARRE_DU_BAS` de l'app),
+//       sans « Plus » ;
+//   B · un des cinq d'aujourd'hui retiré ⇒ « Plus » ; 5 places au plus, toujours ; aucun doublon, rien d'inconnu ;
+//   C · un écran retiré de la barre est dans « Plus » (`horsBarre`) — et l'écran Menu (= « Plus ») le montre ou le porte déjà ;
+//   D · les cinq d'aujourd'hui réordonnés : 5 places, sans « Plus » ; ajouter quand c'est plein garde 5 places ;
+//   E · le choix est un réglage du compte : SYNC_KEYS, `onCloudReady`, un choix plus ancien n'écrase pas le plus récent ;
+//   F · l'app : la barre lit le choix, « Plus » ouvre le Menu, la colonne de l'ordinateur suit le même ordre, textes par tr().
+const fs = require('fs'), path = require('path');
+const R0 = path.join(__dirname, '..');
+const arg = process.argv.find((a) => a.startsWith('--mutation'));
+const MUTATIONS = {
+  'defaut-change': ["export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta']);", "export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'achats', 'ventes', 'compta']);"],
+  'plus-absent': ["export const plusNecessaire = (ids) => ONGLETS_DEFAUT.some((id) => !ids.includes(id));", 'export const plusNecessaire = (ids) => false;'],
+  'six-places': ['export const PLACES_BARRE = 5;', 'export const PLACES_BARRE = 6;'],
+  'retire-injoignable': ['export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id));', 'export const horsBarre = (ids) => [];'],
+  'ancien-ecrase': ['if (ra !== rb) return ra > rb ? a : b;', 'if (ra !== rb) return b;'],
+  'ebay-ignore': ['export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);', 'export const defautDe = (ctx = contexte) => ONGLETS_DEFAUT;'],
+  'ebay-pas-prouve': ['const ebay = !!(c && c.ebay === true);', 'const ebay = !!(c && c.ebay);'],
+  'ebay-defaut-faux': ["export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'ebay']);", "export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'ebay', 'compta']);"],
+};
+if (arg === '--mutation') {
+  const { execFileSync } = require('child_process');
+  let ok = true;
+  for (const m of Object.keys(MUTATIONS)) {
+    let rouge = false; try { execFileSync(process.execPath, [__filename, '--mutation=' + m], { stdio: 'pipe' }); } catch (_) { rouge = true; }
+    console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ${rouge ? 'vire au rouge' : 'reste VERTE (le contrôle ne la voit pas)'}`);
+    if (!rouge) ok = false;
+  }
+  process.exit(ok ? 0 : 1);
+}
+const mut = arg ? arg.slice('--mutation='.length) : '';
+let ko = 0, n = 0;
+const dit = (ok, l, d) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); };
+const lire = (f) => { try { return fs.readFileSync(path.join(R0, f), 'utf8'); } catch (_) { return null; } };
+const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+(async () => {
+  const src0 = lire('src/ongletsChoix.js');
+  let tmp = null, tmpEd = null;
+  try {
+    if (src0 == null) { dit(false, 'src/ongletsChoix.js existe (la règle de la barre au choix)'); return; }
+    let src = src0;
+    if (mut) { const [a, b] = MUTATIONS[mut] || []; if (!a || !src.includes(a)) { console.error('mutation inconnue ou ancre absente :', mut); process.exit(2); } src = src.replace(a, b); }
+    tmp = path.join(R0, 'src', `.audit-onglets-${process.pid}.mjs`);
+    fs.writeFileSync(tmp, src);
+    const M = await import('file://' + tmp);
+    // ajouter / retirer (la feuille « Modifier », à la demande) : src/onglets/edition.js, posé à côté et branché sur la copie.
+    const ed0 = lire('src/onglets/edition.js');
+    if (ed0 == null) { dit(false, 'src/onglets/edition.js existe (ajouter, retirer)'); return; }
+    tmpEd = path.join(R0, 'src', 'onglets', `.audit-edition-${process.pid}.mjs`);
+    fs.writeFileSync(tmpEd, ed0.replace("from '../ongletsChoix.js'", `from '../${path.basename(tmp)}'`));
+    const E = await import('file://' + tmpEd);
+    const app = sans(require('./_source-app.cjs').sourceApp());
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    // ── A. le défaut = la barre d'aujourd'hui ─────────────────────────────────
+    const mB = app.match(/const BARRE_DU_BAS=\[([^\]]*)\]/);
+    const barreApp = mB ? mB[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).map((x) => (x === 'ID_PAIRES' ? 'paires' : x)) : null;
+    dit(!!barreApp && eq([...M.ONGLETS_DEFAUT], barreApp), 'A1 le défaut est EXACTEMENT la barre d\'aujourd\'hui (BARRE_DU_BAS de l\'app)', { defaut: M.ONGLETS_DEFAUT, app: barreApp });
+    for (const [nom, brut] of [['rien posé', null], ['undefined', undefined], ['objet vide', {}], ['liste vide', { barre: [] }], ['inconnu', { barre: ['ecran-disparu', 42, null] }], ['abîmé', 'texte'], ['barre pas liste', { barre: 'journee' }]]) {
+      const b = M.barreDe(brut);
+      dit(eq(b.ids, barreApp) && b.plus === false && b.perso === false, `A2 ${nom} ⇒ la barre d'aujourd'hui, sans « Plus »`, b);
+    }
+
+    // ── B. 5 places, « Plus » dès qu'un des cinq manque ───────────────────────
+    const CAT = [...M.IDS_ONGLETS];
+    for (const id of barreApp || []) {
+      const b = M.barreDe({ barre: (barreApp || []).filter((x) => x !== id) });
+      dit(b.plus === true && b.ids.length + 1 <= 5, `B1 sans « ${id} » ⇒ « Plus » en dernière place (5 places au plus)`, b);
+    }
+    let pire = null, graine = 7;
+    const hasard = () => { graine = (graine * 1103515245 + 12345) % 2147483648; return graine / 2147483648; };
+    for (let k = 0; k < 400; k++) {
+      const l = []; const t = 1 + Math.floor(hasard() * 9);
+      for (let j = 0; j < t; j++) l.push(hasard() < 0.1 ? 'inconnu' + j : CAT[Math.floor(hasard() * CAT.length)]);
+      const b = M.barreDe({ barre: l });
+      const places = b.ids.length + (b.plus ? 1 : 0);
+      const ok = places <= 5 && places >= 1 && new Set(b.ids).size === b.ids.length && b.ids.every((x) => CAT.includes(x)) && b.plus === (barreApp || []).some((x) => !b.ids.includes(x));
+      if (!ok) { pire = { l, b }; break; }
+    }
+    dit(!pire, 'B2 400 choix inventés : 5 places au plus, « Plus » quand il faut, aucun doublon ni inconnu', pire);
+    dit(['garage', 'messages', 'emails', 'ebay', 'leboncoin', 'vestiaire', 'vinted'].every((x) => CAT.includes(x)) && (barreApp || []).every((x) => CAT.includes(x)),
+      'B3 le catalogue porte les cinq d\'aujourd\'hui, Stock, Messages, E-mails et les espaces eBay, Leboncoin, Vestiaire, Vinted', CAT);
+
+    // ── C. retiré ⇒ joignable par « Plus » ─────────────────────────────────────
+    let perdu = null;
+    for (const id of CAT) {
+      const ids = M.barreDe({ barre: CAT.filter((x) => x !== id).slice(0, 4) }).ids;
+      if (!ids.includes(id) && !M.horsBarre(ids).includes(id)) { perdu = id; break; }
+    }
+    dit(!perdu, 'C1 tout écran hors de la barre est dans « Plus » (horsBarre)', perdu);
+    const gm = (app.match(/function groupesMenu\([\s\S]*?\n}\n/) || [''])[0];
+    dit(/horsBarre\(barre\.ids\)/.test(gm) && /cle: 'plus'/.test(gm) && /action: 'modifier'/.test(gm),
+      'C2 le Menu (= « Plus ») pose en tête les écrans hors de la barre et « Modifier »');
+    dit(/ongletsNatifs\.push\(\{ cle:ID_PLUS/.test(app) && /id0===ID_PLUS\?'menu'/.test(app), 'C3 la place « Plus » de la barre ouvre le Menu');
+
+    // ── D. réordonner, ajouter ────────────────────────────────────────────────
+    const ro = [...(barreApp || [])].reverse();
+    const bro = M.barreDe({ barre: ro });
+    dit(eq(bro.ids, ro) && bro.plus === false && bro.perso === true, 'D1 les cinq d\'aujourd\'hui réordonnés : 5 places, sans « Plus »', bro);
+    const plein = E.ajouterA([...(barreApp || [])], 'garage');
+    const bp = M.barreDe({ barre: plein });
+    dit(plein.includes('garage') && bp.ids.length + (bp.plus ? 1 : 0) <= 5 && eq(bp.ids, plein), 'D2 ajouter quand c\'est plein : il entre, 5 places tenues', { plein, bp });
+    dit(E.peutRetirer(['journee'], 'journee') === false, 'D3 la barre garde au moins un écran');
+
+    // ── E. le réglage du compte ───────────────────────────────────────────────
+    const vieux = { v: 1, barre: ['journee'], rev: 2, at: 2000 }, neuf = { v: 1, barre: ['ventes'], rev: 3, at: 1000 };
+    dit(M.choixPlusRecent(neuf, vieux) === neuf && M.choixPlusRecent(vieux, neuf) === neuf, 'E1 un choix reçu plus ancien n\'écrase pas le plus récent (rev)');
+    const sk = (app.match(/const SYNC_KEYS = \[([\s\S]*?)\n\];/) || ['', ''])[1];
+    dit(sk.includes("'" + M.CLE_ONGLETS + "'") && M.CLE_ONGLETS === 'vrm_onglets_barre', 'E2 la clé est dans SYNC_KEYS (synchronisée entre ses appareils)');
+    dit(/onCloudReady\(relire\)/.test(src) && /OUTILS_ONGLETS = \{ load, save, onCloudReady, cle: CLE_ONGLETS \}/.test(app), 'E3 relu au chargement du nuage (onCloudReady) par le chemin des réglages');
+
+    // ── F. l'app ─────────────────────────────────────────────────────────────
+    dit(/const ORDRE_NATIF=barreChoisie\.ids;/.test(app) && /if\(barreChoisie\.plus\)/.test(app), 'F1 la barre du bas lit SON choix (et « Plus » seulement s\'il le faut)');
+    dit(/ordreLaterale\(choixOnglets\)/.test(gm), 'F2 à l\'ordinateur, la même liste ordonne la tête de la colonne');
+    const ordreLat = M.ordreLaterale(null);
+    dit(eq(ordreLat, barreApp), 'F3 la colonne de l\'ordinateur, rien posé : l\'ordre d\'aujourd\'hui', ordreLat);
+    const fr = lire('src/i18n/langues/fr/ongletsChoix.js') || '';
+    const cles = [...new Set((src + lire('src/onglets/ModifierBarre.jsx') + app).match(/tr\('onglets\.[a-zA-Z.]+'/g) || [])].map((x) => x.slice(4, -1)).filter((c) => !c.endsWith('.'));
+    const manque = [];
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = lire(`src/i18n/langues/${l}/ongletsChoix.js`) || ''; for (const c of cles) if (!t.includes(`"${c}"`)) manque.push(l + ':' + c); }
+    dit(cles.length >= 10 && !manque.length && !!fr, 'F4 chaque texte passe par tr(), en cinq langues', manque.slice(0, 5));
+    dit(/'onglets\.site\.'/.test(app) || /tr\('onglets\.site\.' \+ c\.site\)/.test(app), 'F5 le nom d\'un espace de site passe par tr()');
+    dit(/\{tab==='espace_ebay'&&/.test(app) && /chargerEspaceEbay/.test(lire('src/onglets/EspaceEbayChoix.jsx') || '') && /repli/.test(lire('src/onglets/EspaceEbayChoix.jsx') || ''),
+      'F6 l\'onglet eBay : l\'espace eBay à la demande, sinon Ventes · eBay (jamais blanc)');
+
+    // ── G. (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») eBay RELIÉ ⇒ la barre par défaut porte eBay ──
+    const EB = ['journee', 'paires', 'ventes', 'achats', 'ebay'];
+    const g1 = M.barreDe(null, { ebay: true });
+    dit(eq(g1.ids, EB) && g1.plus === false, 'G1 eBay relié, rien posé ⇒ Aujourd\'hui · Annonces · Ventes · Achats · eBay (5 places, sans « Plus »)', g1);
+    const g2 = M.barreDe({ barre: ['journee', 'ventes', 'compta'] }, { ebay: true });
+    dit(eq(g2.ids, ['journee', 'ventes', 'compta']), 'G2 un choix POSÉ gagne toujours, même avec eBay relié', g2);
+    for (const [nom, c] of [['pas su (undefined)', undefined], ['null', null], ['« 1 »', { ebay: '1' }], ['faux', { ebay: false }]]) {
+      dit(eq(M.barreDe(null, c).ids, barreApp), `G3 eBay ${nom} ⇒ la barre d'aujourd'hui, inchangée`, M.barreDe(null, c));
+    }
+    M.poserContexteOnglets({ ebay: 'oui' });
+    dit(eq(M.barreDe(null).ids, barreApp), 'G4 le contexte n\'est vrai que PROUVÉ (ebay === true)', M.barreDe(null).ids);
+    M.poserContexteOnglets({ ebay: true });
+    dit(eq(M.barreDe(null).ids, EB) && M.ordreLaterale(null).includes('compta') && M.ordreLaterale(null).includes('ebay'), 'G5 le contexte posé suit chaque lecteur (barre, colonne de l\'ordinateur avec eBay ET Argent)', M.ordreLaterale(null));
+    M.poserContexteOnglets({ ebay: false });
+    const hook = (app.match(/function useEbayRelieBarre\([\s\S]*?\n}\n/) || [''])[0];
+    dit(/if \(!Array\.isArray\(comptesEbay\)\) return;/.test(hook) && /!c\.implicite/.test(hook) && /useEbayRelieBarre\(comptesEbay\)/.test(app),
+      'G6 l\'app : « relié » = un compte eBay du registre hors le principal sous-entendu ; en lecture ou pas su ne change rien');
+    dit(/ONGLETS_DEFAUT\.filter\(\(id\) => !barre\.ids\.includes\(id\)\)/.test(gm), 'G7 le Menu porte en tête ce que la barre eBay a laissé (Argent)');
+  } catch (e) { dit(false, 'l\'audit tourne', String(e && e.stack || e)); }
+  finally { for (const f of [tmp, tmpEd]) if (f) { try { fs.unlinkSync(f); } catch (_) {} } }
+  console.log(`\n${ko ? '❌' : '✅'} audit-onglets-choix${mut ? ' [mutation ' + mut + ']' : ''} : ${n - ko}/${n}`);
+  process.exit(ko ? 1 : 0);
+})();
