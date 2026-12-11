@@ -172,6 +172,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   const fin = Math.max(0, ...anims.map((a) => Number(a.d) || 0));
   if (reduit) dit(fin > 0 && fin <= 300 && !anims.some((a) => /balaye|estampe/.test(a.nom)), `${nom} G mouvement réduit : un fondu seul (≤ 300 ms, ni balayage ni estampage)`, anims);
   else dit(fin >= 400 && fin <= 700 && anims.some((a) => /balaye/.test(a.nom)) && anims.some((a) => /estampe/.test(a.nom)), `${nom} G la gravure : balayage + estampage, 400–700 ms (${fin} ms)`, anims);
+  // Le rythme : mouvement réduit ⇒ la photo suivante après le fondu (~220 ms) ; sinon après la gravure entière (620 ms).
+  await page.clock.runFor(300);
+  const apres300 = await page.evaluate(() => document.querySelector('[data-stu-gravure]').getAttribute('data-stu-gravure'));
+  dit(reduit ? /^1\//.test(apres300) : /^0\//.test(apres300), `${nom} G le rythme : ${reduit ? 'fondu ⇒ vue après 220 ms' : 'la gravure se voit en entier (rien avant 620 ms)'}`, apres300);
   if (images && !PROUVE) {
     for (const t of [0, 90, 180, 270, 360, 450, 540, 620]) {
       await page.evaluate((t) => { for (const a of document.querySelector('[data-stu-grave="joue"]').getAnimations({ subtree: true })) { a.pause(); a.currentTime = t; } }, t);
