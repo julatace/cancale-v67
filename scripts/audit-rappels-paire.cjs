@@ -224,7 +224,9 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
       'aucune identité : jamais le nom d’un achat « au point relais » du même point et du même jour (ressemblance) ⇒ « Colis Mondial Relay »', d3.title);
     dit(/Dernier jour · Colis Mondial Relay$/.test(d4.title || '') && !/Gazelle|Samba/.test(JSON.stringify(pushes)),
       'un n° relié à DEUX achats : personne (mieux vaut un blanc qu’un faux)', d4.title);
-    dit(/Dernier jour · Titre écrit dans l’e-mail$/.test(d6.title || ''), 'pas d’achat relié : l’article écrit dans l’e-mail de CE colis', d6.title);
+    // (7 déc., lot notifs-serveur) Le titre tient en 40 caractères (rédaction dans la langue du compte) : un article trop
+    // long descend ENTIER dans le corps — c'est toujours l'article de CE colis qui est dit.
+    dit(/Dernier jour( · Titre écrit dans l’e-mail)?$/.test(d6.title || '') && `${d6.title} · ${d6.body}`.includes('Titre écrit dans l’e-mail'), 'pas d’achat relié : l’article écrit dans l’e-mail de CE colis', `${d6.title} | ${d6.body}`);
     // (1er déc., lot sonde-captures) La sonde des captures (cron, tous comptes) lit AUSSI ces lignes, en scalaires seuls
     // (`cap:meta->>capturedAt`) : elle n'est pas la lecture des achats d'un vendeur — jugée à part, jamais `select=data`.
     const SONDE = /select=id,owner,updated_at,cap:meta->>capturedAt/;

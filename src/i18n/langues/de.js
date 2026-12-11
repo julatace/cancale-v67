@@ -20,6 +20,7 @@ import ecran_argent_simple from './de/argentSimple.js';   // (1er déc.) Argent 
 import ecran_tableau_entreprise from './de/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_admin_tout from './de/adminTout.js';   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './de/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
+import ecran_notif_familles from './de/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './de/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './de/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './de/rangement.js';
@@ -2693,6 +2694,7 @@ export default {
   ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
   ...ecran_etat_lecture,

@@ -1886,7 +1886,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       <div className="vrm-notif-groupes" data-notif-groupes="">
         {groupesFamillesNotif(PUSH_FAMILLES).map(g => (
           <section key={g.id} className="vrm-notif-groupe" data-notif-groupe={g.id}>
-            <h4 className="vrm-notif-groupe-titre">{g.titre}</h4>
+            <h4 className="vrm-notif-groupe-titre">{g.titreCle ? trFam(g.titreCle, g.titre) : g.titre}</h4>
             <div className="vrm-notif-groupe-corps">
               {g.familles.map(c => <LigneFamilleNotif key={c.id} c={c} on={actif(c)} disabled={!prefs||busy} onBascule={()=>bascule(c)}/>)}
             </div>
@@ -2027,7 +2027,7 @@ const GROUPES_NOTIF = [
   { id: 'argent', titre: 'Ventes, argent et rappels', ids: ['ventes', 'doublevente', 'rappels'] },
   { id: 'colis', titre: 'Colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
   { id: 'echanges', titre: 'Échanges avec les acheteurs', ids: ['offres', 'messages'] },
-  { id: 'comptes', titre: 'Comptes et avis', ids: ['comptes', 'avis'] },
+  { id: 'comptes', titre: 'Comptes, pannes et avis', titreCle: 'notifFam.groupe.comptes', ids: ['pannes', 'comptes', 'avis'] },   // (7 déc.) + « Pannes et arrêts »
   { id: 'achats', titre: 'Achats', ids: ['alertesebay'] },
   { id: 'communaute', titre: 'Communauté', ids: ['communaute'] },
 ];
@@ -2038,8 +2038,13 @@ function groupesFamillesNotif(familles) {
   if (reste.length) out.push({ id: 'autres', titre: 'Autres', familles: reste });
   return out;
 }
+// (7 déc., lot notifs-serveur) Le nom et la phrase d'une famille dans la langue choisie (src/i18n/langues/*/notifFamilles.js) ;
+// une famille ajoutée plus tard sans traduction garde le texte du serveur (jamais une clé à l'écran).
+const trFam = (cle, defaut) => { const v = tr(cle); return v && v !== cle ? v : defaut; };
 function LigneFamilleNotif({ c, on, disabled, onBascule }) {
   const ap = apercuFamilleNotif(c.id);
+  const titreFam = trFam('notifFam.titre.' + c.id, c.titre);
+  const quoiFam = ap ? trFam('notifFam.quoi.' + c.id, ap.quoi) : null;
   const pf = useProfilFiscal();
   // Le rappel URSSAF n'existe que pour un micro-entrepreneur (le serveur le même :
   // api/_lib/rappel-urssaf.js) — la ligne le dit, selon SON statut.
@@ -2055,11 +2060,11 @@ function LigneFamilleNotif({ c, on, disabled, onBascule }) {
       <div className="vrm-notif-famille-tete">
         <span className="vrm-notif-famille-icone" aria-hidden="true"><Icon name={ICONE_FAMILLE_NOTIF[c.id] || 'info'} size={17}/></span>
         <span className="vrm-notif-famille-txt">
-          <b>{c.titre}</b>
-          {ap ? <span className="vrm-notif-famille-quoi">{ap.quoi}</span> : null}
+          <b>{titreFam}</b>
+          {ap ? <span className="vrm-notif-famille-quoi">{quoiFam}</span> : null}
           {noteRappels ? <span className="vrm-notif-famille-quoi" data-rappels-urssaf={pf.urssaf ? 'oui' : 'non'}>{noteRappels}</span> : null}
         </span>
-        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={`${c.titre} : ${on?'activé':'désactivé'}`}/>
+        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={`${titreFam} : ${on?'activé':'désactivé'}`}/>
       </div>
       {ap && ap.exemples.length ? <>
         <button type="button" className="vrm-notif-apercu-bouton" aria-expanded={vue} aria-controls={idAp} data-apercu-ouvrir={c.id} onClick={()=>setVue(v=>!v)}>
