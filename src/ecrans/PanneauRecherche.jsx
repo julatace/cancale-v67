@@ -424,4 +424,4 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         );
       }}/></GardeEcran>;
 }
-export { PanneauRecherche };
+export { PanneauRecherche, stockPourRecherche };   // (7 déc., #1241) aussi lu par « Partager le stock avec un aidant »

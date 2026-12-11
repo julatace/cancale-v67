@@ -227,6 +227,8 @@ export function choisirConseil({ ecran = '', chiffres = {}, memoire, contexte = 
     try { oui = c.quand(v) === true; } catch (_) { oui = false; }
     if (!oui) continue;
     if (!conseilLibre(c, memoire, maintenant)) continue;
+    // (11 déc.) Déjà dit par le robot (src/conseils/LigneConseil.jsx) sur cet écran : jamais deux fois.
+    try { if (document.querySelector(`[data-robot-dit~="${c.cle}"]`)) continue; } catch (_) {}
     let cible = null;
     if (typeof cibleVisible === 'function') { cible = cibleVisible(c.cibles); if (!cible) continue; }
     const dire = (x) => (typeof x === 'function' ? x(v, contexte) : x);

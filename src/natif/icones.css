@@ -1,0 +1,10 @@
+/* (3 déc., icones-minimales — Julien : « les logos sont parfois pas ouf ») UNE famille d'icônes : grille 24, trait 1,5,
+   bouts et coins ronds. `Icon` (ICON_PATHS) le pose lui-même ; ici, les quelques <svg> d'icône écrits à la main dans les
+   composants (trait 1,6 à 2,4 selon l'époque) prennent le même trait — une propriété CSS l'emporte sur l'attribut.
+   Visé : une icône au trait sur la grille 24 (`viewBox="0 0 24 24"` + `stroke="currentColor"`), jamais une marque
+   (`data-marque`), ni un graphique (autre cadre). Dans la couche : une règle d'écran non rangée garde le dernier mot. */
+@layer vrm-natif {
+  svg[viewBox="0 0 24 24"][stroke="currentColor"]:not([data-marque]):not([data-trait-libre]) {
+    stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+  }
+}

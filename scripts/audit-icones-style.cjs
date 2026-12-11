@@ -15,6 +15,13 @@
 //       (`vrm-pm-cat-ic`, `v2-pm-ic`) porte `data-pm-cat` (la tuile) ; aucune feuille ne cache la tuile des rangées
 //       d'une catégorie (`.vrm-pm-cat … .vrm-set-ic { display: none }`) alors que Google, Discord, Apple en ont une.
 //   I5  les logos tiers sont les officiels : le « G » de Google a son bleu (#4285F4), Discord n'est pas blanc fixe.
+//   (3 déc., icones-minimales — Julien : « les logos sont parfois pas ouf », « simple, minimaliste et beau ») UNE famille :
+//   I1  le trait est 1,5 (il était 1,75 à 2) ;
+//   I6  une seule source : les tracés recopiés hors d'App.jsx (src/composants/icones.jsx, le « + » de IconePlus.jsx) sont
+//       ceux d'ICON_PATHS, au même trait ; les <svg> d'icône écrits à la main prennent le trait 1,5 par src/natif/icones.css ;
+//       aucune entrée d'ICON_PATHS ne pose son propre `strokeWidth` ;
+//   I7  le logo VRM est le mot en vecteur (`MotVrm`, currentColor) — plus l'image 192 px sur carré bleu nuit — et les
+//       marques des sites (src/natif/logo-site.css) sont monochromes (aucune sarcelle, orange ni dégradé eBay).
 // `--mutation` : réaffaiblit chaque règle sur une copie du texte et exige le rouge (CLAUDE.md §6.1).
 'use strict';
 require('./_source-app.cjs').brancher();
@@ -40,7 +47,8 @@ function sources() {
   const fichiers = (ext) => tous.filter((f) => f.endsWith(ext)).sort();
   const css = {}; for (const f of fichiers('.css')) css[f] = lire(f);
   const jsx = {}; for (const f of fichiers('.jsx')) jsx[f] = fs.readFileSync(path.join(RACINE, f)).toString('utf8');   // brut : sans les écrans recollés dans App.jsx
-  return { app: lire('src/App.jsx'), reglages: lire('src/ecrans/Reglages.jsx'), jetons: lire('src/natif/jetons.css'), css, jsx };
+  return { app: lire('src/App.jsx'), reglages: lire('src/ecrans/Reglages.jsx'), jetons: lire('src/natif/jetons.css'), css, jsx,
+    composants: lire('src/composants/icones.jsx'), plus: lire('src/plateformes/IconePlus.jsx') };
 }
 
 // Une tuile : le sélecteur vise une pastille d'icône. Actif : il nomme un état actif (la seule place de l'accent).
@@ -54,7 +62,7 @@ function verifier(S) {
   // I1 — Icon et ICON_PATHS
   const comp = /const Icon = \(\{ name, size = 24, style \}\) => \{[\s\S]*?\n\};/.exec(S.app);
   const trait = comp && /strokeWidth="([\d.]+)"/.exec(comp[0]);
-  dit(trait && +trait[1] >= 1.75 && +trait[1] <= 2, 'I1', `\`Icon\` : trait entre 1,75 et 2 (${trait ? trait[1] : 'absent'})`);
+  dit(trait && +trait[1] === 1.5, 'I1', `\`Icon\` : trait 1,5 (${trait ? trait[1] : 'absent'})`);
   dit(comp && /strokeLinecap="round"/.test(comp[0]) && /strokeLinejoin="round"/.test(comp[0]) && /fill="none"/.test(comp[0]), 'I1', '`Icon` : bouts et coins ronds, aucun aplat par défaut');
   const bloc = /const ICON_PATHS = \{([\s\S]*?)\n\};/.exec(S.app);
   const pleines = bloc ? [...bloc[1].matchAll(/^\s{2}([A-Za-z][\w]*)\s*:\s*<>(.*)$/gm)].filter((m) => /\bfill=(?!"none")/.test(m[2])).map((m) => m[1]) : ['ICON_PATHS absent'];
@@ -108,6 +116,32 @@ function verifier(S) {
   const bm = /const BrandMark = \(\{ id \}\) =>[\s\S]*?\n\);/.exec(S.app);
   dit(bm && /fill="#4285F4"/.test(bm[0]) && /fill="#34A853"/.test(bm[0]) && /fill="#FBBC05"/.test(bm[0]) && /fill="#EA4335"/.test(bm[0]), 'I5', 'le « G » de Google a ses quatre couleurs officielles');
   dit(bm && /data-marque="discord"/.test(bm[0]) && !/viewBox="0 0 24 24" fill="#F4F4F5"/.test(bm[0]), 'I5', 'Discord : la version monochrome officielle à l\'encre courante (jamais blanc fixe, invisible sur clair)');
+
+  // I6 — une seule source, un seul trait
+  const entrees = {}; if (bloc) for (const m of bloc[1].matchAll(/^\s{2}([A-Za-z][\w]*)\s*:\s*<>(.*)<\/>,?\s*$/gm)) entrees[m[1]] = m[2];
+  const copies = [...S.composants.matchAll(/^\s{2}([A-Za-z][\w]*)\s*:\s*<>(.*)<\/>,?\s*$/gm)];
+  const divergentes = copies.filter((m) => entrees[m[1]] !== m[2]).map((m) => m[1]);
+  dit(copies.length >= 3 && !divergentes.length, 'I6', `src/composants/icones.jsx recopie ICON_PATHS à l'identique (${copies.length} tracés)`, divergentes.join(', '));
+  dit(/trait = 1\.5\b/.test(S.composants), 'I6', '`IconeComposant` : trait 1,5 par défaut');
+  const plusD = (/<path d="M5 12h14"\/><path d="M12 5v14"\/>/.test(S.plus)) && entrees.plus === '<path d="M5 12h14"/><path d="M12 5v14"/>';
+  dit(plusD && /strokeWidth="1\.5"/.test(S.plus), 'I6', 'le « + » des barres (IconePlus) est `plus` d\'ICON_PATHS, trait 1,5');
+  const propres = Object.entries(entrees).filter(([, d]) => /strokeWidth|stroke-width/.test(d)).map(([n]) => n);
+  dit(!propres.length, 'I6', 'aucune entrée d\'ICON_PATHS ne pose son propre trait', propres.join(', '));
+  const cssIc = sansCommentairesCss(S.css['src/natif/icones.css'] || '');
+  dit(/svg\[viewBox="0 0 24 24"\]\[stroke="currentColor"\][^{]*\{[^}]*stroke-width:\s*1\.5/.test(cssIc) && /import '\.\/icones\.css'/.test(S.jsx['src/natif/icones.jsx'] || ''), 'I6', 'les <svg> d\'icône écrits à la main prennent le trait 1,5 (src/natif/icones.css, chargée)');
+
+  // I7 — le mot VRM en vecteur, les marques des sites monochromes
+  const logo = /function VrmLogo\([^)]*\) \{[\s\S]*?\n\}/.exec(S.app);
+  dit(logo && /<MotVrm\b/.test(logo[0]) && !/\.png/.test(logo[0]) && /const VRM_MOT = \{/.test(S.app), 'I7', '`VrmLogo` dessine le mot VRM en vecteur (aucune image)');
+  // Mesuré au banc (3 déc.) : posé d'abord sous la classe `vrm-mot`, déjà prise par le glossaire (padding 12 px haut et bas,
+  // boîte de contenu à 0 de haut) — le mot ne se dessinait pas, sans aucune erreur.
+  const motFn = /function MotVrm\([^)]*\) \{[\s\S]*?\n\}/.exec(S.app);
+  const classeMot = motFn && (/className=\{'([\w-]+)'/.exec(motFn[0]) || [])[1];
+  const prise = classeMot && Object.entries(S.css).some(([, t]) => new RegExp('\\.' + classeMot + '(?![\\w-])').test(sansCommentairesCss(t)));
+  dit(classeMot && !prise, 'I7', `le mot VRM porte une classe qu'aucune feuille ne vise (${classeMot})`);
+  const ls = sansCommentairesCss(S.css['src/natif/logo-site.css'] || '');
+  const couleursLs = couleursDe(ls).filter(vive);
+  dit(ls && !couleursLs.length && !/gradient/.test(ls), 'I7', 'les marques des sites sont monochromes (logo-site.css)', couleursLs.map((c) => c.join(',')).join(' '));
   return res;
 }
 
@@ -120,7 +154,14 @@ if (process.argv.includes('--mutation')) {
   console.log('\n— mutations (chacune doit rendre rouge) —');
   const copie = () => ({ ...S, css: { ...S.css }, jsx: { ...S.jsx } });
   const M = [
-    ['I1', 'trait 1,5', (s) => { s.app = s.app.replace('strokeWidth="1.75" strokeLinecap="round"', 'strokeWidth="1.5" strokeLinecap="round"'); }],
+    ['I1', 'trait 1,75', (s) => { s.app = s.app.replace('strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-icone', 'strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-icone'); }],
+    ['I6', 'une copie qui diverge', (s) => { s.composants = s.composants.replace(/(\n  search: <>)/, '$1<circle cx="11" cy="11" r="7"/>'); }],
+    ['I6', 'le « + » au trait 1,75', (s) => { s.plus = s.plus.replace('strokeWidth="1.5"', 'strokeWidth="1.75"'); }],
+    ['I6', 'une entrée à son propre trait', (s) => { s.app = s.app.replace(/(\n  menu: <>)<line /, '$1<line strokeWidth="2" '); }],
+    ['I6', 'la feuille du trait retirée', (s) => { s.css['src/natif/icones.css'] = ''; }],
+    ['I7', 'le logo redevenu une image', (s) => { s.app = s.app.replace(/(function VrmLogo\([^)]*\) \{\n  return )<MotVrm/, '$1<img src="/vrm-logo-v5-192.png"/>||<Mot'); }],
+    ['I7', 'la classe du glossaire', (s) => { s.app = s.app.replace("className={'vrm-mot-vrm'", "className={'vrm-mot'"); }],
+    ['I7', 'Leboncoin en orange', (s) => { s.css['src/natif/logo-site.css'] += '\n.n-logo-site[data-site="leboncoin"] { background: #EC5A13; }'; }],
     ['I1', 'une icône pleine', (s) => { s.app = s.app.replace(/(\n  contraste: <>)/, '$1<circle cx="12" cy="12" r="3" fill="currentColor"/>'); }],
     ['I2', 'un médaillon sarcelle (CSS)', (s) => { s.css['src/natif/ecrans/parametres-visuel.css'] += '\nbody [data-pm-cat="ventes"] { --pm-m1: #2C8A8B; }'; }],
     ['I2', 'une pastille vert vif (CSS)', (s) => { s.css['src/natif/ecrans/parametres-visuel.css'] += '\n.vrm-x-ic { background: #2E9466; }'; }],
