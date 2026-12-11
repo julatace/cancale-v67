@@ -12,7 +12,10 @@
 //   T1-T2 retour reçu : pas avant l'acceptation ; « fait » relu ;
 //   A1-A7 annulation par le vendeur : vérifiée, motifs du vendeur seulement (pas l'impayé), total vu = relu, refus d'eBay
 //         ⇒ rien ; « fait » seulement relu CANCELED, alors la commande rangée est marquée ;
-//   J1 chaque geste confirmé journalisé ; X1-X2 §2.8 aucune étiquette achetée ; U1-U3 l'app branche les gestes derrière confirm.
+//   J1 chaque geste confirmé journalisé ; X1-X2 §2.8 aucune étiquette achetée ; U1-U5 l'app branche les gestes derrière confirm ;
+//   E1-E12 règles d'expédition (fulfillment_policy) : lues par la lecture PARTAGÉE avec la publication ; modifier/créer sur
+//         son clic, règle vue = règle relue sinon rien, seuls SES champs changent, « fait » seulement relu ; §2.8 :
+//         jamais « offert » sur le compte du propriétaire, ailleurs seulement confirmé deux fois, jamais posé seul.
 const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
@@ -24,7 +27,8 @@ process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://base.banc.test';
 const MAINTENANT = Date.now(), JOUR = 86400000;
 
 const C1 = '12-11111-22222', C0 = '12-33333-44444', C2 = '12-55555-66666', CA = '12-77777-88888', CX = '12-99999-00000';
-let ROWS = {}, ECRITS = [], APPELS = [], EB = {}, INQ = {}, RET = {}, ORD = {}, FUL = {};
+let ROWS = {}, ECRITS = [], APPELS = [], EB = {}, INQ = {}, RET = {}, ORD = {}, FUL = {}, POL = {};
+const P1 = '6100000001', P2 = '6100000002';
 const remettre = () => {
   ROWS = {
     ebay_comptes: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', type: 'particulier', typeLuLe: MAINTENANT, site: 'FR', ajouteLe: MAINTENANT - 300 * JOUR, vuLe: MAINTENANT }] },
@@ -45,6 +49,12 @@ const remettre = () => {
   RET = { '5200000001': { state: 'ITEM_SHIPPED' }, '5200000002': { state: 'RETURN_REQUESTED' } };
   const cmd = (extra) => ({ orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', cancelStatus: { cancelState: 'NONE_REQUESTED' }, pricingSummary: { total: { value: '98.00', currency: 'EUR' } }, paymentSummary: { payments: [{ paymentDate: new Date(MAINTENANT - 2 * JOUR).toISOString() }] }, ...extra });
   ORD = { [CA]: cmd({ orderId: CA, legacyOrderId: CA }), [CX]: cmd({ orderId: CX, legacyOrderId: CX, orderFulfillmentStatus: 'FULFILLED' }) };
+  const pol = (id, nom, prix) => ({ fulfillmentPolicyId: id, name: nom, description: 'desc', marketplaceId: 'EBAY_FR', categoryTypes: [{ name: 'ALL_EXCLUDING_MOTORS_VEHICLES' }],
+    handlingTime: { unit: 'DAY', value: 2 }, localPickup: false, warnings: [],
+    shippingOptions: [{ optionType: 'DOMESTIC', costType: 'FLAT_RATE', shippingServices: [
+      { shippingServiceCode: 'FR_ColissimoLabelPointRetrait', shippingCost: { value: prix, currency: 'EUR' }, freeShipping: false, sortOrder: 1 },
+      { shippingServiceCode: 'FR_Colissimo', shippingCost: { value: '7.90', currency: 'EUR' }, freeShipping: false, sortOrder: 2 }] }] });
+  POL = { [P1]: pol(P1, 'Colissimo', '5.50'), [P2]: pol(P2, 'Relais', '4.00') };
   ECRITS = []; APPELS = [];
   EB = { applique: true, eligible: true, coupure: '' };
 };
@@ -75,6 +85,12 @@ global.fetch = async (url, opts = {}) => {
     APPELS.push({ m, chemin, corps, auth: String(h.Authorization || '') });
     if (EB.coupure && chemin.endsWith(EB.coupure) && m === 'POST') throw new TypeError('fetch failed');
     let x;
+    if (chemin === '/sell/account/v1/fulfillment_policy' && m === 'GET') return json({ fulfillmentPolicies: Object.values(POL), total: Object.keys(POL).length });
+    if (chemin === '/sell/account/v1/fulfillment_policy' && m === 'POST') { const id = '6100000099'; if (EB.applique) POL[id] = { ...corps, fulfillmentPolicyId: id }; return json({ ...corps, fulfillmentPolicyId: id }, 201); }
+    if ((x = /^\/sell\/account\/v1\/fulfillment_policy\/(\d+)$/.exec(chemin))) {
+      if (m === 'PUT') { if (!POL[x[1]]) return json({}, 404); if (EB.applique) POL[x[1]] = { ...corps, fulfillmentPolicyId: x[1] }; return json({ ...corps, fulfillmentPolicyId: x[1] }); }
+      return POL[x[1]] ? json(POL[x[1]]) : json({}, 404);
+    }
     if (chemin === '/post-order/v2/inquiry/search') return json({ members: Object.entries(INQ).map(([k, v]) => ({ inquiryId: k, ...v })), total: Object.keys(INQ).length });
     if ((x = /^\/post-order\/v2\/inquiry\/(\d+)$/.exec(chemin))) return INQ[x[1]] ? json({ inquiryId: x[1], ...INQ[x[1]] }) : json({}, 404);
     if ((x = /^\/post-order\/v2\/inquiry\/(\d+)\/provide_shipment_info$/.exec(chemin))) { const i = INQ[x[1]]; if (!i) return json({}, 404); if (EB.applique) { i.inquiryStatusEnum = 'WAITING_BUYER_RESPONSE'; i.shipment = { trackingNumber: corps && corps.trackingNumber }; } return json(undefined, 200); }
@@ -189,6 +205,57 @@ async function verifier(racine) {
     dit(!/logistics|initiate_shipping_label|shipping_quote/i.test(mod), 'X2. le module n’appelle aucune API d’achat d’étiquette');
   });
 
+  await essai('E', async () => {
+    const POLW = /^\/sell\/account\/v1\/fulfillment_policy(\/\d+)?$/;
+    const ecr = () => APPELS.filter((a) => (a.m === 'PUT' || a.m === 'POST') && POLW.test(a.chemin));
+    const lire = async () => { const r = await route({ action: 'expeditionlire' }); return r.corps && r.corps.regles; };
+    const vu = (l, id) => { const x = l.find((y) => y.id === id); return { nom: x.nom, delai: x.delai, services: x.services.map((s) => ({ code: s.code, international: s.international, prixC: s.prixC, offert: s.offert })) }; };
+    remettre();
+    let r = await route({ action: 'expeditionlire' });
+    const l = (r.corps && r.corps.regles) || [];
+    const p1 = l.find((x) => x.id === P1);
+    dit(r.corps && r.corps.ok === true && l.length === 2 && p1 && p1.delai === 2 && p1.services[0].prixC === 550 && p1.services[0].relais === true && r.corps.offertPermis === false,
+      'E1. les règles lues (même lecture que la publication), « offert » refusé sur le compte du propriétaire', JSON.stringify(r.corps).slice(0, 240));
+    const K = 'D:FR_ColissimoLabelPointRetrait';
+    r = await route({ action: 'expeditionmodifier', politiqueId: P1, avantVu: vu(l, P1), changements: { prix: { [K]: 600 } } });
+    dit(r.corps && r.corps.reason === 'confirmation' && ecr().length === 0, 'E2. sans son clic ⇒ rien envoyé', JSON.stringify(r.corps));
+    const vieux = vu(l, P1); POL[P1].shippingOptions[0].shippingServices[0].shippingCost.value = '5.90';
+    r = await route({ action: 'expeditionmodifier', politiqueId: P1, avantVu: vieux, changements: { prix: { [K]: 600 } }, confirme: true });
+    dit(r.corps && r.corps.reason === 'regle-changee' && ecr().length === 0, 'E3. la règle a changé chez eBay depuis qu’il l’a vue ⇒ rien', JSON.stringify(r.corps));
+    remettre();
+    const l2 = await lire();
+    r = await route({ action: 'expeditionmodifier', politiqueId: P1, avantVu: vu(l2, P1), changements: { prix: { [K]: 600 }, delai: 3 }, confirme: true });
+    const w = ecr()[0];
+    const sv = w && w.corps && w.corps.shippingOptions[0].shippingServices;
+    dit(w && w.m === 'PUT' && sv && sv[0].shippingCost.value === '6.00' && sv[1].shippingCost.value === '7.90' && w.corps.handlingTime.value === 3 && w.corps.name === 'Colissimo' && !('fulfillmentPolicyId' in w.corps) && !('warnings' in w.corps),
+      'E4. seuls SES champs changent (prix de CE service, délai) ; le reste de la règle relue repart tel quel', JSON.stringify(w && w.corps).slice(0, 240));
+    dit(r.corps && r.corps.ok === true && r.corps.fait === true, 'E5. relue chez eBay avec ses changements ⇒ « fait »', JSON.stringify(r.corps).slice(0, 200));
+    dit(sv && !sv.some((s) => s.freeShipping === true), 'E6. §2.8 : VRM ne pose jamais « offert » de lui-même');
+    remettre(); EB.applique = false;
+    const l3 = await lire();
+    r = await route({ action: 'expeditionmodifier', politiqueId: P1, avantVu: vu(l3, P1), changements: { prix: { [K]: 650 } }, confirme: true });
+    dit(r.corps && r.corps.fait === false && r.corps.envoye === true, 'E7. eBay accepte mais la relecture ne le montre pas ⇒ « envoyé », jamais « fait »', JSON.stringify(r.corps).slice(0, 200));
+    remettre();
+    const l4 = await lire();
+    r = await route({ action: 'expeditionmodifier', politiqueId: P1, avantVu: vu(l4, P1), changements: { offert: { [K]: true } }, confirme: true, offertConfirme: true });
+    dit(r.corps && r.corps.reason === 'offert-interdit' && ecr().length === 0, 'E8. §2.8 : « offert » sur le compte du propriétaire ⇒ refusé, même confirmé', JSON.stringify(r.corps));
+    r = await route({ action: 'expeditioncreer', depuisId: P2, avantVu: vu(l4, P2), changements: { nom: 'Relais copie', prix: { [K]: 450 } }, confirme: true });
+    const c = ecr()[0];
+    dit(c && c.m === 'POST' && c.corps.name === 'Relais copie' && c.corps.shippingOptions[0].shippingServices[0].shippingCost.value === '4.50' && r.corps.fait === true && r.corps.politiqueId === '6100000099',
+      'E9. créer : une copie de SA règle relue, son nom et son prix, relue ⇒ « fait »', JSON.stringify(c && c.corps).slice(0, 200) + ' ' + JSON.stringify(r.corps).slice(0, 120));
+    // Un autre vendeur que le propriétaire : « offert » permis, mais seulement confirmé (offertConfirme), service par service.
+    const { creerExpeditionEbay } = await import(pathToFileURL(path.join(racine, 'api/_lib/ebay-expedition.js')).href + '?t=' + Math.random());
+    const ex = creerExpeditionEbay({ accessToken: async () => ({ ok: true, token: 'AT' }), estProprio: () => false, fetcher: (...a) => global.fetch(...a) });
+    remettre();
+    const lu = await ex.lire({}, { owner: 'autre' });
+    dit(lu.body && lu.body.offertPermis === true, 'E10. un autre vendeur : « offert » proposé (son choix)', JSON.stringify(lu.body).slice(0, 120));
+    let q = await ex.modifier({ politiqueId: P1, avantVu: vu(lu.body.regles, P1), changements: { offert: { [K]: true } }, confirme: true }, { owner: 'autre' });
+    dit(q.body.reason === 'offert-confirmation' && ecr().length === 0, 'E11. « offert » sans sa seconde confirmation ⇒ rien', JSON.stringify(q.body));
+    q = await ex.modifier({ politiqueId: P1, avantVu: vu(lu.body.regles, P1), changements: { offert: { [K]: true } }, confirme: true, offertConfirme: true }, { owner: 'autre' });
+    const o = ecr()[0], os2 = o && o.corps.shippingOptions[0].shippingServices;
+    dit(os2 && os2[0].freeShipping === true && os2[1].freeShipping === false && q.body.fait === true, 'E12. confirmé deux fois : offert sur CE service seulement, relu ⇒ « fait »', JSON.stringify(os2).slice(0, 200));
+  });
+
   await essai('U', async () => {
     const g = sansCommentaires(fs.readFileSync(path.join(racine, 'src/ebayGestion.jsx'), 'utf8'));
     dit(/<ReclamationsEbay\s/.test(g) && /<RetourRecuEbay\s/.test(g) && /<AnnulerCommandeEbay\s/.test(g), 'U1. les trois gestes sont montés (retours, commande)');
@@ -196,6 +263,15 @@ async function verifier(racine) {
     const iC = c.indexOf('await confirm('), iA = c.indexOf('appelerEbay(action');
     dit(iC > 0 && iA > iC, 'U2. chaque geste passe par SA confirmation avant l’appel');
     dit(/confirme:\s*true/.test(c) && !/appelerEbay\('(reclamationsuivi|reclamationrembourser|retourrecu|annulervendeur)'/.test(c), 'U3. aucun geste d’écriture n’est appelé hors du chemin confirmé');
+    const v = sansCommentaires(fs.readFileSync(path.join(racine, 'src/ebay/ReglagesVenteEbay.jsx'), 'utf8'));
+    const x = fs.existsSync(path.join(racine, 'src/ebay/ReglesExpeditionEbay.jsx')) ? sansCommentaires(fs.readFileSync(path.join(racine, 'src/ebay/ReglesExpeditionEbay.jsx'), 'utf8')) : '';
+    const iC2 = x.indexOf('await confirm('), iO = x.indexOf("tr('eexp.c.offertTitre')"), iA2 = x.indexOf('appelerEbay(action');
+    dit(/<ReglesExpeditionEbay\s/.test(v) && iC2 > 0 && iO > iC2 && iA2 > iO && /offertPermis && s\.prixC != null/.test(x),
+      'U4. les règles d’expédition sont montées ; confirmation, puis seconde confirmation pour « offert », puis l’appel ; « offrir » seulement si le serveur le permet');
+    const cpt = sansCommentaires(fs.readFileSync(path.join(racine, 'src/ecrans/Comptabilite.jsx'), 'utf8'));
+    const vn = sansCommentaires(fs.readFileSync(path.join(racine, 'src/natif/ecrans/Ventes.jsx'), 'utf8'));
+    dit(/ebayGestes:\s*ebayGestesDeRang/.test(cpt) && /m\.AnnulerCommandeEbay/.test(cpt) && /ebayCommande:\s*x\.orderId/.test(cpt) && /g\.ebayGestes\(r\)/.test(vn),
+      'U5. « Annuler la commande » est aussi dans la fiche d’une vente eBay à envoyer (Ventes v4, l’écran réellement monté)');
   });
   return { ko, out };
 }
@@ -209,6 +285,12 @@ const MUTATIONS = {
   'sans-eligibilite': ['api/_lib/ebay-tout.js', "if (!e.oui) return echec('eBay refuse l’annulation de cette commande.', 409, 'refus-ebay');", ''],
   'annulee-sans-preuve': ['api/_lib/ebay-tout.js', "const fait = !!apres && maj(apres.cancelStatus && apres.cancelStatus.cancelState) === 'CANCELED';", 'const fait = true;'],
   'non-journalise': ['api/ebay.js', "'retourrecu','annulervendeur',", "'retourrecu',"],
+  'regle-pas-revue': ['api/_lib/ebay-expedition.js', "if (!memeRegle(b.avantVu, v.lue)) return echec('Cette règle a changé chez eBay : relis-la avant de la modifier.', 409, 'regle-changee');", ''],
+  'offert-proprio': ['api/ebay.js', "estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay()", "estProprio:()=>false"],
+  'offert-sans-confirmation': ['api/_lib/ebay-expedition.js', "if (b.offertConfirme !== true) return", "if (false) return"],
+  'expedition-fait-sans-relire': ['api/_lib/ebay-expedition.js', "return succes({ fait: changementsVus(apres.lue, g.ch), envoye: true, regle:", "return succes({ fait: true, envoye: true, regle:"],
+  'lecture-a-part': ['api/_lib/ebay-expedition.js', "const l = lireExpeditions(r.data);", "const l = (r.data.fulfillmentPolicies || []).map((p) => ({ id: p.fulfillmentPolicyId, nom: p.name, delai: null, services: [] }));"],
+  'debranche-ventes': ['src/ecrans/Comptabilite.jsx', 'ebayGestes: ebayGestesDeRang, ', ''],
   'debranche': ['src/ebayGestion.jsx', '  <ReclamationsEbay compte={compte} headers={headers} confirm={confirm}/>\n', ''],
 };
 function copie(mut) {

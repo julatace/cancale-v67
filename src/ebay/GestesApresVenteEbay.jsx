@@ -20,7 +20,7 @@ const corpsCompte = (compte) => (compte && compte !== 'principal' ? { compte } :
 const somme = (m) => (m && m.currency === 'EUR' && Number.isFinite(Number(m.value)) ? monnaie(Number(m.value), 'EUR') : m && m.currency ? `${m.value} ${m.currency}` : '—');
 const jour = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? dateTr(t, { day: 'numeric', month: 'short' }) : ''; };
 // L'issue d'un geste, dite : fait (relu chez eBay) · envoyé (pas encore relu) · raison du refus.
-const RAISONS = new Set(['confirmation', 'invalide', 'pas-relue', 'pas-relu', 'close', 'sans-suivi', 'plusieurs-suivis', 'suivi-pas-su', 'suivi-change', 'montant-inconnu', 'montant-change', 'incertain', 'signature', 'scope', 'refus', 'etat', 'pas-su', 'deja', 'pas-payee', 'expediee', 'refus-ebay', 'eligibilite-pas-sue', 'jeton']);
+const RAISONS = new Set(['confirmation', 'invalide', 'pas-relue', 'pas-relu', 'close', 'sans-suivi', 'plusieurs-suivis', 'suivi-pas-su', 'suivi-change', 'montant-inconnu', 'montant-change', 'incertain', 'signature', 'scope', 'refus', 'etat', 'pas-su', 'deja', 'pas-payee', 'expediee', 'refus-ebay', 'eligibilite-pas-sue', 'jeton', 'regle-changee', 'offert-interdit', 'offert-confirmation', 'calcule', 'service-inconnu', 'nom', 'delai', 'prix', 'service', 'rien', 'changements', 'illisible']);
 export const issueDe = (e) => (e && RAISONS.has(e.reason) ? tr('etv.r.' + e.reason) : (e && e.message) || tr('etv.r.pas-su'));
 
 function useGeste(compte, headers, confirm) {

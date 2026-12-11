@@ -1,0 +1,137 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  LA LIVRAISON CHOISIE À LA PUBLICATION eBAY (11 déc. 2026, lot ebay-publier) — RÈGLES PURES
+// ════════════════════════════════════════════════════════════════════════════
+// Julien : « que la livraison soit bien mise dans l'application pour que les acheteurs puissent parfaitement choisir
+// ce qu'ils veulent ». Lues par l'app (src/ebay/ChoixLivraisonEbay.jsx, le récapitulatif) ET par le serveur
+// (api/_lib/ebay-parametres.js `lirePolitiques`, api/_lib/ebay-vinted-auto.js). Aucune lecture, aucun appel.
+//
+// DEUX MODES, choisis par LUI (un défaut par compte eBay, `vrm_ebay_livraison`, modifiable par article) :
+//   · 'geree'     — LIVRAISON GÉRÉE PAR eBAY (son compte, §2.8, le défaut) : VRM n'envoie AUCUN bloc de livraison
+//                   (mesuré le 27 sept. : son compte refuse tout <ShippingDetails>) ; eBay propose ses modes à
+//                   l'acheteur, l'acheteur paie le port à eBay, eBay fournit l'étiquette prépayée ;
+//   · 'politique' — SES RÈGLES D'EXPÉDITION eBay (Seller Hub › Politiques), LUES chez eBay (Account API
+//                   `fulfillment_policy`) : l'annonce part avec la règle qu'IL a choisie (<SellerShippingProfile>),
+//                   telle quelle — VRM ne décide rien à sa place (un autre vendeur que Julien, pas en livraison gérée).
+// CE QUI NE CHANGE JAMAIS :
+//   · VRM ne pose JAMAIS « livraison gratuite » par lui-même : aucun port n'est écrit par VRM ; une règle qui offre le
+//     port n'est JAMAIS choisie par VRM (ni par défaut faute d'autre, ni par la publication automatique) — seulement
+//     si LUI l'a choisie, et c'est dit (`portOffert`) ;
+//   · VRM n'achète jamais d'étiquette (api/_lib/fetch-delai.js `estAchatEtiquette`) ;
+//   · « pas su » ⇒ rien n'est inventé : règles pas lues ⇒ `pas-su`, la publication est bloquée avec son geste ;
+//   · le port n'est ni une recette ni une charge (rien ici ne touche à l'argent).
+// ════════════════════════════════════════════════════════════════════════════
+
+export const CLE_LIVRAISON_EBAY = 'vrm_ebay_livraison';      // { [compteRef]: { mode, politique } } — synchronisé
+export const MODES_LIVRAISON = Object.freeze(['geree', 'politique']);
+export const ID_POLITIQUE = /^\d{6,19}$/;
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+
+// Un code de service eBay ⇒ un nom lisible (« FR_ColissimoLabelPointRetrait » ⇒ « Colissimo Label Point Retrait »).
+// Rien d'inventé : ce sont les mots du code d'eBay, découpés.
+export function nomService(code) {
+  return String(code == null ? '' : code).replace(/^[A-Z]{2}_/, '').replace(/[_]+/g, ' ')
+    .replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+// Point relais : SEULEMENT si le code d'eBay le dit (jamais deviné du transporteur).
+const RELAIS = /(relais|relay|point ?retrait|pointretrait|pickup ?point|parcel ?shop|shop2shop|locker|consigne|pickupdropoff)/i;
+const montantC = (m) => { const o = obj(m); if (!o) return null; const n = Number(String(o.value == null ? '' : o.value).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
+
+// ── UNE RÈGLE D'EXPÉDITION, LUE (Account API `fulfillmentPolicies[]`) ───────
+// Rend { id, nom, delai, services:[{ code, nom, international, prixC|null, offert, relais }], international,
+//   relais, portOffert, calcule, retraitMain } ou null (forme illisible).
+export function lireExpedition(p) {
+  const x = obj(p);
+  if (!x) return null;
+  const id = String(x.fulfillmentPolicyId || '');
+  if (!ID_POLITIQUE.test(id)) return null;
+  const services = [];
+  let calcule = false;
+  for (const o of Array.isArray(x.shippingOptions) ? x.shippingOptions : []) {
+    const op = obj(o); if (!op) continue;
+    const international = String(op.optionType || '').toUpperCase() === 'INTERNATIONAL';
+    if (String(op.costType || '').toUpperCase() === 'CALCULATED') calcule = true;
+    for (const s of Array.isArray(op.shippingServices) ? op.shippingServices : []) {
+      const sv = obj(s); if (!sv) continue;
+      const code = String(sv.shippingServiceCode || '');
+      const prixC = montantC(sv.shippingCost);
+      // « Offert » : eBay le dit (`freeShipping`), ou un coût fixe lu à 0. Un tarif calculé (pas de montant) n'est PAS offert.
+      const offert = sv.freeShipping === true || (prixC === 0 && String(op.costType || '').toUpperCase() !== 'CALCULATED');
+      services.push({ code, nom: nomService(code) || nomService(sv.shippingCarrierCode), international, prixC: offert ? 0 : prixC, offert, relais: RELAIS.test(code) });
+    }
+  }
+  return {
+    id, nom: String(x.name || '').slice(0, 80),
+    delai: x.handlingTime && x.handlingTime.value != null && Number.isFinite(Number(x.handlingTime.value)) ? Number(x.handlingTime.value) : null,
+    services: services.slice(0, 20),
+    international: services.some((s) => s.international) || x.globalShipping === true,
+    relais: services.some((s) => s.relais),
+    portOffert: services.some((s) => s.offert),
+    calcule,
+    retraitMain: x.localPickup === true,
+  };
+}
+// La liste lue : `null` = pas lue (eBay muet, droit manquant) — jamais une liste vide inventée.
+export function lireExpeditions(json) {
+  if (!obj(json) || !Array.isArray(json.fulfillmentPolicies)) return null;
+  return json.fulfillmentPolicies.map(lireExpedition).filter(Boolean);
+}
+
+// ── LE CHOIX PAR DÉFAUT D'UN COMPTE (SON réglage, repris seul) ─────────────
+export function livraisonCompte(registre, ref) {
+  const r = obj(registre) && obj(registre[String(ref || 'principal')]);
+  const mode = r && MODES_LIVRAISON.includes(r.mode) ? r.mode : 'geree';
+  const politique = r && ID_POLITIQUE.test(String(r.politique || '')) ? String(r.politique) : '';
+  return { mode, politique: mode === 'politique' ? politique : '' };
+}
+export function avecLivraisonCompte(registre, ref, choix) {
+  const base = obj(registre) ? { ...registre } : {};
+  const c = obj(choix) || {};
+  const mode = MODES_LIVRAISON.includes(c.mode) ? c.mode : 'geree';
+  base[String(ref || 'principal')] = { mode, politique: mode === 'politique' && ID_POLITIQUE.test(String(c.politique || '')) ? String(c.politique) : '', at: Date.now() };
+  return base;
+}
+
+// ── LE CHOIX POUR CET ARTICLE ───────────────────────────────────────────────
+// compte  : `livraisonCompte(...)` ; article : { mode, politique } posé par SON toucher sur cet article, ou null ;
+// politiques : `undefined` (lecture en cours / pas demandée) · `null` (pas su) · [règles lues].
+// Rend { mode, etat, politique, blocage, ligne } :
+//   etat : 'pret' · 'lecture' · 'pas-su' · 'aucune' · 'a-choisir' · 'introuvable' ;
+//   blocage : null, ou { cle } (clé `epub.liv.bloque.<cle>` + `.geste`) — rien ne part tant qu'il reste ;
+//   ligne : ce que l'ACHETEUR verra, { cle, services?, etranger?, offert? }.
+export function choixLivraison({ compte = null, article = null, politiques } = {}) {
+  const a = obj(article), c = obj(compte) || { mode: 'geree', politique: '' };
+  const mode = a && MODES_LIVRAISON.includes(a.mode) ? a.mode : (MODES_LIVRAISON.includes(c.mode) ? c.mode : 'geree');
+  if (mode === 'geree') return { mode, etat: 'pret', politique: null, blocage: null, ligne: { cle: 'geree' } };
+  if (politiques === undefined) return { mode, etat: 'lecture', politique: null, blocage: { cle: 'lecture' }, ligne: { cle: 'lecture' } };
+  if (politiques === null || !Array.isArray(politiques)) return { mode, etat: 'pas-su', politique: null, blocage: { cle: 'passu' }, ligne: { cle: 'passu' } };
+  if (!politiques.length) return { mode, etat: 'aucune', politique: null, blocage: { cle: 'aucune' }, ligne: { cle: 'aucune' } };
+  const voulu = String((a && a.mode === 'politique' && a.politique) || (c.mode === 'politique' && c.politique) || '');
+  // Jamais choisie par VRM : sans SON choix, même une seule règle n'est pas prise seule (elle pourrait offrir le port).
+  if (!voulu) return { mode, etat: 'a-choisir', politique: null, blocage: { cle: 'choisir' }, ligne: { cle: 'choisir' } };
+  const p = politiques.find((x) => x && x.id === voulu) || null;
+  if (!p) return { mode, etat: 'introuvable', politique: null, blocage: { cle: 'introuvable' }, ligne: { cle: 'introuvable' } };
+  return { mode, etat: 'pret', politique: p, blocage: null, ligne: ligneAcheteur(p) };
+}
+// Ce que l'acheteur verra, d'une règle lue : ses services (nom, prix ou « offert », point relais), l'étranger oui/non.
+export function ligneAcheteur(p) {
+  const dom = (p.services || []).filter((s) => !s.international);
+  const services = (dom.length ? dom : p.services || []).slice(0, 4).map((s) => ({ nom: s.nom || s.code, prixC: s.prixC, offert: !!s.offert, relais: !!s.relais }));
+  return { cle: services.length ? 'politique' : 'politiqueVide', services, etranger: !!p.international, offert: !!p.portOffert, calcule: !!p.calcule };
+}
+// Ce que l'`item` porte vers la route (api/ebay.js `livraisonDe`) : rien de neuf en livraison gérée (l'item d'avant au
+// caractère près), sinon la règle choisie. Un choix qui n'est pas prêt ne rend RIEN (le récapitulatif bloque).
+export function itemLivraison(ch) {
+  if (!ch || ch.etat !== 'pret') return null;
+  if (ch.mode === 'geree') return {};
+  return { livraison: 'politique', politiqueExpedition: ch.politique.id };
+}
+// La publication AUTOMATIQUE (serveur) : seulement en livraison gérée, ou une règle choisie par LUI qui n'offre pas le
+// port (jamais « livraison gratuite » sans son geste sur CETTE annonce). Rend { ok, raison }.
+export function livraisonAuto(compte, politiques) {
+  const c = obj(compte) || { mode: 'geree' };
+  if (c.mode !== 'politique') return { ok: true, mode: 'geree' };
+  const ch = choixLivraison({ compte: c, politiques });
+  if (ch.etat !== 'pret') return { ok: false, raison: 'livraison-' + ch.etat };
+  if (ch.politique.portOffert) return { ok: false, raison: 'livraison-offerte' };
+  return { ok: true, mode: 'politique', politique: ch.politique.id };
+}

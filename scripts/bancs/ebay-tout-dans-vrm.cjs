@@ -6,6 +6,8 @@
 //   · la réclamation sans suivi ne propose pas d'envoyer un suivi (aucun champ à taper) ;
 //   · « Article reçu » sur un retour accepté, confirmé ;
 //   · « Annuler la commande » : vérifiée d'abord, motif choisi, le total dit, confirmation irréversible ;
+//   · règles d'expédition (Réglages → eBay → Réglages de vente) : lues, la feuille d'une règle ; sur le compte du
+//     propriétaire aucun « offrir le port » (§2.8) ; « Enregistrer » part confirmé avec la règle VUE et SES changements ;
 //   · aucun débordement, aucune erreur de page, cibles ≥ 44 px.
 //        BANC_PORT=6803 BANC_CAPTURES=dossier node scripts/bancs/ebay-tout-dans-vrm.cjs
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -30,6 +32,11 @@ const RETOUR_ACCEPTE = { returnId: '5000777', orderId: '12-11111-22222', acheteu
 const RECLAMATIONS = [
   { sorte: 'reclamation', id: '5100000001', orderId: '12-11111-22222', itemId: '3002', etat: 'WAITING_SELLER_RESPONSE', ouvert: true, limite: '2026-12-14T10:00:00.000Z', montant: { value: '98.00', currency: 'EUR' }, suivi: { transporteur: 'COLISSIMO', numero: '6A12345678901' } },
   { sorte: 'reclamation', id: '5100000002', orderId: '12-33333-44444', itemId: '3003', etat: 'WAITING_SELLER_RESPONSE', ouvert: true, limite: null, montant: { value: '50.00', currency: 'EUR' }, suivi: 'aucun' },
+];
+const svc = (code, prix) => ({ code, nom: code.replace(/^FR_/, '').replace(/([a-z])([A-Z])/g, '$1 $2'), international: false, prixC: prix, offert: false, relais: /PointRetrait/.test(code) });
+const REGLES = [
+  { id: '6100000001', nom: 'Colissimo', delai: 2, services: [svc('FR_ColissimoLabelPointRetrait', 550), svc('FR_Colissimo', 790)], international: false, relais: true, portOffert: false, calcule: false, retraitMain: false },
+  { id: '6100000002', nom: 'Mondial Relay — point relais seulement', delai: 3, services: [svc('FR_MondialRelay', 450)], international: false, relais: false, portOffert: false, calcule: false, retraitMain: false },
 ];
 let envois = [], recus = [], ko = 0, relu = false;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
@@ -83,7 +90,9 @@ async function ouvrir(b, vp, sombre) {
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     const a = body.action;
     recus.push(body);
-    if (['reclamationsuivi', 'reclamationrembourser', 'retourrecu', 'annulervendeur'].includes(a)) { envois.push(body); return j({ ok: true, fait: relu, envoye: true }); }
+    if (a === 'expeditionlire') return j({ ok: true, regles: REGLES, offertPermis: false });
+    if (a === 'ventelire') return j({ ok: true, international: { etat: 'absent', site: 'EBAY_FR', verifieLe: '2026-12-09' }, exigences: { pays: false, impayes: { actif: false, nombre: null, periode: null } }, retours: { politiquesActives: true, politiques: [] }, annonces: [], nAnnonces: 0, enEuros: true, planchers: 'ok' });
+    if (['reclamationsuivi', 'reclamationrembourser', 'retourrecu', 'annulervendeur', 'expeditionmodifier', 'expeditioncreer'].includes(a)) { envois.push(body); return j({ ok: true, fait: relu, envoye: true }); }
     if (a === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'vendeur_fr', principal: true, relie: true }] });
     if (a === 'retours') return j({ ok: true, retours: [RETOUR_ACCEPTE] });
     if (a === 'annulations') return j({ ok: true, annulations: [] });
@@ -153,16 +162,14 @@ const SEUL = process.env.BANC_SEUL || '';
       dit((await petits(pg, '[data-etv-geste]')) === 0, nom + ' : chaque geste fait au moins 44 px');
       await essaie(nom + ' : annuler la commande', async () => {
         relu = true;
-        await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=ventes`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector(`[data-ebay-vente="${CA}"]`, { timeout: 15000 });
-        const ligne = pg.locator(`[data-ebay-vente="${CA}"] .ebv-ligne`);
-        if (await ligne.count()) await ligne.first().click();
-        const det = pg.locator(`[data-ebay-vente="${CA}"] details.vrm-ebay-order-actions`);
-        if (await det.count() && !(await det.first().evaluate((d) => d.open))) await det.first().locator('summary').first().click();
-        await pg.waitForSelector(`[data-etv-annuler="${CA}"] [data-etv-ann-ouvrir]`, { timeout: 10000 });
+        // La vente eBay à envoyer, ouverte dans Ventes (v4) : « Annuler la commande » est dans SA fiche.
+        await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector(`[data-vn-rang="e:principal:${CA}"]`, { timeout: 30000 });
+        await pg.locator(`[data-vn-rang="e:principal:${CA}"]`).filter({ visible: true }).first().click();
+        await pg.waitForSelector(`[data-etv-annuler="${CA}"] [data-etv-ann-ouvrir]`, { timeout: 15000 });
         await pg.click(`[data-etv-annuler="${CA}"] [data-etv-ann-ouvrir]`);
         await pg.waitForSelector('[data-etv-motif="BUYER_ASKED_CANCEL"]', { timeout: 8000 });
-        dit(recus.some((x) => x.action === 'annulerverif' && x.orderId === CA) && !envois.length, nom + ' : la vérification part d’abord, rien n’est annulé');
+        dit(recus.some((x) => x.action === 'annulerverif' && x.orderId === CA) && !envois.some((x) => x.action === 'annulervendeur'), nom + ' : la vérification part d’abord, rien n’est annulé');
         const dis = await pg.$eval('[data-etv-geste="annuler"]', (x) => x.disabled || x.getAttribute('aria-disabled') === 'true');
         dit(dis, nom + ' : sans motif choisi, « Annuler » est éteint');
         await pg.click('[data-etv-motif="BUYER_ASKED_CANCEL"]');
@@ -175,11 +182,37 @@ const SEUL = process.env.BANC_SEUL || '';
         dit(e.action === 'annulervendeur' && e.orderId === CA && e.motif === 'BUYER_ASKED_CANCEL' && e.totalVu === '98.00' && e.confirme === true, nom + ' : l’annulation part confirmée, avec le motif et le total VUS', JSON.stringify(e));
       });
       dit((await deborde(pg)) <= 1, nom + ' : aucun débordement horizontal');
+      await essaie(nom + ' : règles d’expédition', async () => {
+        relu = true;
+        await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForTimeout(2500);
+        await pg.evaluate(() => window.dispatchEvent(new Event('vrm:ebay-vente')));
+        await pg.waitForSelector('[data-eexp="2"]', { timeout: 30000 });
+        const t = await pg.$eval('[data-eexp-regle="6100000001"]', (e) => e.innerText.replace(/\s+/g, ' '));
+        dit(/5,50\s*€/.test(t) && /2 j/.test(t), nom + ' : la règle dit son délai et ses prix', t.slice(0, 140));
+        if (CAPT) { await pg.locator('[data-eexp]').scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(CAPT, `ebay-tout-expedition-${nom}.png`) }); }
+        await pg.click('[data-eexp-regle="6100000001"]');
+        await pg.waitForSelector('[data-eexp-feuille="6100000001"] [data-eexp-delai]', { timeout: 8000 });
+        dit((await pg.$$('[data-eexp-offrir]')).length === 0, nom + ' : compte du propriétaire ⇒ aucun « Offrir le port » (§2.8)');
+        await pg.fill('[data-eexp-prix="D:FR_ColissimoLabelPointRetrait"]', '6,20');
+        if (CAPT) await pg.screenshot({ path: path.join(CAPT, `ebay-tout-expedition-feuille-${nom}.png`) });
+        await pg.click('[data-eexp-enregistrer]');
+        const fb = feuille(pg); await fb.getByRole('button', { name: 'Enregistrer' }).waitFor({ timeout: 5000 });
+        await fb.getByRole('button', { name: 'Annuler' }).click(); await pg.waitForTimeout(400);
+        dit(!envois.some((x) => /^expedition/.test(x.action)), nom + ' : « Annuler » dans la confirmation ⇒ rien n’est envoyé');
+        await pg.click('[data-eexp-enregistrer]');
+        await feuille(pg).getByRole('button', { name: 'Enregistrer' }).click({ timeout: 5000 }); await pg.waitForTimeout(800);
+        const e = envois.filter((x) => x.action === 'expeditionmodifier').pop() || {};
+        const ch = e.changements || {};
+        dit(e.politiqueId === '6100000001' && e.confirme === true && ch.prix && ch.prix['D:FR_ColissimoLabelPointRetrait'] === 620 && Object.keys(ch.prix).length === 1 && ch.delai == null && ch.nom == null && !Object.keys(ch.offert || {}).length && e.avantVu && e.avantVu.nom === 'Colissimo' && !e.offertConfirme,
+          nom + ' : « Enregistrer » part confirmé : la règle VUE, SON prix seulement, jamais « offert »', JSON.stringify(e).slice(0, 220));
+        dit(/relue chez eBay/.test(await pg.evaluate(() => document.body.innerText)), nom + ' : relue ⇒ « Règle modifiée, relue chez eBay »');
+      });
       dit(errs.length === 0, nom + ' : aucune erreur de page', errs.join(' | ').slice(0, 200));
       await ctx.close();
     }
   } catch (e) { dit(false, 'le banc a tourné jusqu’au bout', String(e && e.message).slice(0, 160)); }
   finally { if (b) await b.close(); srv.close(); }
-  console.log(ko ? `\n❌ eBay tout dans VRM : ${ko} rouge(s)` : '\n✅ eBay tout dans VRM : réclamations, retour reçu, annulation — chaque geste confirmé');
+  console.log(ko ? `\n❌ eBay tout dans VRM : ${ko} rouge(s)` : '\n✅ eBay tout dans VRM : réclamations, retour reçu, annulation, règles d’expédition — chaque geste confirmé');
   process.exit(ko ? 1 : 0);
 })();
