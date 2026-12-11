@@ -37,7 +37,7 @@ const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  �
 const MUTATIONS = {
   'gravure-retouchee': ['src/atelier/Studio.jsx', '<img src={src} alt="" draggable="false" data-stu-grave-img=""/>', '<img src={src} alt="" draggable="false" data-stu-grave-img="" style={{ filter: \'brightness(1.08)\' }} ref={(el) => { if (el && el.src && !el.dataset.x) { el.dataset.x = 1; const c = document.createElement(\'canvas\'); const i = new Image(); i.onload = () => { c.width = i.width; c.height = i.height; const g = c.getContext(\'2d\'); g.filter = \'blur(1px)\'; g.drawImage(i, 0, 0); el.src = c.toDataURL(\'image/jpeg\', 0.7); }; i.src = el.src; } }}/>'],
   'cree-avant': ['src/atelier/Atelier.jsx', "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); };", "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); M.creerArticleEnAttente({ photos: [], marquer: false }); };"],
-  'camera-vivante': ['src/atelier/Studio.jsx', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop());', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); window.__fuite = refFlux.current;'],
+  'camera-vivante': ['src/atelier/Studio.jsx', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop());', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) void 0;'],
   'reduit-ignore': ['src/atelier/Studio.jsx', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = mouvementReduit();', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = false;'],
 };
 
@@ -94,6 +94,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: reduit ? 'reduce' : 'no-preference', permissions: ['camera'] });
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  await page.clock.install(); await page.clock.resume();
   const nom = `S${largeur}-${theme}${reduit ? '-reduit' : ''}${moi ? '-moi' : ''}`;
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${nom}-${n}.png`) }); };
   await page.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=${theme}`);
@@ -125,8 +126,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   dit(plus === '1' && compte2 === `3/${total}`, `${nom} V reprendre une vue : la nouvelle la remplace, l'ancienne « En plus » (jamais jetée)`, { plus, compte2 });
   await toucher(page, tactile, '[data-stu-terminer]');
   await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 });
-  const vivantes = await page.evaluate(() => { const f = window.__fuite; return f ? f.getTracks().filter((t) => t.readyState === 'live').length : 0; });
-  dit(vivantes === 0, `${nom} V « Terminer » : la caméra est ARRÊTÉE (aucune piste vivante)`, vivantes);
+  const vivantes = await page.evaluate(() => ({ flux: window.__flux.length, vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0) }));
+  dit(vivantes.flux >= 1 && vivantes.vivantes === 0, `${nom} V « Terminer » : la caméra est ARRÊTÉE (aucune piste vivante sur ${vivantes.flux} flux)`, vivantes);
   await page.waitForSelector('[data-stu-enregistrer-bouton]', { timeout: 15000 });
   await page.waitForFunction(() => { const b = document.querySelector('[data-stu-enregistrer-bouton]'); return b && !b.disabled; }, null, { timeout: 15000 });
   await page.waitForTimeout(300);
@@ -157,7 +158,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   await page.evaluate(() => { window.__lachers = []; window.__tenirMarque = () => new Promise((r) => window.__lachers.push(r)); });
   await toucher(page, tactile, '[data-stu-go]');
   await page.waitForFunction(() => window.__lachers.length === 1, null, { timeout: 15000 });
-  await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5));
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5));
   await page.evaluate(() => window.__lachers.shift()());
   await page.waitForSelector('[data-stu-grave="joue"]', { timeout: 15000 });
   const anims = await page.evaluate(() => document.querySelector('[data-stu-grave="joue"]').getAnimations({ subtree: true }).map((a) => ({ nom: a.animationName || '', d: a.effect && a.effect.getComputedTiming().endTime })));

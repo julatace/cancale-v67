@@ -17,7 +17,7 @@
 //   · `Gravure` : l'animation du filigrane, photo par photo, au rythme des VRAIES poses (`surMarque`) : un balayage de
 //     lumière puis le N° qui s'estampe (ressort), 620 ms, interrompable (« Passer ») ; `prefers-reduced-motion` ⇒ fondu.
 //     ⚠️ L'animation est un CALQUE au-dessus de l'image : l'image montrée et enregistrée est exactement la photo filigranée
-//     (le banc scripts/bancs/studio-photo.cjs relit la marque sur l'image affichée ET sur celle écrite au dossier).
+//     (le banc scripts/bancs/atelier-studio.cjs relit la marque sur l'image affichée ET sur celle écrite au dossier).
 //   · `Parcours` : N° (VRM / toi, à l'enregistrement) → Filigrane (n/n photos) → Reconnu (filigrane, annonce, empreinte).
 //   · `ChoixDossier` : la liste des dossiers enregistrés, pour « Publier ».
 // ══════════════════════════════════════════════════════════════════════════════

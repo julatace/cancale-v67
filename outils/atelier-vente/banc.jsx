@@ -25,9 +25,9 @@ document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 
 
 // La caméra en direct n'est demandée QUE par le viseur du studio (11 déc.) : sans ?camera=1, elle est refusée (le banc compte
 // les demandes) ; avec ?camera=1, la fausse caméra de Chromium (--use-fake-device-for-media-stream) répond.
-window.__getUserMedia = 0;
+window.__getUserMedia = 0; window.__flux = [];
 try { if (navigator.mediaDevices) { const vrai = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-  navigator.mediaDevices.getUserMedia = async (c) => { window.__getUserMedia++; if (P.get('camera') === '1') return vrai(c); const e = new Error('interdit'); e.name = 'NotAllowedError'; throw e; }; } } catch (_) {}
+  navigator.mediaDevices.getUserMedia = async (c) => { window.__getUserMedia++; if (P.get('camera') === '1') { const f = await vrai(c); window.__flux.push(f); return f; } const e = new Error('interdit'); e.name = 'NotAllowedError'; throw e; }; } } catch (_) {}
 // La feuille de partage du téléphone (« Enregistrer N images »).
 window.__partages = [];
 navigator.canShare = (d) => !!(d && d.files && d.files.length);
