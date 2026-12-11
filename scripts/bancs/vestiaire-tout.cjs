@@ -51,7 +51,10 @@ const jeu = () => [
   { id: 'vc_session', data: { capturedAt: iso(0.01), id: MOI, at: iso(0.01), comptes: { [MOI]: iso(0.01) }, source: 'page' } },
   { id: 'profils_sites', data: { vestiaire: { [MOI]: { nom: 'banc.vendeur', nomLuLe: iso(0.01), photo: { url: PHOTO, lueLe: iso(0.01) } } } } },
   { id: 'sante_sites', data: { vestiaire: { [MOI]: { at: iso(0.01), badge: 'Expert', vendus: 42, passRate: 0.96, vacances: false } } } },
-  { id: 'vc_messages', data: { capturedAt: iso(0.01), compteurs: { [MOI]: { messages: 3 } }, conversations: {} } },
+  { id: 'vc_messages', data: { capturedAt: iso(0.01), compteurs: { [MOI]: { messages: 3 } }, conversations: {
+    '33334444-72000013': { productId: '72000013', ref: '', nonLu: true, date: iso(0.1), apercu: 'Toujours disponible ?', apercuDeMoi: false, compte: MOI, titre: 'Article 3', photo: IMG('72000013'), source: 'notifications' },
+    '55556666-72000014': { productId: '72000014', ref: '', nonLu: false, date: iso(0.5), apercu: 'Vous faites un prix ?', apercuDeMoi: false, compte: MOI, titre: 'Article 4', photo: IMG('72000014'), source: 'notifications' },
+  } } },
   { id: 'vc_offres', data: { capturedAt: iso(0.02), offres: { o1: { id: 'o1', compte: MOI, prix: 80 }, o2: { id: 'o2', compte: MOI, prix: 95 } } } },
   { id: 'vc_ventes', data: { capturedAt: iso(0.01), ventes: VENTES, lectures: { ventes: { at: iso(0.01), complet: true }, 'a-expedier': { at: iso(0.01), complet: true } } } },
   { id: 'vc_achats', data: { capturedAt: iso(0.01), moi: MOI, achats: { '90000001': { id: '90000001', productId: '90000001', nom: 'Article acheté', etat: 'COMPLETED', date: iso(4), photo: IMG('90000001') } }, lecture: { at: iso(0.01), complet: true, total: 1, lus: 1 } } },
@@ -132,6 +135,16 @@ async function passe(nav, { W, theme }) {
   const sans = await pg.evaluate(() => /Sans bordereau/.test(document.body.innerText));
   dit(enCours && !sans, `${T} V · son bordereau est là (jamais « Sans bordereau »)`);
   await capture(pg, `${k}-4-ventes-en-cours`);
+  await o.ctx.close();
+
+  // ── M · Messages : les conversations Vestiaire, sous le pseudo du compte ──
+  o = await ouvrir(nav, W, sombre, 'messages'); pg = o.pg;
+  await pg.waitForSelector('text=Nouvelle vente', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600); await o.fermerFeuille();
+  const m = await pg.waitForSelector('text=Toujours disponible ?', { timeout: 20000 }).then(() => true).catch(() => false);
+  const mt = await pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+  dit(m, `${T} M · Messages : la conversation Vestiaire est là`, m ? '' : mt.slice(0, 300));
+  dit(/Vestiaire · banc\.vendeur/.test(mt), `${T} M · sous le pseudo du compte (« Vestiaire · banc.vendeur »)`, mt.slice(0, 300));
+  await capture(pg, `${k}-6-messages`);
   await o.ctx.close();
 
   // ── A · Achats → l'achat Vestiaire ─────────────────────────────────────
