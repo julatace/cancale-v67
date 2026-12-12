@@ -99,3 +99,17 @@ La CI de da5cb38 a aussi trouvé, corrigé ici :
 - `ile-dynamique` I3/I4 à 1512 : la souris laissée après le balayage se trouvait là où se pose la suivante (sous la cloche) ;
   la souris dessus TIENT la carte (voulu, comme macOS) : le banc retire la souris. Une nouvelle île repart aussi sans tenue
   de souris héritée.
+
+## Après l'accord de Julien : la fusion et les bancs de la CI (12 déc.)
+
+- **À l'ordinateur, la carte se pose EN HAUT AU CENTRE de la zone de contenu** (la place de l'île depuis le 3 déc.), plus
+  sous la cloche : à 132 px elle couvrait le filtre « Comptes » de Ventes (banc `comptes-securite` rouge). Ni la cloche ni
+  les actions de droite ne sont couvertes (N12 vert). Le retour d'action aussi.
+- **Les conseils en notification couvraient le haut de l'écran dans des bancs qui ne les jugent pas** (`studio-photo`,
+  `statut-fiscal`, `iphone-reprise`, `comptes-securite`) : crochet de banc `window.__vrmBancSansConseils` (comme
+  `__VRM_BANC_PLANTE`), posé par `_porte-banc.cjs` sauf `BANC_CONSEILS=1` (notifs-iphone, ventes-une-voix, espace-ebay le
+  posent). Et `scripts/bancs/_ile-ecarter.cjs` : avant de toucher une cible qu'une carte couvre, le banc la renvoie d'un
+  glisser (le geste de l'app) — utilisé par `_fsc.cjs`, `iphone-reprise`, `comptes-securite`.
+- **`budget-vitesse`** : la ligne `vrm_robot_conseils` lue deux fois au démarrage (« dite une fois » écrit seul et relisait
+  avant d'écrire) : la 1re tentative de comparer-et-échanger part de la ligne déjà lue (`MEM.ligne`, avec sa `rev`) ;
+  périmée ⇒ la base refuse, la tentative suivante relit.

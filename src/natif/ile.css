@@ -3,7 +3,7 @@
    message ») UNE NOTIFICATION D'IPHONE : une carte arrondie (22 px), fond à 96 % + flou fort (40 px) : RIEN de dessous ne se lit (revue du 12 déc.) qui DESCEND
    du haut, l'icône de VRM à gauche, « VRM » et « maintenant » en petit gris, un titre en gras, une ligne. Sombre (v4, défaut) :
    un gris presque noir translucide, texte blanc ; clair : un blanc translucide, texte encre. Au téléphone : toute la largeur
-   moins 8 px de chaque côté ; à l'ordinateur : 380 px en haut à droite (comme macOS). Plus de capsule ni de pilule noire.
+   moins 8 px de chaque côté ; à l'ordinateur : 380 px en haut au centre de la zone de contenu. Plus de capsule ni de pilule noire.
    Le vert #5BD68F reste seulement à l'argent d'une vente. Mouvement réduit : un fondu, rien ne glisse.
    Les couleurs passent par des variables PROPRES à la zone (--n-nt-*) : rien ne fuit dans le reste de l'app. */
 /* Hors couche : une règle de bouton globale (sans couche) ne doit pas gagner sur l'île. */
@@ -17,9 +17,11 @@
     --n-nt-voile-2: rgb(255 255 255 / .2); --n-nt-trait: rgb(255 255 255 / .12); --n-nt-filet: rgb(255 255 255 / .08); --n-nt-ombre: 0 12px 34px -8px rgb(0 0 0 / .6);
     --n-nt-pile: rgb(44 44 48 / .96); --n-nt-vert: #5BD68F; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-    /* (revue du 12 déc.) SOUS la ligne de titre (cloche comprise, ~120 px) : la carte ne couvre jamais la cloche. */
-    .n-ile-zone { left: auto; right: 16px; width: 380px; top: calc(var(--n-ile-sous-tete, 132px) + var(--n-retour-h, 0px)); }
+    /* (revue du 12 déc.) EN HAUT AU CENTRE de la zone de contenu (la place de l'île depuis le 3 déc.) : ni sur la cloche ni sur
+       les actions et filtres de droite (« Comptes » de Ventes) — sous la cloche, elle couvrait ce filtre. */
+    .n-ile-zone { right: auto; width: 380px; left: calc(50% - 190px); top: calc(14px + var(--n-retour-h, 0px)); }
   }
+  @media (min-width: 1024px) { .n-ile-zone { left: calc(50% + var(--n-l-laterale, 240px) / 2 - 190px); } }
   .n-ile, .n-ile-pile { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; border-radius: 22px; }
   .n-ile { overflow: hidden; color: var(--n-nt-encre); background: var(--n-nt-fond);
     -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);

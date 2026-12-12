@@ -154,8 +154,8 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     await pg.waitForTimeout(700); v = await ile(pg);
     dit(v.vis && v.phase === 'ouvert', 'I1 une vente captée ⇒ une île ouverte', JSON.stringify(v));
     dit(v.fond === 'rgba(30, 30, 33, 0.96)' && /blur/.test(v.flou), 'I1 (12 déc.) la notification est translucide (sombre, flou du dessous), plus une pilule opaque', `${v.fond} ${v.flou}`);
-    dit(W >= 1024 ? (Math.abs(v.droite - (W - 16)) <= 2 && Math.abs(v.w - 380) <= 2 && v.y >= 128 && v.y <= 136) : (Math.abs(v.x - 8) <= 2 && Math.abs(v.w - (W - 16)) <= 2 && v.y >= 6 && v.y <= 14),
-      `I1 (12 déc.) en haut ${W >= 1024 ? 'à droite, 380 px, sous la cloche' : "sur toute la largeur moins 8 px"}`, `x ${v.x} → ${v.droite}, l ${v.w}, y ${v.y}`);
+    dit(W >= 1024 ? (Math.abs(v.cx - (W / 2 + 120)) <= 3 && Math.abs(v.w - 380) <= 2 && v.y >= 10 && v.y <= 18) : (Math.abs(v.x - 8) <= 2 && Math.abs(v.w - (W - 16)) <= 2 && v.y >= 6 && v.y <= 14),
+      `I1 (12 déc.) en haut ${W >= 1024 ? 'au centre du contenu, 380 px (ni cloche ni filtres)' : "sur toute la largeur moins 8 px"}`, `x ${v.x} → ${v.droite}, l ${v.w}, y ${v.y}`);
     dit(v.photo === 'ok', 'I1 la photo de CETTE commande dans le rond', v.photo);
     dit(/Vendu/.test(v.t0) && /Nike Air Max 90 blanche 42/.test(v.t1) && /80/.test(v.montant), 'I1 « Vendu » en petit, le titre, le montant', `${v.t0} | ${v.t1} | ${v.montant}`);
     dit(v.vert === 'rgb(91, 214, 143)', 'I1 le montant d’une vente est vert #5BD68F', v.vert);

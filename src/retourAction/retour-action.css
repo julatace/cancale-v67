@@ -38,7 +38,7 @@
 }
 .n-retour-bulle :is(.n-retour-geste, .n-retour-croix, .n-retour-compte):focus-visible { outline: 2px solid var(--n-rt-encre); outline-offset: 2px; }
 @media (min-width: 1024px) {
-  .n-retour-bulle { left: auto; right: 16px; top: var(--n-ile-sous-tete, 132px); width: 380px; }   /* (revue du 12 déc.) sous la cloche */
+  .n-retour-bulle { right: auto; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 190px); top: 14px; width: 380px; }   /* (revue du 12 déc.) en haut au centre du contenu, comme l'île */
 }
 @keyframes n-retour-arrive { from { opacity: 0; transform: translateY(calc(-100% - 24px)); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {

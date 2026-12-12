@@ -20,6 +20,7 @@
 //  Sur le code d'avant (§6.1) : N1, N2, N3, N4 rouges (la ligne du robot, sa tête, sa place réservée).
 //  Captures : SORTIE (défaut <tmp>/vrm-bancs/notifs-iphone).   Un banc ne meurt pas : il rapporte.
 // ═════════════════════════════════════════════════════════════════════════════
+process.env.BANC_CONSEILS = '1';   // (12 déc.) ce banc juge les conseils : _porte-banc.cjs ne les tait pas
 const B = require('./_bt-commun.cjs');
 const path = require('path'), fs = require('fs'), os = require('os');
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'notifs-iphone');
@@ -99,7 +100,7 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
         J.dit(vue, 'N1 · un titre en gras et une ligne de texte', !!c && c.titre.length > 0 && c.titrePoids >= 600 && c.corps.length > 0, c && `« ${c.titre} » (${c.titrePoids}) · « ${c.corps} »`);
         J.dit(vue, 'N2 · carte translucide (fond non opaque + flou), arrondie', !!c && c.alpha < 1 && /blur/.test(c.flou) && c.rayon >= 16, c && `α ${c.alpha} · ${c.flou} · r ${c.rayon}`);
         if (tel) J.dit(vue, 'N2 · presque toute la largeur au téléphone', !!c && c.l >= W - 32 && c.g >= 4 && c.d <= W - 4, c && `${c.g} → ${c.d}`);
-        else J.dit(vue, 'N2 · à l’ordinateur, une carte de 340 à 420 px en haut à droite', !!c && c.l >= 340 && c.l <= 420 && c.d >= W - 40, c && `${c.g} → ${c.d}`);
+        else J.dit(vue, 'N2 · à l’ordinateur, une carte de 340 à 420 px en haut au centre du contenu', !!c && c.l >= 340 && c.l <= 420 && Math.abs((c.g + c.d) / 2 - (W / 2 + 120)) <= 4, c && `${c.g} → ${c.d}`);
         J.dit(vue, 'N1 · cibles ≥ 44 px', !!c && c.cibles.every((x) => x >= 44), c && c.cibles.join(','));
         J.dit(vue, 'N10 · rien de dessous ne se lit (fond ≥ 90 %, flou ≥ 30 px, la carte au-dessus de tout)', !!c && c.alpha >= 0.9 && c.flouPx >= 30 && c.centreDedans, c && `α ${c.alpha} · flou ${c.flouPx} px · centre ${c.centreDedans}`);
         if (!tel) J.dit(vue, 'N12 · à l’ordinateur, la carte ne couvre pas la cloche', !!c && !!c.cloche && !c.cloche.couvre, c && (c.cloche ? `cloche ${Math.round(c.cloche.g)}→${Math.round(c.cloche.d)} × ${Math.round(c.cloche.h)}→${Math.round(c.cloche.b)} · carte ${c.g}→${c.d} × ${c.haut}→${c.haut + c.h}` : 'aucune cloche vue'));

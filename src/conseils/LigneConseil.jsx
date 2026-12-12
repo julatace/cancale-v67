@@ -45,7 +45,10 @@ const T0 = Date.now();
 const POSE_EXTENSION_MS = 5000;   // la coque a entendu l'extension (sinon « absente » n'est pas encore su)
 
 // ── LA MÉMOIRE ─────────────────────────────────────────────────────────────────────────────────────────────────────
-const MEM = { m: undefined, lecture: null, abonnes: new Set() };
+// `ligne` : la dernière ligne LUE ou ÉCRITE (avec sa `rev`) — la 1re tentative de comparer-et-échanger part d'elle, sans relire
+// (12 déc. : « dite une fois » écrit seul ; relire avant chaque écriture lisait la ligne deux fois au démarrage). Périmée ⇒ la
+// base refuse l'échange, la tentative suivante relit.
+const MEM = { m: undefined, lecture: null, abonnes: new Set(), ligne: null };
 const cleCopie = (uid) => `vrm_robot_conseils_copie:${uid || ''}`;
 const poser = (m, uid) => { MEM.m = m; try { if (m && uid) localStorage.setItem(cleCopie(uid), JSON.stringify(m)); } catch (_) {} for (const f of [...MEM.abonnes]) { try { f(m); } catch (_) {} } };
 function lecteurs(o) {
@@ -88,7 +91,7 @@ function useMemoire(o) {
     MEM.abonnes.add(f);
     if (MEM.m === undefined && !MEM.lecture) {
       const { lire } = lecteurs(o);
-      MEM.lecture = lire().then((l) => { poser(l ? normaliserMemoire(l.data) : null, uid); }).finally(() => { MEM.lecture = null; });
+      MEM.lecture = lire().then((l) => { MEM.ligne = l && typeof l === 'object' ? l : null; poser(l ? normaliserMemoire(l.data) : null, uid); }).finally(() => { MEM.lecture = null; });
     } else if (MEM.m !== undefined) setM(MEM.m);
     return () => { MEM.abonnes.delete(f); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,8 +110,10 @@ function useMemoire(o) {
     const t = Date.now();
     poser(cs.reduce((x, c) => ecarter(x, c, t), MEM.m || null), uid);
     const { lire, ecrire } = lecteurs(o);
-    const r = await modifierMemoire(lire, ecrire, (x) => cs.reduce((y, c) => ecarter(y, c, t), x));
-    if (r.etat === 'ok') poser(r.data, uid);
+    let connue = MEM.ligne; MEM.ligne = null;
+    const lireUneFois = () => { if (connue) { const l = connue; connue = null; return Promise.resolve(l); } return lire(); };
+    const r = await modifierMemoire(lireUneFois, ecrire, (x) => cs.reduce((y, c) => ecarter(y, c, t), x));
+    if (r.etat === 'ok') { MEM.ligne = { existe: true, data: r.data }; poser(r.data, uid); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);
   return [m, ecarterConseil, ecarterConseils];
@@ -211,7 +216,9 @@ export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller
     const t = setTimeout(() => {
       const l = neufsRef.current.filter((c) => !DITS.has(c.id + '|' + c.fait)); if (!l.length) return;
       for (const c of l) DITS.add(c.id + '|' + c.fait);
-      montrerIle(notificationConseils(l, ecran, aller));
+      // Crochet de banc (comme `__VRM_BANC_PLANTE`) : posé par scripts/bancs/_porte-banc.cjs sauf `BANC_CONSEILS=1`, pour que
+      // les bancs qui ne jugent pas ces notifications ne les voient pas couvrir le haut de l'écran. Jamais posé par l'app.
+      if (typeof window === 'undefined' || !window.__vrmBancSansConseils) montrerIle(notificationConseils(l, ecran, aller));
       ecarterConseils(l);
     }, 1200);
     return () => clearTimeout(t);

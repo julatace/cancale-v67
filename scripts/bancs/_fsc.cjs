@@ -18,6 +18,7 @@ async function lire(pg, ecran) {
 async function toucher(pg, tel, sel) {
   const l = vu(pg, sel);
   if (!(await l.count())) return false;
+  await require('./_ile-ecarter.cjs').ecarterIlesSur(pg, sel);   // (12 déc.) une notification qui couvre la cible : renvoyée d'un glisser
   await (tel ? l.tap({ timeout: 5000 }) : l.click({ timeout: 5000 })).catch(() => {});
   await pg.waitForTimeout(450);
   return true;
