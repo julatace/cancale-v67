@@ -27,6 +27,7 @@ import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-non
 // navigateur ; échecs honnêtes (503 sans clés, un refus eBay remonte).
 
 import crypto from 'crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { gardePrixRegle, gardePhrase } from './_lib/garde-prix-regle.js';
 import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
@@ -98,10 +99,34 @@ const EBAY_API = 'https://api.ebay.com';
 // Trading (publication, révision, retrait) 25 s — coupé, il rend `incertain:true`
 // (eBay a peut-être agi : l'app relit avant de refaire, jamais « raté » sûr).
 const DELAI_EBAY_MS = 10000, DELAI_TRADING_MS = 25000;
+// ── (12 déc., lot ebay) LE QUOTA D'eBAY, DIT EN CLAIR ────────────────────────
+// eBay plafonne les appels d'une application (REST : HTTP 429 ; Trading : ErrorCode 518 « Call usage limit »). Avant, le vendeur
+// lisait « eBay n'a pas rendu tes limites de vente » ou le message anglais d'eBay, sans savoir quoi faire. Chaque appel de CETTE
+// requête qui voit un quota le note (AsyncLocalStorage : une requête, son propre drapeau, jamais celui d'un autre vendeur) ; toute
+// réponse en échec de la route dit alors `reason: 'quota'` et LE geste (attendre), le message d'eBay gardé dans `detail`.
+// Rien n'est promis sur ce qui a pu passer avant le refus (« ce qui est déjà fait chez eBay reste fait »).
+const _quotaEbay = new AsyncLocalStorage();
+export const QUOTA_EBAY = "eBay limite pour l'instant le nombre d'appels de VRM. Réessaie dans une heure ; ce qui est déjà fait chez eBay reste fait.";
+export const texteQuotaEbay = (t) => /usage limit|call limit|too many requests|request limit has been reached|rate limit/i.test(String(t || ''));
+const noterQuotaEbay = () => { const s = _quotaEbay.getStore(); if (s) s.quota = true; };
+export function corpsAvecQuota(o, vu) {
+  if (!o || typeof o !== 'object' || o.ok !== false || o.reason === 'quota') return o;
+  if (!vu && !texteQuotaEbay(o.error) && !texteQuotaEbay(o.detail)) return o;
+  return { ...o, reason: 'quota', error: QUOTA_EBAY, detail: messageEbaySur(o.error || o.detail || '') };
+}
+// Le fetch des modules eBay (api/_lib/ebay-*.js) : le même `fetchAvecDelai`, qui note un 429 d'eBay pour CETTE requête.
+const fetchEbay = async (...a) => { const r = await fetchAvecDelai(...a); try { if (r && r.status === 429) noterQuotaEbay(); } catch (_) {} return r; };
+function resAvecQuota(res) {
+  if (!res || typeof res.json !== 'function') return res;
+  const json = res.json.bind(res);
+  res.json = (o) => { const s = _quotaEbay.getStore(); return json(corpsAvecQuota(o, !!(s && s.quota))); };
+  return res;
+}
 async function ebayJson(url, token, extra) {
   try {
     const r = await fetchAvecDelai(url, { headers: Object.assign({ Authorization: `Bearer ${token}`, Accept: 'application/json' }, extra || {}), signal: AbortSignal.timeout(DELAI_EBAY_MS) });
     const txt = await r.text();
+    if (r.status === 429 || (!r.ok && texteQuotaEbay(txt.slice(0, 2000)))) noterQuotaEbay();
     let j = null; try { j = JSON.parse(txt); } catch (_) {}
     return { status: r.status, ok: r.ok, data: j, raw: txt.slice(0, 400) };
   } catch (e) { return { status: 0, ok: false, error: String((e && e.message) || '').slice(0, 120) }; }
@@ -211,6 +236,7 @@ async function tradingCall(token, callName, inner, delaiMs = DELAI_TRADING_MS) {
     const ack = (/<Ack>([\s\S]*?)<\/Ack>/.exec(xml) || [])[1] || '';
     const ok = r.ok && /Success|Warning/i.test(ack);
     const erreurs = erreursTrading(xml);
+    if (r.status === 429 || erreurs.some((e) => e.severite === 'Error' && (e.code === '518' || texteQuotaEbay(e.message)))) noterQuotaEbay();
     const premiereErreur = erreurs.find((e) => e.severite === 'Error' && e.message);
     const err = premiereErreur ? premiereErreur.message : (!ok && erreurs[0] ? erreurs[0].message : '');
     const avertissements = erreurs.filter((e) => e.severite === 'Warning' && e.message).map((e) => e.message);
@@ -2349,20 +2375,20 @@ async function handleModifierAnnonceGestion(b,ctx){
 const chargerCommandesSuivantes=creerLectureCommandesEbay({lire:lireResumeCommandes,modifier:modifierDonnee,jeton:jetonDe,json:ebayJson,apiOrigin:EBAY_API});
 // (11 nov., lot import-historique-sites) Tout l'historique des ventes eBay, fenêtre par fenêtre (api/_lib/ebay-historique.js).
 const importerHistoriqueEbay=creerHistoriqueEbay({lire:lireDonnee,modifier:modifierDonnee,jeton:jetonDe,json:ebayJson,apiOrigin:EBAY_API});
-const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,apiOrigin:EBAY_API});
+const gestionEbay=creerGestionEbay({fetcher:fetchEbay,accessToken:jetonDe,ebayJson,tradingCall,apiOrigin:EBAY_API});
 // (28 nov., lot ebay-automatismes) Les automatismes eBay (api/_lib/ebay-automatismes.js). La modification en masse
 // passe par les MÊMES chemins que SON clic : `handleRevise` (prix vu relu, garde du prix, règle d'offre) et la fin
 // d'annonce (`terminerAnnonce` + sortie des règles d'offre).
-const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,lireProjection,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
+const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,lireProjection,fetcher:fetchEbay,marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
 // (9 déc., lot mode-vacances) Le mode vacances eBay : le délai d'envoi de chaque annonce en ligne allongé, l'avant LU et
 // noté, puis remis au retour (api/_lib/ebay-vacances.js). Le même client Trading que les automatismes (SON jeton, SON marché).
 const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
-  client:async(ctx)=>{const at=await jetonDe(ctx);return at&&at.ok?{client:clientEbay({fetcher:(...a)=>fetchAvecDelai(...a),token:at.token,marche:marcheCourant(),origine:EBAY_API})}:{ko:at||{}};}});
+  client:async(ctx)=>{const at=await jetonDe(ctx);return at&&at.ok?{client:clientEbay({fetcher:fetchEbay,token:at.token,marche:marcheCourant(),origine:EBAY_API})}:{ko:at||{}};}});
 // (9 déc., lot ebay-dormantes-groupe) Recréer les annonces qui dorment, modifier plusieurs annonces : le prix passe par
 // `handleRevise` (le chemin de son clic), comme la modification en masse.
-const dormantesEbay=creerDormantesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
+const dormantesEbay=creerDormantesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx)});
 // (9 déc., lot ebay-plus) api/_lib/ebay-plus.js. Le code promo relit SES annonces en ligne chez eBay avec leur
 // plancher (la lecture des automatismes : prix vu, prix mini sinon achat + 10 %, majoration) — jamais sous le plancher.
@@ -2371,7 +2397,7 @@ const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingC
     if(!Array.isArray(x.annonces))return {annonces:null,raison:x.raisonAnnonces||'pas-lu'};
     return {annonces:x.annonces,planchers:x.planchers&&x.planchers.etat,enEuros:x.enEuros};}});
 // (9 déc., lot ebay-reglages-vente) Réglages de vente : la fin de l'annonce à prix fixe passe par le MÊME chemin que SON clic.
-const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),origine:EBAY_API,
+const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),origine:EBAY_API,
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
@@ -2397,15 +2423,15 @@ async function planchersEnLigne(ctx, token) {
 // (9 déc., lot ebay-marketing) Chaque annonce rangée vient AVEC son prix, sa devise, son N° (SKU `VRM-{n°}` traduit par
 // la numérotation 013) et SON plancher (prix mini, sinon achat + 10 %, remonté de la majoration eBay — publié par
 // l'app, `vrm_planchers_ebay`) : `plancher` undefined = pas su (publication absente ou périmée) ⇒ l'article est écarté.
-const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lirePlanchers:planchersEnLigne,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
+const remisesEbay=creerRemisesEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lirePlanchers:planchersEnLigne,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
   lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;
     const pd=lv.planchers===undefined?'pas-su':planchersDit(lv.planchers),maj=majorationDe(lv.majoration,ctx.compte&&!ctx.compte.principal&&ctx.compte.cle?String(ctx.compte.cle):'principal');
     return Array.isArray(d?.items)?d.items.map(x=>{const itemId=String(x.itemId||'');const num=lv.mk===undefined?'':numDeAnnonce({sku:x.sku,itemId,debut:x.depuis||''},lv.mk);
       return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj)};}).filter(x=>x.itemId):[];}});
-const europeEbay=creerEuropeEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,lireReglageVendeur,fetcher:(...a)=>fetchAvecDelai(...a),apiOrigin:EBAY_API,marche:()=>marcheCourant(),listeVendeur:(t)=>listeVendeur(t)});
-const authenticiteEbay=creerAuthenticiteEbay({jetonApplication,fetcher:(...a)=>fetchAvecDelai(...a),apiOrigin:EBAY_API,marche:()=>marcheCourant(),
+const europeEbay=creerEuropeEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,lireReglageVendeur,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),listeVendeur:(t)=>listeVendeur(t)});
+const authenticiteEbay=creerAuthenticiteEbay({jetonApplication,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return new Set((Array.isArray(d?.items)?d.items:[]).map(x=>String(x&&x.itemId||'')).filter(Boolean));}});
-const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+const apresVenteEbay=creerApresVenteEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),prix:x.price??null})).filter(x=>x.itemId):[];},
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);},
   // (1er déc., tout-compter-2) ses achats lus à la demande sont rangés (`ebay_achats{suffixe}`, api/_lib/ebay-achats.js).
@@ -2416,22 +2442,22 @@ const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOri
 // la commande rangée n'est marquée annulée que si eBay la dit CANCELED) et les frais détaillés par vente (lecture).
 // (11 déc., lot ebay-tout-dans-vrm) api/_lib/ebay-tout.js : ce qui se faisait encore sur eBay (objet non reçu, retour reçu,
 // annulation par le vendeur), sur SON toucher confirmé, « fait » seulement relu chez eBay.
-const expeditionEbay=creerExpeditionEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay()});
-const toutEbay=creerToutEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+const expeditionEbay=creerExpeditionEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay()});
+const toutEbay=creerToutEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
-const impayesFraisEbay=creerImpayesFraisEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+const impayesFraisEbay=creerImpayesFraisEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
 
 // (15 nov., eBay complet 2) Lecture seule : argent (Finances API, apiz + signature), trafic,
 // santé, évaluations reçues, litiges. La date de versement de chaque commande est rangée
 // (9 déc., lot ebay-instantane) « La pub eBay rapporte-t-elle ? » : par annonce sponsorisée, ventes attribuées (frais de pub
 // lus dans les versements), argent reçu ; arrêter une campagne sur SON toucher confirmé (api/_lib/ebay-pub.js).
-const pubEbay=creerPubEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+const pubEbay=creerPubEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),sku:String(x.sku||'')})).filter(x=>x.itemId):[];}});
 // dans `ebay_versements{suffixe}` (dates et montants seulement, par n° de commande).
-const marketingEbay=creerMarketingEbay({lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
+const marketingEbay=creerMarketingEbay({fetcher:fetchEbay,lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
   marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',signe:()=>cleSignature()});   // l'argent reste en euros (§3 International) : autre devise écartée et dite
-const tableauEbay=creerTableauEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+const tableauEbay=creerTableauEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_versements',ctx),ctx.owner,fn),
   lireMessages:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_messages',ctx),ctx.owner);return d&&typeof d==='object'?{nonLus:d.nonLus,complet:d.complet,capturedAt:d.capturedAt}:undefined;},
   lire:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),debut:x.depuis||'',photo:x.photo||'',sku:x.sku||'',titre:x.title||''})).filter(x=>x.itemId):[];}});
@@ -2439,16 +2465,16 @@ const tableauEbay=creerTableauEbay({accessToken:jetonDe,tradingCall,lireXml:lire
 // (15 nov., eBay complet 3) Les GESTES sur une annonce (diagnostic en lecture ; caractéristiques,
 // produit du catalogue, photos en écriture, confirmées, relues avant et après, journalisées).
 // (9 déc., lot ebay-retour-video) Le retour contrôlé (lecture + remboursement avec SA retenue) et la vidéo d'une annonce.
-const controleRetourEbay=creerControleRetourEbay({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature()});
-const videoEbay=creerVideoEbay({accessToken:jetonDe,tradingCall,marketplace:()=>marcheCourant().marketplace});
-const gestesEbay=creerGestesEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,jetonApplication,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
+const controleRetourEbay=creerControleRetourEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature()});
+const videoEbay=creerVideoEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,marketplace:()=>marcheCourant().marketplace});
+const gestesEbay=creerGestesEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,jetonApplication,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
 // (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » : lectures,
 // et `completeraspects` (caractéristiques seulement, jamais un prix) sur SON toucher — api/_lib/ebay-analyse.js.
-const analyseEbay=creerAnalyseEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,langue:()=>marcheCourant().langue||'fr-FR',
+const analyseEbay=creerAnalyseEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,langue:()=>marcheCourant().langue||'fr-FR',
   lire:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),debut:x.depuis||'',photo:x.photo||'',sku:x.sku||'',titre:x.title||''})).filter(x=>x.itemId):[];}});
 // (28 nov., lot ebay-crm) api/_lib/ebay-crm.js — les commandes rangées de TOUS ses comptes, projetées.
 const lireCommandesCrm=lecteurCommandes({sbUrl:process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co',cle:()=>process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '',portee:porteeEbay,lireComptes,comptesActifs});
-const crmEbay=creerCrmEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,tradingCall,apiOrigin:EBAY_API,lireCommandes:lireCommandesCrm});
+const crmEbay=creerCrmEbay({fetcher:fetchEbay,accessToken:jetonDe,lireDonnee,modifierDonnee,tradingCall,apiOrigin:EBAY_API,lireCommandes:lireCommandesCrm});
 // Le passage des automatismes du CRM, borné (il ne retarde jamais la relecture de plus de 15 s).
 async function passerCrmBorne(ctx){let t;try{return await Promise.race([crmEbay.passer(ctx),new Promise(ok=>{t=setTimeout(()=>ok({fait:false,raison:'delai'}),15000);})]);}catch(_){return {fait:false,raison:'erreur'};}finally{clearTimeout(t);}}
 
@@ -2894,5 +2920,5 @@ export default async function handler(req, res) {
   if (mode === 'callback') return handleCallback(req, res);
   // (4 déc., lot ebay-temps-reel) eBay PRÉVIENT (Platform Notifications, signées) : api/_lib/ebay-direct-route.js.
   if (mode === 'direct') return handleDirect(req, res);
-  return handleApp(req, res);
+  return _quotaEbay.run({ quota: false }, () => handleApp(req, resAvecQuota(res)));
 }

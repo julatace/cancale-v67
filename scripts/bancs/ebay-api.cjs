@@ -35,7 +35,12 @@ function poserFetch() {
       if (ebayBody.includes('refresh_token')) return new Response(JSON.stringify({ access_token: ACCESS, expires_in: 7200 }), { status: 200 });
       return new Response('{}', { status: 200 });
     }
+    if (u.includes('/sell/account/v1/privilege')) {
+      if (limMode === 'quota') return new Response(JSON.stringify({ errors: [{ errorId: 2001, message: 'Too many requests. The request limit has been reached for the resource.' }] }), { status: 429 });
+      return new Response(JSON.stringify({ sellingLimit: { quantity: 10, amount: { value: '1000', currency: 'EUR' } }, sellerRegistrationCompleted: true }), { status: 200 });
+    }
     if (u.includes('/sell/finances/v1/seller_funds_summary')) {
+      if (finMode === 'quota') return new Response(JSON.stringify({ errors: [{ errorId: 2001, message: 'Too many requests. The request limit has been reached for the resource.' }] }), { status: 429 });
       if (finMode === 'scope') return new Response(JSON.stringify({ errors: [{ errorId: 1100, message: 'Access denied: insufficient permissions' }] }), { status: 403 });
       return new Response(JSON.stringify({ totalFunds: { value: '250.94', currency: 'EUR' }, availableFunds: { value: '227.54', currency: 'EUR' }, processingFunds: { value: '12.40', currency: 'EUR' }, fundsOnHold: { value: '11.00', currency: 'EUR' } }), { status: 200 });
     }
@@ -48,7 +53,7 @@ function poserFetch() {
     return new Response('{}', { status: 200 });
   };
 }
-let supaWriteOk = true;
+let supaWriteOk = true, limMode = 'ok';
 const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (o) => { r.corps = o; return r; }; r.setHeader = () => {}; r.end = () => r; return r; };
 const noSecret = (o) => { const s = JSON.stringify(o || {}); return !s.includes(CERT) && !s.includes(REFRESH) && !s.includes(ACCESS); };
 
@@ -136,6 +141,22 @@ const noSecret = (o) => { const s = JSON.stringify(o || {}); return !s.includes(
   { const res = faireRes(); await handler({ method: 'POST', body: { action: 'finances' } }, res);
     dit(res.code === 200 && res.corps && res.corps.ok === false && res.corps.reason === 'scope', 'accès paiements manquant (403) → reason:scope, jamais un solde inventé', `HTTP ${res.code} reason=${res.corps && res.corps.reason}`);
     dit(res.corps && res.corps.dispo == null, 'et AUCUN montant n\'est renvoyé (pas de 0 € trompeur)'); }
+
+  // ── 11. (12 déc., lot ebay) eBAY PLAFONNE LES APPELS (HTTP 429) : dit en clair, jamais « eBay n'a pas rendu… » ────────────
+  // Avant : `limites` répondait « eBay n'a pas rendu tes limites de vente. » (HTTP 429), le vendeur ne savait pas quoi faire.
+  limMode = 'ok'; finMode = 'ok';
+  { const res = faireRes(); await handler({ method: 'POST', body: { action: 'limites' } }, res);
+    dit(res.corps && res.corps.ok === true && res.corps.quantite === 10 && res.corps.reason !== 'quota', 'limites lues : aucun « quota » inventé', JSON.stringify(res.corps || {}).slice(0, 120)); }
+  limMode = 'quota';
+  { const res = faireRes(); await handler({ method: 'POST', body: { action: 'limites' } }, res);
+    dit(res.corps && res.corps.ok === false && res.corps.reason === 'quota' && /Réessaie dans une heure/.test(res.corps.error || ''), 'eBay plafonne (429) : reason:quota et LE geste (réessayer dans une heure)', JSON.stringify(res.corps || {}).slice(0, 160));
+    dit(res.corps && res.corps.quantite == null, 'et aucune limite inventée'); }
+  finMode = 'quota';
+  { const res = faireRes(); await handler({ method: 'POST', body: { action: 'finances' } }, res);
+    dit(res.corps && res.corps.ok === false && res.corps.reason === 'quota' && res.corps.dispo == null, 'finances plafonnées (429) : reason:quota, aucun solde inventé', JSON.stringify(res.corps || {}).slice(0, 160)); }
+  limMode = 'ok'; finMode = 'scope';
+  { const res = faireRes(); await handler({ method: 'POST', body: { action: 'finances' } }, res);
+    dit(res.corps && res.corps.reason === 'scope', 'un droit manquant reste « scope » (le drapeau d\'une requête ne déborde pas sur la suivante)', res.corps && res.corps.reason); }
 
   console.log(ko ? ('\n' + ko + ' controle(s) non conforme(s).')
     : '\nLa route eBay s\'authentifie avec les clés cachées, range le jeton côté serveur, lit le solde sans jamais l\'inventer, et ne ment jamais sur un échec.');
