@@ -22,6 +22,9 @@
     transition: width var(--n-ile-rd) var(--n-ile-ressort), height var(--n-ile-rd) var(--n-ile-ressort), border-radius .45s var(--n-ile-doux), box-shadow .4s, opacity .18s linear, transform .35s var(--n-ile-doux); }
   .n-ile[data-n-ile-phase="parti"] { opacity: 0; transform: scale(.85); }
   /* (12 déc., une-verite) La petite île (« Mis à jour à 14:02 ») s'efface EN SE REFERMANT : jamais une capsule grise vide posée en haut. */
+  /* (12 déc., une-verite) Une petite île d'INFORMATION (rien à ouvrir : « Mis à jour à 14:02 ») ne prend jamais un toucher : les
+     boutons du haut (Scanner, Messages) restent touchables dessous. */
+  .n-ile[data-n-ile-compact][data-n-ile-ouvrir="0"] { pointer-events: none; }
   .n-ile[data-n-ile-compact][data-n-ile-phase="ferme"] { opacity: 0; transition: width .3s var(--n-ile-doux), height .3s var(--n-ile-doux), opacity .22s linear; }
   .n-ile[data-n-ile-glisse] { transition: none; }
   /* Le contenu est posé à SA taille finale dès le départ (centré) : la pilule le découvre en s'ouvrant. */

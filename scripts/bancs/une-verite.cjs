@@ -134,11 +134,12 @@ const CAS = {
   async ile(nav, W) {
     const o = await ouvrir(nav, W, '?tab=ventes', 500);
     const r = await o.pg.evaluate(async () => {
-      const out = { vue: 0, surTitre: 0, capsuleVide: 0 }; const t0 = performance.now(); let depuisFerme = null;
+      const out = { vue: 0, surTitre: 0, capsuleVide: 0, prendToucher: 0 }; const t0 = performance.now(); let depuisFerme = null;
       while (performance.now() - t0 < 30000) {
         const ile = document.querySelector('.n-ile[data-temps-reel-neuf]');
         if (ile) { out.vue++;
           const ri = ile.getBoundingClientRect(); const cs = getComputedStyle(ile);
+          if (cs.pointerEvents !== 'none' && Number(cs.opacity) > 0.05) out.prendToucher++;
           for (const h of document.querySelectorAll('h1')) { if (!h.getClientRects().length) continue; const rh = h.getBoundingClientRect();
             if (Math.min(ri.right, rh.right) - Math.max(ri.left, rh.left) > 4 && Math.min(ri.bottom, rh.bottom) - Math.max(ri.top, rh.top) > 4 && Number(cs.opacity) > 0.2) out.surTitre++; }
           if (ile.getAttribute('data-n-ile-phase') === 'ferme') { if (depuisFerme === null) depuisFerme = performance.now(); if (performance.now() - depuisFerme > 250 && Number(cs.opacity) > 0.3) out.capsuleVide++; } else depuisFerme = null;
@@ -149,7 +150,17 @@ const CAS = {
     });
     await capt(o, `ile-${W}`); await o.ctx.close();
     dit(r.surTitre === 0, `[${W}] 8 l'île « Mis à jour » ne couvre jamais le titre${r.vue ? '' : ' (pas apparue)'}`, r);
+    dit(r.prendToucher === 0, `[${W}] 8 l'île « Mis à jour » ne prend aucun toucher (les boutons du haut restent touchables)`, r);
     dit(r.capsuleVide === 0, `[${W}] 8 en se refermant, l'île ne laisse pas de capsule grise vide`, r);
+  },
+  // 11. Le robot ne dit « Tout est à jour » que sur Aujourd'hui : ailleurs, la liste dit l'état de SA lecture.
+  async robot(nav, W) {
+    for (const t of ['ventes', 'achats', 'messages']) {
+      const o = await ouvrir(nav, W, `?tab=${t}`, 9000); await capt(o, `robot-${t}-${W}`);
+      const r = await o.pg.evaluate(`(()=>{const v=${vis};return [...document.querySelectorAll('[data-robot-ligne]')].filter(v).map(e=>e.getAttribute('data-robot-etat'))})()`);
+      await o.ctx.close();
+      dit(!r.includes('ajour'), `[${W}] 11 ${t} : le robot ne dit pas « Tout est à jour » au-dessus de la liste`, r);
+    }
   },
   // 9. Les vues d'un site : l'écran demandé (plat_*) dit SON site et le filtre ; eBay sans compte : quoi + un geste.
   async sites(nav, W) {
