@@ -182,7 +182,9 @@ const b64DePartage = (pg, i) => pg.evaluate(async (k) => { const x = window.__ou
 const b64DeVisionneuse = (pg) => pg.evaluate(async () => { const f = document.querySelector('[data-visionneuse-cadre]'); if (!f) return null; const r = await fetch(f.src); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let j = 0; j < u.length; j++) s += String.fromCharCode(u[j]); return btoa(s); });
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const petitesDans = (pg, racine) => pg.evaluate((r) => [...document.querySelectorAll(`${r} button, ${r} a`)].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && !e.disabled; }).map((e) => ({ q: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 24), h: Math.round(e.getBoundingClientRect().height) })).filter((x) => x.h < 44), racine);
-const pleinsDans = (pg, racine) => pg.evaluate((r) => [...document.querySelectorAll(`${r} .vrm-b-primaire`)].filter((e) => e.getBoundingClientRect().width > 0).length, racine);
+// (12 déc., bancs-impression) Le bouton plein du design v4 porte `data-n-variante="plein"` (src/natif/Bouton.jsx) ; l'ancien
+// `.vrm-b-primaire` reste compté. Toujours exactement UN exigé.
+const pleinsDans = (pg, racine) => pg.evaluate((r) => [...document.querySelectorAll(`${r} .vrm-b-primaire, ${r} [data-n-variante="plein"]`)].filter((e) => e.getBoundingClientRect().width > 0).length, racine);
 
 // ── A · la première fois, au doigt (iPhone) ──────────────────────────────────
 async function scenarioA(b, nom, sombre) {
@@ -216,8 +218,7 @@ async function scenarioA(b, nom, sombre) {
     dit(pages.length >= 4 && pages.every((p) => p.w === 595 && p.h === 842), `${nom} : A6 Classique : des pages A4`, JSON.stringify(pages.map((p) => [p.w, p.h])));
     await attendre(pg, () => /normale/.test(localStorage.getItem('vrm_imprimante') || ''), null, 5000);   // `save` écrit un instant après
     const retenu = await pg.evaluate(() => localStorage.getItem('vrm_imprimante'));
-    const lien = await pg.evaluate(() => { const e = document.querySelector('[data-impr-format]'); return e ? e.getAttribute('data-impr-format') : null; });
-    dit(/normale/.test(retenu || '') && lien === 'normale', `${nom} : A7 le papier est RETENU (réglage synchronisé \`vrm_imprimante\`) et dit à côté du bouton`, JSON.stringify({ retenu, lien }));
+    dit(/normale/.test(retenu || ''), `${nom} : A7 le papier est RETENU (réglage synchronisé \`vrm_imprimante\`)`, JSON.stringify({ retenu }));
     await attendre(pg, () => !!document.querySelector('[data-impr-feuille="question"]'), null, 8000);
     const apres = await pg.evaluate(() => { const f = document.querySelector('[data-impr-feuille]'); return f ? { voie: f.getAttribute('data-impr-voie'), n: f.getAttribute('data-impr-n'), vign: [...f.querySelectorAll('[data-impr-vignette]')].map((e) => e.getAttribute('data-impr-vignette-num')), absent: [...f.querySelectorAll('[data-impr-absent]')].map((e) => e.getAttribute('data-impr-absent') + ':' + e.getAttribute('data-impr-absent-raison')), question: !!f.querySelector('[data-impr-question]') } : null; });
     dit(apres && apres.voie === 'partage' && apres.n === '4' && apres.question && JSON.stringify(apres.vign) === JSON.stringify(cn.map((x) => attendu[x.code])), `${nom} : A8 après : « Tout est sorti ? » et les 4 vignettes, dans l'ordre du PDF`, JSON.stringify(apres));
@@ -244,6 +245,14 @@ async function scenarioA(b, nom, sombre) {
     await attendre(pg, () => !document.querySelector('[data-impr-feuille]'), null, 5000);
     const imprimes = await pg.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem('vinted_bords_printed') || '{}')); } catch (_) { return []; } });
     dit(V.every((v) => imprimes.includes(String(v.tx))) && !(await pg.$('[data-impr-feuille]')), `${nom} : A13 « Oui » ferme ; les 4 bordereaux ouverts sont notés imprimés`, JSON.stringify(imprimes));
+    // (12 déc., bancs-impression) A7b LE PAPIER EST DIT : depuis le v4, dans le ⋯ (« Imprimante · A4 », `data-impr-format`), plus
+    // à côté du bouton. Le ⋯ de la liste s'il est là, sinon celui du haut (téléphone, sous « Toutes »).
+    { const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]';
+      await pg.click(plus, { timeout: 8000 }).catch(() => {});
+      await attendre(pg, () => !!document.querySelector('[data-impr-format]'), null, 5000);
+      const lien = await pg.evaluate(() => { const e = document.querySelector('[data-impr-format]'); return e ? e.getAttribute('data-impr-format') : null; });
+      dit(lien === 'normale', `${nom} : A7b le papier retenu est DIT (⋯ → Imprimante)`, String(lien));
+      await pg.keyboard.press('Escape').catch(() => {}); }
     dit((await deborde(pg)) <= 1, `${nom} : rien ne déborde`);
     dit(o.errs.length === 0, `${nom} : aucune erreur d'app`, o.errs.join(' | ').slice(0, 200));
   } catch (e) { dit(false, `${nom} : le scénario A s'exécute`, String(e.message).slice(0, 200)); await shot(pg, `${nom}-erreur`); }
@@ -298,8 +307,13 @@ async function scenarioB(b, nom, sombre) {
     await attendre(pg, () => !!document.querySelector('[data-impr-feuille]'), null, 5000);
     await toucher(o, '[data-impr-oui]');
     // Changer de papier : un toucher discret à côté du bouton, jamais une étape ; retenu.
+    // (12 déc., bancs-impression) Depuis le v4, « Imprimante » est dans le ⋯ de Ventes (`data-vn-plus`, ou celui du haut).
+    const ouvrirPlus = async () => { if (await pg.locator('[data-impr-format]').first().isVisible().catch(() => false)) return;
+      const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]'; await pg.click(plus, { timeout: 8000 }).catch(() => {}); };
+    await ouvrirPlus();
     await toucher(o, '[data-impr-format]');
     await toucher(o, '[data-impr-papier-feuille="changer"] [data-impr-papier-choix="planche4"]');
+    await pg.waitForTimeout(600); await ouvrirPlus();
     const fm = await attendre(pg, () => { const e = document.querySelector('[data-impr-format]'); return e && e.getAttribute('data-impr-format') === 'planche4'; }, null, 5000);
     await attendre(pg, () => /planche4/.test(localStorage.getItem('vrm_imprimante') || ''), null, 5000);   // `save` écrit un instant après
     const retenu = await pg.evaluate(() => localStorage.getItem('vrm_imprimante'));
