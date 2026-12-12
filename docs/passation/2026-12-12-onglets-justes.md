@@ -76,6 +76,25 @@ Captures sombres : `captures-12dec/onglets-justes/{avant,apres}/np-*`.
   téléphone) ; la feuille d'une vente disait « Envoyer avant · vers le demain » (une échéance « demain » passée dans
   « vers le {date} ») — elle dit « demain ».
 
+## Deuxième passe (12 déc. soir)
+
+**⚠️ Trouvé en route : les captures du regard extérieur montraient le DOM d'AVANT le 17 nov.** La garde réseau des bancs
+(`_garde-reseau.cjs`) pose `vrm_banc_dom_ancien` sauf `BANC_DESIGN_V2=defaut` : `design-passe.cjs` lancé seul rendait donc
+l'ancien écran (`designV2App` faux). Sur le vrai design, Achats n'a ni titre doublé, ni rangée « ? / loupe / cube / ⋯ », ni
+trois choix du compte ; Messages et Favoris n'ont qu'un titre ; les chevrons bleus et le bleu pâle d'« Imprimer (6) » (P19)
+n'y sont pas ; la carte « Relancer au bon moment » (P18) n'est pas sur l'Aujourd'hui v4. `design-passe.cjs` lancé seul
+montre désormais le design de l'app (`DESIGN_PASSE_DOM_ANCIEN=1` redonne l'ancien) ; les bancs qui empruntent `ouvrir()`
+gardent leur réglage. Captures : `captures-12dec/onglets-justes/apres/p16-achats-{design-reel,dom-ancien}-390.png`.
+
+Fait (vrai design, captures sombres 390 et 1512 dans `apres/`) :
+- **P7** « N colis vendus il y a 6 j ou plus » quand aucune limite n'est lue (au lieu de « pressés ») ;
+- **P11** une liste vide n'accuse plus une recherche que personne n'a tapée ; « Tous les sites — » quand rien n'est lu ;
+- **P16** Messages à 1512 : la pastille « Extension pas joignable » ne chevauche plus la ligne du robot (la tête réserve 64 px) ;
+- **P17** la taille reste visible dans les listes (le modèle se coupe, jamais « · 42 ») — `TitreTaille` ;
+- **P20** plus de rangée « Menu » dans les « ⋯ » (la grille y mène) ; « ⋯ » de Ventes sans Rechercher ni Annulées ;
+  « Semaine passée » ; tuile à zéro non touchable ; « En attente de publication » se tait quand rien n'attend.
+- **P8** revu sur la vraie forme : la colonne N° montre les N° ; les trois compteurs se lisent (tous statuts / filtre / par compte).
+
 ## Pas fait (et pourquoi)
 
 - **P9 Stock ⇒ « Annonces » allumé dans la barre** : décision du 9 déc. (maquette v4, `allume=tabMontre==='garage'?ID_PAIRES`),

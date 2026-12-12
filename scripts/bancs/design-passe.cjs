@@ -349,6 +349,12 @@ const CLES = ['cibles', 'graisses', 'tailles', 'gris', 'contraste', 'coupes', 'h
 // (14 nov., passe 2) Le banc frère `design-passe-2.cjs` reprend la MÊME mesure sur les autres écrans.
 module.exports = { mesurer, ouvrir, base, pret, srv, PORT, SHOTS, CLES, LARGEURS, THEMES, ECRANS_VOULUS, DETAIL, UID, SESSION, chromium };
 
+// (12 déc., onglets-justes) Lancé SEUL (les captures que l'on regarde, dont le regard extérieur du 12 déc.), le banc montre le
+// design de l'app (`BANC_DESIGN_V2=defaut`), pas le DOM d'avant le 17 nov. que la garde réseau pose par défaut pour les bancs
+// (`vrm_banc_dom_ancien`, src/designV2/reglage.js) : des doublons de titre, de barre d'outils et de choix du compte vus sur
+// Achats et Messages n'existaient que dans ce DOM-là. `DESIGN_PASSE_DOM_ANCIEN=1` le redonne. Les bancs qui empruntent
+// `ouvrir()` gardent leur réglage.
+if (require.main === module && process.env.DESIGN_PASSE_DOM_ANCIEN !== '1' && !process.env.BANC_DESIGN_V2) process.env.BANC_DESIGN_V2 = 'defaut';
 if (require.main === module) (async () => {
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });

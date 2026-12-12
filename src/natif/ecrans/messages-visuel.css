@@ -212,3 +212,9 @@
   html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc { align-items: flex-start; }
   html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; min-width: 0; }
 }
+/* (12 déc., onglets-justes P16) À l'ordinateur, la pastille d'état de Messages (« Extension pas joignable », posée dans la barre
+   du haut, en position absolue, 46 px mesurés) descendait sur la ligne du robot posée sous le titre (7 px de chevauchement à
+   1512) : la ligne du titre réserve la hauteur de la barre. */
+@media (min-width: 900px) {
+  html:root:root:root:root:root:root body .vrm-tache[data-tache="messages"] > [data-tache-tete] { min-height: 64px; }
+}
