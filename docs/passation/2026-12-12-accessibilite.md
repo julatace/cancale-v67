@@ -46,7 +46,11 @@ mouvement réduit, annonces des résultats, langue de la page, zoom 200 %. Suite
 - Après : G 41/41, H 10/10, I 16/16, J vert.
 - Mutations (`BANC_MUTATION=` sur le dist corrigé) : `nom` 4 ❌, `piege` 3 ❌, `retour` 4 ❌, `annonce` 1 ❌ ; et le
   retour du focus de `Deroulant` retiré du code (seul) ⇒ I « republier » rouge sur le focus.
-- Non-régression : `accessibilite` (390 et 1512), `accessibilite-clavier`, audits (`audit-traduction`, `audit-tdz`, …) — voir la PR.
+- Non-régression (dist corrigé) : `accessibilite` 1512 168/168, 390 171/171 ; `accessibilite-clavier` vert sauf Messages Z2 —
+  la conversation inventée ajoutée au socle a fait compter « coupée » l'heure de la rangée (`.vg-fil-quand`, `position:absolute`,
+  entière à l'écran, capture à 200 % regardée) : le banc suit maintenant le BLOC CONTENEUR (un parent statique en
+  `overflow:hidden` ne coupe pas un enfant absolu) ; `BANC_MUTATION=coupe` reste rouge. Audits `audit-traduction`, `audit-tdz`,
+  `audit-quoi-de-neuf`, `audit-studio`, `audit-icones`, `audit-article-pas-paire`, `audit-fonctions-api` verts.
 
 ## Laissé, avec la raison
 - « État des actions » reste un panneau NON modal (`aria-modal` absent, Tab peut en sortir) : c'est un popover accroché à la
