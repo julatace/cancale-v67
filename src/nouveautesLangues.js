@@ -60,6 +60,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il guadagno di ogni account, accanto ai siti', 'Soldi mostra quanto rende ogni account Vinted, copertura inclusa.'],
     de: ['Der Gewinn jedes Kontos, neben den Seiten', 'Geld zeigt, was jedes Vinted-Konto einbringt, mit Abdeckung.'],
   },
+  'ventes-vide': {
+    en: ['Sales: “at least” when a site is missing', 'One “Nothing to send”, no more useless grey button.'],
+    es: ['Ventas: «al menos» si falta un sitio', 'Un solo «Nada que enviar», sin botón gris inútil.'],
+    it: ['Vendite: «almeno» se manca un sito', 'Un solo «Niente da spedire», niente pulsante grigio inutile.'],
+    de: ['Verkäufe: „mindestens“, wenn eine Seite fehlt', 'Ein einziges „Nichts zu senden“, kein nutzloser grauer Knopf.'],
+  },
   'coherence-donnees': {
     en: ['Doubtful data is flagged “to check”', 'English “completed” sales now count in what you received.'],
     es: ['Los datos dudosos se marcan «a revisar»', 'Las ventas inglesas «completed» cuentan en lo recibido.'],

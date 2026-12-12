@@ -60,6 +60,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'retour-rassurant', date: '2026-12-11', titre: 'Action ratée : VRM dit ce qui reste', phrase: 'Le robot relit ton annonce et propose Réessayer ou Reprendre.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (11 déc., decisions-expliquees — Julien : « on doit pouvoir comprendre les décisions de l'application ») src/decisions/.
   { id: 'vrm-a-decide', date: '2026-12-11', titre: 'VRM dit ce qu’il a décidé seul', phrase: 'Colis partis, annonces retirées ailleurs, N° changés : une fois, avec la preuve.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ventes-vide) docs/passation/2026-12-11-ventes-vide.md : un seul vide, pas de bouton gris, « au moins » quand un site manque.
+  { id: 'ventes-vide', date: '2026-12-11', titre: 'Ventes : « au moins » quand un site manque', phrase: 'Un seul « Rien à envoyer », plus de bouton gris inutile.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
