@@ -32,9 +32,9 @@ function demo() { const b = fabriquerDemo(); b.main[0].data.vrm_plateformes_affi
 function versionsDemo(b) { const out = []; for (const [k, v] of Object.entries(b)) { if (!Array.isArray(v)) continue; for (const r of v) { if (r && /^ext_appareil_/.test(String(r.id || '')) && r.data) out.push(String(r.data.ver || r.data.version || '')); } } return out.filter(Boolean); }
 
 // `reglages` : les clés de la ligne `vrm_reglages_auto` (celle que le panneau de l'extension écrit et que l'app relit).
-async function ouvrir(nav, W, q, attente = 2500, reglages = null) {
+async function ouvrir(nav, W, q, attente = 2500, reglages = null, sombre = true) {
   const b0 = demo(); if (reglages) b0.rows.push({ id: 'vrm_reglages_auto', data: { rev: 1, cles: reglages } });
-  const o = await P.ouvrir(nav, { W, sombre: true, b: b0, url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
+  const o = await P.ouvrir(nav, { W, sombre, b: b0, url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
     ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
   await o.pg.goto(`http://localhost:${P.PORT}/${q}`, { waitUntil: 'domcontentloaded' });
   await P.pret(o.pg); await o.pg.waitForTimeout(attente);
@@ -55,6 +55,42 @@ const CAS = {
     await d.ctx.close();
     dit(ra.e === 'liste' && ra.ajout === 1, `[${W}] 1 « Mes comptes » (vintedaccounts) porte LA liste et UN « Ajouter »`, ra);
     dit(rd.e === 'distance' && rd.vers === 1 && rd.ajout === 0, `[${W}] 1 « À distance » n'est pas une 2e liste : une rangée vers Mes comptes, aucun « Ajouter »`, rd);
+  },
+  // 1 bis. (12 déc., décision de Julien) « Mes comptes » : un toucher de la RANGÉE ouvre le compte et ne change pas « dans mes
+  // chiffres » ; un toucher de l'INTERRUPTEUR le change et n'ouvre rien ; l'interrupteur a son nom et une cible de 44 px. Clair et sombre.
+  async compteRangee(nav, W) {
+    for (const sombre of [false, true]) {
+      const th = sombre ? 'sombre' : 'clair';
+      const o = await ouvrir(nav, W, '?tab=vintedaccounts', 4000, null, sombre);
+      const sel = '[data-v4-compte-rangee]:has(input[data-compte-totaux])';
+      await o.pg.waitForSelector(sel, { timeout: 30000 }).catch(() => {});
+      const etat = () => o.pg.evaluate((s) => { const r = document.querySelector(s); if (!r) return null; const i = r.querySelector('input[data-compte-totaux]');
+        const p = [...document.querySelectorAll('[data-adist-page-compte]')].find((x) => x.getAttribute('data-adist-page-compte') && x.getClientRects().length);
+        const lab = i.closest('label'); const b = (lab || i).getBoundingClientRect();
+        return { cle: i.getAttribute('data-compte-totaux'), coche: i.checked, page: p ? p.getAttribute('data-adist-page-compte') : '', nom: i.getAttribute('aria-label') || '', h: Math.round(b.height), w: Math.round(b.width) }; }, sel);
+      const e0 = await etat();
+      if (!e0) { dit(false, `[${W}·${th}] 1b « Mes comptes » : une rangée connectée avec son interrupteur`, null); await o.ctx.close(); continue; }
+      await capt(o, `comptes-rangee-${th}-${W}`);
+      // Le toucher de la rangée : sur son titre (loin de l'interrupteur).
+      const titre = o.pg.locator(`${sel} .n-rangee-titre`).first();
+      if (W <= 743) await titre.tap().catch(() => titre.click().catch(() => {})); else await titre.click().catch(() => {});
+      await o.pg.waitForTimeout(900);
+      const e1 = await etat();
+      dit(!!e1 && e1.coche === e0.coche && e1.page === e0.cle, `[${W}·${th}] 1b toucher la rangée OUVRE le compte et ne change pas « dans mes chiffres »`, { avant: e0, apres: e1 });
+      await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(400);
+      const retour = o.pg.locator('[data-adist-page-compte] button').first();
+      if (e1 && e1.page) { const e = await etat(); if (e && e.page) await retour.click().catch(() => {}); await o.pg.waitForTimeout(600); }
+      // Le toucher de l'interrupteur seul.
+      const e2a = await etat();
+      const sw = o.pg.locator(`${sel} input[data-compte-totaux]`).first();
+      if (W <= 743) await sw.tap({ force: true }).catch(() => sw.click({ force: true }).catch(() => {})); else await sw.click({ force: true }).catch(() => {});
+      await o.pg.waitForTimeout(700);
+      const e2 = await etat();
+      await capt(o, `comptes-interrupteur-${th}-${W}`);
+      dit(!!e2 && !!e2a && e2.coche !== e2a.coche && !e2.page, `[${W}·${th}] 1b toucher l'interrupteur change « dans mes chiffres » et n'ouvre rien`, { avant: e2a, apres: e2 });
+      dit(!!e2 && /chiffres/.test(e2.nom) && e2.h >= 44 && e2.w >= 44, `[${W}·${th}] 1b l'interrupteur a un nom et une cible ≥ 44 px`, e2 && { nom: e2.nom, h: e2.h, w: e2.w });
+      await o.ctx.close();
+    }
   },
   // 2. Brancher VRM : jamais « prêt » avec une extension seulement trop ancienne ; une étape requise jamais « fait » après une « à faire ».
   async brancher(nav, W) {

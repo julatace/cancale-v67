@@ -167,6 +167,15 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       await attendre(1800); await photo(pg, `ajout-connecte-${passe}`);
       e = await lire(pg);
       dit(!!e && e.tous === '3' && e.co === '3' && e.att === '0' && e.rangs.filter((x) => x[0].includes(N)).length === 1, `${passe} : toujours UNE rangée (Tous 3 · Connectés 3), jamais deux`, JSON.stringify(e && [e.tous, e.co, e.att, e.rangs]));
+      // (12 déc., décision de Julien) Le compte connecté : un toucher de SA rangée l'ouvre, « dans mes chiffres » ne bouge pas.
+      { const sel = `[data-aj-cle="vinted:id:${N}"]`;
+        const lireT = () => pg.evaluate((s) => { const i = document.querySelector(s + ' input[data-compte-totaux]'); const p = [...document.querySelectorAll('[data-adist-page-compte]')].find((x) => x.getAttribute('data-adist-page-compte') && x.getClientRects().length); return { t: i ? i.checked : null, page: p ? p.getAttribute('data-adist-page-compte') : '' }; }, sel).catch(() => null);
+        const t0 = await lireT();
+        await toucher(pg, `${sel} .n-rangee-titre`); await attendre(900);
+        const t1 = await lireT();
+        dit(!!t0 && t0.t !== null && !!t1 && t1.t === t0.t && t1.page === `vinted:${N}`, `${passe} : toucher la rangée du compte connecté l’OUVRE, « dans mes chiffres » ne bouge pas`, JSON.stringify({ t0, t1 }));
+        await pg.keyboard.press('Escape').catch(() => {}); await attendre(300);
+        await pg.locator('[data-adist-page-compte] button').first().click({ timeout: 3000 }).catch(() => {}); await attendre(600); }
       // Un pseudo seul : « À confirmer », jamais relié au compte de même pseudo ; puis retiré d'un toucher.
       await ajouter(pg, { lien: 'atelier_b' });
       e = await attendreQue(pg, (x) => x.rangs.some((r) => r[0] === 'vinted:p:atelier_b'), 6000);

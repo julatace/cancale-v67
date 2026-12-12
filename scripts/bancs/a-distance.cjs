@@ -214,19 +214,16 @@ const lireEcran = (pg) => pg.evaluate(() => {
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44 || c.w < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }).catch(() => null);
 const attendreEcran = async (pg, bon, ms = 30000, pas = 50) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lireEcran(pg); if (e && bon(e)) return e; await attendre(pas); } return e; };
-// (12 déc., une-verite) Ouvrir un compte depuis la liste unique « Mes comptes » : une rangée connectée porte l'interrupteur
-// « dans les totaux » (toute la rangée le bascule) ; son geste « Ouvrir » est derrière le balayage vers la gauche — on balaie,
-// puis « Ouvrir » (le vrai geste), et l'interrupteur ne doit pas avoir bougé. Une autre rangée s'ouvre d'un toucher.
+// (12 déc., une-verite — décision de Julien) Ouvrir un compte depuis la liste unique « Mes comptes » : un toucher de la RANGÉE
+// l'ouvre ; l'interrupteur « dans mes chiffres » à droite ne doit pas bouger (seul son propre toucher le change).
 const ouvrirCompte = async (pg, cle) => {
   const sel = `[data-adist-compte="${cle}"]`;
-  if (!(await pg.$(`${sel} [data-n-action="ouvrir"]`))) return pg.click(sel);
-  const avant = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
-  const b = await pg.locator(`${sel} .n-rangee-corps`).first().boundingBox();
-  if (b) { const y = b.y + b.height / 2, x0 = b.x + b.width * 0.7; await pg.mouse.move(x0, y); await pg.mouse.down(); for (let i = 1; i <= 10; i++) await pg.mouse.move(x0 - i * 18, y); await pg.mouse.up(); }
-  await pg.waitForTimeout(450);
-  await pg.click(`${sel} [data-n-action="ouvrir"]`, { timeout: 8000 });
-  const apres = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
-  if (avant !== apres) throw new Error(`ouvrir ${cle} a basculé « dans les totaux »`);
+  const lire = () => pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
+  const avant = await lire();
+  await pg.click(`${sel} .n-rangee-titre`, { timeout: 15000 }).catch(() => pg.click(sel));
+  await pg.waitForTimeout(300);
+  const apres = await lire();
+  if (avant !== apres) throw new Error(`toucher la rangée ${cle} a basculé « dans les totaux »`);
 };
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }); } catch (_) {} };
 const TECHNIQUES = /\b(cmd_dist|presence_|Realtime|WebSocket|token|jeton|requête|service worker|undefined|NaN|null)\b/i;

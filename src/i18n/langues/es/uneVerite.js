@@ -19,4 +19,5 @@ export default {
   "uv.ebay.videDetail": "Tus ventas y anuncios de eBay aparecerán aquí.",
   "uv.aVerifier": "Por revisar",
   "alertesG.n": {"one":"{n} alerta","other":"{n} alertas"},
+  "uv.comptes.totaux": "Contar {nom} en mis cifras",
 };
