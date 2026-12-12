@@ -16,7 +16,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path');
-require(path.join(__dirname, '_porte-banc.cjs'));
+require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
 const P = require(path.join(__dirname, '_pont-panneau.cjs'));
 
