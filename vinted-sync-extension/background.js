@@ -1986,7 +1986,7 @@ async function activeAccountId(domain) {
 
 // ⚠️ COMPTES SUPPRIMÉS DÉFINITIVEMENT (liste vrm_blocked_accounts en base).
 // Tant qu'un compte reste connecté dans Chrome, l'extension le re-capte à
-// chaque cycle → il « revenait tout le temps » (cas shop_cancale). On lit donc
+// chaque cycle → il « revenait tout le temps » (cas compte-D). On lit donc
 // cette liste et on NE capte JAMAIS un compte bloqué (et on nettoie sa ligne).
 // ⚠️⚠️ UNE LECTURE RATÉE N'EST PAS UNE LISTE VIDE — ET ICI ÇA SUPPRIME.
 // Ces deux listes décident, dans `captureDomain`, si on EFFACE la ligne
@@ -1994,7 +1994,7 @@ async function activeAccountId(domain) {
 // estampillaient le cache : un 522 devenait donc une mesure « rien », gardée
 // 5 minutes (60 s pour l'autre). Deux conséquences réelles, et opposées :
 //   · liste noire lue vide → un compte SUPPRIMÉ définitivement se fait
-//     re-capter (« shop_cancale revenait tout le temps ») ;
+//     re-capter (« compte-D revenait tout le temps ») ;
 //   · contre-ordre lu vide → un compte qu'il vient de RÉAUTORISER est traité
 //     comme encore supprimé : **sa ligne est effacée**, ses jetons partent, et
 //     il doit repasser sur Vinted. C'est « l'extension ne veut pas renvoyer mes
@@ -2108,7 +2108,7 @@ async function blockedAccounts() {
     _blockedAccts = new Set(uids);
     // Le pseudo est stocké à côté de l'identifiant. Sans lui, un compte supprimé
     // s'affiche « compte 2413 » — illisible, alors qu'on sait qu'il s'appelle
-    // shop_cancale (sa ligne `vinted_accounts` a justement été effacée).
+    // compte-D (sa ligne `vinted_accounts` a justement été effacée).
     _blockedNames = {};
     uids.forEach((u, i) => { const n = (d.logins || [])[i]; if (n) _blockedNames[u] = String(n); });
     _blockedAt = Date.now();
@@ -2676,7 +2676,7 @@ async function listePlusRiche(rowId, parsed, cle) {
 // ══ LA BOÎTE DE RÉCEPTION SE FUSIONNE, ELLE NE SE COMPTE PAS (5.162) ═══════
 // MESURÉ le 6 octobre sur sa base : deux comptes avaient leur boîte figée sur
 // une page ANCIENNE — `24602614` sur la page 5 (dernière conversation captée le
-// 27 juillet, dernière vente le 2 octobre), `3156028798` sur la page 3
+// 27 juillet, dernière vente le 2 octobre), `<uid-B>` sur la page 3
 // (25 août / 5 octobre). Cause : `listePlusRiche` ne compare que des NOMBRES.
 // Quand il fait défiler sa messagerie, la page charge les pages 2…6 (50
 // conversations chacune) et la plus profonde est rangée ; la page 1 fraîche
@@ -2731,9 +2731,9 @@ async function inboxFusionnee(rowId, neuf) {
 
 // ══ LES VENTES ET LES ACHATS SE FUSIONNENT PAR N° DE TRANSACTION (5.323) ═════
 // MESURÉ le 6 novembre (lecture seule, sa base) : une vente faite à 07:50 sur le
-// compte 199082413 n'était pas dans VRM, alors que la visite du matin avait relu
+// compte <uid-D> n'était pas dans VRM, alors que la visite du matin avait relu
 // annonces, boîte et profil. Le compte a 2 162 ventes chez Vinted
-// (`total_entries`), la ligne `harvest_199082413_orders_sold` en porte 2 000
+// (`total_entries`), la ligne `harvest_<uid-D>_orders_sold` en porte 2 000
 // (`nItems`, la lecture de 20 pages × 100 de `inject.js`). Les autres lectures
 // sont PLAFONNÉES plus bas : `rafraichirVentes` 8 × 40 = 320, la moisson de la
 // page 10 × 100 = 1 000. `listePlusRiche` n'écrit que si la lecture est
@@ -2873,7 +2873,7 @@ async function commandesARanger(rowId, type, payload) {
 
 // ══ LES COMMANDES S'ENVOIENT LÉGÈRES (5.326, 8 nov.) ═════════════════════════
 // Son iPhone (5.322) : « Dernier envoi refusé — la base n'a pas répondu, ça
-// réessaie tout seul », en boucle, et les ventes de shop_cancale (~2 160) plus
+// réessaie tout seul », en boucle, et les ventes de compte-D (~2 160) plus
 // relues depuis le 6 nov. Fusionner (5.323) voulait dire RELIRE la ligne
 // entière (≈ 0,9 Mo pour 2 000 ventes) puis la RÉÉCRIRE en entier (autant)
 // pour y ranger 320 ventes : un `POST` de près d'un mégaoctet depuis un
@@ -4460,8 +4460,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
 
   // ⚠️⚠️ ON NE REMPLACE JAMAIS UN DRESSING PAR UN PLUS PAUVRE.
   // C'est LE défaut qui vidait les annonces. Mesuré en base le 15 août :
-  //   julatace35260 → 4 articles captés alors que Vinted en annonce 100
-  //   julatace3535  → 20 captés sur 55 · shop_cancale → 96 sur 603
+  //   compte-B → 4 articles captés alors que Vinted en annonce 100
+  //   compte-C  → 20 captés sur 55 · compte-D → 96 sur 603
   // La capture passive écrivait **tout ce que la page chargeait**, y compris
   // une réponse partielle (une page 2, une liste filtrée, un aperçu de
   // profil) — et cette réponse partielle ÉCRASAIT la moisson complète. Le
@@ -7127,7 +7127,7 @@ function dateLectureDressing(ligne) {
 //     dites à part, jamais comptées (« rien lu ne vaut pas rien », §4.1).
 // ⚠️ (2 nov., Julien : « tant que l'extension n'a pas capté depuis le compte où
 // l'annonce est, elle ne peut pas ajouter une annonce dans VRM » — le cas
-// shop_cancale) Une annonce présente dans la lecture publique mais JAMAIS dans
+// compte-D) Une annonce présente dans la lecture publique mais JAMAIS dans
 // le dressing capté connecté n'est PAS ajoutée : elle attend la capture faite
 // depuis son compte. Un compte sans aucune capture connectée n'apparaît pas.
 // Une annonce ouverte dans un dressing plus ancien et ABSENTE de la lecture
@@ -7293,7 +7293,7 @@ async function lireDressingsEnLigne() {
 // ⚠️ LE TÉLÉCHARGEMENT MANUEL NE POUVAIT PAS ÊTRE RELIÉ QUAND IL Y EN A DEUX.
 // `storeLabel` n'attribue le PDF que s'il n'existe QU'UN seul colis possible
 // (règle juste : on ne devine jamais, §24). Mais mesuré le 2 septembre :
-// `tomj606` a EXACTEMENT DEUX ventes qui attendent l'envoi et dont aucun
+// `compte-E` a EXACTEMENT DEUX ventes qui attendent l'envoi et dont aucun
 // bordereau n'a pu être récupéré — donc même en les téléchargeant à la main,
 // aucun des deux n'était relié à sa vente, et le second écrasait le premier
 // dans `label_latest`. C'est précisément le compte dont Julien se plaint.
@@ -8480,7 +8480,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 //     s'arrêtait : chaque boucle cassait la sienne puis la suivante repartait —
 //     jusqu'à une trentaine de requêtes enchaînées dans la même visite, dans
 //     l'empreinte d'un compte que Vinted venait justement de freiner. C'est la
-//     forme exacte de ce qui a fait bloquer `vanessa5723`.
+//     forme exacte de ce qui a fait bloquer `compte-A`.
 // ⇒ TOUTE requête Vinted passe par `requeteVinted` (les primitives
 //   `vintedGet`, `vintedSend`, `vintedGetHtml`, `vintedGetCookie`, le
 //   renouvellement de session et la moisson faite dans la page) : UNE en vol,
@@ -12486,7 +12486,7 @@ async function verifFineUnTour() {
 // encore toutes mes annonces sur VRM — je me retrouve avec trois fois la même
 // paire alors qu'il n'y a qu'une seule annonce ». MESURÉ le même jour : l'écran
 // Annonces montrait 27 annonces « en ligne », dont 16 d'une lecture du
-// 8 octobre (arthuror2, tomj683) — l'extension ne relit le dressing QUE du
+// 8 octobre (compte-G, compte-F) — l'extension ne relit le dressing QUE du
 // compte connecté dans Chrome, et ces deux-là n'y étaient pas passés (la copie
 // qui les lisait n'avait pas de session : ses écritures étaient refusées).
 // ⇒ À chaque visite, après la moisson du compte connecté, on relit le dressing
@@ -15426,7 +15426,7 @@ async function runActiveUnPassage() {
   if (await pauseVinted()) return false;
   // ⚠️⚠️ 5.165 — SANS SESSION VRM, RIEN NE PART CHEZ VINTED. Mesuré le 9 octobre
   //    dans les journaux de la base : la moisson de llloollllaa (18:38:21 et
-  //    18:38:29) et celle de julatace35260 (18:44:34) ont été LUES chez Vinted
+  //    18:38:29) et celle de compte-B (18:44:34) ont été LUES chez Vinted
   //    puis refusées en bloc (`POST app_data → 400` : une ligne sans
   //    propriétaire ne passe pas RLS). Vingt requêtes Vinted pour rien (§3 :
   //    aucune requête sans raison), et une garde de 5 min consommée.
@@ -16589,7 +16589,7 @@ async function issueVisite(uid, marque, r) {
 // possède les comptes.
 // ⚠️ NE PAS RE-RÉGLER CE QUE JULIEN A TRANCHÉ : en propriétaire du compte, il a
 //    dit que l'acceptation automatique N'EST PAS ce qui a fait bloquer
-//    `vanessa5723` (« enlève-toi ça de la tête »). On ne fait donc plus porter
+//    `compte-A` (« enlève-toi ça de la tête »). On ne fait donc plus porter
 //    cette théorie au code, et l'espacement entre deux acceptations est
 //    ALÉATOIRE, comme il l'a demandé (« ça peut être aléatoire ») : un simple
 //    étalement. Le vrai rate-limiting vient d'ailleurs — plafond 50/h et « une
@@ -24770,7 +24770,7 @@ async function finRepubBrouillon(acc, job) {
 //    utilise le jeton du compte visé — donc accepter une offre du compte B
 //    pendant que le navigateur est sur le compte A envoie une requête de B
 //    depuis la session/l'empreinte de A. C'est LE signal multi-comptes que
-//    Vinted sanctionne (§5, et c'est ce qui a fait tomber `vanessa5723`).
+//    Vinted sanctionne (§5, et c'est ce qui a fait tomber `compte-A`).
 //    ➡️ On refuse, et on dit de basculer sur le bon compte d'abord.
 //
 // 2. ⚠️ LA RAFALE. Un plafond par heure et par compte empêche qu'un clic
@@ -28030,7 +28030,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     //   4. l'offre sur CETTE transaction (relue : son prix, CET article), remontée au plancher, garde du prix ;
     //   5. le message dans CETTE conversation ; le texte entier est jugé AVANT l'offre (jamais une offre puis un texte refusé) ;
     //   6. le registre (`vrmFavorisFaits`) : lu avant la demande, écrit au moment de l'offre et AVANT le message.
-    //  Retirés (Julien, 18:42, arthuror2 : « autre article dans la conversation » à tort) : les vérifications d'article sur la
+    //  Retirés (Julien, 18:42, compte-G : « autre article dans la conversation » à tort) : les vérifications d'article sur la
     //  conversation, la comparaison des transactions de la conversation, la recherche dans les messages, l'ancienne
     //  conversation, le prix du dressing. Gardés : son clic + l'autorisation du serveur, les plafonds réservés, la pause
     //  403/429/captcha, une requête à la fois, le compte de l'onglet, la liste blanche `ECRITURES_FAVORI`, le plancher.
@@ -28419,7 +28419,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   }
   // Both identities must be in the actual thread immediately before reply.
   const article=String(c?.transaction?.item_id||c?.transaction?.item?.id||c?.item?.id||c?.item_id||'');
-  // 5.476 (sa décision du 27 nov., « autre article dans la conversation » refusé à tort chez arthuror2) : la conversation que la
+  // 5.476 (sa décision du 27 nov., « autre article dans la conversation » refusé à tort chez compte-G) : la conversation que la
   //    PAGE a ouverte en touchant CE favori est celle de CETTE personne (identité vérifiée) ; Vinted peut la rouvrir sur un AUTRE
   //    article de lui. Le message part ; JAMAIS une offre ni un prix pris sur la transaction de l'autre article (seule celle de la
   //    demande que la page a faite pour CET article, prouvée par sa relecture, porte l'offre ; sinon rien ne part).
@@ -40147,7 +40147,7 @@ async function rendreGarde(uid, recu) {
 // l'EXÉCUTE (§4.10). L'acceptation MANUELLE depuis la messagerie de l'app passe,
 // elle, par `executerPourApp` / EXEC_PERMIS, sur son clic.
 // ⚠️ Julien, propriétaire du compte, a dit que l'acceptation auto n'est PAS ce
-//    qui a bloqué `vanessa5723` — ne pas re-régler l'espacement en « fixe » sur
+//    qui a bloqué `compte-A` — ne pas re-régler l'espacement en « fixe » sur
 //    cette théorie (il est aléatoire, à sa demande).
 // ══════════════════════════════════════════════════════════════════════════════
 // LE COFFRE — chaque annonce enregistrée EN ENTIER, chez toi
@@ -40599,7 +40599,7 @@ async function photoBytes(url) {
 // `seller_address_id` change par compte : on le relit dans la capture de CE
 // compte. Sans capture pour ce compte, on ne devine pas — on le dit.
 // ⚠️ MESURÉ LE 26 AOÛT : 6 comptes sur 9 ont une adresse d'envoi captée, et les
-// 3 qui n'en ont pas ne peuvent PAS générer de bordereau — dont `julatace3535`,
+// 3 qui n'en ont pas ne peuvent PAS générer de bordereau — dont `compte-C`,
 // qui avait justement une vente en attente. C'est ça, « la génération a du mal
 // à se faire » : le refus est honnête mais il ne se débloquait qu'en générant
 // un bordereau à la main une fois.
@@ -53096,7 +53096,7 @@ async function buildLbcData(opts = {}) {
   //    règle « un compte mort n'alimente aucune file ».
   const off = new Set((main.vinted_accounts_hidden || []).map(String));
   // ⚠️⚠️ SEULS LES SUPPRIMÉS DÉFINITIVEMENT (`vrm_blocked_accounts`) RESTENT
-  // exclus : c'est un choix explicite de suppression (shop_cancale, 199082413),
+  // exclus : c'est un choix explicite de suppression (compte-D, <uid-D>),
   // pas un bannissement subi. `null` (jamais lu) ⇒ on n'exclut RIEN (ne pas
   // cacher les paires d'un compte vivant sur un hoquet).
   { const noirs = await blockedAccounts(); if (noirs) noirs.forEach((u) => off.add(String(u))); }
@@ -53230,7 +53230,7 @@ async function buildLbcData(opts = {}) {
     // Mesuré le 13 septembre sur ses vraies données : **14 des 57** annonces
     // « en ligne » portent une vente PROUVÉE (`transaction → item_id`). Vinted
     // ne ferme pas toujours l'annonce, et la capture d'un compte peut dater
-    // (mesuré : `julatace3535` à 85 h). Résultat, il voyait dans la file des
+    // (mesuré : `compte-C` à 85 h). Résultat, il voyait dans la file des
     // paires déjà vendues — exactement ce qu'il a signalé. La preuve de vente
     // prime sur l'état de l'annonce : on ne propose pas de publier une paire
     // qu'il n'a plus.
