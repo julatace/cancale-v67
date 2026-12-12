@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.624.0';
+const CODE_VERSION = '5.628.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -40092,7 +40092,7 @@ async function retraitsPourPanneau() {
   return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }) };
 }
 // Renvoie null si l'action peut partir, sinon l'objet d'erreur à renvoyer tel quel.
-// ══ (12 déc., lot abonnement) : ABONNEMENT FINI ⇒ AUCUNE ACTION (automatique ou clic), LES LECTURES PASSENT ═══════════════════════════════
+// ══ 5.628.0 (12 déc., lot abonnement) : ABONNEMENT FINI ⇒ AUCUNE ACTION (automatique ou clic), LES LECTURES PASSENT ═══════════════════════════════
 // Mesuré au code : la base laisse LIRE un vendeur dont l'abonnement a pris fin (027, l'aperçu) — le moteur des offres,
 // les baisses par règle, les favoris, les bordereaux de la visite lisaient donc toujours SES réglages et agissaient
 // chez Vinted en son nom, sans abonnement (CLAUDE.md §3 « Sans abonnement » : aucune action). La règle n'est PAS
