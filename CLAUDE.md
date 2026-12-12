@@ -479,10 +479,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Abonnement (abonnement-12dec, ext. 5.628.0)** : Supprimer mon compte efface l'agent eBay et le coffre (`vrm_agent_effacer_vendeur`) ; abonnement fini ⇒ l'extension n'agit plus (clic compris, lectures permises, « pas su » ne coupe pas) ; double toucher Solo/Pro dit le vrai. `2026-12-12-abonnement.md` (liste juridique pour Julien). Geste : installer 5.628.0, relire la liste.
 - **12 déc. · Dates de versement (dates-versement-12dec, ext. 5.624.0)** : mesuré — `forme_releve` = formulaire de virement `payouts/new`, relevé du porte-monnaie VIDE partout ; comptes ouverts datés à 100 %, le manque = comptes rarement ouverts (garde de l'onglet) ; `ext_dates_{uid}` publie l'état, Déclarer dit « Lecture en cours ». `2026-12-12-dates-versement.md`. Geste : installer 5.624.0, ouvrir vinted.fr sur ses comptes peu ouverts.
-- **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
-- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
-- **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
