@@ -23,18 +23,19 @@ la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre
    de Messages (`v4.aRegler` n'y sert plus). `data-a-regler` sur la rangée d'Aide.
 4. **La cloche** (`src/CentreNotifs.jsx`) : sous un en-tête d'alerte réelle (fraîcheur), plus de « Rien pour l'instant » ; la
    panne dit « Pas chargées, réessaie. » (plus « la base n'a pas répondu ») ; trois textes en dur passés par `tr()`.
-5. **Automatismes** : `?tab=automatisations` est un vrai écran (`src/automatisations/EcranAutomatismes.jsx`) : les trois
-   automatismes comptés (offres seules, baisse par règle, contre-offre par paliers) et leur état LU (`etatAutomatisations`,
-   la règle de la tuile du Menu, `automatisationsActives` en est le compte), un vide clair, UN geste « Régler dans l'extension »
-   (`BoutonExtension`, porte `peutAgir`). Un nom dans l'app : « Automatismes » (`auto.titre`, `actionsExt.autoRangee`,
-   `v2.ps.auto.titre`) ; l'extension garde « Automatisations ».
+5. **Automatismes** : `?tab=automatisations` est un vrai écran (`src/automatisations/EcranAutomatismes.jsx`). Revue de #2041 : il
+   montre les QUATRE groupes du panneau simple de l'extension (#2013, `AUTO_GROUPES6`), mêmes noms, même ordre — Messages aux
+   favoris · Offres et paliers · Baisse de prix · Après-vente —, chacun allumé / éteint / pas su (`groupesAutomatismes`,
+   `src/automatisationsEtat.js`), lu dans les MÊMES réglages (`vinted_bleam.comptes[uid][section].actif`, `vinted_offres_auto`,
+   `vinted_offres_paliers`, `vinted_baisse_regle`). Allumé si un réglage lu l'est ; éteint seulement si TOUS sont lus éteints ;
+   sinon pas su. Le mode auto des favoris vit dans la file du serveur (pas lue par l'app) : ce groupe n'est jamais dit
+   « éteint ». UN geste « Régler dans l'extension » (`BoutonExtension`, porte `peutAgir`). La tuile du Menu (« N sur 3 »,
+   `automatisationsActives`) inchangée.
 6. **La loupe** (`src/ecrans/PanneauRecherche.jsx`) : un N° VENDU (vente Vinted engagée `etapeVente().step > 0`, Leboncoin non
    annulée, eBay engagée, Vestiaire — par identité, la même recherche que « Tout sur le N° », `rechercheParNumero`) propose
    « Imprimer » (s'il a un bordereau pas encore posté) et « Voir la vente », jamais Baisser / Republier / Publier partout / Au
    Stock (`data-recherche-vendu`). Ouvrir la fiche depuis « Tout sur le N° » FERME la loupe (son « Retour » la rouvre, inchangé).
-7. **Studio photo** (`src/atelier/atelier-vente.css`) : chaque bloc a SA rangée de grille (`.stu-haut` 1, `.stu-vue` 2, `.stu-bas`
-   3) — sans la pastille de vue (appareil absent, refus), les commandes tombaient en haut sur les coins du cadre ; le cadre tient
-   entre le haut et le bas et disparaît quand il n'y a rien à cadrer ; « Terminer » à 0 photo est un contour, plus l'aplat blanc.
+7. **Studio photo** : retiré de ce lot (revue de #2041) — refait par #2024 sur la référence de Julien.
 8. **L'île « Mis à jour »** (`src/VeilleTempsReel.jsx`, `src/natif/ile.css`) : muette au téléphone (≤ 743 px : elle couvrait le
    titre de Ventes / Annonces) ; la petite île d'information ne prend AUCUN toucher (`pointer-events: none` : Scanner et Messages
    restent touchables dessous) ; elle s'efface EN se refermant — l'animation de naissance (`both`) tenait l'opacité à 1, un
@@ -60,8 +61,12 @@ la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre
   code ; **9 verts / 33 rouges** sur le dist d'avant (`BANC_DIST=<dist de 073bcac172>`, chaque point 1 à 11 rouge au moins une
   fois). Mutation : `pointer-events: none` de la petite île retiré du CSS bâti ⇒ « ne prend aucun toucher » rouge.
 - Bancs hors CI mis à jour : `temps-reel` (P : au téléphone, aucune île), `refonte-coque` (H3 jugé à 1512), `signaler-etat`
-  (l'écran se lit dans `data-apercu-ecran`). À revoir s'ils tournent : `ajout-compte`, `a-distance`, `brancher-vrm` (la liste
-  de comptes n'est plus sous `?tab=adistance`).
+  (l'écran se lit dans `data-apercu-ecran`). Et, pour la liste unique : `ajout-compte` (sur `?tab=vintedaccounts` ; les onglets
+  d'état de l'ancienne liste n'existent plus ⇒ remplacés par « chaque rangée dit son état et les compteurs de l'écran sont ceux
+  des rangées »), `a-distance` (« À distance » : aucune liste, UNE rangée « Mes comptes · N », puis la liste ; les gestes se lisent
+  dans la file ET dans la page du compte), `brancher-vrm` (« Branché » sur `?tab=vintedaccounts`, « À distance » sans 2e liste).
+  Pour tenir ces bancs, la liste unique a repris ce que l'ancienne savait : compteurs (`data-aj-tous`…), vide illustré, coche
+  quand l'extension voit un compte ajouté, étiquette « À ouvrir / À reprendre / Délié » sous le nom, légende sous « Pourquoi ? ».
 - Audits : traduction, quoi-de-neuf, icones, boutons, brancher-vrm verts.
 
 ## Geste de Julien
