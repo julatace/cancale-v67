@@ -68,6 +68,9 @@ principale (dossier de travail, jamais dans le dépôt).
   (interrupteurs de l'après-vente toujours « allumés » + l'enregistrement qui allume) : 4 rouges.
 - `audit-favoris-envoi-direct` : le geste « une rangée » passe par la case quand l'« Envoyer » de rangée n'existe plus (le
   panneau d'avant garde son chemin) ; `audit-icone-extension` : l'icône ouvre `vinted.fr/?vrm=panneau`.
+- `panneau-favoris-tableau` (juge « panneau » de `favoris-historique-interface`, bloquant) : un favori seul = SA case puis
+  « Envoyer à 1 favori » (confirmation de CE favori, n = 1, rien parti) ; plus d'« Envoyer » par rangée ; le bloc C
+  « Quel message vend le mieux » est retiré avec sa raison (Statistiques retiré, plus joignable). La réserve (C7) reste.
 
 ## 4. Pas fait / à surveiller
 
