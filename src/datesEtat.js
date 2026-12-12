@@ -40,7 +40,7 @@ export function useEtatDates(actif = true) {
   React.useEffect(() => {
     if (!actif) return undefined;
     let mort = false;
-    const lire = () => fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_dates_*&select=${SELECT_DATES_ETAT}&limit=50`, { headers: sbAuth(), cache: 'no-store' })
+    const lire = () => fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_dates_*&select=${SELECT_DATES_ETAT}&order=id.asc&limit=50`, { headers: sbAuth(), cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null)).catch(() => null)
       .then((rows) => { if (!mort) setV((avant) => (Array.isArray(rows) ? rows : avant === undefined ? null : avant)); });
     lire();
