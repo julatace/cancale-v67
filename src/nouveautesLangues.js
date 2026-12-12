@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'vestiaire-finitions': {
-    en: ['Purchases and Sales: nothing cut off', 'Whole pills, the real reason when a figure is missing.'],
-    es: ['Compras y Ventas: nada cortado', 'Pastillas enteras, la razón real de una cifra ausente.'],
-    it: ['Acquisti e Vendite: niente tagliato', 'Pillole intere, il vero motivo di una cifra assente.'],
-    de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ganze Schalter, der echte Grund für eine fehlende Zahl.'],
+    en: ['Purchases and Sales: nothing cut off', 'One amount per sale, the message bar always visible.'],
+    es: ['Compras y Ventas: nada cortado', 'Un solo importe por venta, la barra de mensajes visible.'],
+    it: ['Acquisti e Vendite: niente tagliato', 'Un solo importo per vendita, la barra dei messaggi visibile.'],
+    de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ein Betrag pro Verkauf, die Nachrichtenleiste sichtbar.'],
   },
   'extension-autonome-11dec': {
     en: ['Extension: it follows Vinted by itself', 'An address changed by Vinted is reported and noted.'],

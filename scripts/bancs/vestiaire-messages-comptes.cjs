@@ -186,6 +186,12 @@ const sain = async (pg, ecran) => {
         await pg.waitForTimeout(300);
         const c2 = await piedVu();
         dit(c2.ok, `C · ${nomVp} : fil remonté en haut, le pied reste posé et visible`, JSON.stringify(c2));
+        // C · un LONG fil (40 bulles recopiées dans la page, aucune donnée) : l'historique défile DANS la carte, le pied reste visible.
+        await pg.evaluate(() => { const h = document.querySelector('[data-vc-fil-ouvert] .vrm-chat-history'); const b = h && h.lastElementChild; if (b) for (let i = 0; i < 40; i++) h.appendChild(b.cloneNode(true)); });
+        await pg.waitForTimeout(300);
+        const c3 = await piedVu();
+        const defile = await pg.evaluate(() => { const h = document.querySelector('[data-vc-fil-ouvert] .vrm-chat-history'); return h ? { ch: h.clientHeight, sh: h.scrollHeight } : null; });
+        dit(c3.ok && defile && defile.sh > defile.ch + 50 && defile.ch >= 120, `C · ${nomVp} : long fil ⇒ l'historique défile dans la carte, le pied reste visible`, JSON.stringify({ ...c3, defile }));
         await sain(pg, 'Messages · Vestiaire');
         await capture(pg, 'fil-' + nomVp);
       });

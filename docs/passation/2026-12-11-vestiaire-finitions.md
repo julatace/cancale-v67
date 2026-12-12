@@ -15,6 +15,17 @@ Suite de `2026-12-11-vestiaire-tout.md` (PR #1989). Défauts vus sur les capture
 | « Achats hors platefor… » | `ellipsis` sur 15 px | le nom passe à la ligne |
 | Ventes → Annulées : « Litiges et retours » avant la vente annulée | l'entrée litiges était posée sous toutes les cases | pas sous Annulées (une vente annulée n'a pas de litige ; la case « Retours et litiges » est juste à côté) |
 
+## Ajouté le 12 déc. (deux défauts trouvés par le banc `vestiaire-messages-comptes`, #2001)
+
+| défaut | cause | correction |
+|---|---|---|
+| Ventes : la même vente Vestiaire « — » sous En cours, 180,50 € sous Toutes | En cours lisait le prix de vente seul (`sellerPrice`), Toutes le versé (`montantRecuVc`) | UNE règle, `montantRangeeVc` (`api/_lib/vestiaire-regle.js`) : le prix lu, sinon le versé, sinon « — », pour toutes les listes. La fiche garde « Vendu » (prix lu seul) et « Pour toi » (versé seul) |
+| Messages à 1512×950 : le pied d'un fil Vestiaire (905–972) sous le bas de la carte (909) | l'enveloppe du fil (`.vrm-chat-overlay.vrm-chat-inline`) gardait la hauteur de la colonne entière sous la carte de l'article (61 px) | elle prend la hauteur qui reste, son panneau la remplit : l'historique défile, le pied reste posé (`messages-visuel.css`) |
+
+Banc : C (pied visible, fil remonté, fil long de 40 bulles recopiées) et D (même montant sur les deux rangées), 390 et 1512.
+Ancien code : C et D rouges. Mutations : remettre `prixVente` seul ⇒ D rouge ; retirer la règle de l'enveloppe ⇒ C « fil long » rouge.
+Vu, pas touché : la bulle « Bonjour ! » se coupe en « Bonj / our ! » à 1512 (déjà là avant).
+
 ## Le nombre « Tous les sites N »
 
 Vérifié, pas changé : c'est le nombre de la LISTE MONTRÉE, sur Ventes comme sur Achats (Annulées ⇒ 1 = la case ;
