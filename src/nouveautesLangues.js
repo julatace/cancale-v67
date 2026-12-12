@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-brouillon-attente': {
+    en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
+    es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],
+    it: ['Ripubblica: l’ora di pubblicazione è indicata', 'Bozza pronta: lo schermo resta e dice l’ora.'],
+    de: ['Neu einstellen: die Uhrzeit wird genannt', 'Entwurf fertig: der Bildschirm bleibt und nennt die Zeit.'],
+  },
+  'favoris-vestiaire-fenetre': {
+    en: ['Vestiaire likes: the Vinted window', 'Follow each message live, photo included.'],
+    es: ['Me gusta de Vestiaire: la ventana de Vinted', 'Cada mensaje se sigue en directo, con foto.'],
+    it: ['Mi piace Vestiaire: la finestra di Vinted', 'Ogni messaggio si segue dal vivo, foto compresa.'],
+    de: ['Vestiaire-Likes: das Vinted-Fenster', 'Jede Nachricht live verfolgen, mit Foto.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],

@@ -480,6 +480,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Vestiaire comme Vinted, brouillon qui attend (vc-favoris-comme-vinted-12dec)** : « J'aime » Vestiaire dans la fenêtre de Vinted (`vrmActionVc`) ; Favoris, lots lisibles ; republier avec mise en ligne planifiée ⇒ l'écran reste et dit l'heure. `2026-12-12-vc-favoris-comme-vinted.md`. Geste : installer l'extension.
 - **12 déc. · Favoris Vestiaire + robot (ext. 5.627.0, ext-vc-favoris-robot-12dec)** : Stream de la page muet > 2 min ⇒ SA connexion avant le fil (cause probable du 400) ; refus court + « Pourquoi ? », dernier refus dans Santé ; pseudos lus au passage (local) ; robot « Lu, dans VRM : … » (`robotlu`, défaut « tout »). `2026-12-12-ext-vc-favoris-robot.md`. Geste : installer 5.627.0.
 - **12 déc. · CI saine (ci-sante-12dec)** : WebKit `tout-imprimer` vert (vrai « ⋯ » v4) ; `choisirSite` attend l'état (iphone-reprise sous charge) ; attentes mortes v4 retirées (ventes-ligne-propre 400→36 s, ventes-ligne-etat 183→49 s) ; `DUREES_CI` remesurées ; main jamais annulé ; ≈ 160 min-machine par push de PR, 30 % jetés en runs annulés — dépôt privé ⇒ minutes à décider. `2026-12-12-ci-sante.md`. Geste : décider runner/offre si privé.
 - **12 déc. · Prod lente + CSP (prod-lent-csp-12dec)** : e-mails gardés filtrés sur `meta` (arrivées, reçues, reclasser), sans-meta borné ; `fetch` hors `connect-src` refusé sans requête ; 058/060 datées appliquées ; `famille` : brouillon 061 ⛔. `2026-12-12-prod-lent-csp.md`. Geste : aucun.
