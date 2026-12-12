@@ -1,0 +1,182 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « PARAMÈTRES PROPRES » (12 déc., lot parametres-propres — regard extérieur n° 2 sur Paramètres)
+//  Le vrai build, un vendeur inventé (rien n'écrit). À 390 tactile sombre et à 1512 sombre :
+//   Q  UN seul « Qui numérote ? » : Étiquetage n'a plus ses deux choix, il montre la valeur de Numéros (même règle) ;
+//   I  UN seul format d'impression : plus de second sélecteur dans « Tampons » ; jamais choisi ⇒ aucune pastille enfoncée ;
+//      un aperçu pas dessiné n'est pas un rectangle blanc sur le noir ;
+//   A  l'aide en UNE entrée (« Obtenir de l'aide ») ; l'équipe et l'aidant en UNE entrée dans Mon compte ;
+//   M  les réglages sans effet ou en double ne sont plus des rangées (visite, conseils, mesure du démarrage, Bientôt…) ;
+//      « Raccourcis clavier » pas au téléphone, « Onglets de la barre » pas à l'ordinateur ;
+//   B  à l'ordinateur, un réglage ouvert reste dans les deux volets (le sommaire à gauche) ;
+//   T  un titre de page ne coupe jamais un mot (Import des e-mails, Connexions de l'extension, Journal) ;
+//   S  la feuille « Écrire au support » : la croix dans la feuille, plus d'« Annuler » à côté d'elle ;
+//   N  « Quoi de neuf » ne dit jamais « rien » quand la date d'inscription n'est pas sue ;
+//   U  le Menu du téléphone : « Cacher les montants » / « Mode présentation » seulement allumés ; « Extension » porte le
+//      même nom que la colonne de l'ordinateur.
+//  Règles jugées sur les data-* et les boîtes (jamais un libellé). VUES=tel-sombre,ordi-sombre ; BANC_DIST=<dist d'avant>
+//  pour le rouge ; SORTIE=<dossier> pour les captures.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs'), os = require('os');
+const B = require('./_bt-commun.cjs');
+const VUES = String(process.env.VUES || 'tel-sombre,ordi-sombre').split(',');
+const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parametres-propres'); fs.mkdirSync(SORTIE, { recursive: true });
+
+(async () => {
+  const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
+  const J = B.journal('parametres-propres');
+  try {
+    for (const vue of VUES) {
+      const tel = vue.startsWith('tel');
+      const { ctx, pg } = await B.ouvrir(nav, vue, B.fabriquer({ annonces: 30 }));
+      const cap = (nom) => pg.screenshot({ path: path.join(SORTIE, `${vue}-${nom}.png`) }).catch(() => {});
+      const toucher = async (sel) => {
+        const loc = pg.locator(sel).filter({ visible: true }).first();
+        await loc.scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
+        const b = await loc.boundingBox({ timeout: 4000 }).catch(() => null); if (!b) return false;
+        if (tel) await pg.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); else await pg.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+        await pg.waitForTimeout(900); return true;
+      };
+      const racine = async (tab = 'settings') => { await B.demarrer(pg, ICI, tab); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); };
+      const categorie = async (cat) => { await racine(); return toucher(`[data-categories-reglages] [data-categorie-ouvrir="${cat}"]`); };
+      const sous = (id) => toucher(`[data-sous-ouvrir="${id}"]`);
+      const visibles = (sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0 && !e.closest('[hidden],[inert]')).length, sel);
+      const ids = () => pg.evaluate(() => [...document.querySelectorAll('[data-sous-ouvrir], [data-reglage-id]')].filter((e) => e.getClientRects().length > 0 && !e.closest('[hidden],[inert]')).map((e) => e.getAttribute('data-sous-ouvrir') || e.getAttribute('data-reglage-id')));
+
+      // ── Q · « Qui numérote ? » : un seul contrôle, la même valeur.
+      await categorie('ventes'); await sous('numeros');
+      const quiNumeros = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-qui-numerote]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-qui-numerote') : null; });
+      await categorie('ventes'); await sous('etiquetage');
+      const q = await pg.evaluate(() => {
+        const vis = (e) => e.getClientRects().length > 0;
+        const choix = [...document.querySelectorAll('[data-etiquetage-choix^="qui:"]')].filter(vis).length;
+        const lien = [...document.querySelectorAll('[data-etiquetage-qui-lien]')].find(vis);
+        return { choix, lien: lien ? lien.getAttribute('data-etiquetage-qui-lien') : null };
+      });
+      await cap('etiquetage');
+      J.dit(vue, 'Q un seul « Qui numérote ? » : Étiquetage montre la valeur de Numéros, sans second choix', q.choix === 0 && q.lien != null && q.lien === quiNumeros, JSON.stringify({ ...q, quiNumeros }));
+
+      // ── I · Imprimante : un seul format, rien d'enfoncé tant que rien n'est choisi, aperçus sombres.
+      await categorie('ventes'); await sous('imprimante');
+      await pg.waitForTimeout(2500);
+      const im = await pg.evaluate(() => {
+        const vis = (e) => e.getClientRects().length > 0;
+        const second = [...document.querySelectorAll('[data-tampons-support-choix], [data-tampons-papier]')].filter(vis).length;
+        const enfonces = [...document.querySelectorAll('[data-imprimante-choix]')].filter((e) => vis(e) && e.getAttribute('aria-pressed') === 'true').length;
+        const blancs = [...document.querySelectorAll('[data-tampons-vignette]')].filter((v) => vis(v) && v.getAttribute('data-etat') !== 'ok').map((v) => { const c = v.querySelector('canvas'); const p = v.querySelector('.vrm-tampons-vignette-page'); const bg = (x) => (x ? getComputedStyle(x).backgroundColor : ''); return [bg(c), bg(p)]; }).filter(([a, b]) => /rgb\(255, 255, 255\)/.test(a) || /rgb\(255, 255, 255\)/.test(b)).length;
+        const nonDessines = [...document.querySelectorAll('[data-tampons-vignette]')].filter((v) => vis(v) && v.getAttribute('data-etat') !== 'ok').length;
+        return { second, enfonces, blancs, nonDessines, choisi: (document.querySelector('[data-imprimante-choisi]') || {}).getAttribute?.('data-imprimante-choisi') ?? null };
+      });
+      await cap('imprimante');
+      J.dit(vue, 'I un seul sélecteur de format (aucun dans « Tampons »)', im.second === 0, JSON.stringify(im));
+      J.dit(vue, 'I jamais choisi ⇒ aucune pastille enfoncée (la feuille de Ventes demandera, même règle)', im.choisi === '0' && im.enfonces === 0, JSON.stringify(im));
+      J.dit(vue, `I aucun aperçu blanc sur le noir (${im.nonDessines} pas dessinés)`, im.blancs === 0, JSON.stringify(im));
+
+      // ── A · l'aide en une entrée ; équipe et aidants en une entrée.
+      await categorie('aide');
+      const aide = await ids();
+      await cap('aide');
+      const dispersees = ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements', 'visite', 'conseils-revoir'].filter((i) => aide.includes(i));
+      J.dit(vue, 'A Aide : « Obtenir de l’aide » UNE entrée, rien de dispersé (support, signaler, centre…)', aide.includes('obtenir-aide') && dispersees.length === 0, JSON.stringify({ dispersees, aide: aide.slice(0, 20) }));
+      await sous('aide-revoir');
+      const revoir = await ids();
+      J.dit(vue, 'M Revoir : plus de « Revoir la visite » ni de « Revoir les conseils » en double', !revoir.includes('visite') && !revoir.includes('conseils-revoir'), JSON.stringify(revoir.slice(0, 14)));
+      await categorie('compte');
+      const compte = await ids();
+      J.dit(vue, 'A Mon compte : « Équipe et aidants » UNE entrée (équipe, lien, aidant derrière)', compte.includes('equipe-aide') && !compte.includes('equipe') && !compte.includes('lien-aide'), JSON.stringify(compte.slice(0, 14)));
+      await sous('connexion-securite');
+      const bientot = await visibles('[data-connexion-indispo], [data-connexion-compte="bientot"]');
+      J.dit(vue, 'M Connexion : plus de rangée « Bientôt » (Google, Discord, Apple)', bientot === 0, String(bientot));
+      await categorie('ventes');
+      const ventes = await ids();
+      J.dit(vue, 'A Ventes : l’aidant n’y est plus (il est dans Mon compte)', !ventes.includes('aidant'), JSON.stringify(ventes.slice(0, 20)));
+      await categorie('securite-donnees');
+      const donnees = await ids();
+      J.dit(vue, 'M Données : « Mesure du démarrage » n’est plus une rangée de la liste', !donnees.includes('mesure-demarrage'), JSON.stringify(donnees.slice(0, 20)));
+
+      // ── M · Apparence : raccourcis clavier (pas au téléphone), onglets de la barre (pas à l'ordinateur).
+      await categorie('apparence');
+      const app1 = await ids();
+      await sous('raccourcis');
+      const app2 = await ids();
+      const app = [...app1, ...app2];
+      if (tel) J.dit(vue, 'M téléphone : pas de « Raccourcis clavier »', !app.includes('raccourcis-clavier'), JSON.stringify(app.slice(0, 24)));
+      else J.dit(vue, 'M ordinateur : pas d’« Onglets de la barre » (il n’y a pas de barre du bas)', !app.includes('onglets-barre'), JSON.stringify(app.slice(0, 24)));
+
+      // ── B · à l'ordinateur, un réglage ouvert reste dans les deux volets.
+      if (!tel) {
+        await categorie('ventes'); await sous('imprimante');
+        const b = await pg.evaluate(() => {
+          const vis = (e) => !!e && e.getClientRects().length > 0;
+          const p = document.querySelector('[data-pm-bureau-panneau]');
+          const somm = p ? [...p.querySelectorAll('[data-categorie-ouvrir]')].filter(vis).length : 0;
+          return { panneau: p ? p.getAttribute('data-pm-bureau-panneau') : null, somm };
+        });
+        await cap('deux-volets');
+        J.dit(vue, 'B un réglage ouvert garde le sommaire à gauche (deux volets)', b.panneau === 'imprimante' && b.somm >= 6, JSON.stringify(b));
+      }
+
+      // ── T · un titre de page ne coupe jamais un mot.
+      if (tel) {
+        const titres = [];
+        for (const [cat, id] of [['plateformes', 'import'], ['extension', 'connexionsext'], ['securite-donnees', 'journal-vrm']]) {
+          await categorie(cat); const ok = await sous(id);
+          const r = await pg.evaluate(() => {
+            const h = [...document.querySelectorAll('h1')].find((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().top < 400);
+            if (!h) return null;
+            const coupes = [];
+            const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) {
+              const re = /\S+/g; let m;
+              while ((m = re.exec(n.data))) { const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const lignes = new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))); if (lignes.size > 1) coupes.push(m[0]); }
+            }
+            return { coupes, deborde: h.scrollWidth > h.clientWidth + 1 };
+          });
+          titres.push({ id, ok, r });
+          if (id === 'connexionsext') await cap('titre-connexions');
+        }
+        const mal = titres.filter((t) => !t.r || t.r.coupes.length || t.r.deborde);
+        J.dit(vue, 'T aucun titre de page ne coupe un mot (import, connexions, journal)', mal.length === 0, JSON.stringify(titres));
+      }
+
+      // ── S · « Écrire au support » : la croix dans la feuille, plus d'« Annuler ».
+      await categorie('aide'); await sous('obtenir-aide'); const okS = await sous('support');
+      await pg.waitForTimeout(800);
+      const s = await pg.evaluate(() => {
+        const f = [...document.querySelectorAll('[data-feuille-support]')].find((e) => e.getClientRects().length > 0);
+        if (!f) return null;
+        const croix = f.querySelector('[data-feuille-croix] .vrm-fs-croix-rond') || f.querySelector('[data-feuille-croix]');
+        const fb = f.getBoundingClientRect(), cb = croix ? croix.getBoundingClientRect() : null;
+        const autres = [...f.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.closest('[data-feuille-croix]') && !b.hasAttribute('data-feuille-croix') && !b.hasAttribute('data-support-envoyer') && b.type !== 'checkbox').length;
+        return { droite: cb ? Math.round(fb.right - cb.right) : null, haut: cb ? Math.round(cb.top - fb.top) : null, autres };
+      });
+      await cap('support');
+      J.dit(vue, 'S la croix est DANS la feuille (≥ 12 px du bord droit et du haut arrondi)', okS && s && s.droite >= 12 && s.haut >= 12, JSON.stringify(s));
+      J.dit(vue, 'S plus d’« Annuler » à côté de la croix et d’« Envoyer »', okS && s && s.autres === 0, JSON.stringify(s));
+      await pg.keyboard.press('Escape').catch(() => {});
+
+      // ── N · Quoi de neuf : la date d'inscription n'est pas sue dans ce jeu ⇒ jamais « rien de neuf ».
+      await categorie('aide'); await sous('quoi-de-neuf'); await pg.waitForTimeout(1500);
+      const n = await pg.evaluate(() => ({ vide: document.querySelectorAll('[data-quoi-de-neuf-vide]').length, lignes: document.querySelectorAll('[data-quoi-de-neuf-liste] [data-nouveaute]').length }));
+      J.dit(vue, 'N « Quoi de neuf » ne dit pas « rien » quand l’inscription n’est pas sue', n.vide === 0 && n.lignes > 0, JSON.stringify(n));
+
+      // ── U · le Menu du téléphone ; le nom de l'extension, le même partout.
+      if (tel) {
+        await racine('menu'); await pg.waitForTimeout(800);
+        const u = await pg.evaluate(() => ({ montants: document.querySelectorAll('[data-bouton-montants]').length, presentation: document.querySelectorAll('[data-bouton-presentation]').length,
+          ext: ((document.querySelector('[data-n-plus-entree="extension"]') || {}).innerText || '').trim() }));
+        await cap('menu');
+        J.dit(vue, 'U Menu : « Cacher les montants » et « Mode présentation » éteints ne s’y montrent pas (Paramètres → Quand tu filmes)', u.montants === 0 && u.presentation === 0, JSON.stringify(u));
+        fs.writeFileSync(path.join(SORTIE, 'nom-extension-tel.txt'), u.ext);
+      } else {
+        await racine('journee');
+        const nomOrdi = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-nav-entree="extension"]')].find((x) => x.getClientRects().length); return e ? e.innerText.trim() : ''; });
+        let nomTel = ''; try { nomTel = fs.readFileSync(path.join(SORTIE, 'nom-extension-tel.txt'), 'utf8'); } catch (_) {}
+        if (nomTel) J.dit(vue, 'U l’extension porte le même nom au Menu du téléphone et dans la colonne', nomTel.split('\n')[0] === nomOrdi.split('\n')[0], JSON.stringify({ nomTel, nomOrdi }));
+      }
+      await ctx.close();
+    }
+  } catch (e) { J.dit('banc', 'le banc a tourné jusqu’au bout', false, String(e && e.message || e).slice(0, 300)); }
+  await nav.close(); srv.close();
+  process.exit(J.fin(SORTIE));
+})();
