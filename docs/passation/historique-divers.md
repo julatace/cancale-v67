@@ -3489,3 +3489,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/extension-robuste-12dec)
 - **12 déc. · Messages lisibles (messages-12dec)** : SA bulle lisible en clair au téléphone (`-webkit-text-fill-color`, v4-conversation.css) ; « Tous · Offres · Non lus » aussi à l'ordinateur ; pluriels des favoris (« 1 favori ») ; banc `messages-justes`, `audit-pluriels-croises`. `2026-12-12-messages.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/stock-suite-12dec)
+- **12 déc. · Annonces : « Nouvel article » (annonces-12dec)** : un nom (ordinateur, « ⋯ » du téléphone en tête, feuille), Brouillons vide a son geste, plus de « Note ce N° » (11 déc.), « ⋯ » d'une ligne sans doublon ; banc `annonces-nouvel-article`. `2026-12-12-annonces.md`. Geste : relire les captures.

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stock-plus-rapide': {
+    en: ['Faster Stock with many items', 'The duplicate cell opens by itself; “7” and “B7” told apart.'],
+    es: ['Stock más rápido con muchos artículos', 'La casilla duplicada se abre sola; «7» y «B7» distinguidos.'],
+    it: ['Stock più veloce con molti articoli', 'La casella doppia si apre da sola; «7» e «B7» distinti.'],
+    de: ['Schnelleres Lager bei vielen Artikeln', 'Das doppelte Fach öffnet sich selbst; „7“ und „B7“ getrennt.'],
+  },
   'notifs-iphone': {
     en: ['Pop-ups like iPhone notifications', 'VRM icon, a title, one line; they leave by themselves.'],
     es: ['Avisos como las notificaciones del iPhone', 'Icono de VRM, un título, una línea; se van solos.'],
