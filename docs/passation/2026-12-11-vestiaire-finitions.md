@@ -19,12 +19,12 @@ Suite de `2026-12-11-vestiaire-tout.md` (PR #1989). Défauts vus sur les capture
 
 | défaut | cause | correction |
 |---|---|---|
-| Ventes : la même vente Vestiaire « — » sous En cours, 180,50 € sous Toutes | En cours lisait le prix de vente seul (`sellerPrice`), Toutes le versé (`montantRecuVc`) | UNE règle, `montantRangeeVc` (`api/_lib/vestiaire-regle.js`) : le prix lu, sinon le versé, sinon « — », pour toutes les listes. La fiche garde « Vendu » (prix lu seul) et « Pour toi » (versé seul) |
+| Ventes : la même vente Vestiaire « — » sous En cours, 180,50 € sous Toutes | En cours lisait le prix de vente seul (`sellerPrice`), Toutes le versé (`montantRecuVc`) | UNE source pour la rangée, partout : ce que Vestiaire verse (`montantRecuVc`, ce que les totaux comptent, règle du 6 nov. tenue par `audit-onglets-a` V1). La fiche sépare : « Vendu » = le prix de vente lu seul, « Pour toi » = le versé seul |
 | Messages à 1512×950 : le pied d'un fil Vestiaire (905–972) sous le bas de la carte (909) | l'enveloppe du fil (`.vrm-chat-overlay.vrm-chat-inline`) gardait la hauteur de la colonne entière sous la carte de l'article (61 px) | elle prend la hauteur qui reste, son panneau la remplit : l'historique défile, le pied reste posé (`messages-visuel.css`) |
 
 Banc : C (pied visible, fil remonté, fil long de 40 bulles recopiées) et D (même montant sur les deux rangées), 390 et 1512.
-Ancien code : C et D rouges. Mutations : remettre `prixVente` seul ⇒ D rouge ; retirer la règle de l'enveloppe ⇒ C « fil long » rouge.
-Vu, pas touché : la bulle « Bonjour ! » se coupe en « Bonj / our ! » à 1512 (déjà là avant).
+Ancien code : C et D rouges. Mutations : remettre le prix de vente seul sur la rangée ⇒ D rouge ; retirer la règle de l'enveloppe ⇒ C « fil long » rouge.
+Bulle « Bonj / our ! » à 1512 (déjà là avant) : `word-break:break-word` (= `anywhere`) laissait la bulle se rétrécir à la lettre ⇒ `overflow-wrap:break-word` (seul un mot plus long que la bulle se coupe) et `min-width:64px` (`styles-mineral.css`). Banc E : la bulle courte sur UNE ligne.
 
 ## Le nombre « Tous les sites N »
 

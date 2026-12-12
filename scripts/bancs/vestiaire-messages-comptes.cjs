@@ -8,8 +8,9 @@
 //   B. Ventes : la vente Vestiaire (lue par l'extension) est dans la liste VISIBLE (« En cours », puis « Toutes »), avec le logo du site.
 //   C. (12 déc., vestiaire-finitions) Le pied du fil (le champ, ou sa raison en lecture seule) reste VISIBLE : dans la fenêtre et dans
 //      chaque boîte qui coupe ce qui la dépasse — le fil défile, le pied reste posé (à 1512×950 il tombait sous le bas de la carte).
+//   E. (12 déc., vestiaire-finitions) Une bulle courte (« Bonjour ! ») tient sur UNE ligne : jamais « Bonj / our ! ».
 //   D. (12 déc., vestiaire-finitions) UNE vente, UN montant : la rangée « En cours » et la rangée « Toutes » de la vente V1 disent le
-//      même montant (`montantRangeeVc`) — « — » d'un côté, 180,50 € de l'autre, c'était deux chiffres pour un fait.
+//      même montant (ce que Vestiaire verse, `montantRecuVc`, celui que les totaux comptent) — « — » d'un côté, 180,50 € de l'autre, c'était deux chiffres pour un fait.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -180,6 +181,15 @@ const sain = async (pg, ecran) => {
           }
           return { ok: coupe.length === 0 && r.height > 0, pied: [Math.round(r.top), Math.round(r.bottom)], coupe };
         });
+        // E · (12 déc., vestiaire-finitions — « Bonj / our ! ») une bulle courte tient sur UNE ligne : jamais un mot coupé au milieu.
+        const bulle = await pg.evaluate(() => {
+          const h = document.querySelector('[data-vc-fil-ouvert] .vrm-chat-history'); if (!h) return null;
+          const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/Bonjour !/.test(n.nodeValue)) break;
+          if (!n) return null; const r = document.createRange(); r.selectNodeContents(n);
+          const lignes = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+          const b = n.parentElement.closest('.vrm-bulle'); return { lignes: lignes.size, largeur: b ? Math.round(b.getBoundingClientRect().width) : null };
+        });
+        dit(bulle && bulle.lignes === 1, `E · ${nomVp} : la bulle « Bonjour ! » tient sur UNE ligne (aucun mot coupé)`, JSON.stringify(bulle));
         const c1 = await piedVu();
         dit(c1.ok, `C · ${nomVp} : le pied du fil (lecture seule, sa raison) est VISIBLE, jamais sous le bas de la carte`, JSON.stringify(c1));
         await pg.evaluate(() => { const c = document.querySelector('[data-vc-fil-ouvert="55556666-71000002"]'); for (let a = c; a; a = a.parentElement) { if (a.scrollHeight > a.clientHeight + 2) { a.scrollTop = 0; } } });

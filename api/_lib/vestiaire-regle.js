@@ -210,17 +210,6 @@ export function montantRecuVc(v) {
   if (String(m.devise || '').toUpperCase() !== 'EUR') return { eur: null, raison: m.devise ? 'autre devise' : 'devise non dite' };
   return { eur: Math.round(m.valeur * 100) / 100, raison: '' };
 }
-// (12 déc., vestiaire-finitions — « une vente, deux montants » : « — » sous En cours, 180,50 € sous Toutes) LE MONTANT
-// D'UNE RANGÉE DE VENTE VESTIAIRE, le même pour TOUTES les listes (En cours, Toutes, au téléphone et à l'ordinateur) :
-// le prix de vente LU (`prixVente`, clé `sellerPrice`, en euros), sinon ce que Vestiaire te verse (`montantRecuVc`),
-// sinon rien (`eur:null`, « — »). `sorte` dit lequel ('prix' | 'verse') : la fiche garde « Vendu » pour le prix seul
-// et « Pour toi » pour le versé — jamais l'un écrit sous le nom de l'autre.
-export function montantRangeeVc(v) {
-  const pv = v && objet(v.prixVente);
-  if (pv && typeof pv.valeur === 'number' && isFinite(pv.valeur) && pv.valeur >= 0 && String(pv.devise || '').toUpperCase() === 'EUR') return { eur: Math.round(pv.valeur * 100) / 100, sorte: 'prix' };
-  const r = montantRecuVc(v);
-  return r.eur != null ? { eur: r.eur, sorte: 'verse' } : { eur: null, sorte: '' };
-}
 // (11 nov. soir, Julien : « sur Vestiaire Collective, je veux voir les frais que la plateforme
 // prend ») LES FRAIS VESTIAIRE D'UNE VENTE, LUS, jamais devinés : prix de vente affiché
 // (`prixVente`, clé `sellerPrice`, extension 5.340/5.364) − ce que Vestiaire te verse

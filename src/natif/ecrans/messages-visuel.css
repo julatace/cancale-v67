@@ -130,9 +130,12 @@
   }
   /* Le fil : de l'air, les bulles des deux côtés — l'autre sur le gris de carte 2, moi à l'encre ; l'heure dedans. */
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-history { padding: 16px 24px 20px !important; gap: 6px !important; background: transparent !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle[data-bulle="acheteur"] { background: var(--mm-bulle) !important; border: 0 !important; border-radius: 18px 18px 18px 6px !important; padding: 9px 14px 7px !important; max-width: min(520px, 75%) !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle[data-bulle="moi"] { border: 0 !important; border-radius: 18px 18px 6px 18px !important; padding: 9px 14px 7px !important; max-width: min(520px, 75%) !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle-l { max-width: 100% !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle[data-bulle="acheteur"] { background: var(--mm-bulle) !important; border: 0 !important; border-radius: 18px 18px 18px 6px !important; padding: 9px 14px 7px !important; max-width: 100% !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle[data-bulle="moi"] { border: 0 !important; border-radius: 18px 18px 6px 18px !important; padding: 9px 14px 7px !important; max-width: 100% !important; }
+  /* (12 déc., vestiaire-finitions — « Bonj / our ! » à 1512) Les « 75 % » se mesuraient sur la rangée de la bulle (`.vrm-bulle-l`),
+     qui prend la largeur de son contenu : la bulle tombait à 75 % d'elle-même et coupait un mot court. La limite se pose sur la RANGÉE,
+     mesurée sur le fil ; la bulle en prend toute la largeur. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle-l { max-width: min(520px, 75%) !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-bulle .vrm-bulle-h { font-size: 11px !important; opacity: .7 !important; }
   /* Le pied : UNE barre — « Proposer une offre » en touche compacte, puis le champ (ou le champ éteint et sa raison). */
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot {
