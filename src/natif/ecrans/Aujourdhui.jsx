@@ -134,7 +134,10 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
     const porte = achats ? onSaisirPrix : onVentes;
     // (22 nov., style-clarte) Une tuile ne montre JAMAIS un lien comme valeur (« Ouvrir Ventes » écrit en grand se lisait
     // comme un chiffre) : « — » en valeur, la porte en petit dessous (ambre quand c'est un geste à faire : des prix d'achat).
-    return <Tuile libelle={lib} valeur={null} detail={achats ? (nPrix ? tr('jour.prixManquantsN', { n: nPrix }) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats ? 'ambre' : 'neutre'} onClick={porte}
+    // (12 déc., onglets-justes P13) Brut et Net sans valeur pour la MÊME raison : « 18 prix manquants » n'est écrit qu'une fois (sous
+    // Brut) ; Net garde la même porte au toucher (§7 : le même nombre ne s'écrit jamais deux fois sur un écran).
+    const redit = cle === 'net' && Br && Br.valeur == null && achats && (Br.raison === 'achats' || /achat/.test(String(Br.note || '')) || (Number.isFinite(Br.prixManquants) && Br.prixManquants > 0));
+    return <Tuile libelle={lib} valeur={null} detail={redit ? trait : achats ? (nPrix ? tr('jour.prixManquantsN', { n: nPrix }) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats && !redit ? 'ambre' : 'neutre'} onClick={porte}
       attrs={{ ...attrs, 'data-v2-porte': achats ? 'prix' : 'ventes', 'data-v2-prix-manquants': achats && nPrix ? String(nPrix) : undefined }}/>;
   };
   // Ce que le banc lit (les nombres, jamais un libellé) : chaque période, chaque chiffre, en centimes ; « » = pas su.

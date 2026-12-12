@@ -95,6 +95,25 @@ Fait (vrai design, captures sombres 390 et 1512 dans `apres/`) :
   « Semaine passée » ; tuile à zéro non touchable ; « En attente de publication » se tait quand rien n'attend.
 - **P8** revu sur la vraie forme : la colonne N° montre les N° ; les trois compteurs se lisent (tous statuts / filtre / par compte).
 
+## Troisième passe (12 déc. soir)
+
+- **« Mis à jour à … » ne cache plus rien** (src/VeilleTempsReel.jsx `ileCouvreLeHaut`) : avant de montrer l'île, sa place
+  (zone fixe du haut, 240 × 56 centrée) est comparée aux titres, boutons, liens et champs visibles ; si elle tomberait dessus,
+  elle se tait. Partout (avant : seul Argent, #2046). Au téléphone elle se tait donc presque toujours ; à l'ordinateur elle reste
+  là où le milieu est libre (5 écrans sur 8). Banc `ile-mis-a-jour` (8 écrans × 390/1512, en CI part 2) : **8 rouges sur la tête
+  d'avant** (390 : Aujourd'hui, Annonces, Ventes, Achats, Argent, Stock, Messages ; 1512 : Aujourd'hui), 17 verts après.
+- **La tuile « Reçu · mois — ouvre Ventes / Bénéfice — pas calculé » sur 3 lignes** : n'existe que dans le DOM d'avant le 17 nov.
+  (vu sur les captures du banc) ; l'Aujourd'hui de l'app n'a pas cette tuile. Rien changé.
+- **P7** : une seule formule pour une date limite jamais lue — « Date limite à vérifier » (comme « N dates limites à vérifier »).
+- **P13** : Brut et Net du bloc Chiffres disaient tous deux « 18 prix manquants » ; le nombre n'est écrit qu'une fois (sous Brut),
+  Net garde la même porte au toucher. (15 dans le héros = la fenêtre 7 j, 18 = le mois : deux périodes, pas une contradiction.)
+- **P19 bords gauches (1512)** : groupes et cartes du tableau d'Aujourd'hui avaient 8 px de plus que le héros et le robot ;
+  un seul bord (288 px). Captures `apres/p19-aujourdhui-bords{-avant,}-1512.png`.
+- **P12 non changé** : à l'ordinateur les Chiffres s'ouvrent sur « Mois » pendant que le graphique est sur « 7 j » — voulu
+  (banc `une-frise` U3 : le vendu du jour est déjà la Une, il ne s'écrit pas deux fois). À trancher par Julien.
+- **P4/P5/P6/P14** : P6 (« À retirer 0 / — / 60 / +60 ») et la carte des chiffres d'Achats n'existent que dans le DOM d'avant ;
+  P4/P5 croisent #2015 (`claude/chiffres-alignes-12dec`, Comptabilite/App) : pas touché.
+
 ## Pas fait (et pourquoi)
 
 - **P9 Stock ⇒ « Annonces » allumé dans la barre** : décision du 9 déc. (maquette v4, `allume=tabMontre==='garage'?ID_PAIRES`),
