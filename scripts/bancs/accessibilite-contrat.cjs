@@ -6,7 +6,7 @@
 //  G. LE CONTRAT D'UNE FENÊTRE (WCAG 2.1.1, 2.1.2, 2.4.3, 4.1.2), ouverte AU CLAVIER (focus sur son bouton + Entrée), à 1512
 //     et à 390 tactile, en sombre : elle porte un rôle `dialog` et un NOM ; le focus y ENTRE ; une fenêtre modale
 //     (`aria-modal="true"`) garde 25 Tab DEDANS ; Échap la ferme ; le focus REVIENT au bouton qui l'a ouverte.
-//     Fenêtres : « Nouveau », « Scanner » (Retrouver un colis), « État des actions », « Une question ? » (aide), « Menu » (390).
+//     Fenêtres : « Nouveau », « Scanner » (Retrouver un colis), « État des actions », « Une question ? » (aide), « ⋯ » de Ventes (390).
 //  H. UN RÉSULTAT DIT PENDANT QU'UNE FEUILLE EST OUVERTE (WCAG 4.1.3) : une feuille modale rend ce qui est dehors muet pour le
 //     lecteur d'écran (Chrome élague l'arbre d'accessibilité) ; le message de l'île doit être lu DANS la feuille du dessus —
 //     une zone `role="status"`/`aria-live` de la feuille porte son texte, et l'arbre d'accessibilité de Chrome (CDP) le contient.
@@ -31,7 +31,8 @@ const FENETRES = [
   { id: 'scanner', nom: '« Scanner » (Retrouver un colis)', ouvreur: '[data-n-tete-scanner]', ordi: true, tel: true },
   { id: 'etat', nom: '« État des actions »', ouvreur: '[data-n-entree="etat-actions"]', ordi: true },
   { id: 'aide', nom: '« Une question ? »', ouvreur: '[data-question-ouvrir]', ordi: true },
-  { id: 'menu', nom: '« Menu »', ouvreur: '[data-v4-grille-menu]', tel: true },
+  // Le « ⋯ » de Ventes (téléphone) ouvre SA feuille (maquette 08 ; ailleurs il mène à l'écran Menu, qui n'est pas une fenêtre).
+  { id: 'plus-ventes', nom: '« ⋯ » de Ventes', ouvreur: '[data-v4-rond="menu"]', tab: 'ventes', tel: true },
 ];
 const DIALOGUES = '[role="dialog"],[role="alertdialog"]';
 
@@ -62,7 +63,7 @@ async function main() {
       for (const F of FENETRES) {
         if (tel ? !F.tel : !F.ordi) continue;
         await essaie(`${T} G ${F.nom}`, async () => {
-          const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: 'journee', attente: 7000 });
+          const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: F.tab || 'journee', attente: 7000 });
           if (MUT) await saboter(pg);
           const n0 = (await pg.evaluate((D) => [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length).length, DIALOGUES));
           // Le bouton, au clavier : il garde le focus (une coque qui se redessine pouvait le remplacer : on attend qu'il TIENNE).
@@ -100,7 +101,7 @@ async function main() {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: 'journee', attente: 7000 });
         if (MUT) await saboter(pg);
         // La feuille « Une question ? » (aide), ouverte par son événement (le même à toutes les largeurs).
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aide')));
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aide', { detail: { ecran: 'ventes' } })));
         await pg.waitForFunction(() => !!document.querySelector('[role="dialog"][aria-modal="true"]'), null, { timeout: 15000 });
         await pg.waitForTimeout(600);
         const MOT = 'Banc annonce 4217';
@@ -136,9 +137,12 @@ async function main() {
         fait: () => { const d = [...document.querySelectorAll('[role="dialog"], aside[data-vn-detail], [data-n-poussee]')].filter((e) => e.getClientRects().length).pop(); return { fait: !!d, focus: !!(d && d.contains(document.activeElement)) }; } },
       { id: 'republier', nom: 'republier (Annonces, filtre « à republier »)', tab: 'annonces', cible: '[data-tt-filtre="dort"]',
         suite: async (pg) => { await pg.waitForTimeout(500); for (let k = 0; k < 12; k++) { if (await pg.evaluate(() => !!(document.activeElement && document.activeElement.matches('[data-tt-filtre-choix="dort:arepublier"]')))) break; await pg.keyboard.press('ArrowDown'); } await pg.keyboard.press('Enter'); await pg.waitForTimeout(1200); },
-        fait: () => ({ fait: !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"], [data-tt-filtre="dort"][data-tt-filtre-actif], [data-tt-puce="dort:arepublier"]') || /arepublier/.test(location.search + JSON.stringify([...document.querySelectorAll('[data-tt-filtre-valeur]')].map((e) => e.getAttribute('data-tt-filtre-valeur')))), focus: true }) },
+        // Le choix fait (la vue « à republier ») et le focus PAS perdu sur <body> (le menu fermé par le choix le rend).
+        fait: () => { const a = document.activeElement; return { fait: !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"]'), focus: !!(a && a !== document.body && a.getClientRects().length), actif: a ? a.tagName + '.' + String(a.className).slice(0, 30) : '' }; } },
+      // Messages (ordinateur, liste + fil côte à côte) : Entrée ouvre le fil, et le Tab suivant entre DANS le fil (son en-tête, ses gestes).
       { id: 'conversation', nom: 'ouvrir une conversation (Messages)', tab: 'messages', attente: 8000, cible: '.vrm-main button', texte: 'acheteur_banc',
-        fait: () => { const fil = document.querySelector('[data-conv-fil], [data-fil], .vrm-main [data-msg-fil]'); const a = document.activeElement; return { fait: /Toujours dispo/.test((document.querySelector('.vrm-main') || {}).innerText || '') && !!a && a !== document.body, focus: !!(a && !/acheteur_banc/.test(a.innerText || '')), fil: !!fil }; } },
+        suite: async (pg) => { await pg.keyboard.press('Tab'); await pg.waitForTimeout(300); },
+        fait: () => { const a = document.activeElement; return { fait: /Toujours dispo/.test((document.querySelector('.vrm-main') || {}).innerText || ''), focus: !!(a && a.closest && a.closest('[data-msg-fils-hote]')), actif: a ? a.tagName + '.' + String(a.className).slice(0, 30) : '' }; } },
     ];
     for (const G of GESTES) {
       if ((SEUL && SEUL !== 'I') || (process.env.BANC_LARGEUR && process.env.BANC_LARGEUR !== '1512')) break;
@@ -188,7 +192,7 @@ async function main() {
           const x = await sansFin(pg);
           dit(x.length === 0, `${T} J ${nom} : rien ne tourne sans fin en mouvement réduit`, x.slice(0, 4).join(' ║ '));
           if (tab === 'journee') {
-            await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aide')));
+            await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aide', { detail: { ecran: 'ventes' } })));
             await pg.waitForTimeout(1500);
             const y = await sansFin(pg);
             dit(y.length === 0, `${T} J feuille « Une question ? » : rien ne tourne sans fin en mouvement réduit`, y.slice(0, 4).join(' ║ '));

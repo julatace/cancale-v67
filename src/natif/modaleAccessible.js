@@ -46,7 +46,19 @@ export function useModaleAccessible(onFermer, actif = true, refExterne = null) {
     el.addEventListener('keydown', touche);
     return () => {
       el.removeEventListener('keydown', touche);
-      if (avant && avant.isConnected && typeof avant.focus === 'function') setTimeout(() => { try { avant.focus({ preventScroll: true }); } catch (_) {} }, 0);
+      // Rendre le focus : l'écran d'en dessous peut être encore caché une image ou deux (le scanner cache la coque jusqu'à
+      // l'image suivante) — on réessaie (10 × 50 ms) tant que le focus n'a pas été posé ailleurs par quelqu'un d'autre.
+      if (avant && typeof avant.focus === 'function') {
+        let essais = 0;
+        const rendre = () => {
+          if (!avant.isConnected) return;
+          const ici = document.activeElement;
+          if (ici === avant || (ici && ici !== document.body)) return;
+          try { avant.focus({ preventScroll: true }); } catch (_) {}
+          if (document.activeElement !== avant && ++essais < 10) setTimeout(rendre, 50);
+        };
+        setTimeout(rendre, 0);
+      }
     };
   }, [actif]);
   return ref;
