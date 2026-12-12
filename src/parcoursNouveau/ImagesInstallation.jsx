@@ -76,9 +76,10 @@ export function ImagePasZip({ i, page }) {
       <Navigateur adresse={adresse}>
         <rect x="12" y="42" width="236" height="26" rx="6" className="dm-img-accent"/>
         <text x="130" y="59" textAnchor="middle" className="dm-img-texte dm-img-sur-accent">{tr('pc.img.charger')}</text>
-        <Fleche x={150} y={92} w={36}/>
-        <Dossier x={206} y={74} w={50} accent/>
-        <text x="281" y="112" textAnchor="middle" className="dm-img-texte dm-img-petit">{DOSSIER}</text>
+        {/* (12 déc.) Le nom À DROITE du dossier, dans le cadre : centré sous lui, il débordait du navigateur (capture à 1512). */}
+        <Fleche x={60} y={93} w={36}/>
+        <Dossier x={110} y={78} w={40} accent/>
+        <text x="160" y="98" className="dm-img-texte dm-img-fort">{DOSSIER}</text>
       </Navigateur>
     );
   } else {
