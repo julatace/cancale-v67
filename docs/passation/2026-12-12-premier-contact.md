@@ -69,3 +69,47 @@ installer l'extension → relier un site → premières données → premier ges
 - Banc : V5 (même verbe), V6 (aucun filet sur toute la largeur), V7 (rien de dit deux fois, ni « Mis à jour », ni scanner).
   Après : 93 vérifications vertes (390 et 1512, joué écran par écran). Mutation sur le build (règle `:empty` retirée du CSS,
   scanner remis dans le JS) : V6 et V7 ROUGES sur Achats 390.
+
+## Décision de Julien (12 déc., soir) : plus aucun tuto d'installation
+
+« Ne fais pas ces tutos pour installer l'extension. Je vais bientôt la mettre dans Google Chrome. »
+Remplace la ligne « une image par pas » du tableau ci-dessus (les images sont RETIRÉES).
+
+- **Une constante** : `src/extensionLien.js` — `EXTENSION_STORE_URL = ''` (aucune adresse inventée) ;
+  `lienAjouterExtension()` rend la fiche si elle est posée, sinon `/VRM-extension.zip`. `LIENS_BOUTIQUES.chrome`
+  (`src/navigateursServis.js`) la lit, donc `installerExtensionIci()` et `installationIci()` passent seuls en
+  mode boutique le jour où elle est remplie. Le centre d'aide la lit aussi (`[texte](@extension)` dans
+  `scripts/aide-contenu.cjs`, remplacé par `scripts/aide-generer.cjs`) : **relancer `node scripts/aide-generer.cjs`
+  après l'avoir remplie.**
+- **Retiré** (un bouton « Ajouter l'extension » à la place, `tr('dm.ext.ajouter')`, `data-ajouter-extension`) :
+  - Bien démarrer : les 4 images (`ImagesInstallation.jsx` supprimé, CSS `.dm-img*`), le groupe « Comment l'installer »
+    et ses pas numérotés (zip et boutique) ; clés `pc.img.*`, `dm.ext.pas.*`, `dm.ext.groupePas`, `dm.ext.boutique`,
+    `dm.ext.telecharger` retirées des 5 langues ;
+  - la carte du parcours (Aujourd'hui) : « Télécharge-la, puis installe-la… » ⇒ « Ajoute l'extension {ou}. »
+    (`nouveaux.parcours.ext.ligne`), bouton « Ajouter l'extension » ;
+  - le guide (`src/ecrans/Guide.jsx`) : la liste « décompresser / Mode développeur / Charger… » ; boutons
+    « Installer depuis la boutique » et « Télécharger l'extension » ⇒ « Ajouter l'extension » ;
+  - l'accompagnement animé (`src/bienDemarrer/`) : Chrome/Edge n'a plus de marches (`MARCHES_EXTENSION.chromium = 0`),
+    le geste dit « Ajouter l'extension » ;
+  - l'aide : FAQ de Paramètres (`src/aideEcrans.js`), fiche « Installer l'extension » (`src/aideFiches.js`), article
+    `/aide/extension` (un bouton, deux phrases ; `.bouton` dans `public/aide/aide.css`) ;
+  - l'écran « Ordinateur serveur » : `srv.e.extensionSous` (5 langues) ⇒ « Touche « Ajouter l'extension » », la rangée
+    est le lien ;
+  - clés mortes `pn.extension.o1–o3, i1–i3, a1–a2, telecharger, aide, page` (5 langues).
+- **Gardé, exprès** :
+  - les consignes de MISE À JOUR du zip (`MajExtension.jsx` `majext.*`, Comptabilité, Paramètres, note « Mettre à jour »
+    de l'aide, `api/_lib/garde-capture.js`, `src/fiabilite/regles.js`) : elles servent ceux qui ont déjà le dossier, et
+    `audit-extension-zip` exige « Dézippe » + « remplace » (sans ⟳, Chrome garde l'ancien code). À retirer le jour où la
+    fiche Chrome existe ;
+  - Orion (iPhone, `#orion`, `#raccourci` de l'aide, marches `acc.ext.orion.*`) : pas de boutique Chrome sur iPhone,
+    seul chemin qui existe ; à revoir avec la fiche ;
+  - l'accueil : aucun tuto, seulement le lien « L'installer » vers `/aide/extension` (désormais un bouton).
+- **Bancs** : `premier-contact` X1 juge désormais : aucun `[data-pc-image]`/image/pas numéroté, aucun mot du pas à pas
+  (dézippe, mode développeur, non empaquetée, chrome://extensions, charger l'extension, VRM-extension), UN SEUL
+  `[data-ajouter-extension]` visible, `<a>` « Ajouter l'extension » vers `/VRM-extension.zip` avec `download`, ≥ 44 px.
+  `parcours-arrivee` D1 et `audit-parcours-arrivee` R7 : « Ajoute l'extension … » et le bouton « Ajouter l'extension ».
+  `audit-demarrage-guide` G3g/G3h : Edge, aucune marche, le geste « Ajouter l'extension ». `ux-reglages` B6 : la feuille
+  de l'extension ne contient aucun mot du pas à pas (banc hors CI, déjà rouge ailleurs, B6 pas rejoué ici).
+- **Preuves** : build de la branche — `premier-contact` 95 OK, 0 KO (X 11, V 5 écrans × 16, C 4 ; 390 et 1512, écran par
+  écran) ; `parcours-arrivee` tout vert. Le build d'avant (images) : X1 ROUGE sur 5 contrôles (images, mots, bouton
+  unique, zip, 44 px). `audit-parcours-arrivee` copié dans l'arbre d'avant : R7 ROUGE (« Télécharge-la, puis installe-la »).
