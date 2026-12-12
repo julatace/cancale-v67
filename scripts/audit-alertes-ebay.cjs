@@ -333,7 +333,9 @@ const ops = (veilles) => ({ version: 1, revision: 3, missions: [], reservations:
   // ══ Sources : 12 fonctions, le cron GitHub ═══════════════════════════════
   await essaie('S', async () => {
     const wf = fs.readFileSync(path.join(RACINE, '.github/workflows/alertes-ebay.yml'), 'utf8');
-    dit(/moment=alertes/.test(wf) && /CRON_SECRET/.test(wf) && /cron: '\d+ \* \* \* \*'/.test(wf), 'S1 GitHub appelle `?moment=alertes` chaque heure, avec CRON_SECRET');
+    // (12 déc., crons-supabase) La cadence horaire vit dans la base (pg_cron `vrm-alertes`, migration 061) ; GitHub en garde.
+    const m061 = fs.existsSync(path.join(RACINE, 'supabase/migrations/061-crons-supabase.sql')) ? fs.readFileSync(path.join(RACINE, 'supabase/migrations/061-crons-supabase.sql'), 'utf8') : '';
+    dit(/moment=alertes/.test(wf) && /CRON_SECRET/.test(wf) && /cron\.schedule\('vrm-alertes', '\d+ \* \* \* \*', \$\$select vrm_cron\.appeler\('\/api\/ship-reminders\?moment=alertes'/.test(m061), 'S1 `?moment=alertes` chaque heure (pg_cron `vrm-alertes`), GitHub en garde avec CRON_SECRET');
     const fonctions = fs.readdirSync(path.join(RACINE, 'api')).filter((f) => f.endsWith('.js'));
     dit(fonctions.length <= 12, 'S2 toujours 12 fonctions api/ au plus', String(fonctions.length));
   });
