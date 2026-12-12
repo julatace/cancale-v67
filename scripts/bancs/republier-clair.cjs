@@ -109,7 +109,7 @@ const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.621.0', 
     return { R, attendre };
   };
   // La CARTE seule (toute sa hauteur), pour la regarder : l'écran de l'atelier ou celui de la série.
-  const carte = async (pg, nom) => { try { const l = pg.locator('[data-geste="atelier"], [data-atelier-etat]').first(); if (await l.count()) await l.screenshot({ path: path.join(SORTIE, nom) }); } catch (_) {} };
+  const carte = async (pg, nom) => { const vp = pg.viewportSize(); try { await pg.setViewportSize({ width: vp.width, height: 2600 }); await pg.waitForTimeout(120); const l = pg.locator('[data-geste="atelier"], [data-atelier-etat]').first(); if (await l.count()) await l.screenshot({ path: path.join(SORTIE, nom) }); } catch (_) {} finally { await pg.setViewportSize(vp); await pg.waitForTimeout(60); } };
   const lire = (R) => R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const q = (s) => r.querySelector(s); const sec = q('[data-geste="atelier"]'); const b = q('[data-atelier-lancer]');
     return { sec: !!sec, titre: sec && sec.querySelector('.rq9-sur, h3') ? sec.querySelector('.rq9-sur, h3').innerText.trim() : '', verif: (q('[data-rq8-verif]') || {}).innerText || '', verifK: q('[data-rq8-verif]') ? q('[data-rq8-verif]').getAttribute('data-rq8-verif') : '',
       lancer: b ? { dis: b.disabled, txt: b.innerText.trim(), plein: b.classList.contains('vu-plein') || b.classList.contains('rq9-plein') } : null, pourquoi: q('[data-lancer-pourquoi]') ? { k: q('[data-lancer-pourquoi]').getAttribute('data-lancer-pourquoi'), t: q('[data-lancer-pourquoi]').innerText } : null,
