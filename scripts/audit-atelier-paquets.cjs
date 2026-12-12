@@ -143,7 +143,11 @@ async function passe(mutation) {
     const tri = atelier.slice(atelier.indexOf('const ajouter = async'), atelier.indexOf('// « Depuis mes photos »')).replace(/\/\/[^\n]*/g, '');
     dit(!/creerArticleEnAttente|\bsave\(|modifierArticleEnAttente/.test(tri), 'P8 le tri (ajouter → regrouper) n’écrit rien et ne réserve rien', tri.length);
     const studioSrc = fs.readFileSync(path.join(R, 'src', 'atelier', 'Studio.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
-    dit(!/getUserMedia/.test(src) && /capture="environment"/.test(src) && /getUserMedia/.test(studioSrc) && /visibilitychange/.test(studioSrc) && /\.stop\(\)/.test(studioSrc), 'P8 getUserMedia seulement dans le viseur du studio (arrêté quand l’app est cachée) ; l’appareil natif (input capture) reste offert');
+    // (12 déc., studio-qualite) le flux est ouvert / arrêté par src/atelier/camera.js (`ouvrirFlux`, `arreterFlux`), pour le seul viseur ;
+    // le viseur garde l'appareil NATIF (input capture) en premier.
+    const cameraSrc = fs.readFileSync(path.join(R, 'src', 'atelier', 'camera.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
+    dit(!/getUserMedia|ouvrirFlux/.test(src) && /capture="environment"/.test(src) && /ouvrirFlux\(\)/.test(studioSrc) && /arreterFlux\(/.test(studioSrc) && /capture="environment"/.test(studioSrc) && /visibilitychange/.test(studioSrc)
+      && /getUserMedia\(CONTRAINTES_CAMERA\)/.test(cameraSrc) && /audio: false/.test(cameraSrc) && /\.stop\(\)/.test(cameraSrc), 'P8 le flux caméra seulement dans le viseur du studio (src/atelier/camera.js, sans micro, arrêté quand l’app est cachée) ; l’appareil natif (input capture) reste offert');
   }
   {
     const api = { create: async () => ({}), availability: async (o) => (o && o.expectedInputs && o.expectedInputs.some((x) => x.type === 'image') ? 'unavailable' : 'available') };

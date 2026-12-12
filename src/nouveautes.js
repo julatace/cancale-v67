@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., studio-qualite) docs/passation/2026-12-12-studio-qualite.md : l'appareil du téléphone, la photo = le cadre, « Pas encore en ligne ».
+  { id: 'studio-qualite', date: '2026-12-12', titre: 'Studio : la qualité de ton appareil', phrase: 'La photo = le cadre ; tes articles pas encore en ligne.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stu-pas-en-ligne]' },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.
   { id: 'republier-clair', date: '2026-12-12', titre: 'Republier : la photo publiée se voit', phrase: 'Un bouton qui dit pourquoi, une carte claire.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (12 déc., apercu-net) docs/passation/2026-12-12-apercu-net.md : le mode stream se voit au téléphone ; l'aperçu flouté le dit.

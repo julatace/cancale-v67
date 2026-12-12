@@ -10,9 +10,9 @@
 //   · numérotation : « VRM numérote » OU « Je numérote » (il tape son N°) ; d'où vient le N°, quand il est attribué, et
 //     comment l'article sera reconnu se VOIENT (trois rangées, aucun paragraphe) ; aucune « suggestion de N° à écrire ».
 // Pièces :
-//   · `Viseur` : l'appareil photo plein écran (caméra arrière), un cadre par vue (face, côté, arrière, semelle, étiquette,
-//     défauts — src/photosGuidees.js), « 3/6 », la bande des vues (toucher = reprendre cette vue), torche si l'appareil
-//     en a une, déclencheur rond, UNE action principale « Terminer ». Chaque prise est gardée sur l'appareil (reprise.js).
+//   · `Viseur` : l'appareil photo plein écran (12 déc., refait : appareil NATIF par défaut au téléphone, vidéo « Direct » au
+//     choix ; le cadre 3:4 = l'aperçu = la photo ; aucune vue imposée), torche si l'appareil en a une, déclencheur rond,
+//     « Terminer ». Chaque prise est gardée sur l'appareil (reprise.js).
 //   · `FeuilleEnregistrer` : le mode de numérotation, le N° tapé s'il numérote, la note facultative, « Enregistrer ».
 //   · `Gravure` : l'animation du filigrane, photo par photo, au rythme des VRAIES poses (`surMarque`) : un balayage de
 //     lumière puis le N° qui s'estampe (ressort), 860 ms (code qui scintille, N° gravé, éclat), interrompable (« Passer ») ; `prefers-reduced-motion` ⇒ fondu.
@@ -27,85 +27,92 @@ import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { CadreFantome, cameraPossible } from '../enAttente/Rafale.jsx';
-import { etatGuide, poserPrise, ordonnerPrises, choixApresPrise, VUE_EN_PLUS } from '../photosGuidees.js';
+import { Feuille } from '../natif/Feuille.jsx';
+import { dossierEnAttente } from '../enAttente.js';
+import { lireEtatEnAttente } from '../enAttente/etat.js';
+import { CONTRAINTES_CAMERA, RATIO_STUDIO, cameraDirectPossible, appareilNatifDabord, ouvrirFlux, arreterFlux, capturerZone } from './camera.js';
 
-const COTE_PRISE = 2000;
 export const DUREE_GRAVURE = 860;   // ms : pose 0–340, balayage 120–560, code 140–460, N° 400–720 (ressort), éclat 680–860 (fourchette 600–900)
 const vibrer = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
-const nomVue = (id) => tr('pg.vue.' + id);
-export { cameraPossible };
+// Le studio s'ouvre toujours : l'appareil NATIF (`<input capture>`) existe partout ; la vidéo en direct seulement si le navigateur l'a.
+export const cameraPossible = () => true;
+export const CLE_MODE = 'vrm_studio_mode';   // 'natif' | 'direct' : SON choix, sur cet appareil
+export { CONTRAINTES_CAMERA };
 
-// ── LE VISEUR ───────────────────────────────────────────────────────────────────────────────────────────────────────
-// `depart` : les prises déjà là (reprise) [{ cle, blob, vue }] ; `onPrise(liste)` : à chaque prise (la reprise les garde) ;
-// `onTerminer(liste)` : [{ cle, blob, vue }] dans l'ordre des vues (la 1re = la couverture), puis « En plus ».
-export function Viseur({ ouvert, guide, etiquette, depart = null, onPrise = null, onFermer, onTerminer }) {
-  const [etat, setEtat] = React.useState('demande');      // demande · pret · refus · absente · erreur
-  const [prises, setPrises] = React.useState(() => (Array.isArray(depart) ? depart.map((p) => ({ ...p, url: URL.createObjectURL(p.blob) })) : []));
+// ── LE VISEUR (12 déc., lot studio-qualite-12dec — refait) ──────────────────────────────────────────────────────────────
+// Julien (iPhone) : « grisâtre », « le voyant rouge », « l'aperçu est zoomé, la photo plus large », « arrête de supposer des
+// chaussures ». Le viseur est maintenant un appareil photo CALME, pour N'IMPORTE QUEL article :
+//   · deux façons de prendre : « Appareil » = l'appareil photo NATIF du téléphone (`<input capture>`, sa qualité entière :
+//     HDR, fusion d'images ; AUCUN flux tenu par VRM, donc aucun voyant d'enregistrement) — par défaut au téléphone ;
+//     « Direct » = la vidéo dans le cadre (ordinateur, ou s'il le choisit) ;
+//   · le CADRE 3:4 est l'aperçu ET la photo : la vidéo y est en `object-fit: cover`, et la prise coupe la MÊME zone
+//     (src/atelier/camera.js `capturerZone`), à la pleine définition du flux, JPEG 0,95, sRGB ;
+//   · aucune vue imposée, aucun guide, aucun compteur « 3/6 » : la dernière photo en vignette, « Terminer » dès 1 photo ;
+//   · le flux est demandé SANS micro et ARRÊTÉ dès qu'on passe en « Appareil », qu'on sort, ou que l'app passe derrière.
+// `depart` : les prises déjà là (reprise) [{ cle, blob }] ; `onPrise(liste)` : à chaque prise ; `onTerminer(liste)` : [{ cle, blob }].
+export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFermer, onTerminer }) {
+  const directPossible = cameraDirectPossible();
+  // SON choix (« Appareil » / « Direct ») est gardé sur CET appareil ; sans choix : l'appareil natif au téléphone, la vidéo à l'ordinateur.
+  const [mode, setMode0] = React.useState(() => { let m = ''; try { m = localStorage.getItem(CLE_MODE) || ''; } catch (_) { m = ''; }
+    if (m === 'direct' && directPossible) return 'direct'; if (m === 'natif') return 'natif';
+    return appareilNatifDabord() || !directPossible ? 'natif' : 'direct'; });
+  const setMode = (m) => { setMode0(m); try { localStorage.setItem(CLE_MODE, m); } catch (_) {} };
+  const [etat, setEtat] = React.useState(mode === 'natif' ? 'pret' : 'demande');      // demande · pret · refus · absente · erreur
+  const [prises, setPrises] = React.useState(() => (Array.isArray(depart) ? depart.map((p) => ({ cle: p.cle, blob: p.blob, url: URL.createObjectURL(p.blob) })) : []));
   const refPrises = React.useRef(prises); refPrises.current = prises;
-  const [choisie, setChoisie0] = React.useState(null); const refChoisie = React.useRef(null);
-  const setChoisie = (v) => { refChoisie.current = v; setChoisie0(v); };
   const [torche, setTorche] = React.useState({ dispo: false, on: false });
   const [eclair, setEclair] = React.useState(0);
-  const [vole, setVole] = React.useState(null);          // { url, vue } : la miniature qui rejoint SA case
   const [essai, setEssai] = React.useState(0);
+  const [occupe, setOccupe] = React.useState(false);
   const refVideo = React.useRef(null), refFlux = React.useRef(null), refBoite = React.useRef(null), refDecl = React.useRef(null);
-  const liste = prises.map((p) => ({ cle: p.cle, vue: p.vue }));
 
   React.useEffect(() => {
-    if (!ouvert) return undefined;
+    if (!ouvert || mode !== 'direct') { setTorche({ dispo: false, on: false }); if (mode === 'natif') setEtat('pret'); return undefined; }
     let vivant = true;
-    if (!cameraPossible()) { setEtat('absente'); return undefined; }
+    if (!directPossible) { setEtat('absente'); return undefined; }
     setEtat('demande');
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
-      .then((flux) => {
-        if (!vivant) { flux.getTracks().forEach((t) => t.stop()); return; }
-        refFlux.current = flux;
-        try { const t = flux.getVideoTracks()[0]; const c = t && t.getCapabilities ? t.getCapabilities() : null; setTorche({ dispo: !!(c && c.torch), on: false }); } catch (_) { setTorche({ dispo: false, on: false }); }
-        const v = refVideo.current; if (!v) { setEtat('erreur'); return; }
-        v.srcObject = flux; const p = v.play && v.play(); if (p && p.catch) p.catch(() => {});
-        if (v.videoWidth) { setEtat('pret'); return; }
-        const fin = (ok) => { v.removeEventListener('loadeddata', bon); clearTimeout(t); if (vivant) setEtat(ok ? 'pret' : 'erreur'); };
-        const bon = () => fin(true); const t = setTimeout(() => fin(!!v.videoWidth), 6000);
-        v.addEventListener('loadeddata', bon);
-      }, (e) => { if (!vivant) return; const n = e && e.name; setEtat(n === 'NotAllowedError' || n === 'SecurityError' ? 'refus' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'absente' : 'erreur'); });
-    // La caméra s'éteint dès que l'app passe derrière (le voyant d'iPhone s'éteint avec elle) et se rallume au retour.
-    const vis = () => { if (document.visibilityState === 'hidden') { const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop()); } else if (!refFlux.current) setEssai((x) => x + 1); };
+    ouvrirFlux().then((flux) => {
+      if (!vivant) { arreterFlux(flux); return; }
+      refFlux.current = flux;
+      try { const t = flux.getVideoTracks()[0]; const c = t && t.getCapabilities ? t.getCapabilities() : null; setTorche({ dispo: !!(c && c.torch), on: false }); } catch (_) { setTorche({ dispo: false, on: false }); }
+      const v = refVideo.current; if (!v) { setEtat('erreur'); return; }
+      v.srcObject = flux; const p = v.play && v.play(); if (p && p.catch) p.catch(() => {});
+      if (v.videoWidth) { setEtat('pret'); return; }
+      const fin = (ok) => { v.removeEventListener('loadeddata', bon); clearTimeout(t); if (vivant) setEtat(ok ? 'pret' : 'erreur'); };
+      const bon = () => fin(true); const t = setTimeout(() => fin(!!v.videoWidth), 6000);
+      v.addEventListener('loadeddata', bon);
+    }, (e) => { if (!vivant) return; const n = e && e.name; setEtat(n === 'NotAllowedError' || n === 'SecurityError' ? 'refus' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'absente' : 'erreur'); });
+    // La caméra s'éteint dès que l'app passe derrière et se rallume au retour.
+    const vis = () => { if (document.visibilityState === 'hidden') { const f = refFlux.current; refFlux.current = null; arreterFlux(f); } else if (!refFlux.current) setEssai((x) => x + 1); };
     document.addEventListener('visibilitychange', vis);
-    return () => { vivant = false; document.removeEventListener('visibilitychange', vis); const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop()); if (refVideo.current) refVideo.current.srcObject = null; };
-  }, [ouvert, essai]);
+    return () => { vivant = false; document.removeEventListener('visibilitychange', vis); const f = refFlux.current; refFlux.current = null; arreterFlux(f); if (refVideo.current) refVideo.current.srcObject = null; };
+  }, [ouvert, essai, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => () => { for (const p of refPrises.current) { try { URL.revokeObjectURL(p.url); } catch (_) {} } }, []);
-  React.useEffect(() => { if (ouvert && refDecl.current) { try { refDecl.current.focus({ preventScroll: true }); } catch (_) {} } }, [ouvert, etat]);
+  React.useEffect(() => { if (ouvert && refDecl.current) { try { refDecl.current.focus({ preventScroll: true }); } catch (_) {} } }, [ouvert, etat, mode]);
 
   const basculerTorche = async () => {
     const t = refFlux.current && refFlux.current.getVideoTracks()[0]; if (!t) return;
     try { await t.applyConstraints({ advanced: [{ torch: !torche.on }] }); setTorche((o) => ({ ...o, on: !o.on })); } catch (_) { setTorche({ dispo: false, on: false }); }
   };
-  const rendre = (l = refPrises.current) => { const par = new Map(l.map((p) => [p.cle, p])); return ordonnerPrises(guide, l.map((p) => ({ cle: p.cle, vue: p.vue }))).map((x) => par.get(x.cle)).filter(Boolean).map(({ cle, blob, vue }) => ({ cle, blob, vue })); };
-  const prendre = () => {
-    const v = refVideo.current;
-    if (etat !== 'pret' || !v || !v.videoWidth) return;
-    const k = Math.min(1, COTE_PRISE / Math.max(v.videoWidth, v.videoHeight));
-    const cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
-    try { cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); } catch (_) { return; }
-    const vue = etatGuide(guide, liste, refChoisie.current).enCours;
-    const cle = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    vibrer(10); setEclair((x) => x + 1);
-    setChoisie(choixApresPrise(guide, refChoisie.current));
-    cv.toBlob((b) => {
-      if (!b) return;
-      const url = URL.createObjectURL(b);
-      // Reprendre une vue déjà prise : l'ancienne passe « En plus » (jamais jetée en silence — src/photosGuidees.js).
-      const l2 = poserPrise(guide, refPrises.current.map((p) => ({ cle: p.cle, vue: p.vue })), { cle }, vue);
-      const vues = new Map(l2.map((x) => [x.cle, x.vue]));
-      const neuves = [...refPrises.current, { cle, blob: b, url, vue }].map((p) => ({ ...p, vue: vues.get(p.cle) || p.vue }));
-      refPrises.current = neuves; setPrises(neuves);
-      if (!mouvementReduit()) setVole({ url, vue, n: Date.now() });
-      if (onPrise) onPrise(rendre(neuves));
-    }, 'image/jpeg', 0.92);
+  const rendre = (l = refPrises.current) => l.map(({ cle, blob }) => ({ cle, blob }));
+  const poser = (blobs) => {
+    const neuves = blobs.map((b, i) => ({ cle: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + i, blob: b, url: URL.createObjectURL(b) }));
+    const l = [...refPrises.current, ...neuves];
+    refPrises.current = l; setPrises(l);
+    if (onPrise) onPrise(rendre(l));
   };
-  const terminer = () => onTerminer(rendre());
-  const fermer = () => { if (refPrises.current.length) terminer(); else onFermer(); };
+  const prendre = async () => {
+    const v = refVideo.current;
+    if (mode !== 'direct' || etat !== 'pret' || !v || !v.videoWidth || occupe) return;
+    vibrer(10); setEclair((x) => x + 1); setOccupe(true);
+    // La zone montrée : le rapport de l'élément vidéo À L'ÉCRAN (le cadre 3:4) — la photo coupe exactement la même.
+    const r = await capturerZone(v, refFlux.current, v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : RATIO_STUDIO).catch(() => null);
+    setOccupe(false);
+    if (r && r.blob) poser([r.blob]);
+  };
+  const natif = (e) => { const l = [...((e.target && e.target.files) || [])].filter((f) => f && /^image\//.test(f.type || 'image/')); e.target.value = ''; if (l.length) { vibrer(10); poser(l); } };
+  const terminer = () => { if (refPrises.current.length) onTerminer(rendre()); };
+  const fermer = () => { if (refPrises.current.length) onTerminer(rendre()); else onFermer(); };
   const clavier = (e) => {
     if (e.key === 'Escape' && !retourDisponible()) { e.stopPropagation(); fermer(); return; }
     if (e.key !== 'Tab') return;
@@ -113,67 +120,56 @@ export function Viseur({ ouvert, guide, etiquette, depart = null, onPrise = null
     const a = f[0], z = f[f.length - 1], ici = document.activeElement;
     if (e.shiftKey && (ici === a || ici === refBoite.current)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && ici === z) { e.preventDefault(); a.focus(); }
   };
-  const choisirFichiers = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; if (l.length) onTerminer([...rendre(), ...l.map((f, i) => ({ cle: 'g' + Date.now().toString(36) + i, blob: f, vue: VUE_EN_PLUS }))]); };
 
   if (!ouvert) return null;
   const cible = portailNatif(); if (!cible) return null;
-  const repli = etat === 'refus' || etat === 'absente' || etat === 'erreur';
-  const g = etatGuide(guide, liste, choisie);
-  const total = guide.length, faites = g.faites.size;
-  const urlVue = (id) => { const l = prises.filter((p) => p.vue === id); return l.length ? l[l.length - 1].url : ''; };
-  const enPlus = prises.filter((p) => !guide.some((v) => v.id === p.vue));
+  const repli = mode === 'direct' && (etat === 'refus' || etat === 'absente' || etat === 'erreur');
+  const n = prises.length, derniere = n ? prises[n - 1] : null;
   return createPortal(
     <div ref={refBoite} className="stu-viseur" role="dialog" aria-modal="true" aria-label={tr('stu.viseur')} tabIndex={-1} onKeyDown={clavier}
-      data-stu-viseur="" data-etat={etat} data-stu-prises={String(prises.length)} data-reduit={mouvementReduit() ? '' : undefined}>
+      data-stu-viseur="" data-etat={etat} data-stu-mode={mode} data-stu-prises={String(n)} data-reduit={mouvementReduit() ? '' : undefined}>
       <FermeAuRetourUi fermer={fermer}/>
-      <div className="stu-scene">
-        <video ref={refVideo} className="stu-video" playsInline muted autoPlay aria-hidden="true"/>
-        {/* Le guide de la vue est DANS le cadre aux quatre coins (centré avec lui, jamais sous les pastilles du haut). */}
-        <span className="stu-cadre" aria-hidden="true" data-stu-cadre=""><i/><i/><i/><i/>
-          {!repli && etat === 'pret' && g.vue ? <CadreFantome forme={g.vue.forme} vue={g.enCours}/> : null}</span>
-        {eclair ? <span key={eclair} className="stu-eclair" aria-hidden="true"/> : null}
-        {etat === 'demande' ? <span className="stu-attente" role="status"><i aria-hidden="true"/>{tr('stu.ouverture')}</span> : null}
-        {repli ? (
-          <div className="stu-repli" role="status" data-stu-repli={etat}>
-            <span className="stu-repli-ic" aria-hidden="true"><Glyphe nom="camera" taille={28}/></span>
-            <b>{tr('ea.raf.' + etat)}</b>
-            <label className="stu-pilule is-claire" data-stu-choisir="">
-              <Glyphe nom="image" taille={18}/><span>{tr('ea.raf.choisir')}</span>
-              <input type="file" accept="image/*" multiple className="atv-fichier" onChange={choisirFichiers}/>
-            </label>
-            {etat !== 'absente' ? <button type="button" className="stu-pilule" onClick={() => setEssai((x) => x + 1)} data-stu-reessayer="">{tr('ea.raf.reessayer')}</button> : null}
-          </div>) : null}
-      </div>
       <div className="stu-haut">
-        <button type="button" className="stu-rond" onClick={fermer} aria-label={prises.length ? tr('ea.raf.fermerGarder', { n: prises.length }) : tr('ea.raf.fermer')} data-stu-fermer=""><Glyphe nom="close" taille={20}/></button>
+        <button type="button" className="stu-rond" onClick={fermer} aria-label={n ? tr('ea.raf.fermerGarder', { n }) : tr('ea.raf.fermer')} data-stu-fermer=""><Glyphe nom="close" taille={20}/></button>
         <span className="stu-article" data-stu-article="">{etiquette}</span>
-        {torche.dispo ? <button type="button" className={'stu-rond' + (torche.on ? ' is-on' : '')} onClick={basculerTorche} aria-pressed={torche.on ? 'true' : 'false'} aria-label={tr('stu.torche')} data-stu-torche=""><Glyphe nom="eclair" taille={18}/></button> : <span className="stu-rond-cale" aria-hidden="true"/>}
+        {mode === 'direct' && torche.dispo ? <button type="button" className={'stu-rond' + (torche.on ? ' is-on' : '')} onClick={basculerTorche} aria-pressed={torche.on ? 'true' : 'false'} aria-label={tr('stu.torche')} data-stu-torche=""><Glyphe nom="eclair" taille={18}/></button> : <span className="stu-rond-cale" aria-hidden="true"/>}
       </div>
-      {!repli ? (
-        <div className="stu-vue" aria-live="polite" data-stu-vue={g.enCours}>
-          <b>{g.rang >= 0 ? nomVue(g.enCours) : nomVue(VUE_EN_PLUS)}</b>
-          <span className="stu-compte" data-stu-compte={`${faites}/${total}`}>{faites}/{total}</span>
-        </div>) : null}
-      <div className="stu-bas">
-        <div className="stu-vues" role="group" aria-label={tr('pg.bande')} data-stu-vues="">
-          {guide.map((v) => {
-            const u = urlVue(v.id), ici = g.enCours === v.id, n = prises.filter((p) => p.vue === v.id).length;
-            return (
-              <button key={v.id} type="button" className={'stu-case' + (ici ? ' is-ici' : '') + (u ? ' is-prise' : '')} onClick={() => setChoisie(v.id)} aria-pressed={ici ? 'true' : 'false'}
-                aria-label={u ? tr('stu.reprendreVue', { vue: nomVue(v.id) }) : tr('pg.choisir', { vue: nomVue(v.id) })} data-stu-case={v.id} data-stu-prise={String(n)}>
-                <span className="stu-case-img" aria-hidden="true">{u ? <img src={u} alt="" draggable="false"/> : null}{u && vole && vole.vue === v.id ? <span key={vole.n} className="stu-arrive"/> : null}</span>
-                <span className="stu-case-nom">{nomVue(v.id)}</span>
-              </button>);
-          })}
-          {enPlus.length ? <span className="stu-case is-plus" data-stu-plus={String(enPlus.length)}><span className="stu-case-img"><img src={enPlus[enPlus.length - 1].url} alt="" draggable="false"/></span><span className="stu-case-nom">+{enPlus.length}</span></span> : null}
+      <div className="stu-scene">
+        {/* LE CADRE = l'aperçu = la photo (3:4). En « Direct », la vidéo le remplit en cover et la prise coupe la même zone. */}
+        <div className="stu-cadre" data-stu-cadre="" data-stu-cadre-mode={mode}>
+          {mode === 'direct' ? <video ref={refVideo} className="stu-video" playsInline muted autoPlay disablePictureInPicture aria-hidden="true" data-stu-video=""/> : null}
+          {mode === 'natif' ? (derniere
+            ? <img key={derniere.cle} className="stu-derniere" src={derniere.url} alt={tr('ea.photoN', { n })} draggable="false" data-stu-derniere={String(n)}/>
+            : <span className="stu-calme" data-stu-calme=""><Glyphe nom="camera" taille={30}/></span>) : null}
+          {eclair ? <span key={eclair} className="stu-eclair" aria-hidden="true"/> : null}
+          {mode === 'direct' && etat === 'demande' ? <span className="stu-attente" role="status"><i aria-hidden="true"/>{tr('stu.ouverture')}</span> : null}
+          {repli ? (
+            <div className="stu-repli" role="status" data-stu-repli={etat}>
+              <span className="stu-repli-ic" aria-hidden="true"><Glyphe nom="camera" taille={28}/></span>
+              <b>{tr('ea.raf.' + etat)}</b>
+              {etat !== 'absente' ? <button type="button" className="stu-pilule" onClick={() => setEssai((x) => x + 1)} data-stu-reessayer="">{tr('ea.raf.reessayer')}</button> : null}
+            </div>) : null}
         </div>
+      </div>
+      <div className="stu-bas">
+        {directPossible ? (
+          <div className="stu-modes" role="radiogroup" aria-label={tr('stu.mode')} data-stu-modes="">
+            <button type="button" role="radio" aria-checked={mode === 'natif' ? 'true' : 'false'} className={mode === 'natif' ? 'is-on' : ''} onClick={() => setMode('natif')} data-stu-mode-natif="">{tr('stu.modeNatif')}</button>
+            <button type="button" role="radio" aria-checked={mode === 'direct' ? 'true' : 'false'} className={mode === 'direct' ? 'is-on' : ''} onClick={() => setMode('direct')} data-stu-mode-direct="">{tr('stu.modeDirect')}</button>
+          </div>) : null}
         <div className="stu-commandes">
-          <label className="stu-rond stu-rond-galerie" aria-label={tr('atv.galerie')} data-stu-galerie="">
-            <Glyphe nom="image" taille={20}/>
-            <input type="file" accept="image/*" multiple className="atv-fichier" onChange={choisirFichiers}/>
+          <label className="stu-vignette" aria-label={tr('atv.galerie')} data-stu-galerie="">
+            {derniere ? <img src={derniere.url} alt="" draggable="false"/> : <Glyphe nom="image" taille={20}/>}
+            {n ? <span className="stu-vignette-n" aria-hidden="true">{n}</span> : null}
+            <input type="file" accept="image/*" multiple className="atv-fichier" onChange={natif} data-stu-galerie-input=""/>
           </label>
-          <button ref={refDecl} type="button" className="stu-declencheur" onClick={prendre} disabled={etat !== 'pret'} aria-label={tr('ea.raf.declencher')} data-stu-declencheur=""><i aria-hidden="true"/></button>
-          <button type="button" className="stu-terminer" onClick={terminer} disabled={!prises.length} data-stu-terminer={String(prises.length)}>{tr('pg.terminer')}</button>
+          {mode === 'natif' ? (
+            <label ref={refDecl} className="stu-declencheur" aria-label={tr('ea.raf.declencher')} data-stu-declencheur="" data-stu-natif="">
+              <i aria-hidden="true"/>
+              <input type="file" accept="image/*" capture="environment" className="atv-fichier" onChange={natif} data-stu-natif-input=""/>
+            </label>)
+            : <button ref={refDecl} type="button" className="stu-declencheur" onClick={prendre} disabled={etat !== 'pret' || occupe} aria-label={tr('ea.raf.declencher')} data-stu-declencheur=""><i aria-hidden="true"/></button>}
+          <button type="button" className="stu-terminer" onClick={terminer} disabled={!n} data-stu-terminer={String(n)}>{tr('pg.terminer')}</button>
         </div>
       </div>
     </div>, cible);
@@ -305,4 +301,74 @@ export function ChoixDossier({ M, onChoisir, onAutreSite }) {
           <span className="atv-ligne-ic"><Glyphe nom="shop" taille={16}/></span><span className="atv-ligne-txt"><b>{tr('stu.autreSite')}</b><small>{tr('stu.autreSiteSous')}</small></span><Glyphe nom="chevron" taille={16}/>
         </button>) : null}
     </>);
+}
+
+// ── PAS ENCORE EN LIGNE (12 déc., lot studio-qualite-12dec) ─────────────────────────────────────────────────────────────
+// Julien : « accéder aux photos déjà prises, par les numéros des articles qui ne sont toujours pas postés ». Les dossiers du
+// studio (fiches `vrm_fiches_neuves` en attente, photos dans `studio_photos_{N°}`) dont le N° n'est porté par AUCUNE annonce ni
+// vente (la règle d'« En attente », src/enAttente/etat.js : par identité, jamais un titre). Chaque rangée : SON N° (celui de la
+// fiche, jamais deviné), sa couverture ; toucher ⇒ toutes ses photos (src/enAttente/PhotosArticle.jsx : ajouter, retirer,
+// couverture, ranger, ouvrir), « Partager » (la feuille de partage), « Publier » (sa fiche). Lecture : la 1re photo seulement
+// par rangée (projection, §4.4) ; les photos d'un dossier ne sont lues qu'à son ouverture.
+const PhotosArticle = React.lazy(() => import('../enAttente/PhotosArticle.jsx'));
+export function aPoster(load) {
+  let e = null; try { e = lireEtatEnAttente(load); } catch (_) { e = null; }
+  if (!e) return [];
+  const d = dossierEnAttente(e.neuves, { portes: e.portes, reconnues: e.reconnues, cle: e.cle });
+  return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue']]
+    .sort((a, b) => String(b.creeAt || '').localeCompare(String(a.creeAt || '')));
+}
+export function PasEnLigne({ M, onPublier = null }) {
+  const [rev, setRev] = React.useState(0);
+  const fiches = React.useMemo(() => aPoster(M.load), [M, rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [vig, setVig] = React.useState(undefined);         // undefined lecture · null pas su · { cleN: dataURL }
+  const [ouverte, setOuverte] = React.useState(null);
+  const [partage, setPartage] = React.useState('');
+  const cleVig = fiches.map((f) => f.numero).join(',');
+  React.useEffect(() => {
+    if (!fiches.length) return undefined;
+    let vivant = true;
+    import('../enAttente/vignettes.js').then((m) => m.lireVignettesStudio(M.STUDIO_BASE, M.cleNum, fiches.map((f) => f.numero))).then((x) => { if (vivant) setVig(x || null); }, () => { if (vivant) setVig(null); });
+    return () => { vivant = false; };
+  }, [M, cleVig]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { const f = (e) => { const d = e && e.detail; if (d && d.cle) setVig((o) => ({ ...(o || {}), [d.cle]: d.img || '' })); };
+    window.addEventListener('vrm:ea-couverture', f); return () => window.removeEventListener('vrm:ea-couverture', f); }, []);
+  if (!fiches.length) return null;
+  const nPhotos = (f) => (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0);
+  const partager = async (f) => {
+    setPartage('');
+    let imgs = [];
+    try { const { lireStudioTout } = await import('../studioPhoto.js'); const x = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : null; } catch (_) { imgs = null; }
+    if (!imgs) { setPartage('lecture'); return; }
+    if (!imgs.length) { setPartage('vide'); return; }
+    const { sortirPhotos } = await import('../enAttente/photos.js');
+    const r = await sortirPhotos(imgs, 'N' + f.numero);
+    setPartage(r || 'rate');
+  };
+  return (
+    <section className="stu-pas-en-ligne" aria-labelledby="stu-pel-t" data-stu-pas-en-ligne={String(fiches.length)}>
+      <h3 id="stu-pel-t" className="stu-pel-titre">{tr('stu.pasEnLigne')}</h3>
+      <div className="atv-carte atv-liste">
+        {fiches.map((f) => {
+          const u = vig && vig[M.cleNum(f.numero)], n = nPhotos(f);
+          return (
+            <button key={f.id} type="button" className="atv-ligne atv-ligne-bouton stu-pel-ligne" onClick={() => { setPartage(''); setOuverte(f); }} data-stu-pel={f.numero} data-stu-pel-n={String(n)}>
+              <span className="atv-vig stu-pel-vig">{u ? <img src={u} alt="" draggable="false" data-stu-pel-couv=""/> : <Glyphe nom="image" taille={18}/>}</span>
+              <span className="atv-ligne-txt"><b><span className="atv-num">{tr('stu.numeroN', { n: f.numero })}</span></b>
+                <small>{tr('atv.nPhotos', { n })}</small></span>
+              <Glyphe nom="chevron" taille={16}/>
+            </button>);
+        })}
+      </div>
+      <Feuille ouverte={!!ouverte} onFermer={() => { setOuverte(null); setRev((x) => x + 1); }} titre={ouverte ? tr('stu.numeroN', { n: ouverte.numero }) : ''} detente="pleine" z={19400}
+        attrs={{ 'data-stu-pel-feuille': ouverte ? ouverte.numero : '' }}
+        pied={ouverte ? (
+          <div className="stu-pel-pied">
+            <button type="button" className="atv-pilule" onClick={() => partager(ouverte)} data-stu-pel-partager=""><Glyphe nom="sortir" taille={16}/>{tr('stu.partager')}</button>
+            {onPublier ? <button type="button" className="atv-pilule atv-pilule-plein" onClick={() => { const f = ouverte; setOuverte(null); onPublier(f); }} data-stu-pel-publier=""><Glyphe nom="shop" taille={16}/>{tr('stu.publier')}</button> : null}
+          </div>) : null}>
+        {ouverte ? <React.Suspense fallback={null}><PhotosArticle M={M} f={ouverte}/></React.Suspense> : null}
+        {partage && partage !== 'partage' && partage !== 'telecharge' && partage !== 'annule' ? <p className="atv-dit" role="status" data-stu-pel-dit={partage}>{tr(partage === 'vide' ? 'stu.pel.vide' : partage === 'lecture' ? 'stu.pel.lecture' : 'ea.photosPasSorties')}</p> : null}
+      </Feuille>
+    </section>);
 }

@@ -1,7 +1,7 @@
 // ── LES PHOTOS D'UN ARTICLE EN ATTENTE (29 nov., lot en-attente) ─────────────────────────────────────────────────────
 // Il dépose TOUTES les photos d'un coup (sélection multiple de la pellicule ou du disque). Pour chacune, dans le
 // navigateur, sans IA ni serveur (§2.9) :
-//   · une copie au plus 1200 px de côté, JPEG 0,84 (la ligne studio de SON N° les garde, 12 au plus) ;
+//   · une copie au plus 1200 px de côté, JPEG 0,9 (0,84 avant le 12 déc.) (la ligne studio de SON N° les garde, 12 au plus) ;
 //   · son EMPREINTE perceptuelle (src/photoEmpreinte.js), calculée sur l'image AVANT la marque : la proposition
 //     « C'est celle-ci ? » la compare à l'empreinte des photos de l'annonce (jamais une identité) ;
 //   · « Marquer mes photos » allumé (son choix, éteint par défaut) : un filigrane INVISIBLE qui porte le N° et sa somme
@@ -16,7 +16,9 @@ import { poserMarqueCle, lireMarqueCle, cleValide, idValide } from './filigraneC
 import { preparerAuto } from './autoPhoto.js';   // (2 déc., attente-photos) la préparation automatique prudente   // (1er déc.) la marque À CLÉ du vendeur
 
 export const COTE_MAX = 1200;
-export const QUALITE = 0.84;
+// (12 déc., studio-qualite) 0,9 (avant 0,84) : la photo est encodée deux fois (mise au format, puis la marque) ; à 0,84 deux
+// fois, les aplats se tachaient et les noirs se voilaient (« grisâtre »). +~30 % d'octets, toujours 1200 px au plus.
+export const QUALITE = 0.9;
 const chargerImage = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; });
 async function sourceDe(fichier) {
   if (typeof fichier === 'string') return chargerImage(fichier);

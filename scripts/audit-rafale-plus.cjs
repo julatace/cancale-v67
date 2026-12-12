@@ -73,7 +73,9 @@ function verifier(src) {
   const ea = sansCommentaires(src.ea);
   dit(!/PHOTOS_MAX_PAR_PAIRE|12 - photos\.length|\.slice\(0, 12\)/.test(ea) && /const pris = fichiers;/.test(ea), 'R1 la feuille « Préparer » prend toutes les photos (aucun plafond d\'écran)');
   // R2
-  dit(/getTracks\(\)\.forEach\(\(t\) => t\.stop\(\)\)/.test(raf), 'R2 l\'appareil arrête son flux à la fermeture');
+  // (12 déc., studio-qualite) l'arrêt passe par src/atelier/camera.js `arreterFlux` (chaque piste `.stop()`).
+  const cam = fs.readFileSync(path.join(__dirname, '..', 'src', 'atelier', 'camera.js'), 'utf8');
+  dit((/getTracks\(\)\.forEach\(\(t\) => t\.stop\(\)\)/.test(raf) || (/arreterFlux\(f\)/.test(raf) && /for \(const t of flux\.getTracks\(\)\) \{ try \{ t\.stop\(\)/.test(cam))), 'R2 l\'appareil arrête son flux à la fermeture');
   const textes = [...raf.matchAll(/>([^<>{}\n]*[A-Za-zÀ-ÿ]{3,}[^<>{}\n]*)</g)].map((m) => m[1].trim()).filter(Boolean);
   dit(!textes.length, 'R2 aucun texte visible en dur dans l\'appareil et la grille (tout par tr())', textes);
 }
@@ -84,7 +86,7 @@ if (MUT) {
     'publier-revient': { ...src, auj: src.auj.replace("onRelier ? { cle: 'relier'", "{ cle: 'publier', libelle: 'P', onClick: onPublier, attrs: { 'data-v2-publier': '' } },\n            onRelier ? { cle: 'relier'") },
     'relier-perdu': { ...src, auj: src.auj.replace("onRelier ? { cle: 'relier'", "false ? { cle: 'xrelier'"), app: src.app.replace("{ cle: 'relier', libelle: tr('nv.relier')", "{ cle: 'xx', libelle: tr('nv.relier')") },
     'plafond-12': { ...src, studio: src.studio.replace('export const PHOTOS_MAX_PAR_PAIRE = 20;', 'export const PHOTOS_MAX_PAR_PAIRE = 12;') },
-    'flux-pas-arrete': { ...src, raf: src.raf.split('getTracks().forEach((t) => t.stop())').join('getTracks()') },
+    'flux-pas-arrete': { ...src, raf: src.raf.split('getTracks().forEach((t) => t.stop())').join('getTracks()').split('arreterFlux(f)').join('void f') },
   };
   let tout = true;
   for (const [nom, s] of Object.entries(muts)) {

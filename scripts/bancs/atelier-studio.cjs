@@ -37,8 +37,9 @@ const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  �
 const MUTATIONS = {
   'gravure-retouchee': ['src/atelier/Studio.jsx', '<img src={src} alt="" draggable="false" data-stu-grave-img=""/>', '<img src={src} alt="" draggable="false" data-stu-grave-img="" style={{ filter: \'brightness(1.08)\' }} ref={(el) => { if (el && el.src && !el.dataset.x) { el.dataset.x = 1; const c = document.createElement(\'canvas\'); const i = new Image(); i.onload = () => { c.width = i.width; c.height = i.height; const g = c.getContext(\'2d\'); g.filter = \'blur(1px)\'; g.drawImage(i, 0, 0); el.src = c.toDataURL(\'image/jpeg\', 0.7); }; i.src = el.src; } }}/>'],
   'cree-avant': ['src/atelier/Atelier.jsx', "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); };", "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); M.creerArticleEnAttente({ photos: [], marquer: false }); };"],
-  'camera-vivante': ['src/atelier/Studio.jsx', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop());', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) void 0;'],
-  'guide-en-haut': ['src/atelier/atelier-vente.css', '.stu-cadre > .pg-cadre { left: 8%; top: 8%; width: 84%; height: 84%; }', ''],
+  // (12 déc., studio-qualite) l'arrêt passe par `arreterFlux` ; plus aucun guide : un guide remis DOIT rougir.
+  'camera-vivante': ['src/atelier/Studio.jsx', 'const f = refFlux.current; refFlux.current = null; arreterFlux(f); if (refVideo.current) refVideo.current.srcObject = null; };', 'const f = refFlux.current; refFlux.current = null; void f; if (refVideo.current) refVideo.current.srcObject = null; };'],
+  'guide-remis': ['src/atelier/Studio.jsx', '<div className="stu-cadre" data-stu-cadre="" data-stu-cadre-mode={mode}>', '<div className="stu-cadre" data-stu-cadre="" data-stu-cadre-mode={mode}><svg className="pg-cadre" data-pg-cadre="semelle"><path d="M0 0"/></svg>'],
   'reduit-ignore': ['src/atelier/Studio.jsx', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = mouvementReduit();', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = false;'],
 };
 
@@ -108,6 +109,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   await page.clock.install(); await page.clock.resume();
   const nom = `S${largeur}-${theme}${reduit ? '-reduit' : ''}${moi ? '-moi' : ''}`;
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${nom}-${n}.png`) }); };
+  // (12 déc., studio-qualite) ce banc juge la vidéo « Direct » (le téléphone ouvre l'appareil natif par défaut : banc studio-qualite).
+  await page.addInitScript(() => { try { localStorage.setItem('vrm_studio_mode', 'direct'); } catch (_) {} });
   await page.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=${theme}`);
   await page.waitForSelector('[data-banc-ouvrir]');
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
@@ -115,39 +118,25 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   let pret = true; try { await page.waitForSelector('[data-stu-viseur][data-etat="pret"]', { timeout: 15000 }); } catch (_) { pret = false; }
   dit(pret, `${nom} V le viseur plein écran s'ouvre, caméra prête`, await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); return v ? v.getAttribute('data-etat') : 'absent'; }));
   if (!pret) { await shot('00-viseur-ko'); await ctx.close(); return; }
-  const total = await page.evaluate(() => document.querySelectorAll('[data-stu-case]').length);
   await page.waitForTimeout(300);
-  // Le guide de la vue est DANS le cadre aux quatre coins, centré avec lui, et ne passe sous aucune pastille du haut.
-  const guide = await page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
-    const c = r('[data-stu-cadre]'), p = r('[data-stu-cadre] [data-pg-cadre] path'), g = r('[data-stu-cadre] [data-pg-cadre]'), hauts = [...document.querySelectorAll('.stu-haut > *, .stu-vue, .stu-vue *')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 1);
-    if (!c || !p) return { c, p };
-    const dedans = p.l >= c.l - 1 && p.r <= c.r + 1 && p.t >= c.t - 1 && p.b <= c.b + 1;
-    // Centré sur les DEUX axes (la boîte du guide), et à la taille du cadre (le tracé ≥ 30 % de sa hauteur) : un guide collé
-    // en haut ou réduit à une vignette n'est pas « dans le cadre ».
-    const cw = c.r - c.l, ch = c.b - c.t;
-    const centre = !!g && Math.abs((p.l + p.r) / 2 - (c.l + c.r) / 2) < 0.08 * cw && Math.abs((g.t + g.b) / 2 - (c.t + c.b) / 2) < 0.04 * ch
-      && Math.abs((g.l + g.r) / 2 - (c.l + c.r) / 2) < 0.04 * cw && (g.b - g.t) >= 0.8 * ch && (p.b - p.t) >= 0.3 * ch;
-    const sous = hauts.some((b) => !(b.right <= p.l || b.left >= p.r || b.bottom <= p.t || b.top >= p.b));
-    return { dedans, centre, sous, c, p, g }; });
-  dit(guide.dedans && guide.centre && !guide.sous, `${nom} V le guide de cadrage est DANS le cadre, centré, sous aucune pastille`, guide);
+  // (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures ») AUCUN guide de vue dans le cadre, ni bande de vues.
+  const guide = await page.evaluate(() => ({ pg: document.querySelectorAll('[data-stu-viseur] [data-pg-cadre], [data-stu-viseur] .pg-cadre').length, cases: document.querySelectorAll('[data-stu-case], [data-stu-vue]').length }));
+  dit(guide.pg === 0 && guide.cases === 0, `${nom} V aucun guide de vue dans le cadre, aucune vue imposée`, guide);
   await shot('01-viseur');
   for (let i = 1; i <= 3; i++) {
     await toucher(page, tactile, '[data-stu-declencheur]');
     await page.waitForFunction((n) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(n), i, { timeout: 8000 });
     await page.waitForTimeout(80);
   }
-  const compte = await page.evaluate(() => document.querySelector('[data-stu-compte]').getAttribute('data-stu-compte'));
-  dit(compte === `3/${total}`, `${nom} V trois prises ⇒ « 3/${total} »`, compte);
+  const compte = await page.evaluate(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'));
+  dit(compte === '3', `${nom} V trois prises ⇒ 3 photos`, compte);
   await page.waitForTimeout(450);
   await shot('02-viseur-3');
   await visuels(page, nom, 'viseur', '[data-stu-viseur]');
   // Reprendre la 1re vue : l'ancienne passe « En plus ».
-  await toucher(page, tactile, '[data-stu-case]:first-child');
   await toucher(page, tactile, '[data-stu-declencheur]');
-  await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '4', null, { timeout: 8000 });
-  const plus = await page.evaluate(() => { const e = document.querySelector('[data-stu-plus]'); return e ? e.getAttribute('data-stu-plus') : '0'; });
-  const compte2 = await page.evaluate(() => document.querySelector('[data-stu-compte]').getAttribute('data-stu-compte'));
-  dit(plus === '1' && compte2 === `3/${total}`, `${nom} V reprendre une vue : la nouvelle la remplace, l'ancienne « En plus » (jamais jetée)`, { plus, compte2 });
+  let quatre = true; try { await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '4', null, { timeout: 8000 }); } catch (_) { quatre = false; }
+  dit(quatre, `${nom} V une 4e prise s'ajoute (aucune photo jetée)`);
   await toucher(page, tactile, '[data-stu-terminer]');
   await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 });
   const vivantes = await page.evaluate(() => ({ flux: window.__flux.length, vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0) }));
