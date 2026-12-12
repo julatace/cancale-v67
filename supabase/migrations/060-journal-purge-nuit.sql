@@ -1,6 +1,9 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 060 — LA PURGE DU JOURNAL DES ÉCRITURES, CHAQUE NUIT, PAR MORCEAUX (10 déc. 2026, lot « echelle-base-serveur »).
--- PAS APPLIQUÉE. Récit et mesures : docs/passation/2026-12-10-echelle-base-serveur.md §2 (risque n° 2).
+-- APPLIQUÉE le 10 déc. 2026 (registre : 20261210223620 `060_journal_purge_nuit`) : la fonction
+-- `public.vrm_purger_journal_nuit()` et l'index `sauvegarde.journal_ecritures_at` existent (relu en lecture seule le
+-- 12 déc. 2026), la purge de la nuit l'appelle. (Note du 12 déc. : l'en-tête disait « PAS APPLIQUÉE » — l'état du
+-- 10 déc. après-midi. SQL inchangé.) Récit et mesures : docs/passation/2026-12-10-echelle-base-serveur.md §2 (risque n° 2).
 -- Essai annulé d'abord : supabase/essais/060-essai-annule.sql (fabriqué par scripts/essai-annule.cjs).
 -- Prouvé sur PostgreSQL jetable : node scripts/audit-journal-purge.cjs (rouge avant + mutations).
 -- ════════════════════════════════════════════════════════════════════════════
