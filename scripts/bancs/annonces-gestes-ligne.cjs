@@ -1,0 +1,116 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  ANNONCES : LES GESTES D'UN ARTICLE DANS SA LIGNE, LA PILULE QUI DIT CE QU'ELLE FAIT, PAS DE TRI SUR DU VIDE
+//  (12 déc., lot annonces-suite — suite de `annonces-nouvel-article`, docs/passation/2026-12-12-annonces-suite.md)
+//  La VRAIE app (`dist`), la base de démonstration INVENTÉE (`_base-demo-v4`, 214 annonces, aucune extension reliée : la porte
+//  `peutAgir` refuse — c'est précisément ce qu'on vérifie : le « ⋯ » d'une ligne refuse COMME la sélection). Jugé par attributs :
+//    G1 · 1512 : le « ⋯ » d'une ligne en ligne porte Modifier, Baisser le prix, Republier (`data-tt-plus-choix="geste:…"`), sous le
+//         MÊME nom que leur entrée de « Choisir une action » (`data-tt-action`) ;
+//    G2 · 1512 : chaque geste de la ligne est permis / refusé EXACTEMENT comme la même action sur cette seule ligne cochée
+//         (`data-tt-plus-permis` ⇔ `data-tt-action-permis`), et refusé il dit sa raison (le même chemin, la même porte) ;
+//    G3 · 390 : la sélection d'un geste (« Modifier les articles ») — la pilule dit « tout » ; un toucher coche TOUT ce qui est
+//         affiché (`data-eg-n` = le nombre de rangées cochables) et elle dit alors « rien » ;
+//    G4 · 390 : « Brouillons » vide n'a pas d'en-tête de tri (`data-ad-v4-tri`) ; « En ligne » (une liste) l'a.
+//    node scripts/bancs/annonces-gestes-ligne.cjs   (BANC_DIST=<dist> · VUES=390-sombre,… · BANC_CAPTURES=<dossier>)
+//  Captures à REGARDER (§6.2). Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs');
+require('./_porte-banc.cjs');
+if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';
+const P = require('./design-passe.cjs');
+const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const CAPT = process.env.BANC_CAPTURES || path.join(__dirname, 'captures');
+fs.mkdirSync(CAPT, { recursive: true });
+const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
+const GESTES = ['modifier', 'baisser', 'recreer'];
+
+let ko = 0, ok = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d ? ' — ' + d : '')); };
+const nu = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+
+(async () => {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--use-angle=swiftshader'] });
+  try {
+    for (const vue of VUES) {
+      const [Ws, theme] = vue.split('-'); const W = Number(Ws); const sombre = theme !== 'clair'; const tel = W < 760;
+      let o = null;
+      try {
+        o = await P.ouvrir(nav, { W, sombre, b: fabriquerDemo(), url: '/?tab=annonces', dsf: 1, ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+        const pg = o.pg;
+        await pg.waitForSelector('[data-eg-ecran]', { timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(3500);
+        if (!tel) {
+          await pg.waitForSelector('[data-tt-plus]', { timeout: 30000 }).catch(() => {});
+          // La 1re ligne « En ligne » et son « ⋯ ».
+          const ligne = await pg.evaluate(() => { const l = [...document.querySelectorAll('tr[data-tt-ligne]')].find((e) => e.getClientRects().length && e.querySelector('[data-tt-plus]')); return l ? l.getAttribute('data-tt-ligne') : null; });
+          dit(!!ligne, `${vue} : une ligne avec son « ⋯ »`);
+          if (!ligne) continue;
+          await pg.locator(`tr[data-tt-ligne="${ligne}"] [data-tt-plus]`).first().click();
+          await pg.waitForTimeout(500);
+          const menuLigne = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-plus-choix^="geste:"]')].filter((e) => e.getClientRects().length).map((e) => ({ cle: e.getAttribute('data-tt-plus-choix').slice(6),
+            libelle: (e.querySelector('.n-tt-choix-libelle') ? e.querySelector('.n-tt-choix-libelle').firstChild.textContent : e.innerText), permis: e.getAttribute('data-tt-plus-permis') !== 'non', raison: e.getAttribute('title') || '' })));
+          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-menu.png`) });
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+          for (const g of GESTES) dit(menuLigne.some((x) => x.cle === g), `${vue} G1 : le « ⋯ » de la ligne porte « ${g} »`, JSON.stringify(menuLigne.map((x) => x.cle)));
+          // La même ligne, cochée seule, et « Choisir une action » sur ce qui est coché.
+          await pg.locator(`tr[data-tt-ligne="${ligne}"] input[type=checkbox]`).first().check({ timeout: 5000 }).catch(() => {});
+          await pg.waitForTimeout(500);
+          // La barre de sélection : les actions directes (boutons) et « Plus » (menu) — `jugerPour` sur la seule ligne cochée.
+          const lireBulk = () => pg.evaluate(() => {
+            const r = {};
+            for (const e of document.querySelectorAll('[data-tt-barre-sel] [data-tt-action-directe], .n-tt-pop-liste [data-tt-action-directe]')) {
+              if (!e.getClientRects().length) continue;
+              const lib = e.querySelector('.n-tt-choix-libelle') ? e.querySelector('.n-tt-choix-libelle').firstChild.textContent : (e.querySelector('.n-bouton-libelle') || e).textContent;
+              r[e.getAttribute('data-tt-action-directe')] = { permis: e.getAttribute('aria-disabled') !== 'true' && !e.disabled, libelle: lib };
+            }
+            return r;
+          });
+          const bulk = await lireBulk();
+          const plus = pg.locator('[data-tt-action-bas]').filter({ visible: true }).first();
+          if (await plus.count()) { await plus.click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); Object.assign(bulk, await lireBulk()); }
+          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-selection.png`) });
+          dit(Object.keys(bulk).length > 0, `${vue} : « Choisir une action » sur la ligne cochée se lit`, JSON.stringify(Object.keys(bulk)));
+          for (const x of menuLigne) {
+            const b = bulk[x.cle];
+            if (!b) { dit(false, `${vue} G1/G2 : « ${x.cle} » existe aussi dans « Choisir une action »`); continue; }
+            dit(nu(b.libelle).replace(/ · \d+$/, '').replace(/…$/, '') === nu(x.libelle).replace(/…$/, ''), `${vue} G1 : « ${x.cle} » porte le même nom (« ${nu(x.libelle)} »)`, `${nu(b.libelle)} ≠ ${nu(x.libelle)}`);
+            dit(b.permis === x.permis, `${vue} G2 : « ${x.cle} » ${x.permis ? 'permis' : 'refusé'} comme la sélection de cette ligne`, `ligne ${x.permis} · sélection ${b.permis}`);
+            if (!x.permis) dit(!!nu(x.raison), `${vue} G2 : « ${x.cle} » refusé dit sa raison (« ${nu(x.raison).slice(0, 60)} »)`);
+          }
+        } else {
+          // G4 d'abord : En ligne (liste) ⇒ l'en-tête du tri ; Brouillons vide ⇒ pas d'en-tête.
+          const tri = async () => pg.evaluate(() => [...document.querySelectorAll('[data-ad-v4-tri]')].some((e) => e.getClientRects().length));
+          dit(await tri(), `${vue} G4 : « En ligne » (une liste) a son en-tête de tri`);
+          await pg.locator('[data-eg-segment="apublier"]').filter({ visible: true }).first().click({ timeout: 8000 });
+          await pg.waitForTimeout(1200);
+          const vide = await pg.evaluate(() => [...document.querySelectorAll('.n-vide')].some((e) => e.getClientRects().length));
+          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-brouillons.png`) });
+          dit(vide && !(await tri()), `${vue} G4 : « Brouillons » vide n'a pas d'en-tête de tri`, `vide=${vide}`);
+          await pg.locator('[data-eg-segment="enligne"]').filter({ visible: true }).first().click({ timeout: 8000 });
+          await pg.waitForTimeout(1000);
+          // G3 : « ⋯ » → Modifier en masse → la pilule.
+          await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 });
+          await pg.waitForTimeout(800);
+          await pg.locator('[data-ad-v4-geste="modifier"]').filter({ visible: true }).first().click({ timeout: 8000 });
+          await pg.waitForSelector('[data-ad-v4-sel]', { timeout: 10000 }).catch(() => {});
+          await pg.waitForTimeout(1000);
+          const avant = await pg.evaluate(() => { const p = document.querySelector('[data-ad-v4-sel-tout]'); const b = document.querySelector('[data-eg-lancer]'); return { dit: p ? p.getAttribute('data-ad-v4-sel-tout') : null, n: b ? b.getAttribute('data-eg-n') : null }; });
+          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-pilule.png`) });
+          dit(avant.dit === 'tout' && avant.n === '0', `${vue} G3 : rien de coché ⇒ la pilule dit « tout »`, JSON.stringify(avant));
+          await pg.locator('[data-ad-v4-sel] [data-eg-tout]').first().click({ timeout: 8000 });
+          await pg.waitForTimeout(700);
+          const apres = await pg.evaluate(() => { const p = document.querySelector('[data-ad-v4-sel-tout]'); const b = document.querySelector('[data-eg-lancer]'); return { dit: p ? p.getAttribute('data-ad-v4-sel-tout') : null, n: Number(b ? b.getAttribute('data-eg-n') : -1) }; });
+          await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-pilule-tout.png`) });
+          dit(apres.dit === 'rien' && apres.n > 1, `${vue} G3 : un toucher coche tout (${apres.n}) et la pilule dit « rien »`, JSON.stringify(apres));
+        }
+        dit(!o.erreurs.length, `${vue} : aucune erreur de page`, o.erreurs.join(' | '));
+      } catch (e) { dit(false, `${vue} s'exécute`, String(e.message || e).slice(0, 240)); }
+      finally { if (o) await o.ctx.close().catch(() => {}); }
+    }
+  } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 200)); }
+  finally { await nav.close().catch(() => {}); P.srv.close(); }
+  console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})();

@@ -155,7 +155,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  actionsSurCoches = false, statutsPilules = false, actionsPlus = null }) {
+  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null }) {
   // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
   // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
@@ -481,7 +481,15 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     );
   };
   const celluleVal = (c, l) => { const v = c.rendu ? c.rendu(l) : l[c.cle]; return v == null || v === '' ? <span className="n-tt-vide-cellule">—</span> : v; };
-  const menuDe = (l) => (menuLigne ? menuLigne(l) || [] : []);
+  // (12 déc., lot annonces-suite) `gestesLigne` : les clés des actions que le « ⋯ » d'UNE ligne porte aussi (Modifier, Baisser,
+  // Republier…), sous le MÊME nom que « Choisir une action ». Le geste part par le MÊME chemin que la sélection d'une seule ligne
+  // (`pour` puis `juger` sur [l], puis `onAction(cle, [l])`) : la même porte (peutAgir), les mêmes confirmations ; une raison de
+  // refus reste dite sur l'entrée, éteinte. Avant : « ⋯ » → Ouvrir la fiche → « ⋯ » de la fiche → le geste (3 clics).
+  const gestesDe = (l) => (Array.isArray(gestesLigne) && onAction && !l.grise ? gestesLigne.map((cle) => actions.find((x) => x.cle === cle)).filter((X) => X && (!X.pour || X.pour(l))).map((X) => {
+    const j = X.juger ? X.juger([l]) : { ok: true, raison: '' }; const ok = !!(j && j.ok);
+    return { cle: 'geste:' + X.cle, libelle: X.libelle, indisponible: !ok, raison: ok ? '' : ((j && j.raison) || X.aucune || tr('tableau.actionAucune')), onClick: () => { if (ok) onAction(X.cle, [l]); } };
+  }) : []);
+  const menuDe = (l) => [...(menuLigne ? menuLigne(l) || [] : []), ...gestesDe(l)];
   const tableau = (
     <div className="n-tt-cadre" data-tt-tableau="" ref={refCadre}>
       <table className="n-tt-table">
@@ -522,7 +530,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                     <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone n-tt-plus" aria-label={tr('tableau.actionsDe', { titre: l.titre || '' })} aria-haspopup="true" aria-expanded={menu === 'ligne:' + l.cle ? 'true' : 'false'}
                       data-tt-plus={l.cle} onClick={() => setMenu((x) => (x === 'ligne:' + l.cle ? '' : 'ligne:' + l.cle))}>{ic('more', 18)}</button>
                     <Deroulant ouvert={menu === 'ligne:' + l.cle} onFermer={fermerMenu} libelle={tr('tableau.actionsDe', { titre: l.titre || '' })} droite>
-                      <div className="n-tt-pop-liste" role="menu">{m.map((x) => <ChoixMenu key={x.cle} choisi={false} libelle={x.libelle} onClick={() => { setMenu(''); x.onClick(); }} attrs={{ 'data-tt-plus-choix': x.cle }}/>)}</div>
+                      <div className="n-tt-pop-liste" role="menu">{m.map((x) => <ChoixMenu key={x.cle} choisi={false} libelle={x.libelle} indisponible={!!x.indisponible} raison={x.raison || ''} onClick={() => { setMenu(''); x.onClick(); }} attrs={{ 'data-tt-plus-choix': x.cle, 'data-tt-plus-permis': x.indisponible ? 'non' : undefined }}/>)}</div>
                     </Deroulant>
                   </span> : null}
                 </td> : null}
