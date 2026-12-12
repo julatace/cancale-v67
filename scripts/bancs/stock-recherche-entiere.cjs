@@ -11,6 +11,10 @@
 //       (portant ⇒ vêtement, étagère ⇒ carton) ; un vendeur de sneakers : les chaussures restent, aucune autre forme ;
 //   S2  téléphone : un meuble plus large que l'écran dit où il continue (`data-v4st-suite` droite → deux → gauche en défilant),
 //       et le bord estompé est PEINT (masque calculé) ; un meuble qui tient dans l'écran n'a rien ;
+//   V   (12 déc., stock-suite) chercher « 999 » (absent) quand « B999 » est au stock ⇒ « deux articles », son toucher cherche B999 ;
+//       « B12 » (absent) ⇒ « 12 » ; « 1999 » ⇒ rien ;
+//   D   le meuble qui porte le N° en double s'ouvre SUR sa case (choisie, amenée dans l'écran, sa carte dessous) ; un autre, sans ;
+//   T   un titre « Pull en laine T37 » se lit « Pull en laine · T37 » (avant : « · 37 ») ;
 //   Q   aucune erreur de page ; aucun N° ni aucune place changés par l'affichage.
 // Options : BANC_DIST=<dist> (le build d'avant : R1, R2, R3, S1, S2 rouges) · SHOT=<dossier> · N=400.
 // Lancer : npm run build && node scripts/bancs/stock-recherche-entiere.cjs
@@ -182,6 +186,9 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
   try {
     const base = fabriquer(N_BANC);
     const titreDe = (n) => base.main.vinted_annonce_numeros[String(900000 + n)].title;
+    // (12 déc., stock-suite) Un article de l'ARCHIVE (« B999 », §5 013) en ligne, sans case : « 999 » n'existe pas, « B999 » oui.
+    { const id = 990999; const t = 'Adidas Gazelle 43'; base.main.vinted_annonce_numeros[String(id)] = { numero: 'B999', title: t, accountId: '111', numberedAt: iso(AUJ - 40 * J), photo: null };
+      base.items.push({ id, title: t, is_closed: false, is_hidden: false, is_draft: false, price: { amount: '40.0', currency_code: 'EUR' }, photo: null, description: '' }); }
     // ── ORDINATEUR ──────────────────────────────────────────────────────────────────────────────────────────────────────
     {
       const r = await ouvrir(b, port, base, { W: 1512, clair: false }); const { pg } = r;
@@ -216,7 +223,8 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
       dit(formes.chaussures > 0 && formes.autres === 0, 'S1 — vendeur de sneakers : les chaussures restent, aucune autre forme', JSON.stringify(formes));
       // S2 — le premier portant (24 crochets) : plus large que l'écran.
       const suite = async (sel) => pg.$eval(sel, (e) => ({ suite: e.getAttribute('data-v4st-suite') || '', masque: getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage || 'none', large: e.scrollWidth > e.clientWidth + 2 }));
-      const P = '[data-v4st-ouvrir] .v4st-meuble-defile[data-v4st-type="portant"]';
+      // le 2e portant : le 1er porte le N° en double, amené dans l'écran (contrôle D) — il ne part donc pas du bord gauche.
+      const P = `[data-v4st-ouvrir="${base.meubles.find((m) => m.type === 'portant' && m.id !== base.slots[DOUBLON].m).id}"] .v4st-meuble-defile[data-v4st-type="portant"]`;
       const s0 = await suite(P);
       dit(s0.large && s0.suite === 'droite' && /gradient/.test(s0.masque), 'S2 — portant plus large que l\'écran : « continue à droite », bord estompé peint', JSON.stringify(s0));
       await pg.$eval(P, (e) => { e.scrollLeft = 200; }); await pg.waitForTimeout(200);
@@ -238,6 +246,36 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
       await chercherTel(pg, '59');
       const r59 = await pg.$$eval('[data-v4st-res-paire]', (els) => els.map((e) => ({ k: e.getAttribute('data-v4st-res-paire'), marque: e.hasAttribute('data-v4st-res-doublon'), dbl: !!e.querySelector('.v4st-plaque.is-doublon') })));
       dit(r59.length > 0 && r59.every((x) => !x.marque && !x.dbl), 'R3 — chercher « 59 » : aucune marque doublon', JSON.stringify(r59).slice(0, 120));
+      // V — « 999 » introuvable, « B999 » au stock : deux articles différents, SON toucher cherche l'autre ; « 12 » existe ⇒ « B12 » rien.
+      await chercherTel(pg, '999');
+      const v1 = await pg.evaluate(() => ({ rien: !!document.querySelector('[data-v4st-rien]'), voisin: (document.querySelector('[data-v4st-voisin]') || { getAttribute: () => null }).getAttribute('data-v4st-voisin'), texte: (document.querySelector('[data-v4st-voisin]') || { textContent: '' }).textContent }));
+      dit(v1.rien && v1.voisin === 'B999' && /B999/.test(v1.texte) && /999/.test(v1.texte), 'V — chercher « 999 » : rien, puis « « 999 » et « B999 » : deux articles »', JSON.stringify(v1));
+      await sh(pg, '390-recherche-voisin');
+      await pg.click('[data-v4st-voisin-voir]').catch(() => {}); await pg.waitForTimeout(500);
+      const v2 = await pg.evaluate(() => ({ q: (document.querySelector('[data-v4st-cherche]') || {}).value, res: [...document.querySelectorAll('[data-v4st-res-paire]')].map((e) => e.getAttribute('data-v4st-res-paire')) }));
+      dit(v2.q === 'B999' && JSON.stringify(v2.res) === '["B999"]', 'V — « Voir le N° B999 » cherche B999 et le trouve, lui seul', JSON.stringify(v2));
+      await chercherTel(pg, 'B12');
+      const v3 = await pg.evaluate(() => ({ voisin: (document.querySelector('[data-v4st-voisin]') || { getAttribute: () => null }).getAttribute('data-v4st-voisin') }));
+      dit(v3.voisin === '12', 'V — chercher « B12 » (absent) propose « 12 »', JSON.stringify(v3));
+      await chercherTel(pg, '1999');
+      const v4 = await pg.evaluate(() => !!document.querySelector('[data-v4st-voisin]'));
+      dit(!v4, 'V — chercher « 1999 » (ni 1999 ni B1999) : aucune proposition', String(v4));
+      await retourTel(pg); await pg.waitForTimeout(300);
+      // D — le meuble qui porte le N° en double s'ouvre SUR sa case (choisie, dans l'écran, sa carte dessous).
+      const mD = base.slots[DOUBLON].m, iD = base.slots[DOUBLON].i;
+      await pg.click(`[data-v4st-ouvrir="${mD}"]`); await pg.waitForTimeout(800);
+      const dd = await pg.evaluate((iD) => { const e = document.querySelector('[data-v4st-ouvert]'); if (!e) return null; const c = e.querySelector(`[data-v4st-i="${iD}"]`); const sc = c && c.closest('.v4st-meuble-defile'); const a = sc && sc.getBoundingClientRect(), b = c && c.getBoundingClientRect();
+        return { choisie: [...e.querySelectorAll('[data-v4st-etat="choisie"]')].map((x) => x.getAttribute('data-v4st-i')), dansEcran: !!(a && b && b.left >= a.left - 1 && b.right <= a.right + 1), article: [...e.querySelectorAll('[data-v4st-article]')].map((x) => x.getAttribute('data-v4st-article')) }; }, iD);
+      dit(!!(dd && JSON.stringify(dd.choisie) === JSON.stringify([String(iD)]) && dd.dansEcran && dd.article.includes(DOUBLON)), `D — le meuble ${mD} s'ouvre sur la case du N° ${DOUBLON} en double, dans l'écran, sa carte dessous`, JSON.stringify(dd));
+      await sh(pg, '390-meuble-doublon');
+      await retourTel(pg); await pg.waitForTimeout(300);
+      // D (sans doublon) : un autre meuble s'ouvre sans case choisie.
+      const autreM = base.meubles.find((m) => m.id !== mD && m.type === 'etagere');
+      await pg.$eval(`[data-v4st-ouvrir="${autreM.id}"]`, (e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(600);
+      await pg.click(`[data-v4st-ouvrir="${autreM.id}"]`); await pg.waitForTimeout(600);
+      const d2 = await pg.evaluate(() => [...document.querySelectorAll('[data-v4st-ouvert] [data-v4st-etat="choisie"]')].length);
+      dit(d2 === 0, `D — un meuble sans N° en double s'ouvre sans case choisie`, String(d2));
+      await retourTel(pg); await pg.waitForTimeout(300);
       await retourTel(pg);
       const apres = {}; for (const c of CLES) apres[c] = await ls(pg, c);
       dit(!r.errs.length && CLES.every((c) => avant[c] === apres[c]), 'Q — téléphone : aucune erreur, aucun N° ni aucune place changés', JSON.stringify(r.errs.slice(0, 2)));
@@ -257,6 +295,11 @@ const retourTel = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent
         vetements: ss.filter((s) => s.getAttribute('data-v4st-forme') === 'vetement' && s.closest('[data-v4st-type="portant"]')).length,
         cartons: ss.filter((s) => s.getAttribute('data-v4st-forme') === 'carton' && s.closest('[data-v4st-type="etagere"]')).length }));
       dit(formes.chaussures === 0 && formes.vetements > 0 && formes.cartons > 0, 'S1 — vendeur de vêtements et de sacs : aucune chaussure (portant ⇒ vêtement, étagère ⇒ carton)', JSON.stringify(formes));
+      // T — « Pull en laine T37 » se lit « Pull en laine · T37 » (la lettre T reste : une taille de vêtement, pas une pointure).
+      await chercherTel(pg, 'Pull');
+      const tt = await pg.$$eval('[data-v4st-res-paire]', (els) => els.slice(0, 5).map((e) => (e.querySelector('.n-v3-ligne-titre, [class*="titre"]') || e).textContent));
+      dit(tt.length > 0 && tt.every((x) => /Pull en laine · T(3[6-9]|4[01])$/.test(x.trim())), 'T — « Pull en laine T37 » se lit « Pull en laine · T37 »', JSON.stringify(tt.slice(0, 2)));
+      await sh(pg, '390-recherche-vetements');
       await sh(pg, '390-ensemble-vetements');
       dit(!r.errs.length, 'Q — téléphone (vêtements) : aucune erreur', JSON.stringify(r.errs.slice(0, 2)));
       await r.ctx.close();

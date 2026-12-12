@@ -30,5 +30,7 @@ export default {
   "v4st.ranger": "Einräumen",
   "v4st.resultat": "{n} Ergebnis",
   "v4st.resultats": "{n} Ergebnisse",
-  "v4st.double": "doppelt"
+  "v4st.double": "doppelt",
+  "v4st.voisin.ligne": "„{a}“ und „{b}“: zwei Artikel",
+  "v4st.voisin.voir": "Nr. {n} ansehen"
 };

@@ -30,5 +30,7 @@ export default {
   "v4st.ranger": "Ranger",
   "v4st.resultat": "{n} résultat",
   "v4st.resultats": "{n} résultats",
-  "v4st.double": "en double"
+  "v4st.double": "en double",
+  "v4st.voisin.ligne": "« {a} » et « {b} » : deux articles",
+  "v4st.voisin.voir": "Voir le N° {n}"
 };

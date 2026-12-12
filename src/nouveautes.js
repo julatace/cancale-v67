@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., stock-suite) docs/passation/2026-12-12-stock-suite.md : Stock plus rapide au téléphone, « 7 » / « B7 », « T37 », case en double.
+  { id: 'stock-plus-rapide', date: '2026-12-12', titre: 'Stock plus rapide avec beaucoup d’articles', phrase: 'La case en double s’ouvre d’elle-même ; « 7 » et « B7 » distingués.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., stock) docs/passation/2026-12-12-stock.md : recherche du Stock sans limite cachée, doublon dit, silhouettes selon ce qu'il vend.
   { id: 'stock-recherche-entiere', date: '2026-12-12', titre: 'Stock : chaque résultat de recherche se rejoint', phrase: 'Le nombre est dit, un N° en double se voit.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.

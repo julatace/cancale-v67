@@ -118,8 +118,11 @@ const majuscule = (x) => (x && x === x.toLowerCase() ? x.charAt(0).toLocaleUpper
 export function titreTaille(titre, taille) {
   const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
   if (!t) {
-    const m = new RegExp('^(.*?)\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
-    return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + m[2].replace(/\s+/g, ' ') : ti);
+    const m = new RegExp('^(.*?)\\s*[-,·]?\\s*(' + TAILLE_ECRITE + ')\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
+    // (12 déc., lot stock-suite) « T37 » / « T. 37 » (la taille d'un vêtement) reste « T37 » : avant, la lettre tombait (« · 37 »,
+    // une pointure ?). « taille 40 », « pointure 40 », « EU 40 » ⇒ « · 40 », comme avant.
+    const val = m ? m[3].replace(/\s+/g, ' ') : '';
+    return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + (/^t\.?$/i.test(m[2]) ? 'T' + val : val) : ti);
   }
   const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
