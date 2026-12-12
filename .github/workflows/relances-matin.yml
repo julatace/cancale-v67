@@ -13,9 +13,13 @@ name: Relances du rappel du matin
 # Le dépôt est PUBLIC : le journal n'affiche que des NOMBRES (jamais un vendeur).
 # Sans le secret `CRON_SECRET` (Settings → Secrets and variables → Actions),
 # rien n'est appelé et le journal le dit.
+# ⚠️ (12 déc., crons-supabase) LA CADENCE VIT DANS LA BASE : pg_cron, tâche `vrm-relances-matin` (7,37 3-7 * * *, UTC),
+# supabase/migrations/061-crons-supabase.sql — même adresse, même secret. Mesuré le 12 déc. : GitHub ne
+# passait qu'UNE fois par jour, à des heures fausses ; dépôt privé ⇒ chaque passage coûte des minutes.
+# Ce workflow reste en GARDE : un passage par jour (la route ne refait rien de déjà fait), et à la main.
 on:
   schedule:
-    - cron: '7,37 3-7 * * *'
+    - cron: '37 5 * * *'   # garde quotidienne ; avant : '7,37 3-7 * * *' (maintenant pg_cron `vrm-relances-matin`)
   workflow_dispatch:
 permissions:
   contents: read

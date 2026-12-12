@@ -6,9 +6,13 @@ name: Récapitulatif au réveil (heures calmes)
 # 3 h après la fin des heures calmes, un seul récapitulatif par jour).
 # Sans le secret `CRON_SECRET` dans GitHub (Settings → Secrets and variables →
 # Actions), rien n'est appelé et le journal le dit.
+# ⚠️ (12 déc., crons-supabase) LA CADENCE VIT DANS LA BASE : pg_cron, tâche `vrm-reveil` (7,37 3-11 * * *, UTC),
+# supabase/migrations/061-crons-supabase.sql — même adresse, même secret. Mesuré le 12 déc. : GitHub ne
+# passait qu'UNE fois par jour, à des heures fausses ; dépôt privé ⇒ chaque passage coûte des minutes.
+# Ce workflow reste en GARDE : un passage par jour (la route ne refait rien de déjà fait), et à la main.
 on:
   schedule:
-    - cron: '7,37 3-11 * * *'
+    - cron: '37 7 * * *'   # garde quotidienne ; avant : '7,37 3-11 * * *' (maintenant pg_cron `vrm-reveil`)
   workflow_dispatch:
 permissions:
   contents: read

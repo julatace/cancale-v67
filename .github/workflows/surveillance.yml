@@ -10,9 +10,12 @@ name: Surveillance de vrm.center (5 min)
 # un filet ; la vraie surveillance à la minute près est UptimeRobot (gratuit,
 # pas-à-pas : docs/passation/2026-11-12-guide-fiabilite-julien.md).
 # Il ne fait QUE lire : ni rollback, ni redéploiement, ni écriture en base.
+# ⚠️ (12 déc., crons-supabase) UNE FOIS PAR HEURE (avant : toutes les 5 min, que GitHub ne tenait pas — mesuré
+# le 12 déc. : 2 passages en 24 h). Dépôt privé ⇒ chaque passage coûte des minutes d'Actions. La surveillance à la
+# minute reste UptimeRobot ; les sondes de /statut tournent dans la base (pg_cron `vrm-sondes`, migration 061).
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: read

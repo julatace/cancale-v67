@@ -36,7 +36,7 @@ if (process.argv.includes('--prouve')) {
     ['une issue à chaque passage', 'scripts/surveiller-prod.mjs', "if (ouvertes.length) return `issue #${ouvertes[0].number} déjà ouverte : rien de plus (pas de bruit)`;", ''],
     ['jamais refermée', 'scripts/surveiller-prod.mjs', "  for (const i of ouvertes) {\n    await gh('POST'", "  for (const i of []) {\n    await gh('POST'"],
     ['« inconnu » pris pour une panne', 'scripts/surveiller-prod.mjs', "j.etat.base === 'panne')", "j.etat.base !== 'ok')"],
-    ['plus toutes les 5 min', '.github/workflows/surveillance.yml', "- cron: '*/5 * * * *'", "- cron: '0 */6 * * *'"],
+    ['plus toutes les heures', '.github/workflows/surveillance.yml', "- cron: '17 * * * *'", "- cron: '0 */6 * * *'"],
     ['retour sans « OUI »', 'scripts/revenir-en-arriere.mjs', "const CONFIRMER = String(process.env.CONFIRMER || '').trim().toUpperCase() === 'OUI';", 'const CONFIRMER = true;'],
     ['retour vers le déploiement qui sert déjà', 'scripts/revenir-en-arriere.mjs', "const precedent = deps.find((d) => d.uid !== actuel && (d.created || d.createdAt || 0) < tActuel);", 'const precedent = deps[0];'],
     ['retour vers une prévisualisation', 'scripts/revenir-en-arriere.mjs', "(d.target === 'production' || d.target == null) && ", ''],
@@ -127,7 +127,8 @@ const json = (r, code, corps) => { r.writeHead(code, { 'content-type': 'applicat
   // ── W. le workflow de surveillance ────────────────────────────────────────
   console.log('── W. .github/workflows/surveillance.yml');
   const wf = fs.readFileSync(path.join(R, '.github/workflows/surveillance.yml'), 'utf8');
-  dit(/- cron: '\*\/5 \* \* \* \*'/.test(wf), 'W1 toutes les 5 minutes');
+  // (12 déc., crons-supabase) Une fois par heure : GitHub ne tenait pas les 5 min (mesuré : 2 passages en 24 h) et un dépôt privé les paie.
+  dit(/- cron: '\d{1,2} \* \* \* \*'/.test(wf), 'W1 une fois par heure (la minute près : UptimeRobot ; les sondes : pg_cron, migration 061)');
   dit(!/secrets\./.test(wf), 'W2 aucun secret (seulement le jeton du run, pour l’issue)');
   dit(/permissions:\n  contents: read\n  issues: write\n/.test(wf) && !/contents: write/.test(wf), 'W3 droits : lire, et les issues — rien d’autre');
   dit(/node scripts\/surveiller-prod\.mjs/.test(wf) && /ECHEC_SI_ROUGE: '0'/.test(wf), 'W4 lance le vrai script, l’issue comme alerte');
