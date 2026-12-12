@@ -365,7 +365,7 @@
   .stu-repris .atv-lien { margin-left: auto; }
   .stu-grande-vide { border: 0; width: 100%; height: 100%; cursor: pointer; font: inherit; color: inherit; background: transparent; }
   .stu-pied { grid-template-columns: auto 1fr; align-items: center; }
-  .stu-pied.atv-pied-duo { grid-template-columns: 1fr 1fr; }
+  .stu-pied.stu-pied-seul { grid-template-columns: minmax(0, 1fr); }
   .stu-pied-rond { width: 54px; height: 54px; }
   .stu-pied-rond::before { inset: 0; }
   [data-atv-ordi="1"] .stu-pied { grid-template-columns: auto auto; }

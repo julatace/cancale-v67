@@ -22,7 +22,7 @@
 //      (en ligne), 233 (retiré), 240 (pas du studio) ; chacun sa couverture ; toucher ⇒ ses 3 photos lues ;
 //   +  déclencheur au centre, sous le cadre ; cibles ≥ 44 ; aucun débordement ; aucune erreur de page.
 //  `--prouve` : mutations (micro demandé ; photo = image entière du capteur ; piste jamais arrêtée ; un guide de vue remis ;
-//  « Pas encore en ligne » qui liste un article en ligne ; un enregistreur construit) ⇒ le banc DOIT rougir.
+//  « Pas encore en ligne » qui liste un article en ligne ; un enregistreur construit ; deux entrées vers l'appareil) ⇒ le banc DOIT rougir.
 //  SHOTS (captures, dont les photos enregistrées) ; BANC_PORT. Une seule instance de Chromium.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -48,6 +48,7 @@ const MUTATIONS = {
   'piste-vivante': ['src/atelier/camera.js', "try { if (flux) for (const t of flux.getTracks()) { try { t.stop(); n++; } catch (_) {} } } catch (_) {}", 'void flux;'],
   'guide-remis': ['src/atelier/Studio.jsx', 'data-stu-fente-vide=""', 'data-stu-fente-vide="" data-stu-vue="semelle"'],
   'enregistreur': ['src/atelier/Studio.jsx', '      refFlux.current = flux;\n', '      refFlux.current = flux; try { new MediaRecorder(flux); } catch (_) {}\n'],
+  'deux-entrees': ['src/atelier/Atelier.jsx', "{enregistrer}</> : ordinateur ? appareilBouton(true)", "{enregistrer}</> : ordinateur ? appareilBouton(true) : !ordinateur ? <>{appareilBouton(true)}<BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}>G</BoutonFichier></>"],
   'en-ligne-liste': ['src/atelier/Studio.jsx', "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue']]", "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue'], ...Object.values(e.neuves).filter((f) => f && f.origine === 'en-attente' && f.numero && !f.retireeAt && e.portes.has(e.cle(f.numero)))]"],
 };
 
@@ -84,7 +85,7 @@ function construire(mutation) {
     b.onResolve({ filter: /ecrans[\\/]Ebay\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
     b.onResolve({ filter: /compteBloqueEtat\.js$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'compte-bloque-banc.js') }));
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
-    b.onLoad({ filter: /src[\\/]atelier[\\/](Studio\.jsx|camera\.js)$/ }, (a) => {
+    b.onLoad({ filter: /src[\\/]atelier[\\/](Studio\.jsx|camera\.js|Atelier\.jsx)$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
       if (mutation) { const [f, de, vers] = MUTATIONS[mutation]; if (a.path.endsWith(f.split('/').pop())) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation); s = s.split(de).join(vers); } }
       return { contents: s, loader: 'jsx' };
@@ -345,6 +346,15 @@ async function passePel(nav, { largeur, hauteur, tactile }) {
   const s0 = await page.evaluate(CHAUSSURES, '[data-atv]');
   dit(!s0.length, `${nom} S l’écran du studio : aucun mot de chaussure, aucune vue imposée`, s0);
   const c1 = await page.evaluate(CIBLES, '[data-atv]'); dit(!c1.length, `${nom} + studio : cibles ≥ 44`, c1);
+  // (12 déc., revue) UNE entrée vers l'appareil photo et UNE vers la galerie sur l'écran vide (la grande case et un bouton
+  // « Appareil » faisaient la même chose) ; la pastille du haut n'est qu'une étiquette (aucune action).
+  const entrees = await page.evaluate(() => { const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1; };
+    const ecran = document.querySelector('[data-atv-ecran="photos"]');
+    const cam = [...ecran.querySelectorAll('[data-atv-vide], [data-stu-ouvrir], [data-stu-pied-appareil], [data-atv-photo-bouton], label:has([data-atv-appareil-input])')].filter(vis);
+    const gal = [...ecran.querySelectorAll('[data-atv-galerie-bouton], [data-atv-depot]')].filter(vis);
+    const pastille = ecran.querySelector('[data-stu-article-tete]');
+    return { camera: new Set(cam).size, galerie: gal.length, pastilleAction: !!(pastille && (pastille.closest('button, a, label, [role="button"]') || pastille.onclick)) }; });
+  dit(entrees.camera === 1 && entrees.galerie === 1 && !entrees.pastilleAction, `${nom} + une seule entrée vers l’appareil photo, une seule vers la galerie (${entrees.camera} / ${entrees.galerie})`, entrees);
   await shot('05-studio-pas-en-ligne');
   if (l && liste.length) {
     await toucher(page, tactile, '[data-stu-pel="228"]');

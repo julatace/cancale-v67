@@ -575,10 +575,13 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           {!n ? <PasEnLigne M={M} onPublier={choisirDossier}/> : null}
         </div>
         {!ordinateur || n < 1 ? (
-          <div className={'atv-pied stu-pied' + (n ? '' : ' atv-pied-duo')}>
+          <div className={'atv-pied stu-pied' + (n ? '' : ' stu-pied-seul')}>
+            {/* (12 déc., revue) UNE entrée vers l'appareil photo, UNE vers la galerie : à vide, au téléphone la grande case EST
+                l'appareil (le pied garde la galerie) ; à l'ordinateur le dépôt EST la galerie (le pied garde l'appareil). */}
             {n ? <>
               {cameraPossible() ? <button type="button" className="atv-rond stu-pied-rond" onClick={ouvrirViseur} aria-label={tr('stu.appareil')} data-stu-pied-appareil=""><Glyphe nom="camera" taille={18}/></button> : null}
-              {enregistrer}</> : <>{appareilBouton(true)}<BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}><Glyphe nom="image" taille={16}/>{tr('atv.galerie')}</BoutonFichier></>}
+              {enregistrer}</> : ordinateur ? appareilBouton(true)
+              : <BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}><Glyphe nom="image" taille={16}/>{tr('atv.galerie')}</BoutonFichier>}
           </div>) : null}
       </div>);
   } else if (etape === 'marquage') {
