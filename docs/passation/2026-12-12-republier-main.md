@@ -36,7 +36,7 @@ la nouvelle sue en ligne sur B.
    (les curseurs communs, `CurseursPresentation`), puis deux rangées :
    - **VRM republie** : l'atelier inchangé (coffre → brouillon → suppression → en ligne), SES réglages photo envoyés
      avec la commande `republier` (`photoCommande`, src/agir/porte.js → src/aDistance.js → `reglagesRepubDist` →
-     `recreerVinted` avec `reglagesPhotoSurs`). Extension sans `repubphoto` (< 5.632.0) : la rangée dit « photos
+     `recreerVinted` avec `reglagesPhotoSurs`). Extension sans `repubphoto` (< 5.636.0) : la rangée dit « photos
      telles quelles ». Porte refusée : rangée éteinte, SA raison dessous (la galerie reste touchable).
    - **Photos dans ma galerie** : la feuille à la main existante (inchangée : compte de destination, préparation,
      marque obligatoire relue, « Enregistrer les photos d'abord », suppression différée sur SA confirmation).
@@ -48,7 +48,7 @@ la nouvelle sue en ligne sur B.
    pleine taille ; l'enregistrement marque APRÈS le réglage, un seul JPEG, relu.
 3. **Le doute dit.** `douteMarque` (feuille à la main, étape Fini) : « deux annonces portent ce code » / « code donné
    deux fois » ; rien n'est relié.
-4. **Extension 5.632.0** (`repubphoto`) : la commande `republier` à distance porte les réglages photo ; l'atelier du
+4. **Extension 5.636.0** (`repubphoto`) : la commande `republier` à distance porte les réglages photo ; l'atelier du
    panneau a un lien « Photos dans ma galerie » vers l'app.
 
 ## Les sorties photo et la marque (demande du coordinateur)
