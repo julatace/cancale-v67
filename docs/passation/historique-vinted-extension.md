@@ -1590,3 +1590,12 @@ Vu par Julien sur iPhone (Ventes) : « Dernières ventes » trompeuses, « À en
   `src/ventes/ventesPasRelues.js`, `NoteVentesPasRelues.jsx`, audit `audit-ventes-pas-relues` (mutations rouges).
 - Geste de Julien : installer l'extension 5.611.0 ; sur l'ordinateur, ouvrir Vinted › Mes commandes › Ventes sur le
   compte principal.
+
+### Déplacé tel quel de CLAUDE.md §8 (11 déc., vestiaire-egalite, pour rester sous 60 Ko)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `lirecloche` | `lireClocheParPage` | **5.490.0** (1er déc.) | Favoris → « Lire tous mes favoris » : la page des notifications lue jusqu'à sa dernière page, aucune requête de VRM — `2026-12-01-client-complet.md` |
+| `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
+| `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
+| `vcfavmessages` | `envoyerVcFav` | **5.562.0** (7 déc.) | Vestiaire · J'aime : cloche lue par la page, message (Stream) et offre bornée minOffer/maxOffer aux personnes qui ont aimé, tableau du panneau, sur SON clic ; Leboncoin « Leur écrire » respecte `vrm_crm_exclus` — `2026-11-28-vestiaire-favoris.md` |

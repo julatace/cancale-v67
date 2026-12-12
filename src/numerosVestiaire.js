@@ -28,6 +28,9 @@
 //  `prochainLibre` extrait d'App.jsx.
 // ════════════════════════════════════════════════════════════════════════════
 
+// (11 déc., vestiaire-egalite) le registre des dossiers filigranés du studio : LA règle de Vinted.
+import { idDuCode, registreDe } from './atelier/reconnaissance.js';
+
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 // L'entrée d'un numéro Vestiaire donné : { numero, numberedAt, auto: true }.
 export const numeroDeCarte = (auto, id) => {
@@ -92,3 +95,51 @@ export const carteNumerosVc = (auto) => {
   for (const id of Object.keys(objet(auto) || {})) { const n = numeroDeCarte(auto, id); if (n) out[id] = n; }
   return out;
 };
+
+// ════════════════════════════════════════════════════════════════════════════
+//  LE FILIGRANE VRM AVANT UN N° NEUF (11 déc., lot vestiaire-egalite-11dec)
+// ════════════════════════════════════════════════════════════════════════════
+//  Julien (11 déc.) : « Vestiaire doit être traité comme Vinted » — une annonce Vestiaire déposée avec les photos du
+//  studio reprend le N° de SON dossier, par le filigrane lu sur sa photo (`photo_marque_vc`, écrit par l'extension,
+//  la même lecture que Vinted). L'ordre (src/atelier/reconnaissance.js `numeroDeLAnnonce`, la même règle) :
+//    1. une IDENTITÉ (lien de publication, référence VRM-n°, N° déjà donné, liaison à la main) ⇒ GARDÉE — ces annonces
+//       n'arrivent jamais ici (`produitsANumeroter` les écarte) ;
+//    2. le filigrane d'un dossier du registre ⇒ le N° de CE dossier (l'article du studio, son carton) ;
+//       ce N° déjà porté par une AUTRE annonce Vestiaire présente ⇒ rien (deux présentes sous un N° : §5) ;
+//    3. photo pas encore lue alors qu'un dossier filigrané l'attend peut-être (déposé avant elle, 72 h au plus) ⇒
+//       ATTENDRE (pas su : aucun N° à ce passage, rien n'est demandé) ;
+//    4. sinon (lue sans filigrane, aucun dossier filigrané, ou plus de 72 h) ⇒ un N° NEUF (`prochainLibre`).
+//  Lecture des marques ratée (`null`) ⇒ « pas su » : attendre s'il existe un dossier filigrané, sinon la règle d'avant.
+//  Jamais le titre, jamais une ressemblance. Rend { filigrane: [{ id, numero, fiche }], attendre: [id], neufs: [id],
+//  conflits: [{ id, numero }] }.
+export const VC_LECTURE_MAX_MS = 72 * 3600e3;
+export const VC_AVANCE_MS = 3600e3;
+const tMs = (v) => { const t = typeof v === 'number' ? v : Date.parse(String(v == null ? '' : v)); return Number.isFinite(t) && t > 0 ? t : null; };
+export function numerosParFiligraneVc({ ids = [], marques, sans, fiches, dateDe = () => null, portesVc = new Map(), cleNum, maintenant = Date.now() } = {}) {
+  const out = { filigrane: [], attendre: [], neufs: [], conflits: [] };
+  const registre = registreDe(fiches);
+  const marqueesOuvertes = Object.values(objet(fiches) || {}).filter((f) => f && f.marquees && !f.retireeAt && f.marqueId != null && String(f.numero == null ? '' : f.numero).trim());
+  const parAncienNum = (n) => { const l = marqueesOuvertes.filter((f) => cleNum(f.numero) === cleNum(n)); return l.length === 1 ? { ficheId: String(l[0].id), numero: String(l[0].numero).trim() } : null; };
+  for (const id0 of ids) {
+    const id = String(id0);
+    const code = objet(marques) ? marques[id] : undefined;
+    let article = null;
+    const mid = idDuCode(code);
+    if (mid != null) article = registre.get(mid) || null;
+    else if (code != null && /^[A-Z]?\d{1,6}$/i.test(String(code).trim())) article = parAncienNum(String(code).trim());   // l'ancienne marque porte le N°
+    if (article) {
+      const k = cleNum(article.numero), porteur = portesVc.get(k);
+      if (porteur != null && String(porteur) !== id) out.conflits.push({ id, numero: article.numero });
+      else out.filigrane.push({ id, numero: article.numero, fiche: article.ficheId });
+      continue;
+    }
+    if (code != null && String(code).trim() !== '') { out.neufs.push(id); continue; }   // un filigrane hors de ses dossiers (retiré) : pas cet article
+    if (!objet(marques) || !objet(sans)) { (marqueesOuvertes.length ? out.attendre : out.neufs).push(id); continue; }
+    if (sans[id]) { out.neufs.push(id); continue; }                                       // lue en entier, aucun filigrane
+    const t = tMs(dateDe(id));
+    const attend = t != null && maintenant - t >= -VC_AVANCE_MS && maintenant - t <= VC_LECTURE_MAX_MS
+      && marqueesOuvertes.some((f) => { const c = tMs(f.creeAt); return c == null || t >= c - VC_AVANCE_MS; });
+    (attend ? out.attendre : out.neufs).push(id);
+  }
+  return out;
+}

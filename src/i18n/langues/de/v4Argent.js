@@ -26,6 +26,8 @@ export default {
   "v4v.vendueLe": "Verkauft am {date}",
   "v4v.vendue": "Verkauft",
   "v4v.benefice": "Gewinn",
+  "v4v.montantPasLu": "Betrag noch nicht gelesen",
+  "v4v.sansBordereau": "Noch kein Etikett für diesen Verkauf.",
   "v4v.imprimer": "Etikett drucken",
   "v4v.envoyerAvant": "Versenden bis",
   "v4v.suivi": "Sendungsverfolgung",

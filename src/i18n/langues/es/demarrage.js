@@ -130,4 +130,16 @@ export default {
   "dm.comptes.phraseEbay": "eBay se vincula con su propia página de inicio de sesión: sin extensión y sin dar ninguna contraseña a VRM.",
   "dm.sommaire.comptesEbay": "Con el inicio de sesión oficial de eBay",
   "dm.comptes.relierEbay": "Vincular mi cuenta eBay",
+  // (11 déc., accueil-vendeurs)
+  "dm.reglage.desc.court": "El recorrido de 2 minutos",
+  "dm.reglage.ou.pas": "Sin empezar",
+  "dm.reglage.ou.etape": "Retomar en: {etape}",
+  "dm.reglage.ou.ecarte": "Aparcado en: {etape}",
+  "dm.reglage.ou.fini": "Terminado",
+  "dm.sans.groupe": "Ya, sin la extensión",
+  "dm.sans.ebay": "eBay",
+  "dm.sans.ebaySous": "Con el acceso oficial de eBay",
+  "dm.sans.importer": "Importar mi stock",
+  "dm.sans.importerSous": "Una hoja de cálculo o copiar y pegar",
+  "dm.premiere.groupe": "Tu primer dato",
 };

@@ -68,6 +68,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'retour-rassurant', date: '2026-12-11', titre: 'Action ratée : VRM dit ce qui reste', phrase: 'Le robot relit ton annonce et propose Réessayer ou Reprendre.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (11 déc., decisions-expliquees — Julien : « on doit pouvoir comprendre les décisions de l'application ») src/decisions/.
   { id: 'vrm-a-decide', date: '2026-12-11', titre: 'VRM dit ce qu’il a décidé seul', phrase: 'Colis partis, annonces retirées ailleurs, N° changés : une fois, avec la preuve.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ventes-vide) docs/passation/2026-12-11-ventes-vide.md : un seul vide, pas de bouton gris, « au moins » quand un site manque.
+  { id: 'ventes-vide', date: '2026-12-11', titre: 'Ventes : « au moins » quand un site manque', phrase: 'Un seul « Rien à envoyer », plus de bouton gris inutile.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., vestiaire-egalite, ext. 5.610.0) docs/passation/2026-12-11-vestiaire-egalite.md : Vestiaire comme Vinted.
+  { id: 'vestiaire-egalite', date: '2026-12-11', titre: 'Vestiaire : le N° et l’acheteur', phrase: 'Plaque N°, N° du filigrane, photo de l’acheteur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire', 'extension'] },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., choisir-bordereaux — Julien, iPhone) un rond par vente d'« À envoyer » ; bordereaux relus au retour sur l'app.
@@ -89,13 +93,32 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-raison-en-haut', date: '2026-12-11', titre: 'Favoris : la raison et le geste en haut', phrase: 'Personne à qui écrire ? Les chiffres et un bouton d’abord.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (11 déc., vestiaire-a-expedier — Julien) docs/passation/2026-12-11-vestiaire-a-expedier.md : la vente « à envoyer » lue sur « Mes ventes ».
   { id: 'vestiaire-a-envoyer', date: '2026-12-11', titre: 'Ventes Vestiaire à envoyer, avec leur bordereau', phrase: 'Photo, N°, prix et bordereau imprimable, comme une vente Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (11 déc., studio-photo-11dec, ext. 5.603.0 marquetoutes) docs/passation/2026-12-11-studio-photo.md : le studio ne fait que les photos ;
+  // « Enregistrer » pose le filigrane (animé) et range UN dossier ; « Publier » part d'un dossier choisi ; chaque photo filigranée = son article.
+  { id: 'studio-photo', date: '2026-12-11', titre: 'Nouveau studio photo : viseur, dossier, filigrane', phrase: 'Enregistrer range un dossier ; chaque photo retrouve son article.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'numeros-sans-suggestion', date: '2026-12-11', titre: 'Plus de « N° à écrire »', phrase: 'VRM numérote seul ; le N° s’affiche sur l’article.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
   { id: 'benefice-par-compte', date: '2026-12-11', titre: 'Le bénéfice de chaque compte, près des sites', phrase: 'Argent montre ce que rapporte chaque compte Vinted, couverture comprise.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ebay-incroyable — Julien : « prendre les photos que j'ai prises dans l'application ») le formulaire eBay propose d'abord ses photos VRM.
+  // (11 déc. nuit, ebay-incroyable — Julien : « l'onglet eBay est nul et incompréhensible ») docs/passation/2026-12-11-ebay-incroyable.md §8.
+  { id: 'ebay-accueil', date: '2026-12-11', titre: 'eBay : tout se comprend d’un coup', phrase: 'Ce qui est en ligne, ce qu’il faut faire, Publier.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-photos-vrm', date: '2026-12-11', titre: 'eBay : tes photos VRM d’abord', phrase: 'Les photos préparées de l’article sont déjà choisies.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
+  // (11 déc., ebay-publier) docs/passation/2026-12-11-ebay-publier.md : livraison choisie, récapitulatif avant « Publier », publication auto relue.
+  { id: 'ebay-publier-recap', date: '2026-12-11', titre: 'eBay : livraison choisie, tout revu avant publier', phrase: 'L’acheteur voit tes modes de livraison ; rien ne part incomplet.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., ebay-tout-dans-vrm) docs/passation/2026-12-11-ebay-tout-dans-vrm.md : objet non reçu, retour reçu, annulation.
+  { id: 'ebay-tout-dans-vrm', date: '2026-12-11', titre: 'eBay : réclamations et annulations sans ouvrir eBay', phrase: 'Envoie le suivi, rembourse, annule : relu chez eBay.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
+  // (11 déc., accueil-vendeurs) docs/passation/2026-12-11-accueil-vendeurs.md : importer en copier-coller, parcours écarté pour de bon.
+  { id: 'accueil-vendeurs', date: '2026-12-11', titre: 'Importer ton stock en copier-coller', phrase: 'Colle les lignes de ton tableur ; aperçu, puis Annuler en un toucher.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., recherche-historique — Julien : « fais tout ce que tu as dit ») acheteurs dans la loupe, vente Vestiaire dans la frise,
+  // gestes en série du Stock, issue par article.
+  { id: 'recherche-historique', date: '2026-12-11', titre: 'Cocher plusieurs articles du Stock, un geste', phrase: 'La loupe trouve un acheteur ; chaque article dit son résultat.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., interface-oublies — reprise partielle de #1864) L'écran d'ouverture : le mot VRM en vecteur, et le pourcentage
   // de la barre (ses vrais jalons, écrit en CSS : aucun octet de JS). Squelette et copie instantanée inchangés.
@@ -112,10 +135,17 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.
   // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
+  // (11 déc., studio-photo-11dec, ext. 5.603.0 marquetoutes) docs/passation/2026-12-11-studio-photo.md : le studio ne fait que les photos ;
+  // « Enregistrer » pose le filigrane (animé) et range UN dossier ; « Publier » part d'un dossier choisi ; chaque photo filigranée = son article.
+  // (11 déc., extension-oublies — report de #1666) docs/passation/2026-12-11-extension-oublies.md : la marque de la photo de l'e-mail relie la vente à son N°.
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  // (11 déc., article-pas-paire — Julien : « Et dit article pas paires. ») un seul mot pour tout ce qu'il vend.
+  // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'chargement-ecran-dabord', date: '2026-12-10', titre: 'L’écran ouvert se charge en premier', phrase: 'Le reste se lit ensuite, sans ralentir ce que tu regardes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite) Stock à l'ordinateur : la case choisie pleine, « Aucun meuble » centré.
   { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
   { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc. soir, Julien : « une connexion absolument parfaite dans l'application VRM pour eBay ») Sans extension, minimaliste.
@@ -228,6 +258,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., lot thermique-imprimante — Julien : « fais bien les bordereaux pour les imprimantes thermiques, regarde comment font les autres »)
   { id: 'thermique-imprimante', date: '2026-12-09', titre: 'Imprimante thermique : réglée une fois, page test', phrase: 'Papier, échelle, marges ; 203 ou 300 dpi ; images vers l’app.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-fiche-texte) Titre eBay au maximum, pointures converties par table de marque, réponses de la paire.
+  { id: 'ebay-fiche-texte', date: '2026-12-09', titre: 'eBay : titres au maximum, pointures exactes', phrase: 'Titre complet, US/UK par table de marque, réponses en un toucher.', tab: 'plat_ebay', pour: 'sneakers', mode: 'tous' },
+  // (9 déc., ebay-europe) Vendre sur eBay.de/.it/.es (même prix, euros), soldes au plancher, authenticité garantie lue chez eBay.
+  { id: 'ebay-europe', date: '2026-12-09', titre: 'eBay : vendre en Europe, soldes, authenticité', phrase: 'Allemagne, Italie, Espagne au même prix ; soldes jamais sous ton plancher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Messages, une conversation, Favoris, E-mails et Retours au dessin des maquettes v4 (téléphone).

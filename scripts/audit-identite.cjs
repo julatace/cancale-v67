@@ -688,11 +688,12 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     const sansPoste = fiches.map((f) => ({ ...f, posteAt: undefined }));
     const dec = (ouvertes, a, extra = {}) => { const identite = E.identiteEnAttente({ itemId: a.id, lecture: a.lecture, codePhoto: a.code, ouvertes, enDouble: extra.enDouble || new Set() });
       const candidats = identite ? [] : E.candidatsEnAttente({ cible: { creeMs: t0 + 30e3, marqueArticle: a.marque || 'adidas', empreintes: [flip(base, 1)] }, ouvertes, estVente: !!extra.vente });
-      return E.decisionEnAttente({ identite, candidats, reponse: extra.reponse, ouvertes }); };
+      return E.decisionEnAttente({ identite, candidats, reponse: extra.reponse, ouvertes, lire: !!extra.lire }); };
     const annonces = []; for (let i = 0; i < 50; i++) annonces.push({ id: String(5000000000 + i), lecture: { etat: 'rien' }, code: '' });
     const r = {};
-    const d1 = annonces.map((a) => dec(fiches, a)); r.relieesSeules = d1.filter((d) => d.action === 'relier').length; r.attendent = d1.filter((d) => d.action === 'attendre').length; r.candidats = d1[0].candidats.length;
-    const d2 = annonces.map((a) => dec(sansPoste, a)); r.oubliRelie = d2.filter((d) => d.action === 'relier').length; r.oubliAttend = d2.filter((d) => d.action === 'attendre').length;
+    const d1 = annonces.map((a) => dec(fiches, a)); r.relieesSeules = d1.filter((d) => d.action === 'relier').length; r.neuves = d1.filter((d) => d.action === 'aucune').length; r.questions = d1.filter((d) => d.action === 'attendre' || d.candidats).length;
+    const d1l = annonces.map((a) => dec(fiches, a, { lire: true })); r.lisent = d1l.filter((d) => d.action === 'lire').length;
+    const d2 = annonces.map((a) => dec(sansPoste, a)); r.oubliRelie = d2.filter((d) => d.action === 'relier').length; r.oubliNeuves = d2.filter((d) => d.action === 'aucune').length;
     const d2b = dec(sansPoste.slice(0, 2), annonces[0]); r.oubliDeux = d2b.action + ':' + (d2b.candidats || []).length;
     const ref = dec(fiches, { ...annonces[7], lecture: { etat: 'lu', cle: '307' } }); r.ref = ref.action + ':' + (ref.numero || '') + ':' + (ref.par || '');
     const lien = fiches.map((f, i) => i === 3 ? { ...f, lien: { itemId: annonces[3].id } } : f);
@@ -710,12 +711,12 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     console.log(JSON.stringify(r));`;
   let r = null;
   try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
-  r && r.relieesSeules === 0 && r.attendent === 50 && r.candidats === 50
-    ? ok('50 articles en attente identiques × 50 annonces identiques, sans lien ni référence ni marque : aucune reliée seule, toutes proposées (50 candidates, aucune choisie)')
+  r && r.relieesSeules === 0 && r.neuves === 50 && r.questions === 0 && r.lisent === 50
+    ? ok('50 articles en attente identiques × 50 annonces identiques, sans lien ni référence ni marque : aucune reliée, aucune question — N° neuf (ou « filigrane pas encore lu » tant que la lecture est attendue)')
     : nok('sans identité, un article en attente ne doit JAMAIS être relié seul', JSON.stringify(r));
-  r && r.oubliRelie === 0 && r.oubliAttend === 50 && r.oubliDeux === 'attendre:2'
-    ? ok('« J\'ai posté » oublié, sans marque : rien relié seul ; deux paires identiques ⇒ les deux proposées')
-    : nok('oubli de « J\'ai posté » sans marque : proposition seulement', JSON.stringify(r));
+  r && r.oubliRelie === 0 && r.oubliNeuves === 50 && r.oubliDeux === 'aucune:0'
+    ? ok('« J\'ai posté » oublié, sans marque : rien relié, aucune question ; deux articles identiques ⇒ aucun choisi, N° neuf')
+    : nok('oubli de « J\'ai posté » sans marque : rien relié, aucune question', JSON.stringify(r));
   r && r.ref === 'relier:307:reference' && r.lien === 'relier:303:lien' && r.lienAilleurs !== 'relier' && r.marque === 'relier:309' && r.vente === 'relier:305'
     ? ok('la référence « Réf. VRM-307 », le lien collé, la marque lue (même sans « J\'ai posté ») et la vente relient CET article et lui seul')
     : nok('lien / référence / marque doivent relier l\'article qu\'ils désignent, et lui seul', JSON.stringify(r));

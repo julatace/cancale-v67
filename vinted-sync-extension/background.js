@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.619.0';
+const CODE_VERSION = '5.620.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5718,7 +5718,27 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       })();
       return true;
     }
+    // 5.610 (11 déc., `vcnumpage` — Julien : « Vestiaire traité comme Vinted ») : le N° de rangement (et SON prix mini) des
+    // annonces de CE compte Vestiaire, pour la plaque posée par vc-infos.js. Lecture seule ; cadre principal seulement.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcInfos') {
+      (async () => {
+        try { sendResponse(await infosVcPage(sender, msg)); } catch (e) { sendResponse({ ok: false }); }
+      })();
+      return true;
+    }
     // 5.586 (9 déc.) : la PHOTO DE PROFIL du compte Vestiaire de CET onglet, lue par la page (aucune requête de VRM).
+    // 5.610 (11 déc., vestiaire-egalite) : la photo de profil des personnes qui te parlent sur Vestiaire, par identifiant.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcPersonnes') {
+      (async () => {
+        try {
+          let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+          if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) { sendResponse({ ok: false }); return; }
+          const compteOnglet = await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi);
+          sendResponse({ ok: (await rangerVcPersonnes(msg.personnes, compteOnglet)) === true });
+        } catch (e) { sendResponse({ ok: false, error: String(e) }); }
+      })();
+      return true;
+    }
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcAvatar') {
       (async () => {
         try {
@@ -11153,8 +11173,11 @@ const POIDS_SYNC_V2 = 4;
 const AMPLITUDE_V2 = 3.2;
 const SEUIL_Z_V2 = 8;
 const ECART_Z_V2 = 1.5;
-// Recadrage de 0 à 12 % par pas de 1,5 % (le petit côté a rétréci de ce facteur).
-const ECHELLES_V2 = [1, 0.985, 0.97, 0.955, 0.94, 0.925, 0.91, 0.895, 0.88].map((x) => 1 / x);
+// Recadrage de 0 à 12 % par pas de 0,75 % (le petit côté a rétréci de ce facteur). (11 déc., studio-photo-11dec) Le pas était
+// de 1,5 % : un recadrage tombé ENTRE deux échelles, puis réduit à 800 px et passé en WebP 75, se perdait (1 sur 3 au banc
+// scripts/bancs/studio-marque-100.cjs) ; au pas de 0,75 % : 198 / 198. Le nombre d'essais double (17 échelles au lieu de 9) :
+// la borne de fausse lecture passe de ≈ 2,9 × 10⁻¹¹ à ≈ 5,5 × 10⁻¹¹ par image (même seuil, même somme).
+const ECHELLES_V2 = Array.from({ length: 17 }, (_, i) => 1 / (1 - i * 0.0075));
 const TOP_V2 = 8;
 const ENERGIE_MIN_V2 = 96;
 const R_PASSE_HAUT_V2 = 6;
@@ -11479,7 +11502,12 @@ async function cleMarqueVendeurLue() {
   return FILIGRANE_CLE.cleValide(c) ? c : '';
 }
 const MARQUES_MAX_OCTETS = 1500 * 1024;
-const MARQUES_PAR_ANNONCE = 3;
+// 5.620.0 (codée en 5.603, jamais servie avant ; `marquetoutes`, 11 déc. — Julien : « reconnaître TOUTES les photos d'un article ») : TOUTES les photos d'une
+// annonce sont lues (20 au plus, la limite des sites), plus seulement les 3 premières ; la 1re photo filigranée (dans l'ordre
+// de l'annonce) décide de l'article, dès qu'elle est lue et que celles d'avant ne portent rien ; une annonce lue EN ENTIER
+// sans filigrane est rangée dans `payload.sans` (l'app lui donne alors un N° neuf sans attendre — src/enAttente.js
+// `attendLecture`).
+const MARQUES_PAR_ANNONCE = 20;
 const MARQUES_MARGE_MS = 2 * 24 * 3600 * 1000;
 const MARQUES_PLAN = 'vrmMarquesPlan';          // { at, photos: [{ src, uid, compte, id, k, url }] }
 const MARQUES_MEMO = 'vrmMarquesMemo';          // { [adresse]: [ms, 1 lu · 0 rien · -1 raté] }
@@ -11552,7 +11580,8 @@ async function planMarques() {
   try { st = await chrome.storage.local.get(MARQUES_PLAN); } catch (_) { return null; }
   const p = st[MARQUES_PLAN];
   const age = Date.now() - Number(p && p.at || 0);
-  if (p && Array.isArray(p.photos) && age >= 0 && age < (p.photos.length ? EMPREINTES_PLAN_MS : EMPREINTES_PLAN_VIDE_MS)) return p;
+  // 5.603 : un plan d'avant (sans le rang `i` de chaque photo) est refait.
+  if (p && Array.isArray(p.photos) && p.photos.every((x) => x && Number.isInteger(x.i)) && age >= 0 && age < (p.photos.length ? EMPREINTES_PLAN_MS : EMPREINTES_PLAN_VIDE_MS)) return p;
   const horizon = await horizonMarques();
   if (horizon === undefined) return null;
   const vide = { at: Date.now(), photos: [] };
@@ -11569,7 +11598,7 @@ async function planMarques() {
   if (dr !== null) details = (dr[0] && dr[0].data) || {};
   const lus = new Set();
   for (const r of deja || []) for (const id of Object.keys((r && r.m) || {})) lus.add(`${r.id}|${id}`);
-  const rangs = [[], [], []];
+  const rangs = Array.from({ length: MARQUES_PAR_ANNONCE }, () => []);
   const ajoute = (base, urls) => {
     if (lus.has(`${ligneMarques(base)}|${base.id}`)) return;
     const vues = new Set(), poses = [];
@@ -11579,7 +11608,7 @@ async function planMarques() {
       const k = clePhotoEmpreinte(url);
       const ok = base.src === 'vinted' ? urlImageVinted(url) : base.src === 'ebay' ? urlImageEbay(url) : urlImageSite(base.src, url);
       if (!k || !ok || vues.has(k)) continue;
-      const e = Object.assign({}, base, { k, url }); rangs[vues.size].push(e); poses.push(e); vues.add(k);
+      const e = Object.assign({}, base, { k, url, i: vues.size }); rangs[vues.size].push(e); poses.push(e); vues.add(k);
     }
     // 5.484 : combien de photos de CETTE annonce sont lues (l'accord des lectures attend qu'elles le soient toutes).
     for (const e of poses) e.nb = poses.length;
@@ -11620,7 +11649,7 @@ async function planMarques() {
   }
   for (const x of photosEbayMarques(eb && eb[0] && eb[0].i, horizon)) ajoute(x.base, x.urls);
   for (const r of rangs) r.sort((a, b) => (b.t || 0) - (a.t || 0) || String(b.id).localeCompare(String(a.id)));
-  const plan = { at: Date.now(), photos: rangs[0].concat(rangs[1], rangs[2]).map(({ t, ...x }) => x) };
+  const plan = { at: Date.now(), photos: [].concat(...rangs).map(({ t, ...x }) => x) };
   try { await chrome.storage.local.set({ [MARQUES_PLAN]: plan }); } catch (_) {}
   return plan;
 }
@@ -11628,6 +11657,18 @@ async function planMarques() {
 // l'image (la règle ramène elle-même le petit puis le grand côté à 512).
 // 5.482.0 (`marquecle`) : avec SA clé, la marque À CLÉ d'abord (les deux orientations × 5 échelles de recadrage, 10 essais au
 // plus, chacun avec son seuil et sa somme de contrôle tirée de la clé) ⇒ « k » + l'identifiant ; sinon l'ancienne marque (le N°).
+// 5.603 (`marquetoutes`) : l'identifiant de la 1re photo filigranée d'une annonce, quand toutes les photos d'avant (dans
+// l'ordre de l'annonce) sont lues sans rien porter ; null sinon (pas encore su).
+function marquePremiere(l) {
+  const par = new Map();
+  for (const x of Array.isArray(l) ? l : []) if (x && Number.isInteger(Number(x.i))) par.set(Number(x.i), x);
+  for (let i = 0; i < MARQUES_PAR_ANNONCE; i++) {
+    const x = par.get(i);
+    if (!x) return null;
+    if (x.etat === 'lu' && Number.isInteger(Number(x.id)) && Number(x.id) > 0) return Number(x.id);
+  }
+  return null;
+}
 async function marqueDeBlob(blob, cle) {
   try {
     if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') return null;
@@ -11660,12 +11701,14 @@ async function rangerMarques() {
   const restent = [], parLigne = {};
   for (const e of file) if (e && /^photo_marque_(\d{1,15}|lbc|vc|ebay)$/.test(String(e.ligne || ''))) (parLigne[e.ligne] = parLigne[e.ligne] || []).push(e);
   for (const [ligne, liste] of Object.entries(parLigne)) {
-    const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques`);
+    const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques,s:data->payload->sans`);
     if (r === null) { restent.push(...liste); noterDiag('marques_lecture_ratee'); continue; }
     const marques = Object.assign({}, (r[0] && r[0].m && typeof r[0].m === 'object') ? r[0].m : {});
-    for (const e of liste) marques[e.id] = String(e.n);
+    // 5.603 (`marquetoutes`) : les annonces lues EN ENTIER sans filigrane ({ id: ms }) ; une marque lue ensuite l'emporte.
+    const sansM = Object.assign({}, (r[0] && r[0].s && typeof r[0].s === 'object') ? r[0].s : {});
+    for (const e of liste) { if (e.sans) { if (!marques[e.id]) sansM[e.id] = Number(e.at) || Date.now(); } else { marques[e.id] = String(e.n); delete sansM[e.id]; } }
     const site = /^photo_marque_(lbc|vc|ebay)$/.exec(ligne);
-    const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques } };
+    const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques, sans: sansM } };
     if (site) data.site = site[1]; else data.uid = ligne.slice('photo_marque_'.length);
     const ok = await supabaseUpsert('app_data', [{ id: ligne, data }], 'id');
     if (ok === false) { restent.push(...liste); noterDiag('marques_ecriture_ratee'); } else noterDiag('marques_ecrites');
@@ -11761,17 +11804,23 @@ async function marquesUnTour() {
   const cleAnnonce = `${ligneMarques(cible)}|${cible.id}`;
   // 5.484 : l'ancienne marque (le N°) se range comme avant ; la marque À CLÉ attend l'ACCORD des photos de l'annonce
   // (jusqu'à 3) : deux lectures concordantes, ou une intègre sans contradiction, ou la lecture combinée intègre.
-  let n = lu.code;
+  let n = lu.code, sansMarque = false;
   if (!n && lu.lecture) {
     let acc = {}; try { acc = (await chrome.storage.local.get(MARQUES_ACCORD))[MARQUES_ACCORD] || {}; } catch (_) { return 0; }
     const ent = acc[cleAnnonce] && Array.isArray(acc[cleAnnonce].l) ? acc[cleAnnonce] : { nb: 0, l: [], at: Date.now() };
     ent.nb = Math.max(1, Math.min(MARQUES_PAR_ANNONCE, Number(cible.nb) || 1));
-    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null });
-    if (ent.l.length >= ent.nb) {
-      const a = FILIGRANE_CLE.accordMarques(ent.l, cleVendeur);
+    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, i: Number(cible.i) || 0, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null });
+    // 5.603 (`marquetoutes`) : la 1re photo filigranée (ordre de l'annonce) décide, dès que toutes celles d'avant sont lues
+    // sans rien porter — jamais un vote, jamais une ressemblance (src/atelier/reconnaissance.js, la même règle).
+    const premiere = marquePremiere(ent.l);
+    if (premiere != null) {
+      delete acc[cleAnnonce];
+      n = FILIGRANE_CLE.codeMarqueCle(premiere); noterDiag('marques_premiere');
+    } else if (ent.l.length >= ent.nb) {
+      const a = FILIGRANE_CLE.accordMarques(ent.l.filter((x) => x.etat !== 'lu'), cleVendeur);
       delete acc[cleAnnonce];
       if (a && a.id != null) { n = FILIGRANE_CLE.codeMarqueCle(a.id); noterDiag('marques_accord_' + a.par); }
-      else noterDiag('marques_accord_' + ((a && a.raison) || 'rien'));
+      else { sansMarque = true; noterDiag('marques_accord_' + ((a && a.raison) || 'rien')); }
     } else acc[cleAnnonce] = ent;
     // Borné : une annonce dont les autres photos ne viennent jamais sort après 7 jours.
     for (const [c, e] of Object.entries(acc)) if (!e || Date.now() - Number(e.at || 0) > 7 * 86400e3) delete acc[c];
@@ -11782,12 +11831,12 @@ async function marquesUnTour() {
   const cles = Object.keys(memo);
   if (cles.length > MARQUES_MEMO_MAX) cles.sort((a, b) => Number(memo[a][0]) - Number(memo[b][0])).slice(0, cles.length - MARQUES_MEMO_MAX).forEach((c) => { if (!memo[c][2]) delete memo[c]; });
   try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo }); } catch (_) {}
-  if (n) {
+  if (n || sansMarque) {
     let file = [];
     try { file = (await chrome.storage.local.get(MARQUES_FILE))[MARQUES_FILE] || []; } catch (_) {}
-    file.push({ ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() });
+    file.push(n ? { ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() } : { ligne: ligneMarques(cible), id: String(cible.id), sans: true, at: Date.now() });
     try { await chrome.storage.local.set({ [MARQUES_FILE]: file }); } catch (_) {}
-    noterDiag('marques_lue');
+    noterDiag(n ? 'marques_lue' : 'marques_annonce_sans');
     await rangerMarques();
   } else noterDiag('marques_sans_marque');
   return 1;
@@ -39370,11 +39419,63 @@ function numeroAnnonceVc(id, it, m, liensListe) {
   if (l && typeof l === 'object' && l.numero != null && String(l.numero).trim()) return String(l.numero).trim();
   const p = liensListe && liensListe[id] != null ? String(liensListe[id]).trim() : '';
   if (p) return p;
-  const r = /^VRM-?([A-Z]?\d{1,6})$/i.exec(String((it && it.ref) || '').trim());
+  // 5.610 (vestiaire-egalite) : la référence RANGÉE est le N° seul (vc-inject.js `refDe` garde « 12 » de « VRM-12 », mesuré :
+  // `vc_listings.items[id].ref`) — elle n'était jamais reconnue ici (plancher et plaque perdus) ; les deux formes sont lues.
+  const r = /^(?:VRM-?)?([A-Z]{0,3}\d{1,6})$/i.exec(String((it && it.ref) || '').trim());
   if (r) return r[1].toUpperCase();
   const a = m && m.vrm_vc_numeros && typeof m.vrm_vc_numeros === 'object' ? m.vrm_vc_numeros[id] : null;
   if (a == null) return '';
   return typeof a === 'object' ? String(a.numero == null ? '' : a.numero).trim() : String(a).trim();
+}
+// ══════════════════════════════════════════════════════════════════════════
+// 5.620.0 (11 déc., codée en 5.610, jamais servie ; `vcnumpage`) — LE N° SUR LES PAGES VESTIAIRE (vc-infos.js), comme sur Vinted (vinted-infos.js)
+// ══════════════════════════════════════════════════════════════════════════
+// Rend { ok, portee, infos: { [productId]: { num, mini? } } } pour les identifiants demandés par la page, SEULEMENT ceux
+// d'une annonce ou d'une vente du compte Vestiaire DE CET ONGLET (`compteVcOnglet` : le compte que la page a dit) — jamais
+// l'article d'un autre vendeur. Le N° : `numeroAnnonceVc` (liaison à la main, lien de publication, référence VRM-n°, N°
+// donné ; l'ordre de l'app), par l'identifiant du PRODUIT seulement, jamais un titre. Le prix mini : `vrm_articles_sites`
+// (« Vestiaire:{id} ».min), sinon celui de la fiche du N° (une fiche seule sous ce N° ; deux ⇒ pas dit). Une lecture ratée
+// ⇒ { ok: false } (la page n'affiche rien, jamais « sans N° »). Aucune requête vers Vestiaire.
+const VC_INFOS_MAX = 120;
+function infosVcDe({ ids, compte, items, liens, ventes, m }) {
+  const out = {};
+  const parNum = new Map();
+  const fiches = m && m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros : {};
+  for (const f of Object.values(fiches)) { if (!f || typeof f !== 'object' || f.numero == null) continue; const k = cleNum(f.numero); parNum.set(k, parNum.has(k) ? null : f); }
+  const ventesDe = new Map();
+  for (const v of Object.values(ventes && typeof ventes === 'object' ? ventes : {})) if (v && v.productId != null) ventesDe.set(String(v.productId), v);
+  for (const id of ids) {
+    const it = items && items[id] && typeof items[id] === 'object' ? items[id] : null;
+    const v = ventesDe.get(id) || null;
+    const aLui = (it && String(it.compte || '') === compte) || (v && String(v.compte || '') === compte);
+    if (!aLui) continue;
+    const num = numeroAnnonceVc(id, it || { ref: v && v.ref }, m, liens);
+    if (!num) continue;
+    const e = { num };
+    const faits = m && m.vrm_articles_sites && typeof m.vrm_articles_sites === 'object' ? m.vrm_articles_sites['Vestiaire:' + id] : null;
+    let mini = faits && typeof faits === 'object' ? centimesPoses(faits.min) : null;
+    if (mini == null) { const f = parNum.get(cleNum(num)); if (f) mini = centimesPoses(f.min); }
+    if (Number.isInteger(mini) && mini > 0) e.miniC = mini;
+    out[id] = e;
+  }
+  return out;
+}
+async function infosVcPage(sender, msg) {
+  let u; try { u = new URL((sender && sender.tab && sender.tab.url) || ''); } catch (_) { return { ok: false }; }
+  if (u.protocol !== 'https:' || !/(^|\.)vestiairecollective\.com$/i.test(u.hostname) || (sender && sender.frameId > 0)) return { ok: false };
+  const compte = await compteVcOnglet(sender && sender.tab ? sender.tab.id : null);
+  if (!compte) return { ok: true, portee: 'hors_compte', infos: {} };
+  const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{3,15}$/.test(x)))].slice(0, VC_INFOS_MAX);
+  if (!ids.length) return { ok: true, portee: 'compte', infos: {} };
+  const [la, lv, m] = await Promise.all([
+    sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens').catch(() => null),
+    sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes').catch(() => null),
+    lireMain(['vinted_annonce_numeros', 'vrm_vc_liens', 'vrm_vc_numeros', 'vrm_articles_sites']).catch(() => null),
+  ]);
+  if (!Array.isArray(la) || !Array.isArray(lv) || !m) return { ok: false };
+  const r0 = la[0] || {};
+  const liens = r0.liens && typeof r0.liens === 'object' ? r0.liens : {};
+  return { ok: true, portee: 'compte', infos: infosVcDe({ ids, compte, items: r0.it && typeof r0.it === 'object' ? r0.it : {}, liens, ventes: (lv[0] && lv[0].v) || {}, m }) };
 }
 // Le plancher d'une annonce Vestiaire (centimes) — le plus haut de ceux qu'on SAIT, ou null.
 function plancherAnnonceVc(id, it, m, liensListe, parNum) {
@@ -50408,12 +50509,55 @@ async function rangerVcTimeline(m, compte) {
         suivi: /^[A-Z0-9]{6,40}$/i.test(String(m.retour.suivi || '')) ? String(m.retour.suivi) : ((prev.retourVc && prev.retourVc.suivi) || ''),
         transporteur: String(m.retour.transporteur || (prev.retourVc && prev.retourVc.transporteur) || '').slice(0, 40), at: (prev.retourVc && prev.retourVc.at) || new Date().toISOString() } } : {}),
       ...(bord ? { bordereau: bord } : {}),
+      // 5.610 (11 déc., vestiaire-egalite) l'IDENTIFIANT de l'acheteur que la frise porte (`contact.customerId`) : gardé d'une
+      // lecture à l'autre, jamais effacé par une frise qui ne le dit pas. Rien d'autre de l'acheteur.
+      ...(/^\d{3,12}$/.test(String(m.acheteurId || '')) ? { acheteurId: String(m.acheteurId) } : prev.acheteurId ? { acheteurId: prev.acheteurId } : {}),
       compte: prev.compte || (compte && /^[\w-]{1,40}$/.test(compte) ? compte : '') };
     const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ...cur, ventes } }], 'id');
     if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
     return ok === true;
   });
   _vcVentesChaine = run.then(() => {}, () => {});
+  return run;
+}
+// ── 5.610 (11 déc., vestiaire-egalite) LES PERSONNES VESTIAIRE (photo de profil, pseudo public), PAR IDENTIFIANT ──
+// `vc_personnes.data.personnes[id] = { photo, pseudo, at, compte }` : lu, fusionné, réécrit (une lecture ratée n'écrit RIEN).
+// `photo: ''` = Vestiaire dit « pas de photo » ; une photo absente de la lecture garde la précédente. 2 000 personnes au plus
+// (les plus anciennes sortent). Une écriture à la fois (`_vcPersonnesChaine`). Le compte ne vient que de l'onglet.
+const VC_PERSONNES_MAX = 2000;
+let _vcPersonnesChaine = Promise.resolve();
+function personnesVcFusion(cur, liste, compte, at) {
+  const pers = Object.assign({}, cur && typeof cur === 'object' ? cur : {});
+  let change = 0;
+  for (const x of (Array.isArray(liste) ? liste : []).slice(0, 200)) {
+    const id = String((x && x.id) || '');
+    if (!/^\d{3,12}$/.test(id)) continue;
+    const ph = x && typeof x.photo === 'string' ? x.photo : null;
+    const photo = ph === '' ? '' : ph && /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(ph) ? ph : null;
+    const ps = x && typeof x.pseudo === 'string' ? x.pseudo.trim() : '';
+    const pseudo = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(ps) ? ps : '';
+    if (photo == null && !pseudo) continue;
+    const prev = pers[id] && typeof pers[id] === 'object' ? pers[id] : {};
+    const suiv = { photo: photo != null ? photo : (typeof prev.photo === 'string' ? prev.photo : null), pseudo: pseudo || prev.pseudo || '', at, compte: prev.compte || (compte && /^[\w-]{1,40}$/.test(compte) ? compte : '') };
+    if (suiv.photo === prev.photo && suiv.pseudo === prev.pseudo && prev.at) continue;
+    pers[id] = suiv; change++;
+  }
+  const ids = Object.keys(pers);
+  if (ids.length > VC_PERSONNES_MAX) ids.sort((a, b) => String(pers[a].at || '').localeCompare(String(pers[b].at || ''))).slice(0, ids.length - VC_PERSONNES_MAX).forEach((k) => { delete pers[k]; change++; });
+  return { personnes: pers, change };
+}
+function rangerVcPersonnes(liste, compte) {
+  const run = _vcPersonnesChaine.then(async () => {
+    const rows = await sbGet('app_data?id=eq.vc_personnes&select=data');
+    if (rows === null) return false;
+    const cur = (rows && rows[0] && rows[0].data) || {};
+    const { personnes, change } = personnesVcFusion(cur.personnes, liste, compte, new Date().toISOString());
+    if (!change) return true;
+    const ok = await supabaseUpsert('app_data', [{ id: 'vc_personnes', data: { ...cur, personnes, capturedAt: new Date().toISOString() } }], 'id');
+    if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
+    return ok === true;
+  }).catch(() => false);
+  _vcPersonnesChaine = run.then(() => {}, () => {});
   return run;
 }
 let _vcAnnoncesChaine = Promise.resolve();

@@ -56,9 +56,10 @@ import { sbCle } from './_lib/cle.js';
 import { numeroDuTitreApresCoupure, lireMarqueur, archiveDe, estArchive } from './_lib/numerotation.js';
 import { numerosDeVente, annoncesEbayParNumero, annoncesLbcParNumero, annoncesVcEnLigne, annoncesVintedParNumero, numerosRetiresEbay, doubleVenteApprise, notificationDoubleVente } from './_lib/double-vente.js';
 import { numVcVente, numerosVcAvecLiens } from './_lib/vestiaire-regle.js';
-import { normaliserRegistre, comptesActifs, lireReglageVendeur as lireReglageEbay, lireComptes as lireComptesEbay, accessToken as jetonEbayVendeur, modifierDonnee as modifierDonneeEbay } from './_lib/ebay.js';
+import { normaliserRegistre, comptesActifs, lireReglageVendeur as lireReglageEbay, lireComptes as lireComptesEbay, accessToken as jetonEbayVendeur, modifierDonnee as modifierDonneeEbay, lireDonnee as lireDonneeEbay } from './_lib/ebay.js';
 // (30 nov., ebay-publication-complete) Vendue sur Vinted / Vestiaire ⇒ retirée d'eBay PAR LE SERVEUR, app fermée (réglage allumé).
 import { retirerEbayServeur, numeroVenteVinted } from './_lib/ebay-retrait-serveur.js';
+import { LIGNE_EUROPE, famillesParNumero } from '../src/ebay/europe.js';   // (9 déc., lot ebay-europe)
 import { ID_VENTES_SERVEUR, ajouterVenteServeur } from './_lib/ventes-serveur.js';
 import { clientEbay } from './_lib/ebay-automatismes.js';
 import { marcheDuCompte } from './_lib/ebay-marches.js';
@@ -1218,7 +1219,10 @@ export async function retirerDEbayServeur(v, deps = {}) {
     if (!numeros.length) return null;
     return await retirerEbayServeur({
       owner, lireReglageVendeur: lireReglageEbay, lireComptes: lireComptesEbay, comptesActifs, marcheDuCompte, accessToken: jetonEbayVendeur,
-      client: ({ token, marche }) => clientEbay({ token, marche }), modifierDonnee: modifierDonneeEbay, maintenant: Date.now(), ...deps,
+      client: ({ token, marche }) => clientEbay({ token, marche }), modifierDonnee: modifierDonneeEbay, maintenant: Date.now(),
+      // (9 déc., lot ebay-europe) les copies eBay.de/.it/.es d'une paire (une famille) se retirent TOUTES.
+      lireFamillesEurope: async (o) => { const reg = await lireComptesEbay(o); if (!reg) return null; const rs = []; for (const c of comptesActifs(reg)) { const r = await lireDonneeEbay(LIGNE_EUROPE + (c.suffixe || ''), o); if (r) rs.push(r); } return famillesParNumero(rs); },
+      ...deps,
     }, { numeros, venteMs: Number(v.venteMs) || Date.now(), ou: v.site === 'vestiaire' ? 'Vestiaire' : 'Vinted', ebay: lu.ebay, mk: lu.mk, raisonAvant,
       // (9 déc.) L'identité de CETTE vente : un lot à plusieurs exemplaires ne baisse qu'une fois par vente.
       cleVente: /^\d{3,20}$/.test(String(v.tx || '')) ? String(v.site || 'vinted') + ':' + String(v.tx) : '' });

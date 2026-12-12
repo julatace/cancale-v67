@@ -58,6 +58,7 @@ import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { CompteV4 } from '../natif/CompteV4.jsx';
+import { personneVc, personneIdConvVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) la personne par identifiant
 import { profilsVcDe } from '../vestiaire/compteVc.js';   // (11 déc.) le pseudo Vestiaire lu   // (9 déc., v4) le compte : photo + pseudo
 import { titreTaille } from '../natif/v4.jsx';   // (9 déc., v4) « Modèle · taille »
 
@@ -78,7 +79,7 @@ function useAutresSites() {
   const [d, setD] = React.useState({ lbc: undefined, vc: undefined });
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => { let stop = false; (async () => {
-    const [jf, jm, je, vf, vm, vl, ve, vp] = await Promise.all([
+    const [jf, jm, je, vf, vm, vl, ve, vp, vpers] = await Promise.all([
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.lbc_fil_*&select=id,n:meta->>n,da:meta->>dernierAt,ap:meta->>apercu,dm:meta->>dernierDeMoi,compte:meta->>compte`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_messages&select=comptes:data->comptes`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at`),
@@ -88,6 +89,8 @@ function useAutresSites() {
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at,chemin:data->>chemin`),
       // (11 déc., vestiaire-tout) Le PSEUDO public des comptes Vestiaire (extension 5.608) : le groupe dit « Vestiaire · pseudo ».
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.profils_sites&select=v:data->vestiaire`).catch(() => null),
+      // (11 déc., vestiaire-egalite) La photo et le pseudo des personnes, par identifiant (extension 5.610) ; ratée ⇒ aucune (initiales).
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_personnes&select=p:data->personnes`).catch(() => null),
     ]);
     if (stop) return;
     let lbc = null;
@@ -103,6 +106,8 @@ function useAutresSites() {
     if (Array.isArray(vf) && Array.isArray(vm)) {
       const convs = Array.isArray(vm) && vm[0] && vm[0].conversations && typeof vm[0].conversations === 'object' ? vm[0].conversations : {};
       const liens = Array.isArray(vl) && vl[0] && vl[0].liens && typeof vl[0].liens === 'object' ? vl[0].liens : {};
+      const personnes = Array.isArray(vpers) && vpers[0] && vpers[0].p && typeof vpers[0].p === 'object' ? vpers[0].p : null;
+      const qui = (conv, pid) => { const p = personneVc(personneIdConvVc(conv, pid), personnes); return p ? { nom: p.pseudo, avatar: p.photo } : {}; };
       const fils = vf.map((x) => {
         const conv = String(x.id || '').replace(/^vc_fil_/, ''); const v = convs[conv] || {};
         const pid = String(v.productId || x.pid || ''); const ref = v.ref || x.ref || '';
@@ -111,7 +116,7 @@ function useAutresSites() {
         const f = num ? ficheDuNumero(num) : null;
         return { conv, pid, num, compte: v.compte || '', apercu: x.ap || v.apercu || '', date: x.da || v.date || '',
           deMoi: x.ap ? x.dm === 'true' : v.apercuDeMoi === true ? true : null, nonLu: v.nonLu === true ? true : v.nonLu === false ? false : null,
-          titre: (f && f.titre) || String(v.titre || ''), photo: (f && f.photo) || urlPhotoVc(v.photo || '') || null, n: Number(x.n) || 0 };
+          titre: (f && f.titre) || String(v.titre || ''), photo: (f && f.photo) || urlPhotoVc(v.photo || '') || null, n: Number(x.n) || 0, ...qui(conv, pid) };
       }).filter((x) => x.conv && x.n > 0);
       // (21 nov., lot vestiaire-messages) Les conversations que la LISTE Vestiaire nomme mais dont le fil n'est pas
       // encore lu : montrées aussi (avant, absentes : « lire les messages » perdait celles qu'il n'avait pas ouvertes).
@@ -122,7 +127,7 @@ function useAutresSites() {
         const pid = String(v.productId || ''); const num = cleNum((pid && liens[pid]) || v.ref || '');
         const f = num ? ficheDuNumero(num) : null;
         fils.push({ conv, pid, num, compte: v.compte || '', apercu: v.apercu || '', date: v.date || '', deMoi: v.apercuDeMoi === true ? true : v.apercuDeMoi === false ? false : null,
-          nonLu: v.nonLu === true ? true : v.nonLu === false ? false : null, titre: (f && f.titre) || String(v.titre || ''), photo: (f && f.photo) || urlPhotoVc(v.photo || '') || null, n: 0 });
+          nonLu: v.nonLu === true ? true : v.nonLu === false ? false : null, titre: (f && f.titre) || String(v.titre || ''), photo: (f && f.photo) || urlPhotoVc(v.photo || '') || null, n: 0, ...qui(conv, pid) });
       }
       vc = { pseudos: Array.isArray(vp) && vp[0] ? profilsVcDe(vp[0].v) : {}, fils, envoi: Array.isArray(ve) ? (ve[0] ? { appris: ve[0].appris === true, raison: /^\/chat\/channel\/?$/.test(String(ve[0].chemin || '')) ? '' : (ve[0].raison || '') } : { appris: false, raison: '' }) : null };
     }
@@ -401,7 +406,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const filDe = (cle) => fils.find((f) => f.cle === cle) || null;
   const vintedDe = (e) => (parCle.get(e.cle) || {}).c || null;
   const nomDe = (f) => {
-    const v = f.convs.find((c) => c.plateforme === 'vinted' && c.nom);
+    // (11 déc., vestiaire-egalite) Le pseudo public d'une personne Vestiaire, trouvé par SON identifiant, compte aussi.
+    const v = f.convs.find((c) => (c.plateforme === 'vinted' || c.plateforme === 'vestiaire') && c.nom);
     if (v) return v.nom;
     const t = f.convs.find((c) => c.titre);
     return t ? t.titre : f.convs[0].plateforme === 'leboncoin' ? 'Acheteur Leboncoin' : f.convs[0].plateforme === 'ebay' ? 'Acheteur eBay' : 'Acheteur Vestiaire';
@@ -625,7 +631,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                         const photo = (f.convs.find((c) => c.photo) || {}).photo || null;
                         const avatar = (f.convs.find((c) => c.avatar) || {}).avatar || null;
                         const nomF = nomDe(f);
-                        const inconnu = !f.convs.some((c) => c.nom);
+                        const inconnu = !f.convs.some((c) => c.nom || c.avatar);   // (11 déc.) une photo de profil connue (Vestiaire : la cloche) suffit
                         const sensible = f.convs.some((c) => c.plateforme === 'vinted');
                         const motif = d ? motifDeLApercu(d.apercu, d.deMoi) : null;
                         const titreF = (f.convs.find((c) => c.titre) || {}).titre || '';

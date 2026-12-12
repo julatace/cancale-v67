@@ -130,4 +130,16 @@ export default {
   "dm.comptes.phraseEbay": "eBay links through its own sign-in page: no extension, no password given to VRM.",
   "dm.sommaire.comptesEbay": "Through eBay’s official sign-in",
   "dm.comptes.relierEbay": "Link my eBay account",
+  // (11 déc., accueil-vendeurs)
+  "dm.reglage.desc.court": "The 2-minute walkthrough",
+  "dm.reglage.ou.pas": "Not started",
+  "dm.reglage.ou.etape": "Resume at: {etape}",
+  "dm.reglage.ou.ecarte": "Set aside at: {etape}",
+  "dm.reglage.ou.fini": "Done",
+  "dm.sans.groupe": "Already, without the extension",
+  "dm.sans.ebay": "eBay",
+  "dm.sans.ebaySous": "Through eBay’s official sign-in",
+  "dm.sans.importer": "Import my stock",
+  "dm.sans.importerSous": "A spreadsheet or copy-paste",
+  "dm.premiere.groupe": "Your first data",
 };

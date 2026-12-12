@@ -2001,3 +2001,18 @@ Le bordereau eBay DÉJÀ PAYÉ récupéré par l’extension sur SON toucher (`e
 
 ### Ligne §9 de CLAUDE.md raccourcie le 11 déc. (fusion de main, 60 Ko), telle quelle
 - **10 déc. · Onglet eBay + espace eBay + VRM eBay seul, sans extension pour eBay** (`claude/ebay-onglet-integration`) ; 11 déc. : relié en v4, vente eBay sue à l'instant ⇒ « vendue ailleurs ». `2026-12-10-ebay-onglet.md` §5-7 ; ligne longue : `historique-ebay.md` (fin). Geste : regarder les captures.
+
+### 11 déc. · Deux petits choix de Julien appliqués au train eBay (train B, intégrateur)
+Mandat du 11 déc. (« Tout ce que tu me proposes, tu le fais ») :
+- **« Mes règles eBay »** : sans choix posé, la règle d'expédition par défaut est SA PREMIÈRE règle, dans l'ordre où eBay
+  la liste (`choixLivraison` rend `parDefaut: true`, dit à l'écran par `epubl.liv.premiere`) ; il la change d'un toucher.
+  Une première règle qui OFFRE le port n'est jamais prise seule (§2.8 : VRM ne pose jamais « livraison gratuite ») — c'est
+  alors son toucher. La publication automatique Vinted → eBay (`api/_lib/ebay-vinted-auto.js`) ne saute plus les comptes
+  en « Mes règles eBay » : elle LIT ses règles chez eBay (Account API `fulfillment_policy`, `clientEbay().politiquesExpedition`)
+  avant le premier geste et publie avec SA règle (`<SellerShippingProfile>`, `ebayGere: false`) ; pas lues ⇒ rien
+  (`livraison-pas-su`), première règle qui offre le port ⇒ rien (`livraison-a-choisir`). Son compte, en livraison gérée,
+  ne change pas. Audits : `audit-ebay-publier` L7 (+ mutations `premiere-offerte`, `sans-premiere`), `audit-vinted-vers-ebay`
+  G3–G6 (mutation `politique` rouge).
+- **Accueil eBay** : le geste du haut « Envoyer cette vente » devient **« Imprimer le bordereau »** (« Imprimer les
+  bordereaux » quand il y en a plusieurs), icône imprimante, 5 langues : eBay fournit l'étiquette prépayée, VRM n'achète
+  rien. `audit-espace-ebay` V5 (rouge si le libellé redevient « Envoyer cette vente »).

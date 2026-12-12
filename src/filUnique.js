@@ -91,11 +91,13 @@ export function convLeboncoin(f) {
     deMoi: f.dm === 'true' || f.dm === true ? true : f.dm === 'false' || f.dm === false ? false : null, nom: f.nom || '' });
 }
 // Vestiaire (`vc_fil_{conv}` + `vc_messages.conversations`) : l'article (`productId`)
-// et le N° de sa RÉFÉRENCE VRM (jamais du titre) ; jamais l'acheteur.
+// et le N° de sa RÉFÉRENCE VRM (jamais du titre). (11 déc., vestiaire-egalite) La PERSONNE : sa photo de profil et son
+// pseudo public, trouvés par SON identifiant (la clé de la conversation, src/vestiaire/acheteurVc.js) — `nom`, `avatar` ;
+// inconnue ⇒ rien (l'initiale neutre), jamais devinée.
 export function convVestiaire(v) {
   if (!v || !txt(v.conv)) return null;
   return entree({ plateforme: 'vestiaire', compte: v.compte, conv: v.conv, annonce: v.pid, num: v.num,
-    at: v.date, apercu: v.apercu, deMoi: v.deMoi, nonLu: v.nonLu, titre: v.titre, photo: v.photo, nom: '' });
+    at: v.date, apercu: v.apercu, deMoi: v.deMoi, nonLu: v.nonLu, titre: v.titre, photo: v.photo, nom: txt(v.nom), avatar: v.avatar || null });
 }
 
 // (11 nov., ebay-complet) eBay : un échange `GetMemberMessages` lu en direct (VRM ne

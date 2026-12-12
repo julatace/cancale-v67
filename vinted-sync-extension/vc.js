@@ -172,7 +172,7 @@
       // 5.316 : le suivi d'UNE vente (transporteur, n° de suivi, bordereau PDF signé, étapes).
       if (d.kind === 'vctimeline' && /^\d{3,15}$/.test(String(d.productId || ''))) {
         const et = d.etapes && typeof d.etapes === 'object' ? Object.fromEntries(Object.entries(d.etapes).slice(0, 12).map(([k, v]) => [String(k).slice(0, 30), String(v).slice(0, 20)])) : {};
-        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcTimeline', productId: String(d.productId), transporteur: String(d.transporteur || '').slice(0, 40), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.suivi || '')) ? String(d.suivi) : '', bordereau: /^https:\/\/[\w.-]+\.amazonaws\.com\//i.test(String(d.bordereau || '')) ? String(d.bordereau).slice(0, 2000) : '', typeBordereau: String(d.typeBordereau || '').slice(0, 30), statut: String(d.statut || '').slice(0, 40), etapes: et, paiementEstime: String(d.paiementEstime || '').slice(0, 40), verseLe: typeof d.verseLe === 'string' ? d.verseLe.slice(0, 40) : '', moi: moiDe(d), retour: d.retour && typeof d.retour === 'object' ? { cle: String(d.retour.cle || '').slice(0, 40), statut: String(d.retour.statut || '').slice(0, 20), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.retour.suivi || '')) ? String(d.retour.suivi) : '', transporteur: String(d.retour.transporteur || '').slice(0, 40) } : null }, () => { void chrome.runtime.lastError; });
+        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcTimeline', productId: String(d.productId), transporteur: String(d.transporteur || '').slice(0, 40), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.suivi || '')) ? String(d.suivi) : '', bordereau: /^https:\/\/[\w.-]+\.amazonaws\.com\//i.test(String(d.bordereau || '')) ? String(d.bordereau).slice(0, 2000) : '', typeBordereau: String(d.typeBordereau || '').slice(0, 30), statut: String(d.statut || '').slice(0, 40), etapes: et, paiementEstime: String(d.paiementEstime || '').slice(0, 40), verseLe: typeof d.verseLe === 'string' ? d.verseLe.slice(0, 40) : '', moi: moiDe(d), acheteurId: /^\d{3,12}$/.test(String(d.acheteurId || '')) ? String(d.acheteurId) : '', retour: d.retour && typeof d.retour === 'object' ? { cle: String(d.retour.cle || '').slice(0, 40), statut: String(d.retour.statut || '').slice(0, 20), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.retour.suivi || '')) ? String(d.retour.suivi) : '', transporteur: String(d.retour.transporteur || '').slice(0, 40) } : null }, () => { void chrome.runtime.lastError; });
         return;
       }
       // 5.374 : une liste de ventes demandée par la page AVANT le capteur, relue sans succès (code seul).
@@ -221,6 +221,20 @@
         const nom = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(nom0) ? nom0 : '';
         if (!/^\d{1,15}$/.test(id) || (!url && !nom)) return;
         chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAvatar', id, url, nom }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      // 5.610 (11 déc., vestiaire-egalite) : la photo de profil (et le pseudo public) des personnes qui te parlent, par leur
+      // identifiant Vestiaire ; photo `''` = « pas de photo » dit par Vestiaire. Rien d'autre ne passe.
+      if (d.kind === 'vcpersonnes') {
+        const personnes = (Array.isArray(d.personnes) ? d.personnes : []).slice(0, 200).map((x) => {
+          const id = String((x && x.id) || '');
+          const ph = x && typeof x.photo === 'string' ? x.photo : null;
+          const photo = ph === '' ? '' : ph && /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(ph) ? ph : null;
+          const ps = x && typeof x.pseudo === 'string' ? x.pseudo.trim() : '';
+          const pseudo = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(ps) ? ps : '';
+          return /^\d{3,12}$/.test(id) && (photo != null || pseudo) ? { id, ...(photo != null ? { photo } : {}), ...(pseudo ? { pseudo } : {}) } : null;
+        }).filter(Boolean);
+        if (personnes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcPersonnes', personnes, moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
         return;
       }
       // 5.295 : UN fil de conversation — le texte des messages, leur date, « de toi » ; jamais un nom.

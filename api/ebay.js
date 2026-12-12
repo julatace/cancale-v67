@@ -42,9 +42,12 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
 import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
+// (9 déc., lot ebay-europe) Vendre en Europe (eBay.de/.it/.es), l'authenticité garantie, les soldes au plancher.
+import { creerEuropeEbay } from './_lib/ebay-europe.js';
+import { creerAuthenticiteEbay } from './_lib/ebay-authenticite.js';
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 déc., ebay-impayes-frais) l'acheteur qui ne paie pas · les frais par vente
@@ -67,6 +70,8 @@ import { lireProjection, lireEtatJeton, keysReady, canConsent, ruName, authUrl, 
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (28 nov., lot ebay-crm) Le CRM eBay : fiche acheteur, messages automatiques, évaluation auto, exclusions, avis, litiges.
 import { creerCrmEbay, lecteurCommandes } from './_lib/ebay-crm.js';
+import { creerToutEbay } from './_lib/ebay-tout.js';
+import { creerExpeditionEbay } from './_lib/ebay-expedition.js';   // (11 déc.) SES règles d'expédition : lire, modifier, créer (sur SON clic)   // (11 déc., « rien à faire sur eBay ») réclamations, retour reçu, annulation par le vendeur
 import { envoyerFactureEbay } from './_lib/facture-ebay-message.js';   // (29 nov., lot factures-acheteur-2)
 
 // ── LE CONTEXTE D'UNE ACTION : QUI (le vendeur de la session) ET SUR QUEL
@@ -789,7 +794,8 @@ function itemXml(it) {
     // choisir le transporteur via l'API — c'est le geste de l'appli eBay, pas du
     // nôtre. `ebayGere` (vrai par défaut) ⇒ on n'émet rien. Le mode tarif-fixe
     // reste possible pour un compte NON géré (rétro-compat).
-    (it.ebayGere
+    // (11 déc.) SA règle d'expédition (<SellerShippingProfile>, dans `X.fin`) : aucun bloc de livraison écrit par VRM.
+    (it.ebayGere || it.livraison === 'politique'
       ? ''
       : '<ShippingDetails><ShippingType>Flat</ShippingType>' +
         '<ShippingServiceOptions><ShippingServicePriority>1</ShippingServicePriority>' +
@@ -883,6 +889,12 @@ function avecSku(it, compte) {
   const brut = it && it.numero != null ? String(it.numero).trim() : '';
   // (11 nov.) Les réglages eBay relus ICI, champ par champ (`optionsPublication`) :
   // `itemXml` ne lit que `options`, jamais `parametres` tel que le navigateur l'a envoyé.
+  // (11 déc., lot ebay-publier) La règle d'expédition choisie (`prixEtPort` l'a relue) rejoint les politiques du compte.
+  if (it && it.livraison === 'politique' && /^\d{6,19}$/.test(String(it.politiqueExpedition || ''))) {
+    const pa = it.parametres && typeof it.parametres === 'object' && !Array.isArray(it.parametres) ? it.parametres : {};
+    const po = pa.politiques && typeof pa.politiques === 'object' && !Array.isArray(pa.politiques) ? pa.politiques : {};
+    it = { ...it, ebayGere: false, parametres: { ...pa, politiques: { ...po, expedition: String(it.politiqueExpedition) } } };
+  }
   const op = optionsPublication(it, compte || {});
   if (op.err) return { err: op.err, reason: 'parametres' };
   if (op.options && op.options.format === 'enchere' && parseInt(it.quantity || 1, 10) !== 1) return { err: 'Une enchère vend un seul article (quantité 1) : rien n\'a été envoyé à eBay.', reason: 'parametres' };
@@ -921,7 +933,15 @@ const PRIX_ILLISIBLE = 'Un prix en euros, par exemple 74 ou 74,50 : rien n\'a é
 // partait en tarif fixe avec un port à 0,00 € (le défaut de `shippingCost`).
 // Désormais : livraison GÉRÉE par eBay sauf demande explicite (`ebayGere:false`)
 // AVEC un port lisible et non nul — sinon rien ne part.
+// (11 déc., lot ebay-publier) SES RÈGLES D'EXPÉDITION eBay (`livraison:'politique'`) : l'identifiant d'une règle LUE
+// chez eBay et choisie par LUI (src/ebay/livraisonEbay.js) part en <SellerShippingProfile> ; VRM n'écrit alors AUCUN
+// port ni transporteur (aucun <ShippingDetails>). Identifiant illisible ⇒ rien ne part. Jamais « gratuite » posée ici.
 function livraisonDe(it) {
+  if (it && it.livraison === 'politique') {
+    const id = String(it.politiqueExpedition == null ? '' : it.politiqueExpedition);
+    if (!/^\d{6,19}$/.test(id)) return { err: 'Règle d\'expédition illisible : choisis-la de nouveau dans « Livraison » — rien n\'a été envoyé à eBay.' };
+    return { ebayGere: false, politique: id };
+  }
   if (!it || it.ebayGere !== false) return { ebayGere: true };
   const port = prixLu(it.shippingCost);
   if (port == null) return { err: 'Frais de port : un montant en euros, non nul (VRM ne pose jamais « livraison gratuite ») — rien n\'a été envoyé à eBay.' };
@@ -934,7 +954,8 @@ function prixEtPort(it0) {
   if (px == null) return { err: PRIX_ILLISIBLE, reason: 'prix' };
   const l = livraisonDe(it0);
   if (l.err) return { err: l.err, reason: 'port' };
-  return { item: { ...it0, price: px.toFixed(2), ebayGere: l.ebayGere, ...(l.ebayGere ? { shippingCost: undefined } : { shippingCost: l.shippingCost }) } };
+  if (l.politique) return { item: { ...it0, price: px.toFixed(2), ebayGere: false, livraison: 'politique', politiqueExpedition: l.politique, shippingCost: undefined, shippingService: undefined } };
+  return { item: { ...it0, price: px.toFixed(2), ebayGere: l.ebayGere, livraison: undefined, politiqueExpedition: undefined, ...(l.ebayGere ? { shippingCost: undefined } : { shippingCost: l.shippingCost }) } };
 }
 // La règle d'offre d'une NOUVELLE annonce (`item.offre`), validée par la
 // route contre le prix de l'item (l'annonce n'existe pas encore chez eBay).
@@ -2356,14 +2377,34 @@ const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:(
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
 // (11 nov., ebay-complet) Les REMISES (période, quantité) posées et retirées sur SON clic.
+// (9 déc., lot ebay-europe) LE PLANCHER DE CHAQUE ANNONCE EN LIGNE, relue chez eBay (prix, devise, SKU ⇒ N°) : la règle
+// `plancherEbay` (prix mini, sinon achat + 10 %, + la majoration eBay) — une remise ne passe jamais dessous. undefined = pas su.
+async function planchersEnLigne(ctx, token) {
+  const [l, lv] = await Promise.all([listeVendeur(token), lectureVendeur({ owner: ctx.owner, lireReglageVendeur })]);
+  if (!l.ok || !l.complet || lv.mk === undefined || lv.planchers === undefined) return undefined;
+  const pd = planchersDit(lv.planchers);
+  const maj = majorationDe(lv.majoration, refCompteAuto(ctx.compte));
+  const m = new Map();
+  for (const a of l.actives) {
+    const id = String(a.itemId || ''); if (!ID_EBAY.test(id)) continue;
+    const num = numDeAnnonce({ sku: a.sku, itemId: id, debut: a.depuis }, lv.mk);
+    const p = Number(a.price);
+    m.set(id, { prixC: Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null, devise: a.currency || marcheCourant().devise, num, titre: a.title || '', photo: a.photo || '',
+      plancherLu: !pd, plancher: num && !pd ? plancherEbay(lv.planchers, num, maj) : null });
+  }
+  return m;
+}
 // (9 déc., lot ebay-marketing) Chaque annonce rangée vient AVEC son prix, sa devise, son N° (SKU `VRM-{n°}` traduit par
 // la numérotation 013) et SON plancher (prix mini, sinon achat + 10 %, remonté de la majoration eBay — publié par
 // l'app, `vrm_planchers_ebay`) : `plancher` undefined = pas su (publication absente ou périmée) ⇒ l'article est écarté.
-const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
+const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lirePlanchers:planchersEnLigne,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
   lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;
     const pd=lv.planchers===undefined?'pas-su':planchersDit(lv.planchers),maj=majorationDe(lv.majoration,ctx.compte&&!ctx.compte.principal&&ctx.compte.cle?String(ctx.compte.cle):'principal');
     return Array.isArray(d?.items)?d.items.map(x=>{const itemId=String(x.itemId||'');const num=lv.mk===undefined?'':numDeAnnonce({sku:x.sku,itemId,debut:x.depuis||''},lv.mk);
       return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj)};}).filter(x=>x.itemId):[];}});
+const europeEbay=creerEuropeEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,lireReglageVendeur,fetcher:(...a)=>fetchAvecDelai(...a),apiOrigin:EBAY_API,marche:()=>marcheCourant(),listeVendeur:(t)=>listeVendeur(t)});
+const authenticiteEbay=creerAuthenticiteEbay({jetonApplication,fetcher:(...a)=>fetchAvecDelai(...a),apiOrigin:EBAY_API,marche:()=>marcheCourant(),
+  lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return new Set((Array.isArray(d?.items)?d.items:[]).map(x=>String(x&&x.itemId||'')).filter(Boolean));}});
 const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),prix:x.price??null})).filter(x=>x.itemId):[];},
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);},
@@ -2373,6 +2414,11 @@ const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOri
 
 // (9 déc., ebay-impayes-frais) Annuler « l'acheteur n'a pas payé » (SON toucher, confirmé, relu avant/après ;
 // la commande rangée n'est marquée annulée que si eBay la dit CANCELED) et les frais détaillés par vente (lecture).
+// (11 déc., lot ebay-tout-dans-vrm) api/_lib/ebay-tout.js : ce qui se faisait encore sur eBay (objet non reçu, retour reçu,
+// annulation par le vendeur), sur SON toucher confirmé, « fait » seulement relu chez eBay.
+const expeditionEbay=creerExpeditionEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,estProprio:(ctx)=>!!proprioEbay()&&ctx&&ctx.owner===proprioEbay()});
+const toutEbay=creerToutEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+  marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
 const impayesFraisEbay=creerImpayesFraisEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
 
@@ -2659,6 +2705,14 @@ async function handleApp(req, res) {
       poserremise:(ctx)=>remisesEbay.poser(b,ctx),
       remiseapercu:(ctx)=>remisesEbay.apercu(b,ctx),
       retirerremise:(ctx)=>remisesEbay.retirer(b,ctx),
+      // (9 déc., lot ebay-europe) Soldes : l'aperçu au plancher (lecture) ; la pose passe par `poserremise` (plancher relu).
+      soldesapercu:(ctx)=>remisesEbay.apercuSoldes(b,ctx),
+      // Vendre en Europe : lire, vérifier à blanc, publier sur SON toucher (api/_lib/ebay-europe.js).
+      europeprep:(ctx)=>europeEbay.prep(b,ctx),
+      europeverif:(ctx)=>europeEbay.verifier(b,ctx),
+      europepublier:(ctx)=>europeEbay.publier(b,ctx),
+      // Authenticité garantie : ce qu'eBay dit de 1 à 20 de ses annonces (lecture, jeton d'application).
+      authenticite:(ctx)=>authenticiteEbay.lire(b,ctx),
       repondreoffre:(ctx)=>gestionEbay.repondreOffre(b,ctx),
       modifierannonce:(ctx)=>handleModifierAnnonceGestion(b,ctx),
       terminerannonce:async(ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;},
@@ -2678,6 +2732,15 @@ async function handleApp(req, res) {
       finances: (ctx) => handleFinances(ctx),
       // (9 déc., ebay-impayes-frais) api/_lib/ebay-impayes-frais.js
       annulerimpaye: (ctx) => impayesFraisEbay.annulerImpaye(b, ctx),
+      reclamations: (ctx) => toutEbay.reclamations(b, ctx),
+      reclamationsuivi: (ctx) => toutEbay.reclamationSuivi(b, ctx),
+      reclamationrembourser: (ctx) => toutEbay.reclamationRembourser(b, ctx),
+      retourrecu: (ctx) => toutEbay.retourRecu(b, ctx),
+      annulerverif: (ctx) => toutEbay.annulerVerif(b, ctx),
+      annulervendeur: (ctx) => toutEbay.annulerVendeur(b, ctx),
+      expeditionlire: (ctx) => expeditionEbay.lire(b, ctx),
+      expeditionmodifier: (ctx) => expeditionEbay.modifier(b, ctx),
+      expeditioncreer: (ctx) => expeditionEbay.creer(b, ctx),
       fraisventes: (ctx) => impayesFraisEbay.fraisVentes(b, ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
       argent: (ctx) => tableauEbay.argent(b, ctx),
@@ -2782,14 +2845,14 @@ async function handleApp(req, res) {
     // illisible) ou pas géré par VRM est REFUSÉ : jamais publié en France à la
     // place.
     const marche=marcheDuCompte(rc.compte);
-    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','encherefrais','encherelancer','variantesverif','variantespublier','recreer']);
+    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','encherefrais','encherelancer','variantesverif','variantespublier','recreer','europeprep','europeverif','europepublier']);
     if(creeAnnonce.has(action)&&(!marche||rc.compte.siteInconnu)){
       res.status(!marche?409:503).json({ok:false,reason:!marche?'marche-non-gere':'marche-pas-su',error:!marche
         ?'Ce compte eBay est inscrit sur un site eBay que VRM ne gère pas encore (VRM gère eBay.fr, eBay.co.uk, eBay.com, eBay.de, eBay.it, eBay.es) — rien n\'a été envoyé.'
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

@@ -355,6 +355,9 @@ export function colisVcAPoster(d, maintenant = Date.now()) {
       parEmail: Array.isArray(v.sources) && v.sources.length > 0 && v.sources.every((s) => s === 'email'),
       // (11 déc.) le geste que Vestiaire attend, s'il est dit (`gesteVc`) : 'confirmer' | 'envoyer' | ''.
       geste: gesteVc(v),
+      // (11 déc., vestiaire-egalite) l'IDENTIFIANT de l'acheteur lu sur SA frise (extension 5.610) : la photo et le pseudo se
+      // retrouvent par lui seul (src/vestiaire/acheteurVc.js) ; '' = pas su.
+      acheteurId: typeof v.acheteurId === 'string' && /^\d{3,12}$/.test(v.acheteurId) ? v.acheteurId : '',
     };
   }).sort((a, z) => String(a.limite || '9999').localeCompare(String(z.limite || '9999')));
 }
