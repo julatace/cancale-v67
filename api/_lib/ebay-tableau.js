@@ -354,6 +354,8 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
   // Une lecture ratée : la RAISON d'abord (signature, droit, eBay muet), jamais « vide ».
   const raison = (r, quoi, signer) => {
     if (signer && refusSignature(r)) return { raison: signe() ? 'signature-refusee' : 'signature', erreur: signe() ? `eBay a refusé la signature de VRM pour ${quoi}.` : `eBay exige une signature numérique pour ${quoi} (vendeurs de l'Union européenne) — elle n'est pas encore posée sur VRM.` };
+    // (12 déc., lot ebay) eBay plafonne les appels de VRM : dit (« quota »), jamais « eBay n'a pas rendu… ».
+    if (r.status === 429) return { raison: 'quota', erreur: `eBay limite pour l'instant les demandes de VRM : ${quoi} n'a pas été lu. Réessaie dans une heure.` };
     if (r.status === 401 || r.status === 403) return { raison: 'scope', erreur: `eBay n'a pas autorisé VRM à lire ${quoi}. Reconnecte ton compte eBay pour donner ce droit.` };
     if (r.status === 0) return { raison: 'injoignable', erreur: 'eBay injoignable.' };
     return { raison: 'pas-su', erreur: `eBay n'a pas rendu ${quoi}.` };

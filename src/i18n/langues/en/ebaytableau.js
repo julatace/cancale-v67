@@ -24,6 +24,8 @@ export default {
   "ebt.reconnecter": "Reconnect eBay",
   "ebt.reessayer": "Try again",
 
+  "ebt.panne.quota": "eBay is limiting requests.",
+  "ebt.panne.quota.geste": "Try again in an hour.",
   "ebt.panne.pas-su": "eBay didn’t answer.",
   "ebt.panne.pas-su.geste": "Nothing is lost: try again in a moment.",
   "ebt.panne.injoignable": "eBay can’t be reached.",

@@ -2058,6 +2058,7 @@ import { tr, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelati
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
 import frApp from "./i18n/langues/fr.js";
+import { reponseTraduiteEbay } from "./ebay/erreurServeur.js";   // (12 déc., lot ebay)
 ajouterSourceApp(frApp);
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from "./relierAutreAchat.js";
 // ⟦→ ecrans/Comptabilite.jsx #114⟧   // (16 nov.) achats Leboncoin et Vestiaire dans « Relier »
@@ -22279,6 +22280,8 @@ async function appelEbay(corps) {
       // (et le jeton `ebay_tokens*`, jamais lu par l'app) : seules ces lectures sont oubliées, pas toutes.
       ...(corps && corps.action === 'messages' ? { vrmEcritLignes: ['ebay_messages', 'ebay_tokens'] } : {}) });
     let j = null; try { j = await r.json(); } catch (_) {}
+    // (12 déc., lot ebay) un échec dit dans la langue du vendeur (src/ebay/erreurServeur.js : la raison de la route, le texte ici).
+    j = reponseTraduiteEbay(j, { langue: langueCourante(), traduire: (k) => (aCleTr(k) ? tr(k) : null) });
     return { code: r.status, j };
   } catch (_) { return { code: 0, j: null }; }
 }

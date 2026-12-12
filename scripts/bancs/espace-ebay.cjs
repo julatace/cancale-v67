@@ -58,7 +58,8 @@ const OFFRES = [
 
 let rows = [], envois = [];
 let NEUF = false;   // (11 déc. nuit) un vendeur NEUF : aucune annonce, aucune vente, rien chez eBay
-let PAS_RELIE = false;   // (12 déc., lot ebay) aucun compte eBay relié : le registre est VIDE, eBay répond « pas connecté »
+let PAS_RELIE = false;
+let QUOTA = false;   // (12 déc., lot ebay) eBay limite les demandes : le tableau répond reason:'quota'   // (12 déc., lot ebay) aucun compte eBay relié : le registre est VIDE, eBay répond « pas connecté »
 const remettre = () => {
   rows = [
     { id: 'main', data: {} },
@@ -137,6 +138,7 @@ async function ouvrir(b, vp, sombre) {
     envois.push(body);
     if (body.action === 'status' && PAS_RELIE) return j({ ok: true, connected: false, comptes: [] });
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
+    if (body.action === 'tableau' && QUOTA) return j({ ok: false, reason: 'quota', error: "eBay limite pour l'instant le nombre d'appels de VRM. Réessaie dans une heure ; ce qui est déjà fait chez eBay reste fait.", detail: 'Too many requests.' });
     if (body.action === 'tableau' && NEUF) return j({ ok: true, capturedAt: MAINTENANT, argent: { solde: { dispo: { v: 0, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 0, c: 'EUR' } }, versements: [] },
       trafic: { debut: iso(MAINTENANT - 30 * JOUR), fin: iso(MAINTENANT - JOUR), annonces: [], invisibles: { invisibles: [], sansChiffres: [] } },
       sante: { niveau: null, aCorriger: [], conformite: [] }, evaluations: null, litiges: { paiement: [], reclamations: [], cas: [] },
@@ -510,6 +512,26 @@ async function pasRelie(b, vp, sombre, nom) {
   PAS_RELIE = false;
 }
 
+// (12 déc., lot ebay) eBAY LIMITE LES DEMANDES : la carte « quota » (texte + geste, dans la langue), l'accueil reste (Publier).
+//   Q1 la carte dit quota (jamais « eBay n'a pas répondu ») et son geste ; Q2 en anglais, le texte anglais ; Q3 aucune erreur.
+async function quota(b, vp, sombre, nom, langue) {
+  remettre(); QUOTA = true;
+  const o = await ouvrir(b, vp, sombre);
+  if (langue) await o.pg.addInitScript((l) => { try { localStorage.setItem('vrm_langue', l); } catch (_) {} }, langue);
+  await essaie(nom + ' Q', async () => {
+    await aller(o.pg, 'tab=ebay');
+    await attendre(o.pg, '[data-ebt-panne]');
+    await o.pg.waitForTimeout(600);
+    const q = await o.pg.evaluate(() => { const p = document.querySelector('[data-ebt-panne]'); return { boutons: p ? p.querySelectorAll('button').length : -1, cle: p && p.getAttribute('data-ebt-panne'), texte: p ? p.innerText.replace(/\s+/g, ' ') : '', publier: !!document.querySelector('[data-ebe-publier]') }; });
+    const attendu = langue === 'en' ? /limiting requests.*Try again in an hour/i : /limite les demandes.*Réessaie dans une heure/;
+    dit(q.cle === 'quota' && attendu.test(q.texte) && q.publier && q.boutons === 0, `Q1 ${nom} : eBay limite ⇒ la carte « quota » et son geste, l'accueil reste, aucun « Réessayer » tout de suite`, JSON.stringify(q));
+    await capt(o.pg, nom + '-quota-accueil');
+  });
+  dit(!o.errs.length, `Q3 ${nom} : aucune erreur de page`, o.errs.join(' | '));
+  await o.ctx.close();
+  QUOTA = false;
+}
+
 // (10 déc. soir) UN MOIS PLEIN : 46 ventes eBay en novembre (1 à 3 par jour, 60 à 240 €), payées, versées ; Chiffres · Le mois
 // choisi sur novembre : les barres de chaque jour, total écrit = somme des barres = Reçu ; 1024 et 1512 : titre, tableau.
 async function moisPlein(b, vp, sombre, nom) {
@@ -557,6 +579,7 @@ async function moisPlein(b, vp, sombre, nom) {
   try {
     if (process.env.BANC_SEUL === '390') { await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
     if (process.env.BANC_SEUL === '390-tous') { await parcours(b, { width: 390, height: 844 }, false, '390-clair'); await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
+    if (process.env.BANC_SEUL === 'quota') { await quota(b, { width: 390, height: 844 }, true, '390-sombre'); await quota(b, { width: 1512, height: 982 }, true, '1512-sombre'); await quota(b, { width: 390, height: 844 }, false, '390-clair-en', 'en'); await quota(b, { width: 1512, height: 982 }, false, '1512-clair'); return; }
     if (process.env.BANC_SEUL === 'pasrelie') { for (const [vp, sb, n] of [[{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, true, '1512-sombre'], [{ width: 390, height: 844 }, false, '390-clair'], [{ width: 1512, height: 982 }, false, '1512-clair']]) await pasRelie(b, vp, sb, n); return; }
     if (process.env.BANC_SEUL === 'neuf') { await neuf(b, { width: 390, height: 844 }, true, '390-sombre'); await neuf(b, { width: 1512, height: 982 }, true, '1512-sombre'); return; }
     if (process.env.BANC_SEUL === '1512-tous') { await parcours(b, { width: 1512, height: 982 }, false, '1512-clair'); await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre'); return; }
@@ -568,6 +591,8 @@ async function moisPlein(b, vp, sombre, nom) {
     await pireCas(b, { width: 390, height: 844 }, true, '390-sombre');
     await pasRelie(b, { width: 390, height: 844 }, true, '390-sombre');
     await pasRelie(b, { width: 1512, height: 982 }, false, '1512-clair');
+    await quota(b, { width: 390, height: 844 }, true, '390-sombre');
+    await quota(b, { width: 1512, height: 982 }, false, '1512-clair-en', 'en');
     await pireCas(b, { width: 1512, height: 982 }, false, '1512-clair');
     await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre');
     await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre');
