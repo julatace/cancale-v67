@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., annonces) docs/passation/2026-12-12-annonces.md : « Nouvel article » en tête du « ⋯ », un seul nom, Brouillons vide a son geste.
+  { id: 'nouvel-article-un-nom', date: '2026-12-12', titre: '« Nouvel article » en tête du menu', phrase: 'Un seul nom, deux touchers, même depuis Brouillons vide.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-eg-publier]' },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.
   { id: 'republier-clair', date: '2026-12-12', titre: 'Republier : la photo publiée se voit', phrase: 'Un bouton qui dit pourquoi, une carte claire.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (12 déc., apercu-net) docs/passation/2026-12-12-apercu-net.md : le mode stream se voit au téléphone ; l'aperçu flouté le dit.

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'nouvel-article-un-nom': {
+    en: ['“New item” at the top of the menu', 'One name, two taps, even from empty Drafts.'],
+    es: ['«Nuevo artículo» arriba del menú', 'Un solo nombre, dos toques, incluso desde Borradores vacío.'],
+    it: ['«Nuovo articolo» in cima al menu', 'Un solo nome, due tocchi, anche da Bozze vuote.'],
+    de: ['„Neuer Artikel“ oben im Menü', 'Ein Name, zwei Tipps, auch aus leeren Entwürfen.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
