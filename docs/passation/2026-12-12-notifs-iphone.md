@@ -74,3 +74,28 @@ Branche `claude/notifs-iphone-12dec`.
 - Un retour d'action et une notification du robot au même moment : ils peuvent se poser au même endroit (la notification
   de l'île passe au-dessus).
 - La pastille de l'icône dans le banc `ile-dynamique` (page esbuild sans `public/`) : l'image n'y est pas servie.
+
+## Revue des captures (12 déc., avant de montrer à Julien)
+
+Trois défauts vus sur les captures de da5cb38, corrigés :
+
+1. **On lisait à travers la carte** (l'icône de la tête derrière « maintenant », le fantôme de Ma journée sous le groupe) :
+   fond à 96 % (clair `rgb(242 242 244 / .96)`, sombre `rgb(30 30 33 / .96)`) + flou 40 px, la pile et le retour d'action
+   pareils. Mesuré sur la capture : 3 niveaux de gris d'écart entre le fond et ce qui est dessous (illisible).
+2. **Le groupe redisait la 1re ligne** (« 2 notifications » · « Des colis attendent… ») : replié, sa ligne NOMME les articles
+   (« Colis à envoyer · Prix d'achat manquants ») ; déplié, chaque article tient sur UNE ligne, « … » au besoin.
+3. **À l'ordinateur, la carte couvrait la cloche** : elle se pose sous la ligne de titre (`top: var(--n-ile-sous-tete, 132px)`),
+   le retour d'action aussi.
+
+Banc `notifs-iphone` : N10 (fond ≥ 90 %, flou ≥ 30 px, la carte au-dessus de tout), N11 (groupe replié ≠ 1re ligne et nomme
+chaque article ; déplié, une ligne chacun), N12 (pas sur la cloche à 1512) — sur da5cb38 : 7 rouges (N10 ×2, N11 ×4, N12) ;
+après : 71/71.
+
+La CI de da5cb38 a aussi trouvé, corrigé ici :
+- `audit-style-vintex` S4 : « VRM » forcé en capitales (`text-transform`) — retiré (le mot est déjà en capitales) ;
+- banc `accessibilite` à 1512 : `label-content-name-mismatch` sur le bouton de l'île — son nom reprend maintenant le texte VU
+  (« VRM maintenant · titre · ligne… », `nomAccessible`) et les morceaux sont séparés par de vrais espaces (sinon
+  « VRMmaintenantColis… ») ; contraste du gris secondaire en clair (4,45) : `.62` → `.68`.
+- `ile-dynamique` I3/I4 à 1512 : la souris laissée après le balayage se trouvait là où se pose la suivante (sous la cloche) ;
+  la souris dessus TIENT la carte (voulu, comme macOS) : le banc retire la souris. Une nouvelle île repart aussi sans tenue
+  de souris héritée.
