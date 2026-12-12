@@ -12,6 +12,10 @@ import { exempleActif } from './modeExemple.js';
 // (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
 import { poserToucherJuste } from './toucherJuste.js';
 poserToucherJuste();
+// (12 déc., audit de prod) `fetch` ne demande plus rien hors de la politique de la page (`connect-src`) : la même
+// erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
+import { poserGardeConnexion } from './lisibleParLaPage.js';
+poserGardeConnexion();
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
