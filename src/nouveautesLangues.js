@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-simple': {
+    en: ['Link: one sheet, one tap', 'Linked, suggestions, search; “Undo” removes the link.'],
+    es: ['Vincular: una hoja, un toque', 'Vinculado, sugerencias, búsqueda; «Deshacer» quita el vínculo.'],
+    it: ['Collega: un solo foglio, un tocco', 'Collegato, suggerimenti, ricerca; «Annulla» toglie il collegamento.'],
+    de: ['Verknüpfen: ein Blatt, ein Tipp', 'Verknüpft, Vorschläge, Suche; „Rückgängig“ löst die Verknüpfung.'],
+  },
   'stream-pastille-apercu': {
     en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
     es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],
