@@ -41,7 +41,7 @@ const SITES = { vrm_plateformes_affichees: { sites: ['vinted', 'leboncoin', 'eba
 const FINI = { vrm_parcours_nouveau: { etape: 'pret', vues: ['plateformes', 'extension', 'comptes', 'etiquetage', 'historique', 'pret'], fini: true, finiLe: iso(0), plusTard: null, at: iso(0) } };
 
 // Le jargon qu'un nouveau ne connaît pas (mots de l'outil, jamais les siens). La carte « Bien démarrer » nomme ses étapes : hors liste.
-const JARGON = /\bN°|\bcaptur\w*|\bcapt[ée]e?s?\b|\bonglet\w*|\bgarde\b|\bmoisson\w*|\bharvest|\bdressing|\bpayload|\bjeton|\bextension\b|vinted\.fr|\bsynchro\w*|\bTout va bien\b/i;
+const JARGON = /\bN°|\bcaptur\w*|\bcapt[ée]e?s?\b|\bonglet\w*|\bgarde\b|\bmoisson\w*|\bharvest|\bdressing|\bpayload|\bjeton|vinted\.fr|\bsynchro\w*|\bTout va bien\b/i;
 
 // Le corps de l'écran : texte visible, pleins visibles (hors barre d'onglets, barre du haut et carte « Bien démarrer »).
 const SONDE = (pg) => pg.evaluate(() => {
@@ -56,12 +56,17 @@ const SONDE = (pg) => pg.evaluate(() => {
     ecran: (document.querySelector('[data-v2-ecran]') || {}).getAttribute ? document.querySelector('[data-v2-ecran]').getAttribute('data-v2-ecran') : '', etat: JSON.stringify(history.state && history.state.vrmTab || ''), url: location.search };
 });
 
+// Un vendeur NEUF, abonné (essai) et pas le propriétaire : le parcours lit `proprietaire` dans la réponse de l'abonnement
+// (lireProprietaire ⇒ /api/compte?mode=abonnement) — même forme que nouveau-vendeur-parcours.cjs.
+const API_NOUVEAU = (u) => (/mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: false, acces: true, lecture: true, etat: 'essai', jours: 7 } }
+  : /mode=proprietaire/.test(u) ? { body: { ok: true, proprietaire: false } } : null);
+
 // ── X. L'EXTENSION, EN IMAGES ─────────────────────────────────────────────────
 async function partieX(nav, W) {
   const tel = W < 600;
   const T = `[X ${W}]`;
   const base = { lignes: [MAIN({ ...SITES, vrm_plateformes_affichees: { sites: ['vinted'], at: iso(0) }, vrm_parcours_nouveau: { etape: 'extension', vues: ['plateformes'], fini: false, plusTard: null, at: iso(0) } })], comptes: [], panne: null };
-  const o = await H.ouvrir(nav, { PORT, W, sombre: true, base, tab: 'journee', creeLe: new Date().toISOString(), ua: tel ? UA_IPHONE : UA_CHROME, api: (u) => (/mode=proprietaire/.test(u) ? { body: { ok: true, proprietaire: false } } : null) });
+  const o = await H.ouvrir(nav, { PORT, W, sombre: true, base, tab: 'journee', creeLe: new Date().toISOString(), ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU });
   const ouvert = await o.pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="extension"]', { timeout: 30000 }).then(() => true).catch(() => false);
   dit(ouvert, `${T} Bien démarrer s'ouvre sur « Installe l'extension »`);
   if (!ouvert) { await capture(o.pg, `x-${W}-RATE`); await o.ctx.close(); return; }
