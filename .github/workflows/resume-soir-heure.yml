@@ -7,9 +7,13 @@ name: Résumé du soir à son heure (18–22 h)
 # ont choisi une heure, une fois cette heure atteinte, une fois par soir (mémo du jour).
 # Sans le secret `CRON_SECRET` dans GitHub (Settings → Secrets and variables → Actions,
 # le même que colis-frais.yml), rien n'est appelé et le journal le dit.
+# ⚠️ (12 déc., crons-supabase) LA CADENCE VIT DANS LA BASE : pg_cron, tâche `vrm-soir-heure` (13 16-21 * * *, UTC),
+# supabase/migrations/061-crons-supabase.sql — même adresse, même secret. Mesuré le 12 déc. : GitHub ne
+# passait qu'UNE fois par jour, à des heures fausses ; dépôt privé ⇒ chaque passage coûte des minutes.
+# Ce workflow reste en GARDE : un passage par jour (la route ne refait rien de déjà fait), et à la main.
 on:
   schedule:
-    - cron: '13 16-21 * * *'
+    - cron: '13 19 * * *'   # garde quotidienne ; avant : '13 16-21 * * *' (maintenant pg_cron `vrm-soir-heure`)
   workflow_dispatch:
 permissions:
   contents: read

@@ -28,7 +28,7 @@ import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, partagerRetardServe
 import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG, programmesManques, memoApres as memoRepubApres, texteManque as texteRepubManque, cleManque as cleRepubManque, URL_REPUBLIER, FENETRE_DEPART_MS as FENETRE_REPUB_MS, MARGE_APPAREIL_MS as MARGE_REPUB_MS, MAX_AGE_MS as AGE_REPUB_MS } from './_lib/repub-programme-notif.js';
 import { CLE_REMISES, MEMO_REMISES, lireRemises, remisesDues, memoRemisesApres, texteRappelRemise, texteRappelsRemise, TAG_REMISE, instantRemise } from './_lib/remises-main-propre.js';
 import { resumeReveil, ID_REVEIL } from './_lib/reveil-calme.js';
-import { reglageCalme, reglageSoir, soirALHeure, reglageJours, dansHeuresCalmes, HEURE_SOIR_DEFAUT, resumeSoirActif } from './_lib/notif-textes.js';
+import { reglageCalme, reglageSoir, soirALHeure, soirTropTard, reglageJours, dansHeuresCalmes, HEURE_SOIR_DEFAUT, resumeSoirActif } from './_lib/notif-textes.js';
 import { lireJournal, lireLu } from './_lib/journal-notifs.js';
 import { DESTINATIONS, lienNotif } from './_lib/lien-notif.js';
 import { passageFacturesAuto } from './_lib/factures-auto.js';
@@ -1623,6 +1623,8 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   if (!(await pushCategorieActive('soir'))) return { soir: 'désactivé par le vendeur' };
   if (!resumeSoirActif(prefsSoir)) return { soir: 'résumé du soir éteint par le vendeur' };
   if (!soirALHeure(prefsSoir, maintenant)) return { soir: `pas encore ${reglageSoir(prefsSoir).heure ?? HEURE_SOIR_DEFAUT} h` };
+  // (12 déc., crons-supabase) Après 23 h 30 (Paris), un passage en retard n'envoie plus le résumé du soir (rien n'est mémorisé).
+  if (soirTropTard(maintenant)) return { soir: 'trop tard (après 23 h 30, heure de Paris) — rien envoyé' };
   const d = await lireDonneesColis();
   const t = txsAExpedier(d);
   if (!t) return { soir: 'lecture ratée — rien envoyé' };
