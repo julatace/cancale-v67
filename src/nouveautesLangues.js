@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'mode-clair-lisible': {
+    en: ['Light appearance: everything is readable', 'Field hints and grey counters are sharper.'],
+    es: ['Apariencia clara: todo se lee', 'Las ayudas de los campos y los contadores grises son más nítidos.'],
+    it: ['Aspetto chiaro: tutto si legge', 'I suggerimenti dei campi e i contatori grigi sono più netti.'],
+    de: ['Helle Darstellung: alles lesbar', 'Feldhinweise und graue Zähler sind deutlicher.'],
+  },
   'stock-recherche-entiere': {
     en: ['Stock: every search result is reachable', 'The count is shown, a duplicate number stands out.'],
     es: ['Stock: cada resultado de búsqueda es accesible', 'Se dice el número, un N° duplicado se ve.'],

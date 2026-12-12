@@ -2955,7 +2955,7 @@
   //  BLANC, texte noir (clair : l'encre #16181D, texte blanc). `audit-couleurs-app.cjs` et `audit-extension-v4.cjs` les
   //  comparent à v3.css. Le doublon de N° reste celui de jetons.css ; aucun vert dans le panneau (décision du 1er déc.).
   const APP_CLAIR = { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
-    'n-encre': '#16181D', 'n-texte': '#16181D', 'n-encre-2': '#6B6B73', 'n-encre-3': '#A2A2AA', 'n-appui': '#EDEDF0',
+    'n-encre': '#16181D', 'n-texte': '#16181D', 'n-encre-2': '#6B6B73', 'n-encre-3': '#6E6E76', 'n-appui': '#EDEDF0',
     'n-ambre': '#16181D', 'n-ambre-fond': '#EDEDF0', 'n-ambre-bord': '#E6E6EA', 'n-gris': '#3A3A42', 'n-gris-fond': '#EDEDF0', 'n-gris-bord': '#E6E6EA',
     'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
     'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',

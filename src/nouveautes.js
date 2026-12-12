@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., mode-clair) docs/passation/2026-12-12-mode-clair.md : en apparence Claire, les gris pâles se lisent.
+  { id: 'mode-clair-lisible', date: '2026-12-12', titre: 'Apparence Claire : tout se lit', phrase: 'Les aides des champs et les compteurs gris sont plus nets.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., stock) docs/passation/2026-12-12-stock.md : recherche du Stock sans limite cachée, doublon dit, silhouettes selon ce qu'il vend.
   { id: 'stock-recherche-entiere', date: '2026-12-12', titre: 'Stock : chaque résultat de recherche se rejoint', phrase: 'Le nombre est dit, un N° en double se voit.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., leboncoin) docs/passation/2026-12-12-leboncoin.md : un vendeur Leboncoin seul voit sa vente dans Ventes, avec son prix et sa date.
