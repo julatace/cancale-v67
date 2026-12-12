@@ -532,6 +532,8 @@ export default {
   "presentation.desc": "On screen only: amounts, usernames, addresses, codes and tracking numbers hidden; accounts shown as “Account 1, 2…”. Nothing is changed.",
   "presentation.pastille": "Presentation",
   "presentation.quitter": "Leave presentation mode",
+  "stream.pastille": "Stream",
+  "stream.quitter": "Turn off stream mode",
   "presentation.compte": "Account {n}",
   "coque.nouveau": "new",
   "coque.misAJour": "Updated at {h}",
