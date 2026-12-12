@@ -116,7 +116,7 @@ async function reglesApp() {
   const parser = require('@babel/parser');
   const app = require('./_source-app.cjs').sourceApp();
   const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
-  const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'ventesDeclarables', 'ventesFaites'];
+  const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'ventesFaites'];
   const decl = {};
   for (const n of ast.program.body) {
     const d0 = n.type === 'ExportNamedDeclaration' ? n.declaration : n;

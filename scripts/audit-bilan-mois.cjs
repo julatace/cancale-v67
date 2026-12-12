@@ -36,7 +36,7 @@ try { parser = require(path.join(R, 'node_modules', '@babel', 'parser')); }
 catch (e) { console.log('❌ analyseur Babel introuvable — ' + e.message); process.exit(1); }
 
 const NOMS_B = ['jourClef', 'BENEF_CHAMPS', 'beneficeVide', 'cumulerBenefice', 'resumeBenefice', 'beneficeDesJours'];
-const NOMS_V = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'ventesDeclarables', 'ventesFaites', 'compteEcarte'];
+const NOMS_V = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'ventesFaites', 'compteEcarte'];
 const lire = (f, r = R) => { try { return fs.readFileSync(path.join(r, f), 'utf8'); } catch (_) { return null; } };
 function declarations(src, plugins) {
   const out = {};

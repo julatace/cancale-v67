@@ -129,7 +129,7 @@ if (process.argv[2] === '--fuseau') {
     vm.createContext(ctx);
     const NOMS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
       'classifyOrderStatus', 'tsCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'cleNum', 'ficheUniqueDuNumero',
-      'DATE_LBC_OK', 'avecDatesLbc', 'ventesFaites', 'resumeVendu', 'ventesAutresBenefice'];
+      'DATE_LBC_OK', 'avecDatesLbc', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesFaites', 'resumeVendu', 'ventesAutresBenefice'];
     for (const n of NOMS) {
       const t = extraire(APP, n);
       if (!t) { out.erreurs.push(n + ' introuvable'); continue; }

@@ -141,7 +141,7 @@ for (const f of DECLARATION) {
 }
 {
   const APP = sansCommentaires(require(path.join(R, 'scripts', '_source-app.cjs')).sourceApp(R));
-  for (const n of ['ymDeTs', 'moisDeVente', 'dateLocaleISO', 'ventesDeclarables']) {
+  for (const n of ['ymDeTs', 'moisDeVente', 'dateLocaleISO', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables']) {
     const t = extraire(APP, n) || '';
     dit(t && !CLE_APPAREIL.test(t) && !MOTIF_UTC.test(t), `App.jsx \`${n}\` : ni heure de l’appareil, ni jour UTC`, t ? t.slice(0, 120) : 'introuvable');
     MOTIF_UTC.lastIndex = 0;
