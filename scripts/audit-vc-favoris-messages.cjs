@@ -613,8 +613,8 @@ async function principal() {
   }
   // ── V9 : l'app.
   const app = fs.readFileSync(F.app, 'utf8');
-  dit(/vcfavmessages: '5\.623\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.623.0 : refus dits par étape, connexion Stream morte reprise)');
-  dit(/robotlu: '5\.623\.0'/.test(app), 'V9 · l’app connaît la capacité `robotlu` (5.623.0 : le robot dit ce que chaque lecture a écrit)');
+  dit(/vcfavmessages: '5\.627\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.627.0 : refus dits par étape, connexion Stream morte reprise)');
+  dit(/robotlu: '5\.627\.0'/.test(app), 'V9 · l’app connaît la capacité `robotlu` (5.627.0 : le robot dit ce que chaque lecture a écrit)');
 }
 
 principal().then(() => {

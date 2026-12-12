@@ -1,6 +1,6 @@
-# 12 déc. — Favoris Vestiaire qui disent le refus, pseudos, robot qui dit ce qu'il a lu (ext. 5.623.0)
+# 12 déc. — Favoris Vestiaire qui disent le refus, pseudos, robot qui dit ce qu'il a lu (ext. 5.627.0)
 
-Branche `claude/ext-vc-favoris-robot-12dec`. Capacités : `vcfavmessages` remontée à **5.623.0**, `robotlu` **5.623.0**.
+Branche `claude/ext-vc-favoris-robot-12dec`. Capacités : `vcfavmessages` remontée à **5.627.0**, `robotlu` **5.627.0**.
 
 ## Ce que Julien a vu (12 déc., Mac Chrome, 5.620.0, panneau ouvert sur SA page Vestiaire)
 
@@ -108,4 +108,4 @@ la raison demande ce geste. Sans pseudo lu : « Pseudo non lu » en gris (au lie
 - Le texte réel des cartes de la cloche dans les autres langues (le motif « vient d'aimer » et ses traductions).
 - Que Vestiaire accepte une 2e connexion WebSocket ouverte par la page pour le même utilisateur (forme servie par l'audit).
 
-**Version finale : 5.623.0** (pas 5.621.0) : `main` a servi 5.622.0 (republier clair, #2009) pendant la revue ; vrai `git merge origin/main`, puis montée strictement au-dessus. 5.623 = 5.622 + ce lot.
+**Version finale : 5.627.0** (pas 5.621.0) : `main` a servi 5.622.0 (republier clair, #2009) puis 5.624.0 (dates de versement, #2012) pendant la revue ; 5.625 et 5.626 sont pris par d’autres branches ouvertes. Vrai `git merge origin/main` chaque fois, puis montée strictement au-dessus : 5.627 = 5.624 + ce lot.
