@@ -157,7 +157,8 @@ async function main() {
   let reqs = []; try { reqs = CF.requetesColisDus(Date.parse('2026-11-30T12:00:00Z')); } catch (_) { reqs = []; }
   dit(T.RYTHME_MS && T.RYTHME_MS.disponible <= 15 * 60000 && reqs.some((q) => /transp_\*&meta->>etat=eq\.disponible/.test(q)), 'P1 un colis au point est relu chez le transporteur toutes les 15 min (après sa date limite aussi : seul `fini` l’arrête)');
   dit(reqs.some((q) => /retour_expediteur/.test(q)), 'P2 un retour en cours est relu (2 h) jusqu’à « rendu »');
-  dit(/cron:\s*'[^']*\b5-21\b/.test(lire('.github/workflows/colis-frais.yml')), 'P3 le passage « colis » tourne seul toutes les 15 min (GitHub, aucun service payant)');
+  // (12 déc., crons-supabase) La cadence vit dans la base (pg_cron `vrm-colis`, migration 061) ; GitHub en garde.
+  dit(/cron\.schedule\('vrm-colis', '[^']*\b5-21\b[^']*', \$\$select vrm_cron\.appeler\('\/api\/ship-reminders\?moment=colis'/.test(lire('supabase/migrations/061-crons-supabase.sql') || '') && /moment=colis/.test(lire('.github/workflows/colis-frais.yml')), 'P3 le passage « colis » tourne seul toutes les 15 min (pg_cron, aucun service payant ; GitHub en garde)');
 
   console.log(`\n${ko ? '❌' : '✅'} audit-colis-non-retire : ${ok} verts, ${ko} rouges`);
   return ko;

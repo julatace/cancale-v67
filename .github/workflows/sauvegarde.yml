@@ -68,7 +68,10 @@ jobs:
           [ -n "$SUPABASE_DB_URL" ] || manque="$manque SUPABASE_DB_URL"
           [ -n "$SAUVEGARDE_PHRASE" ] || manque="$manque SAUVEGARDE_PHRASE"
           if [ -n "$manque" ]; then
-            echo "::error::Secret(s) absent(s) :$manque. Geste : GitHub → julatace/cancale-v67 → Settings → Secrets and variables → Actions → New repository secret. Pas-à-pas : docs/passation/2026-11-06-sauvegarde-prix.md"
+            # (12 déc., crons-supabase) Le message dit QUOI manque, ce qui a quand même été fait, et le geste (Julien seul).
+            msg="Copie chiffrée de la base NON faite : secret(s) GitHub absent(s) :$manque. Ce n'est pas une panne de vrm.center : l'export du jour par le serveur (job « export-serveur ») tourne à part. Geste de Julien (personne d'autre n'a ces valeurs) : GitHub → Settings → Secrets and variables → Actions → New repository secret ; SUPABASE_DB_URL = Supabase → Connect → « Session pooler » (avec le mot de passe de la base) ; SAUVEGARDE_PHRASE = une phrase longue, gardée HORS de GitHub (sans elle, aucune copie ne se relit). Pas-à-pas : docs/passation/2026-11-06-sauvegarde-prix.md"
+            echo "::error title=Sauvegarde : secrets à poser::$msg"
+            { echo "### ⛔ Sauvegarde de la base : secrets à poser"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
       - name: Installer les outils PostgreSQL à la version du serveur
