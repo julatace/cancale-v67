@@ -34804,9 +34804,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {choixRepub && choixRepub.liste && choixRepub.liste.length > 0 && (()=>{
         // (12 déc.) LE choix « Republier » : les deux façons, le MÊME réglage photo (il voyage avec la commande de l'atelier).
         const c = choixRepub; const fermerC = ()=>setChoixRepub(null);
-        return <ChoixRepublier paires={c.liste} onClose={fermerC} vrmPhotosAncienne={extSait('repubphoto')!=='ok'}
+        // La façon « VRM republie » demande l'extension sur CE compte (la porte) ; « Photos dans ma galerie » ne la demande pas :
+        // le choix s'ouvre toujours, la première façon éteinte avec SA raison quand la porte refuse.
+        return <SuitPorteC>{()=>{ const vC = jugerCiblesC([...new Set(c.liste.map(x=>String(x.uid)))].map(u=>({ site:'vinted', compte:u })), 'republier');
+          const vrmRefus = vC.ok ? null : { raison: texteCourtAgir(vC.verdict), long: texteRaisonAgir(vC.verdict), code: (vC.verdict && vC.verdict.raison) || '' };
+          return <ChoixRepublier paires={c.liste} onClose={fermerC} vrmPhotosAncienne={extSait('repubphoto')!=='ok'} vrmRefus={vrmRefus}
           onVrm={(photo)=>{ fermerC(); republierAgir(c.liste.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id), photo })), c.panneau); }}
-          onGalerie={()=>{ fermerC(); const l=c.liste; setRepubMainFile(l.length>1 ? { liste:l, i:0 } : null); setRepubMainOuvert(l[0]); }}/>;
+          onGalerie={()=>{ fermerC(); const l=c.liste; setRepubMainFile(l.length>1 ? { liste:l, i:0 } : null); setRepubMainOuvert(l[0]); }}/>; }}</SuitPorteC>;
       })()}
       {kitMain && kitMain.length > 0 && (
         // (10 nov., lot AP) Le kit « à la main » : rien ne part chez Vinted ; « Pas à pas » = la feuille en cinq étapes.

@@ -1,3 +1,4 @@
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC — « REPUBLIER » : UNE ENTRÉE, DEUX FAÇONS, UN RENDU PARFAIT, LA MARQUE QUI RELIE (12 déc. 2026, republier-main)
 //  Julien : « Soit elle republie elle-même, soit elle te renvoie les photos dans ta galerie. Il faut un rendu pour les
@@ -149,50 +150,6 @@ const clic = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scr
 const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 const pleinsVus = (pg, F) => pg.$$eval(`${F} [data-n-variante="plein"], ${F} .vrm-b-primaire`, (l) => l.filter((x) => !x.closest('[hidden]') && !x.closest('details:not([open])') && x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 40)));
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
-const ouvrir = async (pg, id) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
-  const g = `[data-ad-gestes="vinted#${id}"]`;
-  await pg.waitForSelector(`${g}, [data-eg-actions], [data-tt-ouvre="action"], [data-tt-ligne^="vinted#${id}"]`, { timeout: 30000 });
-  await pg.waitForTimeout(500);
-  // La copie gardée de l'écran s'affiche d'abord (« Dernière copie de cet écran… ») : on attend la lecture fraîche.
-  await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
-  await pg.waitForTimeout(800);
-  const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
-  if (!(await pg.$(g)) && await pg.$(coche)) {
-    // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
-    await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
-    await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
-    if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
-    await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
-  } else if (await pg.$(g)) {
-    await decouvrirGestes(pg, g); await clic(pg, g);
-    if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
-    const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
-    if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
-    await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(async () => { if (process.env.DEBUG_RM) console.log('    menu : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.map((x) => x.textContent.trim().slice(0, 40))))); });
-  } else if (await pg.$('[data-tt-ouvre="action"]')) {
-    await clic(pg, '[data-tt-ouvre="action"]');
-    await pg.waitForSelector('[data-tt-action="main"]', { timeout: 8000 }).catch(() => {});
-    await clic(pg, '[data-tt-action="main"]'); await pg.waitForTimeout(300);
-    await clic(pg, `[data-tt-ligne^="vinted#${id}|"] input.n-tt-coche, [data-tt-ligne="vinted#${id}"] input.n-tt-coche`);
-    await attendre(pg, () => (document.querySelector('[data-tt-lancer="main"][data-tt-lancer-n="1"]') ? 1 : null), 6000);
-    await clic(pg, '[data-tt-lancer="main"]');
-  } else {
-    await clic(pg, '[data-eg-actions]');
-    await pg.waitForSelector('[data-eg-action="main"]', { timeout: 8000 }).catch(() => {});
-    await clic(pg, '[data-eg-action="main"] button, [data-eg-action="main"]');
-    await pg.waitForSelector(`[data-eg-article="vinted#${id}"]`, { timeout: 8000 }).catch(() => {});
-    await clic(pg, `[data-eg-article="vinted#${id}"] button, [data-eg-article="vinted#${id}"]`);
-    await attendre(pg, () => (document.querySelector('[data-eg-lancer="main"][data-eg-n="1"]') ? 1 : null), 6000);
-    await clic(pg, '[data-eg-lancer="main"]');
-  }
-  const F = `[data-repub-main="${id}"]`;
-  const ok = await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 10000, F);
-  if (!ok && process.env.DEBUG_RM) { console.log('    toasts : ' + JSON.stringify(await pg.evaluate(() => window.__toasts || null))); }
-  if (!ok && process.env.DEBUG_RM) { await pg.screenshot({ path: path.join(SHOTS, `ouvrir-${id}.png`) }).catch(() => {}); console.log('    feuilles : ' + JSON.stringify(await pg.$$eval('[data-repub-main]', (l) => l.map((x) => x.getAttribute('data-repub-main'))))); }
-  return ok ? F : null;
-};
-
 // ── Mesures en node : décoder un JPEG, lire la marque (LA règle, src/enAttente/filigraneCle.js), PSNR, qualité (DQT). ──
 const jpeg = require(path.join(__dirname, '..', '..', 'node_modules', 'jpeg-js'));
 const { pathToFileURL } = require('url');
@@ -218,10 +175,10 @@ async function atteindre(pg, id, tel) {
     if (await pg.$('[data-tt-action-directe="recreer"]:not([data-tt-action])')) { await clic(pg, '[data-tt-action-directe="recreer"]:not([data-tt-action])'); taps++; }
     else { await clic(pg, '[data-tt-action-bas]'); taps++; await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); await clic(pg, '[data-tt-action="recreer"]'); taps++; }
   } else {
-    // Le téléphone : toucher la rangée ouvre la fiche de l'article ; « Republier » y est.
-    await clic(pg, `[data-eg-article="vinted#${id}"] .n-ar-corps, [data-eg-article="vinted#${id}"]`); taps++;
-    await pg.waitForSelector('[data-fiche-republier]', { timeout: 15000 }).catch(() => {});
-    await clic(pg, '[data-fiche-republier]'); taps++;
+    // Le téléphone : glisser la rangée (le doigt, vrais événements pointeur) découvre « Republier » ; le toucher.
+    const R = `[data-eg-article="vinted#${id}"] [data-ad-rapide="recreer"]`;
+    await decouvrirGestes(pg, R); taps++;
+    await clic(pg, R); taps++;
   }
   const ouvert = await attendre(pg, () => (document.querySelector('[data-rch]') ? 'choix' : document.querySelector('[data-repub-main]') ? 'main' : null), 15000);
   const voies = await pg.$$eval('[data-rch] [data-rch-voie]', (l) => l.map((x) => x.getAttribute('data-rch-voie'))).catch(() => []);
@@ -251,6 +208,9 @@ const octetsDe = (pg, sel) => pg.$$eval(sel, async (l) => Promise.all(l.map(asyn
         dit(r.ouvert === 'choix' && r.taps <= 2, `R1 ${T} « Republier » s’ouvre en ${r.taps} toucher(s) depuis Annonces sur LE choix`, r);
         dit(r.voies.join(',') === 'vrm,galerie', `R2 ${T} deux façons proposées : « VRM republie » · « Photos dans ma galerie »`, r.voies);
         if (r.ouvert !== 'choix') throw new Error('pas de choix : ' + r.ouvert);
+        // Sans extension : la façon « VRM republie » est éteinte et dit pourquoi ; « Photos dans ma galerie » reste touchable.
+        const vr = await pg.evaluate(() => { const v = document.querySelector('[data-rch] [data-rch-voie="vrm"]'), g = document.querySelector('[data-rch] [data-rch-voie="galerie"]'); return { vrm: v && v.getAttribute('aria-disabled'), raison: ((v && v.querySelector('[data-rch-vrm-raison]')) || {}).textContent || '', galerie: g && g.getAttribute('aria-disabled') }; });
+        dit(vr.vrm === 'true' && vr.raison.length > 3 && vr.galerie !== 'true', `R3 ${T} sans extension : « VRM republie » éteint avec SA raison, la galerie touchable`, vr);
         // A : l'aperçu de CHAQUE photo, rendu (la toile de l'enregistrement).
         const ap = await attendre(pg, () => { const l = [...document.querySelectorAll('[data-rch] [data-rch-apres]')]; return l.length === 6 && l.every((x) => x.getAttribute('data-rg-apercu') === 'rendu') ? l.map((x) => `${x.getAttribute('data-rg-apercu-w')}x${x.getAttribute('data-rg-apercu-h')}`) : null; }, 20000);
         dit(Array.isArray(ap) && ap.every((x) => x === '600x750'), `A1 ${T} les 6 photos, réglées, en aperçu rendu pleine taille (600 × 750)`, ap);

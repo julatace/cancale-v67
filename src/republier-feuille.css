@@ -196,6 +196,8 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rch-feuille .rch-voie { box-shadow: inset 0 0 0 1px var(--n-trait, #E2E2E2); background: var(--n-carte, #fff); }
 .rch-feuille .rch-voie:focus-visible, .rch-feuille .rch-rangee:focus-visible { outline: 3px solid var(--n-accent, #16181D); outline-offset: 2px; }
 .rch-feuille .rch-voie:active, .rch-feuille .rch-rangee:active { transform: scale(.99); }
+.rch-feuille .rch-voie[aria-disabled="true"] { cursor: default; opacity: .62; }
+.rch-feuille .rch-voie[aria-disabled="true"]:active { transform: none; }
 .rch-feuille .rch-voie-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--n-carte-2, #E9E9E9); }
 .rch-feuille .rch-voie-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rch-feuille .rch-voie-t b { font: 600 15px/1.3 var(--n-police, system-ui); }

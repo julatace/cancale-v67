@@ -1811,10 +1811,13 @@ function ChoixRepublier({ paires, onVrm, onGalerie, onClose, vrmPhotosAncienne =
 
       <b className="rch-h rch-h-comment">{tr('rch.comment')}</b>
       <div className="rch-voies" role="group" aria-label={tr('rch.comment')}>
-        <button type="button" className="rch-voie" data-rch-voie="vrm" onClick={() => onVrm && onVrm(regs.photo)}>
+        <button type="button" className="rch-voie" data-rch-voie="vrm" aria-disabled={vrmRefus ? 'true' : undefined} title={vrmRefus ? vrmRefus.long || vrmRefus.raison : undefined}
+          {...(vrmRefus ? { 'data-agir': 'lecture', 'data-agir-raison': vrmRefus.code || '', 'data-rch-vrm-refus': '' } : {})}
+          onClick={vrmRefus ? undefined : () => onVrm && onVrm(regs.photo)}>
           <span className="rch-voie-ic" aria-hidden="true"><Icon name="sync" size={20}/></span>
-          <span className="rch-voie-t"><b>{tr('rch.vrm')}</b><small data-rch-vrm-photos={vrmPhotosAncienne && !neutre ? 'telles' : 'reglees'}>{vrmPhotosAncienne && !neutre ? tr('rch.vrm.ancienne') : tr('rch.vrm.sous')}</small></span>
-          <Icon name="chevron" size={16}/>
+          <span className="rch-voie-t"><b>{tr('rch.vrm')}</b>{vrmRefus ? <small data-rch-vrm-raison="">{vrmRefus.raison}</small>
+            : <small data-rch-vrm-photos={vrmPhotosAncienne && !neutre ? 'telles' : 'reglees'}>{vrmPhotosAncienne && !neutre ? tr('rch.vrm.ancienne') : tr('rch.vrm.sous')}</small>}</span>
+          {vrmRefus ? null : <Icon name="chevron" size={16}/>}
         </button>
         <button type="button" className="rch-voie" data-rch-voie="galerie" onClick={() => onGalerie && onGalerie(regs.photo)}>
           <span className="rch-voie-ic" aria-hidden="true"><Icon name="save" size={20}/></span>
