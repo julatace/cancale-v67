@@ -67,7 +67,11 @@ const STATUTS_A = ['Commande finalisée', 'Colis déposé en bureau de Poste ou 
 // avec `numero`, `vinted_used_numeros`) ; `annoncesNeuves` : les N plus RÉCENTES annonces en ligne de chaque compte n'ont pas encore
 // de fiche (mises en ligne depuis la dernière ouverture). Sans lui : la forme d'avant (`num`, `vinted_used_nums`), que l'app ne lit plus — les
 // fiches y arrivent SANS N° (les bancs d'avant restent tels qu'ils ont été mesurés).
-function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, achats: achatsVoulus = 0, annonces = 0, formeReelle = false, annoncesNeuves = 0 } = {}) {
+// `ventesNumerotees` (12 déc., onglets-justes) : avec `formeReelle`, chaque VENTE garde la fiche numérotée de SON annonce (comme la
+// vraie base : une annonce vendue garde sa fiche dans `vinted_annonce_numeros`, 1 387 fiches mesurées le 12 déc., clés `numero`,
+// `title`, `size`, `photo`…), et l'e-mail du bordereau porte CE N° (le serveur le retrouve dans les fiches). Sans lui : un N°
+// d'e-mail inventé (`String(i)`) qu'aucune fiche ne porte — la forme d'avant, gardée pour les bancs qui l'ont mesurée.
+function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, achats: achatsVoulus = 0, annonces = 0, formeReelle = false, annoncesNeuves = 0, ventesNumerotees = false } = {}) {
   graine = 42;
   const accounts = [], rows = [], detailsReels = [];
   const numeros = {};
@@ -87,7 +91,7 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
         favourite_count: i % 5, view_count: 10 + i, created_at_ts: iso((i + 1) * 2 * J),
         photo: { url: `https://images1.vinted.net/t/${id}/f800/p.jpeg?s=abc`, high_resolution: { timestamp: Math.floor((NOW - (i + 1) * 2 * J) / 1000) } },
         _pad: pad(300) });
-      if (i < 12 && !(formeReelle && i < annoncesNeuves)) numeros[id] = { num: String(num++), numberedAt: iso((i + 1) * 2 * J) };
+      if (i < 12 && !(formeReelle && i < annoncesNeuves)) numeros[id] = { num: String(num++), numberedAt: iso((i + 1) * 2 * J), ...(ventesNumerotees ? { title: titre, size: String(36 + (i % 10)), photo: `https://images1.vinted.net/t/${id}/f800/p.jpeg?s=abc`, accountId: uid } : {}) };
     }
     const annoncesEnPlus = annonces > 0 ? Math.max(0, Math.ceil(annonces / comptes) - items.length) : 0;
     for (let i = 0; i < annoncesEnPlus; i++) {
@@ -106,6 +110,9 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
       const st = STATUTS_V[i % STATUTS_V.length];
       const d = iso((i * 1.3 + alea()) * J);
       const it = item++;
+      const titreV = `${MARQUES[i % 6]} ${MODELES[i % 8]} taille ${37 + (i % 9)}`;
+      const numV = ventesNumerotees ? String(num++) : null;
+      if (numV) numeros[it] = { num: numV, numberedAt: iso((i * 1.3 + 20) * J), title: titreV, size: String(37 + (i % 9)), photo: `https://images1.vinted.net/t/${it}/f800/v.jpeg?s=abc`, accountId: uid };
       sold.push({ transaction_id: t, title: `${MARQUES[i % 6]} ${MODELES[i % 8]} taille ${37 + (i % 9)}`, price: { amount: String(25 + (i * 11) % 80) + '.0', currency_code: 'EUR' },
         status: st, date: d, item_id: it, transaction_user_status: st === 'Le paiement a été validé' ? 'needs_action' : (st === 'Commande finalisée' ? 'completed' : 'waiting'),
         photo: { url: `https://images1.vinted.net/t/${it}/f800/v.jpeg?s=abc` }, _pad: pad(volumeReel ? 1250 : 200) });
@@ -114,7 +121,7 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
       // Bordereau capté par l'extension, avec PDF (~100 Ko) — les 3 plus récents.
       if (i < 3) rows.push({ id: `harvest_${uid}_label_${t}`, data: { tx: String(t), item: String(it), capturedAt: iso(i * J), pdfB64: 'JVBERi0' + pad(100000) } });
       // Email de bordereau (PDF ~100 Ko + copie tamponnée) — ~28 par compte.
-      if (i < 28) rows.push({ id: `email_bord_${t}`, data: { filename: `bordereau-${t}.pdf`, transaction: String(t), receivedAt: d, suivi: 'XW' + t, modele: 'x', numero: String(i), dateLimite: iso(-2 * J),
+      if (i < 28) rows.push({ id: `email_bord_${t}`, data: { filename: `bordereau-${t}.pdf`, transaction: String(t), receivedAt: d, suivi: 'XW' + t, modele: numV ? titreV : 'x', numero: numV || String(i), dateLimite: iso(-2 * J),
         pdfB64: 'JVBERi0' + pad(90000), pdfTamponneB64: 'JVBERi0' + pad(90000) } });
     }
     rows.push({ id: `harvest_${uid}_label_latest`, data: { tx: String(tx - 60), item: '1', capturedAt: iso(0), pdfB64: 'JVBERi0' + pad(100000) } });
@@ -204,7 +211,7 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
     }
   }
   // La ligne main : ~100 Ko, dont les numéros.
-  const numerosMain = formeReelle ? Object.fromEntries(Object.entries(numeros).map(([k, x]) => [k, { numero: x.num, numberedAt: x.numberedAt }])) : numeros;
+  const numerosMain = formeReelle ? Object.fromEntries(Object.entries(numeros).map(([k, x]) => [k, { numero: x.num, numberedAt: x.numberedAt, ...(x.title ? { title: x.title, size: x.size, photo: x.photo, accountId: x.accountId } : {}) }])) : numeros;
   const poolMain = formeReelle ? { vinted_used_numeros: Object.values(numeros).map((x) => Number(x.num)) } : { vinted_used_nums: Object.values(numeros).map((x) => Number(x.num)) };
   const main = [{ id: 'main', data: { vinted_annonce_numeros: numerosMain, ...poolMain,
     vinted_sale_overrides: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [String(22000000000 + i), { note: pad(80) }])), vinted_accounts_hidden: [], vinted_prenom: '', _pad: pad(40000) } }];
