@@ -10,6 +10,8 @@
 //       · avec la réponse de CET onglet : rendue, écouteur retiré (rien ne change) ;
 //   R2  le quota du jour du cycle de vie (`vrmCycleJour`) est daté au jour de PARIS, comme son créneau
 //       (avant : jour UTC — le quota de la veille courait jusqu'à 1 h / 2 h) ;
+//   R3  le stockage ne se remplit pas : droit `unlimitedStorage` ; le mémo des empreintes (`vrmEmpreintesMemo`, une
+//       entrée toutes les 45 s, jamais élaguée) ne garde que les essais de moins de 24 h — les seuls qui décident ;
 //  --prouve : chaque garde réaffaiblie dans une copie du fond ⇒ l'audit DOIT devenir rouge.
 //  Aucune donnée réelle (dépôt public) : tout est inventé.
 // ════════════════════════════════════════════════════════════════════════════
@@ -84,11 +86,32 @@ function sansDestinataire(F) {
     }
   }
 
+  console.log('R3 — le stockage de l’extension ne se remplit pas');
+  {
+    const man = JSON.parse(fs.readFileSync(path.join(path.dirname(SRC), 'manifest.json'), 'utf8'));
+    dit((man.permissions || []).includes('unlimitedStorage'), 'R3 droit `unlimitedStorage` : plus de plafond de 10 Mo (aucun avertissement à l’installation sous Chrome)', man.permissions);
+    const F = faireFond({ src: SRC });
+    const el = F.ctx.elaguerMemoEmpreintes;
+    dit(typeof el === 'function', 'R3 le mémo des empreintes a son élagage');
+    if (typeof el === 'function') {
+      const t = Date.parse('2026-12-12T12:00:00Z'), J = 86400000;
+      const memo = {}; for (let i = 0; i < 5000; i++) memo['111|' + (7200000000 + i) + '|https://images.exemple.test/p' + i + '.jpg'] = t - 2 * J;
+      memo['111|1|recent'] = t - 3600e3; memo['111|2|tout-juste'] = t - J + 1000; memo['111|3|abime'] = 'x';
+      el(memo, t);
+      const k = Object.keys(memo).sort();
+      dit(k.join(',') === '111|1|recent,111|2|tout-juste', 'R3 les essais de moins de 24 h restent (ils décident), les plus vieux et les illisibles sortent', k.slice(0, 5));
+    }
+    const src = fs.readFileSync(SRC, 'utf8').replace(/\/\/[^\n]*/g, '');
+    dit(/elaguerMemoEmpreintes\(memo, t\);\s*memo\[cle\] = Date\.now\(\);\s*try \{ await chrome\.storage\.local\.set\(\{ \[EMPREINTES_MEMO\]/.test(src), 'R3 l’élagage passe avant CHAQUE écriture du mémo des empreintes');
+  }
+
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   if (process.argv.includes('--prouve')) {
     const s = fs.readFileSync(SRC, 'utf8');
     const MUT = [
       ['R1 écouteur jamais retiré sans réponse', "    minuteur = setTimeout(() => { detacher(); fin(null); }, PAGE_BOITE_MS);\n", ''],
+      ['R3 mémo jamais élagué', '  elaguerMemoEmpreintes(memo, t);\n  memo[cle] = Date.now();', '  memo[cle] = Date.now();'],
+      ['R3 élagage qui garde tout', 'if (!Number.isFinite(v) || t - v >= EMPREINTES_RETRY_MS) delete memo[c];', 'if (!Number.isFinite(v) && t - v >= EMPREINTES_RETRY_MS) delete memo[c];'],
       ['R2 jour UTC', 'const jourCle = secuParis(t).jour;', 'const jourCle = new Date(t).toISOString().slice(0, 10);'],
     ];
     let tenu = 0;

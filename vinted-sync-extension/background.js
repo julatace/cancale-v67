@@ -10444,6 +10444,14 @@ const EMPREINTES_PLAN_MS = 3 * 60 * 60 * 1000;        // la liste se relit toute
 const EMPREINTES_PLAN_VIDE_MS = 30 * 60 * 1000;
 const EMPREINTES_MEMO = 'vrmEmpreintesMemo';          // { [clé]: ms du dernier essai }
 const EMPREINTES_RETRY_MS = 24 * 60 * 60 * 1000;
+// 12 déc. (extension-robuste) : le mémo ne sert qu'aux essais de moins de 24 h (`EMPREINTES_RETRY_MS`), mais rien n'en
+//    sortait jamais — une entrée (~280 octets) toutes les 45 s, des Mo en quelques semaines dans un stockage de 10 Mo.
+//    Une entrée plus vieille que le délai ne change aucune décision : elle sort (date absente ou illisible : sort aussi).
+function elaguerMemoEmpreintes(memo, t) {
+  if (!memo || typeof memo !== 'object') return memo;
+  for (const c of Object.keys(memo)) { const v = Number(memo[c]); if (!Number.isFinite(v) || t - v >= EMPREINTES_RETRY_MS) delete memo[c]; }
+  return memo;
+}
 const EMPREINTES_FILE = 'vrmEmpreintesFile';          // [{ uid, id, k, h, at }] — calculées, pas encore rangées
 const EMPREINTES_LOT = 10;
 const EMPREINTES_LOT_MS = 10 * 60 * 1000;
@@ -10598,6 +10606,7 @@ async function empreintesUnTour() {
   const refus = await gardeLecture(uid, acc, 'photos');   // la classe la plus basse
   if (refus) { noterDiag('empreintes_' + refus.code); return 0; }
   const cle = `${cible.uid}|${cible.id}|${cible.k}`;
+  elaguerMemoEmpreintes(memo, t);
   memo[cle] = Date.now();
   try { await chrome.storage.local.set({ [EMPREINTES_MEMO]: memo, [EMPREINTES_DERNIERE]: Date.now() }); } catch (_) {}
   const rep = await requeteVinted('image', async () => {
