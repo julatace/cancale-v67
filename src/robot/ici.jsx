@@ -11,6 +11,10 @@ export const estTelRc = () => { try { return window.matchMedia(MQ_TELEPHONE).mat
 // Les valeurs de src/conseils/conseils.css (`.vrm-rc-place`, `.is-tel`, `.vrm-rc-ici`).
 export const reserveRc = (dansPlace) => (estTelRc() ? { minHeight: 60, margin: '4px 22px 8px' } : dansPlace ? { minHeight: 52 } : { minHeight: 52, margin: '0 16px 12px' });
 
+// Les écrans qui portent la ligne du robot (la coque, App.jsx `RobotIci`) — et dont le squelette réserve la même place au
+// téléphone (src/Squelette.jsx) : sans elle, tout l'écran descendait de 72 px à l'arrivée (banc reperes-fixes R3, 12 déc.).
+export const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages', 'ebay'];
+
 // `marge` : l'alignement sur la colonne de l'écran (Ma journée : ses cartes sont à 16 px du bord de la page).
 export function PlaceRobot({ ecran, marge }) {
   if (estTelRc()) return null;

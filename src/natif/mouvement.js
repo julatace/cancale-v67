@@ -38,8 +38,13 @@ export function blocsDeLEcran(racine, { visible, dansFenetre, max = BLOCS_MAX } 
     if (enfants.length !== 1) break;
     hote = enfants[0];
   }
-  return [...hote.children].filter((el) => vis(el) && fen(el)).slice(0, max);
+  // (12 déc., iphone) Le TITRE ne monte jamais : la tête collée en haut (`data-v3-bloc` : barre + grand titre, 11 déc.
+  // « entete-fixe » — Julien : « à chaque fois où il y a le titre, ne bouge pas ») et la barre de titre (`data-n-tete`) restent
+  // en place ; seul le contenu dessous entre (banc reperes-fixes R1 : « Stock » descendait de 10 px à l'arrivée du Stock).
+  return [...hote.children].filter((el) => vis(el) && fen(el) && !estTeteFixe(el)).slice(0, max);
 }
+const TETE_FIXE = '[data-v3-bloc], [data-n-tete]';
+export const estTeteFixe = (el) => { try { return !!(el && el.matches && el.matches(TETE_FIXE)); } catch (_) { return false; } };
 
 // L'entrée des blocs : un décalage de 15 ms par rang, transform seulement, et rien du tout si le mouvement est coupé.
 // Rend le nombre de blocs animés (0 = rien n'a bougé). Chaque bloc porte `data-vrm-entree` = son rang (le banc le lit).

@@ -141,7 +141,9 @@ async function scenario(b, nom, vue, LIGNES) {
   await pg.waitForTimeout(800);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-colis.png`) });
   const natif = await pg.$('[data-vn-plein]');
-  if (natif) { await pg.click('[data-vn-plus]').catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
+  // (12 déc., iphone) Au téléphone, la maquette v4 (9 déc.) a mis le « ⋯ » de Ventes dans la barre du haut (`data-v4-rond=menu`,
+  // événement `vrm:v4-plus` que Ventes prend) : le « ⋯ » de la liste (`data-vn-plus`) n'existe plus qu'à l'ordinateur.
+  if (natif) { const plusListe = await pg.$('[data-vn-plus]'); await pg.click(plusListe && await plusListe.isVisible() ? '[data-vn-plus]' : '[data-v4-rond="menu"]').catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
   const btn = await pg.$(natif ? '[data-lot-ouvrir="1"]' : 'button[data-lot-ouvrir="1"]');
   const vis = natif ? await natif.isVisible() && !!btn : (btn ? await btn.isVisible() : false);
   dit(vis, `${nom} : A « Tout imprimer » est VISIBLE dans À envoyer`);

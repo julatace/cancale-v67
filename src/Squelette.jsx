@@ -14,6 +14,7 @@ import React from 'react';
 import './styles-attente.css';
 import { Attente } from './natif/Attente.jsx';
 import { tr } from './i18n/index.js';
+import { ECRANS_ROBOT, reserveRc, estTelRc } from './robot/ici.jsx';
 
 const px = (v) => (typeof v === 'number' ? v + 'px' : v);
 export function SqBarre({ l = '60%', h = 12, r = 6, style }) {
@@ -86,12 +87,14 @@ const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os"
 // prennent la place des os, rien ne glisse. `data-sq-repere` : le nom du bloc (banc reperes-fixes).
 // [repère, haut, gauche, largeur, hauteur, rayon]
 const V4 = {
-  compta: { h: 820, blocs: [
+  // (12 déc., iphone — remesuré sous la ligne du robot) le choix du mois (une pilule) est arrivé sous Mois · Année · Déclarer ;
+  // « Reçu en … » est une rangée (54), puis « Ventes finalisées » et sa courbe, la répartition, les replis.
+  compta: { h: 860, blocs: [
     // la rangée Mois · Année · Déclarer : UN os (la largeur de chaque pilule suit sa police — WebKit la mesure plus large)
-    ['segment', 44, 22, 236, 30, 15],
-    ['lab', 111, 22, 120, 13, 6], ['gros', 143, 22, 170, 52, 12], ['sous', 213, 22, 140, 14, 7],
-    ...[22, 82, 141, 201, 261, 320].map((x) => ['barre', 347, x, 48, 60, 12]),
-    ['repartition', 437, 22, 346, 216, 22], ['repli', 685, 22, 346, 56, 16],
+    ['segment', 48, 22, 236, 30, 15], ['mois', 108, 22, 161, 44, 22],
+    ['lab', 169, 22, 120, 13, 6], ['gros', 201, 22, 170, 52, 12], ['sous', 274, 22, 140, 14, 7],
+    ['repartition', 317, 22, 346, 54, 16], ['lab', 404, 22, 120, 13, 6], ['courbe', 436, 22, 346, 200, 16],
+    ['lab', 664, 22, 120, 13, 6], ['repartition', 690, 22, 346, 54, 16], ['repli', 776, 22, 346, 56, 16],
   ] },
   journee: { h: 800, blocs: [
     ['lab', 27, 22, 120, 13, 6], ['gros', 59, 22, 150, 52, 12], ['sous', 129, 22, 130, 14, 7],
@@ -110,10 +113,13 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 const tuiles4 = (y) => [['tuile', y, 22, 168, 76, 18], ['tuile', y, 200, 168, 76, 18], ['tuile', y + 86, 22, 168, 76, 18], ['tuile', y + 86, 200, 168, 76, 18]];
 // (12 déc.) la ligne d'état de Ventes (`LigneEtatVentes`) ne réserve plus rien quand elle n'a rien à dire (le cas courant) : la
 // section suit le bouton plein, comme avant le 10 déc.
-V4.ventes = { h: 700, blocs: [...tuiles4(28), ['plein', 212, 22, 346, 54, 27], ['lab', 303, 22, 120, 13, 6],
-  ...[0, 1, 2, 3].map((i) => ['rangee', 329 + i * 76 + 8, 38, 314, 60, 14])] };
+// (12 déc., iphone) + « Toutes · N » sous les cases (10 déc. après-midi) et les deux en-têtes (« À envoyer », puis le groupe) :
+// le bouton plein et la liste descendent de 38 et 67 px (mesuré sous la ligne du robot, banc reperes-fixes).
+V4.ventes = { h: 760, blocs: [...tuiles4(28), ['toutes', 208, 22, 96, 20, 8], ['plein', 250, 22, 346, 54, 27], ['lab', 341, 22, 120, 13, 6], ['lab', 370, 22, 120, 13, 6],
+  ...[0, 1, 2, 3].map((i) => ['rangee', 396 + i * 76 + 8, 38, 314, 60, 14])] };
 V4.achats = { h: 700, blocs: [...tuiles4(24), ['lab', 229, 22, 120, 13, 6]] };
-V4.annonces = { h: 700, blocs: [['puces', 8, 16, 280, 28, 14], ['segment', 46, 22, 346, 28, 14]] };
+// (12 déc., iphone) Annonces au téléphone : la recherche en tête (plus de puces des sites), puis les états, puis le tri.
+V4.annonces = { h: 700, blocs: [['recherche', 24, 22, 346, 40, 12], ['segment', 86, 22, 345, 28, 14], ['lab', 149, 22, 120, 13, 6]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
   {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
   {f.blocs.map(([repere, top, left, width, height, r], i) => <span key={i} className="n-os" data-sq-repere={repere} style={{ position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 }}/>)}
@@ -148,8 +154,13 @@ export const FORMES = {
 // Un écran sans forme à lui : des rangées.
 const FORME_GENERIQUE = () => <Attente forme="rangees" n={7} titre/>;
 
+// (12 déc., iphone) LA PLACE DU ROBOT. Au téléphone, la ligne du robot qui conseille est en tête de l'écran (App.jsx `RobotIci`,
+// place réservée `reserveRc` : 4 + 60 + 8 px) — mais l'écran attend sous son squelette (src/AttenteEcran.jsx), robot compris.
+// Le squelette réserve donc la MÊME place, avec le même style : sinon tout descendait de 72 px quand l'écran arrivait
+// (banc reperes-fixes, R3, sous WebKit et Chromium). Vide, sans os : le robot n'a pas encore parlé.
+const placeRobot = (ecran) => (ECRANS_ROBOT.includes(ecran) && estTelRc() ? <div className="vrm-rc-place is-tel" style={reserveRc(false)} data-sq-robot="" aria-hidden="true"/> : null);
 export function Squelette({ ecran, ordi = false, ...rest }) {
   const F = FORMES[ecran] || FORME_GENERIQUE;
-  return <div className="vrm-squelette n-page-contenu" data-squelette={ecran} role="status" aria-busy="true" aria-label={tr('natif.attente')} {...rest}>{F({ ordi })}</div>;
+  return <div className="vrm-squelette n-page-contenu" data-squelette={ecran} role="status" aria-busy="true" aria-label={tr('natif.attente')} {...rest}>{placeRobot(ecran)}{F({ ordi })}</div>;
 }
 export default Squelette;
