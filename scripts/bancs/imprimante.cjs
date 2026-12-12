@@ -127,7 +127,9 @@ async function rendre(nav, { largeur, pdfs, pdfjs, panne = false, vide = false, 
       const b = pdfs[pdf[1]];
       return json(b ? [{ b: b.toString('base64') }] : []);
     }
-    const liste = u.match(/id=like\.(email_bord_\*|harvest_\*_label_\*)&data->>pdfB64=not\.is\.null&select=id,at:data->>(receivedAt|capturedAt)/);
+    // (12 déc., bancs-impression) L'app échappe le « _ » d'un préfixe LIKE (`prefixeLike`, src/motifLike.js : « email\_bord\_* ») :
+    // la forme servie suit la vraie requête.
+    const liste = u.match(/id=like\.(email\\?_bord\\?_\*|harvest_\*_label_\*)&data->>pdfB64=not\.is\.null&select=id,at:data->>(receivedAt|capturedAt)/);
     if (liste) {
       lectures.liste++;
       if (panne) return r.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
