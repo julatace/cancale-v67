@@ -21,6 +21,10 @@ let ok = 0, ko = 0;
 const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else { ko++; console.log('❌ ' + l + (d ? ' — ' + String(d).slice(0, 300) : '')); } };
 
 // La fausse base : applique les seuls filtres de la requête qu'on sert (la forme PostgREST).
+// (12 déc.) `meta->>x` est servi comme la vraie base : la colonne du déclencheur `vrm_meta` (migration 004) — les
+// scalaires de premier niveau de `data` dont le texte JSON tient en 600 octets, les autres absents.
+const metaDe = (d) => Object.fromEntries(Object.entries(d || {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) && Buffer.byteLength(JSON.stringify(v)) <= 600));
+const champ = (r, col, k) => (col === 'meta' ? metaDe(r.data) : r.data)[k];
 function base() {
   const lignes = new Map();
   const lectures = [];
@@ -29,17 +33,19 @@ function base() {
     let rows = [...lignes.entries()].map(([id, data]) => ({ id, data }));
     const like = p.get('id'); if (like && like.startsWith('like.')) { const re = new RegExp('^' + like.slice(5).replace(/[.]/g, '\\.').replace(/\*/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
     for (const [k, v] of p.entries()) {
-      const m = /^data->>(\w+)$/.exec(k); if (!m) continue;
-      if (v.startsWith('eq.')) rows = rows.filter((r) => String(r.data[m[1]] ?? '') === v.slice(3) && r.data[m[1]] != null);
-      if (v.startsWith('match.')) { const re = new RegExp(v.slice(6)); rows = rows.filter((r) => re.test(String(r.data[m[1]] ?? ''))); }
+      const m = /^(data|meta)->>(\w+)$/.exec(k); if (!m) continue;
+      const x = (r) => champ(r, m[1], m[2]);
+      if (v.startsWith('eq.')) rows = rows.filter((r) => String(x(r) ?? '') === v.slice(3) && x(r) != null);
+      if (v.startsWith('match.')) { const re = new RegExp(v.slice(6)); rows = rows.filter((r) => x(r) != null && re.test(String(x(r)))); }
+      if (v === 'is.null') rows = rows.filter((r) => x(r) == null);
     }
     const or = p.get('or');
     if (or) {
-      const conds = or.replace(/^\(|\)$/g, '').split(',').map((c) => /^data->>(\w+)\.(is|lt)\.(.*)$/.exec(c));
-      rows = rows.filter((r) => conds.some((c) => c && (c[2] === 'is' ? r.data[c[1]] == null : r.data[c[1]] != null && String(r.data[c[1]]) < c[3])));
+      const conds = or.replace(/^\(|\)$/g, '').split(',').map((c) => /^(data|meta)->>(\w+)\.(is|lt)\.(.*)$/.exec(c));
+      rows = rows.filter((r) => conds.some((c) => { if (!c) return false; const x = champ(r, c[1], c[2]); return c[3] === 'is' ? x == null : x != null && String(x) < c[4]; }));
     }
     const ord = p.get('order') || '';
-    if (/^data->>receivedAt\.desc/.test(ord)) rows.sort((a, b) => String(b.data.receivedAt || '').localeCompare(String(a.data.receivedAt || '')) || a.id.localeCompare(b.id));
+    if (/^(data|meta)->>receivedAt\.desc/.test(ord)) rows.sort((a, b) => String(b.data.receivedAt || '').localeCompare(String(a.data.receivedAt || '')) || a.id.localeCompare(b.id));
     else if (/^id\.asc/.test(ord)) rows.sort((a, b) => a.id.localeCompare(b.id));
     const lim = Number(p.get('limit')); if (lim) rows = rows.slice(0, lim);
     return rows.map((r) => ({ id: r.id, subject: r.data.subject, receivedAt: r.data.receivedAt, reclasse: r.data.reclasseVers || null }));

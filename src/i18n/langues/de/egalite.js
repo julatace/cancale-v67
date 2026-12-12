@@ -3,7 +3,7 @@ export default {
   "egalite.titre": "Anzeigen",
   "egalite.chercher": "Nr., Titel, Konto",
   "egalite.chercherNom": "Eine Anzeige suchen",
-  "egalite.publier": "Artikel einstellen",
+  "egalite.publier": "Neuer Artikel",
   "egalite.actions": "Aktionen",
   "egalite.aRegler": "Zu klären",
   "egalite.aRelier": "zu verknüpfen",

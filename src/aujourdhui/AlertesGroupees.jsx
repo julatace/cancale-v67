@@ -20,6 +20,7 @@ import { Groupe, Rangee, Feuille } from '../natif/index.js';
 import { useHorsLigneEtat } from '../horsLigneEtat.js';
 import { useAucunCompte } from '../aucunCompte.js';
 import { LigneHorsLigne } from '../LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) la même ligne que la cloche
+import { useBaseKO } from '../baseJoignable.js';   // (12 déc., lot « pannes ») « Tout va bien » jamais sur une base qui ne répond pas
 
 let conteneur = null, parking = null;
 function hotes() {
@@ -133,8 +134,12 @@ export function LigneAlertes({ Icon = null }) {
   // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : « Tout va bien » mentait (rien
   // n'est relu) — la ligne dit « Aucun compte relié », à la même place, de la même hauteur.
   const aucun = useAucunCompte() === true;
+  // (12 déc., lot « pannes ») La base ne répond pas : « Tout va bien » serait un oui sur un « pas su » (§5). Le bandeau
+  // « Je n'arrive pas à joindre tes données » le dit déjà, une fois : la ligne se tait (banc pannes-balayage).
+  const pasSu = useBaseKO();
   // (12 déc., revue) …et la ligne se TAIT : l'état vide de l'écran (« Relie ton premier compte ») le dit déjà, une seule fois.
   if (!n && aucun) return null;
+  if (pasSu && n === 0) return null;
   const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : tr('alertesG.rien');
   return (
     <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}) }}>

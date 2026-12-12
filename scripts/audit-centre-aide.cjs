@@ -39,7 +39,7 @@ const MUTATIONS = {
   'mouvement-force': ['src/composants/AideAnimation.jsx', "window.matchMedia('(prefers-reduced-motion: reduce)').matches", 'false'],
   'feuille-pas-montee': ['src/aideFiches.js', "aller: { lien: '?tab=settings', feuille: 'vrm:visite' }", "aller: { lien: '?tab=settings', feuille: 'vrm:tout-imprimer' }"],
 };
-const FICHIERS = ['src/aideFiches.js', 'src/aideAnimations.js', 'src/aideEtapes.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/navigationTache.js', 'src/argent.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/parametres/categories.js', 'src/composants/AideEcran.jsx', 'src/composants/AideEcranFeuille.jsx', 'src/composants/AideAnimation.jsx', 'src/composants/aide-ecran.css'];
+const FICHIERS = ['src/aideFiches.js', 'src/i18n/langues/fr/textesEnDur.js', 'src/aideAnimations.js', 'src/aideEtapes.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/navigationTache.js', 'src/argent.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/parametres/categories.js', 'src/composants/AideEcran.jsx', 'src/composants/AideEcranFeuille.jsx', 'src/composants/AideAnimation.jsx', 'src/composants/aide-ecran.css'];
 
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -174,7 +174,7 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   }
   dit(!pbs.length, 'gestes, animation (une scène par geste, 3–5 s), 3 à 5 fiches par écran et par profil' + (pbs.length ? ' — ' + pbs.slice(0, 4).join(' | ') : ''));
   dit(/<AideAnimation cle=\{cle\} onEtape=\{setEtape\}\/>\s*\{\/\*[^]*?\*\/\}\s*\{etapes\.length \? \(\s*<ol className="vrm-aide-etapes" data-aide-etapes=\{etapes\.length\}>/.test(ae), 'la feuille : l’animation, puis les gestes allumés');
-  dit(/data-aide-emmener=\{f\.id\}>M’y emmener</.test(ae) && /<input type="search" value=\{q\} onChange=\{\(e\) => setQ\(e\.target\.value\)\} placeholder="Comment faire… \?"/.test(ae), 'la feuille : « Comment faire… ? » et « M’y emmener »');
+  dit(/data-aide-emmener=\{f\.id\}>M’y emmener</.test(ae) && /<input type="search" value=\{q\} onChange=\{\(e\) => setQ\(e\.target\.value\)\} placeholder=(?:"Comment faire… \?"|\{tr\('td\.commentFaire'\)\})/.test(ae) && /"td\.commentFaire": "Comment faire… \?"/.test(lire('src/i18n/langues/fr/textesEnDur.js')), 'la feuille : « Comment faire… ? » et « M’y emmener »');
 
   console.log('4. Adapté au vendeur');
   const textes = (v) => [...fichesPour({ vend: v }).flatMap((f) => [f.q, ...f.etapes]),
