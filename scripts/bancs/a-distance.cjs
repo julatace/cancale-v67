@@ -206,13 +206,32 @@ const lireEcran = (pg) => pg.evaluate(() => {
   return { ordis: r.getAttribute('data-adist-ordis'), rt: r.getAttribute('data-adist-rt'),
     ordi: [...r.querySelectorAll('[data-adist-ordi]')].map((x) => ({ id: x.getAttribute('data-adist-ordi'), allume: x.getAttribute('data-adist-allume'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     trt: (r.querySelector('[data-adist-temps-reel]') || { getAttribute: () => null }).getAttribute('data-adist-temps-reel'),
-    cmds: [...r.querySelectorAll('[data-adist-cmd]')].map((x) => ({ id: x.getAttribute('data-adist-cmd'), etat: x.getAttribute('data-adist-etat'), geste: x.getAttribute('data-adist-geste'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
+    // (12 déc., une-verite) Les gestes : la file d'« À distance » ET ceux d'un compte dans sa page (la liste des comptes vit
+    // désormais sur « Mes comptes », ?tab=vintedaccounts ; « À distance » y mène par UNE rangée).
+    liste: r.getAttribute('data-ecran-comptes'), vers: (r.querySelector('[data-adist-vers-comptes]') || { getAttribute: () => null }).getAttribute('data-adist-vers-comptes'),
+    cmds: [...document.querySelectorAll('[data-adist-cmd], [data-adist-fil-geste]')].map((x) => ({ id: x.getAttribute('data-adist-cmd') || x.getAttribute('data-adist-fil-geste'), etat: x.getAttribute('data-adist-etat'), geste: x.getAttribute('data-adist-geste'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     comptes: [...r.querySelectorAll('[data-adist-compte]')].map((x) => ({ id: x.getAttribute('data-adist-compte'), vieux: x.getAttribute('data-adist-vieux'), ouvert: x.getAttribute('data-adist-ouvert'), etat: x.getAttribute('data-adist-etat-compte'), note: x.getAttribute('data-adist-note-rangee'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44 || c.w < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }).catch(() => null);
 const attendreEcran = async (pg, bon, ms = 30000, pas = 50) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lireEcran(pg); if (e && bon(e)) return e; await attendre(pas); } return e; };
+// (12 déc., une-verite) Ouvrir un compte depuis la liste unique « Mes comptes » : une rangée connectée porte l'interrupteur
+// « dans les totaux » (toute la rangée le bascule) ; son geste « Ouvrir » est derrière le balayage vers la gauche — on balaie,
+// puis « Ouvrir » (le vrai geste), et l'interrupteur ne doit pas avoir bougé. Une autre rangée s'ouvre d'un toucher.
+const ouvrirCompte = async (pg, cle) => {
+  const sel = `[data-adist-compte="${cle}"]`;
+  if (!(await pg.$(`${sel} [data-n-action="ouvrir"]`))) return pg.click(sel);
+  const avant = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
+  const b = await pg.locator(`${sel} .n-rangee-corps`).first().boundingBox();
+  if (b) { const y = b.y + b.height / 2, x0 = b.x + b.width * 0.7; await pg.mouse.move(x0, y); await pg.mouse.down(); for (let i = 1; i <= 10; i++) await pg.mouse.move(x0 - i * 18, y); await pg.mouse.up(); }
+  await pg.waitForTimeout(450);
+  await pg.click(`${sel} [data-n-action="ouvrir"]`, { timeout: 8000 });
+  const apres = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
+  if (avant !== apres) throw new Error(`ouvrir ${cle} a basculé « dans les totaux »`);
+};
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }); } catch (_) {} };
 const TECHNIQUES = /\b(cmd_dist|presence_|Realtime|WebSocket|token|jeton|requête|service worker|undefined|NaN|null)\b/i;
+// « À distance » → sa rangée « Mes comptes » → la liste unique (UN toucher).
+const versComptes = async (pg) => { await pg.click('[data-adist-vers-comptes]', { timeout: 15000 }).catch(() => {}); return pg.waitForSelector('[data-ecran-comptes="liste"]', { timeout: 15000 }).then(() => true).catch(() => false); };
 const cmdsBase = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.test(r.id));
 
 async function parcours(nav, { mobile, sombre, nom }) {
@@ -223,10 +242,15 @@ async function parcours(nav, { mobile, sombre, nom }) {
   const reqs = []; if (process.env.DEBUG) pg.on('response', async (q) => { if (/cmd_dist_/.test(q.url())) { let b = ''; try { b = (await q.text()).replace(/.*?etat":"(\w+).*/s, '$1'); } catch (_) {} reqs.push([Date.now(), q.request().method(), decodeURIComponent(q.url()).slice(60, 100), b.slice(0, 20)]); } });
   try {
     await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
-    let e = await attendreEcran(pg, (x) => x.ordis === 'allume' && x.comptes.length >= 2 && x.comptes.some((c) => c.vieux === '1') && (SANS_RT || x.trt === 'joint'), 60000, 300);
+    let e = await attendreEcran(pg, (x) => x.ordis === 'allume' && Number(x.vers) >= 2 && (SANS_RT || x.trt === 'joint'), 60000, 300);
     await attendre(500); await photo(pg, nom + '-1-accueil');
     dit(!!e && e.ordis === 'allume' && e.ordi.some((o) => o.allume === '1' && /Chrome · Mac est allumé · boutique_a/.test(o.texte)), '« Chrome · Mac est allumé · boutique_a »', JSON.stringify(e && e.ordi));
     dit(!!e && (SANS_RT ? e.trt === 'sondage' : e.trt === 'joint'), SANS_RT ? 'temps réel refusé : c’est DIT (« toutes les 2 s »)' : 'temps réel joint : « Instantané »', JSON.stringify(e && { rt: e.rt, trt: e.trt }));
+    dit(!!e && e.liste === 'distance' && !e.comptes.length && Number(e.vers) >= 2, '« À distance » ne liste pas les comptes : UNE rangée « Mes comptes » (et leur nombre)', JSON.stringify(e && { liste: e.liste, vers: e.vers, n: e.comptes.length }));
+    dit(!!e && e.deborde <= 0 && (!mobile || !e.petites.length) && !TECHNIQUES.test(e.texte), '« À distance » : aucun débordement, cibles ≥ 44 px, aucun mot technique', JSON.stringify(e && { d: e.deborde, p: e.petites.slice(0, 4) }));
+    dit(await versComptes(pg), '… UN toucher ouvre « Mes comptes »');
+    e = await attendreEcran(pg, (x) => x.liste === 'liste' && x.comptes.length >= 2 && x.comptes.some((c) => c.vieux === '1'), 30000, 200);
+    await attendre(500); await photo(pg, nom + '-1b-comptes');
     const ca = e && e.comptes.find((c) => c.id === 'vinted:' + A), cb = e && e.comptes.find((c) => c.id === 'vinted:' + B);
     dit(!!ca && ca.ouvert === '1' && ca.vieux === '0', 'boutique_a : ouvert sur l’ordinateur, relu récemment', JSON.stringify(ca));
     // (1er déc., brancher-vrm) Une rangée = logo, nom, UNE étiquette (la règle de « Brancher VRM ») ; le détail est dans la fiche.
@@ -236,7 +260,7 @@ async function parcours(nav, { mobile, sombre, nom }) {
     dit(!!e && e.deborde <= 0 && (!mobile || !e.petites.length), 'aucun débordement ; cibles ≥ 44 px', JSON.stringify(e && { d: e.deborde, p: e.petites.slice(0, 4) }));
     dit(!!e && !TECHNIQUES.test(e.texte), 'aucun mot technique ni « undefined » dans le texte rendu', e && (e.texte.match(TECHNIQUES) || [])[0]);
     // ── un compte → sa boîte → le fil → répondre (UN toucher pour envoyer)
-    await pg.click(`[data-adist-compte="vinted:${A}"]`);
+    await ouvrirCompte(pg, `vinted:${A}`);
     await pg.waitForSelector(`[data-adist-conv="${CONV}"]`, { timeout: 15000 }).catch(() => {});
     await attendre(400); await photo(pg, nom + '-2-compte');
     { const n = await pg.evaluate(() => { const g = document.querySelector('[data-adist-note]'); return g ? { n: g.getAttribute('data-adist-note'), t: (g.innerText || '').replace(/\s+/g, ' '), pt: !!g.querySelector('[data-adist-note-point="captcha"]'), mq: !!g.querySelector('[data-adist-note-manque="vues"]') } : null; });
@@ -292,7 +316,7 @@ async function parcours(nav, { mobile, sombre, nom }) {
     await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await photo(pg, nom + '-6-file');
     if (!mobile) {
-      await pg.click(`[data-adist-compte="vinted:${B}"]`).catch(() => {});
+      await ouvrirCompte(pg, `vinted:${B}`).catch(() => {});
       await pg.click(`[data-adist-relire="vinted:${B}"]`, { timeout: 8000 }).catch(() => {});
       const e5 = await attendreEcran(pg, (x) => x.cmds.some((c) => c.geste === 'relire'), 5000, 50);
       dit(!!e5 && cmdsBase().some((r) => r.data.geste === 'relire' && r.data.compte === B), '« Relire » d’atelier_b ⇒ UNE commande `relire` au bon compte', JSON.stringify(cmdsBase().map((r) => r.data.geste)));
@@ -320,10 +344,12 @@ async function miroir(nav, { mobile, sombre, nom }) {
     dit(ok1 && /Ton ordinateur \(Chrome · Mac\) est allumé · 2 comptes/.test(txt), 'Aujourd’hui : « Ton ordinateur (Chrome · Mac) est allumé · 2 comptes »', txt);
     await pg.click('[data-adist-jour-rangee]').catch(() => {});
     const ok2 = await pg.waitForSelector('[data-ecran-adistance]', { timeout: 15000 }).then(() => true).catch(() => false);
-    dit(ok2, '… UN toucher ouvre « Mes comptes »');
-    await attendreEcran(pg, (x) => x.ordis === 'allume' && x.comptes.length >= 3, 30000, 200);
+    dit(ok2, '… UN toucher ouvre « À distance » (l’ordinateur)');
+    await attendreEcran(pg, (x) => x.ordis === 'allume' && Number(x.vers) >= 3, 30000, 200);
+    dit(await versComptes(pg), '… et sa rangée « Mes comptes » la liste');
+    await attendreEcran(pg, (x) => x.liste === 'liste' && x.comptes.length >= 3, 30000, 200);
     // ── ANNONCES d'un compte Vinted
-    await pg.click(`[data-adist-compte="vinted:${A}"]`);
+    await ouvrirCompte(pg, `vinted:${A}`);
     await pg.click('[data-adist-vue="annonces"]', { timeout: 10000 }).catch(() => {});
     await pg.waitForSelector('[data-adist-annonce="91010001"]', { timeout: 15000 }).catch(() => {});
     await attendre(500); await photo(pg, nom + '-7-annonces');
@@ -396,7 +422,7 @@ async function miroir(nav, { mobile, sombre, nom }) {
     await pg.keyboard.press('Escape').catch(() => {}); await attendre(400);
     await pg.locator('button', { hasText: 'Mes comptes' }).last().click({ timeout: 5000 }).catch(() => {}); await attendre(600);
     // ── LEBONCOIN : boîte, fil, répondre ; annonces avec « Changer le prix »
-    await pg.click(`[data-adist-compte="leboncoin:${LBC}"]`).catch(() => {});
+    await ouvrirCompte(pg, `leboncoin:${LBC}`).catch(() => {});
     await pg.waitForSelector('[data-adist-conv="conv-lbc-1"]', { timeout: 15000 }).catch(() => {});
     await pg.click('[data-adist-conv="conv-lbc-1"]').catch(() => {});
     await pg.waitForSelector('[data-adist-saisie]', { timeout: 10000 }).catch(() => {});
@@ -421,12 +447,19 @@ async function eteint(nav, { mobile, sombre, nom }) {
   const arret = diffuseur(pg);
   try {
     await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
-    let e = await attendreEcran(pg, (x) => x.ordis === 'eteint' && x.comptes.length >= 2, 60000, 300);
+    let e = await attendreEcran(pg, (x) => x.ordis === 'eteint' && Number(x.vers) >= 2, 60000, 300);
     dit(!!e && e.ordi.some((o) => o.allume === '0' && /éteint depuis \d\d:\d\d — tes gestes attendront/.test(o.texte)), '« Chrome · Mac est éteint depuis HH:MM — tes gestes attendront »', JSON.stringify(e && e.ordi));
-    await pg.click(`[data-adist-compte="vinted:${A}"]`);
+    await versComptes(pg);
+    await attendreEcran(pg, (x) => x.liste === 'liste' && x.comptes.length >= 2, 30000, 200);
+    await ouvrirCompte(pg, `vinted:${A}`);
     await pg.click(`[data-adist-relire="vinted:${A}"]`, { timeout: 8000 }).catch(() => {});
-    await attendre(300); await pg.locator('button', { hasText: 'Mes comptes' }).last().click({ timeout: 5000 }).catch(() => {}); await attendre(600);
+    await attendre(300);
+    // La page du compte dit l'état de SON geste ; puis la file d'« À distance » (où il s'annule).
     e = await attendreEcran(pg, (x) => x.cmds.some((c) => c.geste === 'relire' && c.etat === 'attente'), 6000, 50);
+    const cIci = e && e.cmds.find((x) => x.geste === 'relire');
+    dit(!!cIci && /éteint — partira dès qu’il revient/.test(cIci.texte), 'la page du compte : le geste ATTEND et le dit', JSON.stringify(cIci));
+    await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+    e = await attendreEcran(pg, (x) => x.liste === 'distance' && x.cmds.some((c) => c.geste === 'relire' && c.etat === 'attente'), 30000, 100);
     const c = e && e.cmds.find((x) => x.geste === 'relire');
     await photo(pg, nom + '-1-attend');
     dit(!!c && /éteint — partira dès qu’il revient \(jusqu’à (demain )?\d\d:\d\d\)/.test(c.texte), 'le geste ATTEND et le dit : « ton ordinateur est éteint — partira dès qu’il revient (jusqu’à …) »', JSON.stringify(c));

@@ -21,6 +21,13 @@
     box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
     transition: width var(--n-ile-rd) var(--n-ile-ressort), height var(--n-ile-rd) var(--n-ile-ressort), border-radius .45s var(--n-ile-doux), box-shadow .4s, opacity .18s linear, transform .35s var(--n-ile-doux); }
   .n-ile[data-n-ile-phase="parti"] { opacity: 0; transform: scale(.85); }
+  /* (12 déc., une-verite) La petite île (« Mis à jour à 14:02 ») s'efface EN SE REFERMANT : jamais une capsule grise vide posée en haut. */
+  /* (12 déc., une-verite) Une petite île d'INFORMATION (rien à ouvrir : « Mis à jour à 14:02 ») ne prend jamais un toucher : les
+     boutons du haut (Scanner, Messages) restent touchables dessous. */
+  .n-ile[data-n-ile-compact][data-n-ile-ouvrir="0"] { pointer-events: none; }
+  /* L'animation de naissance (remplissage « both ») tient l'opacité à 1 : on la remplace par un fondu de sortie qui la tient à 0. */
+  .n-ile[data-n-ile-compact][data-n-ile-phase="ferme"] { opacity: 0; animation: n-ile-efface .22s linear both; transition: width .3s var(--n-ile-doux), height .3s var(--n-ile-doux); }
+  @keyframes n-ile-efface { from { opacity: 1; } to { opacity: 0; } }
   .n-ile[data-n-ile-glisse] { transition: none; }
   /* Le contenu est posé à SA taille finale dès le départ (centré) : la pilule le découvre en s'ouvrant. */
   .n-ile-contenu { position: absolute; top: 0; left: 50%; width: var(--n-ile-l, 300px); margin-left: calc(var(--n-ile-l, 300px) / -2); box-sizing: border-box;
@@ -114,6 +121,7 @@
     .n-ile, .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r); animation: n-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
     .n-ile .n-ile-contenu, .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none; transition: none; }
     .n-ile[data-n-ile-phase="parti"] { opacity: 0; }
+    .n-ile[data-n-ile-compact][data-n-ile-phase="ferme"] { animation: n-ile-efface .2s linear both; }
   }
   @keyframes n-ile-fondu { from { opacity: 0; } to { opacity: 1; } }
 /* ── (3 déc., lot gestes-partout) LA FEUILLE EN ÎLE : une île noire qui MONTE sur le ressort de l'île (« applique à tout »).

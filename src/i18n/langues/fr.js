@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -1643,7 +1644,7 @@ export default {
   "ebay.cx.bouton": "Connecter mon compte eBay",
   "ebay.cx.ouverture": "Ouverture d'eBay…",
   "ebay.cx.plusieurs": "Plusieurs comptes ? Relie le premier, puis « Connecter un autre compte eBay ».",
-  "ebay.cx.passu": "État du compte pas lu pour l'instant (la base n'a pas répondu).",
+  "ebay.cx.passu": "État du compte pas encore chargé.",
   "ebay.cx.retour.ajoute": "Compte eBay « {compte} » ajouté.",
   "ebay.cx.retour.relie": "Compte eBay « {compte} » relié.",
   "ebay.cx.retour.relieSansNom": "Compte eBay relié.",
@@ -2801,4 +2802,5 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_une_verite,
 };

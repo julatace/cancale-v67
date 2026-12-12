@@ -14,6 +14,7 @@ import { useEtatCapture } from '../etatCapture.js';
 import { etatVersion, ACTIF_MS } from '../../api/_lib/garde-capture.js';
 import { EXT_ATTENDUE, onSyncChange, _syncInfo } from '../App.jsx';
 import { tr } from '../i18n/index.js';
+import { useARegler } from '../aRegler.js';   // (12 déc., une-verite) le nombre de « Tout va bien ? »
 
 // La règle, sans React (le banc et l'audit la jugent) : la liste des choses à regarder.
 export function chosesARegarder({ etat, base, maintenant = Date.now(), attendue = EXT_ATTENDUE }) {
@@ -58,18 +59,23 @@ function ecrireMemo(c) {
 
 export function AlerteParametres({ onVoir }) {
   const choses = useChosesARegarder();
-  return <AlerteParametresVue choses={choses} onVoir={onVoir}/>;
+  const publie = useARegler();
+  return <AlerteParametresVue choses={choses} onVoir={onVoir} publie={publie}/>;
 }
 
-export function AlerteParametresVue({ choses, onVoir }) {
-  if (!choses || !choses.length) return null;
+export function AlerteParametresVue({ choses, onVoir, publie }) {
+  // (12 déc., une-verite) LE nombre est celui de « Tout va bien ? » (src/aRegler.js), jamais recompté ici : publié ⇒ « N choses à
+  // régler » (0 ⇒ rien) ; pas encore publié ⇒ « À vérifier » sans nombre (pas su ≠ 0) — ce qui suit dit seulement QUOI regarder.
+  const n = publie && Number.isFinite(publie.n) ? publie.n : null;
+  if (n === 0) return null;
+  if (!choses || !choses.length) { if (!n) return null; }
   return (
     <div className="vrm-set-liste vrm-pm-alerte-liste" role="status">
-    <button type="button" className="vrm-set-ligne vrm-pm-alerte" data-reglages-alerte={choses.map((c) => c.id).join(' ')} onClick={onVoir}>
+    <button type="button" className="vrm-set-ligne vrm-pm-alerte" data-reglages-alerte={(choses || []).map((c) => c.id).join(' ')} data-a-regler={n === null ? 'passu' : String(n)} onClick={onVoir}>
       <span className="vrm-pm-alerte-point vg-pm-alerte-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z"/></svg></span>
       <span className="vrm-set-lib">
-        <b>{tr('alertesG.n', { n: choses.length })}</b>{/* (8 déc., moins-de-phrases) le nombre, les mots d'Aujourd'hui (avant : « Tout va bien ? Pas tout à fait ») */}
-        <small className="vrm-set-desc">{(() => { const t = choses.map(texte).join(' · '); return t.charAt(0).toLocaleUpperCase() + t.slice(1); })()}</small>
+        <b>{n === null ? tr('uv.aVerifier') : tr('tvb.resume.points', { n })}</b>
+        {choses && choses.length ? <small className="vrm-set-desc">{(() => { const t = choses.map(texte).join(' · '); return t.charAt(0).toLocaleUpperCase() + t.slice(1); })()}</small> : null}
       </span>
       <span className="vrm-pm-alerte-geste"><span className="vg-sr">{tr('parametres.alerte.voir')}</span><svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 6 6-6 6"/></svg></span>
     </button>

@@ -163,7 +163,7 @@ export default {
   "sg.suivi.recu": "Received · we’ll answer here",
   "sg.suivi.repondu": "Answer",
   "sg.suivi.aucun": "No report sent.",
-  "sg.suivi.pasSu": "Not read: reopen in a moment.",
+  "sg.suivi.pasSu": "Not loaded, try again in a moment.",
   "sg.suivi.lib": "My reports",
   "sg.suivi.desc": "What you reported, and the answer",
   "sg.repondre": "Reply",

@@ -163,7 +163,7 @@ export default {
   "sg.suivi.recu": "Erhalten · wir antworten hier",
   "sg.suivi.repondu": "Antwort",
   "sg.suivi.aucun": "Keine Meldung gesendet.",
-  "sg.suivi.pasSu": "Nicht gelesen: gleich noch einmal öffnen.",
+  "sg.suivi.pasSu": "Nicht geladen, versuch es gleich noch mal.",
   "sg.suivi.lib": "Meine Meldungen",
   "sg.suivi.desc": "Was du gemeldet hast, und die Antwort",
   "sg.repondre": "Antworten",

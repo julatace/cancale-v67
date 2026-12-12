@@ -1,7 +1,7 @@
 // de · « Ma journée courte et Statistiques Pilotage · Finances » (21 nov., lot journee-stats) — docs/passation/2026-11-21-journee-stats.md
 export default {
   "v2.stats.beneficeNet": "Nettogewinn",
-  "v2.ps.auto.titre": "Aktive Automatisierungen",
+  "v2.ps.auto.titre": "Aktive Automatik",
   "v2.ps.auto.sur": "{n} von {m}",
   "v2.ps.auto.sous": "in der Erweiterung eingestellt",
   "v2.ps.seg.transporteurs": "Versand",

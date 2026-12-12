@@ -24,7 +24,7 @@ export default {
   "capte.lu.annonces": {"one": "{n} annuncio letto", "other": "{n} annunci letti"},
   "capte.lu.messages": {"one": "{n} messaggio letto", "other": "{n} messaggi letti"},
   "capte.lu.offres": {"one": "{n} offerta letta", "other": "{n} offerte lette"},
-  "capte.reglage.lib": "Dimmi cosa rileva l’estensione",
+  "capte.reglage.lib": "Mostra cosa legge l’estensione",
   "capte.reglage.desc": "Un piccolo messaggio accanto al logo VRM sul sito, e qui con l’app aperta: nuove vendite, etichette, messaggi…",
   "capte.reglage.pasSu": "L’estensione non ha ancora risposto: l’impostazione varrà al suo prossimo passaggio.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx

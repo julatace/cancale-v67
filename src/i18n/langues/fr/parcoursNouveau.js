@@ -163,7 +163,7 @@ export default {
   "sg.suivi.recu": "Reçu · on te répond ici",
   "sg.suivi.repondu": "Réponse",
   "sg.suivi.aucun": "Aucun signalement envoyé.",
-  "sg.suivi.pasSu": "Pas lu : rouvre dans un instant.",
+  "sg.suivi.pasSu": "Pas chargé, réessaie dans un instant.",
   "sg.suivi.lib": "Mes signalements",
   "sg.suivi.desc": "Ce que tu as signalé, et la réponse",
   "sg.repondre": "Répondre",

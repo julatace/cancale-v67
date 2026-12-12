@@ -128,6 +128,9 @@ function PastilleNeuf() {
       const h = heureVu(x); if (!h) return;
       // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
       try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
+      // (12 déc., une-verite) Au téléphone, l'île du haut couvrait le TITRE de l'écran (Ventes, Annonces) pour dire une heure : elle s'y
+      // tait (les données se rafraîchissent quand même, sans bruit). À l'ordinateur elle reste, dans la zone de contenu.
+      try { if (window.matchMedia && window.matchMedia('(max-width: 743px)').matches) return; } catch (_) {}
       montrerIle({ cle: 'temps-reel-neuf', sorte: 'info', compact: true, icone: 'check', t1: trj('coque.misAJour', { h }), duree: AFFICHAGE_MS - 200, attrs: { 'data-temps-reel-neuf': String(x) } });
     });
     return () => { off(); };

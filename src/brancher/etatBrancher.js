@@ -35,7 +35,13 @@ function etapeInstaller(nav, f, autres) {
     if (rl.niveau === 'verif' || c === 'verif') return etape('installer', 'lecture');
     if (f.appareils === undefined) return etape('installer', 'lecture');
     if (f.appareils === null) return etape('installer', 'passu', { raison: 'appareils', geste: 'revoir' });
-    if (autres.length) return etape('installer', 'fait', { raison: 'ailleurs', vars: { ou: autres[0].nom || '' } });
+    // (12 déc., une-verite) Une extension AILLEURS ne vaut « fait » que si elle est À JOUR : une 5.375 sur son Mac ne peut
+    // qu'en lecture seule (Connexions le dit) — l'étape 1 ne peut pas dire « Fait » pendant que Connexions dit « mets à jour ».
+    if (autres.length) {
+      const ajour = autres.find((a) => a.aJour);
+      if (ajour) return etape('installer', 'fait', { raison: 'ailleurs', vars: { ou: ajour.nom || '' } });
+      return etape('installer', 'afaire', { raison: 'relais-retard', geste: 'maj-ordinateur', vars: { attendue: f.attendue || '', ou: autres[0].nom || '', ver: autres[0].ver || '' } });
+    }
     return etape('installer', 'afaire', { raison: 'ordinateur', geste: 'ordinateur' });
   }
   if (c === 'verif') return etape('installer', 'lecture');
@@ -55,7 +61,7 @@ function etapeConnecter(nav, f, autres, avant) {
   if (avant.raison === 'relais') return etape('connecter', 'fait', { raison: 'relais' });
   if (avant.raison === 'ailleurs') {
     // Une extension de CE compte existe ; donne-t-elle signe de vie (24 h, `AILLEURS_VIVANTE_MS`) ?
-    const vive = autres.find((a) => a.vivante);
+    const vive = autres.find((a) => a.vivante && a.aJour);
     return vive ? etape('connecter', 'fait', { raison: 'ailleurs', vars: { ou: vive.nom || '' } })
       : etape('connecter', 'afaire', { raison: 'eteint', geste: 'ordinateur', vars: { ou: autres[0].nom || '' } });
   }
@@ -149,7 +155,9 @@ export function etatBrancher(vm, f = {}) {
   const e2 = etapeConnecter(nav, f, autres, e1);
   let e3 = etapeComptes(vm, f);
   // Tant que l'extension n'est pas installée et connectée, ouvrir un compte ne lirait rien : l'étape 3 ATTEND (sans bouton).
-  if (e2.etat !== 'fait' && e3.etat === 'afaire') e3 = { ...e3, raison: 'attend', geste: null, attend: true };
+  // (12 déc., une-verite) ET jamais « Fait » tant que les étapes 1-2 ne le sont pas : « Comptes · Fait » après « Extension · À faire »
+  // se contredisait (un compte LU par une vieille extension ailleurs n'est pas « branché » pour agir).
+  if (e2.etat !== 'fait' && (e3.etat === 'afaire' || e3.etat === 'fait')) e3 = { ...e3, etat: 'afaire', raison: 'attend', geste: null, attend: true };
   const e4 = etapeServeur(f.serveur);
   const etapes = [e1, e2, e3, e4];
   const arret = !!(vm && Array.isArray(vm.avertissements) && vm.avertissements.some((a) => a.code === 'tout-arrete'));

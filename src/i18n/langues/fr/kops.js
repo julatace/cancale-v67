@@ -18,7 +18,7 @@ export default {
   "kops.lecteur.secours": "Secours : la petite ne répond plus, la grande a pris le relais",
   "kops.lecteur.personne": "Aucune extension ne lit Kops en ce moment",
   "kops.lecteur.dernier": "Dernier signe à {quand}",
-  "kops.petite.installer": "Installer VRM Kops (copieur)",
+  "kops.petite.installer": "Installer VRM Kops",
   "kops.petite.pourquoi": "Elle copie tout ce que Kops affiche, pour l’envoyer",
   "kseul.etiq": "Kops · achats",
   "kseul.etiqVtools": "VTools · achats",

@@ -109,7 +109,9 @@ async function passe(b, { nom, largeur, hauteur, mobile, sombre }) {
     juge(ms != null && ms < MAX_MS, `[${nom}] V : la vente neuve est à l'écran sans recharger`, ms != null ? `${(ms / 1000).toFixed(1)} s` : 'jamais (35 s)');
     const navs = await o.pg.evaluate(() => performance.getEntriesByType('navigation').length);
     juge(navs === o.navs, `[${nom}] V : aucun rechargement de la page`);
-    juge(!!pastille && /^Mis à jour à \d{2}:\d{2}$/.test(pastille.t) && pastille.pos === 'fixed', `[${nom}] P : pastille « Mis à jour à hh:mm », flottante`, pastille ? `${pastille.t} · ${pastille.pos}` : 'absente');
+    // (12 déc., une-verite) Au téléphone, l'île « Mis à jour » se tait (elle couvrait le titre de l'écran) ; à l'ordinateur elle reste.
+    if (largeur <= 743) juge(!pastille, `[${nom}] P : au téléphone, aucune île « Mis à jour » sur le titre`, pastille ? `${pastille.t}` : 'absente');
+    else juge(!!pastille && /^Mis à jour à \d{2}:\d{2}$/.test(pastille.t) && pastille.pos === 'fixed', `[${nom}] P : pastille « Mis à jour à hh:mm », flottante`, pastille ? `${pastille.t} · ${pastille.pos}` : 'absente');
     await o.pg.screenshot({ path: path.join(CAPT, `temps-reel-${nom}-ventes.png`) });
     const apres = bilan(o.reqs, t1);
     const ids = [...new Set(apres.lourdes.flatMap((r) => idsDe(r.u)))];

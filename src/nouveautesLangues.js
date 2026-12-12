@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'une-verite': {
+    en: ['One “My accounts”, one number', '“Add an account” everywhere; “All good?” counts what needs fixing.'],
+    es: ['Un solo «Mis cuentas», un solo número', '«Añadir una cuenta» en todas partes; «¿Todo bien?» cuenta lo que hay que arreglar.'],
+    it: ['Un solo «I miei account», un solo numero', '«Aggiungi un account» ovunque; «Tutto bene?» conta cosa sistemare.'],
+    de: ['Ein „Meine Konten“, eine Zahl', '„Konto hinzufügen“ überall; „Alles gut?“ zählt, was zu erledigen ist.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],

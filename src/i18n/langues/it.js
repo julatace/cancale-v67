@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_une_verite from './it/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './it/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_robot_conseiller from './it/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './it/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -1638,7 +1639,7 @@ export default {
   "ebay.cx.bouton": "Collega il mio account eBay",
   "ebay.cx.ouverture": "Apertura di eBay…",
   "ebay.cx.plusieurs": "Più account? Collega il primo, poi «Collega un altro account».",
-  "ebay.cx.passu": "Stato dell'account non ancora letto (il database non ha risposto).",
+  "ebay.cx.passu": "Stato dell’account non ancora caricato.",
   "ebay.cx.retour.ajoute": "Account eBay «{compte}» aggiunto.",
   "ebay.cx.retour.relie": "Account eBay «{compte}» collegato.",
   "ebay.cx.retour.relieSansNom": "Account eBay collegato.",
@@ -2796,4 +2797,5 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_une_verite,
 };

@@ -71,7 +71,7 @@ export default {
   "ss.cx.actualiser": "Actualiser",
   "ss.cx.verif": "Vérification…",
   "ss.cx.passu.titre": "Connexion eBay pas vérifiée",
-  "ss.cx.passu.phrase": "Le serveur n’a pas répondu. Rien n’est perdu : rouvre dans un instant.",
+  "ss.cx.passu.phrase": "Pas chargé. Rien n’est perdu : réessaie dans un instant.",
   "ss.cx.pasActive.titre": "eBay n’est pas encore activé sur VRM",
   "ss.cx.pasActive.phrase": "Tu n’as rien à faire : le bouton apparaîtra ici dès qu’eBay sera activé.",
   "ss.cx.config.titre": "eBay n’est pas encore configuré",

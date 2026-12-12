@@ -158,8 +158,8 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
           rangées (jamais une phrase « Lecture… » au-dessus du vide) · pas su = EtatPanne + Réessayer · vide = `Vide`. */}
       {entrees === undefined ? <div data-centre-attente=""><Attente forme="rangees" n={3} vignette={44}/></div>
         : entrees === null ? (
-          <EtatPanne quoi="Tes notifications" raison="La base n’a pas répondu." onReessayer={lire} data-centre-passu=""/>
-        ) : !entrees.length ? (
+          <EtatPanne quoi={tr('cn.panne.quoi')} raison={tr('cn.panne.raison')} onReessayer={lire} data-centre-passu=""/>
+        ) : !entrees.length ? (enTete ? null :   /* (12 déc., une-verite) « Rien pour l'instant » ne se dit pas SOUS une alerte réelle (l'en-tête) */
           <div data-centre-vide=""><Vide icone={<Icon name="bell2" size={40}/>} phrase={tr('uxr.vide.notifs')} detail={tr('uxr.vide.notifsDetail')}/></div>
         ) : groupes.map((g) => (
           <div key={g.cle} className="vrm-cn-jour" data-centre-jour={g.cle}>
@@ -173,12 +173,12 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
             </ul>
           </div>
         ))}
-      {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>Aucune de ce type.</span></div> : null}
+      {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>{tr('cn.aucuneType')}</span></div> : null}
     </div>
   );
   const pied = (
     <div className="vrm-cn-pied">
-      <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>Réglages des notifications</button>
+      <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>{tr('cn.reglages')}</button>
     </div>
   );
   if (ordinateur) {

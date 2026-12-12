@@ -22,6 +22,7 @@ import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase, SegmenteBase } from './Bouton.jsx';
 import { normaliserSignalement, lignesApercu, posterSignalement, phraseRefus, TEXTE_MAX, etatDe } from '../../api/_lib/signalement.js';
 import { contactEmail } from '../contact.js';
+import { nomEcranLisible } from '../App.jsx';
 import { tr, date as dateI18n } from '../i18n/index.js';   // (15 nov.) « Reçu · on te répond ici », la réponse
 
 const S = {
@@ -140,7 +141,7 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
               {lignes.map(([k, v], i) => (
                 <div key={k} data-apercu-ligne={k} style={{ display: 'flex', gap: 12, justifyContent: 'space-between', alignItems: 'baseline', padding: '9px 0', borderTop: i ? '1px solid var(--vrm-line)' : 0 }}>
                   <dt style={{ fontSize: 13, color: 'var(--vrm-muted)', flex: '0 0 auto' }}>{k}</dt>
-                  <dd style={{ margin: 0, fontSize: 15, color: 'var(--vrm-ink)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', fontVariantNumeric: 'tabular-nums' }}>{k === 'Ton message' && !apercu ? <span style={{ color: 'var(--vrm-muted)' }}>(à écrire)</span> : v}</dd>
+                  <dd style={{ margin: 0, fontSize: 15, color: 'var(--vrm-ink)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', fontVariantNumeric: 'tabular-nums' }}>{k === 'Ton message' && !apercu ? <span style={{ color: 'var(--vrm-muted)' }}>(à écrire)</span> : /^Écran/.test(k) ? <span data-apercu-ecran={v}>{nomEcranLisible(v)}</span> : v}</dd>
                 </div>
               ))}
             </dl>
