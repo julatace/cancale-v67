@@ -52,7 +52,15 @@ const SONDE = (pg) => pg.evaluate(() => {
   let t = '';
   for (let x = w.nextNode(); x; x = w.nextNode()) { const el = x.parentElement; if (!el || hors(el) || !vis(el)) continue; t += ' ' + x.textContent; }
   const pleins = [...zone.querySelectorAll('.n-v4-plein, [data-n-variante="plein"], .sb-btn-plein')].filter((e) => vis(e) && !hors(e) && !e.closest('.n-v4-plein:not(:scope)'));
-  return { texte: t.replace(/\s+/g, ' ').trim(), pleins: pleins.map((p) => p.textContent.trim()), squelettes: zone.querySelectorAll('.n-squelette, .vrm-skel, [data-squelette]').length,
+  // (12 déc., revue) Un filet qui traverse l'écran sous un état vide (une liste vide qui dessine ses bordures), le même message
+  // dit deux fois (« Aucun compte relié » au-dessus de « Bien démarrer »), « Mis à jour à l'instant » sans rien de relié, et un
+  // scanner qui ne trouverait rien.
+  const lz = zone.getBoundingClientRect().width;
+  const filets = [...zone.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return vis(e) && !hors(e) && r.width >= lz * 0.85 && r.height <= 3 && !e.children.length; }).map((e) => (e.className || e.tagName) + '@' + Math.round(e.getBoundingClientRect().top));
+  const visTout = (sel) => [...document.querySelectorAll(sel)].some((e) => vis(e) && (e.textContent || '').trim() !== '' || (vis(e) && e.tagName === 'BUTTON'));
+  const redits = { aucunRelie: visTout('[data-alertes-aucun]'), misAJour: [...document.querySelectorAll('[data-tete-lu]')].some((e) => vis(e) && !e.hasAttribute('data-tete-lu-place')), scanner: visTout('[data-n-tete-scanner]'),
+    titreEnDouble: [...document.querySelectorAll('[data-ux-bien-demarrer]')].some(vis) && /Relie ton premier compte/.test(t) };
+  return { texte: t.replace(/\s+/g, ' ').trim(), filets, redits, pleins: pleins.map((p) => p.textContent.trim()), squelettes: zone.querySelectorAll('.n-squelette, .vrm-skel, [data-squelette]').length,
     ecran: (document.querySelector('[data-v2-ecran]') || {}).getAttribute ? document.querySelector('[data-v2-ecran]').getAttribute('data-v2-ecran') : '', etat: JSON.stringify(history.state && history.state.vrmTab || ''), url: location.search };
 });
 
@@ -111,6 +119,10 @@ async function partieV(nav, W) {
     await capture(o.pg, `v-${W}-${nom}`);
     dit(s.texte.length > 20, `${T(nom)} V1 du texte, jamais un écran blanc`, s.texte.length);
     dit(s.pleins.length === 1, `${T(nom)} V2 exactement UN geste principal`, s.pleins);
+    // (12 déc., revue) Le MÊME verbe sur les cinq écrans vides, et rien de dit deux fois.
+    dit(s.pleins.length === 1 && /^Relier un compte$/.test(s.pleins[0]), `${T(nom)} V5 le même geste partout : « Relier un compte »`, s.pleins);
+    dit(!s.filets.length, `${T(nom)} V6 aucun filet qui traverse l'écran vide`, s.filets);
+    dit(!s.redits.aucunRelie && !s.redits.misAJour && !s.redits.scanner && !s.redits.titreEnDouble, `${T(nom)} V7 ni « Aucun compte relié » ni le titre en double, ni « Mis à jour », ni scanner sans compte`, s.redits);
     const j = (s.texte.match(JARGON) || [''])[0];
     dit(!j, `${T(nom)} V4 aucun mot de jargon`, j + ' — ' + s.texte.slice(0, 200));
     if (s.pleins.length >= 1) {

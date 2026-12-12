@@ -150,7 +150,6 @@ export default {
   "pc.img.alt3": "Die Taste „Entpackte Erweiterung laden“, dann der Ordner VRM-extension",
   "pc.img.alt4": "VRM neu geladen: die Erweiterung antwortet",
   // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
-  "pc.vide.titre": "Verbinde deine erste Plattform",
   "pc.vide.achats": "Deine Käufe erscheinen hier.",
   "pc.vide.messages": "Deine Nachrichten erscheinen hier.",
   "pc.vide.tout": "Alles erscheint hier von selbst.",

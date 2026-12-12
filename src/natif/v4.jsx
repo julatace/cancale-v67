@@ -144,7 +144,7 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
 export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
   return (
     <div className="n-v4-vide" {...(attrs || {})}>
-      <p className="n-v4-vide-titre">{titre}</p>
+      {titre ? <p className="n-v4-vide-titre">{titre}</p> : null}
       {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
       {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
     </div>

@@ -150,7 +150,6 @@ export default {
   "pc.img.alt3": "Le bouton Charger l’extension non empaquetée, puis le dossier VRM-extension",
   "pc.img.alt4": "VRM rechargé : l’extension répond",
   // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
-  "pc.vide.titre": "Relie ton premier site",
   "pc.vide.achats": "Tes achats arriveront ici.",
   "pc.vide.messages": "Tes messages arriveront ici.",
   "pc.vide.tout": "Tout arrivera ici, tout seul.",

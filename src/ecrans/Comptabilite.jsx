@@ -23102,8 +23102,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // lié · installe l'extension, puis ouvre vinted.fr connecté » (des mots qu'un nouveau ne connaît pas) — UNE ligne et LE plein
     // blanc « Relier un site », comme Ventes.
     : aucunCompteNeuf() === true
-    ? <div className="vrm-noacc" data-ux-vide-ecran={curSub || 'compte'} data-vide-premier-site="" style={{marginBottom:12}}><EmptyState icon="link" title={tr('pc.vide.titre')} desc={tr(curSub === 'messages' ? 'pc.vide.messages' : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')}
-        action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-colis-relier': '' }} onClick={() => onNav('vintedaccounts')}>{tr('vide.ventesSites.relierSite')}</Natif.BoutonBlanc></div> : null}/></div>
+    ? <div className="vrm-noacc" data-ux-vide-ecran={curSub || 'compte'} data-vide-premier-site="" style={{marginBottom:12}}><EmptyState icon="link" title={tr('v4.vide.compte.titre')} desc={tr(curSub === 'messages' ? 'pc.vide.messages' : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')}
+        action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-colis-relier': '' }} onClick={() => onNav('vintedaccounts')}>{tr('commun.relierCompte')}</Natif.BoutonBlanc></div> : null}/></div>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title="Aucun compte Vinted lié" vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
   );
@@ -31105,7 +31105,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   action={<div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'}>
                     <Natif.BoutonBlanc attrs={publier ? { 'data-vide-publier': '' } : { 'data-colis-relier': '' }}
                       onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('vintedaccounts') : null)}>
-                      {tr(publier ? 'vide.ventesSites.publierPremiere' : 'vide.ventesSites.relierSite')}</Natif.BoutonBlanc></div>}/>
+                      {/* (12 déc., premier-contact — revue) Le MÊME mot sur les cinq écrans vides : « Relier un compte ». */}
+                      {tr(publier ? 'vide.ventesSites.publierPremiere' : 'commun.relierCompte')}</Natif.BoutonBlanc></div>}/>
               </div>);
           }
           if (colisSansCompte) return colisDans ? null : (<>

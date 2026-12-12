@@ -150,7 +150,6 @@ export default {
   "pc.img.alt3": "El botón Cargar descomprimida y luego la carpeta VRM-extension",
   "pc.img.alt4": "VRM recargado: la extensión responde",
   // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
-  "pc.vide.titre": "Vincula tu primer sitio",
   "pc.vide.achats": "Tus compras aparecerán aquí.",
   "pc.vide.messages": "Tus mensajes aparecerán aquí.",
   "pc.vide.tout": "Todo aparecerá aquí, solo.",

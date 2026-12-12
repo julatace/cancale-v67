@@ -150,7 +150,6 @@ export default {
   "pc.img.alt3": "The Load unpacked button, then the VRM-extension folder",
   "pc.img.alt4": "VRM reloaded: the extension answers",
   // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
-  "pc.vide.titre": "Link your first site",
   "pc.vide.achats": "Your purchases will show up here.",
   "pc.vide.messages": "Your messages will show up here.",
   "pc.vide.tout": "Everything will show up here by itself.",

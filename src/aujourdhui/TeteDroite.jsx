@@ -21,7 +21,8 @@ export function ilYaLu(at, maintenant = Date.now()) {
   return tr('tete.lu.h', { n: Math.round(m / 60) });
 }
 
-export default function TeteDroite({ Icon }) {
+// (12 déc., premier-contact) `sansCompte` : aucun compte relié ⇒ ni « Mis à jour à l'instant » ni « Relire » (rien à lire).
+export default function TeteDroite({ Icon, sansCompte = false }) {
   const [lue, setLue] = React.useState(() => derniereLue());
   const [n, setN] = React.useState(() => notifsNonLues());
   const [, tic] = React.useReducer((x) => x + 1, 0);
@@ -44,9 +45,9 @@ export default function TeteDroite({ Icon }) {
     <div className="n-tb-droite" data-tete-droite="">
       {/* (8 déc., onglets v3 — « rien ne bouge ») Pas encore de réponse : la MÊME ligne, invisible, tient sa place (elle arrivait et
           poussait « Extension… » de 149 px vers la gauche). Rien n'est écrit tant que rien n'est lu (invisible, hors lecteurs d'écran). */}
-      {lue ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(lue)}><span className="n-tb-lu-point" aria-hidden="true"/>{tr('tete.lu', { quand: ilYaLu(lue) })}</span>
+      {sansCompte ? null : lue ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(lue)}><span className="n-tb-lu-point" aria-hidden="true"/>{tr('tete.lu', { quand: ilYaLu(lue) })}</span>
         : <span className="n-tb-lu" aria-hidden="true" data-tete-lu-place="" style={{ visibility: 'hidden' }}><span className="n-tb-lu-point"/>{tr('tete.lu', { quand: tr('tete.lu.instant') })}</span>}
-      <BoutonIcone libelle={tr('tete.relire')} icone={<Icon name="sync" size={18}/>} onClick={relire} className="n-tb-rond" attrs={{ 'data-tete-relire': relit ? '1' : '0' }}/>
+      {sansCompte ? null : <BoutonIcone libelle={tr('tete.relire')} icone={<Icon name="sync" size={18}/>} onClick={relire} className="n-tb-rond" attrs={{ 'data-tete-relire': relit ? '1' : '0' }}/>}
       <BoutonIcone libelle={tr('tete.chercher')} icone={<Icon name="search" size={18}/>} onClick={() => envoyer('vrm:recherche-ouvrir')} className="n-tb-rond" attrs={{ 'data-tete-chercher': '' }}/>
       <BoutonIcone libelle={nb ? tr('tete.notifsN', { n: nb }) : tr('tete.notifs')} icone={<Icon name="bell2" size={18}/>} onClick={() => envoyer('vrm:centre-notifs')} className="n-tb-rond"
         pastille={nb ? <span className="n-tb-rond-n" aria-hidden="true">{nb > 9 ? '9+' : nombre(nb)}</span> : null} attrs={{ 'data-tete-cloche': String(nb) }}/>
