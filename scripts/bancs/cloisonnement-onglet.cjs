@@ -22,6 +22,8 @@ require('./_porte-banc.cjs');
 //    title/aria-label/alt), ni dans le localStorage après la connexion de B ;
 //  · qu'aucune écriture partie sous le jeton de B ne porte une donnée de A (le
 //    cas qui DÉTRUIT : l'appareil repousse les numéros de A chez B).
+//  (12 déc., lot isolation) + L'APPAREIL : ce que A laisse hors des données synchronisées (reprise, studio, couleurs) est
+//  posé sous A ; après B, le relevé de TOUT le localStorage, de chaque base IndexedDB et de Cache Storage est imprimé et jugé.
 //  `BANC_MUTATION=base-sans-rls` : la base sert les lignes de A à n'importe qui
 //  ⇒ le banc DOIT rougir (preuve qu'il voit une fuite).
 //  `SHOTS=dossier` (captures à REGARDER), `LARGEURS=390,1512`, `THEMES=clair,sombre`,
@@ -42,6 +44,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 
 const A = { id: '1a1a1a1a-0000-4000-8000-00000000000a', email: 'vendeuse.a@exemple.test', jeton: 'jeton-banc-A', renouv: 'r-banc-A' };
 const B = { id: '2b2b2b2b-0000-4000-8000-00000000000b', email: 'vendeur.b@exemple.test', jeton: 'jeton-banc-B', renouv: 'r-banc-B', mdp: 'MotDePasseB-123' };
+const CANARI_A = 'CANARI-A-appareil';
 const ECRANS = ['journee', 'annonces', 'ventes', 'achats', 'messages', 'compta', 'stockvinted', 'favoris', 'emails', 'invoices', 'garage', 'settings', 'vintedaccounts', 'plat_vinted', 'dashboard'];
 
 // ── Les deux bases ──────────────────────────────────────────────────────────
@@ -159,6 +162,18 @@ async function scenario(nav, W, sombre) {
   await capture('1-A-ventes');
   dit(vusParA.size >= 5, `[${tag}] A voit ses propres données (sinon le banc ne mesure rien)`, `${vusParA.size} chaîne(s) de A vues sur ${chainesA.length}`);
 
+  // ── 1 bis. (12 déc., lot isolation) CE QUE L'APPAREIL GARDE DE A, posé comme l'app le pose : ce qu'il a masqué de la
+  // reprise (`reprise_masquee`), son identifiant d'appareil (`reprise_appareil`), une prise du studio pas encore enregistrée
+  // (IndexedDB `vrm-studio`), les couleurs de ses photos (`vrm_couleurs_photos`) — mêmes noms, mêmes versions que src/.
+  await pg.evaluate(async (CANARI) => {
+    localStorage.setItem('reprise_masquee', CANARI + ':fiche:N7');
+    localStorage.setItem('reprise_appareil', 'canaria1a1a1a1a');
+    const poser = (base, mag, cle, val) => new Promise((ok) => { const r = indexedDB.open(base, 1); r.onupgradeneeded = () => { try { r.result.createObjectStore(mag); } catch (_) {} }; r.onsuccess = () => { const db = r.result; const t = db.transaction(mag, 'readwrite'); t.objectStore(mag).put(val, cle); t.oncomplete = () => { db.close(); ok(); }; t.onerror = () => { db.close(); ok(); }; }; r.onerror = () => ok(); });
+    await poser('vrm-studio', 'prises', 'courante', { at: Date.now(), photos: [{ cle: CANARI + '-photo', blob: new Blob(['x']), vue: 'face' }] });
+    await poser('vrm_couleurs_photos', 'couleurs', 'https://images.exemple.test/' + CANARI + '.jpg', { c: [[0, 0, 0]], v: 1, at: Date.now() });
+  }, CANARI_A);
+  const lsDeA = await pg.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+
   // ── 2. Déconnexion par le geste, sans recharger ──
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:profil-ouvrir')));
   await pg.waitForTimeout(600);
@@ -169,6 +184,11 @@ async function scenario(nav, W, sombre) {
   await pg.waitForTimeout(500);
   const confirmer = pg.getByRole('button', { name: 'Se déconnecter', exact: true }).last();
   if (await confirmer.isVisible().catch(() => false)) await confirmer.click();
+  await pg.waitForTimeout(700); await capture('2a-apres-clic');
+  // Des changements pas encore envoyés (le faux serveur du banc ne rend pas toutes les écritures) :
+  // la feuille « N changements pas encore envoyés » s'ouvre — le banc choisit « Me déconnecter quand même ».
+  const quandMeme = pg.getByRole('button', { name: 'Me déconnecter quand même', exact: true }).first();
+  if (await quandMeme.isVisible().catch(() => false)) { console.log(`   [${tag}] changements en attente : « Me déconnecter quand même »`); await quandMeme.click(); }
   await pg.waitForSelector('[data-connexion]', { timeout: 15000 }).catch(() => {});
   await pg.waitForFunction(() => !document.querySelector('.vrm-main'), null, { timeout: 15000 }).catch(() => {});
   const resteApp = await pg.locator('.vrm-main').count();
@@ -208,6 +228,48 @@ async function scenario(nav, W, sombre) {
   const dansStock = trouve(stock);
   dit(!dansStock.length, `[${tag}] localStorage après B : aucune donnée de A`, dansStock.slice(0, 4).join(' · '));
   dit(!stock.includes(A.id) || /vrm_local_owner=2b2b/.test(stock) && !stock.replace(/vrm_local_owner=[^\n]*/, '').includes(A.id), `[${tag}] localStorage après B : l'identifiant de A n'y est plus`);
+  // (12 déc., lot isolation) TOUT ce que l'appareil garde après B : localStorage (toutes les clés, pas seulement vrm_), chaque
+  // base IndexedDB (chaque magasin, clés et valeurs), Cache Storage. Le relevé est IMPRIMÉ (ce qui reste), puis jugé :
+  // aucune clé de A restée telle quelle hors préférences d'affichage, aucun canari ni identifiant ni chaîne de A.
+  await pg.waitForTimeout(1500);
+  const reste = await pg.evaluate(async () => {
+    const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+    const bases = {};
+    const liste = indexedDB.databases ? await indexedDB.databases() : [];
+    for (const { name } of liste) {
+      bases[name] = await new Promise((ok) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = async () => {
+          const db = r.result, o = {};
+          for (const m of [...db.objectStoreNames]) {
+            o[m] = await new Promise((ok2) => { try { const t = db.transaction(m, 'readonly').objectStore(m); const qk = t.getAllKeys(), qv = t.getAll(); qv.onsuccess = () => ok2({ cles: (qk.result || []).map(String), valeurs: JSON.stringify(qv.result || []) }); qv.onerror = () => ok2({ erreur: true }); } catch (e) { ok2({ erreur: String(e) }); } });
+          }
+          db.close(); ok(o);
+        };
+        r.onerror = () => ok({ erreur: true });
+      });
+    }
+    const caches0 = typeof caches !== 'undefined' ? await caches.keys() : [];
+    const cachesN = {}; for (const c of caches0) { try { cachesN[c] = (await (await caches.open(c)).keys()).map((q) => q.url); } catch (_) { cachesN[c] = ['?']; } }
+    return { ls, bases, caches: cachesN };
+  });
+  const GARDEES = ['vinted_dark', 'vrm_apparence', 'schema_cloisonne', 'vrm_session', 'vrm_local_owner'];
+  const memesQueA = Object.keys(lsDeA).filter((k) => !GARDEES.includes(k) && k in reste.ls && reste.ls[k] === lsDeA[k]);
+  console.log(`     [${tag}] ce qui reste après B — localStorage : ${Object.keys(reste.ls).length} clé(s) ; IndexedDB : ${Object.entries(reste.bases).map(([n, o]) => `${n}(${Object.values(o).map((m) => (m.cles || []).length).join('+')})`).join(', ') || 'aucune'} ; caches : ${Object.keys(reste.caches).join(', ') || 'aucun'}`);
+  if (memesQueA.length) console.log(`     [${tag}] clés de A restées telles quelles : ${memesQueA.join(', ')}`);
+  // Une valeur COURTE identique (`[]`, `false`, un horodatage d'écran vu…) est le défaut que B pose lui aussi, pas une donnée de A :
+  // seule une valeur RICHE (plus de 40 caractères) restée identique est une fuite. Le contenu (canari, uid, chaînes) est jugé juste après.
+  // Les deux clés de l'appareil SANS préfixe (src/reprise.js) : l'identifiant d'appareil de A et ses reprises masquées.
+  const repriseDeA = ['reprise_appareil', 'reprise_masquee'].filter((k) => k in lsDeA && reste.ls[k] === lsDeA[k]);
+  dit(!repriseDeA.length, `[${tag}] localStorage après B : ni l'appareil ni les reprises masquées de A (clés sans préfixe)`, repriseDeA.join(', '));
+  const richesDeA = memesQueA.filter((k) => String(lsDeA[k] || '').length > 40);
+  dit(!richesDeA.length, `[${tag}] localStorage après B : aucune valeur riche de A restée telle quelle (hors affichage)`, richesDeA.map((k) => `${k}=${String(lsDeA[k]).slice(0, 60)}`).join(' | '));
+  const marques = [CANARI_A, A.id, ...chainesA];
+  const idbA = [];
+  for (const [n, o] of Object.entries(reste.bases)) for (const [m, v] of Object.entries(o)) { const t = (v.cles || []).join('\n') + '\n' + (v.valeurs || ''); const x = marques.filter((c) => t.includes(c)); if (x.length) idbA.push(`${n}/${m} : ${x.slice(0, 3).join(' · ')}`); }
+  dit(!idbA.length, `[${tag}] IndexedDB après B : rien de A (studio, couleurs, copies, coffre, empreintes…)`, idbA.join(' | '));
+  const cacheA = Object.entries(reste.caches).filter(([, urls]) => urls.some((u) => marques.some((c) => u.includes(c))));
+  dit(!cacheA.length, `[${tag}] Cache Storage après B : rien de A`, cacheA.map(([n]) => n).join(', '));
   // Les écritures parties sous le jeton de B : aucune ne porte une donnée de A.
   const fuiteEcrite = ecrituresB.filter((w) => trouve(w.corps).length || w.corps.includes(A.id));
   dit(!fuiteEcrite.length, `[${tag}] aucune écriture de B ne repousse une donnée de A dans SON compte`, fuiteEcrite.slice(0, 2).map((w) => w.u.replace(/^https?:\/\/[^/]+/, '') + ' ← ' + w.corps.slice(0, 160)).join(' | '));

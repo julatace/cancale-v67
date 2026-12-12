@@ -3718,6 +3718,11 @@ const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_clo
 // Gardées SEULEMENT à la toute première session de ce navigateur (aucun propriétaire noté : rien d'un autre
 // vendeur à cacher) ; quand un AUTRE vendeur était là, elles partent comme le reste (cloisonnement).
 const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
+// (12 déc., lot isolation) LES CLÉS DU COMPTE SANS PRÉFIXE : `reprise_masquee` (ce qu'il a masqué) et `reprise_appareil`
+// (l'identifiant d'appareil écrit dans SA ligne `vrm_reprise`, src/reprise.js) survivaient au changement de compte.
+// Toute nouvelle clé du localStorage sans `vinted_`/`vrm_`/`cancale` doit être ici ou dans KEEP_ON_SWITCH
+// (scripts/audit-cles-appareil.cjs le vérifie) ; une clé qui n'est pas de VRM reste (audit-premiere-connexion P1).
+const CLES_COMPTE_HORS_PREFIXE = ['reprise_appareil', 'reprise_masquee'];
 const wipeLocalData = (avantCompte) => {
   try {
     const doomed = [];
@@ -3726,7 +3731,7 @@ const wipeLocalData = (avantCompte) => {
       if (!k) continue;
       if (KEEP_ON_SWITCH.includes(k)) continue;
       if (avantCompte === true && CLES_AVANT_COMPTE.includes(k)) continue;
-      if (/^(vinted_|vrm_|cancale)/.test(k)) doomed.push(k);
+      if (/^(vinted_|vrm_|cancale)/.test(k) || CLES_COMPTE_HORS_PREFIXE.includes(k)) doomed.push(k);
     }
     doomed.forEach(k => localStorage.removeItem(k));
   } catch (_) {}
@@ -3749,6 +3754,14 @@ const wipeLocalData = (avantCompte) => {
   try { sessionStorage.removeItem('vrm_acct_cache'); } catch (_) {}
   try { for (const k of Object.keys(_acctCache)) delete _acctCache[k]; } catch (_) {}
   try { import('./indexPhotos.js').then((m) => m.oublierIndex()).catch(() => {}); } catch (_) {}
+  // (12 déc., lot isolation) Et les deux bases d'appareil qui restaient : les photos du studio pas encore enregistrées
+  // (`vrm-studio`, src/atelier/reprise.js) et les couleurs de SES photos (`vrm_couleurs_photos`, clés = adresses de ses photos).
+  // La déconnexion recharge la page 300 ms après (et une connexion peut la remplacer) : un `import()` puis une transaction
+  // n'avaient pas le temps de finir (mesuré au banc cloisonnement-onglet : la prise du studio de A restait). La SUPPRESSION
+  // de la base est demandée TOUT DE SUITE, sans attendre un module : le navigateur la mène à bout, même après le rechargement.
+  try { if (typeof indexedDB !== 'undefined') { indexedDB.deleteDatabase('vrm-studio'); indexedDB.deleteDatabase('vrm_couleurs_photos'); } } catch (_) {}
+  try { import('./atelier/reprise.js').then((m) => m.effacerPrises()).catch(() => {}); } catch (_) {}
+  try { import('./indexCouleurs.js').then((m) => m.oublierCouleurs()).catch(() => {}); } catch (_) {}
 };
 // Mémorise à qui appartiennent les données présentes dans ce navigateur.
 const OWNER_MARK = 'vrm_local_owner';
