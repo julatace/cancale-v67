@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { EVT_VISIONNEUSE, vignetteTouchee, origineVignette, lienVignette, galerieDe, borneZoom, borneDeplacement, ZOOM_DOUBLE } from './visionneuse.js';
 import { pleineTaille } from './photoTaille.js';
+import { tr } from './i18n/index.js';
 
 // Au-dessus des feuilles ET des pleins écrans (scanner 19998, bienvenue 19000), sous les confirmations
 // (20000) et les messages (30000) : une photo touchée dans le scanner s'ouvre DEVANT lui.
@@ -154,7 +155,7 @@ function Scene({ photos, index, lien = '', titre = '', sous = '', article = '', 
             {sous ? <small style={{ fontSize: 13, color: '#c7c7cc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sous}</small> : null}
           </span>
         ) : <span data-visionneuse-compteur="" aria-live="polite" style={{ minWidth: 44, fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums', opacity: n > 1 ? 0.9 : 0, padding: '0 6px' }}>{n > 1 ? `${i + 1}/${n}` : ''}</span>}
-        <button ref={croix} type="button" data-visionneuse-fermer="" aria-label="Fermer la photo" onClick={fermer}
+        <button ref={croix} type="button" data-visionneuse-fermer="" aria-label={tr('fd.photo.fermer')} onClick={fermer}
           style={{ pointerEvents: 'auto', width: 44, height: 44, borderRadius: 22, border: 0, background: 'rgba(255,255,255,.16)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><Croix/></button>
       </div>
       {lien ? (

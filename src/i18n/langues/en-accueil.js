@@ -99,6 +99,8 @@ export default {
   "accueil.offre.pro.phrase": "Unlimited seller accounts: all your accounts sell, everything counts in your totals.",
   "accueil.offre.solo.phrase": "One seller account per platform (one Vinted, one Leboncoin, one eBay, one Vestiaire) — that account’s sales, listings, parcels to send, offers and accounting — and as many buying accounts as you want (their purchases and pickups).",
   "accueil.offre.solo.supplement": "1 Vinted seller account included · +{prix}/month per extra account",
+  // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
+  "accueil.essaiEnsuite": "Then, {essai}",
   "accueil.offres.bientot": " · soon",
   "accueil.offres.cgv": "Terms of Sale",
   "accueil.offres.tarifs": "All the pricing details ›",

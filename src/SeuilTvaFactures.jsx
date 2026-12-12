@@ -35,7 +35,7 @@ export default function SeuilTvaFactures({ deps }) {
   return (
     <section className={`vrm-stva${a.alerte ? ' is-alerte' : ''}`} data-seuil-tva={a.etat} data-seuil-tva-alerte={a.alerte || ''}
       data-seuil-tva-ca={String(a.ca)} data-seuil-tva-partiel={a.partiel ? '1' : ''} data-seuil-tva-regime={a.regimeSu ? (a.regime || 'aucun') : 'passu'}
-      aria-label="Seuil de TVA">
+      aria-label={tr('td.seuilTva')}>
       {/* (2 déc., lot argent-v2 — « pas assez de graphisme ») Un anneau (la part du seuil), le chiffre en grand, ce qui reste ;
           aucune phrase au premier niveau hors alerte. Mêmes données (alerteSeuilTva), mêmes data-*. */}
       <div className="vrm-stva-corps">

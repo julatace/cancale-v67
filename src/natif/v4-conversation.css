@@ -31,7 +31,9 @@
   :root:root body .vrm-chat-panel .vrm-chat-jour { align-self: center !important; margin: 14px 0 6px !important; padding: 0 !important; border: 0 !important; background: none !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-faible, var(--n-v3-gris)) !important; }
   :root:root body .vrm-chat-panel .vrm-bulle-l { max-width: 80% !important; }
   :root:root body .vrm-chat-panel .vrm-bulle { padding: 14px 18px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; font: 400 17px/24px var(--n-police) !important; box-shadow: none !important; }
-  :root:root body .vrm-chat-panel .vrm-bulle[data-bulle="moi"] { background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  /* (12 déc., lot messages) + -webkit-text-fill-color : messages-parfaits.css le pose (blanc, pour SA bulle d'encre) hors de cette
+     couche ; ici la bulle est à la surface 2 ⇒ texte blanc sur gris pâle (contraste 1,06:1, banc messages-justes). */
+  :root:root body .vrm-chat-panel .vrm-bulle[data-bulle="moi"] { background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; -webkit-text-fill-color: var(--n-v3-encre) !important; }
   :root:root body .vrm-chat-panel .vrm-bulle-h { display: none !important; }
   /* L'offre : la carte rayon 22, le montant en grand. */
   :root:root body .vrm-chat-panel .vrm-mp-offre-fil { max-width: 80% !important; padding: 0 !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }

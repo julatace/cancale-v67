@@ -260,7 +260,7 @@ function DetailsToutVaBien({ onComptes, etat, relire, formes }) {
           {l.map((x) => <LigneCompte key={x.id} l={x} panne={panneDe.get(`${x.plateforme}:${x.id}`)}/>)}
         </GroupeIos>
       ))}
-      <GroupeIos titre="Où tourne l’extension" data-tvb-appareils={appareils ? appareils.length : 'pas-su'}
+      <GroupeIos titre={tr('td.t.ouTourneLExtension')} data-tvb-appareils={appareils ? appareils.length : 'pas-su'}
         pied={appareils === null ? 'Liste des appareils pas lue — touche « Revérifier ».' : sansAppareil ? `Chaque navigateur s’inscrit ici dès l’extension ${versionCourte(EXT_ATTENDUE)}.` : null}>
         {(appareils || []).map((a) => <LigneAppareil key={a.id} a={a} maintenant={maintenant} ouvert={ouvert === a.id} onOuvrir={() => setOuvert((o) => (o === a.id ? null : a.id))}/>)}
         {ancienInconnu ? (

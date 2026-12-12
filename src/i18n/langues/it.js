@@ -1,5 +1,6 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
 import ecran_decisions from './it/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './it/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './it/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './it/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './it/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -595,7 +596,7 @@ export default {
   "auth.champ.mdp": "Password",
   "auth.champ.nouveauMdpPlaceholder": "Nuova password (min. 8 caratteri)",
   "auth.champ.prenom": "Nome",
-  "auth.champ.prenomPlaceholder": "Il tuo nome (facoltativo)",
+  "auth.champ.prenomPlaceholder": "Come ti chiamiamo?",
   "auth.confirmer.apres": " con il link ricevuto via e-mail.",
   "auth.confirmer.avant": "Dopo la registrazione, ",
   "auth.confirmer.gras": "conferma il tuo indirizzo",
@@ -639,11 +640,11 @@ export default {
   "auth.info.nouvelEmail": "Nuova e-mail inviata — usa la più recente.",
   "auth.inscriptionsBientot": "Iscrizioni aperte a breve",
   "auth.isolation.fermee.1": "Ogni venditore vede solo i propri dati.",
-  "auth.isolation.fermee.2": "L’isolamento è applicato dal database, non dall’app.",
-  "auth.isolation.inactive.texte": "Accedi per ritrovare i tuoi dati — ma non invitare nessuno finché la migrazione non è stata fatta.",
-  "auth.isolation.inactive.titre": "Separazione degli account non ancora attiva.",
-  "auth.isolation.ouverte.texte": "La chiave pubblica di questa pagina legge ancora i dati. Accedi per ritrovare i tuoi — ma non invitare nessuno finché il blocco (RLS) non è attivo.",
-  "auth.isolation.ouverte.titre": "Separazione degli account non ancora bloccata.",
+  "auth.isolation.fermee.2": "È il server a separare gli account, non la pagina.",
+  "auth.isolation.inactive.texte": "Puoi accedere. Aspetta prima di invitare qualcuno.",
+  "auth.isolation.inactive.titre": "Gli account non sono ancora separati.",
+  "auth.isolation.ouverte.texte": "Puoi accedere. Aspetta prima di invitare qualcuno.",
+  "auth.isolation.ouverte.titre": "Gli account non sono ancora del tutto separati.",
   "auth.lienAide.1": "Se il link dell’e-mail mostra «",
   "auth.lienAide.2": "impossibile raggiungere il sito",
   "auth.lienAide.3": "»,",
@@ -697,6 +698,8 @@ export default {
   "auth.sous.newpw": "Scegline una nuova, resterai connesso.",
   "auth.sous.pasCloisonne": "Attenzione: la separazione dei dati non è ancora attiva nel database. Un account creato ora apre lo STESSO negozio — riservalo a te stesso.",
   "auth.sous.reset": "Ti inviamo un link per sceglierne una nuova.",
+  "auth.porte.fermee.titre": "Gli abbonamenti aprono presto.",
+  "auth.porte.fermee.phrase": "Il tuo account è creato e non viene addebitato nulla. Torna un po’ più tardi.",
   "auth.titre.newpw": "Nuova password",
   "auth.titre.reset": "Password dimenticata",
   "auth.titre.up": "Crea il tuo account",
@@ -1875,8 +1878,8 @@ export default {
   "ebay.remise.poser": {"one": "Applica lo sconto ({n} annuncio)", "other": "Applica lo sconto ({n} annunci)"},
   "ebay.remise.aucune": "Seleziona almeno un annuncio.",
   "ebay.remise.conf.titre": "Applicare questo sconto su eBay?",
-  "ebay.remise.conf.periode": "−{r}% su {n} annuncio/i, mostrato da eBay.",
-  "ebay.remise.conf.quantite": "Su {n} annuncio/i: {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r}% su {n} annuncio, mostrato da eBay.", other: "−{r}% su {n} annunci, mostrato da eBay." },
+  "ebay.remise.conf.quantite": { one: "Su {n} annuncio: {paliers}.", other: "Su {n} annunci: {paliers}." },
   "ebay.remise.conf.fin": "Termina il {date}.",
   "ebay.remise.conf.port": "La spedizione resta all'acquirente: mai spedizione gratuita.",
   "ebay.remise.conf.ok": "Sì, applica",
@@ -2796,4 +2799,5 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_textesEnDur,
 };

@@ -24,6 +24,7 @@
 //   I3. Intéressés : « 2 annonces suivies », aucune phrase d'explication posée, UN bouton plein « Faire une offre à 2 » ;
 //   C. Chiffres · Le mois : le graphique d'Argent (total écrit = somme des barres), TROIS nombres (Ventes · Frais · Reçu), ni « au
 //      moins » ni « ≥ ».
+process.env.BANC_CONSEILS = '1';   // (12 déc.) ce banc juge les conseils : _porte-banc.cjs ne les tait pas
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
