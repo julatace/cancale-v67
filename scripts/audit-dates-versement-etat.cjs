@@ -67,7 +67,7 @@ async function controles(SRC, dit) {
     dit(!!e && e.type === 'dates_versement' && e.uid === UID, '2. après un passage, `ext_dates_{uid}` est écrite', JSON.stringify(e));
     dit(e && e.lus === n && n === 20 && e.ecrites === 20 && e.nonDatees === 10, '2. elle dit lues (20), écrites (20), restantes (10)', JSON.stringify(e));
     dit(e && Number(e.dernierLuMs) > Date.now() - 60000 && e.arret === 'passage-fini', '2. `dernierLuMs` d’une vraie lecture, arrêt « passage-fini »', JSON.stringify(e));
-    dit(e && !/8\d{3}|Article|Commande/.test(JSON.stringify(e)), '2. aucun n°, aucun texte', JSON.stringify(e));
+    dit(e && !/(^|[^0-9])80[0-2][0-9]([^0-9]|$)|Article|Commande/.test(JSON.stringify(e)), '2. aucun n°, aucun texte', JSON.stringify(e));
   });
 
   await essaie('3. garde-fous', async () => {
