@@ -127,8 +127,16 @@ function Bulle({ items, onFin, onGeste }) {
   const autres = items.slice(1);
   const n = items.length;
   const tenir = (v) => () => { tenu.current = v; };
+  // (12 déc.) Deux notifications en haut ne se couvrent jamais : la sienne pose sa hauteur, l'île du haut se pose dessous (ile.css).
+  const boite = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = boite.current; const r = document.documentElement; if (!el) return undefined;
+    const poser = () => { try { r.style.setProperty('--n-retour-h', Math.round(el.getBoundingClientRect().height + 8) + 'px'); } catch (_) {} };
+    poser(); let ro = null; try { ro = new ResizeObserver(poser); ro.observe(el); } catch (_) {}
+    return () => { if (ro) ro.disconnect(); try { r.style.removeProperty('--n-retour-h'); } catch (_) {} };
+  }, []);
   return (
-    <div className="n-retour-bulle" style={{ '--n-retour-bas': bas + 'px' }} data-retour-bulle="" data-retour-n={n}
+    <div ref={boite} className="n-retour-bulle" style={{ '--n-retour-bas': bas + 'px' }} data-retour-bulle="" data-retour-n={n}
       data-retour-part={part ? '' : undefined} data-retour-issue={echec ? 'echec' : 'ok'}
       data-retour-humeur={HUMEURS.includes(premier.m.humeur) ? premier.m.humeur : 'regarde'}
       role={echec ? 'alert' : 'status'} aria-live={echec ? 'assertive' : 'polite'}

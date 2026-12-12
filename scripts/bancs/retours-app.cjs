@@ -111,7 +111,8 @@ const LIRE = () => {
   const rgb = (c) => (String(c).match(/[\d.]+/g) || [0, 0, 0]).map(Number);
   const lum = (c) => { const m = rgb(c); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
   const coul = trait ? getComputedStyle(trait).stroke : '';
-  const fondP = getComputedStyle(p).backgroundColor;
+  // (12 déc.) la parole n'a plus de fond propre : la carte entière (la bulle) porte le fond.
+  const fondP = /rgba\(.*, 0\)$/.test(getComputedStyle(p).backgroundColor) ? getComputedStyle(b).backgroundColor : getComputedStyle(p).backgroundColor;
   const croixVue = !!(croix && trait && tb && tb.width >= 6 && tb.height >= 6 && visible(trait) && visible(trait.closest('svg')) && coul && coul !== 'none' && Math.abs(lum(coul) - lum(fondP)) > 0.3);
   const H = innerHeight, W = innerWidth;
   const barre = [...document.querySelectorAll('[data-n-onglets]')].map((x) => x.getBoundingClientRect()).filter((r) => r.height > 0 && r.top > H / 2).sort((a, c) => a.top - c.top)[0] || null;
