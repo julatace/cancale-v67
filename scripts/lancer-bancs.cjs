@@ -59,6 +59,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'achats-filtres',   // (5 déc., A2) Achats : la rangée Plateformes · Comptes en haut (choix multiples ; vitrine, listes et morceaux suivent sites et comptes)
   'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
+  'vestiaire-fiche-compte',   // (12 déc., lot vestiaire) un vendeur Vestiaire : pseudo du compte, fiche en ligne (on_sale) et « à corriger », case Messages
   'barre-onglets'];   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
@@ -91,6 +92,7 @@ const DUREES_CI = {
   'registres': 240, 'seuils-prevision': 180, 'statut-fiscal': 150, 'urssaf': 60, 'export-donnees': 60,
   'compta-finitions': 240,
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
+  'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
   'sans-feuille-seule': 420, 'cloture-portes': 150, 'messages-etat-frais': 200, 'facture-numero': 60, 'attente-levee': 90, 'espace-demo': 150,   // (4 déc., audit-site-3) mesurés ici, seuls   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
 };
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit

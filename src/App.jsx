@@ -36434,7 +36434,11 @@ function AppCoeur() {
                   lien: e === 'retiree' ? '' : `https://www.vinted.fr/items/${encodeURIComponent(id)}` }); }
               // (22 nov., ext. 5.435, choix 2a) Leboncoin EN PAUSE, Vestiaire HORS LIGNE : leur propre rangée, par la MÊME identité que
               // la règle du prix (`numeroLbcIdentite`, `numeroVcIdentite`) — src/ficheSites.js `annoncesHorsLigneAutresSites`.
-              if (ex) for (const x of annoncesHorsLigneAutresSitesFiche(numF, ex)) if (!out.some((y) => y.site === x.site && String(y.id) === String(x.id))) out.push(x);
+              // (12 déc., lot vestiaire) + le titre et la photo LUS de l'annonce Vestiaire (par SON identifiant, comme `autreSite` des
+              // annonces en ligne) : un article en attente de validation / à corriger / refusé n'a souvent aucune autre annonce — sa
+              // fiche disait « Sans titre » (`articleFiche` les prend quand rien d'autre ne les donne). Aucun titre n'est comparé.
+              const vuVc = (x) => { const it = x.site === 'vestiaire' && ex && ex.vcItems ? ex.vcItems[x.id] : null; return it ? { titre: typeof it.titre === 'string' ? it.titre.trim().slice(0, 200) : '', photo: typeof it.photo === 'string' && /^https:\/\//i.test(it.photo) ? it.photo : '' } : {}; };
+              if (ex) for (const x of annoncesHorsLigneAutresSitesFiche(numF, ex)) if (!out.some((y) => y.site === x.site && String(y.id) === String(x.id))) out.push({ ...x, ...vuVc(x) });
             } catch (_) {}
             return out; })();
           // (19 nov., fiche directe) Ce qui n'est PAS lu est dit sous les sites (« Pas lu : Leboncoin ») : les sites que la règle

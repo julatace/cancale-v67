@@ -93,7 +93,7 @@ export function rangeesSitesFiche(entrees, o = {}) {
 
 // (22 nov., ext. 5.435, Julien choix 2a : « Leboncoin et Vestiaire à égalité avec Vinted ») LES ANNONCES DES AUTRES SITES
 // QUI NE SONT PAS EN LIGNE, PAR LA MÊME IDENTITÉ que la règle du prix (`sitesDuNumero`) : le N° rendu par `o.numLbc` (lien posé
-// à la main, référence VRM) et `o.numVc` (N° donné, référence, lien VRM) — jamais par un titre (aucun titre n’est comparé ici ; celui de Vestiaire n’est que montré).
+// à la main, référence VRM) et `o.numVc` (N° donné, référence, lien VRM) — jamais par un titre (aucun titre n'est lu ici).
 //   lbcItems  `lbc_listings.items` (null = pas lu ⇒ rien) ; vcItems `vc_listings.items` (null = pas lu ⇒ rien) ;
 //   o.etatLbc(ad) ⇒ l'état Leboncoin de l'app (`etatAnnonceLeboncoin` avec `lbcSortieDe`) : 'pause' ⇒ « en pause » ;
 //   o.etatVc(it)  ⇒ la famille Vestiaire (`etatAnnonceVcBrut`) : 'attente' / 'corriger' / 'refusee' ⇒ ce même état (22 nov.) ; 'retiree' ⇒ « hors ligne » si le
@@ -129,10 +129,7 @@ export function annoncesHorsLigneAutresSites(cle, { lbcItems, vcItems } = {}, o 
       // `moderationVc`) : « en attente de validation » n'est plus fondu dans « hors ligne ».
       const mod = e === 'attente' || e === 'corriger' || e === 'refusee';
       const hors = !mod && HORS_LIGNE_VC.test(String(it.statut || ''));
-      // (12 déc., lot vestiaire) + son titre et sa photo LUS (cette annonce, par SON N°) : un article Vestiaire en modération n'a
-      // souvent aucune autre annonce — sa fiche disait « Sans titre » (`articleFiche` les prend quand rien d'autre ne les donne).
       out.push({ site: 'vestiaire', etat: mod ? e : hors ? 'hors-ligne' : 'retiree', id: String(id), compte: '', prix: centimes(it.prix), depuis: msLu(it.depuis),
-        titre: typeof it.titre === 'string' ? it.titre.trim().slice(0, 200) : '', photo: typeof it.photo === 'string' && /^https:\/\//i.test(it.photo) ? it.photo : '',
         lien: mod || hors ? `https://fr.vestiairecollective.com/${encodeURIComponent(String(id))}.shtml` : '' });
     }
   }
