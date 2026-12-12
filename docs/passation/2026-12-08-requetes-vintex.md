@@ -6,7 +6,7 @@
 - « l'extension pue la merde, tu vas reprendre la manière dont tu captes les infos » : ventes et achats figés depuis le 23 nov.
 
 ## Mesuré (base de production, lecture seule)
-- `refus_vinted_3179807757_*` (13:56:18 UTC, 5.582.0) : **POST api.vinted.fr/messaging/main/inquiries**, origine `page`,
+- `refus_vinted_3900000003_*` (13:56:18 UTC, 5.582.0) : **POST api.vinted.fr/messaging/main/inquiries**, origine `page`,
   réponse 403 JSON `{code: ACCESS_DENIED, message: "Access denied"}` — ni DataDome, ni Cloudflare, ni retry-after. En-têtes
   envoyés : accept, content-type, x-csrf-token, x-anon-id. **Jeton : « entete »**, celui que le fond avait gardé d'une requête
   passée ; la meta était absente et la config `CSRF_TOKEN` de la page n'était jamais lue (elle venait après).

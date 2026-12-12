@@ -2,7 +2,7 @@
 //
 // Histoire : l'acceptation AUTOMATIQUE (un moteur dans l'extension qui accepte
 // seul à chaque visite) a été retirée les 4-5 octobre, à sa demande, parce
-// qu'un programme qui accepte ressemble à un robot (§3, `vanessa5723` bloqué).
+// qu'un programme qui accepte ressemble à un robot (§3, `leax5723` bloqué).
 // Le 27 octobre Julien la redemande (« à côté du numéro un prix mini, tout
 // au-dessus est accepté »), puis tranche la tension lui-même : « fais en sorte
 // que je ne sois pas bloqué, trouve quelque chose ». La seule voie SANS blocage
@@ -62,7 +62,7 @@ essaie('lecture du code', () => {
 //     plafond 20/h, arrêt sur une pause 429/403) AVANT d'appeler Vinted ;
 //   · les acceptations sont ESPACÉES (étalement) ; l'aléatoire est AUTORISÉ —
 //     Julien, propriétaire du compte, a dit que ce n'est pas ce qui a bloqué
-//     `vanessa5723` ; le vrai rate-limit reste le plafond 20/h + une requête à
+//     `leax5723` ; le vrai rate-limit reste le plafond 20/h + une requête à
 //     la fois, et il ne bouge pas ;
 //   · le moteur est éteint par défaut et NE tourne que si l'interrupteur est
 //     allumé ; « pas su » (base muette) ⇒ éteint ; le volume par visite est borné.

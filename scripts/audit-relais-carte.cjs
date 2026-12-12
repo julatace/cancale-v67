@@ -34,16 +34,16 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
       shipment: {
         recipient: { full_name: 'Jeanne Inventée', address: { line1: '12 rue des Lilas', postal_code: '29200', city: 'Brest' } },
         drop_off_point: { name: 'Bureau Dépôt', address_line1: '1 place du Vendeur', postal_code: '75001', city: 'Paris' },
-        pickup_point: { name: 'Tabac du Port', address: { line1: '40 rue du Port', postal_code: '35260', city: 'Cancale' }, code: 'C48291', pickup_contact: { name: 'Marc Gérant' } },
+        pickup_point: { name: 'Tabac du Port', address: { line1: '40 rue du Port', postal_code: '35990', city: 'Cancale' }, code: 'C48291', pickup_contact: { name: 'Marc Gérant' } },
         estimated_delivery_date: JOUR(2), pickup_deadline: JOUR(9),
         journey: [{ title: 'Commande expédiée', date: JOUR(-1) }],
       },
     };
     const r = R.relaisDestination(suivi);
-    dit(!!r && r.nom === 'Tabac du Port' && r.rue === '40 rue du Port' && r.cp === '35260' && r.ville === 'Cancale', 'le point de RETRAIT (nom, rue, code postal, ville) — pas le point de dépôt du vendeur, pas le destinataire', JSON.stringify(r));
+    dit(!!r && r.nom === 'Tabac du Port' && r.rue === '40 rue du Port' && r.cp === '35990' && r.ville === 'Cancale', 'le point de RETRAIT (nom, rue, code postal, ville) — pas le point de dépôt du vendeur, pas le destinataire', JSON.stringify(r));
     dit(!JSON.stringify(r).includes('Marc') && !JSON.stringify(r).includes('C48291'), 'ni le contact du point relais, ni le code de retrait', JSON.stringify(r));
     dit(R.relaisDestination({ shipment: { drop_off_point: { name: 'Bureau Dépôt', postal_code: '75001' } } }) === null, 'seulement un point de DÉPÔT ⇒ `null` (ce n’est pas là qu’il arrive)', '');
-    const vend = R.relaisDestination({ shipment: { sender_relay_point: { name: 'Relais du Vendeur', postal_code: '75001' }, return_pickup_point: { name: 'Relais Retour', postal_code: '69001' }, pickup_point: { name: 'Tabac du Port', postal_code: '35260' } } });
+    const vend = R.relaisDestination({ shipment: { sender_relay_point: { name: 'Relais du Vendeur', postal_code: '75001' }, return_pickup_point: { name: 'Relais Retour', postal_code: '69001' }, pickup_point: { name: 'Tabac du Port', postal_code: '35990' } } });
     dit(!!vend && vend.nom === 'Tabac du Port', 'le relais du VENDEUR ou d’un RETOUR (même nommé « relay » / « pickup ») n’est jamais la destination', JSON.stringify(vend));
     dit(R.relaisDestination({ a: { pickup_point: { name: 'Relais A', postal_code: '35000' } }, b: { pickup_point: { name: 'Relais B', postal_code: '35000' } } }) === null, 'deux points de retrait différents ⇒ `null` (on ne choisit pas)', '');
     dit(R.relaisDestination({ pickup_point: { name: 'Relais A', email: 'x@y.z', phone: '06 12 34 56 78', address: 'jeanne@exemple.test' } }).rue === '', 'une « adresse » qui est un e-mail n’est pas gardée', JSON.stringify(R.relaisDestination({ pickup_point: { name: 'Relais A', address: 'jeanne@exemple.test' } })));
@@ -53,7 +53,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
     dit(R.arriveeEstimeeSuivi({ estimatedDeliveryDate: JOUR(2), expected_arrival: JOUR(3) }) === null, 'deux estimations différentes ⇒ `null`', '');
     dit(R.arriveeEstimeeSuivi({ pickup_deadline: JOUR(3), expires_at: JOUR(4) }) === null, 'une date LIMITE seule n’est pas une arrivée estimée', '');
     dit(R.arriveeEstimeeSuivi({ drop_off_point: { estimated_date: JOUR(1) } }) === null, 'une estimation sous le point de DÉPÔT n’est pas l’arrivée chez toi', '');
-    const n = R.nettoyerRelaisSuivi({ nom: 'Tabac du Port', rue: '40 rue du Port', cp: '35260', ville: 'Cancale', autre: 'Jeanne', contact: { name: 'Marc' } });
+    const n = R.nettoyerRelaisSuivi({ nom: 'Tabac du Port', rue: '40 rue du Port', cp: '35990', ville: 'Cancale', autre: 'Jeanne', contact: { name: 'Marc' } });
     dit(n && Object.keys(n).sort().join() === 'cp,nom,rue,ville', 'un point relais reçu d’une page est refait par la règle : quatre textes, rien d’autre', JSON.stringify(n));
   });
 
@@ -67,7 +67,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
       arrives: [
         { id: 'e:MR1', nom: "TABA'VAP", adresse: '29 Rue Hoche, 56000 Vannes', transporteur: 'mondialrelay', aCode: true },
         { id: 'v:9401', nom: 'TABAVAP', adresse: '29 RUE HOCHE, 56000 VANNES', aCode: false, titre: 'Samba' },
-        { id: 'e:MR2', nom: 'Tabac du Port', adresse: '40 Rue du Port, 35260 Cancale', aCode: true },
+        { id: 'e:MR2', nom: 'Tabac du Port', adresse: '40 Rue du Port, 35990 Cancale', aCode: true },
         { id: 'e:MR1', nom: "TABA'VAP", adresse: '29 Rue Hoche, 56000 Vannes', aCode: true },
       ],
       attendus: [
@@ -80,7 +80,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
     const vannes = par['tabavap|56000'];
     dit(!!vannes && vannes.nArrives === 2 && vannes.nAttendus === 1, "« TABA'VAP » (e-mail) et « TABAVAP » (conversation), même code postal : UN point — deux colis arrivés, un attendu", JSON.stringify(g.map((x) => [x.cle, x.nArrives, x.nAttendus])));
     dit(!!vannes && vannes.arrives.filter((c) => c.id === 'e:MR1').length === 1, 'un même colis (même identité) ne compte qu’une fois', JSON.stringify(vannes && vannes.arrives));
-    dit(!!par['tabacduport|35260'] && !!par['tabacduport|29200'] && par['tabacduport|29200'].nAttendus === 1, 'le même NOM dans deux villes : deux points (jamais fusionnés à la ressemblance)', JSON.stringify(Object.keys(par)));
+    dit(!!par['tabacduport|35990'] && !!par['tabacduport|29200'] && par['tabacduport|29200'].nAttendus === 1, 'le même NOM dans deux villes : deux points (jamais fusionnés à la ressemblance)', JSON.stringify(Object.keys(par)));
     // (11 nov., retraits fiables) Un nom SEUL (ni code postal, ni rue, ni ville) est un point à part, « adresse pas lue ».
     const su = g.find((x) => x.adressePasLue && x.nom === 'Super U');
     dit(!!su && su.attendus[0].estimee === null && su.geocode === null, 'une date d’arrivée illisible n’est pas dite ; une adresse sans rue ni code postal n’a pas de repère', JSON.stringify(su));
@@ -105,10 +105,10 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
     dit(ens && /Le Hameau Test/.test(ens.adresse) && ens.geocode === null, 'un lieu-dit LU reste l’adresse écrite du point (jamais cherché sur la carte)', JSON.stringify(ens && { a: ens.adresse, g: ens.geocode }));
     const pub = M.regrouperRelais({ arrives: [{ id: 'p:1', nom: 'TABAC TEST', adresse: 'SUPER PRATIQUE Retrouvez, 35000 RENNES' }] });
     dit(pub.length === 1 && !/pratique/i.test(pub[0].adresse), 'un slogan n’est jamais écrit comme adresse', JSON.stringify(pub[0] && pub[0].adresse));
-    dit(M.adresseGeocodable({ rue: '40 rue du Port', cp: '35260', ville: 'Cancale' }) === '40 rue du Port, 35260 Cancale' && M.adresseGeocodable({ rue: '', cp: '35260', ville: 'Cancale' }) === null && M.adresseGeocodable({ rue: 'Centre commercial', cp: '35260' }) === null, 'une adresse à chercher = une rue avec son numéro + code postal ou ville ; une ville seule, jamais (épingle au centre de la ville = faux)', '');
-    const ban = (o) => ({ features: [{ geometry: { coordinates: [-1.85, 48.67] }, properties: Object.assign({ score: 0.9, type: 'housenumber', postcode: '35260' }, o) }] });
-    dit(JSON.stringify(M.repereDepuisBan(ban({}), '35260')) === '{"lat":48.67,"lon":-1.85}', 'un résultat sûr de la Base Adresse Nationale donne le repère', '');
-    dit(M.repereDepuisBan(ban({ postcode: '35400' }), '35260') === null && M.repereDepuisBan(ban({ score: 0.4 }), '35260') === null && M.repereDepuisBan(ban({ type: 'municipality' }), '35260') === null && M.repereDepuisBan({ features: [] }, '35260') === null, 'un autre code postal, un score faible, une commune, rien ⇒ PAS de repère (listé sans épingle)', '');
+    dit(M.adresseGeocodable({ rue: '40 rue du Port', cp: '35990', ville: 'Cancale' }) === '40 rue du Port, 35990 Cancale' && M.adresseGeocodable({ rue: '', cp: '35990', ville: 'Cancale' }) === null && M.adresseGeocodable({ rue: 'Centre commercial', cp: '35990' }) === null, 'une adresse à chercher = une rue avec son numéro + code postal ou ville ; une ville seule, jamais (épingle au centre de la ville = faux)', '');
+    const ban = (o) => ({ features: [{ geometry: { coordinates: [-1.85, 48.67] }, properties: Object.assign({ score: 0.9, type: 'housenumber', postcode: '35990' }, o) }] });
+    dit(JSON.stringify(M.repereDepuisBan(ban({}), '35990')) === '{"lat":48.67,"lon":-1.85}', 'un résultat sûr de la Base Adresse Nationale donne le repère', '');
+    dit(M.repereDepuisBan(ban({ postcode: '35400' }), '35990') === null && M.repereDepuisBan(ban({ score: 0.4 }), '35990') === null && M.repereDepuisBan(ban({ type: 'municipality' }), '35990') === null && M.repereDepuisBan({ features: [] }, '35990') === null, 'un autre code postal, un score faible, une commune, rien ⇒ PAS de repère (listé sans épingle)', '');
   });
 
   // ── C. (1er nov.) « IL N'Y A PAS TOUS LES POINTS RELAIS » ──────────────────
@@ -132,8 +132,8 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
       { id: 'v:3', nom: 'Speed Queen', adresse: '24 Rue Hoche, 56000 Vannes' },
       { id: 'e:CP1', nom: 'Votre Relais Pickup TERRA CBD', adresse: '11 Rue Hoche, 56000 Vannes', transporteur: 'chronopost' },   // phrase Chronopost
       { id: 'e:CP2', nom: 'TERRA CBD', adresse: '11 RUE HOCHE, 56000 VANNES', transporteur: 'chronopost' },
-      { id: 'e:MR2', nom: 'Cancale', adresse: '40 Rue Du Port, 35260 Cancale', transporteur: 'mondialrelay' },                      // nom = la ville (cleanLieu)
-      { id: 'e:T1', nom: 'TABAC DU PORT', adresse: '35260 CANCALE', transporteur: 'mondialrelay' },                                 // lieu du transporteur sans rue
+      { id: 'e:MR2', nom: 'Cancale', adresse: '40 Rue Du Port, 35990 Cancale', transporteur: 'mondialrelay' },                      // nom = la ville (cleanLieu)
+      { id: 'e:T1', nom: 'TABAC DU PORT', adresse: '35990 CANCALE', transporteur: 'mondialrelay' },                                 // lieu du transporteur sans rue
       { id: 'e:CP3', nom: 'Chronopost', adresse: '', transporteur: 'chronopost', sansLieu: { raison: 'r', geste: 'g' } },           // « chez Chronopost »
       { id: 'e:CP4', nom: '', adresse: '', transporteur: 'chronopost', sansLieu: { raison: 'r', geste: 'g' } },                      // aucun lieu
       { id: 'e:LP1', nom: 'Carrefour City', adresse: '3 Rue de Brest, 35000 Rennes', transporteur: 'colissimo' },                   // même enseigne,
@@ -151,14 +151,14 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
     dit(ou['e:VG1'] === 'kusmitea|56000' && ou['v:2'] === 'kusmitea|56000', 'Kusmi Tea SANS code postal (Vinted Go) rejoint le seul Kusmi Tea à code postal', JSON.stringify([ou['e:VG1'], ou['v:2']]));
     dit(ou['e:VG2'] === 'speedqueen|56000', '« Speed Queen - Vannes » (sans code postal) = « Speed Queen » à Vannes', ou['e:VG2']);
     dit(ou['e:CP1'] === 'terracbd|56000' && ou['e:CP2'] === 'terracbd|56000' && par['terracbd|56000'].nom === 'TERRA CBD', '« Votre Relais Pickup TERRA CBD » : le type n’est pas le nom — un point TERRA CBD', JSON.stringify([ou['e:CP1'], par['terracbd|56000'] && par['terracbd|56000'].nom]));
-    dit(ou['e:MR2'] === 'adr:40rueduport|35260' && par['adr:40rueduport|35260'].nom === '', 'un « nom » qui n’est que la ville n’est pas un nom : le point est désigné par son adresse', JSON.stringify([ou['e:MR2']]));
+    dit(ou['e:MR2'] === 'adr:40rueduport|35990' && par['adr:40rueduport|35990'].nom === '', 'un « nom » qui n’est que la ville n’est pas un nom : le point est désigné par son adresse', JSON.stringify([ou['e:MR2']]));
     dit(ou['e:CP3'] === M.CLE_INCONNU && ou['e:CP4'] === M.CLE_INCONNU && par[M.CLE_INCONNU].arrives.every((c) => c.sansLieu), 'un transporteur n’est pas un lieu ; sans lieu ⇒ « pas encore connu », avec sa raison', JSON.stringify([ou['e:CP3'], ou['e:CP4']]));
     dit(ou['e:LP1'] === 'carrefourcity|35000' && ou['e:LP2'] === 'carrefourcity|29200', 'la même enseigne dans deux villes : DEUX points (jamais fusionnés à la ressemblance)', JSON.stringify([ou['e:LP1'], ou['e:LP2']]));
     dit(ou['e:VX'] === 'superu|' && par['superu|'].nComptes === 0, 'un « à vérifier » reste listé sous son point, sans compter', JSON.stringify(par['superu|'] && [par['superu|'].nArrives, par['superu|'].nComptes]));
     const kus = par['kusmitea|56000'];
     dit(!!kus && kus.repere && kus.repere.lat === 47.6571 && !kus.sansCarte, 'Kusmi Tea est placé par la position que Vinted donne pour CE point (même nom, même code postal) — pas l’homonyme de Rennes', JSON.stringify(kus && kus.repere));
     dit(!par['carrefourcity|35000'].repere && !par['carrefourcity|29200'].repere, 'un « Carrefour City » de la liste Vinted à Paris ne place AUCUN Carrefour City d’ailleurs (le nom seul n’est pas une identité)', '');
-    dit(!!par['tabacduport|35260'].sansCarte && !par['tabacduport|35260'].geocode && par['tabacduport|35260'].adresse === '35260 Cancale', 'le lieu du transporteur sans rue : « 35260 Cancale », pas sur la carte, raison dite (plus « 35260 CANCALE, 35260 »)', JSON.stringify([par['tabacduport|35260'].adresse, par['tabacduport|35260'].sansCarte]));
+    dit(!!par['tabacduport|35990'].sansCarte && !par['tabacduport|35990'].geocode && par['tabacduport|35990'].adresse === '35990 Cancale', 'le lieu du transporteur sans rue : « 35990 Cancale », pas sur la carte, raison dite (plus « 35990 CANCALE, 35990 »)', JSON.stringify([par['tabacduport|35990'].adresse, par['tabacduport|35990'].sansCarte]));
     dit(par['speedqueen|56000'].urgent && v.points[0].cle === 'speedqueen|56000', 'le point au dernier jour est en tête, marqué urgent', JSON.stringify(v.points.map((p) => p.cle)));
     const connus = v.points.filter((p) => !p.inconnu);
     dit(connus.every((p, i) => p.numero === i + 1) && v.points[v.points.length - 1].inconnu && v.points[v.points.length - 1].numero === null, 'les points sont numérotés 1…N (le même numéro sur l’épingle), « pas encore connu » à la fin, sans numéro', JSON.stringify(v.points.map((p) => [p.cle, p.numero])));

@@ -1,9 +1,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  LA BOÎTE DE RÉCEPTION SE FUSIONNE, ELLE NE SE COMPTE PAS (extension 5.162)
 //
-//  MESURÉ le 6 octobre sur sa base : `harvest_24602614_inbox` figée sur la
+//  MESURÉ le 6 octobre sur sa base : `harvest_39000007_inbox` figée sur la
 //  PAGE 5 (dernière conversation captée le 27 juillet, dernière vente le
-//  2 octobre), `harvest_3156028798_inbox` sur la page 3. `listePlusRiche` ne
+//  2 octobre), `harvest_3900000004_inbox` sur la page 3. `listePlusRiche` ne
 //  compare que des NOMBRES : une page profonde rangée en faisant défiler la
 //  messagerie (50 conversations) bloquait ensuite toute page 1 fraîche
 //  (30 conversations) comme « plus pauvre ».

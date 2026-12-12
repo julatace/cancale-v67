@@ -28,7 +28,7 @@
 //    encore vérifiée » — la clé est rangée et c'est DIT.
 import crypto from 'crypto';
 import { sbCle } from './cle.js';
-import { coffrePret, chiffrerCoffre, dechiffrerCoffre } from './coffre.js';
+import { coffrePret, chiffrerCoffre, dechiffrerCoffre, rechiffrerCoffre } from './coffre.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -235,7 +235,13 @@ export async function statut(owner, res, profondeur = 0, extra = {}) {
     // navigateur tant qu'elle est là. On la cherche à CHAQUE ouverture et on
     // l'efface — jamais « effacée » dit sans que la base l'ait confirmé.
     const a = await lireAncienne(owner);
-    if (!a) return repondre(res, 200, publique({ ...c, etat: lisible ? 'posee' : 'illisible' }, extra));   // aucune · pas su : rien à dire
+    if (!a) {
+      // (12 déc.) Un chiffré d'avant (ancienne dérivation) est RÉÉCRIT sous la clé dédiée du coffre
+      // (comparer-et-échanger sur `rev` : rien si la ligne a bougé ; un échec ne change rien à la réponse).
+      const neuf = lisible ? rechiffrerCoffre(USAGE, owner, c.chiffre) : null;
+      if (neuf) await modifierCoffreSi(owner, c.rev, corpsCoffre(neuf, d.cle, infoDe(c), undefined));
+      return repondre(res, 200, publique({ ...c, etat: lisible ? 'posee' : 'illisible' }, extra));   // aucune · pas su : rien à dire
+    }
     // Une clé DIFFÉRENTE et plus récente que celle du coffre (écrite par une
     // ancienne version de l'app restée ouverte), ou un coffre devenu illisible :
     // l'ancienne REMPLACE celle du coffre (comparer-et-échanger : rien si le
@@ -311,7 +317,8 @@ export async function verifier(owner, res) {
   const info = { ...infoDe(c), verif: v.verif, verifAt: maintenant, restant: v.verif === 'ok' ? v.restant : null };
   // Comparer-et-échanger : la clé a pu être RETIRÉE (ou remplacée) pendant
   // qu'on attendait Photoroom — alors on n'écrit rien (sinon elle reviendrait).
-  const w = await modifierCoffreSi(owner, c.rev, corpsCoffre(c.chiffre, d.cle, info, undefined));
+  // (12 déc.) Un chiffré d'avant repart réécrit sous la clé dédiée du coffre.
+  const w = await modifierCoffreSi(owner, c.rev, corpsCoffre(rechiffrerCoffre(USAGE, owner, c.chiffre) || c.chiffre, d.cle, info, undefined));
   if (w === 'conflit') return repondre(res, 409, { erreur: 'changee', message: "Ta clé a été retirée ou remplacée pendant la vérification (un autre onglet ?) : rien n'a été noté." });
   if (w !== 'ok') return repondre(res, 503, { erreur: 'base', message: "Photoroom a répondu, mais la base n'a pas pu le noter. Réessaie." });
   return repondre(res, 200, publique({ ...info, fin: finDe(d.cle), etat: 'posee' }));

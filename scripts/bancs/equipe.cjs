@@ -106,8 +106,8 @@ const reset = ({ installe = true, statutM = 'actif', W_membre = true, proprioV =
       // (revue du 23 oct., défaut 15) Deux colis arrivés par e-mail : l'un dans les
       // délais, l'autre arrivé il y a 10 jours sans date limite (plus que la garde
       // de Mondial Relay) — « à vérifier », jamais caché.
-      ligne(V, 'email_track_mondialrelay_30000101', { type: 'suivi', status: 'available', statusLabel: 'Arrivé au point de retrait', carrier: 'mondialrelay', suivi: '30000101', subject: 'Votre colis 30000101 est disponible', receivedAt: new Date(Date.now() - 864e5).toISOString(), code: '515151', lieu: 'Bar du Port, 1 Rue Exemple, 35260 Cancale', limite: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) }),
-      ligne(V, 'email_track_mondialrelay_30000102', { type: 'suivi', status: 'available', statusLabel: 'Arrivé au point de retrait', carrier: 'mondialrelay', suivi: '30000102', subject: 'Votre colis 30000102 est disponible', receivedAt: new Date(Date.now() - 10 * 864e5).toISOString(), code: '424242', lieu: 'Presse du Port, 2 Rue Exemple, 35260 Cancale', limite: null }),
+      ligne(V, 'email_track_mondialrelay_30000101', { type: 'suivi', status: 'available', statusLabel: 'Arrivé au point de retrait', carrier: 'mondialrelay', suivi: '30000101', subject: 'Votre colis 30000101 est disponible', receivedAt: new Date(Date.now() - 864e5).toISOString(), code: '515151', lieu: 'Bar du Port, 1 Rue Exemple, 35990 Cancale', limite: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) }),
+      ligne(V, 'email_track_mondialrelay_30000102', { type: 'suivi', status: 'available', statusLabel: 'Arrivé au point de retrait', carrier: 'mondialrelay', suivi: '30000102', subject: 'Votre colis 30000102 est disponible', receivedAt: new Date(Date.now() - 10 * 864e5).toISOString(), code: '424242', lieu: 'Presse du Port, 2 Rue Exemple, 35990 Cancale', limite: null }),
       ligne(V, 'email_sale_9001', { prix: '42.00', acheteur: 'acheteur_secret' }),
       // W a SA boutique : un bordereau à elle (jamais mêlé à ceux de V).
       ligne(W, 'main', { vrm_prenom: 'Wendy', ...DEJA_VU }),

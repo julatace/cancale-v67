@@ -72,7 +72,7 @@ personne choisit ensuite « j'ai déjà un compte », l'extension doit être rec
 ### iOS : un envoi qui échoue en boucle ? (lu dans le code, pas mesuré sur l'appareil)
 - Sa carte vient d'une **5.322** : elle n'a ni la fusion des ventes (5.323) ni ces nouvelles lignes.
 - Cause plausible : la ligne `harvest_{uid}_orders_sold` d'un gros compte porte jusqu'à 2 000 ventes
-  (mesuré le 6 nov. : 2 000 `nItems` sur 199082413) ; au banc de volume, ~96 Ko pour ~60 ventes, soit
+  (mesuré le 6 nov. : 2 000 `nItems` sur 390000009) ; au banc de volume, ~96 Ko pour ~60 ventes, soit
   ~1,6 Ko par vente ⇒ **~3 Mo d'un seul `POST`**. Sur iOS, le service worker d'une extension Safari/Orion
   est suspendu vite ; un envoi de plusieurs Mo en 4G peut être coupé au milieu ⇒ `reseau`, et la même
   ligne repart à la visite suivante ⇒ boucle. Rien n'est perdu (la ligne en base reste l'ancienne,

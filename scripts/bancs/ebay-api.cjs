@@ -13,7 +13,7 @@ const RACINE = path.join(__dirname, '..', '..');
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
 
-const APP = 'davidfou-VRM-PRD-xxxx', CERT = 'PRD-secret-cert-value-zzzz', RU = 'David_Fournier-david-VRM-abcde';
+const APP = 'paulexem-VRM-PRD-xxxx', CERT = 'PRD-secret-cert-value-zzzz', RU = 'Paul_Exemple-david-VRM-abcde';
 const REFRESH = 'v^1.1#i^1#REFRESHTOKENSECRET', ACCESS = 'v^1.1#i^1#ACCESSTOKEN';
 
 const PROPRIO = '11111111-1111-1111-1111-111111111111';

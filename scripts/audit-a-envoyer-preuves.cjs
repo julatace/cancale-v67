@@ -165,7 +165,7 @@ const AEXP = [T.pdf, T.depot, T.partage1, T.partage2, T.achat, T.entrant, T.fait
 const RESTENT = [T.partage1, T.partage2, T.achat, T.entrant, T.etiquette, T.ancien, T.info, ...JUMELLES.filter((t) => t !== SEULE)];
 function poser({ sansEmails = false } = {}) {
   base.clear(); pannes = new Set();
-  base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: { [T.fait]: NOW - 5 * H }, vinted_bords_shipped: { [T.expedie]: 1 }, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
+  base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: { [T.fait]: NOW - 5 * H }, vinted_bords_shipped: { [T.expedie]: 1 }, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
   const ventes = [...AEXP.map((t) => vente(t)), vente(T.annulee, { status: 'Commande annulée', transaction_user_status: 'failed' })];
   base.set(`${A}|harvest_U1_orders_sold`, { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: AEXP.map(Number) }, payload: { my_orders: ventes } });
   base.set(`${A}|harvest_U1_orders_purchased`, { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: [] }, payload: { my_orders: [] } });
@@ -245,7 +245,7 @@ function poser({ sansEmails = false } = {}) {
 
   // ══ §2 LA ROUTE api/widget ════════════════════════════════════════════════
   const { contexteVendeur } = await importer('api/_lib/owner.js').catch(() => ({}));
-  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res); return res; };
+  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); return res; };
   await essaie('§2 widget', async () => {
     poser();
     const r = await widget();

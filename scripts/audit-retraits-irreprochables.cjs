@@ -184,7 +184,7 @@ const ligneFausseLivree = (suivi, o) => ({ type: 'suivi', carrier: 'mondialrelay
     const ligne = relireLigneSuivi(ligneFausseLivree('87650030'));
     dit(T.sensDeLigne(ligne, new Set()) === 'entrant', '« changé de plan » : un colis qu’il REÇOIT (sens entrant)', String(T.sensDeLigne(ligne, new Set())));
     dit(T.sensDeLigne(ligne, new Set(['87650030'])) === 'sortant', '…sauf le n° d’un de SES bordereaux (son envoi)');
-    const tr = { suivi: '87650030', carrier: 'mondialrelay', etat: 'en_route', etatAt: '2026-11-09T03:04:00.000Z', lu: '2026-11-08T22:00:00.000Z', essai: '2026-11-08T22:00:00.000Z', essaiRes: 'ok', cp: '35260', fini: false };
+    const tr = { suivi: '87650030', carrier: 'mondialrelay', etat: 'en_route', etatAt: '2026-11-09T03:04:00.000Z', lu: '2026-11-08T22:00:00.000Z', essai: '2026-11-08T22:00:00.000Z', essaiRes: 'ok', cp: '35990', fini: false };
     const sel = T.suivisAInterroger({ lignes: [ligne], transp: new Map([['87650030', tr]]), manuels: [], vinted: [], envoyes: [], maintenant, max: 5, parTransporteur: 5 });
     dit(sel.some((x) => x.suivi === '87650030' && x.raison === 'actif'), 'relu chez Mondial Relay (« en route » lu il y a 14 h)', J(sel));
     const selE = T.suivisAInterroger({ lignes: [ligne], transp: new Map([['87650030', tr]]), manuels: [], vinted: [], envoyes: ['87650030'], maintenant, max: 5, parTransporteur: 5 });

@@ -81,10 +81,10 @@ const ACHATS = [
 ];
 const VERSE = { 7005: il(0, 10), 7006: il(5), 7007: il(7) };
 const ANNONCES = Array.from({ length: 9 }, (_, k) => ({ id: 6000 + k, title: 'Annonce ' + k, price: { amount: String(40 + k * 7), currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: il(30 + k).toISOString(), favourite_count: 0, view_count: 3 }));
-const ACCOUNTS = [{ id: 1, vinted_user_id: UID, login: 'arthuror2', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() }];
+const ACCOUNTS = [{ id: 1, vinted_user_id: UID, login: 'vendeurx_e', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() }];
 const cap = maintenant.toISOString();
 const jjmmaaaa = (j) => { const d = new Date(MS + j * 86400000); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
-const bord = (tx, suivi, limite) => ({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau_${tx}.pdf`, suivi, receivedAt: ilYa(0.2), uid: UID, account: 'arthuror2', pdfB64: 'JVBERi0xLjQK', ...(limite ? { dateLimite: limite } : {}) } });
+const bord = (tx, suivi, limite) => ({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau_${tx}.pdf`, suivi, receivedAt: ilYa(0.2), uid: UID, account: 'vendeurx_e', pdfB64: 'JVBERi0xLjQK', ...(limite ? { dateLimite: limite } : {}) } });
 const LIGNES = [
   { id: `harvest_${UID}_orders_sold`, data: { capturedAt: cap, payload: { my_orders: VENTES } } },
   { id: `harvest_${UID}_orders_purchased`, data: { capturedAt: cap, payload: { my_orders: ACHATS } } },
@@ -97,7 +97,7 @@ const LIGNES = [
   bord(9101, '12345678', `${jjmmaaaa(1)} 10 h 00`), bord(9102, 'VGS12345678', `${jjmmaaaa(0)} 18 h 00`), bord(9103, 'VGS12345679', `${jjmmaaaa(3)} 12 h 00`), bord(9104, 'VGS12345680', `${jjmmaaaa(4)} 12 h 00`),
   { id: 'panel_colis_relais', data: { '9401': { code: 'B11111', lieu: 'Kusmi Tea, 13 Rue Saint-Vincent, 56000 Vannes, France', at: cap, url: 'https://www.vinted.fr/inbox/7101' } } },
   { id: 'email_track_vinted_1790000000000001', data: { type: 'suivi', carrier: 'vinted', suivi: '1790000000000001', status: 'available', statusLabel: 'Arrivé au point de retrait', subject: "Ton colis t'attend", receivedAt: ilYa(1), code: 'A22222', lieu: '*Consigne Vinted Go*, * Kusmi Tea *, * 13 Rue Saint-Vincent', limite: dans(4), consigne: true } },
-  { id: 'email_track_mondialrelay_87654321', data: { type: 'suivi', carrier: 'mondialrelay', suivi: '87654321', status: 'available', statusLabel: 'Disponible en Point Relais', subject: 'Votre colis est disponible', receivedAt: ilYa(1), code: '554433', lieu: 'Tabac du Port, 12 Quai Gambetta, 35260 Cancale', limite: dans(2) } },
+  { id: 'email_track_mondialrelay_87654321', data: { type: 'suivi', carrier: 'mondialrelay', suivi: '87654321', status: 'available', statusLabel: 'Disponible en Point Relais', subject: 'Votre colis est disponible', receivedAt: ilYa(1), code: '554433', lieu: 'Tabac du Port, 12 Quai Gambetta, 35990 Cancale', limite: dans(2) } },
   // Délai de retrait passé : « à vérifier », jamais « à retirer ».
   { id: 'email_track_mondialrelay_99887766', data: { type: 'suivi', carrier: 'mondialrelay', suivi: '99887766', status: 'available', statusLabel: 'Disponible en Point Relais', subject: 'Votre colis est disponible', receivedAt: ilYa(12), code: '112233', lieu: 'Le Narval, 2 Place du Marché, 56000 Vannes', limite: dans(-3) } },
   // Cinq colis au délai de retrait dépassé (« à vérifier ») : des quantités toutes

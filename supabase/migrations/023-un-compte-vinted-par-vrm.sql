@@ -4,8 +4,8 @@
 -- seul compte VRM ». La migration 001 avait RELÂCHÉ l'unicité globale de
 -- `vinted_user_id` en une unicité PAR propriétaire (`unique(owner,
 -- vinted_user_id)`), ce qui autorise aujourd'hui le MÊME compte Vinted sous deux
--- comptes VRM différents (mesuré : `angeled92` est déclaré à la fois chez son
--- compte réel et chez un compte d'ESSAI du 2 octobre, `julien.fournier3535@…`).
+-- comptes VRM différents (mesuré : `vendeurx_k` est déclaré à la fois chez son
+-- compte réel et chez un compte d'ESSAI du 2 octobre, `essai.vendeurx@…`).
 --
 -- ⚠️ DESTRUCTIF SI ON L'APPLIQUE À L'AVEUGLE. Poser une unicité globale pendant
 -- qu'un doublon existe échouerait de toute façon — mais avec un message

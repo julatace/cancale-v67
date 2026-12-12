@@ -69,7 +69,7 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
   let route;
   try { route = await import('file://' + path.join(RACINE, 'api', 'email-inbound.js')); }
   catch (e) { dit(false, 'la route se charge', String(e.message)); console.log(`\n❌ ${ko} échec(s)`); process.exit(1); }
-  const appel = async (query, method = 'GET', body) => { const res = faireRes(); try { await route.default({ method, query, body }, res); } catch (e) { res.code = 'LEVÉE'; res.corps = String(e.message); } return res; };
+  const appel = async (query, method = 'GET', body) => { const res = faireRes(); try { const { key, ...q } = query; await route.default({ method, query: q, headers: key === undefined ? {} : { 'x-vrm-email-key': key }, body }, res); } catch (e) { res.code = 'LEVÉE'; res.corps = String(e.message); } return res; };
 
   // ── 1. SANS CLÉ POSÉE SUR LE SERVEUR ───────────────────────────────────────
   delete process.env.EMAIL_INBOUND_SECRET;

@@ -39,7 +39,7 @@ async function page(nav, telephone, tab) {
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
     : { viewport: { width: 1512, height: 950 } });
   const pg = await ctx.newPage();
-  await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_prenom', JSON.stringify('Shopcancale')); } catch (_) {} }, SESSION);
+  await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_prenom', JSON.stringify('Magasinxa')); } catch (_) {} }, SESSION);
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   // (9 nov.) Le vendeur du banc AFFICHE ses quatre sites (« Mes plateformes », 8 nov.) : sans ce
   // choix, seul Vinted est affiché et `?tab=plat_ebay` revient sur un site affiché (« Ventes · toutes »).
@@ -142,7 +142,7 @@ const unBouton = (pg) => pg.evaluate(() => {
       dit(!/colis/i.test(e) && /vente|vinted/i.test(e), 'au doigt, balayer ne change plus d’onglet (décision du 9 nov.)', `→ ${e}`);
       await ctx.close();
     }
-    // (17 oct., Julien : « quand je sélectionne Bon après-midi Shopcancale et
+    // (17 oct., Julien : « quand je sélectionne Bon après-midi Magasinxa et
     // que je relâche, ça me met dans l'onglet Vinted »). Sélectionner un texte
     // n'est pas balayer : ni à la souris (glisser sur le texte pour le
     // surligner), ni au doigt (appui long, puis le doigt qui glisse).
@@ -151,7 +151,7 @@ const unBouton = (pg) => pg.evaluate(() => {
     {
       const { ctx, pg } = await page(nav, false, 'journee');
       const b = await bonjour(pg);
-      dit(!!b && /Shopcancale/.test(b.txt), 'le bonjour est rendu (ordinateur)', b && b.txt);
+      dit(!!b && /Magasinxa/.test(b.txt), 'le bonjour est rendu (ordinateur)', b && b.txt);
       if (b) {
         await pg.mouse.move(b.x1, b.y); await pg.mouse.down();
         for (let i = 1; i <= 12; i++) await pg.mouse.move(b.x1 - ((b.x1 - b.x0) * i) / 12, b.y);

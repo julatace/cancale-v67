@@ -141,7 +141,7 @@ async function etiquette(lignes) {
   lignes.forEach((t, i) => p.drawText(t, { x: 20, y: 560 - i * 18, size: 10, font: f }));
   return Buffer.from(await d.save()).toString('base64');
 }
-const LIGNES_OK = ['EXPEDITEUR : VENDEUR TEST', '1 RUE DU QUAI', '35260 CANCALE', 'DESTINATAIRE : ACHETEUR TEST', `POINT RELAIS : ${POINT}`, '12 RUE IMAGINAIRE', '56000 VANNES', '56300000041234567890123456', 'Mondial Relay SAS 59650 VILLENEUVE D ASCQ'];
+const LIGNES_OK = ['EXPEDITEUR : VENDEUR TEST', '1 RUE DU QUAI', '35990 CANCALE', 'DESTINATAIRE : ACHETEUR TEST', `POINT RELAIS : ${POINT}`, '12 RUE IMAGINAIRE', '56000 VANNES', '56300000041234567890123456', 'Mondial Relay SAS 59650 VILLENEUVE D ASCQ'];
 const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TEST', '56300000071234567890123456'];
 
 (async () => {
@@ -162,7 +162,7 @@ const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TE
   await essaie('M1 l’étiquette', async () => {
     const t = LIGNES_OK.join('\n');
     const cps = D.cpsDeLEtiquette(t);
-    dit(J(cps) === J(['35260', '56000']), 'M1 seuls « 5 chiffres + ville », dans l’ordre de l’étiquette : jamais le code-barres, jamais le siège 59650', J(cps));
+    dit(J(cps) === J(['35990', '56000']), 'M1 seuls « 5 chiffres + ville », dans l’ordre de l’étiquette : jamais le code-barres, jamais le siège 59650', J(cps));
     dit(J(D.cpsDeLEtiquette(LIGNES_SANS_CP.join('\n'))) === '[]' && J(D.cpsDeLEtiquette('')) === '[]', 'M1b une étiquette sans « code postal + ville » ⇒ aucun (rien deviné)');
   });
 
@@ -184,8 +184,8 @@ const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TE
     await passage();
     const l1 = ligneD(N1);
     const r1 = appels.filter((x) => x.host === 'www.mondialrelay.fr');
-    dit(l1 && l1.cpsPdf === '35260,56000' && l1.cpsLu && r1.length === 1 && r1[0].cp === '35260' && r1[0].n === N1, 'M2 1er passage : l’étiquette lue UNE fois (35260, 56000), une requête au 1er code postal', J({ cps: l1 && l1.cpsPdf, r: r1 }));
-    dit(l1 && l1.essaiRes === 'cp-inconnu' && l1.cpsRefuses === '35260' && !l1.cp && !l1.priseAt && !l1.fini, 'M2b refusé par Mondial Relay ⇒ CE code postal noté refusé, rien de prouvé, le n° pas fermé', J(l1 && { r: l1.essaiRes, ref: l1.cpsRefuses, cp: l1.cp }));
+    dit(l1 && l1.cpsPdf === '35990,56000' && l1.cpsLu && r1.length === 1 && r1[0].cp === '35990' && r1[0].n === N1, 'M2 1er passage : l’étiquette lue UNE fois (35990, 56000), une requête au 1er code postal', J({ cps: l1 && l1.cpsPdf, r: r1 }));
+    dit(l1 && l1.essaiRes === 'cp-inconnu' && l1.cpsRefuses === '35990' && !l1.cp && !l1.priseAt && !l1.fini, 'M2b refusé par Mondial Relay ⇒ CE code postal noté refusé, rien de prouvé, le n° pas fermé', J(l1 && { r: l1.essaiRes, ref: l1.cpsRefuses, cp: l1.cp }));
     await passage(NOW + 31 * 60000);
     const l2 = ligneD(N1);
     const r2 = appels.filter((x) => x.host === 'www.mondialrelay.fr');

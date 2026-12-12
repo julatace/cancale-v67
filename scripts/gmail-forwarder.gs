@@ -9,7 +9,8 @@
 // Installation (une fois) :
 //   1. script.google.com (connecté avec le Gmail qui reçoit les mails)
 //   2. Nouveau projet → coller ce fichier → 💾 Enregistrer
-//   3. Propriétés du script : EMAIL_INBOUND_SECRET (la même clé que Vercel).
+//   3. Propriétés du script : EMAIL_INBOUND_SECRET (la même clé que Vercel)
+//      et VRM_BOITE_COLLECTIVE (l'adresse de cette boîte, la même que Vercel).
 //   4. Exécuter verifierInstallationVRM, puis installerVRM → autoriser Google.
 //   5. Vérifier le premier passage ; aucun mot de passe à coller dans le code.
 // ════════════════════════════════════════════════════════════════════
@@ -75,6 +76,10 @@ const CLEANUP_MIN_AGE_DAYS = 6;   // Julien : « tous les mails de plus de 6 jou
 const BOITE_PARTAGEE = true;
 const MAX_PAR_PASSAGE = 100;
 const BUDGET_TRANSFERT_MS = 180000;
+// (12 déc.) L'adresse de la boîte collective n'est plus écrite ici : propriété du script VRM_BOITE_COLLECTIVE.
+// Absente ou mal formée ⇒ le script collectif s'arrête et le dit (il ne devine aucune boîte).
+function boiteCollectiveVRM(){const v=String(PropertiesService.getScriptProperties().getProperty('VRM_BOITE_COLLECTIVE')||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))throw Error('Propriété du script VRM_BOITE_COLLECTIVE absente : renseigne l’adresse de la boîte collective.');return v;}
+function contactVRM(){return boiteCollectiveVRM().replace('@','+contact@');}
 function secretVRM(){return PropertiesService.getScriptProperties().getProperty('EMAIL_INBOUND_SECRET') || SECRET;}
 function gmailVRM(chemin,methode,corps){
  const r=UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/'+chemin,{method:methode||'get',headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},contentType:'application/json',...(corps?{payload:JSON.stringify(corps)}:{}),muteHttpExceptions:true});
@@ -145,13 +150,13 @@ function forwardVintedEmails() {
  const debut=Date.now(),bilan={debut:new Date().toISOString(),confirmes:0,aVerifier:0,aReessayer:0,classementEchoue:0};
  try{
   if(!secretVRM())throw Error('Renseigne EMAIL_INBOUND_SECRET dans les propriétés du script.');
-  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!=='vrm.vinted35@gmail.com')throw Error('Ce script collectif doit être installé dans vrm.vinted35@gmail.com.');
+  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!==boiteCollectiveVRM())throw Error('Ce script collectif doit être installé dans la boîte collective (VRM_BOITE_COLLECTIVE).');
   compteVerifie=true;signalerPassageVRM('debut');
   const traite=labelVRM(LABEL),preuve=labelVRM(LABEL_PREUVE),erreur=labelVRM('vrm-a-reessayer');
   confirmationTransfertVRM();
-  // (31 oct.) L'adresse de CONTACT de VRM (vrm.vinted35+contact@gmail.com, pages légales,
+  // (31 oct.) L'adresse de CONTACT de VRM (la boîte collective + « +contact », pages légales,
   // Réglages) n'entre jamais dans la réception des colis : ce sont des clients qui écrivent.
-  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration -to:(vrm.vinted35+contact@gmail.com) -in:spam -in:trash -in:sent after:'+getStartDate();
+  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration '+(BOITE_PARTAGEE?'-to:('+contactVRM()+') ':'')+'-in:spam -in:trash -in:sent after:'+getStartDate();
   // (22 oct.) `-in:sent` : ce que CETTE boîte envoie (factures, liens de
   // confirmation d'adresse — l'expéditeur contient « vinted ») n'est pas un
   // email reçu, il ne repart pas vers VRM.
@@ -341,7 +346,7 @@ function resetLabels() {
 function verifierInstallationVRM(){
  if(!secretVRM())throw Error('Ajoute EMAIL_INBOUND_SECRET aux propriétés du script.');
  const profil=gmailVRM('profile');
- if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!=='vrm.vinted35@gmail.com')throw Error('Mauvais compte Google : utilise la boîte collective.');
+ if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!==boiteCollectiveVRM())throw Error('Mauvais compte Google : utilise la boîte collective.');
  const r=appVRM('reception-diagnostic');
  if(!r.ok || r.data.accuses!==2 || (BOITE_PARTAGEE && r.data.boitePartagee!==true))throw Error('La réception VRM ne confirme pas le protocole v2 ('+r.code+').');
  Logger.log('Compte Gmail et réception VRM v2 vérifiés. Aucun email transféré ni envoyé.');

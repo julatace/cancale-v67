@@ -28,7 +28,7 @@ Légende : **vérifié** = constaté dans le code, la prod ou un rendu ; **à v�
 ## Défauts
 
 ### D1 — Une adresse Gmail ne peut pas être transférée vers VRM sans intervention manuelle de Julien · **BLOQUANT** (pour les utilisateurs Gmail) · vérifié (code + doc)
-- **Scénario** : Sophie suit Paramètres → Réception des emails → étape 4 « Transfert ». Elle ajoute `vrm.vinted35@gmail.com` comme adresse de transfert dans Gmail. Gmail envoie le code de validation **à vrm.vinted35@gmail.com**, pas à elle. L'écran lui dit pourtant « Valide le transfert si ta messagerie le demande » (`src/ConfigurerTransfert.jsx:27`), ce qu'elle ne peut pas faire.
+- **Scénario** : Sophie suit Paramètres → Réception des emails → étape 4 « Transfert ». Elle ajoute `vrm.exemple00@gmail.com` comme adresse de transfert dans Gmail. Gmail envoie le code de validation **à vrm.exemple00@gmail.com**, pas à elle. L'écran lui dit pourtant « Valide le transfert si ta messagerie le demande » (`src/ConfigurerTransfert.jsx:27`), ce qu'elle ne peut pas faire.
 - **Preuve** : `scripts/gmail-forwarder.gs:94-99` (`confirmationTransfertVRM`) pose seulement un libellé, avec le commentaire « Aucun lien de validation n'est ouvert automatiquement ». `docs/emails/boite-collective.md` : « l'administrateur vérifie à qui appartient la demande ». Rien ne prévient Julien qu'une demande attend, et rien ne dit à Sophie d'attendre.
 - **Correction** : dire à Sophie que la validation Gmail est faite par VRM sous 24 h (et prévenir Julien par push quand un email `forwarding-noreply` arrive), ou préférer un filtre Gmail avec transfert vers une adresse `@vrm.center` (Worker Cloudflare) qui n'exige pas de code.
 
@@ -98,8 +98,8 @@ Légende : **vérifié** = constaté dans le code, la prod ou un rendu ; **à v�
 - **Correction** : « Ton ordinateur avec Chrome reste nécessaire pour que VRM lise Vinted ».
 
 ### D16 — Petites traces de Julien dans les textes · **DÉTAIL** · vérifié (extraction des chaînes par Babel : `.../audit-final/chaines.cjs`, commentaires exclus)
-- Exemples écrits : « ex : Maison de la Presse, 40 Rue du Port, 35260 Cancale » (`App.jsx:38705, 38711`), « Super U Cancale » (`App.jsx:38734, 51971`), « Brocante de Cancale » (`App.jsx:10848`), « Accompagnement de Julien » (`src/communaute/Communaute.jsx:767`), « 'Julien d'Exemple' » (`App.jsx:57680`, réservé au propriétaire : sans gravité).
-- Aucun pseudo de compte Vinted ([compte Vinted], shop_cancale, hopcancale…), aucun email de Julien ni UID en dur dans un texte affiché. Ils n'apparaissent que dans des commentaires, et l'UID dans la migration 006 (normal).
+- Exemples écrits : « ex : Maison de la Presse, 40 Rue du Port, 35990 Cancale » (`App.jsx:38705, 38711`), « Super U Cancale » (`App.jsx:38734, 51971`), « Brocante de Cancale » (`App.jsx:10848`), « Accompagnement de Julien » (`src/communaute/Communaute.jsx:767`), « 'Julien d'Exemple' » (`App.jsx:57680`, réservé au propriétaire : sans gravité).
+- Aucun pseudo de compte Vinted ([compte Vinted], vendeurx_j, hopcancale…), aucun email de Julien ni UID en dur dans un texte affiché. Ils n'apparaissent que dans des commentaires, et l'UID dans la migration 006 (normal).
 - **Correction** : exemples neutres (« 12 rue de la Gare, 75010 Paris »).
 
 ### D17 — L'assistant IA ne peut pas recevoir la clé du vendeur · **DÉTAIL** (latent) · vérifié (code)

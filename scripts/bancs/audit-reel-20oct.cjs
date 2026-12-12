@@ -15,8 +15,8 @@ require('./_porte-banc.cjs');
 //  E. eBay → Compte : une route muette (503) affichait « eBay n'est pas encore
 //     configuré — ajoute tes clés dans Vercel » (le mauvais geste).
 //  F. Ma journée : deux paires sous un même N° n'étaient dites QUE sur Colis.
-//  G. Fraîcheur : seul le compte le plus en retard était nommé (jujuf38, 6 j) —
-//     julatace35260 (3 j) ne l'était pas, sur aucun écran.
+//  G. Fraîcheur : seul le compte le plus en retard était nommé (vendeurx_f, 6 j) —
+//     vendeurx_d (3 j) ne l'était pas, sur aucun écran.
 // Port : BANC_PORT (défaut 4917). Les deux sens sont vérifiés.
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const fs = require('fs'), http = require('http'), path = require('path');

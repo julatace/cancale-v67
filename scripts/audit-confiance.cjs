@@ -94,8 +94,8 @@ async function verifier(R, { silencieux = false } = {}) {
     const T = Date.parse('2026-11-08T12:00:00Z');
     const piege = {
       incidents: [
-        { debut: '2026-11-08T10:00:00Z', titre: 'E-mails lents', texte: 'Écris-nous à jean.dupont@gmail.com', touche: ['emails', 'secret'], compte: 'vanessa5723', email: 'x@y.fr' },
-        { debut: '2026-11-08T09:00:00Z', titre: 'Colis de @vanessa5723', texte: 'Commande 12345678901 bloquée' },
+        { debut: '2026-11-08T10:00:00Z', titre: 'E-mails lents', texte: 'Écris-nous à jean.dupont@gmail.com', touche: ['emails', 'secret'], compte: 'leax5723', email: 'x@y.fr' },
+        { debut: '2026-11-08T09:00:00Z', titre: 'Colis de @leax5723', texte: 'Commande 12345678901 bloquée' },
         { debut: '2026-11-08T08:00:00Z', titre: 'Appel', texte: 'Appelle le 06 12 34 56 78' },
         { debut: '2026-11-08T07:00:00Z', titre: 'Id', texte: 'compte 3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f' },
         { debut: '2026-10-01T10:00:00Z', fin: '2026-10-01T11:00:00Z', titre: 'Vieux', texte: 'résolu il y a longtemps' },
@@ -106,7 +106,7 @@ async function verifier(R, { silencieux = false } = {}) {
     const r = surs(piege, T);
     const sortie = JSON.stringify(r || null);
     const textesSortie = Array.isArray(r) ? r.map((x) => x.titre + ' ' + x.texte).join(' | ') : '';
-    dit(Array.isArray(r) && !persoDans(textesSortie).length && !/vanessa|dupont|12345678901|06 12/.test(sortie), 'A7 la page retire tout texte qui porte une donnée personnelle (adresse, pseudo, long numéro, téléphone, identifiant)', sortie);
+    dit(Array.isArray(r) && !persoDans(textesSortie).length && !/leax|dupont|12345678901|06 12/.test(sortie), 'A7 la page retire tout texte qui porte une donnée personnelle (adresse, pseudo, long numéro, téléphone, identifiant)', sortie);
     dit(Array.isArray(r) && r.every((x) => Object.keys(x).sort().join(',') === 'debut,fin,texte,titre,touche') && r.every((x) => x.touche.every((k) => ['base', 'emails', 'notifications', 'extension', 'autre'].includes(k))), 'A8 seulement les champs connus (un champ « compte » ou « email » posé par erreur ne sort pas)', sortie);
     dit(Array.isArray(r) && r.length === 5 && !r.some((x) => x.titre === 'Vieux' || x.titre === 'Sans date') && r[r.length - 1].titre === 'Base lente', 'A9 en cours d’abord ; résolu depuis plus de 30 jours ou sans date : retiré', r && r.map((x) => x.titre));
     dit(surs({}, T) === null && surs(null, T) === null, 'A10 fichier illisible ⇒ « pas su » (null), jamais « aucun incident »');

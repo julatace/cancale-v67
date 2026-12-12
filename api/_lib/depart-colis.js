@@ -219,7 +219,7 @@ export function departDeMeta(x) {
 }
 
 // ── (16 nov.) MONDIAL RELAY : LE CODE POSTAL LU SUR SON ÉTIQUETTE ───────────
-// Une liste de codes postaux (« 35260,75011 » ou un tableau) ⇒ tableau propre, sans doublon, borné.
+// Une liste de codes postaux (« 35990,75011 » ou un tableau) ⇒ tableau propre, sans doublon, borné.
 export const CPS_ETIQUETTE_MAX = 6;
 // (1er déc., « ventes expédiées ») LES CODES POSTAUX HORS DE FRANCE. Mesuré (lecture seule) sur l'étiquette Mondial Relay
 // d'une vente du 28 nov. : le point relais de l'acheteur est aux Pays-Bas, son adresse s'écrit « 1 5916 XX VILLE NL »
@@ -239,7 +239,7 @@ export function listeCp(v) {
 }
 // Les codes postaux écrits sur l'étiquette, dans l'ordre de l'étiquette, `CPS_ETIQUETTE_MAX` au plus, jamais un morceau
 // de code-barres (un nombre plus long), jamais le siège de Mondial Relay (59650) :
-//   · 5 chiffres SUIVIS d'un nom de ville (« 35260 CANCALE ») ;
+//   · 5 chiffres SUIVIS d'un nom de ville (« 35990 CANCALE ») ;
 //   · (1er déc.) 4 chiffres (pas de 0 en tête) suivis de deux lettres MAJUSCULES puis d'un nom (« 5916 XX VILLE », Pays-Bas)
 //     ⇒ « 5916XX » puis « 5916 » ; ou suivis directement d'un nom d'au moins 3 lettres (« 1000 BRUXELLES ») ⇒ « 1000 ».
 // Aucun n'est deviné : chacun ne vaudra que si Mondial Relay renvoie l'ÉCHO de ce n° à ce code postal.

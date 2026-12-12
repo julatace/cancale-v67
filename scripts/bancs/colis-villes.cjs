@@ -1,7 +1,7 @@
 // Banc : COLIS → « À RETIRER » — LES VILLES RECONNUES (3 nov., 19 h).
 // Julien (18 h 59) : « pour les colis ce n'est pas encore parfait, il ne reconnaît pas les villes, c'est
 // chiant, l'app doit être intelligente ». Les FORMES mesurées chez lui (valeurs INVENTÉES, dépôt public) :
-//  · e-mail Mondial Relay complet, en MAJUSCULES (« … , 35260 CANCALE ») et en minuscules (« 35260 Cancale ») ;
+//  · e-mail Mondial Relay complet, en MAJUSCULES (« … , 35990 CANCALE ») et en minuscules (« 35990 Cancale ») ;
 //  · consigne Vinted Go SANS code postal (« Consigne Vinted Go, <enseigne>, 13 Rue … ») + son suivi Vinted Go
 //    (rue « 13 Rue …, Vannes », ville « France », jamais de code postal) ; le même point connu par une
 //    conversation (« <enseigne>, 13 Rue …, 56000 Vannes, France ») ;
@@ -32,17 +32,17 @@ const cap = iso(MS);
 const track = (carrier, suivi, lieu, code, extra = {}) => ({ id: `email_track_${carrier}_${suivi}`, data: Object.assign({ type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible`, receivedAt: ilYa(0.3), emailAt: ilYa(0.3), arriveLe: ilYa(0.3), code, lieu, limite: jourDans(4), consigne: false, account: '' }, extra) });
 const retire = (carrier, suivi, lieu) => track(carrier, suivi, lieu, null, { status: 'delivered', statusLabel: 'Livré / retiré', receivedAt: ilYa(12), emailAt: ilYa(12), arriveLe: ilYa(14) });
 const TRACKS = [
-  track('mondialrelay', '81000001', 'MAISON DU QUAI, 40 RUE DU QUAI, 35260 CANCALE', '100001'),
-  track('mondialrelay', '81000002', 'MAISON DU QUAI, 40 RUE DU QUAI, 35260 CANCALE', '100002'),
-  track('mondialrelay', '81000003', 'Tabac de la Houle, 3 Rue Haute, 35260 Cancale', '100003'),
+  track('mondialrelay', '81000001', 'MAISON DU QUAI, 40 RUE DU QUAI, 35990 CANCALE', '100001'),
+  track('mondialrelay', '81000002', 'MAISON DU QUAI, 40 RUE DU QUAI, 35990 CANCALE', '100002'),
+  track('mondialrelay', '81000003', 'Tabac de la Houle, 3 Rue Haute, 35990 Cancale', '100003'),
   track('mondialrelay', '81000004', 'LOCKER 24/7 HYPER DU PORT', '100004'),                                           // nom seul
-  retire('mondialrelay', '81000090', 'LOCKER 24/7 HYPER DU PORT, Rue des Rosiers, 35260 CANCALE'),                   // le même point, connu
+  retire('mondialrelay', '81000090', 'LOCKER 24/7 HYPER DU PORT, Rue des Rosiers, 35990 CANCALE'),                   // le même point, connu
   track('vinted', 'VGS0000000000101', 'Consigne Vinted Go, Thé Bleu, 13 Rue Saint-Vincent', 'A10101', { consigne: true }),
   track('vinted', 'VGS0000000000102', 'Consigne Vinted Go, Thé Bleu, 13 Rue Saint-Vincent', 'A10102', { consigne: true }),
   { id: 'transp_vinted_VGS0000000000101', data: { v: 1, etat: 'disponible', fini: false, suivi: 'VGS0000000000101', carrier: 'vinted', lieuNom: '', lieuRue: '13 Rue Saint-Vincent, Vannes', lieuCp: '', lieuVille: 'France', etatAt: ilYa(0.3), source: 'serveur', evenements: [] } },
   { id: 'transp_vinted_VGS0000000000102', data: { v: 1, etat: 'disponible', fini: false, suivi: 'VGS0000000000102', carrier: 'vinted', lieuNom: '', lieuRue: '13 Rue Saint-Vincent, Vannes', lieuCp: '', lieuVille: 'France', etatAt: ilYa(0.3), source: 'serveur', evenements: [] } },
   track('mondialrelay', '81000005', 'CARREFOUR EXPRESS', '100005'),                                                   // homonyme
-  retire('mondialrelay', '81000091', 'CARREFOUR EXPRESS, 3 Place du Marché, 35260 CANCALE'),
+  retire('mondialrelay', '81000091', 'CARREFOUR EXPRESS, 3 Place du Marché, 35990 CANCALE'),
   retire('mondialrelay', '81000092', 'CARREFOUR EXPRESS, 8 Rue Thiers, 56000 VANNES'),
   track('mondialrelay', '81000006', 'RELAIS DU SILLON, 2 Chaussée du Sillon, 35400 ST MALO', '100006'),
   track('mondialrelay', '81000007', 'Bar du Sillon, 4 Chaussée du Sillon, 35400 Saint-Malo', '100007'),

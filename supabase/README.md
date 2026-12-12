@@ -3,7 +3,7 @@
 ## Où on en est
 
 **L'écran de connexion est ACTIF** (`MULTI_USER = true`), et le compte vendeur
-existe : `vendeur@exemple.test`, **User UID `74eea6e7-f060-46b6-b9c7-d500cedf4738`**
+existe : `vendeur@exemple.test`, **User UID `<UID_JULIEN>`**
 (c'est cet identifiant qu'il faudra coller dans l'étape 2 de la migration).
 
 Il a été créé depuis **Authentication → Add user → Create new user**, avec
@@ -299,7 +299,7 @@ migration en dernier, sinon des données arrivent pendant que la porte est ferm�
 | variable | valeur | pourquoi |
 |---|---|---|
 | `SUPABASE_SERVICE_KEY` | Supabase → Settings → API → **service_role** | Les routes `api/*` (emails entrants, rappels d'expédition, notifications) tournent **sans vendeur connecté**. Dès que RLS est actif, la clé publique ne peut plus rien écrire : sans cette clé, **un email reçu la nuit est silencieusement perdu**. |
-| `VRM_OWNER_UID` | `74eea6e7-f060-46b6-b9c7-d500cedf4738` | La clé de service contourne RLS mais **ne devine pas à qui la ligne est destinée**. Sans ça, les lignes écrites par le serveur n'appartiennent à personne — donc invisibles pour toi. |
+| `VRM_OWNER_UID` | `<UID_JULIEN>` | La clé de service contourne RLS mais **ne devine pas à qui la ligne est destinée**. Sans ça, les lignes écrites par le serveur n'appartiennent à personne — donc invisibles pour toi. |
 
 ⚠️ Ne JAMAIS mettre la clé service_role dans le dépôt ni dans l'extension : elle
 contourne toutes les protections. Variable d'environnement uniquement.

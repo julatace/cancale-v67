@@ -85,18 +85,18 @@ async function charger() {
   memes(['Saint-Méloir-des-Ondes', 'SAINT MELOIR DES ONDES', 'St Méloir des Ondes'], 'A3 accents et tirets');
   memes(['Paris', 'Paris 15e', 'PARIS 15EME ARRONDISSEMENT', 'Paris 1er'], 'A4 arrondissements de Paris = Paris');
   memes(["L'Hermitage", 'L HERMITAGE', 'L’Hermitage'], 'A5 apostrophes');
-  dit(!nv('France') && !nv('FR') && !nv('35260'), 'A6 un pays ou un nombre n’est pas une ville', J([nv('France'), nv('FR'), nv('35260')]));
+  dit(!nv('France') && !nv('FR') && !nv('35990'), 'A6 un pays ou un nombre n’est pas une ville', J([nv('France'), nv('FR'), nv('35990')]));
   dit(nv('Saint-Malo') !== nv('Saint-Méloir-des-Ondes') && nv('Vannes') !== nv('Cancale'), 'A7 deux villes restent deux clés');
 
   // ── B. La ville d'un point ───────────────────────────────────────────────
   console.log('\nB. La ville d’un point');
   const vdp = (p, o) => appeler('villeDuPoint', () => f('villeDuPoint')(p, o));
-  const COMMUNES = { 35260: ['Cancale'], 35350: ['Saint-Méloir-des-Ondes', 'Saint-Benoît-des-Ondes', 'Saint-Coulomb'] };
-  let r = vdp({ cle: 'a', cp: '35260', ville: 'CANCALE', adresse: '40 Rue du Port, 35260 Cancale' }, { communes: COMMUNES });
+  const COMMUNES = { 35990: ['Cancale'], 35350: ['Saint-Méloir-des-Ondes', 'Saint-Benoît-des-Ondes', 'Saint-Coulomb'] };
+  let r = vdp({ cle: 'a', cp: '35990', ville: 'CANCALE', adresse: '40 Rue du Port, 35990 Cancale' }, { communes: COMMUNES });
   dit(r && r.cle === nv('Cancale'), 'B1 code postal + ville lus (Mondial Relay, Chronopost, conversation) ⇒ la ville', J(r));
   r = vdp({ cle: 'b', cp: '', ville: 'Vannes', adresse: '13 Rue Saint-Vincent, Vannes' }, { communes: COMMUNES });
   dit(r && r.cle === nv('Vannes'), 'B2 consigne Vinted Go : ville LUE sans code postal (« 13 Rue …, Vannes ») ⇒ Vannes', J(r));
-  r = vdp({ cle: 'c', cp: '35260', ville: '', adresse: 'Rue de la Bretonnière, 35260' }, { communes: COMMUNES });
+  r = vdp({ cle: 'c', cp: '35990', ville: '', adresse: 'Rue de la Bretonnière, 35990' }, { communes: COMMUNES });
   dit(r && r.cle === nv('Cancale') && r.source === 'table', 'B3 code postal SANS ville, une seule commune ⇒ la ville de la table officielle', J(r));
   r = vdp({ cle: 'd', cp: '35350', ville: '', adresse: '2 Rue du Bourg, 35350' }, { communes: COMMUNES });
   dit(r && r.cle === 'cp:35350' && r.nom === '35350', 'B4 code postal à PLUSIEURS communes ⇒ le code postal seul (« 35350 »), aucune ville devinée', J(r));
@@ -115,7 +115,7 @@ async function charger() {
   console.log('\nC. Le sélecteur : une ville = un bouton');
   const pt = (cle, cp, ville, n, hors = 0, extra = {}) => ({ cle, cp, ville, adresse: [cp, ville].filter(Boolean).join(' '), arrives: [...Array(n)].map((_, i) => ({ id: cle + i })).concat([...Array(hors)].map((_, i) => ({ id: cle + 'h' + i, horsCompte: true }))), ...extra });
   const vue = { points: [
-    pt('mdp', '35260', 'CANCALE', 3), pt('locker', '35260', 'Cancale', 1, 1), pt('kusmi', '', 'Vannes', 2), pt('taba', '56000', 'VANNES', 1),
+    pt('mdp', '35990', 'CANCALE', 3), pt('locker', '35990', 'Cancale', 1, 1), pt('kusmi', '', 'Vannes', 2), pt('taba', '56000', 'VANNES', 1),
     pt('sm1', '35400', 'ST MALO', 1), pt('sm2', '35400', 'Saint-Malo', 2), pt('sd93', '93200', 'Saint-Denis', 1), pt('sd974', '97400', 'Saint-Denis', 1),
     pt('ambigu', '35350', '', 1), { cle: '__inconnu', inconnu: true, arrives: [{ id: 'x' }] }, pt('sansville', '', '', 1, 0, { nom: 'Super U' }),
   ] };
@@ -141,8 +141,8 @@ async function charger() {
     { lieuNom: 'Kusmi Tea', lieuAdresse: '13 Rue Saint-Vincent, 56000 Vannes', transporteur: '' },                   // conversation
     { lieuNom: 'Kusmi Tea', lieuAdresse: '13 Rue Saint-Vincent', transporteur: 'vinted', compte: 'compteA' },        // e-mail Vinted Go
     { lieuNom: 'Tabavap', lieuAdresse: '29 Rue Hoche, 56000 Vannes', transporteur: 'mondialrelay', compte: 'compteA' },
-    { lieuNom: 'Super U', lieuAdresse: 'Rue de la Bretonnière, 35260 Cancale', transporteur: 'autre' },              // « t'attend »
-    { lieuNom: 'Carrefour City', lieuAdresse: '3 Place du Marché, 35260 Cancale', transporteur: 'mondialrelay' },
+    { lieuNom: 'Super U', lieuAdresse: 'Rue de la Bretonnière, 35990 Cancale', transporteur: 'autre' },              // « t'attend »
+    { lieuNom: 'Carrefour City', lieuAdresse: '3 Place du Marché, 35990 Cancale', transporteur: 'mondialrelay' },
     { lieuNom: 'Carrefour City', lieuAdresse: '8 Rue Thiers, 56000 Vannes', transporteur: 'mondialrelay' },        // homonyme
     { lieuNom: 'Phone Cash', lieuAdresse: '17 Rue Thiers, 56000 Vannes', transporteur: 'chronopost' },
     { lieuNom: 'Le Narval', lieuAdresse: '', transporteur: 'mondialrelay' },                                         // nom seul, jamais d'adresse
@@ -153,7 +153,7 @@ async function charger() {
   r = comp({ lieuNom: "TABA'VAP", lieuAdresse: '' }, RG, { transporteur: 'mondialrelay', compte: 'compteA' });
   dit(cp(r) === '56000' && /29 Rue Hoche/.test(r.lieuAdresse), 'D2 e-mail Mondial Relay au nom seul (« TABA’VAP ») ⇒ l’adresse du point connu', J(r));
   r = comp({ lieuNom: 'LOCKER 24/7 SUPER U', lieuAdresse: '' }, RG, { transporteur: 'mondialrelay' });
-  dit(cp(r) === '35260', 'D3 « LOCKER 24/7 SUPER U » ⇒ le locker connu par l’e-mail Vinted (transporteur « autre » = pas su)', J(r));
+  dit(cp(r) === '35990', 'D3 « LOCKER 24/7 SUPER U » ⇒ le locker connu par l’e-mail Vinted (transporteur « autre » = pas su)', J(r));
   r = comp({ lieuNom: 'Carrefour City', lieuAdresse: '' }, RG, { transporteur: 'mondialrelay' });
   dit(!cp(r), 'D4 deux points connus du même nom (Cancale, Vannes) ⇒ RIEN n’est pris', J(r));
   r = comp({ lieuNom: 'Phone Cash', lieuAdresse: '' }, RG, { transporteur: 'mondialrelay' });
@@ -186,7 +186,7 @@ async function charger() {
   const regF = V.avant ? null : reg(CONNUS);
   const lieu = (nom, adresse, qui = {}) => { const lu = { lieuNom: nom, lieuAdresse: adresse }; const c = regF ? comp(lu, regF, qui) : lu; return { nom: c.lieuNom, adresse: c.lieuAdresse }; };
   const colis = [
-    ...['1', '2', '3'].map((n) => ({ id: 'mr' + n, ...lieu('Maison de la Presse', '40 Rue du Port, 35260 Cancale') })),   // e-mail MR complet
+    ...['1', '2', '3'].map((n) => ({ id: 'mr' + n, ...lieu('Maison de la Presse', '40 Rue du Port, 35990 Cancale') })),   // e-mail MR complet
     { id: 'vg1', ...lieu('Kusmi Tea', '13 Rue Saint-Vincent, Vannes', { transporteur: 'vinted', compte: 'compteA' }) },    // Vinted Go + suivi : ville sans CP
     { id: 'vg2', ...lieu('Kusmi Tea', '13 Rue Saint-Vincent, Vannes', { transporteur: 'vinted', compte: 'compteA' }) },
     { id: 'mrn', ...lieu("TABA'VAP", '', { transporteur: 'mondialrelay', compte: 'compteA' }) },                             // MR nom seul
@@ -211,7 +211,7 @@ async function charger() {
   // ── G. Jamais dans une autre ville ───────────────────────────────────────
   console.log('\nG. Le même nom dans une autre ville');
   const g = M.regrouperRelais({ arrives: [
-    { id: 'a', nom: 'Super U', adresse: 'Rue de la Bretonnière, 35260 Cancale' },
+    { id: 'a', nom: 'Super U', adresse: 'Rue de la Bretonnière, 35990 Cancale' },
     { id: 'b', nom: 'Super U', rue: '', cp: '', ville: 'Vannes' },   // locker lu « Super U · Vannes », sans rue ni code postal
   ] });
   const gb = g.find((p) => p.arrives.some((c) => c.id === 'b'));

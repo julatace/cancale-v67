@@ -125,7 +125,7 @@ const faire = async (quoi) => {
   if (quoi === 'colonnes') {
     // étiquette à gauche (x 20→280), fiche destinataire à droite (x 330→570)
     p.drawRectangle({ x: 20, y: 380, width: 260, height: 430, borderColor: PL.rgb(0,0,0), borderWidth: 1 });
-    for (let i = 0; i < 12; i++) p.drawText('ADRESSE DESTINATION 35260', { x: 28, y: 780 - i * 30, size: 9, font: f });
+    for (let i = 0; i < 12; i++) p.drawText('ADRESSE DESTINATION 35990', { x: 28, y: 780 - i * 30, size: 9, font: f });
     p.drawRectangle({ x: 30, y: 700, width: 240, height: 60, color: PL.rgb(0,0,0) });   // le code-barres
     p.drawText('Fiche destinataire', { x: 340, y: 700, size: 14, font: f });
     p.drawText('A mettre a l interieur du colis', { x: 340, y: 680, size: 10, font: f });

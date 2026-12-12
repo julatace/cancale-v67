@@ -24,7 +24,7 @@ L'ordre compte peu : un email refusé n'est pas marqué, le script le renverra.
 Deux fichiers, à remplir sur GitHub (crayon « Edit ») :
 
 - `public/legal/editeur.js` : remplace chaque `null` par ton texte entre
-  guillemets **droits** (`"…"`), par exemple `nom: "Julien Fournier (entrepreneur individuel)",`.
+  guillemets **droits** (`"…"`), par exemple `nom: "Paul Exemple (entrepreneur individuel)",`.
   ⚠️ Une apostrophe dans ton texte (« d'Exemple ») casse le fichier si tu
   utilises des apostrophes autour : mets des guillemets droits `"`.
   Les 10 champs : nom, forme, adresse, SIRET, RCS, TVA, email, téléphone,

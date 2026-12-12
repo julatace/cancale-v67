@@ -1312,14 +1312,14 @@ async function traiterVendeurApresRelecture() {
     // ── LES COLIS DU MATIN : LA RÈGLE DU SOIR, DU WIDGET ET DE L'APP (22 oct.) ──
     // ⚠️⚠️ CE RAPPEL ANNONÇAIT « RIEN À ENVOYER » À TORT. Mesuré le 22 octobre
     // sur sa base : `ship_reminder_dedup` = {total 0} le matin, alors que le
-    // rappel de la veille au soir en comptait 3 et qu'UN colis (tomj683, limite
+    // rappel de la veille au soir en comptait 3 et qu'UN colis (vendeurx_b, limite
     // le 23 à 10 h) était dû le lendemain. Deux défauts, deux règles à lui :
     //   · il sautait un bordereau IMPRIMÉ (`vinted_bords_printed`) comme si le
     //     colis était parti — l'app a décidé l'inverse (« imprimer ne suffit
-    //     pas ») : le colis de tomj683 faisait partie d'un lot imprimé le 20 ;
+    //     pas ») : le colis de vendeurx_b faisait partie d'un lot imprimé le 20 ;
     //   · il ne partait QUE des bordereaux reçus par EMAIL : une vente sans
-    //     email n'existait pas pour lui. Mesuré sur 30 jours : angeled92 0/18,
-    //     tomj606 0/8, arthuror2 1/10 — 36 ventes jamais comptées.
+    //     email n'existait pas pour lui. Mesuré sur 30 jours : vendeurx_k 0/18,
+    //     vendeurx_a 0/8, vendeurx_e 1/10 — 36 ventes jamais comptées.
     // ⇒ La LISTE est celle du soir et du widget (`txsAExpedier`), la DATE
     //   LIMITE celle de l'app (`limiteExpedition`, avec son heure — l'email du
     //   bordereau, sinon vente + 7 jours, dite estimée). Une règle, §11.

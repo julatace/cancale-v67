@@ -27,7 +27,7 @@ Preuve commune : `scripts/audit-robustesse-serveur.cjs` EXÉCUTE les vraies rout
 | **M33-36** fetch sortants sans délai | — | Stripe 10 s (`DELAI_STRIPE_MS`), eBay lecture 10 s / Trading 25 s (coupé ⇒ `incertain:true`), Anthropic 25 s (×2) | audit D, mutation « Stripe sans délai » |
 
 ## Ce qui n'est PAS fait (pour l'agent principal)
-- **C3, cas de la boîte collective** : quand l'enveloppe ne dit QUE `vrm.vinted35@gmail.com` (le transfert Gmail,
+- **C3, cas de la boîte collective** : quand l'enveloppe ne dit QUE `vrm.exemple00@gmail.com` (le transfert Gmail,
   `BOITE_PARTAGEE = true` dans `scripts/gmail-forwarder.gs`), `To`/`Cc` restent la seule trace du vendeur. Les
   ignorer mettrait **tout** le flux de production en quarantaine : je ne l'ai pas fait. Risque résiduel : un
   e-mail envoyé directement à la boîte collective avec `To: <adresse prouvée d'un vendeur>` lui est encore

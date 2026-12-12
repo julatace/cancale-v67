@@ -463,7 +463,7 @@ const numsDe = (r) => ((r && r.queue) || []).map((a) => String(a.numero)).sort()
 
   console.log('── 8. Une ligne vidée par « Supprimer des données… » est lue VIDE, jamais « pas su »');
   await essaie('ligne vidée', async () => {
-    // Mesuré le 28 oct. : le compte 199082413 (vidé par Julien) portait des lignes
+    // Mesuré le 28 oct. : le compte 390000009 (vidé par Julien) portait des lignes
     // `{supprime: true, uid, purgedAt}` sans `payload`. Le lecteur rendait `null`
     // (« pas su ») : le compte était dit « non chargé » et « ancien » sur Ventes.
     const videe = { id: 'harvest_9001_listings', updated_at: new Date().toISOString(), data: { supprime: true, uid: '9001', purgedAt: new Date().toISOString() } };

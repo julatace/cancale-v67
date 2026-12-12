@@ -24,7 +24,7 @@ const dit = (bon, quoi, det) => {
 };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`❌ ${quoi} — a levé : ${e && e.message}`); return null; } };
 
-const UID = '3175765377';
+const UID = '3900000010';
 const APP = 'https://vrm.center';
 
 function faireCtx({ connecte = UID } = {}) {
@@ -54,7 +54,7 @@ function faireCtx({ connecte = UID } = {}) {
   ctx.self = ctx; ctx.globalThis = ctx; ctx.window = undefined;
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: 'background.js' });
-  ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'angeled92', domain: 'www.vinted.fr' }, { vinted_user_id: '999', login: 'autre', domain: 'www.vinted.fr' }];
+  ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'vendeurx_k', domain: 'www.vinted.fr' }, { vinted_user_id: '999', login: 'autre', domain: 'www.vinted.fr' }];
   ctx.activeAccountId = async () => connecte;            // le compte du cookie Vinted
   // 5.370 : la base RÉPOND (aucun autre Chrome sur ce compte) — sans elle, la base est « muette » et la 5.362
   // (revue, moyenne 40) ne laisse à ce Chrome que la moitié du plafond (25) : règle voulue,

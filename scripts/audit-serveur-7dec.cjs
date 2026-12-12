@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  AUDIT — LOT « SERVEUR » DU 7 DÉC. 2026 (docs/passation/2026-12-07-serveur.md)
 // ════════════════════════════════════════════════════════════════════════════
@@ -121,7 +122,7 @@ function fauxStripeBase() {
   });
 
   // ── E-mails entrants (api/email-inbound.js), fausse base de scripts/_faux-inbound.cjs ──
-  const NEUTRE = '00000000-0000-0000-0000-000000000000', COLLECTIVE = 'vrm.vinted35@gmail.com';
+  const NEUTRE = '00000000-0000-0000-0000-000000000000', COLLECTIVE = 'vrm.exemple00@gmail.com';
   const APPLE = 'mx.google.com; dkim=pass header.i=@icloud.com header.s=1a1hai; spf=pass smtp.mailfrom=x@gmail.com; dmarc=pass (p=QUARANTINE) header.from=icloud.com';
   let F = null;
   const inbound = () => { if (!F) F = require(path.join(__dirname, '_faux-inbound.cjs')).fauxInbound(R); global.fetch = F.fauxFetch; return F; };
@@ -135,7 +136,7 @@ function fauxStripeBase() {
     let r = await F.recoit({ ...venteCollective, to: 'Sophie <sophie.nouvelle@exemple.test>', messageId: '<s3a@banc>',
       authentification: 'mx.google.com; dkim=pass header.i=@evil.tld header.s=s1; dmarc=pass (p=NONE) header.from=evil.tld' });
     let q = quar();
-    dit(r.code === 200 && q.length === 1 && q[0].nonAuthentifie === true && Array.isArray(q[0].adresses) && q[0].adresses.includes('sophie.nouvelle@exemple.test') && !q[0].adresses.some((x) => /vrm\.?vinted35/.test(x)),
+    dit(r.code === 200 && q.length === 1 && q[0].nonAuthentifie === true && Array.isArray(q[0].adresses) && q[0].adresses.includes('sophie.nouvelle@exemple.test') && !q[0].adresses.some((x) => /vrm\.?exemple00/.test(x)),
       'faux expéditeur vers une adresse pas encore prouvée : mis de côté AVEC la marque « non authentifié » (sa réclamation demandera SA confirmation), jamais la boîte collective', JSON.stringify(q.map((x) => ({ n: x.nonAuthentifie, a: x.adresses, r: x.raison }))));
     dit(q.length === 1 && q[0].authentification && q[0].domaineExpediteur === 'vinted.fr', 'ce que Gmail a dit est gardé (domaines seuls)', JSON.stringify(q[0] && { a: q[0].authentification, d: q[0].domaineExpediteur }));
     F.vider();

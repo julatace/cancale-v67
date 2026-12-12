@@ -1,5 +1,5 @@
 // ── BANC : UN COMPTE SUPPRIMÉ DÉFINITIVEMENT DISPARAÎT VRAIMENT (16 oct.) ────
-// Julien : « dans la recherche il y a les annonces de Shopcancale alors que
+// Julien : « dans la recherche il y a les annonces de Magasinxa alors que
 // j'avais demandé de supprimer ». Données INVENTÉES. Exige : ses lignes sont
 // vidées (préfixe exact, jamais celles d'un autre compte), la recherche ne le
 // montre plus (l'autre sens : un compte vivant reste trouvé), et la carte d'un
@@ -13,7 +13,7 @@ const PORT = Number(process.env.BANC_PORT || 4391);
 const MAINTENANT = Date.now();
 const ilYa = (j) => new Date(MAINTENANT - j * 86400000).toISOString();
 
-const A = '111', S = '199082413';
+const A = '111', S = '390000009';
 const ACCOUNTS = [{ id: 1, vinted_user_id: A, login: 'compte_vivant', domain: 'www.vinted.fr', refresh_token: 'r', updated_at: new Date(MAINTENANT).toISOString() }];
 const ROWS = [
   // (6 nov.) Le bouton « Stream » n'est dans l'en-tête que s'il est choisi
@@ -22,7 +22,7 @@ const ROWS = [
     '9001': { numero: 'B12', title: 'Nike Sacai blanche', accountId: S },
     '9002': { numero: '3', title: 'Adidas Spezial bleue', accountId: A },
   } } },
-  { id: 'vrm_blocked_accounts', data: { uids: [S], logins: ['shop_cancale'] } },
+  { id: 'vrm_blocked_accounts', data: { uids: [S], logins: ['vendeurx_j'] } },
   { id: 'panel_accounts_off', data: {} },
   { id: 'harvest_' + A + '_listings', data: { capturedAt: new Date(MAINTENANT).toISOString(), payload: { items: [{ id: 9002, title: 'Adidas Spezial bleue', price: { amount: '40' } }], pagination: { total_entries: 1 } } } },
   { id: 'harvest_' + S + '_listings', data: { capturedAt: new Date(MAINTENANT).toISOString(), payload: { items: [{ id: 9001, title: 'Nike Sacai blanche', price: { amount: '90' } }], pagination: { total_entries: 1 } } } },
@@ -104,10 +104,10 @@ async function main() {
         // La purge part à l'arrivée du nuage (onCloudReady) : on attend qu'elle ait
         // ÉCRIT (jusqu'à 12 s), jamais un délai fixe — il était trop court depuis
         // que le démarrage lit davantage (vu le 29 oct. : écriture à ~2 s).
-        for (let t = 0; t < 40 && !ECRITS.some((e) => e && /^harvest_199082413_/.test(e.id)); t++) await pg.waitForTimeout(300);
+        for (let t = 0; t < 40 && !ECRITS.some((e) => e && /^harvest_390000009_/.test(e.id)); t++) await pg.waitForTimeout(300);
         await pg.waitForTimeout(300);
-        const vides = ECRITS.filter((e) => e && /^harvest_199082413_/.test(e.id) && e.data && e.data.supprime === true).map((e) => e.id).sort();
-        dit(vides.join(',') === 'harvest_199082413_listings,harvest_199082413_orders_sold', `${T} les lignes du compte supprimé sont VIDÉES (préfixe exact)`, vides.join(','));
+        const vides = ECRITS.filter((e) => e && /^harvest_390000009_/.test(e.id) && e.data && e.data.supprime === true).map((e) => e.id).sort();
+        dit(vides.join(',') === 'harvest_390000009_listings,harvest_390000009_orders_sold', `${T} les lignes du compte supprimé sont VIDÉES (préfixe exact)`, vides.join(','));
         dit(!ECRITS.some((e) => e && /^harvest_111_/.test(e.id) && e.data && e.data.supprime), `${T} et jamais celles du compte vivant`);
         const ec = await pg.evaluate(() => ({ etat: [...document.querySelectorAll('[data-etat-compte]')].map((e) => e.getAttribute('data-etat-compte')).join(','), test: /Tester la connexion/.test(document.body.innerText) }));
         dit(ec.etat === 'actif' && !ec.test, `${T} la carte du compte dit « Actif », sans « Tester la connexion »`, JSON.stringify(ec));

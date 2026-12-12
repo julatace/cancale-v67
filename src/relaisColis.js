@@ -36,7 +36,7 @@ export const cpDe = (s) => { const m = /\b(\d{5})\b/.exec(String(s || '')); retu
 //     Vinted Go » seule, « Point relais TABAVAP » ;
 //   · un TRANSPORTEUR pris pour un lieu (« chez Mondial Relay ») ;
 //   · la VILLE prise pour le nom : `cleanLieu` nomme le point d'après sa ville
-//     quand l'e-mail ne donne que « 40 RUE DU PORT 35260 CANCALE » (« Cancale »).
+//     quand l'e-mail ne donne que « 40 RUE DU PORT 35990 CANCALE » (« Cancale »).
 // Le nom propre est rendu, ou '' : un point sans nom reste un point (son
 // adresse le désigne), jamais un nom inventé.
 const TYPE_EN_TETE = /^(?:(?:votre|ton|le|la|au|en|dans)\s+)?(?:relais\s+vinted(?:\s*go)?|point\s+relais|point\s+de\s+retrait|relais\s+pick-?up|consigne(?:\s+vinted\s*go|\s+pick-?up|\s+automatique)?|locker(?:\s*24\s*\/?\s*7)?(?:\s+vinted\s*go)?|casier|vinted\s*go|mondial\s+relay|relais\s+colis|chrono\s*relais|relais\s+shop2shop|chronopost(?:\s+pick-?up)?)\b\s*[:,\-–]?\s*/i;
@@ -92,10 +92,10 @@ export function adresseGeocodable(p) {
   return `${rue}, ${[cp, ville].filter(Boolean).join(' ')}`.replace(/\s+/g, ' ').trim();
 }
 
-// « 12 Rue du Port, 35260 Cancale » → { rue, cp, ville } ; sinon ce qu'on en lit.
-// (1er nov.) « 35260 CANCALE » seul (le transporteur ne donne que la ville) n'est
-// PAS une rue : avant, il passait pour la rue et l'adresse s'écrivait « 35260
-// CANCALE, 35260 ».
+// « 12 Rue du Port, 35990 Cancale » → { rue, cp, ville } ; sinon ce qu'on en lit.
+// (1er nov.) « 35990 CANCALE » seul (le transporteur ne donne que la ville) n'est
+// PAS une rue : avant, il passait pour la rue et l'adresse s'écrivait « 35990
+// CANCALE, 35990 ».
 export function decouperAdresse(adresse) {
   const s = String(adresse || '').replace(/\s+/g, ' ').replace(/[,\s]*\bfrance\s*$/i, '').trim();
   const seul = /^(\d{5})\s+([A-Za-zÀ-ÿ'’ -]{2,40})$/.exec(s);

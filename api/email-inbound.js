@@ -48,7 +48,7 @@ import { motsArticle } from '../src/profilVendeur.js';
 import { modifierLigneCas } from './_lib/cas.js';   // (11 nov.) le journal par comparer-et-échanger
 // (9 nov.) Solo : la vente d'un compte hors offre ne sonne pas (api/_lib/plan-regle.js).
 import { venteHorsPlanServeur } from './_lib/plan-vendeur.js';
-import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, boiteCollectiveConfiguree, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
 import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, liensRestants, compterEnvoi, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
@@ -329,9 +329,9 @@ async function supabaseUpsert(rows) {
 //    comptes Vinted écrivent à la MÊME boîte (une adresse pour tous) : le premier
 //    de la liste raflait les e-mails des autres ; (2) sinon le premier pseudo
 //    trouvé N'IMPORTE OÙ dans le texte, même collé dans un autre mot (« shop »
-//    dans « shop_cancale », un pseudo d'acheteur, un titre).
+//    dans « vendeurx_j », un pseudo d'acheteur, un titre).
 //    Désormais (`compteDeLEmail`, pur) :
-//      a. le pseudo SALUÉ par Vinted (« Bonjour shop_cancale, »), mot exact,
+//      a. le pseudo SALUÉ par Vinted (« Bonjour vendeurx_j, »), mot exact,
 //         s'il désigne UN compte lié ;
 //      b. sinon l'adresse de réception, seulement si elle n'appartient qu'à UN
 //         compte ;
@@ -1488,7 +1488,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   // Lieu de retrait : nom/adresse du point relais ou du locker.
   let lieu = null;
   // Format réel Mondial Relay : « Point Relais » sur sa ligne, puis le nom
-  // (Maison de la Presse) et l'adresse (40 Rue du Port / 35260 Cancale)
+  // (Maison de la Presse) et l'adresse (40 Rue du Port / 35990 Cancale)
   // sur les lignes SUIVANTES.
   // ⚠️ 30 septembre : les lockers Mondial Relay (« Locker », « Locker 24/7 »,
   //    « Consigne », « Casier ») et « Adresse » seule (Vinted Go) ; (23 oct.)
@@ -1520,7 +1520,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
     if (lieu) break;
   }
   // Consigne Pickup (casier automatique) : « Consigne Pickup <enseigne> » + adresse
-  // « RUE … 35260 CANCALE ». Format réel des emails de casier (août 2026).
+  // « RUE … 35990 CANCALE ». Format réel des emails de casier (août 2026).
   if (!lieu) {
     // ⚠️ On travaille LIGNE PAR LIGNE sur le texte, pas sur `all` (qui contient le
     //    sujet et tout le HTML). Sans ça, « Votre colis est arrivé en consigne
@@ -2359,7 +2359,8 @@ export async function notifierRetraitConversation(tx) {
 // laisse deviner la clé caractère par caractère).
 function cleValide(req) {
   const secret = process.env.EMAIL_INBOUND_SECRET || '';
-  const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');
+  // (12 déc., durcissement) La clé ne se lit que dans l'en-tête — jamais dans l'adresse (journaux, historiques).
+  const key = String(req.headers?.['x-vrm-email-key'] || '');
   if (!secret) return null;                       // pas de clé posée sur le serveur
   const a = crypto.createHash('sha256').update(key).digest();
   const b = crypto.createHash('sha256').update(secret).digest();
@@ -2762,6 +2763,9 @@ export async function traiterEmail(req, res) {
   try {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
+    // (12 déc., durcissement) La boîte collective vient de la configuration : sans elle, rien de ce que le script
+    // collectif envoie n'est rangé (503, rejoué) — jamais une boîte collective prise pour l'adresse d'un vendeur.
+    if(!req.__ownerForce && corpsBrut?.source==='gmail-shared' && !boiteCollectiveConfiguree()){res.status(503).json({ok:false,error:'boite-collective-non-configuree',message:'La boîte collective (VITE_VRM_BOITE_COLLECTIVE) n’est pas configurée sur le serveur.'});return;}
     mail = normalizeInbound(corpsBrut);
     const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);}
   }

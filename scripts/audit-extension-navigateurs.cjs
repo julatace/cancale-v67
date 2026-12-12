@@ -342,7 +342,7 @@ const lire = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { ret
   //    fond ne demande RIEN (ni à VRM, ni au transporteur) et l'état le dit
   //    (`transporteurs` · `transporteurs-passu`). L'autre sens : permis, il lit.
   await essaie('transporteurs selon le navigateur', async () => {
-    const ITEMS = [{ carrier: 'chronopost', suivi: 'XW000000001TS', cp: null, voie: 'cp-ws2' }, { carrier: 'mondialrelay', suivi: '12345678', cp: '35260', voie: 'mr-be' }];
+    const ITEMS = [{ carrier: 'chronopost', suivi: 'XW000000001TS', cp: null, voie: 'cp-ws2' }, { carrier: 'mondialrelay', suivi: '12345678', cp: '35990', voie: 'mr-be' }];
     const transporteur = (e) => (/mondialrelay\.be\/fr-be/.test(e.url)
       ? { status: 200, body: '<div id="tracking" token="AAAA:BBBB"></div>', headers: { 'content-type': 'text/html' } }
       : { status: 200, body: '{"ok":1}', headers: { 'content-type': /chronopost/.test(e.url) ? 'text/xml' : 'application/json' } });

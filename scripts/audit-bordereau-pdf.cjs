@@ -42,7 +42,7 @@ const essai = async (nom, reponses, attenduOk, attenduEssais) => {
   await essai('PDF vide → aucun réessai', [vide], false, 1);
 
   // ── LE RENDEZ-VOUS : un PDF téléchargé à la main sait à quelle vente il est ──
-  // Mesuré le 2 septembre : `tomj606` a DEUX ventes qui attendent l'envoi sans
+  // Mesuré le 2 septembre : `vendeurx_a` a DEUX ventes qui attendent l'envoi sans
   // aucun bordereau. La règle « un seul candidat » (juste, §24) ne pouvait donc
   // en relier aucun des deux, et le second écrasait le premier.
   // ⚠️ On ne SORT PAS si le rendez-vous n'existe pas : on rejoue l'ancien

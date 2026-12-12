@@ -1,4 +1,4 @@
-# Réception collective — vrm.vinted35@gmail.com
+# Réception collective — la boîte collective de VRM
 
 ## État de mise en service
 
@@ -9,7 +9,7 @@ Si le diagnostic répond `cle-non-configuree`, configurer la même clé des deux
 ## Activation par l'administrateur dans Google et Vercel
 
 1. Garder une copie du script et des déclencheurs Google actuellement installés. Ne supprimer aucun email ni libellé pour repartir de zéro.
-2. Dans `script.google.com`, connecté à **vrm.vinted35@gmail.com**, mettre à jour le projet de transfert avec `scripts/gmail-forwarder.gs` (copie téléchargeable : `/VRM-gmail-forwarder.gs`).
+2. Dans `script.google.com`, connecté à la boîte collective, mettre à jour le projet de transfert avec `scripts/gmail-forwarder.gs` (copie téléchargeable : `/VRM-gmail-forwarder.gs`). (12 déc.) Dans **Paramètres du projet → Propriétés du script**, poser `VRM_BOITE_COLLECTIVE` = l'adresse de cette boîte (la même que `VITE_VRM_BOITE_COLLECTIVE` sur Vercel) : sans elle, le script s'arrête et le dit.
 3. Dans l'éditeur Apps Script, **Services → Ajouter un service → Gmail API**. Autoriser les accès Google demandés. Le script utilise Gmail message par message et non des déplacements de conversations entières.
 4. Si une clé de réception existe déjà, conserver sa valeur. Sinon, exécuter `preparerCleReceptionVRM` : une clé est créée dans les propriétés du script, sans être imprimée dans les logs. Copier sa valeur depuis **Paramètres du projet → Propriétés du script** vers la variable **EMAIL_INBOUND_SECRET** du projet Vercel, environnement Production, puis redéployer. Si un autre collecteur (Cloudflare ou autre) est utilisé, y configurer aussi cette même clé. Ne jamais la committer, l'inclure dans une capture ou la transmettre dans le chat.
 5. La propriété Google **EMAIL_INBOUND_SECRET** et la variable Vercel doivent être identiques. La constante `SECRET` du fichier public reste vide.

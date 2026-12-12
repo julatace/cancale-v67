@@ -42,7 +42,7 @@ Si Julien lançait depuis le PANNEAU (pas depuis VRM), le banc ne reproduit pas 
 installer la 5.453.1, ouvrir le panneau → Paramètres → « Observer Vinted (10 min) », lancer UN favori depuis le panneau,
 puis envoyer la phrase affichée sur l'écran plein (elle dit maintenant la garde qui retient) et la trace.
 
-## Suite du 26 nov. — 5.453.2 (retour réel de Julien, 5.453.1 lancée depuis le PANNEAU, compte angeled92)
+## Suite du 26 nov. — 5.453.2 (retour réel de Julien, 5.453.1 lancée depuis le PANNEAU, compte vendeurx_k)
 Constaté : 1er favori (jcbr12) « Pas parti · Vérifie les envois incertains sur Vinted avant de préparer une nouvelle
 file », toute la file bloquée ; l'onglet de travail sur `inbox/<uuid>` ; RIEN parti, champ vide. Son indice : « quand on
 appuie sur le favori, ça propose DIRECTEMENT l'offre ».

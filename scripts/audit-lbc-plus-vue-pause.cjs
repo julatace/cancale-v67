@@ -297,7 +297,7 @@ const listes = (p) => p.envoyes.filter((m) => m.action === 'lbcListeComplete');
     '306': { id: '306', subject: 'F (capturée par la source privée, absente)', account: 'lbc-account:' + MON, status: 'active', seenAt: '2026-10-22T14:00:00.000Z' },
     '901': { id: '901', subject: 'Chalet', account: AUTRE, status: 'active' },
   });
-  const comptes = { accounts: { ['lbc-account:' + MON]: { id: 'lbc-account:' + MON, name: 'Totomondu', sessionAt: '2026-10-22T10:00:00.000Z', preuveCompte: 'membre-prive-v1' }, [MON]: { id: MON, sessionAt: '2026-10-22T10:00:00.000Z', source: 'session:messagerie' } } };
+  const comptes = { accounts: { ['lbc-account:' + MON]: { id: 'lbc-account:' + MON, name: 'Magasinxb', sessionAt: '2026-10-22T10:00:00.000Z', preuveCompte: 'membre-prive-v1' }, [MON]: { id: MON, sessionAt: '2026-10-22T10:00:00.000Z', source: 'session:messagerie' } } };
   await essaie('liste complète rangée', async () => {
     const f = fond({ lbc_listings: { items: items0() }, lbc_accounts: comptes });
     const r = await f.envoyer({ action: 'lbcListeComplete', owner: MON, ids: ['301', '303', '304', '305'], total: 4 });
@@ -472,7 +472,7 @@ const listes = (p) => p.envoyes.filter((m) => m.action === 'lbcListeComplete');
     const f = fond(baseP(), transport(AUTRE), { tabs: unOnglet, surCreation: memeSession, onglet: gesteUI(vu(200)) });
     const r = await f.ctx.pauseLbcDepuisApp({ cmd: 'lbcPause', id: ID });
     dit(r && r.accepte === false && r.code === 'autre-compte' && gestes(f).length === 0, 'Leboncoin connecté sur un AUTRE compte ⇒ refusé, rien n’est envoyé, et le compte est nommé', JSON.stringify(r));
-    dit(/Totomondu/.test((r && r.raison) || ''), 'la raison nomme le compte de l’annonce', r && r.raison);
+    dit(/Magasinxb/.test((r && r.raison) || ''), 'la raison nomme le compte de l’annonce', r && r.raison);
   });
   await essaie('annonce inconnue, lecture ratée', async () => {
     const f = fond(baseP(), transport(MON), { tabs: unOnglet, surCreation: memeSession, onglet: gesteUI(vu(200)) });

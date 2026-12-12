@@ -27,7 +27,7 @@ const DOSSIER = path.join(RAC, 'public', 'aide', 'videos');
 const POIDS_MAX = 1.5 * 1024 * 1024, DUREE_MAX = 30, APERCU_MAX = 80 * 1024;
 const PRINCIPAUX = ['journee', 'ventes', 'colis', 'achats', 'annonces', 'garage', 'compta', 'messages', 'emails', 'settings'];
 // Des pseudos RÉELS qui ne doivent jamais paraître (les comptes de Julien cités dans l'historique).
-const INTERDITS = ['julatace', 'vanessa5723', 'tomj606'];
+const INTERDITS = ['julatace', 'leax5723', 'vendeurx_a'];
 
 // ── Mutations : chaque défaut remis exprès doit rendre l'audit ROUGE. ──
 const MUTATIONS = {
@@ -41,7 +41,7 @@ const MUTATIONS = {
   'sw-video': (x) => { x.sw += "\nconst PRECHARGE = ['/aide/videos/journee.mp4'];"; },
   'demarrage': (x) => { x.sources['src/App.jsx'] += "\nconst V = '/aide/videos/journee.mp4';"; },
   'video-toujours': (x) => { x.sources['src/composants/AideVideo.jsx'] = x.sources['src/composants/AideVideo.jsx'].replace('{v ? (', '{true ? ('); },
-  'pseudo-reel': (x) => { x.vtt.journee += '\nvanessa5723'; },
+  'pseudo-reel': (x) => { x.vtt.journee += '\nleax5723'; },
 };
 
 // ── Le MP4, boîte par boîte (ISO/IEC 14496-12) ──

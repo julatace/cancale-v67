@@ -951,7 +951,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'connexion-panneau', date: '2026-11-27', titre: 'Extension : on se connecte dans le panneau', phrase: 'Panneau flouté, mot de passe et code qui marchent.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. 23 h, ext. 5.455.7) docs/passation/2026-11-27-favoris-panneau-uniques.md
   { id: 'favoris-envoyer-un', date: '2026-11-27', titre: 'Favoris : Envoyer sur chaque favori', phrase: 'Extension 5.455.7 : six états clairs, messages uniques.', tab: 'extension', pour: 'tous', mode: 'tous' },
-  // (27 nov. 22:42, ext. 5.455.6 — jujuf38 : « acheteur pas encore confirmé » ×5) docs/passation/2026-11-27-favoris-jujuf38.md
+  // (27 nov. 22:42, ext. 5.455.6 — vendeurx_f : « acheteur pas encore confirmé » ×5) docs/passation/2026-11-27-favoris-vendeurx_f.md
   { id: 'favoris-acheteur-lu', date: '2026-11-27', titre: 'Favoris : chaque acheteur reconnu', phrase: 'Extension 5.455.6 : plus d’« acheteur pas confirmé ».', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. nuit, ext. 5.455.5) docs/passation/2026-11-27-favoris-suite.md
   { id: 'favoris-bail', date: '2026-11-27', titre: 'Favoris : un envoi long tient', phrase: 'Extension 5.455.5 : jamais « à vérifier » à tort.', tab: 'extension', pour: 'tous', mode: 'tous' },

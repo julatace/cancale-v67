@@ -343,7 +343,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
   //  ⚠️⚠️ ET LE COMPTE VISÉ EST DANS LA LISTE NOIRE — C'EST LUI QUI L'A VU.
   //  Julien, 19 septembre : « je crois que ça ne va pas marcher car le compte
   //  shop cancale devait être ignoré par l'extension ». Il a raison de le
-  //  demander : `shop_cancale` (uid 199082413) est dans `vrm_blocked_accounts`,
+  //  demander : `vendeurx_j` (uid 390000009) est dans `vrm_blocked_accounts`,
   //  la liste des comptes supprimés DÉFINITIVEMENT, et `captureDomain` refuse
   //  d'en enregistrer les jetons — c'est ce qui l'empêchait de « revenir tout
   //  le temps ».
@@ -362,7 +362,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
   await essaie('un compte supprimé définitivement', async () => {
     const vm = require('vm');
     const BG = BG_SRC;
-    const UID = '199082413';                       // shop_cancale, tel qu'il est en base
+    const UID = '390000009';                       // vendeurx_j, tel qu'il est en base
     const ecrits = [];
     const dual = (v) => function (...a) { const cb = a[a.length - 1]; if (typeof cb === 'function') { cb(v); return; } return Promise.resolve(v); };
     const c = {
@@ -380,7 +380,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
         const rep = (b, st = 200) => ({ ok: st < 400, status: st, json: async () => JSON.parse(b), text: async () => b, headers: { get: () => 'application/json' } });
         if ((opts.method || 'GET') === 'POST' && /\/rest\/v1\//.test(u)) { try { ecrits.push(JSON.parse(opts.body || '[]')); } catch (_) {} return rep('[]', 201); }
         // La VRAIE liste noire de sa base, avec ce compte dedans.
-        if (/id=eq\.vrm_blocked_accounts/.test(u)) return rep(JSON.stringify([{ data: { note: 'shop_cancale supprimé définitivement', uids: [UID], logins: ['shop_cancale'] } }]));
+        if (/id=eq\.vrm_blocked_accounts/.test(u)) return rep(JSON.stringify([{ data: { note: 'vendeurx_j supprimé définitivement', uids: [UID], logins: ['vendeurx_j'] } }]));
         if (/id=eq\.vrm_unblocked_accounts/.test(u)) return rep('[]');
         if (/_seen_urls/.test(u)) return rep(JSON.stringify([{ data: { uid: UID, paths: ['/api/v2/inbox'], reponses: {} } }]));
         return rep('[]');
@@ -403,7 +403,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
     c.activeAccountId = async () => UID;
     const r = await c.storeHarvestRow(UID, 'listings', { items: [{ id: 1, title: 'x' }], pagination: { total_entries: 1 } }, 'www.vinted.fr');
     await c.storeHarvest('www.vinted.fr', 'orders_sold', '', JSON.stringify({ my_orders: [{ transaction_id: 5, title: 'y' }] }));
-    const donnees = (ecrits.flat() || []).filter((e) => e && /^harvest_199082413_/.test(String(e.id || '')));
+    const donnees = (ecrits.flat() || []).filter((e) => e && /^harvest_390000009_/.test(String(e.id || '')));
     dit(r === 'ignore' && donnees.length === 0, 'ni son dressing ni ses ventes ne sont rangés', `${r} · ${donnees.map((e) => e.id).join(',')}`);
     // ⚠️ L'AUTRE MOITIÉ : les JETONS, eux, ne doivent toujours PAS être écrits.
     //    Sans ce contrôle, « faire marcher le diagnostic » pourrait ressusciter

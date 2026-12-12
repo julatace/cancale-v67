@@ -66,7 +66,7 @@ function fauxVinted({ jetonVinted, lireJwt }) {
     // Les dates suivent l'ordre de la liste (la plus récente d'abord), comme chez Vinted.
     return l.map((x, i) => Object.assign(x, { updated_at: new Date(Date.now() - (i + 1) * 300000).toISOString() }));
   };
-  // Les deux formes MESURÉES du lien d'une notification de favori : le lien d'application (angeled92 depuis le 23 nov.)
+  // Les deux formes MESURÉES du lien d'une notification de favori : le lien d'application (vendeurx_k depuis le 23 nov.)
   // et l'adresse web d'avant (les autres comptes).
   const lienNotif = (f) => f.forme === 'web' ? `/items/${f.itemId}/want_it/new?offering_id=${f.userId}` : `vintedfr://messaging?item_id=${f.itemId}&user_id=${f.userId}&portal=fr`;
   st.lienNotif = lienNotif;

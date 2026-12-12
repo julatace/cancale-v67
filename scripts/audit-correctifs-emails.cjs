@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  AUDIT — LES QUATRE BUGS DE LA RÉCEPTION DES E-MAILS (4 déc. 2026, R6)
 // ════════════════════════════════════════════════════════════════════════════
@@ -25,7 +26,7 @@ const { fauxInbound } = require(path.join(__dirname, '_faux-inbound.cjs'));
 let ok = 0, ko = 0;
 const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else { ko++; console.log('❌ ' + l + (d ? ' — ' + d : '')); } };
 const NEUTRE = '00000000-0000-0000-0000-000000000000';
-const COLLECTIVE = 'vrm.vinted35@gmail.com';
+const COLLECTIVE = 'vrm.exemple00@gmail.com';
 
 (async () => {
   const F = fauxInbound(R);
@@ -60,7 +61,7 @@ const COLLECTIVE = 'vrm.vinted35@gmail.com';
       // (5 déc., décision de la coordinatrice après l'incident iCloud) Les adresses candidates sont GARDÉES avec la
       // marque `nonAuthentifie` : réclamable par le seul vendeur qui a prouvé l'adresse, sur SON clic confirmé
       // (scripts/audit-email-rattacher.cjs « non signé »), jamais la boîte collective elle-même.
-      dit(q && q.nonAuthentifie === true && Array.isArray(q.adresses) && q.adresses.length > 0 && !q.adresses.some((x) => /vrm\.?vinted35/.test(x)),
+      dit(q && q.nonAuthentifie === true && Array.isArray(q.adresses) && q.adresses.length > 0 && !q.adresses.some((x) => /vrm\.?exemple00/.test(x)),
         nom.slice(0, 2) + ' · quarantaine marquée « non authentifiée », adresses candidates gardées (jamais la boîte collective)', JSON.stringify(q && { n: q.nonAuthentifie, a: q.adresses }));
       // (5 déc., incident) Ce que Gmail a dit est gardé — domaines seuls, jamais une adresse ni une IP.
       const au = q && q.authentification;

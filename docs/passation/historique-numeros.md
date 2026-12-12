@@ -126,7 +126,7 @@
 
 > **28 octobre — le tour de Ma journée et de Colis sur ses vraies données :** Julien : « fais pareil pour
 > Ma journée et Colis ». Croisé (lecture seule) : 9 à envoyer (11 ventes `needs_action` moins 2 « colis
-> déposé » = litiges), N°30 tomj683 vraiment 5 j de retard (limite 23/10 10 h, ventes relues ce matin).
+> déposé » = litiges), N°30 vendeurx_b vraiment 5 j de retard (limite 23/10 10 h, ventes relues ce matin).
 > Corrigé : (1) sur TÉLÉPHONE « Vendu en octobre » n'affichait que « ≥ » — une règle de `styles-epure.css`
 > cachait le premier enfant du montant partiel (elle visait un mot « au moins » qui n'existe plus) ⇒ le
 > montant reste, « ≥ » devant (`vendu-recu.cjs`, 1 rouge sur l'avant) ; (2) Ma journée disait « 1 paire
@@ -236,8 +236,8 @@
   ouverture de VRM.
   ⚠️⚠️ **22 OCTOBRE — CETTE PROMESSE N'ÉTAIT PAS TENUE : LES ANNONCES MASQUÉES
   PAR VINTED N'ÉTAIENT PAS DES PAIRES PRÉSENTES.** Mesuré (lecture seule) :
-  seuls 58→91 et 70→92 avaient été réglés. Le dressing de julatace35260
-  (3156028798, lu le 17/10) porte 6 annonces **`is_hidden: true`**
+  seuls 58→91 et 70→92 avaient été réglés. Le dressing de vendeurx_d
+  (3900000004, lu le 17/10) porte 6 annonces **`is_hidden: true`**
   (`is_closed: false`, `is_draft: false`, `item_closing_action` vide) ; sa
   lecture publique du 22/10 est complète et vide. La règle « en ligne » les
   range parmi les FERMÉES : ni « en ligne », ni « à confirmer » — donc absentes
@@ -572,8 +572,8 @@ montait, et la migration **repartait** sur ses vraies données.
   automatiquement le 29 septembre ont changé de numéro entre le 30 septembre et
   le 2 octobre**, `numberedAt` inchangé — la signature de la migration de
   compactage, avant son retrait du 3 octobre :
-  543→266 · 544→267 · 545→268 (`3179807757`), 548→269 (`3170801262`),
-  549→270 · 550→271 (`3171228253`), 551→276 · 552→285 (`24602614`).
+  543→266 · 544→267 · 545→268 (`3900000003`), 548→269 (`3900000001`),
+  549→270 · 550→271 (`3900000011`), 551→276 · 552→285 (`39000007`).
   **266 à 285 étaient déjà dans le pool** : des numéros déjà écrits sur des
   cartons de paires passées. 6 des 8 sont encore en ligne ; aucune n'a de vente
   prouvée. **Rien n'a changé depuis le 2 octobre** (0 écart avec la base du
@@ -681,7 +681,7 @@ numéros ». **Ce sont SES décisions, pas des options à reproposer.**
     (transaction → annonce) dit la paire, la vente garde « B7 ».
   - La mesure nomme les **comptes dont le dressing date d'avant T** (`dressings`,
     et `attention` dans l'essai) : le plan n'y voit aucune annonce republiée.
-    Mesuré le 11 octobre à 12:15 : les 7 comptes recaptés, tomj683 et arthuror2
+    Mesuré le 11 octobre à 12:15 : les 7 comptes recaptés, vendeurx_b et vendeurx_e
     compris.
   - Le rattrapage épargne un chiffre porté par une fiche ACTUELLE au même titre
     (la règle `numeroDuTitreApresCoupure`) ; le plan n'est calculé qu'UNE fois

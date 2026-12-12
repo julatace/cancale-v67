@@ -49,7 +49,7 @@ const ACHATS = [
 const CONVS = [1, 2, 3].map((k) => ({ id: 9000 + k, unread: true, updated_at: il(k - 1, 10).toISOString(), opposite_user: { login: 'acheteur' + k }, description: 'Bonjour, toujours dispo ?' }));
 const ANNONCES = Array.from({ length: 6 }, (_, k) => ({ id: 6000 + k, title: 'Annonce ' + k, price: { amount: String(40 + k * 7), currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: il(30 + k).toISOString(), favourite_count: 0, view_count: 3 }));
 
-const ACCOUNTS = [{ id: 1, vinted_user_id: UID, login: 'julatace35260', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() }];
+const ACCOUNTS = [{ id: 1, vinted_user_id: UID, login: 'vendeurx_d', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() }];
 const cap = maintenant.toISOString();
 const LIGNES = [
   { id: `harvest_${UID}_orders_sold`, data: { capturedAt: cap, payload: { my_orders: VENTES } } },

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  AUDIT — LES ALERTES DE PRODUCTION (11 nov.)
 //          node scripts/audit-alertes-production.cjs [--prouve]
@@ -270,7 +271,7 @@ function fausseBase() {
     // rejoué chaque minute : 503 « authentification-absente » (rien rangé, l'e-mail reste dans Gmail) — mais
     // c'est un GESTE, pas une base qui ne range pas : jamais compté dans emails:503, dit UNE fois.
     fi.vider();
-    const COLLECTIVE = 'vrm.vinted35@gmail.com';
+    const COLLECTIVE = 'vrm.exemple00@gmail.com';
     const ancien = { from: 'Vinted <no-reply@vinted.fr>', deliveredTo: COLLECTIVE, headers: { 'delivered-to': COLLECTIVE }, source: 'gmail-shared',
       subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 45,00 €' };
     const codesAnciens = [];
@@ -280,7 +281,7 @@ function fausseBase() {
     dit(codesAnciens.every((c) => c === '503:authentification-absente'), 'E3 ancien script de la boîte collective : 503 « authentification-absente » (rien rangé, rejoué depuis Gmail)', codesAnciens);
     dit(!(l.suites || {})['emails:503'] && !(l.alertes || {})['emails:503'], 'E3 jamais compté dans la série emails:503 (aucune alerte « E-mails refusés en série »)', l.suites);
     dit(geste && geste.dites === 1 && geste.n === 6 && /Recolle le script/.test(geste.titre), 'E3 UN geste « Recolle le script de la boîte collective », dit une fois pour 6 rejeux', geste);
-    dit(!JSON.stringify(l).match(/no-reply@vinted|vinted35|acheteur_banc|45,00/), 'E3 le geste ne porte rien de l’e-mail');
+    dit(!JSON.stringify(l).match(/no-reply@vinted|exemple00|acheteur_banc|45,00/), 'E3 le geste ne porte rien de l’e-mail');
   });
 
   // ── G. la purge à 30 jours ────────────────────────────────────────────────

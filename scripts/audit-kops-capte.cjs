@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ═══════════════════════════════════════════════════════════════════════════
 // audit-kops-capte — l'extension capte TOUT sur l'outil de ses comptes d'achat (kops.gg), par IDENTITÉ (7 déc., ext. 5.577)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -231,7 +232,7 @@ async function juger(ext, src, { navigateur = true } = {}) {
     ok(e2.mapping['41000001'] === 'un@banc.invalid' && e2.mapping['41000002'] === 'deux@banc.invalid' && e2.ajoutes.length === 2, 'J · l’adresse du compte pas posée sur SON identifiant : ' + JSON.stringify(e2));
     const d1 = kc.adressesADeclarer({ 'UN@banc.invalid': { owner: OWNER } }, r1.liens);
     ok(Array.isArray(d1) && d1.length === 1 && d1[0].adresse === 'deux@banc.invalid' && kc.adressesADeclarer(null, r1.liens) === null, 'J · le registre : adresse déjà déclarée redéclarée, ou écrit sur une lecture ratée : ' + JSON.stringify(d1));
-    ok((kc.adressesADeclarer({}, [{ adresse: 'vrm.vinted35@gmail.com', id: '1' }]) || []).length === 0, 'J · la boîte collective de VRM déclarée comme une adresse de compte');
+    ok((kc.adressesADeclarer({}, [{ adresse: 'vrm.exemple00@gmail.com', id: '1' }]) || []).length === 0, 'J · la boîte collective de VRM déclarée comme une adresse de compte');
     const rs = kc.resumeTiers(lig({ 'id:41000001': { id: '41000001', pseudo: 'acheteur_banc_un', email: 'un@banc.invalid' }, 'id:41000003': { id: '41000003', pseudo: 'x3', email: 'meme@banc.invalid' }, 'id:41000004': { id: '41000004', pseudo: 'x4', email: 'meme@banc.invalid' } },
       { 'tx:9100000001': { tx: '9100000001', items: ['8100000001'], compteId: '41000001' }, 'tx:9100000002': { tx: '9100000002', items: ['8100000002'], compteId: '41000001' }, 'tx:9100000003': { tx: '9100000003', items: ['8100000003'], compteId: '41000003' } }));
     ok(rs && rs.adresses && rs.adresses.length === 1 && rs.adresses[0].adresse === 'un@banc.invalid' && rs.adresses[0].nAchats === 2 && JSON.stringify(rs.doubles) === '["meme@banc.invalid"]', 'J · « compte ↔ adresse ↔ N achats » faux : ' + JSON.stringify(rs && [rs.adresses, rs.doubles]));

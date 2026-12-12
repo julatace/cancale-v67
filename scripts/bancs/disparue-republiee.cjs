@@ -64,7 +64,7 @@ function base(cas) {
     ligne('harvest_111_listings', { capturedAt: iso(1 * H), nItems: dressing.length, payload: { items: dressing } }),
     ...coffres,
     MOD(111, [disp(111, ANC)]),
-  ] }, vinted_accounts: { lignes: [compte(111, 'shop_cancale')] } };
+  ] }, vinted_accounts: { lignes: [compte(111, 'vendeurx_j')] } };
 }
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';

@@ -4,20 +4,20 @@ require('./_reglages-compat.cjs');   // (15 nov.) Paramètres en catégories : l
 //        (node scripts/bancs/comptes-sans-email.cjs — après `npm run build`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Plainte du 11 octobre (« les notifications des messages ne sont pas toujours
-// envoyées »). Mesuré : `angeled92` et `tomj606` n'ont JAMAIS envoyé un email à
-// VRM, `arthuror2` plus aucun depuis le 23 septembre — leurs ventes et leurs
+// envoyées »). Mesuré : `vendeurx_k` et `vendeurx_a` n'ont JAMAIS envoyé un email à
+// VRM, `vendeurx_e` plus aucun depuis le 23 septembre — leurs ventes et leurs
 // messages ne peuvent pas sonner. L'app :
 //   · le disait dans Réglages → Notifications, mais seulement pour les VENTES
 //     (« ne te préviendra d'aucune vente »), sans le geste ni la date ;
 //   · le disait dans Achats en ROUGE (« aucun email »), y compris pour
-//     `jujuf38` dont 9 messages sont bien arrivés (le journal n'était pas lu),
+//     `vendeurx_f` dont 9 messages sont bien arrivés (le journal n'était pas lu),
 //     et pour un compte qui n'a rien vendu (rien n'avait à arriver).
 // Il exige, aux deux tailles (390 px tactile et 1512 px), sur des comptes et des
 // ventes INVENTÉS (aucune fixture : le banc vit dans le dépôt, qui est public) :
 //   1. Réglages : les 3 comptes muets nommés, et eux seuls ; « ni ventes ni
 //      messages » ; depuis quand ; le geste (Notifications de Vinted, et
 //      « Masquer mon adresse » d'Apple → Transférer à) ;
-//   2. Achats : le même bloc en tête ; `jujuf38` compté (ses messages), pas
+//   2. Achats : le même bloc en tête ; `vendeurx_f` compté (ses messages), pas
 //      « aucun email » ; le compte qui n'a rien vendu en gris, jamais en rouge ;
 //      aucune ligne de compte en rouge ;
 //   3. emails illisibles (journal en 522) : AUCUN compte accusé, et on le dit ;
@@ -51,8 +51,8 @@ const PORT = Number(process.env.BANC_PORT) || 4812;
 const MAINTENANT = Date.now();
 const ilYa = (j) => new Date(MAINTENANT - j * 86400000).toISOString();
 const ACC = {
-  angeled92: '3175765377', tomj606: '3170801262', arthuror2: '3179807757',
-  jujuf38: '3999000001', compte_neuf: '3999000002', llloollllaa: '24602614',
+  vendeurx_k: '3900000010', vendeurx_a: '3900000001', vendeurx_e: '3900000003',
+  vendeurx_f: '3999000001', compte_neuf: '3999000002', vendeurx_h: '39000007',
   dormant: '3999000003', une_vente: '3999000004', recentes: '3999000005',
 };
 const ACCOUNTS = Object.entries(ACC).map(([login, uid], i) => ({ id: i + 1, vinted_user_id: uid, login, domain: 'www.vinted.fr', updated_at: new Date(MAINTENANT).toISOString() }));
@@ -60,12 +60,12 @@ let tx = 9000;
 const vente = (titre, j) => ({ transaction_id: ++tx, title: titre, price: { amount: '50', currency_code: 'EUR' },
   status: "Commande finalisée - l'acheteur a validé la commande", transaction_user_status: 'completed', date: ilYa(j) });
 const VENTES = {
-  angeled92: [vente('Alpha Runner taille 42', 30), vente('Bravo Runner taille 41', 20), vente('Charlie Runner taille 40', 11)],
-  tomj606: [vente('Delta Runner taille 43', 25), vente('Echo Runner taille 39', 9)],
-  arthuror2: [vente('Foxtrot Runner taille 44', 18), vente('Golf Runner taille 38', 16), vente('Hotel Runner taille 45', 8)],
-  jujuf38: [],
+  vendeurx_k: [vente('Alpha Runner taille 42', 30), vente('Bravo Runner taille 41', 20), vente('Charlie Runner taille 40', 11)],
+  vendeurx_a: [vente('Delta Runner taille 43', 25), vente('Echo Runner taille 39', 9)],
+  vendeurx_e: [vente('Foxtrot Runner taille 44', 18), vente('Golf Runner taille 38', 16), vente('Hotel Runner taille 45', 8)],
+  vendeurx_f: [],
   compte_neuf: [],
-  llloollllaa: [vente('India Runner taille 37', 14), vente('Juliet Runner taille 36', 6)],
+  vendeurx_h: [vente('India Runner taille 37', 14), vente('Juliet Runner taille 36', 6)],
   // Revue du 11 octobre : ventes AVANT le premier email reçu (il y a 60 jours).
   dormant: [vente('Kilo Runner taille 41', 150), vente('Lima Runner taille 42', 130)],
   // A vendu sans email, sous le seuil : jamais « n'a pas encore vendu ».
@@ -74,21 +74,21 @@ const VENTES = {
 };
 const bord = (login, v) => ({ id: `email_bord_${v.transaction_id}`, data: { transaction: String(v.transaction_id), account: login, receivedAt: v.date, filename: '' } });
 const ROWS = [
-  { id: 'main', data: { vinted_account_emails: { [ACC.angeled92]: 'x1@privaterelay.appleid.com', [ACC.tomj606]: 'x2@privaterelay.appleid.com', [ACC.arthuror2]: 'x3@privaterelay.appleid.com', [ACC.llloollllaa]: 'vendeur@gmail.com' } } },
+  { id: 'main', data: { vinted_account_emails: { [ACC.vendeurx_k]: 'x1@privaterelay.appleid.com', [ACC.vendeurx_a]: 'x2@privaterelay.appleid.com', [ACC.vendeurx_e]: 'x3@privaterelay.appleid.com', [ACC.vendeurx_h]: 'vendeur@gmail.com' } } },
   ...Object.entries(VENTES).map(([login, v]) => ({ id: `harvest_${ACC[login]}_orders_sold`, data: { capturedAt: new Date(MAINTENANT).toISOString(), payload: { my_orders: v } } })),
   ...Object.values(ACC).map((uid) => ({ id: `harvest_${uid}_orders_purchased`, data: { capturedAt: new Date(MAINTENANT).toISOString(), payload: { my_orders: [] } } })),
-  // arthuror2 : le bordereau de sa vente d'il y a 18 jours est arrivé, plus rien ensuite.
-  bord('arthuror2', VENTES.arthuror2[0]),
-  // llloollllaa : tout arrive.
-  ...VENTES.llloollllaa.map((v) => bord('llloollllaa', v)),
-  { id: 'email_sale_banc1', data: { account: 'llloollllaa', receivedAt: ilYa(6) } },
+  // vendeurx_e : le bordereau de sa vente d'il y a 18 jours est arrivé, plus rien ensuite.
+  bord('vendeurx_e', VENTES.vendeurx_e[0]),
+  // vendeurx_h : tout arrive.
+  ...VENTES.vendeurx_h.map((v) => bord('vendeurx_h', v)),
+  { id: 'email_sale_banc1', data: { account: 'vendeurx_h', receivedAt: ilYa(6) } },
   // Le PREMIER email que VRM ait reçu (il y a 60 jours) : le début de la réception.
-  { id: 'email_track_mondialrelay_BANC0001', data: { type: 'suivi', carrier: 'mondialrelay', suivi: 'BANC0001', status: 'delivered', statusLabel: 'Livré', subject: 'Votre colis a été livré', account: 'llloollllaa', receivedAt: ilYa(60) } },
+  { id: 'email_track_mondialrelay_BANC0001', data: { type: 'suivi', carrier: 'mondialrelay', suivi: 'BANC0001', status: 'delivered', statusLabel: 'Livré', subject: 'Votre colis a été livré', account: 'vendeurx_h', receivedAt: ilYa(60) } },
   // Un colis JAMAIS RETIRÉ (arrivé il y a 20 jours, jamais coché) : l'alerte de
   // configuration doit passer APRÈS lui.
-  { id: 'email_track_chronopost_BANC0002', data: { type: 'suivi', carrier: 'chronopost', suivi: 'BANC0002', status: 'available', statusLabel: 'Arrivé au point de retrait', subject: 'Votre colis est disponible', code: '482913', lieu: 'Relais Banc', account: 'llloollllaa', receivedAt: ilYa(20) } },
-  // jujuf38 : aucune ligne email_* — mais 9 MESSAGES au journal.
-  { id: 'email_journal', data: { entries: Array.from({ length: 9 }, (_, i) => ({ type: 'message', subject: 'Nouveau message à propos de Kilo Runner', account: 'jujuf38', at: ilYa(1 + i * 0.1) })) } },
+  { id: 'email_track_chronopost_BANC0002', data: { type: 'suivi', carrier: 'chronopost', suivi: 'BANC0002', status: 'available', statusLabel: 'Arrivé au point de retrait', subject: 'Votre colis est disponible', code: '482913', lieu: 'Relais Banc', account: 'vendeurx_h', receivedAt: ilYa(20) } },
+  // vendeurx_f : aucune ligne email_* — mais 9 MESSAGES au journal.
+  { id: 'email_journal', data: { entries: Array.from({ length: 9 }, (_, i) => ({ type: 'message', subject: 'Nouveau message à propos de Kilo Runner', account: 'vendeurx_f', at: ilYa(1 + i * 0.1) })) } },
 ];
 const DANGER = ['rgb(192, 57, 43)', 'rgb(255, 107, 107)'];   // C.danger, clair et sombre (THEMES)
 
@@ -159,8 +159,8 @@ async function sain(pg, ecran, errs) {
   const m = /n'a pas pu s'afficher|n’a pas pu s’afficher|Cannot access|is not defined/.exec(r.t);
   dit(!m && !errs.length, `${ecran} : l'écran n'est pas tombé, aucune erreur de page`, (m && m[0]) || errs[0]);
 }
-const MUETS = ['angeled92', 'tomj606', 'arthuror2'];
-const PAS_MUETS = ['jujuf38', 'compte_neuf', 'llloollllaa', 'dormant', 'une_vente', 'recentes'];
+const MUETS = ['vendeurx_k', 'vendeurx_a', 'vendeurx_e'];
+const PAS_MUETS = ['vendeurx_f', 'compte_neuf', 'vendeurx_h', 'dormant', 'une_vente', 'recentes'];
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -193,8 +193,8 @@ const PAS_MUETS = ['jujuf38', 'compte_neuf', 'llloollllaa', 'dormant', 'une_vent
       dit(nommes.length === 3 && !aTort.length, `${T} Réglages : les 3 comptes muets sont nommés, et eux seuls`, `nommés ${JSON.stringify(nommes)} · à tort ${JSON.stringify(aTort)}`);
       dit(/\b3 comptes\b/.test(resume), `${T} Réglages : le résumé dit 3 comptes`, resume.slice(0, 160));
       dit(/messages/i.test(resume) && /ventes/i.test(resume), `${T} Réglages : ni les ventes NI LES MESSAGES de ces comptes ne sonneront`, resume.slice(0, 200));
-      dit(/arthuror2[^.]*depuis le \d{1,2} [a-zéû]+/i.test(det), `${T} Réglages : depuis quand (arthuror2 : « depuis le … »)`, (det.match(/arthuror2[^.]{0,120}/) || [''])[0]);
-      dit(/angeled92[^.]*jamais/i.test(det), `${T} Réglages : angeled92 « jamais »`, (det.match(/angeled92[^.]{0,120}/) || [''])[0]);
+      dit(/vendeurx_e[^.]*depuis le \d{1,2} [a-zéû]+/i.test(det), `${T} Réglages : depuis quand (vendeurx_e : « depuis le … »)`, (det.match(/vendeurx_e[^.]{0,120}/) || [''])[0]);
+      dit(/vendeurx_k[^.]*jamais/i.test(det), `${T} Réglages : vendeurx_k « jamais »`, (det.match(/vendeurx_k[^.]{0,120}/) || [''])[0]);
       dit(/Paramètres → Notifications/.test(det) && /Masquer mon adresse/.test(det) && /Transférer à/.test(det),
         `${T} Réglages : le geste (Notifications de Vinted, puis « Masquer mon adresse » d’Apple → Transférer à)`, det.slice(det.indexOf('Pour'), det.indexOf('Pour') + 260));
       if (process.env.BANC_CAPTURES) await pg.locator('details', { has: sum }).first().screenshot({ path: path.join(process.env.BANC_CAPTURES, `reglages-${vp.width}.png`) }).catch(() => {});
@@ -227,7 +227,7 @@ const PAS_MUETS = ['jujuf38', 'compte_neuf', 'llloollllaa', 'dormant', 'une_vent
       dit(MUETS.every((l) => bloc.includes(l)) && !PAS_MUETS.some((l) => bloc.slice(0, bloc.indexOf('Pour') > 0 ? bloc.indexOf('Pour') : 600).includes(l)),
         `${T} Achats : le bloc (une fois ouvert) nomme les 3 comptes muets, et eux seuls`, bloc.slice(0, 220));
       dit(/\b3 comptes\b/.test(resumeCompact) && !/Masquer/.test(resumeCompact), `${T} Achats : la ligne repliée dit le nombre`, resumeCompact);
-      dit(/arthuror2[^.]*depuis le \d{1,2} [a-zéû]+/i.test(bloc), `${T} Achats : arthuror2 « plus aucun email depuis le … »`, (bloc.match(/arthuror2[^.]{0,120}/) || [''])[0]);
+      dit(/vendeurx_e[^.]*depuis le \d{1,2} [a-zéû]+/i.test(bloc), `${T} Achats : vendeurx_e « plus aucun email depuis le … »`, (bloc.match(/vendeurx_e[^.]{0,120}/) || [''])[0]);
       dit(/date limite[^.]{0,40}estimée/i.test(bloc) && !/pas de rappel du matin/i.test(bloc) && !/codes? de retrait/i.test(bloc.slice(0, bloc.indexOf('Pour') > 0 ? bloc.indexOf('Pour') : 1400)), `${T} Achats : l’effet prouvé (date limite estimée), plus « pas de rappel du matin », pas les codes de retrait`, (bloc.match(/s’affichent bien.{0,240}/) || [''])[0]);
       // Le détail des comptes (déplié s'il est replié).
       const resumes = pg.locator('summary', { hasText: /détail|Réception des e-?mails/ });
@@ -248,8 +248,8 @@ const PAS_MUETS = ['jujuf38', 'compte_neuf', 'llloollllaa', 'dormant', 'une_vent
         return out;
       }, DANGER);
       console.log(`     ${T} comptes : ${JSON.stringify(lignes)}`);
-      const j = lignes.jujuf38 || {};
-      dit(/9 e-?mails?/.test(j.etat || '') && !/aucun e-?mail/i.test(j.etat || ''), `${T} Achats : jujuf38 compte ses 9 messages (le journal), pas « aucun email »`, JSON.stringify(j));
+      const j = lignes.vendeurx_f || {};
+      dit(/9 e-?mails?/.test(j.etat || '') && !/aucun e-?mail/i.test(j.etat || ''), `${T} Achats : vendeurx_f compte ses 9 messages (le journal), pas « aucun email »`, JSON.stringify(j));
       const n = lignes.compte_neuf || {};
       dit(!!n.etat && !n.rouge && !/^aucun e-?mail$/i.test(n.etat), `${T} Achats : un compte qui n’a rien vendu n’est pas accusé en rouge`, JSON.stringify(n));
       const rouges = Object.entries(lignes).filter(([, v]) => v.rouge).map(([k]) => k);
@@ -269,7 +269,7 @@ const PAS_MUETS = ['jujuf38', 'compte_neuf', 'llloollllaa', 'dormant', 'une_vent
   }
   // ── 2b. UN seul compte muet : le bloc parle au singulier ─────────────────
   await essaie('un seul compte muet', async () => {
-    const { ctx, pg, errs } = await preparer(b, { width: 1512, height: 982 }, { exclus: [ACC.tomj606, ACC.arthuror2] });
+    const { ctx, pg, errs } = await preparer(b, { width: 1512, height: 982 }, { exclus: [ACC.vendeurx_a, ACC.vendeurx_e] });
     await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(5500);
     // (28 oct.) Le sous-écran « Notifications » s'ouvre aussi sur ordinateur.

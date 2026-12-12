@@ -14,20 +14,20 @@ let rouges = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m
   const f = m.compteDeLEmail;
   ok(typeof f === 'function', 'la règle existe et se teste seule');
   if (typeof f !== 'function') { console.log(`\n❌ ${rouges} rouge(s)`); process.exit(1); }
-  const A = [{ vinted_user_id: 11, login: 'shop_cancale' }, { vinted_user_id: 22, login: 'shop' }, { vinted_user_id: 33, login: 'vanessa5723' }, { vinted_user_id: 44, login: 'vanessa57' }];
+  const A = [{ vinted_user_id: 11, login: 'vendeurx_j' }, { vinted_user_id: 22, login: 'shop' }, { vinted_user_id: 33, login: 'leax5723' }, { vinted_user_id: 44, login: 'leax57' }];
   const MEME = 'boite@gmail.com';
   const E = { 11: MEME, 22: MEME, 33: MEME, 44: 'seule@icloud.com' };
   const u = (raw, emails = E) => f(raw, A, emails).uid;
   ok(u(`To: ${MEME}\nBonjour shop,\nradja a acheté Nike`) === '22', 'boîte partagée : le compte SALUÉ gagne (pas le premier de la liste)');
-  ok(u(`To: ${MEME}\nBonjour vanessa5723,\nx a acheté`) === '33', 'boîte partagée : un autre compte salué reçoit sa vente');
-  ok(u(`To: ${MEME}\nBonjour shop,\nvanessa57 a acheté Nike`) === '22', 'vente entre deux de ses comptes : le vendeur salué, pas l’acheteur');
-  ok(u(`To: ${MEME}\nBonjour Shop_Cancale,\n`) === '11', 'le salut se lit sans tenir compte des majuscules');
+  ok(u(`To: ${MEME}\nBonjour leax5723,\nx a acheté`) === '33', 'boîte partagée : un autre compte salué reçoit sa vente');
+  ok(u(`To: ${MEME}\nBonjour shop,\nleax57 a acheté Nike`) === '22', 'vente entre deux de ses comptes : le vendeur salué, pas l’acheteur');
+  ok(u(`To: ${MEME}\nBonjour vendeurx_j,\n`) === '11', 'le salut se lit sans tenir compte des majuscules');
   ok(u(`To: ${MEME}\nx a acheté un article`) === '', 'boîte partagée sans salut ni pseudo : AUCUN compte (pas le premier)');
-  ok(u(`To: ${MEME}\nArticle vendu par shop_cancale`) === '11', 'sans salut : le pseudo cité en mot entier, s’il est seul');
-  ok(u(`To: ${MEME}\nCompte vanessa5723 et vanessa57`) === '', 'deux pseudos cités : aucun compte');
-  ok(u(`To: ${MEME}\nAcheteur : vanessa5723x`) === '', 'un pseudo collé dans un autre mot ne compte pas');
+  ok(u(`To: ${MEME}\nArticle vendu par vendeurx_j`) === '11', 'sans salut : le pseudo cité en mot entier, s’il est seul');
+  ok(u(`To: ${MEME}\nCompte leax5723 et leax57`) === '', 'deux pseudos cités : aucun compte');
+  ok(u(`To: ${MEME}\nAcheteur : leax5723x`) === '', 'un pseudo collé dans un autre mot ne compte pas');
   ok(u('To: seule@icloud.com\nUn colis arrive') === '44', 'une adresse qui n’appartient qu’à un compte décide');
-  ok(u(`To: ${MEME}\nBonjour inconnu42,\nshop_cancale`) === '11', 'un salut à un pseudo inconnu laisse la place aux règles suivantes');
+  ok(u(`To: ${MEME}\nBonjour inconnu42,\nvendeurx_j`) === '11', 'un salut à un pseudo inconnu laisse la place aux règles suivantes');
   ok(f('', [], {}).uid === '', 'rien ⇒ aucun compte');
   // 50 comptes au même préfixe : seul le pseudo exact salué est pris.
   const L = Array.from({ length: 50 }, (_, i) => ({ vinted_user_id: 1000 + i, login: 'shop' + (i || '') }));

@@ -25,7 +25,7 @@ Branche `claude/doublons-meme-compte` (depuis `origin/main`). Mission :
     depuis < 2 h. Au-delà de 2 h, l'ancienne encore en ligne est dite (vraie double vente possible).
   - `texteDoublonsCompte` : la carte courte « N°124 · 2 annonces, 1 paire » / « Même compte · retire celle en
     trop » (« Même compte · peut-être · à vérifier » pour un indice ; le nom du compte rendait le titre trop long à 390 px), geste « Voir les deux » ; la phrase entière
-    « 2 annonces de tomj606 sont la même paire (N°124) » dans l'infobulle et pour le lecteur d'écran.
+    « 2 annonces de vendeurx_a sont la même paire (N°124) » dans l'infobulle et pour le lecteur d'écran.
 - `src/deuxComptes.js` : `apparieParEmpreinte` prend `memeCompte` (le seul tri final change).
 - `App.jsx` (`Comptabilite`) : `doublonsCompte` puis `deuxFoisADire` (même compte + deux comptes non dits par
   « Deux comptes ») — UNE liste lue par la carte de Ma journée, l'alerte d'Annonces et la marque « En double »

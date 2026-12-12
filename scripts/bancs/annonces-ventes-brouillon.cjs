@@ -42,10 +42,10 @@ const rows=[{id:'main',data:{vinted_annonce_numeros:num}},
 {id:'harvest_111_inbox',data:{capturedAt:iso(0),payload:{conversations:C1}}},{id:'harvest_222_inbox',data:{capturedAt:iso(0),payload:{conversations:C2}}},
 {id:'harvest_111_listings',data:{capturedAt:iso(0),payload:{items:A1}}},{id:'harvest_222_listings',data:{capturedAt:iso(0),payload:{items:A2}}},
 {id:'harvest_111_orders_sold',data:{capturedAt:iso(0),payload:{my_orders:V1}}},{id:'harvest_222_orders_sold',data:{capturedAt:iso(0),payload:{my_orders:V2}}},
-...[0,5,7].map(i=>({id:'email_bord_'+(7700+i),data:{transaction:String(7700+i),filename:'bordereau-'+(7700+i)+'.pdf',pdfB64:'JVBERi0x',modele:V1[i].title,account:'julatace35260',receivedAt:iso(i/10),dateLimite:new Date(now+(i+1)*86400000).toLocaleDateString('fr-FR')+' 10 h 00',type:'vinted'}})),
+...[0,5,7].map(i=>({id:'email_bord_'+(7700+i),data:{transaction:String(7700+i),filename:'bordereau-'+(7700+i)+'.pdf',pdfB64:'JVBERi0x',modele:V1[i].title,account:'vendeurx_d',receivedAt:iso(i/10),dateLimite:new Date(now+(i+1)*86400000).toLocaleDateString('fr-FR')+' 10 h 00',type:'vinted'}})),
 {id:'email_track_mondialrelay_12345678',data:{carrier:'mondialrelay',status:'disponible',suivi:'12345678',code:'482913',lieu:'TABA\'VAP\n12 rue des Lilas\n35000 Rennes',subject:'Votre colis est disponible',receivedAt:iso(1),arriveLe:iso(1),dateLimite:new Date(now+4*86400000).toISOString()}},
 {id:'harvest_111_billing',data:{capturedAt:iso(0),payload:{user_balance:{available_amount:{amount:'42.5'},escrow_amount:{amount:'310.0'}}}}}];
-const ACCS=[{id:1,vinted_user_id:'111',login:'julatace35260',domain:'www.vinted.fr',updated_at:iso(0),created_at:iso(90)},{id:2,vinted_user_id:'222',login:'tomj606',domain:'www.vinted.fr',updated_at:iso(0),created_at:iso(60)}];
+const ACCS=[{id:1,vinted_user_id:'111',login:'vendeurx_d',domain:'www.vinted.fr',updated_at:iso(0),created_at:iso(90)},{id:2,vinted_user_id:'222',login:'vendeurx_a',domain:'www.vinted.fr',updated_at:iso(0),created_at:iso(60)}];
 const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/json','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{let f=q.url.split('?')[0];if(f==='/'||!path.extname(f))f='/index.html';const p=path.join(DIST,f);if(!fs.existsSync(p)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
 const projette=(row,sel)=>{const out={};for(const part of sel.split(',')){const m=/^(?:([^:]+):)?(.+)$/.exec(part.trim());if(!m)continue;const src=m[2],al=m[1]||src.split(/->>|->/).pop();if(src==='id'){out[al]=row.id;continue;}if(src==='data'){out[al]=row.data;continue;}let v=row.data;for(const s of src.replace(/^data(->>|->)/,'').split(/->>|->/))v=v==null?null:v[s];out[al]=v==null?null:(src.includes('->>')&&typeof v==='object'?JSON.stringify(v):v);}return out;};
@@ -113,7 +113,7 @@ if(sub==='ventes'){
   // l'ancien « espace Vinted » à boutons n'existe plus. Mêmes exigences du 26 oct.
   const T=m.tv;
   dit(T.n>=10,`[${W}] les ventes sont rendues`,String(T.n));
-  dit(T.meta.length>0&&T.meta.every(t=>/(\d{1,2} \S+|aujourd|hier)/.test(t)&&/(julatace35260|tomj606)/.test(t)),`[${W}] chaque vente dit sa date et son compte`,JSON.stringify(T.meta.slice(0,3)));
+  dit(T.meta.length>0&&T.meta.every(t=>/(\d{1,2} \S+|aujourd|hier)/.test(t)&&/(vendeurx_d|vendeurx_a)/.test(t)),`[${W}] chaque vente dit sa date et son compte`,JSON.stringify(T.meta.slice(0,3)));
   const exp=T.etats.filter(([t])=>/^À (envoyer|expédier)$/.test(t)),vend=T.etats.filter(([t])=>t==='Vendue');
   dit(exp.length>0&&vend.length>0&&exp.every(([,d])=>d==='action')&&vend.every(([,d])=>d!=='action'),`[${W}] « À envoyer » se distingue de « Vendue »`,JSON.stringify([exp[0],vend[0]]));
   dit(m.reglagesBarre!==true,`[${W}] « Bordereaux auto » et « Mes vues » ne sont pas dans une barre`,String(m.reglagesBarre));

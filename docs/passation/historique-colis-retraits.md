@@ -36,7 +36,7 @@ chercher un colis, donc le perdre. Ne pas réessayer sans une identité nouvelle
   plus bas). `panel_colis_relais`
   n'existe même pas en base.
   ⇒ Et le 7 septembre je lui avais dit « passe sur Vinted connecté sur
-  `julatace3535`, l'extension ira chercher les codes toute seule », et **l'app
+  `vendeurx_c`, l'extension ira chercher les codes toute seule », et **l'app
   le lui disait aussi**. C'était une promesse que SON extension ne peut pas
   tenir — le défaut le plus coûteux du projet (§ zip), refait à l'identique.
   ⇒ Corrigé : `extSaitLireCodes()` distingue **absente** (téléphone → « ouvre la
@@ -54,7 +54,7 @@ chercher un colis, donc le perdre. Ne pas réessayer sans une identité nouvelle
   ⇒ C'est le miroir exact de la leçon du panneau de sécurité : **« pas su » ne
   vaut pas « oui »**. À vérifier partout où l'app décide sur une capacité.
   ⚠️ **Autre chose que la mesure a démentie** : les colis à retirer ne sont pas
-  tous sur `julatace3535`. Il y en a **6**, dont **1 sur `julatace35260`** — un
+  tous sur `vendeurx_c`. Il y en a **6**, dont **1 sur `vendeurx_d`** — un
   compte capté il y a 10 minutes. Toutes les conditions y étaient réunies, et
   rien n'a été écrit : c'est ce qui prouve que le problème n'est pas le compte,
   mais la version.
@@ -71,7 +71,7 @@ chercher un colis, donc le perdre. Ne pas réessayer sans une identité nouvelle
   en concluait que l'app était cassée (« ça ne travaille pas tout seul »).
   Le vrai geste, et le seul : **se connecter sur le bon compte et passer sur
   Vinted**. Mesuré le 7 septembre — ses **5 colis à retirer sont tous sur
-  `julatace3535`**, dont la dernière capture datait de 4 jours : l'extension
+  `vendeurx_c`**, dont la dernière capture datait de 4 jours : l'extension
   n'y était jamais passée. D'où le compte **nommé sur chaque ligne** (il en a
   neuf), et `audit-retrait.cjs` qui vérifie désormais que le message de l'app
   et le code de l'extension disent la même chose. Ouvrir la conversation reste
@@ -377,7 +377,7 @@ ouvrir Colis doit en rapatrier **zéro** — et honore `data->>X=(not.)is.null`.
 rien lire du tout est le moyen le plus simple de ne rien télécharger*. Le banc
 sert donc **deux** `label_latest` fraîches, une seule avec son PDF, et exige que
 le bandeau « tamponner en 1 clic » s'affiche **en nommant le compte dont le PDF
-est là**. Prouvé en retirant le filtre : le bandeau nomme `angeled92`, plus
+est là**. Prouvé en retirant le filtre : le bandeau nomme `vendeurx_k`, plus
 frais de 5 min et **sans PDF** — il enverrait tamponner un bordereau qui
 n'existe pas.
 
@@ -617,14 +617,14 @@ l'extension de CE navigateur à `EXT_ATTENDUE`) et ne dit QUE le mesurable :
   `EXT_ATTENDUE`), **absent** quand elle est à jour. 4 contrôles.
 
 **Retrait de « shop cancale »** — mesuré d'abord (`grep`), 39 occurrences dont la
-quasi-totalité en **commentaires** (le « pourquoi » d'une règle : `vanessa5723`
+quasi-totalité en **commentaires** (le « pourquoi » d'une règle : `leax5723`
 bloqué, « il revenait tout le temps ») et en fixtures de test. Le
 **fonctionnel/visible** genericisé : tooltip du manifeste (`default_title` →
 « VRM - Vinted Sync », le `name` l'était déjà), texte de l'app qui nommait
 l'extension, nom du fichier de sauvegarde (`shop-cancale-backup-` → `vrm-backup-`),
 titre du README.
 - ⚠️ **PAS touché, et c'est VOULU** : `vrm_blocked_accounts` en base garde
-  shop_cancale **hors capture** — la retirer le ferait « revenir tout le temps »
+  vendeurx_j **hors capture** — la retirer le ferait « revenir tout le temps »
   (l'inverse de ce qu'il veut). Les commentaires d'historique restent (ils
   encodent le POURQUOI de règles de sécurité ; les retirer inviterait la
   régression). Le lien Vercel `<équipe-vercel>` est son **vrai**
@@ -1115,7 +1115,7 @@ Revue contradictoire de 4a29202 : chaque défaut REPRODUIT d'abord (vrai
 `background.js` dans un `vm` à horloge pilotée, app rendue sur données
 inventées), corrigé, puis rouge sur 4a29202 et sous mutation.
 **Remesuré le 11 octobre** (lecture seule) : `panel_diag_capture.ver` = 5.164.0 ;
-**tomj683 et arthuror2 toujours lus le 8 octobre 22:30** (16 annonces « en
+**vendeurx_b et vendeurx_e toujours lus le 8 octobre 22:30** (16 annonces « en
 ligne ») ; aucune ligne `harvest_*_supprimees` (la 5.165 n'a jamais été
 installée) ; `visite_en_pause` 30, `vinted_frein_403` 1, des `ecriture_ratee_*`
 qui arrivent pour de vrai (`orders_sold` 18, `inbox` 17, `profile` 12).
@@ -1214,7 +1214,7 @@ qui arrivent pour de vrai (`orders_sold` 18, `inbox` 17, `profile` 12).
   à 60 min) ; le comportement du recul sur sa vraie base (aucune extension
   ≥ 5.165 n'y a jamais tourné).
 - **Geste de Julien** : installer la **5.166** dans UN seul dossier, recharger
-  ses onglets Vinted, puis passer une fois sur **tomj683** et **arthuror2**.
+  ses onglets Vinted, puis passer une fois sur **vendeurx_b** et **vendeurx_e**.
 
 
 ### ⚠️⚠️ « JE N'AI PLUS LES PHOTOS DE MES PAIRES » — L'AFFICHAGE HORS DE VINTED.FR (11 octobre)
@@ -1968,22 +1968,22 @@ mutation. Extension non touchée.
 
 ### Colis à retirer fiables : la date limite et le lieu lus, « à vérifier » plutôt qu'« à retirer », un compte inconnu ne cache plus rien (23 octobre)
 Julien : « nouveau colis Mondial Relay mais c'est pas mis à jour dans l'app… je veux que ça soit fiable, pour l'instant c'est catastrophique ; il doit prendre en compte si une paire est repartie au vendeur et n'est plus disponible ».
-- **Mesuré (lecture seule, copie du 23 oct. dans `scripts/bancs/fx/`, gitignorée)** : le **Mondial Relay du 21 octobre** (TABA'VAP, Vannes) était bien à l'écran — mais dans le DERNIER bloc (~1 729 px à 390), « lieu non indiqué », sans date limite, sans son n° de suivi visible (le seul numéro de l'e-mail et de la notification), sans compte : l'e-mail est arrivé sur l'adresse de loladupuis35260, reliée à VRM seulement le 22. Causes :
+- **Mesuré (lecture seule, copie du 23 oct. dans `scripts/bancs/fx/`, gitignorée)** : le **Mondial Relay du 21 octobre** (TABA'VAP, Vannes) était bien à l'écran — mais dans le DERNIER bloc (~1 729 px à 390), « lieu non indiqué », sans date limite, sans son n° de suivi visible (le seul numéro de l'e-mail et de la notification), sans compte : l'e-mail est arrivé sur l'adresse de vendeurx_i, reliée à VRM seulement le 22. Causes :
   · Mondial Relay écrit « RETRAIT JUSQU'AU 26/10 », **sans l'année** : la route n'en lisait qu'à 4 chiffres — **22 Mondial Relay disponibles sur 22** et 4 Vinted Go sur 4 sans date limite. L'app supposait alors 14 jours ; ce que les transporteurs gardent VRAIMENT, lu dans ses e-mails : Mondial Relay 5 j, Chronopost 4 à 7 j, Vinted Go 6 j. Un colis reparti restait « à retirer » une semaine de plus.
   · « POINT RELAIS® » (le ® en fin de ligne) refusait l'en-tête : lieu vide (TABA'VAP, TERRA CBD) alors que le nom et l'adresse étaient dans les lignes gardées (`extraitLieu`). Sans date ni lieu, son urgence valait l'infini : dernier bloc, toujours.
   · « Information sur votre colis » de Chronopost (« sera disponible dans les prochains jours dans votre Relais Pickup ») était rangé « disponible », avec ce texte pour LIEU, compté et notifié « à retirer » (2 colis pas encore arrivés).
-  · Un achat Vinted vu « déposé en point relais » était cru sur une capture de 9 jours (Salomon XT6 de jujuf38) ; aucune borne d'âge.
+  · Un achat Vinted vu « déposé en point relais » était cru sur une capture de 9 jours (Salomon XT6 de vendeurx_f) ; aucune borne d'âge.
   · Le widget comptait 1 (le résumé de l'extension, sans aucun colis d'e-mail) quand l'app disait 7 ; les rappels du matin et du soir ne parlent pas des colis à retirer ; la cloche est retirée depuis le 17.
   · ⚠️ **PRÉSOMPTION, pas une identité** : ce Mondial Relay et le Chronopost Terra CBD du 22 correspondent sans doute à deux commandes déjà finalisées (même heure, même adresse de réception, même rue). Aucune transaction ne porte ces n° de suivi : VRM ne les relie PAS (§5), ils restent « à retirer » jusqu'à ce qu'il coche.
 - **Une règle partagée** `api/_lib/retrait-colis.js` (app, `api/email-inbound`, `api/widget`, §11) : `limiteRetraitDepuisTexte` (avec ou sans année ; sans année : l'année de la réception à Paris, la suivante si la date tombe avant la veille ; acceptée seulement de la veille à +30 j, sinon rien), `lieuDepuisExtrait` (nom · rue qui commence par son numéro · code postal + ville, sinon rien), `etatRetrait` (`a_retirer` · `delai_depasse` : la limite ÉCRITE est passée · `trop_long` : sans limite, plus de `GARDE_MAX_J` = **7 j** au relais — un seuil d'affichage, jamais présenté comme une date), `urgenceTri`, `retirerPublie`. Les entités HTML (« jusqu&rsquo;au ») : `api/_lib/entites-html.js`, une table pour la route et la règle.
 - **La route** lit la date limite et le lieu « POINT RELAIS® » ; un « sera disponible » sans code = **en transit** (`annonceArriveeFuture`, plus de notification « à retirer ») ; « retourné à l'expéditeur / repart chez l'expéditeur » = statut **`retour`** (clé `retour-{suivi}` à part, catégorie `colis`, « le transporteur écrit qu'il repart chez l'expéditeur — vérifie le remboursement ») ; la notification dit « à retirer jusqu'au jj/mm » ; aucune adresse de compte reconnue ⇒ l'adresse de réception est gardée (`recuSur`). **Les lignes déjà rangées** : `reclassifyTrack` relit lieu et date dans le texte gardé (`extraitLieu`, `extraitCode`) ; s'il n'y est pas, « Date limite de retrait inconnue — un point relais garde un colis 4 à 7 jours », jamais une date inventée.
-- **Achats → À retirer** : ne compte que `a_retirer`. Bloc **« N colis à vérifier — sans doute repartis chez le vendeur »** (délai écrit dépassé, plus de 7 j, ou achat Vinted vu au relais sur une lecture ancienne — son âge dit) : visibles avec code et QR (peut-être encore là), jamais comptés, jamais « perdu », geste « Je l'ai eu ». **« Reparti au vendeur »** seulement par IDENTITÉ : e-mail `retour` du même n° de suivi, ou commande reliée par n° de suivi (`shipment.tracking_code` de la transaction) ou par code de retrait (`panel_colis_relais`) qui dit non réclamée / remboursée / annulée ; finalisée ⇒ le colis sort. Jamais par titre (une commande au même titre ne fait rien — prouvé). **Compte** : celui de la route, sinon l'adresse gardée ↔ e-mail du compte déclaré après coup ; inconnu ⇒ « compte non reconnu » dit UNE fois (et « Relie-la dans Réglages → Comptes liés » quand l'adresse est connue), le colis n'est jamais écarté. **Carte** : n° de suivi, compte, « À retirer jusqu'au 26/10 » ; les blocs se trient sur ce qui reste de la garde (un colis sans date ne passe plus derrière tous). **Fraîcheur** : « Achats relus il y a 9 j sur jujuf38 et 6 j sur julatace35260 — … », une fois, neutre (§7).
+- **Achats → À retirer** : ne compte que `a_retirer`. Bloc **« N colis à vérifier — sans doute repartis chez le vendeur »** (délai écrit dépassé, plus de 7 j, ou achat Vinted vu au relais sur une lecture ancienne — son âge dit) : visibles avec code et QR (peut-être encore là), jamais comptés, jamais « perdu », geste « Je l'ai eu ». **« Reparti au vendeur »** seulement par IDENTITÉ : e-mail `retour` du même n° de suivi, ou commande reliée par n° de suivi (`shipment.tracking_code` de la transaction) ou par code de retrait (`panel_colis_relais`) qui dit non réclamée / remboursée / annulée ; finalisée ⇒ le colis sort. Jamais par titre (une commande au même titre ne fait rien — prouvé). **Compte** : celui de la route, sinon l'adresse gardée ↔ e-mail du compte déclaré après coup ; inconnu ⇒ « compte non reconnu » dit UNE fois (et « Relie-la dans Réglages → Comptes liés » quand l'adresse est connue), le colis n'est jamais écarté. **Carte** : n° de suivi, compte, « À retirer jusqu'au 26/10 » ; les blocs se trient sur ce qui reste de la garde (un colis sans date ne passe plus derrière tous). **Fraîcheur** : « Achats relus il y a 9 j sur vendeurx_f et 6 j sur vendeurx_d — … », une fois, neutre (§7).
 - **Ma journée** : la tuile « À retirer » = le même nombre qu'Achats (`txSuivisColis` : le même ensemble d'achats relie les e-mails sur les deux écrans — les achats au point relais, plus, seulement s'il y a un colis d'e-mail en attente, ceux achetés depuis trois semaines avant le plus ancien ; une fenêtre fixe de 60 jours faisait lire 455 n° de suivi pour 140 au point relais, banc `vitesse.cjs`), « dernier jour pour retirer », « N colis à vérifier ». **La publication `vrm_colis_retirer`** (désormais synchronisée : le serveur ne la voyait pas) porte `{total, aVerifier, urgents, colis:[[limite, arrivée]], vus, vusTx, at}` ; **le widget** la relit avec la règle (une limite qui passe app fermée sort du compte), ajoute les colis arrivés depuis (e-mail ou achat Vinted relu après `at`, comptes masqués exclus), dit `pickupSource`, `pickupAuMoins`, `pickupAVerifier`, `pickupUrgents` ; sans publication, l'ancien compte (résumé de l'extension), « au moins ».
-- **Sur la copie réelle, après** : Achats « 2 colis à retirer · 5 à vérifier » — le Mondial Relay Taba'Vap en tête à 637 px avec son n° et « date limite inconnue » ; Terra CBD « À retirer jusqu'au 29/10 » ; les deux Chronopost « Information » sortis (en transit) ; à vérifier : deux Kusmi Tea (8 et 9 j), la Salomon XT6 (jujuf38, « Vinted disait déposé il y a 9 j »), Speed Queen (14 j), un Mondial Relay (15 j) ; « 2 colis : compte non reconnu » ; Ma journée « 2 À retirer » et « 5 colis à vérifier ». Avant : 7 « à retirer ».
+- **Sur la copie réelle, après** : Achats « 2 colis à retirer · 5 à vérifier » — le Mondial Relay Taba'Vap en tête à 637 px avec son n° et « date limite inconnue » ; Terra CBD « À retirer jusqu'au 29/10 » ; les deux Chronopost « Information » sortis (en transit) ; à vérifier : deux Kusmi Tea (8 et 9 j), la Salomon XT6 (vendeurx_f, « Vinted disait déposé il y a 9 j »), Speed Queen (14 j), un Mondial Relay (15 j) ; « 2 colis : compte non reconnu » ; Ma journée « 2 À retirer » et « 5 colis à vérifier ». Avant : 7 « à retirer ».
 - **Preuves** : `audit-retrait-fiable.cjs` (règle, vraie `parseCarrierEmail`, vraie route `email-inbound` qui range limite, lieu et retour, règles de l'app par Babel, vraie route `widget`) **47 contrôles**, **17 rouges sur 634f142** ; `--prouve` **13/13** (limite ignorée, date passée encore « à retirer », année absente, widget sans les nouveaux / qui recompte un rappel / sans Vinted / avec un compte masqué, entités en espace, annonce sans code « à retirer », clé de retour commune, retour sans statut, limite pas relue dans l'extrait, annonce gardée « à retirer » par l'app). Banc `colis-fiables.cjs` (données inventées à la forme mesurée, 390 clair, 390 sombre, 1512, puis l'horloge au 27 oct.) **82 contrôles**, **69 rouges sur le build de 634f142** ; mutations de l'app, chacune rouge : compte vide écarté, rapprochement par titre, date passée encore « à retirer », limite ignorée, Ma journée sans l'index des achats. `audit-retrait.cjs` et `audit-statuts.cjs` suivent la règle (ils lisaient une fenêtre de texte fixe) ; `audit-transporteurs.cjs` donne la règle partagée à `reclassifyTrack` ; `oublies.cjs` lit le bloc « à vérifier » ; `comptes-sans-email.cjs` le trouve par son attribut ; `journee-widgets.cjs` sert un colis au DERNIER jour (compté par l'ancien et le nouveau build : la comparaison « mêmes chiffres qu'avant » reste juste) et juge le délai dépassé à part — section H **6 rouges sur le build de 634f142** ; le faux PostgREST de `widget-colis.cjs` prenait la clé `vinted_accounts_hidden` de `main` pour la table des comptes (§6.3).
 - **31 bancs voisins relancés un par un, build d'après contre build de 634f142** (retrait, retrait-lieux, colis-arrivee, colis-relais-push, rappel-soir, a-confirmer, hors-ligne, achats-messages-premium, journee-premium, journee-widgets, statuts-colis, widget-colis, widget-multi, oublies, codes-hors-ligne, retrait-carte, retrait-conv-push, serveur, ship-multi, colis, premierjour, comptes-sans-email, equipe, carte, cartes-vivantes, colis-heure, revue-ecrans, revue-19oct, revue-20oct, revue-21oct, vitesse) : verts, sauf des rouges **identiques sur 634f142** — retrait 12, colis 7, carte 4, revue-19oct 7, revue-20oct 12, revue-21oct 12 (dates des fixtures, écrans hors colis) — et `vitesse` « au plus 13 rendus de Ma journée à 390 px » (médianes 12 à 15 selon la passe, 14 sur 634f142 : le bruit de la machine déjà noté) ; `journee-widgets` est sorti une fois rouge pendant un build concurrent (« OK quitte le mode Modifier »), vert relancé seul (167). Tous les audits verts (151, hors les 5 qui demandent Postgres).
 - **Non mesuré** : d'autres formes d'e-mail que celles vues (une date « avant le » d'un autre transporteur sera lue si elle suit le même motif, sinon « inconnue ») ; un relais qui garde plus de 7 j (le colis passe « à vérifier », toujours visible avec son code) ; le script du widget de l'iPhone ne lit pas encore `pickupAVerifier` ; l'extension (`AT_RELAY`) n'est pas touchée — pas de 5.214 ; les rappels du matin et du soir ne parlent toujours pas des colis à retirer (pas demandé).
-- **Gestes de Julien** : cocher « J'ai retiré » sur Taba'Vap (Mondial Relay, arrivé le 21) et Terra CBD (Chronopost, arrivé le 22) s'il les a eus — VRM ne peut pas le prouver ; regarder les 5 « à vérifier » (« Je l'ai eu », ou la conversation dit le remboursement) ; repasser sur Vinted connecté sur jujuf38 et julatace35260.
+- **Gestes de Julien** : cocher « J'ai retiré » sur Taba'Vap (Mondial Relay, arrivé le 21) et Terra CBD (Chronopost, arrivé le 22) s'il les a eus — VRM ne peut pas le prouver ; regarder les 5 « à vérifier » (« Je l'ai eu », ou la conversation dit le remboursement) ; repasser sur Vinted connecté sur vendeurx_f et vendeurx_d.
 
 #### Revue du 23 octobre — quinze défauts reproduits, corrigés
 Deux relecteurs ont REPRODUIT chaque défaut (vraie route, vraie règle, rendu sur la copie réelle et sur données inventées) ; chacun est corrigé, rouge sur 6b96802 (§6.1, arbre archivé, contrôle lancé depuis lui), vert après, rouge sous mutation.
@@ -2228,8 +2228,8 @@ nulle part ailleurs) : l'identité d'un point reste nom propre + code postal.
 5. **Le même relais en deux points** : Vinted Go sans code postal (la 4e ligne « CP Ville » était
    coupée par la limite de 4 lignes, ou par une ligne vide) et « Speed Queen - Vannes » contre
    « Speed Queen ».
-6. **Adresse fausse** : « 35260 CANCALE » (lecture transporteur, sans rue) passait pour la RUE
-   (`decouperAdresse`) : adresse « 35260 CANCALE, 35260 ».
+6. **Adresse fausse** : « 35990 CANCALE » (lecture transporteur, sans rue) passait pour la RUE
+   (`decouperAdresse`) : adresse « 35990 CANCALE, 35990 ».
 7. **Géocodage** : une seule requête ; un point de la liste Vinted (position exacte) jamais utilisé.
 8. `lieuDepuisExtrait` ne lisait que le PREMIER triplet « NOM | rue | CP Ville » de l'extrait.
 
@@ -2404,7 +2404,7 @@ il se déplace au relais pour rien, ou il ne peut pas retirer.
 **Défauts trouvés et corrigés** (chacun rouge sur `origin/main` 66ad4d36, `scripts/audit-codes-retrait.cjs`
 lancé depuis l'arbre `git archive` : 22 rouges ; vert après ; `--prouve` 16/16 mutations rouges) :
 1. **Code postal pris pour le code** : « Présentez votre code de retrait » seul sur sa ligne (le code n'est
-   que dans l'image du QR), l'adresse dessous ⇒ code « 56000 ». Idem « Code : » puis « 35260 CANCALE ».
+   que dans l'image du QR), l'adresse dessous ⇒ code « 56000 ». Idem « Code : » puis « 35990 CANCALE ».
    ⇒ `nombreSurSaLigne` (`api/_lib/code-retrait-email.js`) : un nombre pris sur la ligne SUIVANTE doit y
    être seul (case de tableau) ; et `codeImpossible` : un code égal au code postal du lieu n'en est pas un.
 2. **Le n° de suivi pris pour le code** (« Votre code de retrait : » puis le n° du colis) ⇒ `codeImpossible`.
@@ -2765,7 +2765,7 @@ introuvables hors réseau) ; `imprimante`, `lbc-bordereau`, `equipe` non lancés
 
 ### « Commande mise à jour » : l'achat qui t'attend au point relais (3 nov.)
 Julien (3 nov. matin) : une série d'e-mails Vinted « Commande mise à jour pour <titre> » —
-« Ton achat t'attend au point relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35260 CANCALE » —
+« Ton achat t'attend au point relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35990 CANCALE » —
 et AUCUN colis à retirer dans VRM : la famille était classée « connu-sans-action » depuis
 le 23 août (« le statut vient de la moisson »).
 **Mesuré (lecture seule)** sur 30 jours : 368 e-mails « Commande mise à jour », dont trois
@@ -2906,7 +2906,7 @@ Les 47 e-mails « disponible » (`email_track_*`, statut `available`) :
 |---|---|---|---|
 | consigne **Vinted Go** « Consigne Vinted Go, <enseigne>, 13 Rue … » (19 Kusmi Tea, 3 Speed Queen) | 22 | **aucune** | Vinted Go n'écrit JAMAIS de code postal (e-mail : « … / 13 Rue Saint-Vincent / Vannes, France » ; suivi : « 13 Rue Saint-Vincent, Vannes, FR ») ; `villeDuPoint` ne lisait la ville qu'APRÈS un code postal ⇒ « Vannes » LUE était jetée |
 | Mondial Relay **nom seul** (« TABA'VAP » 6, « PHONE CASH » 2, « LOCKER 24/7 SUPER U » 1) | 9 | par la relecture du texte gardé (2 nov.) seulement | ligne vide entre chaque ligne de l'e-mail ; le texte gardé existe pour les 9 |
-| code postal + ville (Mondial Relay « …, 35260 CANCALE » 8, Chronopost « …, 56000 VANNES » 4) | 12 | oui | — (casse « CANCALE »/« Cancale » déjà ramenée) |
+| code postal + ville (Mondial Relay « …, 35990 CANCALE » 8, Chronopost « …, 56000 VANNES » 4) | 12 | oui | — (casse « CANCALE »/« Cancale » déjà ramenée) |
 | aucun lieu (dont « Où vous livrer en cas de point indisponible ? » rangé « arrivé ») | 4 | — | rien à lire : « Lieu à confirmer » (juste) |
 | code postal SANS ville | 0 | — | jamais vu chez lui (forme tenue quand même) |
 

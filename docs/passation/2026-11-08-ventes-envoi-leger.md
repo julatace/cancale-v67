@@ -6,7 +6,7 @@ intégrée par la session principale.
 ## Ce qu'il a vu (captures iPhone, 8 nov.)
 - Extension **5.322** dans un navigateur iOS, sur vinted.fr : « Dernier envoi refusé à l'instant — la base
   n'a pas répondu, ça réessaie tout seul ».
-- VRM → Ventes : les ventes récentes de shop_cancale restent « Vendue — vue par e-mail, pas encore relue
+- VRM → Ventes : les ventes récentes de vendeurx_j restent « Vendue — vue par e-mail, pas encore relue
   sur Vinted · ventes de ce compte relues le 6 nov. 11 h 22 », alors qu'il a rechargé Vinted. Le compte a
   ~2 164 ventes.
 
@@ -139,6 +139,6 @@ paquets régénérés (`node scripts/zip-extension.cjs` : `public/VRM-extension.
 ## Gestes de Julien
 1. Rien côté serveur : la route part avec le déploiement de `main`.
 2. Installer l'extension **5.326.0** (remplacer le dossier, ⟳ dans chaque Chrome ; sur l'iPhone, Orion :
-   `VRM-Orion.xpi`), PUIS ouvrir Vinted › Mes commandes sur shop_cancale : la ligne « ventes relues le … »
+   `VRM-Orion.xpi`), PUIS ouvrir Vinted › Mes commandes sur vendeurx_j : la ligne « ventes relues le … »
    doit passer à l'heure de la visite. Si la carte du logo dit encore un refus, ouvrir « Les 5 derniers
    refus » : la famille et la taille disent où chercher.

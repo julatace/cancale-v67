@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calmes : midi (Paris) pour ce banc
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT — L'ADRESSE DE RÉCEPTION UNIQUE DE CHAQUE VENDEUR (8 nov. 2026)
@@ -127,7 +128,7 @@ const venteVinted = (enveloppe, { toEntete = 'sophie@gmail.com', from = 'Vinted 
   });
   if (!inbound || !ratt || !lib) { console.log(`\n${ok} ✅ · ${ko + 1} ❌ — la règle ou les routes ne se chargent pas`); process.exit(1); }
 
-  const recevoir = async (corps) => { const r = faireRes(); await inbound.default({ method: 'POST', query: { key: 'cle-banc-adresse' }, headers: {}, body: JSON.stringify(corps) }, r); return r; };
+  const recevoir = async (corps) => { const r = faireRes(); await inbound.default({ method: 'POST', query: {}, headers: { 'x-vrm-email-key': 'cle-banc-adresse' }, body: JSON.stringify(corps) }, r); return r; };
   const route = async (owner, methode = 'GET', corps) => { const r = faireRes(); await ratt.default({ method: methode, query: { mode: 'adresse-unique' }, headers: { authorization: 'Bearer ' + jwt(owner) }, body: corps ? JSON.stringify(corps) : undefined }, r); return r; };
   const quarantaines = () => base.filter((x) => x.owner === NEUTRE && /^email_quarantaine_/.test(x.id) && !(x.data && x.data.supprime));
   const lignesEmail = (owner) => base.filter((x) => x.owner === owner && /^email_/.test(x.id));
@@ -187,7 +188,7 @@ const venteVinted = (enveloppe, { toEntete = 'sophie@gmail.com', from = 'Vinted 
     const r2 = await recevoir(sans);
     dit(r2.code === 200 && recuChez(B, 'MARQUED2'), "D. sans champ d'enveloppe, l'adresse VRM lue dans To désigne aussi B", `HTTP ${r2.code}`);
     // L'enveloppe fait foi : livré à la boîte collective, une adresse VRM en Cc ne désigne personne.
-    const env = venteVinted('vrm.vinted35@gmail.com', { toEntete: aB, marque: 'MARQUED3' });
+    const env = venteVinted('vrm.exemple00@gmail.com', { toEntete: aB, marque: 'MARQUED3' });
     await recevoir(env);
     dit(!recuChez(B, 'MARQUED3'), "D. l'enveloppe fait foi : une adresse VRM recopiée en Cc d'un e-mail livré ailleurs n'attribue rien", ailleurs('MARQUED3', '').join(' · '));
   });

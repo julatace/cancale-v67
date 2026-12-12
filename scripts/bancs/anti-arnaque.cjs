@@ -51,7 +51,7 @@ const LIGNES = [
   ] } } },
   { id: 'lbc_fil_c0c0c0c0-1111-4222-8333-944455556666', data: { v: 1, conv: 'c0c0c0c0-1111-4222-8333-944455556666', compte: 'L1', n: 2, dernierAt: iso(3), apercu: 'Je te paie par PayPal entre proches', dernierDeMoi: false,
     messages: [{ id: 'l1', t: 'Toujours dispo ?', deMoi: false, at: iso(4) }, { id: 'l2', t: 'Je te paie par PayPal entre proches', deMoi: false, at: iso(3) }] } },
-  { id: 'lbc_messages', data: { compteurs: {}, comptes: { L1: { name: 'Totomondu' } } } },
+  { id: 'lbc_messages', data: { compteurs: {}, comptes: { L1: { name: 'Magasinxb' } } } },
   { id: 'vc_fil_vc-777', data: { v: 1, conv: 'vc-777', compte: 'V1', productId: '9988', ref: '', n: 1, dernierAt: iso(1), apercu: 'Elle est toujours là ?', dernierDeMoi: false,
     messages: [{ id: 'v1', t: 'Elle est toujours là ?', deMoi: false, at: iso(1) }] } },
   { id: 'vc_messages', data: { conversations: { 'vc-777': { productId: '9988', titre: 'Gazelle bleu', nonLu: true, compte: 'V1' } } } },

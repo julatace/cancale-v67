@@ -3,8 +3,8 @@
 //  AUTOMATIQUEMENT. » (Julien, 11 octobre — extension 5.166)
 //
 //  MESURÉ le 11 octobre (base en lecture seule) : l'écran Annonces montrait 27
-//  annonces « en ligne », dont 16 d'une lecture du 8 octobre (arthuror2,
-//  tomj683) — l'extension ne relisait le dressing QUE du compte connecté dans
+//  annonces « en ligne », dont 16 d'une lecture du 8 octobre (vendeurx_e,
+//  vendeurx_b) — l'extension ne relisait le dressing QUE du compte connecté dans
 //  Chrome. L'ancienne annonce supprimée + la republiée = la même paire deux ou
 //  trois fois.
 //
@@ -220,7 +220,7 @@ console.log('── A. La règle « en ligne » : la même dans l\'app et dans l
     const parId = Object.fromEntries(ra.lignes.map((x) => [x.id, x.data.payload.items.map((it) => `${it.id}${it.is_closed ? (it._vrmAbsente ? 'a' : 'f') : ''}`).sort().join(',')]));
     dit(parId.harvest_111_listings === '10,11f', 'compte frais : son dressing tel quel', parId.harvest_111_listings);
     dit(parId.harvest_222_listings === '20a,21a', 'compte relu en public : les anciennes rendues FERMÉES (absentes), la nouvelle vue seulement en public n\'est PAS ajoutée', parId.harvest_222_listings);
-    dit(!('harvest_444_listings' in parId), 'un compte connu SEULEMENT par sa lecture publique n\'apparaît pas (le cas shop_cancale)', parId.harvest_444_listings);
+    dit(!('harvest_444_listings' in parId), 'un compte connu SEULEMENT par sa lecture publique n\'apparaît pas (le cas vendeurx_j)', parId.harvest_444_listings);
     dit(!('harvest_333_listings' in parId) || parId.harvest_333_listings === '', 'compte figé depuis 3 jours : aucune annonce en ligne', parId.harvest_333_listings);
     dit(ra.aConfirmer.has('333') && ids(ra.aConfirmer.get('333')) === '30', 'et ses annonces sont rendues à part, « à confirmer »', JSON.stringify([...ra.aConfirmer.keys()]));
 

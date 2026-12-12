@@ -49,7 +49,7 @@ const MAIN = {
 const DETAILS = { '5002': { title: 'Nike air max 1 Treeline taille 42', brand: 'Nike', size: '42', description: 'Très bon état, portées deux fois.', photos: ['https://images1.vinted.net/t/01_5002a/f800/1.jpeg', 'https://images1.vinted.net/t/02_5002b/f800/2.jpeg'] } };
 const ITEMS = {
   // N°13 : reliée par sa référence VRM, en ligne, chiffres relevés — REPUBLIABLE.
-  '3290000002': { id: '3290000002', subject: 'Nike air max 1 Treeline T42', price: 100, ref: '13', account: MON, accountName: 'Totomondu', platform: 'leboncoin', status: 'active', seenAt: auj.toISOString(), publieeLe: ilYa(20), url: 'https://www.leboncoin.fr/ad/chaussures/3290000002', images: ['https://img.test/l2.jpg'], stats: { favoris: 4, vues: 120, messages: 2, jours: 7, du: jour(7), au: jour(1), at: auj.toISOString() } },
+  '3290000002': { id: '3290000002', subject: 'Nike air max 1 Treeline T42', price: 100, ref: '13', account: MON, accountName: 'Magasinxb', platform: 'leboncoin', status: 'active', seenAt: auj.toISOString(), publieeLe: ilYa(20), url: 'https://www.leboncoin.fr/ad/chaussures/3290000002', images: ['https://img.test/l2.jpg'], stats: { favoris: 4, vues: 120, messages: 2, jours: 7, du: jour(7), au: jour(1), at: auj.toISOString() } },
   // N°18 : la paire est vendue sur Vinted — jamais proposée à la republication.
   '3290000001': { id: '3290000001', subject: 'Nike shox TL noir et bleu marine taille 40', price: 55, ref: '18', account: MON, platform: 'leboncoin', status: 'active', seenAt: auj.toISOString(), images: [], stats: { favoris: 9, vues: 300, at: auj.toISOString() } },
   // Sans référence ni lien : pas reliée ⇒ pas republiable ; favoris jamais relevés ⇒ « — ».
@@ -67,9 +67,9 @@ const rows = [
   txn(9001, 5001),
   { id: 'vinted_lbc_posted', data: { ids: ['5001', '5002'], updatedAt: ilYa(3) } },
   { id: 'lbc_listings', data: { items: ITEMS, lectures: { [MON]: { at: ilYa(0.01), total: 3, n: 3 } } } },
-  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Totomondu', type: 'particulier', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
+  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Magasinxb', type: 'particulier', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
   { id: 'lbc_ventes', data: { ventes: VENTES } },
-  { id: 'lbc_messages', data: { compteurs: { [MON]: { unread: 3, at: auj.toISOString() } }, comptes: { [MON]: { name: 'Totomondu', pro: false, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000002': { name: 'SHOPCANCALE', pro: true, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000003': { name: 'Autre boutique', pro: false, at: auj.toISOString() } } } },
+  { id: 'lbc_messages', data: { compteurs: { [MON]: { unread: 3, at: auj.toISOString() } }, comptes: { [MON]: { name: 'Magasinxb', pro: false, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000002': { name: 'MAGASINXA', pro: true, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000003': { name: 'Autre boutique', pro: false, at: auj.toISOString() } } } },
 ];
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
@@ -179,11 +179,11 @@ const deborde = (pg) => pg.evaluate(() => ({ sw: document.documentElement.scroll
       dit(z0.conv === '3', 'Conversations : le nombre de non-lus relevé', z0.conv);
       // §7 : deux comptes jamais lus ⇒ le geste « connecte-toi une fois » est dit
       // UNE fois sous la liste, pas sur chaque ligne ; chaque compte reste nommé.
-      const g0 = await o2.pg.evaluate(() => { const e = document.querySelector('[data-messages-lbc]'); const t = e ? e.innerText : ''; return { n: (t.match(/connecte-toi une fois/g) || []).length, shop: /SHOPCANCALE/.test(t), autre: /Autre boutique/.test(t), tirets: [...document.querySelectorAll('[data-compte-lbc]')].length }; });
+      const g0 = await o2.pg.evaluate(() => { const e = document.querySelector('[data-messages-lbc]'); const t = e ? e.innerText : ''; return { n: (t.match(/connecte-toi une fois/g) || []).length, shop: /MAGASINXA/.test(t), autre: /Autre boutique/.test(t), tirets: [...document.querySelectorAll('[data-compte-lbc]')].length }; });
       dit(g0.n === 1 && g0.shop && g0.autre && g0.tirets === 3, 'Messages : deux comptes pas encore lus — le geste est dit UNE fois, chaque compte reste nommé', JSON.stringify(g0));
       // (29 oct., revue) Un compte pas encore lu n'est pas dit deux fois : la
       // ligne ne porte que « — », son état est dans la phrase du dessous.
-      const g1 = await o2.pg.evaluate(() => { const e = document.querySelector('[data-messages-lbc]'); const t = e ? e.innerText : ''; return { etat: (t.match(/pas encore (?:été )?lus?\b/g) || []).length, shop: (t.match(/SHOPCANCALE/g) || []).length }; });
+      const g1 = await o2.pg.evaluate(() => { const e = document.querySelector('[data-messages-lbc]'); const t = e ? e.innerText : ''; return { etat: (t.match(/pas encore (?:été )?lus?\b/g) || []).length, shop: (t.match(/MAGASINXA/g) || []).length }; });
       dit(g1.etat === 1 && g1.shop === 1, '… l’état « pas encore lu » est écrit UNE fois, et chaque compte nommé une fois', JSON.stringify(g1));
       await o2.pg.click('[data-lbc-zone-favoris]').catch(() => {});
       await o2.pg.waitForSelector('[data-favoris-lbc]', { timeout: 10000 }).catch(() => {});

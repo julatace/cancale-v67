@@ -2,11 +2,11 @@
 //  « QUELS COMPTES N'ENVOIENT AUCUN EMAIL À VRM, ET DEPUIS QUAND » (11 octobre)
 //     node scripts/audit-comptes-sans-email.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
-//  Mesuré (plaintes-11oct/notifications.md + relectures) : `angeled92` et
-//  `tomj606` n'ont JAMAIS envoyé un email à VRM, `arthuror2` plus aucun depuis
+//  Mesuré (plaintes-11oct/notifications.md + relectures) : `vendeurx_k` et
+//  `vendeurx_a` n'ont JAMAIS envoyé un email à VRM, `vendeurx_e` plus aucun depuis
 //  le 23 septembre — donc ni leurs ventes ni leurs messages ne peuvent sonner.
 //  L'app le savait à moitié, et se trompait dans les deux sens :
-//    · elle ne lisait pas le JOURNAL : `jujuf38`, dont 9 messages sont arrivés,
+//    · elle ne lisait pas le JOURNAL : `vendeurx_f`, dont 9 messages sont arrivés,
 //      était annoncé « aucun email », en ROUGE ;
 //    · « aucun email » ne prouve rien pour un compte qui n'a rien vendu.
 //  La règle (`etatEmailsComptes`, bloc <comptes-sans-email> d'App.jsx) ne dit
@@ -54,32 +54,32 @@ const vente = (uid, tx, j, status = "Commande finalisée - l'acheteur a validé 
 const annulee = (o) => /annul|rembours/i.test(String(o.status || ''));
 
 const COMPTES = [
-  { vinted_user_id: '3175765377', login: 'angeled92' },
-  { vinted_user_id: '3170801262', login: 'tomj606' },
-  { vinted_user_id: '3179807757', login: 'arthuror2' },
-  { vinted_user_id: '3999000001', login: 'jujuf38' },
-  { vinted_user_id: '3156028798', login: 'julatace35260' },
+  { vinted_user_id: '3900000010', login: 'vendeurx_k' },
+  { vinted_user_id: '3900000001', login: 'vendeurx_a' },
+  { vinted_user_id: '3900000003', login: 'vendeurx_e' },
+  { vinted_user_id: '3999000001', login: 'vendeurx_f' },
+  { vinted_user_id: '3900000004', login: 'vendeurx_d' },
   { vinted_user_id: '3999000002', login: 'compte_neuf' },
 ];
-const ADRESSES = { '3175765377': 'a1b2@privaterelay.appleid.com', '3170801262': 'c3d4@privaterelay.appleid.com', '3179807757': 'e5f6@privaterelay.appleid.com', '3156028798': 'vendeur@icloud.com' };
+const ADRESSES = { '3900000010': 'a1b2@privaterelay.appleid.com', '3900000001': 'c3d4@privaterelay.appleid.com', '3900000003': 'e5f6@privaterelay.appleid.com', '3900000004': 'vendeur@icloud.com' };
 const VENTES = [
-  // angeled92 : 5 ventes, aucune n'a eu son email (jamais)
-  ...[40, 30, 20, 12, 8].map((j, i) => vente('3175765377', 9100 + i, j)),
-  // tomj606 : 3 ventes, aucune
-  ...[25, 15, 9].map((j, i) => vente('3170801262', 9200 + i, j)),
-  // arthuror2 : bordereau reçu pour la vente du 23 sept. (18 j), puis 16 j et 7 j sans
-  vente('3179807757', 9301, 18), vente('3179807757', 9302, 16), vente('3179807757', 9303, 7),
-  // julatace35260 : 10 ventes, 8 avec bordereau, 2 sans — intercalées
-  ...[30, 27, 24, 21, 18, 15, 12, 9, 6, 4].map((j, i) => vente('3156028798', 9400 + i, j)),
-  // une vente ANNULÉE d'angeled92 : jamais comptée
-  vente('3175765377', 9199, 10, 'Commande annulée'),
+  // vendeurx_k : 5 ventes, aucune n'a eu son email (jamais)
+  ...[40, 30, 20, 12, 8].map((j, i) => vente('3900000010', 9100 + i, j)),
+  // vendeurx_a : 3 ventes, aucune
+  ...[25, 15, 9].map((j, i) => vente('3900000001', 9200 + i, j)),
+  // vendeurx_e : bordereau reçu pour la vente du 23 sept. (18 j), puis 16 j et 7 j sans
+  vente('3900000003', 9301, 18), vente('3900000003', 9302, 16), vente('3900000003', 9303, 7),
+  // vendeurx_d : 10 ventes, 8 avec bordereau, 2 sans — intercalées
+  ...[30, 27, 24, 21, 18, 15, 12, 9, 6, 4].map((j, i) => vente('3900000004', 9400 + i, j)),
+  // une vente ANNULÉE d'vendeurx_k : jamais comptée
+  vente('3900000010', 9199, 10, 'Commande annulée'),
 ];
 const BORD = new Set(['9301', '9400', '9401', '9403', '9404', '9405', '9406', '9408', '9409']);   // 9402 et 9407 sans
 const RECEPTION = {
   parCompte: {
-    arthuror2: { n: 3, last: jour(18) },
-    jujuf38: { n: 9, last: jour(1) },                  // 9 messages arrivés (le journal)
-    julatace35260: { n: 120, last: jour(1) },
+    vendeurx_e: { n: 3, last: jour(18) },
+    vendeurx_f: { n: 9, last: jour(1) },                  // 9 messages arrivés (le journal)
+    vendeurx_d: { n: 120, last: jour(1) },
   },
   bordTx: BORD,
   debut: jour(45),                                     // le premier email que VRM ait reçu
@@ -90,44 +90,44 @@ const ligne = (e, login) => e.lignes.find((l) => l.login === login) || {};
 essaie('les trois comptes muets', () => {
   const e = etat();
   const muets = e.muets.map((l) => l.login).sort();
-  dit(JSON.stringify(muets) === JSON.stringify(['angeled92', 'arthuror2', 'tomj606']),
-    'angeled92, tomj606 et arthuror2 sont dits muets — et eux seuls', JSON.stringify(muets));
-  const a = ligne(e, 'angeled92');
+  dit(JSON.stringify(muets) === JSON.stringify(['vendeurx_a', 'vendeurx_e', 'vendeurx_k']),
+    'vendeurx_k, vendeurx_a et vendeurx_e sont dits muets — et eux seuls', JSON.stringify(muets));
+  const a = ligne(e, 'vendeurx_k');
   dit(a.jamais === true && a.nSansEmail === 5 && a.premiereSansEmail === jour(40),
-    'angeled92 : « jamais », 5 ventes sans email (l’annulée n’est pas comptée), depuis la plus ancienne', JSON.stringify(a));
-  const t = ligne(e, 'arthuror2');
+    'vendeurx_k : « jamais », 5 ventes sans email (l’annulée n’est pas comptée), depuis la plus ancienne', JSON.stringify(a));
+  const t = ligne(e, 'vendeurx_e');
   dit(t.jamais === false && t.depuis === jour(18) && t.nSansEmail === 2,
-    'arthuror2 : « plus rien depuis » son dernier signe de vie (le 23 sept. ici), 2 ventes depuis', JSON.stringify(t));
+    'vendeurx_e : « plus rien depuis » son dernier signe de vie (le 23 sept. ici), 2 ventes depuis', JSON.stringify(t));
   dit(e.muets.every((l) => l.relaisApple), 'leurs adresses « Masquer mon adresse » d’Apple sont reconnues (pour dire le geste)', JSON.stringify(e.muets.map((l) => l.relaisApple)));
 });
 essaie('les comptes qui ne sont PAS muets', () => {
   const e = etat();
-  dit(ligne(e, 'jujuf38').statut === 'recoit', 'jujuf38 (ses 9 messages arrivent, pas une ligne d’email à lui) n’est pas « aucun email »', JSON.stringify(ligne(e, 'jujuf38')));
-  dit(ligne(e, 'julatace35260').statut === 'recoit', 'julatace35260 (2 bordereaux manquants sur 10, intercalés, des emails récents) n’est pas muet', ligne(e, 'julatace35260').statut);
+  dit(ligne(e, 'vendeurx_f').statut === 'recoit', 'vendeurx_f (ses 9 messages arrivent, pas une ligne d’email à lui) n’est pas « aucun email »', JSON.stringify(ligne(e, 'vendeurx_f')));
+  dit(ligne(e, 'vendeurx_d').statut === 'recoit', 'vendeurx_d (2 bordereaux manquants sur 10, intercalés, des emails récents) n’est pas muet', ligne(e, 'vendeurx_d').statut);
   dit(ligne(e, 'compte_neuf').statut === 'calme', 'un compte qui n’a rien vendu et rien reçu est « calme », jamais accusé', ligne(e, 'compte_neuf').statut);
-  dit(ligne(e, 'julatace35260').relaisApple === false, 'une adresse iCloud n’est pas une adresse « Masquer mon adresse »');
+  dit(ligne(e, 'vendeurx_d').relaisApple === false, 'une adresse iCloud n’est pas une adresse « Masquer mon adresse »');
 });
 essaie('les bornes', () => {
   // Une seule vente sans email : pas un motif.
-  const une = etat({ ventes: [vente('3170801262', 1, 20)], reception: { parCompte: {}, bordTx: new Set() } });
-  dit(ligne(une, 'tomj606').statut !== 'muet', 'une seule vente sans email ne suffit pas', ligne(une, 'tomj606').statut);
+  const une = etat({ ventes: [vente('3900000001', 1, 20)], reception: { parCompte: {}, bordTx: new Set() } });
+  dit(ligne(une, 'vendeurx_a').statut !== 'muet', 'une seule vente sans email ne suffit pas', ligne(une, 'vendeurx_a').statut);
   // Deux ventes, mais la plus ancienne n'a que 5 jours : l'email peut traîner.
-  const recentes = etat({ ventes: [vente('3170801262', 1, 5), vente('3170801262', 2, 4)], reception: { parCompte: {}, bordTx: new Set() } });
-  dit(ligne(recentes, 'tomj606').statut !== 'muet', 'deux ventes de moins de 7 jours : pas encore un motif', ligne(recentes, 'tomj606').statut);
+  const recentes = etat({ ventes: [vente('3900000001', 1, 5), vente('3900000001', 2, 4)], reception: { parCompte: {}, bordTx: new Set() } });
+  dit(ligne(recentes, 'vendeurx_a').statut !== 'muet', 'deux ventes de moins de 7 jours : pas encore un motif', ligne(recentes, 'vendeurx_a').statut);
   // Ventes de moins de 3 jours : jamais comptées.
-  const fraiches = etat({ ventes: [vente('3170801262', 1, 2), vente('3170801262', 2, 1), vente('3170801262', 3, 0.5)], reception: { parCompte: {}, bordTx: new Set() } });
-  dit(ligne(fraiches, 'tomj606').statut !== 'muet', 'des ventes de moins de 3 jours ne prouvent rien', ligne(fraiches, 'tomj606').statut);
+  const fraiches = etat({ ventes: [vente('3900000001', 1, 2), vente('3900000001', 2, 1), vente('3900000001', 3, 0.5)], reception: { parCompte: {}, bordTx: new Set() } });
+  dit(ligne(fraiches, 'vendeurx_a').statut !== 'muet', 'des ventes de moins de 3 jours ne prouvent rien', ligne(fraiches, 'vendeurx_a').statut);
 });
 essaie('pas su', () => {
   const p = etat({ reception: null });
   dit(p.etat === 'pasSu' && p.muets.length === 0, 'emails illisibles : aucun compte accusé', JSON.stringify({ etat: p.etat, n: p.muets.length }));
-  const k = etat({ ventesKO: ['3175765377'] });
-  dit(ligne(k, 'angeled92').statut === 'pasSu' && !k.muets.some((l) => l.login === 'angeled92'),
-    'ventes d’angeled92 illisibles : on ne le juge pas (« pas su »)', ligne(k, 'angeled92').statut);
+  const k = etat({ ventesKO: ['3900000010'] });
+  dit(ligne(k, 'vendeurx_k').statut === 'pasSu' && !k.muets.some((l) => l.login === 'vendeurx_k'),
+    'ventes d’vendeurx_k illisibles : on ne le juge pas (« pas su »)', ligne(k, 'vendeurx_k').statut);
   const enCours = etat({ ventes: undefined });
-  dit(enCours.muets.length === 0 && ligne(enCours, 'angeled92').statut === 'encours', 'ventes pas encore lues : rien n’est jugé', ligne(enCours, 'angeled92').statut);
-  const ex = etat({ exclus: ['3170801262'] });
-  dit(!ex.muets.some((l) => l.login === 'tomj606'), 'un compte exclu (son choix) n’est pas réclamé');
+  dit(enCours.muets.length === 0 && ligne(enCours, 'vendeurx_k').statut === 'encours', 'ventes pas encore lues : rien n’est jugé', ligne(enCours, 'vendeurx_k').statut);
+  const ex = etat({ exclus: ['3900000001'] });
+  dit(!ex.muets.some((l) => l.login === 'vendeurx_a'), 'un compte exclu (son choix) n’est pas réclamé');
 });
 // ══ REVUE DU 11 OCTOBRE ═══════════════════════════════════════════════════
 essaie('historique antérieur à la réception', () => {
@@ -164,13 +164,13 @@ essaie('a vendu sans email, sous le seuil : jamais « calme »', () => {
   dit(one.raisonSurveiller === 'peu' && one.nSansEmail === 1 && one.premiereSansEmail === jour(20), 'une vente de 20 j : « 1 vente sans email depuis le … », la date de la vente', JSON.stringify(one));
   const rec = ligne(etat({ comptes: [{ vinted_user_id: '1', login: 'u' }], ventes: [vente('1', 1, 1), vente('1', 2, 2)], reception: { parCompte: {}, bordTx: new Set(), debut: jour(60) } }), 'u');
   dit(rec.raisonSurveiller === 'recentes' && rec.nRecentes === 2, 'deux ventes de moins de 3 jours : « leur email peut encore arriver »', JSON.stringify(rec));
-  const ex = ligne(etat({ exclus: ['3170801262'] }), 'tomj606');
+  const ex = ligne(etat({ exclus: ['3900000001'] }), 'vendeurx_a');
   dit(ex.statut === 'exclu', 'un compte exclu (son choix) n’est dit ni muet ni « calme »', ex.statut);
 });
 essaie('l’autre sens', () => {
   // Le compte se remet à envoyer : un bordereau arrive pour sa dernière vente.
   const r = etat({ reception: { parCompte: RECEPTION.parCompte, bordTx: new Set([...BORD, '9104']) } });
-  dit(ligne(r, 'angeled92').statut === 'recoit', 'dès qu’un email arrive pour une de ses ventes (par transaction), il n’est plus muet', ligne(r, 'angeled92').statut);
+  dit(ligne(r, 'vendeurx_k').statut === 'recoit', 'dès qu’un email arrive pour une de ses ventes (par transaction), il n’est plus muet', ligne(r, 'vendeurx_k').statut);
 });
 
 console.log(`\n${ko ? '❌' : '✅'} ${ok} contrôle(s) au vert, ${ko} au rouge.${PROUVE ? ` (règle RÉAFFAIBLIE « ${PROUVE} » : doit être rouge)` : ''}`);

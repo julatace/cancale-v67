@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Vu en capture le 9 septembre, sur l'écran « Comptes Vinted liés » :
 //     État des comptes : ✓ 0 à jour · ⏱ 7 à rafraîchir · 🚫 2 EN PANNE
-// …alors qu'un des deux « en panne » était `liliand653`, le compte que Julien a
+// …alors qu'un des deux « en panne » était `vendeurx_p`, le compte que Julien a
 // lui-même EXCLU de l'application — le bandeau juste au-dessus le disait
 // (« 1 compte est exclu »), et sa carte portait le badge « Masqué (annonces +
 // compta) » à côté d'un « Pas capté (il y a 38 j) » en ROUGE, avec la consigne
@@ -86,9 +86,9 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
   for(const r of rows){ const m=/^harvest_(\d+)_/.exec(String(r.id||'')); if(!m) continue;
     const t=Date.parse(((r.data)||{}).capturedAt||0)||0; if(t) ages[m[1]]=Math.max(ages[m[1]]||0,t); }
   const vieux=Object.keys(parUid).sort((x,y)=>(ages[x]||0)-(ages[y]||0))[0];
-  console.log(`fixture : on masque « ${parUid[vieux]} » (le moins frais), comme Julien l'a fait pour liliand653`);
+  console.log(`fixture : on masque « ${parUid[vieux]} » (le moins frais), comme Julien l'a fait pour vendeurx_p`);
   // ⚠️ ON VIEILLIT SA DERNIÈRE CAPTURE, EN MÉMOIRE. Mesuré le 5 octobre : les
-  //    comptes en retard de la base (`julatace3535`, `liliand653`) ont été
+  //    comptes en retard de la base (`vendeurx_c`, `vendeurx_p`) ont été
   //    RETIRÉS de l'app (décision du 3 octobre), et les sept comptes restants
   //    sont tous captés depuis moins de 24 h. Le « compte en panne » que ce banc
   //    exige n'existait donc plus — et la fixture étant fraîche, il serait
@@ -193,7 +193,7 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
   // ⚠️⚠️ MESURE AU RENDU LE 15 SEPTEMBRE, SUR SES VRAIES DONNEES : l'ecran
   // Annonces annoncait « 64 en ligne » et le Tableau de bord « 63 » — une
   // notion, deux nombres (§11). Ni l'un ni l'autre n'avait tort : le compte
-  // exclu (`liliand653`) est declare dans le NUAGE, et les deux ecrans lisaient
+  // exclu (`vendeurx_p`) est declare dans le NUAGE, et les deux ecrans lisaient
   // cette liste dans le NAVIGATEUR, au MONTAGE. Sur un appareil neuf elle est
   // vide — donc le compte exclu comptait, jusqu'a ce qu'un second passage
   // trouve le localStorage rempli par `cloudLoad`.
@@ -211,7 +211,7 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
     //    accident, défaut ou pas. Mesuré le 5 octobre : le compte le moins frais
     //    a ZÉRO annonce en ligne — l'ancien choix rendait ce contrôle
     //    vacant. On prend le compte lié qui en a le moins, mais au moins une
-    //    (au 15 septembre, `liliand653` en avait une : 64 contre 63).
+    //    (au 15 septembre, `vendeurx_p` en avait une : 64 contre 63).
     const ouvertes = {};
     for (const r of rows) { const m = /^harvest_(\d+)_listings$/.exec(String(r.id || '')); if (!m || !parUid[m[1]]) continue;
       const it = (((r.data || {}).payload || {}).items) || [];

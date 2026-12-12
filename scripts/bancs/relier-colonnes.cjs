@@ -60,7 +60,7 @@ const VIGNETTE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://
 const Photo = (p) => React.createElement('img', p);
 const MOD = ['Adidas Soezial Pana gomme et daim beige vintage', 'New balance 9060 gris et argent réfléchissant', 'nike p-6000 gris métallisé et blanc cassé',
   'adidas handball spezial bleu marine gomme', 'Salomon XT-6 advanced blanc lunar rock', 'Asics Gel Kayano 14 argent et crème pure silver'];
-const COMPTES = [['101', 'angeled92'], ['202', 'jujuf38'], ['303', 'compte_au_nom_vraiment_long']];
+const COMPTES = [['101', 'vendeurx_k'], ['202', 'vendeurx_f'], ['303', 'compte_au_nom_vraiment_long']];
 const STATUTS = ['recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'apoint', 'enroute'];
 const J = 86400e3, NOW = Date.UTC(2026, 11, 8, 9);
 const achats = [], details = {};

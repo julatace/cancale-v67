@@ -103,23 +103,16 @@ async function appeler({ methode = 'POST', qui = PROPRIO, corps = {}, query = {}
     dit(r.code === 402 && etat.photoroom.length === 0, 'abonnement coupé : 402, aucun appel', String(r.code));
     base();
     r = await appeler({ qui: AUTRE, corps: { sha: h1, b64: p1.toString('base64') } });
-    dit(r.code === 403 && etat.photoroom.length === 0, 'un AUTRE vendeur : 403 tant que Julien ne l’a pas ouvert à tous (PHOTOROOM_POUR)', String(r.code));
+    dit(r.code === 403 && etat.photoroom.length === 0, 'un AUTRE vendeur : 403, la clé du serveur ne sert que le propriétaire (§2.9)', String(r.code));
+    // (12 déc.) L'interrupteur `PHOTOROOM_POUR=tous` est RETIRÉ : posé quand même, il n'ouvre rien —
+    // ni à un compte gratuit, ni à un abonné qui paie (il détoure avec SA clé).
     process.env.PHOTOROOM_POUR = 'tous';
-    // ⚠️ Revue adverse du 4 octobre : « tous » ouvrait la clé à TOUT compte
-    //    inscrit (l'abonnement n'est pas obligatoire aujourd'hui, la règle
-    //    d'accès laisse passer). Un compte GRATUIT ne dépense pas sa clé.
     base();
     r = await appeler({ qui: AUTRE, corps: { sha: h1, b64: p1.toString('base64') } });
-    dit(r.code === 403 && etat.photoroom.length === 0, '« tous » + un compte GRATUIT (aucun abonnement) : 403, aucun appel payé', String(r.code));
+    dit(r.code === 403 && etat.photoroom.length === 0, '« tous » posé + un compte GRATUIT : 403, aucun appel payé', String(r.code));
     base({ abo: { [AUTRE]: { statut: 'active' } } });
     r = await appeler({ qui: AUTRE, corps: { sha: h1, b64: p1.toString('base64') } });
-    dit(r.code === 200 && etat.photoroom.length === 1, '« tous » + un abonné qui PAIE : détouré', String(r.code));
-    base({ abo: { [AUTRE]: { statut: 'past_due', impaye_depuis: new Date(Date.now() - 20 * 864e5).toISOString() } } });
-    r = await appeler({ qui: AUTRE, corps: { sha: h1, b64: p1.toString('base64') } });
-    dit(r.code === 403 && etat.photoroom.length === 0, '« tous » + impayé depuis 20 jours : 403', String(r.code));
-    base({ aboKO: true });
-    r = await appeler({ qui: AUTRE, corps: { sha: h1, b64: p1.toString('base64') } });
-    dit(r.code === 503 && etat.photoroom.length === 0, '« tous » + abonnement illisible : 503, on ne dépense pas à l’aveugle', String(r.code));
+    dit(r.code === 403 && etat.photoroom.length === 0, '« tous » posé + un abonné qui PAIE : 403 aussi, aucun appel sur la clé du serveur', String(r.code));
     delete process.env.PHOTOROOM_POUR;
 
     // ── SA PROPRE CLÉ PHOTOROOM (26 octobre) ─────────────────────────────

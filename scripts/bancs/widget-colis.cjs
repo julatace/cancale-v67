@@ -44,7 +44,7 @@ function poserFetch({ comptes, resume = true }) {
       if (comptes === 'panne') return new Response('<html>522</html>', { status: 522, headers: { 'content-type': 'text/html' } });
       return J(comptes.map((id) => ({ vinted_user_id: id })));
     }
-    if (/id=eq\.main/.test(u)) return J([{ vrm_widget_token: '', vinted_pickup_done: {}, vinted_bords_printed: {},
+    if (/id=eq\.main/.test(u)) return J([{ owner: 'vendeur_banc', vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_bords_printed: {},
       vinted_ship_done: { T2: 1759500000000 }, vinted_bords_shipped: { T3: 1 }, vinted_sales_hidden: [] }]);
     if (/id=eq\.widget_stats/.test(u)) return J([]);
     if (/id=like\.email\\?_bord\\?_/.test(u)) return J(BORDS);
@@ -76,7 +76,7 @@ async function appeler(opts) {
   poserFetch(opts);
   const mod = await import('file://' + path.join(RACINE, 'api', 'widget.js') + '?t=' + Math.random());
   const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, end() { return this; } };
-  await mod.default({ method: 'GET', headers: {}, query: {} }, res);
+  await mod.default({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res);
   return res;
 }
 

@@ -126,8 +126,7 @@ function memeToken(a, b) {
 //   • base NON cloisonnée → '' : une seule boutique, comportement d'aujourd'hui
 //     (la clé reste vérifiée plus bas, sur la ligne `main` globale) ;
 //   • cloisonnée → la clé DOIT correspondre à celle d'un vendeur ; sinon fermé.
-// Transition : un vendeur unique qui n'a pas encore de clé (avant d'avoir rouvert
-// l'app) est servi, sinon son widget tomberait avant qu'il récupère l'adresse.
+// (12 déc.) Plus de transition : sans clé valide, fermé (401).
 // Rend `null` APRÈS avoir répondu lui-même (503/401) quand il faut s'arrêter.
 export const CLE_WIDGET = /^[A-Za-z0-9_-]{4,64}$/;
 async function ownerDuToken(req, res) {
@@ -143,18 +142,9 @@ async function ownerDuToken(req, res) {
   // un anonyme). L'app fabrique des clés de 28 signes [A-Za-z0-9] ; jamais un
   // signe qui changerait le filtre (&, virgule, parenthèse…).
   if (given && !CLE_WIDGET.test(given)) { res.status(401).json({ error: 'cle invalide' }); return null; }
-  // Transition d'avant (une seule boutique, pas encore de clé) : servie SANS clé,
-  // mais en lisant DEUX lignes au plus — jamais toutes.
-  if (!given) {
-    let deux = null;
-    try {
-      const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=owner,vrm_widget_token:data->>vrm_widget_token&limit=2`, { headers: HEADERS });
-      const j = r.ok || r.status === 206 ? await r.json() : null; deux = Array.isArray(j) ? j.slice(0, 2) : null;
-    } catch (_) { deux = null; }
-    if (deux === null) { res.status(503).json({ erreur: 'base-injoignable', message: "Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui échoue." }); return null; }
-    if (deux.length === 1 && !deux[0].vrm_widget_token) return deux[0].owner || '';
-    res.status(401).json({ error: 'cle invalide' }); return null;
-  }
+  // (12 déc., durcissement) Sans clé, la route ne répond plus — même à une boutique seule
+  // (la transition « vendeur unique sans clé » est retirée : chaque `main` porte sa clé).
+  if (!given) { res.status(401).json({ error: 'cle invalide' }); return null; }
   // (7 nov., audit « 1 000 vendeurs ») L'INDEX DES JETONS (api/_lib/jeton-index.js) :
   //    une ligne lue par sa clé exacte au lieu de TOUTES les lignes `main`.
   //    L'index ne fait jamais foi seul : le jeton est re-comparé (durée
@@ -834,10 +824,7 @@ export default async function handler(req, res) {
   // Elle exige désormais une CLÉ personnelle (?k=…), générée par l'app et
   // rangée dans tes données. Le widget iPhone la porte dans son URL.
   //
-  // Transition : tant qu'aucune clé n'existe dans la base (donc avant que tu
-  // aies rouvert l'app une fois), la route continue de répondre — sinon ton
-  // widget tomberait en panne avant même que tu aies pu récupérer la nouvelle
-  // adresse. Dès que la clé existe, la route est fermée sans clé valide.
+  // (12 déc.) Sans clé valide, la route est fermée — plus de période de transition.
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
@@ -898,7 +885,9 @@ export default async function handler(req, res) {
     }
 
     const expected = m && m.vrm_widget_token ? String(m.vrm_widget_token) : '';
-    if (expected) {
+    // (12 déc., durcissement) Aucune clé rangée ⇒ fermé (plus de réponse sans clé).
+    if (!expected) { res.status(401).json({ error: 'cle invalide' }); return; }
+    {
       const given = String((req.query && (req.query.k || req.query.key)) || req.headers['x-vrm-key'] || '');
       // Comparaison à durée constante : une comparaison classique s'arrête au
       // premier caractère différent, ce qui laisse deviner la clé lettre par

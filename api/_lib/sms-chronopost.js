@@ -39,7 +39,7 @@ export function dispoConstatee(t) {
 
 // (12 nov., Julien : « aucune erreur ») LE POINT et LA DATE LIMITE quand le SMS les écrit, sur le modèle des
 // formes publiques Chronopost (« … est disponible dans votre Relais Pickup TABAC DU PORT, 12 rue du Port
-// 35260 CANCALE jusqu'au 20/11. Code de retrait : 123456 », « … vous attend en Pickup Station GARE TEST … ») :
+// 35990 CANCALE jusqu'au 20/11. Code de retrait : 123456 », « … vous attend en Pickup Station GARE TEST … ») :
 // le nom (et l'adresse) après « Relais Pickup / Pickup Station / point relais / relais », jusqu'au point ou à
 // « jusqu'au / avant le / code ». Pas lu ⇒ rien (le colis reste « à retirer » avec son code, lieu « — »).
 const LIEU_CHRONO = /\b(?:dans\s+(?:votre|le|la)\s+|en\s+|au\s+|à\s+la\s+)?(?:relais\s+pickup|pickup\s+station|point\s+relais|relais|consigne\s+pickup)\s+(?!pickup\b)([A-ZÀ-Ý0-9][^.\n]{1,118}?)\s*(?=\.\s|\.$|,?\s+jusqu|,?\s+avant\s+le|,?\s+code\b|$)/i;

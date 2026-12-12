@@ -108,11 +108,11 @@ const LIGNES = [
     limite: `${jourIso(3)}T23:59:59+01:00`, montant: { cle: 'sellerEarning', devise: 'EUR', valeur: 120 }, sources: ['ventes', 'a-expedier'], statutVc: 'ship' } } } },
   { id: 'email_track_mondialrelay_81000001', data: { type: 'suivi', carrier: 'mondialrelay', suivi: '81000001', status: 'available', statusLabel: 'Arrivé au point de retrait',
     subject: 'Votre colis 81000001 est disponible dans votre Point Relais', receivedAt: iso(PHOTO_AT - 3600e3), emailAt: iso(PHOTO_AT - 3600e3), arriveLe: iso(PHOTO_AT - 3600e3),
-    code: '100001', lieu: 'MAISON DU QUAI, 40 RUE DU QUAI, 35260 CANCALE', limite: jourIso(8), consigne: false, account: 'compte_a', recuSur: ['boite@exemple.fr'] } },
+    code: '100001', lieu: 'MAISON DU QUAI, 40 RUE DU QUAI, 35990 CANCALE', limite: jourIso(8), consigne: false, account: 'compte_a', recuSur: ['boite@exemple.fr'] } },
   // Reçu APRÈS la photo : un e-mail Vinted « Commande mise à jour », une conversation, AUCUN n° de suivi.
   { id: 'email_track_autre_conv-0000-banc', data: { type: 'suivi', carrier: 'autre', suivi: '', status: 'available', statusLabel: 'Arrivé au point relais (Vinted)',
     subject: 'Commande mise à jour pour Paire du banc', receivedAt: iso(MS - 3600e3), emailAt: iso(MS - 3600e3), arriveLe: iso(MS - 3600e3), code: null,
-    lieu: 'MAISON DU QUAI, 40 RUE DU QUAI, 35260 CANCALE', limite: null, consigne: false, account: '', source: 'vinted-commande', artTitle: 'Paire du banc', conv: 'conv-0000-banc' } },
+    lieu: 'MAISON DU QUAI, 40 RUE DU QUAI, 35990 CANCALE', limite: null, consigne: false, account: '', source: 'vinted-commande', artTitle: 'Paire du banc', conv: 'conv-0000-banc' } },
   { id: 'panel_colis_relais', data: {} },
 ];
 

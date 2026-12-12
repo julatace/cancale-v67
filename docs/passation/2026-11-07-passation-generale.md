@@ -172,7 +172,7 @@ plus de texte : la fusionner après les autres évite des centaines de conflits)
    `export-donnees`, `journee-coherence`, `photos-vinted`, `politique-hotes`. Les traiter
    ou les justifier dans `scripts/audits-exceptions.json`.
 10. **Adresses @vrm.center** (ImprovMX) : DNS posés (MX `mx1/mx2.improvmx.com`, SPF).
-    Quand Julien aura créé le compte ImprovMX (alias `*` vers `vrm.vinted35@gmail.com`),
+    Quand Julien aura créé le compte ImprovMX (alias `*` vers `vrm.exemple00@gmail.com`),
     passer l'app à @vrm.center APRÈS un e-mail de test reçu.
     Passation : `docs/passation/2026-11-06-adresses-vrm-center.md`.
 11. **Envoi d'e-mails à grande échelle** (Facture Pro, relances) : simulation faite
@@ -196,7 +196,7 @@ plus de texte : la fusionner après les autres évite des centaines de conflits)
 Par ordre d'utilité :
 1. **Installer l'extension 5.323** (remplacer le dossier, puis ⟳ dans CHAQUE Chrome),
    puis sur Vinted : Porte-monnaie → Historique.
-2. **Relier les 3 comptes muets** (relais Apple privé) : tomj606, arthuror2, angeled92.
+2. **Relier les 3 comptes muets** (relais Apple privé) : vendeurx_a, vendeurx_e, vendeurx_k.
    Pour chacun, « Transférer à » une boîte reliée (pas-à-pas dans l'app : E-mails →
    « Relier la boîte de … »).
 3. **Leboncoin** : se reconnecter, puis ouvrir « Mes annonces » sur CHAQUE compte.
@@ -207,7 +207,7 @@ Par ordre d'utilité :
 6. **Règle de branche `main`** : rendre le contrôle `verifier.yml` obligatoire (pas-à-pas
    dans `docs/passation/2026-11-06-filets-anti-bug.md`).
 7. **SMS Mondial Relay** : Réglages → SMS Mondial Relay (le Raccourci iPhone).
-8. **ImprovMX** : compte avec `vrm.vinted35@gmail.com`, alias `*`.
+8. **ImprovMX** : compte avec `vrm.exemple00@gmail.com`, alias `*`.
 9. **Migration 026** et **016** (mode équipe) : à appliquer, VRM peu sollicité.
 10. **Ouvrir aux clients** : `docs/ouvrir-aux-clients.md`. Il faut notamment :
     - `public/legal/editeur.js` (10 champs) et `src/contact.js` ;

@@ -148,7 +148,7 @@ function espionPosts(f) {
     dit(!f.j.diags.includes('conversation_lecture_ou_forme_ratee'), 'corps d\'erreur Vinted : pas compté comme une lecture ratée', f.j.diags.join(','));
     dit(f.j.diags.includes('ignore_erreur_vinted_conversation') && f.j.diags.includes('ignore_erreur_vinted_transaction'), 'le refus de Vinted est compté pour ce qu\'il est', '');
     dit(!Object.keys(f.lignes).some((id) => /_conv_|_txn_|_transaction$/.test(id)), 'aucune ligne rangée pour un corps d\'erreur', Object.keys(f.lignes).join(','));
-    // (28 oct.) Le refus à code TEXTE, mesuré sur la ligne `orders_sold` de jujuf38
+    // (28 oct.) Le refus à code TEXTE, mesuré sur la ligne `orders_sold` de vendeurx_f
     // (rangé à la place de ses ventes) : ni ligne, ni « liste vide ».
     const h = faireFond({ src: SRC, connecte: '111' });
     h.ctx.compteNonCapte = async () => false;

@@ -46,7 +46,7 @@ const VENTES = [
   vente(7005, 'Asics Gel-Kayano 14 argent taille 44', 89, 'Commande finalisée', il(9), 'completed'),
   vente(7009, 'Nike Shox TL noir taille 41', 95, 'Commande annulée', il(1), 'failed'),
 ];
-const ACCOUNTS = [{ id: 1, vinted_user_id: A, login: 'julatace35260', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() }];
+const ACCOUNTS = [{ id: 1, vinted_user_id: A, login: 'vendeurx_d', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() }];
 const cap = maintenant.toISOString();
 const PDF_B64 = fs.readFileSync(path.join(__dirname, 'bordereau-test.b64'), 'utf8').trim();
 const LIGNES = [

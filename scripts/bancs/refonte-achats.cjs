@@ -63,12 +63,12 @@ const NOW = midi.getTime();
 const iso = (j) => new Date(NOW - j * 86400000).toISOString();
 let graine = 7; const alea = () => { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; };
 const PH = (n) => `http://localhost:${PORT}/ph/${n}.svg`;
-const NOMS = ['atelier_paires', 'shop_rennes', 'loladupuis35260', 'jujuf38', 'angeled92', 'tomj606', 'tomj683', 'boutique_sneakers_vintage_rennes_35', 'lloollllaa', 'arthuror2'];
+const NOMS = ['atelier_paires', 'shop_rennes', 'vendeurx_i', 'vendeurx_f', 'vendeurx_k', 'vendeurx_a', 'vendeurx_b', 'boutique_sneakers_vintage_rennes_35', 'lloollllaa', 'vendeurx_e'];
 const ACCOUNTS = NOMS.map((login, i) => ({ id: i + 1, vinted_user_id: String(9100 + i), login, domain: 'www.vinted.fr', updated_at: iso(0), created_at: iso(300) }));
 const MODELES = ['Nike Dunk Low panda', 'Adidas Samba OG noire', 'New Balance 550 crème', 'Asics Gel-1130 argent', 'Salomon XT-6 grise', 'Nike Sacai LDWaffle Fragment Blue Void', 'Jordan 1 Mid Chicago', 'Puma Speedcat rouge', 'Adidas Gazelle bleue', 'Nike Air Max 90 blanche'];
 const STATUTS = [['Commande finalisée', 'completed'], ['Commande finalisée', 'completed'], ['Commande finalisée', 'completed'], ['Le vendeur a expédié la commande', 'waiting'], ["La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", 'needs_action'], ['Remboursement effectué', 'completed']];
 const N_ACHATS = Number(process.env.N_ACHATS || 1000);
-// Les achats : le compte choisi (arthuror2) en a 2, les autres se partagent le reste.
+// Les achats : le compte choisi (vendeurx_e) en a 2, les autres se partagent le reste.
 const ACHATS = [];
 for (let i = 0; i < N_ACHATS; i++) {
   const c = i < 2 ? 9 : (i % 9);

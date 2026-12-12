@@ -4,7 +4,7 @@ require('./_porte-banc.cjs');
 //  « C'est pas mal mais trop de texte, améliore. » Récit : docs/passation/2026-11-25-aujourdhui-moins-texte.md.
 //
 //  L'app RENDUE (dist/), base INVENTÉE qui REPRODUIT ses captures (aucune donnée réelle : le dépôt est public) :
-//  un compte « shop_cancale », 5 annonces disparues entre deux lectures, « Tout arrêter » posé, l'ordinateur éteint
+//  un compte « vendeurx_j », 5 annonces disparues entre deux lectures, « Tout arrêter » posé, l'ordinateur éteint
 //  depuis 07:37, le vendu des 7 derniers jours ÉGAL à celui des 7 jours d'avant (écart ±0 %), 12 N° à écrire, le
 //  porte-monnaie lu il y a 13 jours, une paire à republier en priorité, un seul site qui a vendu.
 //  Il juge (les data-* et les nombres rendus, jamais un libellé) :
@@ -65,21 +65,21 @@ function baseCapture() {
   m.vrm_configuration = { etat: 'fait', at, statut: null, version: 1 }; m.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay'], at };
   m.vrm_parcours = { etat: 'fini', at }; m.vrm_bilan_minute = { vu: at, fin: 'vu' };
   const a = b.accounts[0]; const uid = String(a.vinted_user_id);
-  a.login = 'shop_cancale';
-  for (const r of b.rows) { const u = r.data && r.data.payload && r.data.payload.user; if (u && String(u.id) === uid) u.login = 'shop_cancale'; }
-  m.vinted_account_labels = { [uid]: 'shop_cancale' };
+  a.login = 'vendeurx_j';
+  for (const r of b.rows) { const u = r.data && r.data.payload && r.data.payload.user; if (u && String(u.id) === uid) u.login = 'vendeurx_j'; }
+  m.vinted_account_labels = { [uid]: 'vendeurx_j' };
   // L'extension de ce navigateur : vue il y a une minute (la lecture « en ligne » reste fraîche).
   b.rows.push({ id: 'ext_appareil_' + APPAREIL, data: { appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, ver: VERSION_EXT, code: VERSION_EXT, atMs: Date.now() - 60000, flux: {}, vus: { vinted: { [uid]: Date.now() - 120000 } } } });
   // L'ordinateur qui agit à distance : éteint depuis 07:37 aujourd'hui (sa présence date de là).
   const eteint = new Date(); eteint.setHours(7, 37, 0, 0); if (eteint.getTime() > Date.now()) eteint.setDate(eteint.getDate() - 1);
   b.rows.push({ id: 'presence_' + APPAREIL, data: { v: 1, at: eteint.toISOString(), atMs: eteint.getTime(), ver: VERSION_EXT, code: VERSION_EXT, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
-    comptes: [{ site: 'vinted', id: uid, nom: 'shop_cancale' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
+    comptes: [{ site: 'vinted', id: uid, nom: 'vendeurx_j' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
   // « Tout arrêter » posé (le réglage de discrétion, synchronisé).
   m.vinted_discretion = { tout: { on: true, at: Date.now() - 3 * 3600000 } };
   b.rows.push({ id: `actions_compte_${uid}_${APPAREIL}`, data: { uid, nav: APPAREIL, ts: [], at: new Date(Date.now() - 4 * 60000).toISOString(), max: 50, ta: { on: true, at: Date.now() - 3 * 3600000 } } });
   // 12 N° neufs à écrire sur les rangements.
   m.vrm_numeros_a_ecrire = { v: 1, items: ['252', '253', '258', '259', '260', '261', '262', '263', '264', '265', '266', '267'].map((numero) => ({ numero, at: Date.now() - 3600000 })) };
-  // 5 annonces disparues de shop_cancale entre le 21 et le 23 (deux lectures du dressing).
+  // 5 annonces disparues de vendeurx_j entre le 21 et le 23 (deux lectures du dressing).
   const T = minuit() - 2 * J + 9 * 3600000, AV = minuit() - 4 * J + 9 * 3600000;
   const fiches = m.vinted_annonce_numeros = m.vinted_annonce_numeros || {};
   const evts = [];

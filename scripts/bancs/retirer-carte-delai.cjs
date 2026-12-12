@@ -37,7 +37,7 @@ const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_a', domain: 'ww
 const cap = iso(MS);
 // Les points, leurs coordonnées (servies par la « Base Adresse » du banc).
 const LIEUX = {
-  cancale: { lieu: 'MAISON DU QUAI, 40 Rue du Quai, 35260 Cancale', rue: '40 Rue du Quai', cp: '35260', ville: 'Cancale', lon: -1.852, lat: 48.676 },
+  cancale: { lieu: 'MAISON DU QUAI, 40 Rue du Quai, 35990 Cancale', rue: '40 Rue du Quai', cp: '35990', ville: 'Cancale', lon: -1.852, lat: 48.676 },
   vannesA: { lieu: 'POINT PRESSE, 3 Rue Haute, 56000 Vannes', rue: '3 Rue Haute', cp: '56000', ville: 'Vannes', lon: -2.757, lat: 47.657 },
   vannesB: { lieu: 'Consigne Vinted Go, Thé Bleu, 13 Rue Saint-Vincent, 56000 Vannes', rue: '13 Rue Saint-Vincent', cp: '56000', ville: 'Vannes', lon: -2.760, lat: 47.654 },
   brest: { lieu: 'TABAC DE SIAM, 5 Rue de Siam, 29200 Brest', rue: '5 Rue de Siam', cp: '29200', ville: 'Brest', lon: -4.486, lat: 48.389 },

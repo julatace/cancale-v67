@@ -73,7 +73,7 @@ const matriceTexte = (t) => { const q = qrcode(0, 'M'); q.addData(String(t)); q.
 // (27 nov.) La base du point relais : DEUX colis à retirer au MÊME titre (9423 et 9424), chacun SON code.
 const CODE_23 = '054321', CODE_24 = '054399';
 const baseCode = () => { const L = base(); const r = L.find((x) => x.id === 'panel_colis_relais'); r.data = { ...r.data, 9424: { code: CODE_24, lieu: 'Tabac de la gare, 22000 Autreville', transporteur: 'mondialrelay', at: iso(MS) } }; return L; };
-const matriceQr = (n) => { const q = qrcode(0, 'M'); q.addData(`https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRVINTED&exp=${n}&language=FR&CodePostal=35260`); q.make(); const t = q.getModuleCount(); const m = []; for (let r = 0; r < t; r++) { const l = []; for (let c = 0; c < t; c++) l.push(q.isDark(r, c) ? 1 : 0); m.push(l); } return m; };
+const matriceQr = (n) => { const q = qrcode(0, 'M'); q.addData(`https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRVINTED&exp=${n}&language=FR&CodePostal=35990`); q.make(); const t = q.getModuleCount(); const m = []; for (let r = 0; r < t; r++) { const l = []; for (let c = 0; c < t; c++) l.push(q.isDark(r, c) ? 1 : 0); m.push(l); } return m; };
 
 // ── Le serveur de l'app ──
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };

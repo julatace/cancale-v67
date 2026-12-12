@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calmes : midi (Paris) pour ce banc
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT — VRM VENDU À D'AUTRES : AUCUN VENDEUR NE LIT CE QUI EST À JULIEN
@@ -8,9 +9,9 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // y avoir aucune erreur possible ». Ce contrôle interdit désormais :
 //   A. tout TEXTE affiché (chaîne, texte JSX, gabarit — commentaires exclus,
 //      lus par Babel) de `src/` et `api/` qui nomme Julien ou ses boutiques
-//      (Cancale, Julien, hopcancale, vrm.vinted35, angeled92, vanessa5723,
-//      shopcancale). Seules exceptions : les deux adresses de SERVICE de VRM
-//      (boîte collective, contact) là où elles sont définies, et les noms
+//      (Cancale, Julien, ses pseudos et adresses — comparés par empreinte,
+//      scripts/_identites-proprietaire.cjs). Seule exception : l'adresse de
+//      CONTACT publique de VRM là où elle est définie, et les noms
 //      d'animation CSS internes (`cancaleFadeIn`…), jamais affichés ;
 //   B. une CONSIGNE D'ADMINISTRATEUR (redémarrer le projet Supabase, poser une
 //      variable sur Vercel, configurer eBay Developer, VAPID, la clé IA) qui ne
@@ -55,11 +56,13 @@ const fichiers = [];
   }
 })(path.join(RACINE, 'api'));
 
-const MOTIF = /cancale|julien|hopcancale|vrm\.vinted35|angeled92|vanessa5723/i;
-// Les adresses de SERVICE de VRM (pas une personne) : là où elles sont définies.
+// (12 déc.) Les identifiants du propriétaire ne sont plus écrits ici : une EMPREINTE par mot
+// (scripts/_identites-proprietaire.cjs). « cancale » et « julien » restent en clair.
+const IDENTITES = require('./_identites-proprietaire.cjs');
+const MOTIF = { test: (t) => /cancale|julien/i.test(t) || IDENTITES.nommeProprietaire(t) };
+// L'adresse de CONTACT publique de VRM (pas une personne) : là où elle est définie.
 const PERMIS = [
-  { fichier: /api[\\/]_lib[\\/]proprietaire-email\.js$/, texte: 'vrm.vinted35@gmail.com' },
-  { fichier: /src[\\/]contact\.js$/, texte: 'vrm.vinted35+contact@gmail.com' },
+  { fichier: /src[\\/]contact\.js$/, ok: (t) => IDENTITES.estContactPublic(t.trim()) },
 ];
 // Noms d'animation CSS internes (`cancaleFadeIn`) et commentaires CSS d'une feuille
 // de style écrite en gabarit : jamais affichés.
@@ -93,7 +96,7 @@ for (const f of fichiers) {
     if (n.type === 'StringLiteral') t = n.value; else if (n.type === 'JSXText') t = n.value; else if (n.type === 'TemplateElement') t = n.value.cooked;
     if (t) {
       const rel = path.relative(RACINE, f);
-      if (MOTIF.test(nettoie(t)) && !PERMIS.some((p) => p.fichier.test(f) && t.trim() === p.texte)) traces.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
+      if (MOTIF.test(nettoie(t)) && !PERMIS.some((p) => p.fichier.test(f) && p.ok(t))) traces.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
       // Un opérande de comparaison (`j.erreur === 'VAPID_PRIVATE_KEY absente'`) n'est pas affiché.
       const compare = pile.length && pile[pile.length - 1].type === 'BinaryExpression';
       const sousProprio = () => pile.some((a) => (a.type === 'ConditionalExpression' && contientProprio(a.test)) || (a.type === 'LogicalExpression' && contientProprio(a.left)) || (a.type === 'IfStatement' && contientProprio(a.test)));
@@ -202,12 +205,12 @@ const registre = (owner, adresses) => ({ owner, id: 'vrm_email_owners', data: { 
 const AUTH_GOOGLE = 'mx.google.com; dkim=pass header.i=@google.com header.s=20230601 header.b=abc; spf=pass (google.com: domain of forwarding-noreply@google.com designates 209.85.220.69 as permitted sender) smtp.mailfrom=forwarding-noreply@google.com; dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=google.com';
 let nMsg = 0;
 const confirmation = (source, code, { auth = AUTH_GOOGLE, langue = 'fr', codeCorps } = {}) => { nMsg++; return {
-  messageId: `<transfert-${nMsg}@google.com>`, from: 'Gmail Team <forwarding-noreply@google.com>', to: 'vrm.vinted35@gmail.com',
+  messageId: `<transfert-${nMsg}@google.com>`, from: 'Gmail Team <forwarding-noreply@google.com>', to: 'vrm.exemple00@gmail.com',
   subject: langue === 'fr' ? `(#${code}) Confirmation de transfert Gmail - Recevoir les e-mails de ${source}` : `(#${code}) Gmail Forwarding Confirmation - Receive Mail from ${source}`,
   text: langue === 'fr'
-    ? `${source} a demandé à transférer automatiquement les e-mails vers votre adresse vrm.vinted35@gmail.com.\n\nCode de confirmation : ${codeCorps || code}\n\nPour autoriser ${source} à transférer automatiquement les e-mails vers votre adresse, veuillez cliquer sur le lien ci-dessous pour confirmer la demande :\n\nhttps://mail-settings.google.com/mail/vf-%5BANGjdJ-secret%5D-banc\n\nSi vous cliquez sur le lien et qu'il ne fonctionne pas, copiez-le.`
-    : `${source} has requested to automatically forward mail to your email address vrm.vinted35@gmail.com.\nConfirmation code: ${codeCorps || code}\n\nTo allow ${source} to automatically forward mail to your address, please click the link below to confirm the request:\n\nhttps://mail-settings.google.com/mail/vf-%5BANGjdJ-secret%5D-banc`,
-  html: '', attachments: [], authentification: auth, deliveredTo: 'vrm.vinted35@gmail.com', source: 'gmail-shared', sourceDate: '2026-11-01T10:00:00.000Z',
+    ? `${source} a demandé à transférer automatiquement les e-mails vers votre adresse vrm.exemple00@gmail.com.\n\nCode de confirmation : ${codeCorps || code}\n\nPour autoriser ${source} à transférer automatiquement les e-mails vers votre adresse, veuillez cliquer sur le lien ci-dessous pour confirmer la demande :\n\nhttps://mail-settings.google.com/mail/vf-%5BANGjdJ-secret%5D-banc\n\nSi vous cliquez sur le lien et qu'il ne fonctionne pas, copiez-le.`
+    : `${source} has requested to automatically forward mail to your email address vrm.exemple00@gmail.com.\nConfirmation code: ${codeCorps || code}\n\nTo allow ${source} to automatically forward mail to your address, please click the link below to confirm the request:\n\nhttps://mail-settings.google.com/mail/vf-%5BANGjdJ-secret%5D-banc`,
+  html: '', attachments: [], authentification: auth, deliveredTo: 'vrm.exemple00@gmail.com', source: 'gmail-shared', sourceDate: '2026-11-01T10:00:00.000Z',
 }; };
 
 (async () => {

@@ -39,7 +39,7 @@ const base = { ok: true, plateforme: 'leboncoin', capte: true, version: '5.335.0
 const T = { capteur: true, capteurVersion: '5.335.0', compte: CPT };
 const ETATS = {
   // Tout est prouvé : le compte, 37 annonces lues en entier, 4 ventes.
-  prouve: Object.assign({}, base, { lbc: resume({ vrm: VRM, transport: Object.assign({}, T, { lecture: { compte: CPT.slice(12), total: 37, at: Date.now() - 2 * MIN }, receptions: { transactions: { etat: 'enregistre', nombre: 4, at: Date.now() - 1 * MIN } } }), connu: { v: 2, id: CPT, name: 'Totomondu' }, lecture: null }),
+  prouve: Object.assign({}, base, { lbc: resume({ vrm: VRM, transport: Object.assign({}, T, { lecture: { compte: CPT.slice(12), total: 37, at: Date.now() - 2 * MIN }, receptions: { transactions: { etat: 'enregistre', nombre: 4, at: Date.now() - 1 * MIN } } }), connu: { v: 2, id: CPT, name: 'Magasinxb' }, lecture: null }),
     aRetirer: { at: new Date().toISOString(), liste: [{ numero: '18', lbcId: '3300000105', titre: 'Paire inventée taille 40', url: 'https://www.leboncoin.fr/ad/chaussures/3300000105', lu: Date.now() - 2 * MIN }] } }),
   // Le cas de Julien après la 5.335 : la page a lu le compte avant la connexion,
   // la session arrive : « reconnu, enregistrement en cours… », aucun jargon.
@@ -47,7 +47,7 @@ const ETATS = {
   // Deux comptes Leboncoin dans le même onglet : rien n'est envoyé, UN geste.
   ambigu: Object.assign({}, base, { lbc: resume({ vrm: VRM, transport: { capteur: true, capteurVersion: '5.335.0', compte: '', ambigue: true }, connu: null, lecture: null }) }),
   // Lecture complète vieille de 30 h : le geste qui la refait.
-  vieille: Object.assign({}, base, { lbc: resume({ vrm: VRM, transport: Object.assign({}, T, { lecture: { compte: CPT.slice(12), total: 37, at: Date.now() - 30 * 3600e3 } }), connu: { v: 2, id: CPT, name: 'Totomondu' }, lecture: null }) }),
+  vieille: Object.assign({}, base, { lbc: resume({ vrm: VRM, transport: Object.assign({}, T, { lecture: { compte: CPT.slice(12), total: 37, at: Date.now() - 30 * 3600e3 } }), connu: { v: 2, id: CPT, name: 'Magasinxb' }, lecture: null }) }),
 };
 
 async function rendre(nav, etat, { scheme = 'light', mobile = false } = {}) {
@@ -100,7 +100,7 @@ const lire = (pg) => pg.evaluate(() => {
       dit(!l.deborde, 'rien ne déborde de la carte', String(l.largeur));
       dit(!erreurs.length, 'aucune erreur de page', erreurs.join(' | '));
       if (nom === 'prouve') {
-        dit(JSON.stringify(l.etats) === '["ok","ok","ok"]' && /Totomondu/.test(l.texte) && /37 lues en entier il y a 2 min/.test(l.texte) && /4 lues il y a 1 min/.test(l.texte), '« Totomondu ✓ », « 37 lues en entier il y a 2 min ✓ », « 4 lues il y a 1 min ✓ »', l.texte.replace(/\n/g, ' · ').slice(0, 300));
+        dit(JSON.stringify(l.etats) === '["ok","ok","ok"]' && /Magasinxb/.test(l.texte) && /37 lues en entier il y a 2 min/.test(l.texte) && /4 lues il y a 1 min/.test(l.texte), '« Magasinxb ✓ », « 37 lues en entier il y a 2 min ✓ », « 4 lues il y a 1 min ✓ »', l.texte.replace(/\n/g, ' · ').slice(0, 300));
         dit(l.gestes === 0, 'tout est prouvé : aucun geste');
         dit(JSON.stringify(l.aRetirer) === '["3300000105"]' && /vendue sur Vinted, encore en ligne ici \(vu il y a 2 min\)/.test(l.texte), 'à retirer : la paire prouvée en ligne, avec quand', l.texte.replace(/\n/g, ' · ').slice(0, 400));
       }

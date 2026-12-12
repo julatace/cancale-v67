@@ -21,7 +21,7 @@ const SHOTS = process.env.SHOTS || '';
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (!c && d != null ? ' — ' + String(d).slice(0, 500) : '')); };
 const base = () => {
-  const comptes = JSON.parse(JSON.stringify(NV.JEU_COMPTES)).map((c, i) => ({ ...c, login: i ? 'arthuror_vend_beaucoup2' : 'shop_cancale_officielle' }));
+  const comptes = JSON.parse(JSON.stringify(NV.JEU_COMPTES)).map((c, i) => ({ ...c, login: i ? 'arthuror_vend_beaucoup2' : 'vendeurx_j_officielle' }));
   return { lignes: JSON.parse(JSON.stringify(NV.JEU_LIGNES)), comptes, ecritures: 0 };
 };
 const mesure = (pg) => pg.evaluate(() => {

@@ -8,10 +8,9 @@
 // Ce qui la borde maintenant, et chaque point a une raison :
 //   • SESSION + ABONNEMENT exigés : la clé du serveur est payée par Julien, à
 //     l'image (~0,02 $). Personne d'anonyme ne la dépense (leçon de /api/ai).
-//   • RÉSERVÉ AU PROPRIÉTAIRE par défaut (`VRM_OWNER_UID`) : envoyer les photos
-//     d'un autre vendeur à un tiers suppose que Photoroom soit listé comme
-//     sous-traitant et que Julien accepte d'en payer le coût. `PHOTOROOM_POUR=tous`
-//     l'ouvre, sur SA décision.
+//   • RÉSERVÉ AU PROPRIÉTAIRE (`VRM_OWNER_UID`) : la clé du serveur ne sert jamais
+//     un autre vendeur (§2.9) ; lui détoure avec SA clé. (12 déc.) L'interrupteur
+//     qui l'ouvrait à tous est retiré.
 //   • UN CACHE PAR EMPREINTE DES OCTETS (SHA-256) : on ne paie jamais deux fois la
 //     même photo. L'empreinte est une IDENTITÉ exacte (§5), jamais un titre ; le
 //     serveur la RECALCULE (sinon un cache empoisonné mettrait la photo d'une
@@ -123,8 +122,7 @@ async function rendre(owner, mois) {
 // ⚠️ (29 oct., revue) « pas su » ne vaut pas « aucune clé » : avant, une lecture
 // ratée du coffre retombait sur la clé du SERVEUR — un vendeur qui a rangé SA
 // clé recevait « réservé au propriétaire » (403), et le Studio lui disait
-// « aucune clé à toi n'est rangée » ; et si `PHOTOROOM_POUR=tous` était posé,
-// le même hoquet faisait payer la clé de Julien pour lui (§2.9). L'appelant
+// « aucune clé à toi n'est rangée ». L'appelant
 // répond 503 `cle-pas-su`, sans jamais retomber sur la clé du serveur.
 async function lireCleVendeur(owner) {
   if (!service() || !owner) return '';
@@ -270,29 +268,14 @@ export async function handleDetourage(req, res) {
   res.status(out.status).json(out.corps);
 }
 
-// Qui a droit au détourage : le propriétaire de l'installation ; et, si Julien
-// l'a décidé (`PHOTOROOM_POUR=tous`), les vendeurs qui PAIENT VRAIMENT.
-// ⚠️ Pas la règle d'accès générique (`accesVendeur`) : tant que l'abonnement
-//    n'est pas obligatoire elle laisse passer tout compte inscrit — et un compte
-//    gratuit dépenserait la clé de Julien. Ici on lit le statut Stripe lui-même :
-//    active / trialing, ou un impayé de moins de 14 jours (Stripe réessaie).
-// Rend true · false · null (pas su : on ne dépense pas à l'aveugle).
+// Qui a droit au détourage sur la clé du SERVEUR : le propriétaire de l'installation
+// SEUL. (12 déc., §2.9) L'ancien interrupteur qui l'ouvrait aux vendeurs payants est
+// retiré : aucune fonction payante à l'usage ne tourne sur sa clé pour les autres —
+// un autre vendeur détoure avec SA clé (coffre), sinon rien.
+// Rend true · false (async : même forme qu'avant pour les appelants).
 export async function autorise(uid) {
   const proprio = String(process.env.VRM_OWNER_UID || '');
-  if (proprio && String(uid) === proprio) return true;
-  if (String(process.env.PHOTOROOM_POUR || '').toLowerCase() !== 'tous') return false;
-  if (!service()) return null;
-  try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(uid)}&select=statut,impaye_depuis`, { headers: sbCle(service()) });
-    if (!r.ok) return null;
-    const j = await r.json();
-    if (!Array.isArray(j)) return null;
-    const a = j[0];
-    if (!a) return false;
-    if (a.statut === 'active' || a.statut === 'trialing') return true;
-    if (a.statut === 'past_due') { const t = Date.parse(a.impaye_depuis || '') || Date.now(); return Date.now() - t < 14 * 864e5; }
-    return false;
-  } catch (_) { return null; }
+  return !!proprio && String(uid) === proprio;
 }
 
 // Pour les bancs.

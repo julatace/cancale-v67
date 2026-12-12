@@ -39,8 +39,8 @@ const J = (x) => JSON.stringify(x);
   ok(l.type === 'disponible' && l.lieu === 'LOCKER 24/7 TEST MARCHE' && l.code === '712345' && l.consigne === true, 'M1 casier LOCKER 24/7 : n°, lieu, code, casier', J(l));
   l = mr('Votre colis 81234560 est arrivé au P. Relais TABAC DU TEST.  Retirez-le vite avec le code 712340. + d\'infos: mrcolis.fr');
   ok(l.type === 'disponible' && l.lieu === 'TABAC DU TEST' && l.code === '712340', 'M2 relais « P. Relais » (forme réelle)', J(l));
-  l = mr('Votre colis 81234571 est disponible au Point Relais TABAC TEST, 12 rue du Port, 35260 CANCALE. Retirez-le avant le 18/11 avec le code 712351.');
-  ok(l.type === 'disponible' && l.lieu === 'Point Relais TABAC TEST, 12 rue du Port, 35260 CANCALE' && l.code === '712351' && l.limite === '2026-11-18', 'M3 point + ADRESSE + date limite lus dans le SMS', J(l));
+  l = mr('Votre colis 81234571 est disponible au Point Relais TABAC TEST, 12 rue du Port, 35990 CANCALE. Retirez-le avant le 18/11 avec le code 712351.');
+  ok(l.type === 'disponible' && l.lieu === 'Point Relais TABAC TEST, 12 rue du Port, 35990 CANCALE' && l.code === '712351' && l.limite === '2026-11-18', 'M3 point + ADRESSE + date limite lus dans le SMS', J(l));
   l = mr('Retirez vite votre colis 81234572 avec le code 712352! Il vous attend au Point Relais TABAC TEST');
   ok(l.type === 'disponible' && l.rappel === true && l.lieu === 'TABAC TEST' && l.code === '712352', 'M4 rappel', J(l));
   l = mr('Dernier jour pour retirer votre colis 81234569 au Point Relais TABAC TEST avec le code 712349. + d\'infos: mrcolis.fr');
@@ -57,20 +57,20 @@ const J = (x) => JSON.stringify(x);
   ok(lr.data && lr.data.status === 'retour' && lr.data.lieu === 'X', 'M9 un colis à retirer devient « reparti » sur le SMS de retour (lieu gardé)', J(lr));
   const lr2 = MR.ligneSms(mr('Votre colis 81234570 a été retourné à l\'expéditeur.'), { status: 'delivered', suivi: '81234570' }, {});
   ok(!lr2.data && lr2.action === 'deja-retire', 'M10 un retiré reste retiré');
-  const ld = MR.ligneSms(mr('Votre colis 81234571 est disponible au Point Relais TABAC TEST, 12 rue du Port, 35260 CANCALE. Retirez-le avant le 18/11 avec le code 712351.'), null, { smsAt: DATE });
-  ok(ld.data && ld.data.limite === '2026-11-18' && ld.data.lieu === 'Point Relais TABAC TEST, 12 rue du Port, 35260 CANCALE', 'M11 la ligne rangée porte la limite et le point lus', J(ld.data));
+  const ld = MR.ligneSms(mr('Votre colis 81234571 est disponible au Point Relais TABAC TEST, 12 rue du Port, 35990 CANCALE. Retirez-le avant le 18/11 avec le code 712351.'), null, { smsAt: DATE });
+  ok(ld.data && ld.data.limite === '2026-11-18' && ld.data.lieu === 'Point Relais TABAC TEST, 12 rue du Port, 35990 CANCALE', 'M11 la ligne rangée porte la limite et le point lus', J(ld.data));
 
   // ── C. CHRONOPOST ──
   const ch = (texte, expediteur = 'Chronopost') => CH.lireSmsChronopost({ texte, expediteur, date: DATE });
-  l = ch('Chronopost : votre colis XW123456789TS est disponible dans votre Relais Pickup TABAC TEST, 12 rue du Port 35260 CANCALE jusqu\'au 19/11. Code de retrait : 482913');
-  ok(l.type === 'disponible' && l.code === '482913' && l.lieu === 'TABAC TEST, 12 rue du Port 35260 CANCALE' && l.limite === '2026-11-19', 'C1 Relais Pickup : point + adresse + limite + code', J(l));
+  l = ch('Chronopost : votre colis XW123456789TS est disponible dans votre Relais Pickup TABAC TEST, 12 rue du Port 35990 CANCALE jusqu\'au 19/11. Code de retrait : 482913');
+  ok(l.type === 'disponible' && l.code === '482913' && l.lieu === 'TABAC TEST, 12 rue du Port 35990 CANCALE' && l.limite === '2026-11-19', 'C1 Relais Pickup : point + adresse + limite + code', J(l));
   l = ch('Votre colis XW123456780TS vous attend en Pickup Station GARE TEST. Code : 48A913. Chronopost');
   ok(l.type === 'disponible' && l.code === '48A913' && l.lieu === 'GARE TEST' && l.consigne === true, 'C2 Pickup Station (casier) : point + code', J(l));
   l = ch('Chronopost : si votre colis XW123456781TS est disponible, un code vous sera envoyé.');
   ok(l.type === 'inconnu' && l.suivi === 'XW123456781TS', 'C3 une condition ne constate rien ⇒ « à vérifier » avec le n°', J(l));
   l = ch('Chronopost : votre colis XW123456782TS est en cours de livraison.');
   ok(l.type === 'inconnu' && l.suivi === 'XW123456782TS' && !('code' in l), 'C4 forme pas apprise ⇒ « à vérifier » avec le n° seul', J(l));
-  const lc = CH.ligneSmsChronopost(ch('Chronopost : votre colis XW123456789TS est disponible dans votre Relais Pickup TABAC TEST, 12 rue du Port 35260 CANCALE jusqu\'au 19/11. Code de retrait : 482913'), null, { smsAt: DATE });
+  const lc = CH.ligneSmsChronopost(ch('Chronopost : votre colis XW123456789TS est disponible dans votre Relais Pickup TABAC TEST, 12 rue du Port 35990 CANCALE jusqu\'au 19/11. Code de retrait : 482913'), null, { smsAt: DATE });
   ok(lc.data && lc.data.status === 'available' && lc.data.lieu && lc.data.limite === '2026-11-19', 'C5 la ligne rangée porte le point et la limite', J(lc.data));
 
   // ── G. VINTED GO, PICKUP ──

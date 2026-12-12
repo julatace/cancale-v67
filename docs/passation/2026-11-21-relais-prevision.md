@@ -56,7 +56,7 @@ restait (il ne dépend plus que des deux lectures qui manquent vraiment : e-mail
 en cours ne le laisse plus pour toujours), la note « Je relie encore… », les trois grands logos Leboncoin / eBay /
 Vestiaire vides et « Achats Vestiaire : pas encore lus » (aucune section par plateforme, décision du 20 nov. ; un site
 n'a de groupe que s'il a des achats, son nom dans le titre du groupe), les trois ronds + / loupe / cube, le menu
-« Vinted shop_cancale ⌄ » et le « ? » de l'en-tête, les cases vides des rangées « À régler » d'Achats (icône du groupe,
+« Vinted vendeurx_j ⌄ » et le « ? » de l'en-tête, les cases vides des rangées « À régler » d'Achats (icône du groupe,
 plus la photo d'un seul élément).
 
 ### Les gestes, comptés avant / après (aucun perdu)
@@ -66,7 +66,7 @@ plus la photo d'un seul élément).
 | Ajouter un achat | rond « + » de l'en-tête | feuille « ⋯ » → « Ajouter un achat » (`data-v2-principal="ajouter-achat"`, même évènement) |
 | Retrouver un colis (scanner) | rond loupe de l'en-tête | feuille « ⋯ » → « Retrouver un colis » (`data-scan-retrouver-bouton`) ; aussi le scanner du champ de recherche |
 | Arrivée d'un colis (scanner) | rond cube de l'en-tête | feuille « ⋯ » → « Scanner un colis arrivé » (`data-arv-bouton`) |
-| Choisir le compte Vinted | menu « Vinted shop_cancale ⌄ » | feuille « ⋯ » → le même `SelecteurCompte` |
+| Choisir le compte Vinted | menu « Vinted vendeurx_j ⌄ » | feuille « ⋯ » → le même `SelecteurCompte` |
 | Aide de l'écran (« ? ») | à côté du menu | feuille « ⋯ » → la même `PhraseEcran` |
 | Scanner un colis à retirer | rond du grand chiffre | rond à droite de « À retirer » (mêmes `data-colis-scanner`) |
 | Code en grand au guichet | « Mode relais » ou toucher le code | toucher le code (le même `openQrView`) |

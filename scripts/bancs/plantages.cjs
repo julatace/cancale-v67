@@ -59,9 +59,9 @@ async function partieModule() {
   app.stack = `TypeError: ${app.message}\n    at Xc (https://vrm.center/assets/App-abc.js:1:2345)\n    at chrome-extension://abcdef/inject.js:3:4`;
   dit(m.noterPlantage(app) !== null, 'une erreur de l\'APP reste notée même si une extension est plus bas dans la pile');
   // ⚠️ Et les formes de données que la première version laissait passer.
-  const fuites = ["reading 'julatace3535'", 'Tel 06 12 34 56 78', 'Prix 149,99 €', 'refresh_token=QWERTYUIOPASDFGHJ', '75f6c9fa-dc8e-4e52-a000-e09dd4084b3e', 'julien.fournier3535%40gmail.com'];
+  const fuites = ["reading 'pseudox3535'", 'Tel 06 12 34 56 78', 'Prix 149,99 €', 'refresh_token=QWERTYUIOPASDFGHJ', '75f6c9fa-dc8e-4e52-a000-e09dd4084b3e', 'essai.vendeurx%40gmail.com'];
   const sorties = fuites.map((t) => m.nettoyer(t));
-  dit(!/julatace3535|06 12 34|149,99|QWERTYUIOP|75f6c9fa|fournier3535/.test(sorties.join(' ')), 'login, téléphone, prix, jeton, UUID, adresse encodée : tous retirés', sorties.join(' · '));
+  dit(!/pseudox3535|06 12 34|149,99|QWERTYUIOP|75f6c9fa|essai\.vendeurx/.test(sorties.join(' ')), 'login, téléphone, prix, jeton, UUID, adresse encodée : tous retirés', sorties.join(' · '));
   dit(m.nettoyer("reading 'title'") === "reading 'title'", 'un nom de propriété du code reste lisible');
   // Même erreur, autre déploiement (fonction minifiée renommée) : MÊME ligne.
   const d1 = new Error('Erreur stable de banc'); d1.stack = 'Error\n    at Ab (https://vrm.center/assets/index-AAA.js:1:100)';

@@ -130,7 +130,7 @@ Journaux : `/tmp/claude-0/-home-user-cancale-v67/f70a9764-046d-5574-bac2-0a17949
 | `audit-offres-email` | « les conversations et leurs offres restent rendues » | `data-conv=` n'est plus dans `App.jsx` (déplacé dans les volets de Messages) | banc périmé |
 | `audit-photos-vinted` | un `<img src={url}>` hors `PhotoVinted` | `src/App.jsx:25671`, `PhotoVc` (photos **Vestiaire**, ajouté le 1er nov.) : à ajouter à la liste `PERMIS` avec sa raison, ou passer par un composant à secours | vrai écart mineur (image cassée possible, pas de secours) |
 | `audit-politique-hotes` | `api-adresse.data.gouv.fr` (`src/CarteRelais.jsx:74`) et `maps.apple.com` (`src/Tournee.jsx:140`) hors liste fermée | la politique cite déjà la Base Adresse Nationale (`public/legal/confidentialite.html:61`) ; `maps.apple.com` est un lien cliqué | liste de l'audit à compléter |
-| `audit-secrets` | « email personnel » dans `public/legal/editeur.js:20`, `src/contact.js:16` | c'est `vrm.vinted35+contact@gmail.com`, l'adresse de contact **choisie par Julien le 31 oct.** | décision assumée ; l'audit doit l'autoriser |
+| `audit-secrets` | « email personnel » dans `public/legal/editeur.js:20`, `src/contact.js:16` | c'est `vrm.exemple00+contact@gmail.com`, l'adresse de contact **choisie par Julien le 31 oct.** | décision assumée ; l'audit doit l'autoriser |
 
 ## D. Bancs larges (sur `main`, `dist` du build ci-dessus, sans `fx/`)
 

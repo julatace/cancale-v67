@@ -140,7 +140,7 @@ const TEXTE_MR = "Bonjour,\nLe Point Relais prévu est temporairement indisponib
   });
   await essaie('F. l’adresse la plus récente PROUVÉE gagne (lieuCompleteParTransporteur)', async () => {
     const { lieuCompleteParTransporteur } = await importer('src/relaisColis.js');
-    const ancien = { lieuNom: 'Tabac du Port', lieuAdresse: '1 Rue du Port, 35260 Ville-Avant' };
+    const ancien = { lieuNom: 'Tabac du Port', lieuAdresse: '1 Rue du Port, 35990 Ville-Avant' };
     const tr = { etat: 'disponible', carrier: 'vinted', lieuRue: '12 Rue de la Fontaine', lieuCp: '', lieuVille: 'Ville-Exemple', etatAt: '2026-11-13T11:01:16.000Z' };
     const apres = lieuCompleteParTransporteur(ancien, tr, Date.parse('2026-11-12T08:00:00Z'));
     dit(/Ville-Exemple/.test(apres.lieuAdresse) && !/Ville-Avant/.test(apres.lieuAdresse) && apres.lieuDeplace && /Tabac du Port/.test(apres.lieuDeplace.avant), 'F modifiée APRÈS l’arrivée lue : la nouvelle adresse partout, l’ancienne seulement dite « avant »', JSON.stringify(apres));

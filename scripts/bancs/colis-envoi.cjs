@@ -58,7 +58,7 @@ const PARTIS = [
 // puis la plus ancienne. Banc mis à jour ; règle : src/ordreRecent.js.
 const ORDRE = ['9301', '9304', '9302', '9305', '9303'];
 const PDF_B64 = fs.readFileSync(path.join(__dirname, 'bordereau-test.b64'), 'utf8').trim();
-const LIEU = 'MAISON DU QUAI, 40 RUE DU QUAI, 35260 CANCALE';
+const LIEU = 'MAISON DU QUAI, 40 RUE DU QUAI, 35990 CANCALE';
 const lignes = (sombre) => [
   { id: 'main', data: { vinted_dark: sombre, vinted_used_numeros: [...V, ...PARTIS].map((v) => Number(v.num)),
     vinted_annonce_numeros: Object.fromEntries([...V, ...PARTIS].map((v) => [`i${v.tx}`, { numero: v.num, title: v.titre, auto: false, numberedAt: ilYa(30) }])) } },

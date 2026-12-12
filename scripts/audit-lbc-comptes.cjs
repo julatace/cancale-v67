@@ -13,7 +13,7 @@
 //   `api/user-card/v2/{id}/infos`, `api/discovery/category/N`, `api/same/v4/…`,
 //   `api/dashboard/v1/search`. Ils passaient parce que TOUTE fiche pro publique
 //   porte `is_pro`/`store_id` — le marqueur « c'est moi » n'en est pas un. Le
-//   SEUL compte à lui (`SHOPCANCALE`) venait de `/users/me/linked_accounts`.
+//   SEUL compte à lui (`MAGASINXA`) venait de `/users/me/linked_accounts`.
 //   Taguer une paire du MAUVAIS compte est la faute irréversible (§5).
 //
 // LA RÈGLE (§5, §11 : même code des deux côtés) : l'identité du compte connecté
@@ -68,7 +68,7 @@ function faireCtx(SRC, seed, local) {
 }
 
 // L'identité du compte connecté, telle qu'elle vit dans /users/me/linked_accounts.
-const MOI_PART = { user: { user_id: 55, pseudo: 'SHOPCANCALE', email: 'j@ex.fr', is_pro: false } };
+const MOI_PART = { user: { user_id: 55, pseudo: 'MAGASINXA', email: 'j@ex.fr', is_pro: false } };
 const MOI_PRO = { account: { store_id: 88, company_name: 'Cancale Sneakers', siren: '123456789' } };
 // La MÊME forme d'identité, mais servie depuis une fiche d'AUTRUI (le piège réel).
 const AUTRUI = { user: { user_id: 6002, pseudo: 'Miguel', is_pro: true, store_id: 6002 } };
@@ -81,7 +81,7 @@ const MESSAGES = { conversations: [{ interlocutor: { user_id: 999, pseudo: 'ache
 
   await essaie('compte lu sur /users/me/linked_accounts → reconnu', () => {
     const a = c.detectLbcAccount(MOI_PART, 'https://api.leboncoin.fr/api/authenticator/v1/users/me/linked_accounts');
-    dit(!!a && a.id === '55' && a.name === 'SHOPCANCALE' && a.type === 'particulier', 'particulier reconnu', a ? JSON.stringify(a) : 'null');
+    dit(!!a && a.id === '55' && a.name === 'MAGASINXA' && a.type === 'particulier', 'particulier reconnu', a ? JSON.stringify(a) : 'null');
   });
   await essaie('compte pro lu sur /users/me → reconnu pro', () => {
     const a = c.detectLbcAccount(MOI_PRO, 'https://api.leboncoin.fr/api/users/me');
@@ -109,17 +109,17 @@ const MESSAGES = { conversations: [{ interlocutor: { user_id: 999, pseudo: 'ache
   });
 
   console.log('\n── AUTO-NETTOYAGE : LES 8 COMPTES CAPTÉS À TORT SONT RETIRÉS DE lbc_accounts');
-  // Base préseedée comme la sienne : SHOPCANCALE (linked_accounts) + 2 fiches
+  // Base préseedée comme la sienne : MAGASINXA (linked_accounts) + 2 fiches
   // d'autrui (user-card, discovery). Une capture légitime déclenche le ménage.
   await essaie('storeLbcAccount purge les comptes de source « autrui », garde le sien', async () => {
     const seed = {
       lbc_accounts: { accounts: {
-        '55': { id: '55', name: 'SHOPCANCALE', type: 'particulier', source: 'https://api.leboncoin.fr/api/authenticator/v1/users/me/linked_accounts' },
+        '55': { id: '55', name: 'MAGASINXA', type: 'particulier', source: 'https://api.leboncoin.fr/api/authenticator/v1/users/me/linked_accounts' },
         '6002': { id: '6002', name: 'Miguel', type: 'pro', source: 'https://api.leboncoin.fr/api/discovery/category/53' },
         '6003': { id: '6003', name: 'Chloé', type: 'pro', source: 'https://api.leboncoin.fr/api/user-card/v2/6003/infos' },
       } } };
     const cc = faireCtx(BG_NEUF, seed);
-    await cc.storeLbcAccount({ id: '55', name: 'SHOPCANCALE', type: 'particulier', source: 'https://api.leboncoin.fr/api/authenticator/v1/users/me/linked_accounts' });
+    await cc.storeLbcAccount({ id: '55', name: 'MAGASINXA', type: 'particulier', source: 'https://api.leboncoin.fr/api/authenticator/v1/users/me/linked_accounts' });
     const w = cc.__ecrits.filter((r) => r.id === 'lbc_accounts').pop();
     const acc = (w && w.data && w.data.accounts) || {};
     const ids = Object.keys(acc).sort();
@@ -134,11 +134,11 @@ const MESSAGES = { conversations: [{ interlocutor: { user_id: 999, pseudo: 'ache
   // ce qui porte notre réf VRM OU dont l'owner est un de SES comptes.
   await essaie('une réponse générique ne range QUE ses annonces (owner à lui / réf VRM)', async () => {
     const seed = { lbc_accounts: { accounts: {
-      '55': { id: '55', name: 'SHOPCANCALE', type: 'particulier', source: 'https://api.leboncoin.fr/api/authenticator/v1/users/me/linked_accounts' },
+      '55': { id: '55', name: 'MAGASINXA', type: 'particulier', source: 'https://api.leboncoin.fr/api/authenticator/v1/users/me/linked_accounts' },
     } } };
     const cc = faireCtx(BG_NEUF, seed);
     const REP = JSON.stringify({ ads: [
-      { list_id: 111, subject: 'Nike air jordan à lui', price: [90], owner: { user_id: 55, name: 'SHOPCANCALE' } },          // à lui (owner)
+      { list_id: 111, subject: 'Nike air jordan à lui', price: [90], owner: { user_id: 55, name: 'MAGASINXA' } },          // à lui (owner)
       { list_id: 222, subject: 'Chalet à La Plagne', price: [120000], owner: { user_id: 6002, name: 'Miguel' } },            // AUTRUI
       { list_id: 333, subject: 'Nike Sacai VRM-777', price: [110], owner: { user_id: 9009, name: 'inconnu' } },              // à lui (réf VRM)
       { list_id: 444, subject: 'Gîte bord de mer', price: [80000], owner: { user_id: 7003, name: 'ted' } },                  // AUTRUI
@@ -162,7 +162,7 @@ const MESSAGES = { conversations: [{ interlocutor: { user_id: 999, pseudo: 'ache
     ] });
     // 5.197 : le compte vient de la PAGE (compteur relu dans le même document), joint au message.
     const SID = 'faf3fbba-0000-4000-8000-000000000003';
-    const sess = { vrmLbcCompte: { v: 2, id: SID, name: 'SHOPCANCALE', type: 'particulier' } };
+    const sess = { vrmLbcCompte: { v: 2, id: SID, name: 'MAGASINXA', type: 'particulier' } };
     const cc = faireCtx(BG_NEUF, null, sess);
     await cc.handleLbcRaw('https://api.leboncoin.fr/api/adfinder/v2/myads', REP, SID);
     const w = cc.__ecrits.filter((r) => r.id === 'lbc_listings').pop();

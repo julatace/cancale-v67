@@ -12,7 +12,7 @@
   au widget (défaut trouvé en revue).
 - **Prouvé** : banc `ventes-compte` (données inventées, 390/1512) 49 verts ; 27 rouges sur 85dad5b0, 4 sur 43c483e3 (avant
   revue) ; audits tdz, variables, identite, coherence, urssaf, benefice, revue-argent verts ; 15 bancs voisins identiques à 85dad5b0.
-- **Non mesuré** : sa vraie base dans l'app (loladupuis35260 : 1 vente EN COURS, lu en base). Vestiaire : pas de nom de
+- **Non mesuré** : sa vraie base dans l'app (vendeurx_i : 1 vente EN COURS, lu en base). Vestiaire : pas de nom de
   compte lu (`vc_session` n'a qu'un id). Ancienne branche `v31-ventes-compte` (967b9999, périmée) à fermer.
 
 ## Intégration `integration-lot1` (5 nov.) — une seule règle avec `v31-plateformes-logo`
