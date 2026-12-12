@@ -1,0 +1,55 @@
+# 12 déc. 2026 — lot « argent-ecrans » : la présentation des écrans d'Argent
+
+Branche `claude/argent-ecrans-12dec`. Lot parallèle à « chiffres alignés » (les RÈGLES), « dates de versement »
+et « onglets justes » : ici rien ne change dans un calcul — seulement ce que l'écran montre et comment.
+
+## Constats (base de démonstration v4 inventée, 390 et 1512, sombre)
+
+1. **Feuille « Déclaration » du téléphone mal rangée** (le « styles de cartes incohérents » signalé) : la feuille est un
+   portail, HORS de `.vrm-main`. Toutes les règles de Compta sont écrites `.vrm-main[data-ecran="compta"] …` et
+   `.vrm-main .vrm-compta-*` (styles-premium.css, premium-ecrans.css, styles-compta-claire.css) : aucune n'y arrivait.
+   Mesuré : titres de section collés au bord (x = 0), « DAC7Ce que chaque plateforme… » collés sur une ligne, cartes de
+   statut en une colonne étroite, deux fonds de carte. À l'ordinateur (pas de feuille) tout était juste.
+2. **DAC7 : la règle légale en paragraphe** (« Au moins 30 ventes ou plus de 2 000 € dans l'année sur une plateforme :
+   elle transmet… avant le 31 janvier. Chaque compte est jugé seul. ») — 35 mots en texte courant ; et **tout l'écran
+   DAC7 (`src/Dac7Comptes.jsx`) était en dur en français** (verdicts, Ventes/Montant, rapport, blocage, PDF/Tableur).
+3. **Jargon dans Statistiques** : « CA depuis le début », « Panier moyen », « CA vendu », un « brut 198 € » seul.
+4. **Factures** : « Tant qu'il manque ton nom, la forme (EI, SASU…), ton SIRET, ton adresse, ton code postal, ta ville,
+   ton régime de TVA, ton e-mail, rien ne part seul : VRM te demande. » — une phrase de 30 mots.
+5. Vérifiés sans défaut : les exports (URSSAF, comptable, registres, DAC7, récap, livre de police, eBay, e-reporting)
+   commencent par le BOM UTF-8, séparent par « ; » et écrivent les décimales à la virgule (Excel/Numbers FR) ;
+   « J'ai déclaré » n'est écrit que sur son clic (`demanderDeclaration`, bouton éteint quand rien n'est à noter).
+
+## Ce qui change
+
+- `src/ecrans/Compta.jsx` : le corps de la feuille porte la même portée que l'écran (`vrm-main` + `data-ecran="compta"`,
+  marge de 16 px). La coque n'est pas touchée (`.vrm-app-shell .vrm-main` ne s'y applique pas : la feuille n'est pas dans
+  la coque) ; `document.querySelector('.vrm-main')` trouve toujours la page (la feuille vient après dans le DOM).
+- `src/Dac7Comptes.jsx` : tous les textes par `tr()` (clés `d7.*`, `src/i18n/langues/*/dac7Ecran.js`, 5 langues) ; en tête
+  « Seuil : 30 ventes ou 2 000 € par an » (7 mots), la règle entière + « une déclaration, pas un impôt » + la source
+  (directive européenne DAC7, 2021/514) sous « Pourquoi ? ». Montants par `montant()`, dates par la langue choisie.
+- Statistiques : « Vendu depuis le début » (la même source que « Vendu », `ventesFaites`), « Prix moyen d'une vente »,
+  « Vendu », « bénéfice brut » au lieu de « brut » seul (fr/en/es/it/de). « Bénéfice brut » reste le nom de la notion
+  (`src/beneficeNoms.js`) : il n'est pas renommé.
+- Factures (`src/facturePro/ReglageEnvoiComptes.jsx`) : « Fiche incomplète : VRM demande avant d'envoyer », la liste des
+  mentions sous « Pourquoi ? ».
+- `src/nouveautes.js` : ligne `argent-ecrans` (+ traductions).
+
+## Preuve
+
+Banc `scripts/bancs/argent-ecrans.cjs` (base démo, 390 tactile et 1512, français puis anglais) : A1 titre/résumé de repli
+sur deux lignes DANS la feuille ; A2 titres de section ≥ 12 px du bord ; D1 seuil ≤ 8 mots, règle et source repliées ;
+D2 DAC7 en anglais sans mot français ; S1 pas de « CA », « Panier moyen », « brut » seul ; F1 ≤ 8 mots + « Pourquoi ? ».
+- Sur `origin/main` (git archive, même banc) : **14 rouges**.
+- Sur la branche : **tout vert**.
+- Mutation (retirer `vrm-main`/`data-ecran` du corps de la feuille) : A1 et A2 rouges.
+Captures avant/après (sombre, 390 et 1512, démo) : `docs/captures-revue/argent-ecrans/{avant,apres}/`.
+Script de captures : `scripts/bancs/_argent-ecrans-captures.cjs`.
+
+## Pas fait (à reprendre)
+
+- `src/ecrans/Stats.jsx` garde beaucoup de petits textes en dur en français (« ventes pas pu être lues », « je lis tes
+  ventes… », « Vendu », « depuis le … ») : un lot de traduction à part.
+- Déclarer au téléphone : « Déclarer » apparaît trois fois (segment, pilule, libellé du chiffre quand rien n'est calculé).
+- Statistiques : l'écart « +2087 % » contre un mois d'avant presque vide est juste mais peu parlant.
+- Le geste de Julien : aucun. Changement VISIBLE ⇒ pas fusionné, captures à regarder.
