@@ -1046,8 +1046,8 @@ const Garage = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ defa
 const StockVinted = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.StockVinted })));
 const Inventory = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.Inventory })));
 import { createPortal, flushSync } from "react-dom";
-import { reserveRc, PlaceRobot, ECRANS_ROBOT } from './robot/ici.jsx';
-import { couleurBarreEtat } from './barreEtat.js';   // (12 déc., iphone) la barre d'état = le fond de la page   // (11 déc., robot-conseiller) la ligne du robot sous le titre
+import { reserveRc, PlaceRobot, ECRANS_ROBOT } from './robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
+import { couleurBarreEtat } from './barreEtat.js';   // (12 déc., iphone) la barre d'état = le fond de la page
 import { etatLectureEbay } from './ebay/santeConnexion.js';   // (30 nov., lot ebay-complet-lecture)
 import { numerosDeSkuLot } from './ebay/skuLot.js';   // (9 déc., lot ebay-lot-boite-defauts) les N° d'un lot vendu sur eBay
 import { useZoneMessages, usePlaceBas, poserPlaceBas } from './natif/zoneMessages.js';   // (19 nov., fiche directe) les messages DANS la fiche, jamais par-dessus
