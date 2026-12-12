@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., pannes) docs/passation/2026-12-12-pannes.md : la base revient ⇒ VRM aussi, sans recharger ; session expirée dite.
+  { id: 'pannes-retour', date: '2026-12-12', titre: 'Après une panne, VRM revient seul', phrase: 'Plus besoin de recharger ; une session expirée se dit.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., stock-suite) docs/passation/2026-12-12-stock-suite.md : Stock plus rapide au téléphone, « 7 » / « B7 », « T37 », case en double.
   { id: 'stock-plus-rapide', date: '2026-12-12', titre: 'Stock plus rapide avec beaucoup d’articles', phrase: 'La case en double s’ouvre d’elle-même ; « 7 » et « B7 » distingués.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., notifs-iphone — Julien : « comme quand je reçois un message ») docs/passation/2026-12-12-notifs-iphone.md : plus de robot.

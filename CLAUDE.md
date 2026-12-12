@@ -479,10 +479,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Pannes (pannes-12dec)** : base revenue ⇒ bandeau parti seul ; jamais « Tout va bien » sur base muette ; jeton refusé ⇒ « Ta session a expiré · Me reconnecter », file d'envoi et gestes gardés ; banc `pannes-balayage` en CI (4 morceaux). `2026-12-12-pannes.md`. Geste : aucun.
 - **12 déc. · Isolation (isolation-12dec)** : `audit-isolation-base` (A/B/anon/membre, toutes les migrations, 15/15 mutations rouges) ; la déconnexion oublie aussi `reprise_*`, le studio et les couleurs de photos (`audit-cles-appareil`, banc `cloisonnement-onglet`). `2026-12-12-isolation.md`. Geste : aucun.
 - **12 déc. · Panneau simple (panneau-simple-12dec, ext. 5.633.0 `panneausimple`)** : 5 onglets ; automatisations en 4 groupes (Paramètres), un interrupteur par rangée, enregistrées seules, texte court + « Pourquoi ? » ; connexion une surface. `2026-12-12-panneau-simple.md`. Geste : installer 5.633.0.
 - **12 déc. · Langues sans trou (langues-12dec)** : 1 000 textes en dur (attributs, toasts, confirmations, titres) passés par `tr()` en 5 langues, 33 faux pluriels « (s) » corrigés, e-mail « Nouvelle connexion » traduit ; `audit-traduction` F2/F3/D11-D13 (texte JSX en dur plafonné par fichier). `2026-12-12-langues.md`. Geste : aucun.
-- **12 déc. · Stock, la suite (stock-suite-12dec)** : au téléphone seuls les meubles proches de l'écran sont dessinés (600 articles 6,2 → 5,4 s ; 1 200 : 8,6 → 6,1 s), « 7 »/« B7 » quand rien n'est trouvé, « T37 » gardé, meuble ouvert sur sa case en double. `2026-12-12-stock-suite.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

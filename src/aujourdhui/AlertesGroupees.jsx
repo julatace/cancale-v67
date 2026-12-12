@@ -19,6 +19,7 @@ import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Feuille } from '../natif/index.js';
 import { useHorsLigneEtat } from '../horsLigneEtat.js';
 import { LigneHorsLigne } from '../LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) la même ligne que la cloche
+import { useBaseKO } from '../baseJoignable.js';   // (12 déc., lot « pannes ») « Tout va bien » jamais sur une base qui ne répond pas
 
 let conteneur = null, parking = null;
 function hotes() {
@@ -129,6 +130,10 @@ const lireOuverte = () => ouverteG;
 // LA ligne : toujours là, à la même place, la même hauteur.
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
+  // (12 déc., lot « pannes ») La base ne répond pas : « Tout va bien » serait un oui sur un « pas su » (§5). Le bandeau
+  // « Je n'arrive pas à joindre tes données » le dit déjà, une fois : la ligne se tait (banc pannes-balayage).
+  const pasSu = useBaseKO();
+  if (pasSu && n === 0) return null;
   const titre = n > 0 ? tr('alertesG.n', { n }) : tr('alertesG.rien');
   return (
     <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes' }}>

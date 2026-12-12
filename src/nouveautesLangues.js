@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'pannes-retour': {
+    en: ['After an outage, VRM comes back by itself', 'No need to reload; an expired session is said.'],
+    es: ['Tras una caída, VRM vuelve solo', 'Ya no hace falta recargar; una sesión caducada se dice.'],
+    it: ['Dopo un guasto, VRM torna da solo', 'Non serve ricaricare; una sessione scaduta viene detta.'],
+    de: ['Nach einem Ausfall kommt VRM von selbst zurück', 'Kein Neuladen nötig; eine abgelaufene Sitzung wird gesagt.'],
+  },
   'stock-plus-rapide': {
     en: ['Faster Stock with many items', 'The duplicate cell opens by itself; “7” and “B7” told apart.'],
     es: ['Stock más rápido con muchos artículos', 'La casilla duplicada se abre sola; «7» y «B7» distinguidos.'],
