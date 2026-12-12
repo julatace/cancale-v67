@@ -16,6 +16,7 @@
 // Lectures : les lignes d'appareils (petites, projetées) d'abord ; les comptes
 // seulement sur la page, ou quand un appareil actif porte une preuve.
 // ═══════════════════════════════════════════════════════════════════════════
+import { PublierARegler } from './aRegler.js';   // (12 déc., une-verite) un propriétaire pour « N choses à régler »
 import React from 'react';
 import { GroupeIos, RangeeIos } from './composants/Ios.jsx';
 import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
@@ -193,6 +194,7 @@ export function ToutVaBien({ onComptes }) {
   const resume = nTout ? tr('tvb.resume.points', { n: nTout }) : r.etat === 'passu' || bs.passu.length ? tr('tvb.resume.passu') : r.etat === 'savoir' ? tr('fraich.tvb.resume') : bs.lecture ? tr('tvb.verif') : !lignes.length ? tr('tvb.resume.aucun') : tr('tvb.resume.ok');
   return (
     <div className="vrm-tvb" data-tout-va-bien={ton} data-tvb-a-faire={nTout}>
+      <PublierARegler n={nTout}/>{/* (12 déc., une-verite) LE nombre « à régler » de l'app : la rangée d'Aide le lit */}
       <Groupe>
         <Rangee titre={resume} sousTitre={tr('tvb.verifie', { quand: quandRelu(maintenant) })} valeur={tr('tvb.g.relire')} onClick={relire} className="vrm-tvb-point"
           attrs={{ 'data-tvb-resume': '', 'data-tvb-relire': '' }}/>

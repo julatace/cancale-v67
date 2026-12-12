@@ -479,9 +479,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Une vérité (une-verite-12dec)** : un seul « Mes comptes » (`vintedaccounts`), « Ajouter un compte » ; Brancher jamais « Prêt » avec une extension ancienne ; « N choses à régler » publié par Tout va bien ? (`src/aRegler.js`), Aujourd'hui dit « N alertes » ; écran Automatismes ; loupe d'un vendu ; vues de site. `2026-12-12-une-verite.md`. Geste : aucun.
 - **12 déc. · Leboncoin suite (leboncoin-suite-12dec)** : non-lus Leboncoin par compte nommé, « pas pu lire » sinon ; `lbc-interface`, `lbc-demarrage`, `lbc-identite-privee` en CI ; republier sur Leboncoin exige la fiche Vinted (dit, pas corrigé). `2026-12-12-leboncoin-suite.md`. Geste : aucun.
 - **12 déc. · Données propres (donnees-propres-12dec, ext. 5.634.0)** : 0 vrai doublon de N° présent (38 groupes = artefacts) ; 46 e-mails « à vérifier » de familles connues reconnues, rejeu serveur `reclasser-journal` (pas lancé) ; extension : écritures identiques sautées (wreq, seen_urls, diag ≤ 1/5 min). `2026-12-12-donnees-propres.md`. Geste : installer 5.634.0.
-- **12 déc. · Argent clair (argent-ecrans-12dec)** : feuille Déclaration du téléphone aux règles de Compta (portée `vrm-main`) ; DAC7 traduit, seuil court, règle et source sous « Pourquoi ? » ; Statistiques sans « CA »/« Panier moyen » ; revue : île « Mis à jour » muette sur Argent, Déclarer « pas su » = une raison + un geste ; banc `argent-ecrans` (R, vrai design). `2026-12-12-argent-ecrans.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

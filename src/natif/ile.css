@@ -34,6 +34,9 @@
   .n-ile[data-n-ile-phase="ouvert"] { transform: none; opacity: 1; transition: transform .52s var(--n-nt-entree), opacity .18s linear; }
   .n-ile[data-n-ile-phase="parti"] { opacity: 0; transition: opacity .16s linear; }
   .n-ile[data-n-ile-glisse] { transition: none; }
+  /* (12 déc., une-verite) Une petite carte d'INFORMATION (rien à ouvrir : « Mis à jour à 14:02 ») ne prend jamais un toucher : les
+     boutons du haut (Scanner, Messages) restent touchables dessous. */
+  .n-ile[data-n-ile-compact][data-n-ile-ouvrir="0"] { pointer-events: none; }
   /* La pile : les notifications qui attendent dépassent de 7 et 14 px sous la carte, un peu plus étroites. */
   .n-ile-pile { top: 0; height: var(--n-ile-h, 72px); background: var(--n-nt-pile); box-shadow: 0 0 0 .5px var(--n-nt-filet);
     -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px); transform: translateY(7px) scaleX(.94); transform-origin: 50% 100%; pointer-events: none;

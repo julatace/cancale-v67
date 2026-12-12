@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., une-verite) docs/passation/2026-12-12-une-verite.md : un nom par écran, un verbe, un nombre partout.
+  { id: 'une-verite', date: '2026-12-12', titre: 'Un seul « Mes comptes », un seul nombre', phrase: '« Ajouter un compte » partout ; « Tout va bien ? » compte le reste.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., argent-ecrans) docs/passation/2026-12-12-argent-ecrans.md : la feuille Déclaration rangée, DAC7 court, mots simples.
   { id: 'argent-ecrans', date: '2026-12-12', titre: 'Argent : Déclarer plus clair, DAC7 en bref', phrase: 'Des mots simples, la règle sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., relier-simple) docs/passation/2026-12-12-relier-simple.md : une seule feuille « Relier », un toucher, « Annuler ».

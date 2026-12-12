@@ -3526,3 +3526,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (train claude/train-12dec)
 - **12 déc. · Relier : une feuille, un toucher (relier-simple-12dec)** : `src/relier/FeuilleRelier.jsx` partout (Ventes, Annonces, fiche, Achats) — Relié · Suggestions · Tous + recherche ; « Relier » relie en 1 toucher, « Annuler » / « Délier » défont ; « Relier un achat » en tête de la fiche d'une vente au téléphone ; identité inchangée. `2026-12-12-relier-simple.md`. Geste : valider les captures (PR non fusionnée).
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (une-verite-12dec sans abonnement)
+- **12 déc. · Argent clair (argent-ecrans-12dec)** : feuille Déclaration du téléphone aux règles de Compta (portée `vrm-main`) ; DAC7 traduit, seuil court, règle et source sous « Pourquoi ? » ; Statistiques sans « CA »/« Panier moyen » ; revue : île « Mis à jour » muette sur Argent, Déclarer « pas su » = une raison + un geste ; banc `argent-ecrans` (R, vrai design). `2026-12-12-argent-ecrans.md`. Geste : aucun.

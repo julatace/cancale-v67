@@ -24,7 +24,7 @@ export default {
   "capte.lu.annonces": {"one": "{n} anuncio leído", "other": "{n} anuncios leídos"},
   "capte.lu.messages": {"one": "{n} mensaje leído", "other": "{n} mensajes leídos"},
   "capte.lu.offres": {"one": "{n} oferta leída", "other": "{n} ofertas leídas"},
-  "capte.reglage.lib": "Avisar de lo que capta la extensión",
+  "capte.reglage.lib": "Mostrar lo que lee la extensión",
   "capte.reglage.desc": "Un pequeño mensaje junto al logo de VRM en el sitio, y aquí con la app abierta: ventas nuevas, etiquetas, mensajes…",
   "capte.reglage.pasSu": "La extensión aún no ha respondido: el ajuste se aplicará en su próximo paso.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx

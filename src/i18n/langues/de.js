@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_textesEnDur from './de/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './de/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -1644,7 +1645,7 @@ export default {
   "ebay.cx.bouton": "Mein eBay-Konto verbinden",
   "ebay.cx.ouverture": "eBay wird geöffnet…",
   "ebay.cx.plusieurs": "Mehrere Konten? Verbinde das erste, dann „Weiteres Konto verbinden“.",
-  "ebay.cx.passu": "Kontostatus noch nicht gelesen (die Datenbank antwortete nicht).",
+  "ebay.cx.passu": "Kontostatus noch nicht geladen.",
   "ebay.cx.retour.ajoute": "eBay-Konto „{compte}“ hinzugefügt.",
   "ebay.cx.retour.relie": "eBay-Konto „{compte}“ verbunden.",
   "ebay.cx.retour.relieSansNom": "eBay-Konto verbunden.",
@@ -2804,4 +2805,5 @@ export default {
   ...ecran_popupsApp,
   ...ecran_relierSimple,
   ...ecran_textesEnDur,
+  ...ecran_une_verite,
 };

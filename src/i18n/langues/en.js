@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_une_verite from './en/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_textesEnDur from './en/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './en/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -1644,7 +1645,7 @@ export default {
   "ebay.cx.bouton": "Connect my eBay account",
   "ebay.cx.ouverture": "Opening eBay…",
   "ebay.cx.plusieurs": "Several accounts? Link the first, then “Connect another eBay account”.",
-  "ebay.cx.passu": "Account status not read yet (the database did not answer).",
+  "ebay.cx.passu": "Account status not loaded yet.",
   "ebay.cx.retour.ajoute": "eBay account “{compte}” added.",
   "ebay.cx.retour.relie": "eBay account “{compte}” linked.",
   "ebay.cx.retour.relieSansNom": "eBay account linked.",
@@ -2804,4 +2805,5 @@ export default {
   ...ecran_popupsApp,
   ...ecran_relierSimple,
   ...ecran_textesEnDur,
+  ...ecran_une_verite,
 };

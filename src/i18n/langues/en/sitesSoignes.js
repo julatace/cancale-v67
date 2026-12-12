@@ -71,7 +71,7 @@ export default {
   "ss.cx.actualiser": "Refresh",
   "ss.cx.verif": "Checking…",
   "ss.cx.passu.titre": "eBay connection not checked",
-  "ss.cx.passu.phrase": "The server didn’t answer. Nothing is lost: reopen in a moment.",
+  "ss.cx.passu.phrase": "Not loaded. Nothing is lost: try again in a moment.",
   "ss.cx.pasActive.titre": "eBay isn’t enabled on VRM yet",
   "ss.cx.pasActive.phrase": "Nothing to do: the button will appear here as soon as eBay is enabled.",
   "ss.cx.config.titre": "eBay isn’t configured yet",

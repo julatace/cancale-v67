@@ -18,6 +18,7 @@ import React from 'react';
 import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase, SegmenteBase } from './Bouton.jsx';
 import { tr } from '../i18n/index.js';
+import { nomEcranLisible } from '../App.jsx';
 import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
 
 const S = {
@@ -70,7 +71,7 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
               {lignesApercuAide(montre).map(([k, v], i) => (
                 <div key={k} data-apercu-ligne={k} style={{ display: 'flex', gap: 12, justifyContent: 'space-between', alignItems: 'baseline', padding: '9px 0', borderTop: i ? '1px solid var(--vrm-line)' : 0 }}>
                   <dt style={{ fontSize: 13, color: 'var(--vrm-muted)', flex: '0 0 auto' }}>{k}</dt>
-                  <dd style={{ margin: 0, fontSize: 15, color: 'var(--vrm-ink)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', fontVariantNumeric: 'tabular-nums' }}>{k === 'Ton message' && !apercu ? <span style={{ color: 'var(--vrm-muted)' }}>(à écrire)</span> : v}</dd>
+                  <dd style={{ margin: 0, fontSize: 15, color: 'var(--vrm-ink)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', fontVariantNumeric: 'tabular-nums' }}>{k === 'Ton message' && !apercu ? <span style={{ color: 'var(--vrm-muted)' }}>(à écrire)</span> : /^Écran/.test(k) ? <span data-apercu-ecran={v}>{nomEcranLisible(v)}</span> : v}</dd>
                 </div>
               ))}
             </dl>

@@ -12,7 +12,9 @@
 //   pastille     <Pastille>…</Pastille> posée avant la valeur
 //   pastilleSous <Pastille>…</Pastille> posée sur la 2e ligne, après la plaque (le titre garde toute sa ligne : 19 nov.)
 //   fin          'chevron' (ouvre une page) | 'coche' (choix courant) | nœud | rien
-//   interrupteur { actif, onChange } ⇒ un interrupteur à droite ; toute la rangée le bascule
+//   interrupteur { actif, onChange, libelle } ⇒ un interrupteur à droite ; toute la rangée le bascule —
+//                SAUF avec `onClick` (12 déc., décision de Julien, « Mes comptes ») : la rangée OUVRE, l'interrupteur seul bascule
+//                (sa propre cible de 44 px, son nom accessible `libelle`) ; un toucher de la rangée ne le change jamais.
 //   onClick / href  la rangée ENTIÈRE se touche (bouton ou lien) — jamais un bouton dans la rangée
 //   actions      [{ cle, libelle, icone, ton, onClick, franc }] ⇒ BALAYAGE vers la gauche.
 //                ton : 'accent' (défaut) | 'ambre' | 'neutre' | 'encre'. `franc` : balayer jusqu'au bout fait CE geste.
@@ -219,8 +221,9 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   };
   const menu = (e) => { if (!aActions) return; e.preventDefault(); if (ouverte) fermer(false); else ouvrir(e.detail === 0); };
 
+  const aPart = !!(interrupteur && onClick);   // la rangée ouvre, l'interrupteur à part bascule
   const finNoeud = interrupteur
-    ? <Interrupteur actif={interrupteur.actif} onChange={interrupteur.onChange} indisponible={indisponible} attrs={interrupteur.attrs}/>
+    ? (aPart ? null : <Interrupteur actif={interrupteur.actif} onChange={interrupteur.onChange} libelle={interrupteur.libelle || ''} indisponible={indisponible} attrs={interrupteur.attrs}/>)
     : fin === 'chevron' ? <Glyphe nom="chevron" taille={16} className="n-rangee-chevron"/>
       : fin === 'coche' ? <Glyphe nom="check" taille={20} className="n-rangee-coche"/>
         : fin || null;
@@ -270,10 +273,20 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   // (24 nov., main-vert) Les `aria-*` passés par `attrs` (aria-expanded, aria-pressed…) décrivent le GESTE : ils vont sur
   // l'élément touchable (bouton, lien), jamais sur le cadre <div> sans rôle où ils sont interdits (axe aria-allowed-attr).
   const touchable = !interrupteur && ((href && !indisponible) || onClick);
+  // L'interrupteur À PART : son label (44 × 44) avale le clic d'après un balayage ou qui referme la rangée ouverte, comme le corps.
+  const bascule = aPart ? (
+    <label className="n-rangee-bascule" data-n-bascule="" onClick={(e) => { if (avaleClic.current || ouverte) { e.preventDefault(); e.stopPropagation(); if (ouverte && !avaleClic.current) fermer(false); } }}>
+      <Interrupteur actif={interrupteur.actif} onChange={interrupteur.onChange} libelle={interrupteur.libelle || ''} indisponible={indisponible} attrs={interrupteur.attrs}/>
+    </label>
+  ) : null;
   const ariaGeste = {}, attrsCadre = {};
   for (const [k, v] of Object.entries(attrs || {})) { if (touchable && /^aria-/.test(k)) ariaGeste[k] = v; else attrsCadre[k] = v; }
   let corps;
-  if (interrupteur) corps = <label {...commun}>{contenu}</label>;
+  // (12 déc., une-verite — mesuré au banc a-distance) Une rangée à interrupteur ET à actions (« Mes comptes » : « dans les totaux » +
+  // « Ouvrir ») : le clic qui suit un balayage, ou qui referme la rangée ouverte, NE bascule PAS l'interrupteur (il basculait :
+  // ouvrir un compte le retirait des totaux).
+  if (aPart) corps = <div {...commun} data-n-a-part=""><button type="button" className="n-rangee-ouvre" {...ariaGeste} onClick={clic}>{contenu}</button>{bascule}</div>;
+  else if (interrupteur) corps = <label {...commun} onClick={aActions ? clic : undefined}>{contenu}</label>;
   else if (href && !indisponible) corps = <a {...commun} {...ariaGeste} href={href} onClick={clic}>{contenu}</a>;
   else if (onClick) corps = <button {...commun} {...ariaGeste} type="button" onClick={clic}>{contenu}</button>;
   else corps = <div {...commun} tabIndex={aActions ? 0 : undefined} role={aActions ? 'group' : undefined} onClick={aActions ? clic : undefined}>{contenu}</div>;

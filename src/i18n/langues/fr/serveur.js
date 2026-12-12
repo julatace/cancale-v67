@@ -1,7 +1,7 @@
 // fr · « Ordinateur serveur » : le mode ordinateur allumé (28 nov., ext. 5.469) — docs/passation/2026-11-28-ordinateur-serveur.md
 export default {
-  "nav.serveur": "Ordinateur serveur",
-  "srv.titre": "Ordinateur serveur",
+  "nav.serveur": "Mode ordinateur allumé",
+  "srv.titre": "Mode ordinateur allumé",
   "srv.g.comptes": "Tes comptes sur l’ordinateur allumé",
   "srv.pied": "Prêts : {n} sur {total}",
   "srv.passu": "— · je n’ai pas pu lire l’état de ton ordinateur",
@@ -40,7 +40,7 @@ export default {
   "srv.g.prudence": "Vinted a refusé une requête : pendant 24 h, ce compte ne lit plus en fond. Les messages arrivent par l’e-mail pendant ce temps.",
   "srv.g.budget": "La veille s’arrête à {n} lectures par heure pour laisser passer l’argent, les colis et les photos. Elle reprend seule.",
   "srv.g.off": "Dans ce profil du navigateur : panneau de l’extension VRM → Paramètres → « Mode ordinateur allumé » → Allumer.",
-  "srv.g.eteint": "Ce profil n’a pas donné signe de vie depuis 3 min : l’ordinateur dort, le navigateur où est l’extension VRM est fermé, ou ce profil n’est pas ouvert. Ouvre-le.",
+  "srv.g.eteint": "Ce profil n’est plus vu depuis 3 min : ordinateur en veille ou navigateur fermé. Ouvre-le.",
   "srv.l.modeRapide": "veille rapide",
   "srv.l.modeNormale": "veille normale",
   "srv.v.rapide": "Veille rapide : {moy} en moyenne",

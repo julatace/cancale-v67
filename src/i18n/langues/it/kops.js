@@ -18,7 +18,7 @@ export default {
   "kops.lecteur.secours": "Riserva: la piccola non risponde più, la grande ha preso il posto",
   "kops.lecteur.personne": "Nessuna estensione legge Kops ora",
   "kops.lecteur.dernier": "Ultimo segnale alle {quand}",
-  "kops.petite.installer": "Installa VRM Kops (copiatore)",
+  "kops.petite.installer": "Installa VRM Kops",
   "kops.petite.pourquoi": "Copia tutto ciò che Kops mostra, per inviarlo",
   "kseul.etiq": "Kops · acquisti",
   "kseul.etiqVtools": "VTools · acquisti",

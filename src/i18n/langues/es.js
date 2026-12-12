@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_textesEnDur from './es/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -1644,7 +1645,7 @@ export default {
   "ebay.cx.bouton": "Conectar mi cuenta de eBay",
   "ebay.cx.ouverture": "Abriendo eBay…",
   "ebay.cx.plusieurs": "¿Varias cuentas? Vincula la primera y luego «Conectar otra cuenta».",
-  "ebay.cx.passu": "Estado de la cuenta aún no leído (la base no respondió).",
+  "ebay.cx.passu": "Estado de la cuenta aún no cargado.",
   "ebay.cx.retour.ajoute": "Cuenta de eBay «{compte}» añadida.",
   "ebay.cx.retour.relie": "Cuenta de eBay «{compte}» vinculada.",
   "ebay.cx.retour.relieSansNom": "Cuenta de eBay vinculada.",
@@ -2804,4 +2805,5 @@ export default {
   ...ecran_popupsApp,
   ...ecran_relierSimple,
   ...ecran_textesEnDur,
+  ...ecran_une_verite,
 };
