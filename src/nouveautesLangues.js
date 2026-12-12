@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Un solo «Mis cuentas», un solo número', '«Añadir una cuenta» en todas partes; «¿Todo bien?» cuenta lo que hay que arreglar.'],
     it: ['Un solo «I miei account», un solo numero', '«Aggiungi un account» ovunque; «Tutto bene?» conta cosa sistemare.'],
     de: ['Ein „Meine Konten“, eine Zahl', '„Konto hinzufügen“ überall; „Alles gut?“ zählt, was zu erledigen ist.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
