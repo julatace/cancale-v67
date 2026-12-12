@@ -75,9 +75,11 @@ function Marques({ plateformes }) {
 }
 
 // (12 déc., leboncoin-suite) « N messages non lus sur Leboncoin » + où les ouvrir (l'extension range les fils en passant).
-function LbcNonLus({ n }) {
-  return <div data-fils-lbc-nonlus={String(n)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '12px 16px', color: C.text, fontSize: 15 }}>
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><LogoSite site="leboncoin"/>{tr('messages.lbcNonLus', { n })}</span>
+function LbcNonLus({ n: comptes }) {
+  const total = comptes.reduce((a, c) => a + c.n, 0);
+  return <div data-fils-lbc-nonlus={String(total)} style={{ padding: '12px 16px', color: C.text, fontSize: 15 }}>
+    {comptes.map((c) => <div key={c.id} data-fils-lbc-compte={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 }}>
+      <LogoSite site="leboncoin"/><span>{c.nom ? <b style={{ fontWeight: 600 }}>{c.nom + ' · '}</b> : null}{tr('messages.lbcNonLus', { n: c.n })}</span></div>)}
     <a className="sb-lien" data-fils-lbc-ouvrir="" href="https://www.leboncoin.fr/messages" target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{tr('messages.ouvrirLbc')}</a>
   </div>;
 }
@@ -86,7 +88,7 @@ function useAutresSites() {
   const [d, setD] = React.useState({ lbc: undefined, vc: undefined });
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => { let stop = false; (async () => {
-    const [jf, jm, je, vf, vm, vl, ve, vp, vpers] = await Promise.all([
+    const [jf, jm, je, vf, vm, vl, ve, vp, vpers, ja] = await Promise.all([
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.lbc_fil_*&select=id,n:meta->>n,da:meta->>dernierAt,ap:meta->>apercu,dm:meta->>dernierDeMoi,compte:meta->>compte`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_messages&select=comptes:data->comptes,compteurs:data->compteurs`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at`),
@@ -98,6 +100,8 @@ function useAutresSites() {
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.profils_sites&select=v:data->vestiaire`).catch(() => null),
       // (11 déc., vestiaire-egalite) La photo et le pseudo des personnes, par identifiant (extension 5.610) ; ratée ⇒ aucune (initiales).
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_personnes&select=p:data->personnes`).catch(() => null),
+      // (12 déc., leboncoin-suite) Le NOM d'un compte dont seul le compteur est connu : sa session privée (`lbc-account:{id}`, 5.212).
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_accounts&select=a:data->accounts`).catch(() => null),
     ]);
     if (stop) return;
     let lbc = null;
@@ -108,8 +112,17 @@ function useAutresSites() {
         envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true, raison: je[0].raison || '' } : { appris: false, raison: '' }) : null,
         // (12 déc., leboncoin-suite) Les NON-LUS que Leboncoin a comptés (`lbc_messages.compteurs`, relevés par l'extension sur ses
         // pages) : connus même quand aucun fil (`lbc_fil_*`) n'est encore rangé — « Aucune conversation lue » ne se dit plus alors.
-        nonLus: (() => { const c = Array.isArray(jm) && jm[0] && jm[0].compteurs && typeof jm[0].compteurs === 'object' ? jm[0].compteurs : {};
-          let n = 0; for (const v of Object.values(c)) { const u = v && Number(v.unread); if (Number.isSafeInteger(u) && u > 0 && u < 10000) n += u; } return n; })() };
+        // Par compte, NOMMÉ (messagerie, sinon sa session privée : la même identité, `lbc-account:`) avec SON nombre ; lecture du
+        // compteur ratée ⇒ null (« pas su », dit « pas pu lire »), jamais 0.
+        nonLus: (() => { if (!Array.isArray(jm)) return null;
+          const c = jm[0] && jm[0].compteurs && typeof jm[0].compteurs === 'object' ? jm[0].compteurs : {};
+          const acc = Array.isArray(ja) && ja[0] && ja[0].a && typeof ja[0].a === 'object' ? ja[0].a : {};
+          const parId = new Map();
+          for (const [id, v] of Object.entries(c)) { const u = v && Number(v.unread); if (!(Number.isSafeInteger(u) && u > 0 && u < 10000)) continue;
+            const k = String(id).replace(/^lbc-account:/, ''); if (parId.has(k)) continue;
+            const a = { ...(acc[k] || {}), ...(acc['lbc-account:' + k] || {}) };
+            parId.set(k, { id: k, nom: nomDe(k) || String(a.name || ''), n: u }); }
+          return [...parId.values()]; })() };
     }
     let vc = null;
     // (29 nov., finitions-29) La liste des conversations (`vc_messages`) ratée ⇒ Vestiaire « pas su », comme ses fils : avant,
@@ -473,7 +486,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const sources = [['vinted', vinted === null ? 'passu' : 'lu'], ['leboncoin', autres.lbc === null ? 'passu' : 'lu'], ['vestiaire', autres.vc === null ? 'passu' : 'lu'], ['ebay', ebayTous === undefined ? 'charge' : ebayTous === null ? 'passu' : 'lu']];
   const pasLus = sources.filter(([, s]) => s === 'passu').map(([p]) => p);
   // (12 déc., leboncoin-suite) Des non-lus Leboncoin CONNUS (compteur) sans aucun fil Leboncoin rangé : on le dit, et où les ouvrir.
-  const lbcNonLusSeuls = autres.lbc && autres.lbc.nonLus > 0 && !((autres.lbc.fils || []).length) ? autres.lbc.nonLus : 0;
+  const lbcNonLusSeuls = autres.lbc && Array.isArray(autres.lbc.nonLus) && autres.lbc.nonLus.length && !((autres.lbc.fils || []).length) ? autres.lbc.nonLus : null;
+  if (autres.lbc && autres.lbc.nonLus === null && !pasLus.includes('leboncoin')) pasLus.push('leboncoin');
   // (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre : une barre grise vide au-dessus du titre) À l'ordinateur, la
   // hauteur des deux volets valait « écran − 200 px » sans compter ce qui est posé au-dessus (le bandeau de lecture…) : la page
   // entière défilait de ~50 px et le bandeau glissait sous la barre du haut, en bande grise sans texte. Les volets prennent
