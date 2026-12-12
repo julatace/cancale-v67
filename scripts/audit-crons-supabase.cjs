@@ -167,9 +167,10 @@ create function net.http_get(url text, params jsonb default '{}'::jsonb, headers
 create schema vault;
 create table vault.decrypted_secrets (name text, decrypted_secret text);
 `);
-    // Les deux `create extension` sont jouées par les doublures ci-dessus (l'extension réelle n'existe pas ici).
-    const SQL = sql.replace(/^create extension [^\n]*\n/gm, '');
-    dit((sql.match(/^create extension if not exists (pg_cron|pg_net)\b/gm) || []).length === 2, 'C1 la migration installe pg_cron et pg_net (si absentes)');
+    // Les extensions réelles n'existent pas ici : la migration les saute (elle ne les crée que si le serveur les offre) et
+    // les doublures ci-dessus tiennent leur place.
+    const SQL = sql;
+    dit(/create extension if not exists pg_cron with schema pg_catalog;/.test(code) && /create extension if not exists pg_net with schema extensions;/.test(code), 'C1 la migration installe pg_cron et pg_net (si absentes, et si le serveur les offre)');
     const a1 = run(SQL), a2 = run(SQL);
     dit(a1.ok && a2.ok, 'C2 la migration passe, et se rejoue sans erreur', (a1.err || a2.err).slice(0, 400));
     const jobs = Q("select count(*) from cron.job where jobname like 'vrm-%'");

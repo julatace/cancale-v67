@@ -56,8 +56,18 @@
 -- Restent sur Vercel : les deux crons de vercel.json (matin 05:00 UTC, soir 18:00 UTC).
 -- ════════════════════════════════════════════════════════════════════════════
 
-create extension if not exists pg_cron with schema pg_catalog;
-create extension if not exists pg_net with schema extensions;
+-- Les deux extensions, si le serveur les offre (Supabase : oui). Sur un PostgreSQL nu (bancs, base d'essai locale), des
+-- doublures des schémas `cron`, `net` et `vault` sont posées avant (scripts/essai/stub-storage.sql) ; sans elles ni
+-- les extensions, la suite échoue en le disant (« schema "cron" does not exist »).
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron with schema pg_catalog;
+  end if;
+  if exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    create extension if not exists pg_net with schema extensions;
+  end if;
+end $$;
 
 create schema if not exists vrm_cron;
 revoke all on schema vrm_cron from public;

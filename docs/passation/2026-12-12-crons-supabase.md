@@ -114,5 +114,8 @@ sauvegarde (due 02:23) entre 10:30 et 19:48. Tout passage qui a lieu réussit. E
 - **Minutes GitHub en privé** : jumeaux 11 × 30 ≈ 330 min/mois + surveillance horaire ≈ 720 + sauvegarde, contrôles
   navigateur (contrôle de nuit iPhone : 2 jobs jusqu'à 120 min chacun, le plus gros poste) et la CI des PR — **non
   touchés par ce lot** ; à revoir avant de passer le dépôt en privé (forfait gratuit : 2 000 min/mois).
+- **Base d'essai** (`scripts/essai/appliquer-migrations.mjs`, ESSAI_DB_URL) : y appliquer la 061 planifierait les 11 tâches
+  vers vrm.center ; sans `vrm_cron_secret` dans SON Vault, chacune échoue sans rien appeler (`unschedule` les retire).
+  En local, `scripts/essai/stub-storage.sql` porte des doublures de `cron`, `net`, `vault` (audit-base-essai vert).
 - `controle-nuit-iphone` (0 passage) et `sauvegarde` (secrets `SUPABASE_DB_URL` / `SAUVEGARDE_PHRASE` absents,
   geste de Julien) restent sur GitHub.
