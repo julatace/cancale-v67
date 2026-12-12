@@ -5,7 +5,8 @@ import { ventilationImport } from '../importAchatsCsv.js';   // (12 déc., lot c
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
-import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
+import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';
+import { useEtatDates, lectureDatesEnCours, comptesADater } from '../datesEtat.js';   // (12 déc.) « lecture en cours »   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { CLE_FOURNISSEURS, lireRegistre } from '../fournisseurs.js';
 import { motsVendeur } from '../profilVendeur.js';
@@ -4612,6 +4613,8 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
       .map((ym) => { const e = regLu[ym] || {}; const ca = e.ca != null && Number.isFinite(Number(e.ca)) ? Number(e.ca) : null; return { ym, libelle: nomMois(ym, true), ca }; })
     : [];
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
+  // (12 déc., 5.624 `datesetat`) « lecture en cours » : un détail VRAIMENT lu il y a moins de 30 min sur un compte à dater.
+  const etatDates = useEtatDates(extSait('datesetat') === 'ok');
   const D = {
     lu: P.etat !== 'encours', periode, annee,
     ca: P.etat === 'lu' ? P.ca : null, partiel: !!P.partiel, cotis: P.etat === 'lu' ? P.apayer : null, taux: String(tauxUrssaf()).replace('.', ','),
@@ -4619,6 +4622,7 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
       attrs: aNoter.length ? { 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] } : { 'data-urssaf-cest-declare-v4': '' } },
     // « pas su » (passu) sans compte lu ⇒ « — », jamais 0 (§5 : rien lu ne vaut pas rien).
     aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && ligne && ligne.aDater ? Number(P.aDater) || 0 : null, plafond, declares, ouvrirDetail,
+    lectureEnCours: lectureDatesEnCours(etatDates, comptesADater(ligne && ligne.aDater)),
   };
   return <DeclarerV4 D={D} montant={montant}/>;
 }
