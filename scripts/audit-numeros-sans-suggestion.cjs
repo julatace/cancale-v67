@@ -61,8 +61,13 @@ for (const f of fs.readdirSync(path.join(RACINE, 'src/i18n/langues/fr'))) {
 }
 const CLES = ['pn.numeros.vrm.desc', 'acc.numero.donne.apres', 'acc.numero.demande.apres', 'nd.choix.vrm.consequence', 'egalite.numerosDonnes',
   'rg.num.archive', 'atv.reserves', 'atv.reserve', 'etq.qui.vrm.sous', 'lia.fait.propreNumero', 'cj.1', 'arv.fait.ecris', 'arv.fait.ecrisN',
-  'ru.rep.ecris', 'nn.reglage.vrm.phrase', 'annonces.passer', 'annonces.donnerNeufArticle'];
-for (const k of CLES) dit(fr[k] != null && !/[ée]cri[st]|à écrire|\{nextNumero\}/i.test(fr[k]), `« ${k} » : ${String(fr[k] || '(absente)').slice(0, 70)}`);
+  'ru.rep.ecris', 'nn.reglage.vrm.phrase', 'annonces.passer', 'annonces.donnerNeufArticle',
+  // (12 déc., lot annonces) « Nouvel article » : après « Réserver le N° », la feuille et la rangée disaient « Note ce N° sur
+  // l'article » (en ambre) — la même invitation, sous un autre verbe.
+  'ea.geste.carton', 'ea.prep.pied', 'ea.ecrisCarton'];
+const INVITE = /[ée]cri[st]|à écrire|\{nextNumero\}|\bnote[rz]?\b[^.]*\bN°/i;
+for (const k of CLES) dit(fr[k] != null && !INVITE.test(fr[k]), `« ${k} » : ${String(fr[k] || '(absente)').slice(0, 70)}`);
+dit(INVITE.test('Note ce N° sur l’article') && !INVITE.test('Ce N° lui est réservé'), 'la règle reconnaît « Note ce N° » (contrôle du contrôle)');
 dit(!/[ée]cris-le sur le carton/.test(lire('vinted-sync-extension/vinted-capture.js')), 'l’extension ne dit plus « écris-le sur le carton » à côté de « Publier »');
 dit(!/[ée]cris N°|à écrire à la main/.test(sansCommentaires(lire('src/bordereauVenteEmail.js'))), 'le bordereau « imprimé sans N° » ne dit plus « écris »');
 

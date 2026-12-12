@@ -683,6 +683,7 @@ export default {
   "compta.resultatCompte": "Ce que ce résultat compte",
   "compta.caDeclareAnnee": "Le CA déclaré de l'année (toutes plateformes) moins tes charges. Il ne déduit pas le prix d'achat de tes articles : ton bénéfice brut et net, qui le déduit, est dans « Ton bénéfice », dans le Résumé.",
   "compta.statut2": "Ton statut",
+  "compta.tonEntreprise": "Ton entreprise",
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} article en stock depuis + de 30 jours", other: "{n} articles en stock depuis + de 30 jours" },
   "compta.ventes2": { one: "sur {n} vente sur {x}", other: "sur {n} ventes sur {x}" },

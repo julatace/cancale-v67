@@ -59,7 +59,7 @@ export default {
   "fa.toutEnFile": "Alles ist schon eingereiht oder veröffentlicht",
   "fa.pasPret": "Wähle zuerst, was fehlt",
   "fa.pasEcrit": "Nichts wurde eingereiht: versuche es erneut.",
-  "fa.enFile": "{n} Veröffentlichung(en) eingereiht",
+  "fa.enFile": { one: "{n} Veröffentlichung eingereiht", other: "{n} Veröffentlichungen eingereiht" },
   "fa.ouvrir": "{site} öffnen",
   "fa.champ.titre": "Titel",
   "fa.champ.description": "Beschreibung",

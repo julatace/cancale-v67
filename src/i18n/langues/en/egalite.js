@@ -3,7 +3,7 @@ export default {
   "egalite.titre": "Listings",
   "egalite.chercher": "No., title, account",
   "egalite.chercherNom": "Search a listing",
-  "egalite.publier": "List an item",
+  "egalite.publier": "New item",
   "egalite.actions": "Actions",
   "egalite.aRegler": "To sort out",
   "egalite.aRelier": "to link",

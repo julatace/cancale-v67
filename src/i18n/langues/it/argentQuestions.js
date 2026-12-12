@@ -57,6 +57,7 @@ export default {
   "sg.benef.couv": "prezzo d’acquisto noto {k}/{n}",
   "sg.benef.aucun": "Nessun prezzo d’acquisto noto in questi mesi.",
   "sg.benef.note": "Vendite con prezzo d’acquisto noto, per mese del pagamento.",
+  "sg.benef.auPlus": {"one": "{v} vendita con costi non confermati: l’utile può essere più basso.", "other": "{v} vendite con costi non confermati: l’utile può essere più basso."},
   "sg.benef.completer": "Completa i prezzi d’acquisto",
   "sg.rythme.titre": "Ritmo del mese",
   "sg.rythme.memesJours": "{mois}, stessi giorni",

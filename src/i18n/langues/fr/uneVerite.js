@@ -15,8 +15,6 @@ export default {
   "loupe.act.imprimer": "Imprimer",
   "loupe.act.voirVente": "Voir la vente",
   "uv.tousSites": "Tous les sites",
-  "uv.ebay.vide": "Aucun compte eBay relié",
-  "uv.ebay.videDetail": "Tes ventes et annonces eBay arriveront ici.",
   "uv.aVerifier": "À vérifier",
   "alertesG.n": {"one":"{n} alerte","other":"{n} alertes"},
   "uv.comptes.totaux": "Compter {nom} dans mes chiffres",

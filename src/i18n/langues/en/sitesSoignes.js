@@ -4,7 +4,7 @@ export default {
   "ss.promo.lecture": "Reading your promotion…",
   "ss.promo.passu": "I couldn’t read your eBay promotion.",
   "ss.promo.aucune": "No live eBay listing to promote.",
-  "ss.promo.n": "{n} promoted out of {total} live",
+  "ss.promo.n": { one: "{n} promoted out of {total} live", other: "{n} promoted out of {total} live" },
   "ss.ret.titre": "Returns and cancellations",
   "ss.ret.lecture": "Reading requests…",
   "ss.ret.annulations": "Cancellations",

@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Lote · {k} vinculado(s)",
   "la.serie.n": "{i} de {n}",
   "la.serie.passer": "Saltar",
-  "la.serie.fin": "Serie terminada: {n} vinculada(s)",
+  "la.serie.fin": { one: "Serie terminada: {n} vinculada", other: "Serie terminada: {n} vinculadas" },
   "la.serie.rien": "Nada que vincular: todo tiene su compra",
   "la.serie.entree": "Vincular en serie",
   "la.serie.sansAchat": "{n} sin compra",
@@ -400,7 +400,7 @@ export default {
   "la.inv.confirmerVente": "¿Vincular a esta venta?",
   "la.inv.confirmerAnnonce": "¿Vincular a este anuncio?",
   "la.inv.achete": "Tu compra",
-  "la.inv.lot": "Lote · {k} de {n} vinculado(s): elige el siguiente artículo",
+  "la.inv.lot": "Lote · vinculados: {k} de {n}; elige el siguiente artículo",
   "la.inv.lotSans": "Lote · {k} vinculado(s): elige el siguiente artículo",
   "tableau.pilule.tous": "Todos",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

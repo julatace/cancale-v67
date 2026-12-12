@@ -4,7 +4,7 @@ export default {
   "ss.promo.lecture": "Lettura della promozione…",
   "ss.promo.passu": "Non sono riuscito a leggere la tua promozione eBay.",
   "ss.promo.aucune": "Nessun annuncio eBay online da promuovere.",
-  "ss.promo.n": "{n} promosso/i su {total} online",
+  "ss.promo.n": { one: "{n} promosso su {total} online", other: "{n} promossi su {total} online" },
   "ss.ret.titre": "Resi e annullamenti",
   "ss.ret.lecture": "Lettura delle richieste…",
   "ss.ret.annulations": "Annullamenti",

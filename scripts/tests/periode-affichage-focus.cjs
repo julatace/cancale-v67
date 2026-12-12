@@ -2,7 +2,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict');cons
 (async()=>{
  const root=path.resolve(__dirname,'../..');const bundle=await build({stdin:{resolveDir:root,loader:'jsx',contents:`
  import *as TH from'./src/themeMineral.js';for(const[k,v]of Object.entries(TH.variablesTheme(TH.MINERAL,false)))document.documentElement.style.setProperty(k,v);document.body.style.background=TH.MINERAL.bg;document.body.style.color=TH.MINERAL.text;
- import React from'react';import{createRoot}from'react-dom/client';import ChoixPeriode from'./src/ChoixPeriode.jsx';
+ import React from'react';import{ajouterSourceApp as __srcFr}from'./src/i18n/index.js';import __frApp from'./src/i18n/langues/fr.js';__srcFr(__frApp);/* (12 déc., langues-12dec) le vrai français, comme App.jsx le pose */import{createRoot}from'react-dom/client';import ChoixPeriode from'./src/ChoixPeriode.jsx';
  window.applications=[];const r=createRoot(document.getElementById('root'));window.genre='ancien';
  window.afficher=()=>{const value=window.genre==='ancien'?{from:new Date(2026,10,1),to:new Date(2026,10,7),label:'7 derniers jours'}:{from:new Date(2026,10,2),to:new Date(2026,10,8),label:'7 derniers jours'};r.render(<><ChoixPeriode owner="vendeur-test" value={value} onChange={v=>window.applications.push(v)}/><input aria-label="Autre champ"/></>);};window.afficher();`},outfile:'periode-test.js',bundle:true,write:false,format:'iife',logLevel:'silent'});
  const b=await chromium.launch({executablePath:process.env.VRM_CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox']});let n=0;const ok=(v,m)=>{assert.ok(v,m);n++;};

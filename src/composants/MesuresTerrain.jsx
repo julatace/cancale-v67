@@ -15,6 +15,7 @@
 import React from 'react';
 import { BoutonBase } from './Bouton.jsx';
 import { NOM_APPAREIL, MESURES_MIN_VEILLE, SEUIL_DEGRADATION } from '../mesuresTerrain.js';
+import { tr } from '../i18n/index.js';
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 },
@@ -85,9 +86,9 @@ export function MesuresTerrain({ entetes, nomEcran = (e) => e, Bouton = BoutonBa
     <div data-mesures="lu" data-mesures-jour={jour.jour}>
       {tete}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
-        <Bouton variante="discret" className="vrm-b-petit" disabled={i >= jours.length - 1} onClick={() => setI((x) => Math.min(jours.length - 1, x + 1))} aria-label="Jour d’avant">‹</Bouton>
+        <Bouton variante="discret" className="vrm-b-petit" disabled={i >= jours.length - 1} onClick={() => setI((x) => Math.min(jours.length - 1, x + 1))} aria-label={tr('td.jourAvant')}>‹</Bouton>
         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--vrm-ink)' }}>{jourLisible(jour.jour)}</span>
-        <Bouton variante="discret" className="vrm-b-petit" disabled={i <= 0} onClick={() => setI((x) => Math.max(0, x - 1))} aria-label="Jour d’après">›</Bouton>
+        <Bouton variante="discret" className="vrm-b-petit" disabled={i <= 0} onClick={() => setI((x) => Math.max(0, x - 1))} aria-label={tr('td.jourApres')}>›</Bouton>
         <span style={S.petit} data-mesures-n={jour.mesures}>{jour.mesures} mesure{jour.mesures > 1 ? 's' : ''} · {jour.appareils} appareil{jour.appareils > 1 ? 's' : ''}{morceaux ? ` · ${morceaux} morceau${morceaux > 1 ? 'x' : ''} pas chargé${morceaux > 1 ? 's' : ''}` : ''}</span>
       </div>
       <div style={{ overflowX: 'auto' }}>
