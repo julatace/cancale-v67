@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { comptesHorsTotauxLus } from '../rolesComptes.js';   // (12 déc., lot chiffres-alignes) la population des totaux
 import { lbcFloute } from '../flouCompte.js';
 import { motEtatVente } from '../ventesEcran.js';
 import React, { useState, useEffect, Suspense } from 'react';
@@ -203,7 +204,7 @@ function EbayAchatsOnglet({headers,panelOff,vue,comptes,onCompte,contexte={},san
   const {ventes}=useVentesCoque();
   const repere=React.useMemo(()=>{
     if(!Array.isArray(ventes))return null;
-    const hAcc=new Set((load('vinted_accounts_hidden',[])||[]).map(String));
+    const hAcc=comptesHorsTotauxLus(load);   // (12 déc., chiffres-alignes) un repère de prix est une statistique : écartés ET personnels
     const V=moyennesParModele(ventes,(o)=>compteEcarte(o&&o._acc&&o._acc.vinted_user_id,hAcc,panelOff||{}));
     // (30 oct.) Pas de repère sur une clé générique (« air max ») ni sur un accessoire
     // ou une taille enfant (« lacets », « boîte vide », « enfant ») : mieux vaut un blanc qu'un faux.
@@ -214,7 +215,7 @@ function EbayAchatsOnglet({headers,panelOff,vue,comptes,onCompte,contexte={},san
   // générique ni un accessoire). Ventes pas lues ⇒ undefined (« pas su »), rien ⇒ null.
   const revente=React.useMemo(()=>{
     if(!Array.isArray(ventes))return ()=>undefined;
-    const hAcc=new Set((load('vinted_accounts_hidden',[])||[]).map(String));
+    const hAcc=comptesHorsTotauxLus(load);   // (12 déc., chiffres-alignes) un repère de prix est une statistique : écartés ET personnels
     const V=moyennesParModele(ventes,(o)=>compteEcarte(o&&o._acc&&o._acc.vinted_user_id,hAcc,panelOff||{}));
     return (mots)=>{const k=extractModel(mots);if(!repereAdmis(mots,k))return null;const e=k&&V[k];if(!e||e.n<REPERE_MIN)return null;return {modele:k,mediane:mediane(e.prix),n:e.n};};
   },[ventes,panelOff]);

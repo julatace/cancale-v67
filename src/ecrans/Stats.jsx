@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   // (12 déc., lot chiffres-alignes) la population des totaux
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { BoutonV2 } from '../designV2/BoutonV2.jsx';
@@ -104,13 +105,14 @@ const texteEnLigne = (liveStats) => {
 function useCompteEcarte(panelOff) {
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_accounts_hidden' || k === CLE_SUPPRIMES) setTick((t) => t + 1); };
+    const f = (e) => { const k = e && e.detail && e.detail.k; if (CLES_HORS_TOTAUX.includes(k) || k === CLE_SUPPRIMES) setTick((t) => t + 1); };
     window.addEventListener('vrm:save', f);
     const stop = onCloudReady(() => setTick((t) => t + 1));
     return () => { window.removeEventListener('vrm:save', f); if (typeof stop === 'function') stop(); };
   }, []);
   return React.useMemo(() => {
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    // (12 déc., lot chiffres-alignes) Statistiques ne parle que de TOTAUX : écartés ET personnels (src/rolesComptes.js).
+    const hAcc = comptesHorsTotauxLus(load);
     const sup = lireSupprimes();
     const ecarte = (u) => sup.has(String(u)) || compteEcarte(u, hAcc, panelOff || {});
     ecarte.cle = [...hAcc].sort().join(',') + '|' + [...sup].sort().join(',') + '|' + JSON.stringify(panelOff || {});
@@ -2755,7 +2757,7 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
   }, [lignes, extras, axeDelai]);
   const annul = React.useMemo(() => {
     if (!Array.isArray(ventesCoque)) return null;
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const hAcc = comptesHorsTotauxLus(load);   // (12 déc., chiffres-alignes) écartés ET personnels
     return tauxAnnulation(ventesCoque.filter((o) => o && !compteEcarte(o._acc && o._acc.vinted_user_id, hAcc, panelOff || {})).map((o) => classifyOrderStatus(o.status)));
   }, [ventesCoque, panelOff]);
   const vint30 = Array.isArray(vendu) ? vendu.filter((l) => l.plateforme === 'Vinted' && l.ts >= minuitLocalStats(-29)).length : null;

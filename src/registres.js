@@ -47,7 +47,8 @@
 // « encaissé » (§5).
 // ─────────────────────────────────────────────────────────────────────────────
 import { motsVendeur } from './profilVendeur.js';
-import { montantPropose } from './prixAchatPropose.js';
+import { montantAchat } from './achatsRetenus.js';
+import { ventilationImport } from './importAchatsCsv.js';
 import { modePaiementLu, libellePaiement } from './modePaiement.js';
 import { jourParis, moisParis } from './dateParis.js';
 
@@ -195,21 +196,11 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
     vus.add(id);
     const liees = tx ? (parTx.get(tx) || []) : [];
     const nums = liees.map((e) => String(e.numero == null ? '' : e.numero).trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
-    let montant = null, source = '', raison = '';
-    // (9 nov.) Le COÛT SAISI par lui : les prix d'achat des fiches reliées à CET
-    // achat par SON clic (`buyFromId`), tous présents ; sinon null (« vide »).
-    const saisisC = liees.map((e) => (lienGros(e) ? null : centimesTexte(e.buyPrice)));
-    const saisi = liees.length && saisisC.every((c) => c != null) ? saisisC.reduce((t, c) => t + c, 0) / 100 : null;
-    const m = montantPropose(o, tx ? ventilationDe(tx) : null);
-    if (m && m.source === 'recu') { montant = m.centimes / 100; source = 'recu'; }
-    else {
-      // Un prix posé par un achat en gros (`buyGros`) appartient à CET achat en
-      // gros (compté par son total) : jamais un « saisi » de cet achat Vinted.
-      const saisis = liees.map((e) => (lienGros(e) ? null : centimesTexte(e.buyPrice)));
-      if (liees.length && saisis.every((c) => c != null)) { montant = saisis.reduce((s, c) => s + c, 0) / 100; source = 'saisi'; }
-      else if (m) { montant = m.centimes / 100; source = 'article'; }
-      else raison = String((o.price && o.price.currency_code) || 'EUR').toUpperCase() !== 'EUR' ? 'autre devise' : 'prix pas lu';
-    }
+    // (12 déc., lot chiffres-alignes) LE montant d'un achat : `montantAchat` (src/achatsRetenus.js) — reçu juste, sinon les
+    // prix SAISIS des fiches reliées par SON clic (`buyFromId`, jamais un prix d'achat en gros), sinon l'article seul. La même
+    // règle que « Dépensé » de l'écran Achats. Un achat importé porte son reçu (`ventilationImport`) quand Vinted n'en a pas envoyé.
+    const vent = (tx ? ventilationDe(tx, o) : null) || ventilationImport(o);
+    let { montant, source, raison, saisi } = montantAchat(o, { ventilation: vent, liees });
     // (21 nov., lot relier-retires) Un remboursement PARTIEL lu (src/coutAchatNet.js, `_rembPartiel`, par SON n°) : seul le
     // RESTE est un achat ; le remboursé est dit sur la ligne (`rembourse`). Jamais sous 0.
     let rembourse = null;
