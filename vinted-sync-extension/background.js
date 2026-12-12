@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.640.0';
+const CODE_VERSION = '5.642.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4784,6 +4784,12 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   if (msg && msg.from === 'vrm-action' && (msg.action === 'etat' || msg.action === 'arreter' || msg.action === 'reprendre')) {
     (async () => {
       let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+      // 5.642 : l'écran plein sur Vestiaire — l'envoi aux j'aime (copie à part, compte de l'onglet vérifié).
+      if (/(^|\.)vestiairecollective\.com$/i.test(hote)) {
+        if (msg.action === 'arreter') { const r = await arreterVcFav(); return r; }
+        if (msg.action === 'reprendre') return { ok: false };
+        return etatActionVcPourEcran(sender);
+      }
       if (!/(^|\.)vinted\.(fr|com|it|de)$/i.test(hote)) return { ok: false };
       if (msg.action === 'arreter') return arreterDepuisEcran(sender);
       if (msg.action === 'reprendre') return reprendreApresVerification(sender, msg.captcha === true);
@@ -5743,6 +5749,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
           let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
           if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) { sendResponse({ ok: false }); return; }
           const compteOnglet = await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi);
+          await garderPseudosVc((Array.isArray(msg.personnes) ? msg.personnes : []).slice(0, 200).map((x) => [x && x.id, x && x.pseudo]), compteOnglet);   // 5.621 : le tableau J'aime
           sendResponse({ ok: (await rangerVcPersonnes(msg.personnes, compteOnglet)) === true });
         } catch (e) { sendResponse({ ok: false, error: String(e) }); }
       })();
@@ -24632,12 +24639,25 @@ async function armerMiseEnLigne() {
     try { if (chrome.alarms && typeof chrome.alarms.create === 'function') chrome.alarms.create(ALARME_MISE_EN_LIGNE, { when: Date.now() + ms + 1000 }); } catch (_) {}
   } catch (_) {}
 }
+// 5.642 : la mise en ligne planifiée finit l'écran qui l'attendait (même annonce, même compte) : le bilan de CETTE annonce,
+//    puis Vinted libéré si c'était la dernière de la série ; sinon l'écran continue la série.
+async function finAttentePublication(job, r) {
+  await _chaineEtapeAction.catch(() => {});
+  const a = await lireActionEnCours();
+  if (!a || a.sorte !== 'republier' || a.attente !== 'publication' || String(a.pubDe || '') !== String(job.id) || String(a.uid) !== String(job.uid)) return;
+  const item = Object.assign({ id: String(job.id), num: String(job.num || '') }, a.item || {});
+  const fm = finModif('republier', a, item, r, null, null);
+  const fini = a.pubFin === true;
+  const ok = !!(r && r.etape === 'fait');
+  await poserAction(Object.assign({}, a, fm, { attente: '', prochain: null, pubDe: null, actif: !fini, enCours: false, fait: Number(a.fait || 0) + (ok ? 1 : 0), ...(fini ? { fin: { at: Date.now(), raison: 'fini' } } : {}) }));
+}
 function miseEnLigneTick() {
   if (_miseEnLigneEnCours) return _miseEnLigneEnCours;
   _miseEnLigneEnCours = (async () => {
     const finir = async (job, r) => {
       try { const f = (await chrome.storage.local.get('vrmRepubFins')).vrmRepubFins || {}; const lim = Date.now() - 864e5; for (const k of Object.keys(f)) if (!(f[k] && f[k].at > lim)) delete f[k]; f[job.id] = { ...(r || {}), at: Date.now() }; await chrome.storage.local.set({ vrmRepubFins: f }); } catch (_) {}
       try { notifierApp({ type: 'maj', quoi: 'repub', id: String(job.id), etape: 'fin', fin: r || null }); } catch (_) {}
+      try { await finAttentePublication(job, r); } catch (_) {}
       // (5.337) La mise en ligne planifiée qui a abouti : la republication est FAITE.
       if (r && r.etape === 'fait') await noterJournal(job.uid, 'republiee', { a: job.id, b: r.nouvelId, vers: r.nouveau });
     };
@@ -29214,7 +29234,7 @@ async function poserAction(a) { try { await chrome.storage.local.set({ [ACTION_C
 //  (le worker est tombé) : l'écran s'éteint partout (`actionVivante`, la même règle dans vrm-action.js). Au démarrage d'un
 //  worker, un geste « en cours » d'un AUTRE worker n'existe plus : la commande est finie (« interrompu »), la série des
 //  favoris (reprise par ses minuteries) perd seulement « en cours ». Rien ici n'envoie quoi que ce soit chez Vinted.
-const ACTION_POULS_MS = 20000, ACTION_MUET_MS = 60000;
+const ACTION_POULS_MS = 20000, ACTION_MUET_MS = 60000, ATTENTE_PUB_MARGE_MS = 5 * 60000;
 let _poulsAction = null;
 function armerPoulsAction() {
   if (_poulsAction) return;
@@ -29228,12 +29248,18 @@ function armerPoulsAction() {
 //    gestes d'une série : moins de 3 min (le moteur la repose à chaque tour). Ailleurs, rien ne retient la page.
 function actionVivante(a, maintenant = Date.now()) {
   if (!a || a.actif !== true) return false;
+  // 5.642 (12 déc., Julien : « il faut pas laisser le vendeur aller sur Vinted en attendant ») : le brouillon qui attend SA mise
+  //    en ligne garde l'écran jusqu'à l'heure prévue (+5 min de marge) — une heure posée, pas un pouls (le worker peut dormir).
+  if (a.attente === 'publication' && Number(a.prochain) > 0) return maintenant < Number(a.prochain) + ATTENTE_PUB_MARGE_MS;
   const age = maintenant - Number(a.maj || 0);
   return a.enCours === true ? age < ACTION_MUET_MS : age < ACTION_FRAIS_MS;
 }
 async function nettoyerActionAuDemarrage() {
   const a = await lireActionEnCours();
   if (!a || a.actif !== true || a.inst === FILE_INSTANCE) return;
+  // 5.642 : un brouillon qui attend SA mise en ligne n'est pas interrompu par un worker neuf (la mise en ligne est planifiée,
+  //    rangée, reprise par son alarme) : l'écran garde l'heure prévue.
+  if (a.attente === 'publication' && actionVivante(a)) return;
   if (a.sorte === 'favoris') { if (a.enCours === true) { try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({}, a, { enCours: false }) }); } catch (_) {} } return; }
   try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({}, a, { actif: false, enCours: false, prochain: null, fin: { at: Date.now(), raison: 'interrompu' }, maj: Date.now() }) }); } catch (_) {}
   noterDiag('action_interrompue_demarrage');
@@ -29698,6 +29724,15 @@ async function avecActionPleinBrut(sorte, msg, fn) {
       // 5.583 (« quand l'extension a fini elle doit enlever le message qui bloque ») : la DERNIÈRE commande de la série (ou une
       //    commande seule, sans total) finit l'écran — plus 3 min de page retenue après le dernier geste.
       const fini = !stop && !(total > 0 && nFini + 1 < total);
+      // 5.642 : republier, brouillon rangé, mise en ligne PLANIFIÉE (« Publier automatiquement », SON délai) : ce n'est ni un échec
+      //    ni fini — l'écran reste devant Vinted et dit « Brouillon prêt · en ligne à HH:MM » ; la mise en ligne (`miseEnLigneTick`)
+      //    le finit (`finAttentePublication`). Avant : un bilan « Pas de réponse claire » et Vinted libéré pendant 15 min.
+      const pub = !stop && sorte === 'republier' && r && r.accepte === true && r.etape === 'attente' && Number(r.jusqua) > Date.now();
+      if (pub) {
+        await poserAction(Object.assign({}, a, { actif: true, enCours: false, attente: 'publication', prochain: Number(r.jusqua), fait, nFini: nFini + 1, dernier: { ok, at: Date.now() },
+          pubDe: item.id, pubFin: fini, repub: Object.assign({}, a.repub || {}, { id: item.id, fait: 3, du: Number(r.jusqua) }) }));
+        return r;
+      }
       await poserAction(Object.assign({}, a, fm || {}, { actif: !stop && !fini, enCours: false, fait: fait + (ok ? 1 : 0), nFini: nFini + 1, dernier: { ok, at: Date.now() },
         verification: r && (r.code === 'verification' || r.code === 'secu-robot'), ...(stop ? { fin: { at: Date.now(), raison: r.code === 'tout-arrete' ? 'arret' : 'verification' } } : fini ? { fin: { at: Date.now(), raison: 'fini' } } : {}) }));
     }
@@ -33586,8 +33621,10 @@ async function santeCarte(msg, sender) {
   if (!o.fenetre && plateformeDe(o.url) === 'vinted') { let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {} ici = await compteConnecte(dom).catch(() => null); }
   if (msg && msg.frais === true) _santeMemo = null;
   const s = await santeComptes();
-  if (!s) return { ok: false, code: 'pas-su' };
-  return { ok: true, ici: ici ? String(ici) : '', ...s };
+  // 5.621 : le dernier refus des messages aux j'aime Vestiaire (diagnostic, sans aucune donnée personnelle) — dit même sans compte Vinted.
+  let vcFavDiag = null; try { vcFavDiag = (await chrome.storage.local.get(VCF_DIAG))[VCF_DIAG] || null; } catch (_) {}
+  if (!s) return vcFavDiag ? { ok: false, code: 'pas-su', vcFavDiag } : { ok: false, code: 'pas-su' };
+  return { ok: true, ici: ici ? String(ici) : '', ...s, vcFavDiag };
 }
 // ⚠️ 5.583 (Julien, 8 déc.) : l'arrêt « vérification » montré (panneau, santé, à distance, ordinateur serveur) est celui que la
 //    porte appliquerait : la vérification PASSÉE (la page de CE compte répond normalement depuis, `luNormalDepuis`) ou levée par
@@ -34332,6 +34369,7 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
     }
     for (const k of Object.keys(lots)) { const v = lots[k]; if (!v || !(now - Number(v.maj || 0) < 3600000)) delete lots[k]; }
     try { await chrome.storage.local.set({ [CAPTE_VU]: memo, [CAPTE_LOTS]: lots, [CAPTE_ETAT]: etat }); } catch (_) { return null; }
+    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null), 'robot_lu');   // 5.621 (`robotlu`)
     if (nouveaux.length) sansRejet(journalCapte(plateforme, c, sorte, nouveaux.map((id) => ({ id }))), 'capte_journal');   // 5.409
     if (nouveaux.length && PUSH_CAPTE_SORTES[sorte]) sansRejet(pousserCapte(plateforme, c, sorte, nouveaux), 'push_capte');   // 5.422 : sur son téléphone
     if (lot) { noterDiag('capte_lot'); notifierApp({ type: 'capte', lot: await lotCaptePublic(lot) }); }
@@ -36236,6 +36274,38 @@ async function robotDit(d) {
     await chrome.storage.local.set({ [ROBOT_DITS]: liste });
     return true;
   } catch (_) { return false; }
+}
+// ══ 5.621 (12 déc., `robotlu`) — LE ROBOT DIT CE QUE CHAQUE LECTURE A ÉCRIT <robot-lu-regle> ═════════════════════════════════
+// Julien (11 déc. : « que le robot annonce TOUT ce qu'il capte » ; 12 déc., Vestiaire, sa page de profil : « le robot ne dit pas
+// ce qu'il capte »). Le lot (`annoncerCapte`) ne parle que des identités NOUVELLES, et rien au point de départ ; les j'aime
+// Vestiaire n'en étaient pas un. Désormais, après CHAQUE écriture que la base a ACCEPTÉE (et seulement elle), une entrée :
+//   { p: site, c: compte, s: sorte, lus: combien l'écriture a porté, nv: combien de nouveaux (null = pas su : 1re lecture ici) }.
+// La page (vrm-capte.js) la dit une fois, onglet visible, même site, même compte : « Lu : 12 annonces (+2), 3 j’aime (+—) ».
+// La même lecture redite à l'identique (rien de nouveau, même nombre) se tait 10 min (aucune bavardise à chaque page).
+// Des NOMBRES seulement (aucun titre, aucun pseudo, aucune identité) ; 2 min de vie, 20 au plus ; « Dire ce que l'extension
+// capte » coupé ⇒ rien.
+// </robot-lu-regle>
+const ROBOT_LUS = 'vrmRobotLus';
+const ROBOT_LUS_MS = 2 * 60000;
+const ROBOT_LUS_SORTES = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
+let _robotLuFil = Promise.resolve();
+function robotLu(plateforme, compte, sorte, lus, nv) {
+  const run = _robotLuFil.then(async () => {
+    try {
+      if (!CAPTE_PLATEFORMES.includes(plateforme) || !ROBOT_LUS_SORTES.includes(sorte)) return false;
+      const c = cleCompteCapte(compte);
+      if (!/^[\w:.-]{1,80}$/.test(c) || !(Number.isSafeInteger(lus) && lus > 0)) return false;
+      if (await capteCoupe()) return false;
+      const t = Date.now();
+      const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
+      const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
+      liste.push({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: Number.isSafeInteger(nv) && nv >= 0 ? Math.min(nv, 99999) : null });
+      await chrome.storage.local.set({ [ROBOT_LUS]: liste });
+      return true;
+    } catch (_) { return false; }
+  });
+  _robotLuFil = run.then(() => {}, () => {});
+  return run;
 }
 // Le N° d'une vente Vinted, celui de la pastille (par identité, compte de la vente) ; pas su ⇒ ''.
 async function numeroVenteRobot(uid, tx) {
@@ -51766,12 +51836,15 @@ async function rangerVcAimesMaintenant(m, compte) {
   if (!neufs.length) return false;
   let tout, faits;
   try { const o = await chrome.storage.local.get([VC_AIMES, VC_AIMES_FAITS]); tout = o[VC_AIMES] || {}; faits = o[VC_AIMES_FAITS] || {}; } catch (_) { return false; }
-  let change = false;
+  let change = false, nv = 0, lus = 0;
+  // 5.621 : le pseudo (libellé, gardé dans CE navigateur, jamais dans la base) — la cloche lue AU PASSAGE le porte aussi.
+  await garderPseudosVc(neufs.map((x) => [x.acheteur, x.pseudo]), compte);
   for (const x of neufs) {
     const p = String(x.produit), k = String(x.acheteur);
     if (compte && k === String(compte)) continue;                       // jamais soi-même
     const par = tout[p] = tout[p] || {};
     const at = /^\d{4}-\d{2}-\d{2}T/.test(String(x.at || '')) ? String(x.at).slice(0, 30) : '';
+    lus++; if (!(k in par)) nv++;
     if (!(k in par) || (at && String(par[k] || '') < at)) { par[k] = at || par[k] || ''; change = true; }
     const cles = Object.keys(par);
     if (cles.length > VC_AIMES_MAX_PAR_ARTICLE) { for (const c of cles.sort((a, b) => String(par[a]).localeCompare(String(par[b]))).slice(0, cles.length - VC_AIMES_MAX_PAR_ARTICLE)) delete par[c]; }
@@ -51783,7 +51856,10 @@ async function rangerVcAimesMaintenant(m, compte) {
   }
   if (!change) return true;
   try { await chrome.storage.local.set({ [VC_AIMES]: tout }); } catch (_) { return false; }
-  return await publierAimesVc(tout, faits, compte);
+  const ok = await publierAimesVc(tout, faits, compte);
+  // 5.621 (`robotlu`) : le robot dit les j'aime lus (des nombres), après l'écriture ACCEPTÉE seulement.
+  if (ok === true && compte) sansRejet(robotLu('vestiaire', compte, 'aimes', lus, nv), 'robot_lu');
+  return ok;
 }
 // (15 nov., coordinateur : « les mêmes techniques que pour Vinted, aléatoirement ») — la série suit
 // EXACTEMENT les favoris Vinted, en RÉUTILISANT leurs fonctions :
@@ -51997,11 +52073,46 @@ async function reprendreOffresAimesVc() {
 //    un texte qui annonce l'offre (`annonceOffreFavori`, la règle de Vinted) ⇒ offre AVANT, message seulement si acceptée.
 const VCF_REGLAGES = 'vrmVcFavReglages', VCF_FAITS = 'vrmVcFavFaits', VCF_FILE = 'vrmVcFavFile', VCF_PSEUDOS = 'vrmVcFavPseudos', VCF_APERCU = 'vrmVcFavApercu';
 const VCF_ECART = 'vrmVcFavEcartDernier', VCF_VERSION = 'vrmVcFavVersionDerniere';
+// 5.621 (12 déc., Julien : « Rien n'est parti (refus 400) » — QUELLE requête ? quel code ?) : le DERNIER refus d'un envoi aux j'aime,
+//    montré dans Santé du panneau : l'étape, l'adresse en MODÈLE (aucun identifiant : `{conversation}`, `{article}`), le code HTTP,
+//    le code d'erreur du serveur (sa forme vérifiée par la page et le relais), le motif, les étapes faites, la version. Rien d'autre.
+const VCF_DIAG = 'vrmVcFavDiag';
+const CHEMINS_VCF = { channel: 'POST apiv2 /chat/channel/', token: 'GET apiv2 /chat/user/token', stream: 'WSS stream /connect', watch: 'POST stream /channels/messaging/{conversation}/query (watch)',
+  messages: 'POST stream /channels/messaging/{conversation}/query (messages)', read: 'POST stream /channels/messaging/{conversation}/read', message: 'POST stream /channels/messaging/{conversation}/message',
+  conditions: 'GET apiv2 /products/{article}/negotiation-initial-conditions-view', active: 'GET apiv2 /products/{article}/active-negotiation', offre: 'POST apiv2 /products/{article}/negotiations' };
+async function noterDiagVcFav(rep) {
+  const etape = /^[a-z]{1,20}$/.test(String(rep && rep.etape || '')) ? String(rep.etape) : '';
+  const code = /^(\d{1,3}|[A-Za-z][\w.:-]{0,39})$/.test(String(rep && rep.code || '')) && !/\d{4,}/.test(String(rep.code)) ? String(rep.code) : '';
+  const d = { at: Date.now(), etape, chemin: CHEMINS_VCF[etape] || '', statut: Number(rep && rep.statut) || 0, code, motif: /^[a-z-]{1,40}$/.test(String(rep && rep.motif || '')) ? String(rep.motif) : '',
+    erreur: /^[a-z-]{1,40}$/.test(String(rep && rep.erreur || '')) ? String(rep.erreur) : '', etapes: (Array.isArray(rep && rep.trace) ? rep.trace : []).filter((x) => /^[a-z]{1,20}$/.test(String(x))).slice(0, 12).join(' › '), v: CODE_VERSION };
+  try { await chrome.storage.local.set({ [VCF_DIAG]: d }); return true; } catch (_) { return false; }
+}
+// Le geste d'une raison d'arrêt : « recharge la page » ⇒ le bouton « Recharger la page » du panneau (qui le fait).
+const gesteVcFav = (r) => (/\brecharge (la|une) page\b/i.test(String(r || '')) ? 'recharger' : '');
 const VCF_ECART_S = { normal: [40, 90], prudent: [120, 240] };
 const VCF_APERCU_MS = 30 * 60000, VCF_MAX_ENVOI = 200, VCF_VERSIONS_MAX = 8, VCF_TEXTE_MAX = 1000;
 const VCF_DEFAUT = { versions: ['Bonjour {pseudo}, merci d’avoir aimé {article} ! Il est toujours disponible, je reste là si tu as une question.'], offrePct: null, rythme: 'normal' };
 let _vcFavIci = false, _vcFavStop = false;
 const vcfLocal = async (cles) => { try { return await chrome.storage.local.get(cles); } catch (_) { return null; } };
+// 5.621 (12 déc., Julien : « Un acheteur » partout) : les PSEUDOS des personnes, par leur IDENTIFIANT Vestiaire, gardés dans CE
+//    navigateur seulement (`vrmVcFavPseudos`, 3 000 au plus) — jamais dans la base, jamais pour relier (l'identité reste
+//    `{acheteur}-{produit}`). Trois sources lues sur SA page : la cloche (lue au passage ou par « Relire »), la conversation
+//    que Vestiaire ouvre (`data.buyer`, même identifiant), l'annuaire des personnes (`vcpersonnes`). Avant, seul « Relire » les
+//    rangeait : une cloche lue au passage (le cas ordinaire) laissait « Un acheteur » sur chaque rangée.
+const PSEUDO_VC_OK = /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u;
+async function garderPseudosVc(paires, compte) {
+  const l = (Array.isArray(paires) ? paires : []).filter((x) => x && /^\d{3,15}$/.test(String(x[0] || '')) && String(x[0]) !== String(compte || '') && PSEUDO_VC_OK.test(String(x[1] || '')));
+  if (!l.length) return false;
+  try {
+    const o = (await chrome.storage.local.get(VCF_PSEUDOS))[VCF_PSEUDOS] || {};
+    let change = false;
+    for (const [id, ps] of l) if (o[String(id)] !== String(ps)) { delete o[String(id)]; o[String(id)] = String(ps); change = true; }
+    if (!change) return true;
+    const ks = Object.keys(o); for (const k of ks.slice(0, Math.max(0, ks.length - 3000))) delete o[k];
+    await chrome.storage.local.set({ [VCF_PSEUDOS]: o });
+    return true;
+  } catch (_) { return false; }
+}
 function reglagesVcFavDe(brut) {
   const r = brut && typeof brut === 'object' ? brut : {};
   const versions = (Array.isArray(r.versions) ? r.versions : VCF_DEFAUT.versions).map((t) => String(t == null ? '' : t).slice(0, VCF_TEXTE_MAX)).filter((t) => t.trim()).slice(0, VCF_VERSIONS_MAX);
@@ -52076,9 +52187,56 @@ async function listeVcFav(compte) {
   const reglages = await reglagesVcFav(compte);
   return { ok: true, compte: String(compte), rangees: rangees.slice(0, 1000), total: rangees.length, sansArticle, exclusPasSu: exclus === null, reglages, envoi: file ? suiviVcFav(file) : null, enCours: !!(file && Array.isArray(file.reste) && file.reste.length && !file.suivi.fin) };
 }
-const suiviVcFav = (f) => (f && f.suivi ? { n: f.suivi.n, faits: f.suivi.faits, sautes: f.suivi.sautes, fin: f.suivi.fin, raison: f.suivi.raison, prochain: f.reste && f.reste.length ? f.prochain : null, reste: f.reste ? f.reste.length : 0, enCours: f.suivi.enCours || '', lignes: f.suivi.lignes || {} } : null);
+const suiviVcFav = (f) => (f && f.suivi ? { n: f.suivi.n, faits: f.suivi.faits, sautes: f.suivi.sautes, fin: f.suivi.fin, raison: f.suivi.raison, prochain: f.reste && f.reste.length ? f.prochain : null, reste: f.reste ? f.reste.length : 0, enCours: f.suivi.enCours || '', lignes: f.suivi.lignes || {}, geste: f.suivi.geste || '' } : null);
 async function lireFileVcFav() { const l = await vcfLocal(VCF_FILE); if (!l) return undefined; const v = l[VCF_FILE]; return v && typeof v === 'object' && !Array.isArray(v) ? v : null; }
-async function poserFileVcFav(f) { try { if (f) await chrome.storage.local.set({ [VCF_FILE]: f }); else await chrome.storage.local.remove(VCF_FILE); return true; } catch (_) { return false; } }
+async function poserFileVcFav(f) { try { if (f) await chrome.storage.local.set({ [VCF_FILE]: f }); else await chrome.storage.local.remove(VCF_FILE); publierActionVc(f); return true; } catch (_) { return false; } }
+// ══ 5.642 (12 déc., Julien : « envoie fav marche pas sur Vestiaire, je veux que l'affichage et l'animation soient comme Vinted ») ══
+//  L'ÉCRAN PLEIN DE VINTED (`vrm-action.js` : « Messages aux favoris », l'article en cours, la liste animée, « Tout arrêter »,
+//  le bilan jusqu'à « Fermer ») dessine aussi l'envoi aux j'aime Vestiaire. Son état est une COPIE de la file Vestiaire
+//  (`vrmVcFavFile`), rangée à part (`vrmActionVc`) : jamais mêlée à `vrmActionEnCours` (Vinted), rien n'en découle — l'écran ne
+//  déclenche aucun geste ; « Tout arrêter » y appelle `arreterVcFav` (le même que le panneau). Montré seulement sur l'onglet
+//  vestiairecollective.com du MÊME compte (vérifié ici, à chaque lecture).
+const ACTION_VC_CLE = 'vrmActionVc';
+const ETAT_LIGNE_VC = { envoye: 'envoye', deja: 'saute', exclu: 'saute', bloque: 'saute', 'pas-en-vente': 'saute', 'sans-offre': 'saute', incertain: 'verifier', arret: 'pas' };
+const R_LIGNE_VC = { deja: 'conversation_deja_contactee', 'pas-en-vente': 'annonce_indisponible' };
+function actionVcDe(f) {
+  if (!f || !f.suivi || !/^\d{3,15}$/.test(String(f.compte || ''))) return null;
+  const su = f.suivi, vue = f.vue && typeof f.vue === 'object' ? f.vue : {};
+  const reste = Array.isArray(f.reste) ? f.reste.map(String) : [];
+  const ordre = Array.isArray(f.ordre) && f.ordre.length ? f.ordre.map(String) : Object.keys(su.lignes || {}).concat(reste.filter((c) => !(su.lignes || {})[c]));
+  const info = (c) => { const v = vue[c] || {}; return { id: c, titre: String(v.t || '').slice(0, 120), photo: /^https:\/\/images\.vestiairecollective\.com\//.test(String(v.p || '')) ? String(v.p) : '' }; };
+  const actif = !su.fin && reste.length > 0;
+  const lignes = ordre.slice(0, 60).map((c) => {
+    const l = su.lignes && su.lignes[c];
+    if (l && ETAT_LIGNE_VC[l.etat]) return Object.assign(info(c), { etat: ETAT_LIGNE_VC[l.etat] }, R_LIGNE_VC[l.etat] ? { r: R_LIGNE_VC[l.etat] } : {}, l.etat === 'envoye' && Number(l.at) > 0 ? { at: Number(l.at) } : {});
+    if (actif && su.enCours === c) return Object.assign(info(c), { etat: 'cours' });
+    return Object.assign(info(c), { etat: actif ? 'attente' : 'annule' });
+  });
+  const enCours = actif && su.enCours ? String(su.enCours) : '';
+  const pas = lignes.filter((x) => x.etat !== 'envoye' && x.etat !== 'cours' && x.etat !== 'attente' && x.etat !== 'annule').length;
+  return { v: 1, site: 'vestiaire', sorte: 'favoris', uid: String(f.compte), debut: Number(f.debut || su.at) || 0, actif, enCours: !!enCours,
+    fait: Number(su.faits) || 0, total: Number(su.n) || lignes.length, pas, reste: actif ? reste.length : 0,
+    prochain: actif && !enCours && Number(f.prochain) > Date.now() ? Number(f.prochain) : null,
+    item: enCours ? info(enCours) : (actif && reste[0] ? info(reste[0]) : null), lignes,
+    suivants: reste.filter((c) => c !== enCours).slice(0, 3).map(info),
+    ...(su.fin ? { fin: { at: Date.now(), raison: su.fin === 'fini' ? 'fini' : 'arret' } } : {}), maj: Date.now() };
+}
+function publierActionVc(f) {
+  const a = actionVcDe(f);
+  Promise.resolve().then(() => (a ? chrome.storage.local.set({ [ACTION_VC_CLE]: a }) : null)).catch(() => {});
+}
+// Le pouls : tant que la série tourne dans CE worker, l'état reste frais (l'écran s'éteint seul si le worker meurt).
+async function battreActionVc() {
+  try { const a = (await chrome.storage.local.get(ACTION_VC_CLE))[ACTION_VC_CLE]; if (a && a.v === 1 && a.actif === true) await chrome.storage.local.set({ [ACTION_VC_CLE]: Object.assign({}, a, { maj: Date.now() }) }); } catch (_) {}
+}
+async function etatActionVcPourEcran(sender) {
+  let a = null; try { a = (await chrome.storage.local.get(ACTION_VC_CLE))[ACTION_VC_CLE]; } catch (_) { a = null; }
+  if (!a || a.v !== 1) return { ok: true, action: null };
+  const oc = await compteOngletCapte((sender && sender.tab && sender.tab.url) || '', sender && sender.tab ? sender.tab.id : null);
+  if (!oc || !oc.id || String(oc.id) !== String(a.uid)) return { ok: true, action: null };
+  const age = Date.now() - Number(a.maj || 0);
+  return { ok: true, action: Object.assign({}, a, { actif: a.actif === true && age < (a.enCours === true ? ACTION_MUET_MS : ACTION_FRAIS_MS) }) };
+}
 async function noterFaitVcFav(cle, e) {
   try { const o = (await chrome.storage.local.get(VCF_FAITS))[VCF_FAITS] || {}; if (e) o[cle] = Object.assign({ at: new Date().toISOString() }, e); else delete o[cle]; await chrome.storage.local.set({ [VCF_FAITS]: o }); return true; } catch (_) { return false; }
 }
@@ -52099,7 +52257,7 @@ async function lireClocheVcFav(compte) {
   const aimes = Array.isArray(rep.aimes) ? rep.aimes : [];
   if (aimes.length) {
     await rangerVcAimes({ aimes }, String(compte));
-    try { const o = (await chrome.storage.local.get(VCF_PSEUDOS))[VCF_PSEUDOS] || {}; for (const a of aimes) if (a.pseudo) o[a.acheteur] = a.pseudo; const ks = Object.keys(o); for (const k of ks.slice(0, Math.max(0, ks.length - 3000))) delete o[k]; await chrome.storage.local.set({ [VCF_PSEUDOS]: o }); } catch (_) {}
+    await garderPseudosVc(aimes.map((a) => [a.acheteur, a.pseudo]), compte);
   }
   if (rep.etape !== 'fini') return { ok: false, code: rep.erreur || 'refus', raison: rep.erreur === 'entetes' ? 'Recharge une page Vestiaire (elle n’a encore rien demandé à Vestiaire), puis réessaie.' : rep.erreur === 'autre-compte' || rep.erreur === 'compte-pas-su' ? 'L’onglet n’est pas sur ce compte Vestiaire.' : `Vestiaire a répondu ${st || '—'} : la cloche n’est pas lue en entier.`, lus: aimes.length };
   return { ok: true, lus: aimes.length, cartes: Number(rep.lues) || 0, complet: rep.complet === true };
@@ -52139,7 +52297,10 @@ async function envoyerVcFav(compte, msg) {
     if (lev.vu) logActivity('▶️ J’aime Vestiaire : ton « Envoyer » lève « Tout arrêter ».');
   } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   { const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true }); if (p && !(Number(p.attendreMs) > 0)) return { ok: false, code: p.code, raison: p.error }; }
-  const f = { compte: String(compte), reste: Array.from(new Set(cles)), prochain: Date.now(), rythme: reg.rythme, suivi: { n: new Set(cles).size, faits: 0, sautes: 0, fin: '', raison: '', enCours: '', lignes: {}, at: Date.now() }, v: CODE_VERSION };
+  // 5.642 : le titre et la photo de chaque article choisi, pour l'écran plein (comme Vinted) ; jamais un pseudo ni un identifiant de personne.
+  const vueVc = {};
+  try { const its = await annoncesVcFav(); if (its) for (const c of new Set(cles)) { const it = its[c.split('-')[1]]; if (it) vueVc[c] = { t: String(it.titre || '').slice(0, 120), p: /^https:\/\/images\.vestiairecollective\.com\//.test(String(it.photo || '')) ? String(it.photo) : '' }; } } catch (_) {}
+  const f = { compte: String(compte), ordre: Array.from(new Set(cles)), vue: vueVc, debut: Date.now(), reste: Array.from(new Set(cles)), prochain: Date.now(), rythme: reg.rythme, suivi: { n: new Set(cles).size, faits: 0, sautes: 0, fin: '', raison: '', enCours: '', lignes: {}, at: Date.now() }, v: CODE_VERSION };
   if (!(await poserFileVcFav(f))) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
   _vcFavStop = false;
   deroulerVcFav().catch(() => {});
@@ -52162,14 +52323,32 @@ async function tenirAttenteVcFav(compte, jusqua) {
     await attendreVc(Math.min(FAVORI_ATTENTE_TRANCHE_MS, r));
   }
 }
+// 5.621 (12 déc.) — UN REFUS DE VESTIAIRE, DIT PAR SON ÉTAPE ET SON GESTE (en français simple ; le motif est un mot choisi par la
+// page, jamais le texte du serveur). Étapes : `channel` (ouvrir la conversation, apiv2), `token` (la clé de la messagerie),
+// `watch` / `messages` / `stream` (la messagerie Stream). Le code HTTP reste dit entre parenthèses (Julien le lit, et l'envoie).
+function raisonRefusVcFav(etape, st, motif) {
+  const c = Number(st) ? ` (${Number(st)})` : '';
+  if (etape === 'channel') {
+    if (motif === 'bloque' || motif === 'eligibilite' || motif === 'droits') return `Vestiaire ne permet pas d’écrire à cette personne pour cet article${c} : rien n’est parti, elle est sautée.`;
+    return `Vestiaire a refusé d’ouvrir la conversation avec cette personne${c} : rien n’est parti, elle est sautée. Pour vérifier, ouvre ce j’aime dans la cloche de Vestiaire.`;
+  }
+  if (etape === 'token') return `Vestiaire n’a pas donné la clé de sa messagerie${c} : recharge la page Vestiaire, puis réessaie — rien n’est parti.`;
+  if (etape === 'watch' || etape === 'messages' || etape === 'stream') {
+    if (motif === 'jeton') return `La messagerie de Vestiaire a refusé la clé${c} : recharge la page Vestiaire, puis réessaie — rien n’est parti.`;
+    return `La messagerie de Vestiaire a refusé d’ouvrir la conversation${c}${motif === 'connexion' ? ', connexion perdue' : ''} : ouvre tes messages Vestiaire dans cet onglet, recharge la page, puis réessaie — rien n’est parti.`;
+  }
+  return `Vestiaire a refusé${c} : rien n’est parti. Recharge la page Vestiaire, puis réessaie.`;
+}
 const remplirVcFav = (t, x) => String(t).split('{pseudo}').join(x.pseudo || '').split('{article}').join(x.titre || '').split('{prix}').join(x.prix != null ? String(x.prix).replace('.', ',') + ' €' : '').replace(/\s+([,!?.])/g, '$1').replace(/ {2,}/g, ' ').trim();
 async function deroulerVcFav() {
   if (_vcFavIci) return 0;
   _vcFavIci = true;
+  const poulsVc = setInterval(() => { battreActionVc().catch(() => {}); }, 20000);
   let f = null, n = 0;
   const poser = async () => { await poserFileVcFav(f); };
-  const finir = async (fin, raison) => { if (!f) return; f.suivi.fin = fin; f.suivi.enCours = ''; if (raison) f.suivi.raison = String(raison).slice(0, 300); f.reste = []; await poser(); };
-  const ligne = (cle, etat, raison) => { f.suivi.lignes[cle] = { etat, raison: String(raison || '').slice(0, 200), at: Date.now() }; };
+  const finir = async (fin, raison) => { if (!f) return; f.suivi.fin = fin; f.suivi.enCours = ''; if (raison) { f.suivi.raison = String(raison).slice(0, 300); f.suivi.geste = gesteVcFav(raison); } f.reste = []; await poser(); };
+  // 5.621 : `court` = la phrase visible de la rangée (« Vestiaire a refusé ») ; la raison entière va sous « Pourquoi ? ».
+  const ligne = (cle, etat, raison, court) => { f.suivi.lignes[cle] = Object.assign({ etat, raison: String(raison || '').slice(0, 300), at: Date.now() }, court ? { court } : {}); };
   try {
     for (;;) {
       f = await lireFileVcFav();
@@ -52181,7 +52360,7 @@ async function deroulerVcFav() {
       const att = await tenirAttenteVcFav(compte, f.prochain);
       if (!att.ok) { await finir('arret', att.raison); break; }
       f.suivi.enCours = cle; await poser();
-      const avancer = async (etat, raison, sauter) => { ligne(cle, etat, raison); if (sauter) f.suivi.sautes++; f.reste = f.reste.slice(1); await poser(); };
+      const avancer = async (etat, raison, sauter, court) => { ligne(cle, etat, raison, court); if (sauter) f.suivi.sautes++; f.reste = f.reste.slice(1); await poser(); };
       // Une fois : déjà contacté (ce Chrome) ⇒ rien.
       const lf = await vcfLocal([VCF_FAITS, VC_AIMES_ECRITS, VCF_PSEUDOS]);
       if (!lf) { await finir('arret', RAISON_STOCKAGE); break; }
@@ -52240,10 +52419,12 @@ async function deroulerVcFav() {
       f.prochain = Date.now() + s * 1000;
       if (!rep || rep.ok !== true) { noterDiag('vc_fav_muet'); await noterFaitVcFav(cle, { etat: 'incertain', raison: 'L’onglet n’a pas répondu' }); await avancer('incertain', 'L’onglet Vestiaire n’a pas répondu : regarde la conversation avant de recommencer.'); await finir('arret', 'L’onglet Vestiaire n’a pas répondu : regarde sur Vestiaire avant de recommencer.'); break; }
       const st = Number(rep.statut) || 0;
+      if (rep.pseudo) await garderPseudosVc([[acheteur, rep.pseudo]], compte);   // 5.621 : le nom que Vestiaire donne à CETTE personne
       const offreFaite = rep.offre && rep.offre.cents ? rep.offre : null;
       const utilisees = (rep.message === true ? 1 : 0) + (offreFaite ? 1 : 0);
       if (utilisees < nAct) await rendreActions('vc:' + compte, depuis, nAct - utilisees);
       noterDiag('vc_fav_' + (rep.etape || 'x') + '_' + st);
+      if (!(rep.etape === 'fini' && rep.message === true) && rep.saute !== 'deja' && rep.saute !== 'bloque' && (st >= 400 || rep.erreur || rep.defi)) await noterDiagVcFav(rep);
       if (rep.defi || rep.erreur === 'verification' || st === 401 || st === 403 || st === 429 || rep.erreur === 'reseau') {
         const robot = await secuObserver('vestiaire', compte, { status: st || 403, defi: rep.defi === true || rep.erreur === 'verification', retryAfter: rep.ra || null }) === 'robot';
         if (robot || st === 403 || st === 429 || rep.defi) await poserPauseVc(st || 403, rep.ra);
@@ -52252,13 +52433,13 @@ async function deroulerVcFav() {
         else await noterFaitVcFav(cle, null);
         const r = rep.defi || rep.erreur === 'verification' ? 'Vestiaire demande une vérification : fais-la sur la page, rien ne repart avant.' : st === 401 ? 'Tu n’es plus connecté sur Vestiaire : reconnecte-toi, rien d’autre n’est parti.' : rep.erreur === 'reseau' ? 'Le réseau a coupé : regarde la conversation sur Vestiaire avant de recommencer.' : `Vestiaire a refusé (${st}) — pause de 30 min.`;
         if (rep.message === true) { n++; f.suivi.faits++; await noterJournal('vc:' + compte, 'favori', {}); }
-        await avancer(rep.message === true ? 'envoye' : 'arret', r); await finir('arret', r); break;
+        await avancer(rep.message === true ? 'envoye' : 'arret', r, false, rep.message === true ? '' : 'refus'); await finir('arret', r); break;
       }
       if (rep.saute === 'deja') { await noterFaitVcFav(cle, { etat: 'deja' }); await avancer('deja', 'Tu lui as déjà écrit sur Vestiaire : rien n’est reparti.', true); continue; }
       if (rep.saute === 'bloque') { await noterFaitVcFav(cle, { etat: 'bloque' }); await avancer('bloque', 'Conversation bloquée sur Vestiaire : rien n’est parti.', true); continue; }
       if (rep.etape === 'fini' && rep.message === true) {
         await noterFaitVcFav(cle, { etat: 'envoye', offre: offreFaite && offreFaite.confirme ? offreFaite.cents : null });
-        n++; f.suivi.faits++;
+        n++; f.suivi.faits++; f.suivi.refusCanal = 0;
         await noterJournal('vc:' + compte, 'favori', offreFaite ? { p: offreFaite.cents / 100 } : {});
         await avancer('envoye', offreFaite ? `Message et offre à ${offreFaite.cents / 100} € envoyés.` : rep.sauteOffre ? `Message envoyé ; offre pas faite (${rep.sauteOffre}).` : sansOffre ? `Message envoyé ; offre pas faite (${sansOffre}).` : '');
         continue;
@@ -52275,12 +52456,23 @@ async function deroulerVcFav() {
       }
       // Rien n'est parti (en-têtes, Stream jamais vu, autre compte, conversation inconnue…) : la raison est dite, la série s'arrête.
       await noterFaitVcFav(cle, null);
-      const R = { entetes: 'Recharge une page Vestiaire, puis réessaie (rien n’est parti).', 'stream-pas-vu': 'Ouvre tes messages Vestiaire dans cet onglet (VRM écrit par la messagerie que la page a ouverte), puis réessaie — rien n’est parti.', 'autre-compte': 'L’onglet Vestiaire n’est plus sur ce compte : rien n’est parti.', 'compte-pas-su': 'Le compte de l’onglet n’est pas reconnu : recharge la page, rien n’est parti.', jeton: 'Vestiaire n’a pas donné la clé de la messagerie : recharge la page, puis réessaie — rien n’est parti.' };
-      const r = R[rep.erreur] || `Rien n’est parti (${rep.erreur || rep.etape || 'refus'}${st ? ' ' + st : ''}).`;
-      await avancer('arret', r); await finir('arret', r); break;
+      // 5.621 (12 déc.) : un REFUS (4xx) dit son ÉTAPE et le geste, jamais « Rien n'est parti (refus 400) » sans savoir quoi faire.
+      //    La conversation refusée par Vestiaire pour CETTE personne (`chat/channel`) : elle est sautée, la suite continue (au
+      //    même rythme, sous les mêmes plafonds) ; deux refus de suite ⇒ la série s'arrête (ce n'est plus cette personne).
+      const refus = (rep.erreur === 'refus' || rep.erreur === 'introuvable') && st >= 400 && st < 500;
+      if (refus && rep.etape === 'channel') {
+        f.suivi.refusCanal = (Number(f.suivi.refusCanal) || 0) + 1;
+        const rl = raisonRefusVcFav('channel', st, rep.motif);
+        if (f.suivi.refusCanal < 2) { await avancer('arret', rl, true, 'refus'); continue; }
+        await avancer('arret', rl, false, 'refus');
+        await finir('arret', `Vestiaire a refusé d’ouvrir deux conversations de suite (${st}) : rien n’est parti. Recharge la page Vestiaire et ouvre un j’aime à la main dans la cloche, puis réessaie.`); break;
+      }
+      const R = { entetes: 'Recharge une page Vestiaire, puis réessaie (rien n’est parti).', 'stream-pas-vu': 'Ouvre tes messages Vestiaire dans cet onglet (VRM écrit par la messagerie que la page a ouverte), puis réessaie — rien n’est parti.', 'autre-compte': 'L’onglet Vestiaire n’est plus sur ce compte : rien n’est parti.', 'compte-pas-su': 'Le compte de l’onglet n’est pas reconnu : recharge la page, rien n’est parti.', jeton: 'Vestiaire n’a pas donné la clé de la messagerie : recharge la page, puis réessaie — rien n’est parti.', 'canal-inconnu': 'Vestiaire a ouvert une autre conversation que celle de ce j’aime : rien n’est parti. Recharge la page, puis réessaie.', 'fil-illisible': 'La conversation n’a pas pu être relue : rien n’est parti. Regarde-la sur Vestiaire avant de recommencer.' };
+      const r = R[rep.erreur] || (refus ? raisonRefusVcFav(rep.etape, st, rep.motif) : `Rien n’est parti (${rep.erreur || rep.etape || 'refus'}${st ? ' ' + st : ''}) : recharge la page Vestiaire, puis réessaie.`);
+      await avancer('arret', r, false, refus ? 'refus' : ''); await finir('arret', r); break;
     }
   } catch (_) { try { await finir('arret', 'Interrompu : la suite n’est pas partie.'); } catch (_e) {} }
-  finally { _vcFavIci = false; }
+  finally { _vcFavIci = false; clearInterval(poulsVc); }
   return n;
 }
 async function reprendreVcFav() {

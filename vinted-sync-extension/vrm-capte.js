@@ -76,6 +76,18 @@
     codes: { fr: ['{n} code de retrait', '{n} codes de retrait'], en: ['{n} pickup code', '{n} pickup codes'], es: ['{n} código de recogida', '{n} códigos de recogida'], it: ['{n} codice di ritiro', '{n} codici di ritiro'], de: ['{n} Abholcode', '{n} Abholcodes'] },
     versements: { fr: ['{n} versement daté', '{n} versements datés'], en: ['{n} payout dated', '{n} payouts dated'], es: ['{n} pago fechado', '{n} pagos fechados'], it: ['{n} pagamento datato', '{n} pagamenti datati'], de: ['{n} Auszahlung datiert', '{n} Auszahlungen datiert'] },
     numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
+    // 5.621 (`robotlu`) : CE QUE CHAQUE LECTURE A ÉCRIT dans VRM (les nombres de l'écriture ; « (+—) » = nouveaux pas sus).
+    lu: { fr: 'Lu, dans VRM : {x}', en: 'Read, in VRM: {x}', es: 'Leído, en VRM: {x}', it: 'Letto, in VRM: {x}', de: 'Gelesen, in VRM: {x}' },
+    lu_ventes: { fr: ['{n} vente', '{n} ventes'], en: ['{n} sale', '{n} sales'], es: ['{n} venta', '{n} ventas'], it: ['{n} vendita', '{n} vendite'], de: ['{n} Verkauf', '{n} Verkäufe'] },
+    lu_achats: { fr: ['{n} achat', '{n} achats'], en: ['{n} purchase', '{n} purchases'], es: ['{n} compra', '{n} compras'], it: ['{n} acquisto', '{n} acquisti'], de: ['{n} Kauf', '{n} Käufe'] },
+    lu_annonces: { fr: ['{n} annonce', '{n} annonces'], en: ['{n} listing', '{n} listings'], es: ['{n} anuncio', '{n} anuncios'], it: ['{n} annuncio', '{n} annunci'], de: ['{n} Anzeige', '{n} Anzeigen'] },
+    lu_messages: { fr: ['{n} message', '{n} messages'], en: ['{n} message', '{n} messages'], es: ['{n} mensaje', '{n} mensajes'], it: ['{n} messaggio', '{n} messaggi'], de: ['{n} Nachricht', '{n} Nachrichten'] },
+    lu_offres: { fr: ['{n} offre', '{n} offres'], en: ['{n} offer', '{n} offers'], es: ['{n} oferta', '{n} ofertas'], it: ['{n} offerta', '{n} offerte'], de: ['{n} Angebot', '{n} Angebote'] },
+    lu_aimes: { fr: ['{n} j’aime', '{n} j’aime'], en: ['{n} like', '{n} likes'], es: ['{n} me gusta', '{n} me gusta'], it: ['{n} mi piace', '{n} mi piace'], de: ['{n} Like', '{n} Likes'] },
+    lu_bordereaux: { fr: ['{n} bordereau', '{n} bordereaux'], en: ['{n} label', '{n} labels'], es: ['{n} etiqueta', '{n} etiquetas'], it: ['{n} etichetta', '{n} etichette'], de: ['{n} Etikett', '{n} Etiketten'] },
+    lu_codes: { fr: ['{n} code de retrait', '{n} codes de retrait'], en: ['{n} pickup code', '{n} pickup codes'], es: ['{n} código de recogida', '{n} códigos de recogida'], it: ['{n} codice di ritiro', '{n} codici di ritiro'], de: ['{n} Abholcode', '{n} Abholcodes'] },
+    lu_versements: { fr: ['{n} versement', '{n} versements'], en: ['{n} payout', '{n} payouts'], es: ['{n} pago', '{n} pagos'], it: ['{n} pagamento', '{n} pagamenti'], de: ['{n} Auszahlung', '{n} Auszahlungen'] },
+    lu_numerotes: { fr: ['{n} numéro', '{n} numéros'], en: ['{n} number', '{n} numbers'], es: ['{n} número', '{n} números'], it: ['{n} numero', '{n} numeri'], de: ['{n} Nummer', '{n} Nummern'] },
     // Les bandeaux (ce que l'extension a FAIT).
     // 5.613 : l'extension plus ancienne que celle servie (installée à la main) — « Mettre à jour » + le pas à pas en 3 lignes.
     maj: { fr: 'Version {v} disponible.', en: 'Version {v} is out.', es: 'Versión {v} disponible.', it: 'Versione {v} disponibile.', de: 'Version {v} verfügbar.' },
@@ -173,7 +185,9 @@
   if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true });
 
   // ── PARLER : une phrase à la fois, tapée vite ; la file ne se mélange jamais ─────────────────────────────────────────────
-  let file = Promise.resolve(), survol = false, reglage = 'essentiel';
+  // 5.621 (`robotlu`, Julien le 11 déc. : « que le robot annonce TOUT ce qu'il capte ») : sans choix posé, il dit TOUT ;
+  //   « Ventes, achats, messages », « Seulement les ventes » et « Non » restent ses choix dans Paramètres du panneau.
+  let file = Promise.resolve(), survol = false, reglage = 'tout';
   bulle.addEventListener('pointerenter', () => { survol = true; });
   bulle.addEventListener('pointerleave', () => { survol = false; });
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -337,6 +351,7 @@
     if (!r || !r.ok || !r.site) return;
     ici = r;
     lireDits(null);
+    lireLus(null);
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
     if (r.coupe === true || !r.premier) return;
     if (r.relie !== true && r.relie !== false) {
@@ -393,6 +408,42 @@
     if (liste) { faire(liste); return; }
     try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; faire(g && g.vrmRobotDits); }); } catch (_) {}
   }
+  // 5.621 (`robotlu`, <robot-lu-regle> du fond) : CE QUE CHAQUE LECTURE A ÉCRIT — « Lu : 12 annonces (+2), 3 j’aime (+—) ».
+  //   Une entrée = une écriture ACCEPTÉE par la base (des nombres : `lus`, `nv` ; `nv: null` = nouveaux pas sus ⇒ « +— »).
+  //   Dite une fois, onglet visible, même site, même compte, moins de 2 min ; les entrées arrivées ensemble (1,2 s) font UNE
+  //   phrase ; la même lecture redite à l'identique sans rien de nouveau se tait 10 min (`LUS_REDIT`). Le réglage choisit
+  //   les sortes (« Seulement les ventes » : ventes et bordereaux ; « Ventes, achats, messages » : ces sortes et les bordereaux).
+  const LUS_VUS = new Set(), LUS_REDIT = new Map();
+  const LUS_ORDRE = ['ventes', 'achats', 'bordereaux', 'messages', 'offres', 'aimes', 'annonces', 'codes', 'versements', 'numerotes'];
+  const cleCompteLu = (c) => String(c == null ? '' : c).replace(/^lbc-account:/i, '');
+  let lusAttente = null;
+  function lireLus(liste) {
+    if (!Array.isArray(liste)) { try { chrome.storage.local.get('vrmRobotLus', (g) => { void chrome.runtime.lastError; lireLus(g && Array.isArray(g.vrmRobotLus) ? g.vrmRobotLus : []); }); } catch (_) {} return; }
+    if (document.visibilityState !== 'visible' || !ici || !ici.site || ici.outil || reglage === 'non') return;
+    for (const x of liste.slice(-20)) {
+      if (!x || !x.id || LUS_VUS.has(x.id) || x.p !== ici.site || cleCompteLu(x.c) !== cleCompteLu(ici.compte) || !(Date.now() - Number(x.at || 0) < 120000)) continue;
+      LUS_VUS.add(x.id);
+      if (!(Number.isSafeInteger(x.lus) && x.lus > 0) || !LUS_ORDRE.includes(x.s)) continue;
+      if (reglage === 'ventes' && x.s !== 'ventes' && x.s !== 'bordereaux') continue;
+      if (reglage === 'essentiel' && !ESSENTIEL.has(x.s)) continue;
+      const k = x.s + '|' + x.lus, avant = LUS_REDIT.get(x.s);
+      if (!(x.nv > 0) && avant && avant.k === k && Date.now() - avant.t < 600000) continue;   // la même lecture, rien de neuf : déjà dite
+      LUS_REDIT.set(x.s, { k, t: Date.now() });
+      lusAttente = lusAttente || {};
+      const a = lusAttente[x.s] || { lus: 0, nv: 0 };
+      a.lus += x.lus; a.nv = a.nv == null || x.nv == null ? null : a.nv + x.nv;
+      lusAttente[x.s] = a;
+    }
+    if (!lusAttente || lireLus.t) return;
+    lireLus.t = setTimeout(() => {
+      lireLus.t = null;
+      const g = lusAttente; lusAttente = null;
+      const morceaux = LUS_ORDRE.filter((s) => g && g[s]).map((s) => T('lu_' + s, { n: g[s].lus }) + (g[s].nv == null ? ' (+—)' : g[s].nv > 0 ? ` (+${g[s].nv})` : ''));
+      if (!morceaux.length) return;
+      coin.setAttribute('data-lu', LUS_ORDRE.filter((s) => g[s]).map((s) => `${s}:${g[s].lus}:${g[s].nv == null ? '-' : g[s].nv}`).join(','));
+      dire([{ texte: T('lu', { x: morceaux.join(', ') }), coche: true, humeur: 'content', ms: 3000 }]);
+    }, 1200);
+  }
   // Le réglage, puis le bonjour ; les lots et les bandeaux suivent le stockage (aucune minuterie qui tourne pour rien).
   const BANDEAUX_VUS = new Set();
   function lireBandeaux(liste) {
@@ -406,19 +457,20 @@
   try {
     chrome.storage.local.get(['vrmRobot', 'vrmBandeaux'], (g) => {
       void chrome.runtime.lastError;
-      reglage = g && REGLAGES.includes(g.vrmRobot) ? g.vrmRobot : g && g.vrmRobot === 'oui' ? 'tout' : 'essentiel';
+      reglage = g && REGLAGES.includes(g.vrmRobot) ? g.vrmRobot : 'tout';
       for (const x of (g && Array.isArray(g.vrmBandeaux) ? g.vrmBandeaux : [])) if (x && x.id) BANDEAUX_VUS.add(x.id);   // déjà dits ailleurs : pas à l'arrivée
       setTimeout(bonjour, 900);
     });
     chrome.storage.onChanged.addListener((ch, zone) => {
       if (zone !== 'local') return;
-      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : v === 'oui' ? 'tout' : 'essentiel'; if (reglage === 'non') taire(); }
+      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') taire(); }
+      if (ch.vrmRobotLus) setTimeout(() => lireLus(ch.vrmRobotLus.newValue), 250);
       if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
       if (ch.vrmBandeaux) lireBandeaux(ch.vrmBandeaux.newValue);
       if (ch.vrmRobotDits) lireDits(ch.vrmRobotDits.newValue);
     });
   } catch (_) {}
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); } });
   // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
   //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
   //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un

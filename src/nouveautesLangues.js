@@ -6,11 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-brouillon-attente': {
+    en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
+    es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],
+    it: ['Ripubblica: l’ora di pubblicazione è indicata', 'Bozza pronta: lo schermo resta e dice l’ora.'],
+    de: ['Neu einstellen: die Uhrzeit wird genannt', 'Entwurf fertig: der Bildschirm bleibt und nennt die Zeit.'],
+  },
+  'favoris-vestiaire-fenetre': {
+    en: ['Vestiaire likes: the Vinted window', 'Follow each message live, photo included.'],
+    es: ['Me gusta de Vestiaire: la ventana de Vinted', 'Cada mensaje se sigue en directo, con foto.'],
+    it: ['Mi piace Vestiaire: la finestra di Vinted', 'Ogni messaggio si segue dal vivo, foto compresa.'],
+    de: ['Vestiaire-Likes: das Vinted-Fenster', 'Jede Nachricht live verfolgen, mit Foto.'],
+  },
   'lbc-repub-sans-vinted': {
     en: ['Repost on Leboncoin, even without Vinted', 'The copy comes from your Leboncoin listing, reread before deleting.'],
     es: ['Republica en Leboncoin, incluso sin Vinted', 'La copia viene de tu anuncio de Leboncoin, releído antes de borrar.'],
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
+  },
   'une-verite': {
     en: ['One “My accounts”, one number', '“Add an account” everywhere; “All good?” counts what needs fixing.'],
     es: ['Un solo «Mis cuentas», un solo número', '«Añadir una cuenta» en todas partes; «¿Todo bien?» cuenta lo que hay que arreglar.'],
