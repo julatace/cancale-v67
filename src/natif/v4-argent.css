@@ -44,6 +44,9 @@
   /* 14 · Déclarer : le bouton blanc à 28 sous le chiffre, la liste à 28 sous lui. */
   :root:root body .n-v4a-geste { margin: 0 0 28px !important; }
   :root:root body .n-v4a-geste .n-v4-plein { margin: 0 !important; }
+  /* (12 déc., revue d'Argent) Déclarer sans calcul : la raison en une ligne, le geste, « J'ai déclaré » en lien dessous. */
+  :root:root body .n-v4a-cause { margin-top: 6px !important; font-size: 15px !important; line-height: 1.35 !important; }
+  :root:root body .n-v4a-geste .n-v4a-lien { display: block; margin: 10px auto 0; min-height: 44px; }
   :root:root body [data-arg-v4-declarer] .n-v4-heros { margin-bottom: 28px !important; }
   :root:root body .n-arg-v4dec > [data-arg-pilules="v4"] { padding: 34px 22px 28px !important; margin: 0 !important; }
   :root:root body .n-arg-v4dec { margin-inline: -16px !important; }

@@ -30,7 +30,8 @@ const aller = async (pg, url) => { await pg.goto(`http://localhost:${P.PORT}${ur
 async function ouvrirDeclaration(pg, W) {
   await aller(pg, '/?tab=argent_declarer');
   if (W >= 600) return 'body';
-  const r = await pg.$('[data-arg-v4-plafond]');
+  // La rangée « Plafond », sinon (statut pas choisi : les rangées inconnues ne se montrent plus) le geste « Choisir mon statut ».
+  const r = (await pg.$('[data-arg-v4-plafond]')) || (await pg.$('[data-arg-v4-cause-geste="statut"], [data-arg-v4-cause-geste="rythme"]'));
   if (r) { await r.click().catch(() => {}); await pg.waitForTimeout(3000); }
   return (await pg.$('[data-arg-v4-dec-detail]')) ? '[data-arg-v4-dec-detail]' : null;
 }
@@ -121,6 +122,52 @@ async function ouvrirDeclaration(pg, W) {
       const fr = t == null ? ['carte absente'] : ['Ventes', 'Montant', 'Aucun rapport', 'Au-dessus', 'Sous le seuil', 'compte', 'Tableur', 'Paramètres', 'Ce que chaque'].filter((m) => t.includes(m));
       dit(fr.length === 0, `D2 ${W} : DAC7 en anglais, aucun mot français`, fr);
     } else dit(false, `D2 ${W} : la Déclaration s'ouvre en anglais`);
+    await ctx.close();
+  }
+  // ── R · LE VRAI DESIGN (12 déc., revue) — ce que Julien voit : sans l'échafaudage `vrm_banc_dom_ancien` des bancs. Les captures
+  // montrées viennent d'ici (`*-reel-*`). R1 l'île « Mis à jour à » ne se pose jamais sur Argent (elle couvrait le titre et le
+  // rond « retour ») ; R2 Déclarer sans calcul : UNE ligne de raison, UN bouton qui fait le geste, ni « — » seul en grand ni
+  // bouton grisé ; R3 au téléphone, une seule rangée qui dit « Déclarer » ; R4 Ventes ouvert une fois : la raison « ouvre Ventes »
+  // ne se dit plus (la démo n'a pas de statut choisi : la raison restante est le statut).
+  for (const W of [390, 1512]) {
+    const b = Object.assign(fabriquerDemo(), { garderEcritures: true });   // la base garde ce que l'app publie (R4)
+    const { ctx, pg } = await P.ouvrir(nav, { W, sombre: true, b, url: '/?tab=journee', ls: { vrm_design_v2: '1' } });
+    await pg.addInitScript(() => { window.__ileArgent = 0;
+      new MutationObserver(() => { const c = document.getElementById('vrm-contenu'); const e = document.querySelector('[data-temps-reel-neuf]');
+        if (e && e.getClientRects().length && c && c.getAttribute('data-espace') === 'argent') window.__ileArgent += 1; }).observe(document, { subtree: true, childList: true }); });
+    await pg.waitForTimeout(7000);
+    let iles = 0;
+    const tel = W < 600;
+    await aller(pg, '/?tab=argent_declarer');
+    const d0 = await pg.evaluate(() => { const vu = (x) => !!(x && x.getClientRects().length); const r = document.querySelector('[data-arg-v4-declarer]');
+      const gris = [...document.querySelectorAll('.vrm-main button[disabled], .vrm-main .n-v4-plein[aria-disabled="true"]')].filter(vu).filter((b) => b.getBoundingClientRect().width > 250).length;
+      const rangees = [...document.querySelectorAll('.vrm-main [role="tablist"], .vrm-main [data-arg-pilules], .vrm-main [data-v2-argent-seg]')].filter(vu).filter((x) => /Déclarer/.test(x.textContent)).length;
+      return { v4: vu(r), cause: r ? r.getAttribute('data-arg-v4-cause') : null, texte: (r && r.querySelector('[data-arg-v4-cause-texte]') || {}).textContent || '', geste: !!(r && r.querySelector('[data-arg-v4-cause-geste]')),
+        tiretSeul: !!(r && [...r.querySelectorAll('[data-v4-inconnu]')].some(vu)), tirets: r ? [...r.querySelectorAll('[data-arg-v4-dec-lignes] [role="button"], [data-arg-v4-dec-lignes] button, [data-arg-v4-dec-lignes] li')].filter(vu).filter((x) => /—/.test(x.textContent)).length : 0, gris, rangees, ile: window.__ileArgent }; });
+    iles += d0.ile || 0;
+    if (tel) {
+      dit(d0.v4 && !!d0.cause && mots(d0.texte) <= 8 && d0.geste && !d0.tiretSeul && !d0.tirets, 'R2 390 : Déclarer sans calcul dit pourquoi en ≤ 8 mots, avec UN geste, sans « — » seul', d0);
+      dit(d0.gris === 0, 'R2 390 : aucun bouton grisé pleine largeur', d0.gris);
+      dit(d0.rangees === 1, 'R3 390 : une seule rangée de navigation dit « Déclarer »', d0.rangees);
+    }
+    await pg.screenshot({ path: path.join(SHOTS, `declarer-reel-${W}.png`) });
+    // Ventes une fois, comme Julien : la ligne du mois se publie.
+    await aller(pg, '/?tab=ventes'); await pg.waitForTimeout(4000);
+    await aller(pg, '/?tab=argent_declarer');
+    const d1 = await pg.evaluate(() => { const r = document.querySelector('[data-arg-v4-declarer]'); return { cause: r ? r.getAttribute('data-arg-v4-cause') : null, ventes: !!localStorage.getItem('vinted_urssaf_mois'), ile: window.__ileArgent }; });
+    iles += d1.ile || 0;
+    dit(d1.ventes, `R4 ${W} : Ventes ouvert ⇒ la ligne du mois est publiée`, d1);
+    if (tel) dit(d1.cause !== 'ventes', 'R4 390 : après Ventes, Déclarer ne dit plus « ouvre Ventes »', d1);
+    await pg.screenshot({ path: path.join(SHOTS, `declarer-apres-ventes-reel-${W}.png`) });
+    for (const [tab, nom] of [['argent', 'mois'], ['stats', 'stats'], ['invoices', 'factures']]) {
+      await aller(pg, `/?tab=${tab}`);
+      iles += await pg.evaluate(() => window.__ileArgent || 0);
+      await pg.screenshot({ path: path.join(SHOTS, `${nom}-reel-${W}.png`) });
+    }
+    const portee = await ouvrirDeclaration(pg, W);
+    if (portee) await pg.screenshot({ path: path.join(SHOTS, `feuille-declaration-reel-${W}.png`), fullPage: W >= 600 });
+    iles += await pg.evaluate(() => window.__ileArgent || 0);
+    dit(iles === 0, `R1 ${W} : l'île « Mis à jour à » ne se pose jamais sur Argent`, iles);
     await ctx.close();
   }
   await nav.close(); P.srv.close();

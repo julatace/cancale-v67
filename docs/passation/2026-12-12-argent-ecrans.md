@@ -62,7 +62,33 @@ Demandé par la session de coordination sur `apres/feuille-declaration-390.png` 
 - Banc : C1–C5 ajoutés, tout vert. audit-cloture-simple 53 / audit-cloture-annee 54 verts, banc cloture-portes vert.
   Banc cloture-annee : 2 rouges « J 390-clair » (clic qui expire) — IDENTIQUES sur origin/main, pas de ce lot.
 
+## Revue du 12 déc. (captures montrées avant Julien)
+
+- **Les captures d'avant mentaient** : `_garde-reseau.cjs` pose `vrm_banc_dom_ancien='1'` (le DOM d'avant le 17 nov.) sauf
+  `vrm_design_v2='1'`. Les deux rangées « Déclarer » (segment Résumé/Statistiques/Déclarer/Factures + pilules Mois/Année/Déclarer)
+  n'existaient QUE dans cet échafaudage : au téléphone, le vrai design n'a que les pilules (`ArgentNav` rend `null`). Nouvelle
+  section R du banc, sur le vrai design (`ls: { vrm_design_v2: '1' }`) ; les captures `*-reel-*` sont celles à montrer, les
+  anciennes `declarer/stats/factures` sont retirées de `docs/captures-revue/argent-ecrans/apres/`. R3 : une seule rangée dit « Déclarer ».
+- **L'île « Mis à jour à … »** (`PastilleNeuf`, `src/VeilleTempsReel.jsx`) se posait sur le titre « Argent » et sur le rond
+  « retour » de Statistiques : elle se tait quand `#vrm-contenu[data-espace=argent]` (elle ne dit rien d'utile là). R1 la compte.
+- **Déclarer « pas su »** : plus de « — » seul en grand ni de « J'ai déclaré » grisé pleine largeur. UNE ligne dit pourquoi, UN
+  bouton fait le geste : statut pas choisi ⇒ « Choisis ton statut pour calculer ça. » + « Choisir mon statut » (la feuille) ;
+  rythme ⇒ idem ; ligne pas publiée ⇒ « Ouvre Ventes une fois… » + « Ouvrir Ventes ». Les rangées inconnues (à dater, plafond)
+  ne se montrent pas sous la raison ; le bandeau générique « pas encore calculé » ne double plus Déclarer au téléphone. R2.
+- **« Pas encore calculé » était-il un bug ?** Non, deux choses : (1) la démo n'a pas de statut choisi ⇒ `P.etat='statut'`, vrai
+  état ; (2) le serveur des bancs (`design-passe.cjs`) répondait OK aux écritures sans les garder : Ventes PUBLIAIT bien
+  `vinted_urssaf_mois` (décembre 1 284 €, mesuré), puis la relecture du nuage l'effaçait (fusion à trois voies : « retirée
+  ailleurs »). Option `b.garderEcritures` (ce banc seul) : la ligne `main` garde ce que l'app écrit, comme la vraie base. R4 :
+  après Ventes, la ligne reste publiée ; à 1512 Déclarer affiche le CA (au moins 6 174,20 € sur 2026).
+- **Bénéfice « — pas encore calculé » de Statistiques** : capture du DOM ancien, Ventes jamais ouvert (`vrm_benefice_jours` pas
+  publié). Vrai design : marge 45 %, bénéfice par mois au graphe (1512). Le « — Pour vendre » du téléphone = pas de durée de vente
+  mesurable dans la démo.
+- `design-v2-argent` (hors CI) : 115 rouges, banc du design v2 périmé — pas de ce lot.
+
 ## Pas fait (à reprendre)
+
+- Statistiques 1512 : les étiquettes « au plus … € » du graphe Bénéfice se chevauchent (Oct/Nov) ; « au plus » à 5/5 connus.
+- Checks S1/F1 du banc tournent encore sur le DOM ancien (textes absents du vrai design).
 
 - `src/ecrans/Stats.jsx` garde beaucoup de petits textes en dur en français (« ventes pas pu être lues », « je lis tes
   ventes… », « Vendu », « depuis le … ») : un lot de traduction à part.
