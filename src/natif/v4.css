@@ -485,6 +485,9 @@
     :root:root body .vt-v4-tel :is(.vrm-toutes-etats, .vrm-toutes-repli, .vrm-toutes-vide) { margin-left: 22px !important; margin-right: 22px !important; }
     :root:root body .vt-v4-tel .vrm-toutes-repli > summary { min-height: 44px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
     :root:root body .vt-v4-tel .vrm-toutes-repli .vrm-toutes-liste { margin: 0 -22px !important; }
+    /* (11 déc.) le logo du site d'une rangée de vente, avant la plaque N° (src/ecrans/VentesToutes.jsx `RangeeToutesV4`,
+       src/natif/ecrans/Ventes.jsx `RangeeV3Vente`). */
+    :root:root body .n-vt-rang .n-vt-site-tel { display: inline-flex !important; flex: none !important; align-items: center !important; }
     :root:root body .vt-v4-tel .vrm-toutes-liste > .n-bouton-bloc, :root:root body .vt-v4-tel .vrm-toutes-liste > button { display: flex !important; width: calc(100% - 44px) !important; margin: 14px 22px 0 !important; }
   }
 }
