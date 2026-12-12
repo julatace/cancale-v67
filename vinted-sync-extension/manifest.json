@@ -218,7 +218,8 @@
         "vc-offre-ui.js",
         "vc-suppr-ui.js",
         "vrm-depot-aussi.js",
-        "vc-favoris-panneau.js"
+        "vc-favoris-panneau.js",
+        "vc-infos.js"
       ],
       "run_at": "document_idle",
       "all_frames": false

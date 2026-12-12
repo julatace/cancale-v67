@@ -117,6 +117,7 @@ import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
+import { acheteurVenteVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) l'acheteur d'une vente Vestiaire PAR SON IDENTIFIANT
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
 import { publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
@@ -5345,13 +5346,15 @@ const SoldesJourneeL = lazySur(() => import('../ArgentPrix.jsx').then((m) => ({ 
 async function lireVestiaireColis() {
   try {
     // (1er nov.) Relue une fois sur un échec passager (`lireBaseRelue`).
-    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_messages,vc_achats,vc_listings,vc_offres)&select=id,ventes:data->ventes,compteur:data->compteur,compteurs:data->compteurs,achats:data->achats,liens:data->liens,offres:data->offres`);
+    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_messages,vc_achats,vc_listings,vc_offres,vc_personnes)&select=id,ventes:data->ventes,compteur:data->compteur,compteurs:data->compteurs,achats:data->achats,liens:data->liens,offres:data->offres,personnes:data->personnes`);
     if (!Array.isArray(j)) return null;
     const par = Object.fromEntries(j.map((x) => [x.id, x]));
     return { ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, compteur: (par.vc_messages && par.vc_messages.compteur) || null, compteurs: (par.vc_messages && par.vc_messages.compteurs) || null,
       achats: (par.vc_achats && par.vc_achats.achats) || null, liens: (par.vc_listings && par.vc_listings.liens) || {},
       // (11 nov., lot vestiaire-plus) Les offres reçues, pour Ma journée (src/offresVestiaire.js `offresJourneeVc`).
-      offres: par.vc_offres ? { offres: par.vc_offres.offres || null } : undefined };
+      offres: par.vc_offres ? { offres: par.vc_offres.offres || null } : undefined,
+      // (11 déc., vestiaire-egalite) la photo et le pseudo des personnes, PAR IDENTIFIANT (extension 5.610, src/vestiaire/acheteurVc.js).
+      personnes: (par.vc_personnes && par.vc_personnes.personnes) || null };
   } catch (_) { return null; }
 }
 // ⟦← App.jsx #229⟧
@@ -22690,6 +22693,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vcPrix = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
         return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
           ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, vendueLe: v.date || null,
+            // (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») L'acheteur PAR SON IDENTIFIANT (frise ⇒
+            // `acheteurId`, `vc_personnes`) : son pseudo et sa photo ; inconnu ⇒ rien (« — »), jamais deviné.
+            ...(() => { const a = acheteurVenteVc(v, vcEtat && vcEtat.personnes); return a ? { acheteur: a.pseudo, acheteurPhoto: a.photo } : {}; })(),
+            // (11 déc., revue de la fiche) le n° de suivi lu sur SA vente (frise), et son lien chez le transporteur.
+            ...(v.suivi ? { suivi: String(v.suivi), lienSuivi: trackUrl((e.tr && e.tr.cle) || '', String(v.suivi)) || '' } : {}),
           } : {}),
           aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),

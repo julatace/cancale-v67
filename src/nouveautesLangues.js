@@ -102,12 +102,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I dati dubbi sono segnati «da verificare»', 'Le vendite inglesi «completed» contano nel ricevuto.'],
     de: ['Zweifelhafte Daten heißen „zu prüfen“', 'Englische „completed“-Verkäufe zählen jetzt zum Erhaltenen.'],
   },
-  'benefice-par-compte': {
-    en: ['Each account’s profit, next to the sites', 'Money shows what each Vinted account earns, coverage included.'],
-    es: ['El beneficio de cada cuenta, junto a los sitios', 'Dinero muestra lo que gana cada cuenta de Vinted, con su cobertura.'],
-    it: ['Il guadagno di ogni account, accanto ai siti', 'Soldi mostra quanto rende ogni account Vinted, copertura compresa.'],
-    de: ['Der Gewinn jedes Kontos, neben den Seiten', 'Geld zeigt, was jedes Vinted-Konto einbringt, mit Abdeckung.'],
-  },
   'accueil-vendeurs': {
     en: ['Import your stock by copy and paste', 'Paste your spreadsheet rows; preview, then Undo in one tap.'],
     es: ['Importa tu stock copiando y pegando', 'Pega las filas de tu hoja; vista previa y Deshacer de un toque.'],
@@ -119,6 +113,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Marca varios artículos del Stock, un gesto', 'La lupa encuentra a un comprador; cada artículo dice su resultado.'],
     it: ['Seleziona più articoli dello Stock, un gesto', 'La lente trova un acquirente; ogni articolo dice il suo risultato.'],
     de: ['Mehrere Lagerartikel ankreuzen, ein Schritt', 'Die Lupe findet einen Käufer; jeder Artikel zeigt sein Ergebnis.'],
+  },
+  'vestiaire-egalite': {
+    en: ['Vestiaire: the No. and the buyer', 'No. plate, No. from the watermark, buyer photo.'],
+    es: ['Vestiaire: el N.º y el comprador', 'Placa N.º, N.º de la marca, foto del comprador.'],
+    it: ['Vestiaire: il N° e l’acquirente', 'Targhetta N°, N° dalla filigrana, foto dell’acquirente.'],
+    de: ['Vestiaire: die Nr. und der Käufer', 'Nr.-Schild, Nr. aus dem Wasserzeichen, Foto des Käufers.'],
   },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],

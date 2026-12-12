@@ -62,6 +62,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vrm-a-decide', date: '2026-12-11', titre: 'VRM dit ce qu’il a décidé seul', phrase: 'Colis partis, annonces retirées ailleurs, N° changés : une fois, avec la preuve.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ventes-vide) docs/passation/2026-12-11-ventes-vide.md : un seul vide, pas de bouton gris, « au moins » quand un site manque.
   { id: 'ventes-vide', date: '2026-12-11', titre: 'Ventes : « au moins » quand un site manque', phrase: 'Un seul « Rien à envoyer », plus de bouton gris inutile.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., vestiaire-egalite, ext. 5.610.0) docs/passation/2026-12-11-vestiaire-egalite.md : Vestiaire comme Vinted.
+  { id: 'vestiaire-egalite', date: '2026-12-11', titre: 'Vestiaire : le N° et l’acheteur', phrase: 'Plaque N°, N° du filigrane, photo de l’acheteur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire', 'extension'] },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
@@ -123,10 +125,17 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.
   // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
+  // (11 déc., studio-photo-11dec, ext. 5.603.0 marquetoutes) docs/passation/2026-12-11-studio-photo.md : le studio ne fait que les photos ;
+  // « Enregistrer » pose le filigrane (animé) et range UN dossier ; « Publier » part d'un dossier choisi ; chaque photo filigranée = son article.
+  // (11 déc., extension-oublies — report de #1666) docs/passation/2026-12-11-extension-oublies.md : la marque de la photo de l'e-mail relie la vente à son N°.
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  // (11 déc., article-pas-paire — Julien : « Et dit article pas paires. ») un seul mot pour tout ce qu'il vend.
+  // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'chargement-ecran-dabord', date: '2026-12-10', titre: 'L’écran ouvert se charge en premier', phrase: 'Le reste se lit ensuite, sans ralentir ce que tu regardes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite) Stock à l'ordinateur : la case choisie pleine, « Aucun meuble » centré.
   { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
   { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc. soir, Julien : « une connexion absolument parfaite dans l'application VRM pour eBay ») Sans extension, minimaliste.

@@ -5718,7 +5718,27 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       })();
       return true;
     }
+    // 5.610 (11 déc., `vcnumpage` — Julien : « Vestiaire traité comme Vinted ») : le N° de rangement (et SON prix mini) des
+    // annonces de CE compte Vestiaire, pour la plaque posée par vc-infos.js. Lecture seule ; cadre principal seulement.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcInfos') {
+      (async () => {
+        try { sendResponse(await infosVcPage(sender, msg)); } catch (e) { sendResponse({ ok: false }); }
+      })();
+      return true;
+    }
     // 5.586 (9 déc.) : la PHOTO DE PROFIL du compte Vestiaire de CET onglet, lue par la page (aucune requête de VRM).
+    // 5.610 (11 déc., vestiaire-egalite) : la photo de profil des personnes qui te parlent sur Vestiaire, par identifiant.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcPersonnes') {
+      (async () => {
+        try {
+          let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+          if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) { sendResponse({ ok: false }); return; }
+          const compteOnglet = await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi);
+          sendResponse({ ok: (await rangerVcPersonnes(msg.personnes, compteOnglet)) === true });
+        } catch (e) { sendResponse({ ok: false, error: String(e) }); }
+      })();
+      return true;
+    }
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcAvatar') {
       (async () => {
         try {
@@ -39265,11 +39285,63 @@ function numeroAnnonceVc(id, it, m, liensListe) {
   if (l && typeof l === 'object' && l.numero != null && String(l.numero).trim()) return String(l.numero).trim();
   const p = liensListe && liensListe[id] != null ? String(liensListe[id]).trim() : '';
   if (p) return p;
-  const r = /^VRM-?([A-Z]?\d{1,6})$/i.exec(String((it && it.ref) || '').trim());
+  // 5.610 (vestiaire-egalite) : la référence RANGÉE est le N° seul (vc-inject.js `refDe` garde « 12 » de « VRM-12 », mesuré :
+  // `vc_listings.items[id].ref`) — elle n'était jamais reconnue ici (plancher et plaque perdus) ; les deux formes sont lues.
+  const r = /^(?:VRM-?)?([A-Z]{0,3}\d{1,6})$/i.exec(String((it && it.ref) || '').trim());
   if (r) return r[1].toUpperCase();
   const a = m && m.vrm_vc_numeros && typeof m.vrm_vc_numeros === 'object' ? m.vrm_vc_numeros[id] : null;
   if (a == null) return '';
   return typeof a === 'object' ? String(a.numero == null ? '' : a.numero).trim() : String(a).trim();
+}
+// ══════════════════════════════════════════════════════════════════════════
+// 5.618.0 (11 déc., codée en 5.610, jamais servie ; `vcnumpage`) — LE N° SUR LES PAGES VESTIAIRE (vc-infos.js), comme sur Vinted (vinted-infos.js)
+// ══════════════════════════════════════════════════════════════════════════
+// Rend { ok, portee, infos: { [productId]: { num, mini? } } } pour les identifiants demandés par la page, SEULEMENT ceux
+// d'une annonce ou d'une vente du compte Vestiaire DE CET ONGLET (`compteVcOnglet` : le compte que la page a dit) — jamais
+// l'article d'un autre vendeur. Le N° : `numeroAnnonceVc` (liaison à la main, lien de publication, référence VRM-n°, N°
+// donné ; l'ordre de l'app), par l'identifiant du PRODUIT seulement, jamais un titre. Le prix mini : `vrm_articles_sites`
+// (« Vestiaire:{id} ».min), sinon celui de la fiche du N° (une fiche seule sous ce N° ; deux ⇒ pas dit). Une lecture ratée
+// ⇒ { ok: false } (la page n'affiche rien, jamais « sans N° »). Aucune requête vers Vestiaire.
+const VC_INFOS_MAX = 120;
+function infosVcDe({ ids, compte, items, liens, ventes, m }) {
+  const out = {};
+  const parNum = new Map();
+  const fiches = m && m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros : {};
+  for (const f of Object.values(fiches)) { if (!f || typeof f !== 'object' || f.numero == null) continue; const k = cleNum(f.numero); parNum.set(k, parNum.has(k) ? null : f); }
+  const ventesDe = new Map();
+  for (const v of Object.values(ventes && typeof ventes === 'object' ? ventes : {})) if (v && v.productId != null) ventesDe.set(String(v.productId), v);
+  for (const id of ids) {
+    const it = items && items[id] && typeof items[id] === 'object' ? items[id] : null;
+    const v = ventesDe.get(id) || null;
+    const aLui = (it && String(it.compte || '') === compte) || (v && String(v.compte || '') === compte);
+    if (!aLui) continue;
+    const num = numeroAnnonceVc(id, it || { ref: v && v.ref }, m, liens);
+    if (!num) continue;
+    const e = { num };
+    const faits = m && m.vrm_articles_sites && typeof m.vrm_articles_sites === 'object' ? m.vrm_articles_sites['Vestiaire:' + id] : null;
+    let mini = faits && typeof faits === 'object' ? centimesPoses(faits.min) : null;
+    if (mini == null) { const f = parNum.get(cleNum(num)); if (f) mini = centimesPoses(f.min); }
+    if (Number.isInteger(mini) && mini > 0) e.miniC = mini;
+    out[id] = e;
+  }
+  return out;
+}
+async function infosVcPage(sender, msg) {
+  let u; try { u = new URL((sender && sender.tab && sender.tab.url) || ''); } catch (_) { return { ok: false }; }
+  if (u.protocol !== 'https:' || !/(^|\.)vestiairecollective\.com$/i.test(u.hostname) || (sender && sender.frameId > 0)) return { ok: false };
+  const compte = await compteVcOnglet(sender && sender.tab ? sender.tab.id : null);
+  if (!compte) return { ok: true, portee: 'hors_compte', infos: {} };
+  const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{3,15}$/.test(x)))].slice(0, VC_INFOS_MAX);
+  if (!ids.length) return { ok: true, portee: 'compte', infos: {} };
+  const [la, lv, m] = await Promise.all([
+    sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens').catch(() => null),
+    sbGet('app_data?id=eq.vc_ventes&select=v:data->ventes').catch(() => null),
+    lireMain(['vinted_annonce_numeros', 'vrm_vc_liens', 'vrm_vc_numeros', 'vrm_articles_sites']).catch(() => null),
+  ]);
+  if (!Array.isArray(la) || !Array.isArray(lv) || !m) return { ok: false };
+  const r0 = la[0] || {};
+  const liens = r0.liens && typeof r0.liens === 'object' ? r0.liens : {};
+  return { ok: true, portee: 'compte', infos: infosVcDe({ ids, compte, items: r0.it && typeof r0.it === 'object' ? r0.it : {}, liens, ventes: (lv[0] && lv[0].v) || {}, m }) };
 }
 // Le plancher d'une annonce Vestiaire (centimes) — le plus haut de ceux qu'on SAIT, ou null.
 function plancherAnnonceVc(id, it, m, liensListe, parNum) {
@@ -50299,12 +50371,55 @@ async function rangerVcTimeline(m, compte) {
         suivi: /^[A-Z0-9]{6,40}$/i.test(String(m.retour.suivi || '')) ? String(m.retour.suivi) : ((prev.retourVc && prev.retourVc.suivi) || ''),
         transporteur: String(m.retour.transporteur || (prev.retourVc && prev.retourVc.transporteur) || '').slice(0, 40), at: (prev.retourVc && prev.retourVc.at) || new Date().toISOString() } } : {}),
       ...(bord ? { bordereau: bord } : {}),
+      // 5.610 (11 déc., vestiaire-egalite) l'IDENTIFIANT de l'acheteur que la frise porte (`contact.customerId`) : gardé d'une
+      // lecture à l'autre, jamais effacé par une frise qui ne le dit pas. Rien d'autre de l'acheteur.
+      ...(/^\d{3,12}$/.test(String(m.acheteurId || '')) ? { acheteurId: String(m.acheteurId) } : prev.acheteurId ? { acheteurId: prev.acheteurId } : {}),
       compte: prev.compte || (compte && /^[\w-]{1,40}$/.test(compte) ? compte : '') };
     const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ...cur, ventes } }], 'id');
     if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
     return ok === true;
   });
   _vcVentesChaine = run.then(() => {}, () => {});
+  return run;
+}
+// ── 5.610 (11 déc., vestiaire-egalite) LES PERSONNES VESTIAIRE (photo de profil, pseudo public), PAR IDENTIFIANT ──
+// `vc_personnes.data.personnes[id] = { photo, pseudo, at, compte }` : lu, fusionné, réécrit (une lecture ratée n'écrit RIEN).
+// `photo: ''` = Vestiaire dit « pas de photo » ; une photo absente de la lecture garde la précédente. 2 000 personnes au plus
+// (les plus anciennes sortent). Une écriture à la fois (`_vcPersonnesChaine`). Le compte ne vient que de l'onglet.
+const VC_PERSONNES_MAX = 2000;
+let _vcPersonnesChaine = Promise.resolve();
+function personnesVcFusion(cur, liste, compte, at) {
+  const pers = Object.assign({}, cur && typeof cur === 'object' ? cur : {});
+  let change = 0;
+  for (const x of (Array.isArray(liste) ? liste : []).slice(0, 200)) {
+    const id = String((x && x.id) || '');
+    if (!/^\d{3,12}$/.test(id)) continue;
+    const ph = x && typeof x.photo === 'string' ? x.photo : null;
+    const photo = ph === '' ? '' : ph && /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(ph) ? ph : null;
+    const ps = x && typeof x.pseudo === 'string' ? x.pseudo.trim() : '';
+    const pseudo = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(ps) ? ps : '';
+    if (photo == null && !pseudo) continue;
+    const prev = pers[id] && typeof pers[id] === 'object' ? pers[id] : {};
+    const suiv = { photo: photo != null ? photo : (typeof prev.photo === 'string' ? prev.photo : null), pseudo: pseudo || prev.pseudo || '', at, compte: prev.compte || (compte && /^[\w-]{1,40}$/.test(compte) ? compte : '') };
+    if (suiv.photo === prev.photo && suiv.pseudo === prev.pseudo && prev.at) continue;
+    pers[id] = suiv; change++;
+  }
+  const ids = Object.keys(pers);
+  if (ids.length > VC_PERSONNES_MAX) ids.sort((a, b) => String(pers[a].at || '').localeCompare(String(pers[b].at || ''))).slice(0, ids.length - VC_PERSONNES_MAX).forEach((k) => { delete pers[k]; change++; });
+  return { personnes: pers, change };
+}
+function rangerVcPersonnes(liste, compte) {
+  const run = _vcPersonnesChaine.then(async () => {
+    const rows = await sbGet('app_data?id=eq.vc_personnes&select=data');
+    if (rows === null) return false;
+    const cur = (rows && rows[0] && rows[0].data) || {};
+    const { personnes, change } = personnesVcFusion(cur.personnes, liste, compte, new Date().toISOString());
+    if (!change) return true;
+    const ok = await supabaseUpsert('app_data', [{ id: 'vc_personnes', data: { ...cur, personnes, capturedAt: new Date().toISOString() } }], 'id');
+    if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
+    return ok === true;
+  }).catch(() => false);
+  _vcPersonnesChaine = run.then(() => {}, () => {});
   return run;
 }
 let _vcAnnoncesChaine = Promise.resolve();
