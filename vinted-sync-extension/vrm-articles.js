@@ -118,7 +118,7 @@
   .ar-pied { display: grid; gap: 8px; padding: 10px 14px 6px; }
   .ar-note { margin: 0; padding: 4px 14px 8px; color: var(--vu-muet); font-size: 13px; }
   .ar-err { margin: 0; padding: 8px 14px; color: var(--vu-ambre); font-size: 13px; }
-  .ar-ok { margin: 0; padding: 8px 14px; font-size: 13px; font-weight: 600; }
+  .ar-ok { font-size: 13px; font-weight: 600; color: var(--vu-encre); }
   .ar-f h3 { margin: 0; padding: 8px 14px 4px; font-size: 17px; font-weight: 650; }
   .ar-bloc { display: grid; gap: 8px; padding: 10px 14px; border-top: .5px solid var(--vu-filet); }
   .ar-bloc > span { color: var(--vu-muet); font-size: 13px; }
@@ -171,6 +171,7 @@
       const l = SITES.filter((s) => f[s]).map((s) => { const j = f[s]; const e = j.etat === 'fait' && j.brouillon ? 'brouillon' : ['attente', 'cours', 'fait'].includes(j.etat) ? j.etat : 'arret'; return `<span data-art-file="${s}" data-etat="${e}"${e === 'arret' && j.raison ? ` title="${esc(j.raison)}"` : ''}>${esc(T('s_' + s))} · ${esc(T('f_' + e))}</span>`; });
       return l.length ? `<span class="ar-file">${l.join('')}</span>` : '';
     }
+    const nomChamp = (k) => T('c_' + k).replace(/ \(€\)$/, '').toLowerCase();
     function ligne(a) {
       const pour = sites.size ? sites : new Set(['vinted']);
       const mq = manqueDe(a, pour);
@@ -180,7 +181,7 @@
         + `<label class="ar-case"><input type="checkbox" data-art-cocher="${esc(a.id)}"${sel.has(a.id) ? ' checked' : ''} aria-label="${esc(T('choisir', { n: a.numero }))}"></label>`
         + couv + etiquette(a.numero)
         + `<span class="ar-txt">${a.titre ? `<b>${esc(a.titre)}</b>` : `<b data-sans-titre>${esc(T('sansTitre'))}</b>`}<small>${esc(sous)}</small>`
-        + (mq.length ? `<small data-ton="ambre">${esc(T('aCompleter', { l: mq.map((k) => T('c_' + k).replace(/ \(€\)$/, '').toLowerCase()).join(', ') }))}</small>` : '')
+        + (mq.length ? `<small data-ton="ambre" title="${esc(mq.map(nomChamp).join(', '))}">${esc(T('aCompleter', { l: mq.slice(0, 3).map(nomChamp).join(', ') + (mq.length > 3 ? ' +' + (mq.length - 3) : '') }))}</small>` : '')
         + fileHtml(a) + '</span></li>';
     }
     function champHtml(a, k) {
@@ -200,7 +201,6 @@
       const aRemplir = choisis.map((a) => ({ a, mq: manqueDe(a) })).filter((x) => x.mq.length || Object.keys(saisies[x.a.id] || {}).length);
       const bloque = aRemplir.some((x) => x.mq.length);
       const nPub = choisis.length * sites.size;
-      const btn = !sites.size ? T('confirmer0') : bloque ? T('confirmerManque') : envoi ? T('envoi') : T('confirmer', { n: nPub });
       return `<section class="ar ar-f vu-plaque" data-art-feuille role="dialog" aria-label="${esc(T(choisis.length === 1 ? 'feuille1' : 'feuilleN', { n: choisis.length }))}">`
         + `<h3>${esc(T(choisis.length === 1 ? 'feuille1' : 'feuilleN', { n: choisis.length }))}</h3>`
         + `<div class="ar-bloc"><span>${esc(T('ou'))}</span><div class="ar-sites" role="group" aria-label="${esc(T('ou'))}">${SITES.map((s) => `<button type="button" class="ar-site" data-art-site="${s}" aria-pressed="${sites.has(s)}">${esc(T('s_' + s))}</button>`).join('')}</div>`
@@ -209,7 +209,8 @@
         + (aRemplir.length ? `<div class="ar-bloc" data-art-a-remplir="${aRemplir.length}"><span>${esc(T('aRemplir'))}</span></div>` + aRemplir.map(({ a, mq }) => `<div class="ar-art" data-art-saisie="${esc(a.id)}"><div class="ar-art-t">${etiquette(a.numero)}<b>${esc(a.titre || T('sansTitre'))}</b></div><div class="ar-champs">${[...new Set(mq.concat(Object.keys(saisies[a.id] || {}).map((c) => (c === 'couleur' ? 'couleurs' : c))))].filter((k) => manqueDe(a).includes(k) || (saisies[a.id] || {})[CHAMP[k] || k] != null).map((k) => champHtml(a, k)).join('')}</div></div>`).join('') : '')
         + (sites.size && !bloque ? `<p class="ar-note" data-art-rythme>${esc(T('rythme'))}</p>` : '')
         + (refus ? `<p class="ar-err" role="alert" data-art-refus>${esc(refus)}</p>` : '')
-        + `<div class="ar-pied"><button type="button" class="vu-btn vu-plein" data-art-confirmer${!sites.size || bloque || envoi ? ' disabled' : ''}>${esc(btn)}</button><button type="button" class="vu-btn vu-sec" data-art-retour>${esc(T('retour'))}</button></div></section>`;
+        + (!sites.size || bloque ? `<p class="ar-note" id="ar-pourquoi" data-art-pourquoi>${esc(!sites.size ? T('confirmer0') : T('confirmerManque'))}</p>` : '')
+        + `<div class="ar-pied"><button type="button" class="vu-btn vu-plein" data-art-confirmer${!sites.size || bloque ? ' disabled aria-describedby="ar-pourquoi"' : envoi ? ' disabled' : ''}>${esc(envoi ? T('envoi') : T('confirmer', { n: nPub }))}</button><button type="button" class="vu-btn vu-sec" data-art-retour>${esc(T('retour'))}</button></div></section>`;
     }
     function html() {
       if (arts === undefined) { charger(false); return `<section class="ar vu-plaque" data-art-liste="lecture" role="status"><p class="ar-note">${esc(T('lecture'))}</p></section>`; }
@@ -218,13 +219,12 @@
       feuille = false;
       const nSel = arts.filter((a) => sel.has(a.id)).length;
       const tout = arts.length && arts.every((a) => sel.has(a.id));
-      const tete = `<div class="ar-tete"><span class="ar-n">${esc(T('brouillonsN', { n: total }))}</span><button type="button" class="vu-btn vu-sec" data-art-nouveau>+ ${esc(T('nouveau'))}</button></div>`;
-      if (!arts.length) return `<section class="ar vu-plaque" data-art-liste="0">${tete}<p class="ar-note" data-art-aucun>${esc(T('aucun'))}</p>${bilan ? `<p class="ar-ok" role="status" data-art-bilan>${esc(bilan)}</p>` : ''}</section>`;
+      const tete = `<div class="ar-tete"><span class="ar-n">${bilan ? `<b class="ar-ok" role="status" data-art-bilan>${esc(bilan)}</b>` : ''}</span><button type="button" class="vu-btn vu-sec" data-art-nouveau>+ ${esc(T('nouveau'))}</button></div>`;
+      if (!arts.length) return `<section class="ar vu-plaque" data-art-liste="0">${tete}<p class="ar-note" data-art-aucun>${esc(T('aucun'))}</p></section>`;
       return `<section class="ar vu-plaque" data-art-liste="${arts.length}">${tete}`
-        + (bilan ? `<p class="ar-ok" role="status" data-art-bilan>${esc(bilan)}</p>` : '')
         + `<label class="ar-tout"><span class="ar-case"><input type="checkbox" data-art-tout${tout ? ' checked' : ''}></span>${esc(T('tout'))}</label>`
         + `<ul class="ar-liste">${arts.map(ligne).join('')}</ul>`
-        + `<div class="ar-pied"><button type="button" class="vu-btn vu-plein" data-art-publier${nSel ? '' : ' disabled'}>${esc(nSel ? T('publierN', { n: nSel }) : T('publier0'))}</button></div></section>`;
+        + (nSel ? `<div class="ar-pied"><button type="button" class="vu-btn vu-plein" data-art-publier>${esc(T('publierN', { n: nSel }))}</button></div>` : `<p class="ar-note" data-art-choisir>${esc(T('publier0'))}</p>`) + '</section>';
     }
     function lireSaisies(R) {
       R.querySelectorAll('[data-art-champ]').forEach((el) => { const id = el.getAttribute('data-art-pour'), c = el.getAttribute('data-art-champ'); (saisies[id] = saisies[id] || {})[c] = el.value; });
