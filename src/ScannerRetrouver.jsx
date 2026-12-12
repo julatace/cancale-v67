@@ -22,6 +22,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, monnaie, date as dateLangue } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
+import { useModaleAccessible } from './natif/modaleAccessible.js';
 import { lireCodeColis, retrouverParSuivi, normaliserN } from './scanColis.js';
 import { useLectureCamera, raisonCamera, vibrer, creerBip, zoomDe, poserZoom } from './ScannerColis.jsx';
 import { lireSourcesColis, EV_RETROUVER_CODE, chercherCodeSources, sourcePrincipalePresente } from './retrouverColis.js';
@@ -475,6 +476,9 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   }, [resoudre]);
   // (8 déc.) L'écran et l'image de la caméra, mesurés : la boîte de la vidéo, la fenêtre et la zone lue en découlent.
   const racine = React.useRef(null);
+  // (12 déc., lot accessibilite) Fenêtre modale plein écran : le focus y ENTRE, Tab y reste, et revient au bouton « Scanner » à la
+  // fermeture (mesuré avant : Tab sortait 7 fois sur 25 sous le voile, le focus tombait sur <body>). Échap reste le sien (plus bas).
+  useModaleAccessible(null, true, racine);
   const [geo, setGeo] = React.useState(() => ({ vw: typeof window !== 'undefined' ? window.innerWidth : 0, vh: typeof window !== 'undefined' ? window.innerHeight : 0, W: 0, H: 0 }));
   React.useEffect(() => {
     const v = video.current;
