@@ -991,8 +991,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {g.exporter ? <LigneListe fin="chevron" icone={<IconeV3 nom="externe" taille={18}/>} titre={tr('v4v.exporter')} onClick={fg(g.exporter)} attrs={{ 'data-vn-v4-exporter': '' }}/> : null}
           </ListeGroupee> : null}
           <ListeGroupee className="n-v4a-liste n-vn-v4-plus" attrs={{ 'data-vn-v3-outils': '', 'data-vn-outils': '' }}>
-            <LigneListe fin="chevron" icone={<IconeV3 nom="loupe" taille={18}/>} titre={tr('v2v.rechercher')} onClick={() => { setFeuilleGestes(false); setCherche(true); }} attrs={{ 'data-vn-v3-chercher': '' }}/>
-            <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('vv.seg.annulees')} valeur={NL.annulees ? NL.annulees.toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); g.onglet('annulees'); }} attrs={{ 'data-vn-v4-annulees': '' }}/>
+            {/* (12 déc., onglets-justes P20 — « le ⋯ de Ventes redit les boutons de l'écran ») « Rechercher » (la loupe en haut, toujours là) et
+                « Annulées » (sa tuile sur l'écran) ne sont plus redits ici. */}
             {surEnvoyer && filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansTout')} onClick={() => { setFeuilleGestes(false); setSeulSans(false); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '1' }}/> : null}
             {surEnvoyer && nSansP > 0 && !filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansCourt', { n: nSansP })}
               onClick={() => { setFeuilleGestes(false); setSeulSans(true); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '0', 'data-vn-sans-plus': '' }}/> : null}
