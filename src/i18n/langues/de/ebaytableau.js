@@ -24,6 +24,8 @@ export default {
   "ebt.reconnecter": "eBay neu verbinden",
   "ebt.reessayer": "Erneut versuchen",
 
+  "ebt.panne.quota": "eBay begrenzt die Anfragen.",
+  "ebt.panne.quota.geste": "Versuch es in einer Stunde erneut.",
   "ebt.panne.pas-su": "eBay hat nicht geantwortet.",
   "ebt.panne.pas-su.geste": "Nichts ist verloren: versuch es gleich noch einmal.",
   "ebt.panne.injoignable": "eBay ist nicht erreichbar.",

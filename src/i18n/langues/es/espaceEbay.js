@@ -222,4 +222,12 @@ export default {
   "ebe.accueil.neuf.titre": "Vende tu primer artículo en eBay",
   "ebe.accueil.neuf.sous": "Fotos, precio, envío: todo se prepara aquí.",
   "ebe.v.toutes": "‹ Todas las ventas",
+  "ebe.pasrelie.titre": "Vincula tu cuenta de eBay",
+  "ebe.pasrelie.sous": "Inicias sesión en el sitio de eBay.",
+  "ebe.pasrelie.libelle": "Lo que eBay aporta aquí",
+  "ebe.pasrelie.annonces": "Publica tus artículos en eBay",
+  "ebe.pasrelie.ventes": "Ventas y etiquetas prepagadas",
+  "ebe.pasrelie.echanges": "Ofertas y mensajes en un lugar",
+  "ebe.pasrelie.chiffres": "Dinero recibido, comisiones descontadas",
+  "ebe.pasrelie.pourquoi": "Inicias sesión en el sitio de eBay: VRM nunca ve tu contraseña. eBay proporciona la etiqueta prepagada, pagada por el comprador. Puedes desvincular tu cuenta en cualquier momento en Ajustes → Cuentas de eBay.",
 };

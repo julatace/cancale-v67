@@ -58,6 +58,8 @@ const OFFRES = [
 
 let rows = [], envois = [];
 let NEUF = false;   // (11 déc. nuit) un vendeur NEUF : aucune annonce, aucune vente, rien chez eBay
+let PAS_RELIE = false;
+let QUOTA = false;   // (12 déc., lot ebay) eBay limite les demandes : le tableau répond reason:'quota'   // (12 déc., lot ebay) aucun compte eBay relié : le registre est VIDE, eBay répond « pas connecté »
 const remettre = () => {
   rows = [
     { id: 'main', data: {} },
@@ -134,7 +136,9 @@ async function ouvrir(b, vp, sombre) {
     if (req.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     envois.push(body);
+    if (body.action === 'status' && PAS_RELIE) return j({ ok: true, connected: false, comptes: [] });
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
+    if (body.action === 'tableau' && QUOTA) return j({ ok: false, reason: 'quota', error: "eBay limite pour l'instant le nombre d'appels de VRM. Réessaie dans une heure ; ce qui est déjà fait chez eBay reste fait.", detail: 'Too many requests.' });
     if (body.action === 'tableau' && NEUF) return j({ ok: true, capturedAt: MAINTENANT, argent: { solde: { dispo: { v: 0, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 0, c: 'EUR' } }, versements: [] },
       trafic: { debut: iso(MAINTENANT - 30 * JOUR), fin: iso(MAINTENANT - JOUR), annonces: [], invisibles: { invisibles: [], sansChiffres: [] } },
       sante: { niveau: null, aCorriger: [], conformite: [] }, evaluations: null, litiges: { paiement: [], reclamations: [], cas: [] },
@@ -453,6 +457,81 @@ async function neuf(b, vp, sombre, nom) {
   NEUF = false;
 }
 
+// (12 déc., lot ebay — coordinateur : « ?tab=ebay n'était que « Relier mon compte eBay » sur une page vide ») UN VENDEUR SANS
+// COMPTE eBAY RELIÉ : registre vide (la forme projetée `comptes:data->comptes` rend `[{comptes: []}]`).
+//   P1 la page dit ce qu'eBay apporte (≥ 3 points) et porte UN plein « Relier mon compte eBay », rien d'autre de plein ;
+//   P2 aucun texte visible de plus de 8 mots hors « Pourquoi ? » ; P3 le plein ≥ 44 px ;
+//   P4 le toucher mène à la connexion eBay (Comptes eBay : `data-ebay-relier` ou la section compte), sans erreur de page.
+async function pasRelie(b, vp, sombre, nom) {
+  remettre(); PAS_RELIE = true;
+  rows = rows.map((r) => (r.id === 'ebay_comptes' ? { id: 'ebay_comptes', data: { comptes: [] } } : r)).filter((r) => !/^ebay_(listings|orders|messages)$/.test(r.id));
+  const o = await ouvrir(b, vp, sombre);
+  await essaie(nom + ' P', async () => {
+    await aller(o.pg, 'tab=ebay');
+    await attendre(o.pg, '[data-ebe-etat="pas-relie"]');
+    await o.pg.waitForTimeout(800);
+    const p = await o.pg.evaluate(() => {
+      const zone = document.querySelector('[data-espace-ebay]');
+      const vis = (x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden';
+      const pleins = [...document.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein')].filter(vis);
+      const plein = zone && zone.querySelector('[data-ebe-relier-plein]');
+      const r = plein && plein.getBoundingClientRect();
+      const longs = [];
+      for (const el of zone ? zone.querySelectorAll('p, b, span, li, h1, h2, h3') : []) {
+        if (!vis(el) || el.closest('details:not([open]), [role="dialog"], .sr-only, .vrm-sr')) continue;
+        if ([...el.children].some((c) => /^(P|LI|SPAN|B)$/.test(c.tagName))) continue;
+        const t = (el.textContent || '').trim(); const n = t.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
+        if (n > 8) longs.push(t.slice(0, 80));
+      }
+      const coupees = [...(zone ? zone.querySelectorAll('[data-ebe-apport] *') : [])].filter((x) => vis(x) && !x.children.length && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent);
+      // P7 (ordinateur) une colonne lisible, le plein pas en travers ; P8 (téléphone) la phrase sous le grand titre, sans place vide ;
+      // P9 aucun dessin de chaussure (un article n'est pas une chaussure) — le tracé de `chaussure` (src/natif/v3.jsx).
+      const bloc = document.querySelector('[data-ebe-pas-relie]'), tete = document.querySelector('[data-ebe-pas-relie-tete]');
+      const bb = bloc ? bloc.getBoundingClientRect() : null;
+      const titres = [...document.querySelectorAll('h1')].filter((h) => vis(h) && tete && h.getBoundingClientRect().bottom <= tete.getBoundingClientRect().top + 1);
+      const basTitre = titres.length ? Math.max(...titres.map((h) => h.getBoundingClientRect().bottom)) : null;
+      const chaussures = [...(zone ? zone.querySelectorAll('svg path') : [])].filter((x) => /^M3 17\.5V12l3\.2/.test(x.getAttribute('d') || '')).length;
+      return { largeurBloc: bb ? Math.round(bb.width) : 0, largeurPlein: r ? Math.round(r.width) : 0, ecart: basTitre == null || !tete ? null : Math.round(tete.getBoundingClientRect().top - basTitre), chaussures, coupees, points: zone ? zone.querySelectorAll('[data-ebe-apport]').length : 0, pleins: pleins.length, plein: !!plein, h: r ? Math.round(r.height) : 0, longs };
+    });
+    dit(p.plein && p.pleins === 1 && p.points >= 3, `P1 ${nom} : pas relié ⇒ ce qu'eBay apporte (${p.points}) et UN plein « Relier mon compte eBay »`, JSON.stringify(p));
+    dit(!p.longs.length, `P2 ${nom} : aucun texte visible de plus de 8 mots`, p.longs.join(' | '));
+    dit(!p.coupees.length, `P6 ${nom} : aucune rangée « ce qu'eBay apporte » coupée`, p.coupees.join(' | '));
+    if (vp.width >= 900) dit(p.largeurBloc > 0 && p.largeurBloc <= 640 && p.largeurPlein < p.largeurBloc, `P7 ${nom} : une colonne lisible (≤ 640 px), le plein pas en travers`, `bloc ${p.largeurBloc} · plein ${p.largeurPlein}`);
+    else dit(p.ecart != null && p.ecart <= 40, `P8 ${nom} : la phrase suit le grand titre (≤ 40 px), aucune place vide`, p.ecart);
+    dit(p.chaussures === 0, `P9 ${nom} : aucun dessin de chaussure (un article, pas une chaussure)`, p.chaussures);
+    dit(p.h >= 44, `P3 ${nom} : le plein fait au moins 44 px`, p.h);
+    await capt(o.pg, nom + '-pas-relie-accueil');
+    if (p.plein) {
+      await o.pg.click('[data-ebe-relier-plein]');
+      const ok = await o.pg.waitForSelector('[data-ebay-compte-section]', { timeout: 15000 }).then(() => true, () => false);
+      dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`);
+    } else dit(false, `P4 ${nom} : le toucher mène à la connexion eBay`, 'aucun plein');
+  });
+  dit(!o.errs.length, `P5 ${nom} : aucune erreur de page`, o.errs.join(' | '));
+  await o.ctx.close();
+  PAS_RELIE = false;
+}
+
+// (12 déc., lot ebay) eBAY LIMITE LES DEMANDES : la carte « quota » (texte + geste, dans la langue), l'accueil reste (Publier).
+//   Q1 la carte dit quota (jamais « eBay n'a pas répondu ») et son geste ; Q2 en anglais, le texte anglais ; Q3 aucune erreur.
+async function quota(b, vp, sombre, nom, langue) {
+  remettre(); QUOTA = true;
+  const o = await ouvrir(b, vp, sombre);
+  if (langue) await o.pg.addInitScript((l) => { try { localStorage.setItem('vrm_langue', l); } catch (_) {} }, langue);
+  await essaie(nom + ' Q', async () => {
+    await aller(o.pg, 'tab=ebay');
+    await attendre(o.pg, '[data-ebt-panne]');
+    await o.pg.waitForTimeout(600);
+    const q = await o.pg.evaluate(() => { const p = document.querySelector('[data-ebt-panne]'); return { boutons: p ? p.querySelectorAll('button').length : -1, cle: p && p.getAttribute('data-ebt-panne'), texte: p ? p.innerText.replace(/\s+/g, ' ') : '', publier: !!document.querySelector('[data-ebe-publier]') }; });
+    const attendu = langue === 'en' ? /limiting requests.*Try again in an hour/i : /limite les demandes.*Réessaie dans une heure/;
+    dit(q.cle === 'quota' && attendu.test(q.texte) && q.publier && q.boutons === 0, `Q1 ${nom} : eBay limite ⇒ la carte « quota » et son geste, l'accueil reste, aucun « Réessayer » tout de suite`, JSON.stringify(q));
+    await capt(o.pg, nom + '-quota-accueil');
+  });
+  dit(!o.errs.length, `Q3 ${nom} : aucune erreur de page`, o.errs.join(' | '));
+  await o.ctx.close();
+  QUOTA = false;
+}
+
 // (10 déc. soir) UN MOIS PLEIN : 46 ventes eBay en novembre (1 à 3 par jour, 60 à 240 €), payées, versées ; Chiffres · Le mois
 // choisi sur novembre : les barres de chaque jour, total écrit = somme des barres = Reçu ; 1024 et 1512 : titre, tableau.
 async function moisPlein(b, vp, sombre, nom) {
@@ -500,6 +579,8 @@ async function moisPlein(b, vp, sombre, nom) {
   try {
     if (process.env.BANC_SEUL === '390') { await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
     if (process.env.BANC_SEUL === '390-tous') { await parcours(b, { width: 390, height: 844 }, false, '390-clair'); await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
+    if (process.env.BANC_SEUL === 'quota') { await quota(b, { width: 390, height: 844 }, true, '390-sombre'); await quota(b, { width: 1512, height: 982 }, true, '1512-sombre'); await quota(b, { width: 390, height: 844 }, false, '390-clair-en', 'en'); await quota(b, { width: 1512, height: 982 }, false, '1512-clair'); return; }
+    if (process.env.BANC_SEUL === 'pasrelie') { for (const [vp, sb, n] of [[{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, true, '1512-sombre'], [{ width: 390, height: 844 }, false, '390-clair'], [{ width: 1512, height: 982 }, false, '1512-clair']]) await pasRelie(b, vp, sb, n); return; }
     if (process.env.BANC_SEUL === 'neuf') { await neuf(b, { width: 390, height: 844 }, true, '390-sombre'); await neuf(b, { width: 1512, height: 982 }, true, '1512-sombre'); return; }
     if (process.env.BANC_SEUL === '1512-tous') { await parcours(b, { width: 1512, height: 982 }, false, '1512-clair'); await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre'); return; }
     if (process.env.BANC_SEUL === 'plein') { await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre'); await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre'); await moisPlein(b, { width: 1024, height: 768 }, true, '1024-sombre'); return; }
@@ -508,6 +589,10 @@ async function moisPlein(b, vp, sombre, nom) {
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
     await pireCas(b, { width: 390, height: 844 }, true, '390-sombre');
+    await pasRelie(b, { width: 390, height: 844 }, true, '390-sombre');
+    await pasRelie(b, { width: 1512, height: 982 }, false, '1512-clair');
+    await quota(b, { width: 390, height: 844 }, true, '390-sombre');
+    await quota(b, { width: 1512, height: 982 }, false, '1512-clair-en', 'en');
     await pireCas(b, { width: 1512, height: 982 }, false, '1512-clair');
     await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre');
     await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre');

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-pas-relie': {
+    en: ['eBay: link your account in one tap', 'What eBay brings here, then a single button.'],
+    es: ['eBay: vincula tu cuenta en un gesto', 'Lo que eBay aporta aquí, luego un solo botón.'],
+    it: ['eBay: collega il tuo account in un gesto', 'Cosa porta eBay qui, poi un solo pulsante.'],
+    de: ['eBay: Konto mit einem Tipp verbinden', 'Was eBay hier bringt, dann ein einziger Knopf.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],

@@ -222,4 +222,12 @@ export default {
   "ebe.accueil.neuf.titre": "Vendi il tuo primo articolo su eBay",
   "ebe.accueil.neuf.sous": "Foto, prezzo, spedizione: tutto si prepara qui.",
   "ebe.v.toutes": "‹ Tutte le vendite",
+  "ebe.pasrelie.titre": "Collega il tuo account eBay",
+  "ebe.pasrelie.sous": "Accedi direttamente sul sito eBay.",
+  "ebe.pasrelie.libelle": "Cosa porta eBay qui",
+  "ebe.pasrelie.annonces": "Pubblica i tuoi articoli su eBay",
+  "ebe.pasrelie.ventes": "Vendite ed etichette prepagate",
+  "ebe.pasrelie.echanges": "Offerte e messaggi in un posto",
+  "ebe.pasrelie.chiffres": "Soldi ricevuti, commissioni dedotte",
+  "ebe.pasrelie.pourquoi": "Accedi sul sito di eBay: VRM non vede mai la tua password. eBay fornisce l'etichetta prepagata, pagata dall'acquirente. Puoi scollegare il tuo account in qualsiasi momento in Impostazioni → Account eBay.",
 };
