@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Stock: ogni risultato della ricerca è raggiungibile', 'Il numero è indicato, un N° doppio si vede.'],
     de: ['Lager: jedes Suchergebnis ist erreichbar', 'Die Anzahl wird genannt, eine doppelte Nr. fällt auf.'],
   },
+  'leboncoin-ventes-seul': {
+    en: ['Leboncoin: your sales show in Sales', 'Price and sale date on every line.'],
+    es: ['Leboncoin: tus ventas aparecen en Ventas', 'Precio y fecha de venta en cada línea.'],
+    it: ['Leboncoin: le tue vendite in Vendite', 'Prezzo e data di vendita su ogni riga.'],
+    de: ['Leboncoin: deine Verkäufe unter Verkäufe', 'Preis und Verkaufsdatum in jeder Zeile.'],
+  },
+  'vestiaire-fiche-compte': {
+    en: ['Vestiaire: your username, complete item pages', 'Vestiaire messages count in Today.'],
+    es: ['Vestiaire: tu usuario, fichas completas', 'Los mensajes de Vestiaire cuentan en Hoy.'],
+    it: ['Vestiaire: il tuo nome utente, schede complete', 'I messaggi Vestiaire contano in Oggi.'],
+    de: ['Vestiaire: dein Nutzername, vollständige Artikel', 'Vestiaire-Nachrichten zählen in Heute.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
@@ -23,6 +35,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
     it: ['Ripubblica: vedi la foto che sarà pubblicata', 'Un pulsante che dice perché, una scheda chiara.'],
     de: ['Neu einstellen: das Foto, das erscheint', 'Ein Knopf, der sagt warum, eine klare Karte.'],
+  },
+  'lot-date-limite-juste': {
+    en: ['Labels: the right deadline', 'An estimated date reads “around …”.'],
+    es: ['Etiquetas: la fecha límite correcta', 'Una fecha estimada se lee «hacia el …».'],
+    it: ['Etichette: la scadenza giusta', 'Una data stimata si legge «verso il …».'],
+    de: ['Etiketten: die richtige Frist', 'Ein geschätztes Datum heißt „etwa am …“.'],
   },
   'stream-pastille-apercu': {
     en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
