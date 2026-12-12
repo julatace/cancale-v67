@@ -49,7 +49,9 @@ async function allerSegmentV4(pg, seg, { electronique = false } = {}) {
 }
 async function allerSegment(pg, seg, { attendre = 15000, electronique = false } = {}) {
   const sel = `[data-argent-nav] [data-section="${seg}"]`;
-  try { await pg.waitForSelector(`${sel}, ${V4_PILULES}`, { state: 'attached', timeout: Math.min(attendre, 6000) }); } catch (_) { return false; }
+  // (12 déc., chiffres-alignes) Le temps d'attente demandé, plus le plafond de 6 s : sur une machine chargée Argent se montait
+  // après 6 s, le segment n'était jamais touché et le banc jugeait le Résumé (« introuvable dans le rendu »).
+  try { await pg.waitForSelector(`${sel}, ${V4_PILULES}`, { state: 'attached', timeout: attendre }); } catch (_) { return false; }
   // (9 déc.) La page v4 : une feuille ouverte (le détail de Déclarer) couvre la page — elle se ferme d'abord, comme Julien.
   if (await pg.locator(V4_PILULES).count()) await fermerFeuillesV4(pg);
   if (!(await pg.$(sel)) && await pg.locator(`${V4_PILULES}:visible`).count()) return allerSegmentV4(pg, seg, { electronique });
