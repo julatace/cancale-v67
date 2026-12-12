@@ -858,7 +858,7 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
 //    source des faux achats). On l'étiquette pour ne pas le redécouvrir.
 // (5 déc.) Le corps CONSTATE un favori : « <pseudo> a ajouté ton article « … » dans ses favoris ».
 const FAVORI_AJOUTE = /a\s+ajout[ée]\s+(?:ton|votre)\s+article[\s\S]{0,160}?favoris/i;
-function familleConnue(subject, from) {
+export function familleConnue(subject, from) {
   const s = String(subject || '');
   const f = String(from || '');
   if (/laiss[ée] une [ée]valuation|^Laisse une [ée]valuation/i.test(s)) return 'évaluation';
@@ -887,6 +887,21 @@ function familleConnue(subject, from) {
   // (6 nov.) Leboncoin « Suppression de vos annonces » (api/_lib/lbc-suppression.js) :
   // la même famille côté app (`familleEmail`) pour les e-mails déjà gardés.
   if (/^Suppression de vos annonces/i.test(s) && /leboncoin/i.test(f + ' ' + s)) return 'annonce Leboncoin supprimée';
+  // (12 déc., données propres) Mesurés « à vérifier · pas reconnu » sur la base (des COMPTES seulement, aucun
+  // contenu) : 16 e-mails que VRM envoie LUI-MÊME (alertes, factures) revenus dans la boîte, 11 « L'article … a
+  // été soldé à … » (un article en favori baisse son prix), des publicités eBay, l'avis Google « données partagées
+  // avec Vinted », un commentaire d'évaluation. Aucun n'appelle d'action : une famille, jamais une alerte.
+  // VRM est l'expéditeur ET le sujet est le sien (« VRM : … », « Facture … ») : une adresse de réception
+  // en vrm.center qui relaierait un e-mail d'un site garde son sujet d'origine et n'est pas prise ici.
+  if (/@(?:[a-z0-9-]+\.)*vrm\.center\b/i.test(f) && /^(?:VRM\s*:|Facture\b)/i.test(s)) return 'e-mail envoyé par VRM';
+  if (/^L['’]article .+ a [ée]t[ée] sold[ée] [àa] /i.test(s)) return "baisse de prix d'un article en favori";
+  if (/a comment[ée] ton [ée]valuation/i.test(s)) return 'évaluation';
+  if (/a ajout[ée] un nouvel article/i.test(s)) return "nouvel article d'un membre suivi";
+  if (/Termes et conditions|Partagez votre exp[ée]rience avec Vinted/i.test(s)) return 'information de Vinted';
+  if (/partag[ée] certaines donn[ée]es de votre compte Google/i.test(s)) return 'email de compte Vinted';
+  // Une publicité seulement : un sujet qui parle d'une commande, d'une vente, d'un colis ou d'un paiement n'est jamais pris ici.
+  if (/@reply\.ebay\./i.test(f) && !/commande|order|vendu|sold|achat|purchase|paiement|payment|colis|livraison|envoi|offre|offer|litige|retour/i.test(s)) return 'publicité eBay';
+  if (/@(?:[a-z0-9-]+\.)*ebay\.com\b/i.test(f) && /\bAPIs?\b|Security Advisory|developer/i.test(s)) return 'programme développeur eBay';
   return '';
 }
 

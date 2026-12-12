@@ -122,6 +122,23 @@ const v = normaliserEntrant({ inconnu: 42 });
       ['Ton article est vendu !', "L'équipe Vinted <no-reply@vinted.fr>", false],
       ["Bordereau d'envoi pour ta commande", "L'équipe Vinted <no-reply@vinted.fr>", false],
       ['La transaction est finalisée', "L'équipe Vinted <no-reply@vinted.fr>", false],
+      // (12 déc., données propres) Familles mesurées « pas reconnu » sur la base (comptes seulement) ;
+      // sujets INVENTÉS de la même forme (le dépôt est public).
+      ['VRM : Lectures de Vinted en panne', 'VRM <alertes@vrm.center>', true],
+      ['Facture FA-2026-0001 — Vendeur banc', 'VRM <factures@vrm.center>', true],
+      ["L'article Baskets banc a été soldé à 20,00 €. Ne passe pas à côté", "L'équipe Vinted <no-reply@vinted.fr>", true],
+      ['Un vendeur auquel tu es abonné a ajouté un nouvel article', "L'équipe Vinted <no-reply@vinted.fr>", true],
+      ['Le membre banc_1 a commenté ton évaluation.', "L'équipe Vinted <no-reply@vinted.fr>", true],
+      ['Lisez les nouveaux Termes et conditions Vinted Pro', "L'équipe Vinted <no-reply@vinted.fr>", true],
+      ['Vous avez partagé certaines données de votre compte Google avec Vinted', 'Google <no-reply@accounts.google.com>', true],
+      ['💸 20% de réduction pour préparer Noël !', 'eBay <ebay@reply.ebay.fr>', true],
+      ['The Next Generation of eBay APIs Is Now Generally Available', 'eBay Developers Program <developer@ebay.com>', true],
+      // … et ce qui ne doit JAMAIS l'être : une commande eBay, un sujet de site relayé par une adresse vrm.center,
+      // un litige (famille « action »), une vente eBay.
+      ['Ta commande a été expédiée', 'eBay <ebay@reply.ebay.fr>', false],
+      ["Bordereau d'envoi Vinted - à utiliser avant le 01/01/2027", 'Vinted <relais@vrm.center>', false],
+      ["L'acheteur a signalé un problème avec la commande Baskets banc", "L'équipe Vinted <no-reply@vinted.fr>", false],
+      ['Votre objet est vendu : Baskets banc', 'eBay <ebay@ebay.com>', false],
     ];
     let mauvais = 0, divergents = 0;
     for (const [sujet, de, attenduConnu] of cas) {
@@ -130,6 +147,10 @@ const v = normaliserEntrant({ inconnu: 42 });
       if (!!a !== attenduConnu) { mauvais++; nok(attenduConnu ? 'famille reconnue' : 'ne doit PAS être « sans action »', `« ${sujet.slice(0, 46)} » → « ${a || '(rien)'} »`); }
     }
     if (!mauvais && !divergents) ok(`familles « connu, sans action » : ${cas.length} sujets réels, serveur et app d'accord`);
+    // (12 déc.) La copie de l'app est la MÊME règle, ligne à ligne (commentaires retirés) : l'app avait perdu
+    // trois familles du serveur sans qu'aucun cas ci-dessus ne le voie.
+    const code = (t) => t.split('\n').slice(1, -1).map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n');
+    code(srv) === code(app) ? ok('familleEmail (app) = familleConnue (serveur), ligne à ligne') : nok('familleEmail (app) = familleConnue (serveur), ligne à ligne', 'les deux règles divergent');
   }
 }
 

@@ -3457,8 +3457,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne(s) de §9 déplacée(s) le 12 déc. (prod-lent-csp-12dec, CLAUDE.md à 60 Ko), telle(s) quelle(s)
 - **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
 - **11 déc. · Colis déduits (colis-deduits)** : e-mail « a reçu sa commande » relié par identité ⇒ hors d'« À envoyer », preuve sûre de « VRM a décidé » ; Vestiaire : frise « envoi en attente » ⇒ à envoyer. `2026-12-11-colis-deduits.md`. Geste : installer 5.618.0.
-
-### Lignes de CLAUDE.md §9 déplacées le 12 déc. (premier-contact, pas de tutos)
 - **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
 ### Ligne de §9 déplacée le 12 déc. (pannes-12dec, CLAUDE.md à 60 Ko), telle quelle
 ### Ligne de §9 déplacée le 12 déc. (isolation-12dec, CLAUDE.md à 60 Ko), telle quelle
@@ -3522,3 +3520,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/argent-ecrans-12dec)
 - **12 déc. · Pas de tutos d'installation (décision de Julien : « ne fais pas ces tutos pour installer l'extension, je vais bientôt la mettre dans Google Chrome »)** : aucun pas à pas (images, pas numérotés, « dézippe / mode développeur / charger ») dans l'app, l'aide ni l'accueil ; UN bouton « Ajouter l'extension » → `EXTENSION_STORE_URL` (`src/extensionLien.js`), vide ⇒ le zip ; jamais une adresse inventée ; les consignes de MISE À JOUR du zip restent (`audit-extension-zip`). Geste : poser l'adresse de la fiche Chrome dans `EXTENSION_STORE_URL`, puis `node scripts/aide-generer.cjs`.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/donnees-propres-12dec)
+- **12 déc. · eBay de bout en bout (ebay-12dec)** : onglet eBay pas relié = ce qu'eBay apporte + UN plein « Relier » (banc `espace-ebay` P1–P6) ; quota eBay (429, Trading 518) dit en clair, `reason:'quota'` (banc `ebay-api` §11). `2026-12-12-ebay.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (train claude/train-12dec)
+- **12 déc. · Relier : une feuille, un toucher (relier-simple-12dec)** : `src/relier/FeuilleRelier.jsx` partout (Ventes, Annonces, fiche, Achats) — Relié · Suggestions · Tous + recherche ; « Relier » relie en 1 toucher, « Annuler » / « Délier » défont ; « Relier un achat » en tête de la fiche d'une vente au téléphone ; identité inchangée. `2026-12-12-relier-simple.md`. Geste : valider les captures (PR non fusionnée).
