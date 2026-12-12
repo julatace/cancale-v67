@@ -33180,6 +33180,8 @@ function AppCoeur() {
   const [demandeSite,setDemandeSite]=useState(0);   // (4 déc., F2) une demande « Préparer sur … » posée (`signalerDemandeSite`)
   useEffect(()=>{ const f=()=>setDemandeSite((n)=>n+1); window.addEventListener('vrm:demande-site',f); return ()=>window.removeEventListener('vrm:demande-site',f); },[]);
   useEffect(()=>{ if(tab!=='annonces') setAnnoncesAncien(null); },[tab]);
+  // (12 déc., une-verite) Un écran de site demandé exprès (`plat_vestiaire` mène à Annonces) ouvre l'écran de CE site, pas l'écran commun.
+  useEffect(()=>{ if(tab==='annonces' && vueSite && vueSite.site && annoncesAncien!==vueSite.site){ setAnnoncesAncien(vueSite.site); setPlatSub(vueSite.site); } },[tab,vueSite]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (29 nov., finitions-29 — bug mesuré) « Préparer sur eBay » (Publier ailleurs, fiche d'une annonce) pose sa demande
   // (`DEMANDE_EBAY_PAIRE`, de même Leboncoin et Vestiaire) puis mène à `ebay_annonces` ⇒ Annonces filtré sur le site. Depuis
   // l'écran Annonces natif (19 nov.), seul l'écran du SITE (`annoncesAncien`) monte le formulaire qui lit cette demande : la
