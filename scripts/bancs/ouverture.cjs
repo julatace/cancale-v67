@@ -583,6 +583,15 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       if (DEBUG) console.log('   lectures : ' + (await pg.evaluate(() => window.__lec || []).catch(() => [])).join(' · '));
       if (DEBUG) console.log('   plus lourdes : ' + (site.parLecture || []).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([n, u]) => Math.round(n / 1024) + ' Ko ' + u).join('\n     '));
       dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
+      // (12 déc., vitesse-12dec) Annonces : la numérotation des annonces doit passer D'ELLE-MÊME (`poserNumerotationReglee`,
+      // src/numerotationEtat.js, qui pose `data-vrm-num-regle` = ms depuis l'ouverture). Avant, la table des republications lue à
+      // l'ouverture était jetée à l'arrivée de la 1re liste : la numérotation ne passait jamais et la liste attendait sa borne de 8 s
+      // (Annonces chaud ≈ 10 s au téléphone). 5 s de grâce après « prêt » (la liste peut se montrer avant, sur sa propre règle).
+      if (ecran === 'annonces' && pret != null) {
+        let num = null;
+        for (let i = 0; i < 25 && num == null; i++) { num = await pg.evaluate(() => document.documentElement.dataset.vrmNumRegle || null).catch(() => null); if (num == null) await attendre(200); }
+        dit(num != null, `11 ${quoi} : la numérotation des annonces passe d'elle-même (${num == null ? 'jamais' : num + ' ms'})`);
+      }
       // (5 déc.) SEUILS_11="copie=1000,chaud=3000,froid=3000" : les cibles de vitesse (CI « Vitesse d'ouverture »). Sans la
       // variable, le scénario mesure et dit (aucun seuil). `copie` = la copie datée à l'écran (chaud), `chaud`/`froid` = l'écran
       // prêt avec ses vraies données.
