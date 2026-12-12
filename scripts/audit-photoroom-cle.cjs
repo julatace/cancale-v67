@@ -79,7 +79,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const JWT = { A: 'eyJh.jeton-de-A.sig', B: 'eyJh.jeton-de-B.sig', C: 'eyJh.jeton-de-C.sig' };
 const QUI = { [JWT.A]: A, [JWT.B]: B, [JWT.C]: C };
-process.env.SUPABASE_SERVICE_KEY = 'cle-service-de-banc';
+process.env.SUPABASE_SERVICE_KEY = 'cle-service-de-banc'; process.env.VRM_COFFRE_CLE = 'cle-de-coffre-du-banc-photoroom';
 process.env.VRM_OWNER_UID = C;            // le propriétaire de l'installation n'est NI A NI B
 delete process.env.PHOTOROOM_API_KEY;     // la clé « de Julien » : absente ici
 delete process.env.PHOTOROOM_POUR;
@@ -254,9 +254,9 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (n) =
     const c = pr(r.journal).find((x) => x.ou === 'pr-compte');
     dit(!!c && c.cle === CLE_A, 'la vérification lit le COMPTE Photoroom (gratuit) avec la clé collée, sans espaces', c && c.cle === CLE_A ? 'ok' : JSON.stringify(c));
     dit(!pr(r.journal).some((x) => x.ou === 'pr-segment'), 'ranger la clé ne détoure aucune photo (aucune image dépensée)');
-    dit(sansCle(r.txt, CLE_A) && !/chiffre|v1\./.test(r.txt), 'la réponse ne contient ni la clé ni le chiffré', r.txt.slice(0, 160));
+    dit(sansCle(r.txt, CLE_A) && !/chiffre|v[12]\./.test(r.txt), 'la réponse ne contient ni la clé ni le chiffré', r.txt.slice(0, 160));
     const l = ligne('photoroom_cle', A), brut = JSON.stringify(l || {});
-    dit(!!l && /^v1\./.test(l.data.chiffre || '') && !brut.includes(CLE_A), 'rangée chez A, CHIFFRÉE (la clé n\'est jamais en clair dans la base)', brut.slice(0, 100));
+    dit(!!l && /^v2\./.test(l.data.chiffre || '') && !brut.includes(CLE_A), 'rangée chez A, CHIFFRÉE (la clé n\'est jamais en clair dans la base)', brut.slice(0, 100));
     dit(!ligne('vrm_photoroom_cle', A), 'aucune ligne en clair (l\'ancienne forme) n\'est écrite');
   });
 
@@ -542,9 +542,9 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (n) =
 
   lignes = []; mode = {};
   await essaie('sans coffre', async () => {
-    const s = process.env.SUPABASE_SERVICE_KEY; delete process.env.SUPABASE_SERVICE_KEY; delete process.env.VRM_COFFRE_CLE;
+    const s = process.env.SUPABASE_SERVICE_KEY; delete process.env.SUPABASE_SERVICE_KEY; const c = process.env.VRM_COFFRE_CLE; delete process.env.VRM_COFFRE_CLE;
     const r = await appel('B', 'POST', { action: 'poser', cle: CLE_A2 });
-    process.env.SUPABASE_SERVICE_KEY = s;
+    process.env.SUPABASE_SERVICE_KEY = s; process.env.VRM_COFFRE_CLE = c;
     dit(r.code === 503 && r.corps.erreur === 'coffre' && !ligne('photoroom_cle', B) && !ligne('vrm_photoroom_cle', B), 'sans clé de coffre ⇒ 503, RIEN rangé (jamais en clair)', `HTTP ${r.code} ${r.corps.erreur}`);
   });
 

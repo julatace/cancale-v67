@@ -276,7 +276,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.status = (c) => {
   dit(b0.code === 400 && !base.has(cle(A, R.ID_BOITE)), 'B1 mot de passe refusé par la boîte : rien n’est rangé', JSON.stringify(b0.corps));
   const b1 = await appel(A, { action: 'boite-poser', adresse: 'Boutique@banc.test', motDePasse: MDP, fournisseur: 'gmail' });
   const ligneB = base.get(cle(A, R.ID_BOITE));
-  dit(b1.code === 200 && ligneB && /^v1\./.test(ligneB.chiffre) && !JSON.stringify(ligneB).includes(MDP.replace(/\s/g, '')), 'B2 identifiants vérifiés puis rangés CHIFFRÉS (le mot de passe n’apparaît nulle part en clair)', JSON.stringify(b1.corps));
+  dit(b1.code === 200 && ligneB && /^v2\./.test(ligneB.chiffre) && !JSON.stringify(ligneB).includes(MDP.replace(/\s/g, '')), 'B2 identifiants vérifiés puis rangés CHIFFRÉS (le mot de passe n’apparaît nulle part en clair)', JSON.stringify(b1.corps));
   dit(smtp.recus.length === 0, 'B3 la vérification n’envoie aucun message', `${smtp.recus.length} message(s)`);
   const g = await appel(A, null, 'GET');
   dit(g.code === 200 && g.corps.boite.etat === 'posee' && !JSON.stringify(g.corps).includes('chiffre') && !JSON.stringify(g.corps).includes(MDP.replace(/\s/g, '')), 'B4 l’app apprend « connectée » et l’adresse — jamais le mot de passe ni le chiffré', JSON.stringify(g.corps.boite));

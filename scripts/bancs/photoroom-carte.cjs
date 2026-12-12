@@ -47,7 +47,7 @@ const JWT = `${b64u({ alg: 'HS256', typ: 'JWT' })}.${b64u({ sub: A, email: 'alic
 const SESSION = { access_token: JWT, refresh_token: 'r-a', expires_at: Date.now() + 3600e3, totp: [], user: { id: A, email: 'alice@exemple.test', totp: [] } };
 // Une clé INVENTÉE.
 const CLE = 'prBANC7c1e0f5a9b3d2e8f6a4c0b1d9e7KQ4Z';
-process.env.SUPABASE_SERVICE_KEY = 'cle-service-de-banc-photoroom';
+process.env.SUPABASE_SERVICE_KEY = 'cle-service-de-banc-photoroom'; process.env.VRM_COFFRE_CLE = 'cle-de-coffre-du-banc-photoroom';
 process.env.VRM_OWNER_UID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 delete process.env.PHOTOROOM_API_KEY;
 
@@ -249,7 +249,7 @@ const couleurs = (pg) => pg.evaluate(() => {
         await o.pg.waitForFunction(() => document.querySelector('[data-photoroom-cle]')?.getAttribute('data-photoroom-cle') === 'posee', null, { timeout: 10000 }).catch(() => {});
         dit(await etat(o.pg) === 'posee', '« Vérifier et ranger » ⇒ la carte dit « rangée »');
         const ligne = B.lignes[A] && B.lignes[A].photoroom_cle;
-        dit(!!ligne && /^v1\./.test(ligne.chiffre || '') && !JSON.stringify(ligne).includes(CLE), 'en base : chiffrée, jamais en clair', JSON.stringify(ligne || null).slice(0, 80));
+        dit(!!ligne && /^v2\./.test(ligne.chiffre || '') && !JSON.stringify(ligne).includes(CLE), 'en base : chiffrée, jamais en clair', JSON.stringify(ligne || null).slice(0, 80));
         dit(!(await contientCle(o.pg)), 'la clé tapée n\'est plus nulle part dans la page (ni texte, ni champ, ni HTML)');
         const fin = await o.pg.$eval('[data-photoroom-fin]', (e) => ({ a: e.getAttribute('data-photoroom-fin'), t: e.innerText })).catch(() => null);
         dit(!!fin && fin.a === CLE.slice(-4) && fin.t.includes(CLE.slice(-4)) && /••••/.test(fin.t), 'seuls ses 4 derniers caractères sont montrés (•••• ' + CLE.slice(-4) + ')', JSON.stringify(fin));

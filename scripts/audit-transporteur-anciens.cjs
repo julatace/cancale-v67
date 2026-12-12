@@ -286,7 +286,7 @@ function base() {
     const TX = ['33000000001', '33000000002', '33000000003', '33000000004'];
     const poser = () => {
       LIGNES = [
-        { owner: OWNER, id: 'main', data: { vrm_widget_token: '', vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vinted_pickup_done: {}, vrm_colis_collected: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} } },
+        { owner: OWNER, id: 'main', data: { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vinted_pickup_done: {}, vrm_colis_collected: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} } },
         { owner: OWNER, id: 'harvest_U1_orders_sold', data: { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: TX.map(Number) }, payload: { my_orders: TX.map(vente) } } },
         { owner: OWNER, id: 'harvest_U1_orders_purchased', data: { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: [] }, payload: { my_orders: [] } } },
         { owner: OWNER, id: 'panel_bords_done', data: {} },
@@ -306,7 +306,7 @@ function base() {
     };
     const { contexteVendeur } = await import('file://' + path.join(R, 'api', '_lib', 'owner.js'));
     const SR = mod;
-    const widget = async () => { const w = (await import('file://' + path.join(R, 'api', 'widget.js'))).default; const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, send() { return this; }, end() { return this; } }; await w({ method: 'GET', headers: {}, query: {} }, res); return res; };
+    const widget = async () => { const w = (await import('file://' + path.join(R, 'api', 'widget.js'))).default; const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, send() { return this; }, end() { return this; } }; await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); return res; };
     const cron = async () => { const d = await contexteVendeur.run({ owner: OWNER }, () => SR._banc.lireDonneesColis()); const t = SR._banc.txsAExpedier(d); return t ? new Set([...t.vinted].map(String)) : null; };
     poser(); APPELS = []; ECRITS = []; PANNE = () => false;
     const w0 = await widget(), c0 = await cron();
@@ -378,7 +378,7 @@ function base() {
     const { REGLE_PDF_COLISSIMO } = await import('file://' + path.join(R, 'api', '_lib', 'transporteur-pdf.js'));
     const vente = (tx) => ({ transaction_id: Number(tx), title: 'Adidas Handball Spezial marron taille 37,5', status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', date: iso(NOW - 50 * H), price: { amount: '60.0', currency_code: 'EUR' } });
     LIGNES = [
-      { owner: OWNER, id: 'main', data: { vrm_widget_token: '', vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vinted_pickup_done: {}, vrm_colis_collected: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} } },
+      { owner: OWNER, id: 'main', data: { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vinted_pickup_done: {}, vrm_colis_collected: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} } },
       { owner: OWNER, id: 'harvest_U1_orders_sold', data: { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: TX10.map(Number) }, payload: { my_orders: TX10.map(vente) } } },
       { owner: OWNER, id: 'harvest_U1_orders_purchased', data: { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: [] }, payload: { my_orders: [] } } },
       { owner: OWNER, id: 'panel_bords_done', data: {} },
@@ -403,7 +403,7 @@ function base() {
     if (!mod) throw new Error('route absente');
     await poser10(); APPELS = []; ECRITS = []; PANNE = () => false;
     const { contexteVendeur } = await import('file://' + path.join(R, 'api', '_lib', 'owner.js'));
-    const widget = async () => { const w = (await import('file://' + path.join(R, 'api', 'widget.js'))).default; const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, send() { return this; }, end() { return this; } }; await w({ method: 'GET', headers: {}, query: {} }, res); return res; };
+    const widget = async () => { const w = (await import('file://' + path.join(R, 'api', 'widget.js'))).default; const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, send() { return this; }, end() { return this; } }; await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); return res; };
     const cron = async () => { const d = await contexteVendeur.run({ owner: OWNER }, () => mod._banc.lireDonneesColis()); const t = mod._banc.txsAExpedier(d); return t ? new Set([...t.vinted].map(String)) : null; };
     const w0 = await widget(), c0 = await cron();
     dit(w0.corps && w0.corps.ship && w0.corps.ship.vinted === N10 && c0 && c0.size === N10, 'T10 avant : les 50 ventes Colissimo (même titre) attendent leur envoi', JSON.stringify([w0.corps && w0.corps.ship, c0 && c0.size]));
