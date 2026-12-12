@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'dates-versement-en-cours': {
+    en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
+    es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
+    it: ['Vendite da datare: la lettura si vede', 'Dichiara dice «Lettura in corso» mentre l’estensione data le vendite.'],
+    de: ['Verkäufe ohne Datum: Lesen wird sichtbar', 'Erklären zeigt „Wird gerade gelesen“, solange die Erweiterung datiert.'],
+  },
   'stream-pastille-apercu': {
     en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
     es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],

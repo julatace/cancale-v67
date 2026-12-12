@@ -5,6 +5,7 @@ export default {
   "v4a.dec.cotis": "contributi {m} · {taux} %",
   "v4a.dec.aiDeclare": "Ho dichiarato {mois}",
   "v4a.dec.aDater": "Vendite da datare",
+  "v4a.dec.aDaterEnCours": "Lettura in corso",
   "v4a.dec.plafond": "Tetto micro",
   "v4a.dec.detail": "Dichiarazione",
   "v4a.fac.emises": "Emesse",
