@@ -54,5 +54,8 @@ Le compteur d'une pilule ACTIVE garde sa couleur propre (#B8B8BF sur l'encre, v4
   pas propre au clair (lot onglets-principaux-justes).
 - L'interrupteur éteint de la v4 a un rond GRIS (pas blanc) en clair : choix v4, lisible (contraste ≥ 3:1).
 
+## Extension 5.625.0 (file de fusion)
+Le panneau de l'extension recopie les jetons de l'app (`audit-couleurs-app`) : son gris faible en clair passe à #6E6E76 comme `--n-v3-faible` (`vinted-sync-extension/vrm-ui.js`), extension montée à 5.625.0.
+
 ## Geste de Julien
-Aucun.
+Installer l'extension 5.625.0.
