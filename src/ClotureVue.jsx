@@ -88,7 +88,8 @@ export function contenu(e, K) {
     case 'inventaire': {
       const val = valInventaire(e);
       const pq = [tr('clo.invPourquoi')];
-      if (e.etat === 'attente') return { ...vide, chiffre: dateLangue(new Date(Number(annee), 11, 31), { day: 'numeric', month: 'short' }), sous: val ? tr('clo.invAujourdhui', { val }) : '', pourquoi: pq };
+      // (12 déc., argent-ecrans) La date est déjà l'étiquette « Le 31 déc. » : plus de grand « 31 déc. » en double (§7).
+      if (e.etat === 'attente') return { ...vide, sous: val ? tr('clo.invAujourdhui', { val }) : '', pourquoi: pq };
       if (e.etat === 'passu') {
         const s = e.raison === 'pas-ce-jour' && e.lue ? tr('clo.invPasCeJour', { jour: e.lue.split('-').reverse().join('/') }) : raison(e.raison === 'publication' ? 'inventaire-publication' : e.raison);
         return { ...vide, chiffre: '—', sous: s, pourquoi: pq };
@@ -188,16 +189,20 @@ function GrapheMois({ mois, annee }) {
   );
 }
 
-function Etape({ e, K, portes, Icon }) {
-  const et = etiquette(e);
-  const C = contenu(e, K);
+function Etape({ e, K, portes, Icon, communs = null }) {
+  const C0 = contenu(e, K);
+  // (12 déc., argent-ecrans) Une raison « pas su » partagée par plusieurs étapes est dite UNE fois, en tête (`communs`) :
+  // l'étape ne répète ni « Pas su », ni « — », ni la phrase (§7 : la même phrase sur chaque ligne est une phrase).
+  const tue = !!(communs && e.etat === 'passu' && C0.sous && communs.has(C0.sous));
+  const et = tue ? null : etiquette(e);
+  const C = tue ? { ...C0, chiffre: null, sous: '' } : C0;
   const nom = e.cle === 'ca' ? tr(NOMS.ca, { annee: String(K.annee) }) : tr(NOMS[e.cle]);
   const action = typeof portes[e.cle] === 'function' && e.etat !== 'encours';
   const etatAria = et ? tr(et[1]) : '';
   const pq = [...(C.pourquoi || [])];
   return (
-    <li className={'vrm-cl-etape' + (et ? ' is-' + et[0] : ' is-geste')} data-cloture-etape={e.cle} data-cloture-etape-etat={e.etat}
-      data-n={e.n == null ? '' : String(e.n)} data-cloture-comptee={estComptee(e) ? '' : undefined} data-cloture-ton={et ? et[0] : 'geste'}>
+    <li className={'vrm-cl-etape' + (tue ? ' is-passu' : et ? ' is-' + et[0] : ' is-geste')} data-cloture-etape={e.cle} data-cloture-etape-etat={e.etat}
+      data-n={e.n == null ? '' : String(e.n)} data-cloture-comptee={estComptee(e) ? '' : undefined} data-cloture-ton={tue ? 'passu' : et ? et[0] : 'geste'} data-cloture-tue={tue ? '' : undefined}>
       <div className="vrm-cl-ligne">
         <span className="vrm-cl-med" aria-hidden="true">{Icon ? <Icon name={ICONES[e.cle]} size={20}/> : null}</span>
         <div className="vrm-cl-corps">
@@ -240,6 +245,11 @@ export default function ClotureVue({ K, portes = {}, Icon = null, onFinir = null
   const sansObjet = [...new Set(K.etapes.filter((e) => e.etat === 'na' && RAISONS[e.raison]).map((e) => e.raison))];
   const ca = K.etapes.find((e) => e.cle === 'ca');
   const rev = K.etapes.find((e) => e.cle === 'revenus');
+  // (12 déc., argent-ecrans) Les raisons « pas su » portées par DEUX étapes ou plus : dites une fois sous le titre.
+  const parRaison = new Map();
+  for (const e of rendues) { if (e.etat !== 'passu') continue; const s = contenu(e, K).sous; if (!s) continue; const x = parRaison.get(s) || { n: 0, raison: e.raison }; x.n += 1; parRaison.set(s, x); }
+  const communs = new Map([...parRaison].filter(([, x]) => x.n >= 2));
+  const phraseCommune = (s, x) => (x.raison === 'publication' ? tr('clo.communPublication') : x.raison === 'statut' ? tr('clo.communStatut') : s.charAt(0).toLocaleUpperCase() + s.slice(1));
   return (
     <section ref={sectionRef} className="vrm-mb vrm-ca-cloture vrm-cl" id="compta-cloture" data-cloture-annee={K.annee} data-cloture-etat={K.etat}
       data-cloture-faites={K.faites} data-cloture-sur={K.sur} aria-label={tr('clo.titre', { annee: String(K.annee) })} style={{ scrollMarginTop: 72 }}>
@@ -258,13 +268,23 @@ export default function ClotureVue({ K, portes = {}, Icon = null, onFinir = null
             <p className="vrm-cl-phrase" data-cloture-phrase="">{phraseCloture(K, rendues)}</p>
           </div>
         </div>
+        {communs.size ? (
+          <ul className="vrm-cl-communs" data-cloture-communs={communs.size}>
+            {[...communs].map(([s, x]) => (
+              <li key={s} className="vrm-cl-commun" data-cloture-commun={x.raison || ''} data-n={x.n}>
+                <span>{phraseCommune(s, x)}</span>
+                {x.raison === 'publication' && typeof portes.ventes === 'function' ? <button type="button" className="vrm-cl-verbe" data-cloture-porte="ventes" onClick={() => portes.ventes()}>{tr('clo.communOuvrir')}</button> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {GROUPES_CLOTURE.map(([cle, titre, cles]) => {
           const es = rendues.filter((e) => cles.includes(e.cle));
           if (!es.length) return null;
           return (
             <div key={cle} className="vrm-cl-groupe" data-cloture-groupe={cle}>
               <h4 className="vrm-cl-groupe-titre">{tr(titre)}</h4>
-              <ul className="vrm-cl-liste">{es.map((e) => <Etape key={e.cle} e={e} K={K} portes={portes} Icon={Icon}/>)}</ul>
+              <ul className="vrm-cl-liste">{es.map((e) => <Etape key={e.cle} e={e} K={K} portes={portes} Icon={Icon} communs={communs}/>)}</ul>
             </div>
           );
         })}

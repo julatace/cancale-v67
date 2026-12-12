@@ -128,7 +128,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   const cocher = (cles, on) => { const k = new Set(cles); for (const r of rangs) if (k.has(r.cle) && r.coche && r.coche.possible && !!r.coche.on !== !!on) g.basculer(r.coche.cle); };
   const outilsPlus = surEnvoyer ? <>
     {P.n > 0 || P.occupe ? <Bouton variante="plein" ajuste icone={<Icon name="printer" size={18}/>} chargement={P.occupe} onClick={fp.imprimer || g.imprimer}
-      attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours, 'data-fsc-imprimer': fp.filtre ? fp.texte : undefined }}>{fp.filtre ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: fp.texte }) : tr('vt.imprimerN', { n: P.n })}</Bouton> : null}
+      attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-pret': P.pret ? '1' : '0', 'data-impr-retours-coches': P.nRetours, 'data-fsc-imprimer': fp.filtre ? fp.texte : undefined }}>{fp.filtre ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: fp.texte }) : tr('vt.imprimerN', { n: P.n })}</Bouton> : null}
     {nChercher > 0 ? <Bouton variante="teinte" ajuste icone={<Icon name="box" size={18}/>} onClick={allerChercher} attrs={{ 'data-stp-vers-chercher': String(nChercher) }}>{tr('stp.allerChercherN', { n: nChercher })}</Bouton> : null}
     {filtre}
     <BoutonIcone libelle={tr('vt.outils')} icone={<Icon name="more" size={20}/>} onClick={onOutils} attrs={{ 'data-vn-plus': '' }}/>

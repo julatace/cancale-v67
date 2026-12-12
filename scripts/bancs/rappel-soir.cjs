@@ -478,7 +478,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     const soir = crons.find((c) => c.path === '/api/rappel-soir');
     const rw = (vj.rewrites || []).find((r) => r.source === '/api/rappel-soir');
     const gh = fs.readFileSync(path.join(RACINE, '.github', 'workflows', 'resume-soir-heure.yml'), 'utf8');
-    dit(/cron: '13 16-21 \* \* \*'/.test(gh) && /moment=soir&passage=heure/.test(gh), 'C8. GitHub appelle le passage horaire de 16 h à 21 h UTC (18 h → 22 h à Paris)');
+    // (12 déc., crons-supabase) La cadence vit dans la base (pg_cron `vrm-soir-heure`, migration 061) ; GitHub en garde.
+    const m061 = fs.readFileSync(path.join(RACINE, 'supabase', 'migrations', '061-crons-supabase.sql'), 'utf8');
+    dit(/cron\.schedule\('vrm-soir-heure', '13 16-21 \* \* \*', \$\$select vrm_cron\.appeler\('\/api\/ship-reminders\?moment=soir&passage=heure'/.test(m061) && /moment=soir&passage=heure/.test(gh), 'C8. pg_cron appelle le passage horaire de 16 h à 21 h UTC (18 h → 22 h à Paris) ; GitHub en garde');
     dit(crons.length === 2 && !!soir && /^0 1[89] \* \* \*$/.test(soir.schedule) && !!rw && rw.destination === '/api/ship-reminders?moment=soir', 'vercel.json : un second cron, une fois par jour, réécrit vers la MÊME route (?moment=soir)', JSON.stringify(crons));
   });
 

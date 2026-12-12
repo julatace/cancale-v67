@@ -1,6 +1,6 @@
 # 12 déc. 2026 — Abonnement : suppression du compte complète, extension coupée sans abonnement, double toucher (lot `abonnement-12dec`)
 
-Branche `claude/abonnement-12dec`. Extension **5.628.0**.
+Branche `claude/abonnement-12dec`. Extension **5.634.0** (5.628.0 à l’origine, montée à la fusion au-dessus de main et des PR ouvertes).
 
 ## 1. « Supprimer mon compte » efface l'agent eBay et le coffre
 `api/_lib/effacer-compte.js` appelle `vrm_agent_effacer_vendeur` (migration 014, en place : tâches, commandes, journal,
@@ -50,4 +50,4 @@ Les 265 audits qui exécutent background.js sont verts. `audit-coherence`, `audi
 8. La suppression côté communauté efface aussi les messages de l'autre personne.
 
 ## Geste de Julien
-Installer l'extension 5.628.0 ; relire la liste du §4.
+Installer l'extension 5.634.0 ; relire la liste du §4.

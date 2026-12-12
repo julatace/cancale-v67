@@ -10,6 +10,7 @@
 // Props : cfg (fiche), d (useFactures), adresses (la ligne lue, null = pas su), manque ([champs]), ecrire(uid, mode) → Promise.
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { Pourquoi } from '../natif/Actions.jsx';
 import { modeEnvoiCompte } from './modeEnvoi.js';
 
 export function comptesProDe(d) {
@@ -35,7 +36,9 @@ export default function ReglageEnvoiComptes({ cfg, d, adresses = null, manque = 
   return (
     <div className="n-fd-reglage" data-fd-reglage={comptes.length}>
       <h4 className="n-fd-reglage-titre">{tr('fd.reglage.titre')}</h4>
-      {manque.length ? <p className="vrm-fp-muet" data-fd-reglage-repli="">{tr('fd.reglage.repli', { quoi: manque.map((c) => tr('fa.champ.' + c)).join(', ') })}</p> : null}
+      {/* (12 déc., argent-ecrans) Une ligne courte (§7, ≤ 8 mots) ; la liste des mentions qui manquent sous « Pourquoi ? ». */}
+      {manque.length ? <div className="vrm-fp-muet" data-fd-reglage-repli={manque.length}><span data-fd-reglage-repli-court="">{tr('fd.reglage.repliCourt')}</span>
+        <Pourquoi>{tr('fd.reglage.repli', { quoi: manque.map((c) => tr('fa.champ.' + c)).join(', ') })}</Pourquoi></div> : null}
       {!comptes.length ? <p className="vrm-fp-muet">{tr('fd.reglage.aucun')}</p> : null}
       <ul className="n-fd-comptes">
         {comptes.map(({ uid, login }) => {
