@@ -51,7 +51,9 @@ const MESURE = () => {
   const raison = (e) => { const ids = (e.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean); return ids.map((id) => { const x = r.getElementById ? r.getElementById(id) : r.querySelector('#' + CSS.escape(id)); return x && vis(x) ? x.innerText.trim() : ''; }).join(''); };
   const faux = all.filter((e) => e.tagName === 'BUTTON' && !e.disabled && !Array.from(e.attributes).some((a) => /^data-/.test(a.name)) && !e.id && !e.hasAttribute('aria-expanded') && !e.hasAttribute('aria-controls') && !e.form && !e.closest('summary'));
   const nav = Array.from(r.querySelectorAll('nav.side6 [data-onglet-b]')).filter(vis).map((b) => b.getAttribute('data-onglet-b'));
-  return { controles: all.length, distincts, pleins: pleins.map(lab), grisSansRaison: off.filter((e) => !raison(e)).map(lab), faux: faux.map(lab), nav, texte: (zone.innerText || '').replace(/\s+/g, ' ') };
+  // Au téléphone, la barre du bas montre 4 onglets + « Plus » (Annonces et Paramètres dedans) : on lit toute la barre.
+  const navTout = Array.from(new Set(Array.from(r.querySelectorAll('nav.side6 [data-onglet-b]')).map((b) => b.getAttribute('data-onglet-b'))));
+  return { navTout, controles: all.length, distincts, pleins: pleins.map(lab), grisSansRaison: off.filter((e) => !raison(e)).map(lab), faux: faux.map(lab), nav, texte: (zone.innerText || '').replace(/\s+/g, ' ') };
 };
 
 // T1 (12 déc., revue) : le détail d'une automatisation — UNE ligne courte par bloc (≤ 8 mots), le reste sous UN « Pourquoi ? ».
@@ -94,7 +96,7 @@ const ECRANS = [
       const t = await P.ouvrir(nav, m, Object.assign({ scheme: 'dark' }, TAILLE, c.url ? { url: c.url } : {}));
       try {
         await t.montrer(); await t.pg.waitForTimeout(1000);
-        const aller = (p) => sr(t, (p) => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) return false; b.click(); return true; }, p);
+        const aller = (p) => sr(t, (p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus && plus.getClientRects().length) { plus.click(); b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); } } if (!b) return false; b.click(); return true; }, p);
         if (c.groupe) {
           await aller('parametres'); await t.pg.waitForTimeout(900);
           const g = await sr(t, (s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-auto-groupe="${s}"]`); if (!b) return false; b.click(); return true; }, c.groupe);
@@ -119,11 +121,12 @@ const ECRANS = [
         if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-${c.nom}.png`) });
         if (c.nom === 'vinted-accueil') {
           const att = ['accueil', 'favoris', 'annonces', 'ventes', 'messages'];
+          if (MOB) me.nav = me.navTout;
           dit(att.every((k) => me.nav.includes(k)) && me.nav.filter((k) => k !== 'parametres').length === 5, 'N1 · Vinted : cinq onglets (+ Paramètres)', me.nav);
           dit(!me.nav.some((k) => ['automatisations', 'file', 'sante'].includes(k)), 'N1 · ni « Automatisations », ni « File d’actions », ni « Santé » dans la barre', me.nav);
         }
         if (c.url) {
-          dit(!me.nav.some((k) => ['annonces', 'ventes', 'messages'].includes(k)), `N2 · ${c.nom} : aucun onglet sans liste lue`, me.nav);
+          dit(!(MOB ? me.navTout : me.nav).some((k) => ['annonces', 'ventes', 'messages'].includes(k)), `N2 · ${c.nom} : aucun onglet sans liste lue`, me.nav);
           dit(!/ci-dessous/i.test(me.texte), `N2 · ${c.nom} : jamais « ci-dessous »`);
         }
         dit(me.pleins.length <= 1, `P1 · ${c.nom} : au plus un bouton plein`, me.pleins);
