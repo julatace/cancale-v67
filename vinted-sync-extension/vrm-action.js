@@ -392,6 +392,10 @@
   const segsHtml = (a) => (U.segs ? U.segs(a.fait, a.total) : '');   // 5.551 : la progression en segments (vrm-ui.js)
   const suiteHtml = (a) => {
     const prochain = Number(a.prochain) > Date.now() ? Number(a.prochain) : 0;
+    // 5.642 (Julien : « informer que VRM publiera ensuite le brouillon », « pas laisser aller sur Vinted en attendant ») :
+    //    le brouillon attend SA mise en ligne — l'heure dite, le compte à rebours, l'écran reste.
+    if (a.attente === 'publication' && Number(a.prochain) > 0) return `<b data-action-pub="${Number(a.prochain)}">${esc(T('a_pub_attente', { h: hm(Number(a.prochain)) }))}</b>`
+      + (prochain ? ` · <span data-action-dans="${prochain}" data-dans-cle="a_pub_dans">${esc(T('a_pub_dans', { dans: U.duree(prochain - Date.now()) }))}</span>` : ` · ${esc(T('a_pub_maintenant'))}`);
     return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi], { n: Number(a.limite) > 0 ? Number(a.limite) : 15 })) : ''}` : esc(T('a_en_cours'));
   };
   const suivantsHtml = (a) => {
@@ -448,7 +452,7 @@
   function tourHorloge() {
     let l = []; try { l = [...racine.querySelectorAll('[data-action-dans]')]; } catch (_) { l = []; }
     let echu = 0;
-    for (const el of l) { const t = Number(el.getAttribute('data-action-dans')); if (!(t > 0)) continue; if (t <= Date.now()) { echu = Math.max(echu, t); continue; } const x = T('a_ensuite', { dans: U.duree(t - Date.now()) }); if (el.textContent !== x) el.textContent = x; }
+    for (const el of l) { const t = Number(el.getAttribute('data-action-dans')); if (!(t > 0)) continue; if (t <= Date.now()) { echu = Math.max(echu, t); continue; } const x = T(el.getAttribute('data-dans-cle') || 'a_ensuite', { dans: U.duree(t - Date.now()) }); if (el.textContent !== x) el.textContent = x; }
     // 5.473 : le compte à rebours de la reprise d'une pause (Vinted, plafond) ; à l'heure, « reprise… » et l'état est relu.
     let lr = []; try { lr = [...racine.querySelectorAll('[data-action-reprise]')]; } catch (_) { lr = []; }
     for (const el of lr) { const t = Number(el.getAttribute('data-action-reprise')); if (!(t > 0)) continue; if (t <= Date.now()) { echu = Math.max(echu, t); const x = T('fp_reprise'); if (el.textContent !== x) el.textContent = x; continue; } const x = T('fp_dans', { dans: U.duree(t - Date.now()) }); if (el.textContent !== x) el.textContent = x; }
@@ -910,7 +914,8 @@
         const a = g && g[CLE_ACTION];
         if (!a || a.v !== 1 || String(a.uid) !== String(action.uid)) return;
         // 5.583 : la règle du fond (`actionVivante`) : un geste « en cours » sans pouls depuis 60 s est mort ; sinon 3 min.
-        const frais = Date.now() - Number(a.maj || 0) < (a.enCours === true ? MUET_MS : FRAIS_MS);
+        // 5.642 : le brouillon qui attend SA mise en ligne vit jusqu'à l'heure prévue (+5 min), comme au fond.
+        const frais = a.attente === 'publication' && Number(a.prochain) > 0 ? Date.now() < Number(a.prochain) + 5 * 60000 : Date.now() - Number(a.maj || 0) < (a.enCours === true ? MUET_MS : FRAIS_MS);
         appliquer(Object.assign({}, a, { actif: a.actif === true && frais }), true);
       });
     } catch (_) {}

@@ -24566,12 +24566,25 @@ async function armerMiseEnLigne() {
     try { if (chrome.alarms && typeof chrome.alarms.create === 'function') chrome.alarms.create(ALARME_MISE_EN_LIGNE, { when: Date.now() + ms + 1000 }); } catch (_) {}
   } catch (_) {}
 }
+// 5.642 : la mise en ligne planifiée finit l'écran qui l'attendait (même annonce, même compte) : le bilan de CETTE annonce,
+//    puis Vinted libéré si c'était la dernière de la série ; sinon l'écran continue la série.
+async function finAttentePublication(job, r) {
+  await _chaineEtapeAction.catch(() => {});
+  const a = await lireActionEnCours();
+  if (!a || a.sorte !== 'republier' || a.attente !== 'publication' || String(a.pubDe || '') !== String(job.id) || String(a.uid) !== String(job.uid)) return;
+  const item = Object.assign({ id: String(job.id), num: String(job.num || '') }, a.item || {});
+  const fm = finModif('republier', a, item, r, null, null);
+  const fini = a.pubFin === true;
+  const ok = !!(r && r.etape === 'fait');
+  await poserAction(Object.assign({}, a, fm, { attente: '', prochain: null, pubDe: null, actif: !fini, enCours: false, fait: Number(a.fait || 0) + (ok ? 1 : 0), ...(fini ? { fin: { at: Date.now(), raison: 'fini' } } : {}) }));
+}
 function miseEnLigneTick() {
   if (_miseEnLigneEnCours) return _miseEnLigneEnCours;
   _miseEnLigneEnCours = (async () => {
     const finir = async (job, r) => {
       try { const f = (await chrome.storage.local.get('vrmRepubFins')).vrmRepubFins || {}; const lim = Date.now() - 864e5; for (const k of Object.keys(f)) if (!(f[k] && f[k].at > lim)) delete f[k]; f[job.id] = { ...(r || {}), at: Date.now() }; await chrome.storage.local.set({ vrmRepubFins: f }); } catch (_) {}
       try { notifierApp({ type: 'maj', quoi: 'repub', id: String(job.id), etape: 'fin', fin: r || null }); } catch (_) {}
+      try { await finAttentePublication(job, r); } catch (_) {}
       // (5.337) La mise en ligne planifiée qui a abouti : la republication est FAITE.
       if (r && r.etape === 'fait') await noterJournal(job.uid, 'republiee', { a: job.id, b: r.nouvelId, vers: r.nouveau });
     };
@@ -29140,7 +29153,7 @@ async function poserAction(a) { try { await chrome.storage.local.set({ [ACTION_C
 //  (le worker est tombé) : l'écran s'éteint partout (`actionVivante`, la même règle dans vrm-action.js). Au démarrage d'un
 //  worker, un geste « en cours » d'un AUTRE worker n'existe plus : la commande est finie (« interrompu »), la série des
 //  favoris (reprise par ses minuteries) perd seulement « en cours ». Rien ici n'envoie quoi que ce soit chez Vinted.
-const ACTION_POULS_MS = 20000, ACTION_MUET_MS = 60000;
+const ACTION_POULS_MS = 20000, ACTION_MUET_MS = 60000, ATTENTE_PUB_MARGE_MS = 5 * 60000;
 let _poulsAction = null;
 function armerPoulsAction() {
   if (_poulsAction) return;
@@ -29154,12 +29167,18 @@ function armerPoulsAction() {
 //    gestes d'une série : moins de 3 min (le moteur la repose à chaque tour). Ailleurs, rien ne retient la page.
 function actionVivante(a, maintenant = Date.now()) {
   if (!a || a.actif !== true) return false;
+  // 5.642 (12 déc., Julien : « il faut pas laisser le vendeur aller sur Vinted en attendant ») : le brouillon qui attend SA mise
+  //    en ligne garde l'écran jusqu'à l'heure prévue (+5 min de marge) — une heure posée, pas un pouls (le worker peut dormir).
+  if (a.attente === 'publication' && Number(a.prochain) > 0) return maintenant < Number(a.prochain) + ATTENTE_PUB_MARGE_MS;
   const age = maintenant - Number(a.maj || 0);
   return a.enCours === true ? age < ACTION_MUET_MS : age < ACTION_FRAIS_MS;
 }
 async function nettoyerActionAuDemarrage() {
   const a = await lireActionEnCours();
   if (!a || a.actif !== true || a.inst === FILE_INSTANCE) return;
+  // 5.642 : un brouillon qui attend SA mise en ligne n'est pas interrompu par un worker neuf (la mise en ligne est planifiée,
+  //    rangée, reprise par son alarme) : l'écran garde l'heure prévue.
+  if (a.attente === 'publication' && actionVivante(a)) return;
   if (a.sorte === 'favoris') { if (a.enCours === true) { try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({}, a, { enCours: false }) }); } catch (_) {} } return; }
   try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({}, a, { actif: false, enCours: false, prochain: null, fin: { at: Date.now(), raison: 'interrompu' }, maj: Date.now() }) }); } catch (_) {}
   noterDiag('action_interrompue_demarrage');
@@ -29624,6 +29643,15 @@ async function avecActionPleinBrut(sorte, msg, fn) {
       // 5.583 (« quand l'extension a fini elle doit enlever le message qui bloque ») : la DERNIÈRE commande de la série (ou une
       //    commande seule, sans total) finit l'écran — plus 3 min de page retenue après le dernier geste.
       const fini = !stop && !(total > 0 && nFini + 1 < total);
+      // 5.642 : republier, brouillon rangé, mise en ligne PLANIFIÉE (« Publier automatiquement », SON délai) : ce n'est ni un échec
+      //    ni fini — l'écran reste devant Vinted et dit « Brouillon prêt · en ligne à HH:MM » ; la mise en ligne (`miseEnLigneTick`)
+      //    le finit (`finAttentePublication`). Avant : un bilan « Pas de réponse claire » et Vinted libéré pendant 15 min.
+      const pub = !stop && sorte === 'republier' && r && r.accepte === true && r.etape === 'attente' && Number(r.jusqua) > Date.now();
+      if (pub) {
+        await poserAction(Object.assign({}, a, { actif: true, enCours: false, attente: 'publication', prochain: Number(r.jusqua), fait, nFini: nFini + 1, dernier: { ok, at: Date.now() },
+          pubDe: item.id, pubFin: fini, repub: Object.assign({}, a.repub || {}, { id: item.id, fait: 3, du: Number(r.jusqua) }) }));
+        return r;
+      }
       await poserAction(Object.assign({}, a, fm || {}, { actif: !stop && !fini, enCours: false, fait: fait + (ok ? 1 : 0), nFini: nFini + 1, dernier: { ok, at: Date.now() },
         verification: r && (r.code === 'verification' || r.code === 'secu-robot'), ...(stop ? { fin: { at: Date.now(), raison: r.code === 'tout-arrete' ? 'arret' : 'verification' } } : fini ? { fin: { at: Date.now(), raison: 'fini' } } : {}) }));
     }
