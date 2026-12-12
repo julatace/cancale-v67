@@ -220,8 +220,11 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
             await aller(pg, 'tab=journee', '[data-v4-journee], [data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
             if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"] [role="radiogroup"]'))) { await pg.waitForTimeout(1200); return; }
           }
-          await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
-          await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
+          // (12 déc., décision de Julien) À l'ordinateur, avec le graphique, les Chiffres SUIVENT sa période : « Mois » se choisit
+          // sur le graphique (le bloc n'a plus son propre choix) ; sans graphique, le choix du bloc comme avant.
+          await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"], [data-v2-bloc="chiffres"][data-v2-suit]');
+          if (await pg.$('[data-v2-bloc="chiffres"][data-v2-suit]')) await pg.locator('[data-v2-bloc="pilotage"] [role="radio"]').filter({ hasText: /^\s*Mois\s*$/ }).first().click();
+          else await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
           await pg.locator('[data-v2-bloc="chiffres"][data-v2-periode="mois"]').first().waitFor({ timeout: 10000 });
           if (!telJ) await pg.locator('[data-v2-objectif]').first().waitFor({ timeout: 10000 });
           else await pg.waitForTimeout(1200);

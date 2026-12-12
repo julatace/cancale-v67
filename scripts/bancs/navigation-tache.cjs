@@ -271,7 +271,10 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes. Ailleurs, la photo du compte. Le Menu est jugé pareil.
           const porteMenu = async () => {
             if (await pg.locator('[data-n-coque-compte]:not([data-v4-rond]):visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:not([data-v4-rond]):visible');
+            // (12 déc., onglets-justes P20) la rangée « Menu » du « ⋯ » est retirée : la grille en haut à droite (`data-v4-grille-menu`).
+            if (await pg.locator('[data-v4-grille-menu]:visible').count()) return toucher(pg, tel, '[data-v4-grille-menu]:visible');
             await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+            if (await pg.locator('[data-v4-grille-menu]:visible').count()) return toucher(pg, tel, '[data-v4-grille-menu]:visible');
             await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
             return toucher(pg, tel, '[data-v4-vers-menu]:visible');
           };

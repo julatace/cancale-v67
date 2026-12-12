@@ -420,6 +420,8 @@ export default {
   "v2.stats.beneficeBrut": "Bruttogewinn",
   "v2.stats.ventes": "Verkäufe",
   "v2.stats.panier": "Ø Verkauf",
+  "v2.stats.parJour": "Pro Tag",
+  "v2.stats.titreFen": "Zahlen · {fen}",
   "v2.stats.auMoinsSur": "mind. · Einkäufe {c}",
   "v2.stats.aucune": "kein Verkauf",
   "v2.stats.pasTout": "nicht alles gelesen",

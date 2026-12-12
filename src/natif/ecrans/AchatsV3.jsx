@@ -25,7 +25,7 @@ import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, sorteRetou
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
-import { Lab, useGlisseAction, SilhouetteV4, titreTaille } from '../v4.jsx';
+import { Lab, useGlisseAction, SilhouetteV4, titreTaille, TitreTaille } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';   // (9 déc.) la maquette v4 au téléphone
 
 const PAR_PAGE = 30;
@@ -43,14 +43,14 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false }) {
   // (9 déc., maquette v4 10-achats-en-route.png) au téléphone : « Salomon XT-6 · 44 » puis « Colissimo · 32 € » — ni icône ni prix à droite.
   if (v4) {
     const transp = l && l.transporteur && !l.transporteur.raison ? l.transporteur.nom : lieu;
-    return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
+    return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? <TitreTaille titre={t.titre} taille={t.taille}/> : tr('av.sansTitre')}
       sous={[transp, t.prix].filter(Boolean).join(' · ')} onClick={onToucher || null}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined }}/>;
   }
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';
   const sous = [t.cat === 'route' && lieu ? lieu : t.etat, jourMs(t.t)].filter(Boolean).join(' · ');
   return (
-    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
+    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? <TitreTaille titre={t.titre} taille={t.taille}/> : tr('av.sansTitre')}
       sous={<><IconeV3 nom={ic}/><span>{sous}</span></>} valeur={t.prix || null} onClick={onToucher || null}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '' }}/>
   );

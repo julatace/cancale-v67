@@ -507,7 +507,6 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
           <Groupe>
             {pages.map(([id, f, , titre]) => <Rangee key={id} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
             {comptes && comptes.onClick ? <Rangee titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
-            <Rangee titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-arg-v4-menu': '' }}/>
           </Groupe>
           <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
         </Feuille>

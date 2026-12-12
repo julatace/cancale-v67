@@ -125,6 +125,16 @@ export function titreTaille(titre, taille) {
   return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
 }
 
+// (12 déc., onglets-justes P17 — « Salomon air max 1 · … » au téléphone : la taille disparaissait sous les points de suspension)
+// Le même texte que `titreTaille`, en deux morceaux : le modèle se coupe, « · taille » reste TOUJOURS visible. AFFICHAGE seulement.
+export function TitreTaille({ titre, taille = null, vide = '' }) {
+  const t = titre ? titreTaille(titre, taille) : '';
+  if (!t) return vide;
+  const i = t.lastIndexOf(' · ');
+  if (i <= 0) return t;
+  return <span className="n-tt" title={t}><span className="n-tt-m">{t.slice(0, i)}</span><span className="n-tt-t">{t.slice(i)}</span></span>;
+}
+
 // LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,
 // désactivé — jamais un bouton qui part et fait remonter l'écran.
 export function BoutonBlanc({ icone = null, onClick = null, attrs = null, children }) {

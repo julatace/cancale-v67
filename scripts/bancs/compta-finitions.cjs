@@ -195,7 +195,7 @@ async function mode(b, vp, sombre) {
         return;
       }
       await pg.waitForSelector('[data-v2-bloc="chiffres"][data-v2-chiffres="lu"]', { timeout: 40000 });
-      await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v2-bloc="chiffres"] button, [data-v2-bloc="chiffres"] [role="radio"], [data-v2-bloc="chiffres"] [role="tab"]')].find((x) => /^\s*Mois\s*$/.test(x.textContent)); if (b) b.click(); });
+      await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v2-bloc="chiffres"] button, [data-v2-bloc="chiffres"] [role="radio"], [data-v2-bloc="chiffres"] [role="tab"], [data-v2-bloc="pilotage"] [role="radio"]')].find((x) => /^\s*Mois\s*$/.test(x.textContent)); if (b) b.click(); });
       await pg.waitForFunction(() => { const e = document.querySelector('[data-v2-bloc="chiffres"]'); return e && e.getAttribute('data-v2-periode') === 'mois'; }, null, { timeout: 10000 }).catch(() => {});
       const t = await pg.evaluate(() => { const e = document.querySelector('[data-v2-stat="net"]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
       check(/avant tes dépenses/.test(t), `${nom} — D Aujourd'hui, Net du mois : « avant tes dépenses » (aucune dépense jamais notée)`, t);

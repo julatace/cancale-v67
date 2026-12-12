@@ -331,7 +331,10 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // photo du compte. Les MÊMES exigences jugent le Menu ; « retour » doit revenir sur l'écran d'où on l'a ouvert.
         const ouvrirMenu = async (pg) => {
           if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await toucher(pg, TETE); return d.ecran || 'journee'; }
+          // (12 déc., onglets-justes P20) la rangée « Menu » du « ⋯ » est retirée : la grille en haut à droite (`data-v4-grille-menu`).
+          if (await pg.locator('[data-v4-grille-menu]:visible').count()) { const d = await ecran(pg).catch(() => ({})); await toucher(pg, '[data-v4-grille-menu]:visible'); return d.ecran || 'journee'; }
           if ((await ecran(pg).catch(() => ({}))).ecran !== 'ventes') await allerOnglet(pg, 'ventes');
+          if (await pg.locator('[data-v4-grille-menu]:visible').count()) { await toucher(pg, '[data-v4-grille-menu]:visible'); return 'ventes'; }
           // `:visible` + attente : une feuille fermée garde ses rangées dans la page (un `first()` caché ne se touche pas).
           for (let k = 0; k < 3; k++) {
             await toucher(pg, '[data-v4-rond="menu"]:visible');

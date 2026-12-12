@@ -90,7 +90,8 @@ const PERIODES_JOURNEE = ['jour', 'mois'];
 // « Mardi 25 novembre » : la date du jour, la majuscule en tête (maquettes de Julien).
 const dateLongue = () => { const t = new Date().toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 const NOTE = { aucune: 'v2.stats.aucune', partiel: 'v2.stats.pasTout' };
-function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onVentes = null, courbe = null, v3 = false }) {
+function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onVentes = null, courbe = null, v3 = false, suit = null }) {
+  if (suit && suit.f === 'mois') p = 'mois';   // (12 déc., P12) le bloc suit le graphique : « Mois » lit la tuile du mois
   // (22 nov., style-clarte) La forme des 7 derniers jours sous chaque chiffre qui en a une (vendu, ventes, bénéfice brut).
   const sept = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
   // (8 déc., maquette v3 — « rien ne bouge ») Au téléphone, la place de la petite courbe est TENUE sous Vendu, Ventes et Brut
@@ -134,7 +135,10 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
     const porte = achats ? onSaisirPrix : onVentes;
     // (22 nov., style-clarte) Une tuile ne montre JAMAIS un lien comme valeur (« Ouvrir Ventes » écrit en grand se lisait
     // comme un chiffre) : « — » en valeur, la porte en petit dessous (ambre quand c'est un geste à faire : des prix d'achat).
-    return <Tuile libelle={lib} valeur={null} detail={achats ? (nPrix ? tr('jour.prixManquantsN', { n: nPrix }) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats ? 'ambre' : 'neutre'} onClick={porte}
+    // (12 déc., onglets-justes P13) Brut et Net sans valeur pour la MÊME raison : « 18 prix manquants » n'est écrit qu'une fois (sous
+    // Brut) ; Net garde la même porte au toucher (§7 : le même nombre ne s'écrit jamais deux fois sur un écran).
+    const redit = cle === 'net' && achats && ((suit && suit.f === 'mois') || (Br && Br.valeur == null && (Br.raison === 'achats' || /achat/.test(String(Br.note || '')) || (Number.isFinite(Br.prixManquants) && Br.prixManquants > 0))));
+    return <Tuile libelle={lib} valeur={null} detail={redit ? trait : achats ? (nPrix ? tr('jour.prixManquantsN', { n: nPrix }) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats && !redit ? 'ambre' : 'neutre'} onClick={porte}
       attrs={{ ...attrs, 'data-v2-porte': achats ? 'prix' : 'ventes', 'data-v2-prix-manquants': achats && nPrix ? String(nPrix) : undefined }}/>;
   };
   // Ce que le banc lit (les nombres, jamais un libellé) : chaque période, chaque chiffre, en centimes ; « » = pas su.
@@ -146,6 +150,28 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
   // sont toujours là (une espace insécable quand il n'y a rien à dire) — rien ne saute quand le chiffre arrive.
   // (8 déc., maquette v3) au téléphone, la tuile Vendu dit sa valeur et sa courbe, comme les autres (l'écart vit dans Argent).
   const detailV = !V ? '' : V.valeur == null ? (raison || V.note || '') : [V.partiel ? tr('journee.moins') : '', v3 ? '' : ecart].filter(Boolean).join(' · ');
+  // ⚠️ (12 déc., décision de Julien — onglets-justes P12) À L'ORDINATEUR, AVEC LE GRAPHIQUE, LES CHIFFRES SUIVENT SA PÉRIODE
+  // (7 j · 30 j · Mois : le segmenté du graphique, un seul choix sur l'écran). Le graphique dit déjà le vendu, les ventes, le bénéfice
+  // brut de la fenêtre et le reçu du mois, et la Une le vendu du jour : le bloc ne redit AUCUN de ces nombres (§7 ; banc une-frise
+  // U3). Il montre les AUTRES chiffres de la même période : le bénéfice net du mois (les dépenses), le panier moyen, le vendu
+  // moyen par jour de la fenêtre. Pas su ⇒ « — » (jamais 0).
+  if (suit) {
+    const f = suit.f, W = suit.W || null;
+    const Sm = f === 'mois' ? S : null;   // la tuile du mois (`stats.mois`) : la même période que le graphique
+    const nV = W && W.vendu != null && !W.partiel ? W.vendu : null, nN = W && W.ventes != null ? W.ventes : null;
+    const panier = f === 'mois' ? (Sm && Sm.panier && Sm.panier.valeur != null ? Sm.panier.valeur : null) : (nV != null && nN > 0 ? Math.round((nV / nN) * 100) / 100 : null);
+    const nJours = f === 'mois' ? (courbe && Number.isFinite(courbe.joursMois) && courbe.joursMois > 0 ? courbe.joursMois : null) : f;
+    const parJour = nV != null && nJours ? Math.round((nV / nJours) * 100) / 100 : null;
+    const tuileMontant = (cle, lib, v) => { const [a1, b1] = v != null ? coupe(montant(v)) : [null, '']; return <Tuile libelle={lib} valeur={a1} unite={b1} detail={etat === 'encours' ? tr('v2.jour.lecture') : ''} onClick={ouvrir} enCours={etat === 'encours'} attrs={{ 'data-v2-stat': cle, 'data-v2-stat-cents': cents(v) }}/>; };
+    return (
+      <Tuiles titre={tr('v2.stats.titreFen', { fen: f === 'mois' ? tr('pil.mois') : tr('pil.jours', { n: f }) })} pied={objectif && f === 'mois' ? <ObjectifLigne objectif={objectif} montant={montant}/> : null}
+        attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': etat, 'data-v2-periode': f === 'mois' ? 'mois' : 'f' + f, 'data-v2-suit': String(f), 'data-v2-stats': resume, 'aria-busy': etat === 'encours' ? 'true' : undefined, 'aria-label': tr('v2.stats.titre') }}>
+        {f === 'mois' ? benef('net', Nt, tr('jour.t.net'), detailNt) : null}
+        {tuileMontant('panier', tr('v2.stats.panier'), panier)}
+        {tuileMontant('par-jour', tr('v2.stats.parJour'), parJour)}
+      </Tuiles>
+    );
+  }
   // (19 nov., « entre Vintex et celui-là ») QUATRE TUILES à filet : CA vendu · Bénéfice · Ventes · Panier moyen, l'écart en
   // petit sous le CA ; le segmenté Jour · Semaine · Mois au-dessus (à droite à l'ordinateur). Même hauteur dans tous les états.
   return (
@@ -1005,7 +1031,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           // venait remplir le trou à sa droite et poussait les chiffres vers le bas (banc journee-stats J3 à 1512).
           <Colonne key={k} pleine={k === 'chiffres' || (k === 'colis' && !aPilotage)} large={k === 'ventes'}>
             <Editable cle={k} actif={modifier && ordinateur} libelleRetirer={tr('v2.perso.retirerX', { x: tr('v2.perso.carte.' + k) })} onRetirer={() => basculer(k)} onDeposer={deposer}>
-              {k === 'chiffres' ? <Chiffres chiffres={chiffres} p={p} setP={setP} objectif={obj} onSaisirPrix={onSaisirPrix} onVentes={onVentes} courbe={courbe}/> : BLOCS[k]()}
+              {k === 'chiffres' ? <Chiffres chiffres={chiffres} p={p} setP={setP} objectif={obj} onSaisirPrix={onSaisirPrix} onVentes={onVentes} courbe={courbe} suit={ordinateur && aPilotage ? { f: fen, W: courbe.fenetres ? courbe.fenetres[fen] || null : null } : null}/> : BLOCS[k]()}
             </Editable>
           </Colonne>))}
         {modifier && ordinateur ? <Colonne><button type="button" className="n-ajout-carte" onClick={() => setPerso(true)} data-v2-ajout-carte="">{'+ ' + tr('v2.perso.ajouter')}</button></Colonne> : null}
