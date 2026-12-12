@@ -61,6 +61,7 @@ export default {
   "nouveaux.parcours.lbc.titre": "Abre Leboncoin una vez",
   "nouveaux.parcours.lbc.geste": "Abrir Mis anuncios",
   "nouveaux.parcours.lbc.pourquoi": "Con tu cuenta abierta, la extensión lee tus anuncios de Leboncoin.",
+  "nouveaux.parcours.ext.ligne": "Añade la extensión {ou}.",
   "nouveaux.parcours.lbc.ligne": "Abre «Mes annonces» en leboncoin.fr {ou}.",
   "nouveaux.parcours.lbc.ok": "Anuncios de Leboncoin leídos",
   "nouveaux.parcours.vc.titre": "Abre Vestiaire una vez",

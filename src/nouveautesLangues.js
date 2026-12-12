@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità stream: una pillola per spegnerla', 'L’anteprima sfocata lo dice; «Mostra» la rende nitida.'],
     de: ['Stream-Modus: ein Knopf zum Ausschalten', 'Die verschwommene Vorschau sagt es; „Zeigen“ macht sie scharf.'],
   },
+  'premier-contact': {
+    en: ['One button: Add the extension', 'No more step-by-step; clearer empty screens.'],
+    es: ['Un botón: Añadir la extensión', 'Sin más paso a paso; pantallas vacías más claras.'],
+    it: ['Un pulsante: Aggiungi l’estensione', 'Niente più passo passo; schermate vuote più chiare.'],
+    de: ['Ein Knopf: Erweiterung hinzufügen', 'Keine Schritt-für-Schritt-Anleitung mehr; klarere leere Seiten.'],
+  },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
     es: ['Menú → Fotos abre el estudio', 'El visor en dos toques, también en el teléfono.'],

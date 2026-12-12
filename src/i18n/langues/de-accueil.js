@@ -99,6 +99,8 @@ export default {
   "accueil.offre.pro.phrase": "Unbegrenzt Verkäuferkonten: Alle deine Konten verkaufen, alles zählt in deinen Summen.",
   "accueil.offre.solo.phrase": "Ein Verkäuferkonto pro Plattform (ein Vinted, ein Leboncoin, ein eBay, ein Vestiaire) — Verkäufe, Anzeigen, zu versendende Pakete, Angebote und Buchhaltung dieses Kontos — und so viele Käuferkonten, wie du willst (ihre Einkäufe und Abholungen).",
   "accueil.offre.solo.supplement": "1 Vinted-Verkäuferkonto inklusive · +{prix}/Monat pro weiterem Konto",
+  // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
+  "accueil.essaiEnsuite": "Danach: {essai}",
   "accueil.offres.bientot": " · bald",
   "accueil.offres.cgv": "AGB",
   "accueil.offres.tarifs": "Alle Preisdetails ›",

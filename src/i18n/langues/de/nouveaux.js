@@ -61,6 +61,7 @@ export default {
   "nouveaux.parcours.lbc.titre": "Öffne Leboncoin einmal",
   "nouveaux.parcours.lbc.geste": "Meine Anzeigen öffnen",
   "nouveaux.parcours.lbc.pourquoi": "Mit deinem Konto angemeldet liest die Erweiterung deine Leboncoin-Anzeigen.",
+  "nouveaux.parcours.ext.ligne": "Füge die Erweiterung {ou} hinzu.",
   "nouveaux.parcours.lbc.ligne": "Öffne „Mes annonces“ auf leboncoin.fr {ou}.",
   "nouveaux.parcours.lbc.ok": "Leboncoin-Anzeigen gelesen",
   "nouveaux.parcours.vc.titre": "Öffne Vestiaire einmal",

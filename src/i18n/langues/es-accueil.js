@@ -99,6 +99,8 @@ export default {
   "accueil.offre.pro.phrase": "Cuentas de venta ilimitadas: todas tus cuentas venden y todo entra en tus totales.",
   "accueil.offre.solo.phrase": "Una cuenta de venta por plataforma (un Vinted, un Leboncoin, un eBay, un Vestiaire) — ventas, anuncios, paquetes que enviar, ofertas y contabilidad de esa cuenta — y tantas cuentas de compra como quieras (sus compras y sus recogidas).",
   "accueil.offre.solo.supplement": "1 cuenta de venta de Vinted incluida · +{prix}/mes por cada cuenta más",
+  // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
+  "accueil.essaiEnsuite": "Después, {essai}",
   "accueil.offres.bientot": " · pronto",
   "accueil.offres.cgv": "Condiciones de venta",
   "accueil.offres.tarifs": "Todos los detalles de precios ›",

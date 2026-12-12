@@ -88,7 +88,7 @@ export const AIDE_ECRANS = {
     ['Pourquoi du rouge ?', 'Deux paires présentes sous le même numéro : c’est le seul risque d’envoyer le mauvais article. Vérifie les deux là où ils sont rangés.'],
   ] },
   settings: { article: 'extension', questions: [
-    ['Comment installer l’extension ?', 'Télécharge-la et dézippe-la. Dans chrome://extensions, allume « Mode développeur », puis « Charger l’extension non empaquetée » et choisis le dossier.'],
+    ['Comment installer l’extension ?', 'Touche « Ajouter l’extension » : c’est tout. Ensuite, ouvre Vinted dans ce navigateur.'],
     ['Comment relier ma boîte e-mail ?', 'Dans Réglages, partie « Mes e-mails » : VRM te donne ton adresse et la règle à copier dans Gmail, iCloud ou Outlook.'],
     ['Comment résilier ?', 'Dans Réglages, « Mon abonnement » : « Résilier ». Tu gardes VRM jusqu’à la fin du mois payé, et tes données restent intactes.'],
   ] },
