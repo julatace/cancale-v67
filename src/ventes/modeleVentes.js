@@ -186,8 +186,10 @@ export function rangChoisi(rangs, cle) {
 
 // LE PLEIN « Imprimer N bordereaux » : N = les ventes cochées qui partent (`nC`) + les retours cochés (`nR`) ;
 // rien de coché ⇒ indisponible AVEC sa raison (`raison`), jamais un bouton mort.
-export function pleinImprimer({ nC = 0, nR = 0, occupe = false, total = 0 } = {}) {
+// (12 déc., bancs-impression) `pret` : le PDF du lot par défaut est déjà préparé (le toucher l'ouvre dans le geste, iPhone) — le
+// repère `data-impr-pret` du bouton d'avant, perdu au passage au v4 (aucun changement visible).
+export function pleinImprimer({ nC = 0, nR = 0, occupe = false, total = 0, pret = false } = {}) {
   const n = Math.max(0, nC) + Math.max(0, nR);
-  return { n, nVentes: Math.max(0, nC), nRetours: Math.max(0, nR), occupe: !!occupe, dispo: n > 0 && !occupe,
+  return { n, nVentes: Math.max(0, nC), nRetours: Math.max(0, nR), occupe: !!occupe, dispo: n > 0 && !occupe, pret: !!pret && n > 0,
     raison: n > 0 ? '' : total > 0 ? 'rien-coche' : 'aucun-bordereau' };
 }
