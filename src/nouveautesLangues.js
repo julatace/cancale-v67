@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'gestes-ligne-annonce': {
+    en: ['An item’s actions in its row', 'Edit, lower, relist: from the row’s “⋯”.'],
+    es: ['Las acciones de un artículo en su fila', 'Editar, bajar, republicar: desde el «⋯» de la fila.'],
+    it: ['Le azioni di un articolo nella sua riga', 'Modifica, ribassa, ripubblica: dal «⋯» della riga.'],
+    de: ['Die Aktionen eines Artikels in seiner Zeile', 'Bearbeiten, senken, neu einstellen: über „⋯“ der Zeile.'],
+  },
+  'nouvel-article-un-nom': {
+    en: ['“New item” at the top of the menu', 'One name, two taps, even from empty Drafts.'],
+    es: ['«Nuevo artículo» arriba del menú', 'Un solo nombre, dos toques, incluso desde Borradores vacío.'],
+    it: ['«Nuovo articolo» in cima al menu', 'Un solo nome, due tocchi, anche da Bozze vuote.'],
+    de: ['„Neuer Artikel“ oben im Menü', 'Ein Name, zwei Tipps, auch aus leeren Entwürfen.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],

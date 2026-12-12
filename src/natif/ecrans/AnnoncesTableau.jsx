@@ -106,13 +106,17 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   const statuts = STATUTS_TABLEAU.map((s) => ({ cle: s, libelle: tr('tableau.etat.' + s), ton: TON[s] }));
   const acts = actions.map((x) => ({ cle: x.cle, libelle: x.libelle, courante: !!x.courante, aucune: tr('tableau.actionAucuneIci'),
     pour: x.pour ? (l) => x.pour(l.a) : null, juger: x.juger ? (ls) => x.juger(unParArticle(ls)) : null }));
+  // (12 déc., lot annonces-suite) Les gestes d'UN article dans le « ⋯ » de sa ligne (ceux du « ⋯ » de la fiche) : Modifier, Baisser le
+  // prix, Republier, Mettre en brouillon / Remettre en ligne — l'action de « Choisir une action » sur cette seule ligne (TableauTravail).
+  const GESTES_LIGNE = ['modifier', 'baisser', 'recreer', 'versBrouillon', 'enLigne'];
   const menuLigne = (l) => (seulementBloque(l.a) ? [{ cle: 'fiche', libelle: tr('tableau.ouvrir'), onClick: () => onOuvrir(l.a) }] : [
     ...(onRelierAchat && l.a.achat == null ? [{ cle: 'relierAchat', libelle: tr('ventes.relierAchat2'), onClick: () => onRelierAchat(l.a) }] : []),
     { cle: 'fiche', libelle: tr('tableau.ouvrir'), onClick: () => onOuvrir(l.a) },
     { cle: 'mini', libelle: tr('egalite.saisie.min'), onClick: () => saisir(l.a, 'min') },
     { cle: 'achat', libelle: tr('egalite.saisie.buyPrice'), onClick: () => saisir(l.a, 'buyPrice') },
     ...(l.a.aRelier && onRelier ? [{ cle: 'relier', libelle: tr('egalite.relier.titre'), onClick: () => onRelier(l.a) }] : []),
-    ...(onFiche && l.a.numero ? [{ cle: 'toute', libelle: tr('egalite.touteLaFiche'), onClick: () => onFiche(l.a) }] : []),
+    // (12 déc., lot annonces) Plus de « Toute la fiche » ici : « Ouvrir la fiche » (onOuvrir, Annonces.jsx) ouvre DÉJÀ la fiche
+    // complète quand l'article a son N° — deux entrées pour le même geste, deux mots pour une chose.
   ]);
   // (21 nov.) La GRILLE de l'ordinateur : les mêmes cartes que le téléphone (photo, N°, logos, prix, vues · favoris · jours).
   const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null }) => (
@@ -134,7 +138,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   return (
     <TableauTravail id="annonces" titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
       lignes={lignes} statuts={statuts} statutsDefaut={[...STATUTS_EN_LIGNE, 'bloque']} carteGrille={carteGrille} carteCorps={96} filtres={filtresL} colonnes={colonnes}
-      actions={acts} actionsPlus={actionsPlus} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
+      actions={acts} actionsPlus={actionsPlus} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} gestesLigne={GESTES_LIGNE} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
       unite={(n) => tr('egalite.groupe.n', { n })} placeholder={tr('tableau.chercherArticle')} plein={plein} haut={haut} pied={pied}
       outilsPlus={onPublier || onAutomatisations || ecranSite ? <>{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
       vide={tr('tableau.videAnnonces')} pasSu={tr('egalite.pasSu')} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
