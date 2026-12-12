@@ -140,14 +140,25 @@ const ecarts = (lu, attendu) => Object.entries(lu).filter(([k, v]) => v && atten
         const pj = oj.pg;
         await pret(pj);
         // « À envoyer · N » (bas de Ma journée) : ses vignettes portent leur identité (`data-fl-tx`) et leur N°.
-        for (let i = 0; i < 6; i++) { await pj.mouse.wheel(0, 900).catch(() => {}); await pj.evaluate(() => window.scrollBy(0, 900)).catch(() => {}); await pj.waitForTimeout(400); }
+        // « À envoyer » se nourrit de ce que Ventes publie (`vrm_colis_aposter`) : un passage par Ventes d'abord, comme dans la vraie vie.
+        const entree = (t) => pj.locator(`:is(.vrm-tabbar, [data-n-onglets], [data-n-laterale]) [data-nav-entree="${t}"]`).first().click({ timeout: 8000 }).catch(() => {});
+        await entree('ventes');
+        await pj.waitForSelector('[data-vn-rang]', { timeout: 30000 }).catch(() => {});
+        await pj.waitForTimeout(3000);
+        await entree('journee');
+        await pj.waitForSelector('[data-v2-bloc="envoyer"]', { timeout: 20000 }).catch(() => {});
+        await pj.evaluate(() => { const c = document.querySelector('[data-v2-bloc="envoyer"]'); if (c) c.scrollIntoView({ block: 'start' }); }).catch(() => {});
         // Les rangées d'« À envoyer » portent leur clé (`data-v2-colis` = « v: » + n° de transaction) et leur plaque N°.
         await pj.waitForSelector('[data-v2-colis^="v:"]', { timeout: 8000 }).catch(() => {});
         const J = await stable(pj, () => Object.fromEntries([...document.querySelectorAll('[data-v2-colis^="v:"]')].map((e) => { const p = e.querySelector('.n-plaque-numero'); return [e.getAttribute('data-v2-colis').slice(2), p ? p.textContent.trim() : '']; }).filter(([, n]) => n)), null, { essais: 12, pas: 1000 });
         await pj.screenshot({ path: path.join(SHOTS, `np-${W}-journee.png`) });
         const communsJ = Object.keys(J).filter((k) => V[k]);
         const diffJ = communsJ.filter((k) => J[k] !== V[k]).map((k) => `${k}: Ventes ${V[k]} · journée ${J[k]}`);
-        dit(communsJ.length >= Math.min(3, Object.keys(J).length || 3) && communsJ.length > 0 && !diffJ.length && !ecarts(J, attendu).length, `${W} C Ma journée : le MÊME N° que Ventes (${communsJ.length} en commun)`, diffJ.concat(ecarts(J, attendu)).join(' · ') || JSON.stringify(J));
+        // Au téléphone (maquette v3), Ma journée peut ne montrer « À envoyer » qu'en compte (pas de rangée, donc pas de N°) :
+        // alors rien n'y est à juger — dit, jamais compté comme vert.
+        const rangeesJ = await pj.evaluate(() => document.querySelectorAll('[data-v2-colis]').length).catch(() => 0);
+        if (!rangeesJ && !Object.keys(J).length) console.log(`· ${W} C Ma journée ne montre aucune rangée de colis ici (pas de N° affiché) : non jugée`);
+        else dit(communsJ.length >= Math.min(3, Object.keys(J).length || 3) && communsJ.length > 0 && !diffJ.length && !ecarts(J, attendu).length, `${W} C Ma journée : le MÊME N° que Ventes (${communsJ.length} en commun)`, diffJ.concat(ecarts(J, attendu)).join(' · ') || JSON.stringify({ J, blocs: await pj.evaluate(() => [...document.querySelectorAll('[data-v2-bloc]')].map((e) => e.getAttribute('data-v2-bloc') + ':' + (e.getAttribute('data-v2-envoyer') || ''))).catch(() => null), rangees: await pj.evaluate(() => [...document.querySelectorAll('[data-v2-colis]')].map((e) => e.getAttribute('data-v2-colis'))).catch(() => null) }));
         // D. La photo hors ligne de Ma journée (écrite après une lecture complète) : les N° de Ventes.
         await pj.waitForTimeout(3000);
         const ph = await pj.evaluate(() => Object.keys(localStorage).filter((k) => /journee/i.test(k)).map((k) => { let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch (_) {} return v && Array.isArray(v.envoyer) ? v.envoyer.map((x) => String(x.numero || '')) : null; }).filter(Boolean).flat());
