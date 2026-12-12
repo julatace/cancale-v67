@@ -56,3 +56,16 @@ installer l'extension → relier un site → premières données → premier ges
 - Pas fait : une mutation reconstruite (chaque build prenait 5 essais tués par la mémoire) ; l'exemple « Voir en exemple »
   n'a pas été rejoué dans un navigateur après la correction du porte-monnaie (la forme est celle que lit `fetchWalletEscrow`).
   « Aucun bordereau à imprimer » dans l'exemple reste à comprendre (le bordereau `email_bord_62000` est là).
+
+## Revue du coordinateur (12 déc., après-midi)
+
+- Aujourd'hui sans compte : la liste « Bien démarrer » + UN plein « Relier un compte » ; plus la ligne « Aucun compte relié »
+  (`LigneAlertes` se tait sans compte, sur tous les écrans), plus le titre en double (`VideV4` sans titre quand la liste est là),
+  plus « Mis à jour à l'instant » ni « Relire » (`TeteDroite sansCompte`).
+- Le même verbe partout : « Relier un compte » (Aujourd'hui, Ventes, Achats, Messages, Argent).
+- Achats : la liste vide ne dessine plus ses filets (`.vrm-buy-list:empty`) ; le scanner (en-tête du téléphone et latérale de
+  l'ordinateur) est caché tant qu'aucun compte n'est relié.
+- Image 3 : le nom du dossier à droite de l'icône, dans le cadre.
+- Banc : V5 (même verbe), V6 (aucun filet sur toute la largeur), V7 (rien de dit deux fois, ni « Mis à jour », ni scanner).
+  Après : 93 vérifications vertes (390 et 1512, joué écran par écran). Mutation sur le build (règle `:empty` retirée du CSS,
+  scanner remis dans le JS) : V6 et V7 ROUGES sur Achats 390.
