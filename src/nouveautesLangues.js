@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'pannes-retour': {
+    en: ['After an outage, VRM comes back by itself', 'No need to reload; an expired session is said.'],
+    es: ['Tras una caída, VRM vuelve solo', 'Ya no hace falta recargar; una sesión caducada se dice.'],
+    it: ['Dopo un guasto, VRM torna da solo', 'Non serve ricaricare; una sessione scaduta viene detta.'],
+    de: ['Nach einem Ausfall kommt VRM von selbst zurück', 'Kein Neuladen nötig; eine abgelaufene Sitzung wird gesagt.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],

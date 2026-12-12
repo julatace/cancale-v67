@@ -90,7 +90,7 @@ function juger_main(m, graine, base) {
 }
 async function nouveauContexte(b, taille) {
   const tel = taille === '390';
-  const ctx = await b.newContext({ serviceWorkers: 'block', viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, isMobile: tel, hasTouch: tel, colorScheme: 'dark' });
+  const ctx = await b.newContext({ serviceWorkers: 'block', viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, isMobile: tel, hasTouch: tel, colorScheme: 'dark', deviceScaleFactor: +(process.env.DSF || 1) });
   // `schema_cloisonne` : la base de production est cloisonnée — sans lui, `cloudPush` n'écrit jamais rien (on ne jugerait aucune écriture).
   await ctx.addInitScript(() => { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('schema_cloisonne', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1');
     window.__rejets = []; window.addEventListener('unhandledrejection', (e) => { try { window.__rejets.push(String((e.reason && (e.reason.stack || e.reason.message)) || e.reason).slice(0, 400)); } catch (_) {} }); });
