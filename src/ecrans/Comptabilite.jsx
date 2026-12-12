@@ -116,7 +116,7 @@ import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
-import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
+import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
 import { acheteurVenteVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) l'acheteur d'une vente Vestiaire PAR SON IDENTIFIANT
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
@@ -7047,7 +7047,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (stop || !Array.isArray(rows)) return;
     const d = rows[0] || {}; const out = new Set();
     for (const [id, it] of Object.entries(d.items || {})) {
-      if (!it || !/^(published|online|active)$/i.test(String(it.statut || '').trim())) continue;
+      if (!it || etatAnnonceVcBrut(it, false, null) !== 'en-ligne') continue;   // (12 déc., lot vestiaire) la règle unique « en ligne »
       const k = numeroVcIdentite(id, it, d.liens || {}); if (k) out.add(k);
     }
     setVcNumsAnn(out);
