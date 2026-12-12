@@ -116,7 +116,10 @@ async function ouvrir(b, vp, pont, o = {}) {
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   await pg.goto(`http://localhost:${PORT}/?tab=${o.tab || 'leboncoin'}${o.query || ''}`, { waitUntil: 'domcontentloaded' });
   if (o.tab && o.tab !== 'leboncoin') { await pg.waitForTimeout(2500); return { ctx, pg, errs }; }
-  await pg.waitForSelector('[data-repub-lbc-porte], [data-lbc-catalog-id]', { timeout: 20000 }).catch(() => {});
+  await pg.waitForTimeout(2500);
+  // « Tout l'écran Leboncoin » : l'écran du site, où vit la porte « Republier ».
+  await pg.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find((x) => /Tout l.écran Leboncoin/.test(x.textContent || '')); if (b) b.click(); });
+  await pg.waitForSelector('[data-repub-lbc-porte]', { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(1500);
   return { ctx, pg, errs };
 }
@@ -139,7 +142,7 @@ const CAP = process.env.BANC_CAPTURES || require('os').tmpdir();
       await pg.screenshot({ path: path.join(CAP, `lbc-repub-seul-porte-${vp.width}.png`) });
       await pg.click('[data-repub-lbc-ouvrir]').catch(() => {});
       await pg.waitForTimeout(900);
-      const feuille = await pg.evaluate(() => document.body.innerText.includes('Veste en jean brut taille M') && document.body.innerText.includes('Lampe de bureau laiton'));
+      const feuille = await pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"], .n-feuille, [data-feuille-extension]')].map((x) => x.innerText).join(' '); return d.includes('Veste en jean brut taille M') && d.includes('Lampe de bureau laiton'); });
       dit(feuille, 'la feuille nomme les deux annonces (titre, N° 7 par sa référence)');
       await pg.screenshot({ path: path.join(CAP, `lbc-repub-seul-feuille-${vp.width}.png`) });
       const sw = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
