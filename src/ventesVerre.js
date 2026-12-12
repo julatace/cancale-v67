@@ -22,16 +22,23 @@ import { cochesParDefaut } from './lotSelection.js';
 
 // La sélection affichée : `choix` = null tant qu'il n'a rien touché (la règle du lot), sinon SON jeu de clés.
 // Une clé qui n'est plus dans le lot (le colis est parti) ne compte plus.
+// (11 déc., choisir-bordereaux) Un bordereau ARRIVÉ APRÈS son choix (ligne du lot qu'il n'avait pas vue quand il a touché un
+// rond) suit la règle d'office : prêt et pas imprimé ⇒ coché. Son choix ne vaut que pour les lignes qu'il a VUES (`choix.vues`).
 export function cochesEffectives(L, choix) {
   const lignes = (L || []).filter(Boolean);
   if (!choix) return cochesParDefaut(lignes);
   const dispo = new Set(lignes.filter((l) => l.cochable !== false).map((l) => l.cle));
-  return new Set([...choix].filter((c) => dispo.has(c)));
+  const s = new Set([...choix].filter((c) => dispo.has(c)));
+  if (choix.vues instanceof Set) for (const c of cochesParDefaut(lignes)) if (!choix.vues.has(c)) s.add(c);
+  return s;
 }
 // Cocher / décocher une ligne : rend le NOUVEAU jeu (jamais muté). Une ligne non cochable (eBay) ne bouge pas.
+// Le jeu rendu se souvient des lignes VUES à ce moment (`vues`) : celles qui arriveront ensuite suivront la règle d'office.
 export function basculerCoche(L, choix, cle) {
   const l = (L || []).find((x) => x && x.cle === cle);
   const s = new Set(cochesEffectives(L, choix));
+  const vues = new Set([...(choix && choix.vues instanceof Set ? choix.vues : []), ...(L || []).filter(Boolean).map((x) => x.cle)]);
+  s.vues = vues;
   if (!l || l.cochable === false) return s;
   if (s.has(cle)) s.delete(cle); else s.add(cle);
   return s;

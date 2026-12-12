@@ -165,4 +165,8 @@ export default {
   "vn.aVerifier.point": "Frist zu prüfen",
   "vn.aVerifier.n": {"one": "{n} zu prüfen", "other": "{n} zu prüfen"},
   "vn.aVerifier.pourquoi": "Der Punkt: Frist nicht gelesen. VRM schätzt sie auf Verkauf + 7 Tage, und dieser Tag ist vorbei. Keine Verspätung: prüfe das echte Datum auf der Seite.",
+  // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
+  "bc.imprime": "gedruckt",
+  "bc.sans.attente": "Wartet",
+  "bc.sans.ebay": "Bei eBay",
 };

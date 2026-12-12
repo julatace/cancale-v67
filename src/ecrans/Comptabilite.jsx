@@ -154,6 +154,7 @@ import { rythme } from '../rythmeLectures.js';
 import { veilleVivante } from '../tempsReel.js';
 import { CLE_ROLES_COMPTES, comptesPersonnels } from '../rolesComptes.js';
 import { venteHorsPlanUid, signaturePlan } from '../abonnement/planVentes.js';
+import { brancherRelectureRetour } from '../relireBordereauxRetour.js';   // (11 déc.) bordereaux relus au retour sur l'app
 import { VentesHorsPlan } from '../abonnement/PlansSoloPro.jsx';
 import { lectureComplete, construirePhoto, ecrirePhoto, adresseQrLocale, CACHE_QR } from '../journeeHorsLigne.js';
 import { stockageCoffre, lireCoffre, ecrireCoffre, CLE_CODES } from '../coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la copie chiffrée
@@ -15118,7 +15119,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     };
     const offRetourBord = vivant ? vivant.surRetour(() => { if (aRelire) { aRelire = false; relire(); } }) : null;
     window.addEventListener('vrm:neuf', neufBord);
-    return () => { if (offRetour) offRetour(); if (offRetourBord) offRetourBord(); window.removeEventListener('vrm:etiquettes-lues', relire); window.removeEventListener('vrm:etiquette-lue-ici', redessiner); window.removeEventListener('vrm:neuf', neufBord); };
+    // (11 déc., choisir-bordereaux — Julien : « reçu par e-mail, la vente ne se met pas à jour ») Au retour sur l'app après ≥ 20 s
+    // cachée, la liste des bordereaux est RELUE : la veille ne voit que les 10 dernières minutes, une app iPhone gelée plus
+    // longtemps ne voyait jamais le bordereau arrivé entre-temps (src/relireBordereauxRetour.js).
+    const offVisBord = brancherRelectureRetour({ relire, estCache: cache, plusTard: () => { aRelire = true; } });
+    return () => { offVisBord(); if (offRetour) offRetour(); if (offRetourBord) offRetourBord(); window.removeEventListener('vrm:etiquettes-lues', relire); window.removeEventListener('vrm:etiquette-lue-ici', redessiner); window.removeEventListener('vrm:neuf', neufBord); };
     /* eslint-disable-next-line */
   }, []);
   // Détecte un bordereau PDF capté par l'extension (téléchargé sur Vinted) et

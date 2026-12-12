@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Basta «N° da scrivere»', 'VRM numera da solo; il N° compare sull’articolo.'],
     de: ['Kein „Nr. aufschreiben“ mehr', 'VRM nummeriert selbst; die Nr. steht am Artikel.'],
   },
+  'choisir-bordereaux': {
+    en: ['Choose which labels to print', 'One circle per sale; a label received shows up on return.'],
+    es: ['Elige las etiquetas que imprimir', 'Un círculo por venta; una etiqueta recibida aparece al volver.'],
+    it: ['Scegli le etichette da stampare', 'Un cerchio per vendita; un’etichetta ricevuta appare al ritorno.'],
+    de: ['Wähle die Etiketten zum Drucken', 'Ein Kreis pro Verkauf; ein erhaltenes Etikett erscheint beim Zurückkehren.'],
+  },
   'stock-400-v4': {
     en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],
     es: ['Stock: un N.º duplicado rodeado de rojo', 'La lupa dice cuántos artículos encuentra y los muestra todos.'],
