@@ -38,7 +38,7 @@ export default function EtiquetageReglage({ lire, archive = '', ecrire, onNumero
       {/* (12 déc., lot parametres-propres) UN seul « Qui numérote ? » : le choix vit dans Paramètres → Numéros
           (NumeroEcritSetting). Ici, la même valeur, lue par la même règle (`vrm_numero_ecrit.actif`), mène à lui. */}
       <Groupe>
-        <Rangee titre={tr('etq.qui.titre')} valeur={tr(quiVu === 'moi' ? 'etq.qui.moi' : 'etq.qui.vrm')} fin={onNumeros ? 'chevron' : null} onClick={onNumeros}
+        <Rangee titre={tr('etq.qui.titre')} sousTitre={tr(quiVu === 'moi' ? 'etq.qui.moi' : 'etq.qui.vrm')} fin={onNumeros ? 'chevron' : null} onClick={onNumeros}
           attrs={{ 'data-etiquetage-qui-lien': quiVu, 'data-qui-numerote-vu': quiVu }}/>
       </Groupe>
       {m.qui !== 'moi' ? (

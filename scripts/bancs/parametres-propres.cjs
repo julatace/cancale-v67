@@ -37,13 +37,20 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
         if (tel) await pg.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); else await pg.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
         await pg.waitForTimeout(900); return true;
       };
-      const racine = async (tab = 'settings') => { await B.demarrer(pg, ICI, tab); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); };
+      // Un seul vrai chargement ; ensuite l'app change d'écran sans recharger (`vrm:aller`), ce qui remonte Paramètres à sa racine.
+      let charge = false;
+      const racine = async (tab = 'settings') => {
+        if (!charge) { await B.demarrer(pg, ICI, tab); charge = true; } else { await B.aller(pg, 'journee', 700); await B.aller(pg, tab, 1200); }
+        await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
+      };
+      const etape = (t) => console.log(`   · ${vue} ${t}`);
       const categorie = async (cat) => { await racine(); return toucher(`[data-categories-reglages] [data-categorie-ouvrir="${cat}"]`); };
-      const sous = (id) => toucher(`[data-sous-ouvrir="${id}"]`);
+      const sous = (id) => toucher(`[data-sous-ouvrir="${id}"], button[data-reglage-id="${id}"]`);
       const visibles = (sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0 && !e.closest('[hidden],[inert]')).length, sel);
       const ids = () => pg.evaluate(() => [...document.querySelectorAll('[data-sous-ouvrir], [data-reglage-id]')].filter((e) => e.getClientRects().length > 0 && !e.closest('[hidden],[inert]')).map((e) => e.getAttribute('data-sous-ouvrir') || e.getAttribute('data-reglage-id')));
 
       // ── Q · « Qui numérote ? » : un seul contrôle, la même valeur.
+      etape('Q');
       await categorie('ventes'); await sous('numeros');
       const quiNumeros = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-qui-numerote]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-qui-numerote') : null; });
       await categorie('ventes'); await sous('etiquetage');
@@ -57,12 +64,13 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       J.dit(vue, 'Q un seul « Qui numérote ? » : Étiquetage montre la valeur de Numéros, sans second choix', q.choix === 0 && q.lien != null && q.lien === quiNumeros, JSON.stringify({ ...q, quiNumeros }));
 
       // ── I · Imprimante : un seul format, rien d'enfoncé tant que rien n'est choisi, aperçus sombres.
+      etape('I');
       await categorie('ventes'); await sous('imprimante');
       await pg.waitForTimeout(2500);
       const im = await pg.evaluate(() => {
         const vis = (e) => e.getClientRects().length > 0;
-        const second = [...document.querySelectorAll('[data-tampons-support-choix], [data-tampons-papier]')].filter(vis).length;
-        const enfonces = [...document.querySelectorAll('[data-imprimante-choix]')].filter((e) => vis(e) && e.getAttribute('aria-pressed') === 'true').length;
+        const second = [...document.querySelectorAll('button[data-tampons-support-choix], select[data-tampons-papier]')].filter(vis).length;
+        const enfonces = [...document.querySelectorAll('[data-imprimante-choix]')].filter((e) => vis(e) && e.getAttribute('aria-checked') === 'true').length;
         const blancs = [...document.querySelectorAll('[data-tampons-vignette]')].filter((v) => vis(v) && v.getAttribute('data-etat') !== 'ok').map((v) => { const c = v.querySelector('canvas'); const p = v.querySelector('.vrm-tampons-vignette-page'); const bg = (x) => (x ? getComputedStyle(x).backgroundColor : ''); return [bg(c), bg(p)]; }).filter(([a, b]) => /rgb\(255, 255, 255\)/.test(a) || /rgb\(255, 255, 255\)/.test(b)).length;
         const nonDessines = [...document.querySelectorAll('[data-tampons-vignette]')].filter((v) => vis(v) && v.getAttribute('data-etat') !== 'ok').length;
         return { second, enfonces, blancs, nonDessines, choisi: (document.querySelector('[data-imprimante-choisi]') || {}).getAttribute?.('data-imprimante-choisi') ?? null };
@@ -73,6 +81,7 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       J.dit(vue, `I aucun aperçu blanc sur le noir (${im.nonDessines} pas dessinés)`, im.blancs === 0, JSON.stringify(im));
 
       // ── A · l'aide en une entrée ; équipe et aidants en une entrée.
+      etape('A');
       await categorie('aide');
       const aide = await ids();
       await cap('aide');
@@ -95,6 +104,7 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       J.dit(vue, 'M Données : « Mesure du démarrage » n’est plus une rangée de la liste', !donnees.includes('mesure-demarrage'), JSON.stringify(donnees.slice(0, 20)));
 
       // ── M · Apparence : raccourcis clavier (pas au téléphone), onglets de la barre (pas à l'ordinateur).
+      etape('M');
       await categorie('apparence');
       const app1 = await ids();
       await sous('raccourcis');
@@ -104,6 +114,7 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       else J.dit(vue, 'M ordinateur : pas d’« Onglets de la barre » (il n’y a pas de barre du bas)', !app.includes('onglets-barre'), JSON.stringify(app.slice(0, 24)));
 
       // ── B · à l'ordinateur, un réglage ouvert reste dans les deux volets.
+      etape('B');
       if (!tel) {
         await categorie('ventes'); await sous('imprimante');
         const b = await pg.evaluate(() => {
@@ -117,6 +128,7 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       }
 
       // ── T · un titre de page ne coupe jamais un mot.
+      etape('T');
       if (tel) {
         const titres = [];
         for (const [cat, id] of [['plateformes', 'import'], ['extension', 'connexionsext'], ['securite-donnees', 'journal-vrm']]) {
@@ -135,11 +147,12 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
           titres.push({ id, ok, r });
           if (id === 'connexionsext') await cap('titre-connexions');
         }
-        const mal = titres.filter((t) => !t.r || t.r.coupes.length || t.r.deborde);
+        const mal = titres.filter((t) => !t.ok || !t.r || t.r.coupes.length || t.r.deborde);
         J.dit(vue, 'T aucun titre de page ne coupe un mot (import, connexions, journal)', mal.length === 0, JSON.stringify(titres));
       }
 
       // ── S · « Écrire au support » : la croix dans la feuille, plus d'« Annuler ».
+      etape('S');
       await categorie('aide'); await sous('obtenir-aide'); const okS = await sous('support');
       await pg.waitForTimeout(800);
       const s = await pg.evaluate(() => {
@@ -156,11 +169,13 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       await pg.keyboard.press('Escape').catch(() => {});
 
       // ── N · Quoi de neuf : la date d'inscription n'est pas sue dans ce jeu ⇒ jamais « rien de neuf ».
+      etape('N');
       await categorie('aide'); await sous('quoi-de-neuf'); await pg.waitForTimeout(1500);
       const n = await pg.evaluate(() => ({ vide: document.querySelectorAll('[data-quoi-de-neuf-vide]').length, lignes: document.querySelectorAll('[data-quoi-de-neuf-liste] [data-nouveaute]').length }));
       J.dit(vue, 'N « Quoi de neuf » ne dit pas « rien » quand l’inscription n’est pas sue', n.vide === 0 && n.lignes > 0, JSON.stringify(n));
 
       // ── U · le Menu du téléphone ; le nom de l'extension, le même partout.
+      etape('U');
       if (tel) {
         await racine('menu'); await pg.waitForTimeout(800);
         const u = await pg.evaluate(() => ({ montants: document.querySelectorAll('[data-bouton-montants]').length, presentation: document.querySelectorAll('[data-bouton-presentation]').length,
