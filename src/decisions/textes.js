@@ -49,6 +49,7 @@ export function textePourquoi(d) {
     if (s.cle === 'email') return tr('dec.src.email', { t: t || tr('dec.transporteur'), etat: tr('dec.etat.' + (ETAT_EMAIL[s.etat] || 'enRoute')) });
     if (s.cle === 'vinted') return tr('dec.src.vinted', { etat: tr('dec.etat.' + (ETAT_VINTED[s.etat] || 'expedie')) });
     if (s.cle === 'finalisee') return tr('dec.src.finalisee');
+    if (s.cle === 'recue') return tr('dec.src.recue');
     if (s.cle === 'email-vinted') return tr('dec.src.emailVinted');
     return '';
   }

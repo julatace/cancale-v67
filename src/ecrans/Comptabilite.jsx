@@ -474,6 +474,7 @@ import { phraseDuJour } from "../phraseJour.js";
 import { friseVente, phraseVente, eurosRecap, ETATS_HORS_PARCOURS } from "../recapVente.js";
 import { auCentreDeVerification } from "../verificationArticle.js";
 import { preuvesFriseVinted, bifurcationVente, friseProuvee } from "../friseProuvee.js";
+import { lireRecuesAcheteur, recuesLiees } from '../recuesAcheteur.js';   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
 import { parcoursEnvoi, groupesEnvois } from '../../api/_lib/suivi-envoi.js';   // (24 nov., lot suivi-ventes) le suivi d'un envoi, du dépôt au versement
 import { ParcoursEnvoi, MesEnvois, ListeEnvois } from '../SuiviEnvoi.jsx';   // (10 nov., lot BE) la frise d'une vente, étape par étape
 import FriseVente from "../FriseVente.jsx";
@@ -10385,6 +10386,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     lireEnvoisVinted(txsEnvoi ? txsEnvoi.split(',') : [], lireTout).then((r) => { if (!mort && r) setEnvoisVinted(r); });
     return () => { mort = true; };
   }, [txsEnvoi, envoisTick]);
+  // (11 déc., colis-deduits) « <ACHETEUR> A REÇU SA COMMANDE » (src/recuesAcheteur.js, règle api/_lib/commande-recue.js) :
+  // l'e-mail Vinted relié à SA vente par la conversation de son lien, ou le pseudo de l'acheteur s'il ne désigne
+  // qu'UNE vente en cours (jamais le titre). `undefined` en cours · lecture ratée ⇒ rien de relié (la vente reste).
+  const [recuesLues, setRecuesLues] = useState(undefined);
+  useEffect(() => {
+    let mort = false;
+    lireRecuesAcheteur(lireTout).then((r) => { if (!mort) setRecuesLues(r || null); }).catch(() => { if (!mort) setRecuesLues(null); });
+    return () => { mort = true; };
+  }, [envoisTick]);
+  const recuesVentes = useMemo(() => {
+    try {
+      const items = sales.items || [];
+      return recuesLiees(recuesLues, { ventes: items, enAttente: items.filter((o) => o && o.transaction_id != null && aExpedier(o)).map((o) => String(o.transaction_id)) });
+    } catch (_) { return null; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recuesLues, sales.items]);
   // (8 nov.) « CETTE VENTE ATTEND-ELLE ENCORE MON ENVOI ? » — UNE règle
   // (api/_lib/depart-vente.js), la même que le widget, les rappels et le bilan :
   // Colis fait, expédié à la main, traité depuis le panneau, e-mail du transporteur
@@ -10403,11 +10420,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // le détail 450, le relevé, la conversation, l'e-mail « Transaction finalisée » qui porte son n°).
       finalisees: versements && typeof versements === 'object' ? versements : null,
       expediees: envoisVinted && envoisVinted.expediees instanceof Map ? envoisVinted.expediees : null,
+      // (11 déc., colis-deduits) l'acheteur a reçu sa commande (relié par identité).
+      recues: recuesVentes && recuesVentes.parTx instanceof Map ? recuesVentes.parTx : null,
     });
     publierDepartsVinted(m);
     return m;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emailBords, bordsHidden, shipDone, bordsShipped, panelBordsDone, tracking, vcLoc0.departsCle, sales.items, transp, etiqLuesTic, versements, envoisVinted]);
+  }, [emailBords, bordsHidden, shipDone, bordsShipped, panelBordsDone, tracking, vcLoc0.departsCle, sales.items, transp, etiqLuesTic, versements, envoisVinted, recuesVentes]);
   // Parti par UNE preuve sûre (Colis fait compris) : ce que chaque liste « à envoyer » de l'écran écarte.
   const estParti = (o) => isShipDone(o) || !!(o && o.transaction_id != null && partisVinted.has(String(o.transaction_id)));
   // ── (10 nov., lot BE) LA FRISE D'UNE VENTE, ÉTAPE PAR ÉTAPE (src/friseProuvee.js) ──────
@@ -10462,7 +10481,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const etat = etatTxn(tx);
     const bif = bifurcationVente({ litige, retour: etapeRetourVinted(o, etat), etiquette: venteStage(o).label, annulee });
     const preuves = preuvesFriseVinted({ vente: o, bord, label, suiviPdf: (pdf && pdf.s) || '', depart: partisVinted.get(tx) || null, departs: vcLoc0.departs,
-      emails: suivi && emailsParSuiviFrise ? (emailsParSuiviFrise.get(suivi) || []) : null, ambigus: ambigusFrise, etat, versement: versements ? (versements[tx] || null) : null, horsParcours: !!bif });
+      emails: suivi && emailsParSuiviFrise ? (emailsParSuiviFrise.get(suivi) || []) : null, ambigus: ambigusFrise, etat, versement: versements ? (versements[tx] || null) : null, horsParcours: !!bif,
+      recue: recuesVentes && recuesVentes.parTx instanceof Map ? (recuesVentes.parTx.get(tx) || null) : null });
     // Le geste attendu de LUI (la règle de la ligne : à expédier, pas encore parti).
     const aExp = !isHidden(o) && !annulee && aExpedier(o) && !estParti(o) && !estDouteEnvoi(o);
     const geste = aExp ? (preuves.bordereau.lu ? { cle: 'deposee', libelle: 'à déposer' } : { cle: 'bordereau', libelle: 'à générer' }) : null;
@@ -14635,7 +14655,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       vendue: { lu: true, t: o.date || null },
       bordereau: { lu: !!(bordE || bordC), t: (bordE && bordE.receivedAt) || (bordC && bordC.capturedAt) || null },
       // (8 nov.) + parti par une preuve sûre de la règle unique (api/_lib/depart-vente.js) : déposée, datée.
-      deposee: { lu: !enAttenteEnvoi && (posteMain || bougeLu || partisVinted.has(txL)), t: posteMain ? shipDone[txL] : ((partisVinted.get(txL) || {}).at || null) },
+      deposee: { lu: !enAttenteEnvoi && (posteMain || bougeLu || partisVinted.has(txL)), t: posteMain ? shipDone[txL] : ((partisVinted.get(txL) || {}).type === 'recue' ? null : ((partisVinted.get(txL) || {}).at || null)) },   // (11 déc.) « reçue » ne date pas le dépôt
       livree: { lu: livreeLue, t: fz.parTransporteur ? fz.livreAt : null },
       argent: { lu: !enAttenteEnvoi && finalisee, t: versement },
     });
