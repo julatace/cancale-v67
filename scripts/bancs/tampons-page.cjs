@@ -184,7 +184,7 @@ async function vueApp(b, vue, avecReel) {
     dit(await pg.evaluate(() => !document.querySelector('[data-tampons-reglage] [data-tampons-contenu="mention"],[data-tampons-reglage] [data-tampons-place-mention],[data-tampons-reglage] [data-tampons-texte-mention]')), `${nom} : A2 aucun contrôle de la page n’enlève ni ne déplace la mention`);
     // (12 déc., parametres-propres) Le format a UNE place : les pilules de « Imprimante et bordereaux » (même réglage que Ventes).
     // « Tampons » n'a plus de second sélecteur ; le choix A4 · 4 par page · Thermique se voit là, entier, rien dessus.
-    await pg.locator('[data-imprimante-reglage]').first().evaluate((e) => e.scrollIntoView({ block: 'start' })).catch(() => {});
+    await pg.locator('[data-imprimante-reglage] [data-imprimante-choix]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
     await pg.waitForTimeout(300);
     const fmt = await pg.evaluate(() => {
       const vis = (e) => e.getClientRects().length > 0;
