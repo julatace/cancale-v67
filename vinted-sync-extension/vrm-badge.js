@@ -1985,10 +1985,11 @@ function vrmVerifVisible(sel) {
   .cx-tete span { font-size: 14px; line-height: 20px; color: var(--n-encre-2, #5F646C); }
   .cx-x { flex: none; width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--n-carte-2, #F2F2F7); color: var(--n-encre, #16181D); font-size: 22px; line-height: 1; cursor: pointer; }
   .cx-x:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
-  .cx[data-connexion-carte] { min-height: 300px; }   /* 12 déc. : hauteur fixe — passer du choix au formulaire ne fait rien bouger */
+  /* 12 déc. (revue) : la carte prend la hauteur de son contenu ; les trois états (pas connecté · en attente · expirée) ont la
+     même forme et une ligne d'état de hauteur fixe ⇒ la carte ne bouge pas quand l'état change. */
   .cx-choix { display: flex; flex-direction: column; gap: 12px; }
   .cx-phrase { margin: 4px 0 0; font: 600 17px/22px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
-  .cx-etat3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--n-encre-2); }
+  .cx-etat3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; height: 20px; color: var(--n-encre-2); }
   .cx-rond6 { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cxTourne6 .9s linear infinite; }
   @keyframes cxTourne6 { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .cx-rond6 { animation: none; } }
@@ -6920,6 +6921,7 @@ function vrmVerifVisible(sel) {
       droite = tete + conf + etat + `<div data-ra-detail="${esc(cleDe)}">${corpsR}</div>`;
     }
     const vueAuto = items.length <= 1 || autoDetail ? 'detail' : 'liste';
+    droite = pourquoiUnique6(droite);
     droite = (items.length > 1 ? `<button type="button" class="au6-retour" data-auto-retour>‹ ${esc(TU('au6_retour'))}</button>` : '') + droite;
     return `<div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div><div class="deux5 au6" data-automatisations data-auto-groupe-page="${autoGroupe}" data-auto-choisie="${autoChoisie}" data-auto-vue="${vueAuto}"><div class="gauche5">${gauche}</div><div class="volet5 au6-d">${droite}</div></div>`;
   }
@@ -6942,6 +6944,36 @@ function vrmVerifVisible(sel) {
   // 5.478 (Julien, 1er déc. : « enlève le texte inutile ») : le formulaire de Vinted est LA méthode (republication et
   //    favoris) — plus aucun choix, plus de bouton radio ; une ligne, les réglages, le reste sous « Pourquoi ? ».
   //    L'entrée « Messages écrits par l'IA » ouvre l'écran de la clé dans VRM : aucune clé n'est rangée ici.
+  // 12 déc. (revue du panneau simple, règle de Julien) : le détail d'une automatisation montre UNE ligne courte par bloc
+  //    (8 mots au plus) ; toute explication plus longue passe sous UN seul « Pourquoi ? » (celui de la page s'il existe, sinon
+  //    un nouveau, en bas). Rien n'est réécrit ni retiré : le même élément, déplacé tel quel. Une note sous un réglage y garde
+  //    le nom de son réglage. Jamais déplacés : un état (role=status), une confirmation (alertdialog), ce qui est déjà replié,
+  //    un texte qui porte une commande. Les réglages eux-mêmes ne changent pas.
+  function pourquoiUnique6(html) {
+    try {
+      const tp = document.createElement('template'); tp.innerHTML = html; const c = tp.content;
+      const mots = (t) => String(t || '').replace(/\s+/g, ' ').trim().split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
+      const garde = '[role=status], [role=alertdialog], details, button, textarea, select, .au6-t';
+      const aDeplacer = Array.from(c.querySelectorAll('p, small, .note5')).filter((el) => mots(el.textContent) > 8 && !el.closest(garde)
+        && !el.querySelector('button, input, select, textarea, a, details, label') && !(el.parentElement && el.parentElement.closest('p, small, .note5')));
+      if (!aDeplacer.length) return html;
+      let pq = c.querySelector('details.pq7 > .pq7-c');
+      if (!pq) { const d = document.createElement('div'); d.innerHTML = pq7(''); pq = d.querySelector('.pq7-c'); c.appendChild(d.firstElementChild); }
+      for (const el of aDeplacer) {
+        let x = el;
+        if (el.tagName === 'SMALL') {
+          const nom = el.parentElement && el.parentElement.querySelector(':scope > b');
+          x = document.createElement('p'); x.className = 'note5';
+          if (nom && nom.textContent.trim()) { const b = document.createElement('b'); b.textContent = nom.textContent.trim(); x.appendChild(b); x.appendChild(document.createTextNode(' · ')); }
+          for (const a of Array.from(el.attributes)) if (/^data-/.test(a.name)) x.setAttribute(a.name, a.value);
+          x.appendChild(document.createTextNode(el.textContent.trim()));
+          el.remove();
+        }
+        pq.appendChild(x);
+      }
+      const t = document.createElement('div'); t.appendChild(c); return t.innerHTML;
+    } catch (_) { return html; }
+  }
   function pq7(corps, attr) { return `<details class="pq7"${attr || ''}><summary>${esc(TU('f6_pourquoi'))}</summary><div class="pq7-c">${corps}</div></details>`; }
   function inter7(attrs, on, lib, note) { return `<label class="rg6 sw7-l"><span><b>${esc(lib)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span><input type="checkbox" role="switch" class="sw7" ${attrs}${on ? ' checked' : ''}></label>`; }
   function commeBleamHtml() {

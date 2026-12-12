@@ -30,6 +30,8 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const CAPT = process.env.BANC_CAPTURES || '';
 if (CAPT) fs.mkdirSync(CAPT, { recursive: true });
 const MAX_DISTINCTS = 16;
+// BANC_LARGEUR=390 : le même banc au téléphone (tactile), captures « 390-sombre-* ».
+const LARG = Number(process.env.BANC_LARGEUR) || 1512, MOB = LARG < 700, TAILLE = { largeur: LARG, hauteur: MOB ? 844 : 900, mobile: MOB };
 
 // La mesure, dans la page (le shadow root du panneau ; la fenêtre : le document).
 const MESURE = () => {
@@ -52,6 +54,26 @@ const MESURE = () => {
   return { controles: all.length, distincts, pleins: pleins.map(lab), grisSansRaison: off.filter((e) => !raison(e)).map(lab), faux: faux.map(lab), nav, texte: (zone.innerText || '').replace(/\s+/g, ' ') };
 };
 
+// T1 (12 déc., revue) : le détail d'une automatisation — UNE ligne courte par bloc (≤ 8 mots), le reste sous UN « Pourquoi ? ».
+//    Un bloc = le texte propre d'un élément montré ; hors « Pourquoi ? » fermé, état (role=status), confirmation (alertdialog),
+//    champs de saisie. Les valeurs réglées ne changent pas (R2/R3 de panneau-reglages-conserves).
+const TEXTES_DETAIL = () => {
+  const r = document.getElementById('vrm-badge').shadowRoot, d = r.querySelector('.au6-d');
+  if (!d) return { trouve: false };
+  const vis = (el) => { for (let x = el; x && x !== d.parentNode; x = x.parentElement) { if (x.tagName === 'DETAILS' && !x.open && x.parentElement && !x.contains(el.closest('summary'))) return false; const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden') return false; } return el.getClientRects().length > 0; };
+  const par = new Map();
+  const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const el = n.parentElement; if (!el || !n.nodeValue.trim()) continue;
+    if (el.closest('[role=status], [role=alertdialog], textarea, select, option, script, style')) continue;
+    par.set(el, (par.get(el) || '') + ' ' + n.nodeValue);
+  }
+  const longs = [];
+  for (const [el, t] of par) { const mots = t.replace(/\s+/g, ' ').trim().split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)); if (mots.length > 8 && vis(el)) longs.push(t.replace(/\s+/g, ' ').trim().slice(0, 90)); }
+  const pq = Array.from(d.querySelectorAll('details')).filter((x) => /Pourquoi/.test((x.querySelector('summary') || {}).textContent || '') && vis(x.querySelector('summary')));
+  return { trouve: true, longs, pourquoi: pq.length };
+};
+
 const VC = 'https://fr.vestiairecollective.com/', LBC = 'https://www.leboncoin.fr/mes-annonces';
 const ECRANS = [
   { nom: 'vinted-accueil', page: 'accueil' }, { nom: 'vinted-favoris', page: 'favoris' }, { nom: 'vinted-annonces-sel', page: 'annonces', sel: true },
@@ -65,10 +87,11 @@ const ECRANS = [
   const store0 = () => ({ vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } });
   const sr = (t, fn, a) => t.pg.evaluate(fn, a);
   try {
-    for (const c of ECRANS) {
+    const SEULS = (process.env.BANC_ECRANS || '').split(',').filter(Boolean);   // ex. BANC_ECRANS=vinted-auto-offres (mise au point)
+    for (const c of ECRANS.filter((x) => !SEULS.length || SEULS.includes(x.nom))) {
       console.log(c.nom);
       const m = await P.monde({ url: c.url, store: store0() });
-      const t = await P.ouvrir(nav, m, Object.assign({ scheme: 'dark' }, c.url ? { url: c.url } : {}));
+      const t = await P.ouvrir(nav, m, Object.assign({ scheme: 'dark' }, TAILLE, c.url ? { url: c.url } : {}));
       try {
         await t.montrer(); await t.pg.waitForTimeout(1000);
         const aller = (p) => sr(t, (p) => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) return false; b.click(); return true; }, p);
@@ -78,9 +101,22 @@ const ECRANS = [
           dit(g, `${c.nom} · le groupe « ${c.groupe} » s'ouvre depuis Paramètres`);
         } else if (c.page !== 'accueil') dit(await aller(c.page), `${c.nom} · l'onglet « ${c.page} » est là`);
         await t.pg.waitForTimeout(1400);
+        if (c.groupe) {
+          const ids = await sr(t, () => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-auto-choix]')).map((b) => b.getAttribute('data-auto-choix')));
+          for (const id of ids) {
+            await sr(t, (id) => { const r = document.getElementById('vrm-badge').shadowRoot; const re = r.querySelector('[data-auto-retour]'); if (re && re.getClientRects().length) re.click(); const b = r.querySelector(`[data-auto-choix="${id}"]`); if (b) b.click(); }, id);
+            await t.pg.waitForTimeout(700);
+            const tx = await sr(t, TEXTES_DETAIL);
+            if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-${c.nom}-${id}.png`) });
+            dit(tx.trouve && !tx.longs.length, `T1 · ${c.nom} › ${id} : une ligne courte par bloc (≤ 8 mots)`, tx.longs);
+            dit(tx.trouve && tx.pourquoi <= 1, `T1 · ${c.nom} › ${id} : au plus UN « Pourquoi ? »`, tx.pourquoi);
+          }
+          await sr(t, (id) => { const r = document.getElementById('vrm-badge').shadowRoot; const re = r.querySelector('[data-auto-retour]'); if (re && re.getClientRects().length) re.click(); const b = r.querySelector(`[data-auto-choix="${id}"]`); if (b) b.click(); }, ids[0]);
+          await t.pg.waitForTimeout(500);
+        }
         if (c.sel) { await sr(t, () => { const r = document.getElementById('vrm-badge').shadowRoot; Array.from(r.querySelectorAll('li input[type=checkbox], [data-a-case], [data-sel]')).filter((x) => x.getClientRects().length).slice(1, 3).forEach((x) => x.click()); }); await t.pg.waitForTimeout(900); }
         const me = await sr(t, MESURE);
-        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `1512-sombre-${c.nom}.png`) });
+        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-${c.nom}.png`) });
         if (c.nom === 'vinted-accueil') {
           const att = ['accueil', 'favoris', 'annonces', 'ventes', 'messages'];
           dit(att.every((k) => me.nav.includes(k)) && me.nav.filter((k) => k !== 'parametres').length === 5, 'N1 · Vinted : cinq onglets (+ Paramètres)', me.nav);
@@ -98,15 +134,16 @@ const ECRANS = [
       } finally { await t.fermer(); }
     }
 
+    if (!SEULS.length || SEULS.includes('connexion')) {
     console.log('C1. La connexion dans le panneau');
     {
       const m = await P.monde({ store: Object.assign(store0(), { __sansSession: true }) });
-      const t = await P.ouvrir(nav, m, { scheme: 'dark' });
+      const t = await P.ouvrir(nav, m, Object.assign({ scheme: 'dark' }, TAILLE));
       try {
         await t.montrer(); await t.pg.waitForTimeout(1300);
-        const lire = () => sr(t, () => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-connexion-carte]') || r.querySelector('.carte'); const e = r.querySelector('[data-cx-etat3]'); const pl = Array.from(r.querySelectorAll('button')).filter((b) => b.getClientRects().length && (b.matches('.vu-plein, .plein, [data-principal]'))); return { h: c ? Math.round(c.getBoundingClientRect().height) : 0, etat: e ? e.getAttribute('data-cx-etat3') : null, pleins: pl.map((b) => b.innerText.trim()), email: !!Array.from(r.querySelectorAll('[data-cx-email]')).find((x) => x.getClientRects().length), champs: Array.from(r.querySelectorAll('input[type=password]')).filter((x) => x.getClientRects().length).length, texte: (c ? c.innerText : '').replace(/\s+/g, ' ') }; });
+        const lire = () => sr(t, () => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-connexion-carte]') || r.querySelector('.carte'); const e = r.querySelector('[data-cx-etat3]'); const pl = Array.from(r.querySelectorAll('button')).filter((b) => b.getClientRects().length && (b.matches('.vu-plein, .plein, [data-principal]'))); const ch = c ? c.querySelector('[data-cx-choix]') : null; return { h: c ? Math.round(c.getBoundingClientRect().height) : 0, vide: c && ch ? Math.round(c.getBoundingClientRect().bottom - ch.getBoundingClientRect().bottom) : null, etat: e ? e.getAttribute('data-cx-etat3') : null, pleins: pl.map((b) => b.innerText.trim()), email: !!Array.from(r.querySelectorAll('[data-cx-email]')).find((x) => x.getClientRects().length), champs: Array.from(r.querySelectorAll('input[type=password]')).filter((x) => x.getClientRects().length).length, texte: (c ? c.innerText : '').replace(/\s+/g, ' ') }; });
         const a = await lire();
-        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, '1512-sombre-connexion-panneau.png') });
+        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-connexion-panneau.png`) });
         dit(/Connecte l.extension à ton compte VRM\./.test(a.texte), 'C1 · la phrase : « Connecte l’extension à ton compte VRM. »', a.texte.slice(0, 200));
         dit(a.pleins.length === 1 && a.pleins[0] === 'Se connecter avec VRM', 'C1 · UN plein « Se connecter avec VRM »', a.pleins);
         dit(a.etat === 'pas-connecte' && /Pas connecté/.test(a.texte), 'C1 · l’état : « Pas connecté »', a.etat);
@@ -114,8 +151,9 @@ const ECRANS = [
         await sr(t, () => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cx-relier]'); if (b) b.click(); });
         await t.pg.waitForTimeout(900);
         const b = await lire();
-        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, '1512-sombre-connexion-panneau-attente.png') });
+        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-connexion-panneau-attente.png`) });
         dit(b.etat === 'attente' && /En attente de VRM/.test(b.texte), 'C1 · après le toucher : « En attente de VRM… »', b.etat);
+        dit(a.vide != null && a.vide <= 24 && b.vide <= 24, `C1 · la carte à la hauteur de son contenu (vide dessous : ${a.vide} / ${b.vide} px)`, { a: a.vide, b: b.vide });
         dit(a.h > 0 && a.h === b.h, `C1 · la carte garde sa hauteur (${a.h} → ${b.h} px)`, { avant: a.h, apres: b.h });
       } finally { await t.fermer(); }
     }
@@ -127,7 +165,7 @@ const ECRANS = [
       try {
         await t.pg.waitForTimeout(1500);
         const a = await t.pg.evaluate(() => { const vis = (x) => x && x.getClientRects().length; const pl = Array.from(document.querySelectorAll('button.plein')).filter(vis); const e = document.querySelector('[data-cx-etat3]'); const d = document.querySelector('details.cx-autre'); return { pleins: pl.map((b) => b.innerText.trim()), etat: e ? e.getAttribute('data-cx-etat3') : null, ferme: !!d && !d.open, resume: d ? d.querySelector('summary').innerText.trim() : '', texte: document.body.innerText.replace(/\s+/g, ' ') }; });
-        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, '1512-sombre-connexion-fenetre.png'), fullPage: true });
+        if (CAPT) await t.pg.screenshot({ path: path.join(CAPT, `${LARG}-sombre-connexion-fenetre.png`), fullPage: true });
         dit(/Connecte l.extension à ton compte VRM\./.test(a.texte), 'C2 · la même phrase', a.texte.slice(0, 200));
         dit(a.pleins.length === 1 && a.pleins[0] === 'Se connecter avec VRM', 'C2 · le même plein', a.pleins);
         dit(a.etat === 'pas-connecte', 'C2 · la même ligne d’état', a.etat);
@@ -135,6 +173,7 @@ const ECRANS = [
       } finally { await t.fermer(); }
     }
 
+    }
     console.log('M1. Le refus d’« Afficher »');
     {
       const m = await P.monde({ store: store0() });
