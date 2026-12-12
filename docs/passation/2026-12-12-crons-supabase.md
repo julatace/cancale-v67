@@ -92,6 +92,19 @@ sauvegarde (due 02:23) entre 10:30 et 19:48. Tout passage qui a lieu réussit. E
    - Audits suivis vers la 061 (ils lisaient la cadence dans le workflow) : `audit-surveillance-retour` (W1 + sa
      mutation), `audit-alertes-ebay` S1, `audit-ebay-temps-reel` R, `audit-colis-non-retire` P3, banc `rappel-soir` C8.
 
+## La clé de pg_cron (12 déc., après l'accord de Julien)
+
+Une clé DÉDIÉE, pas une copie de `CRON_SECRET` : tirée PAR la base (`vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'vrm_cron_secret', …)`),
+elle n'a jamais quitté Supabase (ni fichier, ni journal, ni conversation). Vercel n'en garde que l'EMPREINTE
+sha256 : variable **`CRON_SECRET_PG_SHA256`** (Production, « sensitive »). La route (`cronAutorise`, api/ship-reminders.js)
+accepte `Bearer <CRON_SECRET>` OU un jeton dont le sha256 est cette empreinte ; comparaisons en temps constant ; un jeton
+vide, une empreinte absente ou mal formée n'ouvrent rien ; rien de configuré ⇒ 503. Audit : `audit-crons-supabase` §E
+(fonction et route exécutées ; mutations « clé vide acceptée », « empreinte comparée en clair », « CRON_SECRET seul »).
+Rotation : `vault.update_secret` avec une nouvelle valeur tirée de même, puis la nouvelle empreinte sur Vercel et un redéploiement.
+
+**En deux étapes** : (1) PR « crons-supabase-a » — migration, route, audits ; fusion, production prête, 061 appliquée,
+vérifiée ; (2) PR #2008 — les workflows ramenés à une garde quotidienne, la surveillance à une fois par heure.
+
 ## Appliquer (geste de Julien, avec l'agent qui l'accompagne)
 
 1. Supabase → Project Settings → **Vault** → Add new secret : nom **`vrm_cron_secret`**, valeur = la **même** que
