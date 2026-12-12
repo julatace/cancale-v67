@@ -63,6 +63,19 @@ if (process.argv.includes('--prouve')) {
     ['entetesExiges', 'inject', '  const entetesFav = () => {\n    const h = {};', '  const entetesFav = () => {\n    if (!entetesApi) return null;\n    const h = {};'],
     ['pasDeConnexionVrm', 'inject', 'if (sp && sp.apiKey && !sp.conn) sp = await connexionStreamFav(sp, jeton, vendeur);', ''],
     ['plancherPasSuOffre', 'src', "        if (pl === undefined) sansOffre = 'plancher-pas-su';\n        else if", '        if'],
+    // 5.621 (12 déc., « Rien n'est parti (refus 400) ») : chaque correction réaffaiblie doit rougir.
+    ['streamPasRepris', 'inject', 'if (r.statut === 400 && !r.defi && !sp.vrm) {', 'if (false) {'],
+    ['streamRepriseSansFin', 'inject', 'if (r.statut === 400 && !r.defi && !sp.vrm) {', 'for (let i = 0; i < 3 && r.statut === 400 && !r.defi; i++) {'],
+    ['canalJamaisSaute', 'src', "        if (f.suivi.refusCanal < 2) { await avancer('arret', rl, true); continue; }\n", ''],
+    ['canalToujoursSaute', 'src', 'if (f.suivi.refusCanal < 2) {', 'if (true) {'],
+    ['refusSansEtape', 'src', "(refus ? raisonRefusVcFav(rep.etape, st, rep.motif) : `Rien n’est parti", "(false ? null : `Rien n’est parti"],
+    ['refus5xxSaute', 'src', "const refus = (rep.erreur === 'refus' || rep.erreur === 'introuvable') && st >= 400 && st < 500;", "const refus = (rep.erreur === 'refus' || rep.erreur === 'introuvable') && st >= 400;"],
+    ['pseudoPassifPerdu', 'inject', "at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody) });", "at: dateMsg({ date: e.date }) || '' });"],
+    ['pseudoPremierMot', 'inject', '    return PSEUDO_AIME_OK.test(ps) ? ps : \'\';', "    return /^[^\\s<>\"&]{1,40}$/.test(ps) ? ps : '';"],
+    ['pseudoCanalIgnore', 'src', "      if (rep.pseudo) await garderPseudosVc([[acheteur, rep.pseudo]], compte);", ''],
+    ['robotLuAimesMuet', 'src', "  if (ok === true && compte) sansRejet(robotLu('vestiaire', compte, 'aimes', lus, nv), 'robot_lu');", ''],
+    ['robotLuSansEcriture', 'src', "  if (!change) return true;\n  try { await chrome.storage.local.set({ [VC_AIMES]: tout }); } catch (_) { return false; }\n  const ok = await publierAimesVc(tout, faits, compte);", "  try { await chrome.storage.local.set({ [VC_AIMES]: tout }); } catch (_) { return false; }\n  const ok = await publierAimesVc(tout, faits, compte) || true;"],
+    ['robotLuCapteMuet', 'src', "    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null), 'robot_lu');   // 5.621 (`robotlu`)\n", ''],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
   let tous = true;
@@ -507,6 +520,11 @@ async function principal() {
     await pret3(G, [P1, P2]);
     const rg = await envoyer(G, [P1, P2]);
     dit(G.fond.store.vrmPauseVc && rg.f && rg.f.fin === 'arret' && nb(G, 'channel') === 1 && rg.f.sautes === 0, 'V12 · un 403 reste un ARRÊT avec pause (jamais une personne sautée)', JSON.stringify({ f: rg.f, p: G.fond.store.vrmPauseVc }));
+    // g. une panne de Vestiaire (500) n'est pas un refus de CETTE personne : la série s'arrête, personne n'est « sautée ».
+    const H5 = systeme({ statutChannel: () => 500 }); await H5.ch.ws(URL_WS);
+    await pret3(H5, [P1, P2]);
+    const rh = await envoyer(H5, [P1, P2]);
+    dit(rh.f && rh.f.fin === 'arret' && nb(H5, 'channel') === 1 && rh.f.sautes === 0 && nb(H5, 'message') === 0, 'V12 · une panne de Vestiaire (500) sur la conversation : la série s’ARRÊTE, la personne suivante n’est pas tentée', JSON.stringify(rh.f));
   }
   // ── V13 (5.621, Julien : « Un acheteur » sur chaque rangée, deux rangées du même article sans dire qui) : le pseudo vient de SA
   //    page — la cloche lue AU PASSAGE (pas seulement « Relire »), la conversation que Vestiaire ouvre ; il reste dans CE navigateur.
