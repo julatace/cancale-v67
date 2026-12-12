@@ -33,6 +33,8 @@ import { motsVendeur } from './profilVendeur.js';
 import { ameliorerDataUrl, REGLAGES_DEFAUT } from './ameliorerPhoto.js';
 import { tr } from './i18n/index.js';
 import { Bouton as BoutonN, Glyphe } from './natif/index.js';   // (23 nov.) le bouton commun : icône + verbe court
+import { Pourquoi } from './natif/Actions.jsx';   // (12 déc., studio-ouverture) la note du détourage local, repliée
+import { FermeAuRetourUi } from './ui/retour.jsx';   // (12 déc.) le geste retour ferme le studio (feuille du dessus)
 // (4 déc., audit-site-2) Tout texte passe par tr() ; `.art` : la phrase d'un vendeur qui n'est pas en sneakers.
 const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
 const CLE_REGLAGES_GESTE = 'vrm_studio_un_geste';
@@ -226,11 +228,14 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
 
   return (
     <ModaleAccessible onFermer={fermer} data-studio onClick={fermer} data-noswipe style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', zIndex: z, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <FermeAuRetourUi fermer={fermer}/>
       <div onClick={(e) => e.stopPropagation()} style={{ background: C.bg, borderRadius: '18px 18px 0 0', width: '100%', maxWidth: 620, maxHeight: '92vh', overflowY: 'auto', padding: '16px 14px calc(20px + env(safe-area-inset-bottom))' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: C.text }}>{sel ? tr('sp.titreNum', { num: sel.num }) : tr('sp.titre')}</span>
+        {/* (12 déc., studio-ouverture) La tête (titre, « Changer », ✕) reste COLLÉE en haut de la feuille : à 1512 la feuille défilait
+            jusqu'à la caméra et le titre et le ✕ sortaient par le haut (banc studio-photo, « tête visible »). */}
+        <div data-studio-tete="" style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'sticky', top: -16, zIndex: 3, background: C.bg, margin: '-16px -14px 6px', padding: '16px 14px 6px' }}>
+          <span data-studio-titre="" style={{ flex: 1, fontSize: 17, fontWeight: 700, color: C.text }}>{sel ? tr('sp.titreNum', { num: sel.num }) : tr('sp.titre')}</span>
           {sel && <button type="button" className={B.d} data-studio-changer="" onClick={() => { couper(); setSel(null); setMode('choix'); setMsg(''); }}>{tv('sp.changer')}</button>}
-          <button type="button" aria-label={tr('sp.fermer')} onClick={fermer} style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
+          <button type="button" aria-label={tr('sp.fermer')} data-studio-fermer="" onClick={fermer} style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
         </div>
         <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginBottom: 12 }}>
           {tv('sp.intro')}
@@ -318,7 +323,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
               </div>
             )}
           <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginTop: 10 }}>
-            {tr('sp.noteIci')}
+            <Pourquoi attrs={{ 'data-studio-note-ici': '' }}>{tr('sp.noteIci')}</Pourquoi>
             {avecPhotoroom && <span data-studio-photoroom-note="" style={{ display: 'block', marginTop: 4 }}>{tr('sp.notePhotoroom', { fin: (cleP && cleP.fin) || '····' })}</span>}
             {sansPhotoroom && <span data-studio-photoroom-indispo={cleP.verif} style={{ display: 'block', marginTop: 4 }}>{sansPhotoroom}</span>}
           </div>

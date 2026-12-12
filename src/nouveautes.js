@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., studio-ouverture) docs/passation/2026-12-12-studio-ouverture.md : Menu → Photos ouvre le studio (viseur), comme le « + ».
+  { id: 'studio-menu-photos', date: '2026-12-12', titre: 'Menu → Photos ouvre le studio', phrase: 'Le viseur en deux touchers, au téléphone aussi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., vestiaire-finitions) docs/passation/2026-12-11-vestiaire-finitions.md : pilules, sources, bandeau, Annulées.
   { id: 'vestiaire-finitions', date: '2026-12-11', titre: 'Achats et Ventes : plus rien de coupé', phrase: 'Un seul montant par vente, le pied des messages visible.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ext. 5.619 `kopsbilan`) docs/passation/2026-12-11-robot-relie.md : Kops dit tout ce qu'il capte ; « Kops · achats ».

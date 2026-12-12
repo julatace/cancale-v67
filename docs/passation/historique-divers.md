@@ -3440,3 +3440,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 déplacée le 12 déc. (fusion de #1999 dans le train du 12 déc., CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · Vestiaire comme Vinted (ext. 5.620.0 ; 5.610 jamais servie, vestiaire-egalite-11dec)** : N° repris du filigrane du studio avant un N° neuf, plaque N° (+ mini) sur les pages Vestiaire (lecture seule), référence « 12 » reconnue par le fond, photo de l’acheteur par SON identifiant (sinon initiales) ; inventaire des écarts. `2026-12-11-vestiaire-egalite.md`. Geste : installer 5.610.0.
+
+(Déplacée telle quelle de CLAUDE.md §9 le 12 déc., studio-ouverture.)
+- **11 déc. · Robot relié + Kops (ext. 5.619.0)** : « Pas relié » seulement prouvé ; vente, bordereau dits sur 4 sites ; « Vus seulement par Kops » (ventes Kops PAS captées). `2026-12-11-robot-relie.md`. Geste : installer 5.619.0.

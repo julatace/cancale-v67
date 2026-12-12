@@ -141,8 +141,10 @@ async function brancher(ctx, origine) {
     try {
       const rep = await route.fetch();
       const chemin = new URL(route.request().url()).pathname;
-      return route.fulfill({ response: rep, headers: { ...rep.headers(), ...entetesPour(chemin) } });
-    } catch (_) { return route.fallback(); }
+      // (12 déc., studio-ouverture) ATTENDU ici : sans `await`, un contexte fermé pendant la requête (« Fetch response has been
+      // disposed ») sortait du try en rejet non tenu et tuait le banc avant son bilan (studio-photo, 390).
+      return await route.fulfill({ response: rep, headers: { ...rep.headers(), ...entetesPour(chemin) } });
+    } catch (_) { return route.fallback().catch(() => {}); }
   });
   // Les rapports envoyés à CETTE origine : gardés ici (enregistrée APRÈS la
   // route générale, elle passe d'abord — §6.6).
