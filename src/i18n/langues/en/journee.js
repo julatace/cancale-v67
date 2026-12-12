@@ -104,6 +104,8 @@ export default {
   "journee.limiteAVerifierCourt": "Check on Vinted",
   "journee.limiteInconnue": "deadline unknown: no label e-mail",
   "journee.limiteInconnueCourt": "Deadline unknown",
+  "journee.semPassee": "Last week",
+  "journee.colisVieux": { one: "{n} parcel sold 6+ days ago", other: "{n} parcels sold 6+ days ago" },
   "journee.pasDepose": "not dropped off yet, according to {nom}",
   "journee.pasDeposeCourt": "Not dropped off yet",
   "journee.verifier2": "+ {aVerifier} to check",

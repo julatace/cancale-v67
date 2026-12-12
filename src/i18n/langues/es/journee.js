@@ -104,6 +104,8 @@ export default {
   "journee.limiteAVerifierCourt": "Comprobar en Vinted",
   "journee.limiteInconnue": "fecha límite desconocida: ningún e-mail de etiqueta",
   "journee.limiteInconnueCourt": "Fecha límite desconocida",
+  "journee.semPassee": "Semana pasada",
+  "journee.colisVieux": { one: "{n} paquete vendido hace 6 d o más", other: "{n} paquetes vendidos hace 6 d o más" },
   "journee.pasDepose": "aún no entregado, según {nom}",
   "journee.pasDeposeCourt": "Aún no entregado",
   "journee.verifier2": "+ {aVerifier} por revisar",
