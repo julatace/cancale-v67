@@ -96,11 +96,17 @@ export async function marquerPhotosCle(imgs, { cle, id }) {
   for (const src of imgs) {
     const im = await chargerImage(src);
     const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    // Fond blanc d'abord : une photo détourée (PNG transparent) ne devient pas noire en JPEG.
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, cv.width, cv.height);
     if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id) })) return null;
     g.putImageData(d, 0, 0);
-    out.push(cv.toDataURL('image/jpeg', QUALITE));
+    const url = cv.toDataURL('image/jpeg', QUALITE);
+    // (12 déc., republier-main) RELUE sur le JPEG produit (le fichier qui sortira), comme la republication à la main :
+    // une marque que la compression a effacée ne passe pas pour posée.
+    const lu = await lireMarqueCleImage(url, cle);
+    if (!lu || lu.etat !== 'lu' || Number(lu.id) !== Number(id)) return null;
+    out.push(url);
   }
   return out;
 }

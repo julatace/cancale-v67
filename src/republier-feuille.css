@@ -150,7 +150,7 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rg2-feuille .rgm-prep-compte { font: 700 17px/1.2 system-ui; font-variant-numeric: tabular-nums; color: var(--n-encre, #16181D); }
 .rg2-feuille .rgm-anneau-fond { fill: none; stroke: var(--n-trait, #E4E4E7); stroke-width: 4; }
 .rg2-feuille .rgm-anneau-plein { fill: none; stroke: var(--n-plein, #16181D); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 320ms cubic-bezier(.2,.8,.2,1); }
-.rg2-feuille .rgm-prep[data-rgm-prep="pret"] .rgm-anneau-plein { stroke: var(--n-vert, #0F6B4C); }
+.rg2-feuille .rgm-prep[data-rgm-prep="pret"] .rgm-anneau-plein { stroke: var(--n-accent, #3D4B5B); }
 .rg2-feuille .rgm-prep-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .rg2-feuille .rgm-tuile { position: relative; display: grid; gap: 4px; animation: rgm-entre 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
 .rg2-feuille .rgm-tuile-img { position: relative; display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--n-fond, #F1F3F6); }
@@ -160,7 +160,7 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rg2-feuille .rgm-tuile[data-rgm-tuile="filigrane"] .rgm-tuile-img,
 .rg2-feuille .rgm-tuile[data-rgm-tuile="verification"] .rgm-tuile-img { animation: rgm-souffle 1.1s ease-in-out infinite; }
 .rg2-feuille .rgm-tuile-etat { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: 600 12px/1.2 system-ui; color: var(--n-gris, #6B6F76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rg2-feuille .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-etat, .rg2-feuille .rgm-tuile[data-rgm-tuile="pret"] .rgm-tuile-etat { color: var(--n-vert, #0F6B4C); }
+.rg2-feuille .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-etat, .rg2-feuille .rgm-tuile[data-rgm-tuile="pret"] .rgm-tuile-etat { color: var(--n-accent, #3D4B5B); }
 .rg2-feuille .rgm-tuile[data-rgm-tuile="echec"] .rgm-tuile-etat, .rg2-feuille .rgm-tuile[data-rgm-tuile="rate"] .rgm-tuile-etat { color: var(--n-encre, #16181D); }
 .rg2-feuille .rgm-tuile-retirer { min-height: 36px; border: .5px solid var(--n-trait, #E4E4E7); border-radius: 8px; background: transparent; color: var(--n-encre, #16181D); font: 600 13px/1 system-ui; touch-action: manipulation; }
 .rg2-feuille .rgm-recap { font-weight: 600; }
