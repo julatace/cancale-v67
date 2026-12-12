@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendite da datare: la lettura si vede', 'Dichiara dice «Lettura in corso» mentre l’estensione data le vendite.'],
     de: ['Verkäufe ohne Datum: Lesen wird sichtbar', 'Erklären zeigt „Wird gerade gelesen“, solange die Erweiterung datiert.'],
   },
+  'parametres-propres': {
+    en: ['Settings: every setting in one place', 'One print format, one “Who numbers?”, help in one entry.'],
+    es: ['Ajustes: cada ajuste en un solo sitio', 'Un formato de impresión, un «¿Quién numera?», la ayuda en una entrada.'],
+    it: ['Impostazioni: ogni impostazione al suo posto', 'Un solo formato di stampa, un solo «Chi numera?», l’aiuto in una voce.'],
+    de: ['Einstellungen: jede an einem Ort', 'Ein Druckformat, ein „Wer nummeriert?“, Hilfe an einer Stelle.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],

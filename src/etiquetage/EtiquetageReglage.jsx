@@ -29,14 +29,17 @@ export default function EtiquetageReglage({ lire, archive = '', ecrire, onNumero
     setRate(!ok);
     if (ok) setBrut(lire());
   };
+  // Même règle d'affichage que NumeroEcritSetting : jamais choisi = VRM numérote (`actif` absent ⇒ VRM).
+  const quiVu = m.qui === 'moi' ? 'moi' : 'vrm';
   const coche = (vrai) => (vrai ? 'coche' : null);
   const fmt = (f) => tr('etq.format.' + f.v);
   return (
     <div className="etq" data-etiquetage-reglage={m.qui || 'aucun'} data-etiquetage-serie={m.serie} data-etiquetage-support={m.support || 'aucun'}>
-      <Groupe titre={tr('etq.qui.titre')}>
-        <Rangee titre={tr('etq.qui.vrm')} sousTitre={tr('etq.qui.vrm.sous')} sousLignes={2} fin={coche(m.qui === 'vrm')} onClick={() => appliquer({ qui: 'vrm' })} attrs={{ 'data-etiquetage-choix': 'qui:vrm', 'aria-pressed': m.qui === 'vrm' }}/>
-        <Rangee titre={tr('etq.qui.moi')} sousTitre={tr('etq.qui.moi.sous')} sousLignes={2} fin={coche(m.qui === 'moi')} onClick={() => appliquer({ qui: 'moi' })} attrs={{ 'data-etiquetage-choix': 'qui:moi', 'aria-pressed': m.qui === 'moi' }}/>
-        {m.qui === 'moi' && onNumeros ? <Rangee titre={tr('etq.qui.ou')} fin="chevron" onClick={onNumeros} attrs={{ 'data-etiquetage-ou': '' }}/> : null}
+      {/* (12 déc., lot parametres-propres) UN seul « Qui numérote ? » : le choix vit dans Paramètres → Numéros
+          (NumeroEcritSetting). Ici, la même valeur, lue par la même règle (`vrm_numero_ecrit.actif`), mène à lui. */}
+      <Groupe>
+        <Rangee titre={tr('etq.qui.titre')} sousTitre={tr(quiVu === 'moi' ? 'etq.qui.moi' : 'etq.qui.vrm')} fin={onNumeros ? 'chevron' : null} onClick={onNumeros}
+          attrs={{ 'data-etiquetage-qui-lien': quiVu, 'data-qui-numerote-vu': quiVu }}/>
       </Groupe>
       {m.qui !== 'moi' ? (
         <Groupe titre={tr('etq.serie.titre')} pied={tr('etq.pied')}>

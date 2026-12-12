@@ -30,6 +30,9 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
   const cache = !!enAttente && !assezAttendu;
   const idGroupe = React.useId();
   const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
+  // (12 déc., parametres-propres) `valeur === null` (strict) : RIEN n'est choisi (ex. le format d'impression jamais posé) ⇒
+  // aucun choix coché, le curseur caché ; le premier reste atteignable au clavier. `undefined` garde l'ancien comportement.
+  const aucun = valeur === null && !options.some((o) => o.cle === null);
   const choisir = (k) => { const o = options[k]; if (o && o.cle !== valeur && onChange) onChange(o.cle); };
   const clavier = (e) => {
     let k = -1;
@@ -65,6 +68,7 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
       data-v3-forme={forme === 'pilules' ? 'pilules' : 'capsule'}
       data-n-rangee-pilules={forme === 'pilules' ? '' : undefined}
       data-n-seg-attente={cache ? '' : undefined}
+      data-n-seg-aucun={aucun ? '' : undefined}
       aria-busy={cache ? 'true' : undefined}
       style={{ '--n-seg-n': options.length || 1, '--n-seg-i': i }}
     >
@@ -75,7 +79,7 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
           type="button"
           role="radio"
           className="n-segmente-choix"
-          aria-checked={k === i ? 'true' : 'false'}
+          aria-checked={k === i && !aucun ? 'true' : 'false'}
           tabIndex={k === i ? 0 : -1}
           onClick={() => choisir(k)}
           {...sansPresse(o.attrs)}
