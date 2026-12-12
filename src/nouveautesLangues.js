@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'iphone-ouverture-calme': {
+    en: ['iPhone: nothing jumps when opening', 'The status bar takes the page colour.'],
+    es: ['iPhone: nada salta al abrir', 'La barra de estado toma el color de la página.'],
+    it: ['iPhone: niente salta all’apertura', 'La barra di stato prende il colore della pagina.'],
+    de: ['iPhone: beim Öffnen springt nichts', 'Die Statusleiste nimmt die Farbe der Seite an.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
