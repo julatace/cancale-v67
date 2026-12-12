@@ -25,12 +25,13 @@ function serveur(DIST) {
   });
 }
 
+// (12 déc., premier-contact) `ua` : le navigateur annoncé (iPhone Safari, Chrome d'ordinateur) — l'installation de l'extension en dépend.
 const MAIN = (extra) => ({ id: 'main', owner: UID, data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, ...extra } });
 const COMPTE = [{ id: 1, vinted_user_id: '9001', login: 'compte_essai', domain: 'www.vinted.fr', owner: UID, updated_at: iso(0), created_at: iso(3) }];
 
-async function ouvrir(nav, { PORT, W, sombre = false, base, tab, local = {}, tenir = null, api = null, creeLe = null, query = '', reduit = false, video = null }) {
+async function ouvrir(nav, { PORT, W, sombre = false, base, tab, local = {}, tenir = null, api = null, creeLe = null, query = '', reduit = false, video = null, ua = null }) {
   const tel = W < 600;
-  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', reducedMotion: reduit ? 'reduce' : 'no-preference', locale: 'fr-FR', timezoneId: 'Europe/Paris',
+  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), ...(ua ? { userAgent: ua } : {}), colorScheme: sombre ? 'dark' : 'light', reducedMotion: reduit ? 'reduce' : 'no-preference', locale: 'fr-FR', timezoneId: 'Europe/Paris',
     // (8 déc.) `video` : un dossier ⇒ le film de la page (deviceScaleFactor 2 au téléphone : taille double).
     ...(video ? { recordVideo: { dir: video, size: tel ? { width: 780, height: 1688 } : { width: 1512, height: 950 } } } : {}) });
   const pg = await ctx.newPage();

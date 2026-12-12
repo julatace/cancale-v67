@@ -830,8 +830,10 @@ function AuthScreen() {
           {/* L'attente ne porte que sur ce qui ENVOIE un email (inscription, lien de
               mot de passe) — jamais sur « Se connecter ». */}
           {(()=>{ const bloque = busy || attendCaptcha || (enAttenteEmail && (mode==='up'||mode==='reset')); return (
-          <button type="submit" data-auth-valider="" disabled={bloque} style={{width:'100%',border:'none',background:C.accent,color:C.onAccent||'#fff',
-            borderRadius:999,padding:'13px',fontSize:15,fontWeight:600,cursor:bloque?'default':'pointer',opacity:bloque?0.6:1,fontFamily:'inherit'}}>
+          {/* (12 déc., premier-contact — revue externe) Le plein v4 (blanc la nuit, encre le jour, src/natif/v4.css), plus l'ardoise
+              pâle #C9D6E3 ; éteint = la plaque grise et son texte gris, jamais un plein délavé. */}
+          <button type="submit" data-auth-valider="" disabled={bloque} style={{width:'100%',border:'none',background:bloque?`var(--n-v3-plaque, ${C.card2||C.border})`:`var(--n-v3-actif, ${C.text})`,color:bloque?`var(--n-v3-gris, ${C.muted})`:`var(--n-v3-sur-actif, ${C.bg})`,
+            borderRadius:999,padding:'13px',minHeight:50,fontSize:15,fontWeight:600,cursor:bloque?'default':'pointer',fontFamily:'inherit'}}>
             {busy ? (fournisseurEnCours?tr('auth.bouton.ouverture'):mode==='up'?tr('auth.bouton.creation'):mode==='reset'?tr('auth.bouton.envoiLien'):mode==='newpw'?tr('auth.bouton.enregistrement'):tr('auth.bouton.connexion')) : (enAttenteEmail && mode==='reset' && resetEnvoye) ? tr('auth.renvoyerDans', { s: resteAttente }) : (enAttenteEmail && (mode==='up'||mode==='reset')) ? tr('auth.reessaieDans', { s: resteAttente }) : attendCaptcha ? (captcha.statut==='erreur' ? tr('auth.captcha.indisponible') : captcha.statut==='interactif' ? tr('auth.captcha.coche') : tr('auth.captcha.enCours')) : mode==='up' ? tr('auth.bouton.creer') : mode==='reset' ? (resetEnvoye ? tr('auth.bouton.renvoyer') : tr('auth.bouton.envoyerLien')) : mode==='newpw' ? tr('commun.enregistrer') : tr('auth.titre.in')}
           </button>);})()}
           {/* (15 nov., lot site-public) Google / Discord SOUS le formulaire, après un « ou » : l'e-mail et le

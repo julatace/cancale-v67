@@ -5495,7 +5495,9 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   const sansCompteVinted = comptesLus && Array.isArray(accounts) && accounts.length === 0 && !sansVintedArgent;
   const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) aucun compte relié sur aucun site : l'état vide v4 au téléphone
   // L'état vide n'existe que dans la vue v2/v4 (ArgentMoisV2) : ailleurs, le paragraphe « aucun compte relié » reste la cause dite.
-  const videCompte = designV2 && telV4 && aucunCpt === true;
+  // (12 déc., premier-contact) Aussi à l'ordinateur : « Ce calcul part de tes ventes Vinted » + « Ouvre Ventes une fois » ne disaient
+  // pas quoi faire à un compte neuf ; l'état vide v4 (un titre, une ligne, LE plein « Relier un compte ») partout.
+  const videCompte = designV2 && aucunCpt === true;
   return (
     <div className="vrm-finance-page vrm-fu-ecran vrm-argent" data-espace="argent" data-argent-ecran={vue} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* (10 nov., Argent) Statistiques et Comptabilité en UN endroit (src/argent.js) : le titre
