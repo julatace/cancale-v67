@@ -2390,7 +2390,7 @@ function vrmVerifVisible(sel) {
     if (e.capte && envoiRefuse(f, v) && !(site.choix === 'non' && e.plateforme === 'vinted')) return { etat: 'geste', texte: TU('r_envoi_refuse') };
     if (e.plateforme === 'leboncoin') {
       const n = e.aRetirer && Array.isArray(e.aRetirer.liste) ? e.aRetirer.liste.length : 0;
-      if (n) return { etat: 'geste', texte: (() => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires' }; return n > 1 ? TU('r_lbc_retirer_n', { n, noms: m.noms }) : TU('r_lbc_retirer_1', { nom: m.nom }); })() };
+      if (n) return { etat: 'geste', texte: (() => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'article', noms: 'articles' }; return n > 1 ? TU('r_lbc_retirer_n', { n, noms: m.noms }) : TU('r_lbc_retirer_1', { nom: m.nom }); })() };
       const l = e.lbc;
       if (l && l.compte && l.compte.ok === false) return { etat: 'geste', texte: TU('r_lbc_geste') };
       if (!site.id && !(l && l.compte && l.compte.ok === true)) return { etat: 'attente', texte: TU('r_lbc_pas_reconnu') };
@@ -7868,7 +7868,7 @@ function vrmVerifVisible(sel) {
       const ici = String(location.pathname || '');
       const lignes = e.aRetirer.liste.slice(0, 6).map((r) => {
         const cette = r.lbcId && ici.includes(String(r.lbcId));
-        const nom = (r.numero ? 'N°' + r.numero + ' · ' : '') + (r.titre || (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).un || 'une paire');
+        const nom = (r.numero ? 'N°' + r.numero + ' · ' : '') + (r.titre || (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).un || 'un article');
         return `<div class="val alerte" data-a-retirer="${esc(r.lbcId || r.numero || '')}">${cette ? '<b>C’est cette annonce</b> — ' : ''}${esc(nom)} — vendue sur Vinted, encore en ligne ici${r.lu ? ' (vu ' + esc(depuis(r.lu)) + ')' : ''}${r.url && !cette ? ` · <a href="${esc(r.url)}" target="_top">voir l’annonce</a>` : ''}</div>`;
       }).join('');
       const plus = e.aRetirer.liste.length > 6 ? `<div class="val gris">et ${e.aRetirer.liste.length - 6} autre(s) — la liste complète est dans VRM → Leboncoin → Annonces</div>` : '';

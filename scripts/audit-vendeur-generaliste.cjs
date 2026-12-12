@@ -84,6 +84,7 @@ const PERMIS = [
     .map((f) => [f, /^'\.\.?\/(?:[\w.-]+\/)*sneakers(?:\/[\w.-]+|\.css|\.js)'$/, 'chemin d’un module ou d’une feuille de style du lot Sneakers (un `import`, jamais affiché)']),
   ...['src/App.jsx', 'src/aideFiches.js', 'src/ecrans/AnnoncesEgalite.jsx', 'src/ecrans/PrixMarche.jsx'].map((f) => [f, /^'vrm:sneakers'$/, 'nom de l’évènement qui ouvre la feuille Sneakers (jamais affiché ; App.jsx ne l’ouvre que pour un vendeur de Sneakers, B7)']),
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/sneakers.js`, /./, 'les textes de la feuille Sneakers, de la fiche « Modèle » et de la cote à l’achat : montrés seulement derrière les portes de B7']),
+  ['src/i18n/index.js', /^'\.sneakers'$/, '(11 déc., article-pas-paire) suffixe d’une CLÉ par profil (« nn.notif.sneakers » ⇒ « .autre » pour tous), jamais affiché'],
   ['src/sneakers/reference.js', /./, 'lecture d’une référence fabricant et d’une pointure dans un titre (module pur, aucun texte affiché)'],
   ['src/sneakers/stockage.js', /./, 'rangement de la fiche Sneakers d’un N° (module pur, aucun texte affiché)'],
   ['src/aideFiches.js', /^'Tape la référence et la pointure\.'$/, 'fiche d’aide `seul: \'sneakers\'` (sneakers-cote) : montrée seulement à un vendeur de Sneakers (B7)'],
@@ -215,7 +216,7 @@ async function verifier(racine, { muet = false } = {}) {
     && appIll(app0).length > 0 && appIll(app0).every((t) => /vend=\{vendActuel\(\)\}/.test(t) || !/basket|depuisIcone/.test(t)),
     'S4 la basket des états vides n’est dessinée que pour Sneakers', appIll(app0).filter((t) => !/vend=/.test(t)));
   dit(/sneakers \? BASKET : ETIQUETTE/.test(sx) && /sneakers \? 'Air Max 90' : 'Article'/.test(sx)
-    && (stx.match(/<StockExplication\b[^>]*>/g) || []).every((t) => /sneakers=\{motsStock\.nom === 'paire'\}/.test(t)),
+    && (stx.match(/<StockExplication\b[^>]*>/g) || []).every((t) => /sneakers=\{vendReel\(\) === 'sneakers'\}/.test(t)),
     'S5 « Comment marche le Stock » : basket et « Air Max 90 » seulement pour Sneakers');
   dit(!cartons.length, 'S2 aucun texte ne dit que le N° s’écrit « sur le carton » (étagère, bac…)', cartons);
 
@@ -227,17 +228,19 @@ async function verifier(racine, { muet = false } = {}) {
   dit(/questionVendsAOuvrir\(\{/.test(app) && /setConfigSeule\('vends'\)/.test(app), 'B4 la question « Tu vends quoi ? » s’ouvre seule, une fois');
   const st = sansCom(lire('src/ecrans/Stock.jsx'));
   dit(/StatBox label=\{motsStock\.noms/.test(st) && /exemple=\{exemplesStock\.emballage\}/.test(st) && !/Boîte à chaussures/.test(sansCom(lire('src/EmballagesCarte.jsx'))), 'B5 Stock : « Paires » / « Articles » et l’emballage proposé suivent ce qu’il vend');
-  dit(/vend !== 'sneakers'\) c\.groupes/.test(sansCom(lire('src/ATrancher.jsx'))) && /titre: 'Annonces', cles: \['supprimes-vinted'/.test(lire('src/aTrancher.js')), 'B6 À trancher : « article » hors Sneakers, le groupe s’appelle « Annonces »');
+  dit(/^  c\.groupes = c\.groupes\.map\([^\n]*enArticles\(k\.question\)/m.test(sansCom(lire('src/ATrancher.jsx'))) && /titre: 'Annonces', cles: \['supprimes-vinted'/.test(lire('src/aTrancher.js')), 'B6 À trancher : « article » pour tous (11 déc.), le groupe s’appelle « Annonces »');
+  // (11 déc., article-pas-paire) le MOT est « article » pour tous ; les portes des FONCTIONS Sneakers lisent le vrai
+  // profil par `vendReel()` (`vendCourant()` rend désormais le mot de tous dans l'app).
   // B7 (28 nov., main-vert) : l'outil Sneakers (référence, pointure, cote, « Modèle », en masse) n'est monté que pour un
   // vendeur de Sneakers — la condition des PERMIS du lot sneakers-cote ci-dessus. Une porte retirée ⇒ rouge.
   const portes = [
-    ['src/CalculetteAchat.jsx', /\{vendCourant\(\) === 'sneakers' \? <CoteAchat\b/],
-    ['src/FichePaire.jsx', /modele: vendCourant\(\) === 'sneakers' && [^\n]*<BlocFicheSneakers\b/],
-    ['src/ecrans/AnnoncesEgalite.jsx', /if \(vendCourant\(\) === 'sneakers'\) actions\.push\(\{ cle: 'masse'/],
-    ['src/ecrans/PrixMarche.jsx', /\{vendCourant\(\) === 'sneakers' \? <Groupe attrs=\{\{ 'data-snk-entree'/],
+    ['src/CalculetteAchat.jsx', /\{vendReel\(\) === 'sneakers' \? <CoteAchat\b/],
+    ['src/FichePaire.jsx', /modele: vendReel\(\) === 'sneakers' && [^\n]*<BlocFicheSneakers\b/],
+    ['src/ecrans/AnnoncesEgalite.jsx', /if \(vendReel\(\) === 'sneakers'\) actions\.push\(\{ cle: 'masse'/],
+    ['src/ecrans/PrixMarche.jsx', /\{vendReel\(\) === 'sneakers' \? <Groupe attrs=\{\{ 'data-snk-entree'/],
   ];
   const sansPorte = portes.filter(([f, re]) => !re.test(sansCom(lire(f)))).map(([f]) => f);
-  if (!/const ouvrir=\(e\)=>\{ if \(vendCourant\(\) !== 'sneakers'\) return; setSnkOuverte\(/.test(app)) sansPorte.push('src/App.jsx (vrm:sneakers)');
+  if (!/const ouvrir=\(e\)=>\{ if \(vendReel\(\) !== 'sneakers'\) return; setSnkOuverte\(/.test(app)) sansPorte.push('src/App.jsx (vrm:sneakers)');
   const fichesSnk = ['sneakers-cote', 'sneakers-masse'].filter((id) => !new RegExp(`\\{ id: '${id}', [^\\n]*seul: 'sneakers'`).test(sansCom(lire('src/aideFiches.js'))));
   if (fichesSnk.length) sansPorte.push('src/aideFiches.js ' + fichesSnk.join(', '));
   if (!/\{ id: 'sneakers-cote', [^\n]*pour: 'sneakers'/.test(lire('src/nouveautes.js'))) sansPorte.push('src/nouveautes.js sneakers-cote');
@@ -262,7 +265,7 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/vocabulaireVendeur.js', 'plusieurs catégories ⇒ la 1re', '  if (cats.length > 1) return null;', '  if (cats.length > 1) return EXEMPLES[cats[0]] ? cats[0] : null;'],
     ['src/configurationDepart.js', 'trois cartes d’affichage', "  { v: 'complet', titre: 'Complet',", "  { v: 'auto', titre: 'Laisser VRM choisir', pourQui: 'x', apercu: 1, puces: [{ ic: 'menu', t: 'a' }, { ic: 'menu', t: 'b' }, { ic: 'menu', t: 'c' }] },\n  { v: 'complet', titre: 'Complet',"],
     ['src/App.jsx', 'note : l’exemple de chaussure remis', 'placeholder: exemplesActuels().note,', "placeholder: 'ex : petite tache semelle gauche',"],
-    ['src/App.jsx', 'recherche : « une paire » pour tous', "aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : `Rechercher ${motsArticle(PROFIL_VENDEUR.vend || vendActuel()).un}`}", "aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : 'Rechercher une paire'}"],
+    ['src/App.jsx', 'recherche : « une paire » pour tous', "aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : `Rechercher ${motsArticle(MOT_DE_TOUS).un}`}", "aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : 'Rechercher une paire'}"],
     ['src/ecrans/Comptabilite.jsx', '« Pointure » pour tous',   // (26 nov.) le champ a déménagé avec la découpe d'App.jsx
      "placeholder={motTaille(vendActuel())} inputMode=\"decimal\"", 'placeholder="Pointure" inputMode="decimal"'],
     ['src/aTrancher.js', '« sur leurs cartons » remis', "à écrire là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`", "à écrire sur ${pl(n, 'son carton', 'leurs cartons')}`"],
@@ -274,10 +277,10 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/StockExplication.jsx', '« Air Max 90 » pour tous', "{sneakers ? 'Air Max 90' : 'Article'}", "{'Air Max 90'}"],
     ['src/EmballagesCarte.jsx', '« Boîte à chaussures » pour tous', 'placeholder={exemple} data-emb-champ="nom"', 'placeholder="Boîte à chaussures" data-emb-champ="nom"'],
     // (28 nov., main-vert) les portes de l'outil Sneakers (B7)
-    ['src/CalculetteAchat.jsx', 'la cote par pointure pour tous', "{vendCourant() === 'sneakers' ? <CoteAchat achat={achat} onRevente={setRevente} load={load}/> : null}", '<CoteAchat achat={achat} onRevente={setRevente} load={load}/>'],
-    ['src/FichePaire.jsx', 'la fiche « Modèle » (pointure) pour tous', "modele: vendCourant() === 'sneakers' && p && ", 'modele: p && '],
-    ['src/ecrans/AnnoncesEgalite.jsx', '« Modifier en masse » (feuille Sneakers) pour tous', "if (vendCourant() === 'sneakers') actions.push({ cle: 'masse'", "actions.push({ cle: 'masse'"],
-    ['src/App.jsx', 'la feuille Sneakers s’ouvre pour tous', "if (vendCourant() !== 'sneakers') return; setSnkOuverte(", 'setSnkOuverte('],
+    ['src/CalculetteAchat.jsx', 'la cote par pointure pour tous', "{vendReel() === 'sneakers' ? <CoteAchat achat={achat} onRevente={setRevente} load={load}/> : null}", '<CoteAchat achat={achat} onRevente={setRevente} load={load}/>'],
+    ['src/FichePaire.jsx', 'la fiche « Modèle » (pointure) pour tous', "modele: vendReel() === 'sneakers' && p && ", 'modele: p && '],
+    ['src/ecrans/AnnoncesEgalite.jsx', '« Modifier en masse » (feuille Sneakers) pour tous', "if (vendReel() === 'sneakers') actions.push({ cle: 'masse'", "actions.push({ cle: 'masse'"],
+    ['src/App.jsx', 'la feuille Sneakers s’ouvre pour tous', "if (vendReel() !== 'sneakers') return; setSnkOuverte(", 'setSnkOuverte('],
     ['src/aideFiches.js', 'l’aide de la cote pour tous', "{ id: 'sneakers-cote', ecran: 'achats', seul: 'sneakers', q:", "{ id: 'sneakers-cote', ecran: 'achats', q:"],
   ];
   let rates = 0;

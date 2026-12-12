@@ -25,8 +25,6 @@
 
 /* E-mails : un nom de compte de 60 caractères sans espace était coupé net par le bord de la ligne.
    Il se raccourcit en « … » (la ligne entière se touche : la lecture dit « Reçu sur » en entier). */
-.vrm-boite-ligne-pied > .vrm-boite-qui { overflow: hidden; }
-.vrm-boite-qui > .vrm-boite-compte-nom { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Stock : la fin de la bande « À ranger » quand elle en a plus de 60 (les autres sont dans la liste). */
 .vrm-s2d-bande-reste { flex: 0 0 auto; width: 70px; height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;

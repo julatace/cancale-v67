@@ -108,7 +108,7 @@ async function lire(nav, ICI, vue) {
   const ok = await toucherDans(pg, T_A, '[data-vl-relier-achat], [data-vt-relier="libre"]');
   await pg.waitForSelector('[data-glisser-cible]', { timeout: 9000 }).catch(() => {});
   await pg.waitForTimeout(2500);
-  out.panneau = ok ? await pg.evaluate((k) => { const c = document.querySelector(`[data-glisser-cible="${k}"]`); const an = document.querySelector('[data-glisser-choisi] [data-vl-annonce]'); return { ouvert: !!document.querySelector('[data-glisser-cible]'), cible: !!c, choisie: !!(c && c.getAttribute('aria-pressed') === 'true'), annonce: an ? an.getAttribute('data-vl-annonce') : null }; }, 'v:' + TX_A).catch(() => null) : null;
+  out.panneau = ok ? await pg.evaluate((k) => { const c = document.querySelector(`[data-glisser-cible="${k}"]`); const an = document.querySelector('[data-glisser-choisi] [data-glisser-achat-etat]'); return { ouvert: !!document.querySelector('[data-glisser-cible]'), cible: !!c, choisie: !!(c && c.getAttribute('aria-pressed') === 'true'), annonce: an ? an.getAttribute('data-glisser-achat-etat') : null }; }, 'v:' + TX_A).catch(() => null) : null;
   await cap('2-panneau');
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
   await pg.evaluate(() => { const b = [...document.querySelectorAll('button[aria-label]')].find((x) => /Fermer/i.test(x.getAttribute('aria-label')) && x.closest('.vrm-rg, [data-glisser], [role="dialog"]')); if (b) b.click(); }).catch(() => {});
@@ -161,7 +161,7 @@ async function main() {
       dit(vue, 'la vente libre porte « Relier un achat »', p.A && p.A.relierAchat, JSON.stringify(p.A));
       dit(vue, '« Relier un achat » : cible au doigt ≥ 44 px (zone) — dessinée ≥ 28 px', p.A && p.A.cible && p.A.cible.h >= 28, JSON.stringify(p.A && p.A.cible));
       dit(vue, 'son toucher ouvre « Relier achats et ventes » avec CETTE vente choisie', p.panneau && p.panneau.ouvert && p.panneau.choisie, JSON.stringify(p.panneau));
-      dit(vue, 'le panneau dit l’annonce de la vente choisie : « En attente » (aucun geste)', p.panneau && p.panneau.annonce === 'attente', JSON.stringify(p.panneau));
+      dit(vue, 'le panneau dit l’état de l’ACHAT de la vente choisie : « Pas d’achat relié » (8 déc.)', p.panneau && p.panneau.annonce === 'aucun', JSON.stringify(p.panneau));
       dit(vue, 'sans identité : pas de N°, « Attente Vinted » (jamais deviné par le titre)', p.A && !p.A.num && p.A.attenteVinted, JSON.stringify(p.A));
       dit(vue, 'photo exacte : le N° de SON annonce (262), automatiquement', p.B && (p.B.num === '262' || /N° ?262/.test(p.B.texte)), JSON.stringify(p.B));
       dit(vue, 'reliée à son achat : « ✓ Relié » au jeton « fait » (vert ; en sombre ardoise, le neutre du 5 déc.)', p.C && p.C.relie && (vert(p.C.relieVert) || (p.C.relieJeton && p.C.relieVert === p.C.relieJeton)), JSON.stringify(p.C));

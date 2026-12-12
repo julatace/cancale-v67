@@ -19,7 +19,7 @@ import { DESTINATIONS } from './lien-notif.js';
 import { comptesARelire, dernieresCaptures, SELECT_CAPTURES } from './comptes-a-relire.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { CLE_CONTROLE, CLE_CONTROLE_INSTALLATION, numerosEnDouble, comptesPasRelus, incoherencesStripe, resultatControle,
-  ventesSansNumero, poolRetreci, enLigneVieux, ecartsTotaux, aNotifierControle, memoControleApres } from '../../src/controleNuit.js';
+  ventesSansNumero, poolRetreci, enLigneVieux, ecartsTotaux, aNotifierControle, memoControleApres, controleEnOrdre, partiesNumero } from '../../src/controleNuit.js';
 // (15 nov., lot fiabilite-auto) La règle « en ligne », la règle des ventes (miroir de l'app).
 import { enLigneDesLignes } from './enligne-regle.js';
 import { classifyOrderStatus, compteEcarte, ymDeTs } from './ventes-regle.js';
@@ -68,7 +68,7 @@ export function ajouterMasquees(parNum, { lignesL, lignesP, supp, fiches, retire
 export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(), lireBilan = null, calculer = null, lireRetenus = null }) {
   let retenus;
   try { retenus = typeof lireRetenus === 'function' ? await lireRetenus() : undefined; } catch (_) { retenus = undefined; }
-  const [mainL, vL, vP, vS, comptesL, panneau, etats, noirs, captures, widgetL, avantL, bilan] = await Promise.all([
+  const [mainL, vL, vP, vS, comptesL, panneau, etats, noirs, captures, widgetL, avantL, bilan, autresL] = await Promise.all([
     lireTout('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,retirees:data->vrm_annonces_retirees,masques:data->vinted_accounts_hidden'
       // (15 nov.) la liste des N°, les N° posés sur une vente et ses liens, les publications du mois (projetées)
       + ',pool:data->vinted_used_numeros,ov:data->vinted_sale_overrides,liens:data->vinted_txn_link,recu:data->vinted_urssaf_mois->recu,urssafAt:data->vinted_urssaf_mois->>at,benef:data->vrm_benefice_jours->jours,benefAt:data->vrm_benefice_jours->>at,perdues:data->vinted_pairs_lost'),
@@ -81,9 +81,12 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
     lireTout('app_data?id=eq.vrm_blocked_accounts&select=uids:data->uids'),
     lireTout(`app_data?id=like.harvest_%25&meta->>supprime=is.null&select=${SELECT_CAPTURES}`),
     lireTout('app_data?id=eq.widget_stats&select=vm:data->>ventesMois,ca:data->>caMois,at:data->>updatedAt'),
-    lireTout(`app_data?id=eq.${CLE_CONTROLE}&select=pool:data->>pool`),
+    lireTout(`app_data?id=eq.${CLE_CONTROLE}&select=pool:data->>pool,poolMax:data->>poolMax`),
     // Les ventes de tous les sites et la table transaction → annonce : la lecture du bilan.
     typeof lireBilan === 'function' ? Promise.resolve().then(lireBilan).catch(() => null) : Promise.resolve(null),
+    // (7 déc., lot notifs-serveur) QUAND les ventes des autres sites ont été lues (scalaires) : la source des totaux
+    // n'est pas que Vinted — sans elle, un vendeur sans Vinted n'était jamais comparé (« pas su » à vie).
+    lireTout('app_data?or=(id.eq.lbc_ventes,id.eq.vc_ventes,id.like.ebay_orders*)&select=id,u:data->>updatedAt,c:data->>capturedAt'),
   ]);
   const valeurs = {}, raisons = {};
   const m0 = Array.isArray(mainL) ? (mainL[0] || {}) : null;
@@ -147,15 +150,24 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
     if (valeurs['vente-sans-numero'] == null) raisons['vente-sans-numero'] = 'forme inattendue';
   }
   // 5. La liste des N° rétrécie (append-only, §5) : dite, jamais réparée.
-  let poolN = null;
+  let poolN = null, avant = null;
   valeurs['pool-retreci'] = null;
   if (!m0) raisons['pool-retreci'] = 'tes numéros n’ont pas pu être lus';
   else {
     let pool = m0.pool; if (typeof pool === 'string') { try { pool = JSON.parse(pool); } catch (_) { pool = undefined; } }
     const fiches = objetJson(m0.fiches);
-    const avant = Array.isArray(avantL) && avantL[0] && /^\d+$/.test(String(avantL[0].pool == null ? '' : avantL[0].pool)) ? Number(avantL[0].pool) : null;
-    const r = Array.isArray(pool) && fiches !== undefined ? poolRetreci({ pool, fiches: fiches || {}, overrides: objetJson(m0.ov) || {}, avant }) : null;
-    if (r) { valeurs['pool-retreci'] = r.ids; poolN = r.n; } else raisons['pool-retreci'] = pool == null ? 'aucune liste de numéros' : 'forme inattendue';
+    // (7 déc.) La référence : le PLUS GRAND nombre jamais vu (`poolMax`, sinon `pool` d'un contrôle d'avant).
+    const entier = (v) => (/^\d+$/.test(String(v == null ? '' : v)) ? Number(v) : null);
+    const a0 = Array.isArray(avantL) && avantL[0] ? avantL[0] : null;
+    const avs = a0 ? [entier(a0.pool), entier(a0.poolMax)].filter((v) => v != null) : [];
+    avant = avs.length ? Math.max(...avs) : null;
+    // (7 déc.) Pas encore de liste ET aucun N° posé (nouvel inscrit) : rien ne manque — ce n'est pas « pas su ».
+    const ov = objetJson(m0.ov);
+    const aucunNum = fiches !== undefined && ov !== undefined && avant == null
+      && ![...Object.values(fiches || {}), ...Object.values(ov || {})].some((f) => f && typeof f === 'object' && partiesNumero(f.numero).length);
+    const r = Array.isArray(pool) && fiches !== undefined ? poolRetreci({ pool, fiches: fiches || {}, overrides: ov || {}, avant })
+      : pool == null && aucunNum ? { ids: [], n: 0, manque: 0 } : null;
+    if (r) { valeurs['pool-retreci'] = { ids: r.ids, n: r.manque }; poolN = r.n; } else raisons['pool-retreci'] = pool == null ? 'aucune liste de numéros' : 'forme inattendue';
   }
   // 6. Les annonces d'un compte gardé lues il y a plus de 24 h (la règle « en ligne »).
   valeurs['enligne-24h'] = null;
@@ -177,7 +189,9 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
   else {
     let src = null;
     try { src = calculer({ ...d, debut: minuitParis(`${ym}-01`), fin: maintenant + 1, seuilCapture: 0, maintenant }); } catch (_) { src = null; }
-    const caps = Object.values(d.commandes || {}).map((l) => Date.parse((l && l.cap) || '')).filter(Number.isFinite);
+    // (7 déc.) La dernière lecture des ventes de TOUS les sites : Vinted (`cap`), Leboncoin (`updatedAt`), Vestiaire et eBay (`capturedAt`).
+    const autres = Array.isArray(autresL) ? autresL.flatMap((r) => [r && r.u, r && r.c]) : [];
+    const caps = [...Object.values(d.commandes || {}).map((l) => (l && l.cap) || ''), ...autres].map((v) => Date.parse(String(v || ''))).filter(Number.isFinite);
     const sourceAt = caps.length ? Math.max(...caps) : NaN;
     const w0 = widgetL[0] || null;
     const wAt = w0 ? Date.parse(w0.at || '') : NaN;
@@ -204,7 +218,7 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
     valeurs['coherence-donnees'] = defautsCoherence(calculerCoherence(L, maintenant).mesures);
   } catch (_) { valeurs['coherence-donnees'] = null; }
   if (valeurs['coherence-donnees'] == null) raisons['coherence-donnees'] = 'tes données n’ont pas pu être lues';
-  const data = resultatControle(valeurs, raisons, maintenant, details, { pool: poolN });
+  const data = resultatControle(valeurs, raisons, maintenant, details, { pool: poolN, poolMax: poolN == null ? avant : Math.max(poolN, avant == null ? 0 : avant) });
   const ecrit = await ecrire(CLE_CONTROLE, data);
   // La réponse du cron : des NOMBRES seulement.
   return { ecrit: !!ecrit, data: ecrit ? data : null, n: Object.fromEntries(Object.entries(data.controles).map(([k, c]) => [k, c.n])) };
@@ -221,7 +235,14 @@ export async function notifierControle({ data, getRow, ecrire, pousser, active =
   const memo = await getRow(MEMO_CONTROLE);
   if (memo === undefined) return { envoye: false, raison: 'mémo illisible — rien envoyé' };
   const n = aNotifierControle(data, memo, maintenant);
-  if (!n) return { envoye: false, raison: 'rien de neuf' };
+  if (!n) {
+    // (7 déc., lot notifs-serveur) Réglé : le mémo s'efface, sinon le MÊME problème qui revient ne serait plus jamais dit.
+    if (controleEnOrdre(data, maintenant) && memo && typeof memo === 'object' && memo.sig) {
+      const ok = await ecrire(MEMO_CONTROLE, { v: 1, sig: '', at: new Date(maintenant).toISOString() });
+      return { envoye: false, raison: ok ? 'en ordre — mémo effacé' : 'en ordre — mémo non effacé' };
+    }
+    return { envoye: false, raison: 'rien de neuf' };
+  }
   if (!(await ecrire(MEMO_CONTROLE, memoControleApres(n, maintenant)))) return { envoye: false, raison: 'mémo non écrit — rien envoyé' };
   const lignes = n.lignes.map((l) => ({ cle: l.cle, n: l.n }));
   const envoi = await pousser({ cat: 'veille', redaction: { sorte: 'controleNuit', lignes }, title: 'Tout va bien ? · à voir', body: 'Le contrôle de cette nuit a trouvé un écart.', tag: 'vrm-controle-nuit', url: DESTINATIONS.toutVaBien() });

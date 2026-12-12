@@ -75,9 +75,9 @@ const DUREES_CI = {
   'accessibilite-clavier': 370, 'chiffres-coherents': 365, 'defilement-navigation': 311, 'nouveau-vendeur': 294,
   'ventes-ligne-propre': 276, 'imprimer-compte-exact': 233, 'iphone-reprise': 179, 'annonces-actions': 173,
   'vestiaire-tout': 330, 'morceau-perime': 170, 'barre-achats': 141, 'statut-colis': 119, 'journee-coherence': 107, 'garde-ecrans': 59,
-  'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
+  'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'feuille-intacte': 600, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
-  'prix-mini-en-ligne': 90,   // (8 déc.) mesuré ici, 390 px clair et sombre : ~80 s
+  'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s
   'choix-compte': 120,   // (4 déc., selecteur-comptes) mesuré ici par le lanceur, seul : 111 s
   'compta-export': 240,   // (27 nov.) mesuré ici, seul : ~4 min (4 tailles × thèmes)

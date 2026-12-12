@@ -307,4 +307,12 @@ export default {
   "eauto.raison.pas-allume": "no encendido",
   "eauto.raison.garde-frappe": "precio por verificar (¿diez veces de más o de menos?)",
   "eauto.raison.garde-zero": "precio nulo",
+  "eauto.sv.critere": "Criterio",
+  "eauto.sv.c.vente": "Sin venta",
+  "eauto.sv.c.vues": "Sin visitas ni seguidores",
+  "eauto.sv.liste": "{n} sin visitas ni seguidores en 30 d",
+  "eauto.sv.aucune": "Todos tienen visitas o seguidores",
+  "eauto.sv.pasSu": "{n}: visitas no indicadas por eBay",
+  "eauto.sv.vuesPasLues": "eBay no ha devuelto las visitas",
+  "eauto.sv.gestes": "Bajar o volver a publicar: automatismos de eBay",
 };

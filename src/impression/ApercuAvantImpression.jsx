@@ -26,6 +26,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { nomFormatImpression } from './nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { useLangue } from '../i18n/react.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import SceneTampons from './SceneTampons.jsx';
@@ -34,6 +35,7 @@ const NOM_SITE_APX = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eB
 import { absentsDuLot } from './lotSimple.js';
 import { Z_APERCU_IMPRESSION } from './couches.js';
 import '../styles-tampons.css';
+import '../styles-impression.css';   // (9 déc.) le lien « Régler l'imprimante »
 
 const MARGE_CADRE = 8;   // points de blanc autour de l'étiquette montrée
 const RAISONS = ['pasLu', 'sansPdf', 'illisible', 'retourSansPdf', 'retourIllisible'];
@@ -223,9 +225,15 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
               <Pourquoi attrs={{ 'data-impr-apercu-pourquoi': '' }}>{tr('tampons.apx.pourquoi')}</Pourquoi>
             </div>
             <button type="button" className="vrm-apx-papier" data-impr-apercu-format={papier} disabled={!onPapier || occupe}
-              aria-label={tr('impr.formatAria', { format: tr(`impr.format.${papier}`) })} onClick={() => onPapier && onPapier()}>
-              <span className="vrm-apx-papier-pastille">{tr(`impr.format.${papier}`)}{onPapier ? <span className="vrm-apx-papier-fleche" aria-hidden="true">▾</span> : null}</span>
+              aria-label={tr('impr.formatAria', { format: nomFormatImpression(papier) })} onClick={() => onPapier && onPapier()}>
+              <span className="vrm-apx-papier-pastille">{nomFormatImpression(papier)}{onPapier ? <span className="vrm-apx-papier-fleche" aria-hidden="true">▾</span> : null}</span>
             </button>
+            {/* (9 déc., lot thermique-imprimante) Lien discret : la carte « Régler ton imprimante, une fois » de Réglages. */}
+            {papier === 'thermique' ? <button type="button" className="vrm-impr-lien vrm-apx-regler" data-impr-apercu-regler="" onClick={() => {
+              try { sessionStorage.setItem('vrm_regler_imprimante_ouvrir', '1'); } catch (_) {}
+              try { onFermer && onFermer(); } catch (_) {}
+              try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=imprimante' })); } catch (_) {}
+            }}>{tr('thimp.apercu.regler')}</button> : null}
           </div>
           <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
           {refus ? <p role="alert" data-tampons-refus={refus} className="vrm-apx-note">{tr(`tampons.refus.${['qr', 'code', 'adresse'].includes(refus) ? refus : 'code'}`)}</p> : null}

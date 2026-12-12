@@ -88,6 +88,11 @@ const BOUTONS = [
   // (11 déc., decisions-expliquees — décision de Julien) « Annuler » d'une annonce masquée, dans l'île du haut : éteint (raison dite) si la porte dit non.
   ['Île « VRM a décidé » : « Annuler » (remettre en vue)', 'decisions/DecisionsPorte.jsx', 'return v.ok ? { ok: true, faire } : { ok: false, faire, court: texteCourt(v), long: texteRaison(v) };', 'return { ok: true, faire };'],
   ['Mode vacances partout : un compte', 'vacances/VacancesPartout.jsx', 'onClick={v.ok ? () => onEnvoyer(uid) : undefined}', 'onClick={() => onEnvoyer(uid)}'],
+  // (11 déc., echecs-rassurants) La bulle du robot après un geste raté : « Reprendre » / « Réessayer » rouvre le panneau de
+  // l'extension SEULEMENT si la porte (par le panneau) dit oui ; sinon bouton éteint et la ligne courte (« Connecter » excepté).
+  ['Bulle du robot : Reprendre / Réessayer', 'retourAction/RetoursAction.jsx', "onClick={libre ? () => onGeste(x) : undefined}", 'onClick={() => onGeste(x)}'],
+  ['Bulle du robot : la porte', 'retourAction/RetoursAction.jsx', "const libre = r.geste === 'connecter' || v.ok;", 'const libre = true;'],
+  ['Bulle du robot : la ligne courte', 'retourAction/RetoursAction.jsx', "{libre ? null : <PasConnectee verdict={v}/>}", '{null}'],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
@@ -95,7 +100,7 @@ const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
-  'vacances/VacancesPartout.jsx': 3, 'decisions/DecisionsPorte.jsx': 1,
+  'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
 

@@ -6,6 +6,36 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retour-rassurant': {
+    en: ['Failed action: VRM says what is left', 'The robot rereads your listing and offers Retry or Resume.'],
+    es: ['Acción fallida: VRM dice lo que queda', 'El robot relee tu anuncio y propone Reintentar o Reanudar.'],
+    it: ['Azione non riuscita: VRM dice cosa resta', 'Il robot rilegge il tuo annuncio e propone Riprova o Riprendi.'],
+    de: ['Aktion fehlgeschlagen: VRM sagt, was bleibt', 'Der Roboter liest deine Anzeige neu und bietet Wiederholen oder Fortsetzen an.'],
+  },
+  'vente-email-marque': {
+    en: ['Sale by e-mail: the number found', 'The marked photo in the e-mail links the sale to its folder.'],
+    es: ['Venta por e-mail: el N.º encontrado', 'La foto marcada del e-mail une la venta a su carpeta.'],
+    it: ['Vendita via e-mail: il N° ritrovato', 'La foto marcata dell’e-mail collega la vendita alla sua cartella.'],
+    de: ['Verkauf per E-Mail: die Nr. gefunden', 'Das markierte Foto der E-Mail verknüpft den Verkauf mit seinem Ordner.'],
+  },
+  'ebay-apres-vente': {
+    en: ['eBay: returns and disputes in This morning', 'The date read on eBay; sold elsewhere, removed in one tap.'],
+    es: ['eBay: devoluciones y disputas en Esta mañana', 'La fecha leída en eBay; vendido en otro sitio, retirado de un toque.'],
+    it: ['eBay: resi e controversie in Stamattina', 'La data letta su eBay; venduto altrove, ritirato con un tocco.'],
+    de: ['eBay: Rücksendungen und Fälle in Heute früh', 'Das Datum von eBay gelesen; anderswo verkauft, mit einem Tippen entfernt.'],
+  },
+  'article-pas-paire': {
+    en: ['VRM says “item” everywhere', 'One word for everything you sell, on every screen.'],
+    es: ['VRM dice «artículo» en todas partes', 'Una misma palabra para todo lo que vendes, en cada pantalla.'],
+    it: ['VRM dice «articolo» ovunque', 'Una sola parola per tutto ciò che vendi, su ogni schermata.'],
+    de: ['VRM sagt überall „Artikel“', 'Ein Wort für alles, was du verkaufst, auf jedem Bildschirm.'],
+  },
+  'entete-fixe': {
+    en: ['The title stays put when you scroll', 'No more bounce under the top bar, on every screen.'],
+    es: ['El título se queda en su sitio al deslizar', 'Sin rebote bajo la barra superior, en cada pantalla.'],
+    it: ['Il titolo resta fermo quando scorri', 'Niente più rimbalzo sotto la barra in alto, su ogni schermata.'],
+    de: ['Der Titel bleibt beim Scrollen stehen', 'Kein Nachfedern mehr unter der oberen Leiste, auf jedem Bildschirm.'],
+  },
   'vrm-a-decide': {
     en: ['VRM tells you what it decided on its own', 'Parcels sent, listings removed elsewhere, numbers changed: once, with the proof.'],
     es: ['VRM te dice lo que decidió solo', 'Paquetes enviados, anuncios retirados en otro sitio, N.º cambiados: una vez, con la prueba.'],

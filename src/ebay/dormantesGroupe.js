@@ -145,3 +145,29 @@ export function ligneGroupe({ lu, changes, plancher = null, plancherEtat = 'ok',
   const ok = refus.length === 0 && champs.length > 0;
   return { ok, aConfirmer: ok && aConfirmer, refus, apres, champs, garde, inchangee: refus.length === 0 && champs.length === 0 };
 }
+
+// ── SANS VUE NI OBSERVATEUR DEPUIS 30 JOURS (11 déc. 2026, lot ebay-apres-vente) ──────────────────────────────
+// eBay rend les deux chiffres PAR ANNONCE : les observateurs (`WatchCount` de GetMyeBaySelling) et les vues des 30 derniers
+// jours (Analytics `traffic_report`, LISTING_VIEWS_TOTAL). Une annonce n'est « sans vue ni observateur » que si les DEUX sont
+// LUS et valent 0 ; l'un des deux pas dit (annonce absente du rapport, `WatchCount` absent) ⇒ null (« pas su »), jamais
+// « 0 vue ». Le rapport couvre 30 jours : le critère ne se juge que sur 30 jours (`VUES_JOURS`).
+export const VUES_JOURS = 30;
+export function sansVueNiObservateur(a, vues) {
+  if (!a) return null;
+  const v = vues && typeof vues === 'object' && Number.isInteger(vues[a.itemId]) ? vues[a.itemId] : null;
+  const o = Number.isInteger(a.observateurs) ? a.observateurs : null;
+  if ((v != null && v > 0) || (o != null && o > 0)) return false;
+  if (v == null || o == null) return null;
+  return true;
+}
+// La liste du critère : { liste, pasSu } — `vues` null (rapport pas rendu) ⇒ null (rien n'est dit « sans vue »).
+export function sansVueDe(annonces, vues) {
+  if (!vues || typeof vues !== 'object') return null;
+  const liste = [], pasSu = [];
+  for (const a of Array.isArray(annonces) ? annonces : []) {
+    if (!a || a.dort !== true || !(Number.isInteger(a.jours) && a.jours >= VUES_JOURS)) continue;
+    const s = sansVueNiObservateur(a, vues);
+    if (s === true) liste.push(a); else if (s === null) pasSu.push(a);
+  }
+  return { liste, pasSu };
+}

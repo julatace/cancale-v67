@@ -46,7 +46,7 @@ export function offresVcDemain(ligne, { maintenant = Date.now(), demain, horsPla
 // partiel présenté comme complet). `langue` : celle du compte (texteSoir).
 export function resumeDuSoir({ colis = null, retraits = null, offres = null, neuf = null, langue = 'fr' } = {}) {
   const c = colis || {};
-  const nColis = (c.demain || 0) + (c.retard || 0) + (c.aVerifier || 0);
+  const nColis = (c.demain || 0) + (c.ceSoir || 0) + (c.retard || 0) + (c.aVerifier || 0);   // (7 déc.) + `ceSoir`
   const r = Array.isArray(retraits) ? retraits : [];
   const o = Array.isArray(offres) ? offres : [];
   const compte = { colis: nColis, retraits: r.length, offres: o.length };
@@ -57,15 +57,17 @@ export function resumeDuSoir({ colis = null, retraits = null, offres = null, neu
   if (neuf === false) return { envoyer: false, raison: 'rien de neuf depuis le dernier résumé — rien envoyé', compte };
   const lieux = [...new Set(r.map((x) => String((x && x.lieu) || '').split(',')[0].trim()).filter(Boolean))];
   const derniers = r.filter((x) => x && x.etat === 'demain');
-  const txt = texteSoir({
+  // (7 déc., #1851) Les DONNÉES du texte voyagent avec lui (`donnees`) : l'envoi les passe à la règle de rédaction
+  // (sorte `resumeSoir`), qui refait le MÊME texte (api/_lib/colis-rappel-textes.js) dans la langue du compte.
+  const donnees = {
     colis: nColis ? c : null,
     retraits: { n: r.length, demain: derniers.length, lieu: r.length === 1 && lieux.length === 1 ? r[0].lieu : '', lieuDernier: derniers.length === 1 ? derniers[0].lieu : '' },
     offres: { n: o.length },
     manque: nColis ? c.manque : null,
-    langue,
-  });
+  };
+  const txt = texteSoir({ ...donnees, langue });
   const url = nColis ? DESTINATIONS.colis({})
     : r.length ? DESTINATIONS.retrait(r.length === 1 ? { suivi: r[0].suivi, tx: r[0].tx } : {})
       : DESTINATIONS.vcOffres();
-  return { envoyer: true, title: txt.title, body: txt.body, url, compte };
+  return { envoyer: true, title: txt.title, body: txt.body, url, compte, donnees };
 }

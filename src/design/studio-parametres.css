@@ -13,12 +13,10 @@
 @layer vrm-premium {
 /* ── Le premier écran (téléphone) : la liste des catégories, puis l'expert à part ── */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-racine { margin: 4px 0 28px !important; }
-:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-expert-liste { margin-top: 24px !important; }
 /* Une catégorie : 58 px, son nom, ce qu'on y trouve en UNE ligne, son état à droite. */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-cat-ligne { min-height: 58px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-cat-ligne .vrm-set-lib { min-width: 0 !important; overflow: hidden !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-cat-ligne .vrm-set-lib > b { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-cat-ligne .vrm-set-desc { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-top: 3px !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-cat-ligne .vrm-set-val { max-width: 38% !important; font-size: 15px !important; }
 /* L'icône d'une CATÉGORIE : une plaque d'encre, le dessin clair — elle ne se confond pas avec l'icône
    gravée d'un réglage (au bureau, le sommaire et les réglages sont sur la même page). */
@@ -36,7 +34,6 @@
 
 /* ── Une catégorie ouverte (téléphone) : le grand titre, la note de l'expert ── */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-cat-titre { margin: 0 0 18px !important; }
-:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-expert { font: 500 13px/1.4 var(--sb-police-texte) !important; margin: 0 0 16px 4px !important; }
 
 /* ── Ordinateur : le sommaire collant, toutes les catégories à droite ── */
 :root:root:root:root:root:root body .vrm-main [data-espace="autres"].vrm-pm[data-reglages-disposition="ordinateur"] { max-width: 1080px !important; }
@@ -46,12 +43,10 @@
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne .vrm-set-val { display: none !important; }
 /* La catégorie choisie : enfoncée + diode (la règle du Studio pour un état actif). */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne[aria-current="true"] { background: var(--sb-creux) !important; box-shadow: none !important; }
-:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne[aria-current="true"] .vrm-set-ic { box-shadow: none, 0 0 0 2px color-mix(in srgb, var(--sb-diode) 55%, transparent) !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-contenu { min-width: 0; }
 /* (6 déc., Paramètres 3/4) Le sommaire en rubriques : la carte du compte et « Tout va bien ? », puis « Au quotidien »,
    « Affichage », « Plus rarement » — un en-tête de groupe discret (13/600, gris), pas un titre. */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire-groupes { display: flex; flex-direction: column; }
-:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-som-h { margin: 18px 14px 8px !important; padding: 0 !important; font: 600 13px/18px var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: 0 !important; color: var(--sv-encre-2, #A3AAB2) !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-moi .vrm-pm-moi-mail { font: 600 15px/20px var(--sb-police-texte, Inter, sans-serif) !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-moi .vrm-pm-moi-sous { font: 400 13px/18px var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2, #A3AAB2) !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-contenu > .vrm-pm-cat { scroll-margin-top: 16px; }

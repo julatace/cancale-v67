@@ -1,6 +1,5 @@
 /* Composition mobile Studio. Les données, les marques et les graphiques
    conservent leur source ; seules les surfaces et la hiérarchie changent. */
-.vrm-mobile-sales-intro{display:none;}
 @media(max-width:767px){
  .vrm-app-shell{--studio-paper:var(--vrm-bg);--studio-ink:var(--vrm-ink);--studio-muted:var(--vrm-muted);--studio-sage:#E5E5EA;--studio-line:var(--vrm-line);--studio-card:var(--vrm-surface);--studio-soft:var(--vrm-card2);--studio-ledger-label:var(--vrm-muted);}
  .vrm-app-shell .vrm-main{background-color:var(--studio-paper);background-image:radial-gradient(ellipse at 0 0,#E5E5EA40,transparent 70%);}
@@ -16,9 +15,6 @@
  .vrm-main .vrm-market-space>.vrm-seg-cadre{grid-row:2;background:var(--vrm-ink)!important;border-radius:0 0 20px 20px;box-shadow:0 7px 12px #1D1D1F0c;overflow:hidden;}
  .vrm-main .vrm-market-space .vrm-platform-tabs{padding:0 15px 7px;gap:20px;}
  .vrm-main .vrm-market-space .vrm-platform-tabs>button{font-size:12px!important;min-height:38px!important;}
- .vrm-mobile-sales-intro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;}
- .vrm-mobile-eyebrow{display:block;color:var(--studio-muted);font-size:11px;font-weight:600;letter-spacing:1.5px;margin-bottom:5px;}
- .vrm-mobile-sales-intro h2{margin:0;color:var(--studio-ink);font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-1.2px;}
  .vrm-mobile-resultats{font-size:11px;color:var(--studio-muted);white-space:nowrap;background:#E5E5EA;border:1px solid #E5E5EA;border-radius:6px;padding:5px 8px;}
  .vrm-app-shell .vrm-main .vrm-sales-workbar{padding:0 0 5px!important;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:9px!important;}
  .vrm-main .vrm-sales-workbar .vrm-sales-search-group{grid-column:1;grid-row:1;margin:0!important;min-width:0;}
@@ -47,35 +43,24 @@
  .vrm-main .vrm-ventes-liste .vrm-sale-invoice{margin:0 -12px;padding:1px 12px!important;background:#F2F2F7;border-radius:0 0 17px 17px;border-color:var(--studio-line)!important;}
  .vrm-main .vrm-ventes-liste .vrm-sale-invoice button{color:var(--vrm-ink)!important;min-height:36px!important;font-size:11px!important;}
  /* Accueil : le bilan forme une carte horizontale, puis vient la courbe. */
- .vrm-day-layout .vrm-day-top{grid-template-columns:minmax(0,1fr)!important;gap:10px;}
- .vrm-day-layout .vrm-day-money{grid-column:1!important;grid-row:1!important;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:16px!important;background:linear-gradient(120deg,var(--vrm-surface),var(--vrm-card2))!important;border:1px solid var(--vrm-line)!important;color:var(--vrm-ink);border-radius:20px;box-shadow:0 6px 14px #1D1D1F15;}
  .vrm-day-money .vrm-day-head{grid-column:1 / -1;}
  .vrm-day-money .vrm-day-k,.vrm-day-money .vrm-day-note{color:var(--vrm-muted)!important;}
  .vrm-day-money .vrm-day-hero-n{grid-column:1;grid-row:2;font-size:34px!important;color:var(--vrm-ink)!important;letter-spacing:-1.2px;}
- .vrm-day-money .vrm-day-meta{grid-column:1;grid-row:3;color:var(--vrm-muted)!important;}
- .vrm-day-money .vrm-day-meta b,.vrm-day-money [data-vendu-jour],.vrm-day-money .vrm-day-lien{color:var(--vrm-accent-texte)!important;}
- .vrm-day-money .vrm-day-recu{grid-column:2;grid-row:2 / span 2;border-top:0!important;border-left:1px solid var(--vrm-line)!important;margin:0!important;padding:0 0 0 12px!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;max-width:112px;}
- .vrm-day-money .vrm-day-recu-n{color:var(--vrm-ink)!important;font-size:22px!important;}
+ .vrm-day-money .vrm-day-lien{color:var(--vrm-accent-texte)!important;}
  .vrm-day-money .vrm-day-note{font-size:11px;}
- .vrm-day-layout .vrm-day-wallet{grid-column:1!important;grid-row:2!important;display:flex!important;gap:12px;padding:12px 15px!important;align-items:center;background:var(--vrm-card2)!important;border:1px solid var(--vrm-line)!important;border-radius:12px;box-shadow:none;}
- .vrm-day-layout .vrm-day-wallet>div{flex:1;min-width:0;}
- .vrm-day-layout .vrm-day-week{grid-column:1!important;grid-row:3!important;padding:15px!important;border-radius:20px;background:var(--vrm-surface)!important;border-color:var(--vrm-line)!important;}
  .vrm-day-layout .vrm-day-task{border-radius:12px!important;background:var(--vrm-surface)!important;box-shadow:0 2px 5px #1D1D1F04!important;}
- .vrm-day-layout .vrm-day-bar{background:var(--vrm-surface)!important;border:1px solid var(--vrm-line)!important;box-shadow:0 2px 7px #1D1D1F05;}
  .vrm-day-layout .vrm-day-bar-n{color:var(--studio-ink)!important;font-size:22px;}
  .vrm-day-layout .vrm-day-bar-l{color:var(--studio-muted)!important;font-size:11px;}
  .vrm-day-layout .vrm-day-bar-ic{color:#6E6E73!important;}
- .vrm-day-layout .vrm-day-bar>button{border-color:var(--studio-line)!important;min-height:61px!important;}
  :root[data-theme=dark] .vrm-app-shell{--studio-paper:var(--vrm-bg);--studio-ink:var(--vrm-ink);--studio-muted:var(--vrm-muted);--studio-line:var(--vrm-line);--studio-card:var(--vrm-surface);--studio-soft:var(--vrm-card2);--studio-ledger-label:var(--vrm-muted);}
  :root[data-theme=dark] .vrm-mobile-resultats,:root[data-theme=dark] .vrm-main [data-raison-bord]{background:#3A3A3C!important;color:#E5E5EA;}
  :root[data-theme=dark] .vrm-main .vrm-ventes-liste .vrm-sale-row,:root[data-theme=dark] .vrm-main .vrm-sales-workbar .vrm-list-search,:root[data-theme=dark] .vrm-day-layout :is(.vrm-day-bar,.vrm-day-task,.vrm-day-week){background:var(--vrm-surface)!important;}
- :root[data-theme=dark] .vrm-main .vrm-ventes-liste .vrm-sale-invoice,:root[data-theme=dark] .vrm-day-layout .vrm-day-wallet{background:var(--vrm-card2)!important;}
+ :root[data-theme=dark] .vrm-main .vrm-ventes-liste .vrm-sale-invoice{background:var(--vrm-card2)!important;}
  :root[data-theme=dark] .vrm-main .vrm-ventes-liste .vrm-cout-rangee>button,:root[data-theme=dark] .vrm-main .vrm-ventes-liste .vrm-sale-invoice button{color:#D1D1D6!important;}
 }
 @media(max-width:359px){
  .vrm-main .vrm-ventes-liste .vrm-sale-overview{grid-template-columns:66px minmax(0,1fr)!important;gap:3px 9px!important;}
  .vrm-main .vrm-ventes-liste .vrm-sale-photo{width:66px!important;height:96px!important;}
- .vrm-day-money .vrm-day-recu{max-width:95px;padding-left:9px!important;}
 }
 @media(max-width:767px){
  .vrm-day-money .vrm-day-hero-n{min-width:0;overflow-wrap:anywhere;}
@@ -90,28 +75,20 @@
 /* À densité réelle sur ordinateur, le pied de la carte stock restait juste
    sous la fenêtre de 900 px : réduire les marges conserve tous ses accès. */
 @media(min-width:1024px){
- .vrm-day-layout .vrm-day-stock{padding:16px!important;}
  .vrm-day-stock-total{margin:10px 0;}
  .vrm-day-stock-links{margin-top:8px;padding-top:6px;}
 }
 
 /* Finition : moins de hauteur, davantage d’alignements utiles. */
 @media(max-width:767px){
- .vrm-day-layout .vrm-day-wallet{padding:11px 14px!important;gap:10px;}
- .vrm-day-layout .vrm-day-wallet>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:3px;align-items:center;}
  .vrm-day-wallet .vrm-day-k{grid-column:1;grid-row:1;font-size:11px;letter-spacing:.7px;}
  .vrm-day-wallet .vrm-day-note{grid-column:1;grid-row:2;font-size:11px;line-height:1.35;}
  .vrm-day-wallet .vrm-day-wallet-n{grid-column:2;grid-row:1 / span 2;margin-top:0;font-size:20px;letter-spacing:-.5px;text-align:right;max-width:40vw;}
- .vrm-day-layout .vrm-day-wallet:has(>div:nth-child(2))>div{grid-template-columns:minmax(0,1fr);}
  .vrm-day-layout .vrm-day-wallet:has(>div:nth-child(2)) .vrm-day-wallet-n{grid-column:1;grid-row:2;text-align:left;}
  .vrm-day-layout .vrm-day-wallet:has(>div:nth-child(2)) .vrm-day-note{grid-row:3;}
  .vrm-day-layout .vrm-day-task{border-color:#E5E5EA!important;border-left:3px solid #AEAEB2!important;padding:9px 11px!important;}
  .vrm-day-task .vrm-day-task-action{background:#F2F2F7;padding:7px 9px;border-radius:6px;color:#636366!important;font-size:11px!important;}
  .vrm-day-layout .vrm-day-greeting{margin-bottom:10px;}
- .vrm-day-layout .vrm-day-week{padding:13px!important;}
- .vrm-mobile-sales-intro{margin-bottom:10px;align-items:flex-end;}
- .vrm-mobile-sales-intro .vrm-mobile-eyebrow{display:none;}
- .vrm-mobile-sales-intro h2{font-size:28px;letter-spacing:-.9px;}
  .vrm-mobile-resultats{background:transparent;border:0;padding:0 0 3px;font-size:11px;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-action{justify-content:flex-start!important;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-overview:not([data-vrm-d94]) .vrm-sale-action{grid-column:2;grid-row:3;margin:2px 0!important;align-self:start;}
@@ -162,13 +139,11 @@
  .vrm-chat-panel .vrm-bulle{background:var(--vrm-surface)!important;border:1px solid #E5E5EA!important;font-size:15px;box-shadow:0 1px 2px #1D1D1F04;}
  .vrm-chat-panel .vrm-bulle-moi>.vrm-bulle{background:var(--vrm-ink)!important;color:var(--vrm-bg)!important;border-color:var(--vrm-ink)!important;}
  .vrm-chat-panel .vrm-chat-event-colis{background:#E5E5EA!important;border:1px solid #E5E5EA!important;border-radius:12px;}
- .vrm-chat-panel :is(.vrm-chat-send,.vrm-chat-vinted){background:var(--vrm-ink)!important;color:var(--vrm-bg)!important;border-radius:12px;font-size:13px;}
  .vrm-chat-panel .vrm-chat-compose>textarea{background:var(--vrm-surface)!important;border-color:var(--vrm-line)!important;}
  :root[data-theme=dark] .vrm-main :is(.vrm-ann-card,.vrm-inbox-row,.vrm-lbc-package,.vrm-pickup-point,.vrm-pickup-card,.vrm-set-liste){background:var(--vrm-surface)!important;border-color:#ffffff12!important;}
  :root[data-theme=dark] .vrm-main :is(.vrm-ann-actions,.vrm-pickup-point>div:first-child,.vrm-pickup-collect){background:var(--vrm-card2)!important;color:var(--vrm-ink)!important;}
  :root[data-theme=dark] .vrm-chat-panel{background:var(--vrm-bg)!important;}
  :root[data-theme=dark] .vrm-chat-panel .vrm-bulle{background:var(--vrm-card2)!important;color:var(--vrm-ink)!important;border-color:var(--vrm-line)!important;}
- :root[data-theme=dark] .vrm-chat-panel :is(.vrm-chat-event-colis,.vrm-chat-shortcuts){background:var(--vrm-card2)!important;color:var(--vrm-ink)!important;border-color:var(--vrm-line)!important;}
 }
 /* Un code reste intégral et copiable, quelle que soit sa longueur. */
 .vrm-main .vrm-pickup-code{display:grid;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important;gap:3px!important;min-width:0;max-width:100%;padding:8px!important;align-content:center;}
@@ -196,30 +171,18 @@
  .vrm-app-shell .vrm-app-header{min-height:48px;padding-block:2px!important;}
  .vrm-app-shell .vrm-day-layout{padding-top:8px!important;padding-inline:10px!important;}
  .vrm-day-layout .vrm-day-greeting{display:none;}
- .vrm-day-layout .vrm-day-bar{margin-bottom:8px;border-radius:12px;}
- .vrm-day-layout .vrm-day-bar>button{min-height:50px!important;padding:6px 3px;gap:2px 4px;}
  .vrm-day-layout .vrm-day-bar-n{font-size:20px;}
  .vrm-day-layout .vrm-day-bar-l{font-size:11px;}
  .vrm-day-layout .vrm-day-task-list{gap:5px!important;}
  .vrm-day-layout .vrm-day-task{padding:7px 9px!important;gap:8px!important;}
  .vrm-day-layout .vrm-day-task-title{font-size:11px!important;line-height:1.35!important;}
  .vrm-day-task .vrm-day-task-action{font-size:11px!important;padding:6px 8px;}
- .vrm-day-layout .vrm-day-money{padding:12px!important;gap:4px 9px;border-radius:12px;}
  .vrm-day-money .vrm-day-hero-n{font-size:28px!important;}
- .vrm-day-money .vrm-day-recu-n{font-size:20px!important;}
- .vrm-day-money .vrm-day-meta{font-size:11px;}
- .vrm-day-money .vrm-day-recu{max-width:104px;padding-left:9px!important;}
- .vrm-day-layout .vrm-day-wallet{padding:8px 11px!important;border-radius:12px;}
  .vrm-day-wallet .vrm-day-wallet-n{font-size:17px;}
- .vrm-day-layout .vrm-day-week{padding:11px!important;border-radius:12px;}
- .vrm-day-layout .vrm-day-week-n{font-size:17px;}
- .vrm-day-layout .vrm-day-top{gap:8px;margin-bottom:9px;}
  .vrm-main .vrm-market-space .vrm-platform-tabs{padding:0 12px 5px;gap:17px;}
  .vrm-main .vrm-market-space .vrm-platform-tabs>button{font-size:11px!important;min-height:34px!important;padding-block:7px!important;}
  .vrm-main .vrm-market-space>.vrm-platform-summary>summary{min-height:25px!important;font-size:11px;}
  .vrm-main .vrm-market-space>div:has(>[data-fraicheur-ventes]){padding:6px 12px!important;}
- .vrm-mobile-sales-intro{margin-bottom:8px;}
- .vrm-mobile-sales-intro h2{font-size:22px;}
  .vrm-mobile-resultats{font-size:11px;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-row{padding:10px 10px 0!important;border-radius:12px!important;margin-bottom:8px;}
  .vrm-main .vrm-ventes-liste .vrm-sale-overview{grid-template-columns:60px minmax(0,1fr)!important;gap:2px 9px!important;}
@@ -252,7 +215,6 @@
 }
 
 /* Les listes de travail sont des lignes, pas des cartes de tableau de bord. */
-.vrm-invoice-short{display:none;}
 @media(max-width:767px){
  .vrm-main .vrm-ventes-liste{background:var(--studio-card)!important;border:1px solid var(--studio-line)!important;border-radius:12px!important;overflow:hidden!important;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-row{padding:9px 9px 3px!important;margin:0;border:0!important;border-bottom:1px solid var(--studio-line)!important;border-radius:0!important;box-shadow:none;background:transparent!important;}
@@ -413,7 +375,6 @@
  .vrm-main .vrm-shared-sale .vrm-sale-price{min-width:0;max-width:120px;}
  .vrm-main .vrm-shared-sale .vrm-sale-price>.vrm-display{white-space:nowrap;}
 }
-.vrm-sale-row:focus-within,.vrm-ann-card:focus-within{outline:2px solid #8E8E93;outline-offset:-2px;}
 
 @media(max-width:767px){
  .vrm-main .vrm-ann-grid .vrm-ann-card{display:flex!important;flex-direction:column!important;border-radius:0!important;}
@@ -429,7 +390,6 @@
 }
 
 /* Une vente = une seule ligne ; le bouton ouvre les actions existantes. */
-.vrm-ledger-sale-toggle{display:none;}
 .vrm-ledger-sale-content{display:contents;}
 @media(max-width:767px){
  .vrm-main .vrm-sale-row .vrm-ledger-sale-toggle{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto 24px;align-items:center;gap:6px;width:100%;min-height:48px;padding:4px 0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;}
