@@ -449,7 +449,8 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (n) =
     const d = await detourer('B');
     mode = {};
     dit(d.code === 503 && d.corps.reason === 'cle-pas-su' && !d.segments.length, '[R4] le coffre ne répond pas ⇒ 503 « clé pas lue », Photoroom PAS appelé (jamais « réservé / aucune clé »)', `HTTP ${d.code} ${JSON.stringify(d.corps)}`);
-    // Le cas qui coûte : la clé de Julien ouverte aux vendeurs payants (PHOTOROOM_POUR=tous).
+    // Le cas qui coûte : la clé de Julien pour un autre vendeur — `PHOTOROOM_POUR=tous` posé quand même
+    // (12 déc. : l'interrupteur est retiré, il ne doit plus rien ouvrir).
     process.env.PHOTOROOM_API_KEY = CLE_SERVEUR; process.env.PHOTOROOM_POUR = 'tous';
     mode = { lectureKo: true, payant: B };
     const d2 = await detourer('B');
