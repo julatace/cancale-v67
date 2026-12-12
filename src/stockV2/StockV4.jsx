@@ -245,7 +245,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
               // (12 déc., lot stock) Un N° porté par DEUX articles présents (§5) : DIT sur la ligne et la plaque cerclée de rouge — avant,
               // chercher ce N° montrait UN article, comme si de rien n'était.
               const dbl = typeof s.estDouble === 'function' && s.estDouble(k);
-              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (dbl ? tr('sm.case.double') : adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr('v4st.aRanger'))}
+              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (dbl ? tr('v4st.double') : adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr('v4st.aRanger'))}
                 plaque={adr || (dbl ? tr('v4st.num', { num: String(f.numero) }) : '')} doublon={dbl} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger', 'data-v4st-res-doublon': dbl ? '' : undefined }}/>; })}
           </ListeGroupee>) : null}
         {s.q.trim() && reste > 0 ? <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => setNRes((n) => n + RES_PAR_PAGE)} data-v4st-res-plus={String(reste)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE, reste)) })}</button></p> : null}
