@@ -28,7 +28,7 @@ const RETIRE = 'dddddddd-4444-4444-8444-000000000004';
 const J = 864e5, NOW = Date.now();
 const FIN = new Date(NOW + 40 * J).toISOString();
 // L'abonnement tel que le serveur le rend (editeur.js vide : paiement fermé, `mentionsCompletes: false`).
-const base = { ok: true, configure: true, modeTest: true, obligatoire: true, prix: null, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, mentionsCompletes: false, essaiDispo: false, essaiJours: 7, prixAbonnement: null, offres: { solo: { ouvert: false }, pro: { ouvert: false }, compteSup: { ouvert: false } } };
+const base = { ok: true, configure: true, modeTest: true, obligatoire: true, prix: null, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, mentionsCompletes: false, essaiDispo: false, essaiJours: 7, prixAbonnement: null };
 const ABO_PROPRIO = { ...base, proprietaire: true, actif: true, acces: true, lecture: true, lectureSeule: false, plan: 'pro' };
 const ABO_TESTEUR = { ...base, proprietaire: false, actif: false, acces: true, lecture: true, lectureSeule: false, plan: 'pro', offert: { jusquAu: FIN } };
 const ABO_ECHU = { ...base, proprietaire: false, actif: false, acces: false, lecture: true, lectureSeule: true, plan: null, offert: null };
@@ -53,6 +53,7 @@ async function ouvrir(nav, { largeur, sombre, abo, user, liste = LISTE, tab = 's
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', deviceScaleFactor: mobile ? 2 : 1 });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
+  if (process.env.BANC_DEBUG) pg.on('console', (m) => { if (m.type() === 'error' && /length/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 1500)); });
   const session = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user };
   await pg.addInitScript(({ s, sombre }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vrm_reglages_vue', 'abonnement'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); const t = new Date().toISOString(); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t })); localStorage.setItem('vrm_nouveautes_vues', JSON.stringify({ vues: Object.fromEntries((s.vues || []).map((id) => [id, 'banc'])) })); } catch (_) {} }, { s: { ...session, vues: VUES }, sombre });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue());
@@ -77,10 +78,12 @@ async function ouvrir(nav, { largeur, sombre, abo, user, liste = LISTE, tab = 's
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, retire: 1 }) });
     }
     if (/mode=partenaires/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/vue=parrains/.test(u) ? { ok: true, installe: true, totalCentimes: 0, seuilCentimes: 5000, tous: [], parrains: [] } : { ok: true, installe: false, partenaires: [] }) });
-    if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: false, code: null, suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: null }) });
+    if (/mode=aidant/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, liens: [] }) });
+    if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: null, gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: [], historique: [] } } }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+  // Mon abonnement s'ouvre par SON lien (`&reglage=abonnement`, src/parametres/categories.js LIENS_PROFONDS).
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' ? '&reglage=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
   if (tab === 'settings') {
     if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
@@ -89,6 +92,7 @@ async function ouvrir(nav, { largeur, sombre, abo, user, liste = LISTE, tab = 's
     await pg.waitForTimeout(800);
     await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !!w && w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 15000 }).catch(() => {});
   }
+  if (process.env.BANC_DEBUG) console.log('DEBUG', await pg.evaluate(() => (window.__vrmDerniereErreur && String(window.__vrmDerniereErreur.stack || window.__vrmDerniereErreur)) || 'aucune'));
   return { ctx, pg, erreurs, appels };
 }
 

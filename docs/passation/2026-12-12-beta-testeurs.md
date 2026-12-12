@@ -58,7 +58,7 @@ VRM en entier, sans paiement, et le retirer lui-même, simplement.
   ignorée, retrait ignoré, offrir ouvert au navigateur, table sans RLS, propriétaire offert, route sans contrôle
   du propriétaire, propriétaire « pas su » qui ouvre, écran « offert » malgré une base fermée, `offert` absent de
   la réponse).
-- Banc `scripts/bancs/acces-offerts-ecran.cjs` (390 tactile et 1512, sombre) — voir le résultat dans la PR.
+- Banc `scripts/bancs/acces-offerts-ecran.cjs` (390 tactile et 1512, sombre) — **38 verts** (propriétaire : liste, offrir, prolonger, retirer, refus dit, 062 absente ; testeur : sa carte, aucun paiement, aucun aperçu ; échu : l’aperçu — le contrôle peut échouer). Le banc sert `mode=aidant` (`{ liens: [] }`) : une réponse `{ ok: true }` fait tomber Paramètres (`PartageAidant` lit `liens.length`, défaut d’avant ce lot).
   Captures : `proprietaire-*`, `testeur-*`, `echu-ventes-*`.
 - Verts aussi : audit-traduction, audit-abonnement (103), audit-fonctions-api (12), audit-serveur-migrations,
   audit-quoi-de-neuf, audit-article-pas-paire, audit-coherence, audit-style-vintex, audit-boutons(-natifs).
