@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stock-recherche-entiere': {
+    en: ['Stock: every search result is reachable', 'The count is shown, a duplicate number stands out.'],
+    es: ['Stock: cada resultado de búsqueda es accesible', 'Se dice el número, un N° duplicado se ve.'],
+    it: ['Stock: ogni risultato della ricerca è raggiungibile', 'Il numero è indicato, un N° doppio si vede.'],
+    de: ['Lager: jedes Suchergebnis ist erreichbar', 'Die Anzahl wird genannt, eine doppelte Nr. fällt auf.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],

@@ -18,6 +18,7 @@ import { tr, nombre } from '../i18n/index.js';
 import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille, VideV4 } from '../natif/v4.jsx';
 import { Pilule, RangeePilules, ListeGroupee, LigneListe, IconeV3 } from '../natif/v3.jsx';
 import { cx } from '../natif/outils.js';
+import { vendReel } from '../profilVendeur.js';
 import { lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
 import { caseUtilisable } from '../stockPlaces.js';
 import '../natif/v4-stock.css';
@@ -26,12 +27,41 @@ const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
 const teinte = (cle) => { let h = 0; const t = String(cle || ''); for (let k = 0; k < t.length; k++) h = (h * 31 + t.charCodeAt(k)) >>> 0; return h % 6; };
 const CHAUSSURE = 'M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z';
+// (12 déc., lot stock) Chez qui ne vend PAS que des sneakers (`vendReel`, src/profilVendeur.js), un article n'est plus dessiné en
+// chaussure : pendu, un vêtement sur son cintre ; posé, un carton. Chez Julien (sneakers), rien ne change.
+const VETEMENT = 'M6 2h6l5 5-3 2.5V34H4V9.5L1 7z';
+const CARTON = 'M10 7l3-4h14l3 4v12H10z';
 function Silhouette({ cle, pendue = false }) {
+  if (vendReel() !== 'sneakers') {
+    return pendue
+      ? <svg className="v4st-pendue" viewBox="0 0 18 36" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-v4st-forme="vetement"><path d={VETEMENT} data-t={teinte(cle)}/></svg>
+      : <svg className="v4st-sil" viewBox="0 0 40 20" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false" data-v4st-forme="carton"><path d={CARTON} data-t={teinte(cle)}/></svg>;
+  }
   return pendue
     ? <svg className="v4st-pendue" viewBox="3 0 15 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g transform="translate(20 0) rotate(90)"><path d={CHAUSSURE} data-t={teinte(cle)}/></g></svg>
     : <svg className="v4st-sil" viewBox="0 0 40 20" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><path d={CHAUSSURE} data-t={teinte(cle)}/></svg>;
 }
 const CROCHET = <svg className="v4st-j" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 0v6a3 3 0 11-3 3"/></svg>;
+
+// (12 déc., lot stock) UN MEUBLE PLUS LARGE QUE L'ÉCRAN (un portant de 24 crochets : 9 se voient au téléphone) : le bord où il
+// CONTINUE s'estompe (`data-v4st-suite` = droite · gauche · deux), relu au défilement et au redimensionnement. Avant, rien ne disait
+// que 15 crochets attendaient à droite (la barre de défilement est cachée). Affichage seul : aucune écriture.
+function useSuiteDefile() {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const lire = () => {
+      const g = el.scrollLeft > 2, d = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      const v = g && d ? 'deux' : d ? 'droite' : g ? 'gauche' : '';
+      if ((el.getAttribute('data-v4st-suite') || '') !== v) { if (v) el.setAttribute('data-v4st-suite', v); else el.removeAttribute('data-v4st-suite'); }
+    };
+    lire();
+    el.addEventListener('scroll', lire, { passive: true });
+    let ro = null; try { ro = new ResizeObserver(lire); ro.observe(el); } catch (_) {}
+    return () => { el.removeEventListener('scroll', lire); if (ro) ro.disconnect(); };
+  }, []);
+  return ref;
+}
 
 // Ce qu'une case porte, lu chez l'appelant (`s.caseInfo`) : les clés des articles, dans l'ordre côte à côte.
 const articlesDe = (s, mid, i) => { const o = s.caseInfo(mid, i); return o ? (o.articles || [o]) : []; };
@@ -41,6 +71,7 @@ const articlesDe = (s, mid, i) => { const o = s.caseInfo(mid, i); return o ? (o.
 function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = null, onCase = null }) {
   const { cols, rows } = dimsMeuble(m);
   const portant = estPortant(m);
+  const refDefile = useSuiteDefile();
   const Tag = onCase ? 'button' : 'span';
   const caseEl = (i) => {
     const arts = articlesDe(s, m.id, i);
@@ -71,7 +102,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
   const style = { '--v4st-n': cols };
   if (portant) {
     return (
-      <div className={cx('v4st-meuble-defile', cols > 8 && 'is-large')} data-v4st-meuble={String(m.id)} data-v4st-type="portant">
+      <div ref={refDefile} className={cx('v4st-meuble-defile', cols > 8 && 'is-large')} data-v4st-meuble={String(m.id)} data-v4st-type="portant">
         {Array.from({ length: rows }, (_, r) => (
           <div key={r} className={cx('v4st-portant', 'is-' + taille)} style={style} data-v4st-barre={String(r + 1)}>
             <span className="v4st-pied is-g" aria-hidden="true"/><span className="v4st-pied is-d" aria-hidden="true"/>
@@ -83,7 +114,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
     );
   }
   return (
-    <div className={cx('v4st-meuble-defile', cols > 8 && 'is-large')}>
+    <div ref={refDefile} className={cx('v4st-meuble-defile', cols > 8 && 'is-large')}>
       <div className={cx('v4st-meuble', 'is-' + taille)} style={style} data-v4st-meuble={String(m.id)} data-v4st-type="etagere">
         {Array.from({ length: rows }, (_, r) => (
           <React.Fragment key={r}>
@@ -97,14 +128,14 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
 }
 
 // LA CARTE D'UNE PAIRE (17b, 17c, 18) : vignette, « titre · taille », la ligne grise ; à droite la plaque blanche de la case.
-function CartePaire({ s, a, sous, plaque = '', onClick = null, attrs = null }) {
+function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, attrs = null }) {
   const f = a && a.cle ? s.ficheDe(a.cle) : null;
   const brut = (f && f.title) || (a && a.titre) || ''; const titre = brut ? titreTaille(brut, (a && a.taille) || null) : '—';   // (9 déc.) « Modèle · taille », affichage seul
   const photo = (f && f.photo) || (a && a.photo) || '';
   return (
     <LigneListe image={<VignetteV4 src={photo} alt=""/>}
       titre={titre} sous={sous}
-      fin={plaque ? <span className="v4st-plaque" data-v4st-plaque={plaque}>{plaque}</span> : null} onClick={onClick} attrs={attrs}/>
+      fin={plaque ? <span className={cx('v4st-plaque', doublon && 'is-doublon')} data-v4st-plaque={plaque}>{plaque}</span> : null} onClick={onClick} attrs={attrs}/>
   );
 }
 
@@ -211,8 +242,11 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         {s.q.trim() && L.length ? (
           <ListeGroupee attrs={{ 'data-v4st-res': String(L.length) }}>
             {L.map((f) => { const k = s.cleDe(f); const ou = s.ouEst(f); const adr = ou && ou.meuble ? libelleCase(lettres.get(String(ou.meuble.id)), ou.i) : '';
-              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr('v4st.aRanger'))}
-                plaque={adr} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger' }}/>; })}
+              // (12 déc., lot stock) Un N° porté par DEUX articles présents (§5) : DIT sur la ligne et la plaque cerclée de rouge — avant,
+              // chercher ce N° montrait UN article, comme si de rien n'était.
+              const dbl = typeof s.estDouble === 'function' && s.estDouble(k);
+              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (dbl ? tr('sm.case.double') : adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr('v4st.aRanger'))}
+                plaque={adr || (dbl ? tr('v4st.num', { num: String(f.numero) }) : '')} doublon={dbl} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger', 'data-v4st-res-doublon': dbl ? '' : undefined }}/>; })}
           </ListeGroupee>) : null}
         {s.q.trim() && reste > 0 ? <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => setNRes((n) => n + RES_PAR_PAGE)} data-v4st-res-plus={String(reste)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE, reste)) })}</button></p> : null}
         {s.q.trim() && !L.length ? <Lab attrs={{ 'data-v4st-rien': '' }}>{tr('v4st.rien')}</Lab> : null}
