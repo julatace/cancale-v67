@@ -35087,7 +35087,9 @@ async function cloudCarte(msg, sender) {
 }
 async function masquerCarte(msg, sender) {
   const o = ongletCarte(sender);
-  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'Masquer part seulement de l’onglet vinted.fr.' };
+  // 12 déc. (panneau simple) : le refus d'« Afficher » dit « Afficher », jamais le mot de « Masquer ».
+  const verbeM = msg && msg.voulu === false ? 'Afficher' : 'Masquer';
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: `${verbeM} part seulement de l’onglet vinted.fr.` };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
   const voulu = msg.voulu !== false;
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))];
@@ -35102,7 +35104,7 @@ async function masquerCoeur(dom, ids, voulu) {
   if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
   const wr = await sbGet(`app_data?id=like.harvest_*_wreq_api_v2_items_id_is_hidden&select=id,m:data->>method,p:data->>path,b:data->>body`);
   if (wr === null) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
-  if (!masquerAppris(wr)) return { ok: false, code: 'pas-appris', raison: 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' };
+  if (!masquerAppris(wr)) return { ok: false, code: 'pas-appris', raison: voulu ? 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' : 'VRM n’a pas encore appris ce geste : masque ou affiche une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce), puis réessaie.' };
   const d = await donneesInfosPage(String(uid));
   if (!d) return { ok: false, code: 'pas-su', raison: 'Ton dressing n’a pas pu être relu : rien n’est parti.' };
   if (ids.some((id) => !d.parId[id])) return { ok: false, code: 'autre-compte', raison: 'Une annonce choisie n’est pas dans le dressing de ce compte : rien n’est parti.' };
