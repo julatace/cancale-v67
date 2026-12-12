@@ -18,7 +18,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Glyphe, Attente, Capsule, Feuille, Bouton } from '../natif/index.js';
+import { Glyphe, Attente, Capsule, Feuille, Bouton, Vide } from '../natif/index.js';
 import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
 import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) publie les conseils eBay pour le moteur (règles : src/ebay/conseils.js)
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc. soir) la ligne du robot sous le titre
@@ -314,9 +314,11 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   );
   else if (relie === undefined) corps = <div data-ebe-etat="en-cours"><Attente forme="rangees" n={4} titre/></div>;
   else if (!relie) corps = (
-    <ListeGroupee attrs={{ 'data-ebe-etat': 'pas-relie' }}>
-      <LigneListe icone={<IconeV3 nom="lien"/>} titre={tr('ebe.relier')} fin="chevron" onClick={onRelier || undefined} attrsCorps={{ 'data-ebe-relier': '' }}/>
-    </ListeGroupee>
+    // (12 déc., une-verite) Plus une rangée seule sur une page vide : ce que l'écran montrera, et UN geste.
+    <div data-ebe-etat="pas-relie">
+      <Vide icone={<Glyphe nom="link" taille={28}/>} phrase={tr('uv.ebay.vide')} detail={tr('uv.ebay.videDetail')}
+        action={<Bouton variante="plein" onClick={onRelier || undefined} attrs={{ 'data-ebe-relier': '' }}>{tr('ebe.relier')}</Bouton>}/>
+    </div>
   );
   else if (publier) corps = (
     <>

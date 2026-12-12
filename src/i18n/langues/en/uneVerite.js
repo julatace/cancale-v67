@@ -13,4 +13,7 @@ export default {
   "cn.reglages": "Notification settings",
   "loupe.act.imprimer": "Print",
   "loupe.act.voirVente": "See the sale",
+  "uv.tousSites": "All sites",
+  "uv.ebay.vide": "No eBay account linked",
+  "uv.ebay.videDetail": "Your eBay sales and listings will show here.",
 };

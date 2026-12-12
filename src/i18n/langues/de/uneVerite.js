@@ -13,4 +13,7 @@ export default {
   "cn.reglages": "Mitteilungs-Einstellungen",
   "loupe.act.imprimer": "Drucken",
   "loupe.act.voirVente": "Verkauf ansehen",
+  "uv.tousSites": "Alle Seiten",
+  "uv.ebay.vide": "Kein eBay-Konto verbunden",
+  "uv.ebay.videDetail": "Deine eBay-Verkäufe und Anzeigen erscheinen hier.",
 };

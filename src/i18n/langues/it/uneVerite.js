@@ -13,4 +13,7 @@ export default {
   "cn.reglages": "Impostazioni notifiche",
   "loupe.act.imprimer": "Stampa",
   "loupe.act.voirVente": "Vedi la vendita",
+  "uv.tousSites": "Tutti i siti",
+  "uv.ebay.vide": "Nessun account eBay collegato",
+  "uv.ebay.videDetail": "Le tue vendite e annunci eBay appariranno qui.",
 };
