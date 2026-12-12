@@ -17,6 +17,8 @@ export default {
   "messages.encore": "Ancora",
   "messages.question": "domanda",
   "messages.apresCelleCi": "dopo questa.",
+  "messages.lbcNonLus": { "one": "{n} messaggio non letto su Leboncoin", "other": "{n} messaggi non letti su Leboncoin" },
+  "messages.ouvrirLbc": "Apri su Leboncoin",
   "messages.aucuneConversationLue": "Ancora nessuna conversazione letta.",
   "messages.conv": "{x} conv.",
   "messages.puLireRien": "{x}: lettura non riuscita. Non si perde niente.",

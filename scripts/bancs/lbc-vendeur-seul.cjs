@@ -9,7 +9,9 @@
 //       pour un prix et une date LUS — la liste « Toutes » les montrait déjà) ;
 //    L3 Messages vide : « Aucune conversation lue » a sa marge (≥ 12 px du bord de l'écran) ;
 //    L4 Aujourd'hui (ordinateur) : « 1 vente », jamais « 1 ventes » ;
-//    L5 aucune erreur JS, aucune clé de traduction brute.
+//    L5 aucune erreur JS, aucune clé de traduction brute ;
+//    L6 (cas `nonlus` : 2 non-lus comptés par Leboncoin, aucun fil rangé) Messages dit « 2 messages non lus sur Leboncoin » et
+//       où les ouvrir (leboncoin.fr/messages) — jamais « Aucune conversation lue » quand des non-lus sont connus.
 //  SHOTS=<dossier> : garde les captures (regarde-les).  BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -18,7 +20,7 @@ const B = require('./_bt-commun.cjs');
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const VUES = (process.env.VUES || 'tel-sombre,ordi-sombre,ordi').split(',');
-const CAS = (process.env.CAS || 'fil,vide').split(',');
+const CAS = (process.env.CAS || 'fil,vide,nonlus').split(',');
 const iso = (j) => new Date(Date.now() - j * 864e5).toISOString();
 const MON = 'aaaa1111-0000-4000-8000-000000000001';
 
@@ -34,7 +36,7 @@ function base(cas) {
     { id: 'lbc_listings', data: { items: ITEMS, lectures: { [MON]: { at: iso(0.01), total: 3, n: 3 } } } },
     { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Boutique inventée', type: 'particulier', sessionAt: iso(0), source: 'session:messagerie' } } } },
     { id: 'lbc_ventes', data: { ventes: VENTES } },
-    { id: 'lbc_messages', data: { compteurs: { [MON]: { unread: cas === 'fil' ? 1 : 0, at: iso(0) } }, comptes: { [MON]: { name: 'Boutique inventée', pro: false, at: iso(0) } } } },
+    { id: 'lbc_messages', data: { compteurs: { [MON]: { unread: cas === 'fil' ? 1 : cas === 'nonlus' ? 2 : 0, at: iso(0) } }, comptes: { [MON]: { name: 'Boutique inventée', pro: false, at: iso(0) } } } },
   ];
   if (cas === 'fil') rows.push({ id: 'lbc_fil_conv-inventee-1', data: { n: 1, dernierAt: iso(0.1), apercu: 'Bonjour, toujours disponible ?', dernierDeMoi: false, compte: MON } });
   return { accounts: [], rows, main: [{ id: 'main', data: { vinted_annonce_numeros: {}, vinted_used_nums: [13, 16], vrm_plateformes_affichees: { sites: ['leboncoin'], at: iso(5) } } }] };
@@ -75,6 +77,15 @@ function base(cas) {
           const rg = document.createRange(); rg.selectNodeContents(e); const b = rg.getBoundingClientRect(); const c = (e.closest('#vrm-contenu') || document.body).getBoundingClientRect(); return { gauche: Math.round(b.left - c.left), t: e.textContent }; });
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `lbc-seul-${vue}-messages-vide.png`) });
         J.dit(nom, 'L3 Messages vide : « Aucune conversation lue » a sa marge (≥ 12 px du bord)', M && M.gauche >= 12, JSON.stringify(M));
+      }
+      if (cas === 'nonlus') {
+        await B.aller(pg, 'messages', 4000);
+        await pg.waitForSelector('[data-fils-lbc-nonlus], [data-fils-vide]', { timeout: 15000 }).catch(() => {});
+        const N = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const e = document.querySelector('[data-fils-lbc-nonlus]'); const a = e && e.querySelector('a[data-fils-lbc-ouvrir]');
+          return { n: vis(e) ? e.getAttribute('data-fils-lbc-nonlus') : null, t: e ? e.textContent : '', lien: a ? a.getAttribute('href') : null, vide: vis(document.querySelector('[data-fils-vide]')) || /Aucune conversation lue/.test(document.body.innerText || '') }; });
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `lbc-seul-${vue}-messages-nonlus.png`) });
+        J.dit(nom, 'L6 Messages : les 2 non-lus Leboncoin connus sont dits', N.n === '2' && /2 messages non lus sur Leboncoin/.test(N.t), JSON.stringify(N));
+        J.dit(nom, 'L6 … avec où les ouvrir, jamais « Aucune conversation lue »', /^https:\/\/www\.leboncoin\.fr\/messages/.test(N.lien || '') && !N.vide, JSON.stringify(N));
       }
       if (!tel) {
         await B.aller(pg, 'journee', 5000);

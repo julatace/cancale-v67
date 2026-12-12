@@ -74,6 +74,13 @@ function Marques({ plateformes }) {
   );
 }
 
+// (12 déc., leboncoin-suite) « N messages non lus sur Leboncoin » + où les ouvrir (l'extension range les fils en passant).
+function LbcNonLus({ n }) {
+  return <div data-fils-lbc-nonlus={String(n)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '12px 16px', color: C.text, fontSize: 15 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><LogoSite site="leboncoin"/>{tr('messages.lbcNonLus', { n })}</span>
+    <a className="sb-lien" data-fils-lbc-ouvrir="" href="https://www.leboncoin.fr/messages" target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{tr('messages.ouvrirLbc')}</a>
+  </div>;
+}
 // Lecture des fils Leboncoin et Vestiaire (scalaires) — trois états par site.
 function useAutresSites() {
   const [d, setD] = React.useState({ lbc: undefined, vc: undefined });
@@ -81,7 +88,7 @@ function useAutresSites() {
   React.useEffect(() => { let stop = false; (async () => {
     const [jf, jm, je, vf, vm, vl, ve, vp, vpers] = await Promise.all([
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.lbc_fil_*&select=id,n:meta->>n,da:meta->>dernierAt,ap:meta->>apercu,dm:meta->>dernierDeMoi,compte:meta->>compte`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_messages&select=comptes:data->comptes`),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_messages&select=comptes:data->comptes,compteurs:data->compteurs`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.vc_fil_*&select=id,n:meta->>n,da:meta->>dernierAt,ap:meta->>apercu,dm:meta->>dernierDeMoi,pid:meta->>productId,ref:meta->>ref`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_messages&select=conversations:data->conversations`),
@@ -98,7 +105,11 @@ function useAutresSites() {
       const comptes = Array.isArray(jm) && jm[0] && jm[0].comptes && typeof jm[0].comptes === 'object' ? jm[0].comptes : {};
       const nomDe = (id) => { const k = String(id || '').replace(/^lbc-account:/, ''); const c = comptes[k] || comptes['lbc-account:' + k] || {}; return c.name || ''; };
       lbc = { fils: jf.map((x) => ({ ...x, conv: String(x.id || '').replace(/^lbc_fil_/, ''), nom: nomDe(x.compte) })).filter((x) => x.conv && Number(x.n) > 0),
-        envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true, raison: je[0].raison || '' } : { appris: false, raison: '' }) : null };
+        envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true, raison: je[0].raison || '' } : { appris: false, raison: '' }) : null,
+        // (12 déc., leboncoin-suite) Les NON-LUS que Leboncoin a comptés (`lbc_messages.compteurs`, relevés par l'extension sur ses
+        // pages) : connus même quand aucun fil (`lbc_fil_*`) n'est encore rangé — « Aucune conversation lue » ne se dit plus alors.
+        nonLus: (() => { const c = Array.isArray(jm) && jm[0] && jm[0].compteurs && typeof jm[0].compteurs === 'object' ? jm[0].compteurs : {};
+          let n = 0; for (const v of Object.values(c)) { const u = v && Number(v.unread); if (Number.isSafeInteger(u) && u > 0 && u < 10000) n += u; } return n; })() };
     }
     let vc = null;
     // (29 nov., finitions-29) La liste des conversations (`vc_messages`) ratée ⇒ Vestiaire « pas su », comme ses fils : avant,
@@ -461,6 +472,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const propositionsVues = chargement || !pairesLues ? [] : propositions;
   const sources = [['vinted', vinted === null ? 'passu' : 'lu'], ['leboncoin', autres.lbc === null ? 'passu' : 'lu'], ['vestiaire', autres.vc === null ? 'passu' : 'lu'], ['ebay', ebayTous === undefined ? 'charge' : ebayTous === null ? 'passu' : 'lu']];
   const pasLus = sources.filter(([, s]) => s === 'passu').map(([p]) => p);
+  // (12 déc., leboncoin-suite) Des non-lus Leboncoin CONNUS (compteur) sans aucun fil Leboncoin rangé : on le dit, et où les ouvrir.
+  const lbcNonLusSeuls = autres.lbc && autres.lbc.nonLus > 0 && !((autres.lbc.fils || []).length) ? autres.lbc.nonLus : 0;
   // (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre : une barre grise vide au-dessus du titre) À l'ordinateur, la
   // hauteur des deux volets valait « écran − 200 px » sans compter ce qui est posé au-dessus (le bandeau de lecture…) : la page
   // entière défilait de ~50 px et le bandeau glissait sous la barre du haut, en bande grise sans texte. Les volets prennent
@@ -598,7 +611,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               options={[['toutes', tr(telV4 ? 'v4.msg.tous' : 'verre2.msg.toutes')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr(telV4 ? 'v4.msg.nonLus' : 'verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
-            : !fils.length ? <div data-fils-vide="" style={{ ...muted, padding: '12px 16px' }}>{tr('messages.aucuneConversationLue')}</div>
+            : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : <div data-fils-vide="" style={{ ...muted, padding: '12px 16px' }}>{tr('messages.aucuneConversationLue')}</div>)
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
               {/* (8 déc., v3 — Julien : « aucun ancien design ») Les trois vues = les PILULES de la v3 (`forme="pilules"`, comme Ventes),
@@ -692,6 +705,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
             </>}
           {/* (22 nov.) Dit sous la liste une fois la liste là : posé pendant la lecture, il était poussé hors de la fenêtre.
               (10 déc., bugs-ordi) Avec la marge des rangées (16) : il était collé au bord gauche du volet (banc ordi-bugs-10dec M1). */}
+          {fils.length && lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : null}
           {pasLus.length && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{tr('ebay.fil.lecture')}</p> : null}
           </div>
