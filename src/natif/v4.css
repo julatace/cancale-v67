@@ -177,6 +177,10 @@
   /* « Toutes les ventes · N » sous les quatre cases : un lien de 44, à droite, sans soulignement. */
   :root:root body .vq-toutes-ligne { display: flex; justify-content: flex-start; margin: -16px 22px 10px; }   /* à gauche : le nombre qui arrive ne déplace rien */
   :root:root body .n-vt-segment.vq-cases-tel .vq-toutes-ligne { margin: -16px 6px 10px; }
+  /* (11 déc., ventes-vide) « Toutes · au moins N » + « Pourquoi ? » (les sites pas lus) sur la MÊME ligne : rien ne pousse la liste. */
+  :root:root body .vq-toutes-ligne { align-items: center; flex-wrap: wrap; column-gap: 10px; }
+  :root:root body .vq-toutes-ligne > .n-pourquoi { padding: 0; }
+  :root:root body .vq-toutes-ligne > .n-pourquoi[open] { flex-basis: 100%; }
   :root:root body .vq-toutes { appearance: none; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--n-v3-gris); font: 500 15px/20px var(--n-police); cursor: pointer; }
   :root:root body .vq-toutes[aria-pressed="true"] { color: var(--n-v3-encre); font-weight: 600; }
   :root:root body .vq-toutes:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; border-radius: 8px; }
@@ -413,6 +417,11 @@
    couvre sur la page reste touchable à travers elle. Banc imprimer-compte-exact C4/C9 (rouge avant). */
 :root:root body .n-v4-pastille, :root:root body .vrm-maj { pointer-events: none !important; }
 :root:root body .n-v4-pastille :is(button, a, [role="button"]), :root:root body .vrm-maj :is(button, a, [role="button"]) { pointer-events: auto !important; }
+/* (11 déc., recherche-historique) Une barre de série ouverte (html[data-serie-ouverte], sa hauteur mesurée --vrm-serie-h) : la
+   pastille monte AU-DESSUS d'elle, jamais dessus (« 13 changements en attente » couvrait « 3 articles choisis · Ranger 3 » à 1512).
+   Banc recherche-historique S1d. */
+:root:root[data-serie-ouverte] body .n-v4-pastille, :root:root[data-serie-ouverte] body .vrm-maj { bottom: calc(var(--vrm-barre-bas, 84px) + var(--vrm-serie-h, 120px) + 24px + env(safe-area-inset-bottom, 0px)) !important; }
+@media (min-width: 1024px) { :root:root[data-serie-ouverte] body .n-v4-pastille, :root:root[data-serie-ouverte] body .vrm-maj { bottom: calc(var(--vrm-serie-h, 64px) + 28px) !important; } }
 @keyframes n-v4-pastille-entre { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { :root:root body .n-v4-pastille, :root:root body .vrm-maj { animation: none !important; } }
 /* (10 déc., budget de vitesse) Les règles v4 de Messages que l'APP rend au démarrage (la tête des écrans poussés, ce que la

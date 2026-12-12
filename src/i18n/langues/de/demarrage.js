@@ -130,4 +130,16 @@ export default {
   "dm.comptes.phraseEbay": "eBay wird über seine eigene Anmeldeseite verknüpft: keine Erweiterung, kein Passwort an VRM.",
   "dm.sommaire.comptesEbay": "Über die offizielle eBay-Anmeldung",
   "dm.comptes.relierEbay": "Mein eBay-Konto verknüpfen",
+  // (11 déc., accueil-vendeurs)
+  "dm.reglage.desc.court": "Der 2-Minuten-Rundgang",
+  "dm.reglage.ou.pas": "Nicht begonnen",
+  "dm.reglage.ou.etape": "Fortsetzen bei: {etape}",
+  "dm.reglage.ou.ecarte": "Zurückgestellt bei: {etape}",
+  "dm.reglage.ou.fini": "Erledigt",
+  "dm.sans.groupe": "Schon jetzt, ohne Erweiterung",
+  "dm.sans.ebay": "eBay",
+  "dm.sans.ebaySous": "Über die offizielle eBay-Anmeldung",
+  "dm.sans.importer": "Meinen Bestand importieren",
+  "dm.sans.importerSous": "Eine Tabelle oder Kopieren-Einfügen",
+  "dm.premiere.groupe": "Deine ersten Daten",
 };

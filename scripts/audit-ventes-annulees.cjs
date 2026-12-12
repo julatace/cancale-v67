@@ -112,7 +112,10 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : '❌
     dit(L('vestiaire:V2') && L('vestiaire:V2').motif === 'passu' && L('vestiaire:V2').eur === 150 && L('vestiaire:V3') && L('vestiaire:V3').sorte === 'retour' && L('vestiaire:V3').eur === null, 'Vestiaire « CANCELLED » : annulée, motif « pas su », 150 € ; « RETURNED » : retour à part, montant pas lu', JSON.stringify([L('vestiaire:V2'), L('vestiaire:V3')]));
     // 5 — L'ARGENT : les vrais totaux, sur les mêmes ventes.
     const F = V.ventesFaites({ vinted, lbc, ebay, vestiaire });
-    const versements = {}; for (const o of vinted) versements[String(o.transaction_id)] = D(20);
+    // (11 déc., litige sans retour) Un retour EN COURS (« Retour initié ») n'a pas d'argent versé : avec un versement prouvé, ce
+    // serait un litige clos sans retour, donc une vente (scripts/audit-litige-sans-retour.cjs). Les annulées et remboursées gardent
+    // leur date en face : elles doivent rester dehors malgré elle.
+    const versements = {}; for (const o of vinted) if (!/retour\s*initi/i.test(String(o.status || ''))) versements[String(o.transaction_id)] = D(20);
     const Dd = V.ventesDeclarables({ vinted, lbc, ebay, vestiaire, versements });
     const tout = M.ventesAnnulees({ ...args, ko: [], ecarteVinted: () => false, excluAutre: () => false });
     const fF = M.annuleesDansArgent(tout, F.lignes), fD = M.annuleesDansArgent(tout, Dd.lignes);

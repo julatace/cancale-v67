@@ -117,6 +117,7 @@ import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
+import { acheteurVenteVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) l'acheteur d'une vente Vestiaire PAR SON IDENTIFIANT
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
 import { publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
@@ -187,7 +188,7 @@ import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
 import { ficheAPhoto, lireStudiosAvecPhoto, avecSansPhoto } from '../idees29/photosFiches.js';   // (29 nov., idees-29) « sans photo » dans Compléter
 // (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
 import { originesReprise as originesRepriseEA } from '../enAttente/reprise.js';   // (29 nov., en-attente-3) l'annonce d'origine d'une reprise
-import { fichesOuvertes as fichesOuvertesEA, identiteEnAttente, candidatsEnAttente, decisionEnAttente, cibleAnnonce as cibleAnnonceEA, cibleVente as cibleVenteEA, estEnAttente as estEnAttenteEA, CLE_FICHES as CLE_FICHES_EA, CLE_REPONSES as CLE_REPONSES_EA, ORIGINE_EN_ATTENTE } from '../enAttente.js';
+import { fichesOuvertes as fichesOuvertesEA, identiteEnAttente, candidatsEnAttente, decisionEnAttente, attendLecture as attendLectureEA, cibleAnnonce as cibleAnnonceEA, cibleVente as cibleVenteEA, estEnAttente as estEnAttenteEA, CLE_FICHES as CLE_FICHES_EA, CLE_REPONSES as CLE_REPONSES_EA, ORIGINE_EN_ATTENTE } from '../enAttente.js';
 import { poserAConfirmer as poserAConfirmerEA, poserReconnues as poserReconnuesEA } from '../enAttente/store.js';
 import { etatFicheVinted } from '../annonceVinted.js';
 import { phraseDescentes } from '../etageresTextes.js';
@@ -227,7 +228,7 @@ import { versionMemoire, suivreStockage, stockageInchange } from '../versionDonn
 import { trj } from '../i18n/react.js';
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { CLE_PLATEFORMES, plateformesAffichees } from '../plateformesAffichage.js';
-import { txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, lecturesVentesVinted, useMailsVente, RepriseAppareil, lireModelesRanges, prendreVue, NET_VENTES, CLE_FORFAIT_EMBALLAGE, BienDemarrerApp, CarteParrainageApp, QuestionAvisApp, avecRafaleEtiquettes, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AchatsTableau, AideEcran, ApercuAvantImpression, ArgentAVenirCarte, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocComptesMuets, Bouton, BoutonBordereau, BoutonImprimerVc, imprimerBordereauVc, BoutonRappel, BoutonToutGenerer, BulleConv, C, CARRIERS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_REGLAGE_SOUS, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, Skeleton, StatBox, StudioPhoto, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, bordereauFormatKey, buildFacturXBytes, caDeclarableParMois, cachedRow, cadrePhoto, carrierKey, carrierName, chargerPhotoBoite, chargerPublie, choisirTampon, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteCorbeille, gesteMorceaux, gesteRA, gesteVrm, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireReleveVentes, lireShipDone, lireStockImporte, lireSupprimeesTous, lireTout, lireVcDone, lireVentesImportees, load, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placesAnnonces, pointAvant, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, relaisVivant, relierBoiteDe, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, signalerBordereauImprime, sitesRA, sonderPonts, stockGestes, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteSansBalises, toast, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useProfilVendeur, useQuoiDeNeuf, useRA, useRappels, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailFraiches, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, useTxnItemVer, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voirAbonnement, withOwner, ymDeTs, signalerDemandeSite, lireBordereauxCaptes, reponsesParDefaut } from '../App.jsx';
+import { ventesAuVersement, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, lecturesVentesVinted, useMailsVente, RepriseAppareil, lireModelesRanges, prendreVue, NET_VENTES, CLE_FORFAIT_EMBALLAGE, BienDemarrerApp, CarteParrainageApp, QuestionAvisApp, avecRafaleEtiquettes, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AchatsTableau, AideEcran, ApercuAvantImpression, ArgentAVenirCarte, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocComptesMuets, Bouton, BoutonBordereau, BoutonImprimerVc, imprimerBordereauVc, BoutonRappel, BoutonToutGenerer, BulleConv, C, CARRIERS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_REGLAGE_SOUS, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, Skeleton, StatBox, StudioPhoto, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, bordereauFormatKey, buildFacturXBytes, caDeclarableParMois, cachedRow, cadrePhoto, carrierKey, carrierName, chargerPhotoBoite, chargerPublie, choisirTampon, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteCorbeille, gesteMorceaux, gesteRA, gesteVrm, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireReleveVentes, lireShipDone, lireStockImporte, lireSupprimeesTous, lireTout, lireVcDone, lireVentesImportees, load, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placesAnnonces, pointAvant, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, relaisVivant, relierBoiteDe, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, signalerBordereauImprime, sitesRA, sonderPonts, stockGestes, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteSansBalises, toast, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useProfilVendeur, useQuoiDeNeuf, useRA, useRappels, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailFraiches, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, useTxnItemVer, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voirAbonnement, withOwner, ymDeTs, signalerDemandeSite, lireBordereauxCaptes, reponsesParDefaut } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import ChampSaisie from '../composants/ChampSaisie.jsx';
@@ -666,7 +667,8 @@ import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 d
 import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
 import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFeuilles.jsx';
 import { LIGNE_VENDU_DIRECT, fusionnerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
-import { NUM_RETRAIT_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale)
+import { NUM_RETRAIT_LIEN, EBAY_ENCORE_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale ; 11 déc. : la notification eBay)
+let _eavLienPris = false;   // le lien de la notification n'ouvre la liste qu'une fois par chargement
 // (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
 // retirer (la liste publiée) ou le lien d'une notification — sinon Ma journée ne le charge pas (budget-vitesse).
 let _modRetrait = null;
@@ -737,6 +739,10 @@ const RecusEmail = aLaDemandeDiscret(() => import('../RecusEmail.jsx'));
 // ⟦← App.jsx #25⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : LitigesEnCours, { EntreeLitiges } (était importé en statique)
 const LitigesEnCours = aLaDemande(() => import('../LitigesEnCours.jsx'));
+// (11 déc., lot ebay-tout-dans-vrm) « Annuler la commande » d'une vente eBay à envoyer, dans SA fiche (Ventes v4) : vérifiée chez eBay,
+// motif du vendeur, confirmée, relue (api/_lib/ebay-tout.js). L'écran eBay d'avant le porte aussi (src/ebayGestion.jsx).
+const AnnulerCommandeEbayLazy = aLaDemandeDiscret(() => import('../ebay/GestesApresVenteEbay.jsx').then((m) => ({ default: m.AnnulerCommandeEbay })));
+const ebayGestesDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.orderId ? <AnnulerCommandeEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm}/> : null);
 const DiviserAchat = aLaDemande(() => import('../natif/ecrans/DiviserAchat.jsx'));   // (22 nov., lot achats-lot)
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : QuiDorment (était importé en statique)
 const QuiDorment = aLaDemandeDiscret(() => import('../design/QuiDorment.jsx'));
@@ -5342,13 +5348,15 @@ const SoldesJourneeL = lazySur(() => import('../ArgentPrix.jsx').then((m) => ({ 
 async function lireVestiaireColis() {
   try {
     // (1er nov.) Relue une fois sur un échec passager (`lireBaseRelue`).
-    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_messages,vc_achats,vc_listings,vc_offres)&select=id,ventes:data->ventes,compteur:data->compteur,compteurs:data->compteurs,achats:data->achats,liens:data->liens,offres:data->offres`);
+    const j = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=in.(vc_ventes,vc_messages,vc_achats,vc_listings,vc_offres,vc_personnes)&select=id,ventes:data->ventes,compteur:data->compteur,compteurs:data->compteurs,achats:data->achats,liens:data->liens,offres:data->offres,personnes:data->personnes`);
     if (!Array.isArray(j)) return null;
     const par = Object.fromEntries(j.map((x) => [x.id, x]));
     return { ventes: (par.vc_ventes && par.vc_ventes.ventes) || null, compteur: (par.vc_messages && par.vc_messages.compteur) || null, compteurs: (par.vc_messages && par.vc_messages.compteurs) || null,
       achats: (par.vc_achats && par.vc_achats.achats) || null, liens: (par.vc_listings && par.vc_listings.liens) || {},
       // (11 nov., lot vestiaire-plus) Les offres reçues, pour Ma journée (src/offresVestiaire.js `offresJourneeVc`).
-      offres: par.vc_offres ? { offres: par.vc_offres.offres || null } : undefined };
+      offres: par.vc_offres ? { offres: par.vc_offres.offres || null } : undefined,
+      // (11 déc., vestiaire-egalite) la photo et le pseudo des personnes, PAR IDENTIFIANT (extension 5.610, src/vestiaire/acheteurVc.js).
+      personnes: (par.vc_personnes && par.vc_personnes.personnes) || null };
   } catch (_) { return null; }
 }
 // ⟦← App.jsx #229⟧
@@ -7408,11 +7416,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // la numérotation repasse (annonces ET ventes). `eaMarques` : { [idAnnonce]: code } lu sur les photos (null = pas su).
   const [eaTick, setEaTick] = useState(0);
   const [eaMarques, setEaMarques] = useState(null);
+  const [eaMarquesSans, setEaMarquesSans] = useState(null);   // Set des id d'annonces lues sans filigrane (null = pas su)
   useEffect(() => {
     const f = () => setEaTick((t) => t + 1);
     const offs = [CLE_REPONSES_EA, CLE_FICHES_EA].map((k) => onCleRelue(k, f));
     window.addEventListener('vrm:en-attente', f);
     import('../enAttente/marquesLues.js').then((m) => m.lireMarquesLues()).then((x) => setEaMarques(x || null)).catch(() => setEaMarques(null));
+    // (11 déc., studio-photo) Les annonces dont l'extension a lu TOUTES les photos sans filigrane (5.603) : un nouvel article.
+    import('../enAttente/marquesLues.js').then((m) => m.lireAnnoncesSansMarque()).then((x) => setEaMarquesSans(x || null)).catch(() => setEaMarquesSans(null));
     return () => { offs.forEach((o) => { if (typeof o === 'function') o(); }); window.removeEventListener('vrm:en-attente', f); };
   }, []);
   // transaction → id d'annonce, tel que Vinted le dit (cf. fetchTxnItemIds).
@@ -8696,8 +8707,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (les deux tests vivent au niveau module — une seule définition, cf. plus haut)
   // (6 nov.) Revenir sur l'écran : la liste en cache (la même entrée que `loadOrders` servirait
   // une milliseconde plus tard) est là DÈS le premier rendu — plus de squelette d'une image.
-  const [sales, setSales] = useEtatPartage(_magasinCommandes, cleMagasinCommandes('sold'), () => etatOrdersDuCache('sold', accounts));   // (13 nov.) une copie pour tous les moteurs
-  const salesCourant = useRef(sales); salesCourant.current = sales;   // (12 nov.) la liste montrée, pour relire UN compte (`relire`)
+  const [salesBrut, setSales] = useEtatPartage(_magasinCommandes, cleMagasinCommandes('sold'), () => etatOrdersDuCache('sold', accounts));   // (13 nov.) une copie pour tous les moteurs
+  // (11 déc., litige sans retour) LES VENTES MONTRÉES ET COMPTÉES = la liste lue, où une vente dont l'argent est VERSÉ (LA carte
+  // `versements`, par SON n° de transaction) est finalisée, même si la liste, plus ancienne, la dit « retour initié » ou « en
+  // cours » (`ventesAuVersement`, App.jsx `<finalisee-versement-regle>`). Une seule entrée pour tout l'écran : Ventes, Colis,
+  // Vendu, Reçu, URSSAF, bénéfice, retours → stock, litiges lisent la MÊME vente. Rien de versé ⇒ le même objet (aucun rendu).
+  const sales = useMemo(() => {
+    const items = ventesAuVersement(salesBrut && salesBrut.items, versements);
+    return items === (salesBrut && salesBrut.items) ? salesBrut : { ...salesBrut, items };
+  }, [salesBrut, versements]);
+  const salesCourant = useRef(salesBrut); salesCourant.current = salesBrut;   // (12 nov.) la liste montrée, pour relire UN compte (`relire`)
   const [buys, setBuys] = useEtatPartage(_magasinCommandes, cleMagasinCommandes('purchased'), () => etatOrdersDuCache('purchased', accounts));
   // (16 nov., lot scan-achat) « Colis inconnu · Relier à un achat » depuis le scanner : la PREMIÈRE instance d'Achats
   // (Comptabilite des achats) qui a ses achats lus prend la demande — une seule feuille. Rien n'est relié sans SON clic.
@@ -11555,9 +11574,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Les ventes FAITES, toutes plateformes (`ventesFaites`) : « Vendu aujourd'hui »,
   // « Vendu ce mois » et la colonne VENDU du graphique.
   // (6 nov.) Avec les ventes vues par e-mail pas encore relues (`ventesListe`) : vendues, datées.
-  const vendus = useMemo(() => ventesFaites({ vinted: ventesListe || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], cachee: horsTotauxOf, excluAutre, importees: [...(ventesImp || []), ...((ventesEmailSites && ventesEmailSites.vendu) || [])], main: ventesAilleursDe(ventesListe) }),
+  const vendus = useMemo(() => ventesFaites({ vinted: ventesListe || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], cachee: horsTotauxOf, excluAutre, importees: [...(ventesImp || []), ...((ventesEmailSites && ventesEmailSites.vendu) || [])], main: ventesAilleursDe(ventesListe), versements: versements || undefined }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ventesListe, hiddenSales, hiddenAccts, panelAcctOff, lbcLu, lbcVentes, ebayCmd, datesLbc, ventesVc, excluAutre, ventesImp, decAilleurs, txnVer, comptesPersoS, ventesEmailSites]);
+    [ventesListe, versements, hiddenSales, hiddenAccts, panelAcctOff, lbcLu, lbcVentes, ebayCmd, datesLbc, ventesVc, excluAutre, ventesImp, decAilleurs, txnVer, comptesPersoS, ventesEmailSites]);
   // VENDU sur une période (aujourd'hui, ce mois) — sur `vendus`, la même liste
   // que le graphique : la carte et la colonne du jour ne peuvent pas diverger.
   const bilanVentes = React.useCallback((depuisTs, jusquaTs) => bilanLignes(vendus.lignes, depuisTs, jusquaTs), [vendus]);
@@ -13346,7 +13365,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [litigesEbayLus, setLitigesEbayLus] = useState(undefined);
   const [encoreEbayLu, setEncoreEbayLu] = useState(undefined);
   const [ebayComptesN, setEbayComptesN] = useState(undefined);
-  const [feuilleEav, setFeuilleEav] = useState(null);   // 'repondre' | 'encore' | null
+  // (11 déc., ebay-vendue-ailleurs-serveur) La notification du serveur (`cible=ebayencore`) ouvre la liste « encore sur eBay ».
+  const [feuilleEav, setFeuilleEav] = useState(() => (only === 'journee' && EBAY_ENCORE_LIEN && !_eavLienPris ? (_eavLienPris = true, 'encore') : null));   // 'repondre' | 'encore' | null
   const [eavTour, setEavTour] = useState(0);
   useEffect(() => {
     if (only !== 'journee') return;
@@ -14768,7 +14788,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const emp = (() => { try { const e = empreintesVinted && empreintesVinted[`vinted:${uid}`]; return itemId && e && e[itemId] ? empreintesDe(e[itemId]) : []; } catch (_) { return []; } })();
       const quand = tsCommande(o) || null;
       const candidats = identite ? [] : candidatsEnAttente({ cible: { creeMs: quand, uid, marqueArticle: '', empreintes: emp }, ouvertes: libres, prises: eaPrisesV, estVente: true });
-      return decisionEnAttente({ identite, candidats, reponse: eaReponsesV[cibleVenteEA(tid)], ouvertes: libres, porteAilleurs: porte, cle: cleNum });
+      const lire = !identite && !!itemId && attendLectureEA({ cible: { creeMs: quand, uid }, ouvertes: libres, lecture: eaMarquesSans && eaMarquesSans.has(itemId) ? 'sans' : undefined });
+      return decisionEnAttente({ identite, candidats, reponse: eaReponsesV[cibleVenteEA(tid)], ouvertes: libres, porteAilleurs: porte, cle: cleNum, lire });
     };
     // ⚠️ CHANGEMENT (juillet 2026) : on n'INVENTE plus JAMAIS de numéro pour une
     // vente. Inventer des numéros pour des ventes non reconnues faisait grimper le
@@ -14838,6 +14859,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             ovNext[tid] = { ...(cur||{}), numero: String(dv.numero), autoAssigned: false, enAttente: { fiche: String(dv.fiche.id), par: dv.par, at } };
             eaReconnuesV.push({ cible: cibleVenteEA(tid), sorte: 'vente', numero: String(dv.numero), par: dv.par, titre: o.title || '', at });
             changed = true;
+          } else if (dv.action === 'lire') {
+            // (11 déc., studio-photo) Filigrane de sa photo pas encore lu : ni N° neuf, ni question, au passage suivant.
           } else if (dv.action === 'attendre') {
             eaAttenteV.push({ cible: cibleVenteEA(tid), sorte: 'vente', id: tid, titre: o.title || '', photo: orderPhoto(o) || null, uid: String(o._acc?.vinted_user_id ?? ''), marque: '', candidats: dv.candidats });
           } else {
@@ -14875,7 +14898,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, listings.vendus]);
+  }, [sales.items, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, eaMarquesSans, listings.vendus]);
 
   // ⚠️⚠️ ICI VIVAIENT TROIS MIGRATIONS « UNE SEULE FOIS » SUR LES NUMÉROS
   //    (nettoyage du pool, compactage des numéros auto > 42, purge des numéros
@@ -16129,7 +16152,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const identite = identiteEnAttente({ itemId: it.id, lecture: it.numEcritDesc, codePhoto: (eaMarques && eaMarques[String(it.id)]) || '', ouvertes: eaOuvertes, enDouble: eaEnDouble, porteAilleurs: porte, cle: cleNum });
       const libres = eaOuvertes.filter((f) => !eaPrises.has(String(f.id)) && !porte(cleNum(f.numero)));
       const candidats = identite ? [] : candidatsEnAttente({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid, marqueArticle: it.brand || '', empreintes: empreintesDe(empRep(uid, it.id)) }, ouvertes: libres, prises: eaPrises });
-      return decisionEnAttente({ identite, candidats, reponse: eaReponses[cibleAnnonceEA(it.id)], ouvertes: libres, porteAilleurs: porte, cle: cleNum });
+      // (11 déc., studio-photo) Ses photos pas encore lues alors qu'un dossier FILIGRANÉ l'attend peut-être : « pas su », aucun N° à ce passage.
+      const lire = !identite && attendLectureEA({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid }, ouvertes: libres, lecture: eaMarquesSans && eaMarquesSans.has(String(it.id)) ? 'sans' : undefined });
+      return decisionEnAttente({ identite, candidats, reponse: eaReponses[cibleAnnonceEA(it.id)], ouvertes: libres, porteAilleurs: porte, cle: cleNum, lire });
     };
     const eaAttente = [], eaReconnues = [];
     // (15 nov., src/numerosNouvelles.js) <numerotation-passage> — `scripts/audit-numeros-nouvelles.cjs`
@@ -16244,6 +16269,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       if (!num) num = numeroReprenable(pk && byPhoto[pk]); // réutilisation par PHOTO (jamais un numéro d'archive)
       if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre')) continue;   // (4 déc.) photo ambiguë : rien
+      if (!num && eaDec && eaDec.action === 'lire') continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question
       if (!num && eaDec && eaDec.action === 'attendre') { eaAttente.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), marque: it.brand || '', candidats: eaDec.candidats }); continue; }
       // </en-attente-annonce>
       // Prochain numéro = le premier JAMAIS UTILISÉ. `taken` contient tous les
@@ -16332,7 +16358,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // arrivent souvent APRÈS les annonces. Sans elle, une annonce déjà rendue
   // garderait le numéro neuf qu'on vient justement d'éviter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques]);
+  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans]);
   // (15 nov., src/republieTelephone.js) LA MÉMOIRE DES EMPREINTES DES FICHES NUMÉROTÉES : l'extension efface
   // celle d'une annonce supprimée ; VRM la garde (60 jours) pour reconnaître sa republication.
   useEffect(() => {
@@ -22705,6 +22731,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vcDetail = e.__autre === 'vc' ? { vendu: vcVendu, pourToi: vcPrix } : null;
         return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
           ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, detail: vcDetail, vendueLe: v.date || null,
+            // (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») L'acheteur PAR SON IDENTIFIANT (frise ⇒
+            // `acheteurId`, `vc_personnes`) : son pseudo et sa photo ; inconnu ⇒ rien (« — »), jamais deviné.
+            ...(() => { const a = acheteurVenteVc(v, vcEtat && vcEtat.personnes); return a ? { acheteur: a.pseudo, acheteurPhoto: a.photo } : {}; })(),
+            // (11 déc., revue de la fiche) le n° de suivi lu sur SA vente (frise), et son lien chez le transporteur.
+            ...(v.suivi ? { suivi: String(v.suivi), lienSuivi: trackUrl((e.tr && e.tr.cle) || '', String(v.suivi)) || '' } : {}),
           } : {}),
           aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
@@ -22714,7 +22745,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           echeance: e.lim ? echeanceCourteColis(e.lim) : null, limiteEstimee: !!(e.lim && e.lim.limite === 'estimee'), presse: avantDemainColis(e), attente: attenteColis(e),
           // (9 déc., lot ebay-heure-delai) LE DÉLAI D'ENVOI eBAY, en direct : le temps qui reste jusqu'à la date LUE chez eBay
           // (`x.limite` de la règle `colisEbay`, `shipByDate`) ; pas lue ⇒ « — », jamais estimée.
-          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre),
+          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
             delai: (() => { const d = delaiEnvoiEbay(x.limite, Date.now()); return { texte: texteDelaiEbay(d, tr), ms: d ? d.ms : null, passe: !!(d && d.passe), lu: !!d }; })() } : {}),
           ligneLot: lotPar.get(cle) || null, lotEnLecture, coches, place: num ? (() => { try { return emplacementVente(ouDansMeubles(num)); } catch (_) { return null; } })() : null,
           fiche: attrsFicheLigne({ contexte: 'colis', site, cle: 'c' + cle, nums: num ? [num] : [], photo: typeof photo === 'string' ? photo : '', titre }),
@@ -23219,7 +23250,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(listings.items==null) return;
       const k=d.k, sel=d.sel||[]; d.k=null; d.sel=null;
       const idx=new Map((annSelectionnables||[]).map(a=>[String(a.uid)+':'+String(a.id), a]));
-      const choisies=sel.map(x=>idx.get(x.uid+':'+x.id)).filter(Boolean);
+      // (11 déc., recherche-historique) Une demande venue du Stock porte l'IDENTIFIANT de l'annonce sans son compte (`uid` vide) :
+      // l'annonce est retrouvée par cet identifiant exact (une identité Vinted, unique) — jamais par un titre (§5).
+      const parId=new Map((annSelectionnables||[]).map(a=>[String(a.id), a]));
+      const choisies=sel.map(x=>(x.uid ? idx.get(x.uid+':'+x.id) : parId.get(String(x.id)))).filter(Boolean);
       if(!choisies.length){ toast(tr('egalite.selection.aucune')); return; }
       const vc=vintedDeChrome();
       const r=actionsPossibles({ selection: choisies.map(a=>({ id:a.id, uid:a.uid, etat:a.etat })), chrome: vc === undefined ? undefined : (vc ? String(vc.uid||'') : null),
@@ -31419,7 +31453,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         // comme le pied d'avant (`vvHorsLotRef`), que l'écran natif ne calculait plus.
                         exclus: (() => { const vus = new Set(); const hors = rangsNV.filter((r) => r && r.site === 'vinted' && !(r.coche && r.coche.cle)).map((r) => ({ cle: r.cle, num: r.num, titre: r.titre, raison: 'sansBordereau' }));
                           const X = [...hors, ...resumeLot(Ltous, choixNV).exclus].filter((x) => x && !vus.has(x.cle) && vus.add(x.cle)); return X.length ? texteExclus(tr, X) : ''; })(),
-                        bordsPasSu: !!(voitSite('vinted') && emailBordsKO && emailBords === null) },
+                        bordsPasSu: !!(voitSite('vinted') && emailBordsKO && emailBords === null),
+                        // (11 déc., ventes-vide) Les bordereaux sont-ils lus (ou leur lecture ratée) ? Tant que non, « rien à imprimer » n'est pas su :
+                        // le bouton garde sa place (il ne pousse pas la liste en arrivant) ; une fois su et vide, il n'est plus posé (§7).
+                        bordsLus: !voitSite('vinted') || Array.isArray(emailBords) || !!emailBordsKO },
                       route: routeNatif(), pasRelues: voitSite('vinted') ? ventesPasReluesL : [] },   // (11 déc.) les listes de ventes en retard · (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
                     g: { onglet: (v) => onOngletColis && onOngletColis(v),
                       basculer: (cle) => setCochesVentes((c) => basculerCoche(Ltous, c, cle)), basculerRetour: (cle) => setCochesRetours((c) => basculerCoche(Lret, c, cle)),
@@ -31469,7 +31506,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
                     const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet}>
-                      <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
+                      <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
                         Generer={BoutonGenererNatif} emailSites={!baseKO && (ventesEmailSites === undefined ? placeVemTenue(ordiCompta) > 0 : !!ventesEmailSites && ventesEmailSites.nMontrer > 0) ? { n: ventesEmailSites ? ventesEmailSites.nMontrer : 1, sures: ventesEmailSites && Array.isArray(ventesEmailSites.sures) ? ventesEmailSites.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={ventesEmailSites} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={retoursN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
@@ -32266,6 +32303,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           else if (!ex.length && (accountsReady !== true || (accounts.length > 0 && sales.items == null))) return (<>{lignePostes}
             <div data-colis-lecture="" role="status" style={{fontSize:13,color:C.muted,textAlign:'center',padding:'22px 16px',lineHeight:1.6}}>{/* (3 déc., chargement sans vide) une brique à la place du texte d'attente nu ; la phrase reste pour le lecteur d'écran */}<span className="n-os" aria-hidden="true" style={{height:14,width:'55%',margin:'3px auto'}}/><span className="vrm-sr-seul">{PAS_SU.enCours}</span></div></>
           );
+          // (11 déc., ventes-vide — capture de Julien : « Rien à envoyer » puis, dessous, « Aucun colis à envoyer » + « Une vente à
+          // envoyer apparaît ici… ») Sur Ventes natif, l'écran (src/natif/ecrans/Ventes.jsx) dit déjà SON vide, une fois : celui-ci
+          // le redisait. Ici, plus rien (§7 : une phrase par bloc ; « En route » est une case de l'écran, pas un bouton de plus).
+          else if (!ex.length && natifVentes) return lignePostes;
           // (5 nov., chantier D) L'état vide dit quoi attendre, en une phrase, et ce qui vit ailleurs.
           else if (!ex.length) return (<>{lignePostes}
             <div data-colis-aucun="" className="vrm-colis-vide-envoi">

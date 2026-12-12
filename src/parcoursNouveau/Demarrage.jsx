@@ -94,7 +94,7 @@ function valeurExtension(ext) {
   if (ext.etat === 'passu') return tr('dm.etat.passu');
   return tr('dm.ext.absente');
 }
-function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails }) {
+function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEbay, onImporter }) {
   const nom = NOM_NAV[inst.nav] || tr('dm.ext.ceNavigateur');
   const phrase = navExt && navExt.cle ? tr(navExt.cle, navExt.vars || {}) : '';
   return (
@@ -112,7 +112,21 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails }) {
           ))}
         </Groupe>
       ) : null}
+      {ext.etat !== 'fait' ? <SansExtension onEbay={onEbay} onImporter={onImporter}/> : null}
     </>
+  );
+}
+
+// (11 déc., accueil-vendeurs — Julien : « dire clairement ce qui marche sans elle ») Sans l'extension (téléphone, Safari,
+// pas encore installée), VRM sert DÉJÀ : eBay par sa connexion officielle, le stock importé d'un tableur. Chaque rangée
+// ouvre l'écran qui le fait ; rien n'est coché par un toucher.
+function SansExtension({ onEbay, onImporter }) {
+  if (!onEbay && !onImporter) return null;
+  return (
+    <Groupe titre={tr('dm.sans.groupe')} attrs={{ 'data-dm-sans-ext': '' }}>
+      {onEbay ? <Rangee titre={tr('dm.sans.ebay')} sousTitre={tr('dm.sans.ebaySous')} icone={<MarquePlateforme site="ebay" taille={24} carre/>} fin="chevron" onClick={onEbay} attrs={{ 'data-dm-sans': 'ebay' }}/> : null}
+      {onImporter ? <Rangee titre={tr('dm.sans.importer')} sousTitre={tr('dm.sans.importerSous')} fin="chevron" onClick={onImporter} attrs={{ 'data-dm-sans': 'importer' }}/> : null}
+    </Groupe>
   );
 }
 
@@ -157,7 +171,7 @@ function PageHistorique({ h }) {
 }
 
 // ── 6. Tout est prêt ───────────────────────────────────────────────────────────────────────
-function PagePret({ etats, aFaire, onAller }) {
+function PagePret({ etats, aFaire, onAller, onImporter }) {
   const h = etats.historique;
   const import12 = h && h.etat !== 'inutile';
   return (
@@ -175,6 +189,12 @@ function PagePret({ etats, aFaire, onAller }) {
             onClick={() => onAller('historique')} attrs={{ 'data-dm-import': h.etat }}/>
         </Groupe>
       ) : null}
+      {/* (11 déc., accueil-vendeurs) Une première donnée réelle tout de suite, même sans extension : son tableur. */}
+      {onImporter ? (
+        <Groupe titre={tr('dm.premiere.groupe')} attrs={{ 'data-dm-premiere': '' }}>
+          <Rangee titre={tr('dm.sans.importer')} sousTitre={tr('dm.sans.importerSous')} fin="chevron" onClick={onImporter} attrs={{ 'data-dm-sans': 'importer' }}/>
+        </Groupe>
+      ) : null}
     </>
   );
 }
@@ -186,7 +206,7 @@ function PagePret({ etats, aFaire, onAller }) {
 export default function Demarrage({
   etape = null, etats, ext, navExt = null, inst, pageExt = '', captes = {}, sites = ['vinted'], telephone = false,
   plateformesDepart = [], etiquetage = null, prenom = '',
-  onAller, onPlusTard, onFin, onChoisirPlateformes, onBrancher, onExemple, onEbay, onDetailsExtension,
+  onAller, onPlusTard, onFin, onChoisirPlateformes, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
   useLangue();
   const [choix, setChoix] = React.useState(() => (plateformesDepart && plateformesDepart.length ? plateformesDepart : ['vinted']));
@@ -269,11 +289,11 @@ export default function Demarrage({
           {phrase ? <p className="dm-phrase">{phrase}</p> : null}
           {!etape ? <Sommaire etats={etats} aFaire={A_FAIRE} ebaySeul={ebaySeul} onAller={aller} onExemple={onExemple}/> : null}
           {etape === 'plateformes' ? <PagePlateformes choix={choix} setChoix={setChoix} erreur={erreur}/> : null}
-          {etape === 'extension' ? <PageExtension ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension}/> : null}
+          {etape === 'extension' ? <PageExtension ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension} onEbay={onEbay} onImporter={onImporter}/> : null}
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}
-          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller}/> : null}
+          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter}/> : null}
         </div>
       </div>
       <footer className="dm-pied">

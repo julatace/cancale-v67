@@ -26,6 +26,8 @@ export default {
   "v4v.vendueLe": "Sold on {date}",
   "v4v.vendue": "Sold",
   "v4v.benefice": "profit",
+  "v4v.montantPasLu": "Amount not read yet",
+  "v4v.sansBordereau": "No label for this sale yet.",
   "v4v.imprimer": "Print the label",
   "v4v.envoyerAvant": "Ship by",
   "v4v.suivi": "Parcel tracking",

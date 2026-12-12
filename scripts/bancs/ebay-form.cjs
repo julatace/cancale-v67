@@ -292,18 +292,19 @@ const envoisEbay = []; let avertir = false;
   const pubBtn = pg.getByRole('button', { name: /^Publier sur eBay/ }).last();
   const pubActif = await pubBtn.isEnabled().catch(() => false);
   if (pubActif) await pubBtn.click();
-  const feuilleV = await pg.locator('div[style*="z-index: 2000"]').waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
-  const feuilleT = feuilleV ? await pg.locator('div[style*="z-index: 2000"]').innerText() : '';
-  if (feuilleV) { await pg.locator('div[style*="z-index: 2000"]').getByRole('button', { name: 'Annuler' }).click(); await pg.waitForTimeout(600); }
-  dit(pubActif && feuilleV && /66,00\s*€/.test(feuilleT), '« Publier » avec une règle : une feuille, même avec un seul compte, qui dit le montant (66,00 €)', `bouton ${pubActif ? 'actif' : 'grisé'} · feuille ${feuilleV}`);
-  dit(envoisEbay.filter((x) => x.action === 'publish').length === nPub, '« Annuler » : AUCUN `publish` envoyé');
+  // (11 déc., lot ebay-publier) Le RÉCAPITULATIF remplace la feuille : sa ligne « Proposition d'achat » dit le seuil.
+  const feuilleV = await pg.locator('[data-ebay-recap]').waitFor({ timeout: 12000 }).then(() => true).catch(() => false);
+  const feuilleT = feuilleV ? await pg.$eval('[data-ebay-recap-ligne="offre"]', (e) => e.innerText).catch(() => '') : '';
+  if (feuilleV) { await pg.locator('[data-ebay-recap] .n-feuille-croix').first().click(); await pg.waitForTimeout(600); }
+  dit(pubActif && feuilleV && /66,00\s*€/.test(feuilleT) && /vend/.test(feuilleT), '« Publier » avec une règle : le récapitulatif dit le montant (66,00 €) et qu\'une offre acceptée vend l\'article', `bouton ${pubActif ? 'actif' : 'grisé'} · récap ${feuilleV} · ${feuilleT.replace(/\s+/g, ' ')}`);
+  dit(envoisEbay.filter((x) => x.action === 'publish').length === nPub, 'fermer le récapitulatif : AUCUN `publish` envoyé');
   // (11 octobre, revue — tour 3) On publie pour de vrai : la route a RELU le
   // seuil (66 €), eBay ne montre pas si les offres sont activées. La ligne de
   // la règle doit le dire comme la carte (`resultatRegleOffre`, §11) — jamais
   // « pas encore relue » sur un seuil relu.
   if (pubActif) {
-    await pubBtn.click(); await pg.locator('div[style*="z-index: 2000"]').waitFor({ timeout: 4000 });
-    await pg.locator('div[style*="z-index: 2000"]').getByRole('button', { name: 'Oui, publier' }).click();
+    await pubBtn.click();
+    await pg.click('[data-ebay-recap-publier="1"]', { timeout: 12000 });
   }
   const po = await pg.waitForSelector('[data-publie-offre]', { timeout: 8000 }).then(() => pg.$eval('[data-publie-offre]', (e) => [e.getAttribute('data-publie-offre'), e.getAttribute('data-publie-offre-issue'), e.innerText])).catch(() => [null, null, '']);
   dit(po[0] === 'warn' && po[1] === 'offres-inconnues' && /66,00\s*€/.test(po[2]) && !/pas encore relue/.test(po[2]),

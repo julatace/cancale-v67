@@ -248,3 +248,5 @@ export const APERCUS_NOTIF = {
   },
 };
 export const apercuFamille = (id) => APERCUS_NOTIF[id] || null;
+// (11 déc., ebay-vendue-ailleurs-serveur) Vendu ailleurs, encore achetable sur eBay : `fait` 'pause' | 'fin' | '' (api/_lib/ebay-encore-serveur.js).
+export const texteEbayEncore = ({ numero = '', titre = '', venduSur = '', fait = '' } = {}) => fabrique('ebayEncore', { numero, titre, venduSur, fait });

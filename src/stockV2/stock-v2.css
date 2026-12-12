@@ -306,3 +306,9 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
 /* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes (`BarreSitesComptes`) sous le titre du Stock : alignée sur le
    titre et le champ (l'écran a déjà sa marge ; la rangée n'en rajoute pas). */
 .sm-ecran .sm-fsc > .n-fsc { padding-left: 0; padding-right: 0; }
+
+/* (11 déc., recherche-historique) La barre de série du Stock au téléphone : au-dessus de la feuille « Tout le stock » (19000) ;
+   la barre est déjà en portail sur <body> (src/composants/SelectionSerie.jsx), seule sa couche change. */
+@media (max-width: 1023px) {
+  .v2-serie[data-serie-barre="stock-articles"] { z-index: 19500; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+}

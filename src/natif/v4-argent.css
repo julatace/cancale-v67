@@ -140,8 +140,10 @@
 :root:root body .n-v4a-par-site .n-v4-r { height: 60px !important; gap: 12px !important; }
 :root:root body .n-v4a-par-site .n-v4-r > span { flex: none !important; }
 :root:root body .n-v4a-par-site .n-v4-r > b { min-width: 0 !important; text-align: right !important; }
-:root:root body .n-v4a-site { display: block !important; white-space: nowrap !important; }
-:root:root body .n-v4a-site small { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
+/* (11 déc.) Bornées à « Par site » : sans `.n-v4a-par-site`, ces deux règles passaient sur la lettre de site des fiches v4
+   (`.n-v4a-site`, un carré à lettre centrée) et la collaient en haut à gauche (banc recherche-historique H3). */
+:root:root body .n-v4a-par-site .n-v4a-site { display: block !important; white-space: nowrap !important; }
+:root:root body .n-v4a-par-site .n-v4a-site small { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
 :root:root body .n-v4a-par-site .n-pourquoi { padding: 4px 0 0 !important; }
 :root:root body .n-v4a-par-site .n-pourquoi-texte { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; padding: 0 0 8px !important; }
 @media (min-width: 760px) {

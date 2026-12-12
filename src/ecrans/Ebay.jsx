@@ -22,7 +22,7 @@ import { friseVente } from '../recapVente.js';
 import Frise from '../design/Frise.jsx';
 import { friseVenteFusion } from '../design/friseFusion.js';
 import { attrCible } from '../cibleNotif.js';
-import { champsFacultatifs, motsVendeur, motArticle } from '../profilVendeur.js';
+import { champsFacultatifs, motsVendeur, motArticle, vendCourant } from '../profilVendeur.js';
 import { observateursAnnonce } from '../ebay/espace.js';   // (9 déc., lot espace-ebay)
 import { achatDuNumeroLu, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 
@@ -53,8 +53,16 @@ import { tr, date as dateTr, monnaie as monnaieTr } from '../i18n/index.js';
 import { partir as partirVoyage, issueEbay } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article vers eBay, ItemID rendu seulement
 import { CLE_DEFAUTS_EBAY, CLE_GUIDE_VU, defautsDepuis, fusionner as fusionnerReglagesEbay, parametresServeur, apresPublication, resume as resumeReglagesEbay, preRemplir, questions as questionsEbay, traduireErreur, DEFAUTS_USINE as REGLAGES_EBAY_USINE } from '../ebay/parametres.js';
 import FeuilleParametresEbay from '../ebay/FeuilleParametresEbay.jsx';
+import TitresEbay from '../ebay/titreFeuille.jsx';   // (9 déc., ebay-fiche-texte) « Titres au maximum », sur SON toucher
+import { convertirPointure, aspectsPointure, systemeAspect, lirePointure } from '../ebay/pointures.js';   // (9 déc.) pointures sans erreur
+import { composerTitreEbay } from '../ebay/titre.js';
+import { ficheTitre } from '../ebay/titreSources.js';
 import { groupesAspects, validerAspects, phraseAspect } from '../ebay/aspectsPublication.js';   // (30 nov., ebay-publication-complete)
 import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
+import { CLE_LIVRAISON_EBAY, livraisonCompte, avecLivraisonCompte, choixLivraison, ID_POLITIQUE } from '../ebay/livraisonEbay.js';   // (11 déc., lot ebay-publier)
+import ChoixLivraisonEbay from '../ebay/ChoixLivraisonEbay.jsx';
+import RecapPublierEbay from '../ebay/RecapPublierEbay.jsx';
+import { recapPublication } from '../ebay/recapPublier.js';
 import { echecVisible } from '../../api/_lib/ebay-retrait-serveur.js';   // (30 nov.) retraits faits par le serveur, et ceux qui n'ont pas pu
 import { FenetreGuideeEbay, QuestionsEbay, BoutonGuideEbay } from '../ebay/FenetresEbay.jsx';
 import { CLE_DEPART, CLE_COMPTE_DEFAUT, compteDefaut as compteDefautEbay, departDepuis, ouvert as departOuvert, ouvrirSeul as departOuvrirSeul } from '../ebay/connexionBelle.js';
@@ -71,6 +79,17 @@ const AccueilEbay = enAttenteConnexion('AccueilEbay');
 const RetourEbay = enAttenteConnexion('RetourEbay');
 const ComptesEbay = enAttenteConnexion('ComptesEbay');
 const GuideEbay = enAttenteConnexion('GuideEbay');
+// (11 déc., ebay-incroyable) Le robot qui conseille (règles : src/ebay/conseils.js) : un morceau à la demande, jamais dans Ventes.
+const ConseilEbayL = lazySur(() => import('../ebay/ConseilEbay.jsx'));
+// (11 déc., Julien : « prendre les photos que j'ai prises dans l'application ») « Photos préparées dans VRM », en tête du bloc Photos.
+const ChoixPhotosVrmL = lazySur(() => import('../ebay/ChoixPhotosVrm.jsx'));
+const BASE_PHOTOS_VRM = { url: SUPABASE_URL, auth: (e) => sbAuth(e), get owner() { return (AUTH.user && AUTH.user.id) || ''; } };
+import { SOURCE_EBAY_COMPTE } from '../ebay/conseils.js';
+import '../ebay/conseil-ebay.css';   // le rond « Actualiser » de « eBay relié »
+function ConseilEbay(props) { return <React.Suspense fallback={null}><ConseilEbayL {...props}/></React.Suspense>; }
+import VendreEurope from '../ebay/VendreEurope.jsx';   // (9 déc.) eBay « de ouf » : vendre en Europe, soldes, authenticité
+import SoldesEbay from '../ebay/SoldesEbay.jsx';
+import AuthenticiteEbay, { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import * as Natif from '../natif/index.js';
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
@@ -106,10 +125,10 @@ const SanteAnnonceEbay = (props) => <React.Suspense fallback={null}><SanteAnnonc
 const EBAY_CONDITIONS = [['3000', 'Occasion'], ['1000', 'Neuf avec boîte'], ['1500', 'Neuf sans boîte'], ['1750', 'Neuf avec défauts']];
 // ⟦← App.jsx #8⟧
 // eBay ne NUMÉROTE pas ses sections : un GROS titre blanc, une carte grise plate.
-function BlocEbay({ n, titre: t, right, children }) {
+function BlocEbay({ n, titre: t, right, children, ancre = '' }) {
   const C = EBAY_SKIN;
   return (
-    <div style={{ borderRadius: 14, background: C.card, padding: 16 }}>
+    <div data-ebay-bloc={ancre || n} style={{ borderRadius: 14, background: C.card, padding: 16, scrollMarginTop: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: -0.2 }}>{t}</span>
         {right}
@@ -165,8 +184,15 @@ function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) 
   const out = {};
   const hay = ' ' + String(titre || '').toLowerCase() + ' ';
   const echap = (s) => String(s).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // (9 déc., ebay-fiche-texte) « US Shoe Size », « UK Shoe Size », « EU Shoe Size » : la valeur de la table de SA marque et
+  // de SON genre (src/ebay/pointures.js), jamais la pointure EU recopiée dans US/UK ; sans table sûre, rien.
+  const pz = String(faits.taille || '');   // la pointure ENREGISTRÉE seulement (jamais lue dans le titre)
+  // Les tables ne servent qu'à un vendeur de Sneakers (comme l'outil Sneakers) : ailleurs, US/UK restent vides, EU telle quelle.
+  const conv = vendCourant() === 'sneakers' ? convertirPointure({ marque: faits.marque, genre: faits.genre, taille: pz }) : { etat: 'aucune', raison: 'genre' };
+  const pointuresSys = aspectsPointure(attributs, conv, { pointure: conv.etat === 'ok' ? null : lirePointure(pz, 'EU') });
   for (const a of attributs || []) {
     if (!a) continue;
+    if (systemeAspect(a.nom)) { if (pointuresSys[a.nom]) out[a.nom] = pointuresSys[a.nom]; continue; }
     const nl = String(a.nom || '').toLowerCase();
     if (!Array.isArray(a.valeurs) || !a.valeurs.length) {   // texte libre : jamais deviné — seulement un FAIT capté
       if (/marque|brand/.test(nl) && faits.marque) out[a.nom] = String(faits.marque);
@@ -490,7 +516,11 @@ function itemDeBrouillon(d) {
   const arts = lotN ? lotN.map((n, i) => ({ num: n, titre: titres[i] || '', details: detailsDe(store, n) })) : (numero ? [{ num: numero, titre: '', details: detailsDe(store, numero) }] : []);
   const comp = composerDescription({ texte: descriptionEbayPropre(d.description) || (lotN ? '' : d.titre), articles: arts, lot: !!lotN, photos: urls, t: tr });
   const aspF = aspectsAvecAccessoires(asp, cat.accAspects, arts.map((a) => a.details));
-  return { item: { title: d.titre, categoryId: cat.id, price: String(d.prix).trim().replace(',', '.'), quantity: d.quantite || '1', conditionId: d.etat || '3000', description: comp.description || d.titre, photos: urls, aspects: aspF, ebayGere: true, ...(numero && !lotN ? { numero } : {}), ...(lotN ? { lot: lotN } : {}), ...(comp.conditionDescription ? { conditionDescription: comp.conditionDescription } : {}), ...(offre ? { offre } : {}), ...(pa ? { parametres: pa } : {}) } };
+  // (11 déc., lot ebay-publier) SA règle d'expédition (choisie dans « Livraison ») : l'`item` la porte ; sans elle,
+  // livraison gérée par eBay, l'item d'avant au caractère près (§2.8).
+  const livP = d.livraison && d.livraison.mode === 'politique' && ID_POLITIQUE.test(String(d.livraison.politique || '')) ? String(d.livraison.politique) : '';
+  if (d.livraison && d.livraison.mode === 'politique' && !livP) return { err: tr('epubl.bloque.livraison.choisir') };
+  return { item: { title: d.titre, categoryId: cat.id, price: String(d.prix).trim().replace(',', '.'), quantity: d.quantite || '1', conditionId: d.etat || '3000', description: comp.description || d.titre, photos: urls, aspects: aspF, ebayGere: true, ...(livP ? { livraison: 'politique', politiqueExpedition: livP } : {}), ...(numero && !lotN ? { numero } : {}), ...(lotN ? { lot: lotN } : {}), ...(comp.conditionDescription ? { conditionDescription: comp.conditionDescription } : {}), ...(offre ? { offre } : {}), ...(pa ? { parametres: pa } : {}) } };
 }
 // (11 nov.) La phrase d'une erreur d'eBay : ce qui ne va pas, puis le geste ; le
 // message d'eBay reste dit tel quel à côté (`traduireErreur`, src/ebay/parametres.js).
@@ -820,7 +850,7 @@ async function categoriesEbayPour(titre) {
 // (aperçu local), et deux gestes : prendre une photo (appareil arrière) ou en
 // choisir plusieurs dans la galerie. Rien n'est publié ici.
 let _seqPhotoEbay = 0;
-function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, onReessayer, onRetirerEnvoi }) {
+function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, onReessayer, onRetirerEnvoi, numero = null }) {
   const C = EBAY_SKIN;
   const refAppareil = React.useRef(null), refGalerie = React.useRef(null);
   const choisis = (e) => { const l = Array.from((e.target && e.target.files) || []); try { e.target.value = ''; } catch (_) {} if (l.length) onAjouter(l); };
@@ -832,6 +862,10 @@ function PhotosEbayEditeur({ urls, envois, places, message, onUrls, onAjouter, o
   const nEchec = envois.filter((x) => x.etat === 'echec').length;
   return (
     <div data-ebay-photos-editeur={urls.length} data-ebay-photos-envoi={envois.length - nEchec} data-ebay-photos-echec={nEchec}>
+      {/* D'ABORD les photos déjà dans VRM (le dossier du N° : studio, « + », En attente) ; l'appareil et la galerie dessous. */}
+      <React.Suspense fallback={null}>
+        <ChoixPhotosVrmL key={numero || 'sans'} numero={numero} cleNum={cleNum} base={BASE_PHOTOS_VRM} places={places} onAjouter={(fichiers) => onAjouter(fichiers)}/>
+      </React.Suspense>
       {urls.length + envois.length > 0 ? (
         <div className="vrm-rangee" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
           {urls.map((u, i) => (
@@ -928,6 +962,39 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const [guidePremiere, setGuidePremiere] = React.useState(null);   // null · fonction de reprise
   const reglagesPub = fusionnerReglagesEbay(load(CLE_DEFAUTS_EBAY, null), reglagesA);
   const typeComptePub = ((Array.isArray(comptesPub) ? comptesPub : []).find((c) => c.ref === comptePub) || {}).type || '';
+  // ── (11 déc., lot ebay-publier) LA LIVRAISON CHOISIE : le défaut de CE compte (SON réglage, repris seul), changé pour
+  // CET article seulement (`livA`), sauf « Garder pour ce compte ». Ses règles d'expédition ne sont LUES chez eBay que
+  // s'il les veut (mode « Mes règles eBay ») : `undefined` en cours · `null` pas su · [règles]. src/ebay/livraisonEbay.js.
+  const [registreLiv, setRegistreLiv] = React.useState(() => { try { return load(CLE_LIVRAISON_EBAY, {}) || {}; } catch (_) { return {}; } });
+  React.useEffect(() => onCloudReady(() => setRegistreLiv((v) => (v && Object.keys(v).length ? v : (load(CLE_LIVRAISON_EBAY, {}) || {})))), []);
+  const [livA, setLivA] = React.useState(null);
+  const [politiquesExp, setPolitiquesExp] = React.useState({ compte: '', liste: undefined });
+  const livCompte = livraisonCompte(registreLiv, comptePub);
+  const politiquesLues = politiquesExp.compte === comptePub ? politiquesExp.liste : undefined;
+  const choixLiv = choixLivraison({ compte: livCompte, article: livA, politiques: politiquesLues });
+  const relirePolitiques = React.useCallback(async () => {
+    const ref = comptePub;
+    setPolitiquesExp({ compte: ref, liste: undefined });
+    const { j } = await appelEbay({ action: 'parametres', avecCompte: true, ...corpsCompteEbay(ref) });
+    setPolitiquesExp({ compte: ref, liste: j && j.ok && j.compte && Array.isArray(j.compte.expedition) ? j.compte.expedition : null });
+  }, [comptePub]);
+  const veutPolitiques = ouvert && choixLiv.mode === 'politique' && politiquesExp.compte !== comptePub;
+  React.useEffect(() => { if (veutPolitiques) relirePolitiques(); }, [veutPolitiques, relirePolitiques]);
+  // (11 déc.) L'interrupteur « Garder pour ce compte » : allumé ⇒ CE choix devient celui du compte ; éteint ⇒ le compte
+  //  revient à « Gérée par eBay » (le défaut), le choix de CET article reste à l'écran.
+  const garderLivraison = (garder = true) => {
+    if (choixLiv.etat !== 'pret') return;
+    const n = garder
+      ? avecLivraisonCompte(registreLiv, comptePub, { mode: choixLiv.mode, politique: choixLiv.politique ? choixLiv.politique.id : '' })
+      : avecLivraisonCompte(registreLiv, comptePub, { mode: 'geree', politique: '' });
+    if (!garder) { setRegistreLiv(n); try { save(CLE_LIVRAISON_EBAY, n); } catch (_) {} setLivA({ mode: choixLiv.mode, politique: choixLiv.politique ? choixLiv.politique.id : '' }); return; }
+    setRegistreLiv(n); try { save(CLE_LIVRAISON_EBAY, n); } catch (_) {}
+    setLivA(null);
+  };
+  const livParDefaut = choixLiv.etat === 'pret' && livCompte.mode === choixLiv.mode && (choixLiv.mode === 'geree' || livCompte.politique === (choixLiv.politique && choixLiv.politique.id));
+  // ── (11 déc.) LE RÉCAPITULATIF AVANT « PUBLIER » : la vérification à blanc d'eBay est faite à l'ouverture, pour CET item.
+  const [recapOuvert, setRecapOuvert] = React.useState(false);
+  const [verifRecap, setVerifRecap] = React.useState({ cle: '', v: undefined });
   const ouvrirReglages = async () => {
     setFeuilleReglages(true); setCompteParamsPub(undefined);
     const { j } = await appelEbay({ action: 'parametres', avecCompte: true, ...corpsCompteEbay(comptePub) });
@@ -1052,7 +1119,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     pairCourante.current = p.id; setLotChoix(null); setLotPret(false);
     genreRef.current = p.catalogId != null && p.catalogId !== '' ? cheminVintedApp(p.catalogId).then((ch) => familleArticle({ chemin: ch }).genre).catch(() => '') : Promise.resolve('');
     setPairId(p.id); setPickerOpen(false); setPairQ('');
-    setTitre(ebayTitre(p.title || '', p.taille || ''));   // « taille 36 », pas « T36 »
+    const titre0 = ebayTitre(p.title || '', p.taille || '');
+    setTitre(titre0);   // « taille 36 », pas « T36 »
+    // (9 déc., ebay-fiche-texte) Dès que le genre de SA catégorie Vinted est lu : le titre au maximum (marque, modèle, coloris,
+    // référence, pointures converties par la table de SA marque, état) — seulement s'il n'a pas déjà retouché le champ.
+    genreRef.current.then((g) => { if (pairCourante.current !== p.id) return; const c = composerTitreEbay(ficheTitre(p, g), { langue: String(marcheEbayDeRef(comptePub).langue || 'fr').slice(0, 2) }).titre; if (c && c.length >= 3) setTitre((t) => (t === titre0 ? c : t)); }).catch(() => {});
     setPhotos((old) => avecPhotosAjoutees(p.photos || [], autrePaire ? [] : old.split(/\s+/).filter(Boolean)).join('\n'));   // (5 nov.) ses photos ajoutées restent — pas d'un article à l'autre
     setDesc(p.desc || descriptionDeFaits(p));              // sa description Vinted ; à défaut, ses FAITS captés (jamais inventés)
     // (28 nov., lot ebay-automatismes) Le prix ajusté pour eBay (« +x % », SON réglage par compte, eBay › Automatismes) :
@@ -1165,6 +1236,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // ⚠️ `undefined`, jamais '' : `{ ...avant, ...brouillonCourant() }` doit
     // EFFACER une ancienne valeur, et JSON jette `undefined` — un brouillon sans
     // règle garde exactement la forme d'avant.
+    // (11 déc.) SA règle d'expédition choisie (seulement en « Mes règles eBay ») ; `undefined` en livraison gérée.
+    livraison: choixLiv.mode === 'politique' ? { mode: 'politique', politique: choixLiv.politique ? choixLiv.politique.id : '' } : undefined,
     offreAccepte: offreA.trim() || undefined,
     offreRefuse: offreR.trim() || undefined,
     offreSousMoitie: (offreTropBas && offreBasOk) || undefined,
@@ -1181,6 +1254,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // laquelle et le geste. Les attributs d'un brouillon rouvert sans leurs listes ne jugent que l'obligatoire.
   const problemesAspects = () => (cat ? validerAspects(cat.attributs || [], asp) : []);
   const buildItem = () => {
+    // (11 déc.) La livraison pas prête (règles pas lues, à choisir…) : rien ne part, pas même « vérifier » — jamais une
+    // annonce qui partirait en livraison gérée à la place de SA règle.
+    if (choixLiv.blocage) return { err: tr('epubl.bloque.livraison.' + choixLiv.blocage.cle) + ' — ' + tr('epubl.bloque.livraison.' + choixLiv.blocage.cle + '.geste'), livraison: true };
     const b = itemDeBrouillon(brouillonCourant());
     if (b.err) return b;
     const pb = problemesAspects();
@@ -1233,6 +1309,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setCompteChoisi(d.compte ? String(d.compte) : null);
     setOffreA(String(d.offreAccepte || '')); setOffreR(String(d.offreRefuse || '')); setOffreBasOk(d.offreSousMoitie === true);
     setReglagesA(d.reglages && typeof d.reglages === 'object' ? d.reglages : {});
+    setLivA(d.livraison && d.livraison.mode === 'politique' ? { mode: 'politique', politique: String(d.livraison.politique || '') } : null);
     const c0 = d.categorie && d.categorie.id ? d.categorie : null;
     if (c0) {
       const requis = c0.requis || [];
@@ -1395,22 +1472,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       if (!(j && j.ok)) { setAutoPub(null); setCheck({ err: (j && j.error) || 'eBay refuserait cette annonce — rien n\'est publié.', ebay: erreurEbay(j) }); return; }
       const avertissements = Array.isArray(j.avertissements) ? j.avertissements.filter(Boolean).map(String) : [];
       setCheck({ ok: true, fees: j.fees, frais: j.frais || null, avertissements });
-      const fr = j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null);
-      const crit = Object.entries(b.item.aspects || asp || {}).filter(([, v]) => String(v || '').trim()).map(([k, v]) => `${k} : ${v}`);
-      const texteConf = [
-        `${titre}`,
-        `Prix : ${eurEbay(Number(String(b.item.price).replace(',', '.')))}${plusieursPub ? ` · compte eBay « ${nomComptePub} »` : ''}`,
-        cat && cat.categoryName ? `Catégorie : ${cat.categoryName}` : '',
-        crit.length ? `Critères : ${crit.join(' · ')}` : '',
-        `Description : celle de Vinted${desc.trim() ? '' : ' (aucune captée : ses caractéristiques)'} · ${urls.length} photo${urls.length > 1 ? 's' : ''}`,
-        fr == null ? 'Frais d\'insertion : eBay ne les a pas annoncés.' : `Frais d'insertion annoncés par eBay : ${eurEbay(fr)}.`,
-        (() => { const L = livraisonPublication({ ebayGere: b.item.ebayGere !== false, colis: (b.item.parametres && b.item.parametres.colis) || null }); return tr(L.cle, L.vars); })(),
-        avertissements.length ? `eBay signale : ${avertissements.join(' · ')}` : '',
-        ...lignesReglagesConfirmation(),
-      ].filter(Boolean).join('\n\n');
-      const ok = await askConfirm({ title: 'Publier cet article sur eBay ?', desc: texteConf, ok: 'Oui, publier', cancel: 'Annuler' });
+      // (11 déc., lot ebay-publier) Plus de fenêtre de texte : LE récapitulatif (chaque ligne se touche), avec CETTE
+      // vérification d'eBay déjà faite ; « Publier » y part sur SON toucher.
+      setVerifRecap({ cle: cleVerifEbay(b.item, ''), v: { ok: true, frais: j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null) } });
       setAutoPub(null);
-      if (ok) await publier({ dejaConfirme: true, verifie: true });
+      setRecapOuvert(true);
     })();
   }, [autoPub, analyse, cat, asp, pairId]);   // eslint-disable-line react-hooks/exhaustive-deps
   const fermerQuestions = (fini) => {
@@ -1435,7 +1501,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         desc: [tr('ebld.conf.desc', { liste: b.item.lot.map((n) => 'N°' + n).join(', '), prix: eurEbay(Number(String(b.item.price).replace(',', '.'))) }), plusieursPub ? tr('ebld.conf.compte', { compte: nomComptePub }) : '', offre ? tr('ebld.conf.offre', { montant: eurEbay(offre.accepte) }) : '', ...lignesReglagesConfirmation()].filter(Boolean).join('\n\n'),
         ok: tr('ebld.conf.ok'), cancel: tr('ebld.conf.annuler') });
       if (!ok) return;
-    } else if (offre) {
+    } else if (offre && !(opts && opts.dejaConfirme)) {
       const prixP = Number(String(b.item.price).replace(',', '.'));
       let achatP;
       try { if (pairSel) achatP = prixAchatDe((load('vinted_annonce_numeros', {}) || {})[pairSel.id], load('vinted_buyprice_by_num', {}) || {}); } catch (_) { achatP = undefined; }
@@ -1567,7 +1633,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   };
   const reessayerPhoto = (e) => { setEnvois((l) => l.map((x) => (x.id === e.id ? { ...x, etat: 'envoi', raison: '' } : x))); enfilerPhoto(e); };
   const retirerEnvoi = (e) => { setEnvois((l) => l.filter((x) => x.id !== e.id)); try { URL.revokeObjectURL(e.apercu); } catch (_) {} };
-  const reset = () => { genEnvois.current++; pairCourante.current = null; setEnvois((l) => { l.forEach((x) => { try { URL.revokeObjectURL(x.apercu); } catch (_) {} }); return []; }); setPhotosMsg(''); setOuvert(false); setRes(null); setCheck(null); setTitre(''); setPrix(''); setCat(null); setAsp({}); setPhotos(''); setDesc(''); setPairId(null); setBrouillonId(null); setNumeroBrouillon(''); setBrouillonMsg(''); setOffreA(''); setOffreR(''); setOffreBasOk(false); setReglagesA({}); setBaseMajoree(null); setLotChoix(null); setLotPret(false); setHeureAuto(false); };
+  const reset = () => { genEnvois.current++; pairCourante.current = null; setEnvois((l) => { l.forEach((x) => { try { URL.revokeObjectURL(x.apercu); } catch (_) {} }); return []; }); setPhotosMsg(''); setOuvert(false); setRes(null); setCheck(null); setTitre(''); setPrix(''); setCat(null); setAsp({}); setPhotos(''); setDesc(''); setPairId(null); setBrouillonId(null); setNumeroBrouillon(''); setBrouillonMsg(''); setOffreA(''); setOffreR(''); setOffreBasOk(false); setReglagesA({}); setBaseMajoree(null); setLotChoix(null); setLotPret(false); setLivA(null); setRecapOuvert(false); setVerifRecap({ cle: '', v: undefined }); setHeureAuto(false); };
   // (17 oct.) Une paire n'est proposée qu'UNE fois, même sous deux N° (même
   // photo exacte, `jumellesParPhoto`) : on garde celle déjà sur eBay, sinon
   // l'annonce la plus récente ; l'autre numéro est dit sur la ligne.
@@ -1576,6 +1642,50 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const nJumellesMasquees = paires.filter(p => { const j = jumelles.get(String(p.id)); return j && j.gardeId !== String(p.id); }).length;
   const eur=n=>n==null?'—':(Math.round(n*100)/100).toFixed(2).replace('.',',')+'\u00a0€';
   const condLabel = (EBAY_CONDITIONS.find(([v]) => v === cond) || [, 'Occasion'])[1];
+  // (11 déc., lot ebay-publier) LE RÉCAPITULATIF : l'item EXACT que « Publier » enverrait (`buildItem`), jugé ligne par
+  // ligne (src/ebay/recapPublier.js) ; la vérification à blanc d'eBay est relancée quand l'item change.
+  const itemRecap = recapOuvert ? buildItem() : null;
+  const cleRecap = itemRecap && itemRecap.item ? cleVerifEbay(itemRecap.item, '') : '';
+  const verifierRecap = React.useCallback(async (item, cle) => {
+    setVerifRecap({ cle, v: 'en-cours' });
+    const { code, j } = await appelEbay({ action: 'pubverify', item, ...corpsCompteEbay(comptePub) });
+    if (j && j.ok) setVerifRecap({ cle, v: { ok: true, frais: j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null), avertissements: Array.isArray(j.avertissements) ? j.avertissements.filter(Boolean).map(String) : [] } });
+    else setVerifRecap({ cle, v: { err: (j && j.error) || '', reseau: !j || code === 0 || code === 504 || code >= 500, ebay: j && j.ok === false && code && code < 500 ? erreurEbay(j) : null } });
+  }, [comptePub]);
+  React.useEffect(() => {
+    if (!recapOuvert || !cleRecap || (verifRecap.cle === cleRecap && verifRecap.v !== undefined)) return;
+    verifierRecap(itemRecap.item, cleRecap);
+  }, [recapOuvert, cleRecap]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const recap = React.useMemo(() => {
+    if (!recapOuvert || !itemRecap) return null;
+    const it = itemRecap.item || null;
+    const aspects = it ? (it.aspects || {}) : asp;
+    const val = (re) => { const k = Object.keys(aspects || {}).find((x) => re.test(x)); const v = k ? aspects[k] : ''; return Array.isArray(v) ? v.join(' ') : String(v || ''); };
+    const m = marcheEbayDeRef(comptePub);
+    return recapPublication({
+      item: it, err: itemRecap.err || '', photos: urls, titre, prix, etat: (cat && cat.conditions && (cat.conditions.find((c) => c.id === cond) || {}).label) || condLabel,
+      categorie: cat ? { id: cat.categoryId, nom: cat.categoryName } : null, aspects, problemes: problemesAspects(), livraison: choixLiv,
+      site: { code: (m && m.site) || '', nom: (m && (m.domaine || m.nom || m.site)) || 'eBay' }, compte: plusieursPub ? nomComptePub : '',
+      offre: it && it.offre ? it.offre : null, numero: it && it.numero ? String(it.numero) : '', lot: it && Array.isArray(it.lot) ? it.lot : null,
+      garde: gardePublier(), verif: verifRecap.cle === cleRecap ? verifRecap.v : undefined,
+      faits: { marque: val(/^(marque|brand)$/i) || (pairSel && pairSel.marque) || '', modele: val(/^(mod[eè]le|model)$/i), taille: val(/pointure|taille|size/i) || (pairSel && pairSel.taille) || '' },
+    });
+  }, [recapOuvert, itemRecap && JSON.stringify(itemRecap), verifRecap, urls.join('|'), titre, prix, cond, cat, comptePub, choixLiv.etat, ventes, dejaSurEbay, envois]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const revoirRecap = React.useMemo(() => {
+    if (!(recap && itemRecap && itemRecap.item)) return [];
+    // (comme l'ancienne confirmation) ce qu'eBay signale à la vérification à blanc, puis les remarques de VRM.
+    const av = verifRecap.cle === cleRecap && verifRecap.v && Array.isArray(verifRecap.v.avertissements) ? verifRecap.v.avertissements : [];
+    return [...av.slice(0, 3).map((t) => ({ texte: tr('epubl.recap.ebaySignale', { texte: t }), geste: '', code: 'ebay' })), ...verifEbay(itemRecap.item).map((l) => ({ texte: l.texte, geste: l.geste, code: l.code }))];
+  }, [recap]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const allerAuBloc = (bloc) => {
+    setRecapOuvert(false);
+    setTimeout(() => { try { const el = racine.current && racine.current.querySelector(`[data-ebay-bloc="${bloc}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 280);
+  };
+  const publierDepuisRecap = async () => {
+    if (!recap || !recap.pret) return;
+    await publier({ dejaConfirme: true, verifie: true });
+    setRecapOuvert(false);
+  };
   if (!ouvert) return (
     // (6 nov.) UNE entrée pour vendre sur eBay : elle remplace le gros bouton
     // « Vendre un article sur eBay » ET l'entrée « Publier une annonce Vinted sur
@@ -1623,7 +1733,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
 
           {/* (9 octobre) SUR QUEL COMPTE eBAY — seulement s'il y en a plusieurs. */}
           {plusieursPub && (
-            <div data-ebay-publier-compte={comptePub} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '10px 12px' }}>
+            <div data-ebay-publier-compte={comptePub} data-ebay-bloc="compte" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '10px 12px' }}>
               <label htmlFor="vrm-ebay-compte-pub" style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>Publier sur le compte</label>
               <select id="vrm-ebay-compte-pub" value={comptePub} onChange={(e) => { setCompteChoisi(e.target.value); setCheck(null); }}
                 style={{ flex: '0 1 240px', maxWidth: '100%', padding: '8px 11px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card2, color: C.text, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
@@ -1651,7 +1761,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
 
           {/* 1 — LA PAIRE : on CHOISIT une paire (comme sur eBay on choisit son
               objet), ses photos partent toutes seules — plus aucun lien à coller. */}
-          <BlocEbay n="1" titre={lotChoix ? tr('ebld.lot.titre') : "L'article à vendre"} right={pairSel && !lotChoix ? <button type="button" onClick={() => setPickerOpen(true)} style={{ border: 'none', background: 'transparent', color: C.accentTexte, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>Changer</button> : null}>
+          <BlocEbay n="1" ancre="article" titre={lotChoix ? tr('ebld.lot.titre') : "L'article à vendre"} right={pairSel && !lotChoix ? <button type="button" onClick={() => setPickerOpen(true)} style={{ border: 'none', background: 'transparent', color: C.accentTexte, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>Changer</button> : null}>
             {lotChoix && !enLot ? (
               <ChoixLotEbay C={C} articles={listePaires} choisis={lotChoix} Photo={PhotoVinted} onBasculer={basculerLot} onPreparer={() => preparerLot()} onAnnuler={quitterLot}
                 bloque={(p) => { const k = cleNum(p.num); const ou = ventes && ventes.vendus && typeof ventes.vendus.get === 'function' ? ventes.vendus.get(k) : null; if (ou) return tr('ebld.lot.venduSur', { ou }); const dj = dejaSurEbay && typeof dejaSurEbay.get === 'function' ? dejaSurEbay.get(k) : null; return dj ? tr('ebld.lot.dejaEbay') : null; }} />
@@ -1710,9 +1820,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {/* 1 bis — LES PHOTOS (5 nov.) : celles de l'annonce Vinted et celles
               qu'il prend ou choisit ici ; l'ordre est le sien (la 1ʳᵉ est la
               couverture), chacune se retire. */}
-          <BlocEbay n="1b" titre="Photos" right={<span data-ebay-photos-n={urls.length} style={{ fontSize: 11, color: C.muted }}>{urls.length}/{PHOTOS_EBAY_MAX}</span>}>
+          <BlocEbay n="1b" ancre="photos" titre="Photos" right={<span data-ebay-photos-n={urls.length} style={{ fontSize: 11, color: C.muted }}>{urls.length}/{PHOTOS_EBAY_MAX}</span>}>
             <PhotosEbayEditeur urls={urls} envois={envois} places={placesPhotos(urls, envois.length)} message={photosMsg}
-              onUrls={setUrls} onAjouter={ajouterPhotos} onReessayer={reessayerPhoto} onRetirerEnvoi={retirerEnvoi} />
+              onUrls={setUrls} onAjouter={ajouterPhotos} onReessayer={reessayerPhoto} onRetirerEnvoi={retirerEnvoi} numero={!enLot && pairSel && pairSel.num ? String(pairSel.num) : null} />
           </BlocEbay>
 
           {/* (9 déc.) BOÎTE, ACCESSOIRES ET DÉFAUTS : par article (son N°), écrits sur SES gestes. */}
@@ -1727,7 +1837,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           ) : null}
 
           {/* 2 — TITRE & CATÉGORIE */}
-          <BlocEbay n="2" titre="Titre & catégorie" right={<span style={{ fontSize: 11, color: titre.length > 75 ? C.warn : C.muted }}>{titre.length}/80</span>}>
+          <BlocEbay n="2" ancre="titre" titre="Titre & catégorie" right={<span style={{ fontSize: 11, color: titre.length > 75 ? C.warn : C.muted }}>{titre.length}/80</span>}>
             <input value={titre} maxLength={80} onChange={e => { setTitre(e.target.value); setCat(null); setCheck(null); }} placeholder={vendActuel() === 'sneakers' ? 'Nike Air Max 1 Aquatone Bleu Taille 44' : exemplesActuels().annonce.titre} style={inp} />
             {/* Bouton IA retiré le 30 septembre (rédaction IA abandonnée) ; son code supprimé le 28 nov. (ia-sans-cle). */}
             <div style={{ marginTop: 10 }}>
@@ -1761,7 +1871,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 valeurs viennent d'eBay (get_item_aspects_for_category) — listes
                 déroulantes quand eBay en fournit, comme sur son site. Les
                 obligatoires (✳) d'abord ; les facultatives sous un dépliant. */}
-            <BlocEbay n="3" titre="Caractéristiques" right={(() => { const reste = (cat.required || []).filter(n => !String(asp[n] || '').trim()).length; return <span style={{ fontSize: 11, fontWeight: 700, color: reste ? C.warn : C.accent }}>{reste ? `${reste} requis` : '✓ complet'}</span>; })()}>
+            <BlocEbay n="3" ancre="aspects" titre="Caractéristiques" right={(() => { const reste = (cat.required || []).filter(n => !String(asp[n] || '').trim()).length; return <span style={{ fontSize: 11, fontWeight: 700, color: reste ? C.warn : C.accent }}>{reste ? `${reste} requis` : '✓ complet'}</span>; })()}>
               <div style={{ fontSize: 12, color: C.muted, marginBottom: 10, lineHeight: 1.45 }}>Ces champs viennent d'eBay pour « {cat.categoryName} ». ✳ = obligatoire ; complète le reste.</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
                 <div><label style={lab}>État</label><select value={cond} onChange={e => { setCond(e.target.value); setCheck(null); }} style={inp}>{(cat.conditions && cat.conditions.length ? cat.conditions.map(c => [c.id, c.label]) : EBAY_CONDITIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
@@ -1790,7 +1900,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             {/* 4 — PRIX & LIVRAISON : on CHOISIT le mode de livraison (comme sur
                 eBay), pas juste un montant. Le jeton part à eBay ; « Vérifier »
                 confirme qu'il est accepté avant toute publication. */}
-            <BlocEbay n="4" titre="Prix & livraison">
+            <BlocEbay n="4" ancre="prix" titre={tr('epubl.prix.titre')}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
                 <div><label style={lab} data-ebay-prix-devise={symboleEbayDeRef(comptePub)}>Prix ({symboleEbayDeRef(comptePub)})</label><input value={prix} onChange={e => { setPrix(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder="ex. 74" style={inp} />
                   {enLot ? <PlancherLotEbay C={C} articles={lotArts} prixC={(() => { const n = montantSaisi(prix); return n > 0 ? Math.round(n * 100) : null; })()} /> : null}
@@ -1799,7 +1909,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               </div>
               {/* (9 octobre) LA RÈGLE D'OFFRE, facultative : c'est eBay qui
                   acceptera, au montant fixé ici. Validée contre le prix tapé. */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10, marginTop: 10 }}>
+              <div data-ebay-bloc="offre" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10, marginTop: 10, scrollMarginTop: 12 }}>
                 <div><label style={lab}>Accepter les offres dès (€) — facultatif</label><input value={offreA} onChange={e => { setOffreA(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder="montant en&nbsp;€" data-publier-offre-accepte="1" style={inp} /></div>
                 <div><label style={lab}>Refuser les offres sous (€) — facultatif</label><input value={offreR} onChange={e => { setOffreR(e.target.value); setCheck(null); }} inputMode="decimal" placeholder="montant en&nbsp;€" data-publier-offre-refuse="1" style={inp} /></div>
               </div>
@@ -1811,26 +1921,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                   <span>Je fixe volontairement {eurEbay(vOffre.accepte)} — {Math.round(vOffre.accepte / prixOffre * 100)}&nbsp;% du prix.</span>
                 </label>
               )}
-              {/* ── LIVRAISON GÉRÉE PAR eBay (Julien, 27 sept. : « c'est MOI qui
-                  choisis le transporteur, mais c'est eBay qui fixe le montant »).
-                  MESURÉ 3 fois à blanc : eBay REFUSE tout <ShippingDetails> envoyé
-                  par l'API — transporteur + coût ET transporteur seul (« Item.
-                  ShippingDetails non valides ») ; seul un item SANS livraison passe.
-                  Donc le choix du transporteur se fait DANS eBay (pas dans VRM), et
-                  eBay fixe le prix. VRM publie sans toucher à la livraison. */}
-              <div style={{ marginTop: 12, display: 'flex', gap: 11, alignItems: 'flex-start', background: `${C.accent}0D`, border: `1px solid ${C.accent}`, borderRadius: 12, padding: '12px 13px' }}>
-                <Icon name="box" size={20} style={{ color: C.accentTexte, flexShrink: 0, marginTop: 1 }} />
-                <div style={{ minWidth: 0, fontSize: 13, color: C.text, lineHeight: 1.5 }}>
-                  <b>La livraison est gérée par eBay</b> : eBay fixe le montant et l'encaisse.
-                  <div className="vrm-aide" style={{ color: C.muted }}>Tu ne paies jamais le port.</div>
-                  {/* (30 nov., ebay-publication-complete) Le détail (§7 : une phrase courte visible, le reste replié) : d'après quoi
-                      eBay calcule le port, et la phrase de Julien. */}
-                  <Pourquoi>Le transporteur (Mondial Relay, Chronopost, Colissimo…) se choisit dans eBay, et c'est eBay qui fixe le montant, l'encaisse et te fournit le bordereau.
-                    {(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return <div data-ebay-livraison-publication={L.cle} style={{ marginTop: 6 }}>{tr(L.cle, L.vars)}</div>; })()}
-                    <div data-ebay-livraison-pourquoi="" style={{ marginTop: 6 }}>{tr('ebpub.liv.pourquoi')}</div>
-                  </Pourquoi>
-                </div>
-              </div>
+              {/* (11 déc., lot ebay-publier) La livraison a SON bloc, juste dessous (« Livraison ») : le mode, SA règle, ce que
+                  l'acheteur verra. ⚠️ Gérée par eBay (mesuré le 27 sept.) : aucun <ShippingDetails> envoyé par VRM. */}
               {/* (11 nov., ebay-complet) TOUS LES RÉGLAGES qu'eBay propose : format,
                   enchères, offres, délai, lieu, retours, politiques, TVA (pro),
                   programmation, sponsorisée, options payantes, annonce privée. */}
@@ -1841,6 +1933,18 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 </div>
                 <Bouton variante="secondaire" data-ebay-tous-reglages="" onClick={ouvrirReglages}>{tr('ebay.param.regler')}</Bouton>
               </div>
+            </BlocEbay>
+
+            {/* 4 bis — LA LIVRAISON (11 déc., lot ebay-publier) : le mode, SA règle lue chez eBay, « L'acheteur choisit : … ». */}
+            <BlocEbay n="4b" ancre="livraison" titre={tr('epubl.liv.titre')}>
+              <ChoixLivraisonEbay choix={choixLiv} politiques={politiquesLues} parDefaut={livParDefaut}
+                colisTexte={(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return L.cle === 'ebpub.liv.geree' ? tr('epubl.liv.colis', L.vars) : ''; })()}
+                onMode={(m) => { setLivA(m === livCompte.mode ? null : { mode: m, politique: m === 'politique' ? livCompte.politique : '' }); setCheck(null); }}
+                onPolitique={(id) => { setLivA({ mode: 'politique', politique: id }); setCheck(null); }}
+                onGarder={garderLivraison} onRelire={relirePolitiques}
+                // §2.8 (son compte en livraison gérée) : la phrase reste À L'ÉCRAN ; le détail d'avant, sous « Pourquoi ? ».
+                noteGeree={<div className="vrm-aide" data-ebay-liv-jamais="">Tu ne paies jamais le port.</div>}
+                pourquoiGeree={<Pourquoi>Le transporteur (Mondial Relay, Chronopost, Colissimo…) se choisit dans eBay, et c'est eBay qui fixe le montant, l'encaisse et te fournit le bordereau. {tr('epubl.liv.pourquoi')}</Pourquoi>}/>
             </BlocEbay>
 
             {/* 5 — DESCRIPTION */}
@@ -1868,8 +1972,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                   <span style={{ display: 'block', fontSize: 12, color: C.muted, marginTop: 2, lineHeight: 1.4 }}>{tr('ebh.programmer.quand', { quand: quandTr(prochaineHeure.ms), ventes: tr('ebh.nVentes', { n: analyseHeures.meilleureHeure.n }), h: analyseHeures.meilleureHeure.heure })}</span>
                 </span>
               </label>)
-              : <div data-ebh-rien={analyseHeures.assez ? 'aucune' : 'peu'} data-ebh-n={analyseHeures.n} style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{analyseHeures.assez ? tr('ebh.aucune') : tr('ebh.peu', { n: analyseHeures.n, min: analyseHeures.min })}</div>) : null}
-            {garde && <div data-publier-garde={garde.k} style={{ fontSize: 13, color: (garde.k === 'en-cours' || garde.k === 'photos-envoi') ? C.muted : C.warn, lineHeight: 1.5 }}>{garde.t}</div>}
+              : <div data-ebh-rien={analyseHeures.assez ? 'aucune' : 'peu'} data-ebh-n={analyseHeures.n} style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{analyseHeures.assez ? tr('ebh.aucune') : tr('ebh.peuForm', { n: Math.max(1, analyseHeures.min - analyseHeures.n) })}</div>) : null}
             {/* (9 déc., ebay-accompagnement) AVANT de publier ou de modifier un brouillon : l'annonce comme l'acheteur la verra, faite
                 de l'item EXACT que « Publier » enverrait (`buildItem`), jamais du formulaire. Rien ne part d'ici. */}
             <BoutonNatif variante="texte" onClick={() => { const b = buildItem(); setApercuAch(b.err ? { err: b.err } : { item: b.item }); }} attrs={{ 'data-ebay-apercu-acheteur': '' }}>{tr('ebay.apercu.ouvrir')}</BoutonNatif>
@@ -1877,10 +1980,15 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               {apercuAch && apercuAch.err ? <p data-ebay-apercu-err="" style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>{apercuAch.err}</p>
                 : apercuAch ? <ApercuAcheteur modele={apercuDe(apercuAch.item, { etats: cat && cat.conditions, categorie: cat && cat.categoryName })}/> : null}
             </Natif.Feuille>
-            <div className="vrm-rangee" style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={verifier} disabled={verif || busy} style={{ flex: 1, border: 'none', background: C.card2, color: C.text, borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: (verif || busy) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (verif || busy) ? 0.6 : 1 }}>{verif ? 'eBay vérifie…' : 'Vérifier sans publier'}</button>
-              <button type="button" data-publier-ebay="1" onClick={() => publier()} disabled={busy || verif || !!garde} style={{ flex: 1, border: 'none', background: C.accent, color:C.onAccent, borderRadius: 999, padding: '14px 16px', fontSize: 15, fontWeight: 700, cursor: (busy || verif || garde) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (busy || verif || garde) ? 0.45 : 1 }}>{busy ? 'Publication…' : 'Publier sur eBay'}</button>
+            {/* (11 déc., ebay-publier) UN bouton plein (le jeton d'encre) : « Publier sur eBay », qui ouvre le récapitulatif ;
+                éteint, sa raison dessous. « Vérifier sans publier » : un lien, plus discret. */}
+            <div data-ebay-bloc="verif" style={{ display: 'grid', gap: 4, scrollMarginTop: 12 }}>
+              <BoutonNatif variante="plein" large chargement={busy} indisponible={busy || verif || !!garde}
+                raison={garde ? '' : (verif ? tr('epubl.recap.raisonVerif') : '')}
+                onClick={() => { setRes(null); setRecapOuvert(true); }} attrs={{ 'data-publier-ebay': '1' }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</BoutonNatif>
+              <BoutonNatif variante="texte" indisponible={verif || busy} onClick={verifier} attrs={{ 'data-ebay-verifier': '' }}>{verif ? 'eBay vérifie…' : 'Vérifier sans publier'}</BoutonNatif>
             </div>
+            {garde && <div data-publier-garde={garde.k} style={{ fontSize: 13, color: (garde.k === 'en-cours' || garde.k === 'photos-envoi') ? C.muted : C.warn, lineHeight: 1.5, textAlign: 'center' }}>{garde.t}</div>}
           </>)}
           {/* ENREGISTRER EN BROUILLON (5 octobre) : rien ne part chez eBay. Il
               le retrouve dans « Brouillons », pour le reprendre ou le
@@ -1899,6 +2007,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         : <div data-ebay-res-err="" style={{ fontSize: 13, color: C.warn, margin: '0 14px 14px', lineHeight: 1.5 }}>{res.err}</div>)}
       {feuilleReglages && <FeuilleParametresEbay Feuille={SheetShell} C={C} mode="annonce" valeurs={reglagesPub} onChange={(v) => { setReglagesA(v); setCheck(null); }} onClose={() => setFeuilleReglages(false)} compte={compteParamsPub} typeCompte={typeComptePub} devise={symboleEbayDeRef(comptePub)}
         onProgrammer={titre.trim() ? async () => { setFeuilleReglages(false); await enregistrerBrouillon(); setBrouillonMsg(tr('ebay.param.programmation.fait')); } : null}/>}
+      <RecapPublierEbay ouverte={recapOuvert} onFermer={() => setRecapOuvert(false)} recap={recap} livraison={choixLiv} revoir={revoirRecap} reglages={recapOuvert ? lignesReglagesConfirmation().filter(Boolean) : []} photo={urls[0] || ''} titre={titre}
+        colisTexte={(() => { const b = itemRecap && itemRecap.item; if (!b || b.livraison === 'politique') return ''; const L = livraisonPublication({ ebayGere: b.ebayGere !== false, colis: (b.parametres && b.parametres.colis) || null }); return tr(L.cle, L.vars); })()}
+        occupe={busy} onAller={allerAuBloc} onPublier={publierDepuisRecap} onReessayer={() => { if (itemRecap && itemRecap.item) verifierRecap(itemRecap.item, cleRecap); }}/>
       {questionsPub && <QuestionsEbay questions={questionsPub} Feuille={SheetShell} C={C} titre={titre} onClose={fermerQuestions} onRepondre={repondreQuestion} onChercherCategorie={chercherCategorie}/>}
       {guidePremiere && <FenetreGuideeEbay id="premiere" Feuille={SheetShell} C={C} onClose={() => guidePremiere(false)} action={<Bouton variante="primaire" data-ebay-guide-continuer="" onClick={() => guidePremiere(true)}>{tr('ebay.guide.continuer')}</Bouton>}/>}
     </div>
@@ -2106,10 +2217,10 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
   };
   const synchroniser = React.useCallback(async (refCible) => {
     if(syncLock.current)return;
-    if(!Array.isArray(comptesStatut)){setRetour('Les comptes eBay n’ont pas pu être lus. Actualise leur connexion avant de reprendre.');return;}
+    if(!Array.isArray(comptesStatut)){setRetour(tr('ecx.sync.comptesPasLus'));return;}
     const ref=typeof refCible==='string'?refCible:null;
     const liste=comptesStatut.filter(c=>c.relie===true && (ref?(c.principal?'principal':c.cle)===ref:dansVueEbay({_compte:c.principal?'principal':c.cle},vue)));
-    if(!liste.length){setRetour('Aucun compte connecté dans cette sélection.');return;}
+    if(!liste.length){setRetour(tr('ecx.sync.aucun'));return;}
     syncLock.current=true;setSyncing(true);let erreurs=0,partielles=0;
     try{
       for(const c of liste){
@@ -2125,7 +2236,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         }catch(_){erreurs++;setSyncResult(prev=>({...prev,[id]:{etat:'erreur',at:Date.now()}}));}
       }
       signalerComptesEbay();await lireData();
-      setRetour(erreurs?'Certaines lectures ont échoué. Tu peux reprendre uniquement le compte concerné.':partielles?'Lecture partielle : les données non relues conservent leur dernière capture.':'Comptes eBay actualisés.');
+      setRetour(erreurs?tr('ecx.sync.echec'):partielles?tr('ecx.sync.partiel'):'');   // (11 déc.) réussi : la rangée de la lecture le dit, pas une boîte de plus
     }finally{syncLock.current=false;setSyncing(false);}
   }, [lireData,comptesStatut,vue]);
   React.useEffect(() => {
@@ -2147,7 +2258,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     <div data-ebay-cx-page="" className="ss-ebay-cx">
       {/* (10 déc. soir, connexion minimaliste) Le bilan des lectures seulement quand un compte est relié : pas relié, rien à lire. */}
       {connected === true ? <BilanSynchronisation owner={AUTH.user?.id||''} sources={['annonces','commandes'].map(type=>({id:'ebay-'+type,libelle:type==='annonces'?'Annonces eBay':'Commandes eBay',comptes:(data?.lectures||[]).map(l=>({uid:l.compte.ref,nom:nomCompteEbay(l.compte)})),items:data?(type==='annonces'?data.listings:data.orders).map(x=>({id:type==='annonces'?x.itemId:x.orderId,compte:x._compte||'principal',titre:x.title||x.lineItems?.[0]?.title,valeurs:type==='annonces'?[x.title,x.price,x.quantity,x.listingStatus]:[x.orderPaymentStatus,x.orderFulfillmentStatus,x.cancelStatus]})):null,charge:syncing,echecs:(data?.lectures||[]).filter(l=>!l[type]||syncResult[l.compte.ref]?.etat==='erreur'||syncResult[l.compte.ref]?.manque?.includes(type)).map(l=>l.compte.ref),partiel:(data?.lectures||[]).some(l=>l[type]?.complet!==true),revision:(data?.lectures||[]).map(l=>[l.compte.ref,l[type]?.capturedAt])}))}/> : null}
-      {retour && <div style={{ fontSize: 13, color: C.text, background: C.bg || 'transparent', border: `1px solid ${C.border}`, borderRadius: 12, padding: '8px 10px', marginBottom: 10 }}>{retour}</div>}
+      {retour && <p className="ecx-retour" role="status" data-ebay-cx-retour="">{retour}</p>}
       {retourCx && <RetourEbay retour={retourCx} comptes={comptesStatut} guideAOuvrir={departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')}
         onReessayer={() => { setRetourCx(null); connecter(retourCx.nouveau === true); }}
         onFermer={() => { if (departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')) poserDepart(departOuvert(depart, Date.now())); setRetourCx(null); }}
@@ -2171,12 +2282,20 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         <EtatSite site="ebay" sorte="jamais" titre={tr(proprio ? 'ss.cx.runame.titre' : 'ss.cx.pasActive.titre')} phrase={tr(proprio ? 'ss.cx.runame.phrase' : 'ss.cx.pasActive.phrase')} attrs={{ 'data-ebay-statut': 'sans-runame', 'data-ebay-admin': proprio ? 'proprietaire' : 'vendeur' }}/>
       ) : connected === true ? (
         <div className="ss-ebay-relie" data-ebay-relie="">
+          {/* (11 déc., ebay-incroyable — capture renvoyée par Julien) L'écran relié, de haut en bas : un titre court et UN rond
+              « Actualiser » (plus de phrase permanente ni de mot répété) ; le conseil du robot (une ligne, src/ebay/conseils.js) ;
+              ce que le vendeur veut voir d'abord (son argent, ses dernières ventes) ; puis ses comptes et la publication ; l'état
+              des lectures et « En direct » en bas. L'en-tête ne colle plus : rien ne passe à moitié dessous au repos. */}
           {(() => {
             const liste = Array.isArray(comptesStatut) ? comptesStatut : [];
             const plusieurs = liste.length >= 2;
             return <>
-              <TeteSite site="ebay" section="compte" titre={plusieurs ? tr('ss.cx.relies', { n: liste.length }) : tr('ss.cx.relie')}
-                droite={<BoutonNatif variante="texte" taille="compact" indisponible={syncing} onClick={synchroniser} attrs={{ 'data-ebay-actualiser': '' }}>{syncing ? tr('ecx.annonces.lecture') : tr('ss.cx.actualiser')}</BoutonNatif>}/>
+              <TeteSite site="ebay" section="compte" titre={plusieurs ? tr('ss.cx.relies', { n: liste.length }) : tr('ss.cx.relie')} ligne=""
+                droite={<button type="button" className="sb-rond ecx-rond-actualiser" aria-label={syncing ? tr('ecx.annonces.lecture') : tr('ss.cx.actualiser')} title={tr('ss.cx.actualiser')}
+                  disabled={syncing} aria-busy={syncing ? 'true' : undefined} onClick={() => synchroniser()} data-ebay-actualiser="" data-lecture={syncing ? '1' : undefined}><Icon name="sync" size={18}/></button>}/>
+              <ConseilEbay publier source={SOURCE_EBAY_COMPTE} donnees={{ comptes: liste }}/>
+              <DonneesArgentEbay partie="argent" data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
+                comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
               {/* (9 déc., ebay-connexion-belle) Les comptes : initiales, pseudo, site · statut LUS chez eBay, « Par défaut » ;
                   un toucher ouvre la feuille du compte (src/ebay/ConnexionEbayBelle.jsx). */}
               <ComptesEbay comptes={liste} busy={busy} defaut={compteDefautEbay(liste, defautMemo)} depart={depart} deconnexion={deconnexion}
@@ -2186,12 +2305,10 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
                 <Natif.Rangee titre={tr('ebay.param.titreDefauts')} fin="chevron" onClick={ouvrirDefauts} attrs={{ 'data-ebay-defauts-ouvrir': '' }}
                   sousTitre={<span data-ebay-defauts-resume={resumeReglagesEbay(defautsEbay).length}>{resumeReglagesEbay(defautsEbay).length ? resumeReglagesEbay(defautsEbay).map((x) => tr(x.cle, x.vars)).join(' · ') : tr('ebay.param.commeAvant')}</span>}/>
               </Natif.Groupe>
+              <DonneesArgentEbay partie="lectures" data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
+                comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
             </>;
           })()}
-          {/* (11 déc., coordinateur — « absolument tout parfait ») « Données et argent » en v4 : des rangées, chaque texte par tr()
-              (5 langues, ≤ 12 mots), aucun chiffre inventé (« — » pour ce qui n'est pas lu), plus de pavé replié. */}
-          <DonneesArgentEbay data={data} syncing={syncing} syncResult={syncResult} commandesSuite={commandesSuite} soldes={soldes}
-            comptesEbay={comptesEbay} busy={busy} onSync={synchroniser} onPlus={chargerPlusCommandes} onConnecter={connecter}/>
         </div>
       ) : (
         <>
@@ -2205,17 +2322,19 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
 }
 // (11 déc.) LES LECTURES ET L'ARGENT D'eBAY, en rangées v4 (écran eBay relié). Tout LU (api/ebay, `ebay_listings`,
 // `ebay_orders`, `getSellerFundsSummary`) : pas lu ⇒ « — », jamais 0 ; « au moins » seulement avec un montant connu.
-function DonneesArgentEbay({ data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
+function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
   const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
-  const quand = (v) => v === undefined ? tr('ecx.don.passu') : v === null ? tr('ecx.don.jamais') : Number(v.capturedAt) > 0 ? tr('ecx.don.lu', { date: dateTr(Number(v.capturedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : tr('ecx.don.passu');
+  // (11 déc., ebay-incroyable) « pas encore lu » (aucune ligne) n'est PAS une panne ; la date de la dernière lecture RÉUSSIE est dite.
+  const quand = (v) => v === undefined ? tr('ecx.don.pasEncore') : v === null ? tr('ecx.don.jamais') : Number(v.capturedAt) > 0 ? tr('ecx.don.lu', { date: dateTr(Number(v.capturedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : tr('ecx.don.pasEncore');
   const eur = (n, devise) => (n == null || !Number.isFinite(Number(n)) ? '—' : devise && devise !== 'EUR' ? prixEbayTexte(n, devise) : monnaieTr(Number(n), 'EUR'));
-  if (data == null) return (
-    <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lecture' }}>
+  if (data == null) return partie === 'argent' ? (
+    <Natif.Groupe titre={tr('ecx.arg.titre')} attrs={{ 'data-ebay-donnees': 'lecture' }}>
       <Natif.Rangee titre={tr('ecx.don.premiere')} valeur={<span className="n-v4-os ecx-os" aria-hidden="true"/>}/>
     </Natif.Groupe>
-  );
+  ) : null;
+  const majuscule = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
   const etatSync = (r) => !r ? '' : r.etat === 'lecture' ? tr('ecx.don.enCours') : r.etat === 'ok' ? tr('ecx.don.ok')
-    : r.etat === 'partiel' ? (r.manque && r.manque.length ? tr('ecx.don.manque', { quoi: r.manque.map((x) => tr(/annonce/i.test(x) ? 'ecx.don.annonces' : 'ecx.don.commandes')).join(', ') }) : tr('ecx.don.partiel'))
+    : r.etat === 'partiel' ? (r.manque && r.manque.length ? majuscule(tr('ecx.don.manque', { quoi: r.manque.map((x) => tr(/annonce/i.test(x) ? 'ecx.don.annonces' : 'ecx.don.commandes')).join(tr('ecx.don.et')) })) : tr('ecx.don.partiel'))
     : tr('ecx.don.rate');
   const etatSuite = (c) => !c ? '' : c.etat === 'lecture' ? tr('ecx.don.enCours') : c.etat === 'ok' ? tr('ecx.don.plusLues', { n: c.lues, total: c.total == null ? '—' : c.total }) : tr('ecx.don.rate');
   const ords = Array.isArray(data.orders) ? data.orders : [];
@@ -2225,21 +2344,29 @@ function DonneesArgentEbay({ data, syncing, syncResult, commandesSuite, soldes, 
   const payees = ords.filter(paye);
   const connus = payees.filter((o) => recu(o) != null);
   const total = connus.length ? connus.reduce((x, o) => x + recu(o), 0) : null;
-  return (<>
+  if (partie === 'lectures') return (
     <Natif.Groupe titre={tr('ecx.don.titre')} attrs={{ 'data-ebay-donnees': 'lu' }}>
       {(data.lectures || []).map((l) => {
         const ref = l.compte.ref, r = syncResult[ref], c = commandesSuite[ref];
         const partiel = (l.annonces && l.annonces.complet !== true) || (l.commandes && l.commandes.complet !== true);
         const sous = etatSync(r) || etatSuite(c) || (partiel ? tr('ecx.don.partiel') : '');
+        const rate = !!(r && (r.etat === 'erreur' || r.etat === 'partiel'));
+        // Un compte : la rangée DIT (le rond du haut relit) ; plusieurs : toucher la rangée relit CE compte (aucun mot « Actualiser » répété).
         return <React.Fragment key={ref}>
           <Natif.Rangee titre={plusieurs ? nomCompteEbay(l.compte) : quand(l.commandes)} sousTitre={plusieurs ? [quand(l.commandes), sous].filter(Boolean).join(' · ') : sous}
-            valeur={tr('ecx.don.actualiser')} onClick={syncing ? null : () => onSync(ref)} indisponible={syncing}
-            attrs={{ 'data-ebay-sync-compte': ref, 'data-ebay-sync-etat': r ? r.etat : '' }}/>
+            valeur={plusieurs ? <Icon name="sync" size={16}/> : null} ton={rate ? 'geste' : undefined}
+            onClick={plusieurs && !syncing ? () => onSync(ref) : null} indisponible={plusieurs && syncing}
+            attrs={{ 'data-ebay-sync-compte': ref, 'data-ebay-sync-etat': r ? r.etat : '', ...(plusieurs ? { 'aria-label': tr('ecx.don.relireCompte', { compte: nomCompteEbay(l.compte) }) } : {}) }}/>
           {l.commandes && l.commandes.complet !== true && !(c && c.etat === 'ok' && c.complete)
             ? <Natif.Rangee titre={tr('ecx.don.plus')} fin="chevron" onClick={syncing ? null : () => onPlus(ref)} indisponible={syncing} attrs={{ 'data-ebay-plus-commandes': ref }}/> : null}
         </React.Fragment>;
       })}
     </Natif.Groupe>
+  );
+  // « Aucune vente » seulement quand les commandes de CHAQUE compte ont été lues EN ENTIER ; sinon, « pas encore lues » (« rien lu »
+  // ne vaut pas « rien » — §5) : une vente apprise en direct avant la relecture ne se contredit plus avec « Aucune vente ».
+  const commandesToutesLues = (data.lectures || []).length > 0 && (data.lectures || []).every((l) => l.commandes && l.commandes.complet === true);
+  return (<>
     <Natif.Groupe titre={tr('ecx.arg.titre')} attrs={{ 'data-ebay-argent': '' }}
       pied={data.illisibles && data.illisibles.length ? <span data-ebay-compte-illisible={data.illisibles.length}>{tr('ecx.arg.illisible', { comptes: data.illisibles.map(nomCompteEbay).join(', ') })}</span> : null}>
       {(soldes || []).map(({ compte: cpt, solde }) => {
@@ -2255,7 +2382,8 @@ function DonneesArgentEbay({ data, syncing, syncResult, commandesSuite, soldes, 
       })}
       {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < payees.length ? tr('ecx.arg.recuSur', { n: connus.length, total: payees.length }) : tr('ecx.arg.recuSous')}
         valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${payees.length}` }}/>
-        : <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>}
+        : commandesToutesLues ? <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>
+          : <Natif.Rangee titre={tr('ecx.arg.pasLues')} valeur="—" attrs={{ 'data-ebay-argent-recu': 'pas-lues' }}/>}
       <Natif.Rangee titre={tr('ecx.arg.versements')} href="https://www.ebay.fr/sh/fin" fin="chevron" attrs={{ 'data-ebay-retirer': '' }}/>
     </Natif.Groupe>
     {ords.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': Math.min(ords.length, 5) }}>
@@ -2409,10 +2537,11 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     {pilulesEtat}{noteIllisibles}
     {ranges && etatCourant === 'retours' ? <h3 className="vrm-ebe-sous">{tr('ebe.v.partiels')}</h3> : null}
     {illisibles.length>0 && cible && <p role="status" style={{fontSize:12,color:E.muted}}>Lecture indisponible : {illisibles.map(nomCompteEbay).join(', ')}. Les autres comptes restent visibles.</p>}
-    {cible && <div style={{fontSize:12,marginBottom:10}}>Commande {cible.id} <button type="button" onClick={onClearCible}>Voir toutes les commandes</button></div>}
+    {/* (11 déc. nuit) Une vente ouverte depuis l'accueil eBay (« Envoyer cette vente ») : un lien pour revenir à toutes, rien d'autre au-dessus. */}
+    {cible && (parEtat ? <button type="button" className="sb-lien" style={{minHeight:44,marginBottom:6}} onClick={onClearCible} data-ebv-toutes="">{tr('ebe.v.toutes')}</button> : <div style={{fontSize:12,marginBottom:10}}>Commande {cible.id} <button type="button" onClick={onClearCible}>Voir toutes les commandes</button></div>)}
     {cible && !orders.some(o=>String(o.orderId)===cible.id && (o._compte || 'principal')===cible.compte) && <div className="vrm-ebay-order" data-ebay-vente={cible.id} data-ebay-compte={cible.compte}><p style={{fontSize:12,color:E.muted}}>Lecture directe de la commande {cible.id}.</p><EbayCommande owner={AUTH.user?.id || 'installation'} key={cible.compte+':'+cible.id} order={{orderId:cible.id}} ouvrir compte={cible.compte} headers={enTeteSession} confirm={askConfirm} theme={C} costs={couts[JSON.stringify([cible.compte,cible.id])] || {}} onCosts={patch=>sauverCouts(cible.compte,cible.id,patch)}/></div>}
-    {ranges ? null : <FiabiliteVentes partiel={illisibles.length>0} perimetre="eBay · commandes payées" lignes={visibles.map(o=>{const b=bilanCommandeEbay(o,couts[JSON.stringify([o._compte||'principal',String(o.orderId)])]||{});return {incluse:String(o.orderPaymentStatus||'').toUpperCase()==='PAID',supporte:!!b.entry,achatConnu:b.achat!=null,prixConnu:b.vente!=null,valide:b.valid,fraisConfirmes:b.complet};})}/>}
-    {!ranges&&lu?.lignes&&<details className="vrm-suivi-comptes"><summary>eBay · synchronisation par compte</summary><p>Ventes lues ≠ toutes les annonces ni photos.</p>{lu.lignes.filter(x=>dansVueEbay({_compte:x.compte.ref},vue)).map(x=>{const photos=lectureAnnonces?.lignes?.find(y=>y.compte.ref===x.compte.ref);return <section key={x.compte.ref}><h4>{nomCompteEbay(x.compte)}</h4><p>Ventes : {etatSourceMemoire(x.ligne,'orders')} · Annonces : {etatSourceMemoire(photos?.ligne,'items')}</p></section>;})}</details>}
+    {ranges || (parEtat && cible) ? null : <FiabiliteVentes partiel={illisibles.length>0} perimetre="eBay · commandes payées" lignes={visibles.map(o=>{const b=bilanCommandeEbay(o,couts[JSON.stringify([o._compte||'principal',String(o.orderId)])]||{});return {incluse:String(o.orderPaymentStatus||'').toUpperCase()==='PAID',supporte:!!b.entry,achatConnu:b.achat!=null,prixConnu:b.vente!=null,valide:b.valid,fraisConfirmes:b.complet};})}/>}
+    {!ranges&&!(parEtat&&cible)&&lu?.lignes&&<details className="vrm-suivi-comptes"><summary>eBay · synchronisation par compte</summary><p>Ventes lues ≠ toutes les annonces ni photos.</p>{lu.lignes.filter(x=>dansVueEbay({_compte:x.compte.ref},vue)).map(x=>{const photos=lectureAnnonces?.lignes?.find(y=>y.compte.ref===x.compte.ref);return <section key={x.compte.ref}><h4>{nomCompteEbay(x.compte)}</h4><p>Ventes : {etatSourceMemoire(x.ligne,'orders')} · Annonces : {etatSourceMemoire(photos?.ligne,'items')}</p></section>;})}</details>}
     {!cible && !ranges && <FiltresVentes plateforme="ebay" value={filtre} onChange={setFiltre} search={recherche} onSearch={setRecherche} count={visibles.length} doneLabel="Expédiées"/>}
     {!cible && !visibles.length && <div className="vrm-ebay-empty"><b>Aucune commande dans cette sélection</b><p>Essaie un titre, un acheteur, une référence ou un numéro de commande.</p></div>}
     <div style={{ background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
@@ -2435,7 +2564,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
           compte={compteVenteEbay(o, comptesEbay)} sous={o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}
           etatNoeud={<><span className="vrm-ebay-sale-status" data-state={etat.peutExpedier?'pending':etat.expedie?'shipped':'neutral'} style={{display:'inline-flex',alignItems:'center',gap:5,padding:0,background:'transparent',boxShadow:'none',borderRadius:0,fontSize:'inherit',color:C.text,fontWeight:600}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:999,flexShrink:0,display:'inline-block',background:etat.peutExpedier?C.warn:etat.expedie?(C.blue||C.accent):C.muted}}/>{statut}</span></>}
           meta={<>{ranges && etat.kind==='shipped' && sousEtatEnCours(o)==='enroute' ? tr('ebe.v.enroute') : statut}{o.buyer?.username ? ` · ${o.buyer.username}` : ''}{o.lineItems?.length>1?` · ${o.lineItems.length} articles`:''}</>}
-          montant={(() => { const r = montantRecuEbay(o); return r.eur == null ? '—' : euro(r.eur.toFixed(2), 'EUR'); })()} details={<EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir={!!cible && cible.id===String(o.orderId) && cible.compte===(o._compte || 'principal')} costs={couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {}} onCosts={patch=>sauverCouts(o._compte || 'principal',o.orderId,patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/>} suite={<FactureEbayVente plateforme="ebay" vente={o} deps={DEPS_FACTURE}/>}/></div>;
+          montant={(() => { const r = montantRecuEbay(o); return r.eur == null ? '—' : euro(r.eur.toFixed(2), 'EUR'); })()} details={<><ParcoursAuthenticite order={o}/><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir={!!cible && cible.id===String(o.orderId) && cible.compte===(o._compte || 'principal')} costs={couts[JSON.stringify([o._compte || 'principal',String(o.orderId)])] || {}} onCosts={patch=>sauverCouts(o._compte || 'principal',o.orderId,patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></>} suite={<FactureEbayVente plateforme="ebay" vente={o} deps={DEPS_FACTURE}/>}/></div>;
 
       })}
     </div>
@@ -3086,6 +3215,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
     setBusy(true); setMsg(''); setPub({ i: 0, n: lot.length });
     const plancherDe = (d) => (planchers && typeof planchers.get === 'function' && d.numero != null ? planchers.get(cleNum(d.numero)) || null : null);
     const r = await publierLot(lot, {
+      suite: true,   // (11 déc., lot ebay-publier) un refus net n'arrête plus la série : un résultat par article
       surPas: (i, n) => setPub({ i, n }),
       avant: (d) => {
         const g = gardePublication(d.prix, plancherDe(d));
@@ -3187,6 +3317,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
       {pub && pub.faits && (
         <div data-brouillons-pub-bilan={pub.faits.length} data-arret={pub.arret ? pub.arret.raison : ''} role="status" style={{ fontSize: 13, color: E.text, marginTop: 8, lineHeight: 1.45 }}>
           {pub.faits.length > 0 && <div>{tr('eimp.pub.fini', { n: pub.faits.length })}</div>}
+          {(pub.refus || []).map((x, i) => <div key={'r' + i} data-brouillons-pub-refus={(x.element && x.element.id) || ''} data-raison={x.raison}><b>{tr('epubl.serie.refus', { titre: (x.element && (x.element.titre || (x.element.numero ? `N°${cleNum(x.element.numero)}` : ''))) || '—' })}</b> {x.geste}</div>)}
           {pub.arret && <div><b>{tr('eimp.pub.arret', { titre: (pub.arret.element && (pub.arret.element.titre || (pub.arret.element.numero ? `N°${cleNum(pub.arret.element.numero)}` : ''))) || '—' })}</b> {pub.arret.geste}</div>}
         </div>
       )}
@@ -4446,6 +4577,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const [relitVentes, setRelitVentes] = React.useState(false);
   const [toutesOuvert, setToutesOuvert] = React.useState(false);       // le panneau « Une règle pour toutes »
   const [reglagesEbay, setReglagesEbay] = React.useState(null);        // (6 nov.) la feuille « Réglages eBay » : null · 'liste' · 'regle'
+  const [titresOuvert, setTitresOuvert] = React.useState(false);       // (9 déc.) la feuille « Titres au maximum »
   const [illisiblesAnnonces, setIllisiblesAnnonces] = React.useState([]);   // comptes dont les annonces n'ont pas pu être lues
   const [comptesStatut, setComptesStatut] = React.useState(undefined);      // {cle,pseudo,principal,relie}[] — la route
   const [connected, setConnected] = React.useState(undefined); // true/false/null(pas su)/undefined(en cours)
@@ -5715,6 +5847,11 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         {partie ? null : <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label="Réglages eBay" title="Réglages eBay" data-ebay-reglages-ouvrir="" data-geste={gesteRegle ? '1' : undefined} onClick={() => setReglagesEbay('liste')}>
           <Icon name="gear" size={20}/>
         </button>}
+        {/* (9 déc., ebay-fiche-texte) Les titres composés depuis la fiche, avant/après ; rien ne part sans SON toucher. (11 déc.) Dans
+            l'onglet eBay (v4) aucun bouton carré dans la barre : la porte y est la rangée « Titres eBay » sous la liste. */}
+        {partie ? null : <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" onClick={() => setTitresOuvert(true)}>
+          <Icon name="pencil" size={20}/>
+        </button>}
         {partie ? null : publier}
       </BarreOutils>
       {/* (6 nov.) Pour le conseil « Annonces eBay à relier » : le compte du filtre « À relier ». */}
@@ -5800,8 +5937,17 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     {retraitsVisibles}
     <GroupeIos className="vrm-ebay-reglages" titre="Réglages eBay" data-ebay-reglages="">
       {rangeeRegle}
+      {partie ? <RangeeIos data-ebft-ouvrir="" icone={<Icon name="pencil" size={17}/>} titre={tr('ebft.ouvrir')} onClick={() => setTitresOuvert(true)} /> : null}
       {reglageAuto}
     </GroupeIos>
+    {titresOuvert && <TitresEbay ouverte onFermer={() => { setTitresOuvert(false); resync(); }} items={itemsVue} paires={paires}
+      numDe={(it) => numEbayLu(it.sku, it.itemId, null, it.depuis)} langueDe={(it) => String(marcheEbayDeRef(it._compte).langue || 'fr').slice(0, 2)}
+      confirmer={askConfirm} envoyer={async (it, titre) => {
+        // Le TITRE seul et le titre vu : le prix n'est pas dans le corps, il n'est jamais touché (api/_lib/ebay-gestion.js).
+        const r = await appelEbay({ action: 'modifierannonce', itemId: it.itemId, title: titre, expectedTitle: it.title || '', confirme: true, ...corpsCompteEbay(it._compte) });
+        if (r && r.j && r.j.ok) return { ok: true };
+        return { ok: false, incertain: !r || !r.code || r.code >= 500, msg: r && r.j && r.j.error ? String(r.j.error) : '' };
+      }}/>}
     {reglagesEbay && (
       <SheetShell onClose={() => { if (!lotEnCours) setReglagesEbay(null); }} titre={reglagesEbay === 'liste' ? 'Réglages eBay' : 'Règle d’offre'} maxWidth={560} data-ebay-reglages-feuille={reglagesEbay}>
         <div className="vrm-ebay-reglages-feuille">
@@ -5916,6 +6062,27 @@ function GuidesEbay({ ids = ['offre', 'vente', 'retour'] }) {
 // et retirées ici, la date de FIN toujours dite. Jamais la livraison gratuite (§2.8 :
 // la route envoie `applyFreeShipping:false`). Route : api/_lib/ebay-remises.js.
 const finTexte = (ms) => dateTr(ms, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+// (9 déc., eBay « de ouf ») Vendre en Europe · Soldes · Authenticité garantie, pour CE compte eBay. Les annonces : la
+// même lecture que les remises (`ebay_listings` du compte, projetée) ; undefined en cours · null pas su · [...].
+function EbayOuf({ compte = 'principal' }) {
+  const [annonces, setAnnonces] = React.useState(undefined);
+  React.useEffect(() => { let stop = false; (async () => {
+    const cs = await lireComptesEbay().catch(() => null);
+    const c = Array.isArray(cs) ? cs.find((x) => x.ref === compte) : null;
+    const r = c ? await lireEbayTous('ebay_listings', 'items:data->items,capturedAt:data->>capturedAt', 'items', [c]) : null;
+    if (!stop) setAnnonces(r && !r.illisibles.length ? r.items.filter((x) => x && x.itemId) : null);
+  })(); return () => { stop = true; }; }, [compte]);
+  const corpsCompte = React.useCallback(() => corpsCompteEbay(compte), [compte]);
+  const m = marcheEbayDeRef(compte);
+  return (
+    <div className="ebt-ouf" data-ebay-ouf={compte}>
+      {m && m.devise === 'EUR' ? <VendreEurope annonces={annonces} appel={appelEbay} corpsCompte={corpsCompte} confirmer={askConfirm}/> : null}
+      <SoldesEbay appel={appelEbay} corpsCompte={corpsCompte} confirmer={askConfirm}/>
+      <AuthenticiteEbay annonces={annonces} site={(m && m.site) || 'FR'} appel={appelEbay} corpsCompte={corpsCompte}/>
+    </div>
+  );
+}
+
 function EbayRemises({ compte = 'principal' }) {
   const C = EBAY_SKIN;
   const [liste, setListe] = React.useState(undefined);      // undefined en cours · null pas su · [...]
@@ -6020,4 +6187,4 @@ function EbayRemises({ compte = 'principal' }) {
     </section>
   );
 }
-export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, preparerBrouillonPartout, publierBrouillonEbayMaintenant, categoriesEbayPour };
+export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, EbayOuf, preparerBrouillonPartout, publierBrouillonEbayMaintenant, categoriesEbayPour };

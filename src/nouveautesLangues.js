@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'studio-photo': {
+    en: ['New photo studio: viewfinder, folder, watermark', 'Save files a folder; every photo finds its item again.'],
+    es: ['Nuevo estudio de fotos: visor, carpeta, marca de agua', 'Guardar crea una carpeta; cada foto vuelve a encontrar su artículo.'],
+    it: ['Nuovo studio foto: mirino, cartella, filigrana', 'Salva crea una cartella; ogni foto ritrova il suo articolo.'],
+    de: ['Neues Fotostudio: Sucher, Ordner, Wasserzeichen', 'Speichern legt einen Ordner an; jedes Foto findet seinen Artikel wieder.'],
+  },
   'vestiaire-finitions': {
     en: ['Purchases and Sales: nothing cut off', 'One amount per sale, the message bar always visible.'],
     es: ['Compras y Ventas: nada cortado', 'Un solo importe por venta, la barra de mensajes visible.'],
@@ -54,6 +60,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendita via e-mail: il N° ritrovato', 'La foto marcata dell’e-mail collega la vendita alla sua cartella.'],
     de: ['Verkauf per E-Mail: die Nr. gefunden', 'Das markierte Foto der E-Mail verknüpft den Verkauf mit seinem Ordner.'],
   },
+  'ebay-accueil': {
+    en: ['eBay: everything makes sense at a glance', 'What is online, what to do, Publish.'],
+    es: ['eBay: todo se entiende de un vistazo', 'Lo que está en línea, lo que hay que hacer, Publicar.'],
+    it: ['eBay: tutto si capisce al primo colpo', 'Cosa è online, cosa fare, Pubblica.'],
+    de: ['eBay: alles auf einen Blick verständlich', 'Was online ist, was zu tun ist, Veröffentlichen.'],
+  },
+  'ebay-photos-vrm': {
+    en: ['eBay: your VRM photos first', 'The item’s prepared photos are already selected.'],
+    es: ['eBay: primero tus fotos de VRM', 'Las fotos preparadas del artículo ya están elegidas.'],
+    it: ['eBay: prima le tue foto VRM', 'Le foto preparate dell’articolo sono già scelte.'],
+    de: ['eBay: zuerst deine VRM-Fotos', 'Die vorbereiteten Fotos des Artikels sind schon ausgewählt.'],
+  },
+  'ebay-publier-recap': {
+    en: ['eBay: delivery chosen, all reviewed before publishing', 'The buyer sees your delivery options; nothing goes out incomplete.'],
+    es: ['eBay: envío elegido, todo revisado antes de publicar', 'El comprador ve tus formas de envío; nada sale incompleto.'],
+    it: ['eBay: spedizione scelta, tutto rivisto prima di pubblicare', 'L’acquirente vede le tue spedizioni; nulla parte incompleto.'],
+    de: ['eBay: Versand gewählt, alles vor dem Veröffentlichen geprüft', 'Der Käufer sieht deine Versandarten; nichts geht unvollständig raus.'],
+  },
+  'ebay-tout-dans-vrm': {
+    en: ['eBay: claims and cancellations without opening eBay', 'Send tracking, refund, cancel: reread on eBay.'],
+    es: ['eBay: reclamaciones y cancelaciones sin abrir eBay', 'Envía el seguimiento, reembolsa, cancela: releído en eBay.'],
+    it: ['eBay: reclami e annullamenti senza aprire eBay', 'Invia il tracciamento, rimborsa, annulla: riletto su eBay.'],
+    de: ['eBay: Fälle und Stornos, ohne eBay zu öffnen', 'Sendungsnummer senden, erstatten, stornieren: bei eBay neu gelesen.'],
+  },
   'ebay-apres-vente': {
     en: ['eBay: returns and disputes in This morning', 'The date read on eBay; sold elsewhere, removed in one tap.'],
     es: ['eBay: devoluciones y disputas en Esta mañana', 'La fecha leída en eBay; vendido en otro sitio, retirado de un toque.'],
@@ -84,11 +114,35 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il guadagno di ogni account, accanto ai siti', 'Soldi mostra quanto rende ogni account Vinted, copertura inclusa.'],
     de: ['Der Gewinn jedes Kontos, neben den Seiten', 'Geld zeigt, was jedes Vinted-Konto einbringt, mit Abdeckung.'],
   },
+  'ventes-vide': {
+    en: ['Sales: “at least” when a site is missing', 'One “Nothing to send”, no more useless grey button.'],
+    es: ['Ventas: «al menos» si falta un sitio', 'Un solo «Nada que enviar», sin botón gris inútil.'],
+    it: ['Vendite: «almeno» se manca un sito', 'Un solo «Niente da spedire», niente pulsante grigio inutile.'],
+    de: ['Verkäufe: „mindestens“, wenn eine Seite fehlt', 'Ein einziges „Nichts zu senden“, kein nutzloser grauer Knopf.'],
+  },
   'coherence-donnees': {
     en: ['Doubtful data is flagged “to check”', 'English “completed” sales now count in what you received.'],
     es: ['Los datos dudosos se marcan «a revisar»', 'Las ventas inglesas «completed» cuentan en lo recibido.'],
     it: ['I dati dubbi sono segnati «da verificare»', 'Le vendite inglesi «completed» contano nel ricevuto.'],
     de: ['Zweifelhafte Daten heißen „zu prüfen“', 'Englische „completed“-Verkäufe zählen jetzt zum Erhaltenen.'],
+  },
+  'accueil-vendeurs': {
+    en: ['Import your stock by copy and paste', 'Paste your spreadsheet rows; preview, then Undo in one tap.'],
+    es: ['Importa tu stock copiando y pegando', 'Pega las filas de tu hoja; vista previa y Deshacer de un toque.'],
+    it: ['Importa il tuo stock con copia e incolla', 'Incolla le righe del foglio; anteprima, poi Annulla con un tocco.'],
+    de: ['Importiere deinen Bestand per Kopieren und Einfügen', 'Füge die Zeilen deiner Tabelle ein; Vorschau, dann Rückgängig mit einem Tippen.'],
+  },
+  'recherche-historique': {
+    en: ['Tick several Stock items, one action', 'The magnifier finds a buyer; each item shows its result.'],
+    es: ['Marca varios artículos del Stock, un gesto', 'La lupa encuentra a un comprador; cada artículo dice su resultado.'],
+    it: ['Seleziona più articoli dello Stock, un gesto', 'La lente trova un acquirente; ogni articolo dice il suo risultato.'],
+    de: ['Mehrere Lagerartikel ankreuzen, ein Schritt', 'Die Lupe findet einen Käufer; jeder Artikel zeigt sein Ergebnis.'],
+  },
+  'vestiaire-egalite': {
+    en: ['Vestiaire: the No. and the buyer', 'No. plate, No. from the watermark, buyer photo.'],
+    es: ['Vestiaire: el N.º y el comprador', 'Placa N.º, N.º de la marca, foto del comprador.'],
+    it: ['Vestiaire: il N° e l’acquirente', 'Targhetta N°, N° dalla filigrana, foto dell’acquirente.'],
+    de: ['Vestiaire: die Nr. und der Käufer', 'Nr.-Schild, Nr. aus dem Wasserzeichen, Foto des Käufers.'],
   },
   'vestiaire-tout': {
     en: ['Vestiaire: your whole account', 'Username, photo, details, messages, offers, sales and purchases.'],

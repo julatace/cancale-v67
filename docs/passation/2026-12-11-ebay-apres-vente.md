@@ -66,3 +66,49 @@ comportement d'eBay sur une pause défaite à la main. Les bancs servent la form
   confirmation). Rouge sur `origin/main` (module absent).
 - `node scripts/audit-ebay-route.cjs` : `[RA-pause-defaite]` 6 contrôles, 5 rouges sur `main`.
 - Captures : `scratchpad/captures-11dec/ebay-apres-vente/` (hors dépôt).
+
+## Côté serveur (décision de Julien du 11 déc. : « oui », app fermée)
+
+Toutes les heures, le passage `api/ship-reminders.js?moment=ebayauto` (workflow existant, aucune fonction `api/` de plus)
+appelle `passageEncoreEbay` (`api/_lib/ebay-encore-serveur.js`), après les automatismes et la veille. Le temps restant est
+borné à 45 s (le passage s'arrête avant 270 s), avec 800 appels eBay par passage, 40 par vendeur et 5 gestes par vendeur.
+Le passage traite les vendeurs par lots, tournés d'un jour sur l'autre (`ordreDuJour`), et ne fait aucun `select=data`
+lourd.
+
+- **La règle** est celle de l'app : `encoreSurEbay`, bloc `<ebay-encore-regle>` de `src/ebay/apresVente.js`, recopié dans
+  `api/_lib/ebay-encore-regle.js` par `node scripts/_recopie-ebay-encore.cjs --recopie` (sans drapeau, le script vérifie).
+  Il est interdit de modifier la copie à la main.
+- **Entrées.**
+  - La liste « vendue ailleurs » publiée par l'app (`vrm_retirer_partout`). Si elle a plus de 48 h, le serveur la note
+    au journal et ne fait rien.
+  - Une lecture COMPLÈTE, faite par le serveur lui-même, de chaque compte eBay actif (GetMyeBaySelling ActiveList, page
+    par page, 10 pages au plus). Si une page manque, la lecture est déclarée incomplète, et l'absence n'est jamais
+    conclue.
+- **Écart prouvé (par l'identité seule).** Le serveur relit l'annonce (GetItem). Il n'agit que si l'annonce est encore
+  active, sans variations, et que son SKU (`numeroExterne` + date de mise en ligne) désigne le même N°. Il faut aussi une
+  quantité disponible lue et égale à 1. L'action est alors la règle du 9 déc. (`retirerOuPauser`) :
+  - quantité 0 si « en rupture » est vérifié ;
+  - sinon fin de l'annonce.
+
+  Rien ne se fait si le réglage `vrm_ebay_retrait_auto` vaut `false` ou si la numérotation n'a pas été lue.
+- **Pas sûr ou lecture ratée** : rien d'automatique. Le résultat va au journal `ebay_encore_controle`
+  (`dernier`, `raisons`).
+- **Notification.**
+  - Une notification par article, UNE fois. Le mémo `dits` est écrit par compare-and-swap AVANT l'envoi et garde chaque
+    article 30 jours.
+  - Elle part par le canal existant (`sendPushToAll`), au plus 5 par vendeur et par passage.
+  - Le texte vient de `ebayEncore` (`notif-redaction.js`, 5 langues). Le lien ouvre Ma journée sur la feuille « Encore
+    en vente » (`cible=ebayencore`).
+- **Preuves.**
+  - `node scripts/audit-ebay-vendue-ailleurs-serveur.cjs --prouve` exécute la vraie route avec un faux PostgREST et un faux
+    eBay. Les sept vendeurs : complet, page 2 ratée, page 1 ratée, liste ancienne, réglage éteint, sans eBay, sans
+    compte. 28 contrôles. Huit mutations rouges : retrait par ressemblance, retrait sur lecture partielle, double
+    notification (rejouée à +25 h), notifiée sans mémo, réglage ignoré, liste ancienne acceptée, copie retouchée, contrôle
+    débranché.
+  - L'audit est rouge sur `main` (module absent).
+  - Banc de rendu du détail d'argent par vente : `scripts/bancs/ebay-argent-vente.cjs`, 36 contrôles, à 390 et 1512 px,
+    en clair et en sombre.
+- **Non vérifié.**
+  - Aucun appel réel à eBay : la forme de `QuantityAvailable` dans ActiveList vient de la documentation.
+  - La durée totale du passage horaire sur la vraie base n'a pas été mesurée.
+  - Le lien profond de la notification n'est rendu par aucun banc.

@@ -12,4 +12,15 @@ export default {
   "imps.neufs": {"one": "{n} with a new number", "other": "{n} with a new number"},
   "imps.neufsToast1": "No. {n}: note it on your item",
   "imps.neufsToast": "No. {de} to {a}: note them on your items",
+  // (11 déc., accueil-vendeurs)
+  "imps.colle.ouvrir": "Paste from my spreadsheet",
+  "imps.colle.lib": "Paste your rows, column headers included",
+  "imps.colle.exemple": "No.\tTitle\tBrand\tSize\tPurchase price\n12\tAir Max 90\tNike\t42\t35",
+  "imps.colle.lire": "See the preview",
+  "imps.colle.vide": "The header row and at least one row are needed.",
+  "imps.colle.nom": "Pasted rows",
+  "imps.fait": {"one": "{n} row imported", "other": "{n} rows imported"},
+  "imps.fait.annuler": "Undo",
+  "imps.fait.retirer": {"one": "Remove {n} row", "other": "Remove the {n} rows"},
+  "imps.photos": "Photos: those of the listing, once linked.",
 };

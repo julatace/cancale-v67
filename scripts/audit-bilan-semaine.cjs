@@ -39,7 +39,7 @@ catch (e) { console.log('❌ analyseur Babel introuvable — ' + e.message); pro
 // règles Vestiaire que lisent `ventesFaites`/`ventesDeclarables` vivent dans
 // api/_lib/vestiaire-regle.js (un propriétaire, importé par l'app ET par le
 // miroir) : elles sont posées dans le contexte de l'app avant d'exécuter.
-const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'ventesDeclarables', 'ventesFaites', 'compteEcarteChoix', 'compteEcarteRegle', 'datesDeVersement', 'typeCompteVinted'];
+const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'ventesFaites', 'compteEcarteChoix', 'compteEcarteRegle', 'datesDeVersement', 'typeCompteVinted'];
 // (16 nov. au soir, lot deux-prix-compter) + `typeCompteVinted` (une déclaration `function`) : le serveur reconnaît
 // un compte Pro par la règle de l'app (= extension, audit-etat-compte) pour poser la règle des deux prix (src/vintedPro.js).
 // (9 nov., offres Solo/Pro) Dans l'app, `compteEcarte` = `compteEcarteRegle(uid, masques, panneau,

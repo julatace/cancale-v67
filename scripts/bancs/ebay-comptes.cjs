@@ -293,13 +293,16 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         // (6 nov.) Depuis le 3 nov. (b07530a5), l'annonce est VÉRIFIÉE avant publication : ici « 2 photos
         // seulement » ⇒ « Publier quand même » (`data-verif-publier`), puis la confirmation du compte.
         await pg.locator('button:has-text("Publier sur eBay")').click({ timeout: 5000 }); await passerVerif(pg);
-        await feuille(pg).getByRole('button', { name: 'Oui, publier' }).waitFor({ timeout: 5000 });
-        const titre = await feuille(pg).innerText();
-        await feuille(pg).getByRole('button', { name: 'Annuler' }).click();
+        // (11 déc., lot ebay-publier) Le RÉCAPITULATIF remplace la confirmation : il nomme le compte (ligne « Site »),
+        // sa croix le ferme sans rien envoyer, son « Publier » publie.
+        const recap = pg.locator('[data-ebay-recap="pret"]');
+        await recap.waitFor({ timeout: 12000 });
+        const titre = await pg.$eval('[data-ebay-recap-ligne="site"]', (e) => e.innerText).catch(() => '');
+        await recap.locator('.n-feuille-croix').first().click();
         await pg.waitForTimeout(300);
-        dit(/paire_pro/.test(titre) && envois.filter((x) => x.action === 'publish').length === 0, 'la confirmation NOMME le compte (« paire_pro ») ; Annuler n\'envoie rien', titre.split('\n')[0]);
+        dit(/paire_pro/.test(titre) && envois.filter((x) => x.action === 'publish').length === 0, 'le récapitulatif NOMME le compte (« paire_pro ») ; le fermer n\'envoie rien', titre.replace(/\s+/g, ' '));
         await pg.locator('button:has-text("Publier sur eBay")').click({ timeout: 5000 }); await passerVerif(pg);
-        await feuille(pg).getByRole('button', { name: 'Oui, publier' }).click({ timeout: 5000 });
+        await pg.click('[data-ebay-recap-publier="1"]', { timeout: 12000 });
         await pg.waitForTimeout(900);
         const p = envois.filter((x) => x.action === 'publish');
         dit(p.length === 1 && p[0].compte === K2 && String(p[0].item && p[0].item.numero) === '60', 'Oui ⇒ UN envoi, sur le compte 2 (`compte` = sa clé), pour la N°60', JSON.stringify(p.map((x) => [x.compte, x.item && x.item.numero])));

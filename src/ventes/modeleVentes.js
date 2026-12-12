@@ -92,6 +92,9 @@ function preuveDe(p, site) {
   return SITES_PREUVE.has(s) && tx ? { site: s, tx } : null;
 }
 
+// (11 déc., vestiaire-egalite) Une photo de profil : une adresse https seulement, jamais une image « pas de photo ».
+const photoAcheteur = (u) => { const t = str(u); return /^https:\/\/[^\s"'<>]{8,600}$/.test(t) && !/missing_avatar|no[-_]?photo/i.test(t) ? t : null; };
+
 // UNE RANGÉE « À ENVOYER ». `f` = les faits lus par l'écran (aucun n'est calculé ici).
 export function rangeeEnvoyer(f = {}) {
   const autreSite = !!f.autreSite;
@@ -103,6 +106,10 @@ export function rangeeEnvoyer(f = {}) {
     //    sur la rangée ; fait lu par l'écran (les sources de la vente), jamais déduit ici.
     parEmail: f.parEmail === true,
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur),
+    // (11 déc., vestiaire-egalite) la photo de profil de l'acheteur, trouvée par SON identifiant (Vestiaire) ; null = initiales.
+    acheteurPhoto: photoAcheteur(f.acheteurPhoto),
+    // (11 déc., revue de la fiche Vestiaire) le n° de suivi DÉJÀ lu pour CETTE vente (et son lien) : la fiche le montre.
+    suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
     compteCle: str(f.compteCle),   // (5 déc.) l'IDENTITÉ du compte (« vinted:{uid} »…, src/filtrePlateforme.js `cleCompteLigne`) : le filtre Comptes
     // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
@@ -132,13 +139,15 @@ export function rangeeEnvoyer(f = {}) {
     detail: f.detail || null,   // ce que le détail montre (vendu, pour toi, étapes…) — rempli par l'écran
     gestes: f.gestes || {},
     preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » de CETTE vente
+    // (11 déc., lot ebay-tout-dans-vrm) eBay : SA commande (n° lu, compte) — « Annuler la commande » dans la fiche. Rien d'autre.
+    ebayCommande: f.ebayCommande && str(f.ebayCommande.orderId) ? { orderId: str(f.ebayCommande.orderId), compte: str(f.ebayCommande.compte) || 'principal' } : null,
   };
 }
 
 // UNE RANGÉE « EN ROUTE » : le colis parti et ses QUATRE étapes, cochées sur preuve (`lues`, src/ventesVerre.js).
 export function rangeeRoute(f = {}) {
   return {
-    cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur), compteCle: str(f.compteCle),   // (5 déc.)
+    cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur), acheteurPhoto: photoAcheteur(f.acheteurPhoto), compteCle: str(f.compteCle),   // (5 déc.) ; (11 déc.) la photo de l'acheteur
     num: str(f.num), titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
     vendueLe: tempsVente(f.vendueLe),

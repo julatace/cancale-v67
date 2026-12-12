@@ -133,7 +133,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     {filtre}
     <BoutonIcone libelle={tr('vt.outils')} icone={<Icon name="more" size={20}/>} onClick={onOutils} attrs={{ 'data-vn-plus': '' }}/>
   </> : filtre;
-  const unite = (n) => [m.auMoins && surEnvoyer && n === rangs.length ? tr('vt.auMoins', { n }) : tr('tableau.ventes', { n }),
+  // (11 déc., ventes-vide) « Au moins 0 vente » ne se dit jamais (§5) : partiel et rien de lu ici ⇒ aucun nombre (ni 0, ni « au moins 0 »).
+  const unite = (n) => [m.auMoins && surEnvoyer && n === rangs.length ? (n > 0 ? tr('vt.auMoins', { n }) : '') : tr('tableau.ventes', { n }),
     factorise && rangsVus.length === n ? (nCommun === n ? tr('vt.tous', { etat: sousCommun.toLowerCase() }) : tr('vt.nEtat', { n: nCommun, etat: sousCommun.toLowerCase() })) : '',
     aVerifierPartout ? tr('vt.limitesAVerifier', { n: nAVerifier }) : '', fp.phrase].filter(Boolean).join(' · ');
   const retours = surEnvoyer && E.retours.length && fp.retours ? <Groupe titre={tr('vn.retours')} attrs={{ 'data-vn-retours': String(E.retours.length) }}>

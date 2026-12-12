@@ -61,6 +61,7 @@ import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { lireProjection as lireProjectionEbay, comptesActifs, normaliserRegistre, lireDonnee as lireDonneeEbay, modifierDonnee as modifierDonneeEbay, jetonApplication, oublierJetonApplication, lireComptes as lireComptesEbay, lireReglageVendeur as lireReglageEbay, accessToken as jetonEbayVendeur } from './_lib/ebay.js';
 import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes)
+import { passageEncoreEbay } from './_lib/ebay-encore-serveur.js';   // (11 déc., ebay-vendue-ailleurs-serveur) vendu ailleurs, encore sur eBay
 import { passageAlertesEbay, notifAlertes } from './_lib/ebay-alertes.js';
 import { colisEbay, resumeColisEbay, lireCommandesEbayServeur } from './_lib/ebay-a-expedier.js';
 // (1er nov., audit A4) Les colis Leboncoin et Vestiaire à poster, et les ventes
@@ -2328,6 +2329,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     return;
   }
   if (moment === 'ebayauto') {
+    const t0EbayAuto = Date.now();
     let r = null;
     try {
       const cl = await cloisonnee();
@@ -2342,8 +2344,20 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // elle ne change pas le code de réponse des automatismes (sa panne se lit dans `veille`).
     let veille = null;
     try { veille = await passageVeilleEbay(); } catch (e) { veille = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    // (11 déc., ebay-vendue-ailleurs-serveur) VENDU AILLEURS, ENCORE EN VENTE SUR eBAY, app fermée (api/_lib/ebay-encore-serveur.js) :
+    // la liste publiée par l'app × une lecture COMPLÈTE faite ici × la règle de l'app recopiée ; un écart prouvé ⇒ la règle
+    // du 9 déc. (réglage lu allumé) + UNE notification par article. Sa panne se lit dans `encore`, sans changer le code.
+    let encore = null;
+    // Le temps qui reste sous les 300 s de la fonction (marge 30 s) : au plus 45 s ; moins de 5 s ⇒ ce passage attend l'heure suivante.
+    const tempsEncore = Math.min(45000, 270000 - (Date.now() - t0EbayAuto));
+    if (tempsEncore < 5000) encore = { fait: false, raison: 'temps' };
+    else try {
+      encore = await passageEncoreEbay({ lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, lireReglageVendeur: lireReglageEbay, accessToken: jetonEbayVendeur,
+        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: tempsEncore,
+        pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
+    } catch (e) { encore = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     const { fait, ...nombres } = r || {};
-    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille });
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore });
     return;
   }
   const soir = moment === 'soir';

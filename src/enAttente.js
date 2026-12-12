@@ -138,6 +138,11 @@ export function identiteEnAttente({ itemId, lecture, codePhoto, ouvertes = [], e
     if (parRef.length === 1 && !enDouble.has(k)) trouves.push({ fiche: parRef[0], par: 'reference' });
   }
   if (!trouves.length) return null;
+  // (11 déc., studio-photo-11dec — Julien : « une photo porte le filigrane VRM : c'est cet article, à 100 % ») La MARQUE lue
+  // l'emporte sur une référence ou un lien qui dirait autre chose : VRM l'a posée lui-même sur CE dossier.
+  const parMarqueLue = trouves.find((t) => t.par === 'marque');
+  // Seule exception (§5, deux annonces présentes sous un N°) : le N° du dossier déjà porté par une AUTRE annonce présente.
+  if (parMarqueLue) return porteAilleurs(cle(parMarqueLue.fiche.numero)) ? { conflit: true, porte: true } : { fiche: parMarqueLue.fiche, numero: str(parMarqueLue.fiche.numero), par: 'marque' };
   const fiches = new Set(trouves.map((t) => String(t.fiche.id)));
   if (fiches.size > 1) return { conflit: true };
   // Une fiche liée par son LIEN à une AUTRE annonce n'est pas celle-ci, même si sa référence est lue ici.
@@ -199,7 +204,25 @@ export function candidatsEnAttente({ cible = {}, ouvertes = [], prises = new Set
 //   { action: 'relier', fiche, numero, par: 'lien'|'reference'|'marque'|'toucher' } — le N° de la fiche ;
 //   { action: 'attendre', candidats } — une proposition attend SON toucher : aucun N° neuf ;
 //   { action: 'aucune' } — la règle normale (identités habituelles, puis N° neuf).
-export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes = [], porteAilleurs = () => false, cle = cleDefaut } = {}) {
+// ⚠️⚠️ (11 déc., lot studio-photo-11dec — Julien, définitif : « il ne doit exister AUCUN état doute ni à trancher ») :
+//   · une photo qui porte le filigrane VRM ⇒ CET article (l'identité `par: 'marque'`, plus haut) ;
+//   · aucune photo filigranée ET aucune identité ⇒ un NOUVEL article : `aucune` (la règle normale donne un N° neuf, ou garde
+//     celui qu'une identité prouvée porte déjà — repriseNumero, SKU, item_id : jamais un N° neuf « parce que pas de filigrane ») ;
+//   · `lire` : ses photos ne sont PAS ENCORE LUES alors qu'un dossier filigrané l'attend peut-être (`attendLecture`) — ce n'est
+//     pas un doute, c'est « pas su » : aucun N° posé à ce passage, aucune question ; lue sans filigrane ⇒ `aucune`.
+//   Plus jamais `attendre` (la question « C'est celle-ci ? ») : `candidats` n'est plus lu ici (gardé dans la signature : les
+//   appels existants le passent encore). Une réponse « oui » DÉJÀ donnée avant le 11 déc. reste honorée (son geste passé).
+export const LECTURE_MAX_MS = 72 * 3600e3;   // au-delà, une annonce jamais lue reçoit son N° neuf (dit dans la passation)
+export function attendLecture({ cible = {}, ouvertes = [], lecture, maintenant = Date.now() } = {}) {
+  if (lecture === 'sans') return false;                      // lue en entier, aucun filigrane : un nouvel article
+  const t = ms(cible.creeMs);
+  if (t == null || maintenant - t > LECTURE_MAX_MS) return false;
+  return (ouvertes || []).some((f) => estEnAttente(f) && f.marquees && !f.retireeAt && !(f.lien && str(f.lien.itemId))
+    && (!f.site || f.site === 'vinted') && (!f.compte || !cible.uid || String(f.compte) === String(cible.uid))
+    && (ms(f.creeAt) == null || t >= ms(f.creeAt) - AVANCE_POSTE_MS));
+}
+export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes = [], porteAilleurs = () => false, cle = cleDefaut, lire = false } = {}) {
+  void candidats;
   if (identite && identite.conflit) return { action: 'aucune', conflit: true };
   if (identite && identite.fiche) return { action: 'relier', fiche: identite.fiche, numero: identite.numero, par: identite.par };
   if (reponse && reponse.choix === 'oui' && reponse.fiche) {
@@ -207,8 +230,7 @@ export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes 
     if (f && !porteAilleurs(cle(f.numero))) return { action: 'relier', fiche: f, numero: str(f.numero), par: 'toucher' };
     return { action: 'aucune' };
   }
-  if (reponse && reponse.choix === 'non') return { action: 'aucune' };
-  if (candidats.length) return { action: 'attendre', candidats };
+  if (lire) return { action: 'lire' };
   return { action: 'aucune' };
 }
 

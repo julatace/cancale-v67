@@ -17,6 +17,9 @@ const VERIFIEES = new Set([
   // (intégration 21 nov., journee-stats) vérifiées à la main : { n: x.n, k: nombre(x.n) } (StatsTransporteurs.jsx:80),
   // { n: Se.jours, j: nombre(Se.jours) } (StatsPilotage.jsx:63) — `n` est le MÊME nombre, écrit groupé.
   'v2.pt.nColis', 'v2.ps.jours',
+  // (11 déc., intégration train B) {plus} n'est pas un nombre : « + » quand le compte est « au moins » (src/ebay/conseils.js:59,
+  // { n: of.n, plus: of.auMoins ? '+' : '' }) — le mot s'accorde bien à {n}.
+  'econ.offres', 'econ.j.offres',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');

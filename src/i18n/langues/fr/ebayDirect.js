@@ -1,15 +1,15 @@
 // fr · Réglages → eBay → « eBay en direct » (4 déc., lot ebay-temps-reel) — src/ebay/EnDirectEbay.jsx.
 export default {
-  "edirect.titre": "eBay en direct",
-  "edirect.titre.compte": "eBay en direct · {compte}",
+  "edirect.titre": "En direct",
+  "edirect.titre.compte": "En direct · {compte}",
   "edirect.lib": "Prévenu tout de suite",
   "edirect.pied": "Ventes, offres et questions eBay. Éteint : relu toutes les 15 min.",
   "edirect.lecture": "Lecture chez eBay…",
   "edirect.panne": "Je n'ai pas pu lire l'état — rien n'a changé",
   "edirect.indispo": "Pas encore prêt sur le serveur : relu toutes les 15 min",
   "edirect.inconnu": "État chez eBay pas lu",
-  "edirect.actif": "Allumé : eBay prévient VRM tout de suite",
-  "edirect.eteint": "Éteint : relu toutes les 15 min",
+  "edirect.actif": "Ventes, offres et questions dès qu'elles arrivent",
+  "edirect.eteint": "Éteint · relu toutes les 15 min",
   "edirect.partiel": "En partie allumé chez eBay : rallume-le",
   "edirect.envoi": "Envoi à eBay…",
   "edirect.fait.on": "Allumé, relu chez eBay.",
@@ -22,8 +22,10 @@ export default {
   "edirect.sorte.offre": "Offre",
   "edirect.sorte.message": "Question",
   "edirect.reessayer": "Réessayer",
-  "edirect.retrait.vinted": "masquée sur Vinted ({n})",
-  "edirect.retrait.lbc": "retirée de Leboncoin ({n})",
+  "edirect.retrait.vinted": "masquée sur Vinted",
+  "edirect.retrait.lbc": "retirée de Leboncoin",
   "edirect.retrait.aucun": "aucune autre annonce à retirer",
-  "edirect.retrait.pasprouvee": "vente pas prouvée chez eBay : rien retiré"
+  "edirect.retrait.pasprouvee": "vente pas prouvée chez eBay : rien retiré",
+  "edirect.retrait.vintedN": "{n} masquées sur Vinted",
+  "edirect.retrait.lbcN": "{n} retirées de Leboncoin",
 };
