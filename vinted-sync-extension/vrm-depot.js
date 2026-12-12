@@ -95,7 +95,7 @@
     variable: { fr: 'la variable {v} n’a pas de valeur', en: 'variable {v} has no value', es: 'la variable {v} no tiene valor', it: 'la variabile {v} non ha valore', de: 'Variable {v} hat keinen Wert' },
   };
   // (5.455.1) `cle_art` hors Sneakers (vrm-mots.js), comme T() de vrm-ui.js.
-  const T = (cle, vars) => { let hors = false; try { hors = !!(globalThis.VRM_MOTS && globalThis.VRM_MOTS.vend() !== 'sneakers'); } catch (_) {} const m = (hors && MOTS[cle + '_art']) || MOTS[cle]; const s = m ? (m[LANGUE] || m.fr) : String(cle); return vars ? String(s).replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s; };
+  const T = (cle, vars) => { const m = MOTS[cle + '_art'] || MOTS[cle]; const s = m ? (m[LANGUE] || m.fr) : String(cle); return vars ? String(s).replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s; };
   const pluriel = (n, un, plusieurs) => T(Number(n) === 1 ? un : plusieurs, { n });
   const euros = (n) => { const x = Number(n); if (!(x > 0)) return ''; const c = Math.round(x * 100); return (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €'; };
   const heure = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE, { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };

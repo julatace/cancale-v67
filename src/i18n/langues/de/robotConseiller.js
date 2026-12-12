@@ -83,6 +83,7 @@ export default {
  },
  "rc.repub.sansN": "Eine Neueinstellung ist unterwegs stehen geblieben.",
  "rc.compte.un": "{compte} wurde seit {j} Tagen nicht gelesen: öffne Vinted mit diesem Konto.",
+ "rc.compte.ventes": "Verkäufe von {compte} gelesen am {date}: öffne Meine Verkäufe mit diesem Konto.",
  "rc.compte.n": {
   "one": "{n} Konto wurde seit über einem Tag nicht gelesen.",
   "other": "{n} Konten wurden seit über einem Tag nicht gelesen."

@@ -1570,3 +1570,23 @@ Preuves : `scripts/audit-notifs-extension-5565.cjs` (vrai background.js par `_fo
 et `langue` à la demande ; vrais vrm-badge.js et vrm-ui.js pour l'île) : 20 verts ; sur `origin/main` 14 rouges ;
 `--prouve` 7/7 mutations. Banc Chromium `scripts/bancs/verif-sans-action.cjs` : 16 verts, 8 rouges sur le code d'avant,
 2/2 mutations. Geste de Julien : installer 5.566.0.
+
+## 11 déc. 2026 · URGENT ventes : statuts en toute langue, liste des ventes ancienne dite (ext. 5.611.0)
+
+Vu par Julien sur iPhone (Ventes) : « Dernières ventes » trompeuses, « À envoyer » passé de 4 à 2.
+- **4 → 2 : les données, pas un commit.** Deux colis ont reçu leur e-mail de dépôt du transporteur à 17 h 49–50 :
+  déposés ⇒ ils quittent « À envoyer » (règle inchangée). Aucun des merges du jour ne touche ces règles.
+- **Les listes de ventes arrivent désormais avec des statuts ANGLAIS** (« Order completed successfully… », « Canceled.
+  Refund processed. », « Not sent. Buyer refunded. »…). Les règles écrites sur le français les classaient mal (un
+  remboursement compté comme vente, « completed » pas vu finalisé). Corrigé à l'entrée : `src/statutVinted.js`
+  (`statutFr`, table FR/EN/ES/IT/DE/NL/PL/PT/CS/LT, le texte lu gardé sur `statut_lu`, rien deviné), même bloc
+  `<statut-vinted-regle>` dans `background.js` (`commandeDeLaNouvelleListe`), appliqué dans l'app (`payloadStatutFr`,
+  `classifyOrderStatus`, `aExpedier`, `needsBordereau`, `aGenererBordereau`), `api/widget.js`, `api/ship-reminders.js`.
+  Audit `audit-statuts-langues` (11 états × 5 langues, même sortie ; mutation rouge ; rouge sur le code d'avant).
+- **La liste des ventes du compte principal n'était plus relue depuis le 21 nov.** (diagnostics de l'extension :
+  `lecture_commandes_modele_absent_*` ; cause par compte pas prouvée). Ses ventes récentes n'étaient connues que par
+  e-mail. Désormais Ventes (téléphone, ordinateur) et « Dernières ventes » disent « Ventes de {compte} lues le {date} ·
+  ouvre Mes ventes » quand le retard est PROUVÉ (vente e-mail après la lecture, ou annonces relues > 1 h après) —
+  `src/ventes/ventesPasRelues.js`, `NoteVentesPasRelues.jsx`, audit `audit-ventes-pas-relues` (mutations rouges).
+- Geste de Julien : installer l'extension 5.611.0 ; sur l'ordinateur, ouvrir Vinted › Mes commandes › Ventes sur le
+  compte principal.

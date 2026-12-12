@@ -26,7 +26,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { cx, focusables, mouvementReduit, portailNatif, useDernier } from './outils.js';
+import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
 
 const DUREE_SORTIE = 300;
@@ -46,13 +46,14 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   React.useEffect(() => {
     if (ouverte) {
       setMonte(true); setEtat('entree');
-      const r = requestAnimationFrame(() => requestAnimationFrame(() => setEtat('ouverte')));
-      return () => cancelAnimationFrame(r);
+      return undefined;
     }
     setEtat('sortie');
     const t = setTimeout(() => setMonte(false), mouvementReduit() ? 0 : DUREE_SORTIE);
     return () => clearTimeout(t);
   }, [ouverte]);
+  // « entree » → « ouverte » : armé par l'état courant, jamais perdu (outils.js `useEntree`, banc feuille-intacte).
+  useEntree(ouverte, { etat, setEtat });
 
   // Le focus entre dans la feuille (sans faire défiler la page) et revient d'où il venait.
   React.useEffect(() => {

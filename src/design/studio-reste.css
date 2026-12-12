@@ -48,7 +48,7 @@
   --vrm-surface: var(--sb-porcelaine); --vrm-card2: var(--sb-creux); --vrm-line: rgb(var(--sb-o) / .12); --vrm-hair: rgb(var(--sb-o) / .08);
 }
 /* E-mails : ses jetons (--bx-*) lisent ceux du Studio. */
-:root:root:root .vrm-boite, :root:root:root .vrm-boite-feuille, :root[data-theme="dark"]:root:root .vrm-boite, :root[data-theme="dark"]:root:root .vrm-boite-feuille {
+:root:root:root .vrm-boite, :root[data-theme="dark"]:root:root .vrm-boite {
   --bx-encre: var(--sb-encre); --bx-doux: var(--sb-encre-2); --bx-carte: var(--sb-porcelaine); --bx-sol: var(--sb-aplat);
   --bx-filet: rgb(var(--sb-o) / .12); --bx-fin: rgb(var(--sb-o) / .07); --bx-gris: var(--sb-creux);
   --bx-accent: var(--sb-diode); --bx-accent-texte: var(--sb-lien); --bx-ambre: var(--sb-ambre); --bx-ombre: none;
@@ -69,12 +69,6 @@
 }
 :root:root:root:root:root:root body .vrm-boite .vrm-boite-rubriques.vrm-boite-rubriques > button[aria-pressed="true"] * { color: var(--sb-encre) !important; }
 :root:root:root:root:root:root body .vrm-boite .vrm-boite-rubriques .vrm-boite-n { color: var(--sb-encre-2) !important; }
-:root:root:root:root:root:root body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-puce-code:not(.is-grande) {
-  border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;
-  box-shadow: none !important; color: var(--sb-encre) !important; font: 600 17px/1 var(--sb-police-texte) !important; letter-spacing: .07em !important; font-variant-numeric: tabular-nums !important;
-}
-:root:root:root:root:root:root body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-puce-code[data-copie="1"] { background: var(--sb-creux) !important; box-shadow: none !important; color: var(--sb-encre) !important; }
-:root:root:root:root:root:root body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-puce-code[data-copie="1"] * { color: var(--sb-encre) !important; }
 :root:root:root:root:root:root body .vrm-boite :is(.vrm-boite-vues) { background: var(--sb-creux) !important; box-shadow: none !important; border-radius: 16px !important; }
 :root:root:root:root:root:root body .vrm-boite .vrm-boite-cherche { background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: var(--sb-r-champ) !important; }
 :root:root:root:root:root:root body .vrm-boite .vrm-boite-jour-titre { color: var(--sb-encre-2) !important; font: 600 13px/1.2 var(--sb-police-texte) !important; }
@@ -82,11 +76,6 @@
 
 /* Les gestes d'un état de la boîte (« Relier ma boîte », « Réessayer ») : le premier = le plein d'encre,
    l'autre = une touche (plus de bouton bleu plein). */
-:root:root:root:root:root:root body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-principal {
-  border: 0 !important; border-radius: 26px !important; min-height: 52px !important; padding: 0 22px !important;
-  background-color: var(--sb-encre) !important; background-image: var(--sb-plein-fond, none) !important; color: var(--sb-plein-encre, var(--sb-sur-encre)) !important;
-  box-shadow: 0 1px 0 rgb(255 255 255 / .18) inset, 0 2px 4px rgb(var(--sb-o) / .18), 0 14px 26px -10px rgb(var(--sb-o) / .55) !important; font-weight: 600 !important;
-}
 :root:root:root:root:root:root body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-second {
   border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;
   box-shadow: none !important; color: var(--sb-encre) !important; font-weight: 600 !important;
@@ -248,7 +237,6 @@
 /* (16 nov., parcours-vert) « Questions · Tout » (eBay) et la navigation « 1 · 2 » entre les questions d'une annonce :
    44 × 44 px au doigt ET à la souris (styles-parcours-clairs.css, banc offres-objectif) — le segmenté ci-dessus (40 px,
    largeur libre) les réduisait à 22 × 40 px. */
-:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) .vrm-seg .vrm-seg-btn:is([data-q-aller], [data-ebay-vue]) { min-width: 44px !important; min-height: 44px !important; }
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) .vrm-seg .vrm-seg-btn:is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"]) {
   background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; color: var(--sb-encre) !important; box-shadow: none !important;
 }
@@ -292,38 +280,8 @@
 :root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q {
   display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; margin: 4px 0 0 !important;
 }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q .vrm-argent-w {
-  display: flex !important; flex-direction: column !important; justify-content: space-between !important; align-items: flex-start !important; gap: 6px !important;
-  min-height: 100px !important; height: auto !important; margin: 0 !important; padding: 14px 14px 14px 16px !important; border: 0 !important; border-radius: var(--sb-r-tuile) !important;
-  background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; color: var(--sb-encre) !important;
-  text-align: left !important; position: relative !important; cursor: pointer !important; transition: transform var(--sb-e-appui), box-shadow var(--sb-e-appui) !important;
-  content-visibility: visible !important;
-}
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q .vrm-argent-w:active { transform: translateY(1px) scale(.995) !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q .vrm-argent-w[data-argent-q="vendu"] { grid-column: span 2 !important; min-height: 132px !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q .vrm-argent-w[data-argent-q="declarer"] { grid-column: span 2 !important; min-height: 88px !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-l { font: 600 13px/1.2 var(--sb-police-texte) !important; color: var(--sb-encre) !important; order: 0; padding-right: 22px; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-n {
-  order: 2; font-family: var(--sb-police-affiche) !important; font-weight: 500 !important; font-size: 34px !important; line-height: .9 !important; letter-spacing: -.03em !important;
-  color: var(--sb-encre) !important; font-variant-numeric: tabular-nums lining-nums !important; white-space: nowrap !important; display: block !important; margin-top: auto !important;
-}
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w[data-argent-q="vendu"] .vrm-argent-w-n { font-weight: 500 !important; font-size: 68px !important; line-height: .8 !important; letter-spacing: -.03em !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-n small { display: block !important; font: 500 12.5px/1.2 var(--sb-police-texte) !important; letter-spacing: 0 !important; color: var(--sb-encre-2) !important; margin: 0 0 6px !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-n .eur { font-size: .5em !important; font-weight: 500 !important; vertical-align: .72em !important; margin-left: -.12em !important; letter-spacing: 0 !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w[data-argent-q="vendu"] .vrm-argent-w-n .eur { font-size: .44em !important; vertical-align: .92em !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-n[data-argent-pas-su] { color: var(--sb-encre-2) !important; font-weight: 500 !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-note { order: 3; font: 500 12.5px/1.25 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w[data-argent-raison] .vrm-argent-w-note,
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w[data-argent-echeance] .vrm-argent-w-note { color: var(--sb-ambre) !important; }
-:root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-chev {
-  position: absolute !important; top: 12px !important; right: 14px !important; font: 400 17px/1 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; opacity: .8 !important;
-}
 @media (min-width: 900px) {
   :root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q { grid-template-columns: 1.6fr 1fr 1fr 1.3fr !important; gap: 14px !important; }
-  :root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q .vrm-argent-w { min-height: 128px !important; padding: 15px 16px 16px !important; }
-  :root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-q .vrm-argent-w:is([data-argent-q="vendu"], [data-argent-q="declarer"]) { grid-column: auto !important; min-height: 128px !important; }
-  :root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w[data-argent-q="vendu"] .vrm-argent-w-n { font-size: 72px !important; }
-  :root:root:root:root:root:root body [data-espace="argent"] .vrm-argent-w .vrm-argent-w-n { font-size: 38px !important; }
 }
 
 /* « Pas encore calculé · Ouvrir Ventes » : une ligne (point ambre + lien), pas une carte. */
@@ -332,10 +290,6 @@
 }
 :root:root:root:root:root:root body [data-espace="argent"] [data-compta-pas-calcule] > span:first-child::before {
   content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--sb-ambre-point); margin-right: 8px; vertical-align: 1px;
-}
-:root:root:root:root:root:root body [data-espace="argent"] [data-compta-pas-calcule] .vrm-b {
-  min-height: 44px !important; height: 44px !important; padding: 0 2px !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
-  color: var(--sb-lien) !important; font: 600 14px/1.2 var(--sb-police-texte) !important;
 }
 
 /* Les replis (Ton bénéfice, Vendu et reçu, …) : une liste de rangées sur un plan de porcelaine. */
@@ -366,11 +320,9 @@
 }
 
 /* L'anneau et les six mois (ComptaFusion) : porcelaine. */
-:root:root:root:root:root:root body [data-espace="argent"] :is(.vrm-fu-anneau, .vrm-fu-mois, [data-compta-fusion]) { background: transparent; }
 
 /* Déclarer : le chiffre de l'URSSAF du mois en grand (data-* inchangés). */
-:root:root:root:root:root:root body [data-espace="argent"] [data-carte-page="compta"][data-carte-chiffre] b,
-:root:root:root:root:root:root body [data-espace="argent"] [data-urssaf-chiffre] {
+:root:root:root:root:root:root body [data-espace="argent"] [data-carte-page="compta"][data-carte-chiffre] b {
   font-family: var(--sb-police-affiche) !important; font-weight: 500 !important; letter-spacing: -.03em !important; font-variant-numeric: tabular-nums lining-nums !important;
 }
 
@@ -401,40 +353,14 @@
 /* ══ 5. MESSAGES — la liste en rangées, la conversation propre, les offres en touches ══ */
 :root:root:root:root:root:root body [data-tache="messages"] .vrm-tache-tete { padding-top: 6px !important; }
 /* Le choix du site : un segmenté creusé (posé + diode pour le site choisi). */
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-sel-sites {
-  background: var(--sb-creux) !important; border-radius: 16px !important; padding: 3px !important; gap: 2px !important; box-shadow: none !important; border: 0 !important;
-}
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-sel-sites > button {
-  position: relative !important; min-height: 44px !important; border: 0 !important; border-radius: var(--sb-r-touche) !important; background: transparent !important; box-shadow: none !important; color: var(--sb-encre-2) !important;
-}
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-sel-sites > button:is([aria-pressed="true"], [aria-current="page"], [aria-checked="true"], .on, .is-on, [data-on="1"]) {
-  background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; color: var(--sb-encre) !important; box-shadow: none !important;
-}
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-sel-sites > button:is([aria-pressed="true"], [aria-current="page"], [aria-checked="true"])::after {
-  content: '' !important; position: absolute !important; top: 6px !important; right: 7px !important; width: 5px !important; height: 5px !important; border-radius: 50% !important;
-  background: var(--sb-diode) !important; box-shadow: 0 0 6px var(--sb-diode) !important;
-}
 /* La liste des conversations : un plan de verre (une couche), des rangées de 72 px sans ombre. */
 :root:root:root:root:root:root body [data-tache="messages"] .vrm-msg-list {
   background: rgb(255 255 255 / .80) !important; border: 0 !important; border-radius: var(--sb-r-plan) !important; overflow: hidden !important;
   box-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), 0 0 0 .5px rgb(var(--sb-o) / .10), 0 12px 26px -14px rgb(var(--sb-o) / .25) !important;
 }
 :root[data-theme="dark"]:root:root:root:root:root body [data-tache="messages"] .vrm-msg-list { background: rgb(35 35 39 / .82) !important; box-shadow: inset 0 .5px 0 rgb(255 255 255 / .06), 0 0 0 .5px rgb(0 0 0 / .5) !important; }
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-inbox-row {
-  background: transparent !important; border: 0 !important; box-shadow: none !important; min-height: 72px !important; padding: 0 16px 0 12px !important; gap: 12px !important;
-  color: var(--sb-encre) !important; border-radius: 0 !important; position: relative !important; content-visibility: auto; contain-intrinsic-size: auto 72px;
-}
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-inbox-row + .vrm-inbox-row::before {
-  content: '' !important; position: absolute !important; top: 0 !important; left: 76px !important; right: 0 !important; height: .5px !important; background: rgb(var(--sb-o) / .10) !important;
-}
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-inbox-row:active { background: rgb(var(--sb-o) / .05) !important; }
-:root:root:root:root:root:root body [data-tache="messages"] .vrm-inbox-row :is(.vrm-msg-av, .vrm-msg-av img) {
-  width: 48px !important; height: 48px !important; border-radius: 12px !important; background: #F3F5F7 !important; box-shadow: none !important; object-fit: cover !important;
-}
-:root[data-theme="dark"]:root:root:root:root:root body [data-tache="messages"] .vrm-inbox-row :is(.vrm-msg-av, .vrm-msg-av img) { background: #2E2E34 !important; }
 :root:root:root:root:root:root body [data-tache="messages"] .vrm-msg-l1 { font: 600 15px/1.2 var(--sb-police-texte) !important; letter-spacing: -.008em !important; color: var(--sb-encre) !important; }
 :root:root:root:root:root:root body [data-tache="messages"] .vrm-msg-l1 :is(time, small, .vrm-msg-heure, span:last-child) { font: 500 12.5px/1.2 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; }
-:root:root:root:root:root:root body [data-tache="messages"] :is(.vrm-msg-article, .vrm-msg-paire) { font: 500 12.5px/1.25 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; }
 :root:root:root:root:root:root body [data-tache="messages"] .vrm-msg-l2 { font: 400 14px/1.3 var(--sb-police-texte) !important; color: var(--sb-encre) !important; }
 /* La conversation : bulles reçues en porcelaine, envoyées à l'encre (aucun bleu sur le texte) ;
    réponses rapides, négociation et offres en touches ; le fond est le bleu clair (feuille plein écran). */
@@ -444,11 +370,6 @@
 }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi > .vrm-bulle { background: var(--sb-plein-fond, var(--sb-encre)) !important; color: var(--sb-plein-encre, var(--sb-sur-encre)) !important; border: 0 !important; box-shadow: none !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi > .vrm-bulle * { color: inherit !important; }
-:root:root:root:root:root:root body .vrm-chat-panel :is(.vrm-chat-rapides > button, .vrm-chat-negociation > summary) {
-  border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;
-  box-shadow: none !important; color: var(--sb-encre) !important; font: 600 14px/1.2 var(--sb-police-texte) !important;
-}
-:root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-negociation[open] > summary { background: var(--sb-creux) !important; box-shadow: none !important; transform: translateY(1px); }
 :root:root:root:root:root:root body .vrm-chat-panel :is(textarea, input[type="text"]) {
   background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: var(--sb-r-champ) !important; color: var(--sb-encre) !important;
 }
@@ -458,12 +379,7 @@
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-offre {
   background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; border: 0 !important; border-radius: var(--sb-r-tuile) !important; box-shadow: none !important; color: var(--sb-encre) !important;
 }
-:root:root:root:root:root:root body .vrm-chat-panel :is(.vrm-chat-btn, .vrm-chat-offre-retirer) {
-  min-height: 44px !important; border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;
-  box-shadow: none !important; color: var(--sb-encre) !important; font: 600 14px/1.2 var(--sb-police-texte) !important; filter: none !important;
-}
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-btn.vrm-chat-btn-p { font-weight: 700 !important; }
-:root:root:root:root:root:root body .vrm-chat-panel :is(.vrm-chat-btn, .vrm-chat-offre-retirer):not(:disabled):active { transform: translateY(1px) !important; background: var(--sb-creux) !important; box-shadow: none !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-btn:disabled { background: transparent !important; box-shadow: inset 0 0 0 .5px rgb(var(--sb-o) / .22) !important; color: color-mix(in srgb, var(--sb-encre-2) 70%, transparent) !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-offre :is(input) { background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; }
 
@@ -487,7 +403,6 @@
 :root[data-theme="dark"]:root:root:root:root:root body .vrm-chat-panel {
   background-image: radial-gradient(90% 40% at 18% 0%, rgb(244 244 245 / .10), transparent 70%), linear-gradient(180deg, var(--sb-haut) 0%, var(--sb-aplat) 40%, var(--sb-bas) 100%) !important;
 }
-:root:root:root:root:root:root body .vrm-chat-panel :is(.vrm-chat-tete, .vrm-chat-pied, .vrm-chat-entete, header, footer) { background: transparent !important; border-color: rgb(var(--sb-o) / .10) !important; }
 /* La barre d'outils de Messages : pas de bandeau derrière le champ. */
 :root:root:root:root:root:root body [data-tache="messages"] .vrm-ui-outils { background: transparent !important; box-shadow: none !important; border: 0 !important; }
 
@@ -496,8 +411,6 @@
    son rond ambre (un geste à faire), sans cadre (design-passe G). Le panneau
    « Sécurité des données » garde son vocabulaire (§5) : seule la matière change. */
 :root:root:root:root:root:root body [data-espace="autres"] .vrm-set { color: var(--sb-encre) !important; }
-:root:root:root:root:root:root body [data-espace="autres"] .vrm-settings-todo { padding: 12px 16px !important; }
-:root:root:root:root:root:root body [data-espace="autres"] .vrm-carte-mfa { padding: 14px 16px !important; }
 :root:root:root:root:root:root body [data-espace="autres"] .vrm-pf-set-afaire { gap: 10px !important; }
 
 /* ══ 7. COMMUNAUTÉ · E-MAILS ══ (la même matière ; leurs listes en rangées) ══ */
@@ -539,10 +452,6 @@
 }
 :root:root:root:root:root:root body .vrm-fs .vrm-b.vrm-b-primaire:disabled { background: rgb(var(--sb-o) / .10) !important; color: rgb(var(--sb-o) / .45) !important; box-shadow: none !important; }
 :root:root:root:root:root:root body .vrm-fs.vrm-confirmation[data-confirmation="irreversible"] .vrm-b.vrm-b-primaire:where(:not(.sb-lien, .sb-touche, .sb-rond, .sb-btn-plein)) { background: var(--sb-plein-fond, var(--sb-encre)) !important; color: var(--sb-plein-encre, var(--sb-sur-encre)) !important; }
-:root:root:root:root:root:root body .vrm-fs .vrm-b:is(.vrm-b-secondaire, .vrm-b-danger):not(.vrm-b-icone):where(:not(.sb-lien, .sb-touche, .sb-rond, .sb-btn-plein)) {
-  border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;
-  color: var(--sb-encre) !important; box-shadow: none !important; filter: none !important;
-}
 :root:root:root:root:root:root body .vrm-fs .vrm-b.vrm-b-danger { color: var(--sb-ambre) !important; }
 :root:root:root:root:root:root body .vrm-fs :is(.vrm-b.vrm-b-discret, .vrm-lien-action):where(:not(.sb-lien, .sb-touche, .sb-rond, .sb-btn-plein)) { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--sb-lien) !important; }
 :root:root:root:root:root:root body .vrm-fs .vrm-b.vrm-b-icone:where(:not(.sb-lien, .sb-touche, .sb-rond, .sb-btn-plein)) { border-radius: 50% !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; color: var(--sb-encre) !important; }

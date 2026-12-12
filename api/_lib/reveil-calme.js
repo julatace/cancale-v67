@@ -32,7 +32,7 @@ const estLue = (e, lu) => {
   return e.seq <= j || (Array.isArray(lu && lu.lus) && lu.lus.includes(e.seq));
 };
 // Le singulier de chaque famille, écrit à la main (« colis » ne perd pas son s).
-const SINGULIER = { ventes: 'vente', offres: 'offre', messages: 'message', poster: 'colis à poster', arrives: 'code de retrait', doublevente: 'double vente', rappels: 'rappel', autres: 'autre' };
+const SINGULIER = { ventes: 'vente', offres: 'offre', messages: 'message', poster: 'colis à poster', arrives: 'code de retrait', doublevente: 'double vente', rappels: 'rappel', pannes: 'panne', autres: 'autre' };
 const PLURIEL = { doublevente: 'doubles ventes' };
 const accord = (n, id, titre) => (n > 1 ? `${n} ${PLURIEL[id] || titre.toLowerCase()}` : `1 ${SINGULIER[id] || titre.toLowerCase()}`);
 
@@ -49,7 +49,12 @@ export function resumeReveil({ prefs, journal, lu, dejaJour, dejaSeq = null, dej
   const c = reglageCalme(prefs);
   const rj = reglageJours(prefs);
   if (!c.actif && !rj.jours.length && !rj.conges) return { envoyer: false, raison: 'calme-eteint' };
-  if (jourCalme(prefs, maintenant)) return { envoyer: false, raison: 'jour-calme' };
+  // (7 déc., lot notifs-serveur) UN JOUR CALME, l'urgent seul : une notification gardée par les HEURES calmes dont
+  // l'échéance (`ech`) tombe dans les 24 h et n'est pas passée (« Dernier jour » d'un retrait, colis du jour) — la même
+  // règle que `calmePourLeJour`. Avant, le réveil d'un jour calme ne disait rien : le dernier jour sonnait le LENDEMAIN.
+  // Le curseur (`seq`) n'avance pas : le reste est dit au premier matin non calme.
+  const calmeJour = jourCalme(prefs, maintenant);
+  if (calmeJour && !c.actif) return { envoyer: false, raison: 'jour-calme' };
   const f = minutesDe(c.fin), d = minutesDe(c.debut), m = minutesParis(maintenant);
   if (f == null || d == null || m == null || d === f) return { envoyer: false, raison: 'reglage' };
   const depuisFin = (m - f + 1440) % 1440;
@@ -60,7 +65,7 @@ export function resumeReveil({ prefs, journal, lu, dejaJour, dejaSeq = null, dej
   if (lu === null || journal === null) return { envoyer: false, raison: 'pas-su' };
   const entrees = journal && Array.isArray(journal.entrees) ? journal.entrees : [];
   const parFamille = new Map();
-  let seule = null, seqMax = Number.isSafeInteger(dejaSeq) ? dejaSeq : 0, plusVieux = maintenant;
+  let seule = null, seqMax = Number.isSafeInteger(dejaSeq) ? dejaSeq : 0, plusVieux = maintenant, seqBas = Infinity;
   const depuis = Date.parse(String(dejaAt || ''));
   const ageMax = Number.isSafeInteger(dejaSeq) ? 30 * 86400e3
     : Number.isFinite(depuis) ? Math.min(30 * 86400e3, Math.max(0, maintenant - depuis))
@@ -70,13 +75,19 @@ export function resumeReveil({ prefs, journal, lu, dejaJour, dejaSeq = null, dej
     if (Number.isSafeInteger(dejaSeq) && e.seq <= dejaSeq) continue;
     const at = Date.parse(e.at);
     if (!Number.isFinite(at) || at > maintenant || maintenant - at > ageMax) continue;
-    seqMax = Math.max(seqMax, e.seq); plusVieux = Math.min(plusVieux, at);
+    seqMax = Math.max(seqMax, e.seq); plusVieux = Math.min(plusVieux, at); seqBas = Math.min(seqBas, e.seq);
     if (estLue(e, lu || {})) continue;
+    // (7 déc., lot notifs-serveur) Un rappel dont l'échéance est PASSÉE ne sonne plus (« Dernier jour » du
+    // dimanche dit le lundi : colis déjà reparti, déplacement pour rien). Il reste dans la cloche.
+    if (Number.isSafeInteger(e.ech) && e.ech < maintenant) continue;
+    if (calmeJour && !(Number.isSafeInteger(e.ech) && e.ech - maintenant <= 86400e3)) continue;
     parFamille.set(e.famille, (parFamille.get(e.famille) || 0) + 1);
     seule = e;
   }
   const n = [...parFamille.values()].reduce((a, b) => a + b, 0);
-  if (!n) return { envoyer: false, raison: 'rien', jour };
+  if (!n) return { envoyer: false, raison: calmeJour ? 'jour-calme' : 'rien', jour };
+  // Un jour calme : le curseur reste avant tout ce qui n'a pas été dit (jamais au-delà de ce qui attend encore).
+  if (calmeJour) seqMax = Number.isSafeInteger(dejaSeq) ? dejaSeq : Math.max(0, seqBas - 1);
   const morceaux = FAMILLES.filter((x) => parFamille.get(x.id)).map((x) => accord(parFamille.get(x.id), x.id, x.titre));
   const autres = n - FAMILLES.reduce((a, x) => a + (parFamille.get(x.id) || 0), 0);
   if (autres > 0) morceaux.push(accord(autres, 'autres', 'Autres'));

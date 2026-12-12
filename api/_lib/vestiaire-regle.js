@@ -519,6 +519,6 @@ export function retraitsVestiaire({ lst, ventes, maintenant = Date.now(), mots =
     if (!num) { sansIdentite++; continue; }
     vs.push({ id: 'vc:' + String(id), numero: num, plateforme: 'Vestiaire', engagee: true });
   }
-  if (sansIdentite) manques.push(`${sansIdentite} vente${sansIdentite > 1 ? 's' : ''} Vestiaire sans référence VRM-n° (VRM ne devine pas ${(mots && mots.le) || 'la paire'})`);
+  if (sansIdentite) manques.push(`${sansIdentite} vente${sansIdentite > 1 ? 's' : ''} Vestiaire sans référence VRM-n° (VRM ne devine pas ${(mots && mots.le) || 'l’article'})`);
   return { annonces, ventes: vs, manques };
 }

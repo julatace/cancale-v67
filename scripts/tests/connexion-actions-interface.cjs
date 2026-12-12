@@ -142,9 +142,10 @@ const { build } = require("esbuild"),
         .getByRole("status")
         .filter({ hasText: "Lien de connexion envoyé" })
         .waitFor();
-      await p.locator(".vrm-cx-aide-confirmation summary").click();
+      // L'aide est ouverte d'emblée depuis le champ du code visible : on l'exige ouverte, sans la replier.
+      await p.locator(".vrm-cx-aide-confirmation[open]").waitFor();
       await p
-        .getByLabel(/Lien de confirmation reçu par e-?mail/)
+        .getByLabel("Code à 6 chiffres ou lien reçu par e-mail", { exact: true })
         .fill("https://exemple.test/?token_hash=fictif");
       await p.evaluate(() => {
         const b = [...document.querySelectorAll("button")].find((b) =>
@@ -195,9 +196,10 @@ const { build } = require("esbuild"),
         .getByRole("button", { name: "Se connecter", exact: true })
         .click();
       await resoudre("connexion", { ok: false, needsConfirm: true });
-      await p.locator(".vrm-cx-aide-confirmation summary").click();
+      // L'aide est ouverte d'emblée depuis le champ du code visible : on l'exige ouverte, sans la replier.
+      await p.locator(".vrm-cx-aide-confirmation[open]").waitFor();
       await p
-        .getByLabel(/Lien de confirmation reçu par e-?mail/)
+        .getByLabel("Code à 6 chiffres ou lien reçu par e-mail", { exact: true })
         .fill(
           "https://vrm.center/recuperation.html#type=recovery&token_hash=fictif",
         );

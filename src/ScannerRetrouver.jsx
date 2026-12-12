@@ -40,6 +40,35 @@ const CENTRE = { x: 0.15, y: 0.3, l: 0.7, h: 0.4 };
 // barres tombent entre deux pixels, se lit agrandi (banc scan-instantane). Trois zones à tour de rôle, sans pause.
 const LOIN = { x: 0.2, y: 0.38, l: 0.6, h: 0.24, k: 2 };
 const ZONE = [CENTRE, LOIN, { x: 0.04, y: 0.18, l: 0.92, h: 0.64 }];
+// (8 déc., scanner plein écran — Julien : « c'est pas ouf ») LA FENÊTRE DE LECTURE ET LA CAMÉRA, MESURÉES ICI.
+// La vidéo couvre tout l'écran : sa boîte est calculée (l'image agrandie au plus petit facteur qui couvre l'écran,
+// centrée) — rien ne dépend d'`object-fit`, qu'il soit appliqué ou non par le moteur. La fenêtre (un rectangle en
+// paysage, centré) est posée en pixels, et la zone que le lecteur découpe dans l'image est CETTE fenêtre ramenée
+// aux pixels de l'image : ce qu'il voit dans les coins est ce qui est lu (banc scanner-plein-ecran, P3).
+const FEN_MARGE = 28, FEN_MAX = 520, FEN_RAPPORT = 0.46;
+export const fenetreDe = (vw, vh, haut = false) => {
+  const w = Math.max(120, Math.round(Math.min(vw - 2 * FEN_MARGE, FEN_MAX))), h = Math.round(w * FEN_RAPPORT);
+  const cy = haut ? Math.max(h / 2 + 64, vh * 0.26) : vh * 0.46;
+  return { l: Math.round((vw - w) / 2), t: Math.round(cy - h / 2), w, h };
+};
+// L'image (W × H) posée pour couvrir l'écran (vw × vh) : sa boîte à l'écran.
+export const couvertureDe = (vw, vh, W, H) => {
+  if (!(vw > 0 && vh > 0 && W > 0 && H > 0)) return null;
+  const k = Math.max(vw / W, vh / H);
+  return { l: (vw - W * k) / 2, t: (vh - H * k) / 2, w: W * k, h: H * k };
+};
+// Un rectangle de l'écran ⇒ la même zone en fractions de l'image (bornée à l'image).
+export const zoneDe = (r, c, k = 0) => {
+  const x = Math.max(0, (r.l - c.l) / c.w), y = Math.max(0, (r.t - c.t) / c.h);
+  const z = { x, y, l: Math.min(1 - x, r.w / c.w), h: Math.min(1 - y, r.h / c.h) };
+  return k > 1 ? { ...z, k } : z;
+};
+// Les zones lues à tour de rôle : la fenêtre ; son milieu agrandi ×2 (un code tenu loin : banc scan-instantane) ;
+// l'écran entier (un bordereau tenu de travers déborde des coins) — jamais ce qui n'est pas à l'écran.
+export const zonesDe = (f, c, vw, vh) => {
+  const m = { l: f.l + f.w * 0.1, t: f.t + f.h * 0.2, w: f.w * 0.8, h: f.h * 0.6 };
+  return [zoneDe(f, c), zoneDe(m, c, 2), zoneDe({ l: 0, t: 0, w: vw, h: vh }, c)];
+};
 // Le zoom posé à l'ouverture quand la caméra en a un (Safari 17+, Chrome Android) : on vise de deux fois plus loin.
 const ZOOM_LOIN = 2;
 const SORTES = ['vente', 'achat', 'retour', 'colis', 'paire'];
@@ -444,8 +473,39 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
     setBandeau({ code: String(brut), at: Date.now() });
     resoudre(brut);
   }, [resoudre]);
+  // (8 déc.) L'écran et l'image de la caméra, mesurés : la boîte de la vidéo, la fenêtre et la zone lue en découlent.
+  const racine = React.useRef(null);
+  const [geo, setGeo] = React.useState(() => ({ vw: typeof window !== 'undefined' ? window.innerWidth : 0, vh: typeof window !== 'undefined' ? window.innerHeight : 0, W: 0, H: 0 }));
+  React.useEffect(() => {
+    const v = video.current;
+    const lire = () => {
+      const r = racine.current;
+      const vw = r && r.clientWidth ? r.clientWidth : window.innerWidth, vh = r && r.clientHeight ? r.clientHeight : window.innerHeight;
+      const W = v ? v.videoWidth : 0, H = v ? v.videoHeight : 0;
+      setGeo((g) => (g.vw === vw && g.vh === vh && g.W === W && g.H === H ? g : { vw, vh, W, H }));
+    };
+    lire();
+    const evs = ['loadedmetadata', 'resize', 'playing'];
+    if (v) evs.forEach((e) => v.addEventListener(e, lire));
+    window.addEventListener('resize', lire);
+    const vv = window.visualViewport; if (vv) vv.addEventListener('resize', lire);
+    return () => { if (v) evs.forEach((e) => v.removeEventListener(e, lire)); window.removeEventListener('resize', lire); if (vv) vv.removeEventListener('resize', lire); };
+  }, []);
+  const haut = !!(res && res.etat !== 'attente');
+  const fen = fenetreDe(geo.vw, geo.vh, haut);
+  const couv = couvertureDe(geo.vw, geo.vh, geo.W, geo.H);
+  // La zone lue est recalculée À CHAQUE lecture, sur l'image et l'écran du moment (la première image n'attend pas
+  // le rendu qui suit son arrivée) : c'est la même règle que la fenêtre dessinée.
+  const hautRef = React.useRef(haut); hautRef.current = haut;
+  const zonesMaintenant = React.useCallback(() => {
+    const v = video.current, r = racine.current;
+    const vw = r && r.clientWidth ? r.clientWidth : window.innerWidth, vh = r && r.clientHeight ? r.clientHeight : window.innerHeight;
+    const c = v ? couvertureDe(vw, vh, v.videoWidth, v.videoHeight) : null;
+    return c ? zonesDe(fenetreDe(vw, vh, hautRef.current), c, vw, vh) : ZONE;
+  }, []);
+  const zone0 = couv ? zonesDe(fen, couv, geo.vw, geo.vh)[0] : null;
   const opts = React.useMemo(() => ({
-    zone: ZONE, pause: 90,   // (ZXing en JavaScript seulement : le lecteur WebAssembly lit chaque image, sans pause)
+    get zone() { return zonesMaintenant(); }, pause: 90,   // (ZXing en JavaScript seulement : le lecteur WebAssembly lit chaque image, sans pause)
     surFlux: (flux) => {
       try {
         const t = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null; piste.current = t || null;
@@ -455,7 +515,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         if (z && z.max >= ZOOM_LOIN) poserZoom(t, ZOOM_LOIN).then((v) => setZoom(v != null ? v : null)); else setZoom(null);
       } catch (_) { setLampe(null); setZoom(null); }
     },
-  }), []);
+  }), [zonesMaintenant]);
   const camera = useLectureCamera(video, traiter, opts);
 
   React.useEffect(() => () => { if (enCours.current) clearTimeout(enCours.current); }, []);
@@ -496,6 +556,17 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
     if (v != null) setZoom(v);
   };
   React.useEffect(() => { if (!luAt) return undefined; const t = setTimeout(() => setLuAt(0), 700); return () => clearTimeout(t); }, [luAt]);
+  // (8 déc.) UN CODE TROUVÉ (une fiche ou le choix, à la feuille ou dans la rafale) : la fenêtre s'allume un instant —
+  // en même temps que la vibration courte (`vibrer(40)`, là où l'appareil sait vibrer) et le bip.
+  const [flash, setFlash] = React.useState(0);
+  const flashN = React.useRef(0);
+  React.useEffect(() => {
+    const bon = (x) => x && (x.etat === 'un' || x.etat === 'plusieurs');
+    const r = bon(res) ? res : bon(liste[0]) ? liste[0] : null;
+    if (!r || r.n === flashN.current) return;
+    flashN.current = r.n; setFlash(Date.now());
+  }, [res, liste]);
+  React.useEffect(() => { if (!flash) return undefined; const t = setTimeout(() => setFlash(0), 650); return () => clearTimeout(t); }, [flash]);
   const valider = (e) => { e.preventDefault(); const s = saisie.trim(); if (!s) return; setBandeau({ code: s, at: Date.now() }); resoudre(s, { tape: true }); setSaisie(''); };
   // (24 nov.) Le code lu reste une seconde à l'écran (avec ce qu'il est), puis s'efface.
   React.useEffect(() => { if (!bandeau) return undefined; const t = setTimeout(() => setBandeau(null), OUVERTURE_MS); return () => clearTimeout(t); }, [bandeau]);
@@ -568,18 +639,21 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
 
   return createPortal(
     <div className={'vrm-rtv' + (res && res.etat !== 'attente' ? ' a-resultat' : '') + (rafale && !arrivee && liste.length ? ' a-rafale' : '') + (sansCam ? ' sans-camera' : '')} role="dialog" aria-modal="true" aria-label={arrivee ? tr('arv.scan.titre') : tr('scan.r.titre')} data-scan-arrivee={arrivee ? '' : undefined}
-      data-scan-r="" data-scan-r-camera={camera} data-scan-r-etat={res ? res.etat : ''} data-scan-r-n={res ? res.n : 0} style={{ zIndex }}>
+      data-scan-r="" data-scan-r-camera={camera} data-scan-r-etat={res ? res.etat : ''} data-scan-r-n={res ? res.n : 0} style={{ zIndex }}
+      ref={racine} data-scan-r-zone={zone0 ? ['x', 'y', 'l', 'h'].map((k) => zone0[k].toFixed(4)).join(',') : undefined}>
       {children}
+      {/* (8 déc.) La caméra plein écran : la boîte de l'image calculée (`couvertureDe`), aucun logo, aucun titre dessus. */}
       <div className="vrm-rtv-vue" aria-hidden="true">
-        <video ref={video} playsInline muted autoPlay/>
-        <span className="vrm-rtv-voile"/>
+        <video ref={video} playsInline muted autoPlay data-scan-r-video=""
+          style={couv ? { left: couv.l + 'px', top: couv.t + 'px', width: couv.w + 'px', height: couv.h + 'px', right: 'auto', bottom: 'auto' } : undefined}/>
       </div>
       <header className="vrm-rtv-tete">
-        <h2 className="vrm-rtv-h">{arrivee ? tr('arv.scan.titre') : auto ? tr('scan.u.bouton') : tr('scan.r.titre')}</h2>
-        <button type="button" className="vrm-rtv-rond" data-scan-r-fermer="" aria-label={tr('scan.r.fermer')} onClick={onAbandon || onFermer}><Icone d={I_FERMER} taille={20}/></button>
+        <button type="button" className="vrm-rtv-rond" data-scan-r-fermer="" aria-label={tr('scan.r.fermer')} onClick={onAbandon || onFermer}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_FERMER} taille={16}/></span></button>
       </header>
       {!sansCam ? (
-        <div className={'vrm-rtv-viseur' + (res && (res.etat === 'un' || res.etat === 'plusieurs') ? ' is-trouve' : '') + (luAt || (res && res.etat === 'attente') ? ' is-lu' : '')} aria-hidden="true" data-scan-r-lu-vu={luAt ? '1' : ''}>
+        <div className={'vrm-rtv-viseur' + (res && (res.etat === 'un' || res.etat === 'plusieurs') ? ' is-trouve' : '') + (luAt || (res && res.etat === 'attente') ? ' is-lu' : '') + (flash ? ' is-flash' : '')} aria-hidden="true"
+          data-scan-r-lu-vu={luAt ? '1' : ''} data-scan-r-fenetre="" data-scan-r-flash={flash ? '1' : '0'}
+          style={{ left: fen.l + 'px', top: fen.t + 'px', width: fen.w + 'px', height: fen.h + 'px' }}>
           <i/><i/><i/><i/><span className="vrm-rtv-ligne"/>
         </div>
       ) : null}
@@ -588,7 +662,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
           {genreBandeau ? <small data-scan-u-genre="">{genreBandeau}</small> : null}<span className="vrm-rtv-mono">{court(bandeau.code)}</span>
         </p>
       ) : null}
-      <div className="vrm-rtv-aide" role="status" aria-live="polite">
+      <div className="vrm-rtv-aide" role="status" aria-live="polite" style={sansCam ? undefined : { top: (fen.t + fen.h + 16) + 'px' }}>
         {sansCam ? <p className="vrm-rtv-aide-txt" data-scan-r-sans-camera={raisonCamera() || ''}>{phraseCamera()}</p>
           : inconnu && !res ? <>
             <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-u-inconnu={normaliserN(inconnu)}>{tr('scan.u.inconnu')} · <span className="vrm-rtv-mono">{court(inconnu)}</span></p>
@@ -705,9 +779,9 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             </section>
           ) : null}
           <div className="vrm-rtv-outils">
-            {!arrivee ? <button type="button" className={'vrm-rtv-rond' + (rafale ? ' is-actif' : '')} data-scan-u-rafale-bouton={rafale ? '1' : '0'} aria-pressed={rafale ? 'true' : 'false'} aria-label={tr('scan.u.rafale')} title={tr('scan.u.rafale')} onClick={basculerRafale}><Icone d={I_RAFALE}/></button> : null}
-            {lampe != null ? <button type="button" className={'vrm-rtv-rond' + (lampe ? ' is-actif' : '')} data-scan-r-lampe={lampe ? '1' : '0'} aria-pressed={lampe ? 'true' : 'false'} aria-label={tr('scan.r.lampe')} onClick={basculerLampe}><Icone d={I_LAMPE}/></button> : null}
-            {zoom != null ? <button type="button" className={'vrm-rtv-rond vrm-rtv-zoom' + (zoom >= ZOOM_LOIN ? ' is-actif' : '')} data-scan-r-zoom={String(zoom)} aria-pressed={zoom >= ZOOM_LOIN ? 'true' : 'false'} aria-label={tr('scan.r.zoom')} onClick={basculerZoom}>{zoom >= ZOOM_LOIN ? '2×' : '1×'}</button> : null}
+            {!arrivee ? <button type="button" className={'vrm-rtv-rond' + (rafale ? ' is-actif' : '')} data-scan-u-rafale-bouton={rafale ? '1' : '0'} aria-pressed={rafale ? 'true' : 'false'} aria-label={tr('scan.u.rafale')} title={tr('scan.u.rafale')} onClick={basculerRafale}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_RAFALE} taille={16}/></span></button> : null}
+            {lampe != null ? <button type="button" className={'vrm-rtv-rond' + (lampe ? ' is-actif' : '')} data-scan-r-lampe={lampe ? '1' : '0'} aria-pressed={lampe ? 'true' : 'false'} aria-label={tr('scan.r.lampe')} onClick={basculerLampe}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_LAMPE} taille={16}/></span></button> : null}
+            {zoom != null ? <button type="button" className={'vrm-rtv-rond vrm-rtv-zoom' + (zoom >= ZOOM_LOIN ? ' is-actif' : '')} data-scan-r-zoom={String(zoom)} aria-pressed={zoom >= ZOOM_LOIN ? 'true' : 'false'} aria-label={tr('scan.r.zoom')} onClick={basculerZoom}><span className="vrm-rtv-pil" aria-hidden="true">{zoom >= ZOOM_LOIN ? '2×' : '1×'}</span></button> : null}
             {clavier || sansCam ? (
               <form className="vrm-rtv-saisie" onSubmit={valider}>
                 <input ref={saisieRef} data-scan-r-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={tr('scan.r.saisie')} aria-label={tr('scan.r.saisie')}
@@ -716,7 +790,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
               </form>
             ) : (
               <button type="button" className="vrm-rtv-touche is-verre" data-scan-r-clavier="" onClick={() => { setClavier(true); setTimeout(() => { try { saisieRef.current && saisieRef.current.focus({ preventScroll: true }); } catch (_) {} }, 30); }}>
-                <Icone d={I_CLAVIER} taille={20}/>{tr('scan.r.taper')}
+                <span className="vrm-rtv-pil"><Icone d={I_CLAVIER} taille={15}/>{tr('scan.r.taper')}</span>
               </button>
             )}
           </div>

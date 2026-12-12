@@ -142,7 +142,8 @@ const contexte = async (b, vp, sombre) => {
     const a = body.action;
     // (30 nov., lot ebay-complet-lecture) + « favoris » : la WatchList (GetMyeBayBuying, LECTURE seule, hors des gestes qui
     // engagent de la route — audit-ebay-lecture G3), lue avec « achats » par Achats · eBay. Toute autre action reste une écriture.
-    if (!['messages', 'message', 'status', 'agent', 'achats', 'favoris', 'crmreglages'].includes(a)) ebayEcrits.push(body);   // les LECTURES (dont « achats », Achats · eBay, et « crmreglages », la lecture des modèles du CRM eBay — api/_lib/ebay-crm.js reglages(), aucune écriture) ne sont pas des écritures
+    if (!['messages', 'message', 'status', 'agent', 'achats', 'favoris', 'crmreglages', 'litiges'].includes(a)) ebayEcrits.push(body);   // (11 déc., ebay-apres-vente) « litiges » : la LECTURE des litiges (api/_lib/ebay-tableau.js litiges(), aucune écriture)
+      // les LECTURES (dont « achats », Achats · eBay, et « crmreglages », la lecture des modèles du CRM eBay — api/_lib/ebay-crm.js reglages(), aucune écriture) ne sont pas des écritures
     let j = { ok: true, connected: true, ready: true };
     if (a === 'status') j = { ok: true, connected: true, comptes: [{ cle: '', ref: 'principal', principal: true, pseudo: 'Compte de banc', relie: true }] };
     if (a === 'messages') j = { ok: true, messages: EBAY_MESSAGES, page: 1, totalPages: 1 };

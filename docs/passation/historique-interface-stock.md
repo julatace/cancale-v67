@@ -4244,6 +4244,117 @@ Banc `scripts/bancs/pilules-contour.cjs` (390 px tactile, sombre et clair ; juge
 filet, neutralité, fond, police, poids, plein choisi, chevron) : rouge sur le build de main, vert après.
 Nom : la branche parallèle `claude/achats-entete-propre` n'avait rien poussé ; `Pastille` existait déjà (un compte ou un état
 court, non cliquable) — d'où `Puce` pour la pilule qu'on touche.
+## 8 déc. — Scanner plein écran (capture iPhone de Julien : « Regarde c'est pas ouf et ne mets pas le logo en haut de la caméra »)
+
+**Ce qu'il voyait** (`src/ScannerRetrouver.jsx`, ouvert par le disque « + », la barre du haut, Colis) : la vidéo dans une
+boîte étroite (~64 % de la largeur) entourée de noir, des coins bien plus larges que la vidéo, le titre « Scanner » sur la
+caméra, une phrase « Vise le code-barres du colis ou du bordereau. », un « 2× » en bulle blanche pleine.
+
+**Ce qui mentait** : la zone lue par le lecteur WebAssembly / ZXing était fixée en fractions de l'IMAGE (`{x .15, y .3, l .7,
+h .4}`), sans lien avec l'écran : caméra paysage sur un téléphone en portrait, la zone lue allait de −330 à +720 px (hors de
+l'écran), haute de 338 px pour des coins de 250 px. Et l'affichage plein écran ne reposait que sur `object-fit: cover`.
+
+- La boîte de la vidéo est CALCULÉE (`couvertureDe` : l'image agrandie au plus petit facteur qui couvre l'écran, centrée,
+  posée en style ; `object-fit` reste le filet) — mesurée sur `loadedmetadata`/`resize` de la vidéo et de la fenêtre.
+- UNE fenêtre en paysage (`fenetreDe` : largeur écran − 56 px, ≤ 520 px, hauteur 0,46 × largeur, centre à 46 % ; plus haut
+  quand une fiche est montrée). La zone lue est recalculée À CHAQUE lecture (`zonesDe`, getter `opts.zone`) : la fenêtre,
+  son milieu agrandi ×2 (code tenu loin, banc scan-instantane), puis l'écran entier — jamais hors de l'écran.
+  `BarcodeDetector` (Android, Chrome) lit toujours l'image entière (inchangé).
+- Voile = l'ombre de la fenêtre (dehors sombre, dedans net) ; coins 3,5 px ; ligne qui balaie, discrète.
+- Tête : la croix seule (titre retiré, le dialogue garde son `aria-label`). Aide : « Code-barres du colis » (5 langues ;
+  l'arrivée : « Étiquette ou code de retrait »).
+- Bas : pilules CALMES (consigne du 8 déc. : « simples et beaux », le style du bouton « compacter la session » de Claude) —
+  fond à 10 %, filet fin, texte adouci, sans ombre ; actif = enfoncé + diode, plus de bulle blanche. Lampe et zoom
+  seulement si la caméra les a (inchangé). Pas de bouton « changer de caméra » : le rond à deux carrés est la RAFALE.
+- Code trouvé (fiche, choix, ou ligne de rafale) : la fenêtre s'allume à l'ardoise claire 650 ms (`data-scan-r-flash`),
+  avec la vibration courte (`vibrer(40)`, là où l'appareil sait) et le bip d'avant. Règles d'identité intactes.
+
+**Preuve** : banc `scripts/bancs/scanner-plein-ecran.cjs` (caméra de test Chromium nourrie d'un Y4M portrait 720 × 1280 et
+paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) : rouge sur origin/main, vert après.
+
+**Suite du 8 déc. (reprise de la branche interrompue)** — consigne : les pilules dans le style « Contour actif » de Julien.
+- Pilules (croix, rafale, lampe, 2×, « Taper le n° ») : un CONTOUR (filet 1,5 px blanc à 62 %, fond `rgb(0 0 0 / .16)`
+  pour rester lisible sur une image claire, toujours rondes : `border-radius: 999px !important`, la croix sortait en carré
+  arrondi sous une règle globale) ; l'ACTIVE remplie à l'encre du mode sombre (`#F4F4F5`, texte `#15171A`) — la diode et
+  le creux sont retirés.
+- Le banc ne dépend plus de la caméra de test de Chromium : `getUserMedia` rend le flux d'un canvas (même image), le même
+  chemin sous WebKit (l'iPhone) ; ajouté au job « Bancs sous WebKit » de `verifier.yml` (390 px). Contrôles en plus :
+  P9 « Contour actif » (inactive = fond ≤ 25 %, filet ≥ 1 px à ≥ 40 % ; active = fond opaque), P10 la croix (en haut à
+  droite, entière, rien par-dessus, la toucher ferme), P11 les zones sûres (règles `.vrm-rtv-tete` haut + droite,
+  `.vrm-rtv-bas` bas, lues dans le CSSOM). Ce conteneur ne peut pas télécharger WebKit : rouge/vert mesurés ici sous
+  Chromium, WebKit par la CI de la PR.
+
+**Suite du 8 déc. (2ᵉ reprise) — pilules exactement comme la maquette v3 validée (`boutons10/v3.html`, « Contour actif »).**
+- Le BOUTON est la zone de toucher (44 × 44 px, transparent, sans bord) ; la pilule visible `.vrm-rtv-pil` est dessinée
+  dedans : 34 px, `border-radius: 999px`, filet 1 px `rgb(255 255 255 / .30)` (discret), voile `rgb(18 18 20 / .24)` +
+  flou pour rester lisible sur une image claire, texte 13 px graisse 600, icônes 15–16 px. Active : `#F4F4F6`, texte
+  `#141416` (les valeurs de la maquette). Croix, rafale, lampe, 2× et « Taper le n° » : la même pilule. Rien ne bouge
+  quand une pilule s'allume (seules les couleurs changent).
+- Tête et bas de l'ordinateur (≥ 900 px) gardent `env(safe-area-inset-*)` (la règle d'avant les écrasait).
+- Banc : P9 resserré (filet = 1 px, opacité 20–50 %), P9b (pilule visible 34 px, ronde, 13 px, croix comprise), P12
+  aucun décalage (vidéo, fenêtre, croix, pilules : mêmes boîtes 1,5 s après, et lampe + 2× allumés ; mesuré à la main,
+  WebKit n'a pas l'API layout-shift). WebKit ne se télécharge toujours pas ici : la CI de la PR le lance.
+- La croix sortait de 2 px au-dessus de l'écran : la règle globale des croix « Fermer » (`src/styles-boutons.css` §3,
+  `margin: -8px !important`, spécificité d'id par `:not(#root)`) la touchait ; la croix du scanner (`.vrm-rtv-rond`) en
+  est exclue. Banc P10 rouge avant (t = −2), vert après. Mesures (Chromium, build `--minify false` faute de mémoire dans
+  le conteneur) : origin/main 22 ✅ 18 ❌ ; branche 40 ✅ 0 ❌.
+- CI de la PR #1862 (job « Bancs sous WebKit », 390 px) : `scanner-plein-ecran` **40 ✅ 0 ❌ sous WebKit** (commit b560308).
+  Sous WebKit le banc prend la caméra factice du moteur quand le flux de canvas manque (`captureStream`) ; une
+  permission « camera » posée sur le contexte fait échouer l'ouverture de page sous WebKit : ne pas la remettre.
+## 8 déc. — « Relier achats et ventes » au téléphone : deux colonnes compactes (lot relier-colonnes)
+
+**Demande** (capture iPhone de Julien, 09:01) : « c'est pas clair c'est moche », puis « Non faut juste des colonnes plus
+petites c'est bien », « avoir les deux c'est bien ». On GARDE les deux colonnes côte à côte (2 déc.), on les rend compactes.
+
+**Ce que la capture montrait** : la recherche dans un DOUBLE cadre (le cadre du champ + l'anneau global de la couche
+`vrm-a11y`, `:root[data-theme="dark"] :focus-visible` posé sur l'`<input>` lui-même) ; des pastilles coupées
+(« …s statuts », « Tou… ») parce que trois rangées de pastilles (Libres · Déjà reliés, Compte · Statut · Filtres,
+Annonces · Ventes · Pas encore en ligne) défilaient de côté dans 175 px ; un signe parasite dans « Déjà reliés · 36 »
+(la pastille débordait sous le fondu de la rangée) ; le paragraphe « 1 940 achats sans taille lue… » en tête de la liste,
+coupé par la barre ⌃⌄✓ du clavier ; et la feuille en `position: fixed; inset: 0` : Safari réduit le visualViewport, pas la
+fenêtre, le bas de la feuille passait SOUS le clavier.
+
+**Ce qui est fait** (`src/RelierGlisser.jsx`, `src/styles-relier-glisser.css`, 5 langues) :
+- au téléphone (`cote`), UNE pilule par colonne (`PiluleColonne`, la pilule de `boutons10/v3.html` : 32 px dessinés dans une
+  rangée de 44 px au doigt, contour #3A3A42, encre pleine #F4F4F6 / #141416 quand un filtre est posé, nombre à .55) :
+  « Libres 1 869 ⌄ » / « Tout 2 460 ⌄ ». Elle ouvre la feuille de CE côté, où vivent en haut « Afficher » (Libres · Déjà
+  reliés ; Annonces · Ventes · Pas encore en ligne), Compte, Statut, « Effacer les filtres », puis les filtres d'avant.
+  À l'ordinateur, rien ne change (rangées sur la ligne du titre). La pilule a toute la largeur de sa colonne : son nombre
+  qui change ne décale rien ;
+- la liste groupée de v3 : un bloc arrondi (18), fond #25252A→#212125, filet #2F2F35 qui part après la vignette ;
+  vignette 32 px, titre 13 px sur 2 lignes (« … »), UNE ligne de détails (11,5 px, « … ») ; sombre = les gris de v3
+  (#18181B, #8E8E96), clair = les couleurs du thème clair de l'app (`--rg-*`), mêmes formes ;
+- la recherche : la forme de la grande pilule de v3 (44 px, ronde), UN cadre ; l'anneau de la couche a11y retiré de
+  l'`<input>` dans la MÊME couche (`src/design/accessibilite.css`, comme `.pp-champ`) — le cadre du champ passe à l'encre
+  au focus ; placeholder court au téléphone (« Chercher ») ;
+- en haut, une phrase de 8 mots au plus (`glisser.aideCourt`) ; le mode d'emploi entier et « N achats sans taille lue »
+  derrière « Pourquoi ? » (`data-glisser-pourquoi`) ;
+- le clavier : la feuille écoute `visualViewport` (resize, scroll) et prend sa hauteur et son haut (`data-glisser-clavier`) ;
+  clavier fermé ⇒ plein écran. Rien n'est relié autrement : relier reste SON toucher, par identité (§5).
+
+**Banc** `scripts/bancs/relier-colonnes.cjs` (390 sombre/clair tactile, 1512 sombre/clair ; `NAVIGATEUR=webkit` pour
+Safari ; ~2 100 achats dont ~1 870 reçus, 2 460 ventes/annonces, titres longs, base inventée) : A deux colonnes, aucun
+débordement ; B aucune pastille coupée ni couverte ; C un seul cadre (champ actif, texte tapé) ; D vignette ≤ 40,
+titre ≤ 2 lignes, une ligne de détails ; E aucun bloc de plus de 8 mots, la phrase derrière « Pourquoi ? » ; F clavier
+(visualViewport réduit à 464 px, comme Safari) : rien dessous, la fin de la liste atteignable ; G aucun décalage (repères
+fixes, CLS < 0,01 ; seul le bouton « N de plus » quand on SAUTE au bout de la liste est écarté) ; H 44 px au doigt.
+Sur `origin/main` : 30 rouges ; après : vert (Chromium ; WebKit en CI, job « Bancs sous WebKit » et `iphone-webkit.yml`,
+le conteneur ne peut pas télécharger WebKit). Ce conteneur fait tomber Chromium faute de mémoire : le banc rejoue une vue
+une fois dans un moteur neuf. `relier-filtres` est adapté (au téléphone : la pilule ouvre la feuille de son côté).
+Captures avant/après : scratchpad de la session (`relier/`).
+
+### 8 déc. (suite) — « c'est marqué relié alors que non » (lot relier-colonnes)
+
+Julien (capture iPhone) : la carte « Article choisi » disait « N°300 … **Annonce · Reliée ✓** » en vert, alors que N°300 était
+dans « Sans achat relié » et qu'aucun achat ne lui était relié. Cause : ce libellé (2 déc.) disait le lien **vente ↔ annonce**
+(`annonce: x.idf ? 'reliee' : 'attente'`, `ciblesGlisser` dans `src/ecrans/Comptabilite.jsx`), lu « achat relié ».
+Décision : dans ce panneau, le SEUL lien dit est celui de l'ACHAT. Toute cible vient d'une liste « sans achat relié »,
+donc la carte dit « Pas d'achat relié » (`glisser.pasAchatRelie`, neutre, `data-glisser-achat-etat="aucun"`) ; le lien
+vente ↔ annonce n'est plus dit ici (il reste sur la fiche de la vente, `LiensVente`, « Annonce · Reliée »). Rangées : à gauche
+« Déjà reliés » garde « ✓ Relié » ; les libres et les cibles ne disent rien (l'en-tête « Sans achat relié » le dit une fois).
+Aucune cible ne pouvant porter d'achat ici, il n'y a pas de « Délier » sur la carte choisie (délier reste dans la fiche, « Relié » touché).
+Preuve : `relier-colonnes.cjs` §I (ventes reliées à leur annonce, aucun achat) — rouge sur `origin/main` (« Annonce · Reliée ✓ »,
+vert), vert après ; `audit-ventes-relier-achat` R5 et `ventes-relier-achat.cjs` suivent l'attribut neuf.
 
 
 ## Déplacé de CLAUDE.md §9 le 11 déc. (tel quel)

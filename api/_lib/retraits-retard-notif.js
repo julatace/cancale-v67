@@ -15,7 +15,7 @@ import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { sendPushToAll } from './push.js';
-import { lienNotif } from './lien-notif.js';
+import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { MAIN_MOTS, motsServeur } from './mots-vendeur.js';
 import { motsArticle } from '../../src/profilVendeur.js';
 import { guideRetraits, texteBilan, bilanPret, journalEbayParId } from './retrait-guide.js';
@@ -51,13 +51,14 @@ export function retraitsEnRetard(items, maintenant = Date.now()) {
   return out.sort((a, b) => a.depuis - b.depuis);
 }
 // (26 nov., vocabulaire-article) `mots` : « paire » (Sneakers, le texte d'avant) ou « article » (`motsServeur`).
-export function texteRetraits(l, mots = motsArticle('sneakers')) {
-  const n = l.length, m = mots || motsArticle('sneakers');
+export function texteRetraits(l, mots = motsArticle('autre')) {
+  const n = l.length, m = mots || motsArticle('autre');
   const sites = [...new Set(l.map((x) => NOM[x.site]))].join(', ');
   const nums = l.slice(0, 3).map((x) => (x.num ? 'N°' + x.num : '')).filter(Boolean).join(', ');
   return {
     title: n > 1 ? `⚠️ ${n} ${m.noms} vendu${m.es} encore en ligne` : `⚠️ ${m.Un} vendu${m.e} encore en ligne`,
-    body: `${nums ? nums + ' · ' : ''}${sites} : pas encore retiré${m.e}${n > 1 ? 's' : ''} depuis 30 min — risque de double vente. Ouvre ${sites} ou retire-${n > 1 ? 'les' : m.la} toi-même.`,
+    // (7 déc., lot notifs-serveur) Le GESTE tient dans les 90 caractères (l'ancien corps était coupé avant lui).
+    body: `${nums ? nums + ' · ' : ''}${sites} : retire-${n > 1 ? 'les' : m.la}, risque de double vente.`,
   };
 }
 
@@ -72,7 +73,13 @@ export async function notifierRetraitsEnRetard({ maintenant = Date.now() } = {})
   const jv = await lire(`app_data?id=eq.main&select=jv:data->>${MAIN_MOTS}`);
   let reglage = null;
   try { reglage = jv && jv[0] && jv[0].jv ? JSON.parse(jv[0].jv) : null; } catch (_) { reglage = null; }
-  const envoi = await sendPushToAll({ cat: 'capture', urgent: true, ...texteRetraits(l, motsServeur(reglage, proprietaireCourant())), tag, url: lienNotif('ventes') });
+  // (7 déc., lot notifs-serveur) Le MÊME risque que la double vente : sa catégorie (`doublevente`, qui sonne la nuit —
+  // attendre le matin coûte une paire — et que couper « Rappels » ne coupe pas). Texte dans la langue du vendeur.
+  // Le toucher ouvre « À retirer ailleurs » (Ma journée), sur LE N° quand il n'y en a qu'un.
+  const mots = motsServeur(reglage, proprietaireCourant());
+  const nums = [...new Set(l.map((x) => x.num).filter(Boolean))];
+  const envoi = await sendPushToAll({ cat: 'doublevente', urgent: true, ...texteRetraits(l, mots), tag, url: DESTINATIONS.retirerAilleurs(nums.length === 1 ? { num: nums[0] } : {}),
+    redaction: { sorte: 'retraitsRetard', n: l.length, nums: l.map((x) => x.num).filter(Boolean), sites: [...new Set(l.map((x) => NOM[x.site]))], mots: { Un: mots.Un, e: mots.e, es: mots.es, noms: mots.noms, la: mots.la } } });
   return { status: 200, envoye: !!(envoi && envoi.sent), n: l.length, raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
 }
 

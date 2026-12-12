@@ -27,6 +27,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import { redigerBilanMois, redigerSeuil } from './argent-notif.js';   // (15 nov., lot argent-plus)
+import { redigerColisMatin, redigerResumeSoir } from './colis-rappel-textes.js';   // (7 déc., lot notifs-serveur)
 
 export const TITRE_MAX = 40;
 export const CORPS_MAX = 90;
@@ -513,7 +514,7 @@ const TXT = {
     ctlTitre: (n) => (n > 1 ? `Alles gut? · ${n} Punkte prüfen` : 'Alles gut? · 1 Punkt prüfen'),
     ctlVoir: 'Tippe zum Ansehen.',
     ctl: { 'numeros-double': (n) => `${n} N° auf zwei Artikeln`, 'vente-sans-numero': (n) => `${n} neue${n > 1 ? '' : 'r'} Verkauf${n > 1 ? 'e' : ''} ohne N°`,
-      'pool-retreci': (n) => `${n} N° fehlen in deiner Liste`, 'enligne-24h': (n) => `${n} Konto${n > 1 ? 'en' : ''} seit 24 h nicht gelesen`, 'bilan-retenu': (n) => `${n} Bilanz${n > 1 ? 'en' : ''} zurückgehalten: Verkäufe nicht neu gelesen` },
+      'pool-retreci': (n) => `${n} N° ${n > 1 ? 'fehlen' : 'fehlt'} in deiner Liste`, 'enligne-24h': (n) => `${n} ${n > 1 ? 'Konten' : 'Konto'} seit 24 h nicht gelesen`, 'bilan-retenu': (n) => `${n} Bilanz${n > 1 ? 'en' : ''} zurückgehalten: Verkäufe nicht neu gelesen` },   // (7 déc.) « Konten », « 1 N° fehlt »
     groupe: { bordereau: (k) => `${k} Etiketten druckbereit`, vente: (k) => `${k} Verkäufe`, argent: (k) => `${k} Zahlungen erhalten`, arrivee: (k) => `${k} Pakete warten auf dich`, offre: (k) => `${k} offene Angebote`, rappel: (k) => `${k} Erinnerungen`, message: (k) => `${k} neue Nachrichten` },
     resume: { bordereau: (k) => `${k} zu versenden`, arrivee: (k) => `${k} abzuholen`, vente: (k) => `${k} Verkä${k > 1 ? 'ufe' : 'uf'}`, argent: (k) => `${k} Zahlung${k > 1 ? 'en' : ''}`, offre: (k) => `${k} Angebot${k > 1 ? 'e' : ''}`, message: (k) => `${k} Nachricht${k > 1 ? 'en' : ''}`, autre: (k) => `${k} weitere`, notifs: (k) => `${k} Benachrichtigungen` },
   },
@@ -693,6 +694,192 @@ SORTES.controleNuit = (d, T) => {
   const phrases = l.slice(0, 2).map((x) => T.ctl[x.cle](x.n));
   return { title: T.ctlTitre(l.length), body: `${phrases.join(' · ')}. ${T.ctlVoir}`, ligne: phrases[0] };
 };
+
+// ── (7 déc., lot notifs-serveur) LES RAPPELS QUI AVAIENT LEUR PROPRE TEXTE, en cinq langues ─────────────
+// Revue des notifications du serveur (7 déc.) : le rappel du matin, le résumé du soir, le dernier jour d'un
+// retrait, l'arrivée d'un colis, la vérification demandée par Vinted, la paire vendue encore en ligne, l'essai
+// et le colis VENDU qui revient partaient en français pour un compte en/es/it/de (« restent en français »,
+// limite d'une session du 15 nov., jamais une décision de Julien : le 11 nov., « VRM se traduit »).
+// Chaque émetteur garde son texte français en repli ; `sendPushToAll` le refait ici.
+SORTES.colisMatin = (d, T, ctx) => redigerColisMatin(d, ctx.langue);
+SORTES.resumeSoir = (d, T, ctx) => redigerResumeSoir(d, ctx.langue);
+const T2 = {
+  fr: {
+    dernier: 'Dernier jour', demain: 'Demain dernier jour', colisDe: (n) => `Colis ${n}`,
+    aujourdhui: 'À retirer aujourd’hui', demainQuand: 'À retirer demain', avantH: (h) => ` avant ${h}`,
+    jusquau: (j, h) => `À retirer jusqu’au ${j}${h ? ` à ${h}` : ''}`, code: (c) => `code ${c}`, numero: (nom, s) => `${nom} n°${s}`,
+    attend: (s) => `${s} t'attend`, tonColis: 'Ton colis', tonColisDe: (t) => `Ton colis ${t}`, jusquaL: (l, h, vers) => `${vers ? 'vers le' : "jusqu'au"} ${l}${h ? ` à ${h}` : ''}`, auPoint: 'Au point de retrait',
+    verif: 'Vinted demande une vérification', verifCorps: 'fais-la sur vinted.fr, puis touche Reprendre dans VRM.',
+    deco: 'Compte Vinted déconnecté', decoCorps: 'reconnecte-toi sur vinted.fr ; VRM attend sans agir.',
+    // Le vocabulaire du vendeur (`mots`, motsServeur) ; sans lui, le mot neutre « article ».
+    enLigne1: (m) => `${m.Un || 'Un article'} vendu${m.e == null ? '' : m.e} encore en ligne`, enLigneN: (n, m) => `${n} ${m.noms || 'articles'} vendu${m.es == null ? 's' : m.es} encore en ligne`,
+    retire: (sites, n, m) => `${sites} : retire-${n > 1 ? 'les' : (m.la || 'le')}, risque de double vente.`,
+    test: 'VRM — test réussi !', testCorps: 'Les notifications push fonctionnent sur tes appareils.',
+    revient: 'Ta vente revient', revientCorps: 'Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted.',
+  },
+  en: {
+    dernier: 'Last day', demain: 'Last day tomorrow', colisDe: (n) => `${n} parcel`,
+    aujourdhui: 'Pick up today', demainQuand: 'Pick up tomorrow', avantH: (h) => ` by ${h}`,
+    jusquau: (j, h) => `Pick up by ${j}${h ? `, ${h}` : ''}`, code: (c) => `code ${c}`, numero: (nom, s) => `${nom} ${s}`,
+    attend: (s) => `${s} is waiting`, tonColis: 'Your parcel', tonColisDe: (t) => `Your ${t} parcel`, jusquaL: (l, h, vers) => `${vers ? 'around' : 'until'} ${l}${h ? ` at ${h}` : ''}`, auPoint: 'At the pickup point',
+    verif: 'Vinted asks for a verification', verifCorps: 'do it on vinted.fr, then tap Resume in VRM.',
+    deco: 'Vinted account signed out', decoCorps: 'sign in again on vinted.fr; VRM waits meanwhile.',
+    enLigne1: () => 'Sold item still listed', enLigneN: (n) => `${n} sold items still listed`,
+    retire: (sites, n) => `${sites}: remove ${n > 1 ? 'them' : 'it'}, risk of double sale.`,
+    test: 'VRM — test passed!', testCorps: 'Push notifications work on your devices.',
+    revient: 'Your sale is coming back', revientCorps: 'The carrier is sending the parcel back to you. Check the sale on Vinted.',
+  },
+  es: {
+    dernier: 'Último día', demain: 'Mañana último día', colisDe: (n) => `Paquete ${n}`,
+    aujourdhui: 'Recoger hoy', demainQuand: 'Recoger mañana', avantH: (h) => ` antes de las ${h}`,
+    jusquau: (j, h) => `Recoger hasta el ${j}${h ? ` a las ${h}` : ''}`, code: (c) => `código ${c}`, numero: (nom, s) => `${nom} ${s}`,
+    attend: (s) => `${s} te espera`, tonColis: 'Tu paquete', tonColisDe: (t) => `Tu paquete ${t}`, jusquaL: (l, h, vers) => `${vers ? 'hacia el' : 'hasta el'} ${l}${h ? ` a las ${h}` : ''}`, auPoint: 'En el punto de recogida',
+    verif: 'Vinted pide una verificación', verifCorps: 'hazla en vinted.fr y toca Reanudar en VRM.',
+    deco: 'Cuenta de Vinted desconectada', decoCorps: 'vuelve a conectarte en vinted.fr; VRM espera.',
+    enLigne1: () => 'Artículo vendido aún en línea', enLigneN: (n) => `${n} artículos vendidos aún en línea`,
+    retire: (sites, n) => `${sites}: retíra${n > 1 ? 'los' : 'lo'}, riesgo de doble venta.`,
+    test: 'VRM — ¡prueba superada!', testCorps: 'Las notificaciones push funcionan en tus dispositivos.',
+    revient: 'Tu venta vuelve', revientCorps: 'El transportista te devuelve el paquete. Revisa la venta en Vinted.',
+  },
+  it: {
+    dernier: 'Ultimo giorno', demain: 'Domani ultimo giorno', colisDe: (n) => `Pacco ${n}`,
+    aujourdhui: 'Da ritirare oggi', demainQuand: 'Da ritirare domani', avantH: (h) => ` entro le ${h}`,
+    jusquau: (j, h) => `Da ritirare entro ${j}${h ? `, ${h}` : ''}`, code: (c) => `codice ${c}`, numero: (nom, s) => `${nom} ${s}`,
+    attend: (s) => `${s} ti aspetta`, tonColis: 'Il tuo pacco', tonColisDe: (t) => `Il tuo pacco ${t}`, jusquaL: (l, h, vers) => `${vers ? 'verso il' : 'fino al'} ${l}${h ? ` alle ${h}` : ''}`, auPoint: 'Al punto di ritiro',
+    verif: 'Vinted chiede una verifica', verifCorps: 'falla su vinted.fr, poi tocca Riprendi in VRM.',
+    deco: 'Account Vinted disconnesso', decoCorps: 'riaccedi su vinted.fr; VRM aspetta.',
+    enLigne1: () => 'Articolo venduto ancora online', enLigneN: (n) => `${n} articoli venduti ancora online`,
+    retire: (sites, n) => `${sites}: rimuovil${n > 1 ? 'i' : 'o'}, rischio di doppia vendita.`,
+    test: 'VRM — test riuscito!', testCorps: 'Le notifiche push funzionano sui tuoi dispositivi.',
+    revient: 'La tua vendita torna indietro', revientCorps: 'Il corriere ti rimanda il pacco. Controlla la vendita su Vinted.',
+  },
+  de: {
+    dernier: 'Letzter Tag', demain: 'Morgen letzter Tag', colisDe: (n) => `Paket ${n}`,
+    aujourdhui: 'Heute abholen', demainQuand: 'Morgen abholen', avantH: (h) => ` bis ${h}`,
+    jusquau: (j, h) => `Abholen bis ${j}${h ? `, ${h}` : ''}`, code: (c) => `Code ${c}`, numero: (nom, s) => `${nom} ${s}`,
+    attend: (s) => `${s} wartet auf dich`, tonColis: 'Dein Paket', tonColisDe: (t) => `Dein ${t}-Paket`, jusquaL: (l, h, vers) => `${vers ? 'um den' : 'bis'} ${l}${h ? ` um ${h}` : ''}`, auPoint: 'Am Abholpunkt',
+    verif: 'Vinted verlangt eine Prüfung', verifCorps: 'erledige sie auf vinted.fr, dann tippe in VRM auf Fortsetzen.',
+    deco: 'Vinted-Konto abgemeldet', decoCorps: 'melde dich auf vinted.fr neu an; VRM wartet.',
+    enLigne1: () => 'Verkaufter Artikel noch online', enLigneN: (n) => `${n} verkaufte Artikel noch online`,
+    retire: (sites, n) => `${sites}: entferne ${n > 1 ? 'sie' : 'ihn'}, Gefahr eines Doppelverkaufs.`,
+    test: 'VRM — Test erfolgreich!', testCorps: 'Push-Benachrichtigungen funktionieren auf deinen Geräten.',
+    revient: 'Dein Verkauf kommt zurück', revientCorps: 'Der Versanddienst schickt das Paket an dich zurück. Prüfe den Verkauf auf Vinted.',
+  },
+};
+// L'heure de Paris d'un instant, écrite comme la carte du colis en français (« 09 h 05 »), sinon selon la langue.
+const heureDe = (ms, l) => { const p = Number.isFinite(ms) ? partsParis(ms) : null; if (!p) return ''; return l === 'fr' ? `${String(p.h).padStart(2, '0')} h ${String(p.mi).padStart(2, '0')}` : heureTexte(p.h, p.mi, l); };
+// Le jour seul, en clair (« dim. 6 déc. »), d'un « AAAA-MM-JJ » ou d'un instant.
+const jourSeul = (v, ctx) => {
+  let x = v;
+  if (typeof v === 'number') { const p = partsParis(v); if (!p) return ''; x = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; }
+  const d = dateClaire(x, { maintenant: ctx.maintenant, langue: ctx.langue, relatif: false });
+  return d ? d.texte : '';
+};
+// Le dernier jour d'un retrait (« dernier ») ou la veille (« demain ») — la date LUE (jour `limite`, heure
+// `limiteAt`). Rangée pour plus tard (heures calmes, jour calme) : le JOUR en clair, jamais « aujourd'hui ».
+SORTES.retrait = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const nom = espaces(d.transporteur).slice(0, 20) || 'Colis';
+  const quoi = espaces(d.article).slice(0, 60) || W.colisDe(nom);
+  const at = Number(d.limiteAt);
+  const aAt = Number.isFinite(at) && at > 0;
+  const h = aAt ? heureDe(at, ctx.langue) : '';
+  let quand;
+  if (ctx.relatif) quand = (d.etat === 'demain' ? W.demainQuand : W.aujourdhui) + (h ? W.avantH(h) : '');
+  else {
+    const jour = /^\d{4}-\d{2}-\d{2}$/.test(str(d.limite)) ? jourSeul(str(d.limite), ctx) : aAt ? jourSeul(at, ctx) : '';
+    quand = jour ? W.jusquau(jour, h) : (d.etat === 'demain' ? W.demainQuand : W.aujourdhui);
+  }
+  const code = espaces(d.code);
+  const fait = `📍 ${d.etat === 'demain' ? W.demain : W.dernier}`;
+  const morceaux = [quand, espaces(d.lieu).slice(0, 45), code ? W.code(code) : '', d.suivi ? W.numero(nom, espaces(d.suivi).slice(0, 30)) : ''].filter(Boolean);
+  // Le titre tient en 40 caractères : un article trop long descend dans le corps, ENTIER (jamais coupé), devant
+  // si tout tient en 90, sinon EN DERNIER : le quand, le point, le code et le n° (l'identité du colis) passent avant
+  // lui, seul l'article peut être coupé à 90 (11 déc., train des oubliés : audit-suivi-colis, la veille).
+  if (`${fait} · ${quoi}`.length > TITRE_MAX) {
+    const devant = [quoi, ...morceaux].join(' · ');
+    return { title: fait, body: devant.length <= CORPS_MAX ? devant : [...morceaux, quoi].join(' · '), ligne: quoi };
+  }
+  return { title: `${fait} · ${quoi}`, body: morceaux.join(' · '), ligne: quoi };
+};
+// L'arrivée d'un colis au point de retrait (la forme de `texteArrivee`, api/_lib/notif-textes.js — `lieu` et
+// `code` déjà courts et propres, passés par l'émetteur). La date toujours en clair (jamais « demain »).
+SORTES.arrivee = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const a = espaces(d.article).slice(0, 48);
+  const tp = espaces(d.transporteur).slice(0, 20);
+  const sujet = a || (tp ? W.tonColisDe(tp) : W.tonColis);
+  const c = espaces(d.code), c2 = espaces(d.code2);
+  // Une date illisible garde la forme JJ/MM de `texteArrivee` (rien n'est perdu en passant par la langue).
+  const jm = /(\d{4})-(\d{2})-(\d{2})/.exec(str(d.limite));
+  const lim = /^\d{4}-\d{2}-\d{2}$/.test(str(d.limite).slice(0, 10)) ? jourSeul(str(d.limite).slice(0, 10), ctx) : (jm ? `${jm[3]}/${jm[2]}` : '');
+  const morceaux = [espaces(d.lieu), c ? W.code(`${c}${c2 ? ' + ' + c2 : ''}`) : '', lim ? W.jusquaL(lim, espaces(d.limiteHeure), !!d.vers) : ''].filter(Boolean);
+  const corps = morceaux.length ? morceaux.join(' · ') : (tp && a ? tp : W.auPoint);
+  if (W.attend(sujet).length > TITRE_MAX && a) {
+    const t = tp && W.attend(W.tonColisDe(tp)).length <= TITRE_MAX ? W.attend(W.tonColisDe(tp)) : W.attend(W.tonColis);
+    const devant = [a, ...morceaux].join(' · ');
+    return { title: t, body: devant.length <= CORPS_MAX ? devant : [...morceaux, a].join(' · '), ligne: a };
+  }
+  return { title: W.attend(sujet), body: corps, ligne: a || sujet };
+};
+// Vinted a arrêté l'extension sur un compte : une vérification (captcha) ou une déconnexion. `compte` = SON pseudo.
+SORTES.verification = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const nom = espaces(d.compte).slice(0, 40);
+  const deco = d.quoi === 'deconnecte';
+  return { title: `🛑 ${deco ? W.deco : W.verif}`, body: `${nom ? nom + (ctx.langue === 'fr' ? ' : ' : ': ') : ''}${deco ? W.decoCorps : W.verifCorps}`, ligne: nom };
+};
+// Une paire vendue, encore en ligne sur un autre site depuis 30 min : le geste TIENT dans les 90 caractères.
+// `mots` : le vocabulaire du vendeur en français (« paire » / « article », motsServeur).
+SORTES.retraitsRetard = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const n = Number.isInteger(d.n) && d.n > 0 ? d.n : 1;
+  const m = d.mots && typeof d.mots === 'object' ? d.mots : {};
+  const nums = (Array.isArray(d.nums) ? d.nums : []).slice(0, 3).map(num).filter(Boolean).join(', ');
+  const sites = (Array.isArray(d.sites) ? d.sites : []).map((x) => espaces(x).slice(0, 12)).filter(Boolean).join(', ');
+  return { title: `⚠️ ${n > 1 ? W.enLigneN(n, m) : W.enLigne1(m)}`, body: joindre(nums, W.retire(sites, n, m)), ligne: nums };
+};
+SORTES.test = (d, T, ctx) => ({ title: `🔔 ${T2[ctx.langue].test}`, body: T2[ctx.langue].testCorps, ligne: '' });
+// (7 déc.) Le colis d'une VENTE que le transporteur renvoie chez le vendeur : jamais « vérifie le
+// remboursement » (c'est l'acheteur qui est remboursé), le geste est de suivre la vente.
+SORTES.venteRevient = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const a = nomCourt(d.article);
+  const { title, reste } = titreAvecObjet(W.revient, a, d.article);
+  return { title: `↩️ ${title}`, body: joindre(reste, W.revientCorps), ligne: a };
+};
+// Les sortes dont le corps porte un n° de SUIVI (imprimé sur le colis, demandé au point relais) : le filtre
+// des identifiants ne retire pas « Mondial Relay n°12345678 » (un n° de compte ou de transaction, si).
+const SORTES_SUIVI = new Set(['retrait']);
+
+// ── (7 déc., lot notifs-serveur) LES GESTES SOUS UNE NOTIFICATION, dans la langue de son texte ────────────
+// Les libellés de api/_lib/notif-belle.js (GENRES, ACTION_CAT) et du résumé (notif-groupe.js) sont écrits en
+// français ; « Sold €65 » portait « Voir la vente ». Un libellé inconnu reste tel quel.
+const ACTIONS_LANGUES = {
+  'Imprimer': ['Print', 'Imprimir', 'Stampa', 'Drucken'],
+  'Voir la vente': ['View sale', 'Ver venta', 'Vedi vendita', 'Verkauf ansehen'],
+  'Voir le code': ['View code', 'Ver código', 'Vedi codice', 'Code ansehen'],
+  'Répondre': ['Reply', 'Responder', 'Rispondi', 'Antworten'],
+  'Ouvrir': ['Open', 'Abrir', 'Apri', 'Öffnen'],
+  'Retirer l’annonce': ['Remove listing', 'Retirar anuncio', 'Rimuovi annuncio', 'Anzeige entfernen'],
+  'Voir les colis': ['View parcels', 'Ver paquetes', 'Vedi pacchi', 'Pakete ansehen'],
+  'Voir le colis': ['View parcel', 'Ver paquete', 'Vedi pacco', 'Paket ansehen'],
+  'Déclarer': ['Declare', 'Declarar', 'Dichiara', 'Melden'],
+  'Voir les comptes': ['View accounts', 'Ver cuentas', 'Vedi account', 'Konten ansehen'],
+  'Voir': ['View', 'Ver', 'Vedi', 'Ansehen'],
+  'Colis à poster': ['Parcels to send', 'Paquetes por enviar', 'Pacchi da spedire', 'Zu versenden'],
+  'Colis à retirer': ['Parcels to pick up', 'Paquetes por recoger', 'Pacchi da ritirare', 'Abzuholen'],
+  'Ventes': ['Sales', 'Ventas', 'Vendite', 'Verkäufe'],
+  'Offres': ['Offers', 'Ofertas', 'Offerte', 'Angebote'],
+  'Messages': ['Messages', 'Mensajes', 'Messaggi', 'Nachrichten'],
+};
+export const LIBELLES_ACTIONS = Object.keys(ACTIONS_LANGUES);
+export function libelleAction(titreFr, langue = 'fr') {
+  const l = langueNotif(langue);
+  if (l === 'fr') return titreFr;
+  const t = ACTIONS_LANGUES[str(titreFr)];
+  return t ? t[['en', 'es', 'it', 'de'].indexOf(l)] : titreFr;
+}
 export const SORTES_NOTIF = Object.keys(SORTES);
 
 // Le texte d'une sorte, dans une langue. Rend { title, body, ligne } (titre ≤ 40,
@@ -703,9 +890,10 @@ export function rediger(r, { langue = 'fr', maintenant = Date.now(), relatif = t
   let out = null;
   try { out = SORTES[r.sorte](r, TXT[l], { langue: l, maintenant, relatif }); } catch (_) { out = null; }
   if (!out || !out.title) return null;
+  const strict = !SORTES_SUIVI.has(r.sorte);
   return {
     title: couperMot(sansIdentifiant(out.title, { strict: true }), TITRE_MAX),
-    body: couperMot(sansIdentifiant(out.body || '', { strict: true }), CORPS_MAX),
+    body: couperMot(sansIdentifiant(out.body || '', { strict }), CORPS_MAX),
     ligne: couperMot(sansIdentifiant(out.ligne || '', { strict: true }), CORPS_MAX - 20),
   };
 }

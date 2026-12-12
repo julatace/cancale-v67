@@ -97,6 +97,19 @@ async function suite(dossier, dire) {
   ok(M.conseiller({ donnees: base, regles: G.REGLES, ecran: 'journee', maintenant: MAINTENANT }).etat === 'ajour', 'tout lu, rien à faire ⇒ « Tout est à jour »');
   ok(M.conseiller({ donnees: { ...base, comptes: null }, regles: G.REGLES, ecran: 'journee', maintenant: MAINTENANT }).etat === 'passu', 'une source nécessaire pas sue ⇒ pas « Tout est à jour »');
   ok(M.conseiller({ donnees: base, regles: G.REGLES, ecran: 'messages', maintenant: MAINTENANT }).etat === 'encours', 'Messages attend SES offres (source d’écran en cours)');
+  // (11 déc., urgence ventes) UNE seule voix sur la fraîcheur d'un compte : sur Ventes et Ma journée, un compte que la note
+  // « X · ventes lues le … » nomme déjà (`contexte.pasRelues`) n'est pas redit par le robot, qui ne dit pas non plus « Tout est à jour » ;
+  // ailleurs il nomme ce qui est vieux (« Ventes de X lues le … »), jamais « n'a pas été relu ».
+  { const vieux = [{ login: 'compte_a', uid: '111', lu: MAINTENANT - 20 * 864e5, jours: 20 }];
+    const sur = (ecran, pr) => M.conseiller({ donnees: { ...base, comptes: vieux }, regles: G.REGLES, ecran, maintenant: MAINTENANT, contexte: { pasRelues: pr } });
+    const ve = sur('ventes', new Set(['111']));
+    ok(ve.etat === 'ailleurs' && !ve.liste.length, 'Ventes, compte nommé par la note ⇒ le robot se tait, jamais « Tout est à jour »', ve.etat);
+    const jo = sur('journee', new Set(['111']));
+    ok(!jo.liste.some((c) => c.id === 'compte-a-relire'), 'Ma journée, compte nommé par la note ⇒ pas redit par le robot');
+    const ac = sur('achats', new Set(['111'])), c = ac.liste.find((x) => x.id === 'compte-a-relire');
+    ok(c && c.phrase.cle === 'rc.compte.ventes' && c.phrase.v.compte === 'compte_a' && c.phrase.v.date, 'Achats (pas de note) ⇒ « Ventes de compte_a lues le … »', JSON.stringify(c && c.phrase));
+    const sans = sur('ventes', new Set()), c2 = sans.liste.find((x) => x.id === 'compte-a-relire');
+    ok(c2 && c2.phrase.cle === 'rc.compte.ventes', 'Ventes sans note pour ce compte ⇒ le robot le dit (nommé)'); }
 
   // ── 3. « Pas maintenant » ────────────────────────────────────────────────────────────────────────────────────────
   const c0 = un('prix-achat', { n: 12 }).liste[0];

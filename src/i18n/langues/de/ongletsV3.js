@@ -120,5 +120,11 @@ export default {
   "av3.ar.pAnnules": "Stornierte oder erstattete Käufe ohne Rücksendung. Vinted erstattet eine stornierte Bestellung.",
   "av3.ar.pRetours": "Nicht abgeholte oder zurückgeschickte Pakete auf dem Weg zum Verkäufer. Sie werden bei Ankunft erstattet (E-Mail „… wurde erstattet“). Eine erstattete Rücksendung bleibt hier.",
   "a3.aRelier": "{n} mit einem Verkauf zu verknüpfen",
-  "a3.aRetirer": "Abzuholen · {n}"
+  "a3.aRetirer": "Abzuholen · {n}",
+  "vpr.ligne": "{nom} · Verkäufe gelesen am {date}",
+  "vpr.autres": {"one": "und {n} weiteres Konto", "other": "und {n} weitere Konten"},
+  "vpr.titre": "Verkaufsliste nicht neu gelesen",
+  "vpr.texte": "Die Verkaufsliste von {nom} wurde zuletzt am {date} gelesen. Spätere Verkäufe sind nur aus ihren E-Mails bekannt: „Letzte Verkäufe“ und „Zu versenden“ können unvollständig sein.",
+  "vpr.email": {"one": "{n} Verkauf seitdem per E-Mail erhalten.", "other": "{n} Verkäufe seitdem per E-Mail erhalten."},
+  "vpr.geste": "Im Browser, in dem dieses Vinted-Konto geöffnet ist: installiere die aktuelle VRM-Erweiterung (eine ältere Version kann Verkäufe seit dem 23. Nov. nicht mehr lesen), öffne dann einmal Vinted › Meine Bestellungen › Verkauft. VRM liest sie danach von selbst."
 };

@@ -16,7 +16,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 // `x` = un colis « autre site » de l'écran (`colisAEnvoyerRanges` : __autre vc · lbc · eb).
-export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = () => '' } = {}) {
+// `classer` (9 déc.) : la règle « PDF · QR · pas su » (src/envoiDepot.js `classerEnvoi`), passée par l'appelant — ce fichier
+// reste sans import (des audits l'exécutent seul).
+export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = () => '', classer = null } = {}) {
   if (!x || !x.__autre) return null;
   if (x.__autre === 'vc') {
     const v = x.v || {};
@@ -27,7 +29,11 @@ export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = 
   }
   if (x.__autre === 'lbc') {
     const o = x.o || {}, lien = !!(o.label && o.label.voucherUrl);
+    // (9 déc., envois sans impression) Le QR de dépôt de CETTE vente (src/envoiDepot.js, par SON identité) : la ligne
+    // n'est plus cochée d'office (rien à imprimer), le lot la nomme « QR au dépôt ». Cochée par lui, son PDF part quand même.
+    const env = typeof classer === 'function' ? (classer({ site: 'leboncoin', o, pdf: lien && !!lbcPdf }) || {}) : {};
     return { cle: x.key, site: 'leboncoin', lo: o, trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
+      envoi: env.mode || null, qrDepot: env.mode === 'qr' ? env.qr || null : null,
       // Le lien seul ne suffit pas : le PDF Leboncoin ne se lit que par l'extension de ce navigateur.
       pdf: lien && !!lbcPdf, lien, cochable: true, num: numLbc(x) || '', titre: (x.x && x.x.titre) || o.title || '(sans titre)', photo: x.photo || null, sous: 'Leboncoin',
       annonceId: String((x.x && x.x.itemId) || o.itemId || '') };   // (5 déc.) l'identité de SON annonce (« Relier » de l'aperçu)
@@ -46,7 +52,8 @@ export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = 
 }
 
 // Cochées d'office : cochables, avec leur bordereau, ni anciennes ni déjà imprimées.
-export const cochesParDefaut = (L) => new Set((L || []).filter((l) => l && l.cochable !== false && l.pdf !== false && !l.ancienne && !l.imprime).map((l) => l.cle));
+// (9 déc.) Un envoi au QR (`envoi === 'qr'`, src/envoiDepot.js) n'est jamais coché d'office : rien à imprimer pour lui.
+export const cochesParDefaut = (L) => new Set((L || []).filter((l) => l && l.cochable !== false && l.pdf !== false && l.envoi !== 'qr' && !l.ancienne && !l.imprime).map((l) => l.cle));
 // Ce qu'une sélection peut envoyer à l'impression : jamais une ligne non cochable (eBay).
 export const selectionImprimable = (L, coches) => (L || []).filter((l) => l && l.cochable !== false && (!coches || coches.has(l.cle)));
 // « N sans bordereau : N°12 Cabas, … » — les lignes nommées, sans phrase d'explication.
@@ -67,13 +74,14 @@ export function texteSansBordereau(lignes) {
 export function resumeLot(L, coches) {
   const lignes = (L || []).filter(Boolean);
   const c = coches || cochesParDefaut(lignes);
-  const r = { total: lignes.length, partent: 0, ebay: 0, sansBordereau: 0, dejaImprimes: 0, anciennes: 0, decoches: 0, exclus: [] };
+  const r = { total: lignes.length, partent: 0, ebay: 0, qr: 0, sansBordereau: 0, dejaImprimes: 0, anciennes: 0, decoches: 0, exclus: [] };
   // (17 nov., chasse-bugs) Chaque ligne qui ne part pas, NOMMÉE avec sa raison (« N°193 attend son bordereau ») :
   // Julien ne savait pas quels étaient « 2 colis n'y sont pas ».
   const exclu = (l, raison) => r.exclus.push({ cle: l.cle, num: l.num ? String(l.num) : '', titre: l.titre || '', raison });
   for (const l of lignes) {
     if (l.cochable === false) { r.ebay++; exclu(l, 'ebay'); continue; }
     if (c.has(l.cle)) { r.partent++; continue; }
+    if (l.envoi === 'qr') { r.qr++; exclu(l, 'qr'); continue; }   // (9 déc.) au QR : rien à imprimer, NOMMÉ
     if (l.pdf === false) { r.sansBordereau++; exclu(l, 'sansBordereau'); }
     else if (l.imprime || l.depotAVerifier) { r.dejaImprimes++; exclu(l, 'dejaImprime'); }
     else if (l.ancienne) { r.anciennes++; exclu(l, 'ancienne'); }

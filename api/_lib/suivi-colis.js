@@ -760,7 +760,7 @@ export function rappelsRetraitDuJour({ lignes = [], collectes = [], envoyes = []
 // ── LE TEXTE D'UN RAPPEL DU MATIN (pur : le banc le juge par la route) ──────
 const NOM_TRANSPORTEUR = { mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', colissimo: 'Colissimo', dpd: 'DPD', shop2shop: 'Shop2Shop' };
 export const nomTransporteurSuivi = (c) => NOM_TRANSPORTEUR[String(c || '').toLowerCase()] || 'Colis';
-const lieuCourt = (lieu) => { const s = String(lieu || '').replace(/®|™|©|[*_]+/g, ' ').replace(/\s+/g, ' ').trim(); const nom = s.split(',')[0].trim(); return nom.length >= 3 ? nom.slice(0, 45) : ''; };
+export const lieuCourt = (lieu) => { const s = String(lieu || '').replace(/®|™|©|[*_]+/g, ' ').replace(/\s+/g, ' ').trim(); const nom = s.split(',')[0].trim(); return nom.length >= 3 ? nom.slice(0, 45) : ''; };
 const jjmm = (d) => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? `${m[3]}/${m[2]}` : ''; };
 export function texteRappelRetrait(x) {
   const nom = nomTransporteurSuivi(x.transporteur);
