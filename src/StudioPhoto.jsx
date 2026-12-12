@@ -323,8 +323,6 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
               </div>
             )}
           <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginTop: 10 }}>
-            {/* (12 déc., studio-ouverture) La même explication s'écrivait deux fois (le message « Détourée ici… » en haut, cette note
-                en bas) : le message dit court, la note vit sous « Pourquoi ? ». */}
             <Pourquoi attrs={{ 'data-studio-note-ici': '' }}>{tr('sp.noteIci')}</Pourquoi>
             {avecPhotoroom && <span data-studio-photoroom-note="" style={{ display: 'block', marginTop: 4 }}>{tr('sp.notePhotoroom', { fin: (cleP && cleP.fin) || '····' })}</span>}
             {sansPhotoroom && <span data-studio-photoroom-indispo={cleP.verif} style={{ display: 'block', marginTop: 4 }}>{sansPhotoroom}</span>}
