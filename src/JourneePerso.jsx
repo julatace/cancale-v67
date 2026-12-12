@@ -82,7 +82,7 @@ export function JourneePersoEditeur({ reglage, poser, mode, accent = '#16181D', 
   const origine = estOrigine(r);
   return (
     <div className="vrm-jp" ref={racine} data-jp-editeur="" data-jp-simple="" data-jp-origine={origine ? '1' : '0'}>
-      <p className="vrm-jp-aide" data-jp-aide="">{tr('jp.aide')}</p>
+      <p className="vrm-jp-aide" data-jp-aide="">{tr('pp.jp.aide')}</p>
       {ZONES_JOURNEE.map((z) => {
         const ids = ordreJournee(z.id, r), mob = ordreMobile(z.id, r);
         return (
@@ -104,7 +104,9 @@ export function JourneePersoEditeur({ reglage, poser, mode, accent = '#16181D', 
                     </button>)}
                     <span className="vrm-jp-nom">{nom}</span>
                     {c.fixe ? <span className="vrm-jp-fleches" aria-hidden="true"/> : (
-                      <span className="vrm-jp-fleches">
+                      // (12 déc., parametres-propres) ↑ ↓ doublaient la poignée (qui se glisse ET se règle au clavier) : ils ne se VOIENT
+                      // plus (le nom tient sur une ligne), ils restent pour le lecteur d'écran (VoiceOver ne glisse pas).
+                      <span className="vrm-jp-fleches vrm-sr" data-jp-fleches-lecteur="">
                         <button type="button" className="vrm-jp-fleche" data-jp-monter={id} disabled={k <= 0} aria-label={tr('jp.monter', { nom })}
                           onClick={() => appliquer(id, z.id, monterCarte(r, id), { sel: `[data-jp-monter="${id}"]`, repli: `[data-jp-descendre="${id}"]` })}><Fleche haut/></button>
                         <button type="button" className="vrm-jp-fleche" data-jp-descendre={id} disabled={k >= mob.length - 1} aria-label={tr('jp.descendre', { nom })}

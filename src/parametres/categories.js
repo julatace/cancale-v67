@@ -36,7 +36,7 @@ export const CATEGORIES = [
     // (6 déc.) L'abonnement dans son groupe : la note du prénom (« Pour te dire bonjour… ») reste sous le prénom.
     { id: 'abonnement', items: ['abonnement', 'abonnement-ouvrir'] },
     { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr'] },
-    { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide'] },
+    { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide', 'aidant'] },   // (12 déc., parametres-propres) l'aidant rejoint l'équipe
     { id: 'sortir', items: ['deconnexion'], pied: 'sortir' },
     { id: 'supprimer', items: ['fermer'] },
   ] },
@@ -52,7 +52,7 @@ export const CATEGORIES = [
   { id: 'ventes', ic: 'truck', groupes: [
     { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'carte-merci'] },
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
-    { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends', 'aidant'], pied: 'stock' },
+    { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' },
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['modeles'] },
   ] },
   { id: 'argent', ic: 'euro', groupes: [

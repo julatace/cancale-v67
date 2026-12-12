@@ -48,6 +48,7 @@
 .vrm-jp-nom { flex: 1 1 auto; min-width: 0; padding: 8px 0; font-size: 16px; line-height: 1.3; color: var(--p-encre, inherit); overflow-wrap: break-word; }
 .vrm-jp-ligne.is-cachee .vrm-jp-nom { color: var(--p-gris, #6E6E73); }
 .vrm-jp-fleches { flex: 0 0 auto; display: flex; gap: 0; min-width: 88px; }
+.vrm-jp-fleches.vrm-sr { min-width: 0; }   /* (12 déc., parametres-propres) les flèches ne se voient plus : lecteur d’écran seulement */
 .vrm-jp-fleche {
   flex: 0 0 44px; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
   display: grid; place-items: center; padding: 0 !important; margin: 0 !important;

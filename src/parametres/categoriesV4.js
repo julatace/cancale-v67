@@ -15,7 +15,9 @@ export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparen
 export const PAGES_V4 = {
   compte: [
     { items: ['@mon-profil'] },
-    { items: ['abonnement', '@connexion-securite', 'equipe', 'lien-aide', 'parrainage-v4'] },
+    // (12 déc., parametres-propres) L'aide d'un assistant était en trois endroits (Équipe · Lien pour ton aide · Partager le stock
+    // avec un aidant, ce dernier dans Ventes) : UNE entrée, « Équipe et aidants », qui ouvre les trois.
+    { items: ['abonnement', '@connexion-securite', '@equipe-aide', 'parrainage-v4'] },
     { items: ['deconnexion'] },
     { items: ['fermer'] },
   ],
@@ -48,14 +50,18 @@ export const PAGES_V4 = {
   ],
   aide: [
     { items: ['toutvabien'] },
-    { items: ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
+    // (12 déc., parametres-propres) Le support se joignait de trois façons côte à côte (Centre d'aide · Écrire au support ·
+    // Signaler un problème) : UNE entrée « Obtenir de l'aide », le choix dedans.
+    { items: ['@obtenir-aide'] },
     { items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { items: ['@aide-revoir', '@aide-admin'] },
   ],
 };
 // Rangées du premier écran qui ne sont dans AUCUNE liste v4 : le thème est la rangée de pilules en tête d'« Apparence » (maquette 40),
 // et « Mode sombre » y est la pilule « Sombre » (elle porte `data-reglage-sombre`) : pas de rangée en double.
-export const HORS_LISTE_V4 = new Set(['apparence', 'sombre']);
+// (12 déc., parametres-propres) « Revoir la visite » et « Revoir les conseils » : doublons (voir 'aide-revoir') ; « Mesure du démarrage »
+// vit DANS « Tes données » (Reglages.jsx) ; « Onglets de la barre » n'est montré qu'au téléphone (l'ordinateur n'a pas de barre du bas).
+export const HORS_LISTE_V4 = new Set(['apparence', 'sombre', 'visite', 'conseils-revoir', 'mesure-demarrage']);
 // Les sous-pages (« @id ») : leur catégorie, leur icône (ICON_PATHS), leur nom (tr), le titre de leur page et leurs groupes.
 export const SOUS_PAGES_V4 = {
   'mon-profil': { cat: 'compte', ic: 'compte', titre: 'v4.pm.l.mon-profil', titrePage: 'v4.pm.t.profil', groupes: [{ items: ['prenom'] }] },
@@ -64,7 +70,11 @@ export const SOUS_PAGES_V4 = {
   prudence: { cat: 'extension', ic: 'shield', titre: 'v4.pm.l.prudence', groupes: [{ items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] }] },
   'quand-filmes': { cat: 'apparence', ic: 'stream', titre: 'v4.pm.l.quand-filmes', groupes: [{ items: ['presentation', 'stream-on', 'stream'] }] },
   raccourcis: { cat: 'apparence', ic: 'spark', titre: 'v4.pm.l.raccourcis', groupes: [{ items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] }] },
-  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] }] },
+  // (12 déc., parametres-propres) « Revoir la visite » doublait « Revoir les visites » (dans « Aides des débuts ») et « Revoir les
+  // conseils » l'interrupteur « Conseils » (le rallumer les fait revenir) : rangées retirées de la liste (HORS_LISTE_V4).
+  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils'] }] },
+  'equipe-aide': { cat: 'compte', ic: 'users', titre: 'pp.l.equipe-aide', groupes: [{ items: ['equipe', 'lien-aide', 'aidant'] }] },
+  'obtenir-aide': { cat: 'aide', ic: 'chat', titre: 'pp.l.obtenir-aide', groupes: [{ items: ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements'] }] },
   'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },
 };
 // Sous un panneau, ses rangées sœurs (maquette 45 : « Tout va bien ? » puis les quatre vérifications).
