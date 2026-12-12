@@ -16,7 +16,9 @@
 //   · 'faible' — une seule source faible : l'e-mail Vinted qui porte le n° de la transaction et dont seul le SUJET constate le
 //                départ (`email-tx`). Elle va dans « à vérifier », jamais dans « partis ». Annoncée « à vérifier » puis
 //                confirmée par une preuve sûre ⇒ annoncée une fois dans « partis ».
-export const TYPES_SURS = Object.freeze(['transporteur', 'email', 'vinted', 'finalisee']);
+// (11 déc., colis-deduits) 'recue' : l'e-mail « <acheteur> a reçu sa commande » relié à CETTE vente par identité (conversation,
+// sinon pseudo d'UNE vente en cours — api/_lib/recues-relier.js) : une preuve sûre.
+export const TYPES_SURS = Object.freeze(['transporteur', 'email', 'vinted', 'finalisee', 'recue']);
 export const TYPES_FAIBLES = Object.freeze(['email-tx']);
 export const TYPES_GESTES = Object.freeze(['colis-fait', 'expedie-main', 'panneau']);
 
@@ -40,6 +42,7 @@ export function sourceDepart(r) {
   if (r.type === 'email') return { cle: r.depot ? 'email-depot' : 'email', carrier: String(r.carrier || ''), etat: String(r.status || ''), at, heure: false };
   if (r.type === 'vinted') return { cle: 'vinted', carrier: '', etat: String(r.ss || ''), at, heure: false };
   if (r.type === 'finalisee') return { cle: 'finalisee', carrier: '', etat: '', at, heure: false };
+  if (r.type === 'recue') return { cle: 'recue', carrier: '', etat: '', at, heure: false };
   if (r.type === 'email-tx') return { cle: 'email-vinted', carrier: String(r.carrier || ''), etat: String(r.status || ''), at, heure: false };
   return null;
 }

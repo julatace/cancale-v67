@@ -578,6 +578,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   );
 }
 // (10 déc., bugs iPhone) LA RANGÉE v4 D'UNE VENTE DE LA LISTE (téléphone) — la même que `RangeeV3Vente` (src/natif/ecrans/Ventes.jsx).
+const NOMS_SITE_RANGEE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs }) {
   const photo = typeof l.photo === 'string' ? l.photo : '';
   const mot = l.etat ? motEtatVente(l.etat) : '';
@@ -585,7 +586,9 @@ function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs }) {
   return (
     <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
       titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className="n-vt-rang"
-      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte">{mot ? <span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span> : null}{[mot ? '' : null, l.compte || null, jour(l.t) || null].filter((x) => x != null).join(' · ')}</span></span>}
+      // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
+      // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
+      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte">{mot ? <span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span> : null}{[mot ? '' : null, l.compte || null, jour(l.t) || null].filter((x) => x != null).join(' · ')}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
       attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(mot), ...(attrs || {}) }}/>
   );
