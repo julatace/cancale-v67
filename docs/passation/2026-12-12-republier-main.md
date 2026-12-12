@@ -56,13 +56,27 @@ la nouvelle sue en ligne sur B.
 | sortie | marque avant | marque après |
 |---|---|---|
 | Republier à la main / Photos dans ma galerie | oui (posée après le réglage, relue) | oui, prouvée sur les octets partagés (banc M1) |
-| Studio de l'app, `src/StudioPhoto.jsx` (main) | **non** : « Télécharger » donne `detoure/ameliore/img` brut | non changé ici |
-| Atelier/dossier (`src/atelier/Studio.jsx` → `marquerPhotosCle`) | seulement si « Marquer mes photos » (éteint par défaut) | non changé |
-| #2024 studio-qualite | même chose (qualité 0,9) | autre session |
-| #2042 extension « Nouvel article » | `marquerDataUrl` si permis, pas de relecture, repli SANS marque en silence | autre session |
+| Studio de l'app, `src/StudioPhoto.jsx` (main) | **non** : « Télécharger » donnait `detoure/ameliore/img` brut | **oui** : `marquerSortie` (App `marquerPhotoStudio` → `src/studioMarque.js`) marque avec la clé du vendeur, **relue** ; échec ⇒ aucun fichier, la raison dite |
+| Atelier/dossier (`src/atelier/Studio.jsx` → `marquerPhotosCle`) | « Marquer mes photos » **allumé par défaut** (Atelier.jsx, EnAttente.jsx, `creerArticleEnAttente` : `!== false`) — corrigé : j'avais écrit « éteint » à tort | `marquerPhotosCle` pose un fond blanc et **relit** chaque JPEG (sinon `null`, jamais une photo sans marque) |
+| #2024 studio-qualite | même chose (qualité 0,9) | à changer sur SA branche (ci-dessous) |
+| #2042 extension « Nouvel article » | `marquerDataUrl` si permis, pas de relecture, repli SANS marque en silence | à changer sur SA branche (ci-dessous) |
 
-Non corrigé ici : les deux studios demandent une identité d'article et un registre de `marqueId` (où la lire pour
-relier ?) — un chantier à part ; les branches #2024/#2042 appartiennent à d'autres sessions.
+**Identité du studio** (`ficheMarqueStudio`) : le N° de la paire ouverte dans le studio ; une fiche marquée existante
+pour ce N° (`cleNum`) est reprise (même `marqueId`), sinon une fiche `origine:'studio'` est posée dans
+`vrm_fiches_neuves` (le registre que lit `identiteEnAttente`, chemin « marque »), id tiré dans l'espace commun
+(fiches + `vrm_repub_main`). Sans N°, sans clé, ou marque non relue ⇒ rien ne sort, la raison est dite. Réglage
+éteint par LUI ⇒ photo sans marque, dit (« sans filigrane, réglage éteint »).
+
+**Ce que les autres branches doivent changer** :
+- **#2024** (`claude/studio-qualite-12dec`) : après le changement de qualité, tout export doit passer par
+  `marquerPhotosCle` (qui relit désormais) ou `marquerSortie` ; aucun `<a download>` sur une photo brute ; garder la
+  relecture à la qualité choisie (audit `audit-marque-republier` E5a–b).
+- **#2042** (`claude/articles-extension-12dec`) : `marquerDataUrl` relit la marque après l'encodage JPEG
+  (`lireMarqueCle` = même id) ; échec ⇒ le DIRE (« filigrane non posé ») et ne rien publier/télécharger, jamais
+  `{marquee:false}` en silence ; marquage allumé par défaut (`artMarquerPermis` ne coupe que sur SON « éteint »
+  explicite) ; `marqueId` rangé dans `vrm_fiches_neuves` (ou la même fiche) pour que le lien se fasse.
+
+**Palette** : l'anneau 6/6 et « Vérifiée » passent du vert à l'accent ardoise (`--n-accent`, §3 : vert = hausse seule).
 
 ## Preuves
 
@@ -79,7 +93,10 @@ relier ?) — un chantier à part ; les branches #2024/#2042 appartiennent à d'
 - **Audit** `scripts/audit-marque-republier.cjs` : E1 réglage → marque → JPEG 0,92 → relue (toile filtrée et pixels),
   coins blancs ; E2 la chaîne `liensParMarque` → `suivisAvecMarques` → `liensRepubMain` → `fusionLiensRecrees` →
   `repriseNumerosRecreation` (A→B N°127 repris ; ancienne encore là ⇒ attend ; masquée ⇒ rien ; deux au même code ⇒
-  doute, rien ; autre compte ⇒ rien) ; E3 branchement. `--prouve` : 5/5 mutations attrapées.
+  doute, rien ; autre compte ⇒ rien) ; E3 branchement ; E4 studio (fichier marqué relu, fiche N° reliée par « marque »,
+  même N° ⇒ même id, échec ⇒ ni fichier ni fiche, réglage allumé par défaut, sans clé ⇒ rien) ; E5 chaque sortie
+  (relecture dans `marquerPhotosCle`, aucun lien brut, deux appelants du studio, défauts allumés). `--prouve` : 10/10
+  mutations attrapées.
 - Audits portés (ancres `rendrePhotoReglee`) : republier-main (+ mutation `apercu_css_main`), republier-guide (D6 lit
   `useLectureAnnonce`), republier-kit.
 - Captures (clair, sombre, 390, 1512, avant/après) : dossier de captures de la session, `republier-main/`.
