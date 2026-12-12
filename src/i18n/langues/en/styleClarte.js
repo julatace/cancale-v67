@@ -69,7 +69,7 @@ export default {
   "pil.mois": "Month",
   "pil.grapheMois": "Sold per day, this month",
   "pil.ecartMois": "{s} vs {mois} on the same day",
-  "pil.ventesFen": "{n} sales",
+  "pil.ventesFen": { "one": "{n} sale", "other": "{n} sales" },
   "pil.t.venduMois": "Sold · {mois}",
   "pil.t.recu": "Received · {mois}",
   "pil.t.avenir": "Coming",
