@@ -81,6 +81,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-raison-en-haut', date: '2026-12-11', titre: 'Favoris : la raison et le geste en haut', phrase: 'Personne à qui écrire ? Les chiffres et un bouton d’abord.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (11 déc., vestiaire-a-expedier — Julien) docs/passation/2026-12-11-vestiaire-a-expedier.md : la vente « à envoyer » lue sur « Mes ventes ».
   { id: 'vestiaire-a-envoyer', date: '2026-12-11', titre: 'Ventes Vestiaire à envoyer, avec leur bordereau', phrase: 'Photo, N°, prix et bordereau imprimable, comme une vente Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (11 déc., studio-photo-11dec, ext. 5.603.0 marquetoutes) docs/passation/2026-12-11-studio-photo.md : le studio ne fait que les photos ;
+  // « Enregistrer » pose le filigrane (animé) et range UN dossier ; « Publier » part d'un dossier choisi ; chaque photo filigranée = son article.
+  { id: 'studio-photo', date: '2026-12-11', titre: 'Nouveau studio photo : viseur, dossier, filigrane', phrase: 'Enregistrer range un dossier ; chaque photo retrouve son article.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'numeros-sans-suggestion', date: '2026-12-11', titre: 'Plus de « N° à écrire »', phrase: 'VRM numérote seul ; le N° s’affiche sur l’article.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».

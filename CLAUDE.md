@@ -483,8 +483,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **11 déc. · Studio photo (studio-photo-11dec)** : viseur, « Enregistrer » = filigrane animé + UN dossier, « Publier » depuis un dossier ; filigrane lu = l'article à 100 %, plus de « doute » ; lu 99,9 % sur 5 clés (WebP 70 à 800 px : 119/120, pas 100) ; ext. 5.603.0 lit 20 photos ; publié par VRM = relié par identifiant ; miniature 150 px pas sûre (300 px oui). `2026-12-11-studio-photo.md`. Geste : son test §5.
 - **11 déc. · Litige sans retour (litige-sans-retour)** : un versement prouvé (450, e-mail « finalisée », conversation, relevé) par SON n° fait la vente finalisée (Vendu, Reçu au versement, bénéfice, pas de retour en stock) ; remboursée/annulée jamais levée ; litige ouvert inchangé. `2026-12-11-litige-sans-retour.md`. Geste : aucun.
-- **11 déc. · eBay : 2 choix de Julien (train B)** : « Mes règles eBay » ⇒ défaut = SA 1re règle (ordre d'eBay), jamais une qui offre le port ; publication auto avec elle ; « Imprimer le bordereau » en haut de l'accueil eBay. `historique-ebay.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.617.0';
+const CODE_VERSION = '5.618.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11153,8 +11153,11 @@ const POIDS_SYNC_V2 = 4;
 const AMPLITUDE_V2 = 3.2;
 const SEUIL_Z_V2 = 8;
 const ECART_Z_V2 = 1.5;
-// Recadrage de 0 à 12 % par pas de 1,5 % (le petit côté a rétréci de ce facteur).
-const ECHELLES_V2 = [1, 0.985, 0.97, 0.955, 0.94, 0.925, 0.91, 0.895, 0.88].map((x) => 1 / x);
+// Recadrage de 0 à 12 % par pas de 0,75 % (le petit côté a rétréci de ce facteur). (11 déc., studio-photo-11dec) Le pas était
+// de 1,5 % : un recadrage tombé ENTRE deux échelles, puis réduit à 800 px et passé en WebP 75, se perdait (1 sur 3 au banc
+// scripts/bancs/studio-marque-100.cjs) ; au pas de 0,75 % : 198 / 198. Le nombre d'essais double (17 échelles au lieu de 9) :
+// la borne de fausse lecture passe de ≈ 2,9 × 10⁻¹¹ à ≈ 5,5 × 10⁻¹¹ par image (même seuil, même somme).
+const ECHELLES_V2 = Array.from({ length: 17 }, (_, i) => 1 / (1 - i * 0.0075));
 const TOP_V2 = 8;
 const ENERGIE_MIN_V2 = 96;
 const R_PASSE_HAUT_V2 = 6;
@@ -11479,7 +11482,12 @@ async function cleMarqueVendeurLue() {
   return FILIGRANE_CLE.cleValide(c) ? c : '';
 }
 const MARQUES_MAX_OCTETS = 1500 * 1024;
-const MARQUES_PAR_ANNONCE = 3;
+// 5.618.0 (codée en 5.603, jamais servie ; `marquetoutes`, 11 déc. — Julien : « reconnaître TOUTES les photos d'un article ») : TOUTES les photos d'une
+// annonce sont lues (20 au plus, la limite des sites), plus seulement les 3 premières ; la 1re photo filigranée (dans l'ordre
+// de l'annonce) décide de l'article, dès qu'elle est lue et que celles d'avant ne portent rien ; une annonce lue EN ENTIER
+// sans filigrane est rangée dans `payload.sans` (l'app lui donne alors un N° neuf sans attendre — src/enAttente.js
+// `attendLecture`).
+const MARQUES_PAR_ANNONCE = 20;
 const MARQUES_MARGE_MS = 2 * 24 * 3600 * 1000;
 const MARQUES_PLAN = 'vrmMarquesPlan';          // { at, photos: [{ src, uid, compte, id, k, url }] }
 const MARQUES_MEMO = 'vrmMarquesMemo';          // { [adresse]: [ms, 1 lu · 0 rien · -1 raté] }
@@ -11552,7 +11560,8 @@ async function planMarques() {
   try { st = await chrome.storage.local.get(MARQUES_PLAN); } catch (_) { return null; }
   const p = st[MARQUES_PLAN];
   const age = Date.now() - Number(p && p.at || 0);
-  if (p && Array.isArray(p.photos) && age >= 0 && age < (p.photos.length ? EMPREINTES_PLAN_MS : EMPREINTES_PLAN_VIDE_MS)) return p;
+  // 5.603 : un plan d'avant (sans le rang `i` de chaque photo) est refait.
+  if (p && Array.isArray(p.photos) && p.photos.every((x) => x && Number.isInteger(x.i)) && age >= 0 && age < (p.photos.length ? EMPREINTES_PLAN_MS : EMPREINTES_PLAN_VIDE_MS)) return p;
   const horizon = await horizonMarques();
   if (horizon === undefined) return null;
   const vide = { at: Date.now(), photos: [] };
@@ -11569,7 +11578,7 @@ async function planMarques() {
   if (dr !== null) details = (dr[0] && dr[0].data) || {};
   const lus = new Set();
   for (const r of deja || []) for (const id of Object.keys((r && r.m) || {})) lus.add(`${r.id}|${id}`);
-  const rangs = [[], [], []];
+  const rangs = Array.from({ length: MARQUES_PAR_ANNONCE }, () => []);
   const ajoute = (base, urls) => {
     if (lus.has(`${ligneMarques(base)}|${base.id}`)) return;
     const vues = new Set(), poses = [];
@@ -11579,7 +11588,7 @@ async function planMarques() {
       const k = clePhotoEmpreinte(url);
       const ok = base.src === 'vinted' ? urlImageVinted(url) : base.src === 'ebay' ? urlImageEbay(url) : urlImageSite(base.src, url);
       if (!k || !ok || vues.has(k)) continue;
-      const e = Object.assign({}, base, { k, url }); rangs[vues.size].push(e); poses.push(e); vues.add(k);
+      const e = Object.assign({}, base, { k, url, i: vues.size }); rangs[vues.size].push(e); poses.push(e); vues.add(k);
     }
     // 5.484 : combien de photos de CETTE annonce sont lues (l'accord des lectures attend qu'elles le soient toutes).
     for (const e of poses) e.nb = poses.length;
@@ -11620,7 +11629,7 @@ async function planMarques() {
   }
   for (const x of photosEbayMarques(eb && eb[0] && eb[0].i, horizon)) ajoute(x.base, x.urls);
   for (const r of rangs) r.sort((a, b) => (b.t || 0) - (a.t || 0) || String(b.id).localeCompare(String(a.id)));
-  const plan = { at: Date.now(), photos: rangs[0].concat(rangs[1], rangs[2]).map(({ t, ...x }) => x) };
+  const plan = { at: Date.now(), photos: [].concat(...rangs).map(({ t, ...x }) => x) };
   try { await chrome.storage.local.set({ [MARQUES_PLAN]: plan }); } catch (_) {}
   return plan;
 }
@@ -11628,6 +11637,18 @@ async function planMarques() {
 // l'image (la règle ramène elle-même le petit puis le grand côté à 512).
 // 5.482.0 (`marquecle`) : avec SA clé, la marque À CLÉ d'abord (les deux orientations × 5 échelles de recadrage, 10 essais au
 // plus, chacun avec son seuil et sa somme de contrôle tirée de la clé) ⇒ « k » + l'identifiant ; sinon l'ancienne marque (le N°).
+// 5.603 (`marquetoutes`) : l'identifiant de la 1re photo filigranée d'une annonce, quand toutes les photos d'avant (dans
+// l'ordre de l'annonce) sont lues sans rien porter ; null sinon (pas encore su).
+function marquePremiere(l) {
+  const par = new Map();
+  for (const x of Array.isArray(l) ? l : []) if (x && Number.isInteger(Number(x.i))) par.set(Number(x.i), x);
+  for (let i = 0; i < MARQUES_PAR_ANNONCE; i++) {
+    const x = par.get(i);
+    if (!x) return null;
+    if (x.etat === 'lu' && Number.isInteger(Number(x.id)) && Number(x.id) > 0) return Number(x.id);
+  }
+  return null;
+}
 async function marqueDeBlob(blob, cle) {
   try {
     if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') return null;
@@ -11660,12 +11681,14 @@ async function rangerMarques() {
   const restent = [], parLigne = {};
   for (const e of file) if (e && /^photo_marque_(\d{1,15}|lbc|vc|ebay)$/.test(String(e.ligne || ''))) (parLigne[e.ligne] = parLigne[e.ligne] || []).push(e);
   for (const [ligne, liste] of Object.entries(parLigne)) {
-    const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques`);
+    const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques,s:data->payload->sans`);
     if (r === null) { restent.push(...liste); noterDiag('marques_lecture_ratee'); continue; }
     const marques = Object.assign({}, (r[0] && r[0].m && typeof r[0].m === 'object') ? r[0].m : {});
-    for (const e of liste) marques[e.id] = String(e.n);
+    // 5.603 (`marquetoutes`) : les annonces lues EN ENTIER sans filigrane ({ id: ms }) ; une marque lue ensuite l'emporte.
+    const sansM = Object.assign({}, (r[0] && r[0].s && typeof r[0].s === 'object') ? r[0].s : {});
+    for (const e of liste) { if (e.sans) { if (!marques[e.id]) sansM[e.id] = Number(e.at) || Date.now(); } else { marques[e.id] = String(e.n); delete sansM[e.id]; } }
     const site = /^photo_marque_(lbc|vc|ebay)$/.exec(ligne);
-    const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques } };
+    const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques, sans: sansM } };
     if (site) data.site = site[1]; else data.uid = ligne.slice('photo_marque_'.length);
     const ok = await supabaseUpsert('app_data', [{ id: ligne, data }], 'id');
     if (ok === false) { restent.push(...liste); noterDiag('marques_ecriture_ratee'); } else noterDiag('marques_ecrites');
@@ -11761,17 +11784,23 @@ async function marquesUnTour() {
   const cleAnnonce = `${ligneMarques(cible)}|${cible.id}`;
   // 5.484 : l'ancienne marque (le N°) se range comme avant ; la marque À CLÉ attend l'ACCORD des photos de l'annonce
   // (jusqu'à 3) : deux lectures concordantes, ou une intègre sans contradiction, ou la lecture combinée intègre.
-  let n = lu.code;
+  let n = lu.code, sansMarque = false;
   if (!n && lu.lecture) {
     let acc = {}; try { acc = (await chrome.storage.local.get(MARQUES_ACCORD))[MARQUES_ACCORD] || {}; } catch (_) { return 0; }
     const ent = acc[cleAnnonce] && Array.isArray(acc[cleAnnonce].l) ? acc[cleAnnonce] : { nb: 0, l: [], at: Date.now() };
     ent.nb = Math.max(1, Math.min(MARQUES_PAR_ANNONCE, Number(cible.nb) || 1));
-    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null });
-    if (ent.l.length >= ent.nb) {
-      const a = FILIGRANE_CLE.accordMarques(ent.l, cleVendeur);
+    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, i: Number(cible.i) || 0, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null });
+    // 5.603 (`marquetoutes`) : la 1re photo filigranée (ordre de l'annonce) décide, dès que toutes celles d'avant sont lues
+    // sans rien porter — jamais un vote, jamais une ressemblance (src/atelier/reconnaissance.js, la même règle).
+    const premiere = marquePremiere(ent.l);
+    if (premiere != null) {
+      delete acc[cleAnnonce];
+      n = FILIGRANE_CLE.codeMarqueCle(premiere); noterDiag('marques_premiere');
+    } else if (ent.l.length >= ent.nb) {
+      const a = FILIGRANE_CLE.accordMarques(ent.l.filter((x) => x.etat !== 'lu'), cleVendeur);
       delete acc[cleAnnonce];
       if (a && a.id != null) { n = FILIGRANE_CLE.codeMarqueCle(a.id); noterDiag('marques_accord_' + a.par); }
-      else noterDiag('marques_accord_' + ((a && a.raison) || 'rien'));
+      else { sansMarque = true; noterDiag('marques_accord_' + ((a && a.raison) || 'rien')); }
     } else acc[cleAnnonce] = ent;
     // Borné : une annonce dont les autres photos ne viennent jamais sort après 7 jours.
     for (const [c, e] of Object.entries(acc)) if (!e || Date.now() - Number(e.at || 0) > 7 * 86400e3) delete acc[c];
@@ -11782,12 +11811,12 @@ async function marquesUnTour() {
   const cles = Object.keys(memo);
   if (cles.length > MARQUES_MEMO_MAX) cles.sort((a, b) => Number(memo[a][0]) - Number(memo[b][0])).slice(0, cles.length - MARQUES_MEMO_MAX).forEach((c) => { if (!memo[c][2]) delete memo[c]; });
   try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo }); } catch (_) {}
-  if (n) {
+  if (n || sansMarque) {
     let file = [];
     try { file = (await chrome.storage.local.get(MARQUES_FILE))[MARQUES_FILE] || []; } catch (_) {}
-    file.push({ ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() });
+    file.push(n ? { ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() } : { ligne: ligneMarques(cible), id: String(cible.id), sans: true, at: Date.now() });
     try { await chrome.storage.local.set({ [MARQUES_FILE]: file }); } catch (_) {}
-    noterDiag('marques_lue');
+    noterDiag(n ? 'marques_lue' : 'marques_annonce_sans');
     await rangerMarques();
   } else noterDiag('marques_sans_marque');
   return 1;

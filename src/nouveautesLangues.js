@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'studio-photo': {
+    en: ['New photo studio: viewfinder, folder, watermark', 'Save files a folder; every photo finds its item again.'],
+    es: ['Nuevo estudio de fotos: visor, carpeta, marca de agua', 'Guardar crea una carpeta; cada foto vuelve a encontrar su artículo.'],
+    it: ['Nuovo studio foto: mirino, cartella, filigrana', 'Salva crea una cartella; ogni foto ritrova il suo articolo.'],
+    de: ['Neues Fotostudio: Sucher, Ordner, Wasserzeichen', 'Speichern legt einen Ordner an; jedes Foto findet seinen Artikel wieder.'],
+  },
   'extension-autonome-11dec': {
     en: ['Extension: it follows Vinted by itself', 'An address changed by Vinted is reported and noted.'],
     es: ['Extensión: sigue a Vinted sola', 'Una dirección cambiada por Vinted se avisa y se anota.'],
