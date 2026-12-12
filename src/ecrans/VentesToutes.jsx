@@ -9,7 +9,7 @@ import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à
 import { montant } from '../format.js';
 import { L, PAS_SU } from '../libelles.js';
 import { AccVide } from '../ui/Accompagne.jsx';
-import { vcVenteAnnulee, numVcVente, montantRecuVc, dateVenteVc, departsVc } from '../../api/_lib/vestiaire-regle.js';
+import { vcVenteAnnulee, numVcVente, montantRecuVc, montantRangeeVc, dateVenteVc, departsVc } from '../../api/_lib/vestiaire-regle.js';
 import { compteDeVente } from '../../api/_lib/comptes-exclus.js';
 import { lienCommande as lienCommandeMarche } from '../../api/_lib/ebay-marches-table.js';
 import { photoArticle, photosVenteVintedCandidates } from '../photosArticles.js';
@@ -205,7 +205,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         out.push({ hp: horsPlanAutre('vestiaire', v) ? compteDeVente('vestiaire', v) : null, cle: 'vestiaire:' + id, site: 'vestiaire', id, titre: v.titre || v.title || 'Vente Vestiaire', t: ts(v.date) ?? ts(v.premiereVue),
           // (15 nov.) L'état PAR SES ÉTAPES (`etatVenteVc`, la règle de l'écran Vestiaire) : jamais le code de Vestiaire
           // (« IN_PROGRESS » s'écrivait ici tel quel) ; « à expédier » = l'état le plus frais (`aExpedierVc`).
-          prix: recuVc && recuVc.eur != null ? recuVc.eur : null, devise: 'EUR', etat: (() => { const ev = etatVenteVc(v, { lectures: vc.lectures || null, depart: partisVc.get(String(id)) || null }); return /^aExpedier/.test(ev.cle) ? L.aEnvoyer : texteEtatVc(ev); })(), compte: nomCompteVente('vestiaire', v, {}),
+          prix: montantRangeeVc(v).eur, devise: 'EUR', recuVc: recuVc && recuVc.eur != null ? recuVc.eur : null, etat: (() => { const ev = etatVenteVc(v, { lectures: vc.lectures || null, depart: partisVc.get(String(id)) || null }); return /^aExpedier/.test(ev.cle) ? L.aEnvoyer : texteEtatVc(ev); })(), compte: nomCompteVente('vestiaire', v, {}),
           num: numVcVente(v, vc.liens, numerosVcEffectifs()), photo: photoArticle(v) || null, tr: transporteurDuColis({ declare: v.transporteur || '', suivi: v.suivi || '' }),
           marque: String(v.marque || v.brand || '') || extractBrand(String(v.titre || v.title || '')) || '', brut: { ...v, id } });
       }
@@ -447,7 +447,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
           {l.site !== 'vestiaire' ? (() => { const v = eb ? (l.vendu != null ? montant(l.vendu, { devise: l.deviseVendu || 'EUR' }) : '') : prix(l);   // (1er déc.) eBay : le prix des articles, à part de ce qui est reçu
             return <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={v || '—'} valeurForte={!eb} attrs={{ 'data-toutes-vendu': v || '' }}/>; })() : null}
           {eb ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={pourToi} valeurForte attrs={{ 'data-toutes-pour-toi': recu && Number.isFinite(recu.eur) ? String(recu.eur) : '' }}/> : null}
-          {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={prix(l) || '—'} valeurForte attrs={{ 'data-toutes-pour-toi': prix(l) || '' }}/> : null}
+          {/* (12 déc., vestiaire-finitions) La rangée montre `montantRangeeVc` (le prix lu, sinon le versé) ; la fiche les sépare :
+              « Vendu » = le prix de vente lu seul, « Pour toi » = ce que Vestiaire verse seul (`montantRecuVc`). */}
+          {l.site === 'vestiaire' && l.brut && montantRangeeVc(l.brut).sorte === 'prix' ? <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={prix(l)} attrs={{ 'data-toutes-vendu': prix(l) }}/> : null}
+          {l.site === 'vestiaire' ? (() => { const pt = l.recuVc != null ? montant(l.recuVc) : ''; return <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={pt || '—'} valeurForte attrs={{ 'data-toutes-pour-toi': pt }}/>; })() : null}
           {/* (9 déc., lot vestiaire-vente-parfaite) La date de vente, l'envoi et le transporteur, tels que la ligne les a lus. */}
           {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.vendueLe')} valeur={l.t != null ? dateLoc(l.t, { day: 'numeric', month: 'long', year: 'numeric' }) : '—'} attrs={{ 'data-toutes-vendue-le': l.t != null ? String(l.t) : '' }}/> : null}
           {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.envoi')} valeur={l.etat ? motEtatVente(l.etat) : '—'} attrs={{ 'data-toutes-envoi': l.etat || '' }}/> : null}

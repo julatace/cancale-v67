@@ -99,6 +99,16 @@
     flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important;
     border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
   }
+  /* (12 déc., vestiaire-finitions — à 1512×950 le pied d'un fil Vestiaire tombait SOUS le bas de la carte, 905–972 pour 909)
+     Un fil ouvert par `CadreFil` est enveloppé (`.vrm-chat-overlay.vrm-chat-inline`) et suit la carte de l'article (`.n-fil-article`,
+     61 px) : l'enveloppe gardait la hauteur de la colonne entière et la dépassait. Elle prend la hauteur QUI RESTE, son panneau la
+     remplit : l'historique défile, le pied reste posé en bas, visible. */
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-column > .vrm-chat-overlay.vrm-chat-inline {
+    flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; max-height: none !important; display: flex !important; flex-direction: column !important;
+  }
+  html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-column > .vrm-chat-overlay.vrm-chat-inline > .vrm-chat-panel {
+    flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  }
 
   /* ── (5 déc., Messages v2) ── */
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace { --mm-bulle: #ECEEF1; --mm-champ: #ECEEF1; }

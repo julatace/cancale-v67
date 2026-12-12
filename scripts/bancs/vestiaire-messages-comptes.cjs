@@ -6,6 +6,10 @@
 //      l'APP gardé par `peutAgir` (§3 « Agir depuis l'app », 24 nov.) — ici l'extension n'a pas l'onglet Vestiaire de ce
 //      compte ⇒ lecture seule, aucun envoi, la raison dite (le cas « porte ouverte » : banc agir-si-connecte, audit-agir-si-connecte).
 //   B. Ventes : la vente Vestiaire (lue par l'extension) est dans la liste VISIBLE (« En cours », puis « Toutes »), avec le logo du site.
+//   C. (12 déc., vestiaire-finitions) Le pied du fil (le champ, ou sa raison en lecture seule) reste VISIBLE : dans la fenêtre et dans
+//      chaque boîte qui coupe ce qui la dépasse — le fil défile, le pied reste posé (à 1512×950 il tombait sous le bas de la carte).
+//   D. (12 déc., vestiaire-finitions) UNE vente, UN montant : la rangée « En cours » et la rangée « Toutes » de la vente V1 disent le
+//      même montant (`montantRangeeVc`) — « — » d'un côté, 180,50 € de l'autre, c'était deux chiffres pour un fait.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -165,6 +169,23 @@ const sain = async (pg, ecran) => {
         dit(f.pied === 'app' && f.agir === 'lecture' && f.compte === '11112222', 'A · le pied est le champ de l’app, gardé par peutAgir : extension SANS onglet Vestiaire de ce compte ⇒ lecture seule', JSON.stringify({ pied: f.pied, agir: f.agir, compte: f.compte }));
         dit(f.envoyerActifs === 0 && f.champsActifs === 0 && f.envoyer === 0, 'A · porte fermée ⇒ aucun envoi depuis l’app (ni bouton d’envoi actif, ni champ à remplir)', JSON.stringify({ envoyerActifs: f.envoyerActifs, champsActifs: f.champsActifs, envoyer: f.envoyer }));
         dit(/ouvre Vestiaire Collective/i.test(f.raison), 'A · la raison dit le geste (« Pour répondre, ouvre Vestiaire Collective… »)', f.raison.slice(0, 120));
+        // C · le pied VISIBLE, avant et après avoir fait défiler le fil jusqu'en haut (le fil défile, le pied reste posé).
+        const piedVu = () => pg.evaluate(() => {
+          const p = document.querySelector('[data-vc-repondre]'); if (!p || !p.getClientRects().length) return { ok: false, raison: 'pas de pied' };
+          const r = p.getBoundingClientRect(); const coupe = [];
+          if (r.bottom > innerHeight + 1 || r.top < -1) coupe.push('fenêtre ' + Math.round(r.top) + '–' + Math.round(r.bottom) + ' / ' + innerHeight);
+          for (let a = p.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+            const cs = getComputedStyle(a); if (!/hidden|auto|scroll|clip/.test(cs.overflowY + cs.overflow)) continue;
+            const b = a.getBoundingClientRect(); if (r.bottom > b.bottom + 1 || r.top < b.top - 1) coupe.push((a.className && String(a.className).slice(0, 40) || a.tagName) + ' ' + Math.round(b.top) + '–' + Math.round(b.bottom));
+          }
+          return { ok: coupe.length === 0 && r.height > 0, pied: [Math.round(r.top), Math.round(r.bottom)], coupe };
+        });
+        const c1 = await piedVu();
+        dit(c1.ok, `C · ${nomVp} : le pied du fil (lecture seule, sa raison) est VISIBLE, jamais sous le bas de la carte`, JSON.stringify(c1));
+        await pg.evaluate(() => { const c = document.querySelector('[data-vc-fil-ouvert="55556666-71000002"]'); for (let a = c; a; a = a.parentElement) { if (a.scrollHeight > a.clientHeight + 2) { a.scrollTop = 0; } } });
+        await pg.waitForTimeout(300);
+        const c2 = await piedVu();
+        dit(c2.ok, `C · ${nomVp} : fil remonté en haut, le pied reste posé et visible`, JSON.stringify(c2));
         await sain(pg, 'Messages · Vestiaire');
         await capture(pg, 'fil-' + nomVp);
       });
@@ -178,7 +199,10 @@ const sain = async (pg, ecran) => {
           const r = [...document.querySelectorAll('[data-vn-rang$=":V1"], [data-vt-rang$=":V1"], [data-tt-ligne$=":V1"]')].filter((e) => e.getClientRects().length > 0 && /Gucci Ace\s+blanche/.test(e.innerText) && (!avecPrix || /180,50/.test(e.innerText)));
           const e = r[0];
           const logo = (x) => !!(x && x.querySelector('[data-logo-site="vestiaire"], [data-site="vestiaire"], svg[aria-label*="Vestiaire" i], img[alt*="Vestiaire" i]')) || /Vestiaire/.test(x ? x.innerText : '');
-          return { n: r.length, t: e ? e.innerText.replace(/\s+/g, ' ') : '', logo: r.length > 0 && r.every(logo) };
+          // (12 déc., D) le MONTANT affiché sur la rangée vue : sa cellule de valeur (jamais le N° gravé ni la date) ; aucune ⇒ « — ».
+          //    = l'élément (feuille) dont TOUT le texte est un montant en euros, au téléphone comme dans le tableau de l'ordinateur.
+          const val = e ? [...e.querySelectorAll('*')].find((x) => !x.children.length && x.getClientRects().length && /^\s*\d[\d\s\u00a0\u202f]*,\d{2}\s*€\s*$/.test(x.textContent || '')) : null;
+          return { n: r.length, t: e ? e.innerText.replace(/\s+/g, ' ') : '', logo: r.length > 0 && r.every(logo), montant: val ? val.textContent.replace(/[\s\u00a0\u202f]+/g, ' ').trim() : '' };
         }, avecPrix);
         const v = await rangee(false);
         dit(v.n > 0, 'B · la vente Vestiaire est dans Ventes (rangée visible de « En cours »)', v.t);
@@ -192,6 +216,7 @@ const sain = async (pg, ecran) => {
         const vt = await rangee(true);
         dit(vt.n > 0, 'B · « Toutes » : la vente Vestiaire avec son montant (180,50 €), visible', vt.t);
         dit(vt.logo, 'B · « Toutes » : avec le site (logo ou nom Vestiaire) sur sa rangée visible', vt.t);
+        dit(/\d,\d{2}\s*€/.test(vt.montant) && v.montant === vt.montant, 'D · une vente, UN montant : « En cours » et « Toutes » disent le même (' + vt.montant + ')', JSON.stringify({ enCours: v.montant || '—', toutes: vt.montant || '—' }));
         await sain(pg, 'Ventes');
         await capture(pg, 'ventes-toutes-' + nomVp);
       });

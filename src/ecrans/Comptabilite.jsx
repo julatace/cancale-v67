@@ -116,7 +116,7 @@ import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
-import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
+import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, montantRangeeVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
 import { publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
@@ -22670,9 +22670,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (`sellerPrice`, sinon rien — jamais le versé à sa place). Sans bordereau rangé : « attente » (jamais une case cochée).
         const vcBord = e.__autre === 'vc' && v.bordereau && typeof v.bordereau.id === 'string' ? v.bordereau : null;
         const vcImprime = e.__autre === 'vc' && !!(vcCarte('vrm_vc_imprimes') || {})[String(v.id)];
-        const vcPrix = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
+        // (12 déc., vestiaire-finitions — « une vente, deux montants ») Le montant de la RANGÉE = celui de « Toutes »
+        // (`montantRangeeVc` : le prix lu, sinon le versé) ; la fiche garde « Vendu » (prix lu seul) et « Pour toi » (versé seul).
+        const vcM = e.__autre === 'vc' ? montantRangeeVc(v) : null;
+        const vcPrix = vcM && vcM.eur != null ? montant(vcM.eur) : '';
+        const vcRecu = e.__autre === 'vc' ? montantRecuVc(v).eur : null;
+        const vcDetail = e.__autre === 'vc' ? { vendu: vcM && vcM.sorte === 'prix' ? vcPrix : '', pourToi: vcRecu != null ? montant(vcRecu) : '' } : null;
         return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
-          ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, vendueLe: v.date || null,
+          ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, detail: vcDetail, vendueLe: v.date || null,
           } : {}),
           aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
