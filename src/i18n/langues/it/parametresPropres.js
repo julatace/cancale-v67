@@ -5,7 +5,6 @@ export default {
   "pp.plateformes.note": "Nascondere non cancella alcun dato.",
   "pp.objectif.ou": "Venduto, guadagno o vendite: sceglilo sulla scheda di Oggi.",
   "pp.jevends.preciser": "Precisa le mie categorie",
-  "pp.jp.aide": "Trascina per ordinare, l’interruttore nasconde.",
   "pp.l.equipe-aide": "Squadra e aiutanti",
   "pp.l.obtenir-aide": "Ottieni aiuto",
   "pp.menu.groupe.vendeurs": "Tra venditori",

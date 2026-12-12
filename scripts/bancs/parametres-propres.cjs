@@ -9,7 +9,8 @@
 //      « Raccourcis clavier » pas au téléphone, « Onglets de la barre » pas à l'ordinateur ;
 //   B  à l'ordinateur, un réglage ouvert reste dans les deux volets (le sommaire à gauche) ;
 //   T  un titre de page tient sur une ligne sans couper de mot (Connexions de l'extension, Journal) ;
-//   S  la feuille « Écrire au support » : la croix dans la feuille, plus d'« Annuler » à côté d'elle ;
+//   S  la feuille « Écrire au support » : la croix dans la feuille, plus d'« Annuler » à côté d'elle, « Envoyer » pleine largeur ;
+//   P  les formats d'impression passent à la ligne : « 4 par page A4 » visible sans glisser de côté ;
 //   N  « Quoi de neuf » ne dit jamais « rien » quand la date d'inscription n'est pas sue ;
 //   U  le Menu du téléphone : « Cacher les montants » / « Mode présentation » seulement allumés ; « Extension » porte le
 //      même nom que la colonne de l'ordinateur.
@@ -82,11 +83,14 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
         const croix = f.querySelector('[data-feuille-croix] .vrm-fs-croix-rond') || f.querySelector('[data-feuille-croix]');
         const fb = f.getBoundingClientRect(), cb = croix ? croix.getBoundingClientRect() : null;
         const autres = [...f.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.closest('[data-feuille-croix]') && !b.hasAttribute('data-feuille-croix') && !b.hasAttribute('data-support-envoyer') && b.type !== 'checkbox').length;
-        return { droite: cb ? Math.round(fb.right - cb.right) : null, haut: cb ? Math.round(cb.top - fb.top) : null, autres };
+        const env = f.querySelector('button[data-support-envoyer]'); const champ = f.querySelector('textarea');
+        const eb = env ? env.getBoundingClientRect() : null, tb = champ ? champ.getBoundingClientRect() : null;
+        return { droite: cb ? Math.round(fb.right - cb.right) : null, haut: cb ? Math.round(cb.top - fb.top) : null, autres, envL: eb ? Math.round(eb.width) : null, champL: tb ? Math.round(tb.width) : null };
       });
       await cap('support');
       J.dit(vue, 'S la croix est DANS la feuille (≥ 12 px du bord droit et du haut arrondi)', okS && s && s.droite >= 12 && s.haut >= 12, JSON.stringify(s));
       J.dit(vue, 'S plus d’« Annuler » à côté de la croix et d’« Envoyer »', okS && s && s.autres === 0, JSON.stringify(s));
+      J.dit(vue, 'S « Envoyer » prend toute la largeur (celle du champ, ± 4 px)', okS && s && s.envL != null && s.champL != null && s.envL >= s.champL - 4, JSON.stringify(s));
       await pg.keyboard.press('Escape').catch(() => {});
 
       // ── G · « Signaler un problème » (il avait planté deux fois sur une machine chargée) : la feuille s'ouvre, aucune erreur.
@@ -108,11 +112,16 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
         const enfonces = [...document.querySelectorAll('[data-imprimante-choix]')].filter((e) => vis(e) && e.getAttribute('aria-checked') === 'true').length;
         const blancs = [...document.querySelectorAll('[data-tampons-vignette]')].filter((v) => vis(v) && v.getAttribute('data-etat') !== 'ok').map((v) => { const c = v.querySelector('canvas'); const p = v.querySelector('.vrm-tampons-vignette-page'); const bg = (x) => (x ? getComputedStyle(x).backgroundColor : ''); return [bg(c), bg(p)]; }).filter(([a, b]) => /rgb\(255, 255, 255\)/.test(a) || /rgb\(255, 255, 255\)/.test(b)).length;
         const nonDessines = [...document.querySelectorAll('[data-tampons-vignette]')].filter((v) => vis(v) && v.getAttribute('data-etat') !== 'ok').length;
-        return { second, enfonces, blancs, nonDessines, choisi: (document.querySelector('[data-imprimante-choisi]') || {}).getAttribute?.('data-imprimante-choisi') ?? null };
+        const seg = document.querySelector('[data-imprimante-reglage] [data-imprimante-choix]')?.parentElement;
+        const sb = seg ? seg.getBoundingClientRect() : null;
+        const dehors = seg ? [...seg.querySelectorAll('[data-imprimante-choix]')].filter((b) => { const r = b.getBoundingClientRect(); return r.right > Math.min(sb.right, innerWidth) + 1 || r.left < Math.max(sb.left, 0) - 1; }).length : null;
+        const nChoix = seg ? seg.querySelectorAll('[data-imprimante-choix]').length : 0;
+        return { dehors, nChoix, defile: seg ? seg.scrollWidth - seg.clientWidth : null, second, enfonces, blancs, nonDessines, choisi: (document.querySelector('[data-imprimante-choisi]') || {}).getAttribute?.('data-imprimante-choisi') ?? null };
       });
       await cap('imprimante');
       J.dit(vue, 'I un seul sélecteur de format (aucun dans « Tampons »)', im.second === 0, JSON.stringify(im));
       J.dit(vue, 'I jamais choisi ⇒ aucune pastille enfoncée (la feuille de Ventes demandera, même règle)', im.choisi === '0' && im.enfonces === 0, JSON.stringify(im));
+      J.dit(vue, 'P chaque format se voit sans glisser de côté (aucun hors de la rangée ni de l’écran)', im.nChoix >= 3 && im.dehors === 0 && im.defile <= 1, JSON.stringify(im));
       J.dit(vue, `I aucun aperçu blanc sur le noir (${im.nonDessines} pas dessinés)`, im.blancs === 0, JSON.stringify(im));
 
       // ── A · l'aide en une entrée ; équipe et aidants en une entrée.

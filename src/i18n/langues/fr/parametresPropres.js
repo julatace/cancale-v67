@@ -5,7 +5,6 @@ export default {
   "pp.plateformes.note": "Masquer ne supprime aucune donnée.",
   "pp.objectif.ou": "Vendu, bénéfice ou ventes : choisis-le sur la carte d’Aujourd’hui.",
   "pp.jevends.preciser": "Préciser mes catégories",
-  "pp.jp.aide": "Glisse pour ranger, l’interrupteur cache.",
   "pp.l.equipe-aide": "Équipe et aidants",
   "pp.l.obtenir-aide": "Obtenir de l’aide",
   "pp.menu.groupe.vendeurs": "Entre vendeurs",

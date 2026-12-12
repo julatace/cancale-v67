@@ -5,7 +5,6 @@ export default {
   "pp.plateformes.note": "Hiding deletes no data.",
   "pp.objectif.ou": "Sold, profit or sales: pick it on the Today card.",
   "pp.jevends.preciser": "Specify my categories",
-  "pp.jp.aide": "Drag to reorder, the switch hides.",
   "pp.l.equipe-aide": "Team and helpers",
   "pp.l.obtenir-aide": "Get help",
   "pp.menu.groupe.vendeurs": "Between sellers",

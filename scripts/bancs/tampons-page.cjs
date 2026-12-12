@@ -14,7 +14,8 @@
 //        rien d'écrit dans `vrm_tampons`) ;
 //     A3 un bordereau Mondial Relay reçu (ligne `email_bord_*` inventée) ⇒ la tuile Mondial Relay montre CE bordereau
 //        (data-source="reel"), sans « Exemple » ; les autres types, sans bordereau, montrent l'exemple marqué « Exemple » ;
-//     A4 2 colonnes à 390, 4 à 1512 ; aucun nom tronqué ; le choix A4 · 4 par page · Thermique visible (rien dessus) ;
+//     A4 2 colonnes à 390, 4 à 1512 ; aucun nom tronqué ; le choix A4 · 4 par page · Thermique visible (rien dessus) à SA place
+//        unique (« Imprimante et bordereaux », 12 déc.), aucun second choix dans « Tampons » ;
 //     A5 rien ne déborde, aucune erreur d'app. Captures (SHOTS=dossier), regardées.
 // `BANC_MUTATION=mentionOff|caseMention|apercuAutre|mentionLibre|appMention` (R et S) ⇒ rouge (§6.1).
 // Lancer : construire dist/, puis node scripts/bancs/tampons-page.cjs   (TP_VUES=1512,390 ; TP_SOMBRE=1 ; TP_SEUL=R,S,A)
@@ -181,10 +182,21 @@ async function vueApp(b, vue, avecReel) {
     dit(ligne1 === (tactile ? 2 : 4), `${nom} : A4 ${tactile ? 2 : 4} tuiles par rangée`, `${ligne1}`);
     dit(t.every((x) => !x.coupe), `${nom} : A4 aucun nom ni état tronqué ni mot coupé`, t.filter((x) => x.coupe).map((x) => x.id).join(','));
     dit(await pg.evaluate(() => !document.querySelector('[data-tampons-reglage] [data-tampons-contenu="mention"],[data-tampons-reglage] [data-tampons-place-mention],[data-tampons-reglage] [data-tampons-texte-mention]')), `${nom} : A2 aucun contrôle de la page n’enlève ni ne déplace la mention`);
-    await pg.locator('[data-tampons-reglage]').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+    // (12 déc., parametres-propres) Le format a UNE place : les pilules de « Imprimante et bordereaux » (même réglage que Ventes).
+    // « Tampons » n'a plus de second sélecteur ; le choix A4 · 4 par page · Thermique se voit là, entier, rien dessus.
+    await pg.locator('[data-imprimante-reglage]').first().evaluate((e) => e.scrollIntoView({ block: 'start' })).catch(() => {});
     await pg.waitForTimeout(300);
-    const fmt = await pg.evaluate(() => { const c0 = document.querySelector('[data-tampons-reglage] [data-tampons-support-choix]'); const s = document.querySelector('.vrm-tampons-formats') || (c0 && c0.parentElement); if (!s) return { dessus: false, absent: true }; const r = s.getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { dessus: !!el && s.contains(el), y: Math.round(r.y), h: Math.round(r.height) }; });
-    dit(fmt.dessus, `${nom} : A4 le choix A4 · 4 par page · Thermique se voit (rien dessus)`, JSON.stringify(fmt));
+    const fmt = await pg.evaluate(() => {
+      const vis = (e) => e.getClientRects().length > 0;
+      const second = [...document.querySelectorAll('[data-tampons-reglage] button[data-tampons-support-choix], [data-tampons-reglage] select[data-tampons-papier], [data-tampons-reglage] [data-imprimante-choix]')].filter(vis).length;
+      const choix = [...document.querySelectorAll('[data-imprimante-reglage] [data-imprimante-choix]')].filter(vis);
+      if (!choix.length) return { dessus: false, absent: true, second };
+      const ids = choix.map((c) => c.getAttribute('data-imprimante-choix'));
+      const caches = choix.filter((c) => { const r = c.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -1) return true; const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !el || !c.contains(el); }).map((c) => c.getAttribute('data-imprimante-choix'));
+      return { dessus: caches.length === 0, ids, caches, second };
+    });
+    dit(fmt.second === 0, `${nom} : A4 « Tampons » n’a plus de second choix de format`, JSON.stringify(fmt));
+    dit(fmt.dessus && ['normale', 'planche4', 'thermique'].every((i) => (fmt.ids || []).includes(i)), `${nom} : A4 le choix A4 · 4 par page · Thermique se voit, entier (rien dessus, rien hors de l’écran)`, JSON.stringify(fmt));
     await shot(`haut${avecReel ? '' : '-sans'}`);
     await pg.locator('[data-tampons-galerie]').scrollIntoViewIfNeeded(); await shot(`galerie${avecReel ? '' : '-sans'}`);
     if (avecReel) {

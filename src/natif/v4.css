@@ -566,3 +566,8 @@
 }
 /* (12 déc., parametres-propres) Segmenté sans choix posé (`valeur === null`, ex. le format d'impression) : aucun curseur. */
 html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !important; }
+/* (12 déc., parametres-propres) Le format d'impression : ses pilules PASSENT À LA LIGNE au lieu de défiler — « 4 par page A4 »
+   se voit sans glisser de côté (banc parametres-propres, P). */
+@layer vrm-v3 {
+  :root:root body [data-imprimante-reglage] .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 2px !important; }
+}

@@ -5,7 +5,6 @@ export default {
   "pp.plateformes.note": "Ausblenden löscht keine Daten.",
   "pp.objectif.ou": "Verkauft, Gewinn oder Verkäufe: wähle es auf der Heute-Karte.",
   "pp.jevends.preciser": "Meine Kategorien angeben",
-  "pp.jp.aide": "Ziehen zum Ordnen, der Schalter blendet aus.",
   "pp.l.equipe-aide": "Team und Helfer",
   "pp.l.obtenir-aide": "Hilfe erhalten",
   "pp.menu.groupe.vendeurs": "Unter Verkäufern",

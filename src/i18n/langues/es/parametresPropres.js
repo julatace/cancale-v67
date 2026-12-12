@@ -5,7 +5,6 @@ export default {
   "pp.plateformes.note": "Ocultar no borra ningún dato.",
   "pp.objectif.ou": "Vendido, beneficio o ventas: elígelo en la tarjeta de Hoy.",
   "pp.jevends.preciser": "Precisar mis categorías",
-  "pp.jp.aide": "Desliza para ordenar, el interruptor oculta.",
   "pp.l.equipe-aide": "Equipo y ayudantes",
   "pp.l.obtenir-aide": "Obtener ayuda",
   "pp.menu.groupe.vendeurs": "Entre vendedores",

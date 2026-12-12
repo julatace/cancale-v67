@@ -124,6 +124,9 @@
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-set-tete .vrm-set-h1 { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; margin: 0 !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-set-recherche { grid-column: 1 !important; grid-row: 2 !important; margin: 0 0 22px !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] > .vrm-pm-bureau { display: contents !important; }
+  /* (12 déc., parametres-propres) Un RÉGLAGE ouvert dans les deux volets : la page prend la place laissée par le sommaire (880 au
+     plus, pas 620) — la galerie des tampons garde ses 4 colonnes sans couper « Mondial Relay » (banc tampons-page, A4). */
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] > .vrm-pm-bureau[data-pm-bureau-panneau] > .vrm-pm-contenu { max-width: 880px !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire { grid-column: 1 !important; grid-row: 3 !important; position: static !important; top: auto !important; width: auto !important; max-height: none !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu { grid-column: 2 !important; grid-row: 2 / span 3 !important; min-width: 0 !important; max-width: 620px !important; padding: 0 !important; margin: 0 !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-liste[data-pm-liste] { margin-bottom: 0 !important; }
