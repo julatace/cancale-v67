@@ -479,10 +479,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Stock, la suite (stock-suite-12dec)** : au téléphone seuls les meubles proches de l'écran sont dessinés (600 articles 6,2 → 5,4 s ; 1 200 : 8,6 → 6,1 s), « 7 »/« B7 » quand rien n'est trouvé, « T37 » gardé, meuble ouvert sur sa case en double. `2026-12-12-stock-suite.md`. Geste : aucun.
 - **12 déc. · Extension robuste (extension-robuste-12dec, ext. 5.631.0)** : `unlimitedStorage` + mémo des empreintes élagué à 24 h (le stockage de 10 Mo pouvait se remplir), écouteur du relais retiré sans réponse, quota du cycle au jour de Paris, pseudos réels retirés des commentaires ; `audit-extension-robuste`. `2026-12-12-extension-robuste.md`. Geste : installer 5.631.0.
 - **12 déc. · Pop-up comme une notification d'iPhone (notifs-iphone-12dec)** : plus de robot ni de ligne réservée ; l'île = carte translucide qui descend (icône VRM, « VRM · maintenant », titre, une ligne), part seule, glisser, toucher ; conseils dits une fois. `2026-12-12-notifs-iphone.md`. Geste : aucun.
 - **12 déc. · Annonces : « Nouvel article » (annonces-12dec)** : un nom (ordinateur, « ⋯ » du téléphone en tête, feuille), Brouillons vide a son geste, plus de « Note ce N° » (11 déc.), « ⋯ » d'une ligne sans doublon ; banc `annonces-nouvel-article`. `2026-12-12-annonces.md`. Geste : relire les captures.
-- **12 déc. · Messages lisibles (messages-12dec)** : SA bulle lisible en clair au téléphone (`-webkit-text-fill-color`, v4-conversation.css) ; « Tous · Offres · Non lus » aussi à l'ordinateur ; pluriels des favoris (« 1 favori ») ; banc `messages-justes`, `audit-pluriels-croises`. `2026-12-12-messages.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
