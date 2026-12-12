@@ -1,28 +1,32 @@
-/* ── src/retourAction/retour-action.css — le retour d'une action (ext. 5.599) : LE ROBOT QUI PARLE ─────────────────────
-   (11 déc., Julien : « Tu peux juste faire le robot qui parle ») : le robot + une bulle compacte, sans voile, non bloquante.
-   Téléphone : au-dessus de la barre d'onglets (--n-retour-bas, mesurée par la vue) ; ordinateur (≥ 1024 px) : en bas à droite. */
+/* ── src/retourAction/retour-action.css — le retour d'une action (ext. 5.599) ───────────────────────────────────────────
+   (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux », « comme quand je reçois un message ») :
+   une NOTIFICATION D'IPHONE en haut — carte translucide arrondie, l'icône de VRM, « VRM · maintenant », le titre en gras, la
+   ligne ; non bloquante, sans voile. Téléphone : toute la largeur moins 8 px ; ordinateur (≥ 1024 px) : 380 px en haut à droite. */
 .n-retour-bulle {
-  position: fixed; z-index: 19400; left: 12px; right: 12px; bottom: calc(var(--n-retour-bas, 0px) + 12px + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: flex-end; gap: 8px; pointer-events: none;
-  font: 400 14px/1.4 var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre, #16181D);
-  animation: n-retour-arrive .32s cubic-bezier(.23, 1, .32, 1) both;
+  position: fixed; z-index: 19400; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px);
+  display: flex; align-items: flex-start; gap: 11px; box-sizing: border-box; padding: 11px 6px 12px 12px; border-radius: 22px;
+  font: 400 14px/1.4 var(--n-police, -apple-system, system-ui, sans-serif);
+  --n-rt-encre: #16181D; --n-rt-encre-2: rgb(22 24 29 / .62); --n-rt-trait: rgb(22 24 29 / .1);
+  color: var(--n-rt-encre); background: rgb(242 242 244 / .8); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .06), 0 10px 30px -8px rgb(0 0 0 / .22);
+  animation: n-retour-arrive .5s cubic-bezier(.2, 1.12, .32, 1) both;
 }
-.n-retour-bulle > .vrm-robot { pointer-events: none; margin-bottom: 2px; }
-.n-retour-parole {
-  pointer-events: auto; position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; box-sizing: border-box;
-  padding: 4px 4px 12px 14px; border-radius: 18px 18px 18px 6px;
-  background: var(--n-carte, #fff); border: 1px solid var(--n-trait, #E4E4E7);
-  box-shadow: var(--n-ombre-carte, 0 1px 2px rgb(0 0 0 / .05), 0 10px 28px rgb(0 0 0 / .12));
-  transition: opacity .2s ease, transform .2s ease;
-}
-.n-retour-bulle[data-retour-part] { opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
-.n-retour-tete { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -8px; }
+:root[data-theme="dark"] .n-retour-bulle { --n-rt-encre: #fff; --n-rt-encre-2: rgb(255 255 255 / .6); --n-rt-trait: rgb(255 255 255 / .12);
+  background: rgb(30 30 33 / .78); box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 12px 34px -8px rgb(0 0 0 / .6); }
+.n-retour-app { flex: none; display: block; width: 38px; height: 38px; border-radius: 9px; margin-top: 1px; pointer-events: none; }
+.n-retour-parole { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.n-retour-appli { display: flex; align-items: baseline; gap: 8px; padding-right: 48px; font-size: 12.5px; line-height: 16px; color: var(--n-rt-encre-2); }
+.n-retour-nom { font-weight: 600; font-size: 11.5px; letter-spacing: .02em; text-transform: uppercase; }
+.n-retour-quand { margin-left: auto; white-space: nowrap; }
+.n-retour-bulle[data-retour-part] { opacity: 0; transform: translateY(-110%); transition: opacity .2s ease, transform .2s ease; }
+.n-retour-tete { position: absolute; top: -10px; right: 0; left: 0; display: flex; align-items: center; justify-content: space-between; min-height: 44px; pointer-events: none; }
+.n-retour-tete > * { pointer-events: auto; }
 .n-retour-ligne { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-right: 10px; }
-.n-retour-ligne + .n-retour-ligne { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--n-trait, #E4E4E7); }
-.n-retour-bulle[data-retour-n="1"] .n-retour-ligne[data-retour-principale] { margin-top: -30px; padding-right: 48px; }
-.n-retour-bulle:not([data-retour-n="1"]) .n-retour-tete { margin-bottom: 4px; }
-.n-retour-quoi { display: block; font-weight: 600; font-size: 14px; line-height: 1.35; color: var(--n-encre, #16181D); }
-.n-retour-phrase { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--n-v3-gris, var(--n-encre-2, #5B5F66)); }
+.n-retour-ligne + .n-retour-ligne { margin-top: 10px; padding-top: 10px; border-top: .5px solid var(--n-rt-trait); }
+.n-retour-ligne[data-retour-principale] { margin-top: 1px; padding-right: 40px; }
+.n-retour-bulle:not([data-retour-n="1"]) .n-retour-tete { position: static; margin: 2px 0 4px; }
+.n-retour-quoi { display: block; font-weight: 600; font-size: 15px; line-height: 20px; color: var(--n-rt-encre); }
+.n-retour-phrase { display: block; margin-top: 1px; font-size: 14.5px; line-height: 19px; color: var(--n-rt-encre); }
 /* Le geste et la croix gardent les formes de la maison (`.sb-touche`, `.sb-rond` : leur fond, leur rayon, leur appui) ;
    ici seulement leur place. La croix : 44 px au doigt, le trait dessiné dans le composant (toujours visible). */
 .n-retour-bulle .n-retour-geste { margin-top: 8px; }
@@ -30,14 +34,13 @@
 .n-retour-croix-trait { display: block; width: 16px; height: 16px; }
 .n-retour-bulle .n-retour-compte {
   display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none;
-  color: var(--n-encre-2, #5B5F66); font: 600 12px/1 var(--n-police, -apple-system, system-ui, sans-serif); cursor: pointer;
+  color: var(--n-rt-encre-2); font: 600 12px/1 var(--n-police, -apple-system, system-ui, sans-serif); cursor: pointer;
 }
-.n-retour-bulle :is(.n-retour-geste, .n-retour-croix, .n-retour-compte):focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
+.n-retour-bulle :is(.n-retour-geste, .n-retour-croix, .n-retour-compte):focus-visible { outline: 2px solid var(--n-rt-encre); outline-offset: 2px; }
 @media (min-width: 1024px) {
-  .n-retour-bulle { left: auto; right: 24px; bottom: 24px; flex-direction: row-reverse; max-width: 420px; }
-  .n-retour-parole { border-radius: 18px 18px 6px 18px; }
+  .n-retour-bulle { left: auto; right: 16px; top: 14px; width: 380px; }
 }
-@keyframes n-retour-arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes n-retour-arrive { from { opacity: 0; transform: translateY(calc(-100% - 24px)); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .n-retour-bulle { animation: n-retour-fondu .2s linear both; }
   .n-retour-bulle[data-retour-part] { transform: none; }

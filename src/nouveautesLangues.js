@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'notifs-iphone': {
+    en: ['Pop-ups like iPhone notifications', 'VRM icon, a title, one line; they leave by themselves.'],
+    es: ['Avisos como las notificaciones del iPhone', 'Icono de VRM, un título, una línea; se van solos.'],
+    it: ['Avvisi come le notifiche dell’iPhone', 'Icona VRM, un titolo, una riga; spariscono da soli.'],
+    de: ['Hinweise wie iPhone-Mitteilungen', 'VRM-Symbol, ein Titel, eine Zeile; sie verschwinden selbst.'],
+  },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
     es: ['Menú → Fotos abre el estudio', 'El visor en dos toques, también en el teléfono.'],

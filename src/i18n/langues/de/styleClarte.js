@@ -147,6 +147,8 @@ export default {
   "pop.voir": "Ansehen",
   "pop.fermer": "Schließen",
   "pop.region": "Benachrichtigungen",
+  "pop.app": "VRM",
+  "pop.maintenant": "jetzt",
   "pop.replier": "Einklappen",
   "pil.t.saisis": "Preise eingeben ›",
   "pil.t.saisisN": "{n} Preise eingeben ›",

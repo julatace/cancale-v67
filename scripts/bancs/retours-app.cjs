@@ -15,6 +15,10 @@
 //   A6  la croix ferme ; rechargée, l'app ne le redit pas ;
 //   A8  trois retours : UNE bulle « 3 retours » qui se déplie ; Échap la ferme ;
 //   A7  (pièces, esbuild) une commande de VRM : la phrase rassurante sous son état, et RIEN sans retour de l'extension.
+//  ⚠️ (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux », « comme quand je reçois un message »)
+//  plus de robot : la bulle est une NOTIFICATION D'IPHONE EN HAUT (icône de VRM, « VRM · maintenant »). L'humeur se juge sur la
+//  DONNÉE `data-retour-humeur` (souci, doute, content) ; la place : en haut, toute la largeur moins 8 px au téléphone, 380 px en
+//  haut à droite à l'ordinateur ; aucune tête de robot (`.vrm-robot`).
 //  `SHOTS=<dossier>` (ou `--sortie=`) ; `VUES=tel,tel-sombre,ordi,ordi-sombre` ;
 //  `MUTATION=croix` (le trait de la croix caché) ⇒ A1 doit être ROUGE ; `BANC_DIST=<dist d'avant>` ⇒ ROUGE (pas de bulle).
 // ════════════════════════════════════════════════════════════════════════════
@@ -117,7 +121,7 @@ const LIRE = () => {
   const lignes = [...b.querySelectorAll('.n-retour-ligne')].map((l) => ({ issue: l.getAttribute('data-retour'), etat: l.getAttribute('data-retour-etat') || '',
     quoi: ((l.querySelector('[data-retour-quoi]') || {}).textContent || '').replace(/\s/g, ' '), phrase: ((l.querySelector('[data-retour-rassure]') || {}).textContent || '').replace(/\s/g, ' '),
     geste: (l.querySelector('[data-retour-geste]') || {}).textContent || '', cleGeste: (l.querySelector('[data-retour-geste]') || { getAttribute: () => '' }).getAttribute('data-retour-geste') || '' }));
-  return { bulle: { role: b.getAttribute('role'), n: Number(b.getAttribute('data-retour-n')), robot: (b.querySelector('[data-robot-attitude]') || { getAttribute: () => '' }).getAttribute('data-robot-attitude'),
+  return { bulle: { role: b.getAttribute('role'), n: Number(b.getAttribute('data-retour-n')), robot: ({ souci: 'souci', doute: 'passu', content: 'bien', regarde: 'afaire' })[b.getAttribute('data-retour-humeur')] || '', tete: !!b.querySelector('.vrm-robot, [data-robot-attitude]'), app: !!b.querySelector('[data-retour-app]'), entete: ((b.querySelector('[data-retour-entete]') || {}).textContent || '').trim(), haut: Math.round(rb.top),
     croixVue, croixH: croix ? croix.offsetHeight : 0, croixW: croix ? croix.offsetWidth : 0, gesteH: [...b.querySelectorAll('[data-retour-geste]')].map((x) => x.offsetHeight),
     compte: ((b.querySelector('[data-retour-compte]') || {}).textContent || '').trim(),
     place: { gauche: Math.round(rb.left), droite: Math.round(W - rb.right), bas: Math.round(H - rb.bottom), w: Math.round(rp.width) },
@@ -153,8 +157,9 @@ async function vraieApp(R0) {
           `${nom} · A1 le robot (souci) parle : « …n'a pas abouti. » · « Ton annonce est toujours en ligne. Rien n'a changé. » · Réessayer, role=alert`, JSON.stringify(a1));
         dit(!!b1 && b1.croixVue && b1.croixH >= 44 && b1.croixW >= 44 && b1.gesteH.every((h) => h >= 36), `${nom} · A1 la croix a un trait VISIBLE et fait 44 px ; le geste ≥ 36 (cible 44)`, JSON.stringify(b1 && { v: b1.croixVue, h: b1.croixH, g: b1.gesteH }));
         dit(!!b1 && !b1.voile && b1.centreLibre && !a1.couche, `${nom} · A1 aucun voile, aucune feuille : le reste de l'écran se touche`, JSON.stringify(b1 && { voile: b1.voile, c: b1.centreLibre }));
-        dit(!!b1 && (tel ? b1.surBarre !== null && b1.surBarre <= -4 && !b1.surPlein && b1.place.gauche >= 8 && b1.place.droite >= 8 : b1.place.droite <= 40 && b1.place.bas <= 40 && b1.place.w <= 380),
-          `${nom} · A1 place : ${tel ? 'au-dessus de la barre d’onglets, sur aucun bouton plein' : 'en bas à droite, ≤ 380 px'}`, JSON.stringify(b1 && { p: b1.place, barre: b1.surBarre, plein: b1.surPlein }));
+        dit(!!b1 && b1.haut <= 20 && (tel ? b1.place.gauche >= 6 && b1.place.droite >= 6 && b1.place.gauche <= 10 : b1.place.droite <= 20 && b1.place.w <= 380),
+          `${nom} · A1 place (12 déc.) : une notification en haut — ${tel ? 'toute la largeur moins 8 px' : 'à droite, ≤ 380 px'}`, JSON.stringify(b1 && { p: b1.place, haut: b1.haut }));
+        dit(!!b1 && !b1.tete && b1.app && /VRM/.test(b1.entete) && /maintenant/.test(b1.entete), `${nom} · A1 (12 déc.) l’icône de VRM et « VRM · maintenant », aucune tête de robot`, JSON.stringify(b1 && { tete: b1.tete, app: b1.app, entete: b1.entete }));
         await photo('1-intact');
         // A6 la croix ferme ; rechargée, plus rien
         await pg.click('[data-retour-fermer]');
@@ -196,7 +201,7 @@ async function vraieApp(R0) {
         dit(!!a8 && a8.bulle && a8.bulle.lignes.length === 1 && /^3 retours/.test(a8.bulle.compte), `${nom} · A8 trois retours : UNE bulle « 3 retours », jamais une pile`, JSON.stringify(a8 && a8.bulle));
         await pg.click('[data-retour-compte]');
         const a8b0 = await attendre(pg, (e) => e.bulle && e.bulle.lignes.length === 3, 3000); await pg.waitForTimeout(300); const a8b = a8b0 && a8b0.bulle ? await pg.evaluate(LIRE) : a8b0;
-        dit(a8b && a8b.bulle && a8b.bulle.lignes.length === 3 && (tel ? a8b.bulle.surBarre <= -4 : a8b.bulle.place.bas <= 40), `${nom} · A8 « 3 retours » se déplie dans la même bulle, toujours à sa place`, JSON.stringify(a8b && a8b.bulle && { n: a8b.bulle.lignes.length, p: a8b.bulle.place, b: a8b.bulle.surBarre }));
+        dit(a8b && a8b.bulle && a8b.bulle.lignes.length === 3 && a8b.bulle.haut <= 20, `${nom} · A8 « 3 retours » se déplie dans la même bulle, toujours à sa place`, JSON.stringify(a8b && a8b.bulle && { n: a8b.bulle.lignes.length, p: a8b.bulle.place, b: a8b.bulle.surBarre }));
         await pg.waitForTimeout(350); await photo('8-plusieurs');
         await pg.focus('[data-retour-fermer]'); await pg.keyboard.press('Escape');
         const a8c = await attendre(pg, (e) => !e.bulle, 3000);
