@@ -532,6 +532,8 @@ export default {
   "presentation.desc": "Nur auf dem Bildschirm: Beträge, Nutzernamen, Adressen, Codes und Sendungsnummern verborgen; Konten als „Konto 1, 2…“. Nichts wird geändert.",
   "presentation.pastille": "Präsentation",
   "presentation.quitter": "Präsentationsmodus beenden",
+  "stream.pastille": "Stream",
+  "stream.quitter": "Stream-Modus ausschalten",
   "presentation.compte": "Konto {n}",
   "coque.nouveau": "neu",
   "coque.misAJour": "Aktualisiert um {h}",
