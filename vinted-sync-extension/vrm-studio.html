@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VRM · Studio</title>
+  <style>
+    /* 5.630 (`articlesext`, 12 déc.) — LE STUDIO DE L'EXTENSION : « Nouvel article » du panneau. Le dessin v4 (src/natif/v4.css,
+       comme tiers.html) : page #0B0B0D, cartes #17171A sans bordure, encre #F5F5F7, gris #8E8E95 ; UN plein blanc, texte noir ;
+       la plaque du N° (seule écriture en capitales) ; clair = la même chose inversée. Aucune couleur d'accent, ni orange ni violet. */
+    @font-face { font-family: 'Inter VRM'; src: url('inter-vrm.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+    :root { color-scheme: dark; --fond: #0B0B0D; --carte: #17171A; --creux: #0F0F11; --encre: #F5F5F7; --encre-2: #8E8E95; --trait: #26262B; --perle: #F5F5F7; --sur-perle: #000000; }
+    @media (prefers-color-scheme: light) { :root { color-scheme: light; --fond: #F2F2F4; --carte: #FFFFFF; --creux: #E9E9EC; --encre: #16181D; --encre-2: #6B6B73; --trait: #E6E6EA; --perle: #16181D; --sur-perle: #FFFFFF; } }
+    * { box-sizing: border-box; }
+    html, body { background: var(--fond); }
+    body { margin: 0 auto; max-width: 560px; padding: 24px 22px 120px; color: var(--encre); font: 400 15px/21px 'Inter VRM', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.01em; }
+    .tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 6px; }
+    .etat { margin: 0 0 16px; color: var(--encre-2); font-size: 13px; line-height: 18px; min-height: 18px; }
+    .plaque { display: inline-flex; align-items: baseline; gap: 4px; padding: 6px 12px; border-radius: 10px; background: var(--perle); color: var(--sur-perle); font-weight: 800; font-size: 20px; line-height: 24px; letter-spacing: .02em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+    .plaque small { font-size: 12px; font-weight: 700; opacity: .7; }
+    .carte { background: var(--carte); border-radius: 22px; padding: 12px; }
+    .viseur { position: relative; aspect-ratio: 3 / 4; width: 100%; border-radius: 16px; overflow: hidden; background: var(--creux); display: grid; place-items: center; }
+    .viseur video, .viseur img.apercu { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .viseur .plaque { position: absolute; top: 12px; left: 12px; font-size: 16px; line-height: 20px; padding: 5px 10px; box-shadow: 0 2px 10px rgb(0 0 0 / .35); }
+    .viseur .vide { padding: 0 24px; text-align: center; color: var(--encre-2); }
+    .viseur .compte { position: absolute; top: 12px; right: 12px; padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #F5F5F7; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .commandes { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 4px 4px; }
+    .declencheur { width: 72px; height: 72px; border-radius: 999px; border: 4px solid var(--encre); background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; }
+    .declencheur::after { content: ''; width: 54px; height: 54px; border-radius: 999px; background: var(--encre); transition: transform 90ms ease; }
+    .declencheur:active::after { transform: scale(.9); }
+    .declencheur:disabled { opacity: .35; cursor: default; }
+    button { font: inherit; color: inherit; }
+    .touche { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--fond); color: var(--encre); font-weight: 600; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .touche svg { width: 20px; height: 20px; }
+    .touche:disabled { opacity: .4; cursor: default; }
+    .bande { list-style: none; margin: 14px 0 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; min-height: 76px; }
+    .bande li { position: relative; flex: none; width: 64px; height: 76px; }
+    .bande img { width: 64px; height: 76px; object-fit: cover; border-radius: 10px; display: block; }
+    .bande li:first-child::after { content: attr(data-couv); position: absolute; left: 4px; bottom: 4px; padding: 1px 5px; border-radius: 6px; background: rgb(0 0 0 / .6); color: #F5F5F7; font-size: 10px; font-weight: 600; }
+    .bande .retirer { position: absolute; top: -6px; right: -6px; width: 44px; height: 44px; margin: -10px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+    .bande .retirer span { width: 22px; height: 22px; border-radius: 999px; background: var(--perle); color: var(--sur-perle); font-size: 14px; line-height: 22px; text-align: center; font-weight: 700; }
+    .pied { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 22px 22px; background: linear-gradient(transparent, var(--fond) 30%); }
+    .pied > div { max-width: 516px; margin: 0 auto; display: grid; gap: 8px; }
+    .plein { min-height: 54px; width: 100%; border: 0; border-radius: 999px; background: var(--perle); color: var(--sur-perle); font-weight: 700; font-size: 16px; cursor: pointer; }
+    .plein:disabled { opacity: .4; cursor: default; }
+    .note { margin: 0; color: var(--encre-2); font-size: 13px; line-height: 18px; text-align: center; }
+    .fin { text-align: center; padding: 28px 12px; display: grid; gap: 14px; justify-items: center; }
+    .fin .coche { width: 64px; height: 64px; border-radius: 999px; background: var(--perle); color: var(--sur-perle); display: grid; place-items: center; }
+    .fin .coche svg { width: 30px; height: 30px; }
+    .fin h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; }
+    .fin p { margin: 0; color: var(--encre-2); }
+    .fin .rangee { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .grave { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .22) 50%, transparent 70%); transform: translateX(-100%); }
+    .grave.on { animation: grave 760ms cubic-bezier(.2,.7,.2,1) forwards; }
+    @keyframes grave { to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .grave.on { animation: none; } .declencheur::after { transition: none; } }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--encre-2); outline-offset: 2px; }
+    input[type=file] { display: none; }
+  </style>
+</head>
+<body>
+  <main data-studio-ext>
+    <div class="tete"><h1 data-t="titre">Nouvel article</h1><span class="plaque" data-studio-num hidden><small>N°</small><span data-studio-num-v></span></span></div>
+    <p class="etat" role="status" aria-live="polite" data-studio-etat></p>
+    <section data-studio-prise>
+      <div class="carte">
+        <div class="viseur" data-studio-viseur>
+          <video data-studio-video playsinline muted autoplay hidden></video>
+          <img class="apercu" data-studio-apercu alt="" hidden>
+          <p class="vide" data-studio-vide></p>
+          <span class="plaque" data-studio-plaque hidden><small>N°</small><span data-studio-plaque-v></span></span>
+          <span class="compte" data-studio-compte hidden></span>
+          <div class="grave" data-studio-grave></div>
+        </div>
+        <div class="commandes">
+          <button type="button" class="touche" data-studio-importer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span data-t="importer">Importer</span></button>
+          <button type="button" class="declencheur" data-studio-declencheur aria-label="Prendre la photo" disabled></button>
+          <button type="button" class="touche" data-studio-camera aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-t="camera">Caméra</span></button>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-studio-fichiers>
+        </div>
+      </div>
+      <ul class="bande" data-studio-bande aria-label="Photos"></ul>
+    </section>
+    <section class="fin" data-studio-fin hidden>
+      <div class="coche" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+      <h2 data-studio-fin-titre></h2>
+      <p data-studio-fin-sous></p>
+      <div class="rangee"><button type="button" class="touche" data-studio-encore></button><button type="button" class="touche" data-studio-fermer></button></div>
+    </section>
+  </main>
+  <div class="pied" data-studio-pied><div><button type="button" class="plein" data-studio-enregistrer disabled></button><p class="note" data-studio-note></p></div></div>
+  <script src="vrm-studio.js"></script>
+</body>
+</html>
