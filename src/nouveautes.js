@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., ext. 5.622 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
+  { id: 'panneau-simple', date: '2026-12-12', titre: 'Extension : un panneau plus simple', phrase: 'Cinq onglets ; les automatisations en quatre groupes dans Paramètres.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (12 déc., studio-ouverture) docs/passation/2026-12-12-studio-ouverture.md : Menu → Photos ouvre le studio (viseur), comme le « + ».
   { id: 'studio-menu-photos', date: '2026-12-12', titre: 'Menu → Photos ouvre le studio', phrase: 'Le viseur en deux touchers, au téléphone aussi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., vestiaire-finitions) docs/passation/2026-12-11-vestiaire-finitions.md : pilules, sources, bandeau, Annulées.
