@@ -3443,3 +3443,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 (Déplacée telle quelle de CLAUDE.md §9 le 12 déc., studio-ouverture.)
 - **11 déc. · Robot relié + Kops (ext. 5.619.0)** : « Pas relié » seulement prouvé ; vente, bordereau dits sur 4 sites ; « Vus seulement par Kops » (ventes Kops PAS captées). `2026-12-11-robot-relie.md`. Geste : installer 5.619.0.
+
+### Ligne de §9 déplacée le 12 déc. (apercu-net-12dec, CLAUDE.md à 60 Ko), telle quelle
+- **11 déc. · Banc vestiaire-messages-comptes en CI (vc-messages-banc)** : pied du fil = champ de l'app gardé par `peutAgir` (banc périmé depuis f5c3b4e14d) ; logo du site revenu sur les rangées de vente au téléphone (régression 709d815c9d / e0c57a1762). `2026-12-11-vc-messages-banc.md`. Geste : aucun.
