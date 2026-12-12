@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'leboncoin-ventes-seul': {
+    en: ['Leboncoin: your sales show in Sales', 'Price and sale date on every line.'],
+    es: ['Leboncoin: tus ventas aparecen en Ventas', 'Precio y fecha de venta en cada línea.'],
+    it: ['Leboncoin: le tue vendite in Vendite', 'Prezzo e data di vendita su ogni riga.'],
+    de: ['Leboncoin: deine Verkäufe unter Verkäufe', 'Preis und Verkaufsdatum in jeder Zeile.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
