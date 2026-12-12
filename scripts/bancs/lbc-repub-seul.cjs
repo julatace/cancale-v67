@@ -118,7 +118,9 @@ async function ouvrir(b, vp, pont, o = {}) {
   if (o.tab && o.tab !== 'leboncoin') { await pg.waitForTimeout(2500); return { ctx, pg, errs }; }
   await pg.waitForTimeout(2500);
   // « Tout l'écran Leboncoin » : l'écran du site, où vit la porte « Republier ».
-  await pg.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find((x) => /Tout l.écran Leboncoin/.test(x.textContent || '')); if (b) b.click(); });
+  if (!(await pg.$('[data-eg-ecran-site="leboncoin"]'))) { await pg.click('[data-ad-v4-menu]').catch(() => {}); await pg.waitForTimeout(600); }
+  if (!(await pg.$('[data-eg-ecran-site="leboncoin"]'))) { await pg.click('[data-eg-actions]').catch(() => {}); await pg.waitForTimeout(600); }
+  await pg.click('[data-eg-ecran-site="leboncoin"]').catch(() => {});
   await pg.waitForSelector('[data-repub-lbc-porte]', { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(1500);
   return { ctx, pg, errs };
@@ -137,6 +139,9 @@ const CAP = process.env.BANC_CAPTURES || require('os').tmpdir();
       await pg.waitForTimeout(800);
       const porte = await pg.evaluate(() => { const p = document.querySelector('[data-repub-lbc-porte]'); return p ? { n: p.getAttribute('data-repub-lbc-porte'), t: p.innerText } : null; });
       dit(porte && porte.n === '2', 'la porte « Republier » propose ses 2 annonces Leboncoin (sans Vinted)', JSON.stringify(porte));
+      // La porte vit dans « À faire · N » (une feuille) : on l'ouvre.
+      await pg.click('[data-pf-afaire="leboncoin"]').catch(() => {});
+      await pg.waitForTimeout(700);
       await pg.evaluate(() => { const p = document.querySelector('[data-repub-lbc-porte]'); if (p) p.scrollIntoView({ block: 'center' }); });
       await pg.waitForTimeout(300);
       await pg.screenshot({ path: path.join(CAP, `lbc-repub-seul-porte-${vp.width}.png`) });
