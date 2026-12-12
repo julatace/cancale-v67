@@ -48,7 +48,24 @@ Base réelle + un bordereau relié à la main au N°900. Juge par `data-*` : Ven
 transaction ; « Choisir ce qui part » (`data-lot-num`), Ma journée (`data-fl-num`), la liste publiée pour la loupe et
 la photo hors ligne = le N° de Ventes (dont 900) ; Annonces (`data-eg-numero`) = la fiche de SON annonce ; toucher la
 rangée ouvre `[data-fiche-paire]` au même N°, `data-fiche-identite="un:annonce"`.
-Résultats et preuve « rouge sur l'ancien code » : voir le rapport de session (§ « Mesures »).
+
+**Mesures (12 déc.)** — builds `dist` de la branche et d'`origin/main` 30b1a35c24 (`git archive`), même banc :
+
+| | après | avant (origin/main) |
+|---|---|---|
+| A Ventes = fiche de SA transaction, N°900 relié | ✓ 390 · ✓ 1512 | ✓ · ✓ |
+| B « Choisir ce qui part » = Ventes (15 en commun) | ✓ · ✓ | ✓ · ✓ |
+| D liste publiée pour la loupe = Ventes, dont N°900 | ✓ · ✓ | **✗ · ✗** (`horsV:["16"]`, 900 absent) |
+| E Annonces = fiche de SON annonce (11 / 36 rangées) | ✓ · ✓ | ✓ · ✓ |
+| E fiche ouverte par l'identité (`un:annonce`) | ✓ · ✓ | **✗ · ✗** (`numero`) |
+| erreurs de page | aucune | aucune |
+
+22 vérifications, 0 échec après ; 4 échecs avant. Ma journée (C) et sa photo hors ligne : **non jugées** (dit par le
+banc) — dans cette base, Ma journée ne montre « À envoyer » qu'en compte, sans rangée ni N° ; la photo hors ligne n'est
+écrite qu'après une lecture complète, pas atteinte dans le temps du banc. Le banc n'est pas ajouté à la CI (long ; le
+mettre en CI passe par `ci-controles.py`). Avec la vraie forme, l'ancien code ouvre aussi la bonne fiche quand le N° est
+unique : P2 est un défaut de robustesse (doublon de N°, annonce sans fiche), pas une mauvaise fiche à chaque toucher.
+Captures sombres : `captures-12dec/onglets-justes/{avant,apres}/np-*`.
 
 ## Le reste fait ici (non fusionné, captures à regarder)
 
