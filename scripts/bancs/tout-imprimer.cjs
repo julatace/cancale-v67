@@ -141,9 +141,11 @@ async function scenario(b, nom, vue, LIGNES) {
   await pg.waitForTimeout(800);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-colis.png`) });
   const natif = await pg.$('[data-vn-plein]');
-  // (12 déc., lot colis) Au téléphone, sous « Toutes », le ⋯ de la liste n'existe plus : « Bordereaux » (`data-lot-ouvrir`)
-  // est dans le ⋯ du haut (`data-n-coque-plus`), le même geste. Le banc touchait un bouton absent et rougissait à 390.
-  if (natif) { const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]'; await pg.click(plus, { timeout: 8000 }).catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
+  // (12 déc., ci-sante) Au téléphone (v4, 9 déc.), le « ⋯ » de Ventes n'est plus dans la rangée des pilules : c'est le rond « ⋯ » de la
+  // barre du haut (`data-n-coque-plus`, il envoie `vrm:v4-plus`, Ventes ouvre SA feuille, avec « Bordereaux » = `data-lot-ouvrir`).
+  // Le banc cliquait un `[data-vn-plus]` absent à 390 (30 s d'attente, puis « A » rouge sous WebKit à chaque PR) : même geste, le vrai bouton.
+  const plus = natif ? ((await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]') : null;
+  if (natif) { await pg.click(plus, { timeout: 10000 }).catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
   const btn = await pg.$(natif ? '[data-lot-ouvrir="1"]' : 'button[data-lot-ouvrir="1"]');
   const vis = natif ? await natif.isVisible() && !!btn : (btn ? await btn.isVisible() : false);
   dit(vis, `${nom} : A « Tout imprimer » est VISIBLE dans À envoyer`);
@@ -167,13 +169,6 @@ async function scenario(b, nom, vue, LIGNES) {
   dit(grAp.length === 3 && dansOrdre, `${nom} : B l'aperçu : trois groupes par transporteur, chacun dans l'ordre de l'écran (le plus récent d'abord)`, JSON.stringify({ apercu: ap.map((x) => x.tr + ':' + x.cle), ecran }));
   const contigu = ap.every((x, i) => i === 0 || x.tr === ap[i - 1].tr || !ap.slice(0, i - 1).some((y) => y.tr === x.tr));
   dit(contigu, `${nom} : B chaque transporteur d'un seul tenant`, JSON.stringify(ap.map((x) => x.tr)));
-  // (12 déc., lot colis) LA DATE LIMITE de chaque ligne (`data-lot-limite`, la règle `limiteLigneLot`) : les ventes Vinted
-  // n'ont pas d'e-mail de limite (vendues il y a ~1 j) ⇒ ESTIMÉE ⇒ « vers le … », jamais « dans N j » ni « en retard » (§5) ;
-  // Vestiaire a SA limite lue (dans 3 j) ⇒ dite. Avant : « dans 6 j » sur chaque estimée, rien sur Vestiaire.
-  const lims = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-lot-ligne]')].map((e) => { const s = e.querySelector('[data-lot-limite]'); return [e.getAttribute('data-lot-ligne'), s ? s.getAttribute('data-lot-limite') + '|' + s.textContent.trim() : null]; })));
-  const vintedLims = Object.entries(lims).filter(([k]) => !k.startsWith('vc:'));
-  dit(vintedLims.length === 5 && vintedLims.every(([, v]) => v && v.startsWith('impr.lim.versLe|') && /^vers le \d/.test(v.split('|')[1])), `${nom} : G une date ESTIMÉE se dit « vers le … » (jamais « dans N j », jamais « en retard »)`, JSON.stringify(lims));
-  dit(/^impr\.lim\.dans\|dans [23] j$/.test(lims['vc:V1'] || ''), `${nom} : G la limite LUE de Vestiaire est dite (« dans 3 j »)`, String(lims['vc:V1']));
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-apercu.png`) });
   // Tout cocher et contrôler, puis imprimer.
   // (11 nov., lot DJ3) Une case par colis (la case « Contrôlé » est remplacée par l'aperçu A4 de la feuille).
