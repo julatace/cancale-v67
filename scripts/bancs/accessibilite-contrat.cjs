@@ -16,12 +16,15 @@
 //  J. MOUVEMENT RÉDUIT (WCAG 2.3.3, `prefers-reduced-motion: reduce`) : une fois l'écran posé, aucune animation sans fin
 //     visible (reflet, roue, pulsation) ne tourne, sur chaque écran principal et dans une feuille ouverte.
 //  BANC_MUTATION=nom|piege|retour|annonce : la PREUVE que le contrôle sait échouer (la page est sabotée après son ouverture).
-//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G|H|I|J.
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G,H,I,J (une ou plusieurs).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const A = require('./_a11y.cjs');
 const { dit, essaie } = A;
-const SEUL = process.env.BANC_SEUL || '';
+// Les parties (la CI les lance une à une : `accessibilite-contrat@BANC_SEUL=G` …, scripts/ci-controles.py lit ce défaut).
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const PARTIES = liste('BANC_SEUL', 'G,H,I,J');
+const saute = (p) => !PARTIES.includes(p);
 const MUT = process.env.BANC_MUTATION || '';
 const largeurs = [1512, 390].filter((l) => !process.env.BANC_LARGEUR || String(l) === process.env.BANC_LARGEUR);
 
@@ -58,7 +61,7 @@ async function main() {
   try {
     // ── G. Le contrat des fenêtres ────────────────────────────────────────────
     for (const largeur of largeurs) {
-      if (SEUL && SEUL !== 'G') break;
+      if (saute('G')) break;
       const tel = largeur < 700, T = tel ? '📱' : '🖥️';
       for (const F of FENETRES) {
         if (tel ? !F.tel : !F.ordi) continue;
@@ -84,7 +87,8 @@ async function main() {
           }
           await pg.keyboard.press('Escape');
           await pg.waitForTimeout(900);
-          const apres = await pg.evaluate((D) => ({ n: [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length && !e.closest('[inert]')).length, retour: !!(document.activeElement && document.activeElement.hasAttribute('data-banc-ouvreur')), actif: (document.activeElement && document.activeElement.outerHTML || '').slice(0, 90) }), DIALOGUES);
+          // Le focus sur LE bouton, ou sur son double redessiné (la coque du téléphone remonte ses ronds) : le même attribut, visible.
+          const apres = await pg.evaluate(({ D, s }) => { const a = document.activeElement; return { n: [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length && !e.closest('[inert]')).length, retour: !!(a && (a.hasAttribute('data-banc-ouvreur') || (a.matches(s) && a.getClientRects().length))), actif: (a && a.outerHTML || '').slice(0, 90) }; }, { D: DIALOGUES, s: F.ouvreur });
           dit(apres.n <= n0, `${T} G ${F.nom} : Échap la ferme`, JSON.stringify(apres));
           dit(apres.n <= n0 && apres.retour, `${T} G ${F.nom} : le focus REVIENT au bouton qui l'a ouverte`, JSON.stringify(apres));
           dit(errs.length === 0, `${T} G ${F.nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
@@ -95,7 +99,7 @@ async function main() {
 
     // ── H. Un résultat dit pendant qu'une feuille modale est ouverte ─────────────
     for (const largeur of largeurs) {
-      if (SEUL && SEUL !== 'H') break;
+      if (saute('H')) break;
       const T = largeur < 700 ? '📱' : '🖥️';
       await essaie(`${T} H annonce dans une feuille`, async () => {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: 'journee', attente: 7000 });
@@ -145,7 +149,7 @@ async function main() {
         fait: () => { const a = document.activeElement; return { fait: /Toujours dispo/.test((document.querySelector('.vrm-main') || {}).innerText || ''), focus: !!(a && a.closest && a.closest('[data-msg-fils-hote]')), actif: a ? a.tagName + '.' + String(a.className).slice(0, 30) : '' }; } },
     ];
     for (const G of GESTES) {
-      if ((SEUL && SEUL !== 'I') || (process.env.BANC_LARGEUR && process.env.BANC_LARGEUR !== '1512')) break;
+      if (saute('I') || (process.env.BANC_LARGEUR && process.env.BANC_LARGEUR !== '1512')) break;
       await essaie(`🖥️ I ${G.nom}`, async () => {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: true, tab: G.tab, attente: G.attente || 7000 });
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
@@ -181,7 +185,7 @@ async function main() {
       return [...new Set(out)];
     });
     for (const largeur of largeurs) {
-      if (SEUL && SEUL !== 'J') break;
+      if (saute('J')) break;
       const T = largeur < 700 ? '📱' : '🖥️';
       for (const [tab, nom, url] of A.ECRANS) {
         await essaie(`${T} J ${nom}`, async () => {
