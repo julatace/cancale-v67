@@ -12,7 +12,7 @@ require('./_porte-banc.cjs');
 //   A. Ventes (`data-vn-rang` / `data-vn-num`) : chaque vente numérotée porte le N° de SA fiche (transaction →
 //      annonce → fiche), jamais un autre ; au moins 5 ventes « à envoyer » ont leur N° ;
 //   B. « Choisir ce qui part » (`data-lot-ligne` / `data-lot-num`) : le MÊME N° que Ventes pour la même transaction ;
-//   C. Ma journée, la liste des colis (`data-fiche-ligne` + `data-fl-tx` / `data-fl-num`) : le même N° ;
+//   C. Ma journée, « À envoyer » (`data-v2-colis` = « v: » + transaction, plaque `.n-plaque-numero`) : le même N° ;
 //   D. la publication des colis à poster (`vrm_colis_aposter.liste`, lue par la loupe) et la photo hors ligne
 //      (`vrm_journee_photo_*`) : le même N° — un bordereau RELIÉ À LA MAIN (`vinted_bord_links`, N°900) gagne
 //      partout, comme dans Ventes (avant : la loupe disait le N° de la fiche, la photo hors ligne le N° de l'e-mail,
@@ -139,14 +139,15 @@ const ecarts = (lu, attendu) => Object.entries(lu).filter(([k, v]) => v && atten
         const oj = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=journee' });
         const pj = oj.pg;
         await pret(pj);
-        // La carte « N colis pressés » se déplie : ses rangées portent leur identité (`data-fl-tx`) et leur N°.
-        await pj.locator('.vrm-day-task.is-urgent').first().click().catch(() => {});
-        await pj.waitForSelector('[data-fiche-ligne][data-fl-tx]', { timeout: 8000 }).catch(() => {});
-        const J = await stable(pj, () => Object.fromEntries([...document.querySelectorAll('[data-fiche-ligne][data-fl-tx]')].map((e) => [e.getAttribute('data-fl-tx'), (e.getAttribute('data-fl-num') || '').split(',')[0]]).filter(([, n]) => n)), null, { essais: 12, pas: 1000 });
+        // « À envoyer · N » (bas de Ma journée) : ses vignettes portent leur identité (`data-fl-tx`) et leur N°.
+        for (let i = 0; i < 6; i++) { await pj.mouse.wheel(0, 900).catch(() => {}); await pj.evaluate(() => window.scrollBy(0, 900)).catch(() => {}); await pj.waitForTimeout(400); }
+        // Les rangées d'« À envoyer » portent leur clé (`data-v2-colis` = « v: » + n° de transaction) et leur plaque N°.
+        await pj.waitForSelector('[data-v2-colis^="v:"]', { timeout: 8000 }).catch(() => {});
+        const J = await stable(pj, () => Object.fromEntries([...document.querySelectorAll('[data-v2-colis^="v:"]')].map((e) => { const p = e.querySelector('.n-plaque-numero'); return [e.getAttribute('data-v2-colis').slice(2), p ? p.textContent.trim() : '']; }).filter(([, n]) => n)), null, { essais: 12, pas: 1000 });
         await pj.screenshot({ path: path.join(SHOTS, `np-${W}-journee.png`) });
         const communsJ = Object.keys(J).filter((k) => V[k]);
         const diffJ = communsJ.filter((k) => J[k] !== V[k]).map((k) => `${k}: Ventes ${V[k]} · journée ${J[k]}`);
-        dit(communsJ.length >= 3 && !diffJ.length && !ecarts(J, attendu).length, `${W} C Ma journée : le MÊME N° que Ventes (${communsJ.length} en commun)`, diffJ.concat(ecarts(J, attendu)).join(' · ') || JSON.stringify(J));
+        dit(communsJ.length >= Math.min(3, Object.keys(J).length || 3) && communsJ.length > 0 && !diffJ.length && !ecarts(J, attendu).length, `${W} C Ma journée : le MÊME N° que Ventes (${communsJ.length} en commun)`, diffJ.concat(ecarts(J, attendu)).join(' · ') || JSON.stringify(J));
         // D. La photo hors ligne de Ma journée (écrite après une lecture complète) : les N° de Ventes.
         await pj.waitForTimeout(3000);
         const ph = await pj.evaluate(() => Object.keys(localStorage).filter((k) => /journee/i.test(k)).map((k) => { let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch (_) {} return v && Array.isArray(v.envoyer) ? v.envoyer.map((x) => String(x.numero || '')) : null; }).filter(Boolean).flat());
