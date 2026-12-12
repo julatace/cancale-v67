@@ -263,7 +263,13 @@ export const monnaie = (n, devise = 'EUR', opts) => (n == null || Number.isNaN(N
 const enDate = (d) => (d instanceof Date ? d : new Date(d));
 export const date = (d, opts = { day: 'numeric', month: 'long', year: 'numeric' }) => { try { return formateur(Intl.DateTimeFormat, localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
 export const heure = (d, opts = { hour: '2-digit', minute: '2-digit' }) => { try { return formateur(Intl.DateTimeFormat, localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
-export const dateRelative = (valeur, unite) => { try { return formateur(Intl.RelativeTimeFormat, localeCourante(), { numeric: 'auto' }).format(valeur, unite); } catch (_) { return ''; } };
+// (11 déc., revue) « 0 minute » : Intl écrit « cette minute-ci » (« this minute ») ; on dit « à l’instant », dans chaque
+// langue — la même règle pour tous les « il y a » de l'app (banc scripts/bancs/kops-seul.cjs, « Lu à l’instant »).
+export const A_L_INSTANT = { fr: 'à l’instant', en: 'just now', es: 'ahora mismo', it: 'proprio ora', de: 'gerade eben' };
+export const dateRelative = (valeur, unite) => {
+  if (Number(valeur) === 0 && (unite === 'minute' || unite === 'minutes' || unite === 'second' || unite === 'seconds')) return A_L_INSTANT[langue] || A_L_INSTANT.fr;
+  try { return formateur(Intl.RelativeTimeFormat, localeCourante(), { numeric: 'auto' }).format(valeur, unite); } catch (_) { return ''; }
+};
 
 // Une liste de noms jointe dans la langue (« A, B or C »), les noms eux-mêmes jamais traduits.
 export const listeDansLaLangue = (noms, l = langue) => { try { return new Intl.ListFormat(LOCALES[l] || l, { style: 'long', type: 'disjunction' }).format(noms); } catch (_) { return noms.join(', '); } };
