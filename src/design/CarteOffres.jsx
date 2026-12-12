@@ -36,7 +36,7 @@ export default function CarteOffres({ S, etat, fmt, nomDe }) {
     const raison = !S ? (etat === 'passu' ? 'Tes conversations ne sont pas encore lues.' : 'Lecture en cours…')
       : pasLues ? 'Conversations pas encore lues : elles arrivent à ta prochaine visite sur Vinted.' : 'Aucune offre sur la période.';
     return (
-      <Carte titre="Les offres" className="n-arg-offres" sousTitre={<span data-of-vide={S ? (pasLues ? 'pas-lues' : 'aucune') : (etat || 'encours')}>{raison}</span>}
+      <Carte titre={tr('tarifs.offres.titre')} className="n-arg-offres" sousTitre={<span data-of-vide={S ? (pasLues ? 'pas-lues' : 'aucune') : (etat || 'encours')}>{raison}</span>}
         attrs={{ 'data-stats-carte': 'sv-offres', 'data-sv-repliee': '', 'data-of-etat': S ? 'lu' : (etat || 'encours'), 'data-of-couv': couv }}/>
     );
   }
@@ -94,7 +94,7 @@ export default function CarteOffres({ S, etat, fmt, nomDe }) {
     );
   }
   return (
-    <Carte titre="Les offres" sousTitre={`Vinted${couv ? ` · ventes lues ${couv}` : ''}`} className="n-arg-offres"
+    <Carte titre={tr('tarifs.offres.titre')} sousTitre={`Vinted${couv ? ` · ventes lues ${couv}` : ''}`} className="n-arg-offres"
       attrs={{ 'data-stats-carte': 'sv-offres', 'data-of-etat': S ? 'lu' : (etat || 'encours'), 'data-of-couv': couv }}>
       {corps}
     </Carte>

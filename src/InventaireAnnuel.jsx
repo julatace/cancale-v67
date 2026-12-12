@@ -125,7 +125,7 @@ export function InventaireAnnuel({ owner = '', cle, Feuille, onFermer, onSaisirP
     </section>);
 
   return (
-    <Feuille onClose={onFermer} titre="Inventaire de fin d’année" sousTitre="Ton stock au prix d’achat" maxWidth={600} data-inventaire-annuel="" className="vrm-ia-feuille">
+    <Feuille onClose={onFermer} titre={tr('stock.inventaireFinAnnee')} sousTitre="Ton stock au prix d’achat" maxWidth={600} data-inventaire-annuel="" className="vrm-ia-feuille">
       <div className="vrm-ia" data-ia-etat={inv ? (inv.v.centimes == null ? 'passu' : 'ok') : 'jamais'}>
         <label className="vrm-ia-date">
           <span>Au</span>

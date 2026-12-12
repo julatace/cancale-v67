@@ -115,7 +115,7 @@ export function BilanObjectif({ bilan, fmt, onVu = null, prefixe = 'data-objecti
 // manque (la même phrase que son infobulle, `titreDe`). Rien n'est recalculé ici.
 function FeuilleAide({ page, places, fmt, fermer, FermeAuRetour, surtitre }) {
   return (
-    <SheetShell titre="D’où viennent ces chiffres" sousTitre={surtitre || ''} onClose={fermer} FermeAuRetour={FermeAuRetour}
+    <SheetShell titre={tr('td.t.dOuViennentCes')} sousTitre={surtitre || ''} onClose={fermer} FermeAuRetour={FermeAuRetour}
       z={20000} maxWidth={560} className="vrm-carte-aide-feuille" data-noswipe="" data-carte-aide-feuille={page}>
       <dl className="vrm-carte-aide">
         {places.map((x) => {
@@ -288,7 +288,7 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
               en contrôle segmenté sur une rangée — plus de rangée qui défile de côté. */}
           {def && !def.local && Array.isArray(def.periodes) && def.periodes.length > 1 && !periodePage ? (PLAGE_IDS.includes(actuelle.id) ? (
             <div className="vrm-carte-periode-cal" data-carte-calendrier={actuelle.id}>
-              <ChoixPeriode owner={owner} value={valeurDePeriode(actuelle.p)} titre="Période du chiffre" vide="Choisir une période"
+              <ChoixPeriode owner={owner} value={valeurDePeriode(actuelle.p)} titre={tr('td.t.periodeDuChiffre')} vide="Choisir une période"
                 libelle={nomPeriode(actuelle.p || periodeDefaut(def))} raccourcis={raccourcisCarte} Retour={FermeAuRetour}
                 onChange={(v) => choisir(actuelle.id, periodeDeValeur(v, def.periodes) || periodeDefaut(def))}/>
             </div>

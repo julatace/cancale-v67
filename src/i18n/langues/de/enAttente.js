@@ -2,7 +2,7 @@
 export default {
   "ea.titre": "Wartet auf Veröffentlichung",
   "ea.rangee.aConfirmer": "{n} zu bestätigen: ist es einer deiner Artikel?",
-  "ea.rangee.pasVues": "{n} eingestellt, von VRM noch nicht gesehen",
+  "ea.rangee.pasVues": { one: "{n} eingestellt, von VRM noch nicht gesehen", other: "{n} eingestellt, von VRM noch nicht gesehen" },
   "ea.rangee.aPoster": "{n} einzustellen",
   "ea.rangee.vide": "Artikel anlegen, vom Handy einstellen",
   "ea.nouveau": "Neuer Artikel",
@@ -208,7 +208,7 @@ export default {
   "ea.prep.suivant": "Nächster Artikel",
   "ea.prep.prendre": "Aufnehmen",
   "ea.prep.choisir": "Auswählen",
-  "ea.prep.nPhotos": "{n} Foto(s) in diesem Ordner",
+  "ea.prep.nPhotos": { one: "{n} Foto in diesem Ordner", other: "{n} Fotos in diesem Ordner" },
   "ea.prep.pied": "Notiere diese Nr. am Artikel. Mit diesen Fotos veröffentlichen: VRM erkennt die Anzeige von selbst.",
   "ea.prep.plus": "Meine Fotos vorbereiten",
   // (1er déc., rafale-plus) l’appareil en rafale, la grille, la préparation pas à pas, la feuille du « + ».

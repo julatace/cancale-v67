@@ -39,7 +39,7 @@ export default {
   "ak.frise.sources.les2": "Due fonti: Vinted («Traccia il pacco», letto il {v}) e {transporteur} (il suo tracciamento pubblico, letto da VRM con il numero di spedizione il {t}).",
   "ak.frise.sources.transporteur": "Queste tappe vengono da {transporteur}: il suo tracciamento pubblico, letto da VRM con il numero di spedizione il {t}.",
   "ak.frise.sources.vinted": "Queste tappe vengono da Vinted («Traccia il pacco», letto il {v}).",
-  "ak.frise.sources.communs": "{n} momento/i indicato/i da entrambi sono mostrati una sola volta.",
+  "ak.frise.sources.communs": { one: "{n} momento indicato da entrambi è mostrato una sola volta.", other: "{n} momenti indicati da entrambi sono mostrati una sola volta." },
   "ak.frise.sources.transpPasLu": "Il tracciamento del corriere non è letto per questo numero (corriere che VRM non legge, o non ancora letto).",
   "ak.frise.sansNumero": "VRM non conosce ancora il numero di spedizione: viene da Vinted («Traccia il pacco»). Poi il corriere si legge da solo, con quel numero.",
 };

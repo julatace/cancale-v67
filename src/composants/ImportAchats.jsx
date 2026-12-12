@@ -48,7 +48,7 @@ export function ImportAchatsFeuille({ onClose, onImporter, existants, numeroDe, 
   const changerColonne = (i, champ) => setColonnes((cs) => cs.map((c, k) => (k === i ? champ : (champ && c === champ ? '' : c))));
 
   return (
-    <Feuille onClose={onClose} titre="Importer un tableur" sousTitre={fichier ? fichier.nom : 'Tes achats, depuis Excel ou un .csv'} maxWidth={620} z={2100} data-import-achats={fichier ? 'apercu' : 'choisir'}>
+    <Feuille onClose={onClose} titre={tr('achats.importerTableur')} sousTitre={fichier ? fichier.nom : 'Tes achats, depuis Excel ou un .csv'} maxWidth={620} z={2100} data-import-achats={fichier ? 'apercu' : 'choisir'}>
       <div className="vrm-imp">
         {!fichier && (
           <>

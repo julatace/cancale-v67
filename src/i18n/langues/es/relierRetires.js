@@ -4,7 +4,7 @@ export default {
   "la.point.phrase": "Estos paquetes te esperan en el punto de recogida. Toca «Lo he recogido» cuando lo tengas: entonces se podrá vincular.",
   "la.point.retire": "Lo he recogido",
   "la.pasChez": "{n} compras en camino o aún no recibidas no se muestran.",
-  "rr.rembAttente": "{n} reembolso(s) pendiente(s) aún contado(s).",
+  "rr.rembAttente": { one: "{n} reembolso pendiente aún contado.", other: "{n} reembolsos pendientes aún contados." },
   "nr.titre": "Paquetes no recogidos",
   "nr.passu": "Abre Compras en este dispositivo para contar los paquetes no recogidos.",
   "nr.sous": "{n} de {total} paquetes · {p} %",

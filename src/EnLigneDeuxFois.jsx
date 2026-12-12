@@ -77,7 +77,7 @@ export function EnLigneDeuxFoisAlerte({ groupes, manque = [], PhotoVinted = null
         <button type="button" className="vrm-lien-action vrm-deux-fois-tout" data-deux-fois-tout="" onClick={() => setOuverte(true)}>Tout voir ({g.length} {motsVendeur().noms}) ›</button>
       ) : null}
       {ouverte && Feuille ? (
-        <Feuille titre="En ligne deux fois" sousTitre="Sur Vinted" onClose={() => setOuverte(false)} maxWidth={560} data-feuille-deux-fois="">
+        <Feuille titre={tr('jp.carte.deux-fois')} sousTitre="Sur Vinted" onClose={() => setOuverte(false)} maxWidth={560} data-feuille-deux-fois="">
           <EnLigneDeuxFoisDetail groupes={g} manque={manque} PhotoVinted={PhotoVinted} maintenant={maintenant}/>
         </Feuille>
       ) : null}

@@ -59,7 +59,7 @@ export default {
   "fa.toutEnFile": "Tout est déjà en file ou publié",
   "fa.pasPret": "Choisis d’abord ce qui manque",
   "fa.pasEcrit": "Rien n’a été mis en file : réessaie.",
-  "fa.enFile": "{n} publication(s) en file",
+  "fa.enFile": { one: "{n} publication en file", other: "{n} publications en file" },
   "fa.ouvrir": "Ouvrir {site}",
   "fa.champ.titre": "Titre",
   "fa.champ.description": "Description",

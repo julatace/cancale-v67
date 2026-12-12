@@ -448,6 +448,81 @@ async function principal() {
   }
   dit(!durs.length, `F1 aucun texte français en dur dans les ${MIGRES.length} fichiers migrés`, durs.slice(0, 30).join('\n   ') + (durs.length > 30 ? `\n   … et ${durs.length - 30} autres` : ''));
 
+  // ── F2 / F3 (12 déc., lot langues-12dec) : TOUT src/, plus seulement les écrans migrés ──
+  // F2 : aucune phrase en dur dans un attribut lu (placeholder, aria-label, title, alt, label), un toast / setErr /
+  //      setInfo, une boîte alert / confirm / prompt (window.* compris), une notification, ni document.title —
+  //      littéral, gabarit `…${x}…`, concaténation ou branche d'une condition. Avant ce lot : 879 sur main.
+  //      Les seules exceptions sont des DONNÉES d'exemple (liste fermée, raison écrite).
+  // F3 : le texte JSX en dur (nœud texte, {'…'} enfant, attribut {'…'}) ne GRANDIT dans aucun fichier : plafond par
+  //      fichier dans scripts/traduction-plafonds.json (un fichier absent = 0). Un écran qui en perd peut baisser son
+  //      plafond (`node scripts/audit-traduction.cjs --plafonds`) ; jamais le monter : on passe le texte par tr().
+  console.log('\n── F2/F3. tout src/ : classes fermées sans texte en dur, texte JSX qui ne grandit pas');
+  const EXEMPTS = [
+    ['src/AchatsPlus.jsx', 'Nike', 'une marque en exemple'],
+    ['src/App.jsx', 'Vestiaire', 'nom du site (Vestiaire Collective)'],
+    ['src/FacturePro.jsx', 'smtp.exemple.fr', 'une adresse de serveur en exemple'],
+    ['src/RechercheEntreprise.jsx', 'Rennes', 'une ville en exemple'],
+    ['src/accueilReste/AccueilReste.jsx', 'https://', 'le début d’une adresse web'],
+    ['src/communaute/GroupesPro.jsx', 'ABCD-2345', 'la forme d’un code'],
+    ['src/composants/AideVideo.jsx', 'Français', 'les sous-titres de la vidéo SONT en français (srcLang="fr")'],
+    ['src/parrainage/EcranParrainage.jsx', 'FR76 …', 'le début d’un IBAN'],
+    ['src/sneakers/CoteAchat.jsx', 'DD1391-100', 'une référence de modèle en exemple'],
+  ];
+  const ATTR2 = new Set(['placeholder', 'aria-label', 'title', 'alt', 'label', 'titre']);   // titre : le titre d'une feuille ou d'un groupe (composants maison)
+  const APPELS2 = new Set(['setErr', 'setInfo', 'toast', 'alert', 'confirm', 'prompt', 'showNotification']);
+  const tousFichiers = [];
+  (function lister(d) { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!/^src[\\/]i18n/.test(p)) lister(p); } else if (/\.(jsx?|mjs)$/.test(e.name) && !/\.test\./.test(e.name)) tousFichiers.push(p.replace(/\\/g, '/')); } })('src');
+  const textes = (x, out) => { if (!x) return out; if (x.type === 'StringLiteral') out.push(x.value); else if (x.type === 'TemplateLiteral') out.push(x.quasis.map((q) => q.value.cooked).join('')); else if (x.type === 'ConditionalExpression') { textes(x.consequent, out); textes(x.alternate, out); } else if (x.type === 'LogicalExpression') { textes(x.left, out); textes(x.right, out); } else if (x.type === 'BinaryExpression' && x.operator === '+') { textes(x.left, out); textes(x.right, out); } return out; };
+  const migreTout = new Set(MIGRES.filter(([, q]) => q.includes('*')).map(([f]) => f));
+  const fuites = []; const parFichier = {};
+  const visiter2 = (n, f) => { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) { n.forEach((x) => visiter2(x, f)); return; } if (typeof n.type === 'string') f(n); for (const k of Object.keys(n)) if (k !== 'loc' && k !== 'start' && k !== 'end' && k !== 'leadingComments' && k !== 'trailingComments' && k !== 'innerComments' && n[k] && typeof n[k] === 'object') visiter2(n[k], f); };
+  for (const rel of tousFichiers) {
+    let a; try { a = parser.parse(lire(rel), { sourceType: 'module', plugins: ['jsx'] }); } catch (_) { continue; }
+    let nJsx = 0;
+    const fuite = (ligne, quoi, v) => { if (EXEMPTS.some(([f, t]) => f === rel && t === v)) return; fuites.push(`${rel}:${ligne} ${quoi} « ${String(v).replace(/\s+/g, ' ').slice(0, 60)} »`); };
+    visiter2(a.program, (n) => {
+      const ligne = n.loc ? n.loc.start.line : 0;
+      if (n.type === 'JSXAttribute' && n.name && ATTR2.has(n.name.name) && n.value) {
+        if (n.value.type === 'StringLiteral') { if (estTexte(n.value.value)) fuite(ligne, n.name.name, n.value.value); }
+        else if (n.value.type === 'JSXExpressionContainer' && textes(n.value.expression, []).some((v) => estTexte(v) && !/^[\w-]+$/.test(v))) nJsx++;
+      }
+      if (n.type === 'CallExpression' && n.arguments[0]) {
+        const c = n.callee; const nom = c.type === 'Identifier' ? c.name : (c.type === 'MemberExpression' && c.property && ((c.object && c.object.name === 'window') || c.property.name === 'showNotification') ? c.property.name : null);
+        if (nom && APPELS2.has(nom)) for (const v of textes(n.arguments[0], [])) if (estTexte(v)) { fuite(ligne, nom + '()', v); break; }
+      }
+      if (n.type === 'NewExpression' && n.callee && n.callee.name === 'Notification' && n.arguments[0]) for (const v of textes(n.arguments[0], [])) if (estTexte(v)) { fuite(ligne, 'new Notification()', v); break; }
+      if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && n.left.object && n.left.object.name === 'document' && n.left.property && n.left.property.name === 'title') for (const v of textes(n.right, [])) if (estTexte(v)) { fuite(ligne, 'document.title', v); break; }
+      if (n.type === 'JSXText' && estTexte(n.value)) nJsx++;
+      if (n.type === 'JSXElement' && !(n.openingElement.name && n.openingElement.name.name === 'style')) for (const c of n.children || []) if (c.type === 'JSXExpressionContainer' && textes(c.expression, []).some((v) => estTexte(v) && !/^[\w-]+$/.test(v))) nJsx++;
+    });
+    if (nJsx && !migreTout.has(rel)) parFichier[rel] = nJsx;
+  }
+  dit(tousFichiers.length > 500 && !fuites.length, `F2 aucun texte en dur dans les attributs lus, toasts, confirmations, notifications, document.title (${tousFichiers.length} fichiers de src/)`, fuites.slice(0, 30).join('\n   ') + (fuites.length > 30 ? `\n   … et ${fuites.length - 30} autres` : ''));
+  const PLAFONDS = path.join(__dirname, 'traduction-plafonds.json');
+  if (process.argv.includes('--plafonds')) { fs.writeFileSync(PLAFONDS, JSON.stringify(Object.fromEntries(Object.entries(parFichier).sort()), null, 1) + '\n'); console.log(`   plafonds réécrits : ${Object.keys(parFichier).length} fichiers`); }
+  let plafonds = {}; try { plafonds = JSON.parse(fs.readFileSync(PLAFONDS, 'utf8')); } catch (_) { plafonds = null; }
+  const depasse = plafonds ? Object.entries(parFichier).filter(([f, n]) => n > (plafonds[f] || 0)).map(([f, n]) => `${f} : ${n} textes JSX en dur (plafond ${plafonds[f] || 0}) — passe le nouveau texte par tr() (clé dans src/i18n/langues/fr…, puis en/es/it/de)`) : ['scripts/traduction-plafonds.json illisible'];
+  const reste = Object.values(parFichier).reduce((s, n) => s + n, 0);
+  dit(!depasse.length, `F3 le texte JSX en dur ne grandit dans aucun fichier (reste ${reste} dans ${Object.keys(parFichier).length} fichiers non migrés)`, depasse.slice(0, 20).join('\n   '));
+
+  // ── D11-D13 (12 déc., lot langues-12dec) : la qualité des dictionnaires ──
+  {
+    const tous = (l) => Object.entries(D[l] || {});
+    // D11 : dans un pluriel, `one` et `other` portent les mêmes variables (le français compris : D5 ne regarde que les autres).
+    const d11 = LANGUES.flatMap((l) => tous(l).filter(([, v]) => v && typeof v === 'object' && typeof v.one === 'string' && vars(v.one) !== vars(v.other)).map(([k]) => `${l}:${k}`));
+    dit(!d11.length, 'D11 dans chaque pluriel, `one` et `other` portent les mêmes variables {x}', d11);
+    // D12 : un texte qui compte ({n}) est un pluriel, jamais « annonce(s) », « annuncio/i », « Konto/Konten ».
+    const FAUX_PLURIEL = { fr: /\p{L}\((?:s|e|es|x)\)/iu, en: /\p{L}\((?:s|es)\)/iu, es: /\p{L}\((?:s|es|a|as)\)/iu, it: /\p{L}(?:\((?:i|e|a)\)|o\/[ie]\b|a\/e\b)/iu, de: /\p{L}(?:\((?:e|en|n|s|er)\)|\/\p{Lu}?\p{Ll}+en\b)/u };
+    const d12 = LANGUES.flatMap((l) => tous(l).filter(([, v]) => typeof v === 'string' && /\{n\}/.test(v) && FAUX_PLURIEL[l].test(v)).map(([k, v]) => `${l}:${k} « ${v.slice(0, 60)} »`));
+    dit(!d12.length, 'D12 un texte qui compte {n} est un pluriel { one, other } (jamais « annonce(s) »)', d12);
+    // D13 : une valeur restée en français dans une autre langue (mêmes mots, accents ou mots-outils français).
+    const MOTS_FR = /[éèêàçùœ]|\b(?:le|les|des|du|pour|avec|sur|ton|ta|tes|tu|est|une|pas|plus|déjà|aucun|aucune)\b/i;
+    const EGAUX_PERMIS = new Set(['fa.ach.exemple', 'compta.plus3', 'compta.texte7', 'annonces.texte8', 'ak.delai.est', 'fc.departement', 'td.francais']);
+    const aplat = (v) => (v && typeof v === 'object' ? Object.values(v).join(' ') : String(v));
+    const d13 = LANGUES.slice(1).flatMap((l) => Object.keys(fr).filter((k) => !EGAUX_PERMIS.has(k) && D[l] && D[l][k] != null && aplat(D[l][k]) === aplat(fr[k]) && MOTS_FR.test(aplat(fr[k]).replace(/\{\w+\}/g, ''))).map((k) => `${l}:${k} « ${aplat(fr[k]).slice(0, 50)} »`));
+    dit(!d13.length, 'D13 aucune valeur restée en français dans une autre langue', d13);
+  }
+
   // ── R. la règle ──
   console.log('\n── R. la règle (src/i18n/index.js)');
   try {
@@ -511,6 +586,14 @@ if (process.argv.includes('--prouve')) {
     ['C6 un geste fabriqué sous un préfixe sans domaine', 'src/LitigesEnCours.jsx', "tr('lit2.geste.' + l.geste.cle)", "tr('lit2.' + l.geste.cle)", 'C6'],
     ['C7 un préfixe fabriqué sans aucune clé', 'src/GestesPartout.jsx', "tr('gp.g.' + geste)", "tr('gp.geste.' + geste)", 'C7'],
     ['C1 une clé absente dans un module qui reçoit `tr`', 'src/contenuColis.js', "tr('achats.contenu.retour'", "tr('achats.contenu.retourne'", 'C1'],
+    // (12 déc., lot langues-12dec) F2, F3, D11-D13.
+    ['F2 un aria-label remis en dur (fichier non migré)', 'src/ChoixPeriode.jsx', "aria-label={tr('td.effacerPeriode')}", 'aria-label="Effacer la période"', 'F2'],
+    ['F2 un toast gabarit remis en dur', 'src/ecrans/Ebay.jsx', "tr('td.eb.retiree', { num: d.numero })", "`N°${d.numero} retiré d’eBay.`", 'F2'],
+    ['F2 une confirmation remise en dur', 'src/ecrans/Leboncoin.jsx', "tr('td.lbc.ouvrirVentesQ', { n: aGenerer.length })", "`Ouvrir ${aGenerer.length} ventes Leboncoin ?`", 'F2'],
+    ['F3 un texte JSX en dur ajouté au-delà du plafond', 'src/ChoixPeriode.jsx', ": '×'}</button>", ": '×'} Effacer la période</button>", 'F3'],
+    ['D11 un `one` sans sa variable en français', 'src/i18n/langues/fr/achatsSuiviComplet.js', '"pr.peu": { one: "{n} mesuré, trop peu"', '"pr.peu": { one: "Un seul mesuré, trop peu"', 'D11'],
+    ['D12 un faux pluriel « listing(s) » en anglais', 'src/i18n/langues/en/agir.js', '"agir.baisse.go": { one: "Lower {n} listing", other: "Lower {n} listings" }', '"agir.baisse.go": "Lower {n} listing(s)"', 'D12'],
+    ['D13 une valeur restée en français en allemand', 'src/i18n/langues/de/textesEnDur.js', '"td.t.moisBoucle": "Monat abgeschlossen"', '"td.t.moisBoucle": "Mois bouclé"', 'D13'],
   ];
   const preparer = () => {
     fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp);

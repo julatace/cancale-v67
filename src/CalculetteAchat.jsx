@@ -82,5 +82,5 @@ export default function CalculetteAchat({ onClose, Feuille, contexte = {}, embal
     </div>
   );
   if (!Feuille) return corps;
-  return <Feuille onClose={onClose} titre="Calculette d’achat" maxWidth={460} data-calculette-feuille="">{corps}</Feuille>;
+  return <Feuille onClose={onClose} titre={tr('td.t.calculetteDAchat')} maxWidth={460} data-calculette-feuille="">{corps}</Feuille>;
 }

@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Lotto · {k} collegato/i",
   "la.serie.n": "{i} di {n}",
   "la.serie.passer": "Salta",
-  "la.serie.fin": "Serie finita: {n} collegata/e",
+  "la.serie.fin": { one: "Serie finita: {n} collegata", other: "Serie finita: {n} collegate" },
   "la.serie.rien": "Niente da collegare: tutto ha il suo acquisto",
   "la.serie.entree": "Collega in serie",
   "la.serie.sansAchat": "{n} senza acquisto",
@@ -400,7 +400,7 @@ export default {
   "la.inv.confirmerVente": "Collegare a questa vendita?",
   "la.inv.confirmerAnnonce": "Collegare a questo annuncio?",
   "la.inv.achete": "Il tuo acquisto",
-  "la.inv.lot": "Lotto · {k} di {n} collegato/i: scegli l’articolo successivo",
+  "la.inv.lot": "Lotto · collegati: {k} su {n}; scegli l’articolo successivo",
   "la.inv.lotSans": "Lotto · {k} collegato/i: scegli l’articolo successivo",
   "tableau.pilule.tous": "Tutti",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

@@ -284,7 +284,7 @@ export default {
   "rgm.prep.relancer": "Prepare the photos",
   "rgm.prep.refaire": "Redo the photos",
   "rgm.prep.retirer": "Remove",
-  "rgm.prep.echecs": "{n} photo(s) without a verified mark: saving blocked.",
+  "rgm.prep.echecs": { one: "{n} photo without a verified mark: saving blocked.", other: "{n} photos without a verified mark: saving blocked." },
   "rgm.prep.recap": "{n} photos ready · watermark verified on {v}/{m}",
   "rgm.prep.recapNum": "{n} photos ready · watermark verified on {v}/{m} · No. {num}",
   "rgm.prep.e.attente": "Waiting",

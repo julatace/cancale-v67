@@ -706,7 +706,7 @@ const ImprimanteSetting = ({ nu = false }) => {
       <Segmente forme="pilules" label={tr('v4v.imprimante')} plein value={mode} onChange={choisir} style={{marginTop:nu?0:10}}
         options={IMPR_MODES.map((v) => ({ v, l: v === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papier) }) : v === 'planche4' ? tr('cp.planche.choix') : tr('reglages.imprimante.normale'), data: { 'data-imprimante-choix': v } }))}/>
       <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):`Format appliqué sur cet appareil : ${mode==='thermique'?`étiquettes ${nomPapier(papier)}`:'papier A4'}.`)}</div>
-      <GuideReglage titre="Avant d’imprimer" etapes={[
+      <GuideReglage titre={tr('td.t.avantDImprimer')} etapes={[
         ['Choisis le papier', 'A4 en classique, celui de ton rouleau en thermique.'],
         ['Vérifie un aperçu', 'Codes lisibles, N° et titre hors des codes.'],
         ['À l’impression', 'Vérifie le papier et l’échelle : ton imprimante décide.']
@@ -1502,13 +1502,13 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
                 <input type="checkbox" checked={tout} onChange={e=>{ const v=e.target.checked; setDelScopes({annonces:v,ventes:v,bordereaux:v,releves:v,achats:v,messages:v,compte:v}); }} style={{width:17,height:17,accentColor:C.accent}}/>
                 <span style={{fontSize:13,fontWeight:700,color:C.text}}>Tout supprimer</span>
               </label>
-              <Case k="annonces" titre="Annonces" sous="Le dressing capté, les photos et descriptions, le coffre."/>
-              <Case k="ventes" titre="Ventes" sous="Les ventes, transactions et porte-monnaie. La compta (CA, URSSAF) se recalcule dessus : la retirer la met à jour."/>
-              <Case k="bordereaux" titre="Bordereaux" sous="Les étiquettes d'envoi (PDF) captées sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="releves" titre="Relevés" sous="Les relevés de versement captés sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="achats" titre="Achats" sous="Les commandes achetées sur ce compte."/>
-              <Case k="messages" titre="Messages" sous="Les conversations captées de ce compte."/>
-              <Case k="compte" titre="Le compte et ses jetons" sous="Retire le compte de la liste. Tu le récupères en reconnectant l'extension dessus sur Vinted."/>
+              <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous="Le dressing capté, les photos et descriptions, le coffre."/>
+              <Case k="ventes" titre={tr('fpx.src.ventes')} sous="Les ventes, transactions et porte-monnaie. La compta (CA, URSSAF) se recalcule dessus : la retirer la met à jour."/>
+              <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous="Les étiquettes d'envoi (PDF) captées sur ce compte. Les ventes et la compta ne bougent pas."/>
+              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés de versement captés sur ce compte. Les ventes et la compta ne bougent pas."/>
+              <Case k="achats" titre={tr('fpx.src.achats')} sous="Les commandes achetées sur ce compte."/>
+              <Case k="messages" titre={tr('jp.carte.messages')} sous="Les conversations captées de ce compte."/>
+              <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous="Retire le compte de la liste. Tu le récupères en reconnectant l'extension dessus sur Vinted."/>
               <div style={{fontSize:12,color:C.muted,lineHeight:1.5,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',marginTop:4}}>
                 ↩︎ <b style={{color:C.text}}>Revient à ta prochaine visite Vinted.</b> Pour <b>jamais</b> : le blocage ci-dessous.
               </div>
@@ -4125,7 +4125,7 @@ function MonAbonnement() {
         onChoisirPro={e && e.plan === 'solo' ? () => changerOffre('pro') : null}
         onChoisirSolo={e && e.plan === 'pro' && !e.proprietaire ? () => changerOffre('solo') : null}/>}
       {e && e.plan === 'solo' && (
-        <GroupeIos titre="Le compte qui vend sur chaque plateforme" pied={e.compteVendeur && e.compteVendeur.prochainChangement ? `Prochain changement possible le ${dateLisible(e.compteVendeur.prochainChangement)}.` : 'Les autres : comptes d’achat. Changement tous les 30 jours.'}>
+        <GroupeIos titre={tr('td.t.leCompteQuiVend')} pied={e.compteVendeur && e.compteVendeur.prochainChangement ? `Prochain changement possible le ${dateLisible(e.compteVendeur.prochainChangement)}.` : 'Les autres : comptes d’achat. Changement tous les 30 jours.'}>
           <RangeeIos titre={e.compteVendeur && e.compteVendeur.uid ? <span data-compte-vendeur={e.compteVendeur.uid}>Vinted · Compte n° {e.compteVendeur.uid}</span> : <span data-compte-vendeur="">Vinted · Pas encore choisi</span>}
             detail={e.compteVendeur && e.compteVendeur.uid ? 'Ses ventes, annonces, colis et sa compta comptent' : 'Tant que tu n’as pas choisi, tous tes comptes comptent'}
             onClick={() => ouvrirQuelCompte()} data-rangee-compte-vendeur=""/>
@@ -4200,7 +4200,7 @@ function MonAbonnement() {
     ].filter(Boolean);
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
-        <Tete etat="Ton abonnement" titre="Compte propriétaire" phrase="Compte propriétaire de VRM : gratuit, aucun abonnement."/>
+        <Tete etat="Ton abonnement" titre={tr('td.t.compteProprietaire')} phrase="Compte propriétaire de VRM : gratuit, aucun abonnement."/>
       </div>
       {etapes.length ? (
         <div className="vrm-pf-proprio" data-proprio-paiement={etapes.length}>
@@ -4243,7 +4243,7 @@ function MonAbonnement() {
     </>);
   }
   // Stripe pas branché (`STRIPE_SECRET_KEY` absente) : dit calmement, aucun bouton.
-  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat="Ton abonnement" titre="Paiement pas encore ouvert" phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant. Rien ne t'est demandé."/>{rappel}</div>;
+  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat="Ton abonnement" titre={tr('td.t.paiementPasEncoreOuvert')} phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant. Rien ne t'est demandé."/>{rappel}</div>;
   const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>Paiement en <b style={{ color: C.text }}>mode test</b> : aucune vraie carte n'est débitée. <Pourquoi label={tr('td.carteEssai')}>Carte d'essai 4242 4242 4242 4242.</Pourquoi></div> : null;
   const cb = fx && fx.carte;
   const texteCarte = cb ? `${cb.marque ? cb.marque.charAt(0).toUpperCase() + cb.marque.slice(1) : 'Carte'} •••• ${cb.fin}${cb.mois && cb.annee ? ` · expire ${String(cb.mois).padStart(2, '0')}/${String(cb.annee).slice(-2)}` : ''}` : (fx === undefined && e.peutGerer ? 'Je regarde…' : null);
@@ -4263,8 +4263,8 @@ function MonAbonnement() {
       ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="mensuel"/></GroupeIos>
       : null;
   const groupePaiement = (
-    <GroupeIos titre="Paiement">
-      <RangeeIos titre="Changer de carte" detail={texteCarte ? <span data-carte="">{texteCarte}</span> : undefined} onClick={occupe ? undefined : () => agir('portail')} data-rangee-carte=""/>
+    <GroupeIos titre={tr('ia.recu.paiement')}>
+      <RangeeIos titre={tr('td.t.changerDeCarte')} detail={texteCarte ? <span data-carte="">{texteCarte}</span> : undefined} onClick={occupe ? undefined : () => agir('portail')} data-rangee-carte=""/>
       <RangeeIos titre={occupe === 'portail' ? 'Ouverture…' : 'Gérer chez Stripe'} detail="Factures, moyen de paiement, adresse de facturation" onClick={occupe ? undefined : () => agir('portail')} data-rangee-portail=""/>
     </GroupeIos>
   );
@@ -4298,7 +4298,7 @@ function MonAbonnement() {
         {!annule ? groupeFormule : null}
         {groupePaiement}
         {!annule && (
-          <GroupeIos titre="Résiliation" pied={enEssai
+          <GroupeIos titre={tr('td.t.resiliation')} pied={enEssai
             ? `Pendant l'essai : rien n'est prélevé, VRM reste ouvert jusqu'au ${fin || 'dernier jour'}. ${apresFin}`
             : `Effet à la fin de la période payée${fin ? `, le ${fin}` : ''}, plus aucun prélèvement.`}>
             <RangeeIos titre={occupe === 'resilier' ? 'Un instant…' : 'Résilier'} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
@@ -4316,11 +4316,11 @@ function MonAbonnement() {
   if (et.etat === 'impaye') {
     return (<>
       <div data-abonnement="impaye" data-abonnement-etat="impaye">
-        <Tete etat="Paiement en échec" titre="Le dernier prélèvement n'est pas passé"
+        <Tete etat="Paiement en échec" titre={tr('td.t.leDernierPrelevementN')}
           phrase="Le dernier prélèvement n'est pas passé. Mets à jour ta carte : Stripe réessaie pendant 14 jours, puis l'app passe en lecture seule (tes données restent intactes).">
           <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? 'Ouverture…' : 'Mettre à jour ma carte'}</Bouton></div>
         </Tete>
-        {texteCarte && <GroupeIos titre="Paiement"><RangeeIos titre="Carte enregistrée" detail={<span data-carte="">{texteCarte}</span>}/></GroupeIos>}
+        {texteCarte && <GroupeIos titre={tr('ia.recu.paiement')}><RangeeIos titre={tr('td.t.carteEnregistree')} detail={<span data-carte="">{texteCarte}</span>}/></GroupeIos>}
         {erreur}
         {test}
       </div>
@@ -4355,7 +4355,7 @@ function MonAbonnement() {
   // serveur n'ouvrira pas le paiement — aucun bouton qui mènerait à un refus.
   // Un ANCIEN abonné garde ses factures (sa compta).
   if (e.prixConforme === false || e.mentionsCompletes !== true) return (<>
-    <div data-abonnement="non-branche" data-abonnement-etat="non-branche" data-raison={e.prixConforme === false ? 'prix' : 'mentions'}><Tete etat="Ton abonnement" titre="Paiement pas encore ouvert" phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant."/></div>
+    <div data-abonnement="non-branche" data-abonnement-etat="non-branche" data-raison={e.prixConforme === false ? 'prix' : 'mentions'}><Tete etat="Ton abonnement" titre={tr('td.t.paiementPasEncoreOuvert')} phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant."/></div>
     {listeFactures}
   </>);
   return (<>
@@ -4389,12 +4389,12 @@ function MonAbonnement() {
 // La liste des factures, en rangées iOS. Une rangée par facture : date ·
 // statut · montant · le PDF. « Pas su » n'est JAMAIS « aucune facture ».
 function FacturesAbonnement({ fx }) {
-  const vide = (etat, texte) => <GroupeIos titre="Tes factures" data-factures={etat}><RangeeIos titre={texte}/></GroupeIos>;
+  const vide = (etat, texte) => <GroupeIos titre={tr('td.t.tesFactures')} data-factures={etat}><RangeeIos titre={texte}/></GroupeIos>;
   if (fx === undefined) return vide('chargement', 'Je regarde…');
   if (fx === null) return vide('pas-su', 'Factures pas lues chez Stripe. Rouvre cet écran dans un instant — elles sont gardées.');
   if (!fx.factures.length) return vide('vide', "Aucune facture pour l'instant : la première arrive avec ton premier prélèvement.");
   return (
-    <GroupeIos titre="Tes factures" data-factures={String(fx.factures.length)}>
+    <GroupeIos titre={tr('td.t.tesFactures')} data-factures={String(fx.factures.length)}>
       {fx.factures.map((f, i) => {
         const lien = lienFacture(f.pdf) || lienFacture(f.page);
         const st = STATUT_FACTURE[f.statut] || f.statut;
@@ -4930,7 +4930,7 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
           <div data-qui-numerote-phrase={r.actif ? 'moi' : 'vrm'} style={{fontSize:13,color:C.muted,marginTop:0,lineHeight:1.5}}>{tr(r.actif ? 'nn.reglage.moi.phrase' : 'nn.reglage.vrm.phrase')}</div>
           <p data-numeros-regle="jamais" style={{margin:'8px 0 0',lineHeight:1.5}}>{tr('nd.regle.jamais')}</p>
           <p data-numeros-regle="doublon" style={{margin:'6px 0 0',lineHeight:1.5}}>{tr('nd.regle.doublon')}</p>
-          <GuideReglage titre="Numéroter dans tes annonces" etapes={[
+          <GuideReglage titre={tr('td.t.numeroterDansTesAnnonces')} etapes={[
             ['Écris le numéro là où tu ranges l’article', 'Sur le carton, l’étagère ou le bac, comme d’habitude.'],
             ['Écris-le à la fin de la description', '« N° 123 » sur la dernière ligne (ou SKU eBay, référence Leboncoin pro).'],
             ['Ouvre tes annonces dans VRM', `Il lit le numéro et le range avec ${motsVendeur().le}. Si un numéro ne colle pas, il te demande.`],
@@ -5008,7 +5008,7 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
             <Pourquoi label={tr('td.numerosTapesMain')}>Exemples : 125, {lettreEx}125, {lettreEx2}40. « {lettreEx.toLowerCase()}125 » et « {lettreEx}125 » sont le même numéro.</Pourquoi>
             {arch && <> Les anciens numéros (<b>{arch}…</b>) ne se redonnent pas.</>}
           </div>
-          <GuideReglage titre="Du numéro à l’emplacement" etapes={[
+          <GuideReglage titre={tr('td.t.duNumeroAL')} etapes={[
             ['Choisis un format', 'Chiffres seuls, ou lettres puis chiffres (exemples, pas le prochain).'],
             ['Identifie ton article', 'Écris son N° VRM là où il est rangé.'],
             ['Indique où il est rangé', 'Stock 3D : choisis son N°, puis sa place libre.']
@@ -5159,7 +5159,7 @@ function NumeroSurVinted() {
         <div data-num-vinted-portee="" style={{fontSize:12,color:C.muted,marginTop:10,lineHeight:1.5}}>
           VRM écrit « {etiquetteDe(numEx, r.forme)} » {place.ou} dans « Rédiger une annonce ». Annonces en ligne inchangées.
         </div>)}
-      <GuideReglage titre="Bien placer ton N°" etapes={[
+      <GuideReglage titre={tr('td.t.bienPlacerTonN')} etapes={[
         ['Pense au moment où tu le cherches', 'Mets le N° là où ton œil va en premier.'],
         ['Choisis une forme que tu reconnais', 'N°12, #12, Réf 12, (12)… la même partout.'],
         ['Si tu changes un N°', 'VRM remplace l’ancien ; en ligne, change-le toi-même.'],

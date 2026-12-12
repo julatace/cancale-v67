@@ -11,14 +11,15 @@ import React from 'react';
 import { GroupeIos, RangeeIos } from './Ios.jsx';
 import { CE_QUE_VRM_LIT, CE_QUE_VRM_NE_LIT_PAS, GESTES, STOCKAGE, ACCES } from '../tesDonnees.js';
 import '../tes-donnees.css';
-import { AccAvant } from '../ui/Accompagne.jsx';   // (14 nov.) ce que fait « Exporter », et ce qu'il ne fait pas
+import { AccAvant } from '../ui/Accompagne.jsx';
+import { tr } from '../i18n/index.js';   // (14 nov.) ce que fait « Exporter », et ce qu'il ne fait pas
 
 export default function TesDonnees({ onJournal, onExporter, onFermer, cloisonne = true }) {
   return (
     <div className="vrm-tes-donnees" data-tes-donnees="">
       <p className="vrm-td-intro">Tout ce que VRM fait de tes données, en clair. Chaque phrase de cette page est vérifiée dans le code de VRM.</p>
 
-      <GroupeIos titre="Ce qu’il lit" pied={CE_QUE_VRM_NE_LIT_PAS} data-td-groupe="lit">
+      <GroupeIos titre={tr('td.t.ceQuIlLit')} pied={CE_QUE_VRM_NE_LIT_PAS} data-td-groupe="lit">
         {CE_QUE_VRM_LIT.map((x) => <RangeeIos key={x.id} titre={x.titre} detail={x.detail} data-td-lit={x.id}/>)}
       </GroupeIos>
 
@@ -28,26 +29,26 @@ export default function TesDonnees({ onJournal, onExporter, onFermer, cloisonne 
         </GroupeIos>
       ))}
 
-      <GroupeIos titre="Où c’est rangé" data-td-groupe="stockage">
+      <GroupeIos titre={tr('td.t.ouCEstRange')} data-td-groupe="stockage">
         {STOCKAGE.map((x) => <RangeeIos key={x.id} titre={x.titre} detail={x.detail} data-td-stockage={x.id}/>)}
       </GroupeIos>
 
-      <GroupeIos titre="Qui y a accès" data-td-groupe="acces">
+      <GroupeIos titre={tr('td.t.quiYAAcces')} data-td-groupe="acces">
         {ACCES.map((x) => <RangeeIos key={x.id} titre={x.titre}
           detail={x.id === 'toi' && !cloisonne ? 'La séparation des comptes n’est pas encore activée sur cette installation.' : x.detail}
           data-td-acces={x.id} {...(x.id === 'toi' ? { 'data-td-cloisonne': cloisonne ? 'oui' : 'non' } : {})}/>)}
       </GroupeIos>
 
       {onExporter ? <AccAvant geste="export.donnees"/> : null}
-      <GroupeIos titre="Tes gestes" data-td-groupe="gestes">
-        {onJournal && <RangeeIos titre="Ce que l’extension a fait" detail="Chaque geste fait en ton nom, daté, avec sa preuve." onClick={onJournal} data-td-journal=""/>}
-        {onExporter && <RangeeIos titre="Exporter mes données" detail="Ventes, achats, stock, compta : un fichier." onClick={onExporter} data-td-exporter=""/>}
-        {onFermer && <RangeeIos titre="Supprimer mon compte" detail="Ce qui part, ce qui reste et pourquoi ; tout en bas de Mon compte." onClick={onFermer} data-td-fermer=""/>}
+      <GroupeIos titre={tr('td.t.tesGestes')} data-td-groupe="gestes">
+        {onJournal && <RangeeIos titre={tr('td.t.ceQueLExtension')} detail="Chaque geste fait en ton nom, daté, avec sa preuve." onClick={onJournal} data-td-journal=""/>}
+        {onExporter && <RangeeIos titre={tr('reglages.donnees.lib')} detail="Ventes, achats, stock, compta : un fichier." onClick={onExporter} data-td-exporter=""/>}
+        {onFermer && <RangeeIos titre={tr('reglages.fermer.lib')} detail="Ce qui part, ce qui reste et pourquoi ; tout en bas de Mon compte." onClick={onFermer} data-td-fermer=""/>}
         <a className="vrm-td-lien" href="/statut" target="_blank" rel="noopener" data-td-statut="">
-          <RangeeIos titre="État de VRM" detail="La base, les e-mails, les notifications, en direct." chevron/>
+          <RangeeIos titre={tr('reglages.statut.lib')} detail="La base, les e-mails, les notifications, en direct." chevron/>
         </a>
         <a className="vrm-td-lien" href="/legal/confidentialite.html" target="_blank" rel="noopener" data-td-politique="">
-          <RangeeIos titre="Politique de confidentialité" detail="Tes droits, les prestataires, les durées." chevron/>
+          <RangeeIos titre={tr('td.t.politiqueDeConfidentialite')} detail="Tes droits, les prestataires, les durées." chevron/>
         </a>
       </GroupeIos>
     </div>

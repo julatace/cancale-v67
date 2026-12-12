@@ -9,6 +9,7 @@
 import React from 'react';
 import { ALLER, SEULES, toucheEcoutee, lireTouche } from './raccourcisClavier.js';
 import './raccourcis-clavier.css';
+import { tr } from './i18n/index.js';
 
 export const EVT_AIDE_CLAVIER = 'vrm:raccourcis-clavier';
 const modaleOuverte = () => { try { return !!document.querySelector('[aria-modal="true"]'); } catch (_) { return false; } };
@@ -35,7 +36,7 @@ export default function RaccourcisClavier({ Feuille }) {
   if (!ouvert || !Feuille) return null;
   const Touche = ({ t }) => <kbd className="vrm-kbd">{t}</kbd>;
   return (
-    <Feuille onClose={() => setOuvert(false)} titre="Raccourcis clavier" sousTitre="Jamais pendant que tu tapes dans un champ." maxWidth={460} z={10400}>
+    <Feuille onClose={() => setOuvert(false)} titre={tr('reglages.raccourcis-clavier.lib')} sousTitre="Jamais pendant que tu tapes dans un champ." maxWidth={460} z={10400}>
       <div className="vrm-rc" data-raccourcis-clavier="">
         <section aria-labelledby="vrm-rc-aller">
           <h3 className="vrm-rc-titre" id="vrm-rc-aller">Aller à</h3>

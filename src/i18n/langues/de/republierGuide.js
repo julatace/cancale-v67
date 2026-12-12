@@ -284,7 +284,7 @@ export default {
   "rgm.prep.relancer": "Fotos vorbereiten",
   "rgm.prep.refaire": "Fotos neu machen",
   "rgm.prep.retirer": "Entfernen",
-  "rgm.prep.echecs": "{n} Foto(s) ohne geprüfte Marke: Speichern gesperrt.",
+  "rgm.prep.echecs": { one: "{n} Foto ohne geprüfte Marke: Speichern gesperrt.", other: "{n} Fotos ohne geprüfte Marke: Speichern gesperrt." },
   "rgm.prep.recap": "{n} Fotos bereit · Wasserzeichen geprüft auf {v}/{m}",
   "rgm.prep.recapNum": "{n} Fotos bereit · Wasserzeichen geprüft auf {v}/{m} · Nr. {num}",
   "rgm.prep.e.attente": "Wartet",

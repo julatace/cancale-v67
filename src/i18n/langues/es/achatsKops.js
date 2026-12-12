@@ -21,7 +21,7 @@ export default {
   "ak.delai.jours": "{n} d antes de la fecha límite leída",
   "ak.delai.estimeeTitre": "Unos {n} d (estimado: plazo habitual del transportista)",
   "ak.delai.court": "{n} d",
-  "ak.delai.est": "est.",
+  "ak.delai.est": "aprox.",
   "ak.copierCode": "Copiar el código {code}",
   "ak.codePasLu": "Código aún no leído",
   "ak.voirQr": "Ver el QR del transportista",
@@ -39,7 +39,7 @@ export default {
   "ak.frise.sources.les2": "Dos fuentes: Vinted («Seguir el paquete», leído el {v}) y {transporteur} (su seguimiento público, leído por VRM con el número de seguimiento el {t}).",
   "ak.frise.sources.transporteur": "Estas etapas vienen de {transporteur}: su seguimiento público, leído por VRM con el número de seguimiento el {t}.",
   "ak.frise.sources.vinted": "Estas etapas vienen de Vinted («Seguir el paquete», leído el {v}).",
-  "ak.frise.sources.communs": "{n} momento(s) indicado(s) por ambos se muestran una sola vez.",
+  "ak.frise.sources.communs": { one: "{n} momento indicado por ambos se muestra una sola vez.", other: "{n} momentos indicados por ambos se muestran una sola vez." },
   "ak.frise.sources.transpPasLu": "El seguimiento del transportista no se lee para este número (transportista que VRM no lee, o aún no leído).",
   "ak.frise.sansNumero": "VRM aún no conoce el número de seguimiento: viene de Vinted («Seguir el paquete»). Luego el transportista se lee solo, con ese número.",
 };

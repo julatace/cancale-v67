@@ -113,7 +113,7 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
   const montre = apercu || normaliserSignalement({ ...ctx, texte: 'à écrire' }, opts);
   const lignes = lignesApercu(montre);
   return (
-    <Feuille onClose={onClose} titre="Signaler un problème" z={z} data-feuille-signaler="" maxWidth={560}>
+    <Feuille onClose={onClose} titre={tr('reglages.signaler.lib')} z={z} data-feuille-signaler="" maxWidth={560}>
       {etat.phase === 'envoye' ? (
         <div data-signalement-etat="envoye" role="status">
           <p style={{ fontSize: 17, fontWeight: 600, margin: '4px 0 6px', color: 'var(--vrm-ink)' }}>Envoyé. Merci.</p>

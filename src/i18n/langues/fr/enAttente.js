@@ -2,7 +2,7 @@
 export default {
   "ea.titre": "En attente de publication",
   "ea.rangee.aConfirmer": "{n} à confirmer : est-ce l’un de tes articles ?",
-  "ea.rangee.pasVues": "{n} posté(s), pas encore vu(s) par VRM",
+  "ea.rangee.pasVues": { one: "{n} posté, pas encore vu par VRM", other: "{n} postés, pas encore vus par VRM" },
   "ea.rangee.aPoster": "{n} à poster",
   "ea.rangee.vide": "Crée l’article, poste-le du téléphone",
   "ea.nouveau": "Nouvel article",
@@ -208,7 +208,7 @@ export default {
   "ea.prep.suivant": "Article suivant",
   "ea.prep.prendre": "Prendre",
   "ea.prep.choisir": "Choisir",
-  "ea.prep.nPhotos": "{n} photo(s) dans ce dossier",
+  "ea.prep.nPhotos": { one: "{n} photo dans ce dossier", other: "{n} photos dans ce dossier" },
   "ea.prep.pied": "Note ce N° sur l’article. Publie avec ces photos : VRM reconnaît l’annonce seul.",
   "ea.prep.plus": "Préparer mes photos",
   // (1er déc., rafale-plus) l’appareil en rafale, la grille, la préparation pas à pas, la feuille du « + ».

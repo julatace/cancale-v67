@@ -77,7 +77,7 @@ export default function MoisBoucle({ portes = {} }) {
   // le nom, sa précision en gris, à droite le nombre en pastille ambre (à régler) ou ✓ (réglé) ; la rangée qui a une porte
   // se touche (chevron). Les mêmes règles (src/moisBoucle.js), les mêmes data-mb-*.
   return (
-    <Carte className="vrm-mb n-arg-mb" titre="Mois bouclé" tonSous={K.etat === 'manque' ? 'ambre' : 'neutre'}
+    <Carte className="vrm-mb n-arg-mb" titre={tr('td.t.moisBoucle')} tonSous={K.etat === 'manque' ? 'ambre' : 'neutre'}
       sousTitre={<span role="status"><span className="vrm-mb-titre-etat">{etatTxt}</span>{K.montant && K.montant.ca != null ? <> · <span className="vrm-mb-montant" data-mb-a-declarer={String(Math.round(K.montant.ca * 100))}>{somme(K.montant.ca)} à déclarer</span></> : null}</span>}
       action={<select className="n-arg-select" aria-label={tr('td.moisBoucler')} data-mb-choix="" value={K.ym} onChange={(e) => setYm(e.target.value)}>
         {choix.map((m) => <option key={m} value={m}>{libelleMois(m)}</option>)}

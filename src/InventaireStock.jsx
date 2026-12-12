@@ -272,7 +272,7 @@ export function InventaireStock({ stock, meubles = [], slots = {}, owner = '', l
       {auDoigt && !lettres ? <PaveGeant onTouche={toucher}/> : null}
       <div className="vrm-inv-gestes">
         <BoutonBase variante="secondaire"  data-inv-annuler="" disabled={!vivantes.length} onClick={annuler}>{vivantes.length ? `Annuler N°${vivantes[vivantes.length - 1].k}` : 'Annuler le dernier'}</BoutonBase>
-        {Micro ? <Micro titre="Dire le N° (« numéro 125 », « B 125 »)" onText={voix}/> : null}
+        {Micro ? <Micro titre={tr('td.t.direLeNNumero')} onText={voix}/> : null}
         <BoutonBase variante="secondaire"  data-inv-scanner={scan ? '1' : '0'} aria-pressed={scan} onClick={() => setScan((x) => !x)}>{scan ? 'Fermer la caméra' : 'Scanner'}</BoutonBase>
         <span style={{ flex: 1 }}/>
         <BoutonBase variante="secondaire"  data-inv-terminer="" onClick={terminer}>Terminer</BoutonBase>

@@ -54,6 +54,6 @@ export default {
   "pr.mesures": "Measured on {n} of {t} parcels: shipping and arrival at the point read from the carrier.",
   "pr.jours": "{j} d",
   "pr.pct": "{p}%",
-  "pr.peu": "{n} measured, too few",
+  "pr.peu": { one: "{n} measured, too few", other: "{n} measured, too few" },
   "pr.moyenneSur": "average {j} d · of {n}",
 };

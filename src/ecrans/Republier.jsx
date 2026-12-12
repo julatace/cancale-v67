@@ -1871,7 +1871,7 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose }) {
   const n = liste.length;
   const domaine = (liste[0] && liste[0].domain) || 'www.vinted.fr';
   return (
-    <SheetShell onClose={onClose} maxWidth={640} className="vrm-rm-feuille vrm-kit-feuille" titre="Republier à la main" sousTitre={`${n} annonce${n > 1 ? 's' : ''}`} data-kit-main={n}>
+    <SheetShell onClose={onClose} maxWidth={640} className="vrm-rm-feuille vrm-kit-feuille" titre={tr('rg.feuille.republier')} sousTitre={`${n} annonce${n > 1 ? 's' : ''}`} data-kit-main={n}>
       {/* Le conseil, en tête : une phrase, trois gestes. */}
       <div className="vrm-kit-conseil" data-kit-conseil="">
         <span className="vrm-kit-conseil-icone" aria-hidden="true"><Icon name="shield" size={20}/></span>

@@ -31,7 +31,7 @@ export default {
   "outil.err.onglet": "Onglet refusé : relance « Tout lire ».",
   "outil.err.chemins": "Menu pas trouvé : ouvre ses Achats sur {o}.",
   "outil.err.refuse": "Autorise {o} : panneau VRM → Paramètres.",
-  "outil.aVerifier": "{n} e-mail(s) à vérifier, rien relié",
+  "outil.aVerifier": { one: "{n} e-mail à vérifier, rien relié", other: "{n} e-mails à vérifier, rien relié" },
   "outil.ouvrir": "Ouvrir {o}",
   "outil.pourquoi1": "VRM lit {o} quand tu l’ouvres, ou par « Tout lire » ; il le relit seul toutes les 6 à 8 h.",
   "outil.pourquoi2": "Chaque étape se coche quand l’extension l’a vraiment faite.",

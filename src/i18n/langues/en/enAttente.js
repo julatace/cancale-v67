@@ -2,7 +2,7 @@
 export default {
   "ea.titre": "Waiting to be posted",
   "ea.rangee.aConfirmer": "{n} to confirm: is it one of your items?",
-  "ea.rangee.pasVues": "{n} posted, not seen by VRM yet",
+  "ea.rangee.pasVues": { one: "{n} posted, not seen by VRM yet", other: "{n} posted, not seen by VRM yet" },
   "ea.rangee.aPoster": "{n} to post",
   "ea.rangee.vide": "Create the item, post it from your phone",
   "ea.nouveau": "New item",
@@ -208,7 +208,7 @@ export default {
   "ea.prep.suivant": "Next item",
   "ea.prep.prendre": "Take",
   "ea.prep.choisir": "Choose",
-  "ea.prep.nPhotos": "{n} photo(s) in this folder",
+  "ea.prep.nPhotos": { one: "{n} photo in this folder", other: "{n} photos in this folder" },
   "ea.prep.pied": "Write this No. on the item. Post with these photos: VRM recognises the listing by itself.",
   "ea.prep.plus": "Prepare my photos",
   // (1er déc., rafale-plus) l’appareil en rafale, la grille, la préparation pas à pas, la feuille du « + ».
