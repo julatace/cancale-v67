@@ -11446,10 +11446,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // de la première liste ne dit rien de neuf sur les republications.
   const cleAnnoncesRecrees = useMemo(() => (Array.isArray(listings.items) ? listings.items.map((i) => String(i && i.id)).sort().join(',') : null), [listings.items]);
   const cleRecreesLue = useRef(undefined);
+  // (12 déc., vitesse-12dec) Une lecture n'est jetée que si une PLUS RÉCENTE est partie (ou à la sortie de l'écran).
+  // Avant, l'arrivée de la 1re liste (clé null → ids) passait par le nettoyage de l'effet (`vivant = false`) puis par le
+  // `return` sans relire : la lecture lancée à l'ouverture était jetée et `recreesNum` restait `undefined` pour toujours,
+  // la numérotation ne passait jamais et Annonces attendait sa borne de 8 s (banc ouverture, Annonces chaud ≈ 10 s).
+  const lectureRecrees = useRef(0);
+  const recreesMonte = useRef(false);
+  useEffect(() => { recreesMonte.current = true; return () => { recreesMonte.current = false; }; }, []);
   useEffect(() => {
     const avant = cleRecreesLue.current; cleRecreesLue.current = cleAnnoncesRecrees;
     if (avant === null && cleAnnoncesRecrees != null) return undefined;
-    let vivant = true;
+    const n = ++lectureRecrees.current;
+    const vivantN = () => recreesMonte.current && lectureRecrees.current === n;
     (async () => {
       try {
         // ⚠️ (7 déc., lot reglages-donnees) PAGINÉES (§4.5) : ces tables ne rétrécissent jamais ; coupées à 1 000 lignes
@@ -11458,12 +11466,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           lireTout('id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId', { strict: true, memo: true }),
           lireTout('id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe', { strict: true, memo: true }),
         ]);
-        if (!Array.isArray(rb) || !Array.isArray(rc)) { if (vivant) setRecreesNum((v) => (v === undefined ? null : v)); return; }
+        if (!Array.isArray(rb) || !Array.isArray(rc)) { if (vivantN()) setRecreesNum((v) => (v === undefined ? null : v)); return; }
         const t = tableRecrees(rb, rc);
-        if (vivant) setRecreesNum((v) => (v && JSON.stringify(v) === JSON.stringify(t) ? v : t));
-      } catch (_) { if (vivant) setRecreesNum((v) => (v === undefined ? null : v)); }
+        if (vivantN()) setRecreesNum((v) => (v && JSON.stringify(v) === JSON.stringify(t) ? v : t));
+      } catch (_) { if (vivantN()) setRecreesNum((v) => (v === undefined ? null : v)); }
     })();
-    return () => { vivant = false; };
+    return undefined;
   }, [cleAnnoncesRecrees]);
   const takenNums = useMemo(() => {
     const taken = new Set();
