@@ -176,7 +176,7 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
       // LE BÉNÉFICE, mois par mois : `vraiBenefice` (la règle de l'export et de Gains, src/vraiBenefice.js), mois du versement.
       const parYm = VB && Array.isArray(VB.mois) ? new Map(VB.mois.map((g) => [g.ym, g])) : null;
       const benef = VB === undefined ? undefined : !parYm ? null : mois12.map((m) => { const g = parYm.get(m.cle);
-        return g ? { cle: m.cle, de: m.de, net: g.net == null ? null : g.net / 100, n: g.n, nNet: g.nNet, plafond: !!g.plafond, courant: m.courant } : { cle: m.cle, de: m.de, net: null, n: null, nNet: null, plafond: false, courant: m.courant }; });
+        return g ? { cle: m.cle, de: m.de, net: g.net == null ? null : g.net / 100, n: g.n, nNet: g.nNet, plafond: !!g.plafond, auPlus: Number(g.auPlus) || 0, courant: m.courant } : { cle: m.cle, de: m.de, net: null, n: null, nNet: null, plafond: false, courant: m.courant }; });
       return { mois12, mois6: mois12.slice(6), avant, rythme, benef };
     } catch (_) { return null; }
   }, [valeurSel, etats.ventes, lignes, VB]);

@@ -151,7 +151,10 @@ const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 
   const mots = (t) => String(t).trim().split(/\s+/).length;
   const ex = P.etatParcours(preuves(), { maintenant: T0 }).etapes.find((e) => e.cle === 'extension');
   const lExt = P.ligneEtape(ex, { ou: 'dans Chrome' });
-  dit(/Télécharge/.test(lExt) && /dans Chrome/.test(lExt) && mots(lExt) <= 12, 'R7 extension absente : « Télécharge-la… dans Chrome »', lExt);
+  // tr() rend la clé hors de l'app : on lit le texte français dans le dictionnaire.
+  const frExt = (require('fs').readFileSync(require('path').join(__dirname, '..', 'src/i18n/langues/fr/nouveaux.js'), 'utf8').match(/"nouveaux\.parcours\.ext\.ligne":\s*"([^"]*)"/) || [])[1] || '';
+  const lExtFr = lExt === 'nouveaux.parcours.ext.ligne' ? frExt.replace('{ou}', 'dans Chrome') : lExt;
+  dit(/^Ajoute l’extension dans Chrome\.$/.test(lExtFr) && !/dézip|développeur|Charge|Télécharge/i.test(lExtFr) && mots(lExtFr) <= 12, 'R7 extension absente : « Ajoute l’extension dans Chrome » (aucun tuto, décision du 12 déc.)', lExtFr);
   const lCo = P.ligneEtape({ cle: 'extension', etat: 'afaire', detail: 'pasconnectee' });
   dit(/Connecte-la à ce compte VRM/.test(lCo), 'R7 extension pas connectée : « Connecte-la à ce compte VRM »', lCo);
   const lV = P.ligneEtape({ cle: 'vinted', etat: 'afaire' }, { ou: 'dans Chrome' });

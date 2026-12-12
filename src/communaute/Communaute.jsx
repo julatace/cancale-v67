@@ -191,12 +191,12 @@ function Carte({ cells, moi, sombre, onCellules, onEchec }) {
   }, [moi && moi.lat, moi && moi.lon, reduit]);
   useEffect(() => { if (pret && moi) recentrer(); }, [pret, moi && moi.lat, moi && moi.lon]);
   const zoom = (d) => { const m = carte.current; if (m) { if (d > 0) m.zoomIn({ duration: reduit ? 0 : 250 }); else m.zoomOut({ duration: reduit ? 0 : 250 }); } };
-  return <div className="vrm-cm-carte" data-cm-carte={pret ? 'prete' : 'charge'} data-cm-fond={fond} role="region" aria-label="Carte de la communauté">
+  return <div className="vrm-cm-carte" data-cm-carte={pret ? 'prete' : 'charge'} data-cm-fond={fond} role="region" aria-label={tr('td.carteCommunaute')}>
     <div className="vrm-cm-carte-fond" ref={boite} />
     {!pret && <p className="vrm-cm-carte-attente">Chargement de la carte…</p>}
-    {pret && <div className="vrm-cm-ctrl" role="group" aria-label="Zoom de la carte">
-      <button type="button" onClick={() => zoom(1)} aria-label="Zoomer" data-cm-zoom="plus">+</button>
-      <button type="button" onClick={() => zoom(-1)} aria-label="Dézoomer" data-cm-zoom="moins">−</button>
+    {pret && <div className="vrm-cm-ctrl" role="group" aria-label={tr('td.zoomCarte')}>
+      <button type="button" onClick={() => zoom(1)} aria-label={tr('td.zoomer')} data-cm-zoom="plus">+</button>
+      <button type="button" onClick={() => zoom(-1)} aria-label={tr('td.dezoomer')} data-cm-zoom="moins">−</button>
     </div>}
     {pret && moi && <button type="button" className="vrm-cm-recentrer" onClick={recentrer} data-cm-recentrer aria-label={`Recentrer sur ${moi.ville || 'ma ville'}`}>
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
@@ -271,22 +271,22 @@ function Rejoindre({ api, moi, prenom, discordCompte = '', onFait, onAnnuler, Fe
   };
   return <div className="vrm-cm-voile" onClick={(e) => { if (e.target === e.currentTarget && !occupe) onAnnuler(); }}>
     <FermeAuRetour fermer={onAnnuler} />
-    <div className="vrm-cm-feuille" role="dialog" aria-modal="true" aria-label="Apparaître sur la carte" data-cm-rejoindre>
-      <div className="vrm-cm-feuille-tete"><h3>{moi ? 'Changer ma présence' : 'Apparaître sur la carte'}</h3><button type="button" className="vrm-cm-x" onClick={onAnnuler} aria-label="Fermer">×</button></div>
+    <div className="vrm-cm-feuille" role="dialog" aria-modal="true" aria-label={tr('td.apparaitreCarte')} data-cm-rejoindre>
+      <div className="vrm-cm-feuille-tete"><h3>{moi ? 'Changer ma présence' : 'Apparaître sur la carte'}</h3><button type="button" className="vrm-cm-x" onClick={onAnnuler} aria-label={tr('fd.fermer')}>×</button></div>
       <div className="vrm-cm-note">Visible : <b>ton pseudo et ta ville</b> (à 5 km près), rien d’autre. <Pourquoi>Jamais ton adresse, ton e-mail ni tes comptes Vinted.</Pourquoi></div>
       <label className="vrm-cm-champ"><span>Ton pseudo (unique sur la carte)</span>
-        <input value={pseudo} maxLength={30} onChange={(e) => setPseudo(e.target.value)} placeholder="Ton nom de revendeur" data-cm-pseudo /></label>
+        <input value={pseudo} maxLength={30} onChange={(e) => setPseudo(e.target.value)} placeholder={tr('td.nomRevendeur')} data-cm-pseudo /></label>
       {(() => { const dd = (moi && moi.discord) || discordCompte; return dd && pseudo !== dd && <button type="button" className="vrm-cm-lien" onClick={() => setPseudo(dd)} data-cm-pseudo-discord>Prendre « {dd} » (Discord)</button>; })()}
       <form className="vrm-cm-ville" onSubmit={chercher}>
         <label className="vrm-cm-champ"><span>Ta ville</span>
-          <input value={q} maxLength={80} autoComplete="off" onChange={(e) => { setQ(e.target.value); setChoix(null); }} placeholder="Commence à taper : Lyon, Nantes…" data-cm-ville-q /></label>
+          <input value={q} maxLength={80} autoComplete="off" onChange={(e) => { setQ(e.target.value); setChoix(null); }} placeholder={tr('td.commenceTaperLyonNantes')} data-cm-ville-q /></label>
         {cherche && <p className="vrm-cm-note" role="status" data-cm-ville-cherche>Recherche…</p>}
         <div className="vrm-cm-ligne-boutons">
           <button type="submit" disabled={occupe} data-cm-chercher>Chercher</button>
           <button type="button" onClick={localiser} disabled={occupe} data-cm-localiser>Me localiser</button>
         </div>
       </form>
-      {villes && villes.length > 0 && <ul className="vrm-cm-villes" role="listbox" aria-label="Villes trouvées">
+      {villes && villes.length > 0 && <ul className="vrm-cm-villes" role="listbox" aria-label={tr('td.villesTrouvees')}>
         {villes.map((v, i) => { const pris = choix && choix.nom === v.nom && choix.lat === v.lat && choix.lon === v.lon;
           return <li key={i}><button type="button" role="option" aria-selected={!!pris} className={pris ? 'pris' : ''} onClick={() => { setChoix(v); setQ(v.nom); }} data-cm-ville-choix={v.nom}>
             <b>{v.nom}</b><span>{[v.region, v.pays].filter(Boolean).join(' · ')}</span></button></li>; })}
@@ -309,7 +309,7 @@ function Personnes({ cells, moi, cc, onCoucou, onFerme, FermeAuRetour }) {
   return <div className="vrm-cm-voile" onClick={(e) => { if (e.target === e.currentTarget) onFerme(); }}>
     <FermeAuRetour fermer={onFerme} />
     <div className="vrm-cm-feuille" role="dialog" aria-modal="true" aria-label={'Revendeurs à ' + villes.join(', ')} data-cm-personnes={personnes.length}>
-      <div className="vrm-cm-feuille-tete"><h3>{villes.join(' · ')}</h3><button type="button" className="vrm-cm-x" onClick={onFerme} aria-label="Fermer">×</button></div>
+      <div className="vrm-cm-feuille-tete"><h3>{villes.join(' · ')}</h3><button type="button" className="vrm-cm-x" onClick={onFerme} aria-label={tr('fd.fermer')}>×</button></div>
       <p className="vrm-cm-note">{personnes.length} revendeur{personnes.length > 1 ? 's' : ''} ici.</p>
       <ul className="vrm-cm-liste">{personnes.map((p) => <li key={p.pid} data-cm-personne={p.pid}>
         <div><b>{p.pseudo}</b>{p.moi && <span className="vrm-cm-badge"> toi</span>}{p.premier && <span className="vrm-cm-badge" data-cm-premier> 🥇 premier de {p.ville}</span>}<small>{p.ville}</small>
@@ -402,7 +402,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   // (1er nov.) Se retirer SUPPRIME sa ligne (et son rang de « premier de ta ville ») :
   // le geste demande d'abord, comme bloquer, entrer au classement ou quitter un groupe.
   const quitter = async () => {
-    if (!window.confirm('Te retirer de la carte ? Plus personne ne te verra et ta place est effacée (« premier de ta ville » compris). Tu pourras revenir quand tu veux.')) return;
+    if (!window.confirm(tr('td.teRetirerCartePlus'))) return;
     const x = await api({ action: 'quitter' });
     if (!x.ok) { setToast(x.message || pasSu()); return; }
     setToast('Tu n’es plus sur la carte.'); lire(true);
@@ -427,7 +427,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
         : <><b>Ton abonnement n’est pas actif.</b><p>Carte réservée aux abonnés : tu n’es pas montré aux autres d’ici là.</p></>}
     </div>}</section>;
 
-  const onglets = <div className="vrm-cm-onglets" role="group" aria-label="Communauté">
+  const onglets = <div className="vrm-cm-onglets" role="group" aria-label={tr('nav.communaute')}>
     {[['carte', 'Carte'], ['classement', 'Classement'], ['groupes', 'Groupes']].map(([k, t]) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={vue === k} onClick={() => setVue(k)} data-cm-vue={k}>{t}</button>)}
   </div>;
   const blocGroupes = groupes && <Groupes api={api} moi={moi} groupes={groupes} actif={groupe} onChoisir={setGroupeId}
@@ -477,7 +477,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     </div> : <div className="vrm-cm-carton vrm-cm-vide" data-cm-vide>
       <b>{moi ? 'Personne d’autre que toi sur la carte pour l’instant.' : 'Personne n’est encore sur la carte.'}</b>
       <p>{moi ? tr('cmc.videMoi') : 'Sois le premier : mets ta ville, les prochains revendeurs te trouveront.'}</p>
-    </div>) : <ul className="vrm-cm-chiffres" aria-label="La communauté en chiffres">
+    </div>) : <ul className="vrm-cm-chiffres" aria-label={tr('td.communauteChiffres')}>
       <li data-cm-chiffre="total"><b>{r.total}</b> {groupe ? `membre${r.total > 1 ? 's' : ''} dans « ${groupe.nom} »` : `revendeur${r.total > 1 ? 's' : ''} sur la carte`}</li>
       <li data-cm-chiffre="villes"><b>{r.villes}</b> ville{r.villes > 1 ? 's' : ''}</li>
       {moi && <li data-cm-chiffre="ville"><b>{r.dansMaVille}</b> autre{r.dansMaVille > 1 ? 's' : ''} à {moi.ville}</li>}
@@ -557,7 +557,7 @@ function MonDiscord({ api, headers, oauth, actuel, compte = '', onFait }) {
   </div>;
   return <form className="vrm-cm-discord-moi" onSubmit={(e) => { e.preventDefault(); poser(v); }} data-cm-mon-discord="saisie">
     <label className="vrm-cm-champ"><span>Ton pseudo Discord</span>
-      <input value={v} maxLength={33} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setV(e.target.value)} placeholder="ton.pseudo" data-cm-discord-champ /></label>
+      <input value={v} maxLength={33} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setV(e.target.value)} placeholder={tr('td.pseudo')} data-cm-discord-champ /></label>
     <p className="vrm-cm-note">Visible des membres de la carte. VRM ne se connecte jamais à Discord.</p>
     <div className="vrm-cm-ligne-boutons">
       <button type="submit" className="vrm-cm-primaire" disabled={occupe} data-cm-discord-valider>{occupe ? 'Un instant…' : 'Enregistrer'}</button>
@@ -590,18 +590,18 @@ function Classement({ api, moi, groupe }) {
   }, [api, groupe]);
   useEffect(() => { lire(periode); }, [periode, lire]);
   const inscrire = async (oui) => {
-    if (oui && !window.confirm('Entrer dans le classement ? Les membres VRM verront ton pseudo, ta ville et ton NOMBRE de ventes Vinted sur la période — jamais un montant. Tu peux en sortir quand tu veux.')) return;
+    if (oui && !window.confirm(tr('td.entrerClassementMembresVrm'))) return;
     setOccupe(true);
     const r = await api({ action: 'inscrire', oui });
     setOccupe(false);
     if (!r.ok) { setMsg(r.message || CLASSEMENT_PAS_SU); return; }
     lire(periode);
   };
-  const choix = <div className="vrm-cm-onglets vrm-cm-periodes" role="group" aria-label="Période">
+  const choix = <div className="vrm-cm-onglets vrm-cm-periodes" role="group" aria-label={tr('fc.periode')}>
     {PERIODES.map(([k, t]) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={periode === k} onClick={() => setPeriode(k)} data-cm-periode={k}>{t}</button>)}
   </div>;
   const note = <div className="vrm-cm-note" data-cm-classement-regle>Le chiffre : tes ventes Vinted de la période — jamais un montant.{' '}
-    <details className="vrm-pourquoi" data-pourquoi><summary aria-label="Comment c'est compté" title="Comment c'est compté">ⓘ</summary><div>Comptées par VRM à partir de ce que l’extension a capté. Annulées et remboursées non comptées. Leboncoin et eBay n’y entrent pas.</div></details></div>;
+    <details className="vrm-pourquoi" data-pourquoi><summary aria-label={tr('ms.stock.commentCompte')} title={tr('ms.stock.commentCompte')}>ⓘ</summary><div>Comptées par VRM à partir de ce que l’extension a capté. Annulées et remboursées non comptées. Leboncoin et eBay n’y entrent pas.</div></details></div>;
 
   // (5 nov., chantier G, revue 1.10) La panne du classement : `EtatPanne` (« pas su » n'est pas « personne »).
   if (etat === 'pas-su') return <div data-cm-classement={etat}>{choix}<EtatPanne quoi="Le classement" raison={`${CLASSEMENT_PAS_SU} Ce n’est pas un classement vide.`} onReessayer={() => lire(periode)}/></div>;
@@ -630,7 +630,7 @@ function Classement({ api, moi, groupe }) {
         {c.moi ? <div className="vrm-cm-rang-moi" data-cm-rang-moi={c.moi.rang}><span>Ta position <b>{rangTexte(c.moi.rang)} <small>/ {c.n}</small></b></span><span><b>{c.moi.ventes}</b> vente{c.moi.ventes>1?'s':''}</span></div>
           : <p className="vrm-cm-note">Le nombre de ventes est partagé uniquement par les membres inscrits.</p>}
         {/* (26 nov., capture de Julien : « c'est de la merde ») Le podium seulement à 2 membres ou plus : seul, il répétait « Ta position » et la liste. */}
-        {c.n>=2&&c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label="Les premières places">{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · toi':''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> vente{l.ventes>1?'s':''}</small></span></div>)}</div>}
+        {c.n>=2&&c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label={tr('td.premieresPlaces')}>{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · toi':''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> vente{l.ventes>1?'s':''}</small></span></div>)}</div>}
         {!(c.n<2&&c.moi)&&<><div className="vrm-cm-entete-liste"><span>Position et membre</span><span>Ventes</span></div>
         <ol className="vrm-cm-classement">{c.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-cm-ligne={l.pid} data-cm-ligne-ventes={l.ventes} data-cm-ligne-moi={l.moi ? 'oui' : 'non'}>
           <span className="vrm-cm-rang">{rangTexte(l.rang)}</span>
@@ -658,7 +658,7 @@ function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
     e.preventDefault();
     const c = codeTape(v);
     if (!CODE_RE.test(c)) { setMsg('Un code fait 8 caractères (lettres et chiffres), par exemple ABCD-2345.'); return; }
-    if (!window.confirm('Entrer dans ce groupe ? Ses membres verront ton pseudo, ta ville et ton NOMBRE de ventes Vinted (jamais un montant). Tu pourras le quitter quand tu veux.')) return;
+    if (!window.confirm(tr('td.entrerGroupeSesMembres'))) return;
     setOccupe(true); setMsg('');
     const r = await api({ action: 'groupe-entrer', code: c });
     setOccupe(false);
@@ -676,13 +676,13 @@ function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
     fermer(); onFait(`Groupe créé. Son code : ${codeLisible(r.code)} — donne-le à tes membres.`, r.id);
   };
   const quitter = async () => {
-    if (!actif || !window.confirm(`Quitter « ${actif.nom} » ? Tu n’y apparaîtras plus. Pour revenir, il faudra le code.`)) return;
+    if (!actif || !window.confirm(tr('td.grp.quitterQ', { nom: actif.nom }))) return;
     const r = await api({ action: 'groupe-quitter', groupe: actif.id });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(`Tu as quitté « ${actif.nom} ».`, null);
   };
   const nouveauCode = async () => {
-    if (!actif || !window.confirm('Changer le code ? L’ancien ne marchera plus pour entrer (les membres déjà dedans restent).')) return;
+    if (!actif || !window.confirm(tr('td.changerCodeAncienNe'))) return;
     const r = await api({ action: 'groupe-code', groupe: actif.id });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(`Nouveau code : ${codeLisible(r.code)}`);
@@ -694,7 +694,7 @@ function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
   return <div className="vrm-cm-carton vrm-cm-groupes" data-cm-groupes={groupes.length}>
     <div className="vrm-cm-groupes-tete"><b>Groupe de comparaison</b>
       <span className="vrm-cm-note"> Carte et classement entre vous. Tes accompagnés : onglet Groupes.</span></div>
-    {groupes.length > 0 && <div className="vrm-cm-onglets vrm-cm-choix-groupe" role="group" aria-label="Qui afficher">
+    {groupes.length > 0 && <div className="vrm-cm-onglets vrm-cm-choix-groupe" role="group" aria-label={tr('td.quiAfficher')}>
       <button type="button" className="vrm-cm-onglet" aria-pressed={!actif} onClick={() => onChoisir(null)} data-cm-groupe-choix="tous">Tous les membres</button>
       {groupes.map((g) => <button key={g.id} type="button" className="vrm-cm-onglet" aria-pressed={!!actif && actif.id === g.id} onClick={() => onChoisir(g.id)} data-cm-groupe-choix={g.id}>{g.nom}</button>)}
     </div>}

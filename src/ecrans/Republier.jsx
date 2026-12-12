@@ -171,7 +171,7 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
                   <button key={i} type="button" data-photo-vignette={i} onClick={() => setActif(i)}
                     style={{ position: 'relative', width: 46, height: 60, borderRadius: 12, overflow: 'hidden', background: C.border, flexShrink: 0, padding: 0, cursor: 'pointer', border: `2px solid ${i === actif ? C.accent : 'transparent'}` }}>
                     <PhotoVinted src={p} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', ...cssDe(regDe(i)) }} />
-                    {aException(i) && <span title="réglages à part" style={{ position: 'absolute', top: 2, right: 2, width: 8, height: 8, borderRadius: '50%', background: C.accent }} />}
+                    {aException(i) && <span title={tr('td.reglagesPart')} style={{ position: 'absolute', top: 2, right: 2, width: 8, height: 8, borderRadius: '50%', background: C.accent }} />}
                   </button>
                 ))}
               </div>
@@ -183,7 +183,7 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
                   <span style={{ width: 86, flexShrink: 0, color: C.muted }}>Redresser</span>
                   <input type="range" min={-15} max={15} step={0.5} value={rActif.rot || 0} data-reglage="rot"
                     onChange={ev => majActif({ rot: Number(ev.target.value) })} style={{ flex: 1, accentColor: C.accent }} />
-                  <button type="button" data-reglage-rot-zero onClick={() => majActif({ rot: 0 })} title="Remettre droit" style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.muted, borderRadius: 12, padding: '4px 8px', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}>{(rActif.rot || 0) === 0 ? '0°' : `${rActif.rot > 0 ? '+' : ''}${rActif.rot}°`}</button>
+                  <button type="button" data-reglage-rot-zero onClick={() => majActif({ rot: 0 })} title={tr('td.remettreDroit')} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.muted, borderRadius: 12, padding: '4px 8px', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}>{(rActif.rot || 0) === 0 ? '0°' : `${rActif.rot > 0 ? '+' : ''}${rActif.rot}°`}</button>
                 </label>
                 {slider('Luminosité', 'bright', 0.5, 1.5, 0.01)}
                 {slider('Contraste', 'contrast', 0.5, 1.5, 0.01)}
@@ -198,7 +198,7 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 {presets.map((p, i) => (<button key={i} type="button" data-preset-apply={p.nom} onClick={() => majActif({ ...p.r })} style={{ border: `1px solid ${C.accent}`, background: `${C.accent}12`, color: C.accentTexte, borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{p.nom}</button>))}
-                <input value={presetNom} onChange={ev => setPresetNom(ev.target.value)} placeholder="Nom du préréglage" data-preset-nom style={{ ...champ, flex: '1 1 120px', maxWidth: 180, padding: '6px 9px', fontSize: 12 }} />
+                <input value={presetNom} onChange={ev => setPresetNom(ev.target.value)} placeholder={tr('td.nomPrereglage')} data-preset-nom style={{ ...champ, flex: '1 1 120px', maxWidth: 180, padding: '6px 9px', fontSize: 12 }} />
                 <button type="button" data-preset-save onClick={enregistrerPreset} disabled={!presetNom.trim()} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: presetNom.trim() ? C.text : C.muted, borderRadius: 12, padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: presetNom.trim() ? 'pointer' : 'default', fontFamily: 'inherit' }}>Enregistrer</button>
               </div>
             </div>
@@ -207,9 +207,9 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
             <textarea value={title} onChange={ev => setTitle(ev.target.value)} rows={2} data-atelier-titre style={{ ...champ, resize: 'vertical' }} /></label>
           <label style={{ display: 'block' }}><span style={maj}>Prix (€)</span>
             <input value={price} onChange={ev => setPrice(ev.target.value)} inputMode="decimal" data-atelier-prix style={{ ...champ, maxWidth: 160 }} /></label>
-          <label style={{display:'block'}}><span style={maj}>Description</span><ChipsModeles site="vinted" valeur={desc} surChange={setDesc} champ={refDescBr} vars={{ titre:title, prix:Number(String(price).replace(',','.')), numero:e&&e.numero, taille:it.size, marque:it.brand }}/><textarea ref={refDescBr} aria-label="Description du brouillon" value={desc} onChange={ev=>setDesc(ev.target.value)} rows={4} style={champ}/></label>
-          <label style={{display:'block'}}><span style={maj}>Caractéristiques (marque, modèle, état…)</span><input aria-label="Caractéristiques du brouillon" value={caracteristiques} onChange={ev=>setCaracteristiques(ev.target.value)} style={champ}/></label>
-          <label style={{display:'block'}}><span style={maj}>Dimensions — si utile, avec l’unité</span><input aria-label="Dimensions du brouillon" value={dimensions} onChange={ev=>setDimensions(ev.target.value)} placeholder="Ex. 30 × 20 × 10 cm" style={champ}/></label>
+          <label style={{display:'block'}}><span style={maj}>Description</span><ChipsModeles site="vinted" valeur={desc} surChange={setDesc} champ={refDescBr} vars={{ titre:title, prix:Number(String(price).replace(',','.')), numero:e&&e.numero, taille:it.size, marque:it.brand }}/><textarea ref={refDescBr} aria-label={tr('td.descriptionBrouillon')} value={desc} onChange={ev=>setDesc(ev.target.value)} rows={4} style={champ}/></label>
+          <label style={{display:'block'}}><span style={maj}>Caractéristiques (marque, modèle, état…)</span><input aria-label={tr('td.caracteristiquesBrouillon')} value={caracteristiques} onChange={ev=>setCaracteristiques(ev.target.value)} style={champ}/></label>
+          <label style={{display:'block'}}><span style={maj}>Dimensions — si utile, avec l’unité</span><input aria-label={tr('td.dimensionsBrouillon')} value={dimensions} onChange={ev=>setDimensions(ev.target.value)} placeholder={tr('td.ex302010')} style={champ}/></label>
           <p style={{fontSize:12,color:C.muted}}>Photos et champs du catalogue : <a href={'https://www.vinted.fr/items/'+it.id+'/edit'} target="_blank" rel="noreferrer">compléter l’annonce sur Vinted ↗</a>.</p>
           {erreurSauvegarde&&<p role="alert">{erreurSauvegarde}</p>}
           {manques.length > 0 && <div data-atelier-manque style={{ fontSize: 12, color: C.warn, lineHeight: 1.45 }}>À compléter avant de publier : {manques.join(', ')}.</div>}
@@ -298,7 +298,7 @@ function AtelierLots({ candidats, onSave, onClose }) {
               <button type="button" data-lot-tout onClick={tout} style={{ ...champ, cursor: 'pointer', padding: '5px 9px', fontSize: 12 }}>Tout</button>
               <button type="button" data-lot-rien onClick={rien} style={{ ...champ, cursor: 'pointer', padding: '5px 9px', fontSize: 12 }}>Rien</button>
             </div>
-            <input value={q} onChange={ev => setQ(ev.target.value)} placeholder="Filtrer par titre ou numéro" style={{ ...champ, width: '100%' }} />
+            <input value={q} onChange={ev => setQ(ev.target.value)} placeholder={tr('td.filtrerTitreOuNumero')} style={{ ...champ, width: '100%' }} />
             <div style={{ maxHeight: 180, overflowY: 'auto', border: `1px solid ${C.border}`, borderRadius: 8 }}>
               {liste.length === 0 && <div style={{ padding: 12, fontSize: 12, color: C.muted }}>Aucune annonce.</div>}
               {liste.map(c => { const a = apercu(c); const chg = (a.nt != null && a.nt !== c.titre) || (a.np != null && a.np.prix !== c.prix); return (
@@ -331,8 +331,8 @@ function AtelierLots({ candidats, onSave, onClose }) {
               <option value="supprimer">Supprimer un texte</option>
               <option value="inserer">Insérer à une position</option>
             </select>
-            {(tMode === 'remplacer' || tMode === 'supprimer') && <input data-lot-titre-chercher value={tChe} onChange={ev => setTChe(ev.target.value)} placeholder="Texte à trouver" style={champ} />}
-            {tMode === 'inserer' && <input data-lot-titre-pos value={tPos} onChange={ev => setTPos(ev.target.value)} inputMode="numeric" placeholder="Position (0 = début)" style={{ ...champ, maxWidth: 200 }} />}
+            {(tMode === 'remplacer' || tMode === 'supprimer') && <input data-lot-titre-chercher value={tChe} onChange={ev => setTChe(ev.target.value)} placeholder={tr('rg.titreChercher')} style={champ} />}
+            {tMode === 'inserer' && <input data-lot-titre-pos value={tPos} onChange={ev => setTPos(ev.target.value)} inputMode="numeric" placeholder={tr('td.position0Debut')} style={{ ...champ, maxWidth: 200 }} />}
             {tMode !== 'aucun' && tMode !== 'supprimer' && <input data-lot-titre-valeur value={tVal} onChange={ev => setTVal(ev.target.value)} placeholder={tMode === 'remplacer' ? 'Par (vide = supprimer)' : 'Texte à ajouter'} style={champ} />}
           </div>
           {/* ── prix ──────────────────────────────────────────────── */}
@@ -345,7 +345,7 @@ function AtelierLots({ candidats, onSave, onClose }) {
               <option value="commun">Mettre tout le monde au même prix</option>
             </select>
             {(pBase === 'fixe' || pBase === 'pct') && <input data-lot-prix-delta value={pDelta} onChange={ev => setPDelta(ev.target.value)} inputMode="decimal" placeholder={pBase === 'pct' ? 'ex. -10 (= −10\u00a0%)' : 'ex. -5 (= −5\u00a0€)'} style={{ ...champ, maxWidth: 220 }} />}
-            {pBase === 'commun' && <input data-lot-prix-commun value={pCommun} onChange={ev => setPCommun(ev.target.value)} inputMode="decimal" placeholder="Prix commun (€)" style={{ ...champ, maxWidth: 200 }} />}
+            {pBase === 'commun' && <input data-lot-prix-commun value={pCommun} onChange={ev => setPCommun(ev.target.value)} inputMode="decimal" placeholder={tr('td.prixCommun')} style={{ ...champ, maxWidth: 200 }} />}
             {pBase !== 'aucun' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <select data-lot-arrondi value={pArr} onChange={ev => setPArr(ev.target.value)} style={{ ...selStyle, flex: '1 1 120px' }}>
                 <option value="aucun">Sans arrondi</option>
@@ -522,9 +522,9 @@ function AtelierFile({ candidats, verifier, publier, majExt, onClose }) {
                   <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titreDe(k)}</span>
                   <span data-file-statut={k} style={{ fontSize: 11, fontWeight: 600, flexShrink: 0, color: st === 'fait' ? C.accent : st === 'saute' || st === 'echec' ? C.warn : C.muted }}>{stLabel[st]}{(st === 'saute' || st === 'echec') && q.raisons[k] ? ` · ${q.raisons[k]}` : ''}</span>
                   {q.mode === 'idle' && st === 'attente' && <span style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-                    <button type="button" data-file-monter={k} onClick={() => bouge(k, -1)} aria-label="Monter" style={btn({ padding: '3px 7px' })}>↑</button>
-                    <button type="button" data-file-descendre={k} onClick={() => bouge(k, 1)} aria-label="Descendre" style={btn({ padding: '3px 7px' })}>↓</button>
-                    <button type="button" data-file-retirer={k} onClick={() => retirer(k)} aria-label="Retirer" style={btn({ padding: '3px 7px', color: C.muted })}>×</button>
+                    <button type="button" data-file-monter={k} onClick={() => bouge(k, -1)} aria-label={tr('depot.monter')} style={btn({ padding: '3px 7px' })}>↑</button>
+                    <button type="button" data-file-descendre={k} onClick={() => bouge(k, 1)} aria-label={tr('depot.descendre')} style={btn({ padding: '3px 7px' })}>↓</button>
+                    <button type="button" data-file-retirer={k} onClick={() => retirer(k)} aria-label={tr('sp.retirer')} style={btn({ padding: '3px 7px', color: C.muted })}>×</button>
                   </span>}
                 </div>
               ); })}
@@ -602,8 +602,8 @@ function BrouillonsARefaire({ br, refaire, onClose, onVoirBrouillons, peutAgir, 
     <SheetShell onClose={onClose} maxWidth={520}>
       <div data-refaire-liste={Array.isArray(liste) ? liste.length : liste === null ? 'passu' : 'lecture'} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: C.text, flex: 1 }}>Brouillons à refaire <Pourquoi label="C'est quoi ?">Les republications par brouillon qui ne sont pas allées au bout. Chaque geste demande ta confirmation ; rien ne part tout seul.</Pourquoi></h2>
-          <button type="button" onClick={onClose} aria-label="Fermer" style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: C.text, flex: 1 }}>Brouillons à refaire <Pourquoi label={tr('td.cQuoi')}>Les republications par brouillon qui ne sont pas allées au bout. Chaque geste demande ta confirmation ; rien ne part tout seul.</Pourquoi></h2>
+          <button type="button" onClick={onClose} aria-label={tr('fd.fermer')} style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
         </div>
         {liste === undefined && <div style={{ fontSize: 13, color: C.muted }}>Lecture…</div>}
         {liste === null && <div data-refaire-passu style={{ fontSize: 13, color: C.muted }}>VRM n'a pas pu lire ce qui reste à refaire — rien n'est perdu, réessaie dans un moment.</div>}
@@ -624,7 +624,7 @@ function BrouillonsARefaire({ br, refaire, onClose, onVoirBrouillons, peutAgir, 
               <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.45 }}>{fini ? (s.raison || 'Fait.') : s.etape && s.etape !== 'envoi' ? s.raison : TEXTE_REFAIRE[b.quoi](b)}</div>
               {s.etape === 'envoi' && <SuiviGeste ids={[b.id, b.draftId]} liste={b.quoi === 'a-publier' ? ETAPES_REPUB.publier : ETAPES_REPUB.refaire} label={b.titre} />}
               <div className="vrm-b-rangee">
-                {!fini && <Bouton variante="discret" data-refaire-regle={b.id} onClick={() => ecarter(b.cle)} title="Le retirer de la liste (il reste joignable plus bas)">C'est réglé</Bouton>}
+                {!fini && <Bouton variante="discret" data-refaire-regle={b.id} onClick={() => ecarter(b.cle)} title={tr('td.retirerListeIlReste')}>C'est réglé</Bouton>}
                 {b.quoi === 'a-verifier' && <Bouton onClick={onVoirBrouillons} style={{ minHeight: 44 }}>Voir mes brouillons</Bouton>}
                 {geste && !fini && s.etape !== 'incertain' && <Bouton data-refaire-bouton={b.id} disabled={!peutAgir || s.etape === 'envoi'} title={!peutAgir ? (raisonAgir || "L'extension VRM à jour est nécessaire dans ce navigateur.") : undefined} onClick={() => lancer(b)} style={{ minHeight: 44 }}>{s.etape === 'envoi' ? 'En cours…' : s.etape && s.etape !== 'fait' ? 'Réessayer' : geste}</Bouton>}
               </div>
@@ -663,8 +663,8 @@ function BrouillonsVinted({ br, publier, brouillonOk, onClose, onFile }) {
     <SheetShell onClose={onClose} maxWidth={560}>
       <div data-brouillons-vinted style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: C.text, flex: 1 }}>Tes brouillons Vinted <Pourquoi label="D'où vient cette liste ?">Ceux que ton dressing Vinted montre à sa dernière lecture, et ceux enregistrés depuis, vus par l'extension. Un brouillon supprimé sur Vinted disparaît à la prochaine lecture de ce dressing.</Pourquoi></h2>
-          <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...lien, border: 'none' }}>✕</button>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: C.text, flex: 1 }}>Tes brouillons Vinted <Pourquoi label={tr('td.ouVientListe')}>Ceux que ton dressing Vinted montre à sa dernière lecture, et ceux enregistrés depuis, vus par l'extension. Un brouillon supprimé sur Vinted disparaît à la prochaine lecture de ce dressing.</Pourquoi></h2>
+          <button type="button" onClick={onClose} aria-label={tr('fd.fermer')} style={{ ...lien, border: 'none' }}>✕</button>
         </div>
         {liste === null && <div style={{ fontSize: 13, color: C.muted }}>Lecture de tes annonces…</div>}
 
@@ -694,15 +694,15 @@ function BrouillonsVinted({ br, publier, brouillonOk, onClose, onFile }) {
                 {e && e.etape === 'fait' && <div data-brouillon-fait style={{ fontSize: 13, color: C.text }}>✓ En ligne sur Vinted</div>}
                 {e && e.etape && e.etape !== 'envoi' && e.etape !== 'fait' && <div data-brouillon-raison style={{ fontSize: 13, color: C.warn || C.muted }}>{e.raison || 'pas fait'}</div>}
                 {!e && horsCompte && <div data-brouillon-hors-compte style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>Brouillon de {compte(it) || 'un autre compte'} — ouvre Vinted sur ce compte pour le mettre en ligne.</div>}
-                {!e && place === 'a-verifier' && <div data-brouillon-a-verifier style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>À vérifier sur Vinted : ouvre ton dressing sur ce compte, jusqu'en bas. <Pourquoi label="Pourquoi ?">VRM n'a pas de lecture complète et récente (moins de 24 h) des brouillons de {compte(it) || 'ce compte'} : il a pu être supprimé ou mis en ligne depuis.</Pourquoi></div>}
+                {!e && place === 'a-verifier' && <div data-brouillon-a-verifier style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>À vérifier sur Vinted : ouvre ton dressing sur ce compte, jusqu'en bas. <Pourquoi label={tr('nc.pourquoi')}>VRM n'a pas de lecture complète et récente (moins de 24 h) des brouillons de {compte(it) || 'ce compte'} : il a pu être supprimé ou mis en ligne depuis.</Pourquoi></div>}
                 {!e && !horsCompte && place !== 'a-verifier' && publie && <div style={{ fontSize: 13, color: C.muted }}>Mis en ligne par VRM — ton dressing le montrera à la prochaine lecture.</div>}
                 {!e && !horsCompte && place !== 'a-verifier' && it._etat === 'incomplet' && <div style={{ fontSize: 13, color: C.muted }}>Il lui manque {[!String((i && i.titre) || '').trim() && 'un titre', !(Number(i && i.prix) > 0) && 'un prix', !(Number(i && i.nph) > 0) && 'des photos'].filter(Boolean).join(', ')} — finis-le sur Vinted.</div>}
-                {!e && !horsCompte && place !== 'a-verifier' && it._etat === 'inconnu' && <div data-brouillon-capter style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}>Pas encore vu : sur Vinted, fais « Enregistrer le brouillon » sans rien changer. <Pourquoi label="Pourquoi ?">Il a été fait avant l'extension, ou ailleurs. Une fois enregistré sur Vinted, il arrive ici tout de suite, prêt à mettre en ligne.</Pourquoi></div>}
+                {!e && !horsCompte && place !== 'a-verifier' && it._etat === 'inconnu' && <div data-brouillon-capter style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}>Pas encore vu : sur Vinted, fais « Enregistrer le brouillon » sans rien changer. <Pourquoi label={tr('nc.pourquoi')}>Il a été fait avant l'extension, ou ailleurs. Une fois enregistré sur Vinted, il arrive ici tout de suite, prêt à mettre en ligne.</Pourquoi></div>}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
                 {proposable && complet && brouillonOk && (!e || (e.etape !== 'fait' && e.etape !== 'incertain')) && <Bouton data-brouillon-publier disabled={e && e.etape === 'envoi'} onClick={() => mettre(it)} style={{ minHeight: 44 }}>Mettre en ligne</Bouton>}
                 <Bouton variante={proposable && complet && brouillonOk ? 'discret' : 'secondaire'} data-brouillon-ouvrir href={`https://${domaine(it)}/items/${it.id}/edit`} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44 }}>Ouvrir sur Vinted ↗</Bouton>
-                {!e && <Bouton variante="discret" data-brouillon-ecarter onClick={() => ecarter(it.id)} title="Il n'est plus sur Vinted : le retirer de cette liste">Plus sur Vinted</Bouton>}
+                {!e && <Bouton variante="discret" data-brouillon-ecarter onClick={() => ecarter(it.id)} title={tr('td.ilNPlusVinted')}>Plus sur Vinted</Bouton>}
               </div>
             </div>
           );
@@ -1855,7 +1855,7 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose }) {
   const [ouvertes, setOuvertes] = useState(() => new Set());   // (11 nov., lot DJ8) Vinted ouvert pour CETTE paire
   const copier = async (k, t) => {
     try { await navigator.clipboard.writeText(String(t || '')); setCopie(k); setCopies((s) => new Set(s).add(k)); setTimeout(() => setCopie((c) => (c === k ? '' : c)), 1600); }
-    catch (_) { toast('Copie impossible ici : sélectionne le texte et copie-le.'); }
+    catch (_) { toast(tr('rg.copie.impossible')); }
   };
   const items = liste.map((p) => {
     const k = cle(p); const f = fiches[k]; const fo = f || {};
@@ -1871,7 +1871,7 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose }) {
   const n = liste.length;
   const domaine = (liste[0] && liste[0].domain) || 'www.vinted.fr';
   return (
-    <SheetShell onClose={onClose} maxWidth={640} className="vrm-rm-feuille vrm-kit-feuille" titre="Republier à la main" sousTitre={`${n} annonce${n > 1 ? 's' : ''}`} data-kit-main={n}>
+    <SheetShell onClose={onClose} maxWidth={640} className="vrm-rm-feuille vrm-kit-feuille" titre={tr('rg.feuille.republier')} sousTitre={`${n} annonce${n > 1 ? 's' : ''}`} data-kit-main={n}>
       {/* Le conseil, en tête : une phrase, trois gestes. */}
       <div className="vrm-kit-conseil" data-kit-conseil="">
         <span className="vrm-kit-conseil-icone" aria-hidden="true"><Icon name="shield" size={20}/></span>
@@ -2371,7 +2371,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
               ); })}
             </ol>
           </div>
-          <button type="button" onClick={fermer} aria-label="Fermer" disabled={mode === 'run'} title={mode === 'run' ? 'Mets en pause pour fermer' : undefined} style={{ border: 'none', background: 'transparent', fontSize: 20, color: C.muted, cursor: mode === 'run' ? 'default' : 'pointer', minWidth: 44, minHeight: 44 }}>×</button>
+          <button type="button" onClick={fermer} aria-label={tr('fd.fermer')} disabled={mode === 'run'} title={mode === 'run' ? 'Mets en pause pour fermer' : undefined} style={{ border: 'none', background: 'transparent', fontSize: 20, color: C.muted, cursor: mode === 'run' ? 'default' : 'pointer', minWidth: 44, minHeight: 44 }}>×</button>
         </div>}
         {/* (2 nov.) L'avancée HORS de la zone qui défile : la paire en cours, son étape,
             la barre, « N sur M » et le temps avant la suivante se voient toujours,
@@ -2440,29 +2440,29 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
           })()}
           {etape === 'choix' && !v4 && <>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Chercher un titre, un N°" aria-label="Chercher un article" style={{ ...champ, flex: 1, minWidth: 0 }} />
+              <input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={tr('td.chercherTitreN')} aria-label={tr('td.chercherArticle')} style={{ ...champ, flex: 1, minWidth: 0 }} />
               {/* (30 oct.) « Tout » et « Aucune » faisaient deux boutons pour un geste : un seul, qui bascule. */}
               {(() => { const dispo = liste.filter((a) => !a.bloque); const tous = dispo.length > 0 && dispo.every((a) => sel.has(a.id));
                 return tous
                   ? <Bouton data-republier-rien onClick={() => setSel(new Set())} style={{ minHeight: 44 }}>Tout décocher</Bouton>
                   : <Bouton data-republier-tout disabled={!dispo.length} onClick={() => setSel(new Set(dispo.map((a) => a.id)))} style={{ minHeight: 44 }}>Tout cocher</Bouton>; })()}
             </div>
-            {action !== 'enLigne' && <select data-republier-tri value={tri} onChange={(ev) => setTri(ev.target.value)} aria-label="Ordre de la liste" style={champ}>
+            {action !== 'enLigne' && <select data-republier-tri value={tri} onChange={(ev) => setTri(ev.target.value)} aria-label={tr('td.ordreListe')} style={champ}>
               <option value="anciennes">Les plus anciennes d'abord</option>
               <option value="vues">Les moins vues d'abord</option>
               <option value="favoris">Les moins de favoris d'abord</option>
             </select>}
             <div data-republier-compte={compteUid || (compteVinted === null ? 'aucun' : 'passu')} style={{ fontSize: 13, color: compteUid ? C.muted : C.warn, lineHeight: 1.45 }}>
               {compteUid
-                ? <>Compte <b style={{ color: C.text }}>{nomCompte}</b> (ouvert {NAV.dansNu}){horsCompte > 0 ? <> · {horsCompte} {action === 'enLigne' ? 'autre' + (horsCompte > 1 ? 's' : '') : 'article' + (horsCompte > 1 ? 's' : '')} sur tes autres comptes <Pourquoi label="Et mes autres comptes ?">Ouvre vinted.fr sur l'un d'eux {NAV.dansNu} pour {horsCompte > 1 ? 'les' : 'la'} voir ici : seul le compte ouvert {NAV.dansNu} peut être republié.</Pourquoi></> : null}</>
+                ? <>Compte <b style={{ color: C.text }}>{nomCompte}</b> (ouvert {NAV.dansNu}){horsCompte > 0 ? <> · {horsCompte} {action === 'enLigne' ? 'autre' + (horsCompte > 1 ? 's' : '') : 'article' + (horsCompte > 1 ? 's' : '')} sur tes autres comptes <Pourquoi label={tr('td.mesAutresComptes')}>Ouvre vinted.fr sur l'un d'eux {NAV.dansNu} pour {horsCompte > 1 ? 'les' : 'la'} voir ici : seul le compte ouvert {NAV.dansNu} peut être republié.</Pourquoi></> : null}</>
                 : compteVinted === null
                   ? `Aucun compte Vinted ouvert ${NAV.dansNu} : ouvre vinted.fr sur le bon compte, puis rouvre.`
-                  : <>Compte ouvert {NAV.dansNu} pas encore connu : ouvre vinted.fr sur le bon compte, puis rouvre. <Pourquoi label="Pourquoi ?">L'extension VRM n'a pas encore été interrogée, ou elle ne répond pas.</Pourquoi></>}
+                  : <>Compte ouvert {NAV.dansNu} pas encore connu : ouvre vinted.fr sur le bon compte, puis rouvre. <Pourquoi label={tr('nc.pourquoi')}>L'extension VRM n'a pas encore été interrogée, ou elle ne répond pas.</Pourquoi></>}
             </div>
             {compteUid ? <JaugeActions uid={compteUid} /> : null}
             <div style={{ fontSize: 13, color: C.muted }}>{action === 'enLigne' ? `${s2(annonces.length, 'brouillon')} sur Vinted` : `${s2(annonces.length, 'article')} en ligne sur Vinted`} · <b style={{ color: C.text }}>{sel.size} choisi{action === 'enLigne' ? '' : 'e'}{sel.size > 1 ? 's' : ''}</b></div>
             {action === 'modifier' && <div style={{ fontSize: 13, color: C.muted }}>Modifiées sur place : même annonce, favoris et vues gardés.</div>}
-            {action === 'versBrouillon' && <div style={{ fontSize: 13, color: C.muted }}>Chaque annonce repasse en brouillon : favoris et vues ne suivent pas. <Pourquoi label="Comment ça marche">Chaque annonce est d'abord enregistrée dans VRM (photos, description, recette), puis retirée de la vente, puis recréée en brouillon sur Vinted. Si Vinted refuse de la retirer, rien d'autre n'est fait.</Pourquoi></div>}
+            {action === 'versBrouillon' && <div style={{ fontSize: 13, color: C.muted }}>Chaque annonce repasse en brouillon : favoris et vues ne suivent pas. <Pourquoi label={tr('parrain.etapes.titre')}>Chaque annonce est d'abord enregistrée dans VRM (photos, description, recette), puis retirée de la vente, puis recréée en brouillon sur Vinted. Si Vinted refuse de la retirer, rien d'autre n'est fait.</Pourquoi></div>}
             <div data-republier-liste style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${C.border}`, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}>
               {liste.length === 0 && <div style={{ padding: 14, fontSize: 13, color: C.muted }}>{annonces.length ? 'Aucune ne correspond.' : !compteUid ? `Le compte ouvert ${NAV.dansNu} n’est pas encore connu.` : action === 'enLigne' ? "Aucun brouillon sur ce compte d'après tes dressings lus par VRM." : "Aucun article en ligne sur ce compte n'a été lu pour l'instant."}</div>}
               {liste.map((a) => (
@@ -2525,8 +2525,8 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
               <div style={{ fontSize: 13, color: pageOk ? C.text : C.muted, lineHeight: 1.45 }}>{brouillonOk
                 ? (viaBrouillon
                   ? (pageOk
-                    ? <>Brouillon d'abord, puis en ligne 1 à 3 min après. Garde un onglet vinted.fr ouvert. <Pourquoi label="Comment ça marche">Tout passe par l’onglet vinted.fr ouvert {NAV.dans}, connecté sur le bon compte. Chaque annonce est enregistrée dans VRM, rangée en brouillon sur Vinted, PUIS l’ancienne est supprimée, et le brouillon est mis en ligne 1 à 3 min plus tard.{extSait('republierfile') === 'ok' ? ' Pendant cette attente l’article suivant est déjà préparé (l’extension met chaque brouillon en ligne à son heure, même si tu fermes cette fenêtre).' : ''} Aucun essai en rafale : un refus s’arrête et le dit. Au plus 10 {motsVendeur().noms} par jour et par compte. Si Vinted ne répond pas clairement, VRM s’arrête (jamais deux fois en ligne) ; rien n’est perdu, tout est enregistré dans VRM.</Pourquoi></>
-                    : <>Mets l’extension VRM à jour en {EXT_CAPACITES.republierpage} : elle passera par l’onglet vinted.fr. <Pourquoi label="Pourquoi ?">L’extension installée ici fait encore l’ancienne republication, depuis son fond, avec des renvois automatiques.</Pourquoi></>)
+                    ? <>Brouillon d'abord, puis en ligne 1 à 3 min après. Garde un onglet vinted.fr ouvert. <Pourquoi label={tr('parrain.etapes.titre')}>Tout passe par l’onglet vinted.fr ouvert {NAV.dans}, connecté sur le bon compte. Chaque annonce est enregistrée dans VRM, rangée en brouillon sur Vinted, PUIS l’ancienne est supprimée, et le brouillon est mis en ligne 1 à 3 min plus tard.{extSait('republierfile') === 'ok' ? ' Pendant cette attente l’article suivant est déjà préparé (l’extension met chaque brouillon en ligne à son heure, même si tu fermes cette fenêtre).' : ''} Aucun essai en rafale : un refus s’arrête et le dit. Au plus 10 {motsVendeur().noms} par jour et par compte. Si Vinted ne répond pas clairement, VRM s’arrête (jamais deux fois en ligne) ; rien n’est perdu, tout est enregistré dans VRM.</Pourquoi></>
+                    : <>Mets l’extension VRM à jour en {EXT_CAPACITES.republierpage} : elle passera par l’onglet vinted.fr. <Pourquoi label={tr('nc.pourquoi')}>L’extension installée ici fait encore l’ancienne republication, depuis son fond, avec des renvois automatiques.</Pourquoi></>)
                   : 'L’annonce est créée directement en ligne.')
                 : `Demande l'extension VRM ${EXT_CAPACITES.republierbrouillon} ou plus récente dans ce navigateur.`}</div>
             </div>}
@@ -2542,13 +2542,13 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
                 })}
               </div>
               {pBase !== 'aucun' && !(pBase === 'pct' && REDUCTIONS_RAPIDES.includes(String(pDelta).trim())) && <div data-republier-autre style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <select data-republier-prix value={pBase} onChange={(ev) => setPBase(ev.target.value)} aria-label="Type de baisse" style={{ ...champ, flex: '1 1 200px' }}>
+                <select data-republier-prix value={pBase} onChange={(ev) => setPBase(ev.target.value)} aria-label={tr('rg.prix.type')} style={{ ...champ, flex: '1 1 200px' }}>
                   <option value="pct">Baisser d'un pourcentage</option>
                   <option value="fixe">Baisser d'un montant en&nbsp;€</option>
                   <option value="commun">Mettre toutes au même prix</option>
                 </select>
                 {(pBase === 'pct' || pBase === 'fixe') && <input data-republier-delta value={String(pDelta).replace(/^-/, '')} onChange={(ev) => { const v = ev.target.value.replace(/[^0-9.,]/g, ''); setPDelta(v ? '-' + v : ''); }} inputMode="decimal" placeholder={pBase === 'pct' ? 'ex. 12 (= −12\u00a0%)' : 'ex. 5 (= −5\u00a0€)'} style={{ ...champ, maxWidth: 200 }} />}
-                {pBase === 'commun' && <input data-republier-commun value={pCommun} onChange={(ev) => setPCommun(ev.target.value)} inputMode="decimal" placeholder="Prix (€)" style={{ ...champ, maxWidth: 200 }} />}
+                {pBase === 'commun' && <input data-republier-commun value={pCommun} onChange={(ev) => setPCommun(ev.target.value)} inputMode="decimal" placeholder={tr('rg.champ.prix')} style={{ ...champ, maxWidth: 200 }} />}
               </div>}
               {pBase !== 'aucun' && <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13, color: C.text, minHeight: 44, cursor: 'pointer' }}>
                 <input type="checkbox" data-republier-arrondi checked={pArr === 'euro'} onChange={(ev) => { setPArr(ev.target.checked ? 'euro' : 'aucun'); setPFin('aucune'); }} style={{ width: 20, height: 20, accentColor: C.accent, flexShrink: 0 }} />
@@ -2559,10 +2559,10 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
               <span style={maj}>Titre</span>
-              <select data-republier-titre value={tMode} onChange={(ev) => setTMode(ev.target.value)} aria-label="Changer le titre" style={champ}>
+              <select data-republier-titre value={tMode} onChange={(ev) => setTMode(ev.target.value)} aria-label={tr('rg.titreChanger')} style={champ}>
                 {MODES_TITRE.map((m) => <option key={m.v} value={m.v}>{m.l}</option>)}
               </select>
-              {(tMode === 'remplacer' || tMode === 'supprimer') && <input value={tChe} onChange={(ev) => setTChe(ev.target.value)} placeholder="Texte à trouver" style={champ} />}
+              {(tMode === 'remplacer' || tMode === 'supprimer') && <input value={tChe} onChange={(ev) => setTChe(ev.target.value)} placeholder={tr('rg.titreChercher')} style={champ} />}
               {(tMode === 'prefixe' || tMode === 'suffixe' || tMode === 'remplacer') && <input value={tVal} onChange={(ev) => setTVal(ev.target.value)} placeholder={tMode === 'remplacer' ? 'Par' : 'Texte à ajouter'} style={champ} />}
             </div>
             <span style={maj}>Aperçu ({choisies.length})</span>
@@ -2583,7 +2583,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
                 elles sortent de la liste et la phrase disait « 0 annonce à supprimer ». */}
             {!aFaire.length && <div data-republier-vide style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}>{mode === 'idle' ? "Aucune des annonces choisies n'est encore en ligne (déjà republiées ou retirées) : reviens à « Choisir »." : 'Aucun article dans cette file.'}</div>}
             {/* (30 oct.) Avant de lancer : UNE phrase par fait, le détail derrière ⓘ. */}
-            {action === 'recreer' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à recréer sur Vinted, une par une. Le N° VRM passe sur la nouvelle. <Pourquoi label="Comment ça marche">Pour chacune : ses photos sont renvoyées{regNeutre ? '' : ' avec tes réglages'}, {viaBrouillon && brouillonOk ? "l'annonce est enregistrée dans VRM, retirée de Vinted, recréée en brouillon, puis mise en ligne. Si la mise en ligne échoue, le brouillon reste dans tes brouillons Vinted et rien n'est perdu." : 'la nouvelle annonce est créée, et seulement si elle est bien en ligne l’ancienne est supprimée.'}</Pourquoi></div>}
+            {action === 'recreer' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à recréer sur Vinted, une par une. Le N° VRM passe sur la nouvelle. <Pourquoi label={tr('parrain.etapes.titre')}>Pour chacune : ses photos sont renvoyées{regNeutre ? '' : ' avec tes réglages'}, {viaBrouillon && brouillonOk ? "l'annonce est enregistrée dans VRM, retirée de Vinted, recréée en brouillon, puis mise en ligne. Si la mise en ligne échoue, le brouillon reste dans tes brouillons Vinted et rien n'est perdu." : 'la nouvelle annonce est créée, et seulement si elle est bien en ligne l’ancienne est supprimée.'}</Pourquoi></div>}
             {/* (11 nov., lot photos-comptes) AVANT de republier : une de ces photos déjà EN LIGNE sur un AUTRE
                 compte Vinted ⇒ l'encart ambre (miniature, compte). Republier reste possible (son choix). */}
             {action !== 'enLigne' && !!aFaire.length && mode === 'idle' && <EncartPhotosAutresComptes sources={aFaire.map((a) => ({ id: a.id, compte: String(a.uid || compteUid) }))} compteCible={compteUid ? `vinted:${compteUid}` : null} PhotoVinted={PhotoVinted}/>}
@@ -2602,10 +2602,10 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
                 <Pourquoi label={tr('rep.verif.comment')}>{tr('rep.verif.pourquoi')}</Pourquoi>
               </div>); })()}
             {action === 'modifier' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à modifier sur place, une par une : même annonce, favoris et vues gardés.</div>}
-            {action === 'versBrouillon' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à repasser en brouillon, une par une. <Pourquoi label="Comment ça marche">Pour chacune : elle est enregistrée dans VRM, ses photos sont renvoyées{regNeutre ? '' : ' avec tes réglages'}, l'annonce en ligne est retirée, puis le brouillon est créé sur Vinted. Un brouillon n'est jamais en ligne : rien ne peut se vendre deux fois. Tu la remettras en ligne depuis « Actions → Brouillons → en ligne ».</Pourquoi></div>}
+            {action === 'versBrouillon' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'annonce')}</b> à repasser en brouillon, une par une. <Pourquoi label={tr('parrain.etapes.titre')}>Pour chacune : elle est enregistrée dans VRM, ses photos sont renvoyées{regNeutre ? '' : ' avec tes réglages'}, l'annonce en ligne est retirée, puis le brouillon est créé sur Vinted. Un brouillon n'est jamais en ligne : rien ne peut se vendre deux fois. Tu la remettras en ligne depuis « Actions → Brouillons → en ligne ».</Pourquoi></div>}
             {action === 'enLigne' && !!aFaire.length && mode === 'idle' && <div data-republier-explique style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}><b>{s2(aFaire.length, 'brouillon')}</b> à mettre en ligne, un par un, tels que tu les as enregistrés.</div>}
             {recree && (() => { const fav = aFaire.reduce((n, a) => n + (a.favoris || 0), 0); const nFav = aFaire.filter((a) => a.favoris > 0).length; const nRec = aFaire.filter(recente).length; return mode === 'idle' && <>
-              {fav > 0 && <div data-republier-favoris={fav} style={{ fontSize: 13, color: C.warn }}>{s2(fav, 'favori')} {fav > 1 ? 'seront perdus' : 'sera perdu'} ({s2(nFav, 'article')}). <Pourquoi label="Pourquoi ?">Une annonce recréée repart de zéro (favoris, vues, ancienneté). Pour un article qui a des favoris, baisser le prix de l'annonce actuelle les prévient — c'est souvent mieux que la recréer.</Pourquoi></div>}
+              {fav > 0 && <div data-republier-favoris={fav} style={{ fontSize: 13, color: C.warn }}>{s2(fav, 'favori')} {fav > 1 ? 'seront perdus' : 'sera perdu'} ({s2(nFav, 'article')}). <Pourquoi label={tr('nc.pourquoi')}>Une annonce recréée repart de zéro (favoris, vues, ancienneté). Pour un article qui a des favoris, baisser le prix de l'annonce actuelle les prévient — c'est souvent mieux que la recréer.</Pourquoi></div>}
               {nRec > 0 && <div data-republier-recentes={nRec} style={{ fontSize: 13, color: C.warn }}>{nRec > 1 ? `${nRec} articles déjà recréés` : '1 article déjà recréé'} il y a moins de 2 jours : risque de doublon, retire-{nRec > 1 ? 'les' : 'la'}.</div>}
             </>; })()}
             {majExt && <div data-republier-maj style={{ fontSize: 13, color: C.warn }}>Extension VRM à mettre à jour ({EXT_ATTENDUE}) et à connecter : sinon rien ne partira.</div>}
@@ -2613,7 +2613,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
             {mode === 'idle' && <>
               <div data-republier-esp={espMode} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <span style={maj}>Temps entre deux articles</span>
-                <Segmente plein label="Temps entre deux articles" value={espMode} onChange={setEspMode} options={[{ v: 'vintex', l: 'Rapide (8–16 s)', data: { 'data-republier-esp-choix': 'vintex' } }, { v: 'aleatoire', l: `Lent (${minutesOk(espMin)}–${minutesOk(espMax)} min)`, data: { 'data-republier-esp-choix': 'aleatoire' } }, { v: 'fixe', l: 'Fixe', data: { 'data-republier-esp-choix': 'fixe' } }]} />
+                <Segmente plein label={tr('td.tempsEntreDeuxArticles')} value={espMode} onChange={setEspMode} options={[{ v: 'vintex', l: 'Rapide (8–16 s)', data: { 'data-republier-esp-choix': 'vintex' } }, { v: 'aleatoire', l: `Lent (${minutesOk(espMin)}–${minutesOk(espMax)} min)`, data: { 'data-republier-esp-choix': 'aleatoire' } }, { v: 'fixe', l: 'Fixe', data: { 'data-republier-esp-choix': 'fixe' } }]} />
                 {(() => { const n = aFaire.length; if (n < 2) return null; const moy = espMode === 'vintex' ? 12 : espMode === 'fixe' ? repubClamp(esp) : (bornesAlea()[0] + bornesAlea()[1]) / 2; const tousPlan = aFaire.every((a, i) => i === 0 || Number.isFinite(plan[a.id])); const sec = tousPlan ? Math.round(aFaire.reduce((t, a, i) => t + (i === 0 ? 0 : Number(plan[a.id]) || 0), 0)) : Math.round(moy * (n - 1)); const txt = sec < 60 ? `${sec} s` : sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.floor(sec / 3600)} h ${String(Math.round((sec % 3600) / 60)).padStart(2, '0')}`; return <div data-republier-esp-vintex={espMode === 'vintex' ? '' : undefined} data-republier-duree={sec} style={{ fontSize: 13, color: C.muted }}>Attente entre les {n} {motsVendeur().noms} : environ {txt} en tout.</div>; })()}
                 {aFaire.length > GROUPE_MAX && <div data-republier-groupes={groupes ? 'on' : 'off'} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13, color: C.text }}>
                   <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44, cursor: 'pointer', flex: '1 1 220px' }}>
@@ -2626,8 +2626,8 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
                 {espMode === 'fixe' && <div data-republier-esp-min={REPUB_ESP_MIN} style={{ fontSize: 12, color: C.muted }}>{tr('rep.esp.min', { s: REPUB_ESP_MIN })}</div>}
                 {espMode === 'aleatoire' && <>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.text, flexWrap: 'wrap' }}>
-                    <span>Entre</span><input data-republier-esp-min value={espMin} onChange={(ev) => setEspMin(ev.target.value)} onBlur={() => setEspMin(minutesOk(espMin))} inputMode="decimal" aria-label="Minimum en minutes" style={{ ...champ, width: 64 }} />
-                    <span>et</span><input data-republier-esp-max value={espMax} onChange={(ev) => setEspMax(ev.target.value)} onBlur={() => setEspMax(minutesOk(espMax))} inputMode="decimal" aria-label="Maximum en minutes" style={{ ...champ, width: 64 }} /><span>minutes</span>
+                    <span>Entre</span><input data-republier-esp-min value={espMin} onChange={(ev) => setEspMin(ev.target.value)} onBlur={() => setEspMin(minutesOk(espMin))} inputMode="decimal" aria-label={tr('favoris.quand.minimum')} style={{ ...champ, width: 64 }} />
+                    <span>et</span><input data-republier-esp-max value={espMax} onChange={(ev) => setEspMax(ev.target.value)} onBlur={() => setEspMax(minutesOk(espMax))} inputMode="decimal" aria-label={tr('favoris.quand.maximum')} style={{ ...champ, width: 64 }} /><span>minutes</span>
                   </div>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13, color: C.muted }}>
                     <span style={{ flex: '1 1 200px' }}>Un temps par article (60 min au plus), écrit sur sa ligne.</span>
@@ -2666,8 +2666,8 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
                     <span data-repub-ligne-titre style={{ flex: 1, minWidth: 0, color: C.text, overflowWrap: 'anywhere', lineHeight: 1.35, padding: '4px 0' }}>{a.numero ? <b>N°{a.numero} · </b> : null}{a.titre}</span>
                     {!s.etat && a.id !== idAnnoncee && <span data-republier-attente={i === 0 ? 0 : (plan[a.id] || '')} style={{ flexShrink: 0, fontSize: 12, color: C.muted, fontVariantNumeric: 'tabular-nums' }}>{i === 0 ? 'tout de suite' : pauses[a.id] ? <span data-republier-pause-groupe={pauses[a.id]}>Pause {Math.round(pauses[a.id] / 60)} min</span> : Number.isFinite(plan[a.id]) && plan[a.id] > 0 ? `+${duree(plan[a.id])}` : ''}</span>}
                     {mode === 'idle' && aFaire.length > 1 && <span style={{ display: 'flex', flexShrink: 0 }}>
-                      <button type="button" aria-label="Monter" data-republier-monter={a.id} disabled={i === 0} onClick={() => bouger(a.id, -1)} style={{ border: 'none', background: 'transparent', color: i === 0 ? C.border : C.text, minWidth: 44, minHeight: 44, fontSize: 17, cursor: i === 0 ? 'default' : 'pointer' }}>↑</button>
-                      <button type="button" aria-label="Descendre" data-republier-descendre={a.id} disabled={i === aFaire.length - 1} onClick={() => bouger(a.id, 1)} style={{ border: 'none', background: 'transparent', color: i === aFaire.length - 1 ? C.border : C.text, minWidth: 44, minHeight: 44, fontSize: 17, cursor: i === aFaire.length - 1 ? 'default' : 'pointer' }}>↓</button>
+                      <button type="button" aria-label={tr('depot.monter')} data-republier-monter={a.id} disabled={i === 0} onClick={() => bouger(a.id, -1)} style={{ border: 'none', background: 'transparent', color: i === 0 ? C.border : C.text, minWidth: 44, minHeight: 44, fontSize: 17, cursor: i === 0 ? 'default' : 'pointer' }}>↑</button>
+                      <button type="button" aria-label={tr('depot.descendre')} data-republier-descendre={a.id} disabled={i === aFaire.length - 1} onClick={() => bouger(a.id, 1)} style={{ border: 'none', background: 'transparent', color: i === aFaire.length - 1 ? C.border : C.text, minWidth: 44, minHeight: 44, fontSize: 17, cursor: i === aFaire.length - 1 ? 'default' : 'pointer' }}>↓</button>
                     </span>}
                     {statut && <span data-republier-prevue={s.etat === 'planifiee' ? (s.jusqua || 0) : undefined} style={{ flexShrink: 0, fontSize: 12, fontWeight: 600, padding: '3px 8px', borderRadius: 99, background: pb ? 'transparent' : s.etat === 'fait' ? 'var(--vrm-b-teinte)' : 'transparent', border: pb ? `1px solid ${C.warn}` : 'none', color: pb ? C.warn : s.etat === 'fait' ? C.text : C.muted, whiteSpace: 'nowrap' }}>{statut}</span>}
                   </div>

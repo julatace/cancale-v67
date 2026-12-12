@@ -243,6 +243,16 @@ export function soirALHeure(prefs, t = Date.now()) {
   const m = minutesParis(t);
   return m != null && m >= heure * 60;
 }
+// (12 déc., crons-supabase) LA FIN DU SOIR. Mesuré le 12 déc. : les crons GitHub glissaient de plusieurs heures
+// (le passage du soir est passé à 8 h 13 UTC). `soirALHeure` refuse le matin (avant SON heure) ; rien ne bornait la
+// nuit : un passage en retard à 23 h 50 ou à 1 h ferait sonner « Demain : … » en pleine nuit. Après 23 h 30 (heure
+// de Paris), le résumé du soir ne part plus ce jour-là (le jour suivant, minuit passé, il attend de nouveau SON
+// heure). Heure illisible ⇒ trop tard (rien ne part).
+export const SOIR_FIN_MIN = 23 * 60 + 30;
+export function soirTropTard(t = Date.now()) {
+  const m = minutesParis(t);
+  return m == null || m >= SOIR_FIN_MIN;
+}
 
 // Vrai si `t` tombe dans les heures calmes (une plage qui passe minuit compte,
 // 22:00 → 08:00 ; début = fin ne fait rien). Une famille exemptée ⇒ non. Une

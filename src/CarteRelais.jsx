@@ -47,7 +47,8 @@ import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture } from '
 import { CodeComptoir } from './ventes/AchatsVerre.jsx';   // (15 nov., Achats « Verre dépoli ») le code au comptoir, en très grand
 import { tr as trVA } from './i18n/index.js';
 import { texteContenu } from './contenuColis.js';
-import { ParPaquets } from './composants/ParPaquets.jsx';   // (22 nov., latence) les longues listes de colis posées par paquets
+import { ParPaquets } from './composants/ParPaquets.jsx';
+import { tr } from './i18n/index.js';   // (22 nov., latence) les longues listes de colis posées par paquets
 
 // (5 nov.) Le crochet d'une notification (`data-cible`, src/cibleNotif.js) : la clé
 // de la ligne EST son identité — « r:v:<tx> » / « r:c:<tx> » (achat Vinted),
@@ -405,7 +406,7 @@ export function BarreDelai({ d, enTete = false }) {
   const sansBarre = d.barre === false;
   return (
     <span className={'vrm-rpf-delai' + (d.ambre ? ' is-ambre' : '') + (enTete ? ' is-tete' : '') + (sansBarre ? ' is-sans-barre' : '')} data-rp-delai={d.code} data-rp-delai-pct={d.pct} data-rp-delai-ambre={d.ambre ? '1' : '0'} data-rp-delai-estimee={d.estimee ? '1' : undefined} data-rp-delai-tete={enTete ? '1' : undefined} data-rp-delai-barre={sansBarre ? '0' : undefined}>
-      <span className="vrm-rpf-delai-piste" role="progressbar" aria-label="Délai pour retirer" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.pct} aria-valuetext={d.valeurTexte}>
+      <span className="vrm-rpf-delai-piste" role="progressbar" aria-label={tr('td.delaiRetirer')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.pct} aria-valuetext={d.valeurTexte}>
         <span className="vrm-rpf-delai-plein" style={{ width: `${d.pct}%` }}/>
       </span>
       <span className={'vrm-rpf-delai-txt' + (d.ambre ? ' is-ambre' : '')} data-rp-echeance={d.code} aria-hidden={sansBarre ? undefined : 'true'}>{d.texte}{d.estimee ? <span className="vrm-rpf-delai-est"> · estimée</span> : null}</span>
@@ -560,7 +561,7 @@ function LigneRetraitF({ x, Photo, gestes, detail, echeance, statut, retirer, C 
             en très grand (sans QR) garde son rond, avec une icône « agrandir » qui ne ressemble plus à un scanner. */}
         {ouvrirQr ? <button type="button" className="vrm-rpf-code vrm-rpf-qr" data-rp-qr-ligne="" data-rp-afficher-qr={x.cle} aria-label={trVA('achats.qr.afficherAria')} onClick={(ev) => { ev.stopPropagation(); ouvrirQr(); }}><IcoCode/><span className="vrm-rpf-qr-t"><span className="vrm-rpf-qr-long">{trVA('achats.qr.afficher')}</span><span className="vrm-rpf-qr-court" aria-hidden="true">{trVA('achats.qr.court')}</span></span></button>
           : x.code && !desaccord ? <button type="button" className="va-rond-code" data-va-code-grand={x.code} aria-label={trVA('va.code.grand')} title={trVA('va.code.grand')} onClick={(ev) => { ev.stopPropagation(); setComptoir(true); }}><IcoAgrandir/></button> : null}
-        {retirer ? <button type="button" className="vrm-rpf-retire" data-colis-retire="" aria-label="J’ai retiré ce colis" onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>J’ai retiré</button> : null}
+        {retirer ? <button type="button" className="vrm-rpf-retire" data-colis-retire="" aria-label={tr('achats.aiRetireColis')} onClick={(ev) => { ev.stopPropagation(); retirer(x); }}>J’ai retiré</button> : null}
       </div>
       {mc && mc.sorte === 'contredit' ? <div className="vrm-rpf-relier vrm-rpf-contredit" data-rp-lien-contredit={x.cle} role="note">
         <span className="vrm-rpf-relier-t">{trVA('achats.memeColis.contredit')}</span>
@@ -798,11 +799,11 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
         <span className="vrm-rpf-attrib" data-relais-note="">© OpenFreeMap · OpenMapTiles · OpenStreetMap</span>
         {etatFond === 'pret' ? <button type="button" className="vrm-rpf-agrandir" data-retirer-agrandir={grande ? '1' : '0'} aria-pressed={grande} onClick={() => setGrande((g) => !g)}>{grande ? 'Réduire' : 'Agrandir'}</button> : null}
       </div> : null}
-      {villes.length ? <div className="vrm-rpf-villes vrm-seg" role="group" aria-label="Choisir une ville" data-retirer-villes={villes.length}>
+      {villes.length ? <div className="vrm-rpf-villes vrm-seg" role="group" aria-label={tr('td.choisirVille')} data-retirer-villes={villes.length}>
         <button type="button" className="vrm-seg-btn" aria-pressed={!vChoisie} data-ville="" onClick={() => onVille && onVille('')}>Toutes</button>
         {villes.map((v) => <button key={v.cle} type="button" className="vrm-seg-btn" aria-pressed={!!vChoisie && vChoisie.cle === v.cle} data-ville={v.cle} data-ville-n={v.n} data-ville-urgence={v.urgence} onClick={() => onVille && onVille(v.cle)}>{v.nom} <span className="vrm-seg-n">{v.n}</span></button>)}
       </div> : null}
-      {points.filter((p) => !p.inconnu).length > 1 ? <div className="vrm-rpf-ordre vrm-seg" role="group" aria-label="Ordre des points" data-retirer-ordre={ordre}>
+      {points.filter((p) => !p.inconnu).length > 1 ? <div className="vrm-rpf-ordre vrm-seg" role="group" aria-label={tr('td.ordrePoints')} data-retirer-ordre={ordre}>
         <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'recent'} data-ordre="recent" onClick={() => setOrdre('recent')}>Récents</button>
         <button type="button" className="vrm-seg-btn" aria-pressed={ordre === 'limite'} data-ordre="limite" onClick={() => setOrdre('limite')}>Date limite</button>
       </div> : null}
@@ -921,7 +922,7 @@ export function ColonneRetirer({ vue, C, Photo, gestes = null, detail = null, no
             data-relais-point-arrives={p.nArrives} data-relais-point-comptes={p.nComptes} data-relais-point-attendus={p.nAttendus} data-relais-epingle-n={ep.n}
             data-relais-repere={!avecCarte ? 'sans-carte' : repereDe(p, reperes) ? 'oui' : (raisonCarte && raisonCarte !== EN_COURS ? 'non' : 'cherche')} data-relais-pas-carte={avecCarte ? codePasSurCarte(p, reperes) : undefined} data-relais-urgent={p.urgent ? '1' : undefined}>
             <header className="vrm-rp-tete">
-              {carteVisible ? <span className={'vrm-rp-numero vrm-rp-compte vrm-rp-epingle' + (ep.sorte === 'aretirer' && repereDe(p, reperes) ? ' is-fort' : '')} data-relais-pastille={ep.n} data-relais-pastille-sorte={ep.sorte} aria-hidden="true" title="Son épingle sur la carte">{ep.n}</span> : null}
+              {carteVisible ? <span className={'vrm-rp-numero vrm-rp-compte vrm-rp-epingle' + (ep.sorte === 'aretirer' && repereDe(p, reperes) ? ' is-fort' : '')} data-relais-pastille={ep.n} data-relais-pastille-sorte={ep.sorte} aria-hidden="true" title={tr('td.sonEpingleCarte')}>{ep.n}</span> : null}
               <span className="vrm-rp-ident">
                 <b className="vrm-rp-nom" data-relais-nom="">{p.nom || p.adresseCourte || 'Point relais'}</b>
                 {p.nom && (p.adresse || p.adresseCourte) ? <span className="vrm-rp-adresse" data-relais-adresse="">{p.adresse || p.adresseCourte}</span> : null}

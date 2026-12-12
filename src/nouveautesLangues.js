@@ -6,6 +6,78 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'argent-ecrans': {
+    en: ['Money: clearer Declare, DAC7 in short', 'Plain words, the rule under “Why?”.'],
+    es: ['Dinero: Declarar más claro, DAC7 breve', 'Palabras sencillas, la regla en «¿Por qué?».'],
+    it: ['Soldi: Dichiarare più chiaro, DAC7 in breve', 'Parole semplici, la regola sotto «Perché?».'],
+    de: ['Geld: Melden klarer, DAC7 kurz', 'Einfache Worte, die Regel unter „Warum?“.'],
+  },
+  'relier-simple': {
+    en: ['Link: one sheet, one tap', 'Linked, suggestions, search; “Undo” removes the link.'],
+    es: ['Vincular: una hoja, un toque', 'Vinculado, sugerencias, búsqueda; «Deshacer» quita el vínculo.'],
+    it: ['Collega: un solo foglio, un tocco', 'Collegato, suggerimenti, ricerca; «Annulla» toglie il collegamento.'],
+    de: ['Verknüpfen: ein Blatt, ein Tipp', 'Verknüpft, Vorschläge, Suche; „Rückgängig“ löst die Verknüpfung.'],
+  },
+  'ebay-pas-relie': {
+    en: ['eBay: link your account in one tap', 'What eBay brings here, then a single button.'],
+    es: ['eBay: vincula tu cuenta en un gesto', 'Lo que eBay aporta aquí, luego un solo botón.'],
+    it: ['eBay: collega il tuo account in un gesto', 'Cosa porta eBay qui, poi un solo pulsante.'],
+    de: ['eBay: Konto mit einem Tipp verbinden', 'Was eBay hier bringt, dann ein einziger Knopf.'],
+  },
+  'pannes-retour': {
+    en: ['After an outage, VRM comes back by itself', 'No need to reload; an expired session is said.'],
+    es: ['Tras una caída, VRM vuelve solo', 'Ya no hace falta recargar; una sesión caducada se dice.'],
+    it: ['Dopo un guasto, VRM torna da solo', 'Non serve ricaricare; una sessione scaduta viene detta.'],
+    de: ['Nach einem Ausfall kommt VRM von selbst zurück', 'Kein Neuladen nötig; eine abgelaufene Sitzung wird gesagt.'],
+  },
+  'stock-plus-rapide': {
+    en: ['Faster Stock with many items', 'The duplicate cell opens by itself; “7” and “B7” told apart.'],
+    es: ['Stock más rápido con muchos artículos', 'La casilla duplicada se abre sola; «7» y «B7» distinguidos.'],
+    it: ['Stock più veloce con molti articoli', 'La casella doppia si apre da sola; «7» e «B7» distinti.'],
+    de: ['Schnelleres Lager bei vielen Artikeln', 'Das doppelte Fach öffnet sich selbst; „7“ und „B7“ getrennt.'],
+  },
+  'notifs-iphone': {
+    en: ['Pop-ups like iPhone notifications', 'VRM icon, a title, one line; they leave by themselves.'],
+    es: ['Avisos como las notificaciones del iPhone', 'Icono de VRM, un título, una línea; se van solos.'],
+    it: ['Avvisi come le notifiche dell’iPhone', 'Icona VRM, un titolo, una riga; spariscono da soli.'],
+    de: ['Hinweise wie iPhone-Mitteilungen', 'VRM-Symbol, ein Titel, eine Zeile; sie verschwinden selbst.'],
+  },
+  'nouvel-article-un-nom': {
+    en: ['“New item” at the top of the menu', 'One name, two taps, even from empty Drafts.'],
+    es: ['«Nuevo artículo» arriba del menú', 'Un solo nombre, dos toques, incluso desde Borradores vacío.'],
+    it: ['«Nuovo articolo» in cima al menu', 'Un solo nome, due tocchi, anche da Bozze vuote.'],
+    de: ['„Neuer Artikel“ oben im Menü', 'Ein Name, zwei Tipps, auch aus leeren Entwürfen.'],
+  },
+  'messages-lisibles-12dec': {
+    en: ['Messages: your replies are readable', 'Same filters on phone and computer.'],
+    es: ['Mensajes: tus respuestas se leen', 'Mismos filtros en el móvil y el ordenador.'],
+    it: ['Messaggi: le tue risposte si leggono', 'Stessi filtri su telefono e computer.'],
+    de: ['Nachrichten: deine Antworten sind lesbar', 'Gleiche Filter auf Handy und Computer.'],
+  },
+  'mode-clair-lisible': {
+    en: ['Light appearance: everything is readable', 'Field hints and grey counters are sharper.'],
+    es: ['Apariencia clara: todo se lee', 'Las ayudas de los campos y los contadores grises son más nítidos.'],
+    it: ['Aspetto chiaro: tutto si legge', 'I suggerimenti dei campi e i contatori grigi sono più netti.'],
+    de: ['Helle Darstellung: alles lesbar', 'Feldhinweise und graue Zähler sind deutlicher.'],
+  },
+  'stock-recherche-entiere': {
+    en: ['Stock: every search result is reachable', 'The count is shown, a duplicate number stands out.'],
+    es: ['Stock: cada resultado de búsqueda es accesible', 'Se dice el número, un N° duplicado se ve.'],
+    it: ['Stock: ogni risultato della ricerca è raggiungibile', 'Il numero è indicato, un N° doppio si vede.'],
+    de: ['Lager: jedes Suchergebnis ist erreichbar', 'Die Anzahl wird genannt, eine doppelte Nr. fällt auf.'],
+  },
+  'leboncoin-ventes-seul': {
+    en: ['Leboncoin: your sales show in Sales', 'Price and sale date on every line.'],
+    es: ['Leboncoin: tus ventas aparecen en Ventas', 'Precio y fecha de venta en cada línea.'],
+    it: ['Leboncoin: le tue vendite in Vendite', 'Prezzo e data di vendita su ogni riga.'],
+    de: ['Leboncoin: deine Verkäufe unter Verkäufe', 'Preis und Verkaufsdatum in jeder Zeile.'],
+  },
+  'vestiaire-fiche-compte': {
+    en: ['Vestiaire: your username, complete item pages', 'Vestiaire messages count in Today.'],
+    es: ['Vestiaire: tu usuario, fichas completas', 'Los mensajes de Vestiaire cuentan en Hoy.'],
+    it: ['Vestiaire: il tuo nome utente, schede complete', 'I messaggi Vestiaire contano in Oggi.'],
+    de: ['Vestiaire: dein Nutzername, vollständige Artikel', 'Vestiaire-Nachrichten zählen in Heute.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
@@ -18,11 +90,23 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: vedi la foto che sarà pubblicata', 'Un pulsante che dice perché, una scheda chiara.'],
     de: ['Neu einstellen: das Foto, das erscheint', 'Ein Knopf, der sagt warum, eine klare Karte.'],
   },
+  'lot-date-limite-juste': {
+    en: ['Labels: the right deadline', 'An estimated date reads “around …”.'],
+    es: ['Etiquetas: la fecha límite correcta', 'Una fecha estimada se lee «hacia el …».'],
+    it: ['Etichette: la scadenza giusta', 'Una data stimata si legge «verso il …».'],
+    de: ['Etiketten: die richtige Frist', 'Ein geschätztes Datum heißt „etwa am …“.'],
+  },
   'stream-pastille-apercu': {
     en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
     es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],
     it: ['Modalità stream: una pillola per spegnerla', 'L’anteprima sfocata lo dice; «Mostra» la rende nitida.'],
     de: ['Stream-Modus: ein Knopf zum Ausschalten', 'Die verschwommene Vorschau sagt es; „Zeigen“ macht sie scharf.'],
+  },
+  'premier-contact': {
+    en: ['One button: Add the extension', 'No more step-by-step; clearer empty screens.'],
+    es: ['Un botón: Añadir la extensión', 'Sin más paso a paso; pantallas vacías más claras.'],
+    it: ['Un pulsante: Aggiungi l’estensione', 'Niente più passo passo; schermate vuote più chiare.'],
+    de: ['Ein Knopf: Erweiterung hinzufügen', 'Keine Schritt-für-Schritt-Anleitung mehr; klarere leere Seiten.'],
   },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
@@ -41,6 +125,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras y Ventas: nada cortado', 'Un solo importe por venta, la barra de mensajes visible.'],
     it: ['Acquisti e Vendite: niente tagliato', 'Un solo importo per vendita, la barra dei messaggi visibile.'],
     de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ein Betrag pro Verkauf, die Nachrichtenleiste sichtbar.'],
+  },
+  'panneau-simple': {
+    en: ['Extension: a simpler panel', 'Five tabs; automations in four groups under Settings.'],
+    es: ['Extensión: un panel más simple', 'Cinco pestañas; las automatizaciones en cuatro grupos en Ajustes.'],
+    it: ['Estensione: un pannello più semplice', 'Cinque schede; le automazioni in quattro gruppi in Impostazioni.'],
+    de: ['Erweiterung: ein einfacheres Panel', 'Fünf Tabs; Automatisierungen in vier Gruppen unter Einstellungen.'],
   },
   'kops-achats': {
     en: ['Kops: everything captured', 'The robot says what it adds; My accounts groups Kops accounts.'],
