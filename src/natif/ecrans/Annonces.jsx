@@ -636,7 +636,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const plusOutils = [
     { cle: 'affichage', ic: vueG ? 'lignes' : 'grille', t: tr('inv.affichage'), val: tr('inv.vue.' + (vueG ? 'grille' : 'liste')), fin: 'none', onClick: basculerVue, attrs: { 'data-ad-affichage': vueG ? 'grille' : 'liste' } },
     travail && travail.onRafraichir ? { cle: 'relire', ic: 'sync', t: tr('tableau.rafraichir'), val: depuisMaj(majLe, maintenantMaj), fin: 'none', desactive: !!travail.rafraichit, onClick: () => { if (!travail.rafraichit) travail.onRafraichir(); }, attrs: { 'data-ad-rafraichir': '', 'data-ad-maj': majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu' } } : null,
-    { cle: 'menu', ic: 'menu', t: tr('v4.menu'), onClick: () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, attrs: { 'data-ad-v4-menu': '' } },
+    // (12 déc., onglets-justes P20) plus de rangée « Menu » : la grille en haut à droite y mène déjà (le même geste deux fois).
   ].filter(Boolean);
   const listeV4 = vueG
     ? <div className="n-v4a-grille" data-eg-liste="" data-eg-groupes="1" data-ad-liste="grille" data-inv-arrivee={enArrivee ? '1' : undefined}><section className="n-ad-section" data-eg-groupe="tous" data-eg-groupe-n={String(listeVue.length)}>
