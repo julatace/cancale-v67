@@ -82,4 +82,11 @@ export default {
   "envoiQr.horsLigne": "Hors ligne · QR gardés ici",
   "envoiQr.qrKo": "QR pas gardé hors ligne : ouvre Leboncoin.",
   "envoiQr.limite": "Avant le {date}",
+  "impr.lim.versLe": "vers le {jour}",
+  "impr.lim.estimeeDepassee": "date estimée dépassée",
+  "impr.lim.retard": "en retard",
+  "impr.lim.avant": "avant {heure}",
+  "impr.lim.aujourdhui": "aujourd’hui",
+  "impr.lim.demain": "demain",
+  "impr.lim.dans": "dans {n} j",
 };
