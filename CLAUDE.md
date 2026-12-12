@@ -480,9 +480,9 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **12 déc. · Annonces : « Nouvel article » (annonces-12dec)** : un nom (ordinateur, « ⋯ » du téléphone en tête, feuille), Brouillons vide a son geste, plus de « Note ce N° » (11 déc.), « ⋯ » d'une ligne sans doublon ; banc `annonces-nouvel-article`. `2026-12-12-annonces.md`. Geste : relire les captures.
+- **12 déc. · Prod lente + CSP (prod-lent-csp-12dec)** : e-mails gardés filtrés sur `meta` (arrivées, reçues, reclasser), sans-meta borné ; `fetch` hors `connect-src` refusé sans requête ; 058/060 datées appliquées ; `famille` : brouillon 061 ⛔. `2026-12-12-prod-lent-csp.md`. Geste : aucun.
 - **12 déc. · Messages lisibles (messages-12dec)** : SA bulle lisible en clair au téléphone (`-webkit-text-fill-color`, v4-conversation.css) ; « Tous · Offres · Non lus » aussi à l'ordinateur ; pluriels des favoris (« 1 favori ») ; banc `messages-justes`, `audit-pluriels-croises`. `2026-12-12-messages.md`. Geste : aucun.
 - **12 déc. · Mode clair (mode-clair-12dec)** : chaque écran, panneau, feuille, accueil, connexion et panne rendus en Clair (390, 1512) ; `--n-v3-faible` #6E6E76 (texte 4,5:1) et `--n-v3-gt` #85858C (chevrons 3:1), sombre identique au pixel ; bancs `mode-clair`, `mode-clair-sombre-intact`. `2026-12-12-mode-clair.md`. Geste : aucun.
-- **12 déc. · Stock à volume réel (stock-12dec)** : recherche de l'ordinateur sans limite cachée (nombre dit, « Voir N de plus »), N° en double dit dans les résultats, silhouettes selon ce qu'il vend, bord estompé d'un meuble trop large ; banc `stock-recherche-entiere`. `2026-12-12-stock.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

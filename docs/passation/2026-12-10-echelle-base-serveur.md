@@ -251,6 +251,8 @@ toujours ouverte).
 
 ### 3.5 La migration 060 (`supabase/migrations/060-journal-purge-nuit.sql`) — PAS appliquée
 
+> **Note du 12 déc.** : la 060 EST appliquée depuis le 10 déc. au soir (registre `20261210223620`, fonction et index relus en lecture seule) ; « PAS appliquée » ci-dessous est l'état du 10 déc. après-midi, gardé tel quel.
+
 - **Fait** : un index b-tree `sauvegarde.journal_ecritures (at)` (`concurrently`) ; la fonction
   `public.vrm_purger_journal_nuit()` (clé de service seule) qui retire les lignes de **plus de 90 jours** par
   **tranches d'une heure** à partir de la plus ancienne, s'arrête à **4 s** (sous les 8 s de `statement_timeout`) et
