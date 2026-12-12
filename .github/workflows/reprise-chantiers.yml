@@ -7,7 +7,9 @@ permissions:
   contents: read
 concurrency:
   group: reprise-${{ github.ref }}
-  cancel-in-progress: true
+  # (12 déc., ci-sante) Un run de PR remplacé par un push plus récent de la MÊME PR est annulé ; un run de `main` ne l'est
+  # JAMAIS (chaque fusion garde son verdict, même quand deux fusions se suivent de près). docs/passation/2026-12-12-ci-sante.md.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   regles:
     runs-on: ubuntu-latest

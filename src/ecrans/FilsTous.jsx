@@ -598,7 +598,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               options={[['toutes', tr(telV4 ? 'v4.msg.tous' : 'verre2.msg.toutes')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr(telV4 ? 'v4.msg.nonLus' : 'verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
-            : !fils.length ? <div data-fils-vide="" style={{ ...muted, padding: '12px 0' }}>{tr('messages.aucuneConversationLue')}</div>
+            : !fils.length ? <div data-fils-vide="" style={{ ...muted, padding: '12px 16px' }}>{tr('messages.aucuneConversationLue')}</div>
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
               {/* (8 déc., v3 — Julien : « aucun ancien design ») Les trois vues = les PILULES de la v3 (`forme="pilules"`, comme Ventes),
