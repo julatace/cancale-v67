@@ -1021,6 +1021,17 @@
     // ── la carte ──
     c_notifications: { fr: "Notifications", en: "Notifications", es: "Notificaciones", it: "Notifiche", de: "Benachrichtigungen" },
     c_automatisations: { fr: "Automatisations", en: "Automations", es: "Automatizaciones", it: "Automazioni", de: "Automatisierungen" },
+    // 12 déc. — panneau simple : les quatre groupes d'automatisations et le menu de Paramètres.
+    ag6_favoris: { fr: 'Messages aux favoris', en: 'Messages to favourites', es: 'Mensajes a favoritos', it: 'Messaggi ai preferiti', de: 'Nachrichten an Favoriten' },
+    ag6_offres: { fr: 'Offres et paliers', en: 'Offers and steps', es: 'Ofertas y escalones', it: 'Offerte e scaglioni', de: 'Angebote und Stufen' },
+    ag6_baisse: { fr: 'Baisse de prix', en: 'Price drops', es: 'Bajada de precio', it: 'Ribasso del prezzo', de: 'Preissenkung' },
+    ag6_apresvente: { fr: 'Après-vente', en: 'After the sale', es: 'Posventa', it: 'Dopo la vendita', de: 'Nach dem Verkauf' },
+    ag6_on_1: { fr: '1 allumée', en: '1 on', es: '1 activada', it: '1 attiva', de: '1 an' },
+    ag6_on_n: { fr: '{n} allumées', en: '{n} on', es: '{n} activadas', it: '{n} attive', de: '{n} an' },
+    ag6_off: { fr: 'Tout est éteint', en: 'All off', es: 'Todo apagado', it: 'Tutto spento', de: 'Alles aus' },
+    par6_compte: { fr: 'Ce compte', en: 'This account', es: 'Esta cuenta', it: 'Questo account', de: 'Dieses Konto' },
+    par6_extension: { fr: "L'extension", en: 'The extension', es: 'La extensión', it: "L'estensione", de: 'Die Erweiterung' },
+    par6_affichage: { fr: 'Affichage', en: 'Display', es: 'Visualización', it: 'Visualizzazione', de: 'Anzeige' },
     s_tous: { fr: "Toutes", en: "All", es: "Todos", it: "Tutti", de: "Alle" },
     s_en_vente: { fr: "En vente", en: "For sale", es: "En venta", it: "In vendita", de: "Zum Verkauf" },
     s_brouillon: { fr: "Brouillon", en: "Draft", es: "Borrador", it: "Bozza", de: "Entwurf" },
