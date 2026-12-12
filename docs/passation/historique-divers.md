@@ -3455,12 +3455,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
 - **11 déc. · Colis déduits (colis-deduits)** : e-mail « a reçu sa commande » relié par identité ⇒ hors d'« À envoyer », preuve sûre de « VRM a décidé » ; Vestiaire : frise « envoi en attente » ⇒ à envoyer. `2026-12-11-colis-deduits.md`. Geste : installer 5.618.0.
 
-### Ligne de §9 déplacée le 12 déc. (pannes-12dec, CLAUDE.md à 60 Ko), telle quelle
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (premier-contact, pas de tutos)
 - **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
-### Ligne de §9 déplacée le 12 déc. (isolation-12dec, CLAUDE.md à 60 Ko), telle quelle
-
-### Lignes de CLAUDE.md §9 déplacées le 12 déc. (langues-12dec)
 - **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
+### Ligne de §9 déplacée le 12 déc. (pannes-12dec, CLAUDE.md à 60 Ko), telle quelle
+### Ligne de §9 déplacée le 12 déc. (isolation-12dec, CLAUDE.md à 60 Ko), telle quelle
 
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/accessibilite-12dec)
@@ -3507,3 +3506,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/pannes-12dec)
 - **12 déc. · Stock, la suite (stock-suite-12dec)** : au téléphone seuls les meubles proches de l'écran sont dessinés (600 articles 6,2 → 5,4 s ; 1 200 : 8,6 → 6,1 s), « 7 »/« B7 » quand rien n'est trouvé, « T37 » gardé, meuble ouvert sur sa case en double. `2026-12-12-stock-suite.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/premier-contact-12dec)
+- **12 déc. · Isolation (isolation-12dec)** : `audit-isolation-base` (A/B/anon/membre, toutes les migrations, 15/15 mutations rouges) ; la déconnexion oublie aussi `reprise_*`, le studio et les couleurs de photos (`audit-cles-appareil`, banc `cloisonnement-onglet`). `2026-12-12-isolation.md`. Geste : aucun.
+- **12 déc. · Panneau simple (panneau-simple-12dec, ext. 5.633.0 `panneausimple`)** : 5 onglets ; automatisations en 4 groupes (Paramètres), un interrupteur par rangée, enregistrées seules, texte court + « Pourquoi ? » ; connexion une surface. `2026-12-12-panneau-simple.md`. Geste : installer 5.633.0.
+- **12 déc. · Langues sans trou (langues-12dec)** : 1 000 textes en dur (attributs, toasts, confirmations, titres) passés par `tr()` en 5 langues, 33 faux pluriels « (s) » corrigés, e-mail « Nouvelle connexion » traduit ; `audit-traduction` F2/F3/D11-D13 (texte JSX en dur plafonné par fichier). `2026-12-12-langues.md`. Geste : aucun.

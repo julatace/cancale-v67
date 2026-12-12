@@ -61,6 +61,7 @@ export default {
   "nouveaux.parcours.lbc.titre": "Ouvre Leboncoin une fois",
   "nouveaux.parcours.lbc.geste": "Ouvrir Mes annonces",
   "nouveaux.parcours.lbc.pourquoi": "Connecté à ton compte, l’extension lit tes annonces Leboncoin.",
+  "nouveaux.parcours.ext.ligne": "Ajoute l’extension {ou}.",
   "nouveaux.parcours.lbc.ligne": "Ouvre « Mes annonces » sur leboncoin.fr {ou}.",
   "nouveaux.parcours.lbc.ok": "Annonces Leboncoin lues",
   "nouveaux.parcours.vc.titre": "Ouvre Vestiaire une fois",
