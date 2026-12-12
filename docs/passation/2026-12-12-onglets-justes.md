@@ -1,0 +1,71 @@
+# 12 déc. — « onglets-justes » (branche `claude/onglets-justes-12dec`)
+
+Un regard extérieur sur les onglets principaux (captures du banc `design-passe`) a classé ses constats P1 → P20. Ce
+chantier traite d'abord P1/P2 (« le même article sous deux N° » : le risque d'envoyer la mauvaise chaussure), puis
+quelques constats simples. Rien n'est fusionné hors P1/P2 : les captures attendent l'accord de Julien.
+
+## P1 — un article, deux N° ? Mesuré : la base du banc, PAS l'app… sauf trois lectures
+
+**Ce que le regard extérieur a vu** : la vente N°12 dans Ventes et N°981 dans « Choisir ce qui part », l'annonce N°157 et
+sa fiche 721, Ma journée 121–123.
+
+**La cause des captures** : `design-passe.cjs` fabrique sa base par `_base-volume.cjs` SANS `formeReelle` : les N° y sont
+rangés sous `num` et `vinted_used_nums` — des noms que l'app ne lit plus. Vraie base mesurée le 12 déc. (lecture seule,
+noms de clés seulement) : `vinted_annonce_numeros` = 1 387 fiches aux clés `numero`, `numberedAt`, `title`, `size`,
+`photo`, `photoK`, `accountId`, `price`, `auto`… ; `vinted_used_numeros` (tableau) ; aucune `num`, aucune
+`vinted_used_nums`. L'app voyait donc ZÉRO fiche, renumérotait tout à chaque ouverture, et les écritures du banc ne sont
+pas gardées (PATCH répondu, rien stocké) : chaque capture montrait un autre tirage. La même rangée de Ventes est passée
+de N°12 (le N° inventé de l'e-mail, `numero: String(i)`) à N°135 entre deux captures.
+
+**Mais trois lectures du N° d'une vente divergeaient vraiment** (vingt copies de la même formule dans
+`Comptabilite.jsx`, trois différentes) :
+
+| où | avant | risque |
+|---|---|---|
+| imprimer UNE vente (`imprimerBordereauVente`, le N° TAMPONNÉ) | la fiche AVANT le bordereau | un bordereau relié à la main (« Relier ») à un autre N° : la liste disait l'un, le papier l'autre |
+| liste publiée pour la loupe (`vrm_colis_aposter.liste`) et « VRM a décidé » | tampon du lot, sinon la fiche seule | idem, sans le lien du bordereau |
+| photo hors ligne de Ma journée (`envoyer[].numero`) | `saleOv.numero` sinon **le N° de l'e-mail** (retrouvé par le serveur PAR TITRE) | hors ligne, le N° d'une autre paire au même titre (§5 : le cas mesuré N°41 / N°131) |
+
+**Correction** : UNE lecture, `numeroVente(o, b)` (le bordereau de SA transaction — `numForBord` : lien posé à la main,
+annonce du bordereau capté, transaction → annonce — sinon `effEntry`), et `tamponVente(o, b)` (une vente en lot : les N°
+de SES articles). Les vingt copies la lisent ; aucun ordre ne change pour les écrans qui lisaient déjà comme Ventes.
+
+**Fixture** : `_base-volume.cjs` gagne `ventesNumerotees` (avec `formeReelle`) : chaque vente garde la fiche de SON annonce
+(titre, taille, photo, compte), l'e-mail du bordereau porte CE N° ; `design-passe.cjs` sert désormais la vraie forme
+(`BASE_ANCIENNE=1` pour l'ancienne). Les bancs qui empruntent `design-passe.base()` voient donc des N° partout.
+
+## P2 — l'annonce « N°156 » ouvrait une fiche vide « Sans titre, 720 »
+
+Même cause dans la capture (le N° de la liste était un tirage), mais le défaut de fond était réel : Annonces ouvrait la
+fiche PAR LE N° AFFICHÉ (`vrm:fiche-paire`). Désormais `ouvrirFicheArticle` (src/ecrans/AnnoncesEgalite.jsx) ouvre la
+fiche par l'IDENTITÉ de l'annonce (`ouvrirLigne({ item: id })`, src/ficheLigne.js `numeroDeLigne`) : le N° est relu dans
+la fiche de CETTE annonce au toucher ; sans fiche, la carte de la ligne (titre, photo) dit « pas de paire reliée » —
+jamais une autre paire, jamais une fiche vide. Une annonce d'un autre site garde le N° que sa carte a trouvé par identité.
+
+## Banc `scripts/bancs/numero-partout.cjs` (390 et 1512, sombre)
+
+Base réelle + un bordereau relié à la main au N°900. Juge par `data-*` : Ventes (`data-vn-num`) = la fiche de SA
+transaction ; « Choisir ce qui part » (`data-lot-num`), Ma journée (`data-fl-num`), la liste publiée pour la loupe et
+la photo hors ligne = le N° de Ventes (dont 900) ; Annonces (`data-eg-numero`) = la fiche de SON annonce ; toucher la
+rangée ouvre `[data-fiche-paire]` au même N°, `data-fiche-identite="un:annonce"`.
+Résultats et preuve « rouge sur l'ancien code » : voir le rapport de session (§ « Mesures »).
+
+## Le reste fait ici (non fusionné, captures à regarder)
+
+- **P3 Favoris** : la tuile du Menu (et la barre latérale) ouvre le panneau de l'extension si elle peut agir, sinon
+  l'écran Favoris de VRM (Messages › Favoris, `?tab=favoris`), en lecture seule — plus un simple message.
+- **P18 « Relancer au bon moment »** : extension pas prête ⇒ la raison UNE fois sous le titre, plus aucun « Écrire » éteint.
+- **P20** : Messages dit « Toutes / Non lues » au téléphone comme à l'ordinateur (c'étaient « Tous / Non lus » au
+  téléphone) ; la feuille d'une vente disait « Envoyer avant · vers le demain » (une échéance « demain » passée dans
+  « vers le {date} ») — elle dit « demain ».
+
+## Pas fait (et pourquoi)
+
+- **P9 Stock ⇒ « Annonces » allumé dans la barre** : décision du 9 déc. (maquette v4, `allume=tabMontre==='garage'?ID_PAIRES`),
+  pas un défaut — à trancher par Julien.
+- **« Mettre à jour l'extension » sans extension** : la base du banc porte un appareil (`ext_appareil_…`, 5.375) ; la
+  ligne vient de lui. Vrai si un autre appareil a une vieille extension.
+- P4, P5, P6, P7, P8, P11, P12, P13, P14, P16, P17, P19, le reste de P20 : non traités (temps, machine surchargée).
+  P4/P5/P13 croisent `claude/chiffres-alignes-12dec` (lu : il ne touche ni le reçu publié par Ventes, ni « En route »,
+  ni les prix d'achat manquants). P8 (colonne N° « — » à 1512) venait très probablement de la même base `num` : à revoir
+  sur les captures de la vraie forme.

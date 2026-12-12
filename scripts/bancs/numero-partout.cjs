@@ -86,10 +86,12 @@ const ecarts = (lu, attendu) => Object.entries(lu).filter(([k, v]) => v && atten
       dit(!ecarts(V, attendu).length, `${W} A Ventes : chaque N° est celui de SA fiche (ou de SON bordereau relié à la main)`, ecarts(V, attendu).join(' · '));
       dit(V[txMain] === LIEN_MAIN, `${W} A Ventes : le bordereau relié à la main dit N°${LIEN_MAIN}`, V[txMain]);
       // B. « Choisir ce qui part ».
+      // « ⋯ » de Ventes (au téléphone : le rond du haut, `vrm:v4-plus` ; à l'ordinateur : `data-vn-plus`) → « Choisir ».
       const plus = await pg.$('[data-vn-plus]');
-      if (plus) { await plus.click().catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 6000 }).catch(() => {}); }
-      const choisir = await pg.$('[data-lot-ouvrir="1"]');
-      if (choisir) await choisir.click().catch(() => {}); else await pg.click('[data-vn-plein]').catch(() => {});
+      if (plus && await plus.isVisible()) await plus.click().catch(() => {});
+      else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ventes' }, cancelable: true })));
+      await pg.waitForSelector('[data-lot-ouvrir="1"]', { state: 'visible', timeout: 6000 }).catch(() => {});
+      await pg.locator('[data-lot-ouvrir="1"]:visible').first().click().catch(() => {});
       await pg.waitForSelector('[data-lot-ligne]', { timeout: 10000 }).catch(() => {});
       const L = await stable(pg, () => Object.fromEntries([...document.querySelectorAll('[data-lot-ligne][data-lot-site="vinted"]')].map((e) => [e.getAttribute('data-lot-ligne'), e.getAttribute('data-lot-num') || ''])), null, { essais: 8, pas: 800 });
       await pg.screenshot({ path: path.join(SHOTS, `np-${W}-choisir.png`) });
@@ -103,28 +105,36 @@ const ecarts = (lu, attendu) => Object.entries(lu).filter(([k, v]) => v && atten
       const pub = await pg.evaluate(() => {
         const lire = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
         const ap = lire('vrm_colis_aposter');
-        const photos = Object.keys(localStorage).filter((k) => /journee/i.test(k) && /photo|hors/i.test(k)).map((k) => { try { return [k, JSON.parse(localStorage.getItem(k))]; } catch (_) { return [k, null]; } });
-        return { liste: ap && Array.isArray(ap.liste) ? ap.liste : null, photos: photos.map(([k, v]) => [k, v && Array.isArray(v.envoyer) ? v.envoyer.map((x) => ({ titre: x.titre, numero: x.numero })) : null]) };
+        return { liste: ap && Array.isArray(ap.liste) ? ap.liste : null };
       });
       const numsListe = new Set((pub.liste || []).map((x) => x.num).filter(Boolean));
       const attendusV = new Set(Object.values(V));
       const horsV = [...numsListe].filter((n) => !attendusV.has(n));
       dit(pub.liste && numsListe.size >= 3 && numsListe.has(LIEN_MAIN) && !horsV.length, `${W} D la liste publiée pour la loupe dit les N° de Ventes (dont N°${LIEN_MAIN})`, JSON.stringify({ n: numsListe.size, horsV, a900: numsListe.has(LIEN_MAIN) }));
-      // C. Ma journée.
-      await aller(pg, '?tab=journee');
-      await pg.waitForTimeout(2500);
-      const J = await stable(pg, () => Object.fromEntries([...document.querySelectorAll('[data-fiche-ligne][data-fl-tx]')].map((e) => [e.getAttribute('data-fl-tx'), (e.getAttribute('data-fl-num') || '').split(',')[0]]).filter(([, n]) => n)), null, { essais: 10, pas: 1000 });
-      await pg.screenshot({ path: path.join(SHOTS, `np-${W}-journee.png`) });
-      const communsJ = Object.keys(J).filter((k) => V[k]);
-      const diffJ = communsJ.filter((k) => J[k] !== V[k]).map((k) => `${k}: Ventes ${V[k]} · journée ${J[k]}`);
-      dit(!diffJ.length && !ecarts(J, attendu).length, `${W} C Ma journée : le MÊME N° que Ventes (${communsJ.length} en commun)`, diffJ.concat(ecarts(J, attendu)).join(' · '));
-      const photoNums = pub.photos.flatMap(([, l]) => (l || []).map((x) => x.numero)).filter(Boolean);
-      const pj = await pg.evaluate(() => Object.keys(localStorage).filter((k) => /journee/i.test(k)).map((k) => { let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch (_) {} return [k, v && Array.isArray(v.envoyer) ? v.envoyer.map((x) => x.numero || '') : null]; }).filter(([, l]) => l));
-      const nPhoto = pj.flatMap(([, l]) => l).filter(Boolean);
-      if (nPhoto.length || photoNums.length) {
-        const hors = nPhoto.filter((n) => !attendusV.has(n));
-        dit(!hors.length && nPhoto.includes(LIEN_MAIN), `${W} D la photo hors ligne de Ma journée dit les N° de Ventes (dont N°${LIEN_MAIN})`, JSON.stringify({ hors, n: nPhoto.length }));
-      } else console.log(`· ${W} D photo hors ligne pas encore écrite (lecture complète pas atteinte) : non jugée`);
+      // C. Ma journée — dans son propre onglet (la même base) : l'app revient sur le dernier écran, pas sur `?tab=`.
+      {
+        const oj = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=journee' });
+        const pj = oj.pg;
+        await pret(pj);
+        // La carte « N colis pressés » se déplie : ses rangées portent leur identité (`data-fl-tx`) et leur N°.
+        await pj.locator('.vrm-day-task.is-urgent').first().click().catch(() => {});
+        await pj.waitForSelector('[data-fiche-ligne][data-fl-tx]', { timeout: 8000 }).catch(() => {});
+        const J = await stable(pj, () => Object.fromEntries([...document.querySelectorAll('[data-fiche-ligne][data-fl-tx]')].map((e) => [e.getAttribute('data-fl-tx'), (e.getAttribute('data-fl-num') || '').split(',')[0]]).filter(([, n]) => n)), null, { essais: 12, pas: 1000 });
+        await pj.screenshot({ path: path.join(SHOTS, `np-${W}-journee.png`) });
+        const communsJ = Object.keys(J).filter((k) => V[k]);
+        const diffJ = communsJ.filter((k) => J[k] !== V[k]).map((k) => `${k}: Ventes ${V[k]} · journée ${J[k]}`);
+        dit(communsJ.length >= 3 && !diffJ.length && !ecarts(J, attendu).length, `${W} C Ma journée : le MÊME N° que Ventes (${communsJ.length} en commun)`, diffJ.concat(ecarts(J, attendu)).join(' · ') || JSON.stringify(J));
+        // D. La photo hors ligne de Ma journée (écrite après une lecture complète) : les N° de Ventes.
+        await pj.waitForTimeout(3000);
+        const ph = await pj.evaluate(() => Object.keys(localStorage).filter((k) => /journee/i.test(k)).map((k) => { let v = null; try { v = JSON.parse(localStorage.getItem(k)); } catch (_) {} return v && Array.isArray(v.envoyer) ? v.envoyer.map((x) => String(x.numero || '')) : null; }).filter(Boolean).flat());
+        const nPhoto = ph.filter(Boolean);
+        if (nPhoto.length) {
+          const hors = nPhoto.filter((n) => !attendusV.has(n));
+          dit(!hors.length && nPhoto.includes(LIEN_MAIN), `${W} D la photo hors ligne de Ma journée dit les N° de Ventes (dont N°${LIEN_MAIN})`, JSON.stringify({ hors, n: nPhoto.length }));
+        } else console.log(`· ${W} D photo hors ligne pas écrite ici (lecture complète pas atteinte) : non jugée`);
+        dit(!oj.erreurs.length, `${W} C aucune erreur de page`, oj.erreurs.join(' | '));
+        await oj.ctx.close();
+      }
       // E. Annonces : la rangée, puis SA fiche.
       await aller(pg, '?tab=annonces');
       await pg.waitForTimeout(2500);
