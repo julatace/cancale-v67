@@ -122,7 +122,11 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, orionPage = fal
       storage: { onChanged: { addListener(fn) { ecoutes.push(fn); } }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },
     };
     const orig = Element.prototype.attachShadow;
-    Element.prototype.attachShadow = function (o) { const r = orig.call(this, o); if (this.id === 'vrm-badge') window.__racine = r; return r; };
+    Element.prototype.attachShadow = function (o) { const r = orig.call(this, o); if (this.id === 'vrm-badge') { window.__racine = r;
+      // 12 déc. (panneau simple) : la connexion s'ouvre sur LE choix (« Se connecter avec VRM » · « Me connecter avec mon e-mail »,
+      //    jugé par panneau-simple C1). Ce banc juge le formulaire e-mail : il touche le lien, comme Julien le ferait.
+      new MutationObserver(() => { const l = r.querySelector('[data-cx-email]'); if (l) l.click(); }).observe(r, { childList: true, subtree: true }); }
+    return r; };
     if (ext) return;
     if (orionPage) window.__vrmOrionCompat = true;
     document.addEventListener('DOMContentLoaded', () => {

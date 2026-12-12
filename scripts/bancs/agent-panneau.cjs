@@ -235,7 +235,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes);
       dit(!e.petits.length, `${T} Q3 — cibles ≥ 44 px`, e.petits.join(' · '));
       dit(!e.debord, `${T} Q3 — rien ne déborde`);
       // ── A : l'Agent VRM et son tableau de bord ──
-      await clic(t.pg, '.side6 [data-onglet-b="automatisations"]'); await t.pg.waitForTimeout(400);
+      await clic(t.pg, '.side6 [data-onglet-b="parametres"]'); await t.pg.waitForTimeout(400); await clic(t.pg, '[data-auto-groupe="offres"]'); await t.pg.waitForTimeout(400);   // 12 déc. : l'Agent VRM vit dans Paramètres → Offres et paliers
       await clic(t.pg, '[data-auto-choix="agent"]'); await t.pg.waitForTimeout(600);
       e = await lire5(t.pg, '[data-bm-detail="agent"]');
       dit(e.la && /Tableau de bord/.test(e.texte) && /60 %/.test(e.texte) && /il l’aurait fait/.test(e.texte) && /Mode Essai/.test(e.texte), `${T} A1 — tableau de bord : décisions, à toi, taux, mode Essai dit`, e.texte.slice(0, 600));
