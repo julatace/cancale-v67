@@ -27,10 +27,10 @@ function Vignette({ src, Photo }) {
   );
 }
 
-function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, children }) {
+function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = false, children }) {
   const meta = [el.site || '', jourCourt(el.t), el.deja || ''].filter(Boolean).join(' · ');
   return (
-    <div className={raison ? "n-fr-rangee n-fr-a-raison" : "n-fr-rangee"} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined}>
+    <div className={["n-fr-rangee", raison ? "n-fr-a-raison" : "", sugg ? "n-fr-sugg" : ""].filter(Boolean).join(" ")} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined}>
       <Vignette src={el.photo} Photo={Photo}/>
       <span className="n-fr-txt">
         <span className="n-fr-titre">{el.num && Plaque ? <Plaque numero={el.num}/> : null}{el.titre || '—'}</span>
@@ -106,7 +106,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
             {s.egalite ? <div className="n-fr-note" data-la-egalite="">{tr('rsf.egalite')}</div> : null}
             <div className="n-fr-liste">
               {s.suggestions.map(({ el, meilleure, raison, morceaux }) => (
-                <Rangee key={el.cle} el={el} Photo={Photo} Plaque={Plaque} raison={raison || phraseRaisons(morceaux, couleurDe)} meilleure={meilleure}>
+                <Rangee key={el.cle} el={el} Photo={Photo} Plaque={Plaque} raison={raison || phraseRaisons(morceaux, couleurDe)} meilleure={meilleure} sugg>
                   <button type="button" className="n-fr-ecarter" data-fr-ecarter={el.cle} aria-label={tr('rsf.pasCelui')} onClick={() => ecarter(el)}>
                     <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
                   </button>
