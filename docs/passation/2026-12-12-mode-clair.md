@@ -42,6 +42,7 @@ Le compteur d'une pilule ACTIVE garde sa couleur propre (#B8B8BF sur l'encre, v4
 
 ## Preuves
 - `mode-clair` : rouge sur le build d'avant (placeholders 2,53:1, « 9 » 2,53:1), vert après.
+- En CI (bloquant, verifier.yml, part 3) : `mode-clair@ECRANS=annonces.vinted,messages.vinted,stock` (≈ 50 s, 390 et 1512) ; le jeu complet (~1 h) se lance à la main.
 - `mode-clair-sombre-intact.cjs` (`AVANT=<dist d'avant>`) : 8 écrans × 390/1512 en SOMBRE, avant et après, pixel par
   pixel (animations coupées, île masquée ; un écart passager — « Enregistré » — est repris une fois) : identiques.
 - Captures avant/après en clair : `docs/captures-revue/mode-clair/{avant,apres}/` (données inventées).
