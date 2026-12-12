@@ -228,7 +228,7 @@ jobs:
     name: Vitesse d'ouverture (Ventes, non bloquant)
     needs: construire
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -257,6 +257,17 @@ jobs:
           SEUL: '11,12'
           SEUILS_11: 'copie=1000,chaud=3000,froid=3000'
         run: node scripts/bancs/ouverture.cjs dist-a dist-b
+      - name: Les autres écrans (mesure seulement)
+        # (12 déc., vitesse-12dec) Le même scénario 11 pour Aujourd'hui, Annonces, Achats (les colis à retirer ; les colis à envoyer vivent dans Ventes), Messages au téléphone (390, CPU ×4,
+        # 4G lente) et pour les cinq écrans à l'ordinateur (1512, souris, sans bridage). Aucune cible : les nombres sont dans
+        # le journal à chaque passage, pour comparer une branche à main écran par écran. Le jugement reste à l'étape d'avant.
+        if: always()
+        continue-on-error: true
+        env:
+          SEUL: '11'
+        run: |
+          for e in journee annonces achats messages; do echo "── $e · 390"; BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
+          for e in journee ventes annonces achats messages; do echo "── $e · 1512"; LARGEUR_11=1512 BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
 
   e2e-extension:
     # (11 nov.) L'APP ET LA VRAIE EXTENSION ENSEMBLE : un vrai Chromium (nouveau
