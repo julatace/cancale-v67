@@ -45,3 +45,14 @@ installer l'extension → relier un site → premières données → premier ges
 - V : compte neuf, sans site lu — Aujourd'hui, Ventes, Achats, Messages, Argent : du texte, UN seul plein,
   aucun mot de la liste `JARGON`, et le plein mène à Mes comptes.
 - C : la carte « Bien démarrer » 0/3 (extension, compte, lecture), partie quand tout est prouvé.
+
+## Preuves (12 déc.)
+
+- Après (build de la branche) : X, V et C verts à 390 et 1512 (joué écran par écran avec `ECRANS=` : la machine
+  partagée faisait planter les pages par manque de mémoire, jamais une règle).
+- Avant (un build de `main` du 12 déc. au matin, sans ce lot) : rouge sur V2 (aucun plein) à Aujourd'hui, Achats,
+  Messages et Argent à 1512, et sur Achats à 390 ; rouge sur V4 (« Tout va bien », « vinted.fr ») ; rouge sur X1 (aucune
+  image) et X2 (« Dans Safari » au-dessus des pas d'Orion).
+- Pas fait : une mutation reconstruite (chaque build prenait 5 essais tués par la mémoire) ; l'exemple « Voir en exemple »
+  n'a pas été rejoué dans un navigateur après la correction du porte-monnaie (la forme est celle que lit `fetchWalletEscrow`).
+  « Aucun bordereau à imprimer » dans l'exemple reste à comprendre (le bordereau `email_bord_62000` est là).
