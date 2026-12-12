@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.617.0';
+const CODE_VERSION = '5.618.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -34697,6 +34697,19 @@ function heureAExpedierVc(v, lectures = null) {
   const l = objet(lectures) && objet(lectures['a-expedier']);
   return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
 }
+const STATUT_ENVOI_ATTENDU = /^shipmentInProgress$/i;
+function envoiAttenduVc(v) {
+  // (11 déc., fusion avec vestiaire-egalite) Le mot de « Mes ventes » (`etat`) gagne TOUJOURS : ACTION_NEEDED, c'est
+  // `attendEnvoiLuVc` ; IN_PROGRESS, CANCELLED, COMPLETED… relu ⇒ rien. La frise ne parle que d'une vente SANS mot lu,
+  // connue par une liste de ventes ou un e-mail (jamais une frise seule).
+  if (!objet(v) || expeditionVc(v).prouvee || String(v.etat == null ? '' : v.etat).trim()) return false;
+  if (!Array.isArray(v.sources) || !v.sources.some((x) => x === 'ventes' || x === 'email')) return false;
+  const e = objet(v.etapesVc);
+  // Annulée, remboursée, retournée ou en litige DITE ailleurs (statut ou une étape de la frise) : jamais à expédier.
+  if ([v.statutVc, ...(e ? Object.values(e) : [])].some((x) => VC_VENTE_ETAPES[0][1].test(String(x == null ? '' : x)))) return false;
+  const envoi = e && e.sellerShipment != null ? String(e.sellerShipment).trim().toLowerCase() : '';
+  return envoi === 'pending' || STATUT_ENVOI_ATTENDU.test(String(v.statutVc || '').trim());
+}
 const VC_ETAT_ACTION = /^ACTION_NEEDED$/;
 function attendEnvoiLuVc(v) {
   if (!objet(v) || !Array.isArray(v.sources) || !v.sources.includes('ventes')) return false;
@@ -34705,7 +34718,8 @@ function attendEnvoiLuVc(v) {
 function aExpedierVc(v, lectures = null) {
   if (!objet(v)) return false;
   const p = expeditionVc(v);
-  if (v.aExpedier !== true) return !p.prouvee && attendEnvoiLuVc(v);
+  // (11 déc.) les deux preuves sœurs : le mot ACTION_NEEDED de « Mes ventes » (vestiaire-egalite) OU la frise « envoi en attente » (colis-deduits).
+  if (v.aExpedier !== true) return !p.prouvee && (attendEnvoiLuVc(v) || envoiAttenduVc(v));
   if (!p.prouvee) return true;
   const ae = heureAExpedierVc(v, lectures);
   return !!(p.t && ae && ae > p.t);

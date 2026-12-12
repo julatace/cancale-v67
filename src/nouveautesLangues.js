@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti e Vendite: niente tagliato', 'Un solo importo per vendita, la barra dei messaggi visibile.'],
     de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ein Betrag pro Verkauf, die Nachrichtenleiste sichtbar.'],
   },
+  'colis-recu-acheteur': {
+    en: ['Parcel received by the buyer: VRM knows', 'Vinted’s e-mail takes the sale out of “To send”.'],
+    es: ['Paquete recibido por el comprador: VRM lo sabe', 'El e-mail de Vinted saca la venta de «Por enviar».'],
+    it: ['Pacco ricevuto dall’acquirente: VRM lo sa', 'L’e-mail di Vinted toglie la vendita da «Da spedire».'],
+    de: ['Paket vom Käufer erhalten: VRM weiß es', 'Die E-Mail von Vinted nimmt den Verkauf aus „Zu versenden“.'],
+  },
   'extension-autonome-11dec': {
     en: ['Extension: it follows Vinted by itself', 'An address changed by Vinted is reported and noted.'],
     es: ['Extensión: sigue a Vinted sola', 'Una dirección cambiada por Vinted se avisa y se anota.'],

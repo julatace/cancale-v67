@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (11 déc., vestiaire-finitions) docs/passation/2026-12-11-vestiaire-finitions.md : pilules, sources, bandeau, Annulées.
   { id: 'vestiaire-finitions', date: '2026-12-11', titre: 'Achats et Ventes : plus rien de coupé', phrase: 'Un seul montant par vente, le pied des messages visible.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » relié à SA vente par identité — docs/passation/2026-12-11-colis-deduits.md
+  { id: 'colis-recu-acheteur', date: '2026-12-11', titre: 'Colis reçu par l’acheteur : VRM le sait', phrase: 'L’e-mail de Vinted sort la vente de « À envoyer ».', tab: 'colis', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (11 déc., extension-autonome, ext. 5.613) configuration distante signée ; une lecture en panne répétée est dite une fois.
   { id: 'extension-autonome-11dec', date: '2026-12-11', titre: 'Extension : elle suit Vinted seule', phrase: 'Une adresse changée par Vinted est dite et notée.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (11 déc., urgence-ventes) statuts Vinted lus en toute langue ; une liste des ventes ancienne est dite, jamais montrée à jour.

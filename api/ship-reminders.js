@@ -465,7 +465,10 @@ function txsAExpedier(d) {
   // rappel du matin, au résumé du soir et au bilan du lundi, quand le widget disait 0 (deux chiffres, une notion).
   const pr = d.preuves || {};
   const partisVinted = ventesPartiesParPreuve({ txs, bordsParTx: Array.isArray(d.bords) ? bordsDuVendeur(d) : {}, shipDone, bordsShipped,
-    panelBordsDone: pr.panelBordsDone || {}, lignesEmail: pr.lignesEmail || null, departs: d.departs, entrants: pr.entrants || null, etiquettes: pr.etiquettes || null, finalisees: pr.finalisees || null });
+    panelBordsDone: pr.panelBordsDone || {}, lignesEmail: pr.lignesEmail || null, departs: d.departs, entrants: pr.entrants || null, etiquettes: pr.etiquettes || null, finalisees: pr.finalisees || null,
+    // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » : la même règle que le widget et l'app.
+    recuesLignes: pr.recues || null, acheteurs: pr.acheteurs || null,
+    convParTx: Object.fromEntries(Object.values(parTx).filter((o) => o && o.conversation_id != null).map((o) => [String(o.transaction_id), String(o.conversation_id)])) });
   const pasPartie = (t) => !masquees.has(t) && !partisVinted.has(String(t));
   // (19 octobre) Les ventes eBay à poster comptent aussi — la MÊME règle que le
   // widget et l'app (`colisEbay`, §11). eBay illisible ⇒ le nombre Vinted seul,
