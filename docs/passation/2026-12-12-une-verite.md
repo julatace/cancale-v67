@@ -36,11 +36,17 @@ la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre
    3) — sans la pastille de vue (appareil absent, refus), les commandes tombaient en haut sur les coins du cadre ; le cadre tient
    entre le haut et le bas et disparaît quand il n'y a rien à cadrer ; « Terminer » à 0 photo est un contour, plus l'aplat blanc.
 8. **L'île « Mis à jour »** (`src/VeilleTempsReel.jsx`, `src/natif/ile.css`) : muette au téléphone (≤ 743 px : elle couvrait le
-   titre de Ventes / Annonces) ; la petite île s'efface EN se refermant (plus de capsule grise vide).
+   titre de Ventes / Annonces) ; la petite île d'information ne prend AUCUN toucher (`pointer-events: none` : Scanner et Messages
+   restent touchables dessous) ; elle s'efface EN se refermant — l'animation de naissance (`both`) tenait l'opacité à 1, un
+   fondu de sortie `n-ile-efface` la remplace (plus de capsule grise vide).
+11. **Le robot** (`src/conseils/LigneConseil.jsx`) ne dit « Tout est à jour » que sur Aujourd'hui ; ailleurs (Ventes, Achats,
+   Messages) la liste dit l'état de SA lecture. Non fait : la ligne flottante « Favoris / Messages en cours de lecture »
+   (`EtatLecture`) au-dessus de Messages reste telle quelle (voulue ainsi) — à trancher.
 9. **Vues d'un site** : `plat_leboncoin` / `plat_vestiaire` / `plat_ebay` posent `vueSite` (App.jsx, `setTab` et le lien
    d'ouverture) ⇒ `rendreTache` montre CE site (comme « Tout l'écran Leboncoin », `libre`) et le DIT (logo + nom,
    `data-tache-vue-site`, « Tous les sites » le retire). Tout autre chemin l'oublie. `?tab=ebay` sans compte : un vide (« Aucun
-   compte eBay relié », ce qui arrivera) et UN bouton « Relier mon compte eBay » (`data-ebe-relier` gardé).
+   compte eBay relié », ce qui arrivera) et UN bouton « Relier mon compte eBay » (`data-ebe-relier` gardé). `plat_vestiaire` mène
+   à Annonces : l'écran Vestiaire (`annoncesAncien`) s'y ouvre (deux titres « Annonces » s'y lisent encore, comme avant par ⋯).
 10. **Mots simples** : `mail.passu`, `sg.suivi.pasSu`, `adist.ordi.aucun`, `br.s.connecter.eteint`, `srv.g.eteint`, `edc.*.passu`,
     `kops.petite.installer` (sans « copieur »), `nav.serveur` / `srv.titre` « Mode ordinateur allumé », `v4.pm.l.capte` « Ce que
     l'extension lit », `capte.reglage.lib`, `ss.cx.passu.phrase`, `ebay.cx.passu` — dans les cinq langues. « Écran : settings »
@@ -50,8 +56,9 @@ la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre
 
 ## Preuve
 
-- Banc `scripts/bancs/une-verite.cjs` (390 et 1512, sombre, démo v4) : data-* et nombres seulement. Vert sur ce code, rouge sur
-  le dist d'avant (`BANC_DIST=<dist de 073bcac172>`) — résultats et captures dans le rapport du lot.
+- Banc `scripts/bancs/une-verite.cjs` (390 et 1512, sombre, démo v4) : data-* et nombres seulement. **42 verts / 0 rouge** sur ce
+  code ; **9 verts / 33 rouges** sur le dist d'avant (`BANC_DIST=<dist de 073bcac172>`, chaque point 1 à 11 rouge au moins une
+  fois). Mutation : `pointer-events: none` de la petite île retiré du CSS bâti ⇒ « ne prend aucun toucher » rouge.
 - Bancs hors CI mis à jour : `temps-reel` (P : au téléphone, aucune île), `refonte-coque` (H3 jugé à 1512), `signaler-etat`
   (l'écran se lit dans `data-apercu-ecran`). À revoir s'ils tournent : `ajout-compte`, `a-distance`, `brancher-vrm` (la liste
   de comptes n'est plus sous `?tab=adistance`).
