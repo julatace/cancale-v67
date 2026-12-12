@@ -58,6 +58,11 @@ moyen de retrouver les photos déjà prises.
   du plus récent au plus ancien, avec leur 1re photo et le nombre. Un toucher
   ouvre la fiche (reprendre, ajouter, supprimer), Partager, Publier. Aucun N°
   inventé : seuls les N° des dossiers existants.
+- **Écran vide du studio (revue)** : UNE entrée vers l'appareil photo, UNE vers la
+  galerie. Au téléphone, la grande case « Prendre les photos » ouvre l'appareil et
+  le pied ne garde que « Galerie » ; à l'ordinateur, le dépôt est la galerie et le
+  pied ne garde que « Appareil ». La pastille « Nouvel article » n'est qu'une
+  étiquette (aucune action). Banc : « une seule entrée » + mutation `deux-entrees`.
 - Qualité gardée : `recadrer` 1200 px / 0,9 (était 900 / 0,82), `photos.js`
   `QUALITE` 0,9 (était 0,84). Le filigrane reste.
 - Textes : `stu.annuler`, `stu.termine`, `stu.flash*`, `stu.changerCamera`,
@@ -74,9 +79,9 @@ moyen de retrouver les photos déjà prises.
   centré), aucun micro, aucun MediaRecorder, définition demandée ≥ 4032×3024,
   photo = viseur, revoir + supprimer, caméra arrêtée en arrière-plan puis revenue,
   arrêtée à la sortie ; caméra refusée ⇒ appareil du téléphone ; « Pas en ligne ».
-  **71 verts.** Sur `main` : **20 rouges** (première version du banc). `--prouve` :
-  6 mutations (micro demandé, capteur entier, piste vivante, guide remis, article
-  en ligne listé, enregistreur construit), chacune rouge.
+  **73 verts.** Sur `main` : **20 rouges** (première version du banc). `--prouve` :
+  7 mutations (micro demandé, capteur entier, piste vivante, guide remis, article
+  en ligne listé, enregistreur construit, deux entrées vers l'appareil), chacune rouge.
 - Mesures (`mesures.json`) : la prise vient de `takePhoto` (même format que
   l'aperçu) ; aperçu 0,75 / photo 0,75, écart 3,5/255, ΔE76 aperçu → photo 0,36
   (RVB 0,26/255), mire → photo 0,55. Appareil du téléphone : ΔE76 mire → dossier
