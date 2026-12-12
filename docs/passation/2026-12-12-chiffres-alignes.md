@@ -72,7 +72,21 @@ Le « Prix médian » d'Achats reste au prix de l'article (« par article »).
 - `coherence-donnees.cjs` : le piège « vente remboursée » (« Not sent. Buyer refunded. ») est désormais LU par la règle
   (`statutFr` ⇒ « Remboursement effectué ») : la garde `etat-contredit` n'avait plus rien à attraper. Nouveau piège : un état
   qu'aucune langue ne traduit (« Sale voided by Vinted. ») avec `transaction_user_status: failed` — une vraie contradiction.
-- `urssaf.cjs`, `argent.cjs`, `chiffres-croises.cjs` : voir §7 (état mesuré cette session).
+  Le banc attend aussi la CONCLUSION de la garde (les trois clés, au plus 30 s) et les rangées de Paramètres VUES avant de
+  les toucher : un délai fixe de 4 s le rendait rouge au hasard sous charge (« a-envoyer » manquant, « 0 visible »).
+  Preuve : avec l'ancien piège, K2 est rouge (« manquent : etat-contredit »).
+- `_compta.cjs` (`allerSegment`, utilisé par `urssaf.cjs` et les bancs compta) : attend le temps demandé (25 s) au lieu
+  d'un plafond de 6 s — sous charge, Argent se montait après 6 s, « Déclarer » n'était jamais touché et `urssaf.cjs`
+  jugeait le Résumé (« introuvable dans le rendu », rouge aussi sur l'arbre d'avant, vert en CI qui est rapide).
+- `argent.cjs` : dispositions v4 (maquettes du 9 déc.) — à 1512, Reçu · Bénéfice sur une ligne et l'URSSAF dessous ;
+  à 390, « Vendu » grand par sa LARGEUR (la tuile Reçu, avec sa note, peut être plus haute) ; Statistiques et Factures
+  sont des pages d'Argent avec leur grand titre au téléphone (le segment actif est toujours vérifié).
+- `chiffres-croises.cjs` : l'échéance URSSAF vit dans « Déclarer » (le banc y va et EXIGE `data-echeance-ca` — avant,
+  absent, A était vert sans rien lire), son rythme est CHOISI (`vinted_urssaf_freq`, sinon rien ne se calcule en v4) ;
+  l'écran Ventes v4 n'affiche plus ni carte du mois ni « Analyse » : VENDU du mois recoupé Argent = Statistiques =
+  Comptabilité = attendu, BÉNÉFICE Statistiques = Comptabilité = attendu ; le faux serveur sert enfin les lectures
+  GROUPÉES de l'app (`id=in.(…)`, `or=(id.eq.…)`) — la vente Leboncoin (réf VRM-7) n'arrivait jamais (E3/E4 rouges
+  sur l'arbre d'avant aussi).
 - audits suivis : `audit-relier-retires` (D12 et la mutation `depense-brute` visent `coutAchatLu` dans Comptabilite.jsx),
   `audit-achats-export` (copie `achatsRetenus.js`, `importAchatsCsv.js`, `kopsEtats.js` dans son dossier de modules),
   `audit-import-achats-csv` (W4), `audit-import-autre-outil` (`importeesVendu`), `audit-personnel-serveur`,
@@ -83,7 +97,16 @@ Preuve de `scripts/audit-chiffres-alignes.cjs` : 35 ✅ sur ce code ; copié dan
 
 ## 7. État des bancs à la fin de la session
 
-(rempli en fin de session)
+Lancés UN À LA FOIS par `scripts/lancer-bancs.cjs` (BANCS_PARALLELE=1), machine partagée (charge 20 à 28) :
+`coherence-donnees` 41 OK (195 s), `argent` 268 verts (483 s), `chiffres-croises` 48 verts (276 s), `urssaf` OK (18 s) —
+chacun vert deux fois de suite. Les trois premiers entrent en CI bloquante (`verifier.yml`, parts 1, 2 et 3 ;
+`DUREES_CI`) ; `python3 -I scripts/ci-controles.py --diff origin/main` : quatre contrôles ajoutés
+(`audit-chiffres-alignes` et ces trois bancs), aucun retiré.
+
+Captures avant/après (sombre, 390 et 1512, base de démonstration des bancs avec le 2e compte posé « personnel ») :
+hors du dépôt (dossier de travail de la session). Seul chiffre changé sur cette base : la ligne « paires » de Comparer
+(Statistiques, 1512) passe de 84 à 72 — les articles du compte personnel ne sont plus comptés. Aucun changement de mise
+en page.
 
 ## Geste de Julien
 
