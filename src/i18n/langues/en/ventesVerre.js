@@ -167,6 +167,6 @@ export default {
   "vn.aVerifier.pourquoi": "The dot: deadline not read. VRM estimates it as the sale + 7 days, and that day has passed. It is not late: check the real date on the site.",
   // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
   "bc.imprime": "printed",
-  "bc.sans.attente": "No label",
-  "bc.sans.ebay": "Label on eBay",
+  "bc.sans.attente": "Waiting",
+  "bc.sans.ebay": "On eBay",
 };

@@ -167,6 +167,6 @@ export default {
   "vn.aVerifier.pourquoi": "Le point : date limite pas lue. VRM l'estime à la vente + 7 jours, et ce jour est passé. Ce n'est pas un retard : regarde la vraie date sur le site.",
   // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
   "bc.imprime": "imprimé",
-  "bc.sans.attente": "Sans bordereau",
-  "bc.sans.ebay": "Étiquette sur eBay",
+  "bc.sans.attente": "En attente",
+  "bc.sans.ebay": "Sur eBay",
 };
