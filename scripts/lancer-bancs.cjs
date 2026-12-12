@@ -77,6 +77,9 @@ const DUREES_CI = {
   'vestiaire-tout': 330, 'morceau-perime': 170, 'barre-achats': 141, 'statut-colis': 119, 'journee-coherence': 107, 'garde-ecrans': 59,
   'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'feuille-intacte': 600, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
+  'articles-extension': 120,   // (12 déc., articles-extension) le panneau Brouillons/Publier + le studio de l'extension — mesuré ici, seul : ~40 s
+  'panneau-simple': 240,   // (12 déc., panneau-simple) 12 écrans du vrai panneau + la connexion — mesuré ici, seul : ~2 min
+  'panneau-reglages-conserves': 90,   // (12 déc., panneau-simple) les réglages des automatisations repris — mesuré ici, seul : ~50 s
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur

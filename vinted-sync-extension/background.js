@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.624.0';
+const CODE_VERSION = '5.630.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -260,9 +260,10 @@ function surMenuIcone(info, tab) {
   const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
   // 5.460.1 : pas connecté ⇒ LE PANNEAU (la connexion dedans, vérification anti-robot comprise), pas d'onglet.
   loadSession().then((s) => {
-    if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
-    try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet&vue=etat' + depuis }); } catch (_) {}
-    return null;
+    // 12 déc. (Julien : « une seule surface de connexion ») : connecté OU pas ⇒ LE PANNEAU (son Accueil dit l'état, les sites,
+    //    la réparation) — plus la fenêtre `popup.html?mode=onglet` qui s'ouvrait dans un onglet puis se fermait seule.
+    void depuis;
+    return ouvrirPanneauConnexion(tab);
   }).catch(() => {});
   return true;
 }
@@ -5038,6 +5039,17 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'analyseFavoris') { (async () => { const o = ongletCarte(sender); const u = o ? await compteConnecte('www.vinted.fr') : null; return u ? Object.assign({ ok: true }, await analyseFavorisCarte(String(u))) : { ok: false, code: 'onglet' }; })().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.429 (`depotprepare`) : les brouillons préparés — la liste (lecture), « Déposer » (SON toucher, confirmé), « Arrêter ».
     if (msg && msg.from === 'vrm-badge' && msg.action === 'depotFiches') { depotFichesCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    // 5.630 (`articlesext`) : les articles du panneau (Brouillons · Publier) et le studio de l'extension (page `vrm-studio.html` SEULE).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'articlesLister') { articlesLister(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'articleModifier') { articleModifier(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'articlesPublier') { articlesPublier(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'articleStudioOuvrir') { articleStudioOuvrir().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-studio' && ['articleNouveau', 'articleMarquer', 'articleEnregistrer'].includes(msg.action)) {
+      let pageStudio = false; try { pageStudio = sender && sender.id === chrome.runtime.id && String(sender.url || '').split('?')[0] === chrome.runtime.getURL('vrm-studio.html'); } catch (_) { pageStudio = false; }
+      if (!pageStudio) { sendResponse({ ok: false, code: 'origine' }); return; }
+      const f = msg.action === 'articleNouveau' ? articleNouveau : msg.action === 'articleMarquer' ? articleMarquer : articleEnregistrer;
+      f(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'depotLancer') { depotLancer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.438 : « Publier » en un toucher (brouillon préparé) · le bilan des relances et des lots.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'depotPublierUn') { depotPublierUn(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -11502,7 +11514,8 @@ function accordMarques(lectures, cle) {
 const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');
 function idDuCode(code) { const m = /^k(\d{1,7})$/.exec(String(code == null ? '' : code).trim()); const id = m ? Number(m[1]) : null; return idValide(id) ? id : null; }
 // </filigrane-cle-regle>
-return { lireMarqueCle, codeMarqueCle, cleValide, accordMarques };
+// 5.630 (`articlesext`) : le studio de l'extension POSE la marque (la même règle que l'app) et tire l'identifiant du dossier.
+return { lireMarqueCle, codeMarqueCle, cleValide, accordMarques, poserMarqueCle, nouvelId };
 })();
 // SA clé : la chaîne (64 hexadécimaux) · '' (aucune clé posée : l'ancienne marque seule) · null (lecture ratée : pas su).
 async function cleMarqueVendeurLue() {
@@ -24223,7 +24236,9 @@ function modifierDepot(fn) {
 // (`vinted_brouillon_*`, scalaires : fiche, état) et les réservations de N° (`panel_num_reserves.items[].fiche`).
 // `null` = pas su (rien n'est proposé plutôt qu'une liste fausse).
 async function fichesDepotLues() {
-  const m = await lireMain(['vrm_fiches_neuves']);
+  // 5.630 (`articlesext`) : + les articles créés dans l'extension, pas encore adoptés par l'app, et SES corrections du panneau.
+  const m0 = await lireMain(['vrm_fiches_neuves']);
+  const m = m0 === null ? null : await avecArticlesExt(m0);
   if (m === null) return null;
   let b; try { b = await sbGet('app_data?id=like.vinted_brouillon_*&select=id,f:data->>ficheId,e:data->>etat,it:data->>itemId'); } catch (_) { b = null; }
   if (!Array.isArray(b)) return null;
@@ -31004,7 +31019,10 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const rep = x.reponses && typeof x.reponses === 'object' && !Array.isArray(x.reponses) ? x.reponses : {};
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
-    pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
+    pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0,
+    // (12 déc., ext. 5.630 `articlesext`) Vinted : « Brouillon Vinted » (SON choix dans le panneau) — le dépôt range le brouillon,
+    // rien n'est mis en ligne. Absent = « Publier » (comme avant).
+    ...(x.site === 'vinted' && x.mode === 'brouillon' ? { mode: 'brouillon' } : {}) };
   return { ok: true, cle, job };
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
@@ -31028,7 +31046,7 @@ function faVendue(job, { vendusVinted = null, fiches = null, rp = null } = {}, c
 function faApres(job, r, maintenant) {
   const j = Object.assign({}, job, { maj: Number(maintenant) || 0 });
   const e = r && typeof r === 'object' ? r : {};
-  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
+  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' }, e.brouillon === true ? { brouillon: true } : {});
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
   if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
@@ -31048,11 +31066,13 @@ function faOptions(options, texte, max) {
 }
 // L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
 // « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
-function faDepotIssue(fi) {
+function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
   if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  // (12 déc., 5.630) « Brouillon Vinted » : fait = le brouillon RANGÉ chez Vinted (l'identifiant rendu par Vinted), jamais « en ligne ».
+  if (mode === 'brouillon' && x.etape === 'fait' && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit', brouillon: true };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
   if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
   const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
@@ -31098,7 +31118,9 @@ async function aussiFileTickUn() {
   // VENDUE ENTRE-TEMPS ? (preuves seulement : une lecture ratée ⇒ rien ne part, rien n'est annulé)
   const pr = await lireVentesProuvees();
   if (pr.echec) return { saute: 'preuve' };
-  const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE]);
+  // 5.630 (`articlesext`) : les fiches de l'app + celles de l'extension (même id) ; la boîte d'arrivée pas lue ⇒ rien ne part.
+  const main0 = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE]);
+  const main = main0 === null ? null : await avecArticlesExt(main0);
   if (main === null) return { lu: false };
   let annulees = 0;
   for (const j of attente) {
@@ -31108,6 +31130,9 @@ async function aussiFileTickUn() {
     if (ok === true) { annulees++; try { logActivity(`File « publier aussi » : N°${j.numero} vendue (${v}) — la publication sur ${GARDES_APP.NOM_SITE_AUSSI[j.site]} est annulée`); } catch (_) {} }
   }
   if (annulees) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} return { annulees }; }
+  // 5.630 : la tâche suivante attend son tour (1 à 3 min au hasard après la précédente, tous sites confondus) — jamais deux
+  //    d'affilée. Après les annulations (une vendue ailleurs s'annule tout de suite, sans attendre).
+  if (await faRythmeAttend()) return { saute: 'rythme' };
   // LA PROCHAINE TÂCHE d'un site dont un onglet est ouvert, connecté (sinon elle attend, sans limite).
   for (const site of FA_SITES) {
     const p = faProchaine(ligne, site);
@@ -31166,7 +31191,9 @@ async function aussiFileTickUn() {
         }
       }
     } finally { _aussiEnVol = false; }
-    await faEcrire(p.cle, (x) => faApres(x, r, Date.now()));
+    let etatApres = '';
+    await faEcrire(p.cle, (x) => { const y = faApres(x, r, Date.now()); etatApres = String((y && y.etat) || ''); return y; });
+    if (etatApres !== 'attente') await faRythmePoser();   // un refus passager (plafond) n'a rien fait sur le site : pas d'attente
     try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
     return { site, etat: r && r.etat };
   }
@@ -31207,7 +31234,8 @@ async function faVintedTache(p, main) {
   let st; try { st = await photosStudioToutes(cleNum(fiche.numero)); } catch (_) { st = null; }
   if (!Array.isArray(st)) return { lu: false };
   const ph = GARDES_APP.photosDepot(fiche, st);
-  const mq = GARDES_APP.manquesDepot(fiche, ph.erreur ? 0 : ph.photos.length, 'publier');
+  const modeV = p.job.mode === 'brouillon' ? 'brouillon' : 'publier';   // 5.630 : « Brouillon Vinted », SON choix
+  const mq = GARDES_APP.manquesDepot(fiche, ph.erreur ? 0 : ph.photos.length, modeV);
   if (mq.manque.length) {
     await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, { etat: 'a-choisir', questions: mq.manque.map((k) => ({ site: 'vinted', champ: k })), raison: 'il manque ' + mq.manque.map((k) => NOMS_CHAMP_DEPOT[k] || k).join(', ') + ' — rien n’est parti' }, Date.now()) : null));
     return { site: 'vinted', etat: 'a-choisir' };
@@ -31218,17 +31246,374 @@ async function faVintedTache(p, main) {
   let fi = null;
   try {
     const id = String(fiche.id);
-    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode: 'publier', etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
+    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode: modeV, etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
       reponses: p.job.reponses && typeof p.job.reponses === 'object' ? p.job.reponses : {}, fiches: { [id]: { etape: 'attente', numero: x.numero, titre: x.titre, preuves: {} } } };
     let pose = true; try { await chrome.storage.local.set({ [DEPOT_CLE]: a }); } catch (_) { pose = false; }
     if (!pose) fi = { etape: 'arret', code: 'stockage', raison: RAISON_STOCKAGE };
     else { await depotTick(); try { await _depotChaine; } catch (_) {} const fin = await depotEtat(); fi = fin && fin.aussi === p.cle ? fin.fiches[id] : null; }
   } finally { _aussiEnVol = false; }
-  const r = faDepotIssue(fi);
-  await faEcrire(p.cle, (y) => faApres(y, r, Date.now()));
+  const r = faDepotIssue(fi, modeV);
+  let etatApres = '';
+  await faEcrire(p.cle, (y) => { const z = faApres(y, r, Date.now()); etatApres = String((z && z.etat) || ''); return z; });
+  if (etatApres !== 'attente') await faRythmePoser();
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
   return { site: 'vinted', etat: r.etat || r.code };
 }
+// ══ 5.630.0 (`articlesext`, 12 déc.) — UN ARTICLE DE BOUT EN BOUT DANS L'EXTENSION ═══════════════════════════════════════
+// Julien (12 déc.) : « dans l'extension, on puisse ajouter un article, publier un article sur les plateformes en prenant les
+// photos de studio avec le numéro du coup déjà étiqueté. Comme ça, on peut mettre en brouillon plein d'articles et après on
+// les publie après. » Trois gestes, AUCUN chemin neuf vers un site :
+//  1. « Nouvel article » (panneau) ⇒ le STUDIO (`vrm-studio.html`, page de l'extension : caméra de l'ordinateur ou fichiers).
+//     Le N° est RÉSERVÉ à l'ouverture par LA règle des réservations (`panel_num_reserves.attente`, comparer-et-échanger,
+//     `prochainNumeroDe` : après le plus haut, jamais un trou, jamais redonné) — calculé sur TOUS les N° servis que l'app
+//     compte (pool, fiches, ventes, fiches en attente, Leboncoin, achats hors plateforme, cases, réservations, articles de
+//     l'extension). Le N° est sur l'article dès la 1re photo (sa plaque dans le viseur) ; chaque photo porte la MARQUE À CLÉ
+//     du vendeur (la même que le studio de l'app : `poserMarqueCle`, sa clé `vrm_cle_marque`, un identifiant opaque
+//     `marqueId`), seulement si « Marquer mes photos » n'est pas éteint (`vrm_marquer_photos`) et que la clé existe.
+//  2. LE MÊME DOSSIER que l'app : les photos vont dans la ligne studio du N° (`studio_photos_{N°}`, comparer-et-échanger,
+//     la forme de src/studioPhoto.js) ; la fiche, que l'extension n'écrit JAMAIS dans `main` (§5), va dans SA ligne
+//     dédiée `vrm_articles_ext` (une boîte d'arrivée) : l'app l'ADOPTE dans `vrm_fiches_neuves` (src/articlesExtension.js)
+//     au même id. Ce que le panneau lit (`articlesFusion`) = les fiches de l'app + celles pas encore adoptées + SES
+//     corrections (titre, prix… tapées dans le panneau, `modifs`, appliquées si plus récentes que ce que l'app a adopté).
+//  3. « Publier » : SES articles, SES sites, UNE confirmation ⇒ une tâche par site et par article dans la file de
+//     « Publier partout » (`vrm_aussi_file`, `faDemande` — la règle de l'app recopiée), exécutée par les chemins existants
+//     (Vinted : le dépôt 5.429 par la tâche `vinted`, « Brouillon Vinted » ou « Publier » ; Leboncoin / Vestiaire :
+//     « Publier aussi sur… »). Gardes inchangées (compte de l'onglet, 50/h, une requête à la fois, pause 403/429, captcha) ;
+//     une tâche à la fois, et (5.630) 1 à 3 min AU HASARD entre deux tâches de la file (`faRythme`), comme le dépôt.
+//     Un champ manquant ⇒ rien ne part : le panneau le DEMANDE avant (jamais deviné).
+const ART_LIGNE = 'vrm_articles_ext';
+const ART_MAX = 300;
+const ART_PHOTOS_MAX = 20;
+const ART_SITES = ['vinted', 'leboncoin', 'vestiaire'];
+const ART_LOT_MAX = 20;
+const ART_CHAMPS = ['titre', 'prix', 'description', 'categorie', 'marque', 'taille', 'etat', 'couleur', 'colis'];
+const ART_ETATS = ['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant'];
+const ART_ID_RE = /^e[a-z0-9]{6,30}$/;
+// La ligne, toujours complète (forme fausse ⇒ ignorée).
+function artLigne(v) {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const articles = {}, modifs = {};
+  for (const [id, f] of Object.entries(o.articles && typeof o.articles === 'object' ? o.articles : {}).slice(0, ART_MAX)) {
+    if (!ART_ID_RE.test(id) || !f || typeof f !== 'object' || String(f.id) !== id || !cleNum(f.numero)) continue;
+    articles[id] = f;
+  }
+  for (const [id, m] of Object.entries(o.modifs && typeof o.modifs === 'object' ? o.modifs : {}).slice(0, ART_MAX)) {
+    if (!/^[\w-]{1,40}$/.test(id) || !m || typeof m !== 'object' || !m.champs || typeof m.champs !== 'object' || !(Number(m.at) > 0)) continue;
+    modifs[id] = { champs: artChamps(m.champs).champs, at: Number(m.at) };
+  }
+  return { v: 1, articles, modifs };
+}
+// SES champs tapés, validés (rien n'est deviné ni complété : un champ refusé est dit, jamais corrigé en silence).
+function artChamps(src) {
+  const s = src && typeof src === 'object' ? src : {};
+  const out = {}, refus = [];
+  const txt = (v, max) => String(v == null ? '' : v).replace(/\r/g, '').trim().slice(0, max);
+  for (const k of ART_CHAMPS) {
+    if (!(k in s)) continue;
+    const v = s[k];
+    if (k === 'prix') {
+      if (v === '' || v == null) { out.prix = null; continue; }
+      const p = Math.round(Number(String(v).replace(',', '.').replace(/[^\d.]/g, '')) * 100) / 100;
+      if (Number.isFinite(p) && p > 0 && p < 100000) out.prix = p; else refus.push('prix');
+    } else if (k === 'etat') {
+      const t = txt(v, 40);
+      if (!t) out.etat = ''; else if (ART_ETATS.includes(t)) out.etat = t; else refus.push('etat');
+    } else if (k === 'colis') {
+      const t = txt(v, 10);
+      if (!t || ['petit', 'moyen', 'grand'].includes(t)) out.colis = t; else refus.push('colis');
+    } else if (k === 'titre') out.titre = txt(v, 100).replace(/\s+/g, ' ');
+    else if (k === 'description') out.description = txt(v, 5000);
+    else out[k] = txt(v, 60);
+  }
+  return { champs: out, refus };
+}
+// LES FICHES DU PANNEAU = celles de l'app (`vrm_fiches_neuves`, qui gagnent : même id) + celles de l'extension pas encore
+// adoptées + SES corrections plus récentes que ce que l'app a adopté (`majExtAt`). PURE.
+function articlesFusion(fichesApp, ligne) {
+  const L = artLigne(ligne);
+  const out = Object.assign({}, fichesApp && typeof fichesApp === 'object' ? fichesApp : {});
+  for (const [id, f] of Object.entries(L.articles)) {
+    if (!out[id]) { out[id] = Object.assign({}, f, { source: 'extension' }); continue; }
+    // Déjà repris par VRM : les photos AJOUTÉES ici complètent son ordre quand le sien en est le début (la règle de
+    // src/articlesExtension.js) ; un ordre qu'il a changé dans VRM gagne.
+    const a = Array.isArray(out[id].depot && out[id].depot.photos) ? out[id].depot.photos.map(String) : [];
+    const b = Array.isArray(f.depot && f.depot.photos) ? f.depot.photos.map(String) : [];
+    if (b.length > a.length && a.every((x, i) => b[i] === x)) out[id] = Object.assign({}, out[id], { depot: Object.assign({}, out[id].depot || {}, { photos: b, couverture: (out[id].depot && out[id].depot.couverture) || b[0] || '' }) }, f.vignette && !out[id].vignette ? { vignette: f.vignette } : {});
+  }
+  for (const [id, m] of Object.entries(L.modifs)) {
+    const f = out[id]; if (!f) continue;
+    if (Number(m.at) <= Number(f.majExtAt || 0)) continue;
+    const g = Object.assign({}, f);
+    for (const [k, v] of Object.entries(m.champs)) { if (v === null || v === '') delete g[k]; else g[k] = v; }
+    if ('couleur' in m.champs) delete g.couleurs;   // la même règle que VRM (src/articlesExtension.js)
+    g.majExtAt = Number(m.at);
+    out[id] = g;
+  }
+  return out;
+}
+async function lireArticlesExt() {
+  let r; try { r = await sbGet(`app_data?id=eq.${ART_LIGNE}&select=data`); } catch (_) { r = null; }
+  if (!Array.isArray(r)) return null;
+  return artLigne(r[0] && r[0].data);
+}
+// `main` lu ⇒ le même, avec les fiches de l'extension fusionnées ; null si la ligne de l'extension n'est pas lue (pas su :
+// un article de l'extension « introuvable » ne doit JAMAIS arrêter sa tâche pour de bon).
+async function avecArticlesExt(main) {
+  if (!main) return main;
+  const L = await lireArticlesExt();
+  if (L === null) return null;
+  return Object.assign({}, main, { vrm_fiches_neuves: articlesFusion(main.vrm_fiches_neuves, L) });
+}
+// TOUS les N° servis que l'app compte (`numerosServisLus`), ajoutés au pool pour `prochainNumeroDe` (la règle des réservations).
+function mainPourNumero(main, L) {
+  const m = main || {};
+  const pool = (Array.isArray(m.vinted_used_numeros) ? m.vinted_used_numeros : []).slice();
+  const add = (v) => { const c = cleNum(v); if (c) pool.push(c); };
+  for (const e of Object.values(m.vrm_fiches_neuves || {})) add(e && e.numero);
+  for (const v of Object.values(m.vrm_lbc_liens || {})) add(v);
+  for (const b of (Array.isArray(m.vinted_offvinted_buys) ? m.vinted_offvinted_buys : [])) add(b && b.numero);
+  for (const k of Object.keys(m.vrm_slots || {})) add(k);
+  for (const f of Object.values((L && L.articles) || {})) add(f && f.numero);
+  return Object.assign({}, m, { vinted_used_numeros: pool });
+}
+const artMarquerPermis = (main) => { const r = main && main.vrm_marquer_photos; return !(r && typeof r === 'object' && 'actif' in r && !r.actif); };
+const artCleMarque = (main) => { const l = main && main.vrm_cle_marque; return l && typeof l === 'object' && FILIGRANE_CLE.cleValide(String(l.cle || '')) ? String(l.cle) : ''; };
+const ART_MAIN_CLES = ['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_numero_ecrit', 'vrm_fiches_neuves', 'vrm_lbc_liens', 'vinted_offvinted_buys', 'vrm_slots', 'vrm_repub_main', 'vrm_cle_marque', 'vrm_marquer_photos'];
+// 1. NOUVEL ARTICLE : le N° réservé (la règle des réservations), puis la fiche dans la boîte d'arrivée. Rien n'est créé sur « pas su ».
+// Ce que VRM a REPRIS (la fiche est dans `vrm_fiches_neuves`, créée il y a plus d'une heure : son studio est fermé) quitte la
+// ligne de l'extension ; une modification que VRM a appliquée (`majExtAt` ≥ sa date) aussi. Rien d'autre n'est retiré.
+function artElaguer(L, main) {
+  const app = (main && main.vrm_fiches_neuves && typeof main.vrm_fiches_neuves === 'object') ? main.vrm_fiches_neuves : {};
+  const out = { articles: Object.assign({}, L.articles), modifs: Object.assign({}, L.modifs) };
+  for (const [id, g] of Object.entries(out.articles)) { const t = Date.parse((g && g.creeAt) || ''); if (app[id] && Number.isFinite(t) && Date.now() - t > 3600e3) delete out.articles[id]; }
+  for (const [id, m] of Object.entries(out.modifs)) if (app[id] && Number(app[id].majExtAt || 0) >= Number(m && m.at)) delete out.modifs[id];
+  return Object.assign({}, L, out);
+}
+async function articleNouveau() {
+  const s = await authToken();
+  if (!(s && s.user_id)) return { ok: false, code: 'session', raison: 'Connecte l’extension à VRM : rien n’est créé.' };
+  return unResaALaFois(async () => {
+    const main = await lireMain(ART_MAIN_CLES);
+    const L0 = await lireArticlesExt();
+    if (main === null || L0 === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu : aucun N° n’est pris.' };
+    if (numeroEcritAllume(main)) return { ok: false, code: 'ecrit', raison: 'Tu numérotes toi-même : crée l’article dans VRM.' };
+    // Ligne pleine (300 articles pas encore repris par VRM) : refusé AVANT de prendre un N° (jamais un N° réservé sans fiche).
+    if (Object.keys(artElaguer(L0, main).articles).length >= ART_MAX) return { ok: false, code: 'plein', raison: 'Ouvre VRM une fois pour qu’il range tes articles, puis recommence.' };
+    let numero = '';
+    const id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const ecrit = await modifierLigneCas(RESA_LIGNE, (d) => {
+      const r = resaPropre(d);
+      numero = prochainNumeroDe(mainPourNumero(main, L0), r);
+      r.attente[numero] = { at: new Date().toISOString(), article: id };
+      return corpsResa(r);
+    });
+    if (ecrit !== true || !numero) { noterDiag('article_resa_ratee'); return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas répondu : aucun N° n’est pris.' }; }
+    // L'identifiant de la marque : 20 bits au hasard, jamais celui d'un autre de SES dossiers (app, republications, extension).
+    let marqueId = 0;
+    const cle = artCleMarque(main);
+    if (cle && artMarquerPermis(main)) {
+      const pris = new Set([...Object.values(main.vrm_fiches_neuves || {}), ...Object.values(main.vrm_repub_main || {}), ...Object.values(L0.articles)].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
+      marqueId = FILIGRANE_CLE.nouvelId(pris) || 0;
+    }
+    const fiche = { id, numero: String(numero), origine: 'en-attente', creeAt: new Date().toISOString(), titre: '', marque: '', description: '', photos: [],
+      depot: { photos: [], couverture: '' }, numeroPar: 'vrm', source: 'extension', ...(marqueId ? { marqueId } : {}) };
+    const ok = await modifierLigneCas(ART_LIGNE, (d) => {
+      const L = artElaguer(artLigne(d), main);
+      if (Object.keys(L.articles).length >= ART_MAX) return undefined;
+      L.articles[id] = fiche;
+      return Object.assign({}, d || {}, L, { at: Date.now(), ver: EXT_VERSION });
+    });
+    if (ok !== true) { noterDiag('article_fiche_ratee'); return { ok: false, code: 'ecriture', numero: String(numero), raison: `Le N°${numero} est réservé, mais la fiche n’a pas pu être écrite.` }; }
+    noterDiag('article_cree');
+    try { notifierApp({ type: 'maj', quoi: 'articles' }); notifierApp({ type: 'maj', quoi: 'numeros' }); } catch (_) {}
+    return { ok: true, id, numero: String(numero), marque: !!marqueId };
+  });
+}
+// Une photo du studio ⇒ la même photo avec la marque à clé (JPEG 0,84, comme l'app). Sans clé, sans marque permise ou sans toile
+// dans ce navigateur : la photo telle quelle, et c'est DIT (`marquee: false`).
+async function marquerDataUrl(img, cle, marqueId) {
+  if (!cle || !marqueId) return { img, marquee: false };
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') return { img, marquee: false };
+  const blob = blobPhotoFiche(img);
+  if (!blob) return { img, marquee: false };
+  const bm = await createImageBitmap(blob);
+  const c = new OffscreenCanvas(bm.width, bm.height); const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bm, 0, 0); try { bm.close(); } catch (_) {}
+  const d = g.getImageData(0, 0, c.width, c.height);
+  if (!FILIGRANE_CLE.poserMarqueCle(d.data, c.width, c.height, { cle, id: Number(marqueId) })) return { img, marquee: false };
+  g.putImageData(d, 0, 0);
+  const out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.84 });
+  const u8 = new Uint8Array(await out.arrayBuffer()); let bin = '';
+  for (let k = 0; k < u8.length; k += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
+  return { img: 'data:image/jpeg;base64,' + btoa(bin), marquee: true };
+}
+const ART_PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,}$/;
+const ART_PHOTO_MAX_OCTETS = 1800000;
+// 2a. Marquer UNE photo (le studio montre « Marquage · n sur N », chaque pas est une marque RÉELLEMENT posée).
+async function articleMarquer(msg) {
+  const id = String((msg && msg.id) || ''), img = String((msg && msg.img) || '');
+  if (!ART_ID_RE.test(id) || !ART_PHOTO_RE.test(img) || img.length > ART_PHOTO_MAX_OCTETS) return { ok: false, code: 'invalide' };
+  const L = await lireArticlesExt(); const main = await lireMain(['vrm_cle_marque', 'vrm_marquer_photos']);
+  if (L === null || main === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu.' };
+  const f = L.articles[id];
+  if (!f) return { ok: false, code: 'inconnu', raison: 'Article introuvable.' };
+  try { return Object.assign({ ok: true }, await marquerDataUrl(img, artMarquerPermis(main) ? artCleMarque(main) : '', f.marqueId)); }
+  catch (_) { return { ok: true, img, marquee: false }; }
+}
+// 2b. Enregistrer les photos (déjà marquées) : la ligne studio du N° (comparer-et-échanger, la forme de l'app), puis la fiche.
+async function articleEnregistrer(msg) {
+  const id = String((msg && msg.id) || '');
+  const imgs = (Array.isArray(msg && msg.photos) ? msg.photos : []).map(String);
+  const marquees = msg && msg.marquees === true;
+  const vignette = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,24000}$/.test(String((msg && msg.vignette) || '')) ? String(msg.vignette) : '';
+  if (!ART_ID_RE.test(id) || !imgs.length || !imgs.every((u) => ART_PHOTO_RE.test(u) && u.length <= ART_PHOTO_MAX_OCTETS)) return { ok: false, code: 'invalide', raison: 'Photos illisibles : rien n’est enregistré.' };
+  const L = await lireArticlesExt();
+  if (L === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu : rien n’est enregistré.' };
+  const f = L.articles[id];
+  if (!f) return { ok: false, code: 'inconnu', raison: 'Article introuvable.' };
+  const c = cleNum(f.numero);
+  if (!/^[A-Z]{0,3}\d{1,7}$/.test(c)) return { ok: false, code: 'numero' };
+  const deja = Array.isArray(f.depot && f.depot.photos) ? f.depot.photos : [];
+  if (deja.length + imgs.length > ART_PHOTOS_MAX) return { ok: false, code: 'trop', raison: `${ART_PHOTOS_MAX} photos au plus.` };
+  const at = new Date().toISOString();
+  let ids = [];
+  const st = await modifierLigneCas('studio_photos_' + c, (d) => {
+    const lues = d && Array.isArray(d.photos) ? d.photos : [];
+    if (lues.length + imgs.length > ART_PHOTOS_MAX) return undefined;
+    const pris = new Set(lues.map((p) => String(p && p.id)));
+    let k = lues.length; ids = [];
+    const neuves = imgs.map((img) => { while (pris.has(id + '-' + k)) k++; const pid = id + '-' + k; pris.add(pid); k++; ids.push(pid); return { id: pid, img, at }; });
+    return Object.assign({}, d || {}, { numero: String(f.numero), cle: c, photos: [...lues, ...neuves], majAt: at });
+  });
+  if (st !== true) return { ok: false, code: 'ecriture', raison: 'Les photos n’ont pas pu être écrites : réessaie.' };
+  const ok = await modifierLigneCas(ART_LIGNE, (d) => {
+    const L2 = artLigne(d); const g = L2.articles[id]; if (!g) return undefined;
+    const ph = [...(Array.isArray(g.depot && g.depot.photos) ? g.depot.photos : []), ...ids];
+    L2.articles[id] = Object.assign({}, g, { depot: { photos: ph, couverture: (g.depot && g.depot.couverture) || ph[0] || '' }, ...(vignette && !g.vignette ? { vignette } : {}),
+      ...(g.marqueId ? { marquees: (deja.length ? g.marquees === true : true) && marquees } : {}) });
+    return Object.assign({}, d || {}, L2, { at: Date.now(), ver: EXT_VERSION });
+  });
+  if (ok !== true) return { ok: false, code: 'ecriture', raison: 'Photos rangées au studio, fiche pas mise à jour : réessaie.' };
+  noterDiag('article_photos');
+  try { notifierApp({ type: 'maj', quoi: 'articles' }); } catch (_) {}
+  return { ok: true, numero: String(f.numero), n: deja.length + ids.length };
+}
+// Ce qui manque pour publier SUR CE SITE (rien de deviné). Vinted : la règle du dépôt (`manquesDepot`) ; Leboncoin / Vestiaire :
+// photos, titre, prix (le reste, propre au site, est demandé par « Publier aussi sur… » avant tout envoi).
+function artManques(f, nPhotos, site, mode) {
+  if (site === 'vinted') return GARDES_APP.manquesDepot(f, nPhotos, mode === 'brouillon' ? 'brouillon' : 'publier').manque;
+  const m = [];
+  if (!(Number(nPhotos) > 0)) m.push('photos');
+  if (!String((f && f.titre) || '').trim()) m.push('titre');
+  if (!(Number(f && f.prix) > 0)) m.push('prix');
+  return m;
+}
+// 3a. LES BROUILLONS : chaque article pas encore en ligne (par identité), avec ce qui manque par site et l'état de sa file.
+async function articlesLister(msg, sender) {
+  const l = await fichesDepotLues();
+  if (l === null) return { ok: false, code: 'lecture', raison: 'Tes articles n’ont pas pu être lus : rien n’est montré plutôt qu’une liste fausse.' };
+  let fa; try { fa = await sbGet(`app_data?id=eq.${FA_ID}&select=jobs:data->jobs`); } catch (_) { fa = null; }
+  if (fa === null) return { ok: false, code: 'lecture', raison: 'Tes articles n’ont pas pu être lus : rien n’est montré plutôt qu’une liste fausse.' };
+  const jobs = faLigne({ jobs: fa[0] && fa[0].jobs }).jobs;
+  const out = [];
+  for (const x of l) {
+    const f = x.fiche || {};
+    if (x.depose === 'en-ligne' || (f.lienVc && f.lienVc.productId) || (f.lienLbc && f.lienLbc.adId) || (f.vinted && f.vinted.publieAt)) continue;
+    const file = {};
+    for (const site of ART_SITES) { const j = jobs[faCle(site, x.numero, cleNum)]; if (j) file[site] = { etat: j.etat, raison: String(j.raison || '').slice(0, 160), ...(j.mode ? { mode: j.mode } : {}), ...(j.brouillon ? { brouillon: true } : {}) }; }
+    if (Object.values(file).some((j) => j.etat === 'fait' && !j.brouillon)) continue;
+    out.push({ id: x.id, numero: x.numero, titre: String(f.titre || ''), prix: Number(f.prix) > 0 ? Number(f.prix) : null, description: String(f.description || '').slice(0, 5000),
+      categorie: String(f.categorie || ''), marque: String(f.marque || ''), taille: String(f.taille || ''), etat: String(f.etat || ''), couleur: String(f.couleur || (Array.isArray(f.couleurs) && f.couleurs[0]) || ''), colis: String(f.colis || ''),
+      nPhotos: x.nPhotos, vignette: typeof f.vignette === 'string' ? f.vignette : '', source: f.source === 'extension' ? 'extension' : 'vrm', creeAt: String(f.creeAt || ''), depose: x.depose || '',
+      manque: { vinted: artManques(f, x.nPhotos, 'vinted', 'publier'), vintedBrouillon: artManques(f, x.nPhotos, 'vinted', 'brouillon'), leboncoin: artManques(f, x.nPhotos, 'leboncoin'), vestiaire: artManques(f, x.nPhotos, 'vestiaire') }, file });
+  }
+  out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
+  const liste = out.slice(0, 200);
+  // Les couvertures qui manquent : la 1re photo du dossier, une lecture projetée (jamais `select=data`), 24 au plus.
+  const sans = liste.filter((a) => !a.vignette && a.nPhotos > 0).slice(0, 24);
+  if (sans.length) {
+    let cv; try { cv = await sbGet(`app_data?id=in.(${sans.map((a) => 'studio_photos_' + cleNum(a.numero)).join(',')})&select=id,c:data->photos->0->>img`); } catch (_) { cv = null; }
+    if (Array.isArray(cv)) for (const a of sans) { const r = cv.find((y) => y && y.id === 'studio_photos_' + cleNum(a.numero)); if (r && typeof r.c === 'string' && /^data:image\//.test(r.c)) a.vignette = r.c; }
+  }
+  let uid = ''; try { const o = ongletCarte(sender); if (o && plateformeDe(o.url) === 'vinted') uid = String((await compteConnecte('www.vinted.fr')) || ''); } catch (_) {}
+  return { ok: true, articles: liste, total: out.length, uid: /^\d{1,20}$/.test(uid) ? uid : '' };
+}
+// 3b. SES corrections (titre, prix, taille…) : dans la boîte d'arrivée (`modifs`), jamais dans `main` ; l'app les adopte.
+async function articleModifier(msg) {
+  const id = String((msg && msg.id) || '');
+  if (!/^[\w-]{1,40}$/.test(id)) return { ok: false, code: 'invalide' };
+  const { champs, refus } = artChamps(msg && msg.champs);
+  if (refus.length) return { ok: false, code: 'refus', refus, raison: 'Valeur refusée : ' + refus.join(', ') + '. Rien n’est changé.' };
+  if (!Object.keys(champs).length) return { ok: false, code: 'vide' };
+  const l = await fichesDepotLues();
+  if (l === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu : rien n’est changé.' };
+  if (!l.some((x) => x.id === id)) return { ok: false, code: 'inconnu', raison: 'Article introuvable.' };
+  const ok = await modifierLigneCas(ART_LIGNE, (d) => {
+    const L = artLigne(d); const avant = L.modifs[id] ? L.modifs[id].champs : {};
+    L.modifs[id] = { champs: Object.assign({}, avant, champs), at: Date.now() };
+    if (Object.keys(L.modifs).length > ART_MAX) return undefined;
+    return Object.assign({}, d || {}, L, { at: Date.now(), ver: EXT_VERSION });
+  });
+  if (ok !== true) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas répondu : rien n’est changé.' };
+  try { notifierApp({ type: 'maj', quoi: 'articles' }); } catch (_) {}
+  return { ok: true };
+}
+// 3c. PUBLIER : SES articles × SES sites, SA confirmation ⇒ une tâche par site et par article dans `vrm_aussi_file`. Un champ
+// manquant ⇒ RIEN n'est écrit (le panneau le demande d'abord). Jamais deux : `faDemande` refuse une tâche active.
+async function articlesPublier(msg, sender) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : touche « Confirmer ».' };
+  const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^[\w-]{1,40}$/.test(x)))];
+  const sites = [...new Set((Array.isArray(msg.sites) ? msg.sites : []).map(String))].filter((s) => ART_SITES.includes(s));
+  const mode = msg.vintedMode === 'brouillon' ? 'brouillon' : 'publier';
+  if (!ids.length || !sites.length) return { ok: false, code: 'vide', raison: 'Choisis au moins un article et un site.' };
+  if (ids.length > ART_LOT_MAX) return { ok: false, code: 'trop', raison: `${ART_LOT_MAX} articles au plus d’un coup.` };
+  const l = await fichesDepotLues();
+  if (l === null) return { ok: false, code: 'lecture', raison: 'Tes articles n’ont pas pu être relus : rien n’est parti.' };
+  const manques = {};
+  const choisis = [];
+  for (const id of ids) {
+    const x = l.find((y) => y.id === id);
+    if (!x) { manques[id] = ['article']; continue; }
+    const m = [...new Set(sites.flatMap((s) => artManques(x.fiche, x.nPhotos, s, mode)))];
+    if (m.length) manques[id] = m; else choisis.push(x);
+  }
+  if (Object.keys(manques).length) return { ok: false, code: 'manque', manques, raison: 'Il manque des informations : rien n’est parti.' };
+  // Vinted : au nom du compte de CET onglet (le dépôt refuse tout autre compte).
+  let uid = '';
+  if (sites.includes('vinted')) {
+    const o = ongletCarte(sender);
+    if (o && plateformeDe(o.url) === 'vinted') uid = String((await compteConnecte('www.vinted.fr').catch(() => '')) || '');
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'compte', raison: 'Ouvre le panneau sur vinted.fr, connecté au compte qui publie : rien n’est parti.' };
+  }
+  const poses = [], deja = [];
+  const ok = await modifierLigneCas(FA_ID, (d) => {
+    const L = faLigne(d); poses.length = 0; deja.length = 0;
+    const t = Date.now();
+    for (const x of choisis) for (const site of sites) {
+      const r = faDemande({ site, brouillon: x.id, numero: x.numero, compte: site === 'vinted' ? uid : '', ...(site === 'vinted' ? { mode } : {}) }, L, t + poses.length, cleNum);
+      if (!r.ok) { deja.push({ id: x.id, numero: x.numero, site, code: r.code, etat: r.etat || '' }); continue; }
+      L.jobs[r.cle] = r.job; poses.push({ id: x.id, numero: x.numero, site });
+    }
+    if (!poses.length) return undefined;
+    if (Object.keys(L.jobs).length > FA_MAX) return undefined;
+    return Object.assign({}, d || {}, { v: 1, jobs: L.jobs, at: t });
+  });
+  if (ok === null) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
+  if (!poses.length) return { ok: false, code: 'deja', deja, raison: 'Ces publications sont déjà en file.' };
+  noterDiag('articles_publier_' + poses.length);
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  try { setTimeout(() => { aussiFileTick('panneau').catch(() => {}); }, 1500); } catch (_) {}
+  return { ok: true, poses, deja };
+}
+// Le studio s'ouvre dans un onglet de l'extension (la caméra de l'ordinateur ; jamais sur la page du site).
+async function articleStudioOuvrir() {
+  try { const t = await chrome.tabs.create({ url: chrome.runtime.getURL('vrm-studio.html'), active: true }); return { ok: true, tab: t && t.id }; }
+  catch (_) { return { ok: false, code: 'onglet' }; }
+}
+// (5.630) LE RYTHME DE LA FILE : après une tâche, la suivante attend 1 à 3 min AU HASARD (l'espacement du dépôt, `DEPOT_ESPACE_S`).
+const FA_RYTHME = 'vrmFaRythme';
+async function faRythmeAttend(maintenant = Date.now()) { try { const r = (await chrome.storage.local.get(FA_RYTHME))[FA_RYTHME]; return !!(r && Number(r.prochain) > maintenant); } catch (_) { return true; } }
+async function faRythmePoser() { try { await chrome.storage.local.set({ [FA_RYTHME]: { prochain: Date.now() + tirerEntre(DEPOT_ESPACE_S[0], DEPOT_ESPACE_S[1]) * 1000 } }); } catch (_) {} }
 async function publierAussiStop() {
   const jobs = await aussiLire(AUSSI_JOBS);
   if (!jobs) return { ok: false };
@@ -35140,7 +35525,9 @@ async function cloudCarte(msg, sender) {
 }
 async function masquerCarte(msg, sender) {
   const o = ongletCarte(sender);
-  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'Masquer part seulement de l’onglet vinted.fr.' };
+  // 12 déc. (panneau simple) : le refus d'« Afficher » dit « Afficher », jamais le mot de « Masquer ».
+  const verbeM = msg && msg.voulu === false ? 'Afficher' : 'Masquer';
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: `${verbeM} part seulement de l’onglet vinted.fr.` };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
   const voulu = msg.voulu !== false;
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))];
@@ -35155,7 +35542,7 @@ async function masquerCoeur(dom, ids, voulu) {
   if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
   const wr = await sbGet(`app_data?id=like.harvest_*_wreq_api_v2_items_id_is_hidden&select=id,m:data->>method,p:data->>path,b:data->>body`);
   if (wr === null) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
-  if (!masquerAppris(wr)) return { ok: false, code: 'pas-appris', raison: 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' };
+  if (!masquerAppris(wr)) return { ok: false, code: 'pas-appris', raison: voulu ? 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' : 'VRM n’a pas encore appris ce geste : masque ou affiche une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce), puis réessaie.' };
   const d = await donneesInfosPage(String(uid));
   if (!d) return { ok: false, code: 'pas-su', raison: 'Ton dressing n’a pas pu être relu : rien n’est parti.' };
   if (ids.some((id) => !d.parId[id])) return { ok: false, code: 'autre-compte', raison: 'Une annonce choisie n’est pas dans le dressing de ce compte : rien n’est parti.' };

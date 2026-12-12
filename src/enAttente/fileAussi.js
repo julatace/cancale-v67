@@ -62,7 +62,10 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const rep = x.reponses && typeof x.reponses === 'object' && !Array.isArray(x.reponses) ? x.reponses : {};
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
-    pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
+    pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0,
+    // (12 déc., ext. 5.630 `articlesext`) Vinted : « Brouillon Vinted » (SON choix dans le panneau) — le dépôt range le brouillon,
+    // rien n'est mis en ligne. Absent = « Publier » (comme avant).
+    ...(x.site === 'vinted' && x.mode === 'brouillon' ? { mode: 'brouillon' } : {}) };
   return { ok: true, cle, job };
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
@@ -86,7 +89,7 @@ function faVendue(job, { vendusVinted = null, fiches = null, rp = null } = {}, c
 function faApres(job, r, maintenant) {
   const j = Object.assign({}, job, { maj: Number(maintenant) || 0 });
   const e = r && typeof r === 'object' ? r : {};
-  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
+  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' }, e.brouillon === true ? { brouillon: true } : {});
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
   if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
@@ -106,11 +109,13 @@ function faOptions(options, texte, max) {
 }
 // L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
 // « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
-function faDepotIssue(fi) {
+function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
   if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  // (12 déc., 5.630) « Brouillon Vinted » : fait = le brouillon RANGÉ chez Vinted (l'identifiant rendu par Vinted), jamais « en ligne ».
+  if (mode === 'brouillon' && x.etape === 'fait' && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit', brouillon: true };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
   if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
   const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
