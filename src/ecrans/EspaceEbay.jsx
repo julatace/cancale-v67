@@ -24,6 +24,7 @@ import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) publie les co
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc. soir) la ligne du robot sous le titre
 import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3, RangeePilules, Pilule } from '../natif/v3.jsx';
 import { Lab } from '../natif/v4.jsx';
+import { Pourquoi } from '../natif/Actions.jsx';
 import '../natif/v4.css';
 import { RUBRIQUES, rubriqueDe, subDeSection } from '../ebay/espace.js';
 // (9 déc., lot ebay-accompagnement) le mode simple / expert, les bulles de la première fois, l'assistant « premier article »
@@ -133,6 +134,8 @@ const VUES = Object.freeze(['accueil'].concat(PARTIES));
 const ICONE_PARTIE = Object.freeze({ annonces: 'chaussure', ventes: 'colis', echanges: 'message', chiffres: 'euro' });
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
+// (12 déc.) Ce qu'eBay apporte ici, dit à un vendeur pas encore relié : les quatre parties de l'onglet, dans leur ordre.
+const APPORTS = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
 const DANS_PARTIES = Object.freeze(['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours']);
 function useChoixSession(cle, defaut, valides) {
   const lire = () => { try { const v = window.sessionStorage.getItem(cle); return v && valides.includes(v) ? v : defaut; } catch (_) { return defaut; } };
@@ -313,10 +316,19 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     </ListeGroupee>
   );
   else if (relie === undefined) corps = <div data-ebe-etat="en-cours"><Attente forme="rangees" n={4} titre/></div>;
+  // (12 déc., lot ebay — « ?tab=ebay n'était que « Relier mon compte eBay » sur une page vide ») PAS RELIÉ : le titre, une phrase,
+  // ce qu'eBay apporte ici (quatre rangées, les quatre parties de l'onglet), UN plein « Relier mon compte eBay », et sous « Pourquoi ? »
+  // que la connexion se fait chez eBay (VRM ne voit jamais son mot de passe) et se défait dans Paramètres.
   else if (!relie) corps = (
-    <ListeGroupee attrs={{ 'data-ebe-etat': 'pas-relie' }}>
-      <LigneListe icone={<IconeV3 nom="lien"/>} titre={tr('ebe.relier')} fin="chevron" onClick={onRelier || undefined} attrsCorps={{ 'data-ebe-relier': '' }}/>
-    </ListeGroupee>
+    <>
+      <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1></header>
+      <div className="vrm-ebe-neuf" data-ebe-pas-relie-tete=""><p className="vrm-ebe-neuf-titre">{tr('ebe.pasrelie.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.pasrelie.sous')}</p></div>
+      <ListeGroupee attrs={{ 'data-ebe-etat': 'pas-relie', 'aria-label': tr('ebe.pasrelie.libelle') }}>
+        {APPORTS.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr('ebe.pasrelie.' + k)} attrsCorps={{ 'data-ebe-apport': k }}/>)}
+      </ListeGroupee>
+      <div className="vrm-ebe-publier" data-ebe-relier-zone=""><Bouton variante="plein" onClick={onRelier || undefined} attrs={{ 'data-ebe-relier': '', 'data-ebe-relier-plein': '' }}>{tr('ebe.relier')}</Bouton></div>
+      <Pourquoi attrs={{ 'data-ebe-relier-pourquoi': '' }}>{tr('ebe.pasrelie.pourquoi')}</Pourquoi>
+    </>
   );
   else if (publier) corps = (
     <>
