@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Aspetto chiaro: tutto si legge', 'I suggerimenti dei campi e i contatori grigi sono più netti.'],
     de: ['Helle Darstellung: alles lesbar', 'Feldhinweise und graue Zähler sind deutlicher.'],
   },
+  'dates-versement-en-cours': {
+    en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
+    es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
+    it: ['Vendite da datare: la lettura si vede', 'Dichiara dice «Lettura in corso» mentre l’estensione data le vendite.'],
+    de: ['Verkäufe ohne Datum: Lesen wird sichtbar', 'Erklären zeigt „Wird gerade gelesen“, solange die Erweiterung datiert.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
