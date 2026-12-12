@@ -1564,7 +1564,7 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'
-        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{tr(`rgm.prep.recap${ph.fichiers.length === 1 ? 'Une' : ''}${numero ? 'Num' : ''}`, { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
+        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs}>
             <p className="rg2-ligne rg2-fort">{echecs ? tr('rgm.prep.echecs', { n: echecs }) : tr('rg.photos.rate', { n: ph.rate })}</p>
             {onRefaire ? <Bouton variante="secondaire" icone="sync" data-rgm-refaire="" onClick={onRefaire}>{tr('rgm.prep.refaire')}</Bouton> : null}
@@ -1757,7 +1757,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
 //     toucher, différée 24 h au plus).
 // Les deux prennent LE MÊME réglage (`vrm_republier_reglages`, `useReglagesRepub`), appliqué à TOUTES les photos de
 // l'annonce ; l'aperçu de CHAQUE photo, avant / après, est la toile de l'enregistrement (`ImgReglee`). Rien ne part d'ici.
-function ChoixRepublier({ paires, onVrm, onGalerie, onClose, vrmPhotosAncienne = false }) {
+function ChoixRepublier({ paires, onVrm, onGalerie, onClose, vrmPhotosAncienne = false, vrmRefus = null }) {
   useLangue();
   const l = (Array.isArray(paires) ? paires : []).filter((p) => p && p.id != null);
   const [i, setI] = useState(0);

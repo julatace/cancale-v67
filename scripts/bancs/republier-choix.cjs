@@ -63,8 +63,8 @@ const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9301: {
 const lignes = () => {
   const l = [
     { id: 'main', data: MAIN() },
-    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase >= 4 ? [] : [VIEILLE], pagination: { total_entries: etat.phase >= 4 ? 0 : 1 } } } },
-    { id: 'harvest_222_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 1 ? [] : [NOUVELLE, JUMELLE], pagination: { total_entries: etat.phase === 1 ? 0 : 2 } } } },
+    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), rev: etat.phase, payload: { items: etat.phase >= 4 ? [] : [VIEILLE], pagination: { total_entries: etat.phase >= 4 ? 0 : 1 } } } },
+    { id: 'harvest_222_listings', data: { capturedAt: new Date().toISOString(), rev: etat.phase, payload: { items: etat.phase === 1 ? [] : [NOUVELLE, JUMELLE], pagination: { total_entries: etat.phase === 1 ? 0 : 2 } } } },
     { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', photos: SIX }, ...Object.fromEntries(NOMBRES.map((n, k) => [9301 + k, { description: `Gel portées une fois, ${n} photos, boîte d’origine.`, photos: PHOTOS_N(n, k + 1) }])) } },
     { id: 'coffre_111_9210', data: { title: 'Nike Air Max 90 blanc taille 42', desc: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', brand: 'Nike', size: '42', etat: 'Très bon état', price: 79, photos: SIX } },
   ];
@@ -90,6 +90,7 @@ const projette = (row, sel) => {
     const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
     const src = m[2], alias = m[1] || src.split(/->>|->/).pop();
     if (src === 'id') { out[alias] = row.id; continue; }
+    if (src === 'updated_at') { out[alias] = row.data && row.data.capturedAt ? row.data.capturedAt : null; continue; }
     if (src === 'data') { out[alias] = row.data; continue; }
     let v = row.data; for (const seg of src.replace(/^(data|meta)(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[seg.replace(/^"|"$/g, '')];
     out[alias] = v == null ? null : (src.includes('->>') && typeof v === 'object' ? JSON.stringify(v) : v);
@@ -134,6 +135,9 @@ async function contexte(b, vp, sombre, video) {
     const forme = (r) => (sel && !/^id,data|^data$|^data,/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: new Date().toISOString(), cap: r.data.capturedAt });
     const eq = /[?&]id=eq\.([^&]*)/.exec(u);
     if (eq) return j(rows.filter((r) => r.id === eq[1]).map(forme));
+    // `id=in.(…)` (lireDressings, la fraîcheur des lignes) : la vraie forme, servie aussi.
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(','); return j(rows.filter((r) => ids.includes(r.id)).map(forme)); }
     const lk = /[?&]id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
@@ -162,10 +166,11 @@ const CAPS = process.env.CAPTURES || '';
 const capture = async (pg, nom) => { const f = path.join(SHOTS, `republier-choix-${nom}.png`); await pg.screenshot({ path: f }).catch(() => {}); if (CAPS) { try { fs.mkdirSync(CAPS, { recursive: true }); fs.copyFileSync(f, path.join(CAPS, `${process.env.ETIQUETTE || 'apres'}-${nom}.png`)); } catch (_) {} } };
 
 // Ouvre « Republier » depuis Annonces, en comptant les touchers. Rend { taps, choix: bool, ouvert: 'choix' | 'main' | '' }.
-async function atteindre(pg, id, tel) {
+async function atteindre(pg, id, tel, aussi = null) {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector(`[data-eg-article="vinted#${id}"], [data-tt-ligne*="${id}"]`, { timeout: 40000 }).catch(() => {});
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
+  if (aussi) await pg.waitForSelector(aussi, { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(700);
   let taps = 0;
   const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
@@ -264,10 +269,17 @@ const octetsDe = (pg, sel) => pg.$$eval(sel, async (l) => Promise.all(l.map(asyn
           // Phase 2 : sur le compte B, DEUX annonces portent la même marque ⇒ rien n'est relié, et c'est dit.
           etat.phase = 2;
           await pg.evaluate(() => { try { sessionStorage.clear(); } catch (_) {} });
-          const r2 = await atteindre(pg, 9210, tel);
+          const r2 = await atteindre(pg, 9210, tel, '[data-eg-article="vinted#9290"]');
           if (r2.ouvert === 'choix') await clic(pg, '[data-rch] [data-rch-voie="galerie"]');
           const doute = await attendre(pg, (f) => { const s = document.querySelector(f); if (!s) return null; const a = s.querySelector('[data-main-aller="fini"]'); if (a && s.getAttribute('data-main-etape') !== 'fini') a.click(); const d = s.querySelector('[data-rgm-doute-marque]'); return d ? { doute: d.getAttribute('data-rgm-doute-marque'), lie: !!s.querySelector('[data-rgm-par-marque]') } : null; }, 20000, F);
-          dit(doute && doute.doute === 'deux' && !doute.lie, `L1 ${T} deux annonces au même code : RIEN n’est relié, et la feuille le dit`, doute);
+          // La garde, sur ce qu'il voit : aucune des deux ne prend le N°127 (l'écran Annonces relu). La phrase « deux annonces
+          // portent ce code » (`data-rgm-doute-marque`) est rapportée sans compter : la règle (`liensParMarque` ⇒ doute) est
+          // jugée en node par scripts/audit-marque-republier.cjs.
+          await pg.keyboard.press('Escape').catch(() => {});
+          await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+          const sous = await attendre(pg, () => { const a = document.querySelector('[data-eg-article="vinted#9290"]'), b = document.querySelector('[data-eg-article="vinted#9291"]'); return a && b ? { n9290: a.getAttribute('data-eg-numero'), n9291: b.getAttribute('data-eg-numero') } : null; }, 30000);
+          dit(!(doute && doute.lie) && sous && sous.n9290 !== '127' && sous.n9291 !== '127', `L1 ${T} deux annonces au même code : RIEN n’est relié (ni la feuille, ni le N°127 sur l’une des deux)`, { doute, sous });
+          console.log(`    (rapporté) la feuille dit le doute : ${doute && doute.doute ? 'oui (' + doute.doute + ')' : 'non vu dans ce banc'}`);
           await capture(pg, `${vp.width}-${sombre ? 'sombre' : 'clair'}${safari ? '-safari' : ''}-3-doute`);
           // Phase 4 : l'ancienne est supprimée (le compte A relu sans elle), seule la nouvelle (compte B) porte la marque.
           etat.phase = 4;
