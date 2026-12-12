@@ -64,3 +64,8 @@ Les 4 ventes (deux comptes Vinted) et leurs lignes `email_bord_{tx}` (projection
 
 ## Gestes de Julien
 Aucun.
+
+## Revue des captures (12 déc.)
+
+- **La limite ne se coupe plus à 390 px.** Avant, la limite et le retard étaient coupés (« 2 j de reta… », « avant le 1… », « Sans bordere… »). Maintenant, la deuxième ligne d'une vente « À envoyer » passe à la ligne et la limite reste entière (`.n-v4-ech`, `data-vn-echeance`, insécable). C'est le titre qui se tronque. Le banc `bordereaux-choix` vérifie, contrôle T, qu'aucune limite ni raison n'est coupée : ni dans sa boîte, ni par un parent qui cache ce qui dépasse. Preuve par mutation : sans la règle CSS, le banc est rouge (« avant le 18 déc. », « Sans bordereau · », « vers le 16 déc. » coupés).
+- **« En retard » a son groupe.** Le défaut venait de la RÈGLE, pas de la fixture : le groupe « Avant demain » prenait toute rangée `ambre`, y compris une limite lue et passée. Maintenant, une rangée dont la limite est LUE (`sorte === 'lue'`) et passée (`code === 'retard'`) va sous « En retard · N » (`v4.vn.enRetard`, 5 langues), au-dessus d'« Avant demain ». Une estimée dépassée devient `estimee-depassee` (`echeanceRangee`), jamais « en retard » (§5). Le banc le vérifie, contrôle G : N°300 sous « En retard », aucune autre vente ni sous « En retard » ni sous « Avant demain ». Ce contrôle est rouge sur l'ancien build (`["presses", …]`).

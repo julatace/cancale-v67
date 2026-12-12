@@ -252,7 +252,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{etatChoix}{!route && r.delai && r.delai.lu ? <span data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech}{r.parEmail ? ((ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{etatChoix}{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{ech}</span>) : ech}{r.parEmail ? ((ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')) : null}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
@@ -798,8 +798,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     const segTel = tuilesCases;
     const peutImprimer = (P.n > 0 || P.occupe) && (P.dispo || P.occupe);
     const libImprimer = !E.lu ? tr('v4.imprimer') : P.n > 0 ? (filtreP ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: texteP }) : tr('vt.imprimerN', { n: P.n })) : P.occupe ? tr('v2v.imprimer') : tr('v4.rienImprimer');
-    const presses = liste.filter((r) => r.echeance && r.echeance.ambre);
-    const ensuite = liste.filter((r) => !(r.echeance && r.echeance.ambre));
+    // (12 déc., revue des captures) Une limite LUE et passée n'est pas « avant demain » : elle a son groupe « En retard ». Seule une
+    // limite lue fait un retard (`echeanceRangee` : une estimée dépassée devient 'estimee-depassee', jamais 'retard', §5).
+    const estRetard = (r) => !!(r.echeance && r.echeance.sorte === 'lue' && r.echeance.code === 'retard');
+    const retards = liste.filter(estRetard);
+    const presses = liste.filter((r) => r.echeance && r.echeance.ambre && !estRetard(r));
+    const ensuite = liste.filter((r) => !(r.echeance && r.echeance.ambre) && !estRetard(r));
     // « Cette semaine » seulement si CHAQUE échéance du reste est connue et à 7 jours au plus ; sinon « Ensuite » (une estimation
     // n'est qu'un plancher, §5 : on ne l'annonce pas « cette semaine »).
     const semaine = ensuite.length > 0 && ensuite.every((r) => r.echeance && r.echeance.sorte === 'lue' && r.echeance.dans != null && r.echeance.dans <= 7);
@@ -823,12 +827,16 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
               : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>)
               : <>
+                {retards.length ? <div className="n-v4-col" data-vn-v4-section="retard"><Lab>{tr('v4.vn.enRetard', { n: retards.length.toLocaleString() })}</Lab></div> : null}
+                {retards.length ? <ListeGroupee attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'retard', 'data-fp-filtre': filtreP ? effP : undefined }}>
+                  <ParPaquets items={retards} rendre={rendreV}/>
+                </ListeGroupee> : null}
                 {presses.length ? <div className="n-v4-col" data-vn-v4-section="presses"><Lab>{tr('v4.vn.avantDemain', { n: presses.length.toLocaleString() })}</Lab></div> : null}
-                {presses.length ? <ListeGroupee attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'presses', 'data-fp-filtre': filtreP ? effP : undefined }}>
+                {presses.length ? <ListeGroupee attrs={retards.length ? { 'data-vn-v4-liste': 'presses' } : { 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'presses', 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={presses} rendre={rendreV}/>
                 </ListeGroupee> : null}
                 {ensuite.length || retoursTel ? <div className="n-v4-col" data-vn-v4-section="ensuite"><Lab>{tr(semaine ? 'v4.vn.semaine' : 'v4.vn.ensuite', { n: ensuite.length.toLocaleString() })}</Lab></div> : null}
-                {ensuite.length || retoursTel ? <ListeGroupee attrs={presses.length ? { 'data-vn-v4-liste': 'ensuite' } : { 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'ensuite', 'data-fp-filtre': filtreP ? effP : undefined }}>
+                {ensuite.length || retoursTel ? <ListeGroupee attrs={presses.length || retards.length ? { 'data-vn-v4-liste': 'ensuite' } : { 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'ensuite', 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={ensuite} rendre={rendreV}/>
                   {retoursTel}
                 </ListeGroupee> : null}

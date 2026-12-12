@@ -79,6 +79,18 @@ const lire = (pg) => pg.evaluate(() => {
     const mot = x.querySelector('[data-vn-choix-mot]');
     const br = rond ? rond.getBoundingClientRect() : null;
     rangs[c] = { rond: !!rond, on: rond ? (rond.querySelector('input[type=checkbox]') && rond.querySelector('input[type=checkbox]').checked ? 'true' : 'false') : null, cible: br ? Math.min(br.width, br.height) : 0, mot: mot ? mot.getAttribute('data-vn-choix-mot') : '',
+      liste: (x.closest('[data-vn-v4-liste]') || { getAttribute: () => '' }).getAttribute('data-vn-v4-liste') || '',
+      // la limite (et la raison sans rond) ne se coupe jamais : ni dans sa boîte (scrollWidth), ni par un parent qui cache ce qui dépasse.
+      coupes: [...x.querySelectorAll('[data-vn-echeance], [data-vn-choix-mot]')].filter(vis).filter((e) => {
+        if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') return true;
+        const re = e.getBoundingClientRect();
+        for (let a = e.parentElement; a && a !== x.parentElement; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') { const ra = a.getBoundingClientRect(); if (re.right > ra.right + 1 || re.left < ra.left - 1 || (a.scrollWidth > a.clientWidth + 1 && cs.textOverflow === 'ellipsis')) return true; }
+        }
+        return false;
+      }).map((e) => e.textContent),
+      echeance: x.querySelector('[data-vn-echeance]') ? x.querySelector('[data-vn-echeance]').textContent : '',
       limite: x.getAttribute('data-vn-limite') || '', code: x.getAttribute('data-vn-limite-code') || '', texte: x.innerText.replace(/\n/g, ' · ') };
   }
   const plein = document.querySelector('[data-vn-plein]');
@@ -113,6 +125,8 @@ const trouver = (r, tx) => { const k = Object.keys(r.rangs).find((c) => c.endsWi
           dit(r300 && r300.rond && r300.on === 'false' && r300.mot === 'imprime' && r280 && r280.rond && r280.on === 'false' && r280.mot === 'imprime', 'K N°300 et N°280 : rond DÉCOCHÉ, « imprimé »', { r300, r280 });
           dit(r250 && !r250.rond && r250.mot === 'attente', 'K N°250 : aucun rond, « bordereau pas encore là »', r250);
           dit([r297, r300, r280].every((x) => x && x.cible >= 44), 'K cible du rond ≥ 44 px', [r297, r300, r280].map((x) => x && x.cible));
+          dit([r300, r280, r297, r250].every((x) => x && x.coupes.length === 0 && x.echeance), 'T 390 : la limite et le retard jamais coupés (« 2 j de reta… »)', [r300, r280, r297, r250].map((x) => x && { e: x.echeance, coupes: x.coupes }));
+          dit(r300 && r300.liste === 'retard' && [r280, r297, r250].every((x) => x && x.liste !== 'retard' && x.liste !== 'presses'), 'G N°300 (limite LUE passée) sous « En retard », jamais « Avant demain » ; les autres hors des deux', [r300, r280, r297, r250].map((x) => x && x.liste));
           await pg.screenshot({ path: path.join(SHOTS, `ventes-${W}-${theme}-1-ouverture.png`) });
           await pg.click('[data-vn-rang$="8100000280"] [data-vn-choix]');
           await pg.waitForTimeout(600);
@@ -135,6 +149,8 @@ const trouver = (r, tx) => { const k = Object.keys(r.rangs).find((c) => c.endsWi
         dit(vu && r.plein === '2', 'R retour sur l’app : le bordereau reçu entre-temps compte (« Imprimer 2 »)', { plein: r.plein, n250 });
         dit(n250 && n250.limite === 'lue', 'R N°250 : sa date devient LUE', n250);
         if (tel) dit(n250 && n250.rond && n250.on === 'true', 'R N°250 : rond coché d’office', n250);
+        if (tel) dit(Object.values(r.rangs).every((x) => x.coupes.length === 0), 'T 390 au retour : aucune limite coupée', Object.values(r.rangs).map((x) => x.coupes));
+        if (tel) dit(trouver(r, 8100000300) && trouver(r, 8100000300).liste === 'retard', 'G au retour : N°300 toujours sous « En retard »', trouver(r, 8100000300));
         dit(r.sw <= r.cw + 1, 'Z aucun débordement horizontal', `${r.sw} > ${r.cw}`);
         await pg.screenshot({ path: path.join(SHOTS, `ventes-${W}-${theme}-3-retour.png`), fullPage: !tel });
       } catch (e) { dit(false, 'Ventes a pu être jugé', String(e && e.message).slice(0, 200)); }

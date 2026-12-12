@@ -89,6 +89,7 @@ export default {
   "v4.ar.annee": "Anno",
   "v4.ar.declarer": "Dichiarare",
   "v4.recuAnnee": "Ricevuto nel {annee}",
+  "v4.vn.enRetard": "In ritardo · {n}",
   "v4.vn.avantDemain": "Entro domani · {n}",
   "v4.vn.semaine": "Questa settimana · {n}",
   "v4.vn.ensuite": "Più tardi · {n}",
