@@ -1,6 +1,6 @@
 /* ── src/natif/ile.css — les pop-up de l'app (src/natif/Ile.jsx) ─────────────────────────────────────────────────────────
    (12 déc., notifs-iphone — Julien : « Les pop-up ne sont pas comme ça d'habitude. C'est un peu comme quand je reçois un
-   message ») UNE NOTIFICATION D'IPHONE : une carte arrondie (22 px) et TRANSLUCIDE (fond à 80 % + flou du dessous) qui DESCEND
+   message ») UNE NOTIFICATION D'IPHONE : une carte arrondie (22 px), fond à 96 % + flou fort (40 px) : RIEN de dessous ne se lit (revue du 12 déc.) qui DESCEND
    du haut, l'icône de VRM à gauche, « VRM » et « maintenant » en petit gris, un titre en gras, une ligne. Sombre (v4, défaut) :
    un gris presque noir translucide, texte blanc ; clair : un blanc translucide, texte encre. Au téléphone : toute la largeur
    moins 8 px de chaque côté ; à l'ordinateur : 380 px en haut à droite (comme macOS). Plus de capsule ni de pilule noire.
@@ -10,18 +10,19 @@
   .n-ile-zone { position: fixed; z-index: 30500; top: calc(env(safe-area-inset-top, 0px) + 8px + var(--n-retour-h, 0px));   /* (12 déc.) sous un retour d'action montré (RetoursAction pose sa hauteur) */
     left: 8px; right: 8px; height: 0; pointer-events: none;
     --n-ile-doux: cubic-bezier(.22, 1, .36, 1); --n-nt-entree: cubic-bezier(.2, 1.12, .32, 1);
-    --n-nt-fond: rgb(242 242 244 / .8); --n-nt-encre: #16181D; --n-nt-encre-2: rgb(22 24 29 / .62); --n-nt-voile: rgb(22 24 29 / .07);
+    --n-nt-fond: rgb(242 242 244 / .96); --n-nt-encre: #16181D; --n-nt-encre-2: rgb(22 24 29 / .62); --n-nt-voile: rgb(22 24 29 / .07);
     --n-nt-voile-2: rgb(22 24 29 / .12); --n-nt-trait: rgb(22 24 29 / .1); --n-nt-filet: rgb(0 0 0 / .06); --n-nt-ombre: 0 10px 30px -8px rgb(0 0 0 / .22);
-    --n-nt-pile: rgb(232 232 236 / .72); --n-nt-vert: #1F8A4C; }
-  :root[data-theme="dark"] .n-ile-zone { --n-nt-fond: rgb(30 30 33 / .78); --n-nt-encre: #fff; --n-nt-encre-2: rgb(255 255 255 / .6); --n-nt-voile: rgb(255 255 255 / .12);
+    --n-nt-pile: rgb(226 226 230 / .96); --n-nt-vert: #1F8A4C; }
+  :root[data-theme="dark"] .n-ile-zone { --n-nt-fond: rgb(30 30 33 / .96); --n-nt-encre: #fff; --n-nt-encre-2: rgb(255 255 255 / .6); --n-nt-voile: rgb(255 255 255 / .12);
     --n-nt-voile-2: rgb(255 255 255 / .2); --n-nt-trait: rgb(255 255 255 / .12); --n-nt-filet: rgb(255 255 255 / .08); --n-nt-ombre: 0 12px 34px -8px rgb(0 0 0 / .6);
-    --n-nt-pile: rgb(44 44 48 / .7); --n-nt-vert: #5BD68F; }
+    --n-nt-pile: rgb(44 44 48 / .96); --n-nt-vert: #5BD68F; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-    .n-ile-zone { left: auto; right: 16px; width: 380px; top: calc(14px + var(--n-retour-h, 0px)); }
+    /* (revue du 12 déc.) SOUS la ligne de titre (cloche comprise, ~120 px) : la carte ne couvre jamais la cloche. */
+    .n-ile-zone { left: auto; right: 16px; width: 380px; top: calc(var(--n-ile-sous-tete, 132px) + var(--n-retour-h, 0px)); }
   }
   .n-ile, .n-ile-pile { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; border-radius: 22px; }
   .n-ile { overflow: hidden; color: var(--n-nt-encre); background: var(--n-nt-fond);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+    -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
     box-shadow: 0 0 0 .5px var(--n-nt-filet), var(--n-nt-ombre);
     pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
@@ -33,7 +34,7 @@
   .n-ile[data-n-ile-glisse] { transition: none; }
   /* La pile : les notifications qui attendent dépassent de 7 et 14 px sous la carte, un peu plus étroites. */
   .n-ile-pile { top: 0; height: var(--n-ile-h, 72px); background: var(--n-nt-pile); box-shadow: 0 0 0 .5px var(--n-nt-filet);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transform: translateY(7px) scaleX(.94); transform-origin: 50% 100%; pointer-events: none;
+    -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px); transform: translateY(7px) scaleX(.94); transform-origin: 50% 100%; pointer-events: none;
     animation: n-nt-pile .3s var(--n-ile-doux) both; }
   .n-ile-pile[data-n-ile-pile="2"] { box-shadow: 0 0 0 .5px var(--n-nt-filet), 0 7px 0 -3px var(--n-nt-pile); }
   @keyframes n-nt-pile { from { opacity: 0; transform: none; } to { opacity: 1; transform: translateY(7px) scaleX(.94); } }
@@ -104,6 +105,9 @@
   .n-ile-ligne .n-ile-titre { font-size: 14px; line-height: 18px; }
   .n-ile-ligne .n-ile-corps { font-size: 13.5px; line-height: 18px; }
   .n-ile-ligne .n-ile-t2 { font-size: 12.5px; line-height: 16px; }
+  /* (revue du 12 déc.) Une ligne par article dans un groupe, et une ligne pour le groupe replié : jamais deux, « … » au besoin. */
+  .n-ile-ligne .n-ile-titre, .n-ile-ligne .n-ile-corps, .n-ile[data-n-ile-groupe] > .n-ile-contenu > .n-ile-toucher .n-ile-corps {
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   .n-ile-action.n-ile-action-discret, .n-ile[data-n-ile-forme="decision"] .n-ile-action { background: none; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--n-nt-encre-2);
     text-decoration: underline; text-decoration-color: var(--n-nt-trait); text-underline-offset: 3px; }
   .n-ile-action.n-ile-action-discret:active, .n-ile[data-n-ile-forme="decision"] .n-ile-action:active { background: var(--n-nt-voile); }

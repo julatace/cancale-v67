@@ -170,7 +170,8 @@ export function notificationConseils(cs, ecran, aller) {
     return { cle: 'rc:' + c.id, sorte: 'conseil', t0: titreDe(c), t1: dit, ouvrir: ouvrir(c), attendre: true, duree: Math.max(5000, dureeIle(dit, { action: true })),
       attrs: { 'data-robot-conseil': c.id, 'data-robot-urgence': c.urgence, 'data-robot-site': c.site || 'tous', 'data-robot-doublon': c.doublon ? '1' : '' } };
   }
-  return { cle: 'rc:groupe:' + cs.map((c) => c.id).join(','), sorte: 'conseil', t0: tr('rc.titre.groupe', { n: cs.length }), t1: phraseDe(cs[0], ecran), attendre: true, duree: 7000,
+  return { cle: 'rc:groupe:' + cs.map((c) => c.id).join(','), sorte: 'conseil', t0: tr('rc.titre.groupe', { n: cs.length }), t1: cs.map(titreDe).join(' · '), attendre: true, duree: 7000,   // (revue du 12 déc.) la ligne NOMME les articles, jamais la 1re redite
+   
     detail: cs.map((c) => ({ cle: c.id, icone: c.doublon ? 'alert' : 'bell2', t0: titreDe(c), t1: phraseDe(c, ecran), ouvrir: ouvrir(c), attrs: { 'data-robot-conseil': c.id } })),
     attrs: { 'data-robot-conseils': cs.map((c) => c.id).join(' '), 'data-robot-urgence': cs[0].urgence } };
 }

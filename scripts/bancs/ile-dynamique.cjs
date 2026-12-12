@@ -19,7 +19,7 @@
 //  Sur le code d'avant (§6.1) : I1 à I7 rouges (aucune `.n-ile`, aucun `VRM_UI.ile`).
 //  ⚠️ (12 déc., notifs-iphone — Julien : « les pop-up ne sont pas comme ça d'habitude […] comme quand je reçois un message »)
 //  l'île de l'APP devient une notification d'iPhone : I1, I2 (toast), I5, I6 jugent désormais la carte translucide (sombre :
-//  rgba(30,30,33,.78), clair : rgba(242,242,244,.8), flou), en haut sur toute la largeur au téléphone, en haut à droite (380 px)
+//  rgba(30,30,33,.96), clair : rgba(242,242,244,.96), flou fort — revue du 12 déc. : rien de dessous ne se lit), en haut sur toute la largeur au téléphone, en haut à droite (380 px)
 //  à l'ordinateur, l'icône de VRM quand rien d'autre (photo, initiale) ne la remplace. L'île de l'EXTENSION (I7) n'est pas touchée.
 // ════════════════════════════════════════════════════════════════════════
 require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
@@ -153,9 +153,9 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     let v = await attendre(pg, (x) => x.vis && x.phase === 'ouvert' && x.photo === 'ok', 5000);
     await pg.waitForTimeout(700); v = await ile(pg);
     dit(v.vis && v.phase === 'ouvert', 'I1 une vente captée ⇒ une île ouverte', JSON.stringify(v));
-    dit(v.fond === 'rgba(30, 30, 33, 0.78)' && /blur/.test(v.flou), 'I1 (12 déc.) la notification est translucide (sombre, flou du dessous), plus une pilule opaque', `${v.fond} ${v.flou}`);
-    dit(W >= 1024 ? (Math.abs(v.droite - (W - 16)) <= 2 && Math.abs(v.w - 380) <= 2 && v.y >= 8 && v.y <= 16) : (Math.abs(v.x - 8) <= 2 && Math.abs(v.w - (W - 16)) <= 2 && v.y >= 6 && v.y <= 14),
-      `I1 (12 déc.) en haut ${W >= 1024 ? 'à droite, 380 px' : "sur toute la largeur moins 8 px"}`, `x ${v.x} → ${v.droite}, l ${v.w}, y ${v.y}`);
+    dit(v.fond === 'rgba(30, 30, 33, 0.96)' && /blur/.test(v.flou), 'I1 (12 déc.) la notification est translucide (sombre, flou du dessous), plus une pilule opaque', `${v.fond} ${v.flou}`);
+    dit(W >= 1024 ? (Math.abs(v.droite - (W - 16)) <= 2 && Math.abs(v.w - 380) <= 2 && v.y >= 128 && v.y <= 136) : (Math.abs(v.x - 8) <= 2 && Math.abs(v.w - (W - 16)) <= 2 && v.y >= 6 && v.y <= 14),
+      `I1 (12 déc.) en haut ${W >= 1024 ? 'à droite, 380 px, sous la cloche' : "sur toute la largeur moins 8 px"}`, `x ${v.x} → ${v.droite}, l ${v.w}, y ${v.y}`);
     dit(v.photo === 'ok', 'I1 la photo de CETTE commande dans le rond', v.photo);
     dit(/Vendu/.test(v.t0) && /Nike Air Max 90 blanche 42/.test(v.t1) && /80/.test(v.montant), 'I1 « Vendu » en petit, le titre, le montant', `${v.t0} | ${v.t1} | ${v.montant}`);
     dit(v.vert === 'rgb(91, 214, 143)', 'I1 le montant d’une vente est vert #5BD68F', v.vert);
@@ -225,7 +225,7 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     const tr = await pg.evaluate(() => { const e = document.querySelector('.n-ile'); return e ? getComputedStyle(e).transform : ''; });
     dit(v.vis && v.phase === 'ouvert' && v.w >= 340 && (tr === 'none' || tr === ''), 'I6 mouvement réduit ⇒ ouverte d’emblée, rien ne glisse', `${v.phase} ${v.w} ${tr}`);
     // (4 déc. soir, Julien : « que du gris foncé, arrête de mettre du noir partout ») : la pilule est GRIS FONCÉ (#2E3339), de jour aussi.
-    dit(v.fond === 'rgba(242, 242, 244, 0.8)' && /blur/.test(v.flou), 'I6 (12 déc.) de jour, la notification est claire et translucide (comme l’iPhone en clair)', `${v.fond} ${v.flou}`);
+    dit(v.fond === 'rgba(242, 242, 244, 0.96)' && /blur/.test(v.flou), 'I6 (12 déc.) de jour, la notification est claire et translucide (comme l’iPhone en clair)', `${v.fond} ${v.flou}`);
     await pg.screenshot({ path: path.join(SHOTS, 'app-390-clair-reduit.png'), clip: { x: 0, y: 0, width: 390, height: 150 } });
     await ctx.close();
   }

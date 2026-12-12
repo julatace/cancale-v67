@@ -12,6 +12,11 @@
 //   N7 · la toucher ouvre l'écran du geste ;
 //   N8 · dite une fois : rouverte avec la même mémoire, même fait ⇒ elle ne revient pas ;
 //   N9 · mouvement réduit ⇒ posée sans glisser (aucune translation).
+//  Revue du 12 déc. (rouges sur da5cb38) :
+//   N10 · rien de dessous ne se lit : fond à 90 % au moins ET flou de 30 px au moins ; au milieu de la carte, l'élément touché
+//         est la carte elle-même ;
+//   N11 · un groupe replié NOMME ses articles (sa ligne ≠ la ligne du 1er) ; déplié, chaque article tient sur UNE ligne ;
+//   N12 · à l'ordinateur, la carte ne couvre pas la cloche.
 //  Sur le code d'avant (§6.1) : N1, N2, N3, N4 rouges (la ligne du robot, sa tête, sa place réservée).
 //  Captures : SORTIE (défaut <tmp>/vrm-bancs/notifs-iphone).   Un banc ne meurt pas : il rapporte.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -62,6 +67,10 @@ const LIRE = () => {
       rayon: parseFloat(s.borderTopLeftRadius) || 0, alpha, flou: (s.backdropFilter || s.webkitBackdropFilter || 'none'), transform: s.transform,
       icone: !!(icone && /vrm-icon/.test(icone.getAttribute('src') || '')), tete: tete ? tete.innerText.replace(/\s+/g, ' ').trim() : '',
       titre: titre ? titre.innerText.trim() : '', titrePoids: titre ? Number(getComputedStyle(titre).fontWeight) : 0, corps: corps ? corps.innerText.trim() : '',
+      flouPx: (() => { const m = /blur\(([\d.]+)px\)/.exec(s.backdropFilter || s.webkitBackdropFilter || ''); return m ? parseFloat(m[1]) : 0; })(),
+      centreDedans: (() => { const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && n.contains(e)); })(),
+      cloche: (() => { const c = [...document.querySelectorAll('[data-tete-cloche], [data-centre-cloche], [data-centre-notifs-cloche]')].find(vis); if (!c) return null;
+        const q = c.getBoundingClientRect(); return { g: q.left, d: q.right, h: q.top, b: q.bottom, couvre: q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top }; })(),
       cibles: [...n.querySelectorAll('button')].filter(vis).map((b) => { const q = b.getBoundingClientRect(); return Math.round(Math.min(q.width, q.height)); }) };
   }
   return { tetes, places, carte, ecran: (document.querySelector('#vrm-contenu') || {}).dataset ? document.querySelector('#vrm-contenu').dataset.ecran || '' : '' };
@@ -85,13 +94,15 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
         const r = await pg.evaluate(LIRE);
         await capture(pg, `${vue}-ventes-notification`);
         const c = r.carte;
-        J.dit(vue, 'N1 · une notification arrive en haut (le conseil qui presse)', vue1 && !!c && c.haut >= 0 && c.haut < 80, resume(c));
+        J.dit(vue, 'N1 · une notification arrive en haut (le conseil qui presse)', vue1 && !!c && c.haut >= 0 && c.haut < (tel ? 80 : 170), resume(c));
         J.dit(vue, 'N1 · l’icône de VRM à gauche, « VRM » et « maintenant » en petit', !!c && c.icone && /VRM/.test(c.tete) && /maintenant/.test(c.tete), c && `icône ${c.icone} · « ${c.tete} »`);
         J.dit(vue, 'N1 · un titre en gras et une ligne de texte', !!c && c.titre.length > 0 && c.titrePoids >= 600 && c.corps.length > 0, c && `« ${c.titre} » (${c.titrePoids}) · « ${c.corps} »`);
         J.dit(vue, 'N2 · carte translucide (fond non opaque + flou), arrondie', !!c && c.alpha < 1 && /blur/.test(c.flou) && c.rayon >= 16, c && `α ${c.alpha} · ${c.flou} · r ${c.rayon}`);
         if (tel) J.dit(vue, 'N2 · presque toute la largeur au téléphone', !!c && c.l >= W - 32 && c.g >= 4 && c.d <= W - 4, c && `${c.g} → ${c.d}`);
         else J.dit(vue, 'N2 · à l’ordinateur, une carte de 340 à 420 px en haut à droite', !!c && c.l >= 340 && c.l <= 420 && c.d >= W - 40, c && `${c.g} → ${c.d}`);
         J.dit(vue, 'N1 · cibles ≥ 44 px', !!c && c.cibles.every((x) => x >= 44), c && c.cibles.join(','));
+        J.dit(vue, 'N10 · rien de dessous ne se lit (fond ≥ 90 %, flou ≥ 30 px, la carte au-dessus de tout)', !!c && c.alpha >= 0.9 && c.flouPx >= 30 && c.centreDedans, c && `α ${c.alpha} · flou ${c.flouPx} px · centre ${c.centreDedans}`);
+        if (!tel) J.dit(vue, 'N12 · à l’ordinateur, la carte ne couvre pas la cloche', !!c && !!c.cloche && !c.cloche.couvre, c && (c.cloche ? `cloche ${Math.round(c.cloche.g)}→${Math.round(c.cloche.d)} × ${Math.round(c.cloche.h)}→${Math.round(c.cloche.b)} · carte ${c.g}→${c.d} × ${c.haut}→${c.haut + c.h}` : 'aucune cloche vue'));
         J.dit(vue, 'N3 · aucune tête de robot (Ventes, notification ouverte)', r.tetes === 0, `${r.tetes} tête(s)`);
         J.dit(vue, 'N4 · aucune place réservée par le robot dans l’écran', r.places.every((h) => h === 0), r.places.join(',') || 'aucune');
         const parti = await pg.waitForFunction(() => ![...document.querySelectorAll('.n-ile[data-robot-conseil], .n-ile[data-robot-conseils]')].length, null, { timeout: 14000 }).then(() => true).catch(() => false);
@@ -131,7 +142,16 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
           const groupe = await pg.evaluate(() => !!document.querySelector('.n-ile[data-robot-conseils]'));
           if (vue === 'tel-sombre' || vue === 'ordi-sombre') await capture(pg, `${vue}-journee-notification`);
           await pg.locator('.n-ile[data-n-ile-phase="ouvert"] .n-ile-toucher').first().click();
-          if (groupe) { await pg.waitForTimeout(600); if (vue === 'tel-sombre' || vue === 'ordi-sombre') await capture(pg, `${vue}-journee-groupe-deplie`); await pg.locator('.n-ile .n-ile-ligne-toucher').first().click(); }
+          const replie = groupe ? await pg.evaluate(() => { const e = document.querySelector('.n-ile[data-robot-conseils] [data-n-ile-corps]'); return e ? e.innerText.trim() : ''; }) : '';
+          if (groupe) { await pg.waitForTimeout(600); if (vue === 'tel-sombre' || vue === 'ordi-sombre') await capture(pg, `${vue}-journee-groupe-deplie`);
+            const lignes = await pg.evaluate(() => [...document.querySelectorAll('.n-ile .n-ile-ligne')].map((l) => {
+              const t = l.querySelector('[data-n-ile-titre]'), c = l.querySelector('[data-n-ile-corps]');
+              const haut = (e) => e ? Math.round(e.getBoundingClientRect().height) : 0, ligneH = (e) => e ? parseFloat(getComputedStyle(e).lineHeight) || 20 : 20;
+              return { corps: c ? c.innerText.trim() : '', titre: t ? t.innerText.trim() : '', une: (!t || haut(t) <= ligneH(t) * 1.3) && (!c || haut(c) <= ligneH(c) * 1.3), h: `${haut(t)}/${haut(c)}` }; }));
+            J.dit(vue, 'N11 · le groupe replié nomme ses articles (pas la ligne du 1er redite)', !!replie && lignes.length >= 2 && replie !== lignes[0].corps && lignes.every((l) => replie.includes(l.titre)), `« ${replie} » · 1er « ${(lignes[0] || {}).corps || ''} »`);
+            J.dit(vue, 'N11 · déplié, chaque article tient sur une ligne', lignes.length >= 2 && lignes.every((l) => l.une), lignes.map((l) => l.h).join(' '));
+            await pg.locator('.n-ile .n-ile-ligne-toucher').first().click(); }
+          else J.dit(vue, 'N11 · Ma journée montre un groupe (deux conseils)', false, 'une seule notification');
           await pg.waitForTimeout(2500);
           const apres = await B.ecranMonte(pg);
           J.dit(vue, 'N7 · la toucher ouvre l’écran du geste', !!apres && apres !== avant, `${avant} ⇒ ${apres}${groupe ? ' (groupe déplié puis ligne)' : ''}`);
