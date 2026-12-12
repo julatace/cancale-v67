@@ -167,6 +167,13 @@ async function scenario(b, nom, vue, LIGNES) {
   dit(grAp.length === 3 && dansOrdre, `${nom} : B l'aperçu : trois groupes par transporteur, chacun dans l'ordre de l'écran (le plus récent d'abord)`, JSON.stringify({ apercu: ap.map((x) => x.tr + ':' + x.cle), ecran }));
   const contigu = ap.every((x, i) => i === 0 || x.tr === ap[i - 1].tr || !ap.slice(0, i - 1).some((y) => y.tr === x.tr));
   dit(contigu, `${nom} : B chaque transporteur d'un seul tenant`, JSON.stringify(ap.map((x) => x.tr)));
+  // (12 déc., lot colis) LA DATE LIMITE de chaque ligne (`data-lot-limite`, la règle `limiteLigneLot`) : les ventes Vinted
+  // n'ont pas d'e-mail de limite (vendues il y a ~1 j) ⇒ ESTIMÉE ⇒ « vers le … », jamais « dans N j » ni « en retard » (§5) ;
+  // Vestiaire a SA limite lue (dans 3 j) ⇒ dite. Avant : « dans 6 j » sur chaque estimée, rien sur Vestiaire.
+  const lims = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-lot-ligne]')].map((e) => { const s = e.querySelector('[data-lot-limite]'); return [e.getAttribute('data-lot-ligne'), s ? s.getAttribute('data-lot-limite') + '|' + s.textContent.trim() : null]; })));
+  const vintedLims = Object.entries(lims).filter(([k]) => !k.startsWith('vc:'));
+  dit(vintedLims.length === 5 && vintedLims.every(([, v]) => v && v.startsWith('impr.lim.versLe|') && /^vers le \d/.test(v.split('|')[1])), `${nom} : G une date ESTIMÉE se dit « vers le … » (jamais « dans N j », jamais « en retard »)`, JSON.stringify(lims));
+  dit(/^impr\.lim\.dans\|dans [23] j$/.test(lims['vc:V1'] || ''), `${nom} : G la limite LUE de Vestiaire est dite (« dans 3 j »)`, String(lims['vc:V1']));
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-apercu.png`) });
   // Tout cocher et contrôler, puis imprimer.
   // (11 nov., lot DJ3) Une case par colis (la case « Contrôlé » est remplacée par l'aperçu A4 de la feuille).

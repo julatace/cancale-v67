@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: vedi la foto che sarà pubblicata', 'Un pulsante che dice perché, una scheda chiara.'],
     de: ['Neu einstellen: das Foto, das erscheint', 'Ein Knopf, der sagt warum, eine klare Karte.'],
   },
+  'lot-date-limite-juste': {
+    en: ['Labels: the right deadline', 'An estimated date reads “around …”.'],
+    es: ['Etiquetas: la fecha límite correcta', 'Una fecha estimada se lee «hacia el …».'],
+    it: ['Etichette: la scadenza giusta', 'Una data stimata si legge «verso il …».'],
+    de: ['Etiketten: die richtige Frist', 'Ein geschätztes Datum heißt „etwa am …“.'],
+  },
   'stream-pastille-apercu': {
     en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
     es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],
