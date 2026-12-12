@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Republier sur Leboncoin sans Vinted (lbc-repub-seul-12dec)** : pas de fiche Vinted ⇒ copie prise sur l'annonce Leboncoin RELUE (texte entier, photos, critères), même ordre, N° par identité ; ext. 5.640.0 `lbcrepubseul`. `2026-12-12-lbc-repub-seul.md`. Geste : installer 5.640.0.
 - **12 déc. · Abonnement (abonnement-12dec, ext. 5.635.0)** : Supprimer mon compte efface l'agent eBay et le coffre (`vrm_agent_effacer_vendeur`) ; abonnement fini ⇒ l'extension n'agit plus (clic compris, lectures permises, « pas su » ne coupe pas) ; double toucher Solo/Pro dit le vrai. `2026-12-12-abonnement.md` (liste juridique pour Julien). Geste : installer 5.634.0, relire la liste.
 - **12 déc. · Une vérité (une-verite-12dec)** : un seul « Mes comptes » (`vintedaccounts`), « Ajouter un compte » ; Brancher jamais « Prêt » avec une extension ancienne ; « N choses à régler » publié par Tout va bien ? (`src/aRegler.js`), Aujourd'hui dit « N alertes » ; écran Automatismes ; loupe d'un vendu ; vues de site. `2026-12-12-une-verite.md`. Geste : aucun.
 - **12 déc. · Leboncoin suite (leboncoin-suite-12dec)** : non-lus Leboncoin par compte nommé, « pas pu lire » sinon ; `lbc-interface`, `lbc-demarrage`, `lbc-identite-privee` en CI ; republier sur Leboncoin exige la fiche Vinted (dit, pas corrigé). `2026-12-12-leboncoin-suite.md`. Geste : aucun.

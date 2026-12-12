@@ -1123,11 +1123,28 @@ function LeboncoinScreen() {
       const ko = (m) => { repubKO[m] = (repubKO[m] || 0) + 1; };
       const vParCle = new Map();
       for (const o of online) { const e = numeros[o.id]; const k = e && e.numero ? cleNum(e.numero) : ''; if (!k) continue; if (!vParCle.has(k)) vParCle.set(k, []); vParCle.get(k).push(o); }
+      // (12 déc., ext. 5.640 `lbcrepubseul` — « Vinted n'est pas la plateforme principale des autres vendeurs ») SANS SOURCE
+      // VINTED (aucun N°, ou un N° qu'aucune fiche Vinted ne connaît) : l'extension prend la copie sur l'annonce Leboncoin
+      // elle-même, relue sur Leboncoin. Même règle que le fond (`copieRepubLbcSeule`) : pas retiré du stock, aucune autre
+      // annonce Leboncoin en vente sous ce N° ; une extension plus ancienne ne le promet pas.
+      const seulOk = extSait('lbcrepubseul') === 'ok';
+      const numsVinted = new Set(Object.values(numeros || {}).map((e) => (e && String(e.numero || '').trim() ? cleNum(e.numero) : '')).filter(Boolean));
+      const seule = (ad, k) => {
+        if (k && (numsVinted.has(k) || Object.keys(lost || {}).some((n) => cleNum(n) === k) || liveAds.some((x) => x !== ad && adKeys(x).includes(k)))) return false;
+        const st = ad.stats || {};
+        repub.push({ id: 'lbc:' + String(ad.id), numero: k || '', titre: ad.subject || ad.title || '', source: 'lbc', marques: [], lbc: {
+          id: String(ad.id), titre: ad.subject || ad.title || '', prix: ad.price != null && isFinite(Number(ad.price)) ? Number(ad.price) : null,
+          url: /^https:\/\/(?:www\.)?leboncoin\.fr\//i.test(String(ad.url || '')) ? ad.url : '', photo: (Array.isArray(ad.images) && ad.images[0]) || '',
+          publieeLe: ad.publieeLe || '', favoris: Number.isFinite(st.favoris) ? st.favoris : null, vues: Number.isFinite(st.vues) ? st.vues : null,
+          compte: ad.accountName || '',
+        } });
+        return true;
+      };
       for (const ad of liveAds) {
         const k = numeroLbcIdentite({ itemId: ad.id }, lbcItems, liens);
-        if (!k) { ko('sansPaire'); continue; }
+        if (!k) { if (!(seulOk && seule(ad, ''))) ko('sansPaire'); continue; }
         const os = vParCle.get(k) || [];
-        if (!os.length) { ko('pasEnLigne'); continue; }
+        if (!os.length) { if (!(seulOk && seule(ad, k))) ko('pasEnLigne'); continue; }
         if (os.length > 1) { ko('plusieurs'); continue; }
         const o = os[0]; const e = numeros[o.id] || {}; const num = String(e.numero).trim();
         if (vendus.has(String(o.id))) { ko('vendue'); continue; }
