@@ -227,7 +227,7 @@ export function BarreSerie({ serie, actions = [], unite = null, rendreIcone }) {
           <b role="status" data-serie-compte={n}>{n} {n > 1 ? unite.plusieurs : unite.un}</b>
           <span className="v2-serie-liens">
             {n < serie.total ? <button type="button" className="v2-serie-lien" data-serie-tout={serie.total} onClick={() => serie.tout()}>{tr('v2s.tout', { n: serie.total })}</button> : null}
-            <button type="button" className="v2-serie-lien" data-serie-annuler="" onClick={() => serie.vider()} title="Échap">{tr('serie.annuler')}</button>
+            <button type="button" className="v2-serie-lien" data-serie-annuler="" onClick={() => serie.vider()} title={tr('td.echap')}>{tr('serie.annuler')}</button>
           </span>
         </div>
         {resume ? <p className="v2-serie-resume" role="status" data-serie-resume="">{resume}</p> : null}
@@ -261,7 +261,7 @@ export function BarreSerie({ serie, actions = [], unite = null, rendreIcone }) {
     <div ref={barreRef} className="vrm-serie-barre" role="toolbar" aria-label={tr('serie.barre')} data-serie-barre={serie.nom} data-serie-n={n} data-serie-total={serie.total}>
       <div className="vrm-serie-tete">
         <b role="status" data-serie-compte={n}>{n} {n > 1 ? unite.plusieurs : unite.un}</b>
-        <Bouton variante="discret" taille="petit" data-serie-annuler="" onClick={() => serie.vider()} title="Échap">{tr('serie.annuler')}</Bouton>
+        <Bouton variante="discret" taille="petit" data-serie-annuler="" onClick={() => serie.vider()} title={tr('td.echap')}>{tr('serie.annuler')}</Bouton>
         {n < serie.total
           ? <Bouton variante="discret" taille="petit" className="vrm-serie-tout" data-serie-tout={serie.total} onClick={() => serie.tout()}>{tr('serie.tout', { n: serie.total })}</Bouton>
           : null}

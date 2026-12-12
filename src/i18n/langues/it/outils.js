@@ -31,7 +31,7 @@ export default {
   "outil.err.onglet": "Scheda rifiutata: riavvia «Leggi tutto».",
   "outil.err.chemins": "Menu non trovato: apri i suoi Acquisti su {o}.",
   "outil.err.refuse": "Consenti {o}: pannello VRM → Impostazioni.",
-  "outil.aVerifier": "{n} e-mail da verificare, niente collegato",
+  "outil.aVerifier": { one: "{n} e-mail da verificare, niente collegato", other: "{n} e-mail da verificare, niente collegato" },
   "outil.ouvrir": "Apri {o}",
   "outil.pourquoi1": "VRM legge {o} quando lo apri, o con «Leggi tutto»; lo rilegge da solo ogni 6-8 h.",
   "outil.pourquoi2": "Ogni passo si spunta quando l’estensione l’ha davvero fatto.",

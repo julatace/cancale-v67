@@ -12,6 +12,7 @@ import { EtatPanne } from "../composants/EtatPanne.jsx";
 import { normAdresse, ADRESSE_COLLECTRICE, estAdresseCollectrice } from "../../api/_lib/proprietaire-email.js";
 // ⟦← App.jsx #3⟧
 import { adressesSansCompte, comptesSansAdresse, relierAdresse, CLE_ADRESSES_ACHETEUR } from "../adressesSansCompte.js";
+import { tr } from '../i18n/index.js';
 
 // ⟦← App.jsx #4⟧
 // (10 nov.) `ComptesARelierColis` (le bandeau « N colis de X : ses e-mails n'arrivent pas ») est retiré :
@@ -57,11 +58,11 @@ function AdressesSansCompte({ comptes }) {
   const nomCompte = (a) => (a && (load('vinted_account_labels', {}) || {})[String(a.vinted_user_id)]) || (a && a.login) || `#${a && a.vinted_user_id}`;
   const relier = async (adresse, compte) => {
     const u = relierAdresse(comptesEmails, compte.vinted_user_id, adresse);
-    if (!u) { toast('Cette adresse ou ce compte est déjà relié — change-le dans Comptes liés → Gérer.'); return; }
+    if (!u) { toast(tr('td.adresseOuCompteDeja')); return; }
     const ok = await askConfirm({ title: `Relier ${adresse} à ${nomCompte(compte)} ?`, desc: `Les e-mails qui arrivent sur cette adresse seront ceux du compte ${nomCompte(compte)} (ventes, bordereaux, messages). Tu peux le changer dans Comptes liés → Gérer.`, ok: 'Relier', cancel: 'Annuler' });
     if (!ok) return;
     save('vinted_account_emails', u); setComptesEmails(u); setChoix('');
-    toast(`${adresse} est reliée à ${nomCompte(compte)}.`);
+    toast(tr('td.adr.reliee', { adresse, compte: nomCompte(compte) }));
   };
   const acheteur = async (adresse) => {
     const ok = await askConfirm({ title: 'C’est un compte acheteur ?', desc: `${adresse} sert à acheter : aucun compte vendeur à relier. VRM ne la signalera plus ici. Ses e-mails restent rangés comme avant.`, ok: 'Oui, acheteur', cancel: 'Annuler' });
@@ -76,7 +77,7 @@ function AdressesSansCompte({ comptes }) {
   if (liste === null) return <div className="vrm-sans-compte" data-adresses-sans-compte="pas-su"><EtatPanne compact quoi="Les adresses sans compte" raison="Tes e-mails ou tes adresses n’ont pas pu être lus. Rien n’est changé." onReessayer={charger}/></div>;
   if (!liste.length && !marquees.length) return null;
   return (
-    <section className="vrm-sans-compte" data-adresses-sans-compte={liste.length} aria-label="Adresses sans compte">
+    <section className="vrm-sans-compte" data-adresses-sans-compte={liste.length} aria-label={tr('td.adressesSansCompte')}>
       {liste.length ? <h3 className="vrm-sans-compte-entete">Adresses sans compte</h3> : null}
       {liste.map((x) => (
         <div key={x.adresse} className="vrm-sans-compte-ligne" data-adresse-sans-compte={x.adresse} data-adresse-sans-compte-n={x.n}>
@@ -88,7 +89,7 @@ function AdressesSansCompte({ comptes }) {
           </div>
           <div className="vrm-sans-compte-gestes">
             <Bouton variante="secondaire" data-relier-compte={x.adresse} aria-expanded={choix === x.adresse} onClick={() => setChoix((c) => (c === x.adresse ? '' : x.adresse))}>Relier</Bouton>
-            <Bouton variante="discret" data-compte-acheteur={x.adresse} aria-label="C’est un compte acheteur" onClick={() => acheteur(x.adresse)}>Acheteur</Bouton>
+            <Bouton variante="discret" data-compte-acheteur={x.adresse} aria-label={tr('td.cCompteAcheteur')} onClick={() => acheteur(x.adresse)}>Acheteur</Bouton>
           </div>
           {choix === x.adresse && (
             <div className="vrm-sans-compte-choix" data-relier-choix-liste={libres.length}>

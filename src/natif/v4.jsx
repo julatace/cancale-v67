@@ -18,6 +18,7 @@
 import React from 'react';
 import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
+import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
 import './v4.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
@@ -117,8 +118,11 @@ const majuscule = (x) => (x && x === x.toLowerCase() ? x.charAt(0).toLocaleUpper
 export function titreTaille(titre, taille) {
   const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
   if (!t) {
-    const m = new RegExp('^(.*?)\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
-    return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + m[2].replace(/\s+/g, ' ') : ti);
+    const m = new RegExp('^(.*?)\\s*[-,·]?\\s*(' + TAILLE_ECRITE + ')\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
+    // (12 déc., lot stock-suite) « T37 » / « T. 37 » (la taille d'un vêtement) reste « T37 » : avant, la lettre tombait (« · 37 »,
+    // une pointure ?). « taille 40 », « pointure 40 », « EU 40 » ⇒ « · 40 », comme avant.
+    const val = m ? m[3].replace(/\s+/g, ' ') : '';
+    return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + (/^t\.?$/i.test(m[2]) ? 'T' + val : val) : ti);
   }
   const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
@@ -299,7 +303,9 @@ export function useGlisseAction(action) {
 // LA VIGNETTE v4 (9 déc., pièce partagée — toutes les listes et vignettes) : un carré sombre (surface 2), rayon et taille FIXES,
 // réservés dès la 1re image (aucun saut quand la photo arrive) ; la vraie photo recadrée (cover), chargée paresseusement ; sans
 // photo (ou photo cassée) : la silhouette des maquettes, même taille. `taille` en px (50 dans une liste, 0 = remplit son parent).
+// (12 déc., lot stock) Chez qui ne vend pas que des sneakers (`vendReel`), un carton neutre — jamais une chaussure pour un sac.
 export function SilhouetteV4() {
+  if (vendReel() !== 'sneakers') return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true" data-v4-forme="carton"><path d="M10 7l3-4h14l3 4v12H10z"/></svg>;
   return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>;
 }
 export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null }) {
