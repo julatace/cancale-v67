@@ -233,14 +233,36 @@ export function AnneeV4({ A, montant }) {
 export function DeclarerV4({ D, montant }) {
   const lu = !!(D && D.lu);
   const coche = <span className="n-v4a-coche" aria-hidden="true"><IconeV3 nom="coche" taille={18}/></span>;
+  // (12 déc., revue d'Argent) Rien à déclarer de calculable (statut pas choisi, rythme pas choisi, Ventes jamais ouvert) : plus de
+  // « — » seul en grand ni de « J'ai déclaré » grisé pleine largeur. UNE ligne dit pourquoi, UN bouton fait le geste qui le règle ;
+  // « J'ai déclaré » reste possible (en lien) s'il y a un mois à noter. Le chiffre faux est la porte (§5).
+  const cause = lu && D.ca == null && D.cause ? D.cause : null;
+  if (cause) return (
+    <div className="n-v4-col" data-arg-v4-declarer="" data-arg-v4-cause={cause.cle}>
+      <section className="n-v4-heros" {...{ 'data-arg-panneau': 'declarer', 'data-prevision-ca-v4': '' }}>
+        <p className="n-v4-lab">{D.periode ? tr('v4a.dec.titre', { mois: D.periode }) : tr('v4a.dec.titreSans')}</p>
+        <p className="n-v4-sous n-v4a-cause" data-arg-v4-cause-texte="">{cause.texte}</p>
+      </section>
+      <div className="n-v4a-geste">
+        <BoutonBlanc onClick={cause.onClick} attrs={{ 'data-arg-v4-cause-geste': cause.cle }}>{cause.geste}</BoutonBlanc>
+        {D.geste && D.geste.onClick ? <button type="button" className="sb-lien n-v4a-lien" onClick={D.geste.onClick} {...(D.geste.attrs || {})}>{D.geste.libelle}</button> : null}
+      </div>
+      {/* Seulement ce qui est connu : une rangée « — » sous une raison déjà dite ne dit rien de plus. */}
+      {D.aDater != null || D.plafond != null ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
+        {D.aDater != null ? <LigneListe titre={tr('v4a.dec.aDater')} valeur={nb(D.aDater)} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-adater': String(D.aDater) }}/> : null}
+        {D.plafond != null ? <LigneListe titre={tr('v4a.dec.plafond')} valeur={nb(D.plafond) + ' %'} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-plafond': String(D.plafond) }}/> : null}
+      </ListeGroupee> : null}
+    </div>
+  );
   return (
     <div className="n-v4-col" data-arg-v4-declarer="">
-      <GrandChiffre libelle={D && D.periode ? tr('v4a.dec.titre', { mois: D.periode }) : tr('v4.ar.declarer')}
+      <GrandChiffre libelle={D && D.periode ? tr('v4a.dec.titre', { mois: D.periode }) : tr('v4a.dec.titreSans')}
         valeur={!lu ? undefined : D.ca == null ? null : nb(D.ca)} unite="€"
         sous={lu ? <>{D.cotis != null ? tr('v4a.dec.cotis', { m: montant(D.cotis), taux: D.taux }) : ''}{D.cotis != null && D.ca != null && D.partiel ? ' · ' : ''}{D.ca != null && D.partiel ? <LigneCouverture texte={Number(D.aDater) > 0 ? tr('v4ns.aDater', { n: Number(D.aDater) }) : tr('v4ns.partiel')}/> : null}</> : ''}
         attrs={{ 'data-arg-panneau': 'declarer', 'data-prevision-ca-v4': cents(D && D.ca), 'data-arg-partiel': D && D.partiel ? '1' : undefined }}/>
       <div className="n-v4a-geste">
-        <BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D && D.geste ? D.geste.onClick : null} attrs={(D && D.geste && D.geste.attrs) || null}>{D && D.geste ? D.geste.libelle : tr('v4a.dec.aiDeclare', { mois: '' })}</BoutonBlanc>
+        {/* (12 déc.) Un bouton qui ne peut rien faire ne se montre pas (jamais un « J'ai déclaré » grisé pleine largeur). */}
+        {D && D.geste && D.geste.onClick ? <BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.geste.onClick} attrs={D.geste.attrs || null}>{D.geste.libelle}</BoutonBlanc> : null}
       </div>
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
         <LigneListe titre={tr('v4a.dec.aDater')} sous={lu && D.lectureEnCours && Number(D.aDater) > 0 ? <span data-arg-v4-adater-encours="">{tr('v4a.dec.aDaterEnCours')}</span> : null} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.aDater == null ? '—' : nb(D.aDater)} fin="chevron" onClick={D ? D.ouvrirDetail : null}

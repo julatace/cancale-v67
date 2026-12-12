@@ -115,3 +115,10 @@
   :root:root body .vrm-cl .vrm-cl-verbe:active { transform: none; }
 }
 }
+@layer vrm-premium {
+/* (12 déc., argent-ecrans) La raison « pas su » commune, dite UNE fois sous le titre ; un seul fond de carte dans la feuille
+   « Déclaration » du téléphone (avant : l'ardoise `--mb-carte` au milieu des cartes v4). */
+:root:root body .vrm-cl .vrm-cl-communs { list-style: none !important; margin: 4px 0 8px !important; padding: 0 !important; display: flex !important; flex-direction: column !important; gap: 8px !important; }
+:root:root body .vrm-cl .vrm-cl-commun { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; font: 600 14px/1.35 var(--mb-police) !important; color: var(--mb-encre) !important; }
+:root:root body [data-arg-v4-dec-detail] .vrm-mb { background: var(--n-v3-surface, var(--mb-carte)) !important; }
+}

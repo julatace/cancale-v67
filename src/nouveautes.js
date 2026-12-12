@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., argent-ecrans) docs/passation/2026-12-12-argent-ecrans.md : la feuille Déclaration rangée, DAC7 court, mots simples.
+  { id: 'argent-ecrans', date: '2026-12-12', titre: 'Argent : Déclarer plus clair, DAC7 en bref', phrase: 'Des mots simples, la règle sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.

@@ -1871,6 +1871,16 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
 }
 // ⟦← App.jsx #28⟧
 const PROFIL_CHAMPS = [['siret', 'SIRET (14 chiffres) ou SIREN', '1 1 100%'], ['nom', "Nom de l'entreprise", '1 1 100%'], ['tva', 'N° TVA intracom. (si assujetti)', '1 1 200px'], ['adresse', 'Adresse', '1 1 100%'], ['codePostal', 'Code postal', '0 1 140px'], ['ville', 'Ville', '1 1 160px']];
+function EntrepriseSection({ liveStats, onNav }) {
+  const regime = useRegimeFiscal();
+  return (<>
+    <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
+    {regime === 'particulier' ? null : <>
+      <div className="vrm-compta-q-tete" data-entreprise-titre=""><h2 className="vrm-compta-question">{tr('compta.tonEntreprise')}</h2></div>
+      <ProfilFiscalCarte onNav={onNav} />
+    </>}
+  </>);
+}
 function ProfilFiscalCarte({ onNav }) {
   const [cfg, setCfg] = React.useState(undefined);          // undefined = en cours · null = pas su · objet = lu
   const [statut, setStatut] = React.useState('');
@@ -2973,17 +2983,19 @@ function StatutFiscal({ liveStats, onNav, partie = 'declarer' }) {
         <button key={k} type="button" data-statut={k} aria-pressed={regime === k} onClick={() => choisir(k)} className="vrm-statut-option">
           <span className="vrm-statut-t">{t}</span>
           <span className="vrm-statut-s">{sous}</span>
-          <span className="vrm-statut-e">{effet}</span>
         </button>
       ))}
     </div>
   );
+  // (12 déc., argent-ecrans) Une option = son nom + une ligne ; ce que VRM fait pour chacune passe sous « Pourquoi ? » (§7).
+  const effetsStatut = <div data-statut-effets=""><Pourquoi label={tr('natif.pourquoi')}>{regimesFiscaux().map(([k, t, , effet]) => <p key={k} style={{ margin: '0 0 6px' }}><b>{t}</b> : {effet}</p>)}</Pourquoi></div>;
   const carteChoix = (
     <Card style={{ padding: 18 }}>
       <div data-statut-carte={regime ? 'changer' : 'question'}>
         <h3 className="vrm-titre-compta" style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 700, color: C.text }}>{regime ? tr('compta.changeStatut') : tr('compta.quelStatut')}</h3>
         <p className="vrm-aide" style={{ margin: '0 0 14px', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{tr('compta.urssafApparaitMicro')}</p>
         {choix}
+        {effetsStatut}
         {!regime && pf.etat === 'inconnu' ? <AideStatutNeutre /> : null}
         {regime && <button type="button" className="vrm-lien-action" onClick={() => setChanger(false)} style={{ marginTop: 10, border: 'none', background: 'transparent', color: C.muted, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', padding: 0 }}>{tr('achats.annuler')}</button>}
       </div>
@@ -4600,6 +4612,12 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
     // « pas su » (passu) sans compte lu ⇒ « — », jamais 0 (§5 : rien lu ne vaut pas rien).
     aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && ligne && ligne.aDater ? Number(P.aDater) || 0 : null, plafond, declares, ouvrirDetail,
     lectureEnCours: lectureDatesEnCours(etatDates, comptesADater(ligne && ligne.aDater)),
+    // (12 déc., revue d'Argent) Pourquoi rien n'est calculé, et LE geste qui le règle (le statut et le rythme se choisissent dans la
+    // feuille « Déclaration » ; le chiffre d'affaires vient de la ligne publiée par Ventes).
+    cause: P.etat === 'statut' ? { cle: 'statut', texte: tr('v4a.dec.causeStatut'), geste: tr('v4a.dec.gesteStatut'), onClick: ouvrirDetail }
+      : P.etat === 'rythme' ? { cle: 'rythme', texte: tr('v4a.dec.causeRythme'), geste: tr('v4a.dec.gesteRythme'), onClick: ouvrirDetail }
+      : P.etat === 'passu' && !ligne ? { cle: 'ventes', texte: tr('v4a.dec.causeVentes'), geste: tr('v4a.dec.gesteVentes'), onClick: () => onNav && onNav('cat_ventes') }
+      : null,
   };
   return <DeclarerV4 D={D} montant={montant}/>;
 }
@@ -5180,6 +5198,7 @@ const portesCloture = ({ onNav }) => ({
   // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
   revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte]'),   // (9 déc., v4) la feuille du détail de Déclarer
   seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
+  ventes: () => { if (onNav) onNav('cat_ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
@@ -5508,7 +5527,8 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       {vue !== 'factures' ? <ScreenHead titreCoque icon="euro" title={L.argent} phrase="compta" sous={argentNav} desc="Ce que tu as vendu, reçu, gagné, et ce que tu dois déclarer." /> : null}
       {vue !== 'factures' ? <PlaceRobot ecran="compta"/> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
-      {vue !== 'factures' && !videCompte && (vue !== 'resume' || sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
+      {/* (12 déc., revue d'Argent) Au téléphone, Déclarer dit lui-même pourquoi et porte LE geste (DeclarerV4) : pas deux fois. */}
+      {vue !== 'factures' && !videCompte && (vue !== 'resume' || sansCompteVinted) && !(vue === 'declarer' && telV4 && !sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
         {/* (2 nov.) Un compte neuf, sans compte Vinted : « ouvre Ventes » ne menait
             nulle part (Ventes n'a rien à publier). La cause vraie et son geste —
             seulement quand la liste des comptes est LUE (pas su ≠ aucun). */}
@@ -5785,7 +5805,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <DeclarationAnnuelleCarte />
           <StatutFiscal partie="suivi" liveStats={liveStats} onNav={onNav} />
           {/* (5 nov.) DAC7 compte par compte : ventes N/30, montant / 2 000 €, le rapport de la plateforme, l'export (src/dac7Comptes.js). */}
-          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume="Ce que chaque plateforme transmet aux impôts, compte par compte">
+          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume={tr('d7.resume')}>
             <Dac7ComptesCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
         {/* (10 nov.) Ce qui part chez le comptable, à un seul endroit. */}
@@ -5840,15 +5860,19 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           </Card>
         </section>
         <section id="compta-avance" className="vrm-compta-q" data-argent-groupe="statut" style={{ display: 'flex', flexDirection: 'column', gap: 16, scrollMarginTop: 72 }}>
-          <div className="vrm-compta-q-tete"><h2 className="vrm-compta-question">{tr('compta.statut2')}</h2></div>
-          <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
-          <ProfilFiscalCarte onNav={onNav} />
+          {/* (12 déc., argent-ecrans) « Ton statut » faisait doublon avec « Quel est ton statut ? » plus haut : la section dit ce qu'elle
+              est (SIRET, nom, adresse) ; un particulier n'a pas d'entreprise ⇒ ni titre ni formulaire (statut pas choisi : montré). */}
+          <EntrepriseSection liveStats={liveStats} onNav={onNav} />
         </section>
       </>);
+      // (12 déc., argent-ecrans) La feuille est rendue HORS de `.vrm-main` (portail) : toutes les règles de Compta
+      // (`.vrm-main[data-ecran="compta"] …`, `.vrm-main .vrm-compta-*`) la manquaient — titres collés au bord, deux fonds de
+      // carte, « DAC7Ce que… » collés. Le corps de la feuille porte donc la MÊME portée (`vrm-main` + `data-ecran="compta"`),
+      // sans les règles de la coque (`.vrm-app-shell .vrm-main` : la feuille n'est pas dans la coque). Banc : argent-ecrans.
       // (9 déc.) Feuille fermée : les cartes RESTENT MONTÉES, cachées (mêmes lectures, mêmes publications, mêmes data-*) —
       // une feuille fermée démonte son contenu, et rien de ce que Déclarer publiait ne doit s'arrêter au téléphone.
       return telV4 ? <>{detailDecl ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
-        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? avant : null}</NFeuille></> : avant; })()}
+        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? <div className="vrm-main vrm-main-feuille" data-ecran="compta" data-arg-v4-dec-corps="" style={{ padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>{avant}</div> : null}</NFeuille></> : avant; })()}
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>

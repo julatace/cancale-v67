@@ -419,7 +419,7 @@ export default {
   "v2.stats.benefice": "Beneficio",
   "v2.stats.beneficeBrut": "Beneficio bruto",
   "v2.stats.ventes": "Ventas",
-  "v2.stats.panier": "Venta media",
+  "v2.stats.panier": "Precio medio por venta",
   "v2.stats.auMoinsSur": "al menos · compras {c}",
   "v2.stats.aucune": "ninguna venta",
   "v2.stats.pasTout": "no todo leído",

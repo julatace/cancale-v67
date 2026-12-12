@@ -176,6 +176,7 @@ import ecran_fiche from './fr/fiche.js';
 import ecran_ergonomie from './fr/ergonomie.js';
 import ecran_tarifs from './fr/tarifs.js';
 import ecran_argent_par_site from './fr/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
+import ecran_dac7_ecran from './fr/dac7Ecran.js';   // (12 déc., argent-ecrans) DAC7 compte par compte
 import ecran_nouveaux from './fr/nouveaux.js';
 import ecran_plus from './fr/plus.js';
 import ecran_plateformes from './fr/plateformes.js';
@@ -311,6 +312,7 @@ export default {
   ...ecran_fraiscarte,
   ...ecran_tarifs,
   ...ecran_argent_par_site,
+  ...ecran_dac7_ecran,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
