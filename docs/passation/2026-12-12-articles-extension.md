@@ -50,7 +50,7 @@ publie après. »
   simulée de Chromium ; P1–P4 ; rouge sur origin/main et sous mutation (manques ignorés ⇒ 4 rouges).
 - `audit-file-aussi`, `audit-atelier-publier`, `audit-ext-aussi-interrompu` verts avec le rythme.
 
-## Suite : la marque relue, jamais une photo sans elle (ext. 5.633.0 `articlesmarque`, session republier-main)
+## Suite : la marque relue, jamais une photo sans elle (ext. 5.637.0 `articlesmarque`, session republier-main)
 Julien : « quand on fait le studio photo […] je veux que l'application attribue un filigrane […] pour pouvoir reconnaître
 […] l'article ». Avant (5.630.0) : `marquerDataUrl` ne relisait pas la marque et, sans clé / sans toile / marque non posée,
 rendait la photo TELLE QUELLE (`marquee: false`) — le studio l'enregistrait sans rien dire de plus que « sans marque ».

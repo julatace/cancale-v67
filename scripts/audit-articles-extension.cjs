@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-// AUDIT — « NOUVEL ARTICLE », « BROUILLONS » ET « PUBLIER » DANS L'EXTENSION (12 déc., ext. 5.630.0 `articlesext` ; 5.633.0 `articlesmarque`)
+// AUDIT — « NOUVEL ARTICLE », « BROUILLONS » ET « PUBLIER » DANS L'EXTENSION (12 déc., ext. 5.630.0 `articlesext` ; 5.637.0 `articlesmarque`)
 // Julien : « dans l'extension, on puisse ajouter un article, publier un article sur les plateformes en prenant les photos de
 // studio avec le numéro du coup déjà étiqueté … mettre en brouillon plein d'articles et après on les publie après. »
 // ════════════════════════════════════════════════════════════════════════════
@@ -10,7 +10,7 @@
 //      base muette ⇒ rien de pris ; ligne pleine ⇒ refusé AVANT de prendre un N° ;
 //   2. la porte du studio : seule la page vrm-studio.html de l'extension crée un article (une page de site est refusée) ;
 //   3. la marque : chaque photo porte la marque à clé du vendeur et l'identifiant du dossier (relue par `lireMarqueCle`) ;
-//      « Marquer mes photos » éteint ⇒ aucune marque ; (5.633.0) la marque RELUE sur le JPEG produit, ratée / sans toile /
+//      « Marquer mes photos » éteint ⇒ aucune marque ; (5.637.0) la marque RELUE sur le JPEG produit, ratée / sans toile /
 //      sans clé ⇒ RIEN (dit), jamais une photo sans marque ; l'enregistrement relit chaque photo ; l'identifiant arrive dans
 //      `vrm_fiches_neuves` par la reprise ;
 //   4. l'enregistrement : les photos dans la ligne studio du N°, la fiche à jour ; la ligne `main` n'est JAMAIS écrite ;
@@ -111,7 +111,7 @@ async function controles({ bg = BG, reprise = REPRISE, bavard = false } = {}) {
   const ro = await Ao.envoyer({ from: 'vrm-studio', action: 'articleNouveau' }, STUDIO);
   const rmo = ro && ro.ok ? await Ao.envoyer({ from: 'vrm-studio', action: 'articleMarquer', id: ro.id, img }, STUDIO) : null;
   dit(ro && ro.ok && ro.marque === false && rmo && rmo.marquee === false && rmo.img === img, '« Marquer mes photos » éteint : aucun identifiant tiré, la photo telle quelle', JSON.stringify({ ro, m: rmo && rmo.marquee }));
-  // (5.633.0) 3b. La marque RELUE : une toile qui l'efface (compression) ⇒ RIEN, jamais la photo sans marque ; sans toile ⇒ RIEN.
+  // (5.637.0) 3b. La marque RELUE : une toile qui l'efface (compression) ⇒ RIEN, jamais la photo sans marque ; sans toile ⇒ RIEN.
   {
     const Ab = monter({ toile: true }); const rb1 = await Ab.envoyer({ from: 'vrm-studio', action: 'articleNouveau' }, STUDIO);
     const t = fausseToile(); const conv = t.OffscreenCanvas.prototype.convertToBlob;
@@ -127,7 +127,7 @@ async function controles({ bg = BG, reprise = REPRISE, bavard = false } = {}) {
     dit(rk && rk.ok === false && rk.code === 'cle' && !((lue(Ak, 'panel_num_reserves') || {}).attente || {})['46'], '3d « Marquer » allumé (par défaut) sans clé ⇒ aucun article, aucun N° pris, dit', JSON.stringify(rk));
   }
   // ── 4. L'enregistrement ──
-  // (5.633.0) 4b. Une photo SANS la marque de CET article ⇒ RIEN n'est rangé (ni ligne studio, ni fiche).
+  // (5.637.0) 4b. Une photo SANS la marque de CET article ⇒ RIEN n'est rangé (ni ligne studio, ni fiche).
   {
     const rx = await A.envoyer({ from: 'vrm-studio', action: 'articleEnregistrer', id: r2.id, photos: [img], marquees: true, vignette: '' }, STUDIO);
     const rx2 = await A.envoyer({ from: 'vrm-studio', action: 'articleEnregistrer', id: r2.id, photos: [rm.img], marquees: true, vignette: '' }, STUDIO);

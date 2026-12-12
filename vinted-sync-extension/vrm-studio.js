@@ -7,7 +7,7 @@
 //   · photos : la caméra (getUserMedia, cadre 3:4, 1 200 px, JPEG 0,84 — le format du studio de l'app) ou des fichiers ;
 //   · « Enregistrer » : chaque photo reçoit la marque à clé du vendeur PAR LE FOND (`articleMarquer`, « Marquage · n sur N »
 //     suit les vraies fins), puis UNE écriture du dossier (`articleEnregistrer` : la ligne studio du N°, puis la fiche).
-//     (5.633.0, 12 déc.) La marque est RELUE par le fond sur le JPEG produit ; ratée ⇒ RIEN n'est enregistré, et c'est dit
+//     (5.637.0, 12 déc.) La marque est RELUE par le fond sur le JPEG produit ; ratée ⇒ RIEN n'est enregistré, et c'est dit
 //     (« Filigrane non posé ») — jamais une photo sans marque en silence. Seul SON « Marquer mes photos » éteint l'enlève.
 //  Rien n'est publié d'ici. Textes en 5 langues (langue du navigateur, comme le panneau).
 // ════════════════════════════════════════════════════════════════════════════

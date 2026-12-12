@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.633.0';
+const CODE_VERSION = '5.637.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -31400,7 +31400,7 @@ async function articleNouveau() {
     // Ligne pleine (300 articles pas encore repris par VRM) : refusé AVANT de prendre un N° (jamais un N° réservé sans fiche).
     if (Object.keys(artElaguer(L0, main).articles).length >= ART_MAX) return { ok: false, code: 'plein', raison: 'Ouvre VRM une fois pour qu’il range tes articles, puis recommence.' };
     // L'identifiant de la marque : 20 bits au hasard, jamais celui d'un autre de SES dossiers (app, republications, extension).
-    // (5.633.0) « Marquer mes photos » allumé (par défaut) : sans clé ou sans identifiant, RIEN n'est créé (aucun N° pris) —
+    // (5.637.0) « Marquer mes photos » allumé (par défaut) : sans clé ou sans identifiant, RIEN n'est créé (aucun N° pris) —
     // jamais un article dont les photos sortiraient sans marque en silence. Seul SON « éteint » donne un article sans marque.
     let marqueId = 0;
     const cle = artCleMarque(main);
@@ -31444,7 +31444,7 @@ async function idMarqueBlob(blob, cle) {
   } catch (_) { return null; }
 }
 // Une photo du studio ⇒ la même photo avec la marque à clé (fond blanc, JPEG 0,84, comme l'app), RELUE sur le JPEG produit
-// (5.633.0) : { img, marquee: true } ou null (pas de toile, photo illisible, marque non relue) — jamais la photo sans marque.
+// (5.637.0) : { img, marquee: true } ou null (pas de toile, photo illisible, marque non relue) — jamais la photo sans marque.
 async function marquerDataUrl(img, cle, marqueId) {
   if (!cle || !marqueId) return null;
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') return null;
@@ -31495,7 +31495,7 @@ async function articleEnregistrer(msg) {
   if (!f) return { ok: false, code: 'inconnu', raison: 'Article introuvable.' };
   const c = cleNum(f.numero);
   if (!/^[A-Z]{0,3}\d{1,7}$/.test(c)) return { ok: false, code: 'numero' };
-  // (5.633.0) « Marquer mes photos » allumé (par défaut) : chaque photo rangée porte la marque de CET article, RELUE ici —
+  // (5.637.0) « Marquer mes photos » allumé (par défaut) : chaque photo rangée porte la marque de CET article, RELUE ici —
   // une seule sans elle ⇒ RIEN n'est enregistré, et c'est dit. Seul SON « éteint » range des photos sans marque.
   const mm = await lireMain(['vrm_cle_marque', 'vrm_marquer_photos']);
   if (mm === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu : rien n’est enregistré.' };

@@ -193,7 +193,7 @@ const MESURE = () => {
       await ctx.close();
     }
 
-    // (5.633.0 `articlesmarque`) S2. Une marque que la compression efface ⇒ RIEN n'est rangé, l'écran le dit (jamais sans marque).
+    // (5.637.0 `articlesmarque`) S2. Une marque que la compression efface ⇒ RIEN n'est rangé, l'écran le dit (jamais sans marque).
     console.log('S2. Le studio : marque non relue');
     {
       const m3 = await P.monde({ lignes: JSON.parse(JSON.stringify(lignes)), store: store0() });
