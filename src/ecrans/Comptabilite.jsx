@@ -846,6 +846,8 @@ const AtelierBrouillon = aLaDemande(() => import('./Republier.jsx').then((m) => 
 const RepublierALaMain = aLaDemande(() => import('./Republier.jsx').then((m) => ({ default: m.RepublierALaMain })));
 const PreparerALaMain = aLaDemande(() => import('./Republier.jsx').then((m) => ({ default: m.PreparerALaMain })));
 const PublierALaMain = aLaDemande(() => import('./Republier.jsx').then((m) => ({ default: m.PublierALaMain })));
+// (12 déc., Julien : « soit elle republie elle-même, soit elle te renvoie les photos dans ta galerie ») LE choix « Republier ».
+const ChoixRepublier = aLaDemande(() => import('./Republier.jsx').then((m) => ({ default: m.ChoixRepublier })));
 // ⟦← App.jsx #57⟧   // (16 nov.) les retours dans « Imprimer »
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ChoixPapier, FeuilleImpression } (était importé en statique)
 const ChoixPapier = aLaDemandeFeuille(() => import('../ImpressionSimple.jsx').then((m) => ({ default: m.ChoixPapier })));
@@ -7532,7 +7534,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (1er déc., republier-main) Le compte de destination choisi avant que le suivi n'existe, et l'identifiant de marque tiré pour CETTE ouverture.
   const [repubDestM, setRepubDestM] = useState(null);
   const [repubMarqueNeuve, setRepubMarqueNeuve] = useState(null);
-  const [kitMain, setKitMain] = useState(null);   // (10 nov., lot AP) « À la main » sur plusieurs : le kit
+  const [kitMain, setKitMain] = useState(null);
+  // (12 déc.) Le choix « Republier » : { liste: annonces (annSelectionnables), panneau } — VRM republie · Photos dans ma galerie.
+  const [choixRepub, setChoixRepub] = useState(null);   // (10 nov., lot AP) « À la main » sur plusieurs : le kit
   // (10 nov., lot C) « Baisser le prix » en série : les annonces cochées (vue « Qui dorment »
   // ou Sélectionner), et les cases de la vue « Qui dorment » (confort de l'écran, rien d'écrit).
   const [baisseSel, setBaisseSel] = useState(null);
@@ -8276,7 +8280,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const it = a.it, e = numeros[it.id] || {};
     const fermer = () => setDortAgir(null);
     const versRepub = (act) => { fermer(); const a = ACTIONS_EXTENSION[PANNEAU_DE_SELECTION[act] || 'republier']; const panneau = () => ouvrirPanneau({ site: 'vinted', compte: uidIt, page: a.page, ids: [String(it.id)], action: a.action });
-      if (act === 'recreer') { republierAgir([{ compte: uidIt, id: String(it.id) }], panneau); return; } panneau(); };   // (24 nov.) republier depuis VRM si l'extension a CE compte   // (20 nov.) dans l'extension
+      if (act === 'recreer') { const a = (annSelectionnables || []).find((x) => String(x.uid) === String(uidIt) && String(x.id) === String(it.id)); if (a) { setChoixRepub({ liste: [a], panneau }); return; } republierAgir([{ compte: uidIt, id: String(it.id) }], panneau); return; } panneau(); };   // (24 nov.) republier depuis VRM si l'extension a CE compte   // (20 nov.) dans l'extension
     // (9 nov., « vendre plus ») Les gestes viennent d'UNE règle (`gestesDormeuse`,
     // src/vendrePlus.js) : chacun ouvre l'écran EXISTANT, sur SON clic, rien ne part
     // tout seul et aucun prix n'est proposé. Republier : la paire pré-choisie dans
@@ -11425,6 +11429,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (1er déc., republier-main) La nouvelle annonce RECONNUE PAR SA MARQUE (la marque à clé posée sur ses photos préparées,
   // lue par l'extension : « k »+marqueId dans `photo_marque_{uid}`), sur le compte de destination, UNE seule annonce —
   // une identité (§5), jamais une ressemblance. Lecture dérivée : rien n'est écrit ; SON clic garde toujours le dernier mot.
+  // (12 déc., Julien : « reconnaître directement l'article qui a été republié ») Les liens par marque gardés AUSSI tels quels :
+  // un DOUTE (deux annonces au même code, ou un identifiant donné deux fois) ne relie rien et se DIT dans la feuille.
+  const liensMarqueMain = useMemo(() => {
+    if (!eaMarques) return {};
+    const uidDe = new Map();
+    for (const it of Array.isArray(listings.items) ? listings.items : []) if (it && it.id != null && it._acc) uidDe.set(String(it.id), String(it._acc.vinted_user_id || ''));
+    return liensParMarque(repubMain, { marques: eaMarques, compteDe: (id) => uidDe.get(String(id)) || '', fiches: load('vrm_fiches_neuves', {}) || {} });
+  }, [repubMain, eaMarques, listings.items]);
   const repubMainEff = useMemo(() => {
     if (!eaMarques) return repubMain;
     const uidDe = new Map();
@@ -13059,7 +13071,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const r = actionsPossibles({ selection: [{ id: a.id, uid: a.uid, etat: a.etat }], chrome: vc === undefined ? undefined : (vc ? String(vc.uid || '') : null),
         capOk: (cap) => extSait(cap) === 'ok', nomCompte: (u) => { const x = (accounts || []).find((y) => String(y.vinted_user_id) === String(u)); return x ? accNameOf(x) : ''; } }).find((x) => x.k === 'recreer');
       if (!r || !r.ok) { toast((r && r.raison) || tr('annonces.republierPossibleSelection')); return; }
-      fermer(); republierAgir([{ compte: uid, id: String(a.id), num: numDeAnnonceAgir(a.id) }], () => ouvrirPanneau({ site: 'vinted', compte: uid, page: 'republier', ids: [String(a.id)], action: 'republier' }));   // (24 nov.) depuis VRM, sinon le panneau
+      fermer(); setChoixRepub({ liste: [a], panneau: () => ouvrirPanneau({ site: 'vinted', compte: uid, page: 'republier', ids: [String(a.id)], action: 'republier' }) });   // (12 déc.) le choix   // (24 nov.) depuis VRM, sinon le panneau
     };
     return (<>
       <button type="button" className="sb-rond sb-avant-fermer" data-sb-avant-fermer="" aria-label={tr('studio.paires.fermer')} onClick={fermer}><Icon name="close" size={21}/></button>
@@ -23203,7 +23215,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const r=actionsPossibles({ selection: c.map(a=>({ id:a.id, uid:a.uid, etat:a.etat })), chrome: undefined, capOk: ()=>true }).find(x=>x.k==='main');
       if(!r || !r.ok){ toast((r && r.raison) || tr('annonces.mainPossibleSelection')); return; }
       // (15 nov.) Le parcours guidé tout de suite (photos, supprimer, créer, c'est republié).
-      setRepubMainFile(null); setRepubMainOuvert(c[0]);
+      setChoixRepub({ liste: c, panneau: () => ouvrirPanneau({ site:'vinted', compte:String(c[0].uid), page:'republier', ids:[String(c[0].id)], action:'republier' }) });   // (12 déc.) le choix, la galerie à un toucher
     };
     appliquer();
     const f=()=>setTimeout(appliquer,0);
@@ -23223,7 +23235,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (recreer) part d'abord DEPUIS VRM (la file), compte par compte.
     if (PANNEAU_DE_SELECTION[k]) { const a = ACTIONS_EXTENSION[PANNEAU_DE_SELECTION[k]]; const u1 = [...new Set(choisies.map(x=>String(x.uid)))];
       const panneau = () => ouvrirPanneau({ site:'vinted', compte: u1.length===1 ? u1[0] : '*', page:a.page, ids:choisies.map(x=>String(x.id)), action:a.action });
-      if (k==='recreer') { republierAgir(choisies.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), panneau); return; }
+      if (k==='recreer') { setChoixRepub({ liste: choisies, panneau }); return; }   // (12 déc.) le choix : VRM republie · Photos dans ma galerie
       // (7 déc., Julien : « tu fais tout comme Vintex ») « Modifier les articles » : la feuille « Éditer les annonces » de VRM
       //    quand l'extension a le compte d'au moins une annonce cochée (la porte) ; sinon le panneau de l'extension, comme avant.
       if (k==='modifier') { const enL = choisies.filter(a=>a.etat==='en-ligne'); if (enL.length && jugerCiblesC(enL.map(a=>({ site:'vinted', compte:String(a.uid) })), 'modifier', ['file']).ok) { const idx4 = new Map((listings.items||[]).map((it)=>[String((it._acc&&it._acc.vinted_user_id)||'')+':'+String(it.id), it])); setModifSel(enL.map(a=>{ const it=idx4.get(a.uid+':'+a.id); return it ? annonceBaisse(it) : { id:a.id, uid:a.uid, compte:a.compte, numero:a.numero, titre:a.titre, photo:a.photo, prix:null }; })); return; } }
@@ -34784,10 +34796,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           else if (voie === 'ext' && r && r.verdict) { toast(tr('rgm.toast.passePlusTard')); }
           else toast(tr('rgm.toast.rate'));
         };
-        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>loadListings(true)}
+        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} douteMarque={((liensMarqueMain||{})[String(paire.id)]||{}).doute||''} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>loadListings(true)}
           onDelier={()=>poserRepubMain(paire.id, { nouvelId:null, nouveauTitre:null, lieAt:null, ...(s && s.par === 'marque' ? { marqueRefusee:String(s.nouvelId||''), par:null } : {}) })}
           onLier={async (c)=>{ const ok = await askConfirm({ title:`C’est bien ${motsVendeur().meme} ?`, desc:`« ${c.titre||'Sans titre'} » est la nouvelle annonce de « ${paire.titre||'l’ancienne'} ».${paire.numero?`\nLe N°${paire.numero} passera dessus dès que l’ancienne ne sera plus du tout sur Vinted.`:''}`, ok:'Oui, c’est elle' });
             if (!ok) return; if (!s) debut(); poserRepubMain(paire.id, { uid:paire.uid, num:paire.numero||'', titre:paire.titre||'', nouvelId:String(c.id), nouveauTitre:c.titre||'', lieAt:new Date().toISOString(), ...marque, ...(s?{}:{ at:new Date().toISOString() }) }); }}/>;
+      })()}
+      {choixRepub && choixRepub.liste && choixRepub.liste.length > 0 && (()=>{
+        // (12 déc.) LE choix « Republier » : les deux façons, le MÊME réglage photo (il voyage avec la commande de l'atelier).
+        const c = choixRepub; const fermerC = ()=>setChoixRepub(null);
+        return <ChoixRepublier paires={c.liste} onClose={fermerC} vrmPhotosAncienne={extSait('repubphoto')!=='ok'}
+          onVrm={(photo)=>{ fermerC(); republierAgir(c.liste.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id), photo })), c.panneau); }}
+          onGalerie={()=>{ fermerC(); const l=c.liste; setRepubMainFile(l.length>1 ? { liste:l, i:0 } : null); setRepubMainOuvert(l[0]); }}/>;
       })()}
       {kitMain && kitMain.length > 0 && (
         // (10 nov., lot AP) Le kit « à la main » : rien ne part chez Vinted ; « Pas à pas » = la feuille en cinq étapes.

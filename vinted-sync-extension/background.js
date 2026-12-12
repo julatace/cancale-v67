@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.624.0';
+const CODE_VERSION = '5.632.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -19869,6 +19869,9 @@ async function mettreVacancesVinted(msg) {
 //    (horizontal, vertical), recadrer (aucun, 1:1, 4:5, 3:4, 16:9), un cadre blanc — UN réglage pour toutes les photos de
 //    toutes les annonces choisies (jamais un réglage par annonce, jamais au hasard). Bornes : celles de l'app
 //    (src/republierReglages.js `bornerPhoto`, même dessin `dessinerPhotoReglee`).
+// 5.632 (`repubphoto`) : le réglage photo d'une commande `republier` de VRM (déjà borné par la règle recopiée), pour
+//    `recreerVinted` — absent ⇒ {} (photos telles quelles, comme avant).
+function reglagesRepubDist(a) { return a && a.photo && typeof a.photo === 'object' && !Array.isArray(a.photo) ? { reglages: reglagesPhotoSurs(a.photo) } : {}; }
 const RECREER_DEF = { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false };
 const RAPPORTS_RECADRAGE = { aucun: null, '1:1': 1, '4:5': 4 / 5, '3:4': 3 / 4, '16:9': 16 / 9 };
 const CADRE_PART = 0.04;   // la marge blanche du cadre : 4 % de chaque côté
@@ -37941,6 +37944,15 @@ function adistCommande(d) {
   if (geste === 'masquer' || geste === 'afficher' || geste === 'republier') {
     const id = String(a.id == null ? '' : a.id);
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
+    // 5.632 (`repubphoto`, 12 déc.) : « VRM republie » prend LE réglage photo du choix « Republier » (le même que « Photos dans
+    //    ma galerie ») — cinq nombres bornés comme la règle de l'app, rien d'autre ; un champ hors bornes ⇒ refus.
+    if (geste === 'republier' && a.photo != null) {
+      const B = { rot: [-15, 15], bright: [0.5, 1.5], contrast: [0.5, 1.5], sat: [0, 2], zoom: [1, 2] };
+      if (typeof a.photo !== 'object' || Array.isArray(a.photo) || Object.keys(a.photo).some((k) => !B[k])) return { refus: 'arguments' };
+      const ph = {};
+      for (const k of Object.keys(B)) { const v = a.photo[k] == null ? null : Number(a.photo[k]); if (v != null && !(Number.isFinite(v) && v >= B[k][0] && v <= B[k][1])) return { refus: 'arguments' }; if (v != null) ph[k] = v; }
+      return out({ id, photo: ph }, id);
+    }
     return out({ id }, id);
   }
   // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
@@ -38285,7 +38297,9 @@ async function distanceExecuter(c, d) {
       const x = r && Array.isArray(r.faits) && r.faits[0] ? r.faits[0] : r;
       return distSens(x && x.ok ? { accepte: true } : Object.assign({ accepte: false }, x || {}));
     }
-    if (c.geste === 'republier') return distSens(await executerCommande(Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, d.num ? { num: String(d.num) } : {})));
+    // 5.632 (`repubphoto`, 12 déc.) : LE réglage photo du choix « Republier » de VRM (le même que « Photos dans ma galerie »),
+    //    borné par la règle recopiée (`a.photo`), puis par `reglagesPhotoSurs` dans `recreerVinted` ; absent ⇒ photos telles quelles.
+    if (c.geste === 'republier') return distSens(await executerCommande(Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, d.num ? { num: String(d.num) } : {}, reglagesRepubDist(a))));
     // 5.483 (`repubmain`) : la suppression de l'ancienne annonce d'une republication À LA MAIN — SON clic confirmé « sans
     // retour » dans VRM (ADIST_CONFIRMER exige `confirme`), APRÈS ses photos enregistrées. Le compte de la commande doit être
     // celui que ce Chrome a ouvert sur Vinted : sinon rien ne part et la commande attend (`vinted-autre`).
