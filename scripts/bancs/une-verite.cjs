@@ -179,12 +179,14 @@ const CAS = {
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--use-angle=swiftshader'] });
+  const lancer = () => pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--use-angle=swiftshader'] });
+  let nav = await lancer();
   for (const W of LARGEURS) for (const [k, f] of Object.entries(CAS)) {
     if (!veut(k)) continue;
+    if (!nav.isConnected()) nav = await lancer();   // une machine chargée peut tuer le navigateur : le cas suivant repart
     try { await f(nav, W); } catch (e) { dit(false, `[${W}] ${k} : le banc a planté`, String(e && e.message || e).slice(0, 200)); }
   }
-  await nav.close(); P.srv.close();
+  await nav.close().catch(() => {}); P.srv.close();
   console.log(`\n${verts} verts, ${rouges} rouges. Captures : ${SHOTS}`);
   process.exit(rouges ? 1 : 0);
 })();
