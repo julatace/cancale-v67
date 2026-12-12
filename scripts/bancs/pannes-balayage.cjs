@@ -199,14 +199,39 @@ const lireEcran = (pg) => pg.evaluate(() => {
     }
     // p401, le geste : « Me reconnecter » mène à la connexion SANS vider l'appareil (ce qui attend d'être envoyé y reste).
     if (mode === 'p401') {
-      const avantCles = await pg.evaluate(() => { localStorage.setItem('vinted_prenom', JSON.stringify('Témoin')); return Object.keys(localStorage).filter((k) => /^(vinted_|vrm_)/.test(k)).length; }).catch(() => 0);
+      // (12 déc.) Ce qui attend d'être envoyé DOIT survivre : la file d'envoi (`vrm_file_envoi`, une entrée témoin ajoutée à
+      // celle de CE vendeur) et le registre des gestes hors ligne (IndexedDB `vrm-gestes`, un geste témoin). Les caches peuvent partir.
+      const lsCles = () => Object.keys(localStorage).filter((k) => /^(vinted_|vrm_)/.test(k)).sort();
+      const avantListe = await pg.evaluate(async () => {
+        localStorage.setItem('vinted_prenom', JSON.stringify('Témoin'));
+        let uid = ''; try { uid = (JSON.parse(localStorage.getItem('vrm_session') || 'null') || {}).user?.id || ''; } catch (_) {}
+        let f = null; try { f = JSON.parse(localStorage.getItem('vrm_file_envoi') || 'null'); } catch (_) {}
+        if (!f || f.v !== 1 || typeof f.cles !== 'object') f = { v: 1, owner: uid, cles: {} };
+        f.cles.vinted_temoin_file = { at: Date.now(), valeur: 'TEMOIN-FILE' };
+        localStorage.setItem('vrm_file_envoi', JSON.stringify(f));
+        await new Promise((ok) => { try { const r = indexedDB.open('vrm-gestes', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('registres', { keyPath: 'uid' }); } catch (_) {} }; r.onsuccess = () => { const db = r.result; const lu = db.transaction('registres', 'readonly').objectStore('registres').get(uid); lu.onsuccess = () => { const reg = lu.result || { uid, seq: 0, gestes: [] }; reg.gestes = [...(reg.gestes || []), { id: 'TEMOIN-GESTE', at: Date.now() }]; const t = db.transaction('registres', 'readwrite'); t.objectStore('registres').put(reg); t.oncomplete = () => { db.close(); ok(); }; t.onerror = () => { db.close(); ok(); }; }; lu.onerror = () => { db.close(); ok(); }; }; r.onerror = () => ok(); } catch (_) { ok(); } });
+        return { uid, cles: Object.keys(localStorage).filter((k) => /^(vinted_|vrm_)/.test(k)).sort() };
+      }).catch(() => ({ uid: '', cles: [] }));
+      const avantCles = avantListe.cles.length;
       const btn = pg.locator('[data-session-reconnecter]').first();
       if (await btn.count().catch(() => 0)) {
         await btn.click({ timeout: 3000 }).catch(() => {});
         await attendre(2500);
-        const ap = await pg.evaluate(() => ({ url: location.search, n: Object.keys(localStorage).filter((k) => /^(vinted_|vrm_)/.test(k)).length, temoin: localStorage.getItem('vinted_prenom'), session: !!localStorage.getItem('vrm_session') })).catch((x) => ({ erreur: String(x) }));
+        const ap = await pg.evaluate(async (uid) => {
+          const cles = Object.keys(localStorage).filter((k) => /^(vinted_|vrm_)/.test(k)).sort();
+          let file = null; try { file = JSON.parse(localStorage.getItem('vrm_file_envoi') || 'null'); } catch (_) {}
+          const geste = await new Promise((ok) => { try { const r = indexedDB.open('vrm-gestes', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('registres', { keyPath: 'uid' }); } catch (_) {} }; r.onsuccess = () => { const db = r.result; try { const lu = db.transaction('registres', 'readonly').objectStore('registres').get(uid); lu.onsuccess = () => { db.close(); ok(!!(lu.result && (lu.result.gestes || []).some((g) => g && g.id === 'TEMOIN-GESTE'))); }; lu.onerror = () => { db.close(); ok(false); }; } catch (_) { db.close(); ok(false); } }; r.onerror = () => ok(false); } catch (_) { ok(false); } });
+          return { url: location.search, n: cles.length, cles, temoin: localStorage.getItem('vinted_prenom'), session: !!localStorage.getItem('vrm_session'), fileTemoin: !!(file && file.cles && file.cles.vinted_temoin_file), geste };
+        }, avantListe.uid).catch((x) => ({ erreur: String(x), cles: [] }));
+        const parties = avantListe.cles.filter((k) => !(ap.cles || []).includes(k));
+        console.log(`   p401/${taille} « Me reconnecter » : ${avantCles} → ${ap.n} clés ; parties (${parties.length}) : ${parties.join(', ') || '—'}`);
+        if (!ap.fileTemoin) noter({ ...base, ecran: 'reconnecter', sorte: '« Me reconnecter » a perdu la file d’envoi (vrm_file_envoi)', detail: parties.join(', ') }); else ok('p401 : file d’envoi gardée');
+        if (!ap.geste) noter({ ...base, ecran: 'reconnecter', sorte: '« Me reconnecter » a perdu un geste pas encore envoyé (vrm-gestes)', detail: '' }); else ok('p401 : gestes hors ligne gardés');
         if (!/connexion/.test(ap.url || '')) noter({ ...base, ecran: 'reconnecter', sorte: '« Me reconnecter » ne mène pas à la connexion', detail: JSON.stringify(ap) }); else ok('p401 : « Me reconnecter » ⇒ connexion');
-        if (!(ap.temoin && ap.n >= Math.floor(avantCles * 0.8))) noter({ ...base, ecran: 'reconnecter', sorte: '« Me reconnecter » a vidé l’appareil', detail: `${avantCles} → ${ap.n} clés, témoin ${ap.temoin}` }); else ok('p401 : appareil gardé');
+        // Les positions de défilement et l'écran à reprendre (`vrm_parcours:{uid}:…`) partent exprès (viderParcours, une mémoire de
+        // navigation, pas une donnée) : mesuré le 12 déc., ce sont les 18 clés qui partent (51 → 33). Tout le reste doit rester.
+        const horsParcours = parties.filter((k) => !/^vrm_parcours:/.test(k));
+        if (!ap.temoin || horsParcours.length) noter({ ...base, ecran: 'reconnecter', sorte: '« Me reconnecter » a vidé l’appareil', detail: `témoin ${ap.temoin} ; parties hors parcours : ${horsParcours.join(', ') || '—'}` }); else ok('p401 : appareil gardé (seules les positions de défilement partent)');
       }
     }
     console.log(`[${mode} · ${taille}] ${n} écrans en ${Math.round((Date.now() - t0) / 1000)} s · ${reqs.length} requêtes`);
