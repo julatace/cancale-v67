@@ -50,6 +50,7 @@ const MUTATIONS = {
   'finalisee-autre-tx': [[DV, '    const fz = ctx.finalisees instanceof Map ? ctx.finalisees.get(t) : null;', '    const fz = ctx.finalisees instanceof Map ? [...ctx.finalisees.values()][0] : null;']],
   'vc-envoi-attendu-ignore': [['api/_lib/vestiaire-regle.js', '  if (v.aExpedier !== true) return !p.prouvee && (attendEnvoiLuVc(v) || envoiAttenduVc(v));', '  if (v.aExpedier !== true) return !p.prouvee && attendEnvoiLuVc(v);']],
   'vc-annulee-frise-ignoree': [['api/_lib/vestiaire-regle.js', "  if ([v.statutVc, ...(e ? Object.values(e) : [])].some((x) => VC_VENTE_ETAPES[0][1].test(String(x == null ? '' : x)))) return false;", '']],
+  'recue-pas-sure': [['src/colisPartis/regle.js', "'finalisee', 'recue']);", "'finalisee']);"]],
   'vc-mot-ignore': [['api/_lib/vestiaire-regle.js', "  if (!objet(v) || expeditionVc(v).prouvee || String(v.etat == null ? '' : v.etat).trim()) return false;", "  if (!objet(v) || expeditionVc(v).prouvee || /cancel/i.test(String(v.etat || ''))) return false;"]],
   'vc-frise-seule': [['api/_lib/vestiaire-regle.js', "  if (!Array.isArray(v.sources) || !v.sources.some((x) => x === 'ventes' || x === 'email')) return false;", '']],
   'retrait-transporteur-ignore': [['api/_lib/suivi-colis.js', "    if (f.retire) return 'retire';\n", '']],
@@ -282,6 +283,14 @@ const jour = (j) => new Date(Date.UTC(2026, 11, j, 10)).toISOString();
     dit(!VR.aExpedierVc({ productId: '70000002', etat: '', aExpedier: false, sources: ['ventes'] }), 'VC6 frise pas lue (« pas su ») ⇒ rien de déduit');
     const bg = require('fs').readFileSync(path.join(R, 'vinted-sync-extension/background.js'), 'utf8');
     dit(/function envoiAttenduVc\(v\)/.test(bg) && /if \(v\.aExpedier !== true\) return !p\.prouvee && \(attendEnvoiLuVc\(v\) \|\| envoiAttenduVc\(v\)\);/.test(bg), 'VC7 l’extension porte la MÊME règle (copie refabriquée)');
+  });
+
+  // ── DP. « VRM a décidé » (src/colisPartis/regle.js) : la sortie par « reçue » est une décision annoncée, preuve SÛRE. ──
+  await essaie('DP — VRM a décidé', async () => {
+    const CP = await charge('src/colisPartis/regle.js');
+    dit(CP.forceDepart && CP.forceDepart({ type: 'recue', at: 1 }) === 'sur', 'DP1 « reçue par l’acheteur » (identité) est une preuve SÛRE du pop-up « VRM a décidé »');
+    const ev = CP.evenementsColisPartis ? CP.evenementsColisPartis([{ tx: '1700009001', aExpedier: true, raison: { type: 'recue', at: 5 } }]) : null;
+    dit(Array.isArray(ev) && ev.length === 1 && ev[0].type === 'colis_parti' && ev[0].depart && ev[0].depart.cle === 'recue', 'DP2 annoncée « partie », sa source dite (« reçue par l’acheteur »)', JSON.stringify(ev));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-colis-deduits : ${ok} vert(s), ${ko} rouge(s)`);

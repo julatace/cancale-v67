@@ -76,9 +76,9 @@ COMPTAGES en lecture seule (aucun pseudo, aucun titre, aucun n° réel dans ce d
 
 ## 3. Décisions prises seul
 
-- La preuve `recue` est une preuve SÛRE (identité : conversation ou pseudo unique). La PR #1983 (« île » des
-  décisions) n'est pas sur `main` au moment de ce lot : **à sa fusion, ajouter le type `recue` à sa liste des
-  preuves sûres** et publier l'évènement « sortie d'À envoyer : reçue par l'acheteur ».
+- La preuve `recue` est une preuve SÛRE (identité : conversation ou pseudo unique). #1983 (« VRM a décidé ») étant arrivée
+  sur `main` pendant ce lot, `recue` est ajouté à `TYPES_SURS` (src/colisPartis/regle.js), sa source dite « Vinted :
+  reçue par l’acheteur » (`dec.src.recue`, 5 langues) ; audit-colis-deduits §DP et sa mutation.
 - Extension 5.609.0 pour la seule règle Vestiaire ci-dessous (§7) ; rien d'autre ne change dans l'extension.
 
 ## 4. Preuves

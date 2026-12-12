@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pacco ricevuto dall’acquirente: VRM lo sa', 'L’e-mail di Vinted toglie la vendita da «Da spedire».'],
     de: ['Paket vom Käufer erhalten: VRM weiß es', 'Die E-Mail von Vinted nimmt den Verkauf aus „Zu versenden“.'],
   },
+  'vrm-a-decide': {
+    en: ['VRM tells you what it decided on its own', 'Parcels sent, listings removed elsewhere, numbers changed: once, with the proof.'],
+    es: ['VRM te dice lo que decidió solo', 'Paquetes enviados, anuncios retirados en otro sitio, N.º cambiados: una vez, con la prueba.'],
+    it: ['VRM ti dice cosa ha deciso da solo', 'Pacchi partiti, annunci ritirati altrove, N° cambiati: una volta, con la prova.'],
+    de: ['VRM sagt dir, was es selbst entschieden hat', 'Pakete unterwegs, Anzeigen woanders entfernt, Nr. geändert: einmal, mit Beweis.'],
+  },
+  'benefice-par-compte': {
+    en: ['The profit of each account, next to the sites', 'Money shows what each Vinted account earns, coverage included.'],
+    es: ['El beneficio de cada cuenta, junto a los sitios', 'Dinero muestra lo que gana cada cuenta de Vinted, con la cobertura.'],
+    it: ['Il guadagno di ogni account, accanto ai siti', 'Soldi mostra quanto rende ogni account Vinted, copertura inclusa.'],
+    de: ['Der Gewinn jedes Kontos, neben den Seiten', 'Geld zeigt, was jedes Vinted-Konto einbringt, mit Abdeckung.'],
+  },
   'coherence-donnees': {
     en: ['Doubtful data is flagged “to check”', 'English “completed” sales now count in what you received.'],
     es: ['Los datos dudosos se marcan «a revisar»', 'Las ventas inglesas «completed» cuentan en lo recibido.'],
