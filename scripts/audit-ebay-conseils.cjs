@@ -107,8 +107,10 @@ async function juger(mut) {
     dit(!/Robot|econ-phrase|className=/.test(env) && /<div hidden/.test(env) && /tabIndex=\{-1\}/.test(env) && /PORTES_EBAY/.test(env), 'ConseilEbay : une enveloppe — publie et tient les portes, AUCUNE ligne dessinée (ni robot ni phrase)');
     const autres = ['src/ecrans/EspaceEbay.jsx', 'src/ecrans/Ebay.jsx', 'src/ebay/EspaceEbay.jsx'].filter((f) => /<Robot[\s/>]|data-econ=|LigneConseil/.test(fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\/\/.*$/gm, '')));
     dit(!autres.length, 'aucun écran eBay ne dessine son propre robot ni sa propre ligne de conseil', autres.join(', '));
+    // (12 déc., iphone) La liste vit dans src/robot/ici.jsx (le squelette la lit aussi) ; la coque l'importe.
     const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
-    dit(/const ECRANS_ROBOT = \[[^\]]*'ebay'\]/.test(app) && /<PlaceRobot ecran="ebay"\/>/.test(fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'EspaceEbay.jsx'), 'utf8')), 'la coque pose la ligne du moteur sur l’espace eBay, sous SON titre (PlaceRobot)');
+    const ici = fs.readFileSync(path.join(RACINE, 'src', 'robot', 'ici.jsx'), 'utf8');
+    dit(/export const ECRANS_ROBOT = \[[^\]]*'ebay'\]/.test(ici) && /import \{[^}]*\bECRANS_ROBOT\b[^}]*\} from '\.\/robot\/ici\.jsx'/.test(app) && /<PlaceRobot ecran="ebay"\/>/.test(fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'EspaceEbay.jsx'), 'utf8')), 'la coque pose la ligne du moteur sur l’espace eBay, sous SON titre (PlaceRobot)');
   }
 
   // envoyer

@@ -1046,7 +1046,7 @@ const Garage = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ defa
 const StockVinted = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.StockVinted })));
 const Inventory = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.Inventory })));
 import { createPortal, flushSync } from "react-dom";
-import { reserveRc, PlaceRobot } from './robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
+import { reserveRc, PlaceRobot, ECRANS_ROBOT } from './robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { etatLectureEbay } from './ebay/santeConnexion.js';   // (30 nov., lot ebay-complet-lecture)
 import { numerosDeSkuLot } from './ebay/skuLot.js';   // (9 déc., lot ebay-lot-boite-defauts) les N° d'un lot vendu sur eBay
 import { useZoneMessages, usePlaceBas, poserPlaceBas } from './natif/zoneMessages.js';   // (19 nov., fiche directe) les messages DANS la fiche, jamais par-dessus
@@ -15782,7 +15782,7 @@ function RobotIci({ ecran, children }) {
   return ici ? createPortal(children(true), ici) : children(false);
 }
 // (11 déc. soir, coordination robot) + l'espace eBay : SES conseils (src/ebay/conseils.js) par la MÊME ligne — une seule voie.
-const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages', 'ebay'];
+// (12 déc., iphone) la liste vit dans src/robot/ici.jsx (`ECRANS_ROBOT`) : le squelette réserve la même place au téléphone.
 const OUTILS_ROBOT = { load: (k, d) => load(k, d), pret: () => isCloudReady(), uid: () => AUTH.user?.id || '', connecte: () => !!AUTH.user, url: SUPABASE_URL, entetes: () => sbAuth(), withOwner: (r) => withOwner(r), filtre: () => filtreInventaire() };
 // (11 déc., ext. 5.599 `retourrassurant`) LE RETOUR D'UNE ACTION DE L'EXTENSION, DANS VRM : réussi (une ligne, 3 s) ou échec
 // (le pop-up rassurant, l'état RÉEL relu par l'extension). La source est l'extension seule (`etatPourApp().retours`) ;
