@@ -30,6 +30,13 @@ const pw = chargerPw();
 const RACINE = path.join(__dirname, '..', '..');
 const CHROME = process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium';
 const PORT = Number(process.env.BANC_PORT) || 4797;
+// (12 déc.) L'extension simulée est À JOUR (la version que l'app attend) : accepter / contre-offre à distance exigent `accepteroffre`
+// (5.463) ; à 5.436 l'app disait, à juste titre, « Extension à mettre à jour » et le banc jugeait une feuille qui ne pouvait s'ouvrir.
+const EXT_SIMULEE = (() => { const m = /(?:export )?const EXT_ATTENDUE\s*=\s*['"]([\d.]+)['"]/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')); if (!m) throw new Error('EXT_ATTENDUE introuvable dans src/App.jsx'); return m[1]; })();
+// (12 déc.) Le retour d'une page poussée se touche par SA place (le bouton de la barre), jamais par son libellé (« Mes comptes »
+// est devenu « Comptes » : le banc touchait un bouton absent, restait sur la page du compte, et « Relire » / « Annuler » ne partaient pas).
+const retourPage = async (pg) => { await pg.locator('.n-barre-retour:visible').last().click({ timeout: 5000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 500)); };
+const pageCompteOuverte = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-adist-page-compte]')].some((x) => x.getAttribute('data-adist-page-compte') && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden')).catch(() => null);
 const DIST0 = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const CAPT = process.env.BANC_CAPTURE || '';
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
@@ -127,7 +134,7 @@ function presence() {
   const t = Date.now();
   const app = M.st.tables.app_data;
   const atMs = ext.allume ? t : t - 2 * 3600000;
-  const data = { v: 1, at: new Date(atMs).toISOString(), atMs, ver: '5.436.0', code: '5.436.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+  const data = { v: 1, at: new Date(atMs).toISOString(), atMs, ver: EXT_SIMULEE, code: EXT_SIMULEE, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }, { site: 'leboncoin', id: LBC, nom: '' }], retenues: [], enCours: '', rt: SANS_RT ? 'refuse' : 'joint', lus: {} };
   const i = app.findIndex((r) => r.id === 'presence_' + APP);
   const l = { id: 'presence_' + APP, owner: U.id, updated_at: new Date().toISOString(), data };
@@ -287,8 +294,8 @@ async function parcours(nav, { mobile, sombre, nom }) {
     const acc = cmdsBase().find((r) => r.data.geste === 'accepter');
     dit(!!acc && acc.data.confirme === true && acc.data.args.tx === TX && acc.data.args.oid === OID && !!e4 && e4.cmds.some((c) => c.geste === 'accepter' && /Offre acceptée à 70/.test(c.texte)), '… confirmée ⇒ commande `accepter` confirmée, « Offre acceptée à 70 € »', JSON.stringify(acc && acc.data.args));
     // ── retour, puis « Relire » d'un compte pas relu (la page du compte)
-    const retour = async (lib) => { await pg.locator('button', { hasText: lib }).last().click({ timeout: 5000 }).catch(() => {}); await attendre(500); };
-    await retour('boutique_a'); await retour('Mes comptes');
+    await retourPage(pg); await retourPage(pg);
+    dit((await pageCompteOuverte(pg)) === false, 'deux retours ramènent à « Mes comptes » (la page du compte est fermée)');
     await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await photo(pg, nom + '-6-file');
     if (!mobile) {
@@ -309,18 +316,24 @@ async function miroir(nav, { mobile, sombre, nom }) {
   const derniere = () => cmdsBase().sort((a, b) => b.data.demandeLe - a.data.demandeLe)[0];
   const attendreLigne = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const r = cmdsBase().find(fn); if (r) return r; await attendre(50); } return null; };
   try {
-    // Aujourd'hui : « Ton ordinateur … » en UN toucher vers Mes comptes.
-    await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
-    if (process.env.DEBUG) { await attendre(12000); console.log('   DOM', JSON.stringify(await pg.evaluate(() => ({ v2: !!document.querySelector('[data-v2-ecran="aujourdhui"]'), jour: !!document.querySelector('[data-adist-jour]'), colonnes: document.querySelectorAll('[data-v2-ecran="aujourdhui"] .n-colonne, [data-v2-ecran="aujourdhui"] [class*=colonne]').length, inert: !!document.querySelector('[inert]'), html: [...new Set([...document.querySelectorAll('#vrm-contenu [data-v2-ecran], #vrm-contenu [data-jv2], #vrm-contenu [class*="jv2"], #vrm-contenu [data-espace]')].map((x) => x.tagName + '.' + String(x.className).slice(0, 40) + JSON.stringify(Object.keys(x.dataset).slice(0, 4))))].slice(0, 12), tab: location.search, anc: localStorage.getItem('vrm_banc_dom_ancien'), des: document.documentElement.getAttribute('data-design'), v2k: localStorage.getItem('vrm_design_v2') })))); }
-    await pg.waitForSelector('[data-adist-jour-rangee]', { state: 'attached', timeout: 60000 }).catch(() => {});
-    await ouvrirAlertesJournee(pg);
-    const ok1 = await pg.waitForSelector('[data-adist-jour-rangee]', { timeout: 10000 }).then(() => true).catch(() => false);
-    const txt = ok1 ? (await pg.innerText('[data-adist-jour-rangee]').catch(() => '')).replace(/\s+/g, ' ') : '';
-    await photo(pg, nom + '-0-aujourdhui');
-    dit(ok1 && /Ton ordinateur \(Chrome · Mac\) est allumé · 2 comptes/.test(txt), 'Aujourd’hui : « Ton ordinateur (Chrome · Mac) est allumé · 2 comptes »', txt);
-    await pg.click('[data-adist-jour-rangee]').catch(() => {});
-    const ok2 = await pg.waitForSelector('[data-ecran-adistance]', { timeout: 15000 }).then(() => true).catch(() => false);
-    dit(ok2, '… UN toucher ouvre « Mes comptes »');
+    // « Ton ordinateur … » en UN toucher vers Mes comptes. (12 déc.) Au téléphone v4, la ligne de l'ordinateur vit dans la feuille
+    // « N choses à régler » de MESSAGES (App.jsx `LigneOrdinateurMessages`, `FeuilleAlertes` actif sur Messages) : Aujourd'hui v4
+    // n'a plus de ligne d'alertes au téléphone. À l'ordinateur, elle n'est rendue nulle part (on y est) : on ouvre Mes comptes.
+    if (mobile) {
+      await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
+      await pg.waitForSelector('[data-adist-jour-rangee]', { state: 'attached', timeout: 60000 }).catch(() => {});
+      await ouvrirAlertesJournee(pg);
+      const ok1 = await pg.waitForSelector('[data-adist-jour-rangee]', { timeout: 10000 }).then(() => true).catch(() => false);
+      const txt = ok1 ? (await pg.innerText('[data-adist-jour-rangee]').catch(() => '')).replace(/\s+/g, ' ') : '';
+      await photo(pg, nom + '-0-messages');
+      dit(ok1 && /Ton ordinateur \(Chrome · Mac\) est allumé · 2 comptes/.test(txt), 'Messages (feuille « à régler ») : « Ton ordinateur (Chrome · Mac) est allumé · 2 comptes »', txt);
+      await pg.click('[data-adist-jour-rangee]').catch(() => {});
+      const ok2 = await pg.waitForSelector('[data-ecran-adistance]', { timeout: 15000 }).then(() => true).catch(() => false);
+      dit(ok2, '… UN toucher ouvre « Mes comptes »');
+    } else {
+      await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+      await pg.waitForSelector('[data-ecran-adistance]', { timeout: 60000 }).catch(() => {});
+    }
     await attendreEcran(pg, (x) => x.ordis === 'allume' && x.comptes.length >= 3, 30000, 200);
     // ── ANNONCES d'un compte Vinted
     await pg.click(`[data-adist-compte="vinted:${A}"]`);
@@ -394,7 +407,7 @@ async function miroir(nav, { mobile, sombre, nom }) {
     const lb = await attendreLigne((r) => r.data.geste === 'bordereau');
     dit(!!lb && lb.data.args.tx === '8800102', 'sans PDF : « Générer le bordereau » ⇒ commande `bordereau` (l’ordinateur le génère)', JSON.stringify(lb && lb.data.args));
     await pg.keyboard.press('Escape').catch(() => {}); await attendre(400);
-    await pg.locator('button', { hasText: 'Mes comptes' }).last().click({ timeout: 5000 }).catch(() => {}); await attendre(600);
+    await retourPage(pg); await attendre(100);
     // ── LEBONCOIN : boîte, fil, répondre ; annonces avec « Changer le prix »
     await pg.click(`[data-adist-compte="leboncoin:${LBC}"]`).catch(() => {});
     await pg.waitForSelector('[data-adist-conv="conv-lbc-1"]', { timeout: 15000 }).catch(() => {});
@@ -405,7 +418,7 @@ async function miroir(nav, { mobile, sombre, nom }) {
     await pg.click('[data-adist-envoyer]').catch(() => {});
     const ll = await attendreLigne((r) => r.data.geste === 'repondre' && r.data.site === 'leboncoin');
     dit(!!ll && ll.data.compte === LBC && ll.data.args.conv === 'conv-lbc-1', 'Leboncoin : la conversation DU compte, répondre ⇒ commande `repondre` Leboncoin, à ce compte', JSON.stringify(ll && ll.data));
-    await pg.locator('button', { hasText: 'boutique_lbc' }).last().click({ timeout: 5000 }).catch(() => {}); await attendre(500);
+    await retourPage(pg);
     await pg.click('[data-adist-vue="annonces"]').catch(() => {});
     const okL = await pg.waitForSelector('[data-adist-annonce="2900000001"]', { timeout: 10000 }).then(() => true).catch(() => false);
     await photo(pg, nom + '-12-lbc-annonces');
@@ -421,11 +434,13 @@ async function eteint(nav, { mobile, sombre, nom }) {
   const arret = diffuseur(pg);
   try {
     await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
-    let e = await attendreEcran(pg, (x) => x.ordis === 'eteint' && x.comptes.length >= 2, 60000, 300);
+    // (12 déc.) attendre que la rangée de l'ordinateur soit DESSINÉE (son texte), pas seulement posée : lue trop tôt, elle était vide.
+    let e = await attendreEcran(pg, (x) => x.ordis === 'eteint' && x.comptes.length >= 2 && x.ordi.some((o) => o.allume === '0' && o.texte), 60000, 300);
     dit(!!e && e.ordi.some((o) => o.allume === '0' && /éteint depuis \d\d:\d\d — tes gestes attendront/.test(o.texte)), '« Chrome · Mac est éteint depuis HH:MM — tes gestes attendront »', JSON.stringify(e && e.ordi));
     await pg.click(`[data-adist-compte="vinted:${A}"]`);
     await pg.click(`[data-adist-relire="vinted:${A}"]`, { timeout: 8000 }).catch(() => {});
-    await attendre(300); await pg.locator('button', { hasText: 'Mes comptes' }).last().click({ timeout: 5000 }).catch(() => {}); await attendre(600);
+    await attendre(300); await retourPage(pg); await attendre(100);
+    dit((await pageCompteOuverte(pg)) === false, 'éteint : le retour ramène à « Mes comptes » (la file des gestes visible)');
     e = await attendreEcran(pg, (x) => x.cmds.some((c) => c.geste === 'relire' && c.etat === 'attente'), 6000, 50);
     const c = e && e.cmds.find((x) => x.geste === 'relire');
     await photo(pg, nom + '-1-attend');
@@ -456,10 +471,10 @@ async function eteint(nav, { mobile, sombre, nom }) {
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
   console.log(`app ${DIST}${MUT ? ` · MUTATION « ${MUT} »` : ''}${SANS_RT ? ' · temps réel REFUSÉ' : ' · temps réel simulé'}`);
   try {
-    if (process.env.UN !== 'miroir') await parcours(nav, { mobile: true, sombre: false, nom: '390-clair' });
+    if (!process.env.UN) await parcours(nav, { mobile: true, sombre: false, nom: '390-clair' });
     if (!MUT && !process.env.UN) await parcours(nav, { mobile: true, sombre: true, nom: '390-sombre' });
     if (!process.env.UN) await parcours(nav, { mobile: false, sombre: false, nom: '1512-clair' });
-    if (!process.env.UN) await eteint(nav, { mobile: true, sombre: false, nom: '390-eteint' });
+    if (!process.env.UN || process.env.UN === 'eteint') await eteint(nav, { mobile: true, sombre: false, nom: '390-eteint' });
     if (!process.env.UN || process.env.UN === 'miroir') await miroir(nav, { mobile: true, sombre: false, nom: '390-miroir' });
     if (!process.env.UN && !MUT) await miroir(nav, { mobile: false, sombre: false, nom: '1512-miroir' });
   } finally { await nav.close().catch(() => {}); try { M.fermer && M.fermer(); } catch (_) {} try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} }
