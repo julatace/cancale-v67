@@ -661,11 +661,11 @@ const MVC_INTROUVABLE = JSON.stringify({ Success: false, ModelState: [], Message
     const w = (await importer('api/widget.js')).default;
     const compte = async (avecTransp) => {
       resetBase(); await oublis();
-      base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
+      base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
         vrm_colis_retirer: { total: 1, aVerifier: 0, urgents: 0, at: NOW, colis: [['2099-01-01', NOW, 'mondialrelay', 'e:12345678']], vus: ['12345678'], vusTx: [] } });
       base.set(`${A}|email_track_mondialrelay_12345678`, ligneMr({ status: 'available', lieu: 'TABAC TEST, 1 Rue Exemple, 99999 Testville', limite: '2099-01-01', receivedAt: iso(NOW - 20 * H) }));
       if (avecTransp) base.set(`${A}|transp_mondialrelay_12345678`, { v: 1, rev: 1, carrier: 'mondialrelay', suivi: '12345678', etat: 'retire', etatAt: iso(NOW - 2 * H), lu: iso(NOW - H), essai: iso(NOW - H), essaiRes: 'ok', voie: 'mr-fr-mvc', fini: true });
-      const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res);
+      const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res);
       return res.corps || {};
     };
     const sans = await compte(false), avec = await compte(true);
@@ -678,11 +678,11 @@ const MVC_INTROUVABLE = JSON.stringify({ Success: false, ModelState: [], Message
     const w = (await importer('api/widget.js')).default;
     const compte = async ({ email, arriveeMs, luMs, limite = '' }) => {
       resetBase(); await oublis();
-      base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
+      base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
         vrm_colis_retirer: { total: 1, aVerifier: 0, urgents: 0, at: NOW, colis: [[limite, arriveeMs, 'mondialrelay', 'e:12345678']], vus: ['12345678'], vusTx: [] } });
       base.set(`${A}|email_track_mondialrelay_12345678`, email);
       base.set(`${A}|transp_mondialrelay_12345678`, { v: 1, rev: 1, carrier: 'mondialrelay', suivi: '12345678', etat: 'disponible', etatAt: iso(arriveeMs), libelle: 'Colis disponible au Point Relais', lu: iso(luMs), essai: iso(luMs), essaiRes: 'ok', voie: 'mr-fr-mvc', fini: false });
-      const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res);
+      const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res);
       return res.corps || {};
     };
     const transit = await compte({ email: ligneMr(), arriveeMs: NOW - 10 * H, luMs: NOW - H });
@@ -699,11 +699,11 @@ const MVC_INTROUVABLE = JSON.stringify({ Success: false, ModelState: [], Message
     const w = (await importer('api/widget.js')).default;
     const compte = async (avecBord) => {
       resetBase(); await oublis();
-      base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
+      base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
         vrm_colis_retirer: { total: 0, aVerifier: 0, urgents: 0, at: NOW - 3 * H, colis: [], vus: [], vusTx: [] } });
       if (avecBord) base.set(`${A}|email_bord_9300004`, { type: 'bordereau', suivi: '87654321', transaction: '9300004', filename: 'Bordereau-Vinted-9300004.pdf', receivedAt: iso(NOW - 50 * H), dateLimite: '31/12/2099' });
       base.set(`${A}|transp_mondialrelay_87654321`, { v: 1, rev: 1, carrier: 'mondialrelay', suivi: '87654321', etat: 'disponible', etatAt: iso(NOW - H), libelle: '5 jours restants pour retirer le colis en Point Relais', lu: iso(NOW - 0.5 * H), essai: iso(NOW - 0.5 * H), essaiRes: 'ok', voie: 'mr-fr-mvc', fini: false });
-      const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res);
+      const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res);
       return res.corps || {};
     };
     const achat = await compte(false), envoi = await compte(true);
@@ -808,8 +808,8 @@ const MVC_INTROUVABLE = JSON.stringify({ Success: false, ModelState: [], Message
     const l3 = ligneT('mondialrelay', '12345678') || {};
     dit(l3.etat === 'disponible' && !l3.fini, 'n° 7 : un n° fermé par trois « introuvable » sans code postal prouvé se relit avec le code postal saisi', `${l3.etat} fini=${l3.fini}`);
   });
-  const mainRetrait = (o = {}) => ({ vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [], ...o });
-  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res); return res.corps || {}; };
+  const mainRetrait = (o = {}) => ({ vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [], ...o });
+  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); return res.corps || {}; };
   await essaie('n° 8 : une ligne « fini » ancienne reste lue (widget)', async () => {
     resetBase(); await oublis();
     base.set(`${A}|main`, mainRetrait({ vrm_colis_retirer: { total: 1, aVerifier: 0, urgents: 0, at: NOW, colis: [['2099-01-01', NOW - 70 * 24 * H, 'mondialrelay', 'e:12345678', 1, '']], vus: ['12345678'], vusTx: [] } }));

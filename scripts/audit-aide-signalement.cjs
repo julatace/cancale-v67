@@ -76,7 +76,7 @@ const JULIEN = '11111111-1111-4111-8111-111111111111';
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const SECRETS = {
-  pseudo: 'vendeurx_c', acheteur: 'marie_dupont75', email: 'perso.julien@exemple.test', titre: 'Nike Dunk Low Panda T42',
+  pseudo: 'pseudox3535', acheteur: 'marie_dupont75', email: 'perso.julien@exemple.test', titre: 'Nike Dunk Low Panda T42',
   prix1: '87,50', prix2: '1 250 €', prix3: '45 euros', tx: '18273645501', adresse: '12 rue des Lilas', code: 'RETRAIT-9F3K', uuid: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
 };
 

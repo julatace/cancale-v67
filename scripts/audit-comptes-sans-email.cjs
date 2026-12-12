@@ -90,7 +90,7 @@ const ligne = (e, login) => e.lignes.find((l) => l.login === login) || {};
 essaie('les trois comptes muets', () => {
   const e = etat();
   const muets = e.muets.map((l) => l.login).sort();
-  dit(JSON.stringify(muets) === JSON.stringify(['vendeurx_k', 'vendeurx_e', 'vendeurx_a']),
+  dit(JSON.stringify(muets) === JSON.stringify(['vendeurx_a', 'vendeurx_e', 'vendeurx_k']),
     'vendeurx_k, vendeurx_a et vendeurx_e sont dits muets — et eux seuls', JSON.stringify(muets));
   const a = ligne(e, 'vendeurx_k');
   dit(a.jamais === true && a.nSansEmail === 5 && a.premiereSansEmail === jour(40),

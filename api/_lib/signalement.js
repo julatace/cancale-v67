@@ -139,7 +139,7 @@ const lecturesValides = (l) => (Array.isArray(l) ? l : []).slice(-LECTURES_MAX).
 }));
 // (8 nov.) Ce qui a la FORME d'un pseudo dans le message tapé : un mot avec un
 // « _ » ou un point intérieur (marie_dupont, julie.b), ou des lettres suivies de
-// deux chiffres ou plus (vendeurx_c, lea75). Un pseudo que l'écran ne connaît
+// deux chiffres ou plus (pseudox3535, lea75). Un pseudo que l'écran ne connaît
 // pas (aucun jeton du mode stream) ne part pas non plus. Seulement le TEXTE tapé :
 // un message d'erreur garde ses noms de code (nettoyés par ailleurs).
 export const masquerPseudos = (t) => String(t == null ? '' : t)

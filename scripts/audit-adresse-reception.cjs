@@ -128,7 +128,7 @@ const venteVinted = (enveloppe, { toEntete = 'sophie@gmail.com', from = 'Vinted 
   });
   if (!inbound || !ratt || !lib) { console.log(`\n${ok} ✅ · ${ko + 1} ❌ — la règle ou les routes ne se chargent pas`); process.exit(1); }
 
-  const recevoir = async (corps) => { const r = faireRes(); await inbound.default({ method: 'POST', query: { key: 'cle-banc-adresse' }, headers: {}, body: JSON.stringify(corps) }, r); return r; };
+  const recevoir = async (corps) => { const r = faireRes(); await inbound.default({ method: 'POST', query: {}, headers: { 'x-vrm-email-key': 'cle-banc-adresse' }, body: JSON.stringify(corps) }, r); return r; };
   const route = async (owner, methode = 'GET', corps) => { const r = faireRes(); await ratt.default({ method: methode, query: { mode: 'adresse-unique' }, headers: { authorization: 'Bearer ' + jwt(owner) }, body: corps ? JSON.stringify(corps) : undefined }, r); return r; };
   const quarantaines = () => base.filter((x) => x.owner === NEUTRE && /^email_quarantaine_/.test(x.id) && !(x.data && x.data.supprime));
   const lignesEmail = (owner) => base.filter((x) => x.owner === owner && /^email_/.test(x.id));

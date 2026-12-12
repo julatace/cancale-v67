@@ -156,7 +156,7 @@ const SEULE = '628123';                                                     // l
 const ATTENDU = ['627001', '628001', SEULE].sort();
 function poser({ resume = true } = {}) {
   base.clear(); pannes = new Set(); comptesBanc = [{ vinted_user_id: '111' }, { vinted_user_id: '222' }];
-  base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: { '628008': NOW - H }, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: ['222'], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
+  base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: { '628008': NOW - H }, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: ['222'], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
   const ventes = [vente('627001'), vente('627002', { status: 'Commande finalisée', transaction_user_status: 'completed' })];
   base.set(`${A}|harvest_111_orders_sold`, { capturedAt: iso(LU), ...(resume ? { resume: { at: iso(LU), txns: [627001] } } : {}), payload: { my_orders: ventes } });
   base.set(`${A}|harvest_222_orders_sold`, { capturedAt: iso(LU), ...(resume ? { resume: { at: iso(LU), txns: [] } } : {}), payload: { my_orders: [] } });
@@ -184,7 +184,7 @@ function poser({ resume = true } = {}) {
 
 (async () => {
   const { contexteVendeur } = await importer('api/_lib/owner.js').catch(() => ({}));
-  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res); return res; };
+  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); return res; };
   const SR = await importer('api/ship-reminders.js').catch(() => null);
   const rappels = async (quoi) => { const d = await contexteVendeur.run({ owner: A }, () => SR._banc[quoi]()); const t = SR._banc.txsAExpedier(d); return t ? [...t.vinted].sort() : null; };
 
