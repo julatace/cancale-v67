@@ -1485,6 +1485,28 @@
   }
   // L'ORDRE `lecture` (du fond seulement, canal privé) : UNE lecture que la page fait comme le site, au nom du compte de CE
   // document. Deux adresses ÉCRITES ICI (jamais une adresse reçue) : la carte d'une personne, ta liste de conversations.
+  // 5.640 (`lbcrepubseul`) : l'annonce que la page d'annonce porte (`__NEXT_DATA__` → pageProps.ad), CELLE de cet identifiant,
+  // réduite aux champs d'une copie (titre, texte, prix, photos, catégorie, critères, propriétaire, lieu). Pas trouvée ⇒ la
+  // forme (des noms de clés, jamais un contenu), et le fond ne supprime rien.
+  function annonceDePageLbc(html, id) {
+    const m = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(String(html || ''));
+    if (!m) return { erreur: 'forme', forme: ['sans-next-data'] };
+    let j = null; try { j = JSON.parse(m[1]); } catch (_) { return { erreur: 'format' }; }
+    const pp = (j && j.props && j.props.pageProps) || {};
+    const a = pp.ad && typeof pp.ad === 'object' ? pp.ad : null;
+    if (!a || String(a.list_id) !== id) return { erreur: 'forme', forme: Object.keys(pp).slice(0, 40) };
+    const im = a.images && typeof a.images === 'object' ? a.images : {};
+    const pick = {
+      list_id: a.list_id, subject: a.subject, body: a.body, price: a.price, price_cents: a.price_cents, status: a.status,
+      category_id: a.category_id, category_name: a.category_name,
+      images: { urls_large: Array.isArray(im.urls_large) ? im.urls_large.slice(0, 20) : [], urls: Array.isArray(im.urls) ? im.urls.slice(0, 20) : [] },
+      attributes: (Array.isArray(a.attributes) ? a.attributes : []).slice(0, 60).map((x) => ({ key: x && x.key, value: x && x.value, value_label: x && x.value_label })),
+      owner: a.owner && typeof a.owner === 'object' ? { user_id: a.owner.user_id, store_id: a.owner.store_id, type: a.owner.type } : null,
+      location: a.location && typeof a.location === 'object' ? { city: a.location.city, zipcode: a.location.zipcode } : null,
+    };
+    const texte = JSON.stringify(pick);
+    return texte.length <= 300000 ? { annonce: texte } : { erreur: 'trop-long' };
+  }
   let lectureLbcEnCours = false;
   try { surOrdre(async (d) => {
     if (!d || d.__tag !== 'CANCALE_LBC_ORDRE' || d.kind !== 'lecture') return;
@@ -1497,13 +1519,16 @@
     let adresse = '';
     if (d.quoi === 'profil' && RE_UUID_LBC.test(String(d.uuid || ''))) adresse = `https://api.leboncoin.fr/api/user-card/v2/${String(d.uuid).toLowerCase()}/infos`;
     else if (d.quoi === 'conversations') adresse = 'https://api.leboncoin.fr/api/messaging-items-api/v3/conversations';
+    // 5.640 (`lbcrepubseul`) : la PAGE d'UNE de ses annonces (son identifiant seul), pour en prendre la copie avant de la republier.
+    else if (d.quoi === 'annonce' && /^\d{6,12}$/.test(String(d.uuid || ''))) adresse = 'https://www.leboncoin.fr/ad/x/' + String(d.uuid);
     else return fin({ statut: 0, erreur: 'invalide' });
     if (lectureLbcEnCours) return fin({ statut: 0, erreur: 'en-cours' });
     lectureLbcEnCours = true;
     try {
       let statut = 0, texte = '';
-      try { const res = await origFetch.call(window, adresse, { method: 'GET', credentials: 'include', headers: entetesLbc || { Accept: 'application/json' } }); statut = Number(res.status) || 0; if (statut >= 200 && statut < 300) texte = String(await res.text()).slice(0, 2000000); } catch (_) { return fin({ statut: 0, erreur: 'reseau' }); }
+      try { const res = await origFetch.call(window, adresse, { method: 'GET', credentials: 'include', headers: d.quoi === 'annonce' ? { Accept: 'text/html' } : (entetesLbc || { Accept: 'application/json' }) }); statut = Number(res.status) || 0; if (statut >= 200 && statut < 300) texte = String(await res.text()).slice(0, 2000000); } catch (_) { return fin({ statut: 0, erreur: 'reseau' }); }
       if (!(statut >= 200 && statut < 300)) return fin({ statut });
+      if (d.quoi === 'annonce') return fin(Object.assign({ statut, quoi: 'annonce', moi }, annonceDePageLbc(texte, String(d.uuid))));
       let o = null; try { o = JSON.parse(texte); } catch (_) { return fin({ statut, erreur: 'format' }); }
       if (d.quoi === 'profil') { const c = carteProfilLbc(o); posterAvatarLbc(String(d.uuid), o && o.profile_picture, moi); return fin({ statut, quoi: 'profil', uuid: String(d.uuid).toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); }
       const convs = convsLbc(o);

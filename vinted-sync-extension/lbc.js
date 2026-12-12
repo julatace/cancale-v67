@@ -1380,7 +1380,7 @@
     { const d = ad.descriptionEditee ? poserDescriptionFiche(ad) : poserDescription(ad); if (d.fait || d.ref) n++; }   // jamais d'écrasement hors fiche ; la réf est garantie
     if (ad.prixEdite ? poserPrixFiche(ad.price) : poserPrix(ad.price, true)) n++;   // §11 : le prix a UNE règle, une seule
     poserLocalisation(ad);
-    if (setIfEmpty(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), ad.ref || ('VRM-' + ad.numero))) n++;
+    if (setIfEmpty(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), refAd(ad))) n++;
     // ⚠️ « ça ne met pas la catégorie ni le reste » (Julien, 13 septembre). Les
     //    listes déroulantes ne sont pas des `input` : `findField` ne les voyait
     //    même pas. `choisirListe` couvre le cas d'un `<select>` natif (repli),
@@ -1498,11 +1498,14 @@
   //  • champ DÉJÀ REMPLI (Leboncoin ou lui) → on GARDE son texte et on ajoute la
   //    réf à la fin, UNE seule fois (jamais un doublon).
   // Rend { fait, garde, ref } pour que le bandeau dise ce qui s'est passé.
+  // 5.640 (`lbcrepubseul`) : la référence VRM de la fiche — jamais « VRM- » sans N° (une copie Leboncoin peut ne pas en avoir).
+  function refAd(ad) { return String((ad && ad.ref) || (ad && String(ad.numero || '').trim() ? 'VRM-' + String(ad.numero).trim() : '')); }
   function poserDescription(ad) {
     const el = findField([/description|texte|body|détail|detail/]);
     if (!el) return { trouve: false, fait: false, garde: false, ref: false };
-    const ref = ad.ref || ('VRM-' + ad.numero);
+    const ref = refAd(ad);
     const actuel = String(el.value || '');
+    if (!ref) return actuel.trim() ? { trouve: true, fait: false, garde: true, ref: false } : { trouve: true, fait: setField(el, ad.description), garde: false, ref: false };   // 5.640 : une annonce sans N° (copie Leboncoin) — aucune « VRM- » inventée
     if (!actuel.trim()) { const ok = setField(el, ad.description); return { trouve: true, fait: ok, garde: false, ref: /VRM-(?:[A-Z]{1,3})?\d/i.test(ad.description) }; }
     // La réf ENTIÈRE, jamais un morceau : « VRM-12 » n'est pas dans « VRM-125 ».
     const dejaRef = new RegExp(ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![0-9A-Z])', 'i').test(actuel);
@@ -1606,7 +1609,7 @@
     { const d = ad.descriptionEditee ? poserDescriptionFiche(ad) : poserDescription(ad); if (d.fait || d.ref) n++; }   // même face à « Re-remplir » : on n'écrase pas l'auto-description de Leboncoin (sauf celle corrigée dans la fiche)
     if (poserPrix(ad.price)) n++;   // §11 : la même règle de prix que partout
     _villeFaite = ''; poserLocalisation(ad);
-    if (setField(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), ad.ref || ('VRM-' + ad.numero))) n++;
+    if (refAd(ad) && setField(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), refAd(ad))) n++;
     if (choisirCategorie(ad)) n++;
     // « Re-remplir » relance aussi les menus React et l'enchaînement d'étape
     // (on oublie qu'on les a déjà faits, au cas où on serait revenu en arrière).

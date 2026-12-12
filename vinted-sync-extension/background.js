@@ -5926,7 +5926,10 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
             //    « Publier » ouvrait un second dépôt qui publie tout seul — la
             //    paire deux fois sur Leboncoin. La commande garde la trace
             //    (`nonMarquee`) et `publierDepuisApp` ne relance pas sans elle.
-            const marque = await markLbcPosted(msg.id);
+            // 5.640 (`lbcrepubseul`) : la remise d'une copie SANS source Vinted n'a pas de marque « publiée » Vinted à poser
+            //    (l'identifiant est celui de l'ANCIENNE annonce Leboncoin) — seul le N° suit l'annonce créée, ci-dessous.
+            const jobMp = (await lireCmds())['lbc:' + String(msg.id)];
+            const marque = jobMp && jobMp.repubSeul === true ? true : await markLbcPosted(msg.id);
             if (marque !== true) noterDiag('lbc_marque_ratee');
             // (19 nov., 5.409) L'annonce CRÉÉE garde son identifiant avec le N° de la paire (`lbc_publiees`) : l'app la relie par lui.
             try { await garderPublieeLbc({ source: msg.id, numero: msg.numero, tabId: sender && sender.tab ? sender.tab.id : null }); } catch (_) { noterDiag('lbc_publiee_ratee'); }
@@ -54257,6 +54260,11 @@ const RAISONS_REPUB_LBC = {
   'copie-incomplete': "la copie de l'annonce n'est pas complète — rien n'est supprimé",
   'pas-en-ligne': "cette annonce n'est plus en ligne sur Leboncoin — rien n'est supprimé",
   'numero-change': "la fiche à remettre ne porte plus le N° de la copie — rien n'est publié, la copie reste",
+  // 5.640 (`lbcrepubseul`) : la copie prise sur l'annonce Leboncoin elle-même.
+  'retiree': "son article est retiré du stock — rien n'est supprimé",
+  'vendue': "cette annonce est vendue sur Leboncoin — rien n'est supprimé",
+  'deux-lbc': "une autre annonce Leboncoin porte ce N° — VRM ne choisit pas, rien n'est supprimé",
+  'lecture-lbc': "je n'ai pas pu relire l'annonce sur Leboncoin (garde un onglet leboncoin.fr ouvert sur ce compte) — rien n'est supprimé",
 };
 // 1. LA COPIE (lecture seule). Rend { ok, copie } ou { ok: false, code, raison, manque? }.
 async function copieRepubLbc(id) {
@@ -54271,9 +54279,13 @@ async function copieRepubLbc(id) {
   if (!r || (r.stats && r.stats.preuveKO)) return { ok: false, code: 'preuve', raison: "je n'ai pas pu vérifier que son article n'est pas déjà vendu — rien n'est supprimé" };
   if (r.stats && r.stats.lecturesKO) return { ok: false, code: 'lecture', raison: "je n'ai pas pu relire tes annonces Vinted — rien n'est supprimé" };
   const cles = r.repub && Array.isArray(r.repub.cles) ? r.repub.cles : [];
-  if (!cles.length) return { ok: false, code: 'sans-numero', raison: RAISONS_REPUB_LBC['sans-numero'] };
   if (cles.length > 1) return { ok: false, code: 'numero-ambigu', raison: RAISONS_REPUB_LBC['numero-ambigu'] };
-  const items = (r.queue || []).filter((a) => a && cleNum(a.numero) === cles[0]);
+  const items = cles.length ? (r.queue || []).filter((a) => a && cleNum(a.numero) === cles[0]) : [];
+  // 5.640 (`lbcrepubseul`) : AUCUNE SOURCE VINTED (« Vinted n'est pas la plateforme principale des autres vendeurs », 19 nov.)
+  //    ⇒ la copie se prend sur l'annonce Leboncoin ELLE-MÊME, relue sur Leboncoin. `null` = son N° est connu de Vinted :
+  //    la source Vinted existe, le chemin d'avant décide (inchangé).
+  if (!items.length) { const seule = await copieRepubLbcSeule(id, ad, compte, cles[0] || ''); if (seule) return seule; }
+  if (!cles.length) return { ok: false, code: 'sans-numero', raison: RAISONS_REPUB_LBC['sans-numero'] };
   if (items.length !== 1) return { ok: false, code: items.length ? 'plusieurs' : 'pas-sur-vinted', raison: RAISONS_REPUB_LBC[items.length ? 'plusieurs' : 'pas-sur-vinted'] };
   const it = items[0];
   const prix = Number(String(it.price == null ? '' : it.price).replace(',', '.'));
@@ -54294,6 +54306,115 @@ async function copieRepubLbc(id) {
     lbc: { titre: String(ad.subject || ad.title || '').slice(0, 200), prix: ad.price != null && Number.isFinite(Number(ad.price)) ? Number(ad.price) : null, images, url: /^https:\/\/(?:www\.)?leboncoin\.fr\//i.test(String(ad.url || '')) ? String(ad.url) : '' },
     at: new Date().toISOString(),
   } };
+}
+// ── 5.640 (`lbcrepubseul`, 12 déc.) — REPUBLIER UNE ANNONCE LEBONCOIN SANS SOURCE VINTED ─────────────────────────
+// Un vendeur qui ne vend QUE sur Leboncoin n'a aucune fiche Vinted : la copie ne peut venir que de l'annonce elle-même.
+// Elle est RELUE SUR LEBONCOIN (`lbcLecture` 'annonce' : la page de l'annonce, dans l'onglet de CE compte, budget de
+// lecture, pause 403/429, compte de l'onglet) — jamais tirée de `lbc_listings` (la description y est coupée à 400
+// caractères). Identité : l'identifiant de l'annonce (celle relue doit porter CE `list_id` et appartenir à CE compte) ;
+// le N°, s'il y en a un, par identité seulement (lien posé à la main, référence VRM) — jamais par un titre. Un champ
+// obligatoire illisible ⇒ rien n'est supprimé, et le champ est NOMMÉ. Même ordre que toujours : copie rangée et relue,
+// suppression gardée, puis le dépôt sans booster ; le N° suit l'annonce créée (`lbc_publiees`, par son identifiant).
+const LBC_HOTE_PHOTO = /^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\//i;
+function texteCourtLbc(v, max) { const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return t && t.length <= max && !/[<>\u0000-\u001f]/.test(t) ? t : ''; }
+// Les critères que Leboncoin a posés sur l'annonce (leurs libellés à LUI : lbc.js ne choisit qu'une option au libellé exact).
+function criteresDepuisAttributsLbc(attrs) {
+  const out = {};
+  const regles = [['taille', /size|taille|pointure/i], ['marque', /brand|marque/i], ['etat', /^condition$|etat|state/i], ['couleur', /colou?r|couleur/i], ['univers', /univers|gender|genre/i], ['type', /type|category$/i]];
+  for (const a of (Array.isArray(attrs) ? attrs : []).slice(0, 60)) {
+    if (!a || typeof a !== 'object') continue;
+    const k = String(a.key || '');
+    const v = texteCourtLbc(a.value_label != null ? a.value_label : a.value, 60);
+    if (!k || !v) continue;
+    for (const [nom, re] of regles) if (re.test(k) && !out[nom]) { out[nom] = v; break; }
+  }
+  return Object.keys(out).length ? out : null;
+}
+// L'annonce relue (le JSON que la page a rendu) ⇒ la copie, ou ce qui manque. Pure (un banc l'exécute).
+function copieDepuisAnnonceLbc(texte, id, compte) {
+  let o = null; try { o = JSON.parse(String(texte || '')); } catch (_) { o = null; }
+  if (!o || typeof o !== 'object') return { ok: false, manque: ['annonce'] };
+  const manque = [];
+  if (String(o.list_id == null ? '' : o.list_id) !== String(id)) manque.push('annonce');
+  const own = o.owner && typeof o.owner === 'object' ? String(o.owner.user_id || o.owner.store_id || '') : '';
+  if (!own || idCompteLbc(own).toLowerCase() !== String(compte).toLowerCase()) manque.push('compte');
+  const titre = String(o.subject || '').trim();
+  const description = String(o.body || '');
+  const brutPrix = Array.isArray(o.price) ? o.price[0] : (o.price != null ? o.price : (o.price_cents != null ? Number(o.price_cents) / 100 : null));
+  const prix = Number(String(brutPrix == null ? '' : brutPrix).replace(',', '.'));
+  const im = o.images && typeof o.images === 'object' ? o.images : {};
+  const urls = Array.isArray(im.urls_large) && im.urls_large.length ? im.urls_large : (Array.isArray(im.urls) ? im.urls : []);
+  const photos = [...new Set(urls.map(String).filter((u) => LBC_HOTE_PHOTO.test(u)))].slice(0, 20);
+  const categorie = texteCourtLbc(o.category_name, 80);
+  if (!titre) manque.push('titre');
+  if (!description.trim()) manque.push('description');
+  if (!(Number.isFinite(prix) && prix >= 1)) manque.push('prix');
+  if (!photos.length) manque.push('photos');
+  if (!categorie) manque.push('categorie');
+  if (manque.length) return { ok: false, manque };
+  const loc = o.location && typeof o.location === 'object' ? o.location : {};
+  const ville = texteCourtLbc([loc.city, loc.zipcode].filter(Boolean).join(' '), 80);
+  return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, criteres: criteresDepuisAttributsLbc(o.attributes), ville };
+}
+// `null` : le N° est connu d'une fiche Vinted — la source Vinted existe, le chemin d'avant décide (inchangé).
+async function copieRepubLbcSeule(id, ad, compte, cle) {
+  const main = await lireMain(['vinted_annonce_numeros', 'vinted_pairs_lost', 'vrm_ville', 'vrm_lbc_liens', 'vrm_numerotation']);
+  if (main === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
+  const numeros = main.vinted_annonce_numeros || {};
+  if (cle && Object.values(numeros).some((e) => e && String(e.numero || '').trim() && cleNum(e.numero) === cle)) return null;
+  if (cle && Object.keys(main.vinted_pairs_lost || {}).some((n) => cleNum(n) === cle)) return { ok: false, code: 'retiree', raison: RAISONS_REPUB_LBC.retiree };
+  // Vendue sur Leboncoin (preuve : sa vente, par l'identifiant de l'annonce) ⇒ rien.
+  const vendues = await venduesSite('leboncoin');
+  if (vendues === null) return { ok: false, code: 'preuve', raison: "je n'ai pas pu vérifier que cette annonce n'est pas déjà vendue — rien n'est supprimé" };
+  if (vendues.has(String(id))) return { ok: false, code: 'vendue', raison: RAISONS_REPUB_LBC.vendue };
+  // Une AUTRE annonce Leboncoin en vente porte ce N° (par identité) ⇒ VRM ne choisit pas.
+  if (cle) {
+    const la = await lireLbcAnnonces().catch(() => null);
+    if (!la || !la.ok) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
+    if (la.items.some((x) => x && String(x.id) !== String(id) && !LBC_ANNONCE_MORTE.test(String(x.status || '')) && adRefKeys(x, main.vrm_lbc_liens || {}, main.vrm_numerotation).includes(cle))) return { ok: false, code: 'deux-lbc', raison: RAISONS_REPUB_LBC['deux-lbc'] };
+  }
+  // L'annonce RELUE sur Leboncoin, au nom du compte de l'onglet.
+  const l = await lbcLecture(compte, 'annonce', String(id));
+  if (!l || !l.ok) return { ok: false, code: 'lecture-lbc', raison: `${RAISONS_REPUB_LBC['lecture-lbc']} (${String((l && l.code) || 'muet').slice(0, 30)})` };
+  const c = copieDepuisAnnonceLbc(l.annonce, id, compte);
+  if (!c.ok) return { ok: false, code: 'copie-incomplete', manque: c.manque, raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : ${c.manque.join(', ')})` };
+  const numero = cle || '';
+  const images = (Array.isArray(ad.images) ? ad.images : []).map(String).filter((u) => /^https:\/\//i.test(u)).slice(0, 20);
+  return { ok: true, copie: {
+    lbcId: String(id), compte, source: 'lbc', vintedId: '', numero, ref: numero ? 'VRM-' + numero : '',
+    titre: c.titre, description: c.description, prix: c.prix, photos: c.photos, categorie: c.categorie, criteres: c.criteres,
+    ville: String(main.vrm_ville || '').trim() || c.ville,
+    lbc: { titre: String(ad.subject || ad.title || '').slice(0, 200), prix: ad.price != null && Number.isFinite(Number(ad.price)) ? Number(ad.price) : null, images, url: /^https:\/\/(?:www\.)?leboncoin\.fr\//i.test(String(ad.url || '')) ? String(ad.url) : '' },
+    at: new Date().toISOString(),
+  } };
+}
+// Juste avant le dépôt d'une copie sans source Vinted : rien n'a pris sa place entre-temps (même règle que la copie).
+async function copieSeuleToujoursLibre(copie) {
+  if (!copie.numero) return null;
+  const k = cleNum(copie.numero);
+  const main = await lireMain(['vinted_annonce_numeros', 'vinted_pairs_lost', 'vrm_lbc_liens', 'vrm_numerotation']);
+  if (main === null) return { code: 'lecture', raison: "la base VRM n'a pas répondu — la copie est gardée, touche « Remettre »" };
+  if (Object.keys(main.vinted_pairs_lost || {}).some((n) => cleNum(n) === k)) return { code: 'retiree', raison: `${RAISONS_REPUB_LBC.retiree} — la copie est gardée` };
+  if (Object.values(main.vinted_annonce_numeros || {}).some((e) => e && String(e.numero || '').trim() && cleNum(e.numero) === k)) return { code: 'numero-change', raison: RAISONS_REPUB_LBC['numero-change'] };
+  const la = await lireLbcAnnonces().catch(() => null);
+  if (!la || !la.ok) return { code: 'lecture', raison: "la base VRM n'a pas répondu — la copie est gardée, touche « Remettre »" };
+  if (la.items.some((x) => x && String(x.id) !== copie.lbcId && !LBC_ANNONCE_MORTE.test(String(x.status || '')) && adRefKeys(x, main.vrm_lbc_liens || {}, main.vrm_numerotation).includes(k))) return { code: 'deux-lbc', raison: `${RAISONS_REPUB_LBC['deux-lbc']} — la copie est gardée` };
+  return null;
+}
+// Le dépôt d'une copie sans source Vinted : la fiche est LA COPIE (relue sur Leboncoin), publiée sans booster par lbc.js
+// (`publier: true`, jamais une option payante) ; la commande porte `repubSeul` (sa marque « publiée » Vinted n'existe pas).
+async function deposerCopieLbc(copie) {
+  const id = copie.lbcId, jobId = 'lbc:' + id;
+  const cr = copie.criteres || {};
+  const ad = { id, numero: copie.numero || '', ref: copie.ref || '', account: '', title: copie.titre, description: copie.description, price: String(copie.prix),
+    category: copie.categorie, marque: cr.marque || '', taille: cr.taille || '', etat: cr.etat || '', couleur: cr.couleur || '', photos: copie.photos.slice(0, 20),
+    aDescription: true, ville: copie.ville || '', source: 'lbc', publier: true };
+  if (copie.criteres) ad.criteres = Object.assign({}, copie.criteres);
+  try { await chrome.storage.local.set({ vrmPendingAd: { ad, at: Date.now() } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  let tab = null;
+  try { tab = await chrome.tabs.create({ url: 'https://www.leboncoin.fr/deposer-une-annonce', active: true }); } catch (_) { tab = null; }
+  await majCmd(jobId, { etape: 'depot', id, numero: ad.numero, tabId: tab && tab.id != null ? tab.id : null, raison: null, repubSeul: true });
+  return { accepte: true, jobId, etape: 'depot' };
 }
 // La confirmation du lot (rendue par le fond, comme celle d'une suppression) : ce qui sera fait, ce qui reste, « sans retour ».
 function confirmationRepubLbc(lignes) {
@@ -54399,6 +54520,8 @@ async function remettreRepubLbc(id) {
   if (!e || !e.copie || !['supprimee', 'a-remettre'].includes(e.etape)) return { id, etape: 'refuse', code: 'rien', raison: 'rien à remettre pour cette annonce' };
   const copie = e.copie;
   const aRemettre = async (code, raison) => { await majRepubLbc(id, { etape: 'a-remettre', code, raison }); return { id, etape: 'a-remettre', code, raison }; };
+  // 5.640 (`lbcrepubseul`) : une copie SANS source Vinted se remet telle quelle (aucune marque Vinted, aucune file relue).
+  if (copie.source === 'lbc') return await remettreCopieSeuleLbc(id, copie, aRemettre);
   // La marque « publiée » de sa paire retirée (sinon la file la croit encore en ligne et ne la remet pas).
   const pd = await readPostedData();
   if (pd.echec) return aRemettre('lecture', "la base VRM n'a pas répondu — la copie est gardée, touche « Remettre »");
@@ -54431,6 +54554,38 @@ async function remettreRepubLbc(id) {
     if (j && j.etape === 'fait') {
       await majRepubLbc(id, { etape: 'fait', code: null, raison: null, faitAt: new Date().toISOString() });
       try { await noterJournal('lbc:' + copie.compte, 'republication', { n: copie.numero }); } catch (_) {}
+      return { id, etape: 'fait', numero: copie.numero, ref: copie.ref };
+    }
+    if (!j || j.etape === 'abandonne') return aRemettre('depot', "le dépôt sur Leboncoin n'est pas allé au bout — la copie est gardée : si tu l'as publiée toi-même, ne touche rien ; sinon « Remettre »");
+    await lbcRepubAttendre(2000);
+  }
+  return aRemettre('depot-long', "le dépôt n'a pas fini en 15 min — regarde l'onglet Leboncoin ; la copie est gardée");
+}
+// 5.640 (`lbcrepubseul`) : la remise d'une copie prise sur l'annonce Leboncoin elle-même. Même plafond, même attente de la
+// page de confirmation ; le dépôt ouvert doit porter CETTE copie (même annonce d'origine, même N°, même référence).
+async function remettreCopieSeuleLbc(id, copie, aRemettre) {
+  if (!copie || !copie.lbcId || copie.lbcId !== String(id) || !copie.titre || !copie.description || !copie.photos || !copie.photos.length || !(copie.prix >= 1) || !copie.categorie) return aRemettre('copie-incomplete', `${RAISONS_REPUB_LBC['copie-incomplete']} — la copie est gardée`);
+  const libre = await copieSeuleToujoursLibre(copie);
+  if (libre) return aRemettre(libre.code, libre.raison);
+  const cpt = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE);
+  if (!cpt.ok) return aRemettre(cpt.code === 'stockage' ? 'stockage' : 'plafond', cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — la copie est gardée, touche « Remettre » dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min`);
+  const depuis = Number(cpt.at) || (Date.now() - 5);
+  await majRepubLbc(id, { etape: 'depot', code: null, raison: null });
+  let p = null; try { p = await deposerCopieLbc(copie); } catch (_) { p = null; }
+  if (!p || p.accepte === false) { await rendreActions('lbc:' + copie.compte, depuis, 1); return aRemettre((p && p.code) || 'depot', `${(p && p.raison) || "le dépôt n'est pas parti"} — la copie est gardée, touche « Remettre »`); }
+  const jid = p.jobId;
+  let pend = null; try { pend = (await chrome.storage.local.get('vrmPendingAd')).vrmPendingAd; } catch (_) { pend = null; }
+  if (!pend || !pend.ad || String(pend.ad.id) !== copie.lbcId || cleNum(pend.ad.numero) !== cleNum(copie.numero) || String(pend.ad.ref || '') !== String(copie.ref || '')) {
+    try { await chrome.storage.local.set({ vrmPendingAd: null }); } catch (_) {}
+    try { const j0 = (await lireCmds())[jid]; if (j0 && j0.tabId != null) await chrome.tabs.remove(j0.tabId); } catch (_) {}
+    return aRemettre('numero-change', RAISONS_REPUB_LBC['numero-change']);
+  }
+  const fin = Date.now() + LBC_REPUB_DEPOT_MS;
+  while (Date.now() < fin) {
+    const j = (await lireCmds())[jid];
+    if (j && j.etape === 'fait') {
+      await majRepubLbc(id, { etape: 'fait', code: null, raison: null, faitAt: new Date().toISOString() });
+      try { await noterJournal('lbc:' + copie.compte, 'republication', { n: copie.numero || '' }); } catch (_) {}
       return { id, etape: 'fait', numero: copie.numero, ref: copie.ref };
     }
     if (!j || j.etape === 'abandonne') return aRemettre('depot', "le dépôt sur Leboncoin n'est pas allé au bout — la copie est gardée : si tu l'as publiée toi-même, ne touche rien ; sinon « Remettre »");
