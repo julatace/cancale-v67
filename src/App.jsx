@@ -20626,6 +20626,15 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   })();
   React.useEffect(() => { publierEtatActions({ ton, point, nom: nomPastille }); }, [ton, point, nomPastille]);
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:etat-actions-ouvrir', f); return () => window.removeEventListener('vrm:etat-actions-ouvrir', f); }, []);
+  // (12 déc., lot accessibilite) Ouvert depuis un autre bouton (« État des actions ») : le focus ENTRE dans le panneau, et revient
+  // à ce bouton quand le panneau se ferme (Échap, « Fermer ») — mesuré avant : focus resté dehors, rendu à <body> après Échap.
+  // Fermé par un toucher ailleurs, le focus reste là où il est allé.
+  React.useEffect(() => {
+    if (!ouvert || typeof document === 'undefined') return undefined;
+    const avant = document.activeElement;
+    const t = setTimeout(() => { const p = panneauEtat.current; if (p && !p.contains(document.activeElement)) { if (!p.hasAttribute('tabindex')) p.setAttribute('tabindex', '-1'); try { p.focus({ preventScroll: true }); } catch (_) {} } }, 0);
+    return () => { clearTimeout(t); setTimeout(() => { const ici = document.activeElement; if ((!ici || ici === document.body) && avant && avant !== document.body && avant.isConnected && typeof avant.focus === 'function') { try { avant.focus({ preventScroll: true }); } catch (_) {} } }, 0); };
+  }, [ouvert]);
   return (
     <div ref={boite} className="vrm-hdr-etat" style={{ position: 'relative', flexShrink: 0 }}>
       <button type="button" className="vrm-etat-pastille" aria-label={nomPastille} data-etat-relais={st.relais ? 'vivant' : (rl.niveau !== 'hors' ? rl.niveau : undefined)} data-etat-actions={st.niveau} data-etat-code={code} data-etat-ici={st.glob && st.glob.ici ? '1' : undefined} data-etat-ailleurs={st.glob && st.glob.ailleurs ? (st.glob.ailleurs.ver || '1') : undefined} data-etat-ton={ton} data-etat-exception={st.exception ? 'publication' : undefined} onClick={() => { setOuvert(false); if (onNav) onNav('extension'); else ouvrirPageExtension(); }}

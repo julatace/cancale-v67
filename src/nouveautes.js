@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (12 déc., vestiaire) docs/passation/2026-12-12-vestiaire.md : le compte Vestiaire sous son pseudo, la fiche d'un article en modération complète, ses messages dans la case.
   { id: 'vestiaire-fiche-compte', date: '2026-12-12', titre: 'Vestiaire : ton pseudo, des fiches complètes', phrase: 'Les messages Vestiaire comptent dans Aujourd’hui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (12 déc., colis) docs/passation/2026-12-12-colis.md : « Choisir ce qui part » dit la date limite juste (estimée = « vers le … »).
+  { id: 'lot-date-limite-juste', date: '2026-12-12', titre: 'Bordereaux : la date limite dite juste', phrase: 'Une date estimée se dit « vers le … ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.
