@@ -43,7 +43,7 @@ function QrHorsLigne({ qr, code }) {
   if (!qr) return null;
   const src = /^data:image\//i.test(qr) ? qr : adresseQrLocale(qr);
   if (etat === 'ko') return <div data-hl-qr="ko" style={{flexShrink:0,width:92,fontSize:11,color:C.muted,lineHeight:1.35,textAlign:'center'}}>{code ? 'QR pas gardé ici — donne le code' : 'QR pas gardé sur cet appareil'}</div>;
-  return <img data-hl-qr={etat} src={src} alt="QR de retrait" width={92} height={92} onLoad={() => setEtat('ok')} onError={() => setEtat('ko')}
+  return <img data-hl-qr={etat} src={src} alt={tr('v2.passe.qr')} width={92} height={92} onLoad={() => setEtat('ok')} onError={() => setEtat('ko')}
     style={{flexShrink:0,width:92,height:92,borderRadius:12,background:'#fff',border:`1px solid ${C.border}`,objectFit:'contain'}}/>;
 }
 // (6 nov., v36) LES GESTES HORS RÉSEAU — des NOTES de l'appareil, jamais une
@@ -97,7 +97,7 @@ function GesteHorsLigne({ etat, libelle, fait, peut, onOui, onNon, attrs = {} })
       <span style={{fontSize:12,fontWeight:600,color:C.text}}>{fait}{etat === 'attente' ? ' · part au retour du réseau' : ''}</span>
       <Bouton variante="discret" className="vrm-b-petit" data-hl-annuler="" onClick={onNon}>Annuler</Bouton>
     </span>);
-  if (!peut) return <Bouton variante="secondaire" className="vrm-b-petit" disabled aria-disabled="true" data-hl-geste="" title="Ce colis vient d’un état gardé sans son identité : il faut le réseau" style={{flexShrink:0}}>{libelle}</Bouton>;
+  if (!peut) return <Bouton variante="secondaire" className="vrm-b-petit" disabled aria-disabled="true" data-hl-geste="" title={tr('td.colisVientEtatGarde')} style={{flexShrink:0}}>{libelle}</Bouton>;
   return <Bouton variante="secondaire" className="vrm-b-petit" data-hl-geste="" data-hl-file="" onClick={onOui} style={{flexShrink:0}} {...attrs}>{libelle}</Bouton>;
 }
 // Une ligne de colis hors ligne (à retirer, ou à vérifier). La raison d'un colis
@@ -126,7 +126,7 @@ function LigneRetraitHorsLigne({ r, i, quand, maintenant, verifier = false, sans
           ? <div className="vrm-sensible" data-stream-type="code" data-hl-code={r.code} style={{display:'inline-block',marginTop:8,fontSize:20,fontWeight:700,letterSpacing:1.2,color:C.text,background:C.card2 || C.bg,border:`1px solid ${C.border}`,borderRadius:12,padding:'5px 12px'}}>{r.code}</div>
           : !r.qr && <div style={{marginTop:6,fontSize:12,color:C.muted}}>Code pas lu à {quand}.</div>}
         <div style={{marginTop:8,display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-          {(r.code || r.qr) && onEnGrand ? <Bouton variante="secondaire" className="vrm-b-petit" data-hl-en-grand-ouvrir="" onClick={() => onEnGrand(r)} aria-label="Afficher le code et le QR en grand">En grand</Bouton> : null}
+          {(r.code || r.qr) && onEnGrand ? <Bouton variante="secondaire" className="vrm-b-petit" data-hl-en-grand-ouvrir="" onClick={() => onEnGrand(r)} aria-label={tr('td.afficherCodeQrGrand')}>En grand</Bouton> : null}
           <GesteHorsLigne etat={etat} libelle={verifier ? "Je l'ai eu" : "J'ai retiré"} fait="Noté retiré" peut={!!(gestes && (r.cle || r.tx))}
             onOui={() => gestes.retirer(r, true)} onNon={() => gestes.retirer(r, false)} attrs={{ 'data-hl-retire-btn': '' }}/>
         </div>
@@ -149,10 +149,10 @@ function EnGrandHorsLigne({ r, at, onClose }) {
     : `À retirer avant le ${new Date(r.limite + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
   return (
     <SheetShell lumineuse onClose={onClose} titre={titre} sousTitre={r.lieu || null} maxWidth={440} z={Z_CONFIRMATION - 3}
-      className="vrm-eg" aria-label="Code et QR de retrait" data-hl-en-grand="" data-hl-en-grand-code-v={r.code || ''}>
+      className="vrm-eg" aria-label={tr('td.codeQrRetrait')} data-hl-en-grand="" data-hl-en-grand-code-v={r.code || ''}>
       <GardeEcranAllume/>
       <div className="vrm-eg-corps">
-        {avecQr ? <img className="vrm-eg-qr" data-hl-en-grand-qr="" src={src} alt="QR de retrait" onError={() => setQrKo(true)}/> : null}
+        {avecQr ? <img className="vrm-eg-qr" data-hl-en-grand-qr="" src={src} alt={tr('v2.passe.qr')} onError={() => setQrKo(true)}/> : null}
         {src && qrKo ? <p className="vrm-eg-mode">QR pas gardé sur cet appareil{r.code ? ' — donne le code.' : '.'}</p> : null}
         {r.code ? <div className={'vrm-eg-code' + (avecQr ? ' avec-qr' : '')}><span className="vrm-eg-code-l">Code de retrait</span><span className="vrm-eg-code-v vrm-sensible" data-stream-type="code" data-hl-en-grand-code="">{r.code}</span></div> : null}
         {!r.code && !avecQr && r.suivi ? <div className="vrm-eg-code is-suivi"><span className="vrm-eg-code-l">Numéro de colis</span><span className="vrm-eg-code-v">{r.suivi}</span></div> : null}

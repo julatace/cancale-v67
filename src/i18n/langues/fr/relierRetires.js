@@ -4,7 +4,7 @@ export default {
   "la.point.phrase": "Ces colis t’attendent au point relais. Touche « Je l’ai retiré » quand tu l’as : il pourra être relié.",
   "la.point.retire": "Je l’ai retiré",
   "la.pasChez": "{n} achats en route ou pas encore reçus ne sont pas montrés.",
-  "rr.rembAttente": "{n} remboursement(s) en attente encore compté(s).",
+  "rr.rembAttente": { one: "{n} remboursement en attente encore compté.", other: "{n} remboursements en attente encore comptés." },
   "nr.titre": "Colis non retirés",
   "nr.passu": "Ouvre Achats sur cet appareil pour compter tes colis non retirés.",
   "nr.sous": "{n} sur {total} colis · {p} %",

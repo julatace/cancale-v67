@@ -478,24 +478,26 @@ async function rendre(nav, { comptes = [], baseKO = false, prenom = '', lectureP
   // Elle promettait « l'isolation est appliquée par la base » dès que la
   // COLONNE existait — or la migration autorise de s'arrêter là, RLS éteint.
   // C'est la dernière phrase que lit quelqu'un avant de confier ses jetons.
+  // (12 déc., premier-contact) Les phrases sont dites en mots simples (« le serveur qui sépare les comptes »,
+  // « pas encore séparés ») : plus de « clé publique » ni de « verrou (RLS) » devant un inconnu.
   console.log('\n── La porte d’entrée : elle mesure, elle ne promet pas');
   const porteOuverte = await rendre(nav, { sansSession: true, lecturePublique: true });
-  dit(!/l['’]isolation est appliquée par la base/i.test(porteOuverte.txt),
+  dit(!/(l['’]isolation est appliquée par la base|le serveur qui sépare les comptes)/i.test(porteOuverte.txt),
     'base encore lisible sans compte : aucune promesse d’isolation',
     porteOuverte.txt.replace(/\n/g, ' · ').slice(0, 200));
-  dit(/pas encore verrouillée|pas encore activée/i.test(porteOuverte.txt),
+  dit(/pas encore verrouillée|pas encore activée|pas encore (bien )?séparés/i.test(porteOuverte.txt),
     'et elle le DIT, avec la conséquence (« n’invite personne »)');
 
   const porteFermee = await rendre(nav, { sansSession: true, lecturePublique: false });
-  dit(/l['’]isolation est appliquée par la base/i.test(porteFermee.txt),
+  dit(/(l['’]isolation est appliquée par la base|le serveur qui sépare les comptes)/i.test(porteFermee.txt),
     'base fermée : la phrase revient — sinon « ne jamais rien affirmer » passerait tout',
     porteFermee.txt.replace(/\n/g, ' · ').slice(0, 200));
 
   // ⚠️ « Pas su » ne vaut pas « oui », et ne vaut pas « non » non plus.
   const porteMuette = await rendre(nav, { sansSession: true, lecturePublique: 'muette' });
-  dit(!/l['’]isolation est appliquée par la base/i.test(porteMuette.txt),
+  dit(!/(l['’]isolation est appliquée par la base|le serveur qui sépare les comptes)/i.test(porteMuette.txt),
     'sonde muette : aucune promesse');
-  dit(!/pas encore verrouillée/i.test(porteMuette.txt),
+  dit(!/pas encore verrouillée|pas encore (bien )?séparés/i.test(porteMuette.txt),
     'sonde muette : aucune accusation non plus',
     porteMuette.txt.replace(/\n/g, ' · ').slice(0, 200));
 

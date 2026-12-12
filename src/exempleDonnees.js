@@ -94,7 +94,9 @@ export function jeuExemple(now = Date.now(), { catalogue = null, origine = '' } 
     // SA fiche (N°, prix d'achat inventé, plus bas) par identité. Sans eux, l'exemple disait « dates en lecture ».
     { id: 'harvest_111_txn_62002', data: { capturedAt: iso(0.01), payload: { transaction: { id: 62002, item_id: 51092, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(3) } } } },
     { id: 'harvest_222_txn_62005', data: { capturedAt: iso(0.02), payload: { transaction: { id: 62005, item_id: 51095, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(5) } } } },
-    { id: 'harvest_111_billing', data: { capturedAt: iso(0.01), payload: { user_balance: { available_amount: { amount: '64.0' }, escrow_amount: { amount: '120.0' } } } } },
+    // (12 déc., premier-contact) La FORME que l'extension range (`main` = disponible, `escrow` = en attente, background.js
+    // `estPorteMonnaie`) : `user_balance` n'est lu par personne — l'exemple montrait « — » en attente et disponible.
+    { id: 'harvest_111_billing', data: { capturedAt: iso(0.01), payload: { main: { amount: '64.0', currency_code: 'EUR' }, escrow: { amount: '120.0', currency_code: 'EUR' } } } },
     { id: 'lbc_accounts', data: { accounts: { lbcA: { id: 'lbcA', name: 'Ma boutique', sessionAt: iso(1) } } } },
     { id: 'lbc_listings', data: { items: { 3100000001: { id: '3100000001', ref: '2', customRef: 'VRM-2', subject: varie ? article(2).titre : titreVu(kAnnonce(1), 39, 'Adidas Samba OG noire taille 39').replace(/ taille (\d+)$/, ' T$1'), photo: photo(kAnnonce(1)),   /* le N° 2 = l'annonce 1 : la même paire, la même photo */ status: 'active', account: 'lbcA', seenAt: iso(0.5), price: 55 },
       // (5 déc.) L'annonce de la vente Leboncoin à envoyer (LBCEX1, plus bas) : son N° 16 (src/etatAnnonceLeboncoin.js la dit vendue).

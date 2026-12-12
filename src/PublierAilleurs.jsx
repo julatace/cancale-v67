@@ -115,7 +115,7 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
     // Sous les feuilles natives (19000) et les confirmations (20000), qu'elle peut ouvrir.
     <div className="vrm-ao-voile" style={{ zIndex: 18100 }} data-publier-ailleurs={paire ? paire.num : 'choix'} onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
-      <div className="vrm-ao-feuille vrm-pa-feuille" role="dialog" aria-modal="true" aria-label="Publier ailleurs">
+      <div className="vrm-ao-feuille vrm-pa-feuille" role="dialog" aria-modal="true" aria-label={tr('rhs.stock.ailleurs')}>
         <header className="vrm-ao-tete">
           <h2>Publier ailleurs</h2>
           {paire ? <span className="vrm-ao-num">N°{paire.num}</span> : null}
@@ -124,7 +124,7 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
         {!paire ? (
           <div className="vrm-pa-choix" data-pa-choix-liste={Array.isArray(paires) ? liste.length : ''}>
             {avis ? <p className="vrm-ao-vide" data-pa-avis="">{avis}</p> : null}
-            <input className="vrm-pa-cherche" value={q} onChange={(e) => setQ(e.target.value)} placeholder="N° ou titre" aria-label="Chercher un article par N° ou titre" data-pa-cherche="" autoComplete="off"/>
+            <input className="vrm-pa-cherche" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('aox.numOuTitre')} aria-label={tr('td.chercherArticleNOu')} data-pa-cherche="" autoComplete="off"/>
             {paires === undefined ? <p className="vrm-ao-vide">…</p>
               : paires === null ? <p className="vrm-ao-vide" data-pa-passu-paires="">Tes annonces Vinted ne sont pas lues — rien n’est perdu, réessaie dans un moment.</p>
               : !liste.length ? <p className="vrm-ao-vide" data-pa-aucune="">{q ? 'Aucun article à ce N°' : 'Aucun article en ligne ou chez toi à proposer'}</p>

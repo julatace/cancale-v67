@@ -286,7 +286,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
   // qu'on ne sait pas relier n'est pas inventé : le titre seul est tamponné.
   const imprimerLbc = async (o, n) => {
     const r0 = await vmrPdfLbc(o.label && o.label.voucherUrl);
-    if (!r0.dataUrl) { libererOngletPdf(); toast(`Bordereau Leboncoin illisible${r0.error ? ' — ' + r0.error : ''}. Il s'ouvre tel quel.`); try { if (/^https:\/\//i.test(String(o.label.voucherUrl))) window.open(o.label.voucherUrl, '_blank', 'noopener'); } catch (_) {} return; }
+    if (!r0.dataUrl) { libererOngletPdf(); toast(tr('td.lbc.bordereauIllisible', { detail: r0.error ? ' — ' + r0.error : '' })); try { if (/^https:\/\//i.test(String(o.label.voucherUrl))) window.open(o.label.voucherUrl, '_blank', 'noopener'); } catch (_) {} return; }
     try {
       const bytes = b64ToBytes(r0.dataUrl.split(',')[1] || '');
       const { width, height } = await readPdfFirstPageSize(bytes);
@@ -405,7 +405,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
     <div style={{ padding: enSection ? '0 16px 16px' : 16 }}>
       {/* (12 nov., finitions) En section de Ventes, l'intertitre « À expédier » suffit : « Colis Leboncoin »
           en grand juste dessous faisait deux titres l'un sur l'autre. */}
-      {enSection ? null : <ScreenHead icon="box" title="Colis Leboncoin" desc="Génère tes bordereaux, poste tes colis — comme sur Vinted" />}
+      {enSection ? null : <ScreenHead icon="box" title={tr('td.colisLeboncoin')} desc="Génère tes bordereaux, poste tes colis — comme sur Vinted" />}
       {/* (10 déc.) Aucun e-mail Leboncoin jamais reçu : le guide pour les faire suivre, proposé une fois. */}
       <React.Suspense fallback={null}><ProposerGuideVentesEmail site="leboncoin"/></React.Suspense>
       {colis.length === 0 ? (
@@ -427,7 +427,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
         {aGenerer.length > 0 && (<>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '2px 0 8px 2px' }}>
             <div style={{ flex: 1, fontSize: 11, color: C.warn, textTransform:'none', letterSpacing:'normal', fontWeight: 700 }}>Bordereau à générer ({aGenerer.length})</div>
-            {aGenerer.length > 1 && <button type="button" onClick={() => { if (aGenerer.length > 4 && !window.confirm(`Ouvrir ${aGenerer.length} ventes Leboncoin pour générer leurs bordereaux ?`)) return; aGenerer.forEach(o => { try { window.open(lbcUrl(o), '_blank', 'noopener'); } catch (_) {} }); }}
+            {aGenerer.length > 1 && <button type="button" onClick={() => { if (aGenerer.length > 4 && !window.confirm(tr('td.lbc.ouvrirVentesQ', { n: aGenerer.length }))) return; aGenerer.forEach(o => { try { window.open(lbcUrl(o), '_blank', 'noopener'); } catch (_) {} }); }}
               style={{ flexShrink: 0, border: 'none', background: C.accent, color: C.onAccent || '#fff', borderRadius: 12, padding: '7px 12px', fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>Générer tous ↗</button>}
           </div>
           {aGenerer.map(o => carte(o, { principal: 'generer' }))}
@@ -447,7 +447,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
                   <div style={{ fontSize: 11, color: C.muted }}>{estFait(o) ? 'Posté' : (o.stepLabel || 'Posté')}{lbl.reference ? ` · ${lbl.reference}` : ''}</div>
                 </div>
                 {badgeNum(n)}
-                {estFait(o) && !lbcExpediee(o) && <button type="button" onClick={() => toggleFait(o)} title="Remettre dans les colis à poster" style={{ flexShrink: 0, border: 'none', background: 'transparent', color: C.muted, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>↺ Pas encore</button>}
+                {estFait(o) && !lbcExpediee(o) && <button type="button" onClick={() => toggleFait(o)} title={tr('td.remettreColisPoster')} style={{ flexShrink: 0, border: 'none', background: 'transparent', color: C.muted, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>↺ Pas encore</button>}
                 {lbl.trackingUrl && <a href={lbl.trackingUrl} target="_blank" rel="noreferrer" style={{ flexShrink: 0, color: C.accentTexte, fontWeight: 700, fontSize: 12, textDecoration: 'none' }}>Suivre ↗</a>}
               </div>
             ); })}
@@ -614,10 +614,10 @@ function LbcRelier({ ad, numsConnus, onRelie, suggestions, detail, vendue = fals
     if (!id) { setMsg("Cette annonce n'a pas d'identifiant Leboncoin : impossible de la relier."); return; }
     relierAnnonceLbc(id, n);
     setMsg('');
-    toast(`Annonce reliée à l'article N°${n}.`);
+    toast(tr('td.lbc.annonceReliee', { num: n }));
     onRelie && onRelie();
   };
-  const aucune = () => { rangerSansJumelleLbc(cleRangement); toast('Compris — je ne te le redemande plus.'); onRelie && onRelie(); };
+  const aucune = () => { rangerSansJumelleLbc(cleRangement); toast(tr('td.comprisJeNeTe')); onRelie && onRelie(); };
   const relier = () => {
     // « n125 » (l'écriture des titres Vinted) vaut 125 — sauf s'il existe une
     // vraie série « N » : alors N125 est un numéro à part entière.
@@ -653,7 +653,7 @@ function LbcRelier({ ad, numsConnus, onRelie, suggestions, detail, vendue = fals
         {!vendue && (
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0, marginLeft: 'auto' }}>
             <input value={num} onChange={(e) => setNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') relier(); }}
-              inputMode="numeric" placeholder="N°" aria-label="N° de l'article"
+              inputMode="numeric" placeholder="N°" aria-label={tr('td.nArticle')}
               style={{ width: 58, border: `1px solid ${C.border}`, borderRadius: 12, padding: '7px 8px', background: C.bg, color: C.text, fontSize: 13, outline: 'none', fontFamily: 'inherit' }}/>
             <button type="button" onClick={relier} style={btn}>Relier</button>
           </div>
@@ -710,7 +710,7 @@ function QuotaLbc({ limit, plan, onFait }) {
   );
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
-      <input value={v} onChange={(e) => setV(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} inputMode="numeric" placeholder="ex. 50"
+      <input value={v} onChange={(e) => setV(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} inputMode="numeric" placeholder={tr('td.ex50')}
         style={{ width: 80, padding: '7px 9px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.bg, color: C.text, fontSize: 13, fontFamily: 'inherit' }}/>
       <span style={{ fontSize: 12, color: C.muted }}>annonces au maximum</span>
       <button type="button" onClick={enregistrer} style={{ border: 'none', background: C.accent, color: C.onAccent || '#fff', borderRadius: 12, padding: '7px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Enregistrer</button>
@@ -1407,7 +1407,7 @@ function LeboncoinScreen() {
     if (q) setFiche(q);
     // (relecture du 5 nov.) Un article demandé (« Publier ailleurs », « qui dorment ») qui n'est
     // PAS dans la file : le dire, jamais un écran qui ne fait rien.
-    else toast('Cet article n’est pas dans ta file « À publier » Leboncoin (déjà publié, retiré de Leboncoin, vendu ou plus en ligne sur Vinted).');
+    else toast(tr('td.articleNPasFile'));
   }, [data]);
   const [repubOuvert, setRepubOuvert] = useState(false);
   // (6 nov.) Le nombre affiché = les annonces EN LIGNE (src/enLigneLbc.js) ; les
@@ -1868,7 +1868,7 @@ function LeboncoinScreen() {
               fait ». On dit combien, et où c'est réglé. */}
           {data.vendues > 0 && (
             <div style={{ fontSize: 11, color: C.muted, marginBottom: 8, lineHeight: 1.5 }}>
-              {data.vendues} <b>déjà vendu{data.vendues > 1 ? 's' : ''} sur Vinted</b>, hors de cette file. <Pourquoi label="Pourquoi">Vinted laisse parfois l'annonce ouverte après la vente ; c'est la transaction qui fait foi.</Pourquoi>
+              {data.vendues} <b>déjà vendu{data.vendues > 1 ? 's' : ''} sur Vinted</b>, hors de cette file. <Pourquoi label={tr('v3.pourquoi')}>Vinted laisse parfois l'annonce ouverte après la vente ; c'est la transaction qui fait foi.</Pourquoi>
             </div>
           )}
           {/* ⚠️ Revue de la 5.167 : les annonces « à confirmer » (compte pas relu
@@ -1918,12 +1918,12 @@ function LeboncoinScreen() {
                 quatre fois (le zip, les codes de retrait, les places, eBay). */}
             <div style={{ fontSize: 11, color: C.muted, marginBottom: 10 }}>
               {extSait('lbctitre') === 'ok'
-                ? <Pourquoi ecrit label="Ce que VRM publie">Voici le titre <b>exactement tel qu'il partira</b> sur Leboncoin (50 caractères max, la taille à la fin). L'extension y joint la description et les photos, puis publie sans option payante.</Pourquoi>
+                ? <Pourquoi ecrit label={tr('td.vrmPublie')}>Voici le titre <b>exactement tel qu'il partira</b> sur Leboncoin (50 caractères max, la taille à la fin). L'extension y joint la description et les photos, puis publie sans option payante.</Pourquoi>
                 : extSait('lbctitre') === 'absente'
                   /* Revue du 16 octobre : « la publication se fait depuis ton
                      ordinateur » était dit ici ET dans la ligne juste dessous
                      (`RaisonPublication`) — une cause, une phrase (§7). */
-                  ? <Pourquoi ecrit label="Ce que VRM publie">Voici le titre <b>que VRM proposera</b> sur Leboncoin (50 caractères max, la taille à la fin).</Pourquoi>
+                  ? <Pourquoi ecrit label={tr('td.vrmPublie')}>Voici le titre <b>que VRM proposera</b> sur Leboncoin (50 caractères max, la taille à la fin).</Pourquoi>
                   : <>Voici le titre <b>que VRM propose</b>. ⚠️ <b>Ton extension est plus ancienne que la {EXT_CAPACITES.lbctitre}</b> : elle publiera encore l'ancien titre (coupé en plein mot). Mets-la à jour (Paramètres → État des connexions).</>}
             </div>
             {/* ⚠️ LA LISTE SE GROUPE SUR CE QU'IL PEUT FAIRE, pas sur le numéro.
@@ -1990,7 +1990,7 @@ function LeboncoinScreen() {
                         une fois, là où on décide de publier (§7). */}
                     {!jm && q.photos > 0 && <BoutonPublier place="lbc" id={q.id} croitVendue={!!q.croitVendue} photos={q.photos} total={q.nReelles} onFiche={() => setFiche(q)}/>}
                     <a href={q.url} target="_blank" rel="noreferrer" className="vrm-apub-lien">Annonce Vinted ↗</a>
-                    <button type="button" onClick={() => marquer(q.id)} title="Tu l'as déjà publiée toi-même : elle sort de la file" className="vrm-apub-lien">Déjà publiée</button>
+                    <button type="button" onClick={() => marquer(q.id)} title={tr('td.tuAsDejaPubliee')} className="vrm-apub-lien">Déjà publiée</button>
                   </div>
                 </div>
                 );
@@ -2007,7 +2007,7 @@ function LeboncoinScreen() {
               return (<>
                 {nues.length > 0 && Groupe({ titre: "Aucune photo", ton: true, liste: nues, note: <>{tr('photosFond.noteAucune')}</> })}
                 {pretes.length > 0 && Groupe({ titre: "Prêtes", liste: pretes })}
-                {maigres.length > 0 && Groupe({ titre: "Une seule photo", liste: maigres, note: <>{tr('photosFond.noteUne')} <Pourquoi label="Pourquoi">Une annonce Leboncoin avec une seule photo se vend mal. Vinted ne donne les autres photos que sur la page de l'annonce.</Pourquoi></> })}
+                {maigres.length > 0 && Groupe({ titre: "Une seule photo", liste: maigres, note: <>{tr('photosFond.noteUne')} <Pourquoi label={tr('v3.pourquoi')}>Une annonce Leboncoin avec une seule photo se vend mal. Vinted ne donne les autres photos que sur la page de l'annonce.</Pourquoi></> })}
               </>);
             })()}
           </>)}
@@ -2085,7 +2085,7 @@ function LeboncoinScreen() {
             <div style={{ fontSize: 12, color: C.muted, marginBottom: 10, lineHeight: 1.5 }}>
               {p === null
                 ? 'Je n’ai pas pu lire où ça en est. Rien n’est perdu — rouvre cet écran dans un moment.'
-                : <><b>{faits} sur {PIECES.length}</b> pièces {faits > 1 ? 'reçues' : 'reçue'}{coupes ? `, ${coupes} incomplète${coupes > 1 ? 's' : ''}` : ''}{' '}<Pourquoi label="Pourquoi ces pièces" titre="Publier sans rien retaper">Le formulaire de Leboncoin n’est pas le même d’une annonce à l’autre : il est <b>construit</b> à partir d’une configuration qu’il envoie. Il me faut ces quatre pièces pour remplir juste.</Pourquoi></>}
+                : <><b>{faits} sur {PIECES.length}</b> pièces {faits > 1 ? 'reçues' : 'reçue'}{coupes ? `, ${coupes} incomplète${coupes > 1 ? 's' : ''}` : ''}{' '}<Pourquoi label={tr('td.pourquoiPieces')} titre={tr('td.t.publierSansRienRetaper')}>Le formulaire de Leboncoin n’est pas le même d’une annonce à l’autre : il est <b>construit</b> à partir d’une configuration qu’il envoie. Il me faut ces quatre pièces pour remplir juste.</Pourquoi></>}
             </div>
             {p !== null && (
               <div style={{ display: 'grid', gap: 5, marginBottom: geste ? 10 : 0 }}>
@@ -2129,7 +2129,7 @@ function LeboncoinScreen() {
           était la seule à ne rien déclencher »), et l'écran Annonces, lui,
           traitait déjà les trois. *« Pas su » ne vaut pas « oui ».* */}
       {/* (6 nov., v36-visuel — « des murs de texte ») Une ligne ; le comment, derrière le « ⓘ ». */}
-      <div style={{ fontSize: 13, color: C.muted, marginBottom: 16, lineHeight: 1.4 }}>La file : tes annonces en ligne sur Vinted.{' '}<Pourquoi label="Comment se fait la file" titre="La file Leboncoin">La file est construite à partir de tes <b>annonces réellement en ligne sur Vinted</b> (comptes actifs uniquement, {motsVendeur().noms} retiré{motsVendeur().e}s exclu{motsVendeur().e}s). {(() => {
+      <div style={{ fontSize: 13, color: C.muted, marginBottom: 16, lineHeight: 1.4 }}>La file : tes annonces en ligne sur Vinted.{' '}<Pourquoi label={tr('td.commentSeFaitFile')} titre={tr('td.t.laFileLeboncoin')}>La file est construite à partir de tes <b>annonces réellement en ligne sur Vinted</b> (comptes actifs uniquement, {motsVendeur().noms} retiré{motsVendeur().e}s exclu{motsVendeur().e}s). {(() => {
         // Trois états, jamais deux (§ extSait) — et la phrase suit la version
         // INSTALLÉE : c'est l'extension qui publie, avec SA règle.
         const e = extSait('publication');
