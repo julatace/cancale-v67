@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., messages) docs/passation/2026-12-12-messages.md : tes messages se lisent en clair au téléphone ; mêmes filtres partout.
+  { id: 'messages-lisibles-12dec', date: '2026-12-12', titre: 'Messages : tes réponses se lisent', phrase: 'Mêmes filtres au téléphone et à l’ordinateur.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., mode-clair) docs/passation/2026-12-12-mode-clair.md : en apparence Claire, les gris pâles se lisent.
   { id: 'mode-clair-lisible', date: '2026-12-12', titre: 'Apparence Claire : tout se lit', phrase: 'Les aides des champs et les compteurs gris sont plus nets.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., stock) docs/passation/2026-12-12-stock.md : recherche du Stock sans limite cachée, doublon dit, silhouettes selon ce qu'il vend.

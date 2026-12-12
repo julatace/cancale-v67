@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'messages-lisibles-12dec': {
+    en: ['Messages: your replies are readable', 'Same filters on phone and computer.'],
+    es: ['Mensajes: tus respuestas se leen', 'Mismos filtros en el móvil y el ordenador.'],
+    it: ['Messaggi: le tue risposte si leggono', 'Stessi filtri su telefono e computer.'],
+    de: ['Nachrichten: deine Antworten sind lesbar', 'Gleiche Filter auf Handy und Computer.'],
+  },
   'mode-clair-lisible': {
     en: ['Light appearance: everything is readable', 'Field hints and grey counters are sharper.'],
     es: ['Apariencia clara: todo se lee', 'Las ayudas de los campos y los contadores grises son más nítidos.'],
