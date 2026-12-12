@@ -48,16 +48,20 @@ const MIGRATIONS = process.env.ISOLATION_MIGRATIONS || path.join(RACINE, 'supaba
 // ── --prouve : chaque trou injecté dans une COPIE des migrations doit rendre l'audit rouge ──────────
 if (process.argv.includes('--prouve')) {
   const MUTS = [
-    ['app_data lisible par tous les connectés', '999-trou.sql', 'create policy trou on public.app_data as permissive for select to authenticated using (true);'],
-    ['app_data modifiable par tous les connectés', '999-trou.sql', 'create policy trou on public.app_data as permissive for update to authenticated using (true) with check (true);'],
-    ['insertion au nom d’autrui', '999-trou.sql', 'create policy trou on public.vinted_accounts as permissive for insert to authenticated with check (true);'],
-    ['suppression chez autrui', '999-trou.sql', 'create policy trou on public.vinted_accounts as permissive for delete to authenticated using (true);'],
+    // (12 déc., revue) app_data et vinted_accounts portent les RESTRICTIVES de la 021 (owner = auth.uid()) : une permissive `true`
+    // seule n'y ouvre RIEN (mesuré : « encore vert », à raison). Le trou réel = la restrictive retirée ET une permissive ouverte.
+    ['app_data lisible par tous les connectés', '999-trou.sql', 'drop policy vrm_lecture_privee on public.app_data; create policy trou on public.app_data as permissive for select to authenticated using (true);'],
+    ['app_data modifiable par tous les connectés', '999-trou.sql', 'drop policy vrm_modification_privee on public.app_data; create policy trou on public.app_data as permissive for update to authenticated using (true) with check (true);'],
+    // vinted_accounts refuse en plus toute insertion par le déclencheur vrm_vinted_preuve (mesuré) : le trou s'injecte sur app_data.
+    ['insertion au nom d’autrui', '999-trou.sql', 'drop policy vrm_insertion_privee on public.app_data; create policy trou on public.app_data as permissive for insert to authenticated with check (true);'],
+    ['suppression chez autrui', '999-trou.sql', 'drop policy vrm_suppression_privee on public.vinted_accounts; create policy trou on public.vinted_accounts as permissive for delete to authenticated using (true);'],
     ['table typée lisible par tous', '999-trou.sql', 'create policy trou on public.ventes as permissive for select to authenticated using (true);'],
     ['RLS éteinte sur une table', '999-trou.sql', 'alter table public.abonnements disable row level security;'],
     ['table neuve lisible par anon', '999-trou.sql', 'create table public.trou (owner uuid, note text); grant select on public.trou to anon;'],
     ['fonction qui lit pour un p_owner donné', '999-trou.sql', "create function public.trou_lire(p_owner uuid) returns jsonb language sql stable security definer set search_path = '' as $$ select coalesce(jsonb_agg(d.data), '[]') from public.app_data d where d.owner = p_owner $$; grant execute on function public.trou_lire(uuid) to authenticated;"],
     ['fonction qui écrit pour un p_owner donné', '999-trou.sql', "create function public.trou_ecrire(p_owner uuid) returns void language sql volatile security definer set search_path = '' as $$ update public.app_data set data = '{}'::jsonb where owner = p_owner $$; grant execute on function public.trou_ecrire(uuid) to authenticated;"],
-    ['fonction exécutable par anon', '999-trou.sql', "create function public.trou_anon() returns int language sql stable as $$ select 1 $$; grant execute on function public.trou_anon() to anon;"],
+    // (12 déc., revue) une fonction INVOKER qui rend 1 n'est pas un trou (elle n'a que les droits d'anon) : le trou est une DEFINER.
+    ['fonction exécutable par anon', '999-trou.sql', "create function public.trou_anon() returns bigint language sql stable security definer set search_path = '' as $$ select count(*) from public.app_data $$; grant execute on function public.trou_anon() to anon;"],
     ['temps réel ouvert à tous', '999-trou.sql', 'create policy trou on realtime.messages for select to authenticated using (true);'],
     ['temps réel : diffuser chez autrui', '999-trou.sql', 'create policy trou on realtime.messages for insert to authenticated with check (true); grant insert on realtime.messages to authenticated; grant usage on sequence realtime.messages_id_seq to authenticated;'],
     ['stockage : dossier d’autrui lisible', '999-trou.sql', "create policy trou on storage.objects for select to authenticated using (bucket_id = 'detourage');"],
@@ -153,6 +157,10 @@ function monter(sans016) {
 function valeur(col, qui, n) {
   const t = col.type;
   if (col.enumvals) return lit(col.enumvals[0]);
+  // (12 déc., revue du lot) Une contrainte CHECK sur la colonne seule (`plateforme in ('vinted', …)`) : sa PREMIÈRE valeur
+  // permise. Sans ça, le semis des tables typées (ventes, annonces, achats…) échouait en silence — et une politique ouverte
+  // sur elles passait au vert (aucune ligne de A à voir) : mesuré par --prouve (« table typée lisible par tous »).
+  if (col.checks && /^(text|character varying|character|citext)/.test(t)) { const m = /'((?:[^']|'')*)'::(?:text|character varying)/.exec(col.checks); if (m) return lit(m[1].replace(/''/g, "'")); }
   if (/^uuid$/.test(t)) return lit(qui);
   if (/^(text|character varying|character|citext)/.test(t)) {
     if (/mail/.test(col.nom)) return lit(`canari${CAN[qui].slice(-1).toLowerCase()}${n}@exemple.test`);
@@ -173,7 +181,8 @@ function catalogue(Q) {
   const lignes = Q(`select n.nspname, c.relname, c.relrowsecurity,
       (select json_agg(json_build_object('nom', a.attname, 'type', format_type(a.atttypid, a.atttypmod), 'nn', a.attnotnull,
          'def', a.atthasdef or a.attidentity <> '' or a.attgenerated <> '',
-         'enumvals', (select json_agg(e.enumlabel order by e.enumsortorder) from pg_enum e where e.enumtypid = a.atttypid)) order by a.attnum)
+         'enumvals', (select json_agg(e.enumlabel order by e.enumsortorder) from pg_enum e where e.enumtypid = a.atttypid),
+         'checks', (select string_agg(translate(pg_get_constraintdef(k.oid), E'|\n', '  '), ' ; ') from pg_constraint k where k.conrelid = c.oid and k.contype = 'c' and k.conkey = array[a.attnum]::int2[])) order by a.attnum)
        from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)::text,
       coalesce((select string_agg(a.attname, ',' order by array_position(k.conkey, a.attnum)) from pg_constraint k join pg_attribute a on a.attrelid = c.oid and a.attnum = any(k.conkey) where k.conrelid = c.oid and k.contype = 'p'), '')
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -189,7 +198,10 @@ function semer(run, Q, tables) {
   const semees = [];
   // Les comptes (auth.users), l'abonnement actif, l'équipe de A (si 016).
   Q(`insert into auth.users (id, email, email_confirmed_at) values (${lit(A)}, 'canaria@exemple.test', now()), (${lit(B)}, 'canarib@exemple.test', now()), (${lit(M)}, 'canarim@exemple.test', now()) on conflict do nothing`);
-  for (const t of tables) {
+  // (12 déc., revue du lot) Les pierres tombales (`vrm_agent_effaces` : « ce vendeur est effacé ») en DERNIER : semées
+  // d'abord, elles faisaient refuser par déclencheur (`vrm_vendeur_efface`) chaque table de l'agent et du coffre — jamais testées.
+  const ordre = [...tables].sort((x, y) => Number(/effac/.test(x.nom)) - Number(/effac/.test(y.nom)));
+  for (const t of ordre) {
     if (t.sch === 'sauvegarde' || t.nom === 'migrations') continue;
     const uuids = t.cols.filter((c) => c.type === 'uuid');
     if (!uuids.length) continue;
@@ -299,7 +311,7 @@ function jouer(etat, pg) {
       const cols = t.cols.filter((c) => (c.nn && !c.def) || c.type === 'uuid' || (/^(text|jsonb?)$/.test(c.type) && !c.def));
       if (cols.length && t.q !== '"public"."vrm_equipe"') {
         const vals = cols.map((c) => {
-          if (t.q === '"public"."app_data"' && c.nom === 'id') return "'main'";
+          if (t.q === '"public"."app_data"' && c.nom === 'id') return "'vrm_pirate_neuf'";   // un id NEUF : 'main' heurtait la clé de A et passait pour un refus
           if (t.q === '"storage"."objects"' && c.nom === 'name') return lit(`${A}/PIRATE.png`);
           if (t.q === '"storage"."objects"' && c.nom === 'bucket_id') return "'detourage'";
           if (t.q === '"realtime"."messages"' && c.nom === 'topic') return lit('vrm-lignes:' + A);
@@ -319,6 +331,7 @@ function jouer(etat, pg) {
       }
       for (const [geste, sql] of essais) {
         const x = run(`begin; ${comme(qui, entetes)} ${sql}; reset role; select '#E#' || (${sqlEmpreinte(semees).split(' union all ').map((s) => `(${s})`).join(" || ';' || ")}); rollback;`);
+        if (!x.ok && process.env.ISOLATION_TRACE && t.q.includes(process.env.ISOLATION_TRACE)) console.log('   refusé', nom, t.q, geste, String(x.err || x.out || '').slice(0, 300));
         if (!x.ok) continue;   // refusé : rien n'a changé (la transaction est annulée)
         const e = (x.out.split('\n').find((l) => l.startsWith('#E#')) || '').slice(3);
         if (e !== reference.split('\n').join(';')) trous.push(`${t.q} ${geste}`);

@@ -51,6 +51,12 @@ const borner = async (m) => {
   const db = await ouvrir(); if (!db) return;
   await new Promise((ok) => { try { const t = db.transaction(MAGASIN, 'readwrite'); const s = t.objectStore(MAGASIN); for (const k of vieilles) s.delete(k); t.oncomplete = () => ok(); t.onerror = () => ok(); } catch (_) { ok(); } });
 };
+// (12 déc., lot isolation) Changement de compte sur ce navigateur : les couleurs gardées (clés = adresses de SES photos) partent.
+export const oublierCouleurs = async () => {
+  memoire.clear();
+  const db = await ouvrir(); if (!db) return;
+  await new Promise((ok) => { try { const t = db.transaction(MAGASIN, 'readwrite'); t.objectStore(MAGASIN).clear(); t.oncomplete = () => ok(); t.onerror = () => ok(); t.onabort = () => ok(); } catch (_) { ok(); } });
+};
 export const couleursDeSource = async (src) => { const p = await pixelsDe(src); return p ? couleursDePixels(p.px, p.w, p.h) : null; };
 
 // `entrees` = [{ cle, src }] (src : adresse de la photo, ou data: URL d'une photo du studio).
