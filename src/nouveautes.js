@@ -52,6 +52,10 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., messages-suite) docs/passation/2026-12-12-messages-suite.md : au téléphone, l'envoi aux favoris se suit et s'arrête sur l'écran.
+  { id: 'favoris-envoi-visible-12dec', date: '2026-12-12', titre: 'Favoris : suis et arrête ton envoi', phrase: 'Chaque favori dit où il en est.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fp-v4-lot]' },
+  // (12 déc., messages) docs/passation/2026-12-12-messages.md : tes messages se lisent en clair au téléphone ; mêmes filtres partout.
+  { id: 'messages-lisibles-12dec', date: '2026-12-12', titre: 'Messages : tes réponses se lisent', phrase: 'Mêmes filtres au téléphone et à l’ordinateur.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.

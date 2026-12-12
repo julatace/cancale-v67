@@ -79,6 +79,8 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-mp-gestes-l > .n-bouton-bloc, .vrm-mp-gestes > .n-bouton-bloc { width: 100%; min-width: 0; margin: 0; }
 .vrm-mp-gestes .n-bouton { width: 100%; min-height: 48px; border-radius: var(--g-r-bouton, 14px); font-size: 16px; font-weight: 600; }
 .vrm-mp-gestes .vrm-agir-issue { text-align: center; padding-top: 4px; }
+/* (12 déc., lot messages-suite) la raison des gestes éteints, sur la carte de l'offre */
+.vrm-mp-offre-raison { margin: 0; display: flex; justify-content: center; color: var(--n-encre-2, #6e6e73); }
 
 /* ── le pied : puces de réponses + champ en pilule ── */
 .vrm-mp-compose { display: flex; flex-direction: column; gap: 8px; padding: 0; min-width: 0; }

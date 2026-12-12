@@ -5,6 +5,7 @@ export default {
   "v4.fav.ecrits": "Geschrieben",
   "v4.fav.ecrire": {"one": "{n} Person schreiben", "other": "{n} Personen schreiben"},
   "v4.fav.aEcrire": "Zu schreiben",
+  "v4.fav.envoi": "Dieser Versand",
   "v4.fav.min": "{n} Min.",
   "v4.fav.h": "{n} Std.",
   "v4.fav.j": "{n} T.",

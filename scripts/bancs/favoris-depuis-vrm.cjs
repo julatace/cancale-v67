@@ -7,7 +7,8 @@
 //   P1 connecté, envoi EN COURS pendant une pause de Vinted : n/N, « ⏸ Vinted · reprise hh:mm » + compte à rebours, chaque
 //      rangée (✓ Envoyé · heure, En cours, Pas parti, Déjà contacté), un déjà contacté sans case ;
 //   P2 Pause ⇒ UNE commande `favorisPilote` pause ; Tout arrêter ⇒ UNE commande arreter ; une case cochée + Envoyer +
-//      SA confirmation ⇒ UNE commande `favoris` avec CE favori seul ; Relancer · 1 ⇒ le « Pas parti » ;
+//      SA confirmation (« Envoyer à 1 favori ? », au singulier depuis le 12 déc.) ⇒ UNE commande `favoris` avec CE favori seul ;
+//      Relancer · 1 ⇒ le « Pas parti » ;
 //   P3 SA pause publiée ⇒ « ⏸ Pause » et Reprendre à la place de Pause ;
 //   P4 pas d'extension ⇒ gestes visibles, éteints, « Extension pas connectée », un toucher n'envoie RIEN ;
 //   P5 extension 5.551 ⇒ « Mets l'extension à jour », rien n'est envoyé ;
@@ -129,7 +130,8 @@ const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); whi
 const LIRE = () => {
   const r = document.querySelector('[data-favoris-pilote]'); if (!r) return null;
   const g = {}; for (const b of r.querySelectorAll('[data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
-  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille]') || {}).innerText || '' };
+  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length || (x.hasAttribute('data-fp-coche') ? 1 : 0),   // (12 déc.) au téléphone v4, la RANGÉE se coche (data-fp-coche, aria-pressed)
+     pastille: (x.querySelector('[data-fp-pastille]') || {}).innerText || '' };
   return { porte: r.getAttribute('data-fp-porte'), lecture: r.getAttribute('data-fp-lecture'), etat: r.getAttribute('data-fp-etat'), g, rangees,
     raison: (r.querySelector('[data-fp-raison]') || {}).innerText || '', tete: (r.querySelector('[data-fp-tete]') || {}).innerText || '', rebours: (r.querySelector('[data-fp-rebours]') || {}).innerText || '',
     compteur: (r.querySelector('[data-fp-compteur]') || {}).innerText || '' };
@@ -173,7 +175,10 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       const R = v ? v.rangees : {};
       dit(R.n1 && R.n1.etat === 'envoye' && /✓\s*Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
         'P1 rangées : ✓ Envoyé · heure, En cours, En attente, Pas parti, à choisir', JSON.stringify(R));
-      dit(R.n2 && R.n2.etat === 'deja' && R.n2.cases === 0 && /Déjà contacté/.test(R.n2.pastille) && R.n5 && R.n5.etat === 'deja' && R.n5.cases === 0 && R.n6 && R.n6.cases === 1,
+      // (12 déc., lot messages-suite) Au téléphone (maquette v4 21, validée le 9 déc.) l'écran ne montre que « À écrire » et l'envoi
+      // en cours : un déjà contacté n'y est PAS (donc jamais cochable) ; à l'ordinateur il est là, avec sa pastille, sans case.
+      const sansCase = (x) => (mobile ? !x || (x.etat === 'deja' && x.cases === 0) : x && x.etat === 'deja' && x.cases === 0 && /Déjà contacté/.test(x.pastille));
+      dit(sansCase(R.n2) && sansCase(R.n5) && R.n6 && R.n6.cases === 1,
         'P1 « Déjà contacté » : pastille, AUCUNE case ; seul le favori jamais contacté se coche', JSON.stringify({ n2: R.n2, n5: R.n5, n6: R.n6 }));
       const mal = await pg.evaluate(TEXTES).catch(() => ['?']);
       dit(Array.isArray(mal) && mal.length === 0, 'T aucune phrase d’explication (textes ≤ 5 mots, pastilles et données)', JSON.stringify(mal));
@@ -193,7 +198,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
       await attendre(2000);
       const fav = commandes().filter((c) => c.geste === 'favoris');
-      dit(conf && /Envoyer à 1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
+      dit(conf && /Envoyer à 1 favori ?/.test(conf) && !/1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
       await toucher(pg, '[data-fp-geste="relancer"]');
       await attendreQue(pg, () => (document.querySelector('.vrm-confirmation') ? true : null), null, 8000);
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
@@ -232,7 +237,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
         await attendre(2000);
         const fav6 = commandes().filter((c) => c.geste === 'favoris');
-        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
+        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favori ?/.test(conf6) && !/1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
           'P6 « Choisir une action → Répondre aux favoris · 1 » + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ choix, conf6, fav6 }));
         await ctx.close();
       }

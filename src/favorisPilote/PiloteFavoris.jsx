@@ -56,9 +56,11 @@ function premierFavori(apercu) {
   return { pseudo: String(x.pseudo || ''), titre: String(x.titre || ''), prix: Number(x.prix) > 0 ? Number(x.prix) : null, offre: Number(x.offre) > 0 ? Number(x.offre) : null, marque: String(x.marque || ''), taille: String(x.taille || '') };
 }
 
+// L'état d'un favori, en une pastille (« ✓ Envoyé · 14:02 », « En cours », « Pas parti »…) — la liste et le bloc « Cet envoi ».
+const pastilleEtat = (l) => (l.etat === 'envoye' ? <><span className="vfp-ic" aria-hidden="true">✓</span>{tr('fp.etat.envoye')}{l.heure ? <span className="vfp-heure">{' · ' + heureCourte(l.heure)}</span> : null}</>
+  : l.etat === 'choisir' ? null : tr('fp.etat.' + l.etat));
 function Rangee({ l, coche, onCoche }) {
-  const pastille = l.etat === 'envoye' ? <><span className="vfp-ic" aria-hidden="true">✓</span>{tr('fp.etat.envoye')}{l.heure ? <span className="vfp-heure">{' · ' + heureCourte(l.heure)}</span> : null}</>
-    : l.etat === 'choisir' ? null : tr('fp.etat.' + l.etat);
+  const pastille = pastilleEtat(l);
   const Tag = l.cochable ? 'label' : 'div';
   return (
     <li className="vfp-rangee" data-fp-rangee={l.id} data-fp-etat={l.etat} data-fp-coche={l.cochable ? (coche ? 'oui' : 'non') : undefined}>
@@ -179,11 +181,34 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     const nums = (() => { try { return load('vinted_annonce_numeros', {}) || {}; } catch (_) { return {}; } })();
     const peutEcrire = !!(p.porte === '' && cibles.length);
     const vus = aEcrire.slice(0, montre);
+    const envoiIci = p.total > 0;
+    const lot = envoiIci ? p.lignes.filter((l) => l.dansLot) : [];
+    const teteEnvoi = <div className="vfp-tete" role="status" aria-live="polite">
+      <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+      {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
+      {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
+      {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
+      {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
+      {p.porte ? <span className="vfp-pilule" data-fp-raison={p.porte}>{tr('fp.raison.' + p.porte)}</span> : null}
+    </div>;
+    const refusEnvoi = refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))} {issueTexte(refus)}</span></p> : null;
     return (
       <section className="vfp vfp-v4" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
         <DuoCases cases={[{ cle: 'semaine', valeur: nSemaine, libelle: tr('v4.fav.semaine'), attrs: { 'data-fp-v4-case': 'semaine' } }, { cle: 'ecrits', valeur: nEcrits, libelle: tr('v4.fav.ecrits'), attrs: { 'data-fp-v4-case': 'ecrits' } }]}/>
         <BoutonBlanc icone={<Icon name="send" size={19}/>} onClick={peutEcrire ? () => lancer(cibles, 'fp.confirmer.envoyer') : null}
           attrs={{ 'data-fp-geste': 'envoyer', 'data-fp-permis': peutEcrire ? 'oui' : 'non', 'data-fp-v4-ecrire': String(cibles.length) }}>{cibles.length ? tr('v4.fav.ecrire', { n: cibles.length }) : tr('fp.envoyer')}</BoutonBlanc>
+        {/* (12 déc., lot messages-suite) PENDANT un envoi (et à sa fin) : son état, Pause / Tout arrêter / Relancer et chaque favori
+            du lot avec SON état, SUR l'écran — ils n'étaient que dans la feuille du « ⋯ » : au téléphone on ne voyait ni la
+            progression ni de quoi arrêter (banc favoris-depuis-vrm, 390). La feuille ne les répète plus pendant ce temps. */}
+        {envoiIci ? <>
+          <Lab>{tr('v4.fav.envoi')}</Lab>
+          {teteEnvoi}
+          <Actions elements={actions.filter((a) => a && a.cle !== 'envoyer')} className="vfp-actions vfp-v4-actions"/>
+          {refusEnvoi}
+          {lot.length ? <ListeGroupee attrs={{ 'data-fp-v4-lot': '' }}>{lot.map((l) => <LigneListe key={l.id} image={<VignetteV4 src={l.photo}/>} titre={l.titre ? titreTaille(l.titre, l.taille) : '—'}
+            sous={<span>{l.pseudo || ''}</span>} valeur={<span className="vfp-pastille" data-fp-pastille={l.etat}>{pastilleEtat(l)}</span>}
+            attrs={{ 'data-fp-rangee': l.id, 'data-fp-etat': l.etat }}/>)}</ListeGroupee> : null}
+        </> : null}
         <Lab>{tr('v4.fav.aEcrire')}</Lab>
         {p.lecture && !vus.length ? <ListeGroupee attrs={{ 'data-fp-v4-squelette': '', 'aria-hidden': 'true' }}>{[0, 1, 2].map((i) => <LigneListe key={i} image={<VignetteV4/>} titre={<span className="n-v4-os n-v4-os-sous"/>} sous={<span className="n-v4-os n-v4-os-sous"/>}/>)}</ListeGroupee>
           : vus.length ? <ListeGroupee attrs={{ 'data-fp-liste': '' }}>{vus.map((l) => {
@@ -202,15 +227,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
               {liste.map((c) => <button key={c.uid} type="button" className="vfp-compte" aria-pressed={String(c.uid) === uid} data-fp-compte={c.uid} onClick={() => setUid(String(c.uid))}>{c.nom || c.uid}</button>)}
             </div>
           ) : null}
-          <div className="vfp-tete" role="status" aria-live="polite">
-            <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
-            {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
-            {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
-            {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
-            {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
-            {p.porte ? <span className="vfp-pilule" data-fp-raison={p.porte}>{tr('fp.raison.' + p.porte)}</span> : null}
-          </div>
-          <Actions elements={actions.filter((a) => a && a.cle !== 'envoyer')} className="vfp-actions"/>
+          {envoiIci ? null : <>{teteEnvoi}<Actions elements={actions.filter((a) => a && a.cle !== 'envoyer')} className="vfp-actions"/>{refusEnvoi}</>}
           <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
             <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
           </button>
@@ -233,7 +250,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
         </div>
       ) : null}
       <div className="vfp-tete" role="status" aria-live="polite">
-        <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+        <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
         {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
         {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
         {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
