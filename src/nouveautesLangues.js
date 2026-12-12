@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-deux-facons': {
+    en: ['Relist: two ways, exact photos', 'VRM relists, or your photos in your gallery.'],
+    es: ['Republicar: dos formas, fotos exactas', 'VRM republica, o tus fotos en tu galería.'],
+    it: ['Ripubblica: due modi, foto esatte', 'VRM ripubblica, o le foto nella tua galleria.'],
+    de: ['Neu einstellen: zwei Wege, exakte Fotos', 'VRM stellt neu ein, oder deine Fotos in der Galerie.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
