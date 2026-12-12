@@ -90,7 +90,7 @@ async function gitRetour() {
   const branche = `retour/${court}`;
   if (!g('checkout', '-B', branche).ok) { dire('✗ branche impossible'); return 1; }
   g('config', 'user.name', 'VRM retour arrière'); g('config', 'user.email', 'retour-arriere@users.noreply.github.com');
-  const rv = g('revert', '-m', '2', '--no-edit', f.sha);
+  const rv = g('revert', '-m', '1', '--no-edit', f.sha);
   if (!rv.ok) { g('revert', '--abort'); dire('✗ L’annulation ne s’applique pas toute seule (conflit avec des changements plus récents) : prends le mode « vercel », ou demande à une session Claude.'); return 1; }
   if (!POUSSER) { dire(`✓ Annulation prête sur ${branche} (non poussée : essai local).`); return 0; }
   const p = g('push', '-f', 'origin', `HEAD:refs/heads/${branche}`);
