@@ -32,7 +32,38 @@ que la page peut perdre en silence.
 - Gardes inchangées : envoi sur SON clic et SA confirmation, plafonds, une requête à la fois, 403/429 ⇒ pause et arrêt,
   défi ⇒ arrêt. Une panne 5xx n'est pas un refus de la personne : arrêt (jamais « sautée »).
 
-## B. « Un acheteur »
+### A bis. Revue du coordinateur (12 déc.) : la cause, l'historique, ce qui part maintenant
+
+**Historique (preuve par le dépôt).** Aucune version n'a jamais envoyé un message aux j'aime Vestiaire dans sa session :
+`historique-vestiaire.md` (7 déc., 5.562) dit « aucun message n'était jamais parti » (5.459–5.561 : jeton Stream lu comme un
+texte) et « Vestiaire jamais essayé chez lui » ; depuis 5.562 (`63ea2501bc`), `git log` sur `vc-inject.js` ne montre AUCUN
+changement du chemin d'envoi (seulement des lectures : ventes, achats, profil). Ce n'est donc pas une régression : c'est le
+premier vrai essai du chemin 5.562 chez lui.
+
+**Hypothèses écartées par le code.** Jeton Stream périmé : non, il est redemandé à Vestiaire (`GET /chat/user/token`) pour
+CHAQUE personne, juste avant usage — le relire « depuis la page » ne donnerait rien de plus. Corps d'ouverture de conversation
+faux / identifiant d'acheteur manquant : le corps est exactement celui mesuré le 28 nov. (`{buyerId, sellerId, productId}`,
+textes), l'identifiant vient de l'identité de la carte (`{acheteur}-{produit}`), jamais vide (sinon « invalide », pas un 400).
+Adresse changée par Vestiaire : impossible à exclure sans sa session.
+
+**Cause la plus probable (code).** Le fil est lu (`query(watch:true)`) sur la connexion Stream de LA PAGE, gardée en mémoire
+(`streamPage`) sans vérifier qu'elle vit encore ; une connexion vivante reçoit un `health.check` toutes les ~30 s. Mac en
+veille / onglet gelé : le WebSocket meurt chez Stream sans se fermer, la page garde l'ancien `connection_id`, Stream rend 400.
+
+**Corrigé (sans rien demander à Julien).** Plus de 2 min sans signe de vie ⇒ VRM ouvre SA connexion Stream (le jeton que
+Vestiaire vient de donner) AVANT de lire le fil (une seule lecture, aucun 400) ; s'il y a quand même un 400 au fil, une
+reprise sur une connexion neuve (A ci-dessus).
+
+**Si ce n'est pas ça : le diagnostic.** Chaque refus range le dernier (`vrmVcFavDiag`) : étape, adresse en MODÈLE
+(`POST stream /channels/messaging/{conversation}/query (watch)`, `POST apiv2 /chat/channel/`…), code HTTP, code d'erreur du
+serveur (forme vérifiée dans la page, le relais et le fond ; aucune suite de 4 chiffres), motif, étapes faites, version.
+Montré dans Santé du panneau (« Vestiaire · dernier refus (j'aime) »). Aucun identifiant, pseudo, jeton ni connexion.
+
+**Textes (règle « une phrase ≤ 8 mots »).** Rangée : « Pas parti · Vestiaire a refusé » + « Pourquoi ? » (la raison
+entière, repliée). Bandeau : « Envoi arrêté · 0 envoyé sur 3 » + « Pourquoi ? » + « Recharger la page » (qui recharge) quand
+la raison demande ce geste. Sans pseudo lu : « Pseudo non lu » en gris (au lieu de « Un acheteur · …1234 »).
+
+
 
 - #2002 (`c97c01fb6b`) n'a touché que `scripts/audit-vc-offres.cjs` (les offres et `vc_offres` ne nomment jamais
   l'acheteur ; l'annuaire `vc_personnes` exclu de ce jugement). **Aucun débordement** sur le tableau J'aime.
@@ -42,7 +73,7 @@ que la page peut perdre en silence.
   sur la conversation que Vestiaire ouvre (`buyer.username` de CET identifiant), et par l'annuaire `vcPersonnes`.
   Rangé dans CE navigateur seulement (`vrmVcFavPseudos`, `garderPseudosVc`, 3 000 au plus, jamais son propre id) ;
   la base ne reçoit ni identifiant de personne ni pseudo (ce que l'audit protège).
-- Sans pseudo lu : « Un acheteur · …1234 » (fin de SON identifiant Vestiaire) — deux rangées ne se ressemblent plus.
+- Sans pseudo lu : « Pseudo non lu », en gris (revue du coordinateur ; « Un acheteur · …1234 » abandonné).
 
 ## C. Le robot
 
@@ -61,13 +92,18 @@ que la page peut perdre en silence.
   apiv2 et Stream servies avec des valeurs inventées) : V12 (a–g), V13, V14, V9. Vert sur la branche ; sur origin/main
   au moins 14 rouges et la phrase exacte de Julien reproduite. Mutations (`--prouve`, toutes rouges) : streamPasRepris,
   streamRepriseSansFin, canalJamaisSaute, canalToujoursSaute, refusSansEtape, refus5xxSaute, pseudoPassifPerdu,
-  pseudoPremierMot, pseudoCanalIgnore, robotLuAimesMuet, robotLuSansEcriture, robotLuCapteMuet.
+  pseudoPremierMot, pseudoCanalIgnore, robotLuAimesMuet, robotLuSansEcriture, robotLuCapteMuet, streamEndormiReutilise,
+  streamToujoursNeuf, diagPasNote, diagCodePerduRelais, diagCheminBrut, gesteVcPerdu, courtRefusPerdu.
+- `audit-favoris-sites` A1 mis à jour : le pseudo (libellé validé) accompagne désormais la carte vers l'extension ; le texte
+  de la carte, jamais ; la base, jamais (V13).
 - Banc `scripts/bancs/vc-favoris-robot.cjs` (vrai panneau, vrai robot, vrai fond ; portes de rythme ouvertes, jugées par
-  l'audit) : 22 verts ; `BANC_EXT=<origin/main>` ⇒ 13 rouges (« Un acheteur », « Rien n'est parti (refus 400). »).
+  l’audit) : 26 verts (W1–W5 : robot, pseudo ou « Pseudo non lu », rangée et bandeau courts + « Pourquoi ? », « Recharger la page »
+  qui recharge, Santé) ; `BANC_EXT=<origin/main>` ⇒ 17 rouges (« Un acheteur », « Rien n'est parti (refus 400). »).
 - Audits relancés verts : coherence, robot-relie, vc-offres, vestiaire-tout, achats-outil-tiers.
 
 ## Pas vérifié (il faut SA session)
 
-- Que la connexion Stream morte est bien SA cause : le 400 exact (étape, motif) se lira maintenant sur la rangée.
+- Que la connexion Stream morte est bien SA cause : si son prochain essai échoue encore, Santé du panneau dira l'étape,
+  l'adresse, le code HTTP et le code d'erreur exacts.
 - Le texte réel des cartes de la cloche dans les autres langues (le motif « vient d'aimer » et ses traductions).
 - Que Vestiaire accepte une 2e connexion WebSocket ouverte par la page pour le même utilisateur (forme servie par l'audit).

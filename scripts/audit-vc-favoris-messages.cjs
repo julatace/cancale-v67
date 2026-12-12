@@ -75,6 +75,13 @@ if (process.argv.includes('--prouve')) {
     ['pseudoCanalIgnore', 'src', "      if (rep.pseudo) await garderPseudosVc([[acheteur, rep.pseudo]], compte);", ''],
     ['robotLuAimesMuet', 'src', "  if (ok === true && compte) sansRejet(robotLu('vestiaire', compte, 'aimes', lus, nv), 'robot_lu');", ''],
     ['robotLuSansEcriture', 'src', "  if (!change) return true;\n  try { await chrome.storage.local.set({ [VC_AIMES]: tout }); } catch (_) { return false; }\n  const ok = await publierAimesVc(tout, faits, compte);", "  try { await chrome.storage.local.set({ [VC_AIMES]: tout }); } catch (_) { return false; }\n  const ok = await publierAimesVc(tout, faits, compte) || true;"],
+    ['streamEndormiReutilise', 'inject', "      if (sp && sp.apiKey && sp.conn && !sp.vrm && !(Date.now() - Number(sp.at || 0) < STREAM_VIVANT_MS)) sp = Object.assign({}, sp, { conn: '' });\n", ''],
+    ['streamToujoursNeuf', 'inject', "!(Date.now() - Number(sp.at || 0) < STREAM_VIVANT_MS)", "true"],
+    ['diagPasNote', 'src', "(st >= 400 || rep.erreur || rep.defi)) await noterDiagVcFav(rep);", "false) await noterDiagVcFav(rep);"],
+    ['diagCodePerduRelais', 'relais', "motif: MOT_FAV(d.motif), code: /", "motif: MOT_FAV(d.motif), codeX: /"],
+    ['diagCheminBrut', 'src', "chemin: CHEMINS_VCF[etape] || '',", "chemin: (CHEMINS_VCF[etape] || '') + ' ' + JSON.stringify(rep),"],
+    ['gesteVcPerdu', 'src', "f.suivi.geste = gesteVcFav(raison);", ""],
+    ['courtRefusPerdu', 'src', "await avancer('arret', r, false, refus ? 'refus' : '');", "await avancer('arret', r, false, '');"],
     ['robotLuCapteMuet', 'src', "    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null), 'robot_lu');   // 5.621 (`robotlu`)\n", ''],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
@@ -120,6 +127,11 @@ const carteAime = (personne, article, jour = '2026-11-27T10:00:00') => ({ id: 'n
 const autreCarte = { id: 'nx', date: '2026-11-27T09:00:00', eventType: 'custom_activity', textBody: 'Votre article est en vente', productLink: { url: '', meta: null } };
 const annonce = (id, cents, type = 'published') => ({ type, [type]: { product: { id, headline: 'Nike', subHeadline: 'Dunk Low', price: { cents, currency: 'EUR', formatted: `${cents / 100} €` }, picturePath: `${id}-1_2.jpg`, path: `/x-${id}.shtml` }, listingDate: '2026-11-01T10:00:00Z' } });
 
+// L'horloge de la PAGE : `etat.decalPage` (ms) l'avance (une page restée sans nouvelle de Stream pendant N minutes).
+function datePage(etat) {
+  const RD = Date;
+  return class DP extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + (Number(etat.decalPage) || 0)); } static now() { return RD.now() + (Number(etat.decalPage) || 0); } };
+}
 // La FAUSSE Vestiaire + le FAUX Stream : chaque requête notée (étape, méthode, adresse, en-têtes, corps).
 function chrome2(bus, opts = {}) {
   const INJ = fs.readFileSync(F.inject, 'utf8'), REL = fs.readFileSync(F.relais, 'utf8');
@@ -189,7 +201,7 @@ function chrome2(bus, opts = {}) {
   const ctxP = { window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete',
       querySelectorAll: () => (etat.captcha ? [{ getBoundingClientRect: () => ({ width: 300, height: 300 }) }] : []) },
     location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/chat/', href: ORIGINE + '/chat/', search: '' }, history: { pushState() {}, replaceState() {} },
-    URL, console: { log() {}, warn() {}, error() {} }, setTimeout: stP, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number };
+    URL, console: { log() {}, warn() {}, error() {} }, setTimeout: stP, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date: datePage(etat), Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number };
   vm.createContext(ctxP); vm.runInContext(INJ, ctxP, { filename: 'vc-inject.js' });
   const ecouteOrdre = [];
   Object.assign(winR, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesRel.push(f); } });
@@ -525,6 +537,32 @@ async function principal() {
     await pret3(H5, [P1, P2]);
     const rh = await envoyer(H5, [P1, P2]);
     dit(rh.f && rh.f.fin === 'arret' && nb(H5, 'channel') === 1 && rh.f.sautes === 0 && nb(H5, 'message') === 0, 'V12 · une panne de Vestiaire (500) sur la conversation : la série s’ARRÊTE, la personne suivante n’est pas tentée', JSON.stringify(rh.f));
+    // h. LA CAUSE la plus probable chez Julien (Mac Chrome) : la connexion Stream de la page n'a donné aucun signe de vie depuis
+    //    5 min (veille, onglet gelé) et Stream l'a oubliée ⇒ VRM ouvre SA connexion AVANT de lire le fil : UNE lecture, aucun 400.
+    const Hs = systeme(); Hs.ch.etat.wsConn = 'conn-page-endormie'; await Hs.ch.ws(URL_WS);
+    Hs.ch.etat.connsMortes = ['conn-page-endormie']; Hs.ch.etat.wsConn = 'conn-vrm-neuve';
+    await pret3(Hs, [P1]);
+    Hs.ch.etat.decalPage = 5 * 60000;
+    const rs = await envoyer(Hs, [P1]);
+    const ws5 = Hs.ch.appels.filter((a) => a.e === 'watch').map((a) => new URL(a.u).searchParams.get('connection_id'));
+    dit(rs.f && rs.f.fin === 'fini' && rs.f.faits === 1 && nb(Hs, 'message') === 1 && JSON.stringify(ws5) === JSON.stringify(['conn-vrm-neuve']) && Hs.ch.wsCrees.length === 2, 'V12 · connexion de la page sans signe de vie depuis 5 min : VRM ouvre SA connexion AVANT le fil — une seule lecture, aucun 400, le message PART', JSON.stringify({ f: rs.f, ws5, ws: Hs.ch.wsCrees.length }));
+    // i. la connexion de la page vivante (signe de vie récent) : elle sert telle quelle, aucune autre connexion.
+    const Hv = systeme(); Hv.ch.etat.wsConn = 'conn-page-vive'; await Hv.ch.ws(URL_WS);
+    await pret3(Hv, [P1]); Hv.ch.etat.decalPage = 20000;
+    const rv = await envoyer(Hv, [P1]);
+    dit(rv.f && rv.f.faits === 1 && Hv.ch.wsCrees.length === 1 && Hv.ch.appels.filter((a) => a.e === 'watch').every((a) => new URL(a.u).searchParams.get('connection_id') === 'conn-page-vive'), 'V12 · connexion de la page vivante (signe de vie il y a 20 s) : elle sert, VRM n’en ouvre pas d’autre', JSON.stringify({ f: rv.f, ws: Hv.ch.wsCrees.length }));
+    // j. le DIAGNOSTIC (Santé du panneau) : le dernier refus — étape, adresse en MODÈLE, code HTTP, code d'erreur du serveur —
+    //    sans aucun identifiant de personne, d'article, ni pseudo ; la rangée dit « refus » en court, la série porte le geste.
+    const sB = await B.panneau('santeCarte');
+    const dB = sB && sB.vcFavDiag;
+    dit(dB && dB.etape === 'watch' && dB.statut === 400 && dB.code === '4' && /^POST stream \/channels\/messaging\/\{conversation\}\/query \(watch\)$/.test(dB.chemin) && /channel › token › watch › stream › watch/.test(dB.etapes), 'V12 · Santé : le dernier refus — étape « watch », adresse en modèle, HTTP 400, code Stream 4, étapes faites', JSON.stringify(dB));
+    const sC = await C.panneau('santeCarte');
+    const dC = sC && sC.vcFavDiag;
+    dit(dC && dC.etape === 'channel' && dC.statut === 400 && dC.code === 'bad_request' && dC.chemin === 'POST apiv2 /chat/channel/', 'V12 · Santé : un refus apiv2 — « POST apiv2 /chat/channel/ », HTTP 400, code « bad_request »', JSON.stringify(dC));
+    const tout = JSON.stringify([dB, dC]);
+    dit(![MOI, P1, P2, P3, ART, PSEUDO, JETON, CLE, 'conn-'].some((x) => tout.includes(x)), 'V12 · Santé : aucun identifiant (compte, personne, article), aucun pseudo, aucun jeton ni connexion', tout);
+    const lcB = (B.fond.store.vrmVcFavFile && B.fond.store.vrmVcFavFile.suivi) || {};
+    dit(lcB.geste === 'recharger' && Object.values(lcB.lignes || {}).some((l) => l.court === 'refus'), 'V12 · la série arrêtée porte son geste (« recharger ») ; la rangée refusée dit « refus » en court', JSON.stringify({ g: lcB.geste, l: lcB.lignes }));
   }
   // ── V13 (5.621, Julien : « Un acheteur » sur chaque rangée, deux rangées du même article sans dire qui) : le pseudo vient de SA
   //    page — la cloche lue AU PASSAGE (pas seulement « Relire »), la conversation que Vestiaire ouvre ; il reste dans CE navigateur.

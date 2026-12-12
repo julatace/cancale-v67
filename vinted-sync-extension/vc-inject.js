@@ -2303,6 +2303,7 @@
   }
   // La connexion de VRM : la clé vue (ou gardée), SON jeton ; attend `health.check` 10 s au plus ; fermée à la fin de l'envoi.
   let wsVrm = null;
+  const STREAM_VIVANT_MS = 120000;   // une connexion Stream vivante donne signe de vie (health.check) toutes les ~30 s
   function connexionStreamFav(sp0, jeton, vendeur) {
     return new Promise((resolve) => {
       let fini = false; const fin = (v) => { if (!fini) { fini = true; resolve(v); } };
@@ -2349,7 +2350,18 @@
       defi = defiDe(res, texte); ra = raDe(res);
     } catch (e) { erreur = 'reseau'; }
     let json = null; try { json = texte ? JSON.parse(texte) : null; } catch (_) { json = null; }
-    return { statut, json, erreur, defi, ra, motif: statut >= 400 ? motifRefusFav(json) : '' };
+    return { statut, json, erreur, defi, ra, motif: statut >= 400 ? motifRefusFav(json) : '', code: statut >= 400 ? codeRefusFav(json) : '' };
+  }
+  // 5.621 (diagnostic, Santé du panneau) : le CODE d'erreur que le serveur donne (Stream : un petit nombre, `code` ; apiv2 :
+  //    `errors[0].code`, un mot) — jamais son texte. Gardé seulement s'il a la forme d'un code (aucun identifiant : pas de
+  //    suite de 4 chiffres ou plus), sinon ''.
+  function codeRefusFav(j) {
+    try {
+      if (!j || typeof j !== 'object') return '';
+      const e0 = Array.isArray(j.errors) && j.errors[0] && typeof j.errors[0] === 'object' ? j.errors[0] : null;
+      const c = String(j.code != null ? j.code : e0 && e0.code != null ? e0.code : '');
+      return /^(\d{1,3}|[A-Za-z][\w.:-]{0,39})$/.test(c) && !/\d{4,}/.test(c) ? c : '';
+    } catch (_) { return ''; }
   }
   // 5.621 (12 déc., Julien : « Rien n'est parti (refus 400) », sans savoir QUELLE requête ni pourquoi) — LE MOTIF D'UN REFUS,
   // en UN mot choisi ici (jamais le texte du serveur : il peut porter un identifiant). Stream répond
@@ -2447,7 +2459,7 @@
     const h = entetesFav(); if (!h) return finir({ etape: 'channel', statut: 0, erreur: 'entetes' });
     const conv = acheteur + '-' + produit;
     const hj = Object.assign({}, h, { 'content-type': 'application/json' });
-    const stop = (etape, r) => finir({ etape, statut: r.statut, erreur: r.erreur || (r.statut === 404 ? 'introuvable' : 'refus'), defi: r.defi === true, ra: r.ra || '', motif: r.motif || '' });
+    const stop = (etape, r) => finir({ etape, statut: r.statut, erreur: r.erreur || (r.statut === 404 ? 'introuvable' : 'refus'), defi: r.defi === true, ra: r.ra || '', motif: r.motif || '', code: r.code || '' });
     favEnCours = true;
     try {
       // 1. la conversation (ce que fait la page au clic sur la notification) ; bloquée ⇒ rien.
@@ -2466,6 +2478,12 @@
       const jeton = jetonStreamDe(r.json && r.json.data && r.json.data.userToken);
       if (!jeton) return finir({ etape: 'token', statut: r.statut, erreur: 'jeton' });
       let sp = streamPage || cleStreamGardee();
+      // 5.621 (12 déc., la cause la plus probable du « refus 400 » de Julien) : une connexion Stream VIVANTE reçoit un
+      //    `health.check` (avec son `connection_id`) toutes les 30 s environ, et chacun rafraîchit `streamPage.at`. Plus de 2 min
+      //    sans nouvelle (Mac en veille, onglet gelé, réseau changé) : la connexion de la page est très probablement morte chez
+      //    Stream sans que son WebSocket se soit fermé — la réutiliser rend 400 au `query(watch)`. VRM ouvre alors SA connexion
+      //    (le jeton que Vestiaire vient de donner) AVANT de lire le fil, sans rien demander à Julien.
+      if (sp && sp.apiKey && sp.conn && !sp.vrm && !(Date.now() - Number(sp.at || 0) < STREAM_VIVANT_MS)) sp = Object.assign({}, sp, { conn: '' });
       // 5.562 : la clé vue (requête ou WebSocket de la page), mais pas de connexion vivante ⇒ VRM ouvre SA connexion Stream
       //    avec le jeton que Vestiaire vient de donner, comme la page le fait en ouvrant la messagerie.
       if (sp && sp.apiKey && !sp.conn) sp = await connexionStreamFav(sp, jeton, vendeur);
@@ -2535,7 +2553,7 @@
       if (verifVisibleVc()) return finir({ etape: 'message', statut: 0, erreur: 'verification', defi: true, offre });
       const texte = offre ? modele.split('{prix_offre}').join(String(offre.cents / 100) + ' €') : modele;
       r = await requeteFav(base + '/message' + qs, 'POST', { message: { text: texte } }, hs()); trace.push('message');
-      if (!reussie(r)) return finir({ etape: 'message', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true, ra: r.ra || '', offre });
+      if (!reussie(r)) return finir({ etape: 'message', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true, ra: r.ra || '', offre, motif: r.motif || '', code: r.code || '' });
       const mm = r.json && r.json.message;
       const message = !!(mm && mm.text === texte && mm.user && String(mm.user.id) === vendeur);
       if (o && o.avant !== true) {

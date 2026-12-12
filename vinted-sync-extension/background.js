@@ -33453,8 +33453,10 @@ async function santeCarte(msg, sender) {
   if (!o.fenetre && plateformeDe(o.url) === 'vinted') { let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {} ici = await compteConnecte(dom).catch(() => null); }
   if (msg && msg.frais === true) _santeMemo = null;
   const s = await santeComptes();
-  if (!s) return { ok: false, code: 'pas-su' };
-  return { ok: true, ici: ici ? String(ici) : '', ...s };
+  // 5.621 : le dernier refus des messages aux j'aime Vestiaire (diagnostic, sans aucune donnée personnelle) — dit même sans compte Vinted.
+  let vcFavDiag = null; try { vcFavDiag = (await chrome.storage.local.get(VCF_DIAG))[VCF_DIAG] || null; } catch (_) {}
+  if (!s) return vcFavDiag ? { ok: false, code: 'pas-su', vcFavDiag } : { ok: false, code: 'pas-su' };
+  return { ok: true, ici: ici ? String(ici) : '', ...s, vcFavDiag };
 }
 // ⚠️ 5.583 (Julien, 8 déc.) : l'arrêt « vérification » montré (panneau, santé, à distance, ordinateur serveur) est celui que la
 //    porte appliquerait : la vérification PASSÉE (la page de CE compte répond normalement depuis, `luNormalDepuis`) ou levée par
@@ -51831,6 +51833,22 @@ async function reprendreOffresAimesVc() {
 //    un texte qui annonce l'offre (`annonceOffreFavori`, la règle de Vinted) ⇒ offre AVANT, message seulement si acceptée.
 const VCF_REGLAGES = 'vrmVcFavReglages', VCF_FAITS = 'vrmVcFavFaits', VCF_FILE = 'vrmVcFavFile', VCF_PSEUDOS = 'vrmVcFavPseudos', VCF_APERCU = 'vrmVcFavApercu';
 const VCF_ECART = 'vrmVcFavEcartDernier', VCF_VERSION = 'vrmVcFavVersionDerniere';
+// 5.621 (12 déc., Julien : « Rien n'est parti (refus 400) » — QUELLE requête ? quel code ?) : le DERNIER refus d'un envoi aux j'aime,
+//    montré dans Santé du panneau : l'étape, l'adresse en MODÈLE (aucun identifiant : `{conversation}`, `{article}`), le code HTTP,
+//    le code d'erreur du serveur (sa forme vérifiée par la page et le relais), le motif, les étapes faites, la version. Rien d'autre.
+const VCF_DIAG = 'vrmVcFavDiag';
+const CHEMINS_VCF = { channel: 'POST apiv2 /chat/channel/', token: 'GET apiv2 /chat/user/token', stream: 'WSS stream /connect', watch: 'POST stream /channels/messaging/{conversation}/query (watch)',
+  messages: 'POST stream /channels/messaging/{conversation}/query (messages)', read: 'POST stream /channels/messaging/{conversation}/read', message: 'POST stream /channels/messaging/{conversation}/message',
+  conditions: 'GET apiv2 /products/{article}/negotiation-initial-conditions-view', active: 'GET apiv2 /products/{article}/active-negotiation', offre: 'POST apiv2 /products/{article}/negotiations' };
+async function noterDiagVcFav(rep) {
+  const etape = /^[a-z]{1,20}$/.test(String(rep && rep.etape || '')) ? String(rep.etape) : '';
+  const code = /^(\d{1,3}|[A-Za-z][\w.:-]{0,39})$/.test(String(rep && rep.code || '')) && !/\d{4,}/.test(String(rep.code)) ? String(rep.code) : '';
+  const d = { at: Date.now(), etape, chemin: CHEMINS_VCF[etape] || '', statut: Number(rep && rep.statut) || 0, code, motif: /^[a-z-]{1,40}$/.test(String(rep && rep.motif || '')) ? String(rep.motif) : '',
+    erreur: /^[a-z-]{1,40}$/.test(String(rep && rep.erreur || '')) ? String(rep.erreur) : '', etapes: (Array.isArray(rep && rep.trace) ? rep.trace : []).filter((x) => /^[a-z]{1,20}$/.test(String(x))).slice(0, 12).join(' › '), v: CODE_VERSION };
+  try { await chrome.storage.local.set({ [VCF_DIAG]: d }); return true; } catch (_) { return false; }
+}
+// Le geste d'une raison d'arrêt : « recharge la page » ⇒ le bouton « Recharger la page » du panneau (qui le fait).
+const gesteVcFav = (r) => (/\brecharge (la|une) page\b/i.test(String(r || '')) ? 'recharger' : '');
 const VCF_ECART_S = { normal: [40, 90], prudent: [120, 240] };
 const VCF_APERCU_MS = 30 * 60000, VCF_MAX_ENVOI = 200, VCF_VERSIONS_MAX = 8, VCF_TEXTE_MAX = 1000;
 const VCF_DEFAUT = { versions: ['Bonjour {pseudo}, merci d’avoir aimé {article} ! Il est toujours disponible, je reste là si tu as une question.'], offrePct: null, rythme: 'normal' };
@@ -51929,7 +51947,7 @@ async function listeVcFav(compte) {
   const reglages = await reglagesVcFav(compte);
   return { ok: true, compte: String(compte), rangees: rangees.slice(0, 1000), total: rangees.length, sansArticle, exclusPasSu: exclus === null, reglages, envoi: file ? suiviVcFav(file) : null, enCours: !!(file && Array.isArray(file.reste) && file.reste.length && !file.suivi.fin) };
 }
-const suiviVcFav = (f) => (f && f.suivi ? { n: f.suivi.n, faits: f.suivi.faits, sautes: f.suivi.sautes, fin: f.suivi.fin, raison: f.suivi.raison, prochain: f.reste && f.reste.length ? f.prochain : null, reste: f.reste ? f.reste.length : 0, enCours: f.suivi.enCours || '', lignes: f.suivi.lignes || {} } : null);
+const suiviVcFav = (f) => (f && f.suivi ? { n: f.suivi.n, faits: f.suivi.faits, sautes: f.suivi.sautes, fin: f.suivi.fin, raison: f.suivi.raison, prochain: f.reste && f.reste.length ? f.prochain : null, reste: f.reste ? f.reste.length : 0, enCours: f.suivi.enCours || '', lignes: f.suivi.lignes || {}, geste: f.suivi.geste || '' } : null);
 async function lireFileVcFav() { const l = await vcfLocal(VCF_FILE); if (!l) return undefined; const v = l[VCF_FILE]; return v && typeof v === 'object' && !Array.isArray(v) ? v : null; }
 async function poserFileVcFav(f) { try { if (f) await chrome.storage.local.set({ [VCF_FILE]: f }); else await chrome.storage.local.remove(VCF_FILE); return true; } catch (_) { return false; } }
 async function noterFaitVcFav(cle, e) {
@@ -52037,8 +52055,9 @@ async function deroulerVcFav() {
   _vcFavIci = true;
   let f = null, n = 0;
   const poser = async () => { await poserFileVcFav(f); };
-  const finir = async (fin, raison) => { if (!f) return; f.suivi.fin = fin; f.suivi.enCours = ''; if (raison) f.suivi.raison = String(raison).slice(0, 300); f.reste = []; await poser(); };
-  const ligne = (cle, etat, raison) => { f.suivi.lignes[cle] = { etat, raison: String(raison || '').slice(0, 200), at: Date.now() }; };
+  const finir = async (fin, raison) => { if (!f) return; f.suivi.fin = fin; f.suivi.enCours = ''; if (raison) { f.suivi.raison = String(raison).slice(0, 300); f.suivi.geste = gesteVcFav(raison); } f.reste = []; await poser(); };
+  // 5.621 : `court` = la phrase visible de la rangée (« Vestiaire a refusé ») ; la raison entière va sous « Pourquoi ? ».
+  const ligne = (cle, etat, raison, court) => { f.suivi.lignes[cle] = Object.assign({ etat, raison: String(raison || '').slice(0, 300), at: Date.now() }, court ? { court } : {}); };
   try {
     for (;;) {
       f = await lireFileVcFav();
@@ -52050,7 +52069,7 @@ async function deroulerVcFav() {
       const att = await tenirAttenteVcFav(compte, f.prochain);
       if (!att.ok) { await finir('arret', att.raison); break; }
       f.suivi.enCours = cle; await poser();
-      const avancer = async (etat, raison, sauter) => { ligne(cle, etat, raison); if (sauter) f.suivi.sautes++; f.reste = f.reste.slice(1); await poser(); };
+      const avancer = async (etat, raison, sauter, court) => { ligne(cle, etat, raison, court); if (sauter) f.suivi.sautes++; f.reste = f.reste.slice(1); await poser(); };
       // Une fois : déjà contacté (ce Chrome) ⇒ rien.
       const lf = await vcfLocal([VCF_FAITS, VC_AIMES_ECRITS, VCF_PSEUDOS]);
       if (!lf) { await finir('arret', RAISON_STOCKAGE); break; }
@@ -52114,6 +52133,7 @@ async function deroulerVcFav() {
       const utilisees = (rep.message === true ? 1 : 0) + (offreFaite ? 1 : 0);
       if (utilisees < nAct) await rendreActions('vc:' + compte, depuis, nAct - utilisees);
       noterDiag('vc_fav_' + (rep.etape || 'x') + '_' + st);
+      if (!(rep.etape === 'fini' && rep.message === true) && rep.saute !== 'deja' && rep.saute !== 'bloque' && (st >= 400 || rep.erreur || rep.defi)) await noterDiagVcFav(rep);
       if (rep.defi || rep.erreur === 'verification' || st === 401 || st === 403 || st === 429 || rep.erreur === 'reseau') {
         const robot = await secuObserver('vestiaire', compte, { status: st || 403, defi: rep.defi === true || rep.erreur === 'verification', retryAfter: rep.ra || null }) === 'robot';
         if (robot || st === 403 || st === 429 || rep.defi) await poserPauseVc(st || 403, rep.ra);
@@ -52122,7 +52142,7 @@ async function deroulerVcFav() {
         else await noterFaitVcFav(cle, null);
         const r = rep.defi || rep.erreur === 'verification' ? 'Vestiaire demande une vérification : fais-la sur la page, rien ne repart avant.' : st === 401 ? 'Tu n’es plus connecté sur Vestiaire : reconnecte-toi, rien d’autre n’est parti.' : rep.erreur === 'reseau' ? 'Le réseau a coupé : regarde la conversation sur Vestiaire avant de recommencer.' : `Vestiaire a refusé (${st}) — pause de 30 min.`;
         if (rep.message === true) { n++; f.suivi.faits++; await noterJournal('vc:' + compte, 'favori', {}); }
-        await avancer(rep.message === true ? 'envoye' : 'arret', r); await finir('arret', r); break;
+        await avancer(rep.message === true ? 'envoye' : 'arret', r, false, rep.message === true ? '' : 'refus'); await finir('arret', r); break;
       }
       if (rep.saute === 'deja') { await noterFaitVcFav(cle, { etat: 'deja' }); await avancer('deja', 'Tu lui as déjà écrit sur Vestiaire : rien n’est reparti.', true); continue; }
       if (rep.saute === 'bloque') { await noterFaitVcFav(cle, { etat: 'bloque' }); await avancer('bloque', 'Conversation bloquée sur Vestiaire : rien n’est parti.', true); continue; }
@@ -52152,13 +52172,13 @@ async function deroulerVcFav() {
       if (refus && rep.etape === 'channel') {
         f.suivi.refusCanal = (Number(f.suivi.refusCanal) || 0) + 1;
         const rl = raisonRefusVcFav('channel', st, rep.motif);
-        if (f.suivi.refusCanal < 2) { await avancer('arret', rl, true); continue; }
-        await avancer('arret', rl);
+        if (f.suivi.refusCanal < 2) { await avancer('arret', rl, true, 'refus'); continue; }
+        await avancer('arret', rl, false, 'refus');
         await finir('arret', `Vestiaire a refusé d’ouvrir deux conversations de suite (${st}) : rien n’est parti. Recharge la page Vestiaire et ouvre un j’aime à la main dans la cloche, puis réessaie.`); break;
       }
       const R = { entetes: 'Recharge une page Vestiaire, puis réessaie (rien n’est parti).', 'stream-pas-vu': 'Ouvre tes messages Vestiaire dans cet onglet (VRM écrit par la messagerie que la page a ouverte), puis réessaie — rien n’est parti.', 'autre-compte': 'L’onglet Vestiaire n’est plus sur ce compte : rien n’est parti.', 'compte-pas-su': 'Le compte de l’onglet n’est pas reconnu : recharge la page, rien n’est parti.', jeton: 'Vestiaire n’a pas donné la clé de la messagerie : recharge la page, puis réessaie — rien n’est parti.', 'canal-inconnu': 'Vestiaire a ouvert une autre conversation que celle de ce j’aime : rien n’est parti. Recharge la page, puis réessaie.', 'fil-illisible': 'La conversation n’a pas pu être relue : rien n’est parti. Regarde-la sur Vestiaire avant de recommencer.' };
       const r = R[rep.erreur] || (refus ? raisonRefusVcFav(rep.etape, st, rep.motif) : `Rien n’est parti (${rep.erreur || rep.etape || 'refus'}${st ? ' ' + st : ''}) : recharge la page Vestiaire, puis réessaie.`);
-      await avancer('arret', r); await finir('arret', r); break;
+      await avancer('arret', r, false, refus ? 'refus' : ''); await finir('arret', r); break;
     }
   } catch (_) { try { await finir('arret', 'Interrompu : la suite n’est pas partie.'); } catch (_e) {} }
   finally { _vcFavIci = false; }

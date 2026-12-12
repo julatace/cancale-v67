@@ -9,11 +9,13 @@
 //  (background.js en vm, `_pont-panneau.cjs`), base inventée (dépôt public) :
 //   W1  la cloche lue AU PASSAGE (le message que vc.js relaie, `vcAimes`) range les j'aime ⇒ le robot dit
 //       « Lu, dans VRM : 3 j’aime (+3) » (nombres seulement), puis la même relecture ⇒ rien de nouveau, rien de redit ;
-//   W2  le tableau J'aime : le pseudo lu au passage sur chaque rangée qui en a un ; sans pseudo ⇒ « Un acheteur · …0002 »
+//   W2  le tableau J'aime : le pseudo lu au passage sur chaque rangée qui en a un ; sans pseudo ⇒ « Pseudo non lu » (gris)
 //       (la fin de SON identifiant, jamais deux rangées identiques) ;
 //   W3  SON envoi (tout cocher ⇒ confirmer) : la page répond comme vc.js relaie un refus — conversation refusée (400) pour
 //       la 1re personne ⇒ SA rangée dit pourquoi, la suivante est tentée ; messagerie qui refuse (400, connexion) ⇒ la série
-//       s'arrête et DIT le geste (« recharge la page »), jamais « Rien n’est parti (refus 400). » seul ;
+//       s'arrête : UNE phrase (« Envoi arrêté · 0 envoyé sur 3 »), la raison sous « Pourquoi ? », le bouton « Recharger la
+//       page » qui recharge ; la rangée : « Pas parti · Vestiaire a refusé » + « Pourquoi ? » ;
+//   W5  Santé du panneau : le dernier refus (étape, adresse en modèle, code HTTP, code d'erreur du serveur), sans identifiant ;
 //   W4  Vinted : des annonces rangées ⇒ « Lu, dans VRM : … annonces (+…) ».
 //  Les portes de rythme (discrétion, sécurité, attente entre deux personnes) sont ouvertes ICI pour aller vite : elles sont
 //  jugées, avec la vraie page (vc-inject.js), par scripts/audit-vc-favoris-messages.cjs. Rien ne part chez Vestiaire : la
@@ -65,8 +67,11 @@ const LIRE_TABLE = () => {
   const rangs = Array.from(r.querySelectorAll('[data-vf-table] .rangs > li[data-vf-cle]'));
   const q = (s) => r.querySelector(s);
   return {
-    rangees: rangs.map((li) => ({ cle: li.getAttribute('data-vf-cle'), etat: li.getAttribute('data-vf-etat'), texte: li.innerText.replace(/\s+/g, ' ').trim() })),
-    envoi: q('[data-vf-envoi]') ? { k: q('[data-vf-envoi]').getAttribute('data-vf-envoi'), texte: q('[data-vf-envoi]').innerText.replace(/\s+/g, ' ').trim() } : null,
+    rangees: rangs.map((li) => ({ cle: li.getAttribute('data-vf-cle'), etat: li.getAttribute('data-vf-etat'), texte: li.innerText.replace(/\s+/g, ' ').trim(),
+      gris: !!li.querySelector('[data-vf-sans-pseudo]'), raison: ((li.querySelector('[data-vf-raison] > p') || {}).textContent || ''), court: !!li.querySelector('[data-vf-court="refus"]') })),
+    envoi: q('[data-vf-envoi]') ? { k: q('[data-vf-envoi]').getAttribute('data-vf-envoi'), texte: q('[data-vf-envoi]').innerText.replace(/\s+/g, ' ').trim(),
+      court: ((q('[data-vf-envoi-court]') || {}).textContent || ''), raison: ((q('[data-vf-envoi-raison] > p') || {}).textContent || ''), recharger: !!q('[data-vf-recharger]') } : null,
+    diag: q('[data-vcf-diag]') ? { etape: q('[data-vcf-diag]').getAttribute('data-vcf-diag-etape'), statut: q('[data-vcf-diag]').getAttribute('data-vcf-diag-statut'), code: q('[data-vcf-diag]').getAttribute('data-vcf-diag-code'), texte: q('[data-vcf-diag]').innerText.replace(/\s+/g, ' ') } : null,
   };
 };
 const clicVf = async (pg, sel) => { await pg.evaluate((s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (b) b.click(); }, sel); await pg.waitForTimeout(300); };
@@ -104,8 +109,8 @@ const senderVc = { tab: { id: 7, url: URL_VC, active: true, windowId: 1 }, frame
       { const sm = m.f.ctx.chrome.tabs.sendMessage; m.f.ctx.chrome.tabs.sendMessage = (id, msg, o, cb) => {
         if (msg && msg.action === 'vcFav' && msg.quoi === 'envoi') {
           ordres.push(msg.acheteur);
-          const rep = msg.acheteur === P1 ? { ok: true, etape: 'channel', erreur: 'refus', statut: 400, motif: 'eligibilite', message: false }
-            : { ok: true, etape: 'watch', erreur: 'refus', statut: 400, motif: 'connexion', message: false };
+          const rep = msg.acheteur === P1 ? { ok: true, etape: 'channel', erreur: 'refus', statut: 400, motif: 'eligibilite', code: 'bad_request', trace: ['channel'], message: false }
+            : { ok: true, etape: 'watch', erreur: 'refus', statut: 400, motif: 'connexion', code: '4', trace: ['channel', 'token', 'watch', 'stream', 'watch'], message: false };
           if (typeof cb === 'function') { cb(rep); return; } return Promise.resolve(rep);
         }
         return sm(id, msg, o, cb);
@@ -130,7 +135,7 @@ const senderVc = { tab: { id: 7, url: URL_VC, active: true, windowId: 1 }, frame
         const a = await t.pg.evaluate(LIRE_TABLE);
         const ligne = (p) => ((a && a.rangees) || []).find((x) => x.cle && x.cle.startsWith(p + '-')) || { texte: '' };
         dit(/Marie D\./.test(ligne(P1).texte) && /paul_banc/.test(ligne(P3).texte), `W2 ${L} : le pseudo lu au passage sur la rangée (« Marie D. », « paul_banc »)`, JSON.stringify(a && a.rangees));
-        dit(/Un acheteur · …0002/.test(ligne(P2).texte), `W2 ${L} : sans pseudo lu ⇒ « Un acheteur · …0002 » (la fin de son identifiant)`, ligne(P2).texte);
+        dit(ligne(P2).gris && /Pseudo non lu/.test(ligne(P2).texte) && !/Un acheteur/.test(ligne(P2).texte), `W2 ${L} : sans pseudo lu ⇒ « Pseudo non lu », en gris`, JSON.stringify(ligne(P2)));
         await photo(t.pg, `w2-${L}-panneau-jaime`);
         // ── W3 SON envoi, refusé par Vestiaire
         await cocherVf(t.pg, 'input[data-vf-tout="tous"]');
@@ -139,10 +144,23 @@ const senderVc = { tab: { id: 7, url: URL_VC, active: true, windowId: 1 }, frame
         let b = null; for (let i = 0; i < 80; i++) { b = await t.pg.evaluate(LIRE_TABLE); if (b && b.envoi && b.envoi.k !== 'actif') break; await t.pg.waitForTimeout(150); }
         const r1l = ((b && b.rangees) || []).find((x) => x.cle === `${P1}-${ART}`) || { texte: '' };
         dit(ordres[0] === P1 && ordres.length === 2, `W3 ${L} : la 1re personne refusée (conversation, 400) est sautée, la suivante est tentée`, JSON.stringify(ordres));
-        dit(/ne permet pas d’écrire à cette personne/.test(r1l.texte) && /\(400\)/.test(r1l.texte) && /sautée/.test(r1l.texte), `W3 ${L} : SA rangée dit pourquoi (« Vestiaire ne permet pas d’écrire à cette personne… (400) … sautée »)`, r1l.texte);
-        dit(b && b.envoi && /messagerie de Vestiaire a refusé/.test(b.envoi.texte) && /recharge la page/i.test(b.envoi.texte) && !/Rien n’est parti \(refus 400\)\.?$/.test(b.envoi.texte), `W3 ${L} : la série s’arrête et dit l’étape, le code et le geste (« recharge la page »)`, b && JSON.stringify(b.envoi));
+        dit(r1l.court && /Pas parti/.test(r1l.texte) && /Vestiaire a refusé/.test(r1l.texte) && /Pourquoi/.test(r1l.texte) && !/ne permet pas/.test(r1l.texte) && /ne permet pas d’écrire à cette personne/.test(r1l.raison) && /\(400\)/.test(r1l.raison), `W3 ${L} : SA rangée : « Pas parti · Vestiaire a refusé » + « Pourquoi ? » (la raison entière dessous, repliée)`, JSON.stringify(r1l));
+        const mots = (t) => String(t).trim().split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+        dit(b && b.envoi && b.envoi.court === 'Envoi arrêté · 0 envoyé sur 3' && mots(b.envoi.court) <= 8 && /messagerie de Vestiaire a refusé/.test(b.envoi.raison) && !/messagerie/.test(b.envoi.texte) && b.envoi.recharger, `W3 ${L} : « Envoi arrêté · 0 envoyé sur 3 » (≤ 8 mots), la raison sous « Pourquoi ? », le bouton « Recharger la page »`, b && JSON.stringify(b.envoi));
         dit(!m.f.store.vrmPauseVc, `W3 ${L} : un 400 n’est ni 403 ni 429 : aucune pause inventée`, JSON.stringify(m.f.store.vrmPauseVc));
         await t.pg.waitForTimeout(200); await photo(t.pg, `w3-${L}-refus-400-dit`);
+        // « Pourquoi ? » ouvert (la raison entière), puis Santé (le diagnostic), puis « Recharger la page » qui recharge.
+        await t.pg.evaluate(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vf-envoi-raison]'); if (d) d.open = true; });
+        await t.pg.waitForTimeout(200); await photo(t.pg, `w3-${L}-pourquoi-ouvert`);
+        await clicVf(t.pg, '[data-onglet-b="sante"]'); await t.pg.waitForTimeout(900);
+        let dg = null; for (let i = 0; i < 30; i++) { dg = await t.pg.evaluate(LIRE_TABLE); if (dg && dg.diag) break; await t.pg.waitForTimeout(150); }
+        dit(dg && dg.diag && dg.diag.etape === 'watch' && dg.diag.statut === '400' && dg.diag.code === '4' && /\/channels\/messaging\/\{conversation\}\/query \(watch\)/.test(dg.diag.texte) && ![P1, P2, MOI, ART, 'Marie D.'].some((x) => dg.diag.texte.includes(x)), `W5 ${L} : Santé dit le dernier refus (watch, 400, code 4, adresse en modèle), sans identifiant`, dg && JSON.stringify(dg.diag));
+        await t.pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vcf-diag]'); if (x) x.scrollIntoView({ block: 'start' }); });
+        await t.pg.waitForTimeout(200); await photo(t.pg, `w5-${L}-sante-diagnostic`);
+        await clicVf(t.pg, '[data-onglet-b="favoris"]'); await t.pg.waitForTimeout(600);
+        const nav0 = new Promise((res) => { t.pg.once('framenavigated', () => res(true)); setTimeout(() => res(false), 5000); });
+        await clicVf(t.pg, '[data-vf-recharger]');
+        dit(await nav0, `W3 ${L} : « Recharger la page » recharge la page`);
         dit(t.erreurs.length === 0, `W ${L} : aucune erreur de page`, t.erreurs.join(' | '));
       } finally { await t.fermer(); }
     }
