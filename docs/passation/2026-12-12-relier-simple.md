@@ -1,0 +1,71 @@
+# 12 déc. 2026 — « Relier » : une seule feuille, un toucher (lot relier-simple)
+
+Julien : « Pour relier les articles c'est assez compliqué. » Branche `claude/relier-simple-12dec`.
+**Design visible : PAS fusionné, en attente de son accord** (captures avant / après plus bas).
+
+## 1. Inventaire — où on relie, avant ce lot (origin/main 073bcac172)
+
+| geste | entrée | feuille ouverte | touchers pour relier | ce qu'il faut comprendre |
+|---|---|---|---|---|
+| vente → achat | Ventes, cellule « Relier » (`_bleam`) | `LierAchatGrille` (grille façon Bleam, filtres Marque/Prix, « Glisser », « Plus de choix ») | **3** (cellule · « Relier » · « Oui ») | qu'il faut choisir PUIS confirmer ; deux boutons d'en-tête vers deux autres outils |
+| annonce → achat | Annonces « Relier » (pastille), fiche « Relier un achat », « Changer l'achat » d'une vente, « Autre… » d'une proposition, « autre achat » du prix | `RelierAchatCorps` (une AUTRE feuille : filtres, sections, déjà reliés, lots, longues phrases) | **2** (entrée · « Relier ») | une feuille différente de celle de Ventes pour le même geste |
+| achat → vente / annonce | Achats « ⋯ » ▸ « Relier à une vente / annonce » | `LierArticleGrille` (grille / liste, « Glisser ») | **4** au téléphone (⋯ · entrée · « Relier » · « Oui ») | une troisième feuille |
+| tout relier en masse | « Glisser » de chaque en-tête, Comptabilité | `RelierGlisser` (deux colonnes) | 3+ | un quatrième outil |
+| en série | Ventes ⋯ « Relier en série », Achats « N arrivés sans vente » | la grille, « 1 sur N » | 3 par vente | — |
+| file « Sans achat relié » / Compléter | Annonces filtre, Ma journée | proposition + « Relier » | 1–2 | — |
+| annonce d'un autre site → article (N°) | Annonces Leboncoin / eBay / Vestiaire, `PropositionLiaison` | sur la rangée | **1** (« Relier ») | inchangé : identité / proposition, déjà simple |
+| republiée garde son N° | automatique (`src/repriseNumero.js`, par identité) | — | 0 | inchangé |
+| jumelles par photo | automatique (`jumellesParPhoto`, fichier exact) | — | 0 | inchangé |
+| prix du reçu | automatique (`src/prixAchatRecu.js`, achat relié par identité) | — | 0 | inchangé |
+| référence VRM / lien Leboncoin, SKU eBay | identité posée sur l'annonce | — | 0 | inchangé |
+
+Captures avant : `scratchpad/captures-12dec/relier/avant/` (sombre, 390 et 1512, base de démonstration inventée).
+
+## 2. Ce qui change
+
+**UNE feuille, `src/relier/FeuilleRelier.jsx`**, pour toutes les entrées article → achat ET achat → article :
+1. l'objet qu'on relie en haut (photo, titre, N°, prix) ;
+2. **Relié** — ce qui est déjà relié par identité (`buyFromId` ; depuis un achat : `detenteursAchat`), montré, « Délier » à côté
+   (un geste annulable `gesteVrm`, sans question) ;
+3. **Suggestions** — la règle pondérée d'avant, inchangée (`propositionsArticle` / `pistesArticle` / `propositionsPourAchat`,
+   rangées par `rangerPropositions`) : photo, titre, site · date, prix, sa raison ; la meilleure porte le seul bouton plein ;
+   « × » = « Pas celui-ci » (le registre `vrm_liaison_refus`, comme avant) ; égalité ⇒ aucune meilleure, « À égalité : regarde la photo. » ;
+4. **Tous mes achats / articles** — une recherche (titre, N°, n° de commande) et la liste, « Relier » sur chaque rangée ;
+5. « Filtres et lots » en bas : la feuille complète d'avant (`RelierAchatCorps` : déjà reliés ailleurs, pas encore arrivés, filtres).
+
+**Un toucher relie, plus d'étape « Oui »** (§2.10 : pas de confirmation sans risque) : `relierAchat` / `relierDepuisArticle`,
+l'écriture d'avant, avec sa pilule « Annuler » (5 s, bénéfice, reçu). Les cas à risque gardent LEUR question, posée par
+l'écriture : un achat déjà relié ailleurs (« le détacher ? »), un lot (le prix de CET article, jamais divisé).
+Retirés des en-têtes : « Glisser » et « Plus de choix » (la grille Bleam n'est plus montée ; « Relier achats et ventes »
+reste joignable depuis la feuille complète et Comptabilité).
+
+**Identité inchangée (§5)** : le module `src/relier/feuilleRelier.js` ne fait que RANGER ; seul le toucher « Relier » d'une
+rangée appelle `onRelier` avec CETTE rangée (sa clé = n° de transaction / clé d'article). Rien n'est relié par ressemblance.
+
+## 3. Touchers, avant → après
+
+| flux | avant | après |
+|---|---|---|
+| vente → achat (Ventes) | 3 | **2** |
+| annonce / fiche → achat | 2 (autre feuille) | **2** (la même feuille) |
+| achat → article (Achats ⋯, téléphone) | 4 | **3** (dont 2 pour ouvrir le menu) |
+| en série, par vente | 2 (« Relier » · « Oui ») | **1** |
+| annuler un lien | « Annuler » (5 s) | « Annuler » (5 s) ou « Délier » dans « Relié » |
+
+## 4. Preuves
+
+- `node scripts/audit-relier-simple.cjs` (21 ✅) et `--mutation` (7 mutations tuées) : certains jamais re-proposés, 50 achats
+  identiques ⇒ aucune meilleure, écartés, recherche (titre, N°, transaction), le module n'écrit rien, `onRelier` seulement par
+  le toucher de la rangée, « Délier » annulable.
+- `scripts/bancs/relier-simple.cjs` (390 et 1512, sombre ; `THEMES=clair,sombre`) : la feuille s'ouvre, ouvrir ne relie rien,
+  2 touchers relient et le lien est enregistré, « Annuler » le défait, égalité, recherche, la même feuille depuis un achat.
+  Rouge sur origin/main (`BANC_DIST=` le build d'avant : la feuille unique n'existe pas, « Relier » ne relie pas seul).
+- Toujours verts : `audit-identite` (50 paires identiques), `audit-relier-facile`, `audit-relier-attente`, `audit-achats-relier`,
+  `audit-achats-a-relier`, `audit-traduction`, `audit-quoi-de-neuf`, `audit-boutons`, `audit-style-vintex`, `audit-article-pas-paire`.
+  `audit-relier-retires` (C16) et `audit-relier-glisser` (T4) acceptent la feuille unique (même règle `chezMoiDe`, même entrée).
+- Bancs d'avant qui jugeaient la grille et son « Oui » (`relier-facile` T/B/S, `relier-retires`, `relier-taille`,
+  `relier-achat-filtres`…) : hors CI ; ils décrivent l'ancienne feuille et restent rouges sur ces points tant que Julien n'a
+  pas validé le nouveau dessin (à refaire après son accord).
+
+## 5. Geste de Julien
+Regarder les captures `captures-12dec/relier/apres/` et dire oui / non. Rien à installer (extension inchangée).
