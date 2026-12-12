@@ -26,6 +26,8 @@ export default {
   "v4v.vendueLe": "Vendue le {date}",
   "v4v.vendue": "Vendue",
   "v4v.benefice": "bénéfice",
+  "v4v.montantPasLu": "Montant pas encore lu",
+  "v4v.sansBordereau": "Pas encore de bordereau pour cette vente.",
   "v4v.imprimer": "Imprimer le bordereau",
   "v4v.envoyerAvant": "Envoyer avant",
   "v4v.suivi": "Suivi du colis",

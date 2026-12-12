@@ -32,7 +32,7 @@ export default {
   "evente.periode.Days_180": "6 mesi",
   "evente.periode.Days_360": "12 mesi",
   "evente.ret.titre": "Resi",
-  "evente.ret.pied": "Una politica del tuo account eBay.",
+  "evente.ret.pied": "Una regola del tuo account eBay.",
   "evente.ret.piedSans": "Applicato inserzione per inserzione.",
   "evente.ret.aucun": "Nessuno",
   "evente.ret.jours": "{n} giorni",

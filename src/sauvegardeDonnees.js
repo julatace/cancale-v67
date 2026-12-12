@@ -51,7 +51,7 @@ export const CATEGORIES = [
   ['achats', [/^harvest_.+_orders_purchased$/, /^achat_/, /^email_(achat|recu)_/]],
   ['annonces', [/^harvest_.+_(listings|enligne|supprimees)$/, /^lbc_(annonces|listings|en_vente)/, /^vc_listings$/, /^ebay_.*annonce/i]],
   ['colis', [/^email_bord_/, /^harvest_.+_(label|suivi|pickup)_?/, /^depart_/, /^email_(track|retrait|colis|final)_/]],
-  ['messages', [/^harvest_.+_(conv|inbox)/, /^lbc_conv/, /^vc_(conv|messages|offres)/]],
+  ['messages', [/^harvest_.+_(conv|inbox)/, /^lbc_conv/, /^vc_(conv|messages|offres|personnes)/]],
   ['compta', [/^harvest_.+_(billing|releve|versement)/, /^email_invoice_/, /^facture/, /^vrm_(compta|facture|pro_facture)/]],
   ['emails', [/^email_/]],
   ['reglages', [/^main$/, /^vrm_/, /^panel_/, /^bilan_/, /^seuils_/]],

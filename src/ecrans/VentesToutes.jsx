@@ -30,6 +30,7 @@ import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '..
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc } from '../i18n/index.js';
 import { BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
 
 // ⟦← App.jsx #2⟧
 // ⟦→ ecrans/FichePaire.jsx #2⟧
@@ -372,11 +373,22 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // route ») : Ventes retire celles qu'il MONTRE déjà comme rangées (par identité `site:n°`) et dit le reste sous En cours. Avant, une
   // vente « Livrée » (catégorie route) absente des rangées En route n'était ni montrée ni comptée : la somme des cases (168) ne
   // faisait pas « Toutes » (180) — banc ventes-tableau Q. `emailBloc` : la vente SÛRE reçue par e-mail, montrée dans son groupe.
-  const autresSC = React.useMemo(() => (enCours ? null : Q.cours
+  const autresTousSC = React.useMemo(() => Q.cours
     .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', photo: typeof l.photo === 'string' && l.photo ? l.photo : null, etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l),
-      emailBloc: !!l.parEmail && l.etat === L.aEnvoyer }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
+      emailBloc: !!l.parEmail && l.etat === L.aEnvoyer })), [Q]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const autresSC = enCours ? null : autresTousSC;
+  // (11 déc., ventes-vide — capture de Julien : les quatre cases à « — » alors que des ventes, dont celles connues par e-mail, étaient
+  // là) §5 « Les chiffres » : un total partiel se dit « au moins », le manque NOMMÉ ; jamais « — » quand des ventes sont connues, jamais un
+  // total complet quand un site manque. `manqueSC` : les sites que la liste dit déjà en lecture, pas lus ou lus en partie (`visibles`,
+  // plus bas : la MÊME source que sa phrase). `provisoireSC` : pendant une lecture en cours, les nombres de ce qui EST lu (au moins un site
+  // au moins une vente connue) — les champs « complets » restent `null` (en cours), comme avant.
+  const etatsSC = !sitesP.length ? etats : etats.filter((e) => sitesP.includes(e[0]));
+  const manqueSC = [...new Set(etatsSC.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel').map((e) => e[0]))];
+  // « Au moins 0 » ne se dit jamais (§5) : sans aucune vente connue, rien de provisoire (« en cours », comme avant).
+  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: Q.n.retours, autres: autresTousSC } : null;
+  const cleManqueSC = manqueSC.join(',');
   React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, autres: autresSC,
-    barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length } }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length]);
+    barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length }, manque: manqueSC, provisoire: provisoireSC }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length, cleManqueSC, !!provisoireSC]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
   const nCachesSC = filtreSC && (!caseL) ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
   const cachesSC = <CachesParFiltre n={nCachesSC} cle="envoyer" onToutVoir={() => { poserSites([]); poserComptes([]); }}/>;
@@ -462,6 +474,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         {l.site === 'vestiaire' && l.brut && l.brut.bordereau && l.brut.bordereau.id ? <div className="vrm-toutes-bord" data-toutes-bordereau={l.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: '4px 0 12px' }}>
           <BoutonImprimerVc v={{ ...l.brut, id: l.id, num: l.num || '', titre: l.titre }} grand/>
         </div> : null}
+        {eb ? <ParcoursAuthenticite order={l.ordre}/> : null}
         {lien || l.num ? <Natif.Groupe>
           {lien ? <Natif.Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={lien} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
           {l.num ? <Natif.Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => { setVenteEbay(null); try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(l.num) })); } catch (_) {} }} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}

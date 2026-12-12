@@ -48,7 +48,10 @@ import './pont.css';
 import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';
 import { STATUTS, compterStatuts, garderStatut } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) Tout · En ligne · À poster · Vendu, à expédier
 import '../idees29/idees29.css';
-import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
+import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';
+import { useSelectionSerie, BarreSerie } from '../composants/SelectionSerie.jsx';   // (11 déc., recherche-historique) gestes en série du Stock
+import { trierSerie, portee as porteeSerie, resumeSerie } from '../selectionSerie.js';
+import { gestesStock } from './serieStock.js';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 // (7 déc., lot stock-portants) Le compte d'un meuble : un portant se compte en ARTICLES PENDUS sur ses places (3 pulls et une paire
 // dans une case = 4), les autres meubles en cases prises — la même règle que le dessin (`comptePortant`).
 const pleinDe = (s, m, c) => { if (m && m.type === 'portant') { const p = comptePortant(m, (i) => s.caseInfo(m.id, i)); return tr('port.compte', { n: p.n, t: nombre(p.t) }); } return tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) }); };
@@ -860,7 +863,7 @@ export default function StockV2({ s }) {
   // « À RANGER » : la rangée entière range CET article (Julien : plus de « toucher l'article, puis à droite »).
   const ligneARanger = (l) => {
     const peut = s.peutRanger(l.cle);
-    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
+    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>} selection={coche(l)}
       sousTitre={[motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
       onClick={() => (peut ? rangerA(l.cle) : ouvrirFiche(l))}
       actions={[{ cle: 'fiche', libelle: tr('sm.fiche'), ton: 'neutre', onClick: () => ouvrirFiche(l) }]}
@@ -868,7 +871,7 @@ export default function StockV2({ s }) {
   };
   const ligneRangee = (l) => {
     const place = l.ou ? s.placeEnMots(l.ou) : '';
-    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={l.cle ? <Plaque numero={l.numero} doublon={!!l.double}/> : null}
+    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={l.cle ? <Plaque numero={l.numero} doublon={!!l.double}/> : null} selection={coche(l)}
       sousTitre={l.cle ? [motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : '', place].filter(Boolean).join(' · ') : tr('sr.ligne.sansNum')} fin={l.cle ? 'chevron' : null}
       onClick={l.cle ? () => ouvrirFiche(l) : null}
       actions={l.cle && l.ou ? [{ cle: 'deplacer', libelle: tr('sr.glisse.deplacer'), onClick: () => lancer([l.cle], true) }] : null}
@@ -894,6 +897,31 @@ export default function StockV2({ s }) {
     </div>) : null;
   const aRangerVus = tousARanger ? nonRangees.slice(0, max) : nonRangees.slice(0, A_RANGER_MONTRES);
   const rangeesVues = rangees.slice(0, max);
+  // (11 déc., recherche-historique — Julien : « gestes en série partout ») COCHER plusieurs articles de la liste, puis UN geste :
+  // déplacer (la séance « Déplacer », une case touchée par article), imprimer leurs étiquettes, changer le prix / publier ailleurs
+  // (la feuille d'Annonces sur CES annonces, par leur identifiant : la porte, les confirmations et l'issue par article y sont).
+  // Les règles (qui peut quoi, pourquoi pas) : src/stockV2/serieStock.js. Rien n'est écrit ici.
+  const lignesSerie = vueVue === 'articles' && !pointureVue ? [...aRangerVus, ...rangeesVues].filter((l) => l.cle) : [];
+  const ordreSerie = React.useMemo(() => lignesSerie.map((l) => l.cle), [lignesSerie.map((l) => l.cle).join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const serie = useSelectionSerie(ordreSerie, { nom: 'stock-articles', vue: vueVue + ':' + statut });
+  const parCleSerie = new Map(lignesSerie.map((l) => [l.cle, l]));
+  const gS = gestesStock({ etiquettes: !!(s.etiquetage && s.etiquetage.support === 'imprimee') });
+  const choisiesSerie = (cles) => cles.map((k) => parCleSerie.get(k)).filter(Boolean);
+  const actionsSerie = gS.map((g) => ({ k: g.k, libelle: tr('rhs.stock.' + g.k), icone: g.icone, variante: g.k === 'deplacer' ? 'primaire' : undefined,
+    plein: (n) => tr('rhs.stock.plein.' + g.k, { n: String(n) }), raisonZero: tr('rhs.stock.zero.' + g.k),
+    portee: (cles) => porteeSerie(choisiesSerie(cles), g.peut), faire: (cles) => {
+      const { ok, pasFaits } = trierSerie(choisiesSerie(cles), g.peut);
+      const raisons = pasFaits.map((p) => ({ ...p, raison: tr('rhs.stock.raison.' + p.raison) }));
+      if (!ok.length) return resumeSerie({ faits: [], pasFaits: raisons }, { un: tr('rhs.stock.fait.un'), plusieurs: tr('rhs.stock.fait.plusieurs') });
+      const reste = raisons.length ? ' · ' + tr('rhs.stock.nonInclus', { n: String(raisons.length), raison: [...new Set(raisons.map((p) => p.raison))].join(', ') }) : '';
+      if (g.k === 'deplacer' || g.k === 'ranger') { lancer(ok.map((l) => l.cle), g.k === 'deplacer'); return tr('rhs.stock.seance', { n: String(ok.length) }) + reste; }
+      if (g.k === 'etiquettes') { s.imprimerEtiquettes(ok.map((l) => ({ num: l.numero, titre: l.titre }))); return resumeSerie({ faits: ok, pasFaits: raisons }, { un: tr('rhs.stock.etiq.un'), plusieurs: tr('rhs.stock.etiq.plusieurs') }); }
+      const ids = ok.flatMap((l) => l.ids || []);
+      if (!s.versAnnoncesAction || !s.versAnnoncesAction(g.action, ids)) return tr('rhs.stock.raison.sansAnnonce');
+      return tr('rhs.stock.versAnnonces', { n: String(ok.length) }) + reste;
+    } }));
+  const barreSerie = <BarreSerie serie={serie} actions={actionsSerie} unite={{ un: tr('rhs.stock.unite.un'), plusieurs: tr('rhs.stock.unite.plusieurs') }} rendreIcone={(n, t) => <Icon name={n} size={t}/>}/>;
+  const coche = (l) => (serie.actif && l.cle && parCleSerie.has(l.cle) ? { cochee: serie.estCoche(l.cle), onChange: () => serie.cocher(l.cle), libelle: tr('rhs.stock.cocher', { num: String(l.numero) }) } : undefined);
   const etiq = s.etiquetage;
   const imprimer = etiq && etiq.support === 'imprimee' && nonRangees.length
     ? <Bouton variante="texte" attrs={{ 'data-sm-imprimer': nonRangees.length }} onClick={() => s.imprimerEtiquettes(nonRangees.map((l) => ({ num: l.numero, titre: l.titre })))}>{tr('sm.imprimer', { n: nonRangees.length })}</Bouton>
@@ -985,7 +1013,7 @@ export default function StockV2({ s }) {
             </Groupe>) : null}
           {pointureVue && lignesPointure.length > max ? <div className="sm-gestes"><Bouton variante="texte" onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, lignesPointure.length - max)) })}</Bouton></div> : null}
           {!pointureVue && rangees.length ? (
-            <Groupe titre={tr('sm.dansCase', { n: nombre(rangees.length) })} attrs={{ 'data-sr-groupe': 'rangees', 'data-sr-liste': lignes.length, 'data-stock-actuelles': s.nombres.etat }}>
+            <Groupe titre={tr('sm.dansCase', { n: nombre(rangees.length) })} action={ordreSerie.length && !serie.actif ? <Bouton variante="texte" attrs={{ 'data-rh-stock-choisir': ordreSerie.length }} onClick={() => serie.ouvrir()}>{tr('rhs.stock.choisir')}</Bouton> : null} attrs={{ 'data-sr-groupe': 'rangees', 'data-sr-liste': lignes.length, 'data-stock-actuelles': s.nombres.etat }}>
               {rangeesVues.map(ligneRangee)}
               {rangeesVues.map(dansFiche)}
             </Groupe>) : null}
@@ -997,6 +1025,9 @@ export default function StockV2({ s }) {
           {s.blocs.aFaire}
           {s.blocs.importees}{s.blocs.aPart}{s.blocs.ecartes}
           {s.blocs.plus}
+          {/* Au téléphone, cette page vit dans la feuille « Tout le stock » (couche 19000) : la barre (déjà en portail sur <body>) passe
+              AU-DESSUS d'elle par sa couche (stock-v2.css, `data-serie-barre="stock-articles"`), sinon invisible (banc recherche-historique, 390). */}
+          {ordreSerie.length ? barreSerie : null}
         </>}
       </> : null}
   </>);

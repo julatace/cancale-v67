@@ -258,6 +258,9 @@ const TXT = {
     envoiPointCorps: (l) => (l ? `Il attend ton acheteur · ${l}` : 'Il attend ton acheteur'),
     envoiRetire: 'Colis retiré par l’acheteur',
     envoiRetireCorps: 'L’argent arrive quand il confirme que tout va bien.',
+    // (11 déc., ebay-vendue-ailleurs-serveur) Vendue ailleurs, encore achetable sur eBay (api/_lib/ebay-encore-serveur.js).
+    ebayEncore: (f) => (f === 'pause' ? 'Article en pause sur eBay' : f === 'fin' ? 'Article retiré d’eBay' : 'Encore en vente sur eBay'),
+    ebayEncoreCorps: (site, f) => joindre(site ? `vendu sur ${site}` : 'vendu ailleurs', f ? 'plus achetable' : 'retire-le d’eBay'),
     offre: (e) => (e ? `Offre de ${e}` : 'Nouvelle offre'),
     offreCorps: 'Accepte, refuse ou contre-propose',
     expire24: 'expire dans 24 h',
@@ -317,6 +320,8 @@ const TXT = {
     envoiPointCorps: (l) => (l ? `It is waiting for your buyer · ${l}` : 'It is waiting for your buyer'),
     envoiRetire: 'Parcel picked up by the buyer',
     envoiRetireCorps: 'The money comes once they confirm all is well.',
+    ebayEncore: (f) => (f === 'pause' ? 'Paused on eBay' : f === 'fin' ? 'Ended on eBay' : 'Still for sale on eBay'),
+    ebayEncoreCorps: (site, f) => joindre(site ? `sold on ${site}` : 'sold elsewhere', f ? 'no longer buyable' : 'take it off eBay'),
     offre: (e) => (e ? `Offer of ${e}` : 'New offer'),
     offreCorps: 'Accept, decline or counter',
     expire24: 'expires in 24 h',
@@ -375,6 +380,8 @@ const TXT = {
     envoiPointCorps: (l) => (l ? `Espera a tu comprador · ${l}` : 'Espera a tu comprador'),
     envoiRetire: 'Paquete recogido por el comprador',
     envoiRetireCorps: 'El dinero llega cuando confirme que todo está bien.',
+    ebayEncore: (f) => (f === 'pause' ? 'En pausa en eBay' : f === 'fin' ? 'Retirado de eBay' : 'Aún en venta en eBay'),
+    ebayEncoreCorps: (site, f) => joindre(site ? `vendido en ${site}` : 'vendido en otro sitio', f ? 'ya no se puede comprar' : 'retíralo de eBay'),
     offre: (e) => (e ? `Oferta de ${e}` : 'Nueva oferta'),
     offreCorps: 'Acepta, rechaza o contraoferta',
     expire24: 'caduca en 24 h',
@@ -433,6 +440,8 @@ const TXT = {
     envoiPointCorps: (l) => (l ? `Aspetta il tuo acquirente · ${l}` : 'Aspetta il tuo acquirente'),
     envoiRetire: 'Pacco ritirato dall’acquirente',
     envoiRetireCorps: 'Il denaro arriva quando conferma che va tutto bene.',
+    ebayEncore: (f) => (f === 'pause' ? 'In pausa su eBay' : f === 'fin' ? 'Ritirato da eBay' : 'Ancora in vendita su eBay'),
+    ebayEncoreCorps: (site, f) => joindre(site ? `venduto su ${site}` : 'venduto altrove', f ? 'non più acquistabile' : 'ritiralo da eBay'),
     offre: (e) => (e ? `Offerta di ${e}` : 'Nuova offerta'),
     offreCorps: 'Accetta, rifiuta o fai una controfferta',
     expire24: 'scade tra 24 h',
@@ -491,6 +500,8 @@ const TXT = {
     envoiPointCorps: (l) => (l ? `Es wartet auf deinen Käufer · ${l}` : 'Es wartet auf deinen Käufer'),
     envoiRetire: 'Paket vom Käufer abgeholt',
     envoiRetireCorps: 'Das Geld kommt, sobald er bestätigt, dass alles passt.',
+    ebayEncore: (f) => (f === 'pause' ? 'Auf eBay pausiert' : f === 'fin' ? 'Von eBay genommen' : 'Noch auf eBay im Verkauf'),
+    ebayEncoreCorps: (site, f) => joindre(site ? `verkauft auf ${site}` : 'woanders verkauft', f ? 'nicht mehr kaufbar' : 'nimm ihn von eBay'),
     offre: (e) => (e ? `Angebot über ${e}` : 'Neues Angebot'),
     offreCorps: 'Annehmen, ablehnen oder Gegenangebot',
     expire24: 'läuft in 24 h ab',
@@ -679,6 +690,13 @@ const SORTES = {
     return { title, body: joindre(reste, T.annulationCorps(d.raison ? couperMot(d.raison, 30) : '')), ligne: a };
   },  // (1er déc., bug-litige-email) L'acheteur a signalé un problème : Vinted SUSPEND la vente (api/_lib/litige-email.js).
   // L'échéance est celle LUE : l'instant écrit dans le sujet (`limite`, ISO), sinon « dans les 48 heures » du corps, sinon rien.
+  // (11 déc., ebay-vendue-ailleurs-serveur) Un article vendu ailleurs, encore achetable sur eBay : `fait` 'pause' | 'fin' (VRM l'a
+  // retiré, eBay l'a confirmé) ou '' (rien fait : son geste). Le N° et l'article ; jamais un identifiant d'annonce.
+  ebayEncore: (d, T) => {
+    const f = ['pause', 'fin'].includes(str(d.fait)) ? str(d.fait) : '';
+    const site = PLATEFORME_COURTE[str(d.venduSur).toLowerCase()] || '', n = num(d.numero), a = nomCourt(d.titre);
+    return { title: T.ebayEncore(f), body: joindre(n, a, T.ebayEncoreCorps(site, f)), ligne: joindre(n, a) };
+  },
   litige: (d, T, ctx) => {
     const a = nomCourt(d.article);
     const h = Number.isInteger(d.delaiH) && d.delaiH > 0 ? d.delaiH : null;

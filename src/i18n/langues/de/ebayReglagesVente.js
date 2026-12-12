@@ -32,7 +32,7 @@ export default {
   "evente.periode.Days_180": "6 Monate",
   "evente.periode.Days_360": "12 Monate",
   "evente.ret.titre": "Rücknahmen",
-  "evente.ret.pied": "Eine Richtlinie deines eBay-Kontos.",
+  "evente.ret.pied": "Eine Regel deines eBay-Kontos.",
   "evente.ret.piedSans": "Angebot für Angebot gesetzt.",
   "evente.ret.aucun": "Keine",
   "evente.ret.jours": "{n} Tage",

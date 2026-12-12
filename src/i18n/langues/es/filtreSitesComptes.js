@@ -17,6 +17,8 @@ export default {
   "fsc.imprimer": "{texte} · {filtre}",
   "vv.seg.annulees": "Canceladas",
   "vq.toutes": "Todas",
+  "vq.auMoinsN": "al menos {n}",
+  "vq.manque": "Aún sin leer: {sites}.",
   "vq.aEnvoyer": "Por enviar · {n}",
   "vq.cours": "En curso",
   "vq.terminees": "Terminadas",

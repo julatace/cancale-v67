@@ -9,7 +9,7 @@ export default {
   "erv.annonce": "Angebot {id}",
   "erv.pasSu": "Rücksendung bei eBay nicht gelesen",
   "erv.sansNum": "Keine Nr. verknüpft",
-  "erv.sansNumSous": "Die SKU des Angebots verweist auf keinen Artikel: nichts wird geraten.",
+  "erv.sansNumSous": "Die Referenz des Angebots verweist auf keinen Artikel: nichts wird geraten.",
   "erv.photos.fiche": "Dein Artikel",
   "erv.photos.annonce": "Das eBay-Angebot",
   "erv.photos.colis": "Das Paket",

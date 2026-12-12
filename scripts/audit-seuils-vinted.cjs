@@ -57,7 +57,7 @@ for (const n of ast.program.body) {
   if (n.type === 'VariableDeclaration') for (const d of n.declarations) if (d.id && d.id.name) decl[d.id.name] = SRC.slice(n.start, n.end);
   if (n.type === 'FunctionDeclaration' && n.id) decl[n.id.name] = SRC.slice(n.start, n.end);
 }
-const BESOINS = ['ventesDeclarables', 'SEUIL_VINTED_VENTES', 'SEUIL_VINTED_EUR', 'seuilsVintedParCompte'];
+const BESOINS = ['STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'SEUIL_VINTED_VENTES', 'SEUIL_VINTED_EUR', 'seuilsVintedParCompte'];
 const manque = BESOINS.filter(n => !decl[n]);
 dit(!manque.length, 'la règle des seuils est une fonction de MODULE, à côté du CA déclaré', manque.length ? 'introuvable : ' + manque.join(', ') : '');
 if (manque.length) fin();

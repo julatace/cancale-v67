@@ -27,6 +27,9 @@ import { appelTrading } from './ebay-crm.js';
 import { lectureProjetee } from './ebay-alertes.js';
 import { portee } from './ebay.js';
 import { sbCle } from './cle.js';
+import { retirerFreresEurope } from './ebay-europe.js';   // (9 déc., lot ebay-europe) une vente sur un site retire les autres copies
+import { marcheDuCompte, MARCHE_DEFAUT } from './ebay-marches.js';
+import { lireReglageVendeur } from './ebay.js';
 
 const EBAY_API = 'https://api.ebay.com';
 // ⚠️⚠️ (30 nov., lot ebay-complet-lecture) LA CAUSE DES VENTES eBAY INVISIBLES. La documentation de
@@ -111,11 +114,11 @@ export function fusionPages(d, pages, at, gen) {
 // seulement si la base a CONFIRMÉ l'écriture. L'état de la connexion est rangé à chaque fois.
 export async function relireCommandesCompte({ owner, compte, token }) {
   const suffixe = (compte && compte.suffixe) || '';
-  const r = await relireCommandesCompteBrut({ owner, suffixe, token });
+  const r = await relireCommandesCompteBrut({ owner, suffixe, token, compte });
   await rangerEtatConnexion(owner, suffixe, r);
   return r;
 }
-async function relireCommandesCompteBrut({ owner, suffixe, token }) {
+async function relireCommandesCompteBrut({ owner, suffixe, token, compte }) {
   let jeton = token;
   if (!jeton) {
     let at;
@@ -147,7 +150,12 @@ async function relireCommandesCompteBrut({ owner, suffixe, token }) {
   // ne change rien aux commandes rangées : il est seulement dit (`achats`).
   let achats = null;
   if (r === true) { try { achats = await relireAchatsCompte({ owner, suffixe, token: jeton }, depsAchats()); } catch (_) { achats = { ok: false, reason: 'erreur' }; } }
+  // (9 déc., lot ebay-europe) UNE VENTE SUR UN SITE (eBay.fr, .de, .it, .es) ⇒ les autres copies de la MÊME paire terminées
+  // (api/_lib/ebay-europe.js : vente payée et pas annulée, l'ItemID de la commande dans une famille rangée à SA publication).
+  let europe = null;
+  if (r === true) { try { europe = await retirerFreresEurope({ owner, suffixe, token: jeton, orders: toutes, marche: marcheDuCompte(compte) || MARCHE_DEFAUT, lireDonnee, modifierDonnee, lireReglageVendeur, fetcher: (...a) => fetchAvecDelai(...a), apiOrigin: EBAY_API }); } catch (_) { europe = { faits: [], echecs: [], erreur: true }; } }
   return { ok: r === true, range: r === true, reason: r === true ? undefined : (r === null ? 'base' : 'ecriture'), status: r === true ? 200 : 503,
+    ...(europe && (europe.faits.length || europe.echecs.length) ? { europe: { faits: europe.faits.length, echecs: europe.echecs.length } } : {}),
     lues: toutes.length, pages: lu.pages.length, total: res && Number.isInteger(res.total) ? res.total : null, complet: !!(res && res.complet), capturedAt: at2, ...(suivis ? { suivis } : {}), ...(achats ? { achats: { ok: achats.ok, range: achats.range, reason: achats.reason } } : {}) };
 }
 

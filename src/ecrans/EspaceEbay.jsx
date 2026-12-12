@@ -18,8 +18,10 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Glyphe, Attente, Capsule, Feuille } from '../natif/index.js';
+import { Glyphe, Attente, Capsule, Feuille, Bouton } from '../natif/index.js';
 import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
+import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) publie les conseils eBay pour le moteur (règles : src/ebay/conseils.js)
+import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc. soir) la ligne du robot sous le titre
 import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3, RangeePilules, Pilule } from '../natif/v3.jsx';
 import { Lab } from '../natif/v4.jsx';
 import '../natif/v4.css';
@@ -42,7 +44,7 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
   return (
     <>
       {onPublier ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'publier' }}>
-        <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} attrsCorps={{ 'data-ebe-publier': '' }}/>
+        <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('ebe.accueil.pasapas')} fin="chevron" onClick={onPublier} attrsCorps={{ 'data-ebe-publier': '' }}/>
       </ListeGroupee> : null}
       {vues.length ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'principales', 'data-ebe-mode-vu': mode }}>{vues.filter((r) => mode !== 'expert' || r.liste || sauf).map(ligne)}</ListeGroupee> : null}
       {onMode ? <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
@@ -99,7 +101,9 @@ function Reussir({ points, onGeste }) {
   };
   // (10 déc., Julien : « ça peut être encore plus visuel ») L'anneau de progression, puis les TROIS prochains gestes ; les huit points
   // et « Pour aller plus loin » se déplient (« Tout voir »).
-  const suivants = points.filter((x) => x.etat === 'afaire').slice(0, 3);
+  // (11 déc. soir, Julien : « trop de texte », « l'organisation ») Sous les cases, seulement les étapes de DÉPART (relier, politiques,
+  // 1re annonce, annonces conformes) : envois, offres et messages sont déjà les cases et la ligne du robot — jamais redits ici.
+  const suivants = points.filter((x) => x.etat === 'afaire' && DEPART_REUSSIR.includes(x.cle)).slice(0, 3);
   const sousTitre = pr.encours ? tr('ebr.lecture') : pr.passu.length ? tr('ebr.sousN', { faits: pr.faits, lus: pr.lus, passu: pr.passu.length }) : tr('ebr.sous', { faits: pr.faits, lus: pr.lus });
   return (
     <section className="ebr" data-ebe-reussir={pr.encours ? 'en-cours' : pr.complet ? 'complet' : 'lu'} data-faits={pr.faits} data-lus={pr.lus} data-passu={pr.passu.join(' ') || undefined}>
@@ -120,7 +124,13 @@ function Reussir({ points, onGeste }) {
   );
 }
 
+const DEPART_REUSSIR = Object.freeze(['compte', 'politiques', 'annonce', 'conformes']);
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
+// (11 déc. nuit, Julien : « l'onglet eBay est nul et incompréhensible ») L'ACCUEIL d'abord : en 3 secondes ce qui est en ligne, ce
+// qu'il y a à faire, comment publier — les cases, UN bouton plein « Publier un article », puis des rangées (Annonces · Ventes ·
+// Offres et messages · Chiffres · Réglages). Une partie touchée s'ouvre seule, avec « ‹ eBay » pour revenir.
+const VUES = Object.freeze(['accueil'].concat(PARTIES));
+const ICONE_PARTIE = Object.freeze({ annonces: 'chaussure', ventes: 'colis', echanges: 'message', chiffres: 'euro' });
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
 const DANS_PARTIES = Object.freeze(['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours']);
@@ -152,23 +162,45 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const ouvrir = React.useCallback((cle) => { if (onSub) onSub(cle ? 'espace:' + cle : null); }, [onSub]);
   // Un écran eBay qui mène à une section (« Tout voir », « Offres ») : la rubrique de l'onglet ; une section qu'il n'a pas
   // (« compte ») suit le chemin d'avant (`autre`).
-  const [partie, setPartie] = useChoixSession('vrm_ebe_partie', 'ventes', PARTIES);
+  const [partie, setPartie] = useChoixSession('vrm_ebe_partie', 'accueil', VUES);
   const [sousAnn, setSousAnn] = useChoixSession('vrm_ebe_annonces', 'enligne', SOUS.annonces);
   const [sousEch, setSousEch] = useChoixSession('vrm_ebe_echanges', 'offres', SOUS.echanges);
   const [sousCh, setSousCh] = useChoixSession('vrm_ebe_chiffres', 'mois', SOUS.chiffres);
   const posers = { annonces: setSousAnn, echanges: setSousEch, chiffres: setSousCh };
   const refParties = React.useRef(null);
+  // (11 déc. nuit) « Envoyer cette vente » ouvre CETTE vente dans Ventes (la commande, par SON n° et SON compte — une identité).
+  const [venteCible, setVenteCible] = React.useState(null);
   const montrerPartie = React.useCallback((p, sous) => {
-    setPartie(p); if (sous && posers[p]) posers[p](sous);
+    setVenteCible(null); setPartie(p); if (sous && posers[p]) posers[p](sous);
     if (onSub && sub) onSub(null);
-    try { const el = refParties.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' }); } catch (_) {}
+    try { window.scrollTo({ top: 0 }); } catch (_) {}
   }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const onPublier = React.useCallback(() => {
+    montrerPartie('annonces', 'brouillons');
+    let n = 0;
+    // Le formulaire est replié derrière « Vendre sur eBay » (src/ecrans/Ebay.jsx `data-ebay-vendre`) : on le déplie, puis on y va.
+    const viser = () => {
+      const el = document.querySelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]');
+      if (el) { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; }
+      const entree = document.querySelector('[data-ebe-partie="annonces"] [data-ebay-vendre] button');
+      if (entree) { try { entree.click(); } catch (_) {} }
+      if (++n < 40) setTimeout(viser, 100);
+    };
+    setTimeout(viser, 0);
+  }, [montrerPartie]);
+  const ouvrirVente = React.useCallback((c) => {
+    montrerPartie('ventes');
+    if (c && c.orderId) setVenteCible({ id: String(c.orderId), compte: c.compte || 'principal', section: 'ventes' });
+  }, [montrerPartie]);
   const aller = React.useCallback((sec, autre) => {
     const pd = PARTIE_DE_SECTION[String(sec || '')];
     if (pd) { montrerPartie(pd[0], pd[1]); return; }
     const s = subDeSection(sec); if (s) { if (onSub) onSub(s); } else if (typeof autre === 'function') autre(sec);
   }, [onSub, montrerPartie]);
-  const onPublier = React.useMemo(() => (publication && onSub ? () => onSub(SUB_PUBLIER) : null), [publication, onSub]);
+  // L'assistant pas à pas (feuille du « ⋯ ») ; « Publier un article » de l'accueil et le robot mènent au FORMULAIRE complet
+  // (Annonces · Brouillons) et à SON récapitulatif avant « Publier » (lot ebay-publier, src/ebay/RecapPublierEbay.jsx) :
+  // un seul parcours, la même vérification que partout ailleurs.
+  const onAssistant = React.useMemo(() => (publication && onSub ? () => onSub(SUB_PUBLIER) : null), [publication, onSub]);
   const onMode = React.useCallback((m) => ecrire(avecMode(reglages, m)), [ecrire, reglages]);
   const onRevoir = React.useCallback(() => { ecrire(revoirAide(reglages)); if (onSub) onSub(null); try { window.scrollTo({ top: 0 }); } catch (_) {} }, [ecrire, reglages, onSub]);
   // (10 déc., revue) « Affichage » (simple / expert) et « Revoir l'aide » vivent dans le « ⋯ » de la tête (sa feuille), plus en bas de liste.
@@ -184,7 +216,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     setFeuille(false);
     setTimeout(go, 300);
   }, []);
-  const rubriques = React.useMemo(() => <Rubriques onOuvrir={(k) => apresFeuille(() => ouvrir(k))} mode={mode} onPublier={onPublier ? () => apresFeuille(onPublier) : null} sauf={DANS_PARTIES}/>, [ouvrir, mode, onPublier, apresFeuille]);
+  const rubriques = React.useMemo(() => <Rubriques onOuvrir={(k) => apresFeuille(() => ouvrir(k))} mode={mode} onPublier={onAssistant ? () => apresFeuille(onAssistant) : null} sauf={DANS_PARTIES}/>, [ouvrir, mode, onAssistant, apresFeuille]);
   React.useEffect(() => {
     const plus = (e) => { if (e && e.detail && e.detail.tab === 'ebay') { e.preventDefault(); setFeuille(true); } };
     const pub = () => { if (onPublier) onPublier(); };
@@ -199,8 +231,11 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     Promise.resolve().then(() => lirePolitiques()).then((v) => { if (!vivant) return; const r = v === undefined ? null : v; setPolitiques(r); try { if (r) window.sessionStorage.setItem('vrm_ebe_politiques', JSON.stringify(r)); } catch (_) {} }, () => { if (vivant) setPolitiques(null); });
     return () => { vivant = false; };
   }, [relie, politiques, lirePolitiques]);
-  const reussir = React.useCallback(({ tableau, aExpedier, enLigne }) => (
-    <Reussir points={pointsReussir({ relie, politiques: lirePolitiques ? politiques : null, enLigne, tableau, aExpedier })}
+  // (11 déc. nuit, « 3 gros blocs au plus ») « Pour bien réussir » ne s'affiche sur l'accueil que tant qu'une étape de DÉPART reste à
+  // faire (relier, règles de vente, 1re annonce, annonces conformes) ; le reste (envois, offres, messages, niveau) est dans les cases
+  // et la ligne du robot.
+  const reussir = React.useCallback(({ tableau, aExpedier, enLigne }) => { const pts = pointsReussir({ relie, politiques: lirePolitiques ? politiques : null, enLigne, tableau, aExpedier }); return !pts.some((x) => x.etat === 'afaire' && DEPART_REUSSIR.includes(x.cle)) ? null : (
+    <Reussir points={pts}
       onGeste={(g) => {
         if (g === 'relier') { if (onRelier) onRelier(); }
         else if (g === 'publier') { if (onPublier) onPublier(); }
@@ -209,9 +244,60 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         else if (g === 'vite') montrerPartie('chiffres', 'mois');
         else ouvrir(g);
       }}/>
-  ), [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
+  ); }, [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
+  // (11 déc., Julien : « fais un robot qui conseille ») LE conseil du robot : chaque geste mène à SON écran en un toucher.
+  const conseil = React.useCallback((d) => (
+    <ConseilEbay publier portes donnees={{ ...d, politiques: lirePolitiques ? politiques : null }} onGeste={(g) => {
+      const e = g && g.ecran;
+      if (e === 'ventes') montrerPartie('ventes');
+      else if (e === 'echanges') montrerPartie('echanges', g.cible || 'offres');
+      else if (e === 'titres') montrerPartie('annonces', 'enligne');
+      else if (e === 'compte') { if (onRelier) onRelier(); }
+      else if (e === 'publier') { if (onPublier) onPublier(); }
+      else if (e) ouvrir(e);
+    }}/>
+  ), [politiques, lirePolitiques, montrerPartie, onRelier, onPublier, ouvrir]);
   // Les cases ouvrent LEUR partie (pas une autre page) ; la liste « Plus » vient après les parties.
-  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir }), [mode, montrerPartie, reussir]);
+  // (11 déc. nuit, Julien : « c'est mieux, tu peux faire encore mieux ») L'ACCUEIL, rendu avec les lectures du tableau
+  // (src/ebay/EspaceEbay.jsx `espace.accueil`) : le geste du moment (une vente à envoyer), les cases (ce qu'aucune rangée ne dit),
+  // « Pour bien réussir » tant que le départ n'est pas fini, UN plein « Publier un article », puis les rangées avec, au bout, ce
+  // qui attend. Chaque nombre UNE fois. Un vendeur NEUF (0 en ligne, rien à envoyer) : une phrase, puis le plein.
+  const accueil = React.useCallback((r) => {
+    const n = Number.isFinite(r.aExpedier) ? r.aExpedier : 0;
+    const un = n === 1 && Array.isArray(r.colis) && r.colis.length === 1 ? r.colis[0] : null;
+    const neuf = !!(r.enLigne && r.enLigne.n === 0) && n === 0;
+    const of = r.offres && Number.isFinite(r.offres.n) ? r.offres.n : 0, ms = r.messages && Number.isFinite(r.messages.n) ? r.messages.n : 0;
+    const valeurs = {
+      annonces: r.enLigne && r.enLigne.n > 0 ? tr('ebe.accueil.enligne', { n: r.enLigne.n }) : null,
+      ventes: n > 0 ? <b data-ebe-valeur-forte="">{tr('ebe.accueil.aenvoyer', { n })}</b> : null,
+      // Ce qui attend le plus (les offres, elles expirent), sinon les messages : une valeur courte, le titre reste lisible à 390.
+      echanges: of > 0 ? tr('ebe.accueil.offres', { n: of }) + (r.offres.auMoins ? '+' : '') : ms > 0 ? tr('ebe.accueil.messages', { n: ms }) + (r.messages.auMoins ? '+' : '') : null,
+      chiffres: null,
+    };
+    return (
+      <>
+        {n > 0 ? (
+          <ListeGroupee attrs={{ 'data-ebe-geste': 'envoyer' }}>
+            {/* (11 déc., choix de Julien) « Imprimer le bordereau » : eBay fournit l'étiquette PRÉPAYÉE (l'acheteur a payé le
+                port, §2.8) — VRM n'achète rien, il ouvre la vente pour l'imprimer. */}
+            <LigneListe icone={<IconeV3 nom="imprimer"/>} titre={tr(un ? 'ebe.accueil.envoyer' : 'ebe.accueil.envoyerTout')} sous={un ? (un.titre || null) : (r.delai || null)}
+              valeur={un && r.delai ? r.delai : null} fin="chevron" onClick={() => ouvrirVente(un)} attrsCorps={{ 'data-ebe-envoyer': un ? un.orderId : 'toutes' }}/>
+          </ListeGroupee>
+        ) : null}
+        {neuf ? <div className="vrm-ebe-neuf" data-ebe-neuf=""><p className="vrm-ebe-neuf-titre">{tr('ebe.accueil.neuf.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.accueil.neuf.sous')}</p></div> : r.cases}
+        {/* Un vendeur neuf : la phrase EST le départ (« Pour bien réussir » redirait « aucune annonce »). */}
+        {neuf ? null : r.reussir}
+        {onPublier ? <div className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}>{tr('eba.entree')}</Bouton></div> : null}
+        <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties="accueil">
+          <ListeGroupee attrs={{ 'data-ebe-accueil': '', 'aria-label': tr('ebe.accueil.libelle') }}>
+            {PARTIES.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)} valeur={valeurs[k]} fin="chevron" onClick={() => montrerPartie(k)} attrsCorps={{ 'data-ebe-partie-choix': k }}/>)}
+            <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.accueil.reglages')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
+          </ListeGroupee>
+        </div>
+      </>
+    );
+  }, [onPublier, ouvrirVente, montrerPartie]);
+  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil, accueil }), [mode, montrerPartie, reussir, conseil, accueil]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
@@ -250,13 +336,24 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const o = { aller, sansSelecteur: true };
     const contenu = !rendre ? null
       : partie === 'annonces' ? <>{pil('a', sousAnn, setSousAnn, SOUS.annonces, 'data-ebe-annonces')}{rendre('annonces', { ...o, partie: sousAnn })}</>
-      : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o) })
+      : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o), cible: venteCible, onClearCible: () => setVenteCible(null) })
       : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{sousEch === 'interesses' ? rendre('annonces', { ...o, partie: 'interesses' }) : rendre(sousEch, o)}</>
       : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
-    corps = (
+    const tete = <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>;
+    corps = partie === 'accueil' ? (
       <>
-        <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>
+        {tete}
+        {/* (11 déc. soir) La ligne du robot SOUS le titre (src/robot/ici.jsx) : la coque la rend ici, une seule voie. */}
+        <PlaceRobot ecran="ebay"/>
         {rendre ? rendre('tableau', { aller, espace }) : null}
+      </>
+    ) : (
+      <>
+        {tete}
+        <PlaceRobot ecran="ebay"/>
+        <div className="vrm-ebe-tete">
+          <BoutonTexteV3 className="n-v3-lien" onClick={() => montrerPartie('accueil')} attrs={{ 'data-ebe-accueil-retour': '', 'aria-label': tr('ebe.retourVers') }}>{'‹ ' + tr('ebe.titre')}</BoutonTexteV3>
+        </div>
         <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties={partie}>
           <Capsule libelle={tr('ebe.s.libelle')} valeur={partie} onChange={(k) => montrerPartie(k)}
             options={PARTIES.map((k) => ({ cle: k, libelle: tr('ebe.s.' + k), attrs: { 'data-ebe-partie-choix': k } }))}/>

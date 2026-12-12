@@ -226,7 +226,7 @@ const photosEditeur = (pg) => pg.$$eval('[data-ebay-photo]', (els) => els.map((e
           await camI.setInputFiles([{ name: 'cam.png', mimeType: 'image/png', buffer: PNG }]);
           await pg.waitForSelector('[data-ebay-photo-envoi="echec"]', { timeout: 10000 });
           const garde = await pg.$eval('[data-publier-garde]', (e) => e.getAttribute('data-publier-garde')).catch(() => null);
-          const btn = await pg.$eval('[data-publier-ebay]', (e) => e.disabled).catch(() => null);
+          const btn = await pg.$eval('[data-publier-ebay]', (e) => e.disabled || e.getAttribute('aria-disabled') === 'true').catch(() => null);
           const raison = await pg.$eval('[data-ebay-photos-raison]', (e) => e.textContent).catch(() => '');
           dit(garde === 'photos-echec' && btn === true, 'une photo pas envoyée : la publication ATTEND (bouton grisé, garde nommée)', `garde=${garde} grisé=${btn}`);
           dit(/trop petite/.test(raison), 'la raison d\'eBay est dite sous les photos', raison);
@@ -244,11 +244,13 @@ const photosEditeur = (pg) => pg.$$eval('[data-ebay-photo]', (els) => els.map((e
           await pg.waitForTimeout(300);
           await pg.screenshot({ path: path.join(__dirname, 'captures', 'ebay-photos-390.png'), fullPage: false }).catch(() => {});
           // ── E ──
-          await pg.waitForFunction(() => { const b = document.querySelector('[data-publier-ebay]'); return b && !b.disabled; }, null, { timeout: 15000 });
+          await pg.waitForFunction(() => { const b = document.querySelector('[data-publier-ebay]'); return b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'; }, null, { timeout: 15000 });
           const n0 = envois.length;
           await pg.click('[data-publier-ebay]');
-          const v = await pg.waitForSelector('[data-verif-publier]', { timeout: 2500 }).catch(() => null);
-          if (v) await v.click();
+          // (11 déc., lot ebay-publier) « Publier » ouvre le récapitulatif ; son bouton publie une fois eBay passé à blanc.
+          const rc = await pg.waitForSelector('[data-ebay-recap-publier="1"]', { timeout: 15000 }).catch(() => null);
+          if (rc) await rc.click();
+          else { const v = await pg.waitForSelector('[data-verif-publier]', { timeout: 2500 }).catch(() => null); if (v) await v.click(); }
           for (let i = 0; i < 40 && !envois.slice(n0).some((e) => e.action === 'publish'); i++) await pg.waitForTimeout(150);
           const pub = envois.slice(n0).find((e) => e.action === 'publish');
           const attendu = [fin[0], fin[1], fin[2], fin[3]];

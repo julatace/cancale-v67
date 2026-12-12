@@ -168,7 +168,11 @@ let PGC = null, TAGC = '';
 const garde = (q, f) => (SEUL.length && !SEUL.includes(q) ? Promise.resolve() : essaie(q, async () => { try { return await f(); } catch (e) { if (PGC) await capt(PGC, `${q}-echec-${TAGC}`); throw e; } }));
 // « 1 point à vérifier » (src/verifAnnonce.js : une seule photo) : il publie quand même.
 const quandMeme = async (pg) => { try { await pg.getByRole('button', { name: /Publier quand même/ }).last().click({ timeout: 4000 }); } catch (e) { if (process.env.DBG) console.log('quandMeme', String(e.message).slice(0, 600)); } };
-const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom))) await quandMeme(pg); await pg.getByRole('button', { name: nom }).last().click({ timeout: 8000 }); };
+// (11 déc., lot ebay-publier) « Publier » passe par le RÉCAPITULATIF (src/ebay/RecapPublierEbay.jsx) : il remplace la
+// confirmation de texte ; son bouton « Publier » s'allume quand eBay a vérifié l'annonce à blanc.
+const parRecap = async (pg) => { const r = await pg.waitForSelector('[data-ebay-recap="pret"]', { timeout: 15000 }).catch(() => null); if (!r) { const bl = await pg.$$eval('[data-ebay-recap-bloque]', (l) => l.map((x) => x.getAttribute('data-ebay-recap-bloque') + ' : ' + x.innerText.replace(/\s+/g, ' ').slice(0, 120))).catch(() => []); console.log('   (récap pas prêt) ' + (bl.join(' | ') || 'aucun blocage rendu')); return false; } await pg.click('[data-ebay-recap-publier="1"]'); return true; };
+// (11 déc., lot ebay-publier) La vérification de VRM (« Publier quand même ») peut passer AVANT le récapitulatif : on le recherche après elle.
+const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom))) { for (let i = 0; i < 2; i++) { if (await pg.waitForSelector('[data-ebay-recap]', { timeout: 6000 }).catch(() => null)) { if (await parRecap(pg)) return; } await quandMeme(pg); } } await pg.getByRole('button', { name: nom }).last().click({ timeout: 8000 }); };
 
 (async () => {
   let b;
@@ -284,11 +288,11 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg2.fill('input[placeholder="ex. Nike"]', 'Adidas').catch(() => {});
         const marque = await pg2.$$('input');
         for (const m of marque) { const ph = await m.getAttribute('placeholder'); if (ph === 'ex. Nike') await m.fill('Adidas'); }
-        await pg2.click('[data-publier-ebay]'); await quandMeme(pg2);
-        const conf = pg2.locator('div[style*="z-index"]').filter({ hasText: /Publier (cette annonce sur eBay|sur ton compte eBay)/ }).last();
-        await conf.waitFor({ timeout: 8000 });
-        const tc = await conf.innerText();
-        dit(/Offres/.test(tc) && /Retours 30 j/.test(tc) && /6 % du prix de vente/.test(tc), '   la confirmation dit les réglages et le coût de la sponsorisée', tc.replace(/\s+/g, ' ').slice(0, 220));
+        await pg2.click('[data-publier-ebay]');
+        const conf = pg2.locator('[data-ebay-recap="pret"]');
+        await conf.waitFor({ timeout: 15000 });
+        const tc = await pg2.$eval('[data-ebay-recap-groupe="reglages"]', (e) => e.innerText).catch(() => '');
+        dit(/Offres/.test(tc) && /Retours 30 j/.test(tc) && /6 % du prix de vente/.test(tc), '   le récapitulatif dit les réglages et le coût de la sponsorisée', tc.replace(/\s+/g, ' ').slice(0, 220));
         await capt(pg2, `E-confirmation-${tag}`);
         await ok(pg2);
         await pg2.waitForTimeout(1500);

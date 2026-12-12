@@ -4362,6 +4362,7 @@ vert), vert après ; `audit-ventes-relier-achat` R5 et `ventes-relier-achat.cjs`
 - **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
 - **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
 
+
 ## 7 déc. — Fenêtres et messages de l'app (lot fix-popups-app, revue nos 46-54, 60, 61 ; PR #1848)
 
 Revue des fenêtres, bandeaux et messages de la coque. Le n° 59 était déjà corrigé par #1836. L'extension n'est pas touchée :
