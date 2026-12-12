@@ -21,7 +21,8 @@ import { Plaque as PlaqueN } from '../natif/Plaque.jsx';
 import { etatGuide, poserPrise, ordonnerPrises, choixApresPrise, VUE_EN_PLUS } from '../photosGuidees.js';
 
 const LONG_APPUI = 320;        // ms : l'appui long qui soulève une photo au doigt (iOS : ~300)
-const COTE_PRISE = 2000;       // la prise brute garde au plus 2000 px (la mise au format la ramène à 1200)
+// (12 déc., studio-qualite) La prise : src/atelier/camera.js — la plus haute définition, sans micro, et EXACTEMENT la zone montrée.
+import { ouvrirFlux, arreterFlux, capturerZone } from '../atelier/camera.js';
 export const cameraPossible = () => { try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { return false; } };
 const vibrer = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
 
@@ -59,9 +60,9 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity, guide
     let vivant = true;
     if (!cameraPossible()) { setEtat('absente'); return undefined; }
     setEtat('demande');
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+    ouvrirFlux()
       .then((flux) => {
-        if (!vivant) { flux.getTracks().forEach((t) => t.stop()); return; }
+        if (!vivant) { arreterFlux(flux); return; }
         refFlux.current = flux;
         // « Prêt » quand la première image est LÀ (le déclencheur ne prend jamais une image vide) ; rien en 6 s ⇒ dit, « Réessayer ».
         const v = refVideo.current;
@@ -73,7 +74,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity, guide
         const t = setTimeout(() => fin(!!v.videoWidth), 6000);
         v.addEventListener('loadeddata', bon);
       }, (e) => { if (!vivant) return; const n = e && e.name; setEtat(n === 'NotAllowedError' || n === 'SecurityError' ? 'refus' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'absente' : 'erreur'); });
-    return () => { vivant = false; const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop()); if (refVideo.current) refVideo.current.srcObject = null; };
+    return () => { vivant = false; const f = refFlux.current; refFlux.current = null; arreterFlux(f); if (refVideo.current) refVideo.current.srcObject = null; };
   }, [ouvert, essai]);
 
   // Les aperçus de la bande sont libérés au démontage (les Blob restent : ils sont rendus à l'écran qui les traite).
@@ -95,20 +96,19 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity, guide
   const prendre = () => {
     const v = refVideo.current;
     if (etat !== 'pret' || !v || !v.videoWidth || refPrises.current.length + enVol.current >= reste) return;
-    const k = Math.min(1, COTE_PRISE / Math.max(v.videoWidth, v.videoHeight));
-    const cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
-    try { cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); } catch (_) { return; }
     enVol.current += 1; setFlash((x) => x + 1); vibrer(8);
     const cle = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     if (guidee) {
       refListe.current = poserPrise(guide, refListe.current, { cle }, etatGuide(guide, refListe.current, refChoisie.current).enCours);
       setListe(refListe.current); setChoisie(choixApresPrise(guide, refChoisie.current));
     }
-    cv.toBlob((b) => {
+    // La photo = la zone que l'écran MONTRE (vidéo en cover dans son élément), à la pleine définition du flux, JPEG 0,95 sRGB.
+    capturerZone(v, refFlux.current, v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : 0).catch(() => null).then((r) => {
+      const b = r && r.blob;
       enVol.current = Math.max(0, enVol.current - 1);
       if (!b) { if (guidee) { refListe.current = refListe.current.filter((x) => x.cle !== cle); setListe(refListe.current); } return; }
       setPrises((o) => [...o, { cle, blob: b, url: URL.createObjectURL(b) }]);
-    }, 'image/jpeg', 0.92);
+    });
   };
   const clavier = (e) => {
     if (e.key === 'Escape' && !retourDisponible()) { e.stopPropagation(); fermer(); return; }

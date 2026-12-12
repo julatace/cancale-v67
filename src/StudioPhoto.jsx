@@ -27,6 +27,7 @@
 // photo du téléphone (champ fichier), recadré au même format, et on le DIT.
 import { ModaleAccessible } from './natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ouvrirFlux, arreterFlux } from './atelier/camera.js';
 import { RATIO_CADRE, PHOTOS_MAX_PAR_PAIRE, recadrer, recadrerFichier, lireStudio, modifierStudio, detourerLocal } from './studioPhoto.js';
 import { motsVendeur } from './profilVendeur.js';
 // (23 nov., lot photos-un-geste) lumière, recadrage, fond uniforme — dans la page, sans IA ni envoi (src/ameliorerPhoto.js).
@@ -49,17 +50,13 @@ import AvisPhoto from './AvisPhoto.jsx';
 const damier = 'repeating-conic-gradient(#d9dde3 0% 25%, #ffffff 0% 50%) 50% / 16px 16px';
 
 function Cadre({ C }) {
-  // Le gabarit : bord, marges, ligne de sol à 74 %, axe central. En SVG au-dessus
-  // de la vidéo ; il ne capte aucun clic.
-  const trait = 'rgba(255,255,255,.92)', doux = 'rgba(255,255,255,.55)';
+  // Le bord du cadre (la zone exacte de la photo). En SVG au-dessus de la vidéo ; il ne capte aucun clic.
+  const trait = 'rgba(255,255,255,.92)';
   return (
     <svg data-studio-cadre viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
       <rect x="18" y="18" width="264" height="364" rx="10" fill="none" stroke={trait} strokeWidth="2" />
-      <line x1="30" y1="296" x2="270" y2="296" stroke={trait} strokeWidth="2" strokeDasharray="7 6" />
-      <line x1="150" y1="40" x2="150" y2="360" stroke={doux} strokeWidth="1" strokeDasharray="3 7" />
-      <path d="M58 296 C 70 250, 110 236, 150 240 C 190 236, 232 246, 246 296" fill="none" stroke={doux} strokeWidth="1.5" />
-      <text x="150" y="322" textAnchor="middle" fill={trait} fontSize="12" fontFamily="inherit">{tv('sp.cadre')}</text>
+      {/* (12 déc., studio-qualite) Ni silhouette, ni « ligne de sol », ni consigne : le cadre seul (= la photo), pour tout article. */}
     </svg>
   );
 }
@@ -103,7 +100,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     return (paires || []).filter((p) => !t || String(p.num).toLowerCase().includes(t) || String(p.titre || '').toLowerCase().includes(t)).slice(0, 60);
   }, [paires, q]);
 
-  const couper = () => { const f = fluxRef.current; fluxRef.current = null; if (f) try { f.getTracks().forEach((t) => t.stop()); } catch (_) {} };
+  const couper = () => { const f = fluxRef.current; fluxRef.current = null; arreterFlux(f); };
   useEffect(() => couper, []);
 
   useEffect(() => {
@@ -117,7 +114,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     const md = typeof navigator !== 'undefined' && navigator.mediaDevices;
     if (!md || !md.getUserMedia) { setCamRaison('absente'); setMode('fichier'); return; }
     try {
-      const f = await md.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+      const f = await ouvrirFlux();   // (12 déc., studio-qualite) sans micro, la plus haute définition (src/atelier/camera.js)
       fluxRef.current = f; setMode('camera');
     } catch (e) {
       setCamRaison(e && e.name === 'NotAllowedError' ? 'refusee' : 'absente'); setMode('fichier');

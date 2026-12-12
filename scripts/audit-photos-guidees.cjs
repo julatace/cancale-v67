@@ -108,7 +108,10 @@ async function verifier(src, ecrire) {
   dit(/terminer\(\[\.\.\.blobsRendus\(\), \.\.\.l\]\)/.test(raf) && /data-ea-raf-choisir/.test(raf) && /'refus'/.test(raf) && /'absente'/.test(raf), 'A. caméra refusée / absente : dit, et la photothèque reste proposée');
   dit(/<CadreFantome/.test(raf) && /data-pg-manque/.test(raf) && /tr\('pg\.manque'/.test(raf), 'A. cadre fantôme et « il manque » affichés');
   dit(!/fetch\(|publier|chrome\.runtime|sendMessage/i.test(raf.replace(/onPublier|ea\.raf/g, '')), 'A. l’appareil n’envoie rien à un site');
-  dit(/guide=\{guideVues\}/.test(ea) && /vuesPour\(\{ vend: vendReel\(\), categories:/.test(ea), 'A. le nouvel article ouvre l’appareil avec les vues du vendeur');
+  // ⚠️ (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures », « aucun tutoriel ») : RENVERSÉ. Aucun appareil
+  // n'impose plus de vues : le nouvel article ouvre l'appareil SANS guide, et le studio (src/atelier/) n'importe plus ce module.
+  dit(/guide=\{null\}/.test(ea) && !/guide=\{guideVues\}|vuesPour\(/.test(ea) && !/photosGuidees|CadreFantome|vuesPour/.test(src.studio || '') && !/photosGuidees|vuesPour/.test(src.atelier || ''),
+    'A. (12 déc.) aucun appareil n’impose de vues : nouvel article sans guide, studio sans photosGuidees');
 
   // T — textes
   const toutesVues = new Set([...Object.values(M.VUES_PAR_CATEGORIE).flat().map((v) => v.id), ...gen, PLUS]);
@@ -124,7 +127,7 @@ async function verifier(src, ecrire) {
 (async () => {
   const langues = {};
   for (const l of ['fr', 'en', 'es', 'it', 'de']) langues[l] = await chargerLangue(l);
-  const src = { module: lire('src/photosGuidees.js'), raf: lire('src/enAttente/Rafale.jsx'), ea: lire('src/enAttente/EnAttente.jsx'), neuf: lire('src/nouveautes.js'), langues };
+  const src = { module: lire('src/photosGuidees.js'), raf: lire('src/enAttente/Rafale.jsx'), ea: lire('src/enAttente/EnAttente.jsx'), studio: lire('src/atelier/Studio.jsx'), atelier: lire('src/atelier/Atelier.jsx'), neuf: lire('src/nouveautes.js'), langues };
   if (!PROUVE) {
     console.log('Audit — photos guidées');
     const { rouges, verts } = await verifier(src, true);
@@ -137,7 +140,8 @@ async function verifier(src, ecrire) {
     ['ancienne photo jetée à la reprise', (s) => ({ ...s, module: (s.module || '').replace("(v && !v.plusieurs && p.vue === cible ? { ...p, vue: VUE_EN_PLUS } : p));", "(p)).filter((p) => !(v && !v.plusieurs && p.vue === cible));") })],
     ['catégorie ignorée', (s) => ({ ...s, module: (s.module || '').replace("export const vuesPour = (profil = {}) => { const c = categorieGuidee(profil);", "export const vuesPour = (profil = {}) => { const c = 'sneakers';") })],
     ['appareil rendu dans l’ordre de prise', (s) => ({ ...s, raf: (s.raf || '').replace('return ordonnerPrises(guide, refListe.current).map((x) => par.get(x.cle)).filter(Boolean);', 'return refListe.current.map((x) => par.get(x.cle)).filter(Boolean);') })],
-    ['vues non passées à l’appareil', (s) => ({ ...s, ea: (s.ea || '').replace('guide={guideVues}', '') })],
+    ['(12 déc.) vues remises au nouvel article', (s) => ({ ...s, ea: (s.ea || '').replace('guide={null}', 'guide={guideVues}') })],
+    ['(12 déc.) guide remis dans le studio', (s) => ({ ...s, studio: (s.studio || '') + "\nimport { vuesPour } from '../photosGuidees.js';" })],
     ['vue posée au JPEG (pas au toucher)', (s) => ({ ...s, raf: (s.raf || '').replace('etatGuide(guide, refListe.current, refChoisie.current).enCours)', 'etatGuide(guide, liste, choisie).enCours)') })],
   ];
   let tout = true;

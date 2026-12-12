@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità stream: una pillola per spegnerla', 'L’anteprima sfocata lo dice; «Mostra» la rende nitida.'],
     de: ['Stream-Modus: ein Knopf zum Ausschalten', 'Die verschwommene Vorschau sagt es; „Zeigen“ macht sie scharf.'],
   },
+  'studio-qualite': {
+    en: ['Studio: a real camera', 'What you see = the photo; your items not online yet.'],
+    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto; tus artículos aún no publicados.'],
+    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto; i tuoi articoli non ancora online.'],
+    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto; deine Artikel noch nicht online.'],
+  },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
     es: ['Menú → Fotos abre el estudio', 'El visor en dos toques, también en el teléfono.'],

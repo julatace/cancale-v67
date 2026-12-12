@@ -11,12 +11,13 @@ import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frATV from '../../src/i18n/langues/fr/atelierVente.js';
+import frClarte from '../../src/i18n/langues/fr/styleClarte.js';   // (12 déc.) « Pourquoi ? » de la feuille des photos
 import { poserIcone } from '../../src/natif/index.js';
 import AtelierVente from '../../src/atelier/Atelier.jsx';
 import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
 import { marquerPhotosCle, lireMarqueCleImage } from '../../src/enAttente/photos.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -25,9 +26,12 @@ document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 
 
 // La caméra en direct n'est demandée QUE par le viseur du studio (11 déc.) : sans ?camera=1, elle est refusée (le banc compte
 // les demandes) ; avec ?camera=1, la fausse caméra de Chromium (--use-fake-device-for-media-stream) répond.
-window.__getUserMedia = 0; window.__flux = [];
+// (12 déc., studio-qualite) chaque demande est notée TELLE QUELLE (`__contraintes` : le micro n'est jamais demandé).
+window.__getUserMedia = 0; window.__flux = []; window.__contraintes = [];
+// Aucun enregistrement : toute construction d'un MediaRecorder est comptée (le voyant d'enregistrement n'a aucune raison d'être).
+window.__enregistreurs = 0; try { const MR = window.MediaRecorder; if (MR) window.MediaRecorder = function (...a) { window.__enregistreurs++; return new MR(...a); }; } catch (_) {}
 try { if (navigator.mediaDevices) { const vrai = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-  navigator.mediaDevices.getUserMedia = async (c) => { window.__getUserMedia++; if (P.get('camera') === '1') { const f = await vrai(c); window.__flux.push(f); return f; } const e = new Error('interdit'); e.name = 'NotAllowedError'; throw e; }; } } catch (_) {}
+  navigator.mediaDevices.getUserMedia = async (c) => { window.__getUserMedia++; try { window.__contraintes.push(JSON.parse(JSON.stringify(c))); } catch (_) { window.__contraintes.push(null); } if (P.get('camera') === '1') { const f = await vrai(c); window.__flux.push(f); return f; } const e = new Error('interdit'); e.name = 'NotAllowedError'; throw e; }; } } catch (_) {}
 // La feuille de partage du téléphone (« Enregistrer N images »).
 window.__partages = [];
 navigator.canShare = (d) => !!(d && d.files && d.files.length);
@@ -45,9 +49,22 @@ const CLE = 'a1'.repeat(32);
 const store = { vrm_fiches_neuves: { e228: { id: 'e228', numero: '228', origine: 'en-attente', titre: 'Asics Gel 1130', marque: 'Asics', taille: '43', creeAt: '2026-11-30T10:00:00Z' } },
   vinted_used_numeros: ['1', '2', '5', '228', '229', '230'], vrm_cle_marque: { v: 1, cle: CLE }, vrm_marquer_photos: null,
   ...(P.get('moi') === '1' ? { vrm_numero_ecrit: { actif: true } } : {}) };
+// (12 déc., studio-qualite) ?pel=1 : des articles en attente — 228 (à poster) et 231 (posté, pas vu) PAS en ligne ; 232 porté par
+// une annonce (en ligne : jamais listé) ; 233 retiré ; 240 n'est pas une fiche du studio. Leurs photos sont servies par le banc.
+if (P.get('pel') === '1') {
+  store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves,
+    e231: { id: 'e231', numero: '231', origine: 'en-attente', creeAt: '2026-12-10T10:00:00Z', posteAt: '2026-12-11T10:00:00Z', depot: { photos: ['a', 'b'] } },
+    e232: { id: 'e232', numero: '232', origine: 'en-attente', creeAt: '2026-12-09T10:00:00Z', depot: { photos: ['a'] } },
+    e233: { id: 'e233', numero: '233', origine: 'en-attente', creeAt: '2026-12-08T10:00:00Z', retireeAt: '2026-12-09T10:00:00Z', depot: { photos: ['a'] } },
+    e240: { id: 'e240', numero: '240', origine: 'stock', creeAt: '2026-12-08T10:00:00Z', depot: { photos: ['a'] } } };
+  store.vrm_fiches_neuves.e228 = { ...store.vrm_fiches_neuves.e228, depot: { photos: ['a', 'b', 'c'] } };
+  store.vinted_annonce_numeros = { 9001: { numero: '232' } };
+  store.vinted_used_numeros = [...store.vinted_used_numeros, '231', '232', '233', '240'];
+}
 window.__finales = [];
 window.__creations = []; window.__modifs = [];
 const M = {
+  STUDIO_BASE: { url: location.origin, auth: (x) => ({ ...(x || {}) }), entete: () => ({}), withOwner: (r) => r, conflit: () => false },
   load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettreClesRelues: () => {},
   cleNum: (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, ''),
   lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }],
