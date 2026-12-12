@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — LE ROBOT NE DIT « PAS RELIÉ » QUE PROUVÉ, ET IL DIT CE QUE L'EXTENSION ENVOIE À VRM (11 déc., ext. 5.615 `robotrelie`)
+//  BANC — LE ROBOT NE DIT « PAS RELIÉ » QUE PROUVÉ, ET IL DIT CE QUE L'EXTENSION ENVOIE À VRM (11 déc., ext. 5.618 `robotrelie`)
 //
 //  Julien (11 déc., 17:18, Chrome sur Mac, vinted.fr/inbox, une vente « Vendu · Emballe et envoie ») : le robot disait
 //  « Pas relié à VRM. » alors que l'extension était reliée. Ici le VRAI vrm-capte.js sur une fausse page Vinted inbox, relié
@@ -175,7 +175,7 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
         await m.f.ctx.capteLbc('ventes', [{ account: 'lbc-account:77', txId: 'L1', dateVente: new Date().toISOString() }], (x) => x.account, (x) => x.txId, (x) => x.dateVente);
         const e = await attendre(t.pg, (x) => x.dit === 'Vente lue'); dit(!!e && e.dit === 'Vente lue', 'K6 Leboncoin : une vente rangée ⇒ « Vente lue »', e && e.dit);
         await t.pg.waitForTimeout(150); await photo(t.pg, 'k6-leboncoin-vente'); } finally { await t.fermer(); } }
-    // ── K7 Kops (5.615 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : le VRAI fond range une passe
+    // ── K7 Kops (5.618 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : le VRAI fond range une passe
     //  (deux comptes, trois achats) puis le robot de la page dit chaque chose écrite ; écriture refusée ⇒ aucun nombre.
     for (const [largeur, hauteur, mobile] of [[390, 844, true], [1512, 900, false]]) {
       // (la ligne `harvest_{compte VRM}_achats_tiers_t3` exige un identifiant de compte VRM de la forme réelle)

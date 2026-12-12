@@ -23,13 +23,14 @@ import { vcVenteAnnulee, montantRecuVc, dateVersementVc, dateVenteVc, etapeMotVc
 // La règle de l'offre d'un vendeur est lue côté serveur par api/_lib/plan-vendeur.js
 // (`regleDuVendeur`) et passée en 4e argument ; absente ou « pas su » ⇒ le choix seul.
 import { venteHorsPlan } from './plan-regle.js';
+import { statutFr } from '../../src/statutVinted.js';   // (11 déc.) la règle des statuts en toute langue, importée telle quelle (pas une recopie)
 
 export const classifyOrderStatus = (status) => {
   // (12 nov., vitesse-volume) Mémoire par chaîne : la même règle, appelée des centaines de milliers de fois par rendu à 20 000 ventes (profil). Pure : même entrée, même sortie.
   const memo = typeof status === 'string' ? (classifyOrderStatus.memo || (classifyOrderStatus.memo = new Map())) : null;
   if (memo && memo.has(status)) return memo.get(status);
   const r = ((status) => {
-    const s = status || '';
+    const s = (typeof statutFr === 'function' ? statutFr(status || '') : (status || ''));   // (11 déc.) le statut dans n'importe quelle langue (src/statutVinted.js)
     // Retour / remboursement / suspension = PAS une vente aboutie (l'article revient
     // ou la transaction n'est pas validée). Si Vinted finalise ensuite, le statut
     // capté redevient « finalisée » et la vente se reclasse automatiquement.
@@ -45,6 +46,11 @@ export const classifyOrderStatus = (status) => {
     // `classifyOrderStatus(s) === 'cancelled'` ⇔ `PAS_UNE_VENTE.test(s)`.
     if (/[ée]chou/i.test(s)) return 'cancelled';
     if (/finalis/i.test(s)) return 'completed';
+    // (11 déc., lot coherence-donnees) Vinted écrit l'état dans la LANGUE du compte : mesuré en base, 183 ventes
+    // « Order completed successfully. The buyer accepted the item. » / « Order completed! » restaient « en cours » —
+    // jamais finalisées, donc absentes du REÇU, du CA déclaré et de l'URSSAF. « completed » vaut « finalisée », SAUF un
+    // remboursement (« Auto-refund completed. ») : celui-là reste ce qu'il était (la garde le dit « à vérifier »).
+    if (/\bcompleted\b/i.test(s) && !/refund/i.test(s)) return 'completed';
     return 'pending';
   })(status);
   if (memo) { if (memo.size > 5000) memo.clear(); memo.set(status, r); }
@@ -69,7 +75,8 @@ export const montantCommandeLu = (o) => {
   const v = (typeof p === 'object') ? (p.amount ?? p.value) : p;
   if (v == null || String(v).trim() === '') return null;
   const n = Number(String(v).replace(',', '.'));
-  return isFinite(n) ? n : null;
+  // (11 déc., lot coherence-donnees) Un montant négatif n'est pas un prix de vente : pas su, jamais soustrait d'un total.
+  return isFinite(n) && n >= 0 ? n : null;
 };
 
 export const lbcAnnulee = (o) => o.stepStatus === 'cancelled' || /annul|cancel|refund|rembours/i.test((o.parcelStatus || '') + ' ' + (o.stepStatus || '') + ' ' + (o.stepLabel || ''));
@@ -330,6 +337,12 @@ export const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre,
     if (tx != null && !garde('vinted:' + tx)) continue;
     const eurV = montantCommandeLu(o);
     if (eurV == null) { nonComptees.push({ plateforme: 'Vinted', raison: 'prix pas lu', ts: t }); continue; }
+    // (11 déc., lot coherence-donnees) LA GARDE : une vente que Vinted CONTREDIT n'est pas montrée comme vraie. Le champ
+    // machine dit `failed` (« Not sent. Buyer refunded. », mesuré : 4 en base) alors que l'état texte ne dit pas annulée ;
+    // ou une date de vente à plus d'un jour dans le futur. Mise à part et NOMMÉE (« à vérifier »), jamais comptée, jamais
+    // tue : le total dit « au moins » (src/coherence/invariants.js, `etatContreditParMachine`, `datesImpossibles`).
+    if (String(o.transaction_user_status || '').toLowerCase() === 'failed') { nonComptees.push({ plateforme: 'Vinted', raison: 'à vérifier : remboursée selon Vinted', aVerifier: 'etat-contredit', ts: t }); continue; }
+    if (t > Date.now() + 864e5) { nonComptees.push({ plateforme: 'Vinted', raison: 'à vérifier : date dans le futur', aVerifier: 'dates-impossibles', ts: null }); continue; }
     // (31 oct.) `compte` : le compte qui a vendu (Statistiques → « Par compte »), le même nom que le relevé des ventes.
     // (4 nov.) `tx` et `uid` : l'identité de la vente et de son compte, pour les statistiques des offres (src/statsOffres.js).
     // (16 nov. au soir, décision de Julien) Vente Pro à deux prix comptée au prix de l'article : l'écart suit la ligne, jamais compté.

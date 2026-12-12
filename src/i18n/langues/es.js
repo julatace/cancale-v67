@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './es/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './es/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -259,7 +260,9 @@ import ecran_v4Argent from './es/v4Argent.js';
 import ecran_ongletsChoix from './es/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './es/ebayConnexion.js';
 import ecran_fluide from './es/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
+import ecran_coherence from './es/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
+  ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
   ...ecran_revue_lbc,
@@ -787,6 +790,20 @@ export default {
   "reglages.je-vends.desc": "Lo que vendes: las palabras y los ejemplos se adaptan.",
   "reglages.je-vends.lib": "Vendo",
   "reglages.journal-vrm.lib": "Registro: lo que ha hecho VRM",
+  "journalPlus.facture": "Factura enviada",
+  "journalPlus.numero": "N.º reasignado (duplicado)",
+  "journalPlus.emails": {"one": "{n} correo archivado", "other": "{n} correos archivados"},
+  "journalPlus.periode": "Periodo",
+  "journalPlus.periode.jour": "Hoy",
+  "journalPlus.periode.semaine": "7 días",
+  "journalPlus.periode.tout": "Todo",
+  "journalPlus.filtre.factures": "Facturas",
+  "journalPlus.filtre.numeros": "N.º",
+  "journalPlus.filtre.emails": "Correos",
+  "journalPlus.preuve.facture": "Anotado en la factura de tu base",
+  "journalPlus.preuve.numero": "Anotado en el registro de números",
+  "journalPlus.preuve.emails": "Anotado por la recepción de correos",
+  "journalPlus.pasLu": "No se pudo leer: {liste}.",
   "reglages.langue.chargement": "Cargando…",
   "reglages.langue.desc": "El idioma de VRM, el mismo en todos tus dispositivos.",
   "reglages.langue.rate": "No se pudo cargar este idioma — inténtalo de nuevo.",
@@ -2765,5 +2782,6 @@ export default {
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,
+  ...ecran_coherence,
   ...ecran_popupsApp,
 };

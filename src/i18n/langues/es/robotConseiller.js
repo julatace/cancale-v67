@@ -83,6 +83,7 @@ export default {
  },
  "rc.repub.sansN": "Una republicación se detuvo a medias.",
  "rc.compte.un": "{compte} no se ha leído desde hace {j} días: abre Vinted en esta cuenta.",
+ "rc.compte.ventes": "Ventas de {compte} leídas el {date}: abre Mis ventas en esta cuenta.",
  "rc.compte.n": {
   "one": "{n} cuenta no se ha leído desde hace más de un día.",
   "other": "{n} cuentas no se han leído desde hace más de un día."

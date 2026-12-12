@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT : LE ROBOT NE DIT « PAS RELIÉ » QUE PROUVÉ, ET IL DIT CE QUE L'EXTENSION A ENVOYÉ À VRM
-//         (11 déc., ext. 5.615 `robotrelie`)
+//         (11 déc., ext. 5.618 `robotrelie`)
 //         node scripts/audit-robot-relie.cjs [--prouve] [--src <background.js>]
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (11 déc., 17:18, vinted.fr/inbox) : le robot affichait « Pas relié à VRM. » alors que la pastille N°234 et le bouton
@@ -249,7 +249,7 @@ async function juger(src, opts = {}) {
     dit(usages === 1 && /r\.relie === false \? \{ texte: T\('pas_relie'\)/.test(sansCom), `M2 la page dit « Pas relié » sur relie === false seulement (${usages} usage)`);
   }
   {
-    // ── K (5.615 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté » sur Kops) : le VRAI fond range une passe,
+    // ── K (5.618 `kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté » sur Kops) : le VRAI fond range une passe,
     //  le bilan porte les comptes nouveaux et les achats PAR compte ; écriture refusée ⇒ aucun nombre (null) ; la page
     //  (phrasesOutil, extraite de vrm-capte.js) dit chaque chose écrite et rien d'un « pas su ».
     const OWN = '00000000-0000-4000-8000-0000000000b7';

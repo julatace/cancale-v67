@@ -83,6 +83,7 @@ export default {
  },
  "rc.repub.sansN": "Una ripubblicazione si è fermata a metà.",
  "rc.compte.un": "{compte} non è stato letto da {j} giorni: apri Vinted su questo account.",
+ "rc.compte.ventes": "Vendite di {compte} lette il {date}: apri Le mie vendite su questo account.",
  "rc.compte.n": {
   "one": "{n} account non è stato letto da più di un giorno.",
   "other": "{n} account non sono stati letti da più di un giorno."

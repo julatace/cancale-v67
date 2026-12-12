@@ -29,10 +29,10 @@
     allume: { fr: 'Allumé sur {s} · {c}', en: 'On for {s} · {c}', es: 'Encendido en {s} · {c}', it: 'Acceso su {s} · {c}', de: 'Aktiv auf {s} · {c}' },
     allume_sans: { fr: 'Allumé sur {s}.', en: 'On for {s}.', es: 'Encendido en {s}.', it: 'Acceso su {s}.', de: 'Aktiv auf {s}.' },
     pas_relie: { fr: 'Pas relié à VRM.', en: 'Not linked to VRM.', es: 'Sin vincular a VRM.', it: 'Non collegato a VRM.', de: 'Nicht mit VRM verbunden.' },
-    // 5.615 (`robotrelie`) : « pas su » ⇒ il vérifie, jamais « Pas relié » ; le geste quand c'est PROUVÉ.
+    // 5.618 (`robotrelie`) : « pas su » ⇒ il vérifie, jamais « Pas relié » ; le geste quand c'est PROUVÉ.
     verif: { fr: 'Je vérifie le lien avec VRM…', en: 'Checking the link with VRM…', es: 'Compruebo el vínculo con VRM…', it: 'Verifico il collegamento con VRM…', de: 'Ich prüfe die Verbindung zu VRM…' },
     connecter: { fr: 'Me connecter', en: 'Connect', es: 'Conectar', it: 'Collegati', de: 'Verbinden' },
-    // 5.615 : ce que l'extension a ENVOYÉ à VRM (écriture acceptée), court, avec le N° de la pastille quand il est prouvé.
+    // 5.618 : ce que l'extension a ENVOYÉ à VRM (écriture acceptée), court, avec le N° de la pastille quand il est prouvé.
     vente_num: { fr: 'Vente lue · N° {num}', en: 'Sale read · No. {num}', es: 'Venta leída · N.º {num}', it: 'Vendita letta · N. {num}', de: 'Verkauf gelesen · Nr. {num}' },
     ventes_lues: { fr: ['Vente lue', '{n} ventes lues'], en: ['Sale read', '{n} sales read'], es: ['Venta leída', '{n} ventas leídas'], it: ['Vendita letta', '{n} vendite lette'], de: ['Verkauf gelesen', '{n} Verkäufe gelesen'] },
     bord_num: { fr: 'Bordereau envoyé à VRM · N° {num}', en: 'Label sent to VRM · No. {num}', es: 'Etiqueta enviada a VRM · N.º {num}', it: 'Etichetta inviata a VRM · N. {num}', de: 'Etikett an VRM gesendet · Nr. {num}' },
@@ -77,6 +77,16 @@
     versements: { fr: ['{n} versement daté', '{n} versements datés'], en: ['{n} payout dated', '{n} payouts dated'], es: ['{n} pago fechado', '{n} pagos fechados'], it: ['{n} pagamento datato', '{n} pagamenti datati'], de: ['{n} Auszahlung datiert', '{n} Auszahlungen datiert'] },
     numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
     // Les bandeaux (ce que l'extension a FAIT).
+    // 5.613 : l'extension plus ancienne que celle servie (installée à la main) — « Mettre à jour » + le pas à pas en 3 lignes.
+    maj: { fr: 'Version {v} disponible.', en: 'Version {v} is out.', es: 'Versión {v} disponible.', it: 'Versione {v} disponibile.', de: 'Version {v} verfügbar.' },
+    maj_depassee: { fr: 'Je suis dépassé : mets-moi à jour.', en: 'I’m out of date: update me.', es: 'Estoy desfasado: actualízame.', it: 'Sono superato: aggiornami.', de: 'Ich bin veraltet: aktualisiere mich.' },
+    maj_b: { fr: 'Mettre à jour', en: 'Update', es: 'Actualizar', it: 'Aggiorna', de: 'Aktualisieren' },
+    maj_c1: { fr: '1. Ouvre le fichier : il se dézippe.', en: '1. Open the file: it unzips.', es: '1. Abre el archivo: se descomprime.', it: '1. Apri il file: si decomprime.', de: '1. Öffne die Datei: sie wird entpackt.' },
+    maj_c2: { fr: '2. Remplace l’ancien dossier VRM.', en: '2. Replace the old VRM folder.', es: '2. Sustituye la carpeta VRM antigua.', it: '2. Sostituisci la vecchia cartella VRM.', de: '2. Ersetze den alten VRM-Ordner.' },
+    maj_c3: { fr: '3. chrome://extensions → ⟳ sur VRM.', en: '3. chrome://extensions → ⟳ on VRM.', es: '3. chrome://extensions → ⟳ en VRM.', it: '3. chrome://extensions → ⟳ su VRM.', de: '3. chrome://extensions → ⟳ bei VRM.' },
+    maj_o1: { fr: '1. Touche « Mettre à jour ».', en: '1. Tap “Update”.', es: '1. Toca «Actualizar».', it: '1. Tocca «Aggiorna».', de: '1. Tippe auf „Aktualisieren“.' },
+    maj_o2: { fr: '2. Orion → Extensions → + → ce fichier.', en: '2. Orion → Extensions → + → this file.', es: '2. Orion → Extensiones → + → este archivo.', it: '2. Orion → Estensioni → + → questo file.', de: '2. Orion → Erweiterungen → + → diese Datei.' },
+    maj_o3: { fr: '3. Recharge cette page.', en: '3. Reload this page.', es: '3. Recarga esta página.', it: '3. Ricarica questa pagina.', de: '3. Lade diese Seite neu.' },
     b_fait: { fr: 'Fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
     b_fait_l: { fr: 'Action de VRM faite.', en: 'VRM action done.', es: 'Acción de VRM hecha.', it: 'Azione VRM fatta.', de: 'VRM-Aktion erledigt.' },
     b_pas_fait: { fr: 'Pas fait', en: 'Not done', es: 'No hecho', it: 'Non fatto', de: 'Nicht erledigt' },
@@ -85,7 +95,7 @@
   const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay', kops: 'Kops', vtools: 'V-tools' };
   // « Le robot parle » : tout · essentiel (ventes, achats, messages, et ce qu'il range sur Kops / V-tools — PAR DÉFAUT) · ventes · non.
   const REGLAGES = ['tout', 'essentiel', 'ventes', 'non'];
-  const ESSENTIEL = new Set(['ventes', 'bordereaux', 'achats', 'messages']);   // 5.615 : les bordereaux envoyés à VRM aussi (Julien, 11 déc.)
+  const ESSENTIEL = new Set(['ventes', 'bordereaux', 'achats', 'messages']);   // 5.618 : les bordereaux envoyés à VRM aussi (Julien, 11 déc.)
   const ORDRE = ['ventes', 'achats', 'messages', 'offres', 'codes', 'bordereaux', 'versements', 'annonces', 'numerotes'];
   const langue = () => { try { const l = window.VRM_UI && window.VRM_UI.langue && window.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} const l = String(navigator.language || 'fr').slice(0, 2); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; };
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[langue()] || m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
@@ -244,6 +254,7 @@
     coin.setAttribute('data-humeur', 'content');
     if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
+  const LIENS_MAJ = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi'];
   const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; b.addEventListener('click', fn); return b; };
 
   // ── LES BANDEAUX (ce que l'extension a FAIT) : du haut, ressort ; 3 s ; deux au plus ; glisser vers le haut ⇒ il part ─────
@@ -274,7 +285,7 @@
     if (!r || r.ok === false) return;
     // Gardé ici (la base n'a pas pris l'écriture) puis reparti : dit une fois chacun.
     if (Number.isFinite(r.garde)) {
-      // 5.615 : un BORDEREAU gardé a sa propre phrase (`vrmRobotDits`, avec son N°) : la phrase générale ne le redit pas.
+      // 5.618 : un BORDEREAU gardé a sa propre phrase (`vrmRobotDits`, avec son N°) : la phrase générale ne le redit pas.
       if (r.garde > 0 && !(gardeAvant > 0) && reglage !== 'non') setTimeout(() => { try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const l = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; if (!l.some((d) => d && d.issue === 'garde' && ici && d.p === ici.site && Date.now() - Number(d.at || 0) < 120000)) dire([{ texte: T('garde'), ms: 2600 }]); }); } catch (_) { dire([{ texte: T('garde'), ms: 2600 }]); } }, 3000);
       if (r.garde === 0 && gardeAvant > 0 && reglage !== 'non') dire([{ texte: T('reparti'), coche: true, ms: 1800 }]);
       gardeAvant = r.garde;
@@ -288,7 +299,7 @@
     if (reglage === 'essentiel') for (const s of Object.keys(n)) { if (!ESSENTIEL.has(s)) delete n[s]; }
     const fiches = Array.isArray(l.details) ? l.details : [];
     const total = fiches.length ? Number((l.n || {})[fiches[0].sorte || 'ventes']) || fiches.length : 0;
-    // 5.615 (`robotrelie`) : ventes et bordereaux d'abord, en phrases courtes (« Vente lue · N° 234 », « Bordereau envoyé à
+    // 5.618 (`robotrelie`) : ventes et bordereaux d'abord, en phrases courtes (« Vente lue · N° 234 », « Bordereau envoyé à
     //   VRM · N° 234 », « 3 ventes lues ») — le N° est celui que le fond a lu par IDENTITÉ (`nums`), jamais deviné ; le reste
     //   du lot (achats, messages…) garde sa phrase. Tout ce lot n'existe qu'après une écriture que la base a ACCEPTÉE.
     const etapes = phrasesVentesBordereaux(n, l);
@@ -311,7 +322,7 @@
     if (Number(n.bordereaux) > 0) { const num = numDe('bordereaux'); out.push(num ? T('bord_num', { num }) : T('bords', { n: Number(n.bordereaux) })); }
     return out;
   }
-  // 5.615 (`robotrelie`) : LE LIEN AVEC VRM a trois états, ceux du fond (<robot-lien-regle>) : true · false (PROUVÉ : le
+  // 5.618 (`robotrelie`) : LE LIEN AVEC VRM a trois états, ceux du fond (<robot-lien-regle>) : true · false (PROUVÉ : le
   //   serveur a refusé la session, ou aucune session ici) · null (pas su). « Pas relié » ne se dit QUE sur false, avec le geste
   //   « Me connecter » ; « pas su » ⇒ le robot redemande une fois après 5 s, puis se tait (ou « Je vérifie… » si on le touche).
   const allumeTexte = (r) => { const s = NOM_SITE[r.site]; return r.nom ? T('allume', { s, c: r.nom }) : T('allume_sans', { s }); };
@@ -341,6 +352,16 @@
       const m = a && Array.isArray(a.reste) ? a.reste.find((x) => x.site === r.site && (x.etat === 'jamais' || x.etat === 'ancien')) : null;
       if (m) etapes.push({ texte: T('reste', { f: T('f_' + m.famille) }), actes: [bouton(T('ouvrir'), () => { try { location.href = m.url; } catch (_) {} })], ms: 3800 });
     }
+    // 5.613 : plus ancienne que la version servie, ou dite trop ancienne par la configuration distante ⇒ il le dit, avec
+    // « Mettre à jour » (le paquet SERVI seulement, jamais une adresse reçue) et 3 lignes. Venue d'une boutique ⇒ rien.
+    const mj = await envoyer('miseAJour');
+    const depassee = !!(mj && Array.isArray(mj.depassees) && mj.depassees.length);
+    if (mj && mj.ok && (mj.nouvelle === true || depassee) && mj.origine !== 'boutique' && LIENS_MAJ.includes(String(mj.lien || ''))) {
+      const o = mj.moteur === 'firefox' ? 'o' : 'c';
+      coin.setAttribute('data-maj', String(mj.servie || ''));
+      etapes.push({ texte: depassee ? T('maj_depassee') : T('maj', { v: String(mj.servie || '') }), actes: [bouton(T('maj_b'), () => { try { window.open(mj.lien, '_blank', 'noopener'); } catch (_) {} })], ms: 4200 });
+      for (const i of [1, 2, 3]) etapes.push({ texte: T('maj_' + o + i), ms: 2600 });
+    }
     await dire(etapes);
     coin.removeAttribute('data-reveil');
   }
@@ -353,7 +374,7 @@
     dire([etapeLien(ici, 2200)]);
   });
 
-  // 5.615 (`robotrelie`, <robot-dits-regle> du fond) : un bordereau envoyé (eBay) ou PAS envoyé (la base ne l'a pas pris) —
+  // 5.618 (`robotrelie`, <robot-dits-regle> du fond) : un bordereau envoyé (eBay) ou PAS envoyé (la base ne l'a pas pris) —
   //   dit une fois, dans l'onglet visible du même site et du même compte, s'il a moins de 2 min.
   const DITS_VUS = new Set();
   function lireDits(liste) {
@@ -398,7 +419,7 @@
     });
   } catch (_) {}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); } });
-  // 5.615 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
+  // 5.618 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
   //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
   //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un
   //  nombre « pas su » (null) n'est jamais dit ; rien d'écrit ⇒ rien.

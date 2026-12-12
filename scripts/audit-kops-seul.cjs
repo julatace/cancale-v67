@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  AUDIT « KOPS · ACHATS » (11 déc., ext. 5.615 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire,
+//  AUDIT « KOPS · ACHATS » (11 déc., ext. 5.618 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire,
 //  « capté via Kops seulement », un compte d'ACHAT). Juge la RÈGLE de src/comptesKopsSeul.js (exécutée) et ses branchements :
 //    S1 vu par Kops, aucun compte relié de cet identifiant ni de ce pseudo ⇒ 'kops' (VTools ⇒ 'vtools') ;
 //    S2 même identifiant qu'un compte relié ⇒ false (pas « Kops seulement ») ;

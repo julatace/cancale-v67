@@ -74,6 +74,12 @@ export const CONTROLES = [
   { cle: 'totaux-mois', ou: 'vendeur', nom: 'Totaux du mois',
     phrase: (n) => `${n} ${pl(n, 'total du mois ne correspond', 'totaux du mois ne correspondent')} pas à tes ventes`,
     geste: { libelle: 'Ouvrir Argent', aller: '/?tab=compta' } },
+  // (11 déc., lot coherence-donnees) Les données qui se contredisent, famille par famille (api/_lib/coherence-base.js,
+  // les invariants de src/coherence/invariants.js) : des nombres seulement (« clé·n »). Pas de notification : une ligne
+  // dans « Tout va bien ? » et la liste dans Réglages → Sécurité des données (§2.10, jamais une carte de reproche).
+  { cle: 'coherence-donnees', ou: 'vendeur', nom: 'Cohérence des données',
+    phrase: (n) => `${n} ${pl(n, 'incohérence', 'incohérences')} dans tes données`,
+    geste: { libelle: 'Voir', aller: '/?tab=settings&section=securite' } },
   { cle: 'emails-quarantaine', ou: 'installation', nom: 'E-mails sans vendeur',
     phrase: (n) => `${n} ${pl(n, 'e-mail', 'e-mails')} en quarantaine, sans vendeur`,
     geste: { libelle: 'Voir', aller: '/?tab=emails' } },

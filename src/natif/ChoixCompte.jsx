@@ -35,7 +35,7 @@ export const titreCompte = (c) => (c.titre ? c.titre : tr('cc.sansPseudo', { sit
 // `onChoisir(valeur)` ; `attrsChoix(c)` : les attributs d'une ligne (les bancs d'avant gardent les leurs).
 export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', onChoisir, tous = true, libelleTous = '', onRelier = null, nonReliesChoisissables = true, attrsChoix = null, attrsTous = null, autoFocus = false }) {
   const [q, setQ] = React.useState('');
-  // (11 déc., ext. 5.615 `kopsbilan`) Un compte vu par Kops SEULEMENT (src/comptesKopsSeul.js, décidé sur les listes lues,
+  // (11 déc., ext. 5.618 `kopsbilan`) Un compte vu par Kops SEULEMENT (src/comptesKopsSeul.js, décidé sur les listes lues,
   // jamais deviné ; pas su ⇒ rien) porte « Kops · achats » en sous-titre : un compte d'achat, sans connexion directe.
   const [, setKs] = React.useState(0);
   React.useEffect(() => abonnerKopsSeul(() => setKs((x) => x + 1)), []);

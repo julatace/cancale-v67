@@ -141,8 +141,21 @@
     const u = adresseNotificationsVinted(url);
     return !!u && /^\/(?:api\/v\d+\/(?:user_)?notifications|inbox-notifications\/v\d+\/notifications)(?:\/|$)/i.test(u.pathname);
   };
+  // 5.613 (`configdistante`) : des chemins EN PLUS pour la liste des commandes (OÙ apprendre), reçus du fond par le canal
+  // privé seulement. Revalidés ICI (un mot, `{n}` ou `v{n}` par segment, une lecture d'API) et traduits en expression ICI :
+  // la configuration ne contient aucune expression. Réponse rangée seulement si GET et 2xx (comme `escrow_orders`).
+  let cmdConfig = [];
+  const SEG_CFG = /^(?:[a-z0-9][a-z0-9_-]{0,39}|\{n\}|v\{n\})$/;
+  const motifCfg = (ch) => {
+    const segs = String(ch || '').split('/').slice(1);
+    if (!/^\//.test(String(ch || '')) || !segs.length || segs.length > 8 || !segs.every((x) => SEG_CFG.test(x)) || !segs.some((x) => x === 'api' || x === 'v{n}')) return null;
+    return new RegExp('^' + segs.map((x) => (x === '{n}' ? '\\/\\d{1,20}' : x === 'v{n}' ? '\\/v\\d{1,2}' : '\\/' + x.replace(/[-]/g, '\\-'))).join('') + '\\/?$');
+  };
+  surCanal((d) => { try { if (d && d.__tag === 'CANCALE_VINTED_CONFIG') cmdConfig = (Array.isArray(d.commandes) ? d.commandes : []).slice(0, 6).map(motifCfg).filter(Boolean); } catch (_) {} });
+  const cheminDe = (url) => { try { return new URL(String(url), location.href).pathname; } catch (_) { return ''; } };
   const matchHarvest = (url) => {
     if (listeNotificationsVinted(url)) return {type:'notifications',id:null};
+    if (cmdConfig.length) { const p = cheminDe(url); if (p && cmdConfig.some((re) => re.test(p))) return { type: 'escrow_orders', id: null }; }
     for (const h of HARVEST) {
       const m = h.re.exec(url);
       if (!m) continue;

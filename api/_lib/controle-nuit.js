@@ -25,6 +25,8 @@ import { enLigneDesLignes } from './enligne-regle.js';
 import { classifyOrderStatus, compteEcarte, ymDeTs } from './ventes-regle.js';
 import { minuitParis } from './bilan-semaine.js';
 import { bilansRetenus } from './bilan-coherence.js';
+// (11 déc., lot coherence-donnees) La cohérence de CHAQUE famille de données, en lecture seule, projetée.
+import { lireCoherence, calculerCoherence, defautsCoherence } from './coherence-base.js';
 
 const objetJson = (v) => {
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { return undefined; } }
@@ -209,6 +211,13 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
   // 8. (7 déc.) Les bilans RETENUS par le garde-fou (semaine par e-mail, mois par e-mail, notification du dimanche).
   valeurs['bilan-retenu'] = bilansRetenus(retenus, maintenant);
   if (valeurs['bilan-retenu'] == null) raisons['bilan-retenu'] = 'tes bilans n’ont pas pu être lus';
+  // 9. (11 déc., lot coherence-donnees) Les données qui se contredisent (api/_lib/coherence-base.js) : « clé·n ».
+  valeurs['coherence-donnees'] = null;
+  try {
+    const L = await lireCoherence({ lireTout, leger: true });
+    valeurs['coherence-donnees'] = defautsCoherence(calculerCoherence(L, maintenant).mesures);
+  } catch (_) { valeurs['coherence-donnees'] = null; }
+  if (valeurs['coherence-donnees'] == null) raisons['coherence-donnees'] = 'tes données n’ont pas pu être lues';
   const data = resultatControle(valeurs, raisons, maintenant, details, { pool: poolN, poolMax: poolN == null ? avant : Math.max(poolN, avant == null ? 0 : avant) });
   const ecrit = await ecrire(CLE_CONTROLE, data);
   // La réponse du cron : des NOMBRES seulement.

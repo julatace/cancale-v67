@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES COMPTES VUS PAR KOPS SEULEMENT (11 déc., ext. 5.615 `kopsbilan`) — module PUR + une petite mémoire de la page
+// LES COMPTES VUS PAR KOPS SEULEMENT (11 déc., ext. 5.618 `kopsbilan`) — module PUR + une petite mémoire de la page
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (11 déc.) : un compte qu'on ne connaît QUE par Kops (aucun onglet vinted.fr, aucune session de l'extension sur
 // lui) doit le dire clairement : « Kops · achats » — un compte d'ACHAT, vu par Kops seulement, sans connexion directe,
