@@ -29,7 +29,27 @@
     allume: { fr: 'Allumé sur {s} · {c}', en: 'On for {s} · {c}', es: 'Encendido en {s} · {c}', it: 'Acceso su {s} · {c}', de: 'Aktiv auf {s} · {c}' },
     allume_sans: { fr: 'Allumé sur {s}.', en: 'On for {s}.', es: 'Encendido en {s}.', it: 'Acceso su {s}.', de: 'Aktiv auf {s}.' },
     pas_relie: { fr: 'Pas relié à VRM.', en: 'Not linked to VRM.', es: 'Sin vincular a VRM.', it: 'Non collegato a VRM.', de: 'Nicht mit VRM verbunden.' },
-    outil_bravo: { fr: ['{n} achat capté ici.', '{n} achats captés ici.'], en: ['{n} purchase picked up here.', '{n} purchases picked up here.'], es: ['{n} compra captada aquí.', '{n} compras captadas aquí.'], it: ['{n} acquisto rilevato qui.', '{n} acquisti rilevati qui.'], de: ['{n} Kauf hier erfasst.', '{n} Käufe hier erfasst.'] },
+    // 5.619 (`robotrelie`) : « pas su » ⇒ il vérifie, jamais « Pas relié » ; le geste quand c'est PROUVÉ.
+    verif: { fr: 'Je vérifie le lien avec VRM…', en: 'Checking the link with VRM…', es: 'Compruebo el vínculo con VRM…', it: 'Verifico il collegamento con VRM…', de: 'Ich prüfe die Verbindung zu VRM…' },
+    connecter: { fr: 'Me connecter', en: 'Connect', es: 'Conectar', it: 'Collegati', de: 'Verbinden' },
+    // 5.619 : ce que l'extension a ENVOYÉ à VRM (écriture acceptée), court, avec le N° de la pastille quand il est prouvé.
+    vente_num: { fr: 'Vente lue · N° {num}', en: 'Sale read · No. {num}', es: 'Venta leída · N.º {num}', it: 'Vendita letta · N. {num}', de: 'Verkauf gelesen · Nr. {num}' },
+    ventes_lues: { fr: ['Vente lue', '{n} ventes lues'], en: ['Sale read', '{n} sales read'], es: ['Venta leída', '{n} ventas leídas'], it: ['Vendita letta', '{n} vendite lette'], de: ['Verkauf gelesen', '{n} Verkäufe gelesen'] },
+    bord_num: { fr: 'Bordereau envoyé à VRM · N° {num}', en: 'Label sent to VRM · No. {num}', es: 'Etiqueta enviada a VRM · N.º {num}', it: 'Etichetta inviata a VRM · N. {num}', de: 'Etikett an VRM gesendet · Nr. {num}' },
+    bords: { fr: ['Bordereau envoyé à VRM', '{n} bordereaux envoyés à VRM'], en: ['Label sent to VRM', '{n} labels sent to VRM'], es: ['Etiqueta enviada a VRM', '{n} etiquetas enviadas a VRM'], it: ['Etichetta inviata a VRM', '{n} etichette inviate a VRM'], de: ['Etikett an VRM gesendet', '{n} Etiketten an VRM gesendet'] },
+    bord_ko: { fr: 'Bordereau pas envoyé · réessaie', en: 'Label not sent · try again', es: 'Etiqueta no enviada · reinténtalo', it: 'Etichetta non inviata · riprova', de: 'Etikett nicht gesendet · erneut versuchen' },
+    bord_ko_num: { fr: 'Bordereau pas envoyé · N° {num} · réessaie', en: 'Label not sent · No. {num} · try again', es: 'Etiqueta no enviada · N.º {num} · reinténtalo', it: 'Etichetta non inviata · N. {num} · riprova', de: 'Etikett nicht gesendet · Nr. {num} · erneut versuchen' },
+    bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
+    bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
+    k_comptes: { fr: ['Nouveau compte : {noms}', '{n} nouveaux comptes : {noms}'], en: ['New account: {noms}', '{n} new accounts: {noms}'], es: ['Cuenta nueva: {noms}', '{n} cuentas nuevas: {noms}'], it: ['Nuovo account: {noms}', '{n} nuovi account: {noms}'], de: ['Neues Konto: {noms}', '{n} neue Konten: {noms}'] },
+    k_comptes_n: { fr: ['1 nouveau compte', '{n} nouveaux comptes'], en: ['1 new account', '{n} new accounts'], es: ['1 cuenta nueva', '{n} cuentas nuevas'], it: ['1 nuovo account', '{n} nuovi account'], de: ['1 neues Konto', '{n} neue Konten'] },
+    k_ajoutes: { fr: ['1 achat ajouté', '{n} achats ajoutés'], en: ['1 purchase added', '{n} purchases added'], es: ['1 compra añadida', '{n} compras añadidas'], it: ['1 acquisto aggiunto', '{n} acquisti aggiunti'], de: ['1 Kauf hinzugefügt', '{n} Käufe hinzugefügt'] },
+    k_maj: { fr: ['1 mis à jour', '{n} mis à jour'], en: ['1 updated', '{n} updated'], es: ['1 actualizada', '{n} actualizadas'], it: ['1 aggiornato', '{n} aggiornati'], de: ['1 aktualisiert', '{n} aktualisiert'] },
+    k_sans_compte: { fr: 'Compte pas lu', en: 'Account not read', es: 'Cuenta no leída', it: 'Account non letto', de: 'Konto nicht gelesen' },
+    k_autres: { fr: ['+ 1 autre compte', '+ {n} autres comptes'], en: ['+ 1 more account', '+ {n} more accounts'], es: ['+ 1 cuenta más', '+ {n} cuentas más'], it: ['+ 1 altro account', '+ {n} altri account'], de: ['+ 1 weiteres Konto', '+ {n} weitere Konten'] },
+    k_total: { fr: 'En tout : {x}', en: 'In all: {x}', es: 'En total: {x}', it: 'In tutto: {x}', de: 'Insgesamt: {x}' },
+    k_complets: { fr: ['1 achat complété', '{n} achats complétés'], en: ['1 purchase completed', '{n} purchases completed'], es: ['1 compra completada', '{n} compras completadas'], it: ['1 acquisto completato', '{n} acquisti completati'], de: ['1 Kauf ergänzt', '{n} Käufe ergänzt'] },
+    k_prix: { fr: ['1 prix à vérifier', '{n} prix à vérifier'], en: ['1 price to check', '{n} prices to check'], es: ['1 precio por revisar', '{n} precios por revisar'], it: ['1 prezzo da verificare', '{n} prezzi da verificare'], de: ['1 Preis zu prüfen', '{n} Preise zu prüfen'] },
     outil_garde: { fr: 'Pas encore dans VRM.', en: 'Not in VRM yet.', es: 'Aún no en VRM.', it: 'Non ancora in VRM.', de: 'Noch nicht in VRM.' },
     sorte_ventes: { fr: 'Vente', en: 'Sale', es: 'Venta', it: 'Vendita', de: 'Verkauf' },
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
@@ -72,10 +92,10 @@
     b_pas_fait: { fr: 'Pas fait', en: 'Not done', es: 'No hecho', it: 'Non fatto', de: 'Nicht erledigt' },
     b_pas_fait_l: { fr: 'Action de VRM pas partie.', en: 'VRM action not sent.', es: 'Acción de VRM no enviada.', it: 'Azione VRM non partita.', de: 'VRM-Aktion nicht gesendet.' },
   };
-  const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', kops: 'Kops', vtools: 'V-tools' };
+  const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay', kops: 'Kops', vtools: 'V-tools' };
   // « Le robot parle » : tout · essentiel (ventes, achats, messages, et ce qu'il range sur Kops / V-tools — PAR DÉFAUT) · ventes · non.
   const REGLAGES = ['tout', 'essentiel', 'ventes', 'non'];
-  const ESSENTIEL = new Set(['ventes', 'achats', 'messages']);
+  const ESSENTIEL = new Set(['ventes', 'bordereaux', 'achats', 'messages']);   // 5.619 : les bordereaux envoyés à VRM aussi (Julien, 11 déc.)
   const ORDRE = ['ventes', 'achats', 'messages', 'offres', 'codes', 'bordereaux', 'versements', 'annonces', 'numerotes'];
   const langue = () => { try { const l = window.VRM_UI && window.VRM_UI.langue && window.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} const l = String(navigator.language || 'fr').slice(0, 2); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; };
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[langue()] || m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
@@ -104,6 +124,8 @@
     .coin[data-humeur="regarde"] .yeux{transform:translate(2.5px,-1px)}
     .coin[data-humeur="content"] .yeux{opacity:0}
     .coin[data-humeur="content"] .joie{opacity:1}
+    .coin[data-humeur="souci"] .yeux{transform:scaleY(.45)}.coin[data-humeur="souci"] .oeil{animation:none}
+    .coin[data-humeur="doute"] .yeux{opacity:.38}.coin[data-humeur="doute"] .oeil{animation:none}
     .antenne{transform-box:fill-box;transform-origin:50% 100%}
     .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
     .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
@@ -263,7 +285,8 @@
     if (!r || r.ok === false) return;
     // Gardé ici (la base n'a pas pris l'écriture) puis reparti : dit une fois chacun.
     if (Number.isFinite(r.garde)) {
-      if (r.garde > 0 && !(gardeAvant > 0) && reglage !== 'non') dire([{ texte: T('garde'), ms: 2600 }]);
+      // 5.619 : un BORDEREAU gardé a sa propre phrase (`vrmRobotDits`, avec son N°) : la phrase générale ne le redit pas.
+      if (r.garde > 0 && !(gardeAvant > 0) && reglage !== 'non') setTimeout(() => { try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const l = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; if (!l.some((d) => d && d.issue === 'garde' && ici && d.p === ici.site && Date.now() - Number(d.at || 0) < 120000)) dire([{ texte: T('garde'), ms: 2600 }]); }); } catch (_) { dire([{ texte: T('garde'), ms: 2600 }]); } }, 3000);
       if (r.garde === 0 && gardeAvant > 0 && reglage !== 'non') dire([{ texte: T('reparti'), coche: true, ms: 1800 }]);
       gardeAvant = r.garde;
     }
@@ -272,30 +295,59 @@
     lotDit = l.lot;
     envoyer('capteVu', { lot: l.lot });
     const n = Object.assign({}, l.n || {});
-    if (reglage === 'ventes') for (const s of Object.keys(n)) { if (s !== 'ventes') delete n[s]; }
+    if (reglage === 'ventes') for (const s of Object.keys(n)) { if (s !== 'ventes' && s !== 'bordereaux') delete n[s]; }
     if (reglage === 'essentiel') for (const s of Object.keys(n)) { if (!ESSENTIEL.has(s)) delete n[s]; }
-    const morceaux = phraseLot(n);
-    if (!morceaux.length) return;
     const fiches = Array.isArray(l.details) ? l.details : [];
     const total = fiches.length ? Number((l.n || {})[fiches[0].sorte || 'ventes']) || fiches.length : 0;
+    // 5.619 (`robotrelie`) : ventes et bordereaux d'abord, en phrases courtes (« Vente lue · N° 234 », « Bordereau envoyé à
+    //   VRM · N° 234 », « 3 ventes lues ») — le N° est celui que le fond a lu par IDENTITÉ (`nums`), jamais deviné ; le reste
+    //   du lot (achats, messages…) garde sa phrase. Tout ce lot n'existe qu'après une écriture que la base a ACCEPTÉE.
+    const etapes = phrasesVentesBordereaux(n, l);
+    const autres = Object.assign({}, n); delete autres.ventes; delete autres.bordereaux;
+    const morceaux = phraseLot(autres);
+    if (!etapes.length && !morceaux.length) return;
+    if (morceaux.length) etapes.push(T('bravo', { x: morceaux.join(', ') }));
     dire([
-      { texte: T('bravo', { x: morceaux.join(', ') }), fiches, site: l.p, total, humeur: 'content', ms: fiches.length ? 1600 : 1200 },
+      ...etapes.map((texte, i) => (i ? { texte, garderFiches: true, humeur: 'content', ms: 1600 } : { texte, fiches, site: l.p, total, humeur: 'content', ms: fiches.length ? 1800 : 1600 })),
       { texte: T('envoie'), garderFiches: true, vol: true, humeur: 'regarde', ms: 200 },
       { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 },
     ]);
   }
+  // « Vente lue · N° 234 » / « 3 ventes lues » ; « Bordereau envoyé à VRM · N° 234 » / « 2 bordereaux envoyés à VRM ».
+  function phrasesVentesBordereaux(n, l) {
+    const out = [];
+    const nums = l && l.nums && typeof l.nums === 'object' ? l.nums : {};
+    const numDe = (s) => { const ids = l && l.ids && Array.isArray(l.ids[s]) ? l.ids[s] : []; if (Number(n[s]) !== 1 || ids.length !== 1) return ''; const v = nums[String(ids[0])]; return /^[A-Za-z]{0,3}\d{1,7}$/.test(String(v || '')) ? String(v) : ''; };
+    if (Number(n.ventes) > 0) { const num = numDe('ventes'); out.push(num ? T('vente_num', { num }) : T('ventes_lues', { n: Number(n.ventes) })); }
+    if (Number(n.bordereaux) > 0) { const num = numDe('bordereaux'); out.push(num ? T('bord_num', { num }) : T('bords', { n: Number(n.bordereaux) })); }
+    return out;
+  }
+  // 5.619 (`robotrelie`) : LE LIEN AVEC VRM a trois états, ceux du fond (<robot-lien-regle>) : true · false (PROUVÉ : le
+  //   serveur a refusé la session, ou aucune session ici) · null (pas su). « Pas relié » ne se dit QUE sur false, avec le geste
+  //   « Me connecter » ; « pas su » ⇒ le robot redemande une fois après 5 s, puis se tait (ou « Je vérifie… » si on le touche).
+  const allumeTexte = (r) => { const s = NOM_SITE[r.site]; return r.nom ? T('allume', { s, c: r.nom }) : T('allume_sans', { s }); };
+  const ouvrirVrm = () => { try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} };
+  const etapeLien = (r, ms) => (r.relie === true ? { texte: allumeTexte(r), ms }
+    : r.relie === false ? { texte: T('pas_relie'), actes: [bouton(T('connecter'), ouvrirVrm)], ms: ms + 1800 }
+      : { texte: T('verif'), humeur: 'doute', ms });
   async function bonjour(essai = 0) {
     const r = await envoyer('capteIci', { essai });
     // 5.608 : le compte de l'onglet pas encore su (la page le dit après son chargement) ⇒ redemander, sans consommer le bonjour.
     if (r && r.ok && r.attendre === true && essai < 3) { setTimeout(() => bonjour(essai + 1), 2000); return; }
     if (!r || !r.ok || !r.site) return;
     ici = r;
+    lireDits(null);
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
     if (r.coupe === true || !r.premier) return;
+    if (r.relie !== true && r.relie !== false) {
+      // Pas su (jeton à renouveler, fond réveillé à froid) : on redemande UNE fois ; toujours pas su ⇒ rien n'est dit.
+      await attendre(5000);
+      const r2 = await envoyer('capteLien');
+      if (r2 && r2.ok && (r2.relie === true || r2.relie === false)) { ici.relie = r2.relie; ici.lien = r2.lien; } else return;
+    }
     coin.setAttribute('data-reveil', '');
-    const s = NOM_SITE[r.site];
-    const etapes = [{ texte: !r.relie ? T('pas_relie', { s }) : r.nom ? T('allume', { s, c: r.nom }) : T('allume_sans', { s }), ms: 2400 }];
-    if (r.relie) {
+    const etapes = [etapeLien(ici, 2400)];
+    if (ici.relie === true) {
       const a = await envoyer('accueilEtat');
       const m = a && Array.isArray(a.reste) ? a.reste.find((x) => x.site === r.site && (x.etat === 'jamais' || x.etat === 'ancien')) : null;
       if (m) etapes.push({ texte: T('reste', { f: T('f_' + m.famille) }), actes: [bouton(T('ouvrir'), () => { try { location.href = m.url; } catch (_) {} })], ms: 3800 });
@@ -313,8 +365,34 @@
     await dire(etapes);
     coin.removeAttribute('data-reveil');
   }
-  bot.addEventListener('click', () => { if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; } if (ici && ici.site) dire([{ texte: ici.relie ? (ici.nom ? T('allume', { s: NOM_SITE[ici.site], c: ici.nom }) : T('allume_sans', { s: NOM_SITE[ici.site] })) : T('pas_relie', { s: NOM_SITE[ici.site] }), ms: 2200 }]); });
+  // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater).
+  bot.addEventListener('click', async () => {
+    if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
+    if (!(ici && ici.site)) return;
+    const r = await envoyer('capteLien');
+    if (r && r.ok) { ici.relie = r.relie; ici.lien = r.lien; } else ici.relie = null;
+    dire([etapeLien(ici, 2200)]);
+  });
 
+  // 5.619 (`robotrelie`, <robot-dits-regle> du fond) : un bordereau envoyé (eBay) ou PAS envoyé (la base ne l'a pas pris) —
+  //   dit une fois, dans l'onglet visible du même site et du même compte, s'il a moins de 2 min.
+  const DITS_VUS = new Set();
+  function lireDits(liste) {
+    const faire = (l) => {
+      if (document.visibilityState !== 'visible' || !Array.isArray(l) || !ici || !ici.site || reglage === 'non') return;
+      for (const d of l.slice(-3)) {
+        if (!d || !d.id || DITS_VUS.has(d.id) || d.quoi !== 'bordereau' || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < 120000)) continue;
+        if (d.p !== 'ebay' && String(d.compte || '') !== String(ici.compte || '')) continue;
+        DITS_VUS.add(d.id);
+        const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
+        if (d.issue === 'ok') dire([{ texte: num ? T('bord_num', { num }) : T('bords', { n: 1 }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
+        else if (d.issue === 'garde') dire([{ texte: num ? T('bord_garde_num', { num }) : T('bord_garde'), humeur: 'doute', ms: 3200 }]);
+        else if (d.issue === 'ko') dire([{ texte: num ? T('bord_ko_num', { num }) : T('bord_ko'), humeur: 'souci', ms: 3600 }]);
+      }
+    };
+    if (liste) { faire(liste); return; }
+    try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; faire(g && g.vrmRobotDits); }); } catch (_) {}
+  }
   // Le réglage, puis le bonjour ; les lots et les bandeaux suivent le stockage (aucune minuterie qui tourne pour rien).
   const BANDEAUX_VUS = new Set();
   function lireBandeaux(liste) {
@@ -337,9 +415,35 @@
       if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : v === 'oui' ? 'tout' : 'essentiel'; if (reglage === 'non') taire(); }
       if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
       if (ch.vrmBandeaux) lireBandeaux(ch.vrmBandeaux.newValue);
+      if (ch.vrmRobotDits) lireDits(ch.vrmRobotDits.newValue);
     });
   } catch (_) {}
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(lireLot, 600); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); } });
+  // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
+  //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
+  //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un
+  //  nombre « pas su » (null) n'est jamais dit ; rien d'écrit ⇒ rien.
+  function phrasesOutil(b) {
+    const out = [];
+    const ent = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
+    const cn = ent(b.comptesNouveaux);
+    if (cn) {
+      const noms = (Array.isArray(b.nomsNouveaux) ? b.nomsNouveaux : []).filter(Boolean).slice(0, 3);
+      const reste = cn - noms.length;
+      out.push({ texte: noms.length ? T('k_comptes', { n: cn, noms: noms.join(', ') + (reste > 0 ? ' ' + T('k_autres', { n: reste }) : '') }) : T('k_comptes_n', { n: cn }), humeur: 'content', ms: 2400 });
+    }
+    const morceaux = (a, m) => [a ? T('k_ajoutes', { n: a }) : '', m ? T('k_maj', { n: m }) : ''].filter(Boolean).join(' · ');
+    const pc = Array.isArray(b.parCompte) ? b.parCompte.filter((x) => x && ent(x.nouveaux) + ent(x.maj) > 0) : [];
+    const MAX = 4;
+    for (const x of pc.slice(0, MAX)) out.push({ texte: (x.nom || T('k_sans_compte')) + ' · ' + morceaux(ent(x.nouveaux), ent(x.maj)), humeur: 'content', ms: 2200 });
+    if (pc.length > MAX) out.push({ texte: T('k_autres', { n: pc.length - MAX }), ms: 1600 });
+    const na = ent(b.nouveaux && b.nouveaux.achats), nm = ent(b.maj);
+    if ((na || nm) && (pc.length !== 1 || pc[0].nom === '')) out.push({ texte: pc.length ? T('k_total', { x: morceaux(na, nm) }) : morceaux(na, nm), humeur: 'content', ms: 2200 });
+    const cp = ent(b.complements); if (cp) out.push({ texte: T('k_complets', { n: cp }), humeur: 'content', ms: 2000 });
+    const px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((a) => a && a.code === 'prix-non-pose');
+    if (px && out.length && ent(px.n)) out.push({ texte: T('k_prix', { n: ent(px.n) }), ms: 2000 });
+    return out;
+  };
   // 5.594 : sur Kops / V-tools, le bilan d'une lecture (le fond l'envoie APRÈS l'écriture : « nouveaux » = ce que la base a pris).
   try {
     chrome.runtime.onMessage.addListener((m, s) => {
@@ -348,9 +452,9 @@
         const b = m.bilan || {};
         if (!['t1', 't2', 't3'].includes(b.source) || reglage === 'non' || reglage === 'ventes') return;
         const ratee = Array.isArray(b.anomalies) && b.anomalies.some((a) => a && (a.code === 'ecriture-ratee' || a.code === 'lecture-ratee'));
-        const n = Object.values(b.nouveaux || {}).reduce((x, v) => x + (Number(v) > 0 ? Number(v) : 0), 0);
         if (ratee) { dire([{ texte: T('outil_garde'), ms: 2600 }]); return; }
-        if (n > 0) dire([{ texte: T('outil_bravo', { n }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
+        const etapes = phrasesOutil(b);
+        if (etapes.length) dire(etapes.concat([{ texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]));
       } catch (_) {}
     });
   } catch (_) {}

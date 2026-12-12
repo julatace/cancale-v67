@@ -51,6 +51,7 @@ import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coch
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
+import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
@@ -560,11 +561,12 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const [comptesTiers, setComptesTiers] = React.useState(undefined);
   const [resumeKops, setResumeKops] = React.useState(undefined);
   const [lecteurKops, setLecteurKops] = React.useState(undefined);   // (7 déc.) la grande ou la petite, et le secours
+  const [lignesTiersLues, setLignesTiersLues] = React.useState(undefined);   // (11 déc.) achats et date de lecture d'un compte « Kops seul »
   React.useEffect(() => {
     let vivant = true;
     lireLecteurKops().then((x) => { if (vivant) setLecteurKops(x); }, () => { if (vivant) setLecteurKops(null); });
     lireComptesTiers().then((c) => { if (vivant) setComptesTiers(Array.isArray(c) ? c : null); }, () => { if (vivant) setComptesTiers(null); });
-    lireLignesTiers().then((l) => { if (vivant) { setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
+    lireLignesTiers().then((l) => { if (vivant) { setLignesTiersLues(l == null ? null : l); setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
     return () => { vivant = false; };
   }, []);
   // (7 déc., ext. 5.578 `outilsuivi`) Le SUIVI de connexion de chaque outil : la ligne de l'extension, relue toutes les 4 s
@@ -576,7 +578,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     let vivant = true, t = 0;
     const tour = () => {
       lireSuiviTiers().then((s) => { if (vivant) setSuiviOutils(s); }, () => { if (vivant) setSuiviOutils(null); });
-      lireLignesTiers({ frais: true }).then((l) => { if (vivant && l != null) setResumesOutils({ t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); }, () => {});
+      lireLignesTiers({ frais: true }).then((l) => { if (vivant && l != null) setLignesTiersLues(l); if (vivant && l != null) setResumesOutils({ t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); }, () => {});
       t = setTimeout(tour, document.hidden ? 15000 : 4000);
     };
     tour();
@@ -585,6 +587,28 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   }, []);
   const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: [...(Array.isArray(ajoutes) ? ajoutes : []), ...(Array.isArray(comptesTiers) ? comptesTiers : [])], masques });
   const nComptes = compteursComptes(toutes);
+  // (11 déc., ext. 5.619 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire) La source se décide sur
+  // les deux listes LUES (`vinted_accounts` et les lignes de l'outil), jamais devinée ; pas su ⇒ aucune étiquette.
+  const sourcesKs = sourcesComptes(Array.isArray(comptesVinted) ? comptesVinted : null, Array.isArray(comptesTiers) ? comptesTiers : null);
+  const kopsSeulDe = (r) => (r && r.site === 'vinted' && r.via && r.statut === 'attente' ? kopsSeul(sourcesKs, { id: r.id, nom: r.nom }) : null);
+  // (11 déc., Julien : « Kops peut aussi avoir des ventes ») L'étiquette dit ce qui a été CAPTÉ pour ce compte (les achats
+  // rangés : lignes lues de l'outil + achats importés de son fichier) ; rien de capté, ou pas lu ⇒ aucune étiquette.
+  const lignesOutil = () => { const l = Array.isArray(lignesTiersLues) ? lignesTiersLues : null; const p = lignesOutilPosees(); const imp = Array.isArray(p) ? p.filter((x) => x && x.id === '_achats_tiers_t3') : [];
+    return l ? [...l, ...imp] : (Array.isArray(p) ? p : null); };
+  const infosKs = (r, ks) => infosOutil(lignesOutil(), { id: r.id, nom: r.nom, via: ks });
+  const etiqKopsSeul = (r, ks) => (etiquetteOutil(infosKs(r, ks)) ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops-seul" data-kops-seul-etiq="achats" data-kops-seul={ks}>{tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq')}</span> : null);
+  const nomOutil = (ks) => (ks === 'vtools' ? 'VTools' : 'Kops');
+  const outilsDe = (l) => [...new Set(l.map((r) => kopsSeulDe(r)).filter(Boolean))];
+  // Le « Pourquoi ? » suit les données : une phrase par (outil, ce qui est capté) présents à l'écran.
+  const raisonsKs = (l) => [...new Set(l.map((r) => { const ks = kopsSeulDe(r); return ks ? ks + '|' + (etiquetteOutil(infosKs(r, ks)) || '') : ''; }).filter(Boolean))]
+    .map((k) => { const [ks, quoi] = k.split('|'); return <p key={k} data-kops-seul-pourquoi="" data-kops-seul-quoi={quoi || 'rien'}>{tr(quoi ? 'kseul.pourquoi' : 'kseul.pourquoiRien', { outil: nomOutil(ks) })}</p>; });
+  const pourquoiKopsSeul = (l) => { const p = raisonsKs(l); return p.length ? <Pourquoi attrs={{ 'data-kops-seul-pourquoi': '' }}>{p}</Pourquoi> : null; };
+  // La rangée dit ce qui est UTILE (revue du 11 déc.) : le nombre d'achats rangés pour CE compte et quand l'outil l'a lu ;
+  // pas lu ⇒ rien (jamais un 0 inventé).
+  const sousKopsSeul = (r, ks) => {
+    const x = infosKs(r, ks);
+    return x ? [x.n > 0 ? tr('kseul.achats', { n: x.n }) : '', x.lu ? tr('adist.miroir.lu', { age: ilYa(x.lu, maintenant) }) : ''].filter(Boolean).join(' · ') : '';
+  };
   const roles = load(CLE_ROLES_COMPTES, null);
   const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
   const [segComptes, setSegComptes] = React.useState('tous');
@@ -671,21 +695,31 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
     const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '' };
+    const ks = kopsSeulDe(r);
+    if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(r, ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
     if (r.statut !== 'connecte' || achats) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} valeur={r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null} fin="chevron" onClick={ouvrir} attrs={aj}/>;
     return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
       interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
   };
   const groupesComptesV4 = () => {
     if (comptesVinted === undefined) return <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
-    const vinted = toutes.filter((r) => r.site === 'vinted'), autresS = toutes.filter((r) => r.site !== 'vinted');
+    const tousVinted = toutes.filter((r) => r.site === 'vinted'), autresS = toutes.filter((r) => r.site !== 'vinted');
+    // (11 déc., revue) Un compte d'achat vu SEULEMENT par Kops n'est pas un compte de vente : son propre groupe, hors
+    // « Vinted · dans les totaux » (il n'est pas dans `vinted_accounts`, donc dans aucun total ; aucun interrupteur).
+    const achatOutil = tousVinted.filter((r) => kopsSeulDe(r)), vinted = tousVinted.filter((r) => !kopsSeulDe(r));
+    const outils = outilsDe(achatOutil);
     // (10 déc., VRM eBay seul — banc ebay-seul E1) Aucun compte Vinted, des comptes d'autres sites, tout LU : pas de groupe « Vinted ·
     // dans les totaux » vide (on ne parle pas de Vinted à un vendeur eBay seul) ; « + Relier un compte » reste en haut.
-    const sansVinted = !vinted.length && autresS.length > 0 && ajoutes !== null;
+    const sansVinted = !vinted.length && autresS.length > 0 && !achatOutil.length && ajoutes !== null;
     return <>
       {sansVinted ? null : <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
         {vinted.length ? vinted.map(ligneCompteV4) : <Rangee titre={tr('aj.vide.titre')}/>}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
       </Groupe>}
+      {achatOutil.length ? <Groupe titre={tr('kseul.groupe', { outil: outils.map(nomOutil).join(' · ') })} attrs={{ 'data-v4-comptes': 'achat-outil' }}>
+        {achatOutil.map(ligneCompteV4)}
+        {pourquoiKopsSeul(achatOutil)}
+      </Groupe> : null}
       {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
     </>;
   };
@@ -718,7 +752,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               {fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null}
               {r.statut === 'connecte' && r.etat && !fete ? <Etiquette etat={r.etat}/> : <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/>}
               {hors ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="horsoffre">{tr('aj.e.horsoffre')}</span> : null}
-              {r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
+              {kopsSeulDe(r) ? etiqKopsSeul(r, kopsSeulDe(r)) : r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
             </span>;
             const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-via': r.via || undefined, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
@@ -736,7 +770,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
           })}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
-        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p></Pourquoi>
+        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(visibles)}</Pourquoi>
       </Groupe>
 
       </>}
