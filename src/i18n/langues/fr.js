@@ -537,6 +537,8 @@ export default {
   "presentation.desc": "À l’écran seulement : montants, pseudos, adresses, codes et n° de suivi floutés ; comptes nommés « Compte 1, 2… ». Rien n’est modifié.",
   "presentation.pastille": "Présentation",
   "presentation.quitter": "Quitter le mode présentation",
+  "stream.pastille": "Stream",
+  "stream.quitter": "Arrêter le mode stream",
   "presentation.compte": "Compte {n}",
   "coque.nouveau": "nouveau",
   "coque.misAJour": "Mis à jour à {h}",

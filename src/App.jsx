@@ -18924,7 +18924,10 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   const groupePlus = tousGroupes.find((g) => g.cle === 'plus') || null;
   const groupes = tousGroupes.filter((g) => g !== groupePlus);
   const boutonModifier = <Natif.Bouton variante="texte" onClick={ouvrirModifierOnglets} className="n-grille-menu-action" attrs={{ 'data-onglets-modifier-ouvrir': 'plus' }}>{tr('onglets.modifier')}</Natif.Bouton>;
-  void streamVisible; void etats; void sombre; void basculerSombre;   // (9 déc., v4) plus dans le Menu : Paramètres les porte
+  void etats; void sombre; void basculerSombre;   // (9 déc., v4) plus dans le Menu : Paramètres les porte
+  // (12 déc., lot apercu-net) `streamVisible` est de nouveau LU : le 9 déc. (v4) l'interrupteur Stream était montré à tous dans le
+  // Menu (rangée entière touchable) alors que Julien l'avait voulu caché tant qu'il ne l'a pas choisi (6 nov.) ; allumé par
+  // mégarde, il floutait l'aperçu des bordereaux sans rien dire au téléphone. Allumé, il reste visible pour l'éteindre.
   // (10 déc., budget de vitesse) sa feuille v4 arrive à l'ouverture (src/natif/cssArgentV4.js) : rien n'est dessiné sans elle.
   const [cssPret, poserCssPret] = React.useState(cssMenuV4Pret);
   React.useEffect(() => { if (cssPret) return undefined; let vivant = true; chargerCssMenuV4().then(() => { if (vivant) poserCssPret(true); }); return () => { vivant = false; }; }, [cssPret]);
@@ -18940,7 +18943,7 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
           Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
       <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
         <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/>
-        <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/>
+        {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
         <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/>
         {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone). */}
         <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>
@@ -31319,9 +31322,21 @@ function BoutonStream() {
 // moyen de cacher ses chiffres d'un geste. La même règle, réduite aux montants.
 // (23 nov.) LA PASTILLE « Présentation » : l'état visible, sur tous les écrans (portail, au-dessus des feuilles) ;
 // un toucher quitte le mode. Jamais réécrite par la règle (`data-stream-libre`).
-function PastillePresentation() {
+// (12 déc., lot apercu-net) LE MODE STREAM a la même pastille au TÉLÉPHONE (à l'ordinateur, l'outil « Stream » de la colonne
+// le dit déjà) : allumé, rien ne le disait sur l'iPhone — les montants en « ••• » et les bordereaux floutés semblaient une
+// panne. Un toucher l'éteint. Elle passe avant celle de la présentation (une seule pastille à la fois).
+function PastillePresentation({ ordi = false }) {
   const on = usePresentation();
-  if (!on || typeof document === 'undefined') return null;
+  const stream = useStream();
+  if (typeof document === 'undefined') return null;
+  if (stream && !ordi) return createPortal(
+    <button type="button" className="vrm-pastille-presentation vrm-pastille-stream" data-pastille-stream="" data-stream-libre=""
+      aria-label={tr('stream.quitter')} title={tr('stream.quitter')} onClick={() => poserStream(false)}>
+      <span className="vrm-pastille-presentation-pt" aria-hidden="true"/>
+      <span>{tr('stream.pastille')}</span>
+      <Icon name="close" size={13}/>
+    </button>, document.body);
+  if (!on) return null;
   return createPortal(
     <button type="button" className="vrm-pastille-presentation" data-pastille-presentation="" data-stream-libre=""
       aria-label={tr('presentation.quitter')} title={tr('presentation.quitter')} onClick={() => poserPresentation(false)}>
@@ -36550,7 +36565,7 @@ function AppCoeur() {
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('question.court')}</span>
           </button>
         </>}/> : null}
-      <PastillePresentation/>
+      <PastillePresentation ordi={ordi}/>
       {/* (20 nov., Julien : « même les écrans de chargement sont atroces ») Plus de barre bleue de progression en haut : elle
           restait à 80 % tant qu'UNE lecture traînait (4G) et faisait « site web ». Le compteur `onBusy` reste (diagnostic). */}
       <Toaster/>

@@ -101,6 +101,10 @@
 /* (5 déc.) Un bordereau sans N° : la phrase, « Relier » (hors Vinted), « Pourquoi ? » replié. */
 .vrm-apx-sans-num{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;}
 .vrm-apx-sans-num .vrm-apx-note{flex:1 1 220px;}
+/* (12 déc., lot apercu-net) Mode stream : l'aperçu flouté le dit, « Montrer » le rend net ici. */
+.vrm-apx-stream{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.vrm-apx-stream .vrm-apx-note{flex:1 1 180px;}
+.vrm-apx-stream-montrer{flex:none;min-height:44px;}
 .vrm-apx-relier{min-height:44px;}
 .vrm-apx-pourquoi{flex:1 0 100%;font:var(--n-t-second,400 13px/18px system-ui);color:var(--n-encre-2,#555);}
 .vrm-apx-pourquoi summary{cursor:pointer;min-height:32px;display:flex;align-items:center;}

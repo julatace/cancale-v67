@@ -11,6 +11,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
     it: ['Ripubblica: vedi la foto che sarà pubblicata', 'Un pulsante che dice perché, una scheda chiara.'],
     de: ['Neu einstellen: das Foto, das erscheint', 'Ein Knopf, der sagt warum, eine klare Karte.'],
+  'stream-pastille-apercu': {
+    en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
+    es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],
+    it: ['Modalità stream: una pillola per spegnerla', 'L’anteprima sfocata lo dice; «Mostra» la rende nitida.'],
+    de: ['Stream-Modus: ein Knopf zum Ausschalten', 'Die verschwommene Vorschau sagt es; „Zeigen“ macht sie scharf.'],
   },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
