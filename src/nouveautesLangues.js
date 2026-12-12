@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendite da datare: la lettura si vede', 'Dichiara dice «Lettura in corso» mentre l’estensione data le vendite.'],
     de: ['Verkäufe ohne Datum: Lesen wird sichtbar', 'Erklären zeigt „Wird gerade gelesen“, solange die Erweiterung datiert.'],
   },
+  'republier-clair': {
+    en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
+    es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
+    it: ['Ripubblica: vedi la foto che sarà pubblicata', 'Un pulsante che dice perché, una scheda chiara.'],
+    de: ['Neu einstellen: das Foto, das erscheint', 'Ein Knopf, der sagt warum, eine klare Karte.'],
+  },
   'stream-pastille-apercu': {
     en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
     es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],
