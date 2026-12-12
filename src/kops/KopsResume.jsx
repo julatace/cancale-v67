@@ -7,6 +7,8 @@ import { tr, date as dateLoc, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 
+// (12 déc., parametres-propres) Un vrai téléchargement (la barre du navigateur le montre), plus un onglet vide qui se ferme.
+const telechargerKops = () => { try { const a = document.createElement('a'); a.href = '/VRM-Kops.zip'; a.download = 'VRM-Kops.zip'; document.body.appendChild(a); a.click(); a.remove(); } catch (_) {} };
 export function KopsResume({ resume, lecteur, Icon }) {
   if (resume === undefined) return null;
   // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige… sur l'info qu'il dit ») rien lu encore ⇒ la seule
@@ -14,7 +16,7 @@ export function KopsResume({ resume, lecteur, Icon }) {
   if (resume && !resume.lignes && !resume.comptes) return (
     <Groupe titre={tr('kops.titre')} attrs={{ 'data-kops-resume': 'vide' }}>
       <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
-        onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>
+        onClick={telechargerKops} attrs={{ 'data-kops-petite': '' }}/>
     </Groupe>
   );
   const n = (v) => (resume == null ? '—' : String(v));
@@ -43,7 +45,7 @@ export function KopsResume({ resume, lecteur, Icon }) {
       {resume && resume.maj ? <Rangee titre={tr('kops.maj', { quand: dateLoc(resume.maj, { day: 'numeric', month: 'long' }) + ' ' + heureLoc(resume.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
       {/* (8 déc., « juste capter tout le site ») la petite « VRM Kops » : un COPIEUR (vrm-kops-copieur/), un zip, un dossier. */}
       <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
-        onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>
+        onClick={telechargerKops} attrs={{ 'data-kops-petite': '' }}/>
       <Rangee icone={Icon ? <Icon name="link" size={20}/> : null} titre={tr('kops.ouvrir')} fin="chevron"
         onClick={() => { try { window.open('https://kops.gg/purchases', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-ouvrir': '' }}/>
       <Pourquoi attrs={{ 'data-kops-pourquoi': '' }}><p>{tr('kops.pourquoi1')}</p><p>{tr('kops.pourquoi2')}</p><p>{tr('kops.pourquoi3')}</p></Pourquoi>

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'parametres-propres': {
+    en: ['Settings: every setting in one place', 'One print format, one “Who numbers?”, help in one entry.'],
+    es: ['Ajustes: cada ajuste en un solo sitio', 'Un formato de impresión, un «¿Quién numera?», la ayuda en una entrada.'],
+    it: ['Impostazioni: ogni impostazione al suo posto', 'Un solo formato di stampa, un solo «Chi numera?», l’aiuto in una voce.'],
+    de: ['Einstellungen: jede an einem Ort', 'Ein Druckformat, ein „Wer nummeriert?“, Hilfe an einer Stelle.'],
+  },
   'stream-pastille-apercu': {
     en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
     es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],
