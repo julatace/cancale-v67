@@ -43,6 +43,7 @@ import { ouvrirLigne, fermerLigne, attrsFicheLigne } from '../ficheLigne.js';   
 import DansFiche from '../DansFiche.jsx';
 import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 nov., lot agent-rangement) l'assistant : une conversation, puis le plan
 import './stock-v2.css';
+const RES_PAR_PAGE_V2 = 30;   // (12 déc.) la recherche de l'ordinateur : les résultats montrés par page
 import './meubles.css';
 import './pont.css';
 import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';
@@ -791,6 +792,10 @@ export default function StockV2({ s }) {
   React.useEffect(() => { try { if (sessionStorage.getItem('vrm_stock_aller_chercher') === '1') { sessionStorage.removeItem('vrm_stock_aller_chercher'); if ((s.aSortir || []).length) setChercher(true); } } catch (_) {} }, [(s.aSortir || []).length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [seanceOuverte, setSeanceOuverte] = React.useState(false);
   const [choisi, setChoisi] = React.useState(null);      // une clé choisie parmi plusieurs résultats
+  // (12 déc., lot stock) LES RÉSULTATS MONTRÉS : 30, puis « Voir N de plus ». Avant, la liste de l'ordinateur s'arrêtait à 30 SANS
+  // le dire (un modèle porté par 75 articles : 45 introuvables par la recherche) — la même règle que le téléphone (StockV4).
+  const [nResV2, setNResV2] = React.useState(RES_PAR_PAGE_V2);
+  React.useEffect(() => { setNResV2(RES_PAR_PAGE_V2); }, [s.q]);
   // (1er déc., etagere-a-poster) Trois façons de regarder : l'ÉTAGÈRE en photos (par défaut), les meubles dessinés, la liste.
   const [vue, setVueEtat] = React.useState(() => { try { const v = localStorage.getItem('vrm_stock_v2_vue'); return v === 'paires' || v === 'articles' ? 'articles' : v === 'meubles' ? 'meubles' : 'etagere'; } catch (_) { return 'etagere'; } });
   const [statut, setStatutEtat] = React.useState(() => { try { const v = localStorage.getItem('vrm_stock_statut'); return STATUTS.includes(v) ? v : 'tout'; } catch (_) { return 'tout'; } });
@@ -953,11 +958,12 @@ export default function StockV2({ s }) {
           {un ? <Groupe><div className="sm-carte-pad"><Reponse s={s} f={un} onVoir={() => voir(un)} onDeplacer={() => lancer([s.cleDe(un)], true)} onRanger={() => rangerA(s.cleDe(un))}/></div></Groupe> : null}
           {!un && s.resultats.length === 0 ? <p className="sm-sans" data-stock-rien="">{s.qEstNum ? tr('sr.cherche.rienNum', { num: s.q.trim() }) : tr('sr.cherche.rien', { q: s.q.trim() })}</p> : null}
           {!un && s.resultats.length > 1 ? (
-            <Groupe>
-              {s.resultats.slice(0, 30).map((f) => { const ou = s.ouEst(f); return (
-                <Rangee key={f.id} vignette={<Vignette src={f.photo || ''} alt=""/>} titre={f.title || '—'} lignes={2} plaque={<Plaque numero={f.numero}/>}
-                  sousTitre={ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee')} fin="chevron" onClick={() => setChoisi(s.cleDe(f))} attrs={{ 'data-stock-res': s.cleDe(f) }}/>); })}
+            <Groupe titre={tr('v4st.resultats', { n: nombre(s.resultats.length) })} attrs={{ 'data-stock-res-total': String(s.resultats.length) }}>
+              {s.resultats.slice(0, nResV2).map((f) => { const ou = s.ouEst(f); const k = s.cleDe(f); const dbl = s.estDouble(k); return (
+                <Rangee key={f.id} vignette={<Vignette src={f.photo || ''} alt=""/>} titre={f.title || '—'} lignes={2} plaque={<Plaque numero={f.numero} doublon={dbl}/>}
+                  sousTitre={(dbl ? tr('sm.case.double') + ' · ' : '') + (ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee'))} fin="chevron" onClick={() => setChoisi(k)} attrs={{ 'data-stock-res': k, 'data-stock-res-doublon': dbl ? '' : undefined }}/>); })}
             </Groupe>) : null}
+          {!un && s.resultats.length > nResV2 ? <Bouton variante="texte" attrs={{ 'data-stock-res-plus': String(s.resultats.length - nResV2) }} onClick={() => setNResV2((n) => n + RES_PAR_PAGE_V2)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE_V2, s.resultats.length - nResV2)) })}</Bouton> : null}
         </div>
       ) : null}
       {chercheVide && s.cibles.length ? (
