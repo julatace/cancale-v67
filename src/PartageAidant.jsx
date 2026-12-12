@@ -6,6 +6,11 @@ import React from 'react';
 import { tr, date as dateLoc } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 
+// (12 déc.) La réponse du serveur n'est prise que si elle a la FORME attendue (`ok` et une liste `liens`) : sinon
+// c'est « pas su » (null, dit à l'écran), jamais une liste vide inventée — et jamais un écran Paramètres qui tombe
+// (une réponse `{ ok: true }` sans `liens` faisait lire `undefined.length`).
+export const reponseAidant = (r) => (r && r.ok === true && Array.isArray(r.liens) ? { ...r, liens: r.liens.filter((l) => l && typeof l === 'object' && l.id != null) } : null);
+
 export function PartageAidant({ appel, vue, Bouton, Segmente }) {
   useLangue();
   const [E, setE] = React.useState(undefined);
@@ -13,13 +18,14 @@ export function PartageAidant({ appel, vue, Bouton, Segmente }) {
   const [heures, setHeures] = React.useState(24);
   const [copie, setCopie] = React.useState('');
   const [erreur, setErreur] = React.useState(false);
-  React.useEffect(() => { let mort = false; appel('GET').then((r) => { if (!mort) setE(r && r.ok ? r : null); }).catch(() => { if (!mort) setE(null); }); return () => { mort = true; }; }, [appel]);
+  React.useEffect(() => { let mort = false; appel('GET').then((r) => { if (!mort) setE(reponseAidant(r)); }).catch(() => { if (!mort) setE(null); }); return () => { mort = true; }; }, [appel]);
   const faire = async (action, extra = {}) => {
     if (occupe) return;
     setOccupe(action + (extra.id || '')); setErreur(false);
     let r = null; try { r = await appel('POST', { action, ...extra }); } catch (_) { r = null; }
     setOccupe('');
-    if (r && r.ok) setE(r); else setErreur(true);
+    const lu = reponseAidant(r);
+    if (lu) setE(lu); else setErreur(true);
   };
   const v = vue();
   const n = v && Array.isArray(v.items) ? v.items.length : 0;
