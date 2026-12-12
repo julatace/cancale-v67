@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., argent-ecrans) docs/passation/2026-12-12-argent-ecrans.md : la feuille Déclaration rangée, DAC7 court, mots simples.
+  { id: 'argent-ecrans', date: '2026-12-12', titre: 'Argent : Déclarer plus clair, DAC7 en bref', phrase: 'Des mots simples, la règle sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., relier-simple) docs/passation/2026-12-12-relier-simple.md : une seule feuille « Relier », un toucher, « Annuler ».
   { id: 'relier-simple', date: '2026-12-12', titre: 'Relier : une seule feuille, un toucher', phrase: 'Relié, suggestions, recherche ; « Annuler » défait le lien.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., ebay) docs/passation/2026-12-12-ebay.md : l'onglet eBay d'un vendeur pas relié dit ce qu'il apporte.

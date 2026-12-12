@@ -44,6 +44,9 @@
   /* 14 · Déclarer : le bouton blanc à 28 sous le chiffre, la liste à 28 sous lui. */
   :root:root body .n-v4a-geste { margin: 0 0 28px !important; }
   :root:root body .n-v4a-geste .n-v4-plein { margin: 0 !important; }
+  /* (12 déc., revue d'Argent) Déclarer sans calcul : la raison en une ligne, le geste, « J'ai déclaré » en lien dessous. */
+  :root:root body .n-v4a-cause { margin-top: 6px !important; font-size: 15px !important; line-height: 1.35 !important; }
+  :root:root body .n-v4a-geste .n-v4a-lien { display: block; margin: 10px auto 0; min-height: 44px; }
   :root:root body [data-arg-v4-declarer] .n-v4-heros { margin-bottom: 28px !important; }
   :root:root body .n-arg-v4dec > [data-arg-pilules="v4"] { padding: 34px 22px 28px !important; margin: 0 !important; }
   :root:root body .n-arg-v4dec { margin-inline: -16px !important; }
@@ -363,4 +366,9 @@
   :root:root body .n-vn-v4-plus-corps > .n-v4a-liste { margin: 0 22px 22px !important; }
   :root:root body .n-vn-v4-plus-corps > .n-v4-col { padding: 0 22px !important; margin: 0 0 18px !important; }
   :root:root body .n-vn-v4-plus-corps .n-vn-v4-coche { display: flex !important; align-items: center !important; padding: 0 16px 0 8px !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+}
+/* (12 déc., argent-ecrans) Feuille « Déclaration » (téléphone) : les rangées du Récap du mois sur la surface de leur carte,
+   comme à l'ordinateur (avant : un bloc #2C2C2F, `--n-carte-2`, plus clair que toutes les autres cartes de la feuille). */
+@layer vrm-v3 {
+  :root:root body [data-arg-v4-dec-detail] [data-recap-gestes] :is(.n-rangee, .n-rangee-corps) { background: transparent !important; }
 }

@@ -3447,6 +3447,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 déplacée le 12 déc. (apercu-net-12dec, CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · Banc vestiaire-messages-comptes en CI (vc-messages-banc)** : pied du fil = champ de l'app gardé par `peutAgir` (banc périmé depuis f5c3b4e14d) ; logo du site revenu sur les rangées de vente au téléphone (régression 709d815c9d / e0c57a1762). `2026-12-11-vc-messages-banc.md`. Geste : aucun.
 
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (argent-ecrans)
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (republier-clair)
 - **12 déc. · Le studio s'ouvre (studio-ouverture-12dec)** : banc studio-photo périmé (rangée « Modèle · taille ») ; Menu → Photos ouvre le studio (2 touchers à 390) ; banc en CI. `2026-12-12-studio-ouverture.md`. Geste : aucun.
 - **11 déc. · Vestiaire finitions (vestiaire-finitions-11dec)** : Achats/Ventes au téléphone — pilules sous le titre (66 px), « Tous » quand ça déborde, sources alignées et vraie raison, bandeau qui ne couvre plus, pas de litiges sous Annulées. `2026-12-11-vestiaire-finitions.md`. Geste : aucun.
@@ -3454,7 +3457,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne(s) de §9 déplacée(s) le 12 déc. (prod-lent-csp-12dec, CLAUDE.md à 60 Ko), telle(s) quelle(s)
 - **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
 - **11 déc. · Colis déduits (colis-deduits)** : e-mail « a reçu sa commande » relié par identité ⇒ hors d'« À envoyer », preuve sûre de « VRM a décidé » ; Vestiaire : frise « envoi en attente » ⇒ à envoyer. `2026-12-11-colis-deduits.md`. Geste : installer 5.618.0.
-- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (premier-contact, pas de tutos)
 - **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
@@ -3517,3 +3519,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/relier-simple-12dec)
 - **12 déc. · Premier contact (premier-contact-12dec)** : écrans vides d'un compte neuf = UN plein « Relier un compte », plein v4 à la connexion, offres sans promesse non vendue, mots simples ; banc `premier-contact`. `2026-12-12-premier-contact.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/argent-ecrans-12dec)
+- **12 déc. · Pas de tutos d'installation (décision de Julien : « ne fais pas ces tutos pour installer l'extension, je vais bientôt la mettre dans Google Chrome »)** : aucun pas à pas (images, pas numérotés, « dézippe / mode développeur / charger ») dans l'app, l'aide ni l'accueil ; UN bouton « Ajouter l'extension » → `EXTENSION_STORE_URL` (`src/extensionLien.js`), vide ⇒ le zip ; jamais une adresse inventée ; les consignes de MISE À JOUR du zip restent (`audit-extension-zip`). Geste : poser l'adresse de la fiche Chrome dans `EXTENSION_STORE_URL`, puis `node scripts/aide-generer.cjs`.

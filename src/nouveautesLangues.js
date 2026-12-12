@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'argent-ecrans': {
+    en: ['Money: clearer Declare, DAC7 in short', 'Plain words, the rule under “Why?”.'],
+    es: ['Dinero: Declarar más claro, DAC7 breve', 'Palabras sencillas, la regla en «¿Por qué?».'],
+    it: ['Soldi: Dichiarare più chiaro, DAC7 in breve', 'Parole semplici, la regola sotto «Perché?».'],
+    de: ['Geld: Melden klarer, DAC7 kurz', 'Einfache Worte, die Regel unter „Warum?“.'],
+  },
   'relier-simple': {
     en: ['Link: one sheet, one tap', 'Linked, suggestions, search; “Undo” removes the link.'],
     es: ['Vincular: una hoja, un toque', 'Vinculado, sugerencias, búsqueda; «Deshacer» quita el vínculo.'],

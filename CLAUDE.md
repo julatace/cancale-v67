@@ -479,9 +479,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Argent clair (argent-ecrans-12dec)** : feuille Déclaration du téléphone aux règles de Compta (portée `vrm-main`) ; DAC7 traduit, seuil court, règle et source sous « Pourquoi ? » ; Statistiques sans « CA »/« Panier moyen » ; revue : île « Mis à jour » muette sur Argent, Déclarer « pas su » = une raison + un geste ; banc `argent-ecrans` (R, vrai design). `2026-12-12-argent-ecrans.md`. Geste : aucun.
 - **12 déc. · Relier : une feuille, un toucher (relier-simple-12dec)** : `src/relier/FeuilleRelier.jsx` partout (Ventes, Annonces, fiche, Achats) — Relié · Suggestions · Tous + recherche ; « Relier » relie en 1 toucher, « Annuler » / « Délier » défont ; « Relier un achat » en tête de la fiche d'une vente au téléphone ; identité inchangée. `2026-12-12-relier-simple.md`. Geste : valider les captures (PR non fusionnée).
 - **12 déc. · eBay de bout en bout (ebay-12dec)** : onglet eBay pas relié = ce qu'eBay apporte + UN plein « Relier » (banc `espace-ebay` P1–P6) ; quota eBay (429, Trading 518) dit en clair, `reason:'quota'` (banc `ebay-api` §11). `2026-12-12-ebay.md`. Geste : aucun.
-- **12 déc. · Pas de tutos d'installation (décision de Julien : « ne fais pas ces tutos pour installer l'extension, je vais bientôt la mettre dans Google Chrome »)** : aucun pas à pas (images, pas numérotés, « dézippe / mode développeur / charger ») dans l'app, l'aide ni l'accueil ; UN bouton « Ajouter l'extension » → `EXTENSION_STORE_URL` (`src/extensionLien.js`), vide ⇒ le zip ; jamais une adresse inventée ; les consignes de MISE À JOUR du zip restent (`audit-extension-zip`). Geste : poser l'adresse de la fiche Chrome dans `EXTENSION_STORE_URL`, puis `node scripts/aide-generer.cjs`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

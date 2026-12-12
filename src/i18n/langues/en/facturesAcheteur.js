@@ -264,5 +264,6 @@ export default {
   "fd.reglage.emailPasSu": "Email of this pro account: not read for now",
   "fd.reglage.emailPartage": "{a} also receives the sales of {autre}: VRM does not guess, it reads the account in each email.",
   "fd.reglage.repli": "While {quoi} is missing, nothing is sent automatically: VRM asks you.",
+  "fd.reglage.repliCourt": "Details incomplete: VRM asks before sending",
   "fd.reglage.aucun": "No Pro account seen yet."
 };
