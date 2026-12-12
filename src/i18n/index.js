@@ -283,11 +283,13 @@ const remplir = (s, vars) => (vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => {
 // Garde : scripts/audit-vocabulaire-article.cjs (S1, E4).
 let horsSneakers = null;
 export const poserVarianteArticle = (f) => { horsSneakers = typeof f === 'function' ? f : null; };
+// (11 déc.) Une clé par profil (« nn.notif.sneakers » / « nn.notif.autre ») : la forme « autre » pour tous.
+const profilArticle = (cle) => (typeof cle === 'string' && cle.endsWith('.sneakers') && fr[cle.slice(0, -9) + '.autre'] != null ? cle.slice(0, -9) + '.autre' : null);
 const variante = (cle) => {
-  if (!horsSneakers) return null;
-  let h = false;
-  try { h = horsSneakers() === true; } catch (_) { h = false; }
-  if (!h) return null;
+  // (11 déc.) Julien : « Et dit article pas paires. » ⇒ la forme « article » pour TOUS (Sneakers compris) ;
+  // `poserVarianteArticle` reste (l'app la pose) mais ne choisit plus rien. Garde : audit-article-pas-paire.
+  const pa = profilArticle(cle);
+  if (pa) return dict[pa] != null ? dict[pa] : fr[pa];
   const a = dict[cle + '.art'];
   if (a != null) return a;
   // une langue qui a la clé mais pas sa forme « article » garde SA phrase (jamais du français au milieu)

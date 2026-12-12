@@ -32,7 +32,7 @@ export const idCompteur = (owner) => `mail_essai_${String(owner).toLowerCase().r
 export function mailEssai(langue = 'fr') {
   const L = langueMail(langue), T = (k) => tm(L, k);
   const { texte, html } = gabaritMail({
-    titre: T('essaiMail.titre'),
+    titre: T('essaiMail.titre'), surtitre: T('g.st.essaiMail'),
     preentete: T('essaiMail.apercu'),
     paras: [T('essaiMail.p1'), T('essaiMail.p2')],
     bouton: { mot: T('g.ouvrir'), url: SITE },

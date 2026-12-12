@@ -131,7 +131,7 @@ export function texteSemaine(s, { lien = '', langue = 'fr' } = {}) {
   const debut = dateMail(Date.parse(`${s.lundi}T12:00:00Z`), L), fin = dateMail(Date.parse(`${s.dimanche}T12:00:00Z`), L);
   const { texte, html } = gabaritMail({
     titre: T('sem.titre', { debut, fin }), preentete: `${T('sem.vendu')} : ${chiffres[1][1]}`,
-    paras: [T('sem.p1')], chiffres, suite, facultatif: true, langue: L,
+    paras: [T('sem.p1')], chiffres, suite, facultatif: true, langue: L, surtitre: T('g.st.semaine'),
     bouton: { mot: T('sem.bouton'), url: lienMaSemaine(s.lundi) },
     pied: { texte: T('sem.pied'), ...(lien ? { lien, motLien: T('sem.desinscrire') } : {}) },
   });

@@ -354,11 +354,8 @@
 
 /* (28 nov., boutons-donnees) « À confirmer » dit UNE fois, en tête de la liste « À envoyer » (Ventes.jsx `NoteAConfirmer`). */
 @layer vrm-natif {
-  .n-vt-note-ac { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--n-r-carte); background: var(--n-carte); color: var(--n-encre-2);
-    font: var(--n-t-legende); line-height: 1.4; box-shadow: inset 3px 0 0 var(--n-ambre); }
-  .n-vt-note-ac strong { color: var(--n-encre); font-weight: 600; }
 }
-@layer vrm-natif { .n-vt-note-ac { margin-left: var(--n-marge); margin-right: var(--n-marge); } }
+@layer vrm-natif { }
 
 /* (28 nov., boutons-donnees — banc accessibilite-constats F2/F4) Les finitions (src/natif/finitions.css) et les styles au choix
    (src/natif/styles-choix.css, hors couche) redessinent le champ de recherche et le choix du segmenté sans leur filet ≥ 3:1 :

@@ -373,3 +373,50 @@ export async function lirePreuvesDepart(lireToutes, relire = (x) => x) {
   // en cours (null = pas su : la preuve manque, la vente reste à envoyer).
   return { lignesEmail, panelBordsDone, entrants, etiquettes, finalisees, recues: rc, acheteurs: ac };
 }
+
+// ── (8 déc., « vendu, payé, pas à envoyer ») « À ENVOYER » NE SE DIT PLUS SUR UNE LECTURE PÉRIMÉE ─────────────────────
+// Julien (8 déc.) : « j'en peux plus d'avoir une paire marquée à envoyer alors que j'ai reçu l'argent ». Mesuré (lecture
+// seule, sa base, 8 déc.) : Vinted a retiré `GET /api/v2/my_orders` le 23 nov. (404) ; 9 de ses 11 listes de ventes sont
+// figées depuis (la plus récente du 23 nov. 07 h 10). Ses 3 ventes « à envoyer » du widget étaient 3 ventes connues par leur
+// seul BORDEREAU (src/bordereauVenteEmail.js) sur un compte dont la liste date du 21 nov. : aucune transaction relue, aucun
+// e-mail du transporteur, aucune prise en charge, aucun « Transaction finalisée » — rien, ni pour ni contre. L'une avait sa
+// limite le 3 déc. à 17 h 23 : « en retard » depuis 5 jours, sur la seule foi d'un e-mail du 26 nov.
+// LA RÈGLE — une vente que la règle de son côté dit « à expédier » (`aExpedier`) et qu'AUCUNE preuve ne dit partie
+// (`raisonDepartVente` : colis fait, transporteur, e-mail de dépôt, finalisée, expédiée d'après Vinted — elle sort AVANT
+// d'arriver ici) devient « À VÉRIFIER » (jamais « à envoyer », jamais « partie ») quand :
+//   · sa date limite d'envoi est PASSÉE (+ 24 h si elle est lue dans l'e-mail du bordereau ; + 4 j si elle n'est
+//     qu'ESTIMÉE — la vraie limite tombe jusqu'à 3 j plus tard, mesuré le 22 oct., api/_lib/limite-envoi.js) ; Vinted
+//     annule une vente pas envoyée à temps (état 510 « L'article n'a pas été envoyé à temps », 5 en base) : passé ce
+//     délai, elle est partie, finalisée ou annulée — et on ne sait pas laquelle ;
+//   · ET Vinted n'a rien relu de CETTE vente depuis sa limite (`vintedLuAt` : la liste de SON compte, le détail de SA
+//     transaction — le plus frais). Relue APRÈS la limite et toujours « à expédier » : Vinted fait foi, elle reste
+//     « à envoyer » (en retard) — aucun faux négatif ;
+//   · OU, sans limite connue, la seule lecture date d'avant la panne du 23 nov. et de plus de 10 jours.
+// Rend null (rien à douter) ou { cause, limiteAt, luAt } — `cause` : 'lecture-figee' (lue avant la panne du 23 nov.),
+// 'jamais-relue' (connue par son e-mail seul), 'pas-relue' (lue, mais avant sa limite). La phrase vient de la même
+// source (`cause`, clés `envoi.doute.*` de l'app). Pur, identité seulement : rien n'est lu ici.
+export const PANNE_LISTE_VENTES = Date.parse('2026-11-23T00:00:00Z');
+export const MARGE_LIMITE_LUE_MS = 24 * 3600000;
+export const MARGE_LIMITE_ESTIMEE_MS = 4 * 86400000;
+export const FIGEE_SANS_LIMITE_MS = 10 * 86400000;
+const nombreOuNull = (v) => { const n = msDe(v); return n != null && Number.isFinite(n) ? n : null; };
+export function douteEnvoi({ limite = null, vintedLuAt = null, maintenant = Date.now() } = {}) {
+  const lu = nombreOuNull(vintedLuAt);
+  const at = limite && typeof limite === 'object' ? nombreOuNull(limite.at) : null;
+  const cause = () => (lu == null ? 'jamais-relue' : lu < PANNE_LISTE_VENTES ? 'lecture-figee' : 'pas-relue');
+  if (at == null) {
+    if (lu != null && lu < PANNE_LISTE_VENTES && maintenant - lu > FIGEE_SANS_LIMITE_MS) return { cause: 'lecture-figee', limiteAt: null, luAt: lu };
+    return null;
+  }
+  const marge = limite.limite === 'estimee' ? MARGE_LIMITE_ESTIMEE_MS : MARGE_LIMITE_LUE_MS;
+  if (maintenant < at + marge) return null;
+  if (lu != null && lu >= at) return null;
+  return { cause: cause(), limiteAt: at, luAt: lu };
+}
+// La plus fraîche des lectures Vinted d'une vente (ms ou null) : la liste de SON compte (pas pour une vente connue par
+// e-mail : elle n'y est pas), le détail de SA transaction, toute autre lecture datée par identité.
+export function luVintedDe(...lectures) {
+  let m = null;
+  for (const v of lectures) { const n = nombreOuNull(v); if (n != null && (m == null || n > m)) m = n; }
+  return m;
+}

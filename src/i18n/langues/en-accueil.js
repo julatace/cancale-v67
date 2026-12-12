@@ -180,6 +180,7 @@ export default {
   "natif.copie.misAJour": "Updated {age}",
   "natif.copie.vuA": "Seen at {heure}",
   "fraicheur.verification": "Checking your data",
+  "fraicheur.panneLecture": "Vinted changed an address the extension reads (code {code}). VRM noted it to fix it.",
   "natif.copie.relecture": "Refreshing, one moment",
   "natif.copie.instant": "just now",
   "natif.copie.minutes": {"one": "{n} min ago", "other": "{n} min ago"},

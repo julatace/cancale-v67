@@ -2453,3 +2453,48 @@ et par le serveur des e-mails. 25 verts ; sur `origin/main` (git archive) 15 rou
 avec l'extension ≥ 5.533. Le format de `date` de la nouvelle liste `escrow-orders` n'a jamais été comparé à l'ancien
 (`2026-12-03-commandes-nouvelle-liste.md`) : une date illisible fait sortir la vente de VENDU sans le dire
 (`ventesFaites` : `if (!t) continue`, règle de l'app) — à mesurer.
+
+
+## 7 déc. 2026 — Les e-mails du cycle (inscription, essai, auth, factures, preuve d'adresse) : 20 défauts corrigés (`claude/fix-mails-cycle`)
+
+Revue des e-mails envoyés par VRM (défauts confirmés n° 17 à 36, 64, 65 de la revue « mails »). Chaque correctif a son contrôle,
+qui EXÉCUTE le vrai code serveur : `scripts/audit-mails-cycle-inscription.cjs` (74 contrôles, 13 mutations) et le bloc 13 de
+`scripts/audit-preuve-adresse.cjs` (6 contrôles, 4 mutations). Les deux sont ROUGES sur `origin/main` (d1d6cff2b) : 60 rouges
+sur 71 pour le premier, 7 sur 62 pour le second (arbre `git archive`, audit copié dedans).
+
+| n° | défaut | correctif |
+|---|---|---|
+| 17 | rappel J-3 d'un abonnement à l'année : « 169,90 € par mois » (5 langues) | `intervallePrix(sub)` (Stripe `price.recurring.interval`) ; `e3.p1an` « par an », `e3.p1nu` (pas su : ni mois ni an) |
+| 18 | inscrit Leboncoin / eBay / Vestiaire seul : « branche ton premier compte » | `api/_lib/sites-relies.js` : relié = un des QUATRE sites (lecture ratée ⇒ pas su) ; `relieReel` l'utilise |
+| 19, 32, 64, 65 | page « ne plus recevoir » en français pour tous, parle de « l'essai » ; Réglages sans interrupteur hors essai | page dans la langue du compte (sinon `Accept-Language`), titres neutres `desinsc.*` (5 langues), même page pour bilan du mois et semaine ; carte « Conseils et rappels par e-mail » pour TOUT compte, par `tr()` (`src/i18n/langues/*/mailsCycle.js`) |
+| 20 | « pendant ton absence » : seuil 7 jours pour un essai de 7 jours | `JOURS_INACTIF = 3`, jamais le dernier jour ni le jour du rappel J-3 |
+| 21 | « Démarrer mon essai » / « 7 jours offerts » sans vérifier que le paiement est ouvert | `offreOuverteReelle()` (Stripe prêt, mentions légales complètes, prix `vrm_mensuel` conforme — la règle de `api/compte.js`), lue une fois par passage ; faux ou pas su ⇒ ins-j3, j7, j30 ne partent pas |
+| 24 | les 6 notifications de sécurité jamais posées ni allumées | `configurer-auth-production.mjs` : clés `mailer_subjects_<id>_notification`, `…_notification_content`, `mailer_notifications_<id>_enabled = true` ; `docs/supabase-modeles-email.md` |
+| 25 | « Ton adresse a changé » : « Ce n'est pas moi » vers Réglages (la victime n'a plus le compte) | mailto vers `src/contact.js` depuis l'ancienne adresse, l'ancienne et la nouvelle dans le message |
+| 26 | « À saisir dans VRM » sans champ visible | volet du code ouvert, « 123 456 » accepté, libellé « Code à 6 chiffres ou lien » (les refus traduits : #1836/#1838) |
+| 27 | capture de l'app en français dans les e-mails en/es/it/de | visuel dans le bloc français seulement |
+| 28 | factures Pro automatiques envoyées malgré un abonnement coupé | `accesVendeur` (RPC `vrm_acces_pour`) : faux ⇒ pause « abonnement » au journal, rien d'émis ; pas su ⇒ rien |
+| 29, 36 | « ton compte Vinted », « tes e-mails Vinted » à un vendeur d'un autre site | `relier.compte`, « e-mails de vente », « tes sites de vente » (e-mails, Réglages → Mes adresses de réception) |
+| 30 | e-mail de l'avoir : « la facture AV-… pour votre achat » | `MESSAGE_DEFAUT_AVOIR_L` (5 langues) : « l'avoir …, qui annule la facture … » ; un message du vendeur reste le sien |
+| 31 | e-mail de facture : « Total à payer » sous un gros bouton | « Total payé » + « Payée le <date> · <plateforme> » ; avoir : « Montant remboursé » en positif ; le PDF ne change pas |
+| 33 | lien de preuve d'adresse toujours en français | `utilisateurDuJeton` rend la langue du compte |
+| 34 | deux pannes Gmail grillent les 40 liens du jour, l'écran promet « dans les prochaines minutes » | compté à l'ENVOI (`preuve-envoyee`, `compterEnvoi`), lu seulement à la préparation (`liensRestants`) ; `plafondJour` dans `?mode=preuves`, Réglages dit « demain matin » |
+| 35 | l'ancien e-mail après « Renvoyer » : « lien d'un autre compte » | ligne à lui, jeton d'un autre aléa ⇒ 409 `change` « remplacé » ; bandeau `remplace`, et « Voir mes adresses » aussi sur `inconnu` |
+
+Non refaits ici : 22 (langue de l'inscription, #1836) et 23 (page du nouveau mot de passe dans la langue de l'e-mail, #1838).
+
+**Audits voisins mis à jour** (la règle a changé, pas leur exigence) : `audit-mails-cycle` C6, `audit-inscrits-mails`
+(`offreOuverte`), `audit-relances-essai` S4, `audit-modeles-email`, `audit-emails-verre`, `audit-preuve-adresse` (jeton forgé
+depuis SA session = 409 `change`, ne prouve toujours rien ; la copie des mutations emporte `src/`, sans quoi aucune mutation ne
+se chargeait plus), `audit-factures-acheteur` et `audit-factures-pro-2` (abonnement servi ouvert), banc `emails-envoyes`.
+Le banc `emails-envoyes` rend des cartes vides dans ce conteneur (`carte -1` pour les 15 e-mails, aussi ceux non touchés) :
+à relancer sur une machine où il tourne.
+
+**Gestes de Julien** :
+- Recoller dans Supabase (Authentication → Emails) : `email_changed`, `password_changed`, `identity_linked`, `identity_unlinked`,
+  `mfa_factor_enrolled`, `mfa_factor_unenrolled` (onglet **Security**, et les ALLUMER), `recovery`, `invite`, `email_change`
+  — ou `node scripts/configurer-auth-production.mjs --appliquer` avec `SUPABASE_ACCESS_TOKEN` dans son terminal.
+- Décider : « Ce n'est pas moi » écrit à l'adresse de contact ; la note dit seulement « garde cet e-mail » — aucune promesse
+  de rendre le compte. Qui répond, et en combien de temps, est à lui.
+- Les e-mails qui promettent l'essai (ins-j3, j7, j30) restent muets tant que le paiement n'est pas ouvert (Stripe, prix 16,99 €,
+  mentions légales) : c'est voulu.

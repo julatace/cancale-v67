@@ -103,7 +103,7 @@ export function trier(liste) {
 // Rend { etat, liste, enCours, pasSu } :
 //   etat 'conseils' (liste triée, non vide) · 'encours' · 'passu' (une source nécessaire pas sue) · 'ajour'.
 export function conseiller({ donnees = {}, regles = [], ecran = 'journee', memoire = null, maintenant = Date.now(), contexte = {} } = {}) {
-  const liste = [], enCours = [], pasSu = [];
+  const liste = [], enCours = [], pasSu = [], ailleurs = [];
   const vus = new Set();
   for (const r of reglesPermises(regles)) {
     if (ecran !== 'journee' && Array.isArray(r.ecrans) && !r.ecrans.includes(ecran)) continue;
@@ -114,8 +114,11 @@ export function conseiller({ donnees = {}, regles = [], ecran = 'journee', memoi
     if (v === undefined) { if (compte) enCours.push(r.id); continue; }
     if (v === null) { if (compte) pasSu.push(r.id); continue; }
     let c = null;
-    try { c = r.juger(v, { maintenant, contexte, donnees }); } catch (_) { c = null; }
+    try { c = r.juger(v, { maintenant, contexte, donnees, ecran }); } catch (_) { c = null; }
     if (!c) continue;
+    // (11 déc.) `{ ailleurs: true }` : la chose est DITE par l'écran lui-même (ex. la note « ventes lues le … » de Ventes) —
+    // le robot se tait, et ne dit pas non plus « Tout est à jour » à côté.
+    if (c.ailleurs === true) { ailleurs.push(r.id); continue; }
     const conseil = { site: 'tous', ecrans: r.ecrans || null, poids: r.poids || 0, attitude: 'afaire', ...c, id: c.id || r.id, urgence: URGENCES.includes(c.urgence) ? c.urgence : (r.urgence || 'entretien') };
     if (vus.has(conseil.id)) continue;   // pas deux fois le même conseil sur un écran
     vus.add(conseil.id);
@@ -125,6 +128,7 @@ export function conseiller({ donnees = {}, regles = [], ecran = 'journee', memoi
   if (liste.length) return { etat: 'conseils', liste: trier(liste), enCours, pasSu };
   if (enCours.length) return { etat: 'encours', liste: [], enCours, pasSu };
   if (pasSu.length) return { etat: 'passu', liste: [], enCours, pasSu };
+  if (ailleurs.length) return { etat: 'ailleurs', liste: [], enCours, pasSu, ailleurs };
   return { etat: 'ajour', liste: [], enCours, pasSu };
 }
 

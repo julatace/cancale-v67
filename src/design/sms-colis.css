@@ -9,8 +9,6 @@
 .vrm-sc-intro b { color: var(--fu-encre, #1d1d1f); font-weight: 600; }
 .vrm-sc-bloc { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; min-width: 0; }
 .vrm-sc-etat { font-size: 15px; font-weight: 600; }
-.vrm-sc-lib { font-size: 13px; font-weight: 600; margin-top: 4px; }
-.vrm-sc-lib small { font-weight: 400; color: var(--fu-gris, #6e6e73); }
 .vrm-sc-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; background: var(--fu-case, #f2f2f7); border-radius: 12px; padding: 10px 12px; overflow-wrap: anywhere; word-break: break-all; }
 .vrm-sc-gestes { display: flex; flex-wrap: wrap; gap: 8px; }
 .vrm-sc-confirme { display: flex; flex-direction: column; gap: 8px; background: var(--fu-case, #f2f2f7); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }

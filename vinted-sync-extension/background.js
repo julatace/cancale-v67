@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.609.0';
+const CODE_VERSION = '5.618.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2932,10 +2932,12 @@ async function noterCommandesAbsentes(type, statut) {
     await chrome.storage.local.set({ [CMD_ABSENTE_STORE]: s });
   } catch (_) {}
   try { noterDiag(`lecture_commandes_absentes_${type}`); } catch (_) {}
+  await noterPanneLecture('commandes_' + type, Number(statut) || 404, '/api/v2/my_orders');   // 5.613 (`autodiag`)
 }
 async function effacerCommandesAbsentes(type) {
   try {
     const s = (await chrome.storage.local.get(CMD_ABSENTE_STORE))[CMD_ABSENTE_STORE] || {};
+    panneLectureRevenue('commandes_' + type).catch(() => {});   // 5.613 : la lecture est revenue
     if (!s[type]) return;
     delete s[type];
     await chrome.storage.local.set({ [CMD_ABSENTE_STORE]: s });
@@ -3268,6 +3270,274 @@ function verifFormeObjet(type, parsed, id) {
   } catch (_) { /* une sentinelle ne casse jamais la capture */ }
 }
 
+// ══ 5.613 (`configdistante`, 11 déc. — Julien : « L'extension doit pouvoir surtout s'adapter seule. ») ══════════════════
+//  LA CONFIGURATION DISTANTE : des DONNÉES (jamais du code), servies par vrm.center (`/api/compte?mode=config-extension`),
+//  SIGNÉES côté serveur (ECDSA P-256 / SHA-256, clé privée dans la variable Vercel `VRM_CONFIG_CLE_PRIVEE`, jamais dans le
+//  dépôt), vérifiées ici avec la clé PUBLIQUE ci-dessous. Elle ne dit que :
+//    · `apprendre.commandes` : OÙ la page « Mes commandes » de Vinted envoie sa liste (chemins à cases `{n}`, `v{n}`, sur le
+//      site de l'onglet ou l'hôte d'API de Vinted). La requête reste APPRISE de SA page (règle de la 5.533) : la configuration
+//      ne fabrique aucune requête, elle élargit seulement ce que la capture passive reconnaît et ce que la moisson REJOUE
+//      (un modèle appris de la page, seule la page change) ;
+//    · `champs.commande` : d'autres NOMS pour un champ qu'une règle du code lit déjà (essayés seulement si le nom du code
+//      manque ; la valeur passe la MÊME règle du code) ; `champs.listeCommandes` : d'autres noms de la liste ;
+//    · `statuts` : un morceau de phrase (toutes langues) ⇒ une des phrases FRANÇAISES que les règles connaissent déjà
+//      (après la table du code, jamais à sa place) ;
+//    · `versionsMin` : la version minimale par capacité — elle ne peut que dire « trop ancienne », jamais rien allumer.
+//  Ce qu'elle NE PEUT PAS faire, par construction (toute autre clé ⇒ configuration refusée ENTIÈRE, valeurs intégrées) :
+//    ajouter une écriture (aucune méthode, chemins d'écriture refusés), viser un autre hôte que vinted.*, retirer une garde,
+//    monter un plafond (ni garde ni plafond ne sont dans la forme), exécuter quoi que ce soit (aucune expression régulière :
+//    les cases sont traduites ici), lire une propriété héritée.
+//  Refusée (signature fausse, clé inconnue, forme fausse, version plus ancienne que celle rangée, périmée) ou absente
+//  (vrm.center injoignable, clé pas posée ⇒ 503) ⇒ les VALEURS INTÉGRÉES, rien de cassé ; étiquettes `config_*` au diagnostic.
+const CONFIG_URL = 'https://vrm.center/api/compte?mode=config-extension';
+const CONFIG_STOCK = 'vrmConfigDistante';
+const CONFIG_PAGE = 'vrmConfigPage';   // le seul morceau remis aux pages Vinted : les chemins où apprendre
+const CONFIG_MS = 6 * 3600000, CONFIG_ESSAI_MS = 15 * 60000;
+const CONFIG_CLES_PUBLIQUES = Object.freeze({ c1: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEr4qSNwfQJsJTzxgo+CdnIXWt6WhgCNriuuBz11dK8vrbosUU44OLp1cI6VM1qXYk+VTkRNF6iCrciNHyLlK7A==' });
+const CONFIG_CLES = Object.freeze(['format', 'nom', 'version', 'emise', 'expire', 'apprendre', 'champs', 'statuts', 'versionsMin']);
+// Les champs d'une commande que lisent les règles du code (`commandeDeLaNouvelleListe`, `coteEscrow`) : rien d'autre.
+const CONFIG_CHAMPS_COMMANDE = Object.freeze(['transaction_id', 'status', 'title', 'date', 'transaction_user_status', 'conversation_id', 'price', 'photo_url', 'current_user_side', 'user_side']);
+// Un segment de chemin : un mot, `{n}` (un nombre) ou `v{n}` (une version d'API). Jamais « .. », « ? », « // », ni hôte libre.
+const CONFIG_SEGMENT = /^(?:[a-z0-9][a-z0-9_-]{0,39}|\{n\}|v\{n\})$/;
+// Un mot d'ÉCRITURE dans un chemin ⇒ configuration refusée (une configuration ne désigne que des LECTURES).
+const CONFIG_MOT_ECRITURE = /^(?:delete|destroy|remove|send|reply|replies|accept|decline|reject|offer|offers|counter|mark_as\w*|bump|bumps|push_ups?|update|edit|create|new|cancel|complete|confirm|pay|payment|payments|checkout|refund|ship|shipment|label|labels|purchase|buy|like|likes|favourite|favourites|follow|block|report|upload|photos?|hide|unhide|messages|draft|drafts|publish|completion|auth|oauth|token|session|login|logout)$/;
+const CONFIG_HOTE = /^(?:www|api)\.vinted\.(?:fr|be|es|it|de|nl|pl|pt|lt|cz|sk|at|lu|co\.uk|com|se|fi|dk|ro|hu|hr|gr|ie)$/;
+const CONFIG_NOM_CHAMP = /^[a-z_][a-zA-Z0-9_]{0,39}$/;
+const CONFIG_INTERDIT = /^(?:__proto__|prototype|constructor)$/;
+const CONFIG_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Les phrases françaises qu'une correspondance de statut peut donner : celles de la table du code, aucune autre.
+const configStatutsFr = () => new Set(STATUTS_LANGUES.map((x) => x[1]));
+// Un chemin (ou une adresse vinted.*) ⇒ { chemin, api } nettoyé, ou { raison }.
+function configChemin(x) {
+  if (typeof x !== 'string' || x.length < 2 || x.length > 200) return { raison: 'chemin' };
+  let chemin = x, api = false;
+  if (/^[a-z]+:/i.test(x) || x.startsWith('//')) {
+    let u = null; try { u = new URL(x); } catch (_) { return { raison: 'hote' }; }
+    if (u.protocol !== 'https:' || u.username || u.password || u.port || u.search || u.hash || !CONFIG_HOTE.test(u.hostname)) return { raison: 'hote' };
+    // L'adresse exacte doit être celle écrite (URL ne « corrige » rien en douce).
+    if (x !== 'https://' + u.hostname + u.pathname.replace(/%7B/gi, '{').replace(/%7D/gi, '}')) return { raison: 'hote' };
+    api = u.hostname.startsWith('api.');
+    chemin = x.slice(('https://' + u.hostname).length);
+  }
+  if (!chemin.startsWith('/')) return { raison: 'chemin' };
+  const segs = chemin.replace(/\/$/, '').split('/').slice(1);
+  if (!segs.length || segs.length > 8 || !segs.every((s) => CONFIG_SEGMENT.test(s))) return { raison: 'chemin' };
+  if (segs.some((s) => CONFIG_MOT_ECRITURE.test(s.replace(/[-_]/g, '_')))) return { raison: 'chemin_ecriture' };
+  if (!segs.some((s) => /^api$|^v\{n\}$/.test(s))) return { raison: 'chemin_pas_api' };   // une lecture d'API, jamais une page
+  return { chemin: '/' + segs.join('/'), api };
+}
+// LA FORME (après signature). Rend { config } NETTOYÉE ou { raison }. Toute clé hors liste blanche refuse le tout.
+function formeConfig(o) {
+  if (!estObjetSimple(o)) return { raison: 'pas_objet' };
+  for (const k of Object.keys(o)) if (!CONFIG_CLES.includes(k)) return { raison: 'cle_inconnue' };
+  if (o.format !== 1) return { raison: 'format' };
+  if (o.nom !== 'vrm-config-extension') return { raison: 'nom' };
+  if (!Number.isInteger(o.version) || o.version < 1 || o.version > 1e6) return { raison: 'version' };
+  if (!CONFIG_DATE.test(String(o.emise || ''))) return { raison: 'emise' };
+  if (o.expire !== undefined) {
+    if (!CONFIG_DATE.test(String(o.expire)) || o.expire < o.emise) return { raison: 'expire' };
+    if ((Date.parse(o.expire) - Date.parse(o.emise)) > 200 * 86400000) return { raison: 'expire' };   // une configuration ne vit pas plus de 200 jours
+  }
+  const config = { version: o.version, emise: o.emise, expire: o.expire || null, apprendre: { commandes: [] }, champs: { commande: {}, listeCommandes: [] }, statuts: [], versionsMin: {} };
+  const ap = o.apprendre === undefined ? {} : o.apprendre;
+  if (!estObjetSimple(ap)) return { raison: 'apprendre' };
+  for (const k of Object.keys(ap)) if (k !== 'commandes') return { raison: 'apprendre_inconnu' };
+  if (ap.commandes !== undefined) {
+    if (!Array.isArray(ap.commandes) || ap.commandes.length > 6) return { raison: 'apprendre' };
+    for (const x of ap.commandes) { const c = configChemin(x); if (!c.chemin) return c; config.apprendre.commandes.push(c); }
+  }
+  const ch = o.champs === undefined ? {} : o.champs;
+  if (!estObjetSimple(ch)) return { raison: 'champs' };
+  for (const k of Object.keys(ch)) if (k !== 'commande' && k !== 'listeCommandes') return { raison: 'champ_inconnu' };
+  if (ch.commande !== undefined) {
+    if (!estObjetSimple(ch.commande)) return { raison: 'champs' };
+    for (const [cible, l] of Object.entries(ch.commande)) {
+      if (!CONFIG_CHAMPS_COMMANDE.includes(cible)) return { raison: 'champ_inconnu' };
+      if (!Array.isArray(l) || !l.length || l.length > 4 || !l.every((n) => typeof n === 'string' && CONFIG_NOM_CHAMP.test(n) && !CONFIG_INTERDIT.test(n))) return { raison: 'champ_nom' };
+      config.champs.commande[cible] = l.slice();
+    }
+  }
+  if (ch.listeCommandes !== undefined) {
+    if (!Array.isArray(ch.listeCommandes) || ch.listeCommandes.length > 4 || !ch.listeCommandes.every((n) => typeof n === 'string' && CONFIG_NOM_CHAMP.test(n) && !CONFIG_INTERDIT.test(n))) return { raison: 'champ_nom' };
+    config.champs.listeCommandes = ch.listeCommandes.slice();
+  }
+  if (o.statuts !== undefined) {
+    const fr = configStatutsFr();
+    if (!Array.isArray(o.statuts) || o.statuts.length > 120) return { raison: 'statuts' };
+    for (const s of o.statuts) {
+      if (!estObjetSimple(s) || Object.keys(s).sort().join(',') !== 'contient,fr') return { raison: 'statut' };
+      if (typeof s.contient !== 'string' || s.contient.trim().length < 4 || s.contient.length > 80 || /[\u0000-\u001f<>`]/.test(s.contient)) return { raison: 'statut' };
+      if (!fr.has(s.fr)) return { raison: 'statut_fr' };   // jamais une phrase que les règles ne connaissent pas
+      config.statuts.push({ contient: s.contient.trim().toLowerCase(), fr: s.fr });
+    }
+  }
+  if (o.versionsMin !== undefined) {
+    if (!estObjetSimple(o.versionsMin) || Object.keys(o.versionsMin).length > 40) return { raison: 'versions' };
+    for (const [k, v] of Object.entries(o.versionsMin)) {
+      if (!/^[a-z][a-z0-9]{2,29}$/.test(k) || CONFIG_INTERDIT.test(k) || !VERSION_RE.test(String(v))) return { raison: 'versions' };
+      config.versionsMin[k] = String(v);
+    }
+  }
+  return { config };
+}
+// LA SIGNATURE puis LA FORME : rien n'est lu d'une charge dont la signature est fausse.
+async function verifierConfig(env) {
+  try {
+    if (!estObjetSimple(env) || env.format !== 1 || typeof env.charge !== 'string' || typeof env.sig !== 'string' || env.charge.length > 60000) return { raison: 'enveloppe' };
+    const pub = Object.prototype.hasOwnProperty.call(CONFIG_CLES_PUBLIQUES, String(env.cle)) ? CONFIG_CLES_PUBLIQUES[env.cle] : '';
+    if (!pub) return { raison: 'cle_inconnue' };
+    if (!/^[A-Za-z0-9+/]{80,100}={0,2}$/.test(env.sig)) return { raison: 'signature' };
+    const cle = await crypto.subtle.importKey('spki', octetsBase64(pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, cle, octetsBase64(env.sig), new TextEncoder().encode(env.charge));
+    if (!ok) return { raison: 'signature' };
+    let o = null; try { o = JSON.parse(env.charge); } catch (_) { return { raison: 'json' }; }
+    const f = formeConfig(o);
+    if (!f.config) return f;
+    if (f.config.expire && f.config.expire < new Date().toISOString().slice(0, 10)) return { raison: 'perimee' };
+    return f;
+  } catch (_) { return { raison: 'verification' }; }
+}
+// Le cache du service worker n'est qu'un raccourci (§4.9) : la vérité est `chrome.storage.local`, RE-VÉRIFIÉE au chargement.
+let _config = null, _configChargee = false, _configEnVol = null;
+async function chargerConfig() {
+  let g = null; try { g = (await chrome.storage.local.get(CONFIG_STOCK))[CONFIG_STOCK] || null; } catch (_) { g = null; }
+  let c = null;
+  if (g && g.env) { const v = await verifierConfig(g.env); c = v.config || null; if (!c) noterDiag('config_rangee_refusee_' + v.raison); }
+  _config = c; _configChargee = true;
+  return { g, c };
+}
+// Ce qui est remis aux pages Vinted (content.js → inject.js) : les chemins où apprendre, rien d'autre.
+async function poserConfigPage(c) {
+  try { await chrome.storage.local.set({ [CONFIG_PAGE]: { v: c ? c.version : 0, commandes: c ? c.apprendre.commandes.map((x) => x.chemin) : [] } }); } catch (_) {}
+}
+async function rafraichirConfig() {
+  if (_configEnVol) return _configEnVol;
+  _configEnVol = (async () => {
+    const { g, c } = await chargerConfig();
+    try { await chrome.storage.local.set({ [CONFIG_STOCK]: Object.assign({}, g || {}, { essai: Date.now() }) }); } catch (_) {}
+    let env = null;
+    try {
+      const rep = await avecDelai(fetch(CONFIG_URL, { cache: 'no-store', credentials: 'omit' }), 8000, null);
+      if (!rep || !rep.ok) { noterDiag('config_pas_lue_' + (rep ? Number(rep.status) || 0 : 0)); return _config; }
+      env = await rep.json();
+    } catch (_) { noterDiag('config_pas_lue_0'); return _config; }
+    const v = await verifierConfig(env);
+    if (!v.config) { noterDiag('config_refusee_' + v.raison); return _config; }
+    if (c && v.config.version < c.version) { noterDiag('config_retour_arriere'); return _config; }
+    try { await chrome.storage.local.set({ [CONFIG_STOCK]: { env, version: v.config.version, at: Date.now() } }); } catch (_) { return _config; }
+    _config = v.config;
+    await poserConfigPage(_config);
+    noterDiag('config_ok_' + v.config.version);
+    return _config;
+  })().finally(() => { _configEnVol = null; });
+  return _configEnVol;
+}
+// LA CONFIGURATION EN VIGUEUR (validée) ou `null` = les valeurs intégrées seules. Relit vrm.center si elle est ancienne.
+async function configDistante({ attendre = false } = {}) {
+  let g = null; try { g = (await chrome.storage.local.get(CONFIG_STOCK))[CONFIG_STOCK] || null; } catch (_) { g = null; }
+  const t = Date.now();
+  const fraiche = g && g.env && t - Number(g.at || 0) < CONFIG_MS && Number(g.at) <= t + 60000;
+  const essaiRecent = g && Number(g.essai) > 0 && t - Number(g.essai) < CONFIG_ESSAI_MS && Number(g.essai) <= t + 60000;
+  if (!fraiche && !essaiRecent) { const p = rafraichirConfig().catch(() => _config); if (attendre) await avecDelai(p, 9000, null); }
+  if (!_configChargee || attendre) await chargerConfig();
+  return _config;
+}
+async function configRangee() { if (!_configChargee) await chargerConfig().catch(() => null); return _config; }
+// ── Ce que les règles lisent, de façon SYNCHRONE (null ⇒ les valeurs intégrées) ──
+// Un chemin à cases ⇒ son expression, fabriquée ICI (la configuration n'en contient aucune).
+function configMotif(chemin) {
+  const corps = String(chemin).split('/').map((s) => (s === '{n}' ? '\\d{1,20}' : s === 'v{n}' ? 'v\\d{1,2}' : s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&'))).join('/');
+  return new RegExp('^' + corps + '\\/?$');
+}
+// Le chemin d'une liste de commandes est-il connu ? Le code d'abord (`RE_CHEMIN_NOUVELLE`), puis la configuration.
+function cheminCommandesConnu(pathname) {
+  const p = String(pathname || '');
+  if (RE_CHEMIN_NOUVELLE.test(p)) return { ok: true, api: /^\/escrow-orders\//.test(p), config: false };
+  const c = _config;
+  if (c) for (const x of c.apprendre.commandes) if (configMotif(x.chemin).test(p)) return { ok: true, api: x.api, config: true };
+  return { ok: false };
+}
+// Les noms de la liste de commandes : `my_orders` (le code), puis ceux de la configuration.
+function clesListeCommandes() { const c = _config; return ['my_orders'].concat(c ? c.champs.listeCommandes : []); }
+// Une commande dont un champ du code MANQUE : le premier autre nom donné par la configuration le remplit (copie).
+function commandeAuxNomsDuCode(el) {
+  const c = _config;
+  if (!c || !el || typeof el !== 'object' || Array.isArray(el)) return el;
+  let out = null;
+  for (const [cible, noms] of Object.entries(c.champs.commande)) {
+    if (el[cible] !== undefined) continue;
+    for (const n of noms) if (Object.prototype.hasOwnProperty.call(el, n) && el[n] !== undefined) { out = out || Object.assign({}, el); out[cible] = el[n]; break; }
+  }
+  return out || el;
+}
+// Le statut ramené au français : la table du code (`statutFr`) d'abord ; resté tel quel ⇒ les morceaux de la configuration.
+function statutFrAdapte(s) {
+  const fr = statutFr(s);
+  const c = _config;
+  if (fr !== s || !c || !c.statuts.length || typeof s !== 'string' || STATUT_DEJA_FR.test(s)) return fr;
+  const bas = s.toLowerCase();
+  for (const x of c.statuts) if (bas.includes(x.contient)) return x.fr;
+  return s;
+}
+// Les capacités pour lesquelles CETTE version est trop ancienne (selon la configuration) ; [] sans configuration.
+function capacitesDepassees(c = _config, version = CODE_VERSION) {
+  if (!c) return [];
+  return Object.keys(c.versionsMin).filter((k) => versionPlusRecente(c.versionsMin[k], version)).sort();
+}
+// ══ 5.613 (`autodiag`) — UNE LECTURE ESSENTIELLE QUI ÉCHOUE DE FAÇON RÉPÉTÉE, SIGNALÉE À VRM ═══════════════════════════
+//  404/410 sur les commandes, liste apprise qui échoue, forme inconnue : chaque échec est compté ICI (clé, code, chemin
+//  ramené à sa forme — chiffres ⇒ `{n}`, sans paramètres). À la 3e fois en 24 h, la panne entre dans la fiche de CE
+//  navigateur (`ext_appareil_{id}`, champ `pl`, publiée aussitôt) : clé, code, chemin, nombre, dates, version. Aucun
+//  identifiant de compte, aucun texte, aucune valeur lue. VRM la dit UNE fois (src/LigneFraicheur.jsx) ; la ligne reste
+//  en base pour la session suivante. Une lecture revenue efface la panne.
+const PANNES_LECTURE = 'vrmPannesLecture';
+const PANNE_SEUIL = 3, PANNE_FENETRE_MS = 24 * 3600000, PANNES_MAX = 8;
+function cheminSansValeur(x) {
+  let p = String(x || '');
+  try { p = new URL(p, 'https://www.vinted.fr/').pathname; } catch (_) { p = p.split('?')[0]; }
+  return p.split('/').map((s) => (/\d/.test(s) && /^[\w-]+$/.test(s) && (/^\d+$/.test(s) || /^[0-9a-f-]{16,}$/i.test(s)) ? '{n}' : s.replace(/[^\w{}.-]/g, '').slice(0, 40))).join('/').slice(0, 120);
+}
+let _pannesChaine = Promise.resolve();
+function noterPanneLecture(cle, code, chemin) {
+  const k = String(cle || '').replace(/[^\w]/g, '').slice(0, 40), s = String(code == null ? '' : code).replace(/[^\w]/g, '').slice(0, 12), p = cheminSansValeur(chemin);
+  if (!k || !s) return Promise.resolve(false);
+  _pannesChaine = _pannesChaine.then(async () => {
+    const t = Date.now();
+    let m = {}; try { m = (await chrome.storage.local.get(PANNES_LECTURE))[PANNES_LECTURE] || {}; } catch (_) { return false; }
+    const id = `${k}|${s}|${p}`;
+    const e = m[id] && typeof m[id] === 'object' ? m[id] : { c: k, s, p, t: [], d: 0 };
+    e.t = (Array.isArray(e.t) ? e.t : []).filter((x) => t - x < PANNE_FENETRE_MS && x <= t + 60000).concat(t).slice(-20);
+    const neuve = e.t.length >= PANNE_SEUIL && !(e.d > 0);
+    if (neuve) e.d = t;   // signalée une fois (jusqu'à ce qu'elle revienne ou 24 h sans échec)
+    m[id] = e;
+    for (const x of Object.keys(m)) if (!(m[x].t || []).some((y) => t - y < PANNE_FENETRE_MS)) delete m[x];
+    try { await chrome.storage.local.set({ [PANNES_LECTURE]: m }); } catch (_) {}
+    if (neuve) { noterDiag('panne_lecture_' + k + '_' + s); publierAppareil(true).catch(() => {}); }
+    return neuve;
+  }).catch(() => false);
+  return _pannesChaine;
+}
+async function panneLectureRevenue(cle) {
+  const k = String(cle || '').replace(/[^\w]/g, '').slice(0, 40);
+  _pannesChaine = _pannesChaine.then(async () => {
+    let m = {}; try { m = (await chrome.storage.local.get(PANNES_LECTURE))[PANNES_LECTURE] || {}; } catch (_) { return; }
+    const avant = Object.keys(m).length;
+    for (const x of Object.keys(m)) if (m[x] && m[x].c === k) delete m[x];
+    if (Object.keys(m).length !== avant) { try { await chrome.storage.local.set({ [PANNES_LECTURE]: m }); } catch (_) {} publierAppareil(true).catch(() => {}); }
+  }).catch(() => {});
+  return _pannesChaine;
+}
+// Ce qui part dans la fiche du navigateur : les pannes SIGNALÉES (seuil atteint), sans aucune valeur.
+function pannesPourFiche(m, t = Date.now()) {
+  const out = [];
+  for (const e of Object.values(m && typeof m === 'object' ? m : {})) {
+    if (!e || !(e.d > 0) || !Array.isArray(e.t)) continue;
+    const l = e.t.filter((x) => t - x < PANNE_FENETRE_MS);
+    if (!l.length) continue;
+    out.push({ c: String(e.c), s: String(e.s), p: String(e.p), n: l.length, d: e.d, at: Math.max(...l), v: CODE_VERSION });
+  }
+  return out.sort((a, b) => b.at - a.at).slice(0, PANNES_MAX);
+}
 // ══ 5.477 (1er déc.) — LA NOUVELLE LISTE DES COMMANDES DE LA PAGE, CAPTÉE EN PASSANT ═════════════════════════════
 // `my_orders` répond 404 depuis le 23 nov. ; la page « Mes ventes » / « Mes achats » charge
 // `GET /escrow-orders/api/v2/current-user/escrow-orders` (relevé des chemins vus : 200), dont la forme n'a jamais été
@@ -3324,12 +3594,50 @@ function coteEscrow(url, el) {
 // le n° de transaction (§5 : transaction → détail → `item_id`, `identiteAnnonce`), jamais le titre.
 // Une ligne sans n° de transaction ou sans statut écrit est ÉCARTÉE (jamais devinée) ; un prix d'une autre forme qu'un
 // objet `{amount}` n'est pas recopié (« — » plutôt qu'un faux).
-function commandeDeLaNouvelleListe(el) {
+// ══ 5.611 (11 déc., urgence ventes) — LE STATUT RAMENÉ AU FRANÇAIS, QUELLE QUE SOIT LA LANGUE DE LA PAGE ═══════════════
+// Mesuré le 11 déc. : la nouvelle liste rend « Order completed successfully », « Not sent. Buyer refunded. »… et les
+// règles de texte (finalisée, remboursée, à poster, au relais) lisent le français. Copie AU CARACTÈRE PRÈS de
+// src/statutVinted.js (comparée par scripts/audit-statuts-langues.cjs) ; appliquée à chaque commande rangée.
+// <statut-vinted-regle>
+const STATUT_DEJA_FR = /commande|colis|bordereau|paiement|rembours|finalis|vendeu|acheteu|exp[ée]di|livr[ée]|retour|r[ée]clam|[ée]chou|relais/i;
+const STATUTS_LANGUES = [
+  [/payment\s+(?:has\s+)?(?:failed|declined|unsuccessful)|pago\s+(?:fallido|rechazado|no\s+realizado)|pagamento\s+(?:non\s+riuscito|fallito|rifiutato)|zahlung\s+(?:ist\s+)?(?:fehlgeschlagen|abgelehnt)|betaling\s+(?:is\s+)?mislukt|płatność\s+(?:nie\s+powiodła|nieudana|odrzucona)|pagamento\s+falhou|platba\s+(?:selhala|zamítnuta)|mokėjimas\s+nepavyko/i, 'Le paiement a échoué'],
+  [/refund|reembols|rimbors|erstatt|terugbetaal|zwrot\s+(?:środków|pieniędzy|płatności)|zwrócono\s+(?:środki|pieniądze)|vrácen[íi]\s+pen|grąžin/i, 'Remboursement effectué'],
+  [/cancel+ed|cancelad|annullat|storniert|abgebrochen|geannuleerd|anulowan|zrušen|atšaukt/i, 'Commande annulée'],
+  [/not\s+(?:collected|picked\s+up)|returned\s+to\s+(?:the\s+)?sender|no\s+recogid|devuelt[oa]\s+al\s+remitente|non\s+ritirat|restituit[oa]\s+al\s+mittente|nicht\s+abgeholt|an\s+den\s+absender\s+zurück|niet\s+opgehaald|nie\s+odebran|zwrócon[aoy]\s+do\s+nadawcy/i, "Commande non réclamée - Retournée à l'expéditeur"],
+  [/return\s+(?:initiated|started|requested|in\s+progress|opened)|devoluci[oó]n|\breso\b|rücksendung|ruecksendung|retourzending|zwrot\s+(?:rozpocz|zainicj|w\s+toku)|vr[áa]cen[íi]\s+zbo/i, 'Retour initié'],
+  [/suspend|sospes|ausgesetzt|opgeschort|wstrzyman|zawieszon|pozastaven|sustabdyt/i, 'Transaction suspendue - en attente de vérification.'],
+  [/(?:order|purchase|transaction)\s+completed|completed\s+successfully|buyer\s+accepted|pedido\s+(?:completado|finalizado)|compra\s+(?:completada|finalizada)|ordine\s+completato|acquisto\s+completato|bestellung\s+abgeschlossen|kauf\s+abgeschlossen|bestelling\s+voltooid|zamówienie\s+(?:zakończone|zrealizowane)|encomenda\s+conclu[íi]da|objednávka\s+dokončena|užsakymas\s+(?:užbaigtas|įvykdytas)/i, "Commande finalisée - l'acheteur a validé la commande"],
+  [/(?:shipping|postage)\s+label\s+(?:has\s+been\s+)?sent\s+to\s+(?:the\s+)?seller|etiqueta\s+de\s+env[íi]o\s+enviada|etichetta\s+di\s+spedizione\s+inviata|versandetikett\s+(?:wurde\s+)?an\s+(?:den\s+)?verkäufer|verzendlabel\s+(?:is\s+)?(?:naar|verstuurd)|etykieta\s+(?:wysyłkowa\s+)?(?:została\s+)?wysłana\s+do\s+sprzedaj/i, 'Bordereau envoyé au vendeur'],
+  [/(?:shipping|postage)\s+label\s+ordered|etiqueta\s+de\s+env[íi]o\s+(?:solicitada|pedida)|etichetta\s+di\s+spedizione\s+ordinata|versandetikett\s+bestellt|verzendlabel\s+besteld/i, "Bordereau d'envoi commandé"],
+  [/payment\s+(?:successful|validated|confirmed|accepted|completed)|pago\s+(?:realizado|validado|confirmado)|pagamento\s+(?:riuscito|confermato|convalidato|validato)|zahlung\s+(?:erfolgreich|bestätigt)|betaling\s+(?:geslaagd|bevestigd)|płatność\s+(?:zatwierdzona|potwierdzona|zakończona\s+sukcesem)/i, 'Le paiement a été validé'],
+  [/ready\s+(?:for|to\s+be)\s+(?:pick[\s-]*up|collect)|listo\s+para\s+(?:recoger|ser\s+recogido)|pronto\s+per\s+(?:il\s+)?ritiro|abholbereit|bereit\s+zur\s+abholung|klaar\s+om\s+(?:op\s+te\s+halen|opgehaald)|gotow[ea]\s+do\s+odbioru/i, 'Le colis est prêt à être retiré au point relais'],
+  [/dropped\s+off|deposited\s+at|depositad|depositat|abgegeben|afgegeven|nadan[aoy]/i, "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais"],
+  [/delivered|entregad|consegnat|zugestellt|geliefert|bezorgd|dostarczon|doručen|pristatyt/i, 'Commande livrée !'],
+  [/shipped|on\s+its\s+way|in\s+transit|enviad[oa]|en\s+camino|en\s+tr[áa]nsito|spedit[oa]|in\s+viaggio|in\s+transito|versendet|verschickt|unterwegs|verzonden|onderweg|wysłan|w\s+drodze|odeslán|išsiųst/i, "Commande expédiée et en cours d'acheminement !"],
+];
+function statutFr(s) {
+  if (typeof s !== 'string' || !s.trim() || STATUT_DEJA_FR.test(s)) return s;
+  for (const [re, fr] of STATUTS_LANGUES) if (re.test(s)) return fr;
+  return s;
+}
+// Une commande dont le statut est ramené au français ; le texte lu reste sur `statut_lu` (jamais perdu). Même objet si
+// rien ne change.
+function commandeStatutFr(o) {
+  if (!o || typeof o !== 'object' || typeof o.status !== 'string') return o;
+  const fr = statutFr(o.status);
+  return fr === o.status ? o : Object.assign({}, o, { status: fr, statut_lu: o.status });
+}
+// </statut-vinted-regle>
+function commandeDeLaNouvelleListe(el0) {
+  const el = commandeAuxNomsDuCode(el0);   // 5.613 : un champ du code absent ⇒ l'autre nom de la configuration distante
   if (!el || typeof el !== 'object' || Array.isArray(el)) return null;
   const tx = el.transaction_id;
   if ((typeof tx !== 'number' && typeof tx !== 'string') || !RE_ID_ESCROW.test(String(tx))) return null;
   if (typeof el.status !== 'string' || el.status.trim() === '') return null;
-  const o = { transaction_id: tx, status: el.status };
+  const o = { transaction_id: tx, status: statutFr(el.status) };
+  if (o.status === el.status) o.status = statutFrAdapte(el.status);   // 5.613 : la table du code d'abord, puis la configuration distante   // 5.611 : le statut ramené au français (`<statut-vinted-regle>`)
+  if (o.status !== el.status) o.statut_lu = el.status;   // le texte lu, jamais perdu
   if (typeof el.title === 'string') o.title = el.title;
   if (typeof el.date === 'string') o.date = el.date;
   if (typeof el.transaction_user_status === 'string') o.transaction_user_status = el.transaction_user_status;
@@ -3381,7 +3689,8 @@ const RE_VAL_MODELE = /^[\w.,:|-]{0,80}$/;
 function modeleDeRequete(url) {
   try {
     const u = new URL(String(url || ''), 'https://www.vinted.fr/');
-    if (!RE_CHEMIN_NOUVELLE.test(u.pathname)) return null;
+    const connu = cheminCommandesConnu(u.pathname);   // 5.613 : le code, puis les chemins OÙ APPRENDRE de la configuration
+    if (!connu.ok) return null;
     const t = (u.searchParams.get('type') || '').toLowerCase();
     if (t !== 'sold' && t !== 'purchased') return null;            // un côté connu, sinon rien
     const params = [];
@@ -3391,12 +3700,15 @@ function modeleDeRequete(url) {
       params.push([k, v]);
     }
     if (params.length > 12) return null;
-    return { type: t, chemin: u.pathname, params };
+    const m = { type: t, chemin: u.pathname, params };
+    if (connu.config && (connu.api || /^api\.vinted\./.test(u.hostname))) m.api = true;   // rejouée sur l'hôte d'API de Vinted, comme sa page
+    return m;
   } catch (_) { return null; }
 }
 const cleModele = (m) => m.chemin + '?' + m.params.map(([k, v]) => k + '=' + v).join('&');
 async function apprendreParametresNouvelleListe(url) {
   try {
+    await configRangee();
     const m = modeleDeRequete(url);
     if (!m) return;
     const cur = (await chrome.storage.local.get(NOUV_PARAMS))[NOUV_PARAMS] || {};
@@ -3408,15 +3720,17 @@ async function apprendreParametresNouvelleListe(url) {
 }
 // Les modèles appris, par côté : { sold: [{ chemin, params }], purchased: [...] } (vides si rien d'appris).
 async function parametresNouvelleListe() {
-  const out = { sold: [], purchased: [] };
+  const out = { sold: [], purchased: [], cles: ['my_orders'] };
   try {
+    await configRangee();
+    out.cles = clesListeCommandes();   // 5.613 : les noms de la liste (le code, puis la configuration distante)
     const cur = (await chrome.storage.local.get(NOUV_PARAMS))[NOUV_PARAMS] || {};
     const modeles = cur.modeles && typeof cur.modeles === 'object' ? cur.modeles : {};
     for (const t of ['sold', 'purchased']) {
       out[t] = (Array.isArray(modeles[t]) ? modeles[t] : [])
-        .filter((x) => x && Date.now() - Number(x.at) < NOUV_PARAMS_VIE_MS && RE_CHEMIN_NOUVELLE.test(String(x.chemin)) && Array.isArray(x.params)
+        .filter((x) => x && Date.now() - Number(x.at) < NOUV_PARAMS_VIE_MS && cheminCommandesConnu(String(x.chemin)).ok && Array.isArray(x.params)
           && x.params.every((p) => Array.isArray(p) && p.length === 2 && /^[\w.-]{1,30}$/.test(p[0]) && p[0] !== 'page' && RE_VAL_MODELE.test(String(p[1]))))
-        .slice(0, NOUV_MODELES_MAX).map((x) => ({ chemin: x.chemin, params: x.params.map(([k, v]) => [String(k), String(v)]) }));
+        .slice(0, NOUV_MODELES_MAX).map((x) => Object.assign({ chemin: x.chemin, params: x.params.map(([k, v]) => [String(k), String(v)]) }, x.api === true ? { api: true } : {}));
     }
   } catch (_) {}
   return out;
@@ -3428,7 +3742,8 @@ function commandesEscrowCertaines(url, p) {
   const L = listeEscrow(p);
   if (!L || !L.l.length) return null;
   const out = { orders_sold: [], orders_purchased: [] };
-  for (const el of L.l) {
+  for (const el0 of L.l) {
+    const el = commandeAuxNomsDuCode(el0);   // 5.613 : les autres noms donnés par la configuration distante (copie)
     const o = commandeDeLaNouvelleListe(el);
     const cote = o ? coteEscrow(url, el) : null;
     if (cote) out[cote].push(o);
@@ -3437,9 +3752,11 @@ function commandesEscrowCertaines(url, p) {
 }
 async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
   try {
+    await configRangee();
     const L = listeEscrow(parsed);
-    // 5.533 : la requête entière, apprise seulement quand Vinted a rendu une vraie liste (`my_orders`).
-    if (L && L.cle === 'my_orders') await apprendreParametresNouvelleListe(sourceUrl);
+    // 5.533 : la requête entière, apprise seulement quand Vinted a rendu une vraie liste (`my_orders`, ou un nom de la
+    // configuration distante, 5.613).
+    if (L && clesListeCommandes().includes(L.cle)) await apprendreParametresNouvelleListe(sourceUrl);
     const c = commandesEscrowCertaines(sourceUrl, parsed);
     const data = { type: 'forme_escrow_orders', uid: String(uid), capturedAt: new Date().toISOString(), version: CODE_VERSION,
       parametres: parametresSansValeur(sourceUrl), liste: L ? String(L.cle).slice(0, 40) : null, n: L ? L.l.length : 0,
@@ -3567,6 +3884,7 @@ function signalerForme(uid, d) {
   return surFormes(async () => {
     try {
       noterDiag(`forme_bloquee_${d.type}`);
+      noterPanneLecture('forme_' + d.type, 'forme', '/' + String(d.page || d.type)).catch(() => {});   // 5.613 (`autodiag`)
       const sig = `${d.champ}|${d.attendu}|${d.vu}`;
       const st = (await chrome.storage.local.get(FORMES_VUES))[FORMES_VUES] || {};
       const u = st[String(uid)] || {};
@@ -3596,6 +3914,7 @@ function formeRevenue(uid, type) {
       delete u[type]; st[String(uid)] = u;
       await chrome.storage.local.set({ [FORMES_VUES]: st });
       noterDiag(`forme_revenue_${type}`);
+      panneLectureRevenue('forme_' + type).catch(() => {});
     } catch (_) {}
   });
 }
@@ -4371,7 +4690,8 @@ function canalPageDouteux(msg) {
   return orion && !(msg && msg.canal === 'sur');
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+// 5.599 (`retourrassurant`) : l'écouteur est enveloppé par `avecRetours` (un retour clair après chaque action du panneau).
+const ecouteurMessages = (msg, sender, sendResponse) => {
   if(msg?.from==='vrm-parcours'){commandeParcours(msg,sender).then(sendResponse,()=>sendResponse({ok:false,message:'Le rapport local n’a pas pu être confirmé.'}));return true;}
   // Navigateur sans `alarms` (Orion iPhone) : chaque réveil rattrape les
   // tâches périodiques en retard (iOS a pu suspendre le fond entre-temps).
@@ -4658,7 +4978,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       envoyerRapport().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rapport pas envoyé. Réessaie.' }));
       return true;
     }
-    if (msg && msg.from === 'cancale-popup' && msg.action === 'miseAJour') {
+    if (msg && (msg.from === 'cancale-popup' || msg.from === 'vrm-capte') && msg.action === 'miseAJour') {   // 5.613 : le robot aussi
       etatMiseAJour({ attendre: true }).then((m) => sendResponse(Object.assign({ ok: true }, m)), () => sendResponse({ ok: false }));
       return true;
     }
@@ -5870,7 +6190,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // forgé par la page ne peut que nous FAIRE ralentir — jamais l'inverse.)
     poserPauseVinted(Number(msg.statut), 'navigateur');
   }
-});
+};
+chrome.runtime.onMessage.addListener(avecRetours(ecouteurMessages));
 
 // ── DIAGNOSTIC : apprendre le code « offre EN ATTENTE » ─────────────────────
 // On sait lire une offre (`transaction_id`, `offer_request_id`, prix) mais PAS
@@ -6572,7 +6893,7 @@ const MOTS = {
 })();
 let _vendExt = 'sneakers';
 try { chrome.storage.local.get('vrm_vend_ext').then((o) => { const v = o && o.vrm_vend_ext; _vendExt = v && v.vend === 'autre' ? 'autre' : 'sneakers'; }).catch(() => {}); } catch (_) {}
-function motsExt() { return MOTS_ARTICLE[_vendExt === 'autre' ? 'autre' : 'sneakers']; }
+function motsExt() { return MOTS_ARTICLE.autre; }   // (11 déc., Julien : « dis article, pas paires »)
 function vendDeReglage(r, proprietaire) {
   const c = r && typeof r === 'object' ? r.choix : r;
   if (c === 'sneakers' || c === 'autre') return c;
@@ -14678,7 +14999,10 @@ async function pageActiveFetch() {
           //   relative, elle part vers www.vinted.fr, qui répond 404 depuis le 23 nov.). Rien appris ⇒ la requête MESURÉE de sa
           //   page (`type=sold&status=completed`, per_page 20) pour les ventes ; pour les achats, rien de mesuré ⇒ rien ne part.
           const hoteA = typeof (incArg && incArg.hoteApi) === 'string' && /^https:\/\/api\.vinted\.[a-z.]{2,8}$/.test(incArg.hoteApi) ? incArg.hoteApi : '';
-          const absolue = (ch) => (hoteA && /^\/escrow-orders\//.test(ch) ? hoteA : '') + ch;
+          // 5.613 : un modèle appris sur l'hôte d'API (chemin de la configuration distante) y repart, comme sa page l'a envoyé.
+          const absolue = (ch, api) => (hoteA && (api === true || /^\/escrow-orders\//.test(ch)) ? hoteA : '') + ch;
+          const clesL = Array.isArray(cfg.cles) ? cfg.cles.filter((k) => typeof k === 'string' && /^[a-z_][a-zA-Z0-9_]{0,39}$/.test(k)).slice(0, 5) : [];
+          const listeDe = (r) => { if (!r || typeof r !== 'object') return undefined; for (const k of (clesL.length ? clesL : ['my_orders'])) if (Array.isArray(r[k])) return r[k]; return undefined; };
           //   D'abord la requête « Toutes » (sans filtre de statut), gardée seulement si Vinted rend la forme mesurée (`my_orders`
           //   en liste ; chaque élément reste filtré par `commandesEscrowCertaines`).
           const CH_CMD = '/escrow-orders/api/v2/current-user/escrow-orders';
@@ -14705,7 +15029,7 @@ async function pageActiveFetch() {
           for (const m of modeles) {
             if (!m || typeof m.chemin !== 'string' || !Array.isArray(m.params)) continue;
             const per = Number((m.params.find(([k]) => k === 'per_page') || [])[1]) || 20;
-            adresses.push({ recette: false, essai: m.essai === true, per, url: (pg) => absolue(m.chemin) + '?' + [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'), liste: (r) => r && r.my_orders, pagination: (r) => r && r.pagination });
+            adresses.push({ recette: false, essai: m.essai === true, per, chemin: m.chemin, url: (pg) => absolue(m.chemin, m.api) + '?' + [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'), liste: listeDe, pagination: (r) => r && r.pagination });
           }
           const e = { statut: 0, pages: 0, n: 0, modeles: modeles0.length, modele: modeles.length ? (modeles0.length ? 'appris' : 'mesure') : ad ? 'recette' : 'absent', hote: hoteA ? 'api' : 'page' };
           nouv[type] = e;
@@ -14720,6 +15044,7 @@ async function pageActiveFetch() {
               nouvReq++;
               const r = await get(A.url(pg));
               e.statut = dernierStatut;
+              if (A.chemin) e.chemin = A.chemin;   // 5.613 : le chemin (sans valeur) pour l'auto-diagnostic
               if (A.essai && pg === 1) e.essai = dernierStatut;   // 5.583 : le statut de l'essai sans filtre, noté par le fond
               const l0 = r ? A.liste(r) : null;
               const lot = Array.isArray(l0) ? l0 : null;
@@ -14842,7 +15167,12 @@ async function pageActiveFetch() {
       noterDiag(out[k] ? `lecture_commandes_nouvelle_lue_${cle}` : `lecture_commandes_nouvelle_vide_${cle}`);
       if (e && e.recette) noterDiag(`lecture_commandes_recette_${cle}`);   // 5.541 : lue à l'adresse d'une recette signée
     } else if (e && e.modele === 'absent') noterDiag(`lecture_commandes_modele_absent_${cle}`);   // 5.533 : rien deviné, rien parti
-    else if (e) noterDiag(`lecture_commandes_nouvelle_ratee_${cle}_${Number(e.statut) || 0}`);
+    else if (e) {
+      noterDiag(`lecture_commandes_nouvelle_ratee_${cle}_${Number(e.statut) || 0}`);
+      // 5.613 (`autodiag`) : un refus de Vinted (4xx/5xx) compté ; à la 3e fois en 24 h, signalé à VRM (code et chemin seuls).
+      if (Number(e.statut) >= 400) await noterPanneLecture('commandes_liste_' + cle, Number(e.statut), e.chemin || '/escrow-orders/api/v2/current-user/escrow-orders');
+    }
+    if (lu && lu._nouvelleListe && out[k]) await panneLectureRevenue('commandes_liste_' + cle);
   }
   // 5.485 : la 1re page a répondu 404 ⇒ noté et mis en pause 24 h ; une page lue ⇒ la pause tombe.
   for (const [cle, lu] of [['sold', out.sold], ['purchased', out.bought]]) {
@@ -22217,6 +22547,7 @@ function valeurAuChemin(o, chemin) {
 // Ce que la couche de repérage reçoit dans la page : les éléments seulement (rien d'autre ne quitte le service worker).
 function recettePourPage(r) { return r && r.elements && Object.keys(r.elements).length ? { version: r.version, elements: r.elements } : null; }
 chargerRecette().catch(() => {});
+chargerConfig().then((x) => poserConfigPage(x && x.c)).catch(() => {});   // 5.613 : la configuration rangée, re-vérifiée au réveil
 // ══ 5.440 (`reperage`) — LA MÉMOIRE DE LA COUCHE DE REPÉRAGE (vrm-trouver.js) ════════════════════════════════════════
 //  Chaque étape rend ce que la couche a vu (`o.trouves` : élément, stratégie gagnante, essais) et la version de la page
 //  (`o.verPage`). La stratégie gagnante est retenue par élément ET par version (une nouvelle version de Vinted repart sans
@@ -28934,6 +29265,9 @@ async function finirActionEnCours(raison, st) {
   if (!a || a.actif !== true) return;
   const fi = (st && st.file) || {};
   const lignesF = st ? lignesFavoris(st) : null;
+  // 5.599 (`retourrassurant`) : UNE info de fin pour la série (jamais une par message) — « 15 envoyés, 2 sautés », ou l'arrêt
+  //    avec ce qui est PROUVÉ parti (la file du serveur) et ce qui reste coché. SON arrêt (« Tout arrêter ») ne se redit pas.
+  if (st && a.sorte === 'favoris' && raison !== 'arret') sansRejet(retourFinFavoris(raison, st), 'retour');
   await poserAction(Object.assign({}, a, lignesF ? { lignes: lignesF } : {}, { actif: false, enCours: false, prochain: null, etapeFav: '', fait: st ? (Number(fi.envoyes) || a.fait || 0) : a.fait,
     verification: raison === 'robot' || raison === 'verification', fin: { at: Date.now(), raison: String(raison || 'fini'), ...(st && st.fin && st.fin.code ? { code: st.fin.code, refus: st.fin.refus || '', n: Number(st.fin.n) || 0 } : {}) } }));
 }
@@ -29732,6 +30066,10 @@ async function atelierRepubTick(maintenant = Date.now()) {
     const ev = fait ? null : await etatRepubDeBase(a.uid, id);
     a2.paires[id] = { etape: fait ? (r.etape === 'attente' ? 'planifiee' : 'fait') : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(fait ? {} : { code: String((r && r.code) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}) }), ...(await preuvesDuBilan(id)) };
     if (!fait) { a2.etat = 'arretee'; a2.finLe = Date.now(); a2.arret = { id, code: String((r && r.code) || 'sans-reponse'), raison: a2.paires[id].raison }; }
+    // 5.599 (`retourrassurant`) : la paire arrêtée ⇒ l'état PROUVÉ d'après (étape datée, ancienne relue) ; la série finie ⇒ UNE info.
+    if (!fait) sansRejet((async () => { const c0 = await constatRepublication(a.uid, id); const ret = echecRassurant('republier', Object.assign({ code: String((r && r.code) || 'sans-reponse') }, c0)); await publierRetour(ret, { origine: 'clic', uid: a.uid, cible: id, titre: fiche.numero ? 'N°' + fiche.numero : '' }); })(), 'retour');
+    // « Republiée · en ligne » seulement si CHAQUE paire est PROUVÉE en ligne (`fait`) : une mise en ligne planifiée (+1–3 min) n'est
+    //   pas encore en ligne — rien n'est dit plutôt qu'un faux (l'atelier et « En direct » la montrent).
     else {
       a2.i += 1;
       // 5.437 : la paire faite sera relue avant de commencer la suivante (en vérification chez Vinted ⇒ la série attend).
@@ -29740,6 +30078,9 @@ async function atelierRepubTick(maintenant = Date.now()) {
       const min = e.mode === 'aleatoire' ? tirerEntre(e.min, e.max) : e.min;
       a2.prochain = Date.now() + min * 60000 + (e.mode === 'aleatoire' ? tirerEntre(0, 59) * 1000 : 0);
       if (a2.i >= a2.ids.length) { a2.etat = 'finie'; a2.finLe = Date.now(); }
+      // ⚠️ L'info de fin vient APRÈS la fin de série (jamais à sa place : une branche à part sautait `a2.i += 1` et la
+      //   dernière paire était rejouée en boucle — audit-repub-programmee P4/P5).
+      if (a2.etat === 'finie' && a2.ids.every((x) => a2.paires[x] && a2.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a2.ids.length, heure: Date.now() }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
     }
     await chrome.storage.local.set({ [ATELIER_CLE]: a2 });
     return { etat: a2.etat, id, fait };
@@ -32454,7 +32795,7 @@ async function publierAppareilUn(force) {
   const s = await loadSession();
   if (!s || s.mort || !(s.access_token || s.refresh_token)) return false;   // AUCUN réseau sans session
   let local = {};
-  try { local = await chrome.storage.local.get(['vrmFlux', APPAREIL_PUB_STORE, COMPTES_VUS_STORE, DIAG_NAV]); } catch (_) { return false; }
+  try { local = await chrome.storage.local.get(['vrmFlux', APPAREIL_PUB_STORE, COMPTES_VUS_STORE, DIAG_NAV, PANNES_LECTURE]); } catch (_) { return false; }
   const flux = local.vrmFlux || {}, pub = local[APPAREIL_PUB_STORE] || {};
   const t = Date.now();
   const dernierKo = Math.max(0, ...PLATEFORMES_APPAREIL.map((p) => Number((flux[p] || {}).koAt) || 0));
@@ -32470,7 +32811,8 @@ async function publierAppareilUn(force) {
       refus: (Array.isArray(x.refus) ? x.refus.slice(-5) : []) }, x.secours ? { secours: x.secours } : {});
   }
   const data = { v: 1, appareil: decrireAppareil(), ver, code: CODE_VERSION, at: new Date(t).toISOString(), atMs: t, flux: fl, vus: local[COMPTES_VUS_STORE] || {},
-    ...(local[DIAG_NAV] ? { diag: local[DIAG_NAV] } : {}) };   // 5.409 : le diagnostic des lectures de CE navigateur
+    ...(local[DIAG_NAV] ? { diag: local[DIAG_NAV] } : {}),   // 5.409 : le diagnostic des lectures de CE navigateur
+    pl: pannesPourFiche(local[PANNES_LECTURE], t) };          // 5.613 (`autodiag`) : les lectures essentielles en panne répétée
   // Son propre échec ne doit pas devenir « le dernier refus » d'une capture.
   const garde = [_statutDernierRefus, _familleDernierRefus, _octetsDernierRefus];
   let ok = false;
@@ -32750,6 +33092,7 @@ const MOTEUR_FIREFOX = (() => { try { return typeof browser !== 'undefined' && !
 let _verifBoutiqueAt = 0;
 async function etatMiseAJour({ attendre = false } = {}) {
   recetteVinted().catch(() => null);   // 5.541 (`recettes`) : la recette de lecture relue en même temps (au plus toutes les 6 h)
+  const cfg = await avecDelai(configDistante(), 1500, null).catch(() => null);   // 5.613 (`configdistante`) : idem
   let installee = ''; try { installee = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const origine = origineInstallation();
   const servie = await versionServieConnue({ attendre }).catch(() => null);
@@ -32762,6 +33105,8 @@ async function etatMiseAJour({ attendre = false } = {}) {
   }
   return {
     installee, servie: servie || null, nouvelle, origine,
+    // 5.613 : les capacités pour lesquelles CETTE version est trop ancienne (configuration distante) — jamais rien d'allumé.
+    depassees: capacitesDepassees(cfg || _config, VERSION_RE.test(installee) ? installee : CODE_VERSION),
     // Le paquet servi de CE moteur (jamais une adresse reçue) : le zip Chromium, ou le fichier Orion.
     lien: MOTEUR_FIREFOX ? 'https://vrm.center/VRM-Orion.xpi' : 'https://vrm.center/VRM-extension.zip',
     moteur: MOTEUR_FIREFOX ? 'firefox' : 'chromium',
@@ -35442,6 +35787,9 @@ async function etatPourApp() {
     { fileReseau: vueFileReseau(await avecDelai(lireFileReseau(), 300, []).catch(() => [])), rapport: true, origine: origineInstallation() },
     // 5.377 : « Dire ce que l'extension capte » (présent = cette extension sait le dire ; `coupe` null = pas su).
     { capte: { coupe: await avecDelai(capteCoupe(), 300, null).catch(() => null) } },
+    // 5.599 (`retourrassurant`) : les derniers retours d'action (réussi · en cours · échec avec l'état RÉEL d'après), sans texte ;
+    //    l'app les dit avec les mêmes mots (copie refabriquée de vrm-ui.js) — `null` = pas su (jamais « rien »).
+    { retours: await avecDelai(retoursPourApp(), 300, null).catch(() => null) },
     repub ? { repub } : {},
     // 5.409 : la page « Extension » de l'app (ce navigateur, ses onglets, ce qui retient un geste) — `null` = pas su.
     // (22 nov., intégration finale) Les quatre lectures locales ci-dessous partent ENSEMBLE : à la suite, leurs délais
@@ -35648,6 +35996,381 @@ async function poserBandeau(id, ton, ligne) {
     await chrome.storage.local.set({ vrmBandeaux: liste });
     return true;
   } catch (_) { return false; }
+}
+// ══ 5.599 (11 déc., `retourrassurant` — Julien : « quand une action ne réussit pas sur l'extension, on a un pop-up qui
+//    informe que ça n'a pas réussi […] que ça rassure bien la personne en disant que l'annonce est toujours bien en ligne »,
+//    puis « quand une action réussit, on reçoit le pop-up ou une info […] dire un peu où ça en est », avec le petit robot) ═══
+// <retour-action-regle>
+// UN SEUL propriétaire : ce bloc dit, pour une action lancée par SON toucher (panneau, carte, ou VRM qui la demande), ce qui
+// s'est passé — RÉUSSI (prouvé par la réponse lue du site), ou ÉCHOUÉ avec l'état RÉEL de ses affaires APRÈS l'échec :
+//   · 'intact'  : PROUVÉ inchangé — soit aucune écriture n'est partie (une garde a refusé AVANT l'envoi : `CODES_AVANT_ENVOI`,
+//                 ou le journal de la republication ne porte aucun geste), soit une RELECTURE (budget de lecture, garde du
+//                 compte de l'onglet) montre l'état d'avant ;
+//   · 'change'  : PROUVÉ changé — l'étape DATÉE de la republication (`etatRepub`, le coffre et `vrmRepubJournal`), le nombre de
+//                 messages PROUVÉS partis (la file), ou la relecture ; la phrase dit où on en est et comment finir ;
+//   · 'inconnu' : rien de prouvé (relecture ratée, geste parti sans réponse lue) ⇒ « Je n'ai pas pu vérifier » — JAMAIS
+//                 « toujours en ligne ». Mieux vaut un blanc qu'un faux (§5).
+// L'objet ne porte AUCUN texte : des codes et des valeurs ; les mots sont dans vrm-ui.js (`rt_*`, cinq langues, bloc
+// <retour-textes>), recopiés dans l'app par `scripts/audit-retours-rassurants.cjs --recopie`. Un geste automatique (règle)
+// n'a PAS de pop-up : `origine: 'auto'` ⇒ il est seulement rangé (journal, « Depuis ta dernière visite ») (§2.10).
+const RETOUR_ACTIONS = ['republier', 'prix', 'masquer', 'afficher', 'favoris', 'offre', 'message', 'publier', 'retirer', 'bordereau', 'lecture'];
+// Les codes rendus par une GARDE avant tout envoi (aucune requête d'écriture partie) : rien n'a pu changer.
+const CODES_AVANT_ENVOI = ['onglet', 'origine', 'compte', 'session', 'vinted-absent', 'autre-compte', 'plafond', 'plafond-jour', 'quota', 'quota-jour', 'secu-jour',
+  'secu-type', 'secu-rodage', 'secu-espace', 'secu-reveil', 'discretion', 'vinted-pause', 'pause', 'verification', 'secu-robot', 'captcha', 'tout-arrete', 'frein-refus',
+  'compte-bloque', 'pas-appris', 'pas-su', 'lecture', 'invalide', 'vide', 'en-cours', 'file', 'hors-file', 'precieux', 'offre', 'rien', 'version', 'onglet-vinted', 'retiree', 'ecriture',
+  'brouillon', 'fermee', 'inconnue', 'deja', 'prix', 'sans-article', 'stockage', 'reports'];   // reports : remise 40 fois au plafond, jamais partie (audit-prix-attente L4 : aucune relecture)
+// Ce qui ne mérite AUCUN pop-up : une question posée (SA confirmation, un chiffre à revoir), un double toucher.
+const CODES_SANS_RETOUR = ['confirmation', 'garde-confirmer', 'note', 'hausse-confirmer', 'sans-retour'];
+// La CAUSE, en un code court (traduite par vrm-ui.js `rt_c_*`) — jamais le code brut du site.
+function causeRetour(code) {
+  const c = String(code || '');
+  if (['session'].includes(c)) return 'session';
+  if (['onglet', 'origine', 'onglet-vinted', 'vinted-absent'].includes(c)) return 'onglet';
+  if (['compte', 'autre-compte'].includes(c)) return 'compte';
+  if (['plafond', 'plafond-jour', 'quota', 'quota-jour', 'secu-jour', 'secu-type', 'secu-rodage', 'secu-espace', 'secu-reveil', 'discretion'].includes(c)) return 'plafond';
+  if (['vinted-pause', 'pause', 'frein-refus'].includes(c)) return 'pause';
+  if (['verification', 'secu-robot', 'captcha', 'robot'].includes(c)) return 'captcha';
+  if (['tout-arrete', 'arret'].includes(c)) return 'arret';
+  if (c === 'version') return 'version';
+  if (['pas-su', 'lecture', 'sans-reponse', 'reseau', 'erreur', 'timeout', 'incertain', 'incertaine', 'ecriture', 'interrompue', 'interrompu'].includes(c)) return 'reseau';
+  if (c === 'pas-appris') return 'appris';
+  return 'refus';
+}
+const GESTE_DE_CAUSE = { session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir' };
+// LA RÈGLE (pure : aucune lecture ici). `ctx` :
+//   code       le code du refus ou de l'arrêt ;   envoye   false = aucune écriture partie (preuve par le chemin) ;
+//   etape      republication : 'coffre' · 'brouillon' · 'supprimee' · 'enligne' (l'étape DATÉE) ; enVol : un geste parti sans réponse ;
+//   lu         la relecture APRÈS l'échec : null/undefined = pas faite ou ratée ; sinon { enLigne, cache, prix, enAttente, partie } ;
+//   prixAvant · prixVoulu (euros) ; n (messages prouvés partis) · m (restent cochés) · incertains ; reprise (ms) ; site ;
+//   ok / ko    retrait : sites où c'est retiré / encore en ligne (prouvé par la réponse de chaque site).
+function echecRassurant(action, ctx) {
+  const a = RETOUR_ACTIONS.includes(action) ? action : 'lecture';
+  const x = ctx && typeof ctx === 'object' ? ctx : {};
+  const cause = causeRetour(x.code);
+  const site = ['vinted', 'leboncoin', 'vestiaire'].includes(x.site) ? x.site : 'vinted';
+  const vars = { site };
+  const lu = x.lu && typeof x.lu === 'object' ? x.lu : null;
+  const euros = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : null);
+  let etat = 'inconnu', phrase = 'inconnu', geste = GESTE_DE_CAUSE[cause] || 'reessayer';
+  const intact = (p) => { etat = 'intact'; phrase = p; };
+  const change = (p) => { etat = 'change'; phrase = p; };
+  const sansEnvoi = x.envoye === false || (x.envoye !== true && CODES_AVANT_ENVOI.includes(String(x.code || '')));
+  if (a === 'republier') {
+    const e = String(x.etape || '');
+    if (x.enVol) { etat = 'inconnu'; phrase = 'inconnu'; geste = 'reprendre'; }
+    else if (e === 'enligne') { change('change_enligne'); geste = 'aucun'; }
+    else if (e === 'supprimee') { change('change_supprimee'); geste = 'reprendre'; }
+    else if (e === 'brouillon') { if (lu && lu.enLigne === true) { change('change_brouillon'); geste = 'reprendre'; } else { etat = 'inconnu'; phrase = 'inconnu'; geste = 'reprendre'; } }
+    else if (e === 'coffre' || sansEnvoi) { if (lu && lu.enLigne === true) intact('intact_enligne'); else if (e === 'coffre' || sansEnvoi) intact('intact_rien'); }
+  } else if (a === 'prix') {
+    const avant = euros(x.prixAvant), lp = lu ? euros(lu.prix) : null;
+    if (lp != null && avant != null && lp === avant) { intact('intact_prix'); vars.prix = avant; }
+    else if (lp != null && avant != null) { change('change_prix'); vars.prix = lp; geste = 'ouvrir'; }
+    else if (sansEnvoi) { if (avant != null) { intact('intact_prix'); vars.prix = avant; } else intact('intact_rien'); }
+  } else if (a === 'masquer' || a === 'afficher') {
+    const voulu = a === 'masquer';
+    if (lu && typeof lu.cache === 'boolean') { if (lu.cache === !voulu) intact(voulu ? 'intact_visible' : 'intact_masquee'); else { change(voulu ? 'change_masquee' : 'change_visible'); geste = 'aucun'; } }
+    else if (sansEnvoi) intact(voulu ? 'intact_visible' : 'intact_masquee');
+  } else if (a === 'favoris') {
+    const n = Math.max(0, Math.round(Number(x.n) || 0)), m = Math.max(0, Math.round(Number(x.m) || 0)), inc = Math.max(0, Math.round(Number(x.incertains) || 0));
+    vars.n = n; vars.m = m;
+    if (inc > 0) { etat = 'inconnu'; phrase = 'inconnu_messages'; geste = 'ouvrir'; }
+    else if (Number.isFinite(Number(x.n)) && n === 0) { intact(m > 0 ? 'intact_favoris' : 'intact_aucun'); }
+    else if (n > 0) { change(m > 0 ? 'change_favoris' : 'change_favoris_tous'); }
+    else if (sansEnvoi) intact('intact_aucun');
+    if (etat !== 'inconnu' && m > 0 && cause !== 'session' && cause !== 'onglet' && cause !== 'compte') geste = cause === 'captcha' ? 'ouvrir' : 'reprendre';
+  } else if (a === 'offre') {
+    if (lu && lu.enAttente === true) intact('intact_offre');
+    else if (lu && lu.enAttente === false) { change('change_offre'); geste = 'ouvrir'; }
+    else if (sansEnvoi) intact('intact_offre');
+  } else if (a === 'message') {
+    if (sansEnvoi) intact('intact_message');
+  } else if (a === 'publier') {
+    if (x.brouillon === true) { change('change_publier_brouillon'); }
+    else if (sansEnvoi) intact('intact_publier');
+  } else if (a === 'retirer') {
+    const ok = Array.isArray(x.ok) ? x.ok.filter((s) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].includes(s)) : [];
+    const ko = Array.isArray(x.ko) ? x.ko.filter((s) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].includes(s)) : [];
+    if (ok.length && ko.length) { change('change_retirer'); vars.ok = ok.join(','); vars.ko = ko.join(','); }
+    else if (!ok.length && ko.length && sansEnvoi) { intact('intact_enligne_sites'); vars.ko = ko.join(','); }
+    else if (sansEnvoi) intact('intact_rien');
+  } else if (a === 'bordereau' || a === 'lecture') {
+    // Une LECTURE ne change rien chez le site, par construction (aucune écriture n'existe dans ce chemin).
+    intact(a === 'bordereau' ? 'intact_vente' : 'intact_lecture');
+  }
+  // La reprise : une attente posée (plafond, pause du site) avec SON heure ⇒ « rien n'est perdu, ça reprend à … ».
+  if ((cause === 'plafond' || cause === 'pause') && Number(x.reprise) > 0 && etat !== 'inconnu') { vars.heure = Number(x.reprise); geste = 'aucun'; if (etat === 'intact') phrase = 'intact_reprise'; }
+  if (cause === 'captcha' && a === 'favoris' && etat !== 'inconnu' && vars.m > 0) phrase = 'captcha_file';
+  if (etat === 'inconnu' && phrase === 'inconnu') { phrase = site === 'vinted' ? 'inconnu' : 'inconnu_site'; if (geste === 'reessayer') geste = 'ouvrir'; }
+  // « Réessayer » n'est proposé que si RIEN n'a pu bouger (sinon c'est « Reprendre », qui relit avant d'agir).
+  if (geste === 'reessayer' && etat !== 'intact') geste = 'ouvrir';
+  if (euros(x.prixVoulu) != null) vars.voulu = euros(x.prixVoulu);
+  return { v: 1, issue: 'echec', action: a, cause, etat, phrase, geste, vars };
+}
+// RÉUSSI : seulement sur la preuve que l'appelant a lue (réponse du site, étape datée « en ligne », messages comptés partis).
+function reussiteRetour(action, ctx) {
+  const a = RETOUR_ACTIONS.includes(action) ? action : 'lecture';
+  const x = ctx && typeof ctx === 'object' ? ctx : {};
+  const vars = { site: ['vinted', 'leboncoin', 'vestiaire', 'ebay'].includes(x.site) ? x.site : 'vinted' };
+  for (const k of ['n', 's', 'm', 'prix', 'heure']) if (Number.isFinite(Number(x[k])) && Number(x[k]) >= 0 && x[k] !== null && x[k] !== undefined) vars[k] = Number(x[k]);
+  let phrase = 'ok_' + a;
+  if (a === 'favoris') phrase = vars.m > 0 && vars.heure ? 'ok_favoris_reste' : vars.s > 0 ? 'ok_favoris_sautes' : 'ok_favoris';
+  if (a === 'republier' && !vars.heure) phrase = 'ok_republier_sans';
+  if (a === 'prix' && vars.prix == null) phrase = 'ok_prix_sans';
+  return { v: 1, issue: 'ok', action: a, cause: '', etat: 'change', phrase, geste: 'aucun', vars };
+}
+// En cours (les séries longues) : l'étape PROUVÉE (n° sur 4 pour une republication), « N sur M ».
+const ETAPES_REPUB_RETOUR = ['coffre', 'brouillon', 'supprimee', 'enligne'];
+function coursRetour(action, ctx) {
+  const x = ctx && typeof ctx === 'object' ? ctx : {};
+  const e = ETAPES_REPUB_RETOUR.indexOf(String(x.etape || ''));
+  const vars = {};
+  if (e >= 0) { vars.k = e + 1; vars.etape = ETAPES_REPUB_RETOUR[e]; }
+  if (Number(x.fait) >= 0 && Number(x.total) > 0) { vars.n = Math.round(Number(x.fait)); vars.total = Math.round(Number(x.total)); }
+  return { v: 1, issue: 'cours', action: RETOUR_ACTIONS.includes(action) ? action : 'lecture', cause: '', etat: 'change', phrase: e >= 0 ? 'cours_etape' : 'cours_n', geste: 'aucun', vars };
+}
+// La forme RANGÉE d'un retour (le panneau, la page, l'app la relisent) : codes courts, valeurs bornées.
+const RE_CODE_RETOUR = /^[a-z_]{1,32}$/;
+function retourRange(r) {
+  if (!r || typeof r !== 'object' || r.v !== 1) return null;
+  if (!['ok', 'echec', 'cours'].includes(r.issue) || !RETOUR_ACTIONS.includes(r.action) || !['intact', 'change', 'inconnu'].includes(r.etat)) return null;
+  if (!RE_CODE_RETOUR.test(String(r.phrase || '')) || !RE_CODE_RETOUR.test(String(r.geste || 'aucun'))) return null;
+  const vars = {};
+  for (const [k, v] of Object.entries(r.vars || {})) if (/^[a-z]{1,8}$/.test(k) && (typeof v === 'number' ? Number.isFinite(v) : /^[\w,.-]{0,60}$/.test(String(v)))) vars[k] = typeof v === 'number' ? v : String(v);
+  return { v: 1, issue: r.issue, action: r.action, cause: RE_CODE_RETOUR.test(String(r.cause || '')) ? String(r.cause) : '', etat: r.etat, phrase: String(r.phrase), geste: String(r.geste || 'aucun'), vars };
+}
+// À plat pour une ligne de commande (`meta` lit les scalaires de premier niveau, §4.4) : l'app relit sans `select=data`.
+function retourAPlat(r) {
+  const x = retourRange(r);
+  return x ? { retourIssue: x.issue, retourAction: x.action, retourCause: x.cause, retourEtat: x.etat, retourPhrase: x.phrase, retourGeste: x.geste, retourVars: JSON.stringify(x.vars).slice(0, 500) } : {};
+}
+// </retour-action-regle>
+
+// LA LISTE DES RETOURS DE CE NAVIGATEUR (`vrmRetours`, chrome.storage — §4.9 : rien en variable de module) : 12 au plus,
+//   24 h. La page visible (vrm-capte.js) dit un retour UNE fois (`vu`) ; un retour `auto` n'y est jamais dit en pop-up ; l'app
+//   la relit (`etatPourApp().retours`) — fermée pendant l'action, elle la trouve à la réouverture.
+const RETOURS_CLE = 'vrmRetours';
+const RETOURS_MAX = 12, RETOURS_MS = 24 * 3600000;
+async function lireRetours() {
+  try { const l = (await chrome.storage.local.get(RETOURS_CLE))[RETOURS_CLE]; return (Array.isArray(l) ? l : []).filter((x) => x && Date.now() - Number(x.at || 0) < RETOURS_MS); } catch (_) { return null; }
+}
+async function publierRetour(r, opts = {}) {
+  const x = retourRange(r);
+  if (!x) return null;
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const ent = Object.assign(x, { id: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), at: Date.now(),
+    origine: ['clic', 'app', 'auto'].includes(o.origine) ? o.origine : 'clic', vu: false,
+    ...(/^\d{1,20}$/.test(String(o.uid || '')) ? { uid: String(o.uid) } : {}), ...(/^[\w-]{1,40}$/.test(String(o.cible || '')) ? { cible: String(o.cible) } : {}),
+    ...(o.titre ? { titre: String(o.titre).slice(0, 80) } : {}), ...(o.refaire && typeof o.refaire === 'object' ? { refaire: o.refaire } : {}) });
+  try {
+    const l = (await lireRetours()) || [];
+    l.push(ent);
+    await chrome.storage.local.set({ [RETOURS_CLE]: l.slice(-RETOURS_MAX) });
+  } catch (_) { return null; }
+  try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'retour-action', id: ent.id })).catch(() => {}); } catch (_) {}
+  return ent;
+}
+async function retourVu(id) {
+  try {
+    const l = (await lireRetours()) || [];
+    const x = l.find((y) => y && y.id === String(id || ''));
+    if (!x) return { ok: false };
+    x.vu = true;
+    await chrome.storage.local.set({ [RETOURS_CLE]: l });
+    return { ok: true };
+  } catch (_) { return { ok: false }; }
+}
+// Pour l'app : la forme rangée, sans `refaire` (le message d'origine ne quitte pas ce navigateur).
+async function retoursPourApp() {
+  const l = await lireRetours();
+  if (l === null) return null;
+  return l.slice(-8).map((x) => Object.assign(retourRange(x) || {}, { id: x.id, at: x.at, origine: x.origine, vu: x.vu === true, ...(x.uid ? { uid: x.uid } : {}), ...(x.titre ? { titre: x.titre } : {}), ...(x.cible ? { cible: x.cible } : {}) })).filter((x) => x.v === 1);
+}
+
+// LA RELECTURE APRÈS UN ÉCHEC (une seule annonce, dans le BUDGET DE LECTURE, au nom du compte de l'onglet seulement) :
+//   { enLigne, cache, prix, brouillon, partie } ou null (pas su : garde, pause, compte autre, réponse illisible).
+async function relireAnnoncePourRetour(uid, id) {
+  if (!/^\d{1,20}$/.test(String(uid || '')) || !/^\d{4,15}$/.test(String(id || ''))) return null;
+  let acc = null; try { acc = ((await getStoredAccounts({ ouNull: true })) || []).find((a) => String(a.vinted_user_id) === String(uid)) || null; } catch (_) { acc = null; }
+  if (!acc) return null;
+  const g = await gardeLecture(String(uid), acc, 'clic').catch(() => ({ ok: false }));
+  if (g) return null;
+  let r = null; try { r = await avecVinted(() => vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 20000 })); } catch (_) { r = null; }
+  if (r && (r.status === 404 || r.status === 410)) return { partie: true, enLigne: false };
+  const it = r && r.ok && r.json && typeof r.json === 'object' ? (r.json.item || r.json.draft || null) : null;
+  if (!it || typeof it !== 'object') return null;
+  const p = it.price && typeof it.price === 'object' ? Number(it.price.amount) : Number(it.price_numeric != null ? it.price_numeric : it.price);
+  return { enLigne: it.is_draft === false && it.is_closed !== true && it.is_hidden !== true, cache: typeof it.is_hidden === 'boolean' ? it.is_hidden : undefined,
+    brouillon: it.is_draft === true, prix: Number.isFinite(p) && p > 0 ? p : null };
+}
+// Une offre attend-elle encore SA réponse ? (relu dans les conversations rangées) — null = pas su.
+async function relireOffrePourRetour(uid, tx, oid) {
+  try {
+    const l = await offresEnAttente(String(uid));
+    if (!Array.isArray(l)) return null;
+    return { enAttente: l.some((x) => String(x.tx) === String(tx) && String(x.oid) === String(oid)) };
+  } catch (_) { return null; }
+}
+// L'étape PROUVÉE d'une republication arrêtée (le coffre + ce navigateur) et, si l'ancienne n'a pas été supprimée, SA relecture.
+async function constatRepublication(uid, id) {
+  const ev = await etatRepubDeBase(String(uid), String(id)).catch(() => null);
+  if (!ev) return { etape: '', enVol: false, lu: null };
+  if (ev.enVol) return { etape: ev.derniere, enVol: true, lu: null };
+  const lu = ev.derniere === 'coffre' || ev.derniere === 'brouillon' ? await relireAnnoncePourRetour(uid, id).catch(() => null) : null;
+  return { etape: ev.derniere || 'coffre', enVol: false, lu };
+}
+
+// LES ACTIONS DU PANNEAU QUI REÇOIVENT UN RETOUR (message → action, cible) — un geste lancé par SON toucher. Les gestes « mis
+//   en file » (prix, atelier, favoris) répondent « rangé » : leur issue arrive plus tard, par leur moteur (même règle).
+const RETOUR_PANNEAU = {
+  masquerCarte: (m) => ({ action: m.voulu === false ? 'afficher' : 'masquer', ids: Array.isArray(m.ids) ? m.ids.map(String) : [], immediat: true }),
+  offreCarte: (m) => ({ action: 'offre', tx: m.tx, oid: m.oid, immediat: true }),
+  lbcOffreCarte: (m) => ({ action: 'offre', site: 'leboncoin', immediat: true }),
+  vcOffreCarte: (m) => ({ action: 'offre', site: 'vestiaire', immediat: true }),
+  repondreCarte: () => ({ action: 'message', immediat: true }),
+  repubReprendre: (m) => ({ action: 'republier', ids: [String(m.id || '')], immediat: true }),
+  atelierReprendre: (m) => ({ action: 'republier', ids: [String(m.id || '')], immediat: true }),
+  atelierLancer: () => ({ action: 'republier', file: true }),
+  prixCarte: () => ({ action: 'prix', file: true }),
+  publierCarte: () => ({ action: 'publier', immediat: true }),
+  publierFicheCarte: () => ({ action: 'publier', immediat: true }),
+  depotPublierUn: () => ({ action: 'publier', immediat: true }),
+  republierLbcCarte: () => ({ action: 'republier', site: 'leboncoin', file: true }),
+  remettreLbcCarte: () => ({ action: 'publier', site: 'leboncoin', immediat: true }),
+  bordereauCarte: () => ({ action: 'bordereau', immediat: true }),
+  favorisPerso: (m) => (m && m.quoi === 'envoi' ? { action: 'favoris', file: true } : null),
+  supprimerVintedCarte: (m) => ({ action: 'retirer', ids: [String(m.id || '')], immediat: true }),
+  supprimerLbcCarte: () => ({ action: 'retirer', site: 'leboncoin', immediat: true }),
+  supprimerVcCarte: () => ({ action: 'retirer', site: 'vestiaire', immediat: true }),
+  relancesEnvoyer: () => ({ action: 'message', file: true }),
+  ecrireInteressesLbc: () => ({ action: 'message', site: 'leboncoin', file: true }),
+  publierAussiLancer: () => ({ action: 'publier', file: true }),
+};
+// Le retour d'UNE réponse du panneau : rend l'objet (ou null quand rien n'est à dire : question posée, rangé en file).
+async function retourDeReponse(nom, msg, r, sender) {
+  const f = RETOUR_PANNEAU[nom];
+  const d = f ? f(msg || {}) : null;
+  if (!d || !r || typeof r !== 'object') return null;
+  const echec = r.ok === false || r.accepte === false;
+  const code = String(r.code || '');
+  if (CODES_SANS_RETOUR.includes(code)) return null;
+  let site = d.site || 'vinted'; try { const o = ongletCarte(sender); if (o && !d.site) site = plateformeDe(o.url) === 'leboncoin' ? 'leboncoin' : plateformeDe(o.url) === 'vestiaire' ? 'vestiaire' : 'vinted'; } catch (_) {}
+  if (!echec) {
+    if (d.file) return null;                                     // rangé : l'issue viendra de son moteur
+    if (d.action === 'republier') return r.nouvelId ? reussiteRetour('republier', { site, ...(r.etape === 'fait' ? { heure: Date.now() } : {}) }) : null;   // « en ligne à » seulement si l'étape PROUVÉE est « fait »
+    if (d.action === 'masquer' || d.action === 'afficher') { const f0 = Array.isArray(r.faits) ? r.faits : []; return f0.length && f0.every((x) => x && x.ok) ? reussiteRetour(d.action, { site, n: f0.length }) : null; }
+    return reussiteRetour(d.action, { site });
+  }
+  // L'ÉCHEC : le constat d'après, par action (relecture dans le budget, ou l'étape datée).
+  const uid = site === 'vinted' ? await avecDelai(compteConnecte('www.vinted.fr'), 1500, null).catch(() => null) : null;
+  const ctx = { code, site };
+  if (d.action === 'republier' && d.ids && /^\d{4,15}$/.test(d.ids[0] || '') && uid) Object.assign(ctx, await constatRepublication(uid, d.ids[0]));
+  else if (d.action === 'republier' && d.file) ctx.envoye = CODES_AVANT_ENVOI.includes(code) ? false : undefined;
+  else if (d.action === 'masquer' || d.action === 'afficher') {
+    const f0 = Array.isArray(r.faits) ? r.faits : [];
+    const der = f0[f0.length - 1] || null;
+    if (der && der.relu === false) ctx.lu = { cache: d.action !== 'masquer' };   // Vinted a RELU l'état d'avant (`pas-applique`)
+    else if (der && ['onglet', 'element', 'pause'].includes(String(der.code || ''))) ctx.envoye = false;
+    else if (der && uid && d.ids.includes(String(der.id))) { const lu = await relireAnnoncePourRetour(uid, der.id).catch(() => null); if (lu && typeof lu.cache === 'boolean') ctx.lu = lu; }
+    if (der && der.code) ctx.code = String(der.code);
+  } else if (d.action === 'offre' && site === 'vinted' && uid && msg && msg.tx) {
+    if (!CODES_AVANT_ENVOI.includes(code)) { const lu = await relireOffrePourRetour(uid, msg.tx, msg.oid); if (lu) ctx.lu = lu; }
+  } else if (d.action === 'favoris') {
+    ctx.m = Array.isArray(msg && msg.items) ? msg.items.length : 0;
+    if (CODES_AVANT_ENVOI.includes(code)) ctx.n = 0;            // refusé au lancement : aucun message n'a pu partir
+  }
+  if (Number(r.jusqua) > Date.now()) ctx.reprise = Number(r.jusqua);
+  return echecRassurant(d.action, ctx);
+}
+// L'ENVELOPPE DE L'ÉCOUTEUR : une action du panneau qui reçoit un retour garde son canal ouvert ; sa réponse part AVEC le retour
+//   (`retour`, la forme rangée) et le retour est rangé pour la page (pop-up) et l'app. Une erreur ici ne retient JAMAIS la
+//   réponse : elle part telle quelle. Rien d'autre ne change (mêmes fonctions, mêmes gardes).
+function avecRetours(ecouteur) {
+  return (msg, sender, sendResponse) => {
+    // La page (vrm-capte.js) : « vu », et le geste du pop-up (SON toucher) — seulement depuis un onglet de CETTE extension.
+    if (msg && msg.from === 'vrm-capte' && (msg.action === 'retourVu' || msg.action === 'retourGeste') && sender && sender.id === chrome.runtime.id && sender.tab) {
+      (msg.action === 'retourVu' ? retourVu(msg.id) : retourGeste(msg, sender, ecouteur)).then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
+    const nom = msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-dressing') ? String(msg.action || '') : '';
+    const d0 = nom && RETOUR_PANNEAU[nom] ? RETOUR_PANNEAU[nom](msg || {}) : null;
+    if (!d0) return ecouteur(msg, sender, sendResponse);
+    let fini = false;
+    const repondre = (r) => {
+      if (fini) return; fini = true;
+      (async () => {
+        const ret = await avecDelai(retourDeReponse(nom, msg, r, sender), 25000, null).catch(() => null);
+        if (!ret) return r;
+        const refaire = ret.issue === 'echec' && ret.geste === 'reessayer' ? { action: nom, msg: Object.assign({}, msg) } : null;
+        const cible = Array.isArray(d0.ids) && /^\d{4,15}$/.test(String(d0.ids[0] || '')) ? String(d0.ids[0]) : '';
+        const ent = await publierRetour(ret, { origine: 'clic', refaire, cible }).catch(() => null);
+        return Object.assign({}, r, { retour: retourRange(ret), ...(ent ? { retourId: ent.id } : {}) });
+      })().then((x) => { try { sendResponse(x); } catch (_) {} }, () => { try { sendResponse(r); } catch (_) {} });
+    };
+    ecouteur(msg, sender, repondre);
+    return true;
+  };
+}
+// Le geste du pop-up (SON toucher) : « Réessayer » rejoue SON message d'origine par le MÊME chemin (toutes les gardes
+//   repassent) ; « Reprendre » une republication passe par la reprise qui relit chez Vinted (jamais deux en ligne).
+async function retourGeste(msg, sender, ecouteur) {
+  const l = (await lireRetours()) || [];
+  const x = l.find((y) => y && y.id === String(msg.id || ''));
+  if (!x || x.issue !== 'echec') return { ok: false, code: 'rien' };
+  await retourVu(x.id);
+  if (msg.geste === 'reessayer' && x.refaire && RETOUR_PANNEAU[x.refaire.action] && Date.now() - x.at < 15 * 60000) {
+    return await new Promise((ok) => { const g = ecouteur(Object.assign({}, x.refaire.msg, { from: 'vrm-badge', action: x.refaire.action }), sender, ok); if (g !== true) setTimeout(() => ok({ ok: false }), 50); });
+  }
+  if (msg.geste === 'reprendre' && x.action === 'republier' && /^\d{4,15}$/.test(String(x.cible || ''))) return repubReprendrePanneau({ id: x.cible, confirme: true }, sender);
+  return { ok: false, code: 'geste' };
+}
+// LES ISSUES DES MOTEURS (le geste a été rangé par SON toucher ou par VRM, puis exécuté plus tard) : même règle.
+const ACTION_DE_GESTE_DIST = { repondre: 'message', accepter: 'offre', refuser: 'offre', contreOffre: 'offre', prix: 'prix', masquer: 'masquer', afficher: 'afficher',
+  republier: 'republier', bordereau: 'bordereau', relire: 'lecture', favoris: 'favoris', pause: 'retirer', supprimer: 'retirer', publier: 'publier' };
+async function retourIssue(action, { etat, code, site, uid, id, prixAvant, prixVoulu, prixVu, tx, oid } = {}) {
+  const s = ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? site : 'vinted';
+  if (etat === 'fait') {
+    if (action === 'prix') return reussiteRetour('prix', { site: s, prix: prixVu != null ? prixVu : prixVoulu });
+    if (action === 'republier') return reussiteRetour('republier', { site: s });   // acceptée, peut-être planifiée (+1–3 min) : « faite », jamais « en ligne à » sans preuve
+    return reussiteRetour(action, { site: s });
+  }
+  if (!['refuse', 'incertain', 'expiree', 'perimee'].includes(etat)) return null;
+  const ctx = { code: etat === 'incertain' && !code ? 'incertain' : code, site: s, prixAvant, prixVoulu };
+  if (etat === 'expiree' || etat === 'perimee') ctx.envoye = false;          // jamais partie (aucun ordinateur ne l'a prise à temps)
+  const vinted = s === 'vinted' && /^\d{1,20}$/.test(String(uid || '')) && /^\d{4,15}$/.test(String(id || ''));
+  if (action === 'republier' && vinted) Object.assign(ctx, await constatRepublication(uid, id));
+  else if ((action === 'prix' || action === 'masquer' || action === 'afficher') && ctx.envoye !== false) {
+    if (action === 'prix' && Number.isFinite(Number(prixVu)) && Number(prixVu) > 0) ctx.lu = { prix: Number(prixVu) };
+    else if (vinted && !CODES_AVANT_ENVOI.includes(String(code || ''))) { const lu = await relireAnnoncePourRetour(uid, id).catch(() => null); if (lu) ctx.lu = lu; }
+  } else if (action === 'offre' && s === 'vinted' && tx && /^\d{1,20}$/.test(String(uid || '')) && !CODES_AVANT_ENVOI.includes(String(code || ''))) {
+    const lu = await relireOffrePourRetour(uid, tx, oid); if (lu) ctx.lu = lu;
+  }
+  return echecRassurant(action, ctx);
+}
+// Une commande de VRM finie : l'issue à plat dans SA ligne (l'app la relit) et rangée ici (la page la dit).
+async function retourDistance(c, d, etat, i) {
+  try {
+    const action = ACTION_DE_GESTE_DIST[String((c && c.geste) || (d && d.geste) || '')];
+    if (!action) return null;
+    const a = (c && c.args) || (d && d.args) || {};
+    return await avecDelai(retourIssue(action, { etat, code: String((i && i.code) || ''), site: String((c && c.site) || (d && d.site) || 'vinted'), uid: String((c && c.compte) || (d && d.compte) || ''),
+      id: String(a.id || a.item || ''), prixAvant: Number(d && d.avant) || Number(a.prixAvant) || null, prixVoulu: Number(a.prix) || null, prixVu: i && i.apres != null ? Number(i.apres) : null, tx: a.tx, oid: a.oid }), 25000, null);
+  } catch (_) { return null; }
+}
+// La fin d'une série de messages aux favoris : ce que la FILE prouve (envoyés, sautés, pas sûrs) et ce qui reste coché.
+async function retourFinFavoris(raison, st) {
+  const fi = (st && st.file) || {};
+  const total = Number(fi.total) || Number(st.total) || 0;
+  const n = Number(fi.envoyes) || 0, s = (Number(fi.refuses) || 0) + (Number(fi.ignores) || 0), inc = Number(fi.incertains) || 0;
+  const m = Math.max(0, total - n - s - inc);
+  const fin = String(raison || 'fini');
+  const reprise = Number(st.prochain) > Date.now() ? Number(st.prochain) : 0;
+  // Une série qui ATTEND son heure (plafond, le site demande de ralentir) avec des messages partis n'est pas un échec :
+  //   « 12 envoyés · 3 restent pour 20:45 » (la file reprend seule). Sans message parti : « Rien n'est perdu, ça reprend à… ».
+  const ret = fin === 'fini' && !m && !inc ? reussiteRetour('favoris', { n, s })
+    : (fin === 'plafond' || fin === 'pause') && reprise && n > 0 && m > 0 && !inc ? reussiteRetour('favoris', { n, s, m, heure: reprise })
+    : echecRassurant('favoris', { code: fin === 'robot' ? 'captcha' : fin, n, m, incertains: inc, reprise });
+  return publierRetour(ret, { origine: 'clic', uid: String(st.uid || '') });
 }
 async function capteLotVol(url, tabId) {
   const r = await capteLotPourOnglet(url, tabId);
@@ -36811,7 +37534,12 @@ async function prixAttenteTickUn() {
       issues.push('remise:' + i.code);
     } else {
       const etat = i.etat === 'attendre' ? 'refuse' : i.etat;
-      await finirPrixAtt(x.id, moi, dPris, etat, { code: i.etat === 'attendre' ? 'reports' : i.code, raison: i.etat === 'attendre' ? RAISON_REFUS_PRIX_ATT.reports : i.raison, prixVu: i.prixVu == null ? null : i.prixVu }, null);
+      // 5.599 (`retourrassurant`) : l'issue avec l'état RÉEL d'après — « Prix passé à 49 € », ou « Ton prix n'a pas changé : 55 € »
+      //    (relu) ; une baisse de la RÈGLE est rangée sans pop-up (`auto`), son panneau ou VRM la disent à la prochaine ouverture.
+      const retP = await avecDelai(retourIssue('prix', { etat, code: i.etat === 'attendre' ? 'reports' : i.code, site: x.c.site, uid: x.c.uid || '', id: (x.d.args && x.d.args.id) || '',
+        prixAvant: Number(x.d.prixAvant) || null, prixVoulu: Number(x.d.prix) || null, prixVu: i.prixVu }), 25000, null).catch(() => null);
+      if (retP) sansRejet(publierRetour(retP, { origine: x.d.source === 'regle' ? 'auto' : x.d.source === 'panneau' ? 'clic' : 'app', uid: x.c.uid || '', cible: String((x.d.args && x.d.args.id) || ''), titre: x.d.num ? 'N°' + x.d.num : '' }), 'retour');
+      await finirPrixAtt(x.id, moi, dPris, etat, Object.assign({ code: i.etat === 'attendre' ? 'reports' : i.code, raison: i.etat === 'attendre' ? RAISON_REFUS_PRIX_ATT.reports : i.raison, prixVu: i.prixVu == null ? null : i.prixVu }, retP ? retourAPlat(retP) : {}), null);
       issues.push(etat + (i.code ? ':' + i.code : ''));
       try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'prix', uid: x.c.uid || '' })).catch(() => {}); } catch (_) {}
     }
@@ -37583,6 +38311,9 @@ async function distanceTickUn(source) {
     issues.push('remise:' + i.code);
   } else {
     const etat = i.etat === 'attendre' ? 'refuse' : i.etat;
+    // 5.599 (`retourrassurant`) : l'issue dite à VRM avec l'état RÉEL d'après (relu ou daté), à plat dans la ligne, et rangée ici.
+    const ret = await retourDistance(x.c, x.d, etat, i);
+    if (ret) { Object.assign(res, retourAPlat(ret)); sansRejet(publierRetour(ret, { origine: 'app', uid: String((x.c && x.c.compte) || ''), cible: String(((x.c && x.c.args) || {}).id || '') }), 'retour'); }
     await finirDist(x.id, moi, dPris, etat, i.etat === 'attendre' ? Object.assign(res, { code: 'reports', raison: RAISON_REFUS_DIST.reports }) : res, null);
     issues.push(etat + (i.code ? ':' + i.code : ''));
   }

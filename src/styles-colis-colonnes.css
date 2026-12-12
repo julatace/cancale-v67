@@ -2,11 +2,6 @@
    Ordinateur : quatre colonnes « surface » côte à côte, cartes blanches dedans.
    Téléphone : les mêmes groupes empilés, cartes au doigt (44 px).
    Couleur rare (§7) : l'ambre seulement sur la ligne d'un geste dû. */
-.vrm-cc-col { background: var(--vrm-surface, #FFFFFF); border-radius: 12px; padding: 14px; min-width: 0; display: flex; flex-direction: column; }
-.vrm-cc-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.vrm-cc-tete h2 { margin: 0; font-size: 17px !important; font-weight: 700 !important; letter-spacing: -.01em; line-height: 1.2; color: var(--vrm-ink, #1D1D1F); }
-.vrm-cc-compte { font-family: var(--vrm-police-mono, ui-monospace, monospace); font-weight: 600; font-size: 15px; color: var(--vrm-muted, #6E6E73); font-variant-numeric: tabular-nums; }
-.vrm-cc-liste { display: flex; flex-direction: column; gap: 8px; }
 .vrm-cc-carte {
   display: block; width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: inherit;
   background: var(--vrm-bg, #FFFFFF); border: 0; border-radius: 12px; padding: 10px; min-height: 44px; margin: 0;
@@ -17,23 +12,12 @@ button.vrm-cc-carte:focus-visible { outline: 2px solid var(--vrm-focus, #16181D)
 .vrm-cc-haut { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .vrm-cc-photo { width: 36px; height: 36px; border-radius: 12px; overflow: hidden; flex: none; background: var(--vrm-card2, #F2F2F7); display: block; }
 .vrm-cc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.vrm-cc-photo-vide { display: block; width: 100%; height: 100%; }
 /* (1er nov.) Sans photo : une petite icône de colis neutre, jamais un carré gris vide. */
 .vrm-cc-photo.is-sans { background: transparent; display: flex; align-items: center; justify-content: center; color: var(--vrm-muted, #6E6E73); }
 .vrm-cc-nom { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; letter-spacing: -.01em; line-height: 1.25; color: var(--vrm-ink, #1D1D1F);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.vrm-cc-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.vrm-cc-etat { font-size: 12px; line-height: 1.35; color: var(--vrm-muted, #6E6E73); min-width: 0; overflow-wrap: anywhere; }
-.vrm-cc-etat.is-ambre { color: var(--vrm-warn, var(--n-ambre)); font-weight: 700; }
 .vrm-cc-num { flex: none; font-family: var(--vrm-police-mono, ui-monospace, monospace); font-weight: 400; font-size: 12px; word-spacing: -.3em;
   background: var(--vrm-surface, #FFFFFF); color: var(--vrm-ink, #1D1D1F); border-radius: 999px; padding: 3px 7px; white-space: nowrap; }
-.vrm-cc-note { font-size: 12px; line-height: 1.4; color: var(--vrm-muted, #6E6E73); margin: 0 0 8px; }
-.vrm-cc-vide { font-size: 13px; color: var(--vrm-muted, #6E6E73); margin: 4px 2px; }
-.vrm-cc-plus { min-height: 44px; border: 0; background: transparent; color: var(--vrm-ink, #1D1D1F); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; padding: 0 4px; }
-.vrm-cc-pied { margin-top: 8px; }
-.vrm-cc-pied .vrm-relais-carte { margin-bottom: 0 !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-bg, #FFFFFF) !important; }
-.vrm-cc-pied .vrm-relais-compacte { padding: 8px; }
-.vrm-cc-pied .vrm-relais-fond { height: 170px !important; }
 
 /* L'en-tête de Colis : sous-titre sous le grand titre, l'action à droite. */
 .vrm-screen-head-titre:has(> .vrm-screen-head-sous) { flex-wrap: wrap; row-gap: 0; }
@@ -47,8 +31,6 @@ button.vrm-cc-carte:focus-visible { outline: 2px solid var(--vrm-focus, #16181D)
    Un bloc par point : pastille numérotée (= l'épingle), nom en gras, adresse
    courte, « N colis · dernier jour demain » (ambre seulement si le geste est
    dû, §7), puis ses colis : photo, nom + taille, code de retrait en grand. */
-.vrm-cc-compte-bloc { display: inline-flex; align-items: baseline; gap: 8px; flex: none; }
-.vrm-cc-hors { font-size: 12px; color: var(--vrm-muted, #6E6E73); white-space: nowrap; }
 .vrm-rp { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .vrm-rp .vrm-relais-fond { border-radius: 12px !important; }
 .vrm-rp-note { font-size: 12px; line-height: 1.4; color: var(--vrm-muted, #6E6E73); margin: 0 2px; }
@@ -63,7 +45,6 @@ button.vrm-cc-carte:focus-visible { outline: 2px solid var(--vrm-focus, #16181D)
 .vrm-rp-compte.is-fort { background: var(--vrm-accent, #16181D); color: #fff; box-shadow: none; }
 /* (1er nov.) La pastille = l'épingle de la carte : une icône de colis + le nombre (jamais lu comme un rang). */
 .vrm-rp-epingle { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 0 7px 0 6px; font-variant-numeric: tabular-nums; }
-.vrm-rp-epingle-ic { flex: none; opacity: .75; }
 .vrm-rp-numero.is-vide { background: transparent; color: var(--vrm-muted, #6E6E73); box-shadow: inset 0 0 0 1.5px var(--vrm-line, #E5E5EA); }
 .vrm-rp-ident { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
 .vrm-rp-nom { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--vrm-ink, #1D1D1F); overflow-wrap: anywhere; }
@@ -91,7 +72,6 @@ button.vrm-cc-carte:focus-visible { outline: 2px solid var(--vrm-focus, #16181D)
 .vrm-colis-onglets [data-urgent="1"] .vrm-seg-n { color: var(--vrm-warn, var(--n-ambre)); opacity: 1; font-weight: 700; }
 .vrm-colis-note { font-size: 13px; line-height: 1.45; color: var(--vrm-muted, #6E6E73); margin: 0 2px 10px; }
 .vrm-colis-vide { font-size: 13px; line-height: 1.5; color: var(--vrm-muted, #6E6E73); padding: 18px 2px; margin: 0; }
-.vrm-colis-outils { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
 .vrm-colis-retirer { margin: 0 0 18px; max-width: 760px; }
 .vrm-colis-alerte { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 12px; padding: 8px 12px;
   border: 0; border-radius: 12px; background: color-mix(in srgb, var(--vrm-warn, var(--n-ambre-fond)) 10%, transparent); color: var(--n-ambre) ;
@@ -154,8 +134,6 @@ button.vrm-cc-carte:focus-visible { outline: 2px solid var(--vrm-focus, #16181D)
    une lecture de plus de 24 h (un geste à faire). */
 .vrm-rp-gestes .vrm-rp-plein { min-height: 44px; padding: 0 14px; border: 1px solid var(--vrm-line, #E5E5EA); border-radius: 12px; background: var(--vrm-surface, #FFFFFF);
   color: var(--vrm-ink, #1D1D1F); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.vrm-rp-gestes .vrm-rp-qr-absent { flex: 1 1 220px; font-size: 12px; line-height: 1.4; color: var(--vrm-muted, #6E6E73); overflow-wrap: anywhere; }
-.vrm-rp-qr-absent strong { color: var(--vrm-ink, #1D1D1F); font-weight: 600; }
 .vrm-mr-bloc { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
 .vrm-mr-comptes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .vrm-mr-comptes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; line-height: 1.4; padding: 8px 12px; border-radius: 12px; background: var(--vrm-surface, #FFFFFF); }
@@ -228,9 +206,6 @@ html body .vrm-fs.vrm-eg .vrm-b, html body .vrm-tournee .vrm-b { min-height: 44p
 
 /* « Tout imprimer » dans la feuille unique (5 nov.) : le corps de la feuille porte la marge (18 px) ;
    les blocs du lot ne la redoublent plus ; le pied reste collé en bas, sur le fond de la feuille. */
-html body .vrm-fs.vrm-lot .vrm-preparation-etapes { padding-inline: 0; }
-html body .vrm-fs.vrm-lot .vrm-preparation-note { margin-inline: 0; }
-html body .vrm-fs.vrm-lot .vrm-lot-outils > button { min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: var(--fu-remplir, rgba(118,118,128,.12)); color: var(--vrm-ink, #1D1D1F); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .vrm-lot-pied { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;
   margin: 8px -18px calc(-18px - env(safe-area-inset-bottom)); padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
   background: var(--vrm-surface, #FFFFFF); box-shadow: 0 -1px 0 var(--vrm-line, #E5E5EA); z-index: 1; }
@@ -264,7 +239,6 @@ html body .vrm-main .vrm-colis-titre .vrm-num, html body .vrm-tournee .vrm-num, 
 :root:root body .vrm-rpf-delai-txt { flex: none; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--d-gris, #6E6E73); white-space: nowrap; font-variant-numeric: tabular-nums; }
 :root:root body .vrm-rpf-delai-txt.is-ambre { color: var(--d-ambre, var(--vrm-warn, var(--n-ambre))); font-weight: 600; }
 :root:root body .vrm-rpf-delai-est { font-weight: 400; }
-html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete-delai { padding: 10px 16px 2px !important; margin: 0 !important; }
 /* La carte en haut de la liste (téléphone compris) ; « Agrandir » posé dans son coin, 44 px au doigt. */
 :root:root body .vrm-rpf-carte[hidden] { display: none !important; }
 :root:root body .vrm-rpf-agrandir { position: absolute; left: 8px; bottom: 8px; z-index: 3; min-height: 44px; min-width: 44px; padding: 0 14px; border: 0; border-radius: 999px; font: 600 13px/44px var(--vrm-police, system-ui); color: #1d1d1f; background: rgba(255,255,255,.88); box-shadow: 0 1px 4px rgba(0,0,0,.18); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -274,7 +248,6 @@ html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete-delai { paddin
 /* (9 nov., retraits frais) Le voile de MapLibre (« Deux doigts pour déplacer la carte ») s'affichait EN
    TRAVERS de la carte à chaque défilement d'un doigt : éteint. L'indice bref de FondRelais le remplace
    (en haut à gauche, il s'efface seul ; il ne prend aucun toucher). */
-.vrm-relais-fond .maplibregl-cooperative-gesture-screen { display: none !important; }
 :root:root body .vrm-relais-indice { position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 12px; font: 400 12px/18px var(--vrm-police, system-ui); color: #1d1d1f; background: rgba(255,255,255,.88); box-shadow: 0 1px 3px rgba(0,0,0,.15); pointer-events: none; animation: vrm-indice-part 2.5s ease forwards; }
 @keyframes vrm-indice-part { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { :root:root body .vrm-relais-indice { animation: none; } }
@@ -289,19 +262,14 @@ html body .vrm-rpf-ligne .vrm-rpf-source:has(+ .vrm-rpf-source)::after,
 html body .vrm-rpf-ligne .vrm-rpf-source:has(+ .vrm-rpf-verifie)::after { content: "· "; white-space: normal; margin-left: 4px; opacity: .7; }
 html body .vrm-rpf-ligne .vrm-rpf-source, html body .vrm-rpf-ligne .vrm-rpf-verifie { display: inline !important; white-space: nowrap; }
 html body .vrm-rpf-ligne .vrm-rpf-verifie { font-variant-numeric: tabular-nums; }
-html body .vrm-rpf-ligne .vrm-rpf-code .vrm-rpf-code-sur { margin-left: 4px; vertical-align: -1px; }
 html body .vrm-rpf-ligne .vrm-rpf-code.is-ambre { color: var(--vrm-warn, var(--n-ambre)) !important; border-color: currentColor !important; font-weight: 600 !important; }
 html body .vrm-rpf-ligne .vrm-rpf-desaccord { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 4px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--vrm-warn, var(--n-ambre)); color: var(--vrm-warn, var(--n-ambre)); font-size: 13px; }
 html body .vrm-rpf-ligne .vrm-rpf-desaccord-t { font-weight: 600; }
 html body .vrm-rpf-ligne .vrm-rpf-desaccord-v b { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
-html body .vrm-rpf-ligne .vrm-rpf-code-origine { margin: 4px 0; font-size: 12px; color: var(--p-gris, #86868b); }
 
 /* ── (11 nov., lot DJ3) LES COLIS EN SECTION de Ventes (« À expédier ») et d'Achats (« À retirer ») ──
    L'intertitre et la barre (Scanner · Tout imprimer · …) sur UNE ligne ; la ligne de résumé, discrète.
    Les règles de l'écran Colis (styles-premium.css) s'appliquent aussi à `.vrm-colis-section`. */
-.vrm-colis-section-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-width: 0; margin: 14px 0 10px; }
-.vrm-colis-section-titre { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--vrm-ink, #1D1D1F); }
-.vrm-colis-section-tete .vrm-colis-barre { margin-left: auto; }
 .vrm-colis-resume { margin: 0 2px 10px; font-size: 13px; line-height: 1.4; color: var(--vrm-muted, #6E6E73); }
 /* (11 nov., lot DJ3) Les règles de l'écran Colis (`.vrm-main:has(.vrm-fu-colis)`, fusion.css, design-2026,
    premium) visent aussi `.vrm-main .vrm-colis-section` : la grande carte (`.vrm-fu-colis`) n'est plus rendue

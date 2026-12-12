@@ -22,6 +22,7 @@ import ecran_argent_simple from './en/argentSimple.js';   // (1er déc.) Argent 
 import ecran_tableau_entreprise from './en/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_admin_tout from './en/adminTout.js';   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
+import ecran_notif_familles from './en/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './en/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './en/rangement.js';
@@ -94,6 +95,7 @@ import ecran_observation from './en/observation.js';   // (24 nov.) ext. 5.440.3
 import ecran_ext5428 from './en/ext5428.js';   // (21 nov.) ext. 5.428   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_relier_retires from './en/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './en/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
+import ecran_envoi_doute from './en/envoiDoute.js';   // (8 déc.) ventes « à vérifier » : limite passée, Vinted pas relu
 import ecran_achats_suivi from './en/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './en/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './en/achatsColis.js';
@@ -104,6 +106,7 @@ import ecran_venteArrivee from './en/venteArrivee.js';   // (9 déc.) la vente q
 import ecran_vestiaireTout from './en/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
 import ecran_ventesEmailSites from './en/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './en/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './en/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
 import ecran_vente_mail from './en/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -171,6 +174,7 @@ import ecran_plateformes from './en/plateformes.js';
 import ecran_colisplus from './en/colisplus.js';   // (14 nov., lot colis-plus)
 import ecran_studioventes from './en/studioventes.js';   // (14 nov., Studio bleu clair) Ventes et Achats
 import ecran_impression from './en/impression.js';
+import ecran_thermique_imprimante from './en/thermiqueImprimante.js';   // (9 déc., lot thermique-imprimante)
 import ecran_tampons from './en/tampons.js';   // (16 nov., lot tampons-parametres)   // (14 nov., impression-simple)
 import ecran_accueilReste from './en/accueilReste.js';
 import ecran_fraiscarte from './en/fraiscarte.js';   // (14 nov., frais-carte)
@@ -207,6 +211,7 @@ import ecran_arrivee from './en/arrivee.js';   // (15 nov.) atelier d'arrivée, 
 import ecran_stock_rangement from './en/stockRangement.js';
 import ecran_arrivee_scan from './en/arriveeScan.js';
 import ecran_ce_matin from './en/ceMatin.js';
+import ecran_ebay_apres_vente from './en/ebayApresVente.js';   // (11 déc., lot ebay-apres-vente)
 import ecran_achats_plus from './en/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './en/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './en/prioRecherche.js';   // (21 nov., lot prio-recherche)
@@ -313,6 +318,7 @@ export default {
   ...ecran_colisplus,
   ...ecran_studioventes,
   ...ecran_impression,
+  ...ecran_thermique_imprimante,
   ...ecran_tampons,
   ...ecran_stats,
   ...ecran_emails,
@@ -636,9 +642,9 @@ export default {
   "auth.lienAide.4": " copy the link",
   "auth.lienAide.5": " (long press → Copy link) and paste it here — we’ll handle the rest.",
   "auth.lienAide.confirmer": "Confirm with this link",
-  "auth.lienAide.label": "Confirmation link from the email",
-  "auth.lienAide.placeholder": "Paste the email link here",
-  "auth.lienAide.q": "Confirmation link won’t open?",
+  "auth.lienAide.label": "6-digit code or link from the email",
+  "auth.lienAide.placeholder": "6-digit code or email link",
+  "auth.lienAide.q": "Enter the code from the email",
   "auth.lienConnexion": "Get a sign-in link",
   "auth.lier.extension": "Sign in here: the {navigateur} extension signs in too, nothing to type.",
   "auth.parrain.offertPar": "A gift from {nom}",
@@ -810,7 +816,6 @@ export default {
   "reglages.modeles.lib": "My templates",
   "reglages.motdepasse.lib": "Change my password",
   "reglages.numeros.desc.articles": "How your next items’ numbers are written.",
-  "reglages.numeros.desc.paires": "How your next pairs’ numbers are written.",
   "reglages.numeros.lib": "Storage numbers",
   "reglages.ma-journee.desc": "Show, hide and arrange the cards of My day.",
   "reglages.ma-journee.lib": "My day",
@@ -1545,7 +1550,7 @@ export default {
   "photosComptes.pasRelus": "Not read: {noms}",
   "photosComptes.ouvrir": "Open on Vinted",
   "photosComptes.republier": "Repost with other photos",
-  "photosComptes.republierAide": "Take new photos of the pair, then repost {numero} on {compte}.",
+  "photosComptes.republierAide": "Take new photos of the item, then repost {numero} on {compte}.",
   "photosComptes.sansNumero": "No number",
   "photosComptes.compteSansNom": "Unnamed account",
   "photosComptes.encart.dejaSur": "Photo already live on {comptes}",
@@ -1580,7 +1585,7 @@ export default {
   "tvaMarge.pdf": "Export PDF",
   "tvaMarge.pdfRate": "The PDF could not be made — try again.",
   "tvaMarge.pourquoi": "Why?",
-  "tvaMarge.p.calcul": "Sale by sale: margin = sale price − purchase price of THIS pair, VAT = margin × 20/120.",
+  "tvaMarge.p.calcul": "Sale by sale: margin = sale price − purchase price of THIS item, VAT = margin × 20/120.",
   "tvaMarge.p.date": "Date used: Vinted and Vestiaire, order completed; Leboncoin, the sale; eBay, the order.",
   "tvaMarge.p.globale": "VRM does not do “globalisation” (CGI art. 297 A, II): ask your accountant.",
   "tvaMarge.p.sources": "Sources: {refs}.",
@@ -1675,9 +1680,9 @@ export default {
   "ebay.guide.offre.titre": "An offer received on eBay",
   "ebay.guide.offre.court": "An offer?",
   "ebay.guide.offre.1": "The offer shows here with its amount and the time left to answer.",
-  "ebay.guide.offre.2": "Accepting sells the pair at that price. You can also decline or counter.",
+  "ebay.guide.offre.2": "Accepting sells the item at that price. You can also decline or counter.",
   "ebay.guide.offre.3": "For eBay to accept by itself, set an auto-accept price on the listing.",
-  "ebay.guide.vente.titre": "A pair sold on eBay",
+  "ebay.guide.vente.titre": "An item sold on eBay",
   "ebay.guide.vente.court": "Sold?",
   "ebay.guide.vente.1": "The buyer paid postage to eBay: you pay nothing.",
   "ebay.guide.vente.2": "Open the order on eBay and print the prepaid label.",
@@ -1686,7 +1691,7 @@ export default {
   "ebay.guide.retour.court": "A return?",
   "ebay.guide.retour.1": "The request shows in “Returns and cancellations”, with the buyer's reason.",
   "ebay.guide.retour.2": "Accept (eBay provides the return label) or decline with a reason.",
-  "ebay.guide.retour.3": "Pair back? Refund here at the shown amount, then put it back in stock.",
+  "ebay.guide.retour.3": "Item back? Refund here at the shown amount, then put it back in stock.",
   "ebay.q.titre.categorie": "Which eBay category?",
   "ebay.q.titre.caracteristique": "A detail is missing",
   "ebay.q.titre.etat": "Which condition?",
@@ -1755,7 +1760,7 @@ export default {
   "ebay.param.lieu.ville": "City",
   "ebay.param.lieu.cp": "Postcode",
   "ebay.param.retours": "Accept returns",
-  "ebay.param.retours.aide": "Buyers can send the pair back.",
+  "ebay.param.retours.aide": "Buyers can send the item back.",
   "ebay.param.retours.pro": "Business account: at least 14 days for returns (withdrawal right).",
   "ebay.param.retours.jours": "Within",
   "ebay.param.retours.payePar": "Who pays return postage",
@@ -1778,7 +1783,7 @@ export default {
   "ebay.param.sponsorisee": "Promoted listing",
   "ebay.param.sponsorisee.aide": "Off by default. eBay shows it more often.",
   "ebay.param.sponsorisee.taux": "Rate",
-  "ebay.param.sponsorisee.cout": "Cost: {n}% of the sale price, charged only if the pair sells through the promotion.",
+  "ebay.param.sponsorisee.cout": "Cost: {n}% of the sale price, charged only if the item sells through the promotion.",
   "ebay.param.sponsorisee.borne": "A rate between 2 and 100%.",
   "ebay.param.sousTitre": "Subtitle",
   "ebay.param.sousTitre.aide": "55 characters under the title.",
@@ -1811,7 +1816,7 @@ export default {
   "ebay.err.prix.geste": "Write it in euros, e.g. 74 or 74.50.",
   "ebay.err.livraison": "Shipping is not eBay's.",
   "ebay.err.livraison.geste": "Shipping stays managed by eBay: nothing to set.",
-  "ebay.err.numero": "The pair's number is not readable.",
+  "ebay.err.numero": "The item's number is not readable.",
   "ebay.err.numero.geste": "Pick the item again in the list.",
   "ebay.err.offre": "The offer threshold doesn't fit this price.",
   "ebay.err.offre.geste": "Fix “Accept offers from”.",
@@ -1827,8 +1832,8 @@ export default {
   "ebay.err.jeton.geste": "Settings → My platforms → eBay accounts, then “Reconnect”.",
   "ebay.err.droit": "This account did not grant VRM this right.",
   "ebay.err.droit.geste": "Reconnect it: eBay will ask for access again.",
-  "ebay.err.deja": "This pair is already listed or scheduled on eBay.",
-  "ebay.err.deja.geste": "One pair, one listing: see it in Listings.",
+  "ebay.err.deja": "This item is already listed or scheduled on eBay.",
+  "ebay.err.deja.geste": "One item, one listing: see it in Listings.",
   "ebay.err.categorie": "eBay refuses this category.",
   "ebay.err.categorie.geste": "Pick a more precise one (“Search another category”).",
   "ebay.err.caracteristique": "A detail is missing {nom}",
@@ -2695,6 +2700,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_ebay_apres_vente,
   ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,
@@ -2736,8 +2742,10 @@ export default {
   ...ecran_vestiaireTout,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
+  ...ecran_envoi_doute,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
   ...ecran_contre_offre,
@@ -2751,6 +2759,7 @@ export default {
   ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
   ...ecran_etat_lecture,

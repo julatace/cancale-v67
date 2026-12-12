@@ -18,7 +18,7 @@
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
 import { TRI_ANNONCES_DEFAUT, triAnnoncesVersTel, triTelVersAnnonces, triAnnoncesVersColonne, triColonneVersAnnonces } from '../repriseSynchro.js';   // (4 déc.) le tri retenu
-import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
+import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles, agirOuPanneau } from '../agir/porte.js';   // (24 nov., lot agir-tout)
 import { texteRaison, texteCourt } from '../agir/Agir.jsx';
 // (1er déc., agir-connecte-partout) Le refus de la PORTE d'une action de sélection : la ligne courte (la même partout), le code et
@@ -696,7 +696,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
   // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
-  if (vendCourant() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'tag', phrase: tr('snk.action.massePhrase'),
+  if (vendReel() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'tag', phrase: tr('snk.action.massePhrase'),
     pour: (a) => a.annonces.some((x) => x.etat === 'enligne'),
     juger: (sel) => (sel.length ? { ok: true } : { ok: false, raison: tr('egalite.selection.aucune') }) });
   const pauserLbc = (choisis) => {

@@ -164,8 +164,6 @@
 }
 /* Les ronds de la tête (loupe, cloche, œil) : l'encre de la touche sur laquelle ils sont posés — à l'ordinateur, sur
    Ma journée, une règle d'avant les peignait en blanc (#F5F5F7) sur la touche blanche : icônes invisibles. */
-:root:root:root:root body .vrm-app-shell > .vrm-app-header .vrm-header-actions :is(button.vrm-hbtn, .vrm-cn-cloche > button, button.vrm-cn-cloche) { color: var(--sv-encre) !important; }
-:root:root:root:root body .vrm-app-shell > .vrm-app-header .vrm-header-actions :is(button.vrm-hbtn, .vrm-cn-cloche > button, button.vrm-cn-cloche) svg { color: inherit !important; }
 /* Le fondu sous la barre : vers le bas du dégradé. */
 /* (16 nov., stabilite-iphone — « l'app bug un peu » sur iPhone) LE VERRE DE LA BARRE PASSE DEVANT LE FONDU. La barre est
    un contexte d'empilement (relative, z-index 60) : son fondu `::before` (z-index -1) se peint AU-DESSUS de son propre
@@ -267,7 +265,6 @@ html[data-sb-eventail] body .vrm-neuf-hote { visibility: hidden !important; }
   color: #1C1C20 !important; text-shadow: 0 1px 0 #FFFFFF !important; font-weight: 700 !important;
 }
 :root:root:root:root:root:root body :is(.vrm-app-shell, .vrm-fs, [data-recherche-panneau], .vrm-fp) :is(.sb-plaque small, .sb-plaque .sb-plaque-n, .vrm-num .vrm-num-prefixe) { color: #3F5468 !important; }
-:root:root:root:root:root:root body .vrm-fp .vrm-fp-num:not(.is-sans)::before { color: #3F5468 !important; }
 /* Le doublon de N° : le seul rouge (§5, §7), sur la même plaque ; « à vérifier sur son carton » : l'ambre. */
 :root:root:root:root:root:root body :is(.vrm-app-shell, .vrm-fs, [data-recherche-panneau], .vrm-fp) :is(.sb-plaque.is-double, .vrm-num[data-num-etat="doublon"], .vrm-fp-num.is-double, .vrm-emb-num.is-double, .vrm-emb-recap-num.is-double) { color: #B42020 !important; border-color: #B42020 !important; }
 :root:root:root:root:root:root body :is(.vrm-app-shell, .vrm-fs, [data-recherche-panneau], .vrm-fp) .vrm-num[data-num-etat="aVerifier"] { color: var(--n-ambre) !important; border-color: var(--n-ambre) !important; }
@@ -288,13 +285,6 @@ html[data-sb-eventail] body .vrm-neuf-hote { visibility: hidden !important; }
 
 /* Les MOMENTS d'accompagnement (pendant · après · échec), les messages de la coque : un bandeau de verre, son icône dans
    une pastille teintée, l'encre sombre — comme « Les 3 boîtes du dessus sont descendues d'un cran · Compris ». */
-:root:root:root:root body :is(.vrm-acc:is(.vrm-acc-pendant, .vrm-acc-apres, .vrm-acc-echec), .vrm-toasts .vrm-toast) {
-  background: var(--sv-verre-barre) !important; background-image: none !important; color: var(--sv-encre) !important;
-  -webkit-backdrop-filter: var(--sv-flou) !important; backdrop-filter: var(--sv-flou) !important;
-  border: 1px solid var(--sv-bord) !important; border-radius: 22px !important;
-  box-shadow: 0 18px 40px -18px rgb(27 27 31 / .55), inset 0 1px 0 rgb(255 255 255 / .9) !important;
-}
-:root:root:root:root[data-theme="dark"] body :is(.vrm-acc:is(.vrm-acc-pendant, .vrm-acc-apres, .vrm-acc-echec), .vrm-toasts .vrm-toast) { box-shadow: 0 18px 40px -18px rgb(0 0 0 / .7), inset 0 1px 0 rgb(255 255 255 / .10) !important; }
 :root:root:root:root body .vrm-acc .vrm-acc-icone {
   display: inline-grid !important; place-items: center !important; flex: none !important; width: 32px !important; height: 32px !important; border-radius: 50% !important;
   background: var(--n-ic-tuile, #E8E8EA) !important; color: var(--n-ic-encre, #111111) !important;   /* (1er déc., icônes) la tuile neutre de toute l'app (était vert sapin à 12 %) */
@@ -302,12 +292,6 @@ html[data-sb-eventail] body .vrm-neuf-hote { visibility: hidden !important; }
 :root:root:root:root body .vrm-acc .vrm-acc-barre > i { background: var(--sv-encre) !important; }
 
 /* Les PASTILLES FUMÉES : ce qui se touche posé sur le fond (les ronds de la tête du téléphone, au repos). */
-@media (max-width: 743px) {
-  :root:root:root:root:root body .vrm-app-shell > .vrm-app-header:not(.is-defile) .vrm-header-actions :is(button.vrm-hbtn, .vrm-cn-cloche > button, button.vrm-cn-cloche) {
-    background: rgb(40 40 46 / .24) !important; background-image: none !important; box-shadow: none !important; border: 1px solid rgb(255 255 255 / .32) !important; color: #FFFFFF !important;
-    -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important;
-  }
-}
 
 /* La BARRE du bas : le verre à .80, les onglets à l'encre (#34495E au repos, l'encre pleine pour l'actif). */
 
@@ -352,8 +336,6 @@ html[data-sb-eventail] body .vrm-neuf-hote { visibility: hidden !important; }
 /* LES SQUELETTES DE CHARGEMENT ont la matière des cartes qu'ils annoncent : le verre (translucide, même ombre), plus
    jamais une plaque blanche opaque sur le bleu (Ventes, Achats : `.vrm-skeleton-element` en blanc plein, banc S12).
    Les barres grises : l'encre du verre, très légère. `prefers-reduced-motion` : aucun reflet animé (styles-mineral.css). */
-:root:root:root body .vrm-app-shell[data-espace] .vrm-skeleton-element { background: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; border-color: transparent !important; box-shadow: var(--sv-ombre) !important; border-radius: 22px !important; }
-:root:root:root body .vrm-app-shell[data-espace] .vrm-skeleton-element .vrm-skeleton-reflet { background: color-mix(in oklab, var(--sv-encre) 12%, transparent) !important; }
 
 /* Les RANGÉES des listes de Ventes, au téléphone : une rangée hors de l'écran n'est ni mise en page ni peinte
    (`content-visibility: auto`, Safari 18+), sa hauteur est retenue après son premier affichage (`auto`). Ventes
@@ -374,15 +356,10 @@ html[data-sb-eventail] body .vrm-neuf-hote { visibility: hidden !important; }
    surface claire : ils retrouvent LA carte de verre (même verre, même rayon, même ombre que les panneaux), leur encre
    sombre y tient l'AA (banc stabilite-iphone S3 et S10, sur le fond réel). Le reste de l'écran (tête, onglets, tuiles)
    est inchangé. */
-:root:root:root body .vrm-app-shell[data-espace] :is(.vrm-ebay-panneau, .vrm-ebay-sales > [data-ebay-guides], [data-ebay-brouillons]) {
-  background: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; border-radius: 22px !important;
-  box-shadow: var(--sv-ombre) !important; color: var(--sv-encre) !important;
-}
 :root:root:root body .vrm-app-shell[data-espace] .vrm-ebay-panneau { margin: 0 16px 16px !important; width: auto !important; max-width: calc(100% - 32px) !important; box-sizing: border-box !important; }
 /* le lien « Comment faire ? » sur ce verre : le lien du verre (5,5:1), pas le bleu du thème eBay (4,4:1) */
-:root:root:root body .vrm-app-shell[data-espace] :is(.vrm-ebay-panneau, .vrm-ebay-sales > [data-ebay-guides]) [data-ebay-guides] button, :root:root:root body .vrm-app-shell[data-espace] .vrm-ebay-sales > [data-ebay-guides] button { color: var(--sv-lien) !important; }
+:root:root:root body .vrm-app-shell[data-espace] .vrm-ebay-sales > [data-ebay-guides] button { color: var(--sv-lien) !important; }
 :root:root:root body .vrm-app-shell[data-espace] .vrm-ebay-sales > [data-ebay-guides] { padding: 8px 14px !important; margin: 0 0 12px !important; }
-:root:root:root body .vrm-app-shell[data-espace] [data-ebay-brouillons] { padding: 14px 16px !important; }
 
 /* (16 nov., stabilite-iphone, passe de contraste) Le nombre d'annonces du sélecteur de sites (« 999+ ») : le gris du verre à
    78 % d'opacité sur la pastille claire = 4,03:1 (banc S3, Annonces · Leboncoin) ; plein, il tient l'AA. */

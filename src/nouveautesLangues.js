@@ -12,6 +12,48 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pacco ricevuto dall’acquirente: VRM lo sa', 'L’e-mail di Vinted toglie la vendita da «Da spedire».'],
     de: ['Paket vom Käufer erhalten: VRM weiß es', 'Die E-Mail von Vinted nimmt den Verkauf aus „Zu versenden“.'],
   },
+  'extension-autonome-11dec': {
+    en: ['Extension: it follows Vinted by itself', 'An address changed by Vinted is reported and noted.'],
+    es: ['Extensión: sigue a Vinted sola', 'Una dirección cambiada por Vinted se avisa y se anota.'],
+    it: ['Estensione: segue Vinted da sola', 'Un indirizzo cambiato da Vinted viene segnalato e annotato.'],
+    de: ['Erweiterung: folgt Vinted von selbst', 'Eine von Vinted geänderte Adresse wird gemeldet und notiert.'],
+  },
+  'urgence-ventes-11dec': {
+    en: ['Sales: an old list is now flagged', '“account · sales read on …”: tap to reread them.'],
+    es: ['Ventas: una lista antigua ahora se indica', '«cuenta · ventas leídas el …»: toca para releerlas.'],
+    it: ['Vendite: un elenco vecchio ora è segnalato', '«account · vendite lette il …»: tocca per rileggerle.'],
+    de: ['Verkäufe: eine alte Liste wird jetzt gemeldet', '„Konto · Verkäufe gelesen am …“: tippe, um sie neu zu lesen.'],
+  },
+  'retour-rassurant': {
+    en: ['Failed action: VRM says what is left', 'The robot rereads your listing and offers Retry or Resume.'],
+    es: ['Acción fallida: VRM dice lo que queda', 'El robot relee tu anuncio y propone Reintentar o Reanudar.'],
+    it: ['Azione non riuscita: VRM dice cosa resta', 'Il robot rilegge il tuo annuncio e propone Riprova o Riprendi.'],
+    de: ['Aktion fehlgeschlagen: VRM sagt, was bleibt', 'Der Roboter liest deine Anzeige neu und bietet Wiederholen oder Fortsetzen an.'],
+  },
+  'vente-email-marque': {
+    en: ['Sale by e-mail: the number found', 'The marked photo in the e-mail links the sale to its folder.'],
+    es: ['Venta por e-mail: el N.º encontrado', 'La foto marcada del e-mail une la venta a su carpeta.'],
+    it: ['Vendita via e-mail: il N° ritrovato', 'La foto marcata dell’e-mail collega la vendita alla sua cartella.'],
+    de: ['Verkauf per E-Mail: die Nr. gefunden', 'Das markierte Foto der E-Mail verknüpft den Verkauf mit seinem Ordner.'],
+  },
+  'ebay-apres-vente': {
+    en: ['eBay: returns and disputes in This morning', 'The date read on eBay; sold elsewhere, removed in one tap.'],
+    es: ['eBay: devoluciones y disputas en Esta mañana', 'La fecha leída en eBay; vendido en otro sitio, retirado de un toque.'],
+    it: ['eBay: resi e controversie in Stamattina', 'La data letta su eBay; venduto altrove, ritirato con un tocco.'],
+    de: ['eBay: Rücksendungen und Fälle in Heute früh', 'Das Datum von eBay gelesen; anderswo verkauft, mit einem Tippen entfernt.'],
+  },
+  'article-pas-paire': {
+    en: ['VRM says “item” everywhere', 'One word for everything you sell, on every screen.'],
+    es: ['VRM dice «artículo» en todas partes', 'Una misma palabra para todo lo que vendes, en cada pantalla.'],
+    it: ['VRM dice «articolo» ovunque', 'Una sola parola per tutto ciò che vendi, su ogni schermata.'],
+    de: ['VRM sagt überall „Artikel“', 'Ein Wort für alles, was du verkaufst, auf jedem Bildschirm.'],
+  },
+  'entete-fixe': {
+    en: ['The title stays put when you scroll', 'No more bounce under the top bar, on every screen.'],
+    es: ['El título se queda en su sitio al deslizar', 'Sin rebote bajo la barra superior, en cada pantalla.'],
+    it: ['Il titolo resta fermo quando scorri', 'Niente più rimbalzo sotto la barra in alto, su ogni schermata.'],
+    de: ['Der Titel bleibt beim Scrollen stehen', 'Kein Nachfedern mehr unter der oberen Leiste, auf jedem Bildschirm.'],
+  },
   'vrm-a-decide': {
     en: ['VRM tells you what it decided on its own', 'Parcels sent, listings removed elsewhere, numbers changed: once, with the proof.'],
     es: ['VRM te dice lo que decidió solo', 'Paquetes enviados, anuncios retirados en otro sitio, N.º cambiados: una vez, con la prueba.'],

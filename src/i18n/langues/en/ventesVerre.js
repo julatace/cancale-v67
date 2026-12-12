@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Track the parcel",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Sales",
+  "vn.perime": "Sales not re-read since {date}",
+  "vn.perime.n": "Sales of {n} accounts not re-read since {date}",
+  "vn.perime.titre": "Your sales are not up to date",
+  "vn.perime.pourquoi": "Open your sales on Vinted with the extension on: VRM re-reads them and this line goes away.",
   "vn.detail": "Sale",
   "vn.numAttente": "No. pending",
   "vn.b.depose": "Dropped off",
@@ -113,7 +117,7 @@ export default {
   "vn.g.relier": "Choose the sale for this label",
   "vn.g.poserNum": "Set the No.",
   "vn.numAPoser": "No. to set",   // (7 déc.) une vente à envoyer sans N° : le geste
-  "vn.numAPoserPourquoi": "Vinted hasn’t given this sale’s listing yet: VRM doesn’t know which pair is leaving. Set its No. (the one on its box) before shipping — pick the label’s sale, or type the No. Never guessed from the title.",
+  "vn.numAPoserPourquoi": "Vinted hasn’t given this sale’s listing yet: VRM doesn’t know which item is leaving. Set its No. (the one on its box) before shipping — pick the label’s sale, or type the No. Never guessed from the title.",
   "vn.g.fiche": "The item’s details",
   "vn.g.masquer": "Hide this parcel",
   "vn.g.lien.etiquette-ebay": "eBay label",

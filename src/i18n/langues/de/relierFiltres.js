@@ -73,4 +73,9 @@ export default {
   "relie.voir": "Kauf ansehen",
   "relie.delier": "Lösen",
   "relie.titre": "Verknüpfter Kauf",
+  "rlf.pilule.tout": "Alle",
+  "rlf.pilule.attente": "Nicht online",
+  "glisser.aideCourt": "Tippe auf einen Kauf, dann den Verkauf.",
+  "glisser.pasAchatRelie": "Kein Kauf verknüpft",
+  "glisser.chercherCourt": "Suchen",
 };
