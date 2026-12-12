@@ -27,6 +27,7 @@ const refusPorte = (v) => ({ ok: false, porte: true, raison: texteCourt(v), code
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
 import React from 'react';
+import { ouvrirLigne, cleLigne } from '../ficheLigne.js';   // (12 déc., onglets-justes) la fiche d'un article s'ouvre par SON identité
 import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
 import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/stockage.js';   // (28 nov., lot sneakers-cote)
@@ -274,6 +275,22 @@ const logoDuSite = (s) => <LogoSite site={s} taille={20}/>;
 // session ; rendue par PhotoVinted (la règle des photos du CDN de Vinted).
 const PhotoProfil = (p) => <PhotoVinted {...p}/>;
 poserSourcePhotosComptes({ lire: (q) => lireTout(q), qui: () => (AUTH.user && AUTH.user.id) || '', Photo: PhotoProfil });
+// (12 déc., onglets-justes — regard extérieur P2 : « Adidas xt-6 · 37 · N°156 » ouvrait une fiche vide « Sans titre, 720 »)
+// LA FICHE D'UN ARTICLE S'OUVRE PAR SON IDENTITÉ, jamais par le N° que la liste avait affiché : l'annonce Vinted (son id → SA
+// fiche numérotée, `numeroDeLigne`, src/ficheLigne.js), sinon le N° que la carte de son site a trouvé par identité. La fiche
+// relit le N° au moment du toucher ; une annonce sans fiche ouvre SA carte (titre, photo) qui dit « pas de paire reliée » —
+// jamais une autre paire, jamais une fiche vide. Banc : scripts/bancs/numero-partout.cjs.
+export function ouvrirFicheArticle(a) {
+  if (!a) return;
+  const ann = Array.isArray(a.annonces) ? a.annonces : [];
+  const v = ann.find((y) => y && y.site === 'vinted' && y.id != null && String(y.id) !== '');
+  const ph = v && typeof v.photo === 'string' ? v.photo : (v && v.photo && typeof v.photo.url === 'string' ? v.photo.url : (typeof a.photo === 'string' ? a.photo : ''));
+  const base = { contexte: 'annonce', titre: a.titre || '', photo: /^https?:/.test(ph) ? ph : '' };
+  const l = v ? { ...base, site: 'vinted', item: String(v.id), nums: [] }
+    : a.numero ? { ...base, site: (ann[0] && ann[0].site) || '', nums: [String(a.numero)] } : null;
+  if (!l) return;
+  ouvrirLigne({ ...l, cle: cleLigne({ ...l, cle: v ? 'a:' + String(v.id) : 'n:' + String(a.numero) }) });
+}
 export default function AnnoncesEgalite({ accounts: accountsTous = [], siteInitial = 'tous', onEcranSite = null, ecransRelies = [] }) {
   useFaitsAgir();   // (25 nov.) les gestes du tableau se rejugent quand la porte change (extension connectée ou non)
   // (19 nov., intégration — lot compte-bloque) Un compte que Vinted a bloqué et que le vendeur a mis EN PAUSE (son choix) :
@@ -817,7 +834,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // (23 nov., Julien : « pas de Relier à un achat dans le ⋯ d'une annonce, ce n'est pas normal ») La MÊME feuille que Ventes et Achats
       // (« Relier achats et ventes », src/relierGlisser.js) ouverte sur CETTE annonce (son identifiant Vinted, `a:{id}`) : c'est SON
       // toucher puis son « Oui » qui relient, jamais une ressemblance. Une annonce déjà reliée ouvre sa fiche (Délier, Reçu).
-      onRelierAchat={(a) => { if (a.achat != null && a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} return; }
+      onRelierAchat={(a) => { if (a.achat != null && a.numero) { ouvrirFicheArticle(a); return; }
         // (28 nov., relier-annonces-bug) Une annonce Leboncoin / eBay / Vestiaire (sans Vinted) : SA carte, par l'identifiant de son
         // annonce (`s:{site}:{id}`, la clé de la feuille) — elle s'ouvrait sans cible. `retour` : fermer ramène ici.
         const v = a.annonces.find((y) => y.site === 'vinted' && y.id != null);
@@ -832,7 +849,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // src/enAttente/preparer.js) ; publier un article EXISTANT ailleurs reste « Publier sur un autre site » (action `partout`).
       onPublier={ouvrirPreparerPhotos}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
-      onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
+      onFiche={ouvrirFicheArticle}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
       enAttente={<>{carteBaisses}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }}
