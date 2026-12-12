@@ -791,15 +791,18 @@ function montrerMiseAJour() {
   try {
     chrome.runtime.sendMessage({ from: 'cancale-popup', action: 'miseAJour' }, (m) => {
       try { void chrome.runtime.lastError; } catch (_) {}
-      if (!m || !m.ok || m.nouvelle !== true || m.origine === 'boutique' || !LIENS_PAQUET_FENETRE.includes(String(m.lien || ''))) return;
+      // 5.613 : aussi quand la configuration distante dit CETTE version trop ancienne pour une capacité (`depassees`).
+      const depassee = Array.isArray(m && m.depassees) && m.depassees.length > 0;
+      if (!m || !m.ok || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET_FENETRE.includes(String(m.lien || ''))) return;
       const orion = m.moteur === 'firefox';
       const bloc = document.createElement('section');
       bloc.className = 'maj';
       bloc.setAttribute('data-maj', String(m.servie || ''));
-      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = 'Nouvelle version disponible · ' + String(m.servie || '');
+      if (depassee) bloc.setAttribute('data-maj-depassee', m.depassees.join(','));
+      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = (depassee ? 'Extension dépassée · mise à jour nécessaire' : 'Nouvelle version disponible') + (m.servie ? ' · ' + String(m.servie) : '');
       const a = document.createElement('a');
       a.href = m.lien; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('download', ''); a.setAttribute('data-maj-telecharger', '');
-      a.textContent = 'Télécharger';
+      a.textContent = 'Mettre à jour';   // 5.613 : le mot du bouton (il télécharge le paquet servi)
       const ol = document.createElement('ol');
       for (const x of (orion ? ['Touche « Télécharger ».', 'Orion → Extensions → + → ce fichier.', 'Rouvre cette fenêtre.'] : ['Ouvre le fichier téléchargé : il se dézippe.', 'Remplace l’ancien dossier VRM par le nouveau.', 'chrome://extensions → ⟳ sur VRM.'])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
       bloc.append(t, a, ol);

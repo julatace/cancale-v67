@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Segui il pacco",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Vendite",
+  "vn.perime": "Vendite non rilette dal {date}",
+  "vn.perime.n": "Vendite di {n} account non rilette dal {date}",
+  "vn.perime.titre": "Le tue vendite non sono aggiornate",
+  "vn.perime.pourquoi": "Apri le tue vendite su Vinted con l’estensione attiva: VRM le rilegge e questa riga sparisce.",
   "vn.detail": "Vendita",
   "vn.numAttente": "N° in attesa",
   "vn.b.depose": "Consegnato",
@@ -113,7 +117,7 @@ export default {
   "vn.g.relier": "Scegli la vendita di questa etichetta",
   "vn.g.poserNum": "Imposta il N°",
   "vn.numAPoser": "N° da impostare",   // (7 déc.) une vente à envoyer sans N° : le geste
-  "vn.numAPoserPourquoi": "Vinted non ha ancora dato l’annuncio di questa vendita: VRM non sa quale paio parte. Imposta il suo N° (quello della scatola) prima di spedire: scegli la vendita dell’etichetta o scrivi il N°. Mai indovinato dal titolo.",
+  "vn.numAPoserPourquoi": "Vinted non ha ancora dato l’annuncio di questa vendita: VRM non sa quale articolo parte. Imposta il suo N° (quello della scatola) prima di spedire: scegli la vendita dell’etichetta o scrivi il N°. Mai indovinato dal titolo.",
   "vn.g.fiche": "La scheda dell’articolo",
   "vn.g.masquer": "Nascondi questo pacco",
   "vn.g.lien.etiquette-ebay": "Etichetta eBay",

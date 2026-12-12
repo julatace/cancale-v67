@@ -59,7 +59,7 @@ export default {
   "scan.r.retour.enRoute": "In viaggio verso il venditore",
   "scan.r.retour.recuVendeur": "Ricevuto dal venditore",
   "scan.r.retour.rembourse": "Rimborsato",
-  "acc.colis.retrouver.avant": "Inquadra il codice a barre del pacco o dell’etichetta.",
+  "acc.colis.retrouver.avant": "Codice del pacco",
   "acc.colis.retrouver.pas": "Nulla viene spuntato, nulla viene inviato.",
   "acc.colis.retrouver.apres": "Pacco ritrovato",
   "acc.colis.retrouver.pasReconnu": "Questo codice non porta nessun numero di tracciamento noto. Scrivi il numero stampato sotto il codice a barre.",

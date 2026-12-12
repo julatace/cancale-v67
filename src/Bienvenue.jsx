@@ -21,20 +21,16 @@ import { createPortal } from 'react-dom';
 
 // (8 nov., vendeurs hors sneakers) Les cartes suivent « Je vends » (src/profilVendeur.js) :
 // « paire » pour Julien, « article » pour un vendeur de vêtements, sacs ou livres.
-export function demoBienvenue(vend = 'sneakers') {
-  const sn = vend === 'sneakers';
-  return DEMO_BIENVENUE.map((c) => c.cle === 'plateformes' && !sn
-    ? { ...c, texte: "Vinted, Leboncoin, eBay et Vestiaire Collective au même endroit : ventes, annonces, messages. Un article vendu d'un côté est signalé ailleurs, pour ne jamais le vendre deux fois.", lignes: [['Vinted', 'vendu'], ['Leboncoin', 'à retirer'], ['eBay', 'à retirer']] }
-    : c.cle === 'numeros' && !sn
-      ? { ...c, titre: 'Un numéro par article', texte: "Chaque article reçoit un numéro à écrire sur sa boîte ou son étiquette. Il est tamponné sur le bordereau et te montre où il est rangé. Deux articles n'ont jamais le même." }
-      : c);
+// (11 déc.) Julien : « Et dit article pas paires. » ⇒ les cartes disent « article » pour tous (le paramètre reste).
+export function demoBienvenue(_vend = 'sneakers') {
+  return DEMO_BIENVENUE;
 }
 export const DEMO_BIENVENUE = [
   { cle: 'journee', titre: 'Ma journée', texte: "Chaque matin, l'essentiel : les colis à poster avant leur heure limite, ceux à retirer avec leur code, tes messages et l'argent reçu.",
     lignes: [['Colis à poster', 'avant 10 h'], ['À retirer', 'code 482 913'], ['Messages', '3 non lus']] },
-  { cle: 'plateformes', titre: 'Tes plateformes', texte: "Vinted, Leboncoin, eBay et Vestiaire Collective au même endroit : ventes, annonces, messages. Une paire vendue d'un côté est signalée ailleurs, pour ne jamais la vendre deux fois.",
-    lignes: [['Vinted', 'vendue'], ['Leboncoin', 'à retirer'], ['eBay', 'à retirer']] },
-  { cle: 'numeros', titre: 'Un numéro par paire', texte: "Chaque paire reçoit un numéro à écrire sur sa boîte. Il est tamponné sur le bordereau et te montre où elle est rangée. Deux paires n'ont jamais le même.",
+  { cle: 'plateformes', titre: 'Tes plateformes', texte: "Vinted, Leboncoin, eBay et Vestiaire Collective au même endroit : ventes, annonces, messages. Un article vendu d'un côté est signalé ailleurs, pour ne jamais le vendre deux fois.",
+    lignes: [['Vinted', 'vendu'], ['Leboncoin', 'à retirer'], ['eBay', 'à retirer']] },
+  { cle: 'numeros', titre: 'Un numéro par article', texte: "Chaque article reçoit un numéro à écrire sur sa boîte ou son étiquette. Il est tamponné sur le bordereau et te montre où il est rangé. Deux articles n'ont jamais le même.",
     lignes: [['N°41', 'étagère 2 · case 3'], ['N°42', 'étagère 2 · case 4'], ['N°43', 'à ranger']] },
   { cle: 'compta', titre: 'Ta compta', texte: "Ce que tu vends, ce que tu reçois, ton bénéfice. Et selon ton statut, ce que tu dois déclarer. Rien n'est imposé : tu choisis quand tu veux.",
     lignes: [['Vendu ce mois', '1 240\u00a0€'], ['Reçu', '980\u00a0€'], ['Bénéfice', '+ 410\u00a0€']] },

@@ -121,5 +121,11 @@ export default {
   "av3.ar.pAnnules": "Purchases cancelled or refunded, with no return. Vinted refunds a cancelled order.",
   "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). A refunded return stays here.",
   "a3.aRelier": "{n} to link to a sale",
-  "a3.aRetirer": "To pick up · {n}"
+  "a3.aRetirer": "To pick up · {n}",
+  "vpr.ligne": "{nom} · sales read on {date}",
+  "vpr.autres": {"one": "and {n} other account", "other": "and {n} other accounts"},
+  "vpr.titre": "Sales list not read again",
+  "vpr.texte": "{nom}'s sales list was last read on {date}. Sales since then are only known from their e-mails: “Latest sales” and “To send” may be incomplete.",
+  "vpr.email": {"one": "{n} sale received by e-mail since.", "other": "{n} sales received by e-mail since."},
+  "vpr.geste": "In the browser where this Vinted account is open: install the up-to-date VRM extension (an older version can no longer read sales since Nov 23), then open Vinted › My orders › Sold once. VRM then reads it on its own."
 };

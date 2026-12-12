@@ -181,7 +181,7 @@ try { const c = {}; vm.runInNewContext(bloc(BG, LR_A, LR_B) + '\n;globalThis.__f
     const a = await compter(f.ctx, 50, 80);
     dit(a.k === 25, 'C3 compte précieux : 25 actions/h (la moitié)', a.k);
     const p = await f.ctx.atelierPreparer({ ids: ['10001', '10002'], espacement: { mode: 'fixe', min: 5, max: 5 } }, UID);
-    dit(p && p.ok === false && p.code === 'precieux' && /une paire à la fois/.test(p.raison), 'C3 précieux : l’atelier refuse une SÉRIE et le dit (une paire à la fois)', JSON.stringify(p));
+    dit(p && p.ok === false && p.code === 'precieux' && /un article à la fois/.test(p.raison), 'C3 précieux : l’atelier refuse une SÉRIE et le dit (un article à la fois — 11 déc., « article »)', JSON.stringify(p));
     const p1 = await f.ctx.atelierPreparer({ ids: ['10001'], espacement: { mode: 'fixe', min: 5, max: 5 } }, UID);
     dit(!(p1 && p1.code === 'precieux'), 'C3 précieux : UNE paire sur son toucher passe', JSON.stringify(p1));
     const off = fond({ lignes: precieuxLigne(false) });

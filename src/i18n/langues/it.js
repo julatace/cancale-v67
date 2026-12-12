@@ -22,6 +22,7 @@ import ecran_argent_simple from './it/argentSimple.js';   // (1er déc.) Argent 
 import ecran_tableau_entreprise from './it/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_admin_tout from './it/adminTout.js';   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './it/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
+import ecran_notif_familles from './it/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './it/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './it/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './it/rangement.js';
@@ -94,6 +95,7 @@ import ecran_observation from './it/observation.js';   // (24 nov.) ext. 5.440.3
 import ecran_ext5428 from './it/ext5428.js';   // (21 nov.) ext. 5.428   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_relier_retires from './it/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './it/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
+import ecran_envoi_doute from './it/envoiDoute.js';   // (8 déc.) ventes « à vérifier » : limite passée, Vinted pas relu
 import ecran_achats_suivi from './it/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './it/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './it/achatsColis.js';
@@ -104,6 +106,7 @@ import ecran_venteArrivee from './it/venteArrivee.js';   // (9 déc.) la vente q
 import ecran_vestiaireTout from './it/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
 import ecran_ventesEmailSites from './it/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './it/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './it/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './it/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './it/fiched.js';
 import ecran_vente_mail from './it/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -171,6 +174,7 @@ import ecran_plateformes from './it/plateformes.js';
 import ecran_colisplus from './it/colisplus.js';   // (14 nov., lot colis-plus)
 import ecran_studioventes from './it/studioventes.js';   // (14 nov., Studio bleu clair) Ventes et Achats
 import ecran_impression from './it/impression.js';
+import ecran_thermique_imprimante from './it/thermiqueImprimante.js';   // (9 déc., lot thermique-imprimante)
 import ecran_tampons from './it/tampons.js';   // (16 nov., lot tampons-parametres)   // (14 nov., impression-simple)
 import ecran_accueilReste from './it/accueilReste.js';
 import ecran_fraiscarte from './it/fraiscarte.js';   // (14 nov., frais-carte)
@@ -207,6 +211,7 @@ import ecran_arrivee from './it/arrivee.js';   // (15 nov.) atelier d'arrivée, 
 import ecran_stock_rangement from './it/stockRangement.js';
 import ecran_arrivee_scan from './it/arriveeScan.js';
 import ecran_ce_matin from './it/ceMatin.js';
+import ecran_ebay_apres_vente from './it/ebayApresVente.js';   // (11 déc., lot ebay-apres-vente)
 import ecran_achats_plus from './it/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './it/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './it/prioRecherche.js';   // (21 nov., lot prio-recherche)
@@ -313,6 +318,7 @@ export default {
   ...ecran_colisplus,
   ...ecran_studioventes,
   ...ecran_impression,
+  ...ecran_thermique_imprimante,
   ...ecran_tampons,
   ...ecran_stats,
   ...ecran_emails,
@@ -636,9 +642,9 @@ export default {
   "auth.lienAide.4": " copia il link",
   "auth.lienAide.5": " (pressione lunga → Copia link) e incollalo qui — al resto pensiamo noi.",
   "auth.lienAide.confirmer": "Conferma con questo link",
-  "auth.lienAide.label": "Link di conferma ricevuto via e-mail",
-  "auth.lienAide.placeholder": "Incolla qui il link dell’e-mail",
-  "auth.lienAide.q": "Il link di conferma non si apre?",
+  "auth.lienAide.label": "Codice a 6 cifre o link ricevuto via e-mail",
+  "auth.lienAide.placeholder": "Codice a 6 cifre o link dell’e-mail",
+  "auth.lienAide.q": "Inserisci il codice dell’e-mail",
   "auth.lienConnexion": "Ricevi un link di accesso",
   "auth.lier.extension": "Accedi qui: anche l’estensione di {navigateur} si connette, niente da digitare.",
   "auth.parrain.offertPar": "Un regalo di {nom}",
@@ -810,7 +816,6 @@ export default {
   "reglages.modeles.lib": "I miei modelli",
   "reglages.motdepasse.lib": "Cambia la mia password",
   "reglages.numeros.desc.articles": "Come si scrivono i numeri dei tuoi prossimi articoli.",
-  "reglages.numeros.desc.paires": "Come si scrivono i numeri dei tuoi prossimi paia.",
   "reglages.numeros.lib": "Numeri di magazzino",
   "reglages.ma-journee.desc": "Mostra, nascondi e ordina le schede de La mia giornata.",
   "reglages.ma-journee.lib": "La mia giornata",
@@ -1545,7 +1550,7 @@ export default {
   "photosComptes.pasRelus": "Non letti: {noms}",
   "photosComptes.ouvrir": "Apri su Vinted",
   "photosComptes.republier": "Ripubblica con altre foto",
-  "photosComptes.republierAide": "Scatta nuove foto del paio, poi ripubblica {numero} su {compte}.",
+  "photosComptes.republierAide": "Scatta nuove foto dell'articolo, poi ripubblica {numero} su {compte}.",
   "photosComptes.sansNumero": "Senza N°",
   "photosComptes.compteSansNom": "Account senza nome",
   "photosComptes.encart.dejaSur": "Foto già online su {comptes}",
@@ -1580,7 +1585,7 @@ export default {
   "tvaMarge.pdf": "Esporta PDF",
   "tvaMarge.pdfRate": "Impossibile creare il PDF: riprova.",
   "tvaMarge.pourquoi": "Perché?",
-  "tvaMarge.p.calcul": "Vendita per vendita: margine = prezzo di vendita − prezzo d'acquisto di QUESTO paio, IVA = margine × 20/120.",
+  "tvaMarge.p.calcul": "Vendita per vendita: margine = prezzo di vendita − prezzo d'acquisto di QUESTO articolo, IVA = margine × 20/120.",
   "tvaMarge.p.date": "Data usata: Vinted e Vestiaire, ordine concluso; Leboncoin, la vendita; eBay, l'ordine.",
   "tvaMarge.p.globale": "VRM non fa la «globalizzazione» (CGI art. 297 A, II): chiedi al tuo commercialista.",
   "tvaMarge.p.sources": "Fonti: {refs}.",
@@ -1675,9 +1680,9 @@ export default {
   "ebay.guide.offre.titre": "Un'offerta ricevuta su eBay",
   "ebay.guide.offre.court": "Un'offerta?",
   "ebay.guide.offre.1": "L'offerta compare qui con l'importo e il tempo per rispondere.",
-  "ebay.guide.offre.2": "Accettare vende il paio a quel prezzo. Puoi anche rifiutare o controproporre.",
+  "ebay.guide.offre.2": "Accettare vende l'articolo a quel prezzo. Puoi anche rifiutare o controproporre.",
   "ebay.guide.offre.3": "Perché eBay accetti da solo, imposta una soglia sull'annuncio.",
-  "ebay.guide.vente.titre": "Un paio venduto su eBay",
+  "ebay.guide.vente.titre": "Un articolo venduto su eBay",
   "ebay.guide.vente.court": "Venduto?",
   "ebay.guide.vente.1": "L'acquirente ha pagato la spedizione a eBay: tu non paghi nulla.",
   "ebay.guide.vente.2": "Apri l'ordine su eBay e stampa l'etichetta prepagata.",
@@ -1686,7 +1691,7 @@ export default {
   "ebay.guide.retour.court": "Un reso?",
   "ebay.guide.retour.1": "La richiesta compare in «Resi e annullamenti» con il motivo.",
   "ebay.guide.retour.2": "Accetta (eBay fornisce l'etichetta) o rifiuta con un motivo.",
-  "ebay.guide.retour.3": "Paio tornato? Rimborsa qui l'importo mostrato e rimettilo in stock.",
+  "ebay.guide.retour.3": "Articolo tornato? Rimborsa qui l'importo mostrato e rimettilo in stock.",
   "ebay.q.titre.categorie": "Quale categoria eBay?",
   "ebay.q.titre.caracteristique": "Manca una caratteristica",
   "ebay.q.titre.etat": "Quale condizione?",
@@ -1755,7 +1760,7 @@ export default {
   "ebay.param.lieu.ville": "Città",
   "ebay.param.lieu.cp": "CAP",
   "ebay.param.retours": "Accetta resi",
-  "ebay.param.retours.aide": "Gli acquirenti possono restituire il paio.",
+  "ebay.param.retours.aide": "Gli acquirenti possono restituire l'articolo.",
   "ebay.param.retours.pro": "Account pro: almeno 14 giorni di reso (recesso).",
   "ebay.param.retours.jours": "Entro quanti giorni",
   "ebay.param.retours.payePar": "Chi paga il reso",
@@ -1778,7 +1783,7 @@ export default {
   "ebay.param.sponsorisee": "Annuncio sponsorizzato",
   "ebay.param.sponsorisee.aide": "Spento di base. eBay lo mostra più spesso.",
   "ebay.param.sponsorisee.taux": "Tasso",
-  "ebay.param.sponsorisee.cout": "Costo: {n}% del prezzo di vendita, solo se il paio si vende con la promozione.",
+  "ebay.param.sponsorisee.cout": "Costo: {n}% del prezzo di vendita, solo se l'articolo si vende con la promozione.",
   "ebay.param.sponsorisee.borne": "Un tasso tra 2 e 100%.",
   "ebay.param.sousTitre": "Sottotitolo",
   "ebay.param.sousTitre.aide": "55 caratteri sotto il titolo.",
@@ -1811,7 +1816,7 @@ export default {
   "ebay.err.prix.geste": "Scrivilo in euro, ad es. 74 o 74,50.",
   "ebay.err.livraison": "La spedizione non è quella di eBay.",
   "ebay.err.livraison.geste": "Resta gestita da eBay: nulla da impostare.",
-  "ebay.err.numero": "Il N° del paio non è leggibile.",
+  "ebay.err.numero": "Il N° dell'articolo non è leggibile.",
   "ebay.err.numero.geste": "Riscegli l'articolo nell'elenco.",
   "ebay.err.offre": "La soglia d'offerta non va con questo prezzo.",
   "ebay.err.offre.geste": "Correggi «Accetta offerte da».",
@@ -1827,8 +1832,8 @@ export default {
   "ebay.err.jeton.geste": "Impostazioni → Le mie piattaforme → Account eBay, poi «Ricollega».",
   "ebay.err.droit": "Questo account non ha dato questo permesso a VRM.",
   "ebay.err.droit.geste": "Ricollegalo: eBay richiederà l'accesso.",
-  "ebay.err.deja": "Questo paio è già in vendita o programmato su eBay.",
-  "ebay.err.deja.geste": "Un paio, un annuncio: guardalo in Annunci.",
+  "ebay.err.deja": "Questo articolo è già in vendita o programmato su eBay.",
+  "ebay.err.deja.geste": "Un articolo, un annuncio: guardalo in Annunci.",
   "ebay.err.categorie": "eBay rifiuta questa categoria.",
   "ebay.err.categorie.geste": "Scegline una più precisa («Cerca un'altra categoria»).",
   "ebay.err.caracteristique": "Manca una caratteristica {nom}",
@@ -2695,6 +2700,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_ebay_apres_vente,
   ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,
@@ -2736,8 +2742,10 @@ export default {
   ...ecran_vestiaireTout,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
+  ...ecran_envoi_doute,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
   ...ecran_contre_offre,
@@ -2751,6 +2759,7 @@ export default {
   ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
   ...ecran_etat_lecture,

@@ -39,6 +39,9 @@ if (MUTATION) {
   const dst = fs.mkdtempSync(path.join(os.tmpdir(), 'preuve-mut-'));
   const copie = (src, d) => { fs.mkdirSync(d, { recursive: true }); for (const f of fs.readdirSync(src)) { const s = path.join(src, f), t = path.join(d, f); if (fs.statSync(s).isDirectory()) copie(s, t); else fs.copyFileSync(s, t); } };
   copie(path.join(RACINE, 'api'), path.join(dst, 'api'));
+  // (7 déc., fix-mails-cycle) api/ importe aussi des règles de src/ (src/profilVendeur.js, src/comptesLies.js…) : sans
+  // elles la copie ne se chargeait plus, et AUCUNE mutation ne pouvait rougir.
+  copie(path.join(RACINE, 'src'), path.join(dst, 'src'));
   fs.mkdirSync(path.join(dst, 'scripts'), { recursive: true }); fs.copyFileSync(path.join(RACINE, 'scripts', 'gmail-forwarder.gs'), path.join(dst, 'scripts', 'gmail-forwarder.gs'));
   try { fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(dst, 'node_modules')); } catch (_) {}
   fs.writeFileSync(path.join(dst, 'package.json'), fs.readFileSync(path.join(RACINE, 'package.json')));
@@ -53,6 +56,11 @@ if (MUTATION) {
   else if (MUTATION === 'perimees') remplace('api/email-inbound.js', '&data->>expire=gt.${encodeURIComponent(new Date(maintenant).toISOString())}', '');
   else if (MUTATION === 'abandon') remplace('api/email-inbound.js', '&data->>abandonLe=is.null', '');
   else if (MUTATION === 'installation') remplace('api/_lib/preuve-adresse.js', "  if (p && p.etat === 'prouvee') return 'prouvee';\n  if (p && p.etat === 'attente') {", "  if (p && p.etat === 'prouvee') return 'prouvee';\n  if (estInstallation(o, installation)) return 'transition';\n  if (p && p.etat === 'attente') {");
+  // (7 déc., fix-mails-cycle) les correctifs des défauts 33, 34, 35, réaffaiblis un à un (bloc 13).
+  else if (MUTATION === 'languelien') remplace('api/email-rattacher.js', ', langue: langueMail(j.user_metadata && j.user_metadata.langue) };', ' };');
+  else if (MUTATION === 'compteareserve') remplace('api/email-inbound.js', "const lu = await modifierNeutre(ID_LIENS_JOUR, (d) => ({ valeur: Math.min(pretes.length, liensRestants(d, { maintenant })) }));", "const lu = await modifierNeutre(ID_LIENS_JOUR, (d) => { const k = Math.min(pretes.length, liensRestants(d, { maintenant })); const j = new Date(maintenant).toISOString().slice(0, 10); return k ? { data: { jour: j, n: (d && d.jour === j ? d.n || 0 : 0) + k }, valeur: k } : { valeur: 0 }; });");
+  else if (MUTATION === 'plafondmuet') remplace('api/email-rattacher.js', 'adresses, collecteur, plafondJour });', 'adresses, collecteur });');
+  else if (MUTATION === 'remplacemuet') remplace('api/email-rattacher.js', "  if (v === 'faux') { res.status(409)", "  if (v === 'faux') { inconnu(); return; } if (false) { res.status(409)");
   else { console.log('❌ mutation inconnue : ' + MUTATION); process.exit(1); }
   RACINE = dst;
   console.log('── mutation « ' + MUTATION + ' » (copie : ' + dst + ')');
@@ -267,7 +275,9 @@ const vente = (to) => { n++; return { method: 'POST', query: {}, headers: { 'x-v
     // Un jeton forgé : rien.
     const forge = lienB.slice(0, -1) + (lienB.slice(-1) === 'A' ? 'B' : 'A');
     const f = await appeler('jeton-de-B', 'preuve-confirmer', 'POST', { lien: forge });
-    dit(f.code === 404 && preuveDe(B, 'b@vendeur-b.test').data.etat === 'attente', 'un jeton forgé ne prouve rien', `HTTP ${f.code}`);
+    // (7 déc., fix-mails-cycle) Depuis SA session, un jeton qui ne colle pas à l'aléa courant est dit « remplacé » (409
+    // `change`, l'ancien e-mail d'avant un « Renvoyer ») — il ne prouve toujours rien.
+    dit(f.code === 409 && f.corps && f.corps.raison === 'change' && preuveDe(B, 'b@vendeur-b.test').data.etat === 'attente', 'un jeton forgé ne prouve rien', `HTTP ${f.code}`);
     // Le vrai clic, depuis SA session.
     const c = await appeler('jeton-de-B', 'preuve-confirmer', 'POST', { lien: lienB });
     dit(c.code === 200 && c.corps.etat === 'prouvee' && preuveDe(B, 'b@vendeur-b.test').data.etat === 'prouvee', 'le clic depuis SA session prouve l’adresse', `HTTP ${c.code} ${JSON.stringify(c.corps)}`);
@@ -444,6 +454,39 @@ const vente = (to) => { n++; return { method: 'POST', query: {}, headers: { 'x-v
     vm.createContext(s); vm.runInContext(source, s); vm.runInContext('envoyerPreuvesAdresse();', s);
     dit(appels.some((x) => x.mode === 'preuve-echec' && x.corps && x.corps.id === 'vrm_email_preuve_' + 'a'.repeat(40)) && !appels.some((x) => x.mode === 'preuve-envoyee'), 'REVUE : un envoi refusé est signalé à VRM (preuve-echec), jamais marqué envoyé', JSON.stringify(appels.map((x) => x.mode)));
     dit(envoyes.length === 0, '… et le passage s’arrête (souvent le quota du jour : on ne brûle pas les suivants)', JSON.stringify(envoyes));
+  });
+
+  // ── 13. (7 déc., fix-mails-cycle) La langue du lien, le plafond compté à l’ENVOI, l’ancien lien d’avant un « Renvoyer » ──
+  await essaie('13', async () => {
+    const D = '55555555-5555-5555-5555-555555555555';
+    UTIL['jeton-de-D'] = { id: D, email: 'd@vrm.test', email_confirmed_at: '2026-10-01T10:00:00Z', user_metadata: { langue: 'de' } };
+    base = [registre(J, ['julien@boutique.test']), registre(D, ['d@verkauf.test', 'd2@verkauf.test'])]; pannes = {};
+    const d = await appeler('jeton-de-D', 'preuve-demander', 'POST', { adresse: 'd@verkauf.test' });
+    const ligne = preuveDe(D, 'd@verkauf.test');
+    dit(d.code === 200 && ligne && ligne.data.langue === 'de', 'MAILS : un compte en allemand range SA langue dans la demande de lien', JSON.stringify(ligne && ligne.data));
+    // Gmail refuse deux passages de suite (rien n’est marqué envoyé) : le compteur du jour ne bouge pas.
+    const s1 = await script('preuves-a-envoyer', 'GET');
+    const env = (s1.corps.envois || [])[0];
+    dit(!!env && env.sujet === 'Bestätige deine VRM-Empfangsadresse', '… et le lien part dans SA langue (sujet allemand)', env && env.sujet);
+    await script('preuves-a-envoyer', 'GET');
+    const cpt = () => { const r = base.find((x) => x.owner === NEUTRE && x.id === 'vrm_liens_adresse_jour'); return r && r.data ? r.data.n || 0 : 0; };
+    dit(cpt() === 0, 'MAILS : deux passages sans envoi ne consomment AUCUN des 40 liens du jour (un lien compte quand il part)', `compteur ${cpt()}`);
+    await script('preuve-envoyee', 'POST', { id: env && env.id });
+    dit(cpt() === 1, '… et un lien vraiment parti en consomme un', `compteur ${cpt()}`);
+    // Plafond atteint : rien ne part, et l’écran le sait (« demain matin »).
+    const jour = new Date().toISOString().slice(0, 10);
+    base = base.filter((x) => !(x.owner === NEUTRE && x.id === 'vrm_liens_adresse_jour'));
+    base.push({ owner: NEUTRE, id: 'vrm_liens_adresse_jour', data: { jour, n: 40, rev: 1 } });
+    await appeler('jeton-de-D', 'preuve-demander', 'POST', { adresse: 'd2@verkauf.test' });
+    const s2 = await script('preuves-a-envoyer', 'GET');
+    const e = await appeler('jeton-de-D', 'preuves', 'GET');
+    dit(!(s2.corps.envois || []).length && e.corps.plafondJour === true, 'MAILS : plafond du jour atteint ⇒ rien ne part et « preuves » le dit (plafondJour), au lieu de « dans les prochaines minutes »', JSON.stringify({ envois: (s2.corps.envois || []).length, plafondJour: e.corps.plafondJour }));
+    // L’ancien e-mail après un « Renvoyer » (nouvel aléa) : dit « remplacé », jamais « lien d’un autre compte ».
+    const lienA = env ? (/confirmer-adresse=([0-9a-f]{40}\.[A-Za-z0-9_-]{43})/.exec(env.texte) || [])[1] || '' : '';
+    const l1 = preuveDe(D, 'd@verkauf.test');
+    if (l1) l1.data = { ...l1.data, nonce: 'f'.repeat(32), envoyeLe: null };
+    const c = await appeler('jeton-de-D', 'preuve-confirmer', 'POST', { lien: lienA });
+    dit(c.code === 409 && c.corps.raison === 'change' && preuveDe(D, 'd@verkauf.test').data.etat === 'attente', 'MAILS : l’ancien lien, ouvert par le BON compte, dit « remplacé » (409 change) — sans rien prouver', `HTTP ${c.code} ${JSON.stringify(c.corps)}`);
   });
 
   console.log(ko ? `\n❌ audit-preuve-adresse : ${ko} rouge(s) sur ${ok + ko}` : `\n✅ audit-preuve-adresse : ${ok} contrôles verts`);

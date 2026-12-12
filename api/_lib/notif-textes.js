@@ -54,6 +54,10 @@ export const FAMILLES = [
   // (24 nov., lot suivi-ventes) Le colis d'une VENTE, lu chez le transporteur : arrivé au point de l'acheteur,
   // puis retiré par lui — une fois par colis et par étape (api/_lib/suivi-envoi.js).
   { id: 'envois', titre: 'Suivi de tes envois', def: true },
+  // (7 déc., lot notifs-serveur) Une PANNE : Vinted demande une vérification, un compte déconnecté, un compte qui
+  // n'arrive plus, l'issue d'un geste à distance (catégorie `capture`). Elle était dans « Rappels » : couper les
+  // rappels du soir coupait aussi l'arrêt de l'extension, sans que l'écran le dise. Sa propre ligne, allumée.
+  { id: 'pannes', titre: 'Pannes et arrêts', def: true },
 ];
 
 // Catégorie (le mot que chaque route passe à `pushCategorieActive` et à
@@ -76,7 +80,7 @@ export const FAMILLE_DE = {
   // (api/_lib/comptes-a-relire.js) : un rappel, une fois par jour au plus.
   relecture: 'rappels',
   // (8 nov.) Un compte qui n'arrive plus alors que l'extension travaille (api/_lib/garde-capture.js) : une fois par panne.
-  capture: 'rappels',
+  capture: 'pannes',   // (7 déc.) sa propre famille : couper « Rappels » ne coupe plus une panne
   // (6 nov.) Leboncoin « Suppression de vos annonces » : ouvrir « Mes annonces »
   // (api/_lib/lbc-suppression.js), une fois par jour au plus.
   lbcsuppression: 'rappels',
@@ -382,4 +386,11 @@ export function texteArrivee({ article = '', transporteur = '', lieu = '', code 
     return { title: t, body: devant.length <= 90 ? devant : [...morceaux, a].join(' · ') };
   }
   return { title: `${sujet} t'attend`, body: corps };
+}
+
+// (12 nov., ext. 5.370 ; déplacé ici le 7 déc.) « Vinted demande une vérification » / « compte déconnecté » —
+// le texte français de repli (api/_lib/verification-vinted.js l'envoie, la sorte `verification` le traduit).
+export function texteVerification(nom, quoi = 'captcha') {
+  if (quoi === 'deconnecte') return { title: '🛑 Compte Vinted déconnecté', body: `${nom ? nom + ' : ' : ''}reconnecte-toi sur vinted.fr. VRM n’agit plus seul sur ce compte en attendant.` };
+  return { title: '🛑 Vinted demande une vérification', body: `${nom ? nom + ' : ' : ''}fais-la sur vinted.fr, puis touche Reprendre dans VRM. Rien ne part en attendant.` };
 }

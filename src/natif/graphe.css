@@ -59,7 +59,6 @@
   .n-repartition-pct { text-align: end; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
 
   /* Le tableau de bord d'Aujourd'hui : l'affiche (chiffre + écart) au-dessus du graphique, la légende en ligne. */
-  .n-pilotage { padding: 14px 16px 12px; }
   .n-pilotage-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; list-style: none; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-pilotage-legende li { display: inline-flex; align-items: center; gap: 6px; }
   .n-pilotage-cle { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--n-graphe-barre); }

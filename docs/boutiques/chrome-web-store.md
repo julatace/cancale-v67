@@ -101,10 +101,12 @@ en texte, une ligne par hôte) :
 | facultatif (5.502, `optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://v-tools.com/*`, `https://*.v-tools.com/*` | Demandé seulement quand l'utilisateur l'allume (Paramètres du panneau puis « Autoriser ») : relever la FORME (noms de champs, types) des réponses que la page de son propre outil d'achat charge, jamais une valeur ; aucune requête, rien écrit ; éteint ⇒ autorisation rendue. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (scripts de contenu) | Sur une page de suivi ouverte par l'utilisateur, lire seulement l'adresse de la page (le n° de suivi), jamais son contenu. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | La base de données de VRM, où l'espace de l'utilisateur est rangé. |
-| `https://vrm.center/*` | L’app VRM, qui commande l’extension, et le numéro de la dernière version servie (`/extension-version.json`), lu au plus toutes les 6 heures. |
+| `https://vrm.center/*` | L’app VRM, qui commande l’extension, le numéro de la dernière version servie (`/extension-version.json`) et la configuration signée (`/api/compte?mode=config-extension`, des DONNÉES : chemins de lecture, noms de champs, statuts), lus au plus toutes les 6 heures. |
 
 **Code distant** : « Non, je n'utilise pas de code distant ». Tout le code est dans le paquet ; les scripts
-de la page (`inject.js`, `lbc-inject.js`, `vc-inject.js`) sont des fichiers du paquet.
+de la page (`inject.js`, `lbc-inject.js`, `vc-inject.js`) sont des fichiers du paquet. (5.613) La configuration
+signée lue sur vrm.center ne contient que des données jugées par une liste blanche (aucune fonction, aucune expression,
+aucune adresse d'écriture) : ce n'est pas du code distant au sens des règles du Store.
 
 **Utilisation des données** — cases à cocher (ce que l'extension recueille, d'après le code) :
 

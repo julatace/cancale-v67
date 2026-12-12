@@ -180,6 +180,7 @@ export default {
   "natif.copie.misAJour": "Aggiornato {age}",
   "natif.copie.vuA": "Visto alle {heure}",
   "fraicheur.verification": "Verifica dei tuoi dati",
+  "fraicheur.panneLecture": "Vinted ha cambiato un indirizzo letto dall’estensione (codice {code}). VRM l’ha annotato per correggerlo.",
   "natif.copie.relecture": "Aggiornamento in corso, un attimo",
   "natif.copie.instant": "proprio ora",
   "natif.copie.minutes": {"one": "{n} min fa", "other": "{n} min fa"},

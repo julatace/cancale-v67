@@ -165,9 +165,6 @@
 .vrm-ledger-drawer-body .vrm-ventes-liste{border:0!important;overflow:visible!important;background:transparent!important;}
 .vrm-ledger-drawer-body .vrm-sale-row{padding:0!important;border:0!important;background:transparent!important;}
 .vrm-ledger-drawer-body .vrm-ledger-sale-content{display:flex!important;flex-direction:column;gap:16px!important;border:0!important;padding:0!important;}
-.vrm-ledger-drawer-body .vrm-sale-bas{display:flex!important;flex-direction:column;align-items:stretch;gap:12px!important;margin:0!important;padding:12px 0 0!important;border-top:1px solid var(--gestion-line)!important;}
-.vrm-ledger-drawer-body .vrm-sale-footer{display:flex!important;align-items:stretch;flex-direction:column;gap:8px!important;margin:0!important;}
-.vrm-ledger-drawer-body .vrm-sale-invoice{margin:0!important;padding:0!important;}
 .vrm-ledger-drawer-body .vrm-sale-details>summary{padding:10px 0!important;}
 .vrm-ledger-state-heading{display:none;}
 @media(min-width:768px){
@@ -190,18 +187,12 @@
 .vrm-ledger-drawer-body .vrm-sale-price>.vrm-display{display:none!important;}
 .vrm-ledger-drawer-body .vrm-sale-meta{margin-top:0!important;}
 /* (30 oct.) État, compte et date sont DÉJÀ dans l'en-tête du tiroir et sa ligne d'accès : la méta du détail ne les redit pas (§7). */
-.vrm-ledger-drawer-body .vrm-sale-meta .vrm-vente-redit{display:none!important;}
 .vrm-ledger-drawer-body .vrm-sale-meta:not(:has(> :not(.vrm-vente-redit))){display:none!important;}
 .vrm-ledger-drawer-body .vrm-cout-rangee{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;width:100%;}
 :root body .vrm-ledger-drawer-body .vrm-cout-rangee>button{min-height:44px!important;border:1px solid var(--gestion-line)!important;border-radius:6px!important;background:var(--gestion-soft)!important;font-size:12px!important;justify-content:center!important;padding:8px!important;}
 .vrm-ledger-drawer-body .vrm-sale-details>summary{border:1px solid var(--gestion-line);border-radius:6px;background:var(--gestion-soft);padding:12px!important;font-size:12px!important;}
-:root body .vrm-ledger-drawer-body .vrm-sale-invoice>button{width:100%!important;min-height:44px!important;border:1px solid var(--gestion-line)!important;border-radius:6px!important;background:var(--gestion-soft)!important;padding:10px 12px!important;font-size:12px!important;}
 /* Les anciens pieds de ligne en grille deviennent des groupes d'actions
    pleine largeur dans l'inspecteur, indépendamment de la liste d'origine. */
-.vrm-app-shell .vrm-main.vrm-ledger-drawer-body .vrm-ventes-liste .vrm-sale-bas{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;}
-.vrm-app-shell .vrm-main.vrm-ledger-drawer-body .vrm-ventes-liste .vrm-sale-footer{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%;margin:0!important;gap:8px!important;}
-.vrm-app-shell .vrm-main.vrm-ledger-drawer-body .vrm-ventes-liste .vrm-sale-footer>.vrm-sale-invoice{width:100%;}
-.vrm-app-shell .vrm-main.vrm-ledger-drawer-body .vrm-ventes-liste .vrm-sale-footer>.vrm-sale-invoice>button{width:100%!important;min-height:44px!important;}
 .vrm-app-shell .vrm-main.vrm-ledger-drawer-body .vrm-ventes-liste .vrm-sale-details{width:100%;}
 .vrm-ledger-drawer-body .vrm-cout-rangee>.vrm-cout-label,.vrm-ledger-drawer-body .vrm-cout-rangee>form{grid-column:1 / -1;}
 .vrm-app-shell .vrm-main.vrm-ledger-drawer-body .vrm-ventes-liste .vrm-sale-details>summary{width:100%!important;box-sizing:border-box;min-height:44px!important;}
@@ -224,21 +215,6 @@
  .vrm-main .vrm-set-ic{width:28px;height:28px;flex-shrink:0;}
 }
 /* Le CA et le bénéfice partagent le même bilan, avec des libellés distincts. */
-.vrm-day-money>.vrm-day-benef-inline{grid-column:1 / -1;min-width:0;padding-top:12px;margin-top:10px;}
-.vrm-day-benef-inline .vrm-day-head{gap:8px;}
-.vrm-day-benef-inline .vrm-display{font-size:20px!important;}
-.vrm-day-benef-inline .vrm-day-note{overflow-wrap:anywhere;}
-@media(max-width:767px){
- /* 23 oct. : le bandeau « argent » de Ma journée est passé en fond CLAIR sur
-    téléphone (styles-mobile-studio.css, var(--vrm-surface)) ; ces textes étaient
-    encore forcés en blanc cassé et vert pâle, faits pour l'ancien bandeau sombre
-    — bénéfice et « Je n'ai pas de dépenses à noter » à 1,1:1 en clair. Ils suivent
-    maintenant les couleurs du thème, clair comme sombre. */
- .vrm-day-money>.vrm-day-benef-inline{border-top-color:var(--vrm-line,#E5E5EA)!important;padding-top:10px;margin-top:7px;}
- .vrm-day-money .vrm-day-benef-inline .vrm-display,.vrm-day-money .vrm-day-benef-inline b{color:var(--vrm-ink,#1D1D1F)!important;}
- .vrm-day-money .vrm-day-benef-inline .vrm-lien-action{color:var(--vrm-accent,#16181D)!important;}
- .vrm-day-benef-inline .vrm-day-k{font-size:11px;letter-spacing:.04em;}
-}
 
 /* Finition transversale : messages, formulaires et états secondaires. Les tons
    danger/avertissement et les contrôles métier personnalisés sont préservés. */
@@ -255,14 +231,6 @@
  outline:2px solid var(--gestion-accent);outline-offset:2px;
 }
 .vrm-main .vrm-input[aria-invalid=true]{border-color:var(--vrm-danger,#b0443d)!important;}
-.vrm-main .vrm-button[data-vrm-tone=brand]:not(.vrm-button--secondary){
- background:var(--gestion-accent)!important;border-color:var(--gestion-accent)!important;
- color:var(--gestion-on-accent)!important;
-}
-.vrm-main .vrm-button--secondary[data-vrm-tone=brand]{
- background:var(--gestion-surface)!important;border-color:var(--gestion-line)!important;
- color:var(--gestion-ink)!important;
-}
 .vrm-main .vrm-notice{
  box-shadow:none!important;border-radius:12px!important;padding:12px 14px!important;
  gap:10px!important;line-height:1.5;
@@ -294,16 +262,8 @@
 .vrm-feuille :is(input,textarea,select):focus-visible{outline:2px solid var(--vrm-focus,#16181D);outline-offset:2px;}
 /* Les messages éphémères sont rendus hors de la coque par React. */
 .vrm-toasts{--message-surface:var(--vrm-surface,#FFFFFF);--message-ink:var(--vrm-ink,#1D1D1F);--message-line:var(--vrm-line,#E5E5EA);}
-.vrm-toast{
- min-height:48px;border-radius:12px!important;border-color:var(--message-line)!important;
- background:var(--message-surface)!important;box-shadow:0 4px 20px #1D1D1F1f!important;
-}
-.vrm-toast>span:last-child{color:var(--message-ink)!important;min-width:0;overflow-wrap:anywhere;}
-.vrm-toast-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:24px;height:24px;}
-.vrm-toast:focus-visible{outline:2px solid var(--message-ink);outline-offset:3px;}
 /* Ordinateur : en bas à droite, même feuille ouverte (elle est centrée et ne va pas jusque-là). */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none){.vrm-toasts{left:auto!important;width:380px;right:24px!important;bottom:24px!important;top:auto!important;padding:0!important;}}
-@media(prefers-reduced-motion:reduce){.vrm-toast{animation:none!important;}}
 .vrm-main .vrm-set-panneau :is(p,small){line-height:1.6;}
 .vrm-main :is(.vrm-reception,.vrm-recus-email){
  background:var(--gestion-surface);border-color:var(--gestion-line);border-radius:12px;
@@ -311,10 +271,6 @@
 .vrm-main :is(.vrm-reception-note,.vrm-recus-email p,.vrm-recus-email small){
  color:var(--gestion-muted);opacity:1;line-height:1.6;
 }
-.vrm-main .vrm-reception-entete-liste{background:var(--gestion-soft);}
-.vrm-main .vrm-ann-tools-pop{border-color:var(--gestion-line)!important;border-radius:12px!important;box-shadow:0 8px 28px #1D1D1F20!important;}
-.vrm-main .vrm-ann-tools-pop button{border-radius:6px;}
-.vrm-main .vrm-ann-tools-pop button:focus-visible{outline:2px solid var(--gestion-accent);outline-offset:-2px;}
 /* (22 oct.) « ⋯ Outils » des Ventes : sous 1 024 px la rangée des filtres défile
    au doigt — le bouton reste collé à son bord droit (il était hors de l'écran,
    au bout de la rangée) ; son menu s'ouvre sous la barre (App.jsx). */
@@ -333,11 +289,6 @@
 .vrm-main .vrm-set-carte{background:var(--gestion-surface);}
 .vrm-main .vrm-notice[data-tone=info]>span:first-child{background:var(--gestion-accent)!important;}
 .vrm-main .vrm-period-panel{border-color:var(--gestion-line);background:var(--gestion-surface);}
-@media(min-width:1024px){
- .vrm-day-layout .vrm-day-top{grid-template-columns:minmax(230px,.85fr) minmax(0,1.8fr);gap:16px;}
- .vrm-day-top>.vrm-day-week{grid-column:2;grid-row:1;min-width:0;}
- .vrm-day-top>.vrm-day-wallet{grid-column:1 / -1;grid-row:2;flex-direction:row;align-items:center;gap:16px;padding-block:12px;}
-}
 :root[data-theme=dark]{--vrm-focus:#16181D;}
 :root[data-theme=light]{--vrm-focus:#16181D;}
 .vrm-repartition-visuel{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start;margin-top:12px;}
@@ -355,9 +306,7 @@
 .vrm-day-performance>details>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;cursor:pointer;border-top:1px solid var(--vrm-line);}
 .vrm-day-performance>details>summary span{font-size:11px;color:var(--vrm-muted);}
 .vrm-day-performance>details>div{border:0!important;padding:12px 0 0!important;box-shadow:none!important;}
-@media(min-width:1024px){.vrm-day-lower>.vrm-day-recent{grid-row:1 / span 2;}.vrm-day-lower>.vrm-day-performance{grid-column:2;grid-row:1;}.vrm-day-lower>.vrm-day-stock{grid-column:2;grid-row:2;}}
 @media(max-width:767px){.vrm-repartition-visuel{grid-template-columns:74px minmax(0,1fr);gap:10px;}.vrm-repartition-anneau{width:74px;}.vrm-repartition-visuel [data-repart-ligne]{grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;}.vrm-repartition-visuel [data-repart-ligne]>div{display:none;}}
-.vrm-finance-page .vrm-day-help-toggle{font-size:13px;}
 .vrm-analyses-ventes{border-top:1px solid var(--vrm-line);padding-top:14px;margin-top:4px;}
 .vrm-analyses-ventes h3{font-size:15px;margin:0;}
 .vrm-analyses-perimetre{font-size:11px;line-height:1.5;color:var(--vrm-muted);margin:5px 0 12px;}
@@ -419,7 +368,6 @@
  .vrm-statistiques-premium>*{grid-column:1 / -1;min-width:0;}
  .vrm-statistiques-premium>div:first-child{grid-row:1;}
  .vrm-statistiques-premium>[data-stats-carte=hero]{grid-column:1 / 9;grid-row:2;}
- .vrm-statistiques-premium>.vrm-finance-goal{grid-column:9 / -1;grid-row:2;}
  .vrm-statistiques-premium>[data-stats-carte=courbe]{grid-column:1 / 9;grid-row:3;}
  .vrm-statistiques-premium>.vrm-stats-comptes{grid-column:9 / -1;grid-row:3 / span 2;grid-template-columns:minmax(0,1fr)!important;align-self:stretch;}
  .vrm-statistiques-premium>.vrm-stats-analyses{grid-column:1 / 9;grid-row:4;}

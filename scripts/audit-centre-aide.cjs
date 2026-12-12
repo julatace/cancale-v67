@@ -182,7 +182,7 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   const autre = textes('autre');
   const restes = autre.filter((t) => /\b(paires?|chaussures?)\b/i.test(t) || /\b(la|une|cette|bonne|mauvaise) article/i.test(t) || /\{\w+\}/.test(t));
   dit(!restes.length, `vendeur « autre » : aucun « paire », aucun accord faux (${autre.length} textes)` + (restes.length ? ' — ' + restes.slice(0, 2).join(' | ') : ''));
-  dit(!textes('sneakers').some((t) => /\{\w+\}/.test(t)) && fichesPour({ vend: 'sneakers' }).some((f) => /une paire/.test(f.q)), 'vendeur de sneakers : « paire » dans les fiches, aucun gabarit oublié');
+  dit(!textes('sneakers').some((t) => /\{\w+\}/.test(t)) && fichesPour({ vend: 'sneakers' }).some((f) => /un article/.test(f.q)) && !textes('sneakers').some((t) => /\bpaires?\b/i.test(t)), 'vendeur de sneakers : « article » dans les fiches (11 déc., « Et dit article pas paires. »), aucun gabarit oublié');
   dit(fichesPour({ vend: 'autre' }).some((f) => f.id === 'annonces-taille') && !fichesPour({ vend: 'sneakers' }).some((f) => f.id === 'annonces-taille')
     && fichesPour({ vend: 'sneakers' }).some((f) => f.id === 'annonces-identiques') && !fichesPour({ vend: 'autre' }).some((f) => f.id === 'annonces-identiques'), 'une fiche réservée à un genre de vendeur ne sort que pour lui');
   const simple = fichesPour({ mode: 'simple' });
@@ -192,7 +192,7 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   const F = fichesPour({ vend: 'sneakers' });
   const ATTENDU = [['imprimer bordereau', 'colis-bordereau'], ['Comment imprimer un bordreau ?', 'colis-bordereau'], ['j’imprime une étiquette', 'colis-bordereau'], ['IMPRIMÉ BORDEREAUX', 'colis-bordereau'],
     ['ursaf', 'argent-urssaf'], ['déclarer à l’URSSAF', 'argent-urssaf'], ['mode sombre', 'reglages-apparence'], ['resilier abonement', 'reglages-abonnement'], ['vacance', 'reglages-vacances'],
-    ['importer excel', 'achats-tableur'], ['retirer un colis', 'colis-retirer'], ['installer l extension', 'reglages-extension'], ['ou est rangee ma paire', 'stock-trouver'], ['gmail', 'reglages-email']];
+    ['importer excel', 'achats-tableur'], ['retirer un colis', 'colis-retirer'], ['installer l extension', 'reglages-extension'], ['ou est rangee ma paire', 'stock-trouver'], ['ou est range mon article dans le stock', 'stock-trouver'], ['gmail', 'reglages-email']];
   const rates = ATTENDU.filter(([q, id]) => { const r = chercherAide(F, q); return !r.length || r[0].id !== id; }).map(([q, id]) => `${q} ⇒ ${(chercherAide(F, q)[0] || {}).id || 'rien'} (voulu ${id})`);
   dit(!rates.length, `${ATTENDU.length} requêtes (accents, fautes, pluriels, petits mots) ⇒ la bonne fiche en premier` + (rates.length ? ' — ' + rates.slice(0, 3).join(' | ') : ''));
   const perdues = F.filter((f) => !chercherAide(F, f.q, { max: 3 }).some((x) => x.id === f.id)).map((f) => f.id);

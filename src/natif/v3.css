@@ -282,12 +282,6 @@
 :root body .n-v3-a-poser { flex: none !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
 :root body .n-v3-sous-texte { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 /* La carte d'action (Ventes : « 3 avant demain · dans 6 h » + « Imprimer 3 bordereaux ») : le héros, 14 de marge intérieure. */
-:root body .n-v3-heros.n-vn-v3-carte { padding: 14px !important; }
-:root body .n-v3-dl { display: flex !important; gap: 6px !important; align-items: center !important; justify-content: space-between !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris-2) !important; }
-:root body .n-v3-dl b { color: var(--n-v3-encre) !important; font-weight: 700 !important; }
-:root body .n-vn-v3-imprimer { margin-top: 12px !important; }
-:root body .n-v3-dl + .n-vn-v3-imprimer { margin-top: 12px !important; }
-:root body .n-vn-v3-carte > .n-vn-v3-imprimer:first-child { margin-top: 0 !important; }
 /* La rangée des pilules de Ventes : le segmenté (ses pilules) et « ⋯ » défilent ensemble, une ligne. */
 :root body .n-vn-colle.n-v3-pilules.n-v3-defile { padding-bottom: 10px !important; margin-bottom: 0 !important; }
 :root body .n-v3-pilules.n-v3-defile > .n-segmente[data-v3-forme="pilules"] { flex: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; }
@@ -310,8 +304,6 @@
 :root body .n-v3-tuile-ic svg { width: 15px !important; height: 15px !important; }
 :root body .n-v3-tuile-valeur { display: block !important; margin: 6px 0 2px !important; font: 700 24px/29px var(--n-police) !important; letter-spacing: -.5px !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root body .n-v3-tuile-sous { display: block !important; font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-:root body .n-v3-tuile-trace { display: block !important; width: 100% !important; height: 20px !important; }
-:root body .n-v3-tuile-trace path { fill: none !important; stroke: var(--n-v3-barre-trace) !important; stroke-width: 1.5 !important; }
 /* La tuile au rond (Argent · À venir) : le rond de 44 à gauche, le chiffre en 20. */
 :root body .n-v3-tuile-rond { display: flex !important; gap: 12px !important; align-items: center !important; }
 :root body .n-v3-tuile-rond .n-v3-tuile-corps { flex: 1 !important; }
@@ -325,11 +317,6 @@
 :root body .n-v3-heros-libelle { font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 :root body .n-v3-heros-valeur { margin: 4px 0 !important; font: 700 46px/1.1 var(--n-police) !important; letter-spacing: -1.5px !important; font-variant-numeric: tabular-nums !important; }
 :root body .n-v3-heros-valeur small { font-size: 24px !important; color: var(--n-v3-gris) !important; font-weight: 600 !important; margin-left: 2px !important; letter-spacing: 0 !important; }
-:root body .n-v3-split { display: flex !important; height: 6px !important; border-radius: 9px !important; overflow: hidden !important; gap: 3px !important; margin: 14px 0 10px !important; }
-:root body .n-v3-split i { display: block !important; height: 100% !important; border-radius: 9px !important; }
-:root body .n-v3-leg { display: flex !important; justify-content: space-between !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
-:root body .n-v3-point { width: 7px !important; height: 7px !important; border-radius: 9px !important; background: var(--n-v3-gris) !important; display: inline-block !important; margin-right: 4px !important; vertical-align: 1px !important; }
-:root body .n-v3-compte-a-rebours { font: 600 12px/16px var(--n-police) !important; border: 1px solid var(--n-v3-bord-pilule) !important; border-radius: 99px !important; padding: 2px 8px !important; color: var(--n-v3-encre) !important; }
 
 /* ── La ligne d'alerte ── */
 :root body .n-v3-alerte {
@@ -359,7 +346,15 @@
 :root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte-detail { margin: 0 !important; padding: 4px 14px 12px !important; }
 :root body .vrm-etat-lecture[data-etat-lecture-sous-feuille] { display: none !important; }   /* jamais devant une feuille ouverte (EtatLecture.jsx) */
 @media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
+/* (10 déc., chargement-rapide) « Retirée partout » arrivé APRÈS la 1re image de Ma journée : la rangée flotte au-dessus de la barre
+   d'onglets (rien ne s'insère au-dessus d'un écran montré) ; sa section ne prend alors aucune place dans le flux. */
+:root body .rpg-place[data-rpg-place="flottante"] { position: fixed; left: 22px; right: 22px; z-index: 40;
+  bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px); border-radius: 22px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+:root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }
+@media (min-width: 760px) { :root body .rpg-place[data-rpg-place="flottante"] { left: auto; width: 420px; bottom: 24px; } }
 
+/* (11 déc., entete-fixe) Le bloc « barre + titre dessous » (Page.jsx) n'existe pour la mise en page qu'au téléphone (plus bas). */
+.n-v3-bloc { display: contents; }
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */
 /* (8 déc.) Un choix de segmenté fait 44 de large au moins (« 7 j », « Mois » : 30 avant) — 44 px au doigt, partout. */
@@ -374,6 +369,16 @@
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; contain: layout paint style;
   }
   :root body .n-barre-titre.n-v3-tete::before { content: none !important; display: none !important; }
+  /* (11 déc., entete-fixe) Le filet discret, SEULEMENT quand du contenu est passé dessous (`data-n-dessous`, Page.jsx) : une ombre
+     INTÉRIEURE d'un demi-pixel au bas de la barre — rien ne bouge, rien ne grandit (la barre est `contain: paint` : une ombre
+     extérieure serait coupée), aucun fondu. */
+  :root body .n-barre-titre.n-v3-tete[data-n-dessous] { box-shadow: inset 0 -.5px 0 var(--n-v3-trait) !important; }
+  /* (11 déc., entete-fixe) La barre + la ligne du titre posé dessous (`titreDessous`, Page.jsx) : UN bloc collé en haut, opaque ;
+     la barre n'y colle plus seule (elle colle par le bloc) ; le filet passe au bas du bloc. */
+  :root body .n-v3-bloc { position: sticky !important; top: 0 !important; z-index: 60 !important; display: block !important; background: var(--n-v3-fond) !important; }
+  :root body .n-v3-bloc > .n-barre-titre.n-v3-tete { position: relative !important; }
+  :root body .n-v3-bloc > .n-barre-titre.n-v3-tete[data-n-dessous] { box-shadow: none !important; }
+  :root body .n-v3-bloc > .n-barre-titre[data-n-dessous] + .n-v3-titre-ligne { box-shadow: inset 0 -.5px 0 var(--n-v3-trait) !important; }
   /* le rebond du défilement (iOS) ne découvre jamais le contenu au-dessus : la couleur de la barre monte de 120 px */
   :root body .n-barre-titre.n-v3-tete::after { content: '' !important; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 100% !important; height: 120px !important; background: var(--n-v3-fond) !important; pointer-events: none !important; }
   :root body .n-v3-tete .n-barre-gauche { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; container: vrm-v3-titre / inline-size; }
@@ -632,16 +637,17 @@
 /* (8 déc., CI — « rien ne bouge ») Annonces · téléphone : la rangée d'attente a la hauteur de la vraie (pilules de 44 au doigt). */
 :root body [data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }   /* (8 déc.) la pilule dessinée à 32 dans sa case de 44 : l’attente a la hauteur de la vraie rangée (Annonces, Ventes) */
 :root body [data-eg-tete][data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 2px 0 !important; }   /* (10 déc., chargement-stable) Annonces : la vraie rangée (le choix segmenté) a 36 de contenu, l’attente en avait 44 — la liste remontait de 8 px quand les pilules arrivaient (layout-shift 0,0057, banc chargement-stable S1) */
+/* (10 déc., chargement-rapide) Annonces : la place du nombre de la pilule choisie tient trois chiffres (« 214 ») — il s'écrit dedans. */
+:root:root body [data-eg-tete-v3] .n-segmente[data-v3-forme] .n-segmente-choix .n-segmente-n.n-segmente-n-place, :root:root body [data-eg-tete-v3] .n-segmente .n-segmente-choix .n-segmente-n.n-segmente-n-place { min-width: 3.4ch !important; font-variant-numeric: tabular-nums; }
+/* (10 déc., chargement-rapide) Ventes : la ligne d'état en tête a sa hauteur réservée (44 + 12), pleine ou vide ; rien ne pousse la liste. */
+:root body .n-vn-ligne-etat { height: 44px; margin: 0 0 12px; overflow: hidden; }
+:root body .n-vn-ligne-etat > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+/* (10 déc., chargement-rapide — reperes-fixes : la liste d'Annonces remontait de 2–3 px à l'arrivée des annonces) La tête d'attente du
+   compte a la hauteur de la vraie (46 : sa pilule de 36 + 10 dessous, v4.css), au lieu de 44. */
+:root:root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte.n-inv-tete-os { height: 46px !important; box-sizing: border-box !important; }
 /* (8 déc., maquette v3 — Aujourd'hui au téléphone) « Dernières ventes » : QUATRE photos carrées, la rangée réservée dès la première
    image (une case vide garde sa place) ; le porte-monnaie et les tuiles ont leur hauteur finale (« — » tant que rien n'est lu). */
 @media (max-width: 759px) {
-  :root body [data-v3-journee] .n-v3-photos4 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
-  :root body [data-v3-journee] .n-v3-photo4 { position: relative !important; display: block !important; aspect-ratio: 1 / 1 !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
-    border-radius: 14px !important; overflow: hidden !important; background: var(--n-v3-plaque) !important; box-shadow: var(--n-v3-relief) !important; min-height: 44px !important; }
-  :root body [data-v3-journee] .n-v3-photo4 .n-tuile-paire { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0 !important; }
-  :root body [data-v3-journee] .n-v3-photo4 .n-tuile-paire img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
-  :root body [data-v3-journee] .n-v3-photo4-vide { opacity: .5 !important; }
-  :root body [data-v3-journee] .n-tuile-graphe-place { display: block !important; height: 20px !important; }
   /* l'écart de la maquette : 32 px de la ligne d'alerte au porte-monnaie ; 16 du titre « Dernières ventes » aux photos */
   :root body .vrm-main [data-v3-journee] :is([data-v2-bloc="portemonnaie"], [data-v2-bloc-attente="portemonnaie"]) { margin-top: -12px !important; }
   :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { margin-top: -14px !important; }
@@ -685,7 +691,6 @@
 }
 }
 /* (8 déc., maquette v3) Ventes : la puce de la limite la plus proche, à droite de la ligne du héros (« dans 6 h »). */
-:root body .n-v3-puce-dl { flex: none !important; padding: 4px 10px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; font: 600 13px/16px var(--n-police) !important; color: var(--n-v3-encre) !important; }
 @layer vrm-v3 {
 /* (8 déc., « aucun ancien design » — Julien) PARAMÈTRES au téléphone : le titre de la page est DANS la barre du haut (la tête v3, son
    rond de retour à gauche) ; le grand titre d'avant posé sous la barre se tait (lu par le lecteur d'écran : le h1 caché reste). */

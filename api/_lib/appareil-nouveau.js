@@ -59,9 +59,11 @@ export function mailNouvelAppareil({ signature, maintenant = Date.now() }) {
   const quand = quandParis(maintenant);
   const sujet = `Nouvelle connexion à VRM — ${sig} — ${quand}`;
   const { texte, html } = gabaritMail({
-    titre: 'Nouvelle connexion à VRM',
+    titre: 'Nouvelle connexion à VRM', surtitre: 'Sécurité',
     preentete: `${sig}, ${quand}.`,
-    paras: [`Ton compte VRM vient d’être ouvert sur un appareil jamais vu : ${sig}, ${quand} (heure de Paris).`, 'C’est toi ? Tu n’as rien à faire.'],
+    // (11 déc., lot emails-da-vrm) La phrase sous le titre : 10 mots au plus (la règle de tous les e-mails) — les mêmes
+    // faits (l'appareil, l'heure de Paris), le « jamais vu » dit juste après le bouton.
+    paras: [`${sig}, ${quand}.`, 'Ton compte VRM vient d’être ouvert sur cet appareil jamais vu (heure de Paris). C’est toi ? Tu n’as rien à faire.'],
     bouton: { mot: 'Voir mes appareils', url: LIEN_APPAREILS },
     suite: ['Ce n’est pas toi ? Change ton mot de passe (Paramètres → Mon compte → Mot de passe), puis « Déconnecter » cet appareil dans Paramètres → Appareils connectés.'],
     pied: { texte: 'Tu reçois ce message parce qu’une nouvelle connexion à ton compte VRM a eu lieu. Jamais au premier appareil d’un compte.' },

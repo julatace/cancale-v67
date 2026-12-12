@@ -31,7 +31,8 @@ export const APPAREIL_VISIBLE_MS = 30 * 864e5;  // un appareil muet depuis 30 j 
 export const RE_ID_APPAREIL = /^ext_appareil_([a-f0-9]{16})$/;
 export const PREFIXE_APPAREIL = 'ext_appareil_';
 // Ce qu'on lit d'une ligne d'appareil : des champs courts, jamais `data` entier (§4.4).
-export const SELECT_APPAREILS = 'id,ap:data->appareil,ver:data->>ver,code:data->>code,at:data->>atMs,flux:data->flux,vus:data->vus';
+// (11 déc., ext. 5.613 `autodiag`) `pl` : les lectures essentielles en panne répétée (clé, code, chemin — aucune valeur).
+export const SELECT_APPAREILS = 'id,ap:data->appareil,ver:data->>ver,code:data->>code,at:data->>atMs,flux:data->flux,vus:data->vus,pl:data->pl';
 export const PLATEFORMES_EXT = Object.freeze(['vinted', 'leboncoin', 'vestiaire']);
 export const CAT_CAPTURE = 'capture';
 export const ID_MEMO_CAPTURE = 'capture_panne_dedup';
@@ -122,9 +123,38 @@ export function lireAppareil(row) {
   const paquet = ['orion', 'firefox', 'chromium'].includes(ap.paquet) ? ap.paquet : 'chromium';
   const app = { id: m[1], paquet, nav: NOM_NAV[ap.nav] ? ap.nav : '', systeme: NOM_SYS[ap.systeme] ? ap.systeme : '',
     ver: versionOk(row.ver) ? String(row.ver) : '', code: versionOk(row.code) ? String(row.code) : '', at,
-    flux: lireFlux(row.flux), vus: lireVus(row.vus) };
+    flux: lireFlux(row.flux), vus: lireVus(row.vus), pannesLecture: lirePannesLecture(row.pl) };
   app.nom = nomAppareil(app);
   return app;
+}
+// (11 déc., ext. 5.613 `autodiag`) Les pannes de lecture qu'une extension SIGNALE (3 échecs en 24 h) : des étiquettes
+// courtes, jamais une valeur. Forme fausse ⇒ écartée.
+function lirePannesLecture(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const x of v.slice(0, 8)) {
+    const o = objet(x);
+    const c = String(o.c || ''), s = String(o.s || ''), p = String(o.p || '');
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(c) || !/^[A-Za-z0-9_]{1,12}$/.test(s) || !/^[\w{}./-]{0,120}$/.test(p)) continue;
+    const at = ms(o.at); if (!at) continue;
+    out.push({ cle: c, code: s, chemin: p, n: Math.max(0, Math.min(999, Number(o.n) || 0)), at, version: versionOk(o.v) ? String(o.v) : '' });
+  }
+  return out;
+}
+// Toutes les pannes de lecture signalées par les appareils actifs, une par (clé, code, chemin), la plus récente d'abord.
+export function pannesLectureDe(appareils, maintenant = Date.now()) {
+  if (!Array.isArray(appareils)) return [];
+  const m = new Map();
+  for (const a of appareils) {
+    if (!a || !(maintenant - a.at <= ACTIF_MS)) continue;
+    for (const p of (Array.isArray(a.pannesLecture) ? a.pannesLecture : [])) {
+      if (!(maintenant - p.at <= 24 * 3600e3)) continue;
+      const k = `${p.cle}|${p.code}|${p.chemin}`;
+      const d = m.get(k);
+      if (!d || p.at > d.at) m.set(k, { ...p, signature: k });
+    }
+  }
+  return [...m.values()].sort((x, y) => y.at - x.at);
 }
 // Les appareils montrés : vus depuis moins de 30 j, le plus récent d'abord.
 export function lireAppareils(rows, maintenant = Date.now()) {
@@ -191,11 +221,43 @@ export function gestePanne({ plateforme, preuve, refus, appareil, attendue }) {
 // appareils : `lireAppareils(...)` ; `null` (pas su) ⇒ `null`.
 // Rend `null` (pas su) ou [{ plateforme, id, nom, lu, age, preuve, vuAt, refus,
 //   appareil, cause, geste, cle }], le plus ancien d'abord.
+// (11 déc., urgence ventes — « que ça ne puisse plus jamais se reproduire ») UNE CAPACITÉ RETIRÉE PAR VINTED : depuis le
+// 23 nov., `/api/v2/my_orders` répond 404 ; seule la lecture par la nouvelle liste (`escrow-orders`, requête de sa page
+// rejouée sur l'hôte de l'API — `hoteApiCommandes`, 5.583) range encore les ventes. Mesuré le 11 déc. : le compte principal
+// n'était vu que par un navigateur en 5.476 ; sa liste des ventes s'est figée au 21 nov. sans que rien ne le dise.
+// ⇒ Le navigateur qui a VU un compte Vinted en dernier (`vus`, 30 j) a un code plus ancien que `VERSION_MIN_VENTES`
+//   ⇒ c'est une panne de ce compte, dite TOUT DE SUITE (sans attendre que la liste vieillisse), avec la version et le
+//   geste de mise à jour ; la clé porte la version : une notification par compte et par version (`decisionPannes`).
+// Même seuil que `EXT_CAPACITES.ventesescrow` dans src/App.jsx (scripts/audit-statuts-langues.cjs L7 les compare).
+export const VERSION_MIN_VENTES = '5.583.0';
+export function extensionTropAncienne(appareils, plateforme, id) {
+  if (plateforme !== 'vinted' || !Array.isArray(appareils)) return null;
+  let dernier = null, t0 = 0;
+  for (const a of appareils) { const t = a && a.vus && a.vus.vinted && a.vus.vinted[id]; if (t && t > t0) { t0 = t; dernier = a; } }
+  if (!dernier) return null;                                        // jamais vu : pas su
+  const v = versionOk(dernier.code) ? dernier.code : dernier.ver;
+  if (!versionOk(v) || comparerVersions(v, VERSION_MIN_VENTES) >= 0) return null;
+  return { appareil: dernier, version: v, vuAt: t0 };
+}
 export function pannesCapture({ comptes, appareils, attendue = '', maintenant = Date.now() } = {}) {
   if (!Array.isArray(comptes) || !Array.isArray(appareils)) return null;
   const actifs = appareils.filter((a) => a && maintenant - a.at <= ACTIF_MS);
-  if (!actifs.length) return [];                                    // jamais active, ou endormie : pas su
   const out = [], vus = new Set();
+  // L'extension trop ancienne pour lire les ventes : dite même si le navigateur dort depuis (le compte ne se relit plus).
+  for (const c of comptes) {
+    const p = c && c.plateforme, id = c && c.id != null ? String(c.id) : '';
+    if (p !== 'vinted' || !id || c.ecarte) continue;
+    const x = extensionTropAncienne(appareils, p, id); if (!x) continue;
+    // Sa liste des ventes relue depuis (un autre navigateur à jour l'a rangée) : rien à dire.
+    const vl = ms(c.ventesLu); if (vl && vl >= x.vuAt - 24 * 3600e3) continue;
+    vus.add(p + ':' + id);
+    const lu = ms(c.lu); const vc = versionCourte(x.version);
+    out.push({ plateforme: p, id, nom: String(c.nom || '') || `n° ${id}`, lu, age: ageLecture(lu, maintenant), preuve: 'version', vuAt: x.vuAt, refus: null, appareil: x.appareil,
+      version: x.version, cause: `extension trop ancienne (${vc}) : elle ne sait plus lire les ventes`,
+      geste: `mets à jour l’extension VRM ${x.appareil && x.appareil.nom ? 'dans ' + x.appareil.nom : 'dans ce navigateur'} (la ${versionCourte(attendue) || 'dernière'}), puis ouvre une fois Vinted › Mes commandes › Ventes`,
+      cle: `${p}:${id}:v${x.version}` });
+  }
+  if (!actifs.length) return out;                                   // jamais active, ou endormie : rien de plus à prouver
   for (const c of comptes) {
     const p = c && c.plateforme, id = c && c.id != null ? String(c.id) : '';
     if (!PLATEFORMES_EXT.includes(p) || !id || c.ecarte) continue;

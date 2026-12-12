@@ -121,5 +121,11 @@ export default {
   "av3.ar.pAnnules": "Las compras canceladas o reembolsadas, sin devolución. Vinted reembolsa un pedido cancelado.",
   "av3.ar.pRetours": "Los paquetes no recogidos o devueltos, de vuelta al vendedor. Se reembolsan a su llegada (correo «… ha sido reembolsado»). Una devolución reembolsada se queda aquí.",
   "a3.aRelier": "{n} por vincular a una venta",
-  "a3.aRetirer": "Por recoger · {n}"
+  "a3.aRetirer": "Por recoger · {n}",
+  "vpr.ligne": "{nom} · ventas leídas el {date}",
+  "vpr.autres": {"one": "y {n} cuenta más", "other": "y {n} cuentas más"},
+  "vpr.titre": "Lista de ventas sin releer",
+  "vpr.texte": "La lista de ventas de {nom} se leyó por última vez el {date}. Las ventas posteriores solo se conocen por sus correos: «Últimas ventas» y «Por enviar» pueden estar incompletos.",
+  "vpr.email": {"one": "{n} venta recibida por correo desde entonces.", "other": "{n} ventas recibidas por correo desde entonces."},
+  "vpr.geste": "En el navegador donde está abierta esta cuenta de Vinted: instala la extensión VRM actualizada (una versión antigua ya no puede leer las ventas desde el 23 de nov.), luego abre una vez Vinted › Mis pedidos › Vendidos. VRM la relee sola después."
 };
