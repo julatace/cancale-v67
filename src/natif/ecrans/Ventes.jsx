@@ -134,7 +134,11 @@ export function NoteAConfirmer({ rangs }) {
 // « données du 23 nov. » était une note grise SOUS la liste (sa place dépendait de la longueur de la liste) : sur son téléphone, des
 // comptes n'avaient plus leurs ventes relues depuis 17 jours (lu en base, `vrm_fraicheur`). La ligne dit maintenant, en tête, la chose
 // la plus urgente — ventes pas relues (avec le geste : ouvrir ses ventes sur Vinted), sinon les ventes à confirmer — dans une place de
-// 44 px réservée dès la 1re image (vide tant que rien n'est à dire) : rien ne pousse la liste.
+// 44 px (+ 12) quand elle parle.
+// (12 déc., ventes-ligne-etat — Julien : une bande vide de 56 px entre « Imprimer » et « À envoyer » ressemble à une panne) RIEN À
+// DIRE ⇒ la ligne se REFERME (`data-vn-ligne-etat="vide"`, hauteur 0, v3.css). La note « à confirmer » se décide sur les rangées
+// elles-mêmes (elle arrive avec la liste, rien ne bouge) ; « données du … » arrive avec la lecture partagée de `vrm_fraicheur`
+// (souvent déjà en mémoire) : si elle arrive après la liste, la liste descend UNE fois — plutôt qu'un trou permanent.
 function LigneEtatVentes({ rangs }) {
   const l = useIncidentsFraicheur();
   const depuis = dateDonneesDu(l, ['ventes', 'commandes']);
@@ -955,7 +959,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                   {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
                 </ListeGroupee>}
           </> : null}
-          {/* (10 déc.) la note « à confirmer » et « données du … » sont dans la ligne d'état EN TÊTE (`LigneEtatVentes`), à place réservée */}
+          {/* (10 déc.) la note « à confirmer » et « données du … » sont dans la ligne d'état EN TÊTE (`LigneEtatVentes`), refermée si vide (12 déc.) */}
           {accesVu ? <Feuille ouverte={feuilleAvant} onFermer={() => setFeuilleAvant(false)} titre={tr('vn.acces.titre')} detente="pleine" attrs={{ 'data-vn-acces-feuille': '' }}>
             <div className="n-vn-acces-corps" data-vn-acces-corps="">{avantA}</div>
           </Feuille> : null}

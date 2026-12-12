@@ -108,9 +108,10 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 // (10 déc., suite) Ventes et Achats : les QUATRE cases (2 × 2, #1927 achats-trois-etats), puis le bouton plein et la liste (Ventes)
 // ou le titre de section (Achats : la suite dépend des points relais lus). Annonces : les puces des sites, puis les états.
 const tuiles4 = (y) => [['tuile', y, 22, 168, 76, 18], ['tuile', y, 200, 168, 76, 18], ['tuile', y + 86, 22, 168, 76, 18], ['tuile', y + 86, 200, 168, 76, 18]];
-// (la ligne d'état de Ventes, 44 + 12 réservés sous le bouton plein, `LigneEtatVentes` : la section et la liste commencent 53 px plus bas)
-V4.ventes = { h: 760, blocs: [...tuiles4(28), ['plein', 212, 22, 346, 54, 27], ['lab', 356, 22, 120, 13, 6],
-  ...[0, 1, 2, 3].map((i) => ['rangee', 382 + i * 76 + 8, 38, 314, 60, 14])] };
+// (12 déc.) la ligne d'état de Ventes (`LigneEtatVentes`) ne réserve plus rien quand elle n'a rien à dire (le cas courant) : la
+// section suit le bouton plein, comme avant le 10 déc.
+V4.ventes = { h: 700, blocs: [...tuiles4(28), ['plein', 212, 22, 346, 54, 27], ['lab', 303, 22, 120, 13, 6],
+  ...[0, 1, 2, 3].map((i) => ['rangee', 329 + i * 76 + 8, 38, 314, 60, 14])] };
 V4.achats = { h: 700, blocs: [...tuiles4(24), ['lab', 229, 22, 120, 13, 6]] };
 V4.annonces = { h: 700, blocs: [['puces', 8, 16, 280, 28, 14], ['segment', 46, 22, 346, 28, 14]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>

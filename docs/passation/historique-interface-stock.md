@@ -4562,3 +4562,21 @@ mais sans valeur de preuve vu le bruit). Après : tout vert, 8 configurations. M
 droite ne se voit qu'en glissant — dire le doublon sur la ligne du meuble ? (b) Le filtre des sites sur les meubles de
 l'ordinateur (capture de Julien du 8 déc.) reste à décider pour la v4. (c) Temps d'ouverture : mesurés sous une charge de
 conteneur de 20 à 50 (8 agents), à ne lire qu'en ordre de grandeur.
+
+## 12 déc. — Ventes : plus de trou sous « Imprimer » (ventes-ligne-etat-12dec)
+
+**Le défaut.** Au téléphone (390 px), une bande vide de 56 px entre « Imprimer N bordereaux » et « À envoyer · N ». C'était la
+ligne d'état de Ventes (`LigneEtatVentes`, src/natif/ecrans/Ventes.jsx, 10 déc.) : 44 + 12 px réservés dès la 1re image pour
+« données du … » (lecture partagée `vrm_fraicheur`) ou la note « à confirmer », même quand elle n'avait rien à dire — le cas
+courant. Une place vide réservée ressemble à une panne (même leçon que le robot « ailleurs », `is-vide`, 11 déc.).
+
+**Le geste.** `data-vn-ligne-etat="vide"` ⇒ hauteur 0, aucune marge (src/natif/v3.css). La note « à confirmer » se décide sur
+les rangées elles-mêmes (elle arrive avec la liste : rien ne bouge). « données du … » arrive avec `vrm_fraicheur` (souvent déjà
+en mémoire) : si elle arrive après la liste, la liste descend UNE fois — accepté plutôt qu'un trou permanent. Le squelette v4 de
+Ventes (src/Squelette.jsx) revient à sa forme sans réserve (titre de section à 303, comme avant le 10 déc.).
+À l'ordinateur (1512), Ventes est le tableau de travail : la ligne d'état n'y est pas rendue (rien à refermer).
+
+**La preuve.** Banc `scripts/bancs/ventes-ligne-etat.cjs` (part 2 de la CI) : L1 vide = 0 px, L2 écart « Imprimer » → 1er titre
+≤ l'espacement normal entre deux groupes du même écran (28 px), L3 un incident « ventes » fait toujours parler la ligne (44 px,
+la date). Sur origin/main : 4 rouges (56 px contre 28, à 390 sombre et clair) ; MUTATION=1 (la réserve remise dans la page) : rouge.
+onglets-v3 (ventes) et rien-ne-bouge (ventes) rejoués.
