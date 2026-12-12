@@ -63,10 +63,22 @@ rangée appelle `onRelier` avec CETTE rangée (sa clé = n° de transaction / cl
   le toucher de la rangée, « Délier » annulable.
 - `scripts/bancs/relier-simple.cjs` (390 et 1512, sombre ; `THEMES=clair,sombre`) : la feuille s'ouvre, ouvrir ne relie rien,
   2 touchers relient et le lien est enregistré, « Annuler » le défait, égalité, recherche, la même feuille depuis un achat.
-  Rouge sur origin/main (`BANC_DIST=` le build d'avant : la feuille unique n'existe pas, « Relier » ne relie pas seul).
+  Mesuré le 12 déc. : **44 verts, 0 rouge** (390 + 1512, sombre). Rouge sur origin/main (`BANC_DIST=` le build de 073bcac172 :
+  8 rouges — ni feuille unique, ni suggestion, ni feuille depuis un achat). Mutation sur le build (`await onRelier(el)` retiré du
+  morceau `FeuilleRelier`) : 3 rouges (T : rien relié, rien enregistré, « Annuler » absent).
+  Achats : au téléphone l'entrée est « N achats arrivés sans vente » (série, « Passer » si l'achat n'a aucun article vendu
+  après lui) ; à l'ordinateur, onglet « Terminées » ▸ ⋯ ▸ « Relier à une vente / annonce ».
+  Vu sur origin/main au téléphone (captures `avant/2b-…`) : après « ⋯ » ▸ « Relier un achat », la feuille « ⋯ » restait DEVANT
+  « Relier achats et ventes » (il fallait la fermer) ; le chemin direct de ce lot ne passe plus par « ⋯ ».
+- Machine chargée : `VRM_SANS_NOMS=1 NODE_OPTIONS=--max-old-space-size=4096 npx vite build --minify false` passe là où le build
+  complet est tué (mémoire) ; le banc tourne sur ce build.
 - Toujours verts : `audit-identite` (50 paires identiques), `audit-relier-facile`, `audit-relier-attente`, `audit-achats-relier`,
   `audit-achats-a-relier`, `audit-traduction`, `audit-quoi-de-neuf`, `audit-boutons`, `audit-style-vintex`, `audit-article-pas-paire`.
   `audit-relier-retires` (C16) et `audit-relier-glisser` (T4) acceptent la feuille unique (même règle `chezMoiDe`, même entrée).
+  `audit-ventes-relier-achat` (R3 et sa mutation) suit « Relier un achat » qui ouvre la feuille unique (`choisirAchatVente({ o, idf })`).
+  Son mode `--prouve` laisse 2 mutations vivantes (« ancre `const piedAchat` absente », « le panneau devine l'annonce ») :
+  l'ancre manque déjà sur origin/main — antérieur à ce lot, non touché.
+  `audit-coherence`, `audit-couleurs-anciens-ecrans`, `audit-identite` : verts.
 - Bancs d'avant qui jugeaient la grille et son « Oui » (`relier-facile` T/B/S, `relier-retires`, `relier-taille`,
   `relier-achat-filtres`…) : hors CI ; ils décrivent l'ancienne feuille et restent rouges sur ces points tant que Julien n'a
   pas validé le nouveau dessin (à refaire après son accord).
