@@ -2,7 +2,7 @@
 export default {
   "pp.plateformes.rate": "Non salvato: riprova.",
   "pp.plateformes.auMoinsUne": "Tieni almeno una piattaforma.",
-  "pp.plateformes.note": "Nascondere non cancella alcun dato.",
+  "pp.plateformes.note": "Nascondere non cancella nulla né cambia i totali.",
   "pp.objectif.ou": "Venduto, guadagno o vendite: sceglilo sulla scheda di Oggi.",
   "pp.jevends.preciser": "Precisa le mie categorie",
   "pp.l.equipe-aide": "Squadra e aiutanti",

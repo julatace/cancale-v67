@@ -2,7 +2,7 @@
 export default {
   "pp.plateformes.rate": "Nicht gespeichert: versuch es erneut.",
   "pp.plateformes.auMoinsUne": "Behalte mindestens eine Plattform.",
-  "pp.plateformes.note": "Ausblenden löscht keine Daten.",
+  "pp.plateformes.note": "Ausblenden löscht nichts, keine Summe ändert sich.",
   "pp.objectif.ou": "Verkauft, Gewinn oder Verkäufe: wähle es auf der Heute-Karte.",
   "pp.jevends.preciser": "Meine Kategorien angeben",
   "pp.l.equipe-aide": "Team und Helfer",

@@ -2,7 +2,7 @@
 export default {
   "pp.plateformes.rate": "Not saved: try again.",
   "pp.plateformes.auMoinsUne": "Keep at least one platform.",
-  "pp.plateformes.note": "Hiding deletes no data.",
+  "pp.plateformes.note": "Hiding deletes nothing and changes no total.",
   "pp.objectif.ou": "Sold, profit or sales: pick it on the Today card.",
   "pp.jevends.preciser": "Specify my categories",
   "pp.l.equipe-aide": "Team and helpers",

@@ -2,7 +2,7 @@
 export default {
   "pp.plateformes.rate": "Pas enregistré : réessaie.",
   "pp.plateformes.auMoinsUne": "Garde au moins une plateforme.",
-  "pp.plateformes.note": "Masquer ne supprime aucune donnée.",
+  "pp.plateformes.note": "Masquer ne supprime rien, aucun total ne change.",
   "pp.objectif.ou": "Vendu, bénéfice ou ventes : choisis-le sur la carte d’Aujourd’hui.",
   "pp.jevends.preciser": "Préciser mes catégories",
   "pp.l.equipe-aide": "Équipe et aidants",

@@ -2,7 +2,7 @@
 export default {
   "pp.plateformes.rate": "No guardado: inténtalo de nuevo.",
   "pp.plateformes.auMoinsUne": "Deja al menos una plataforma.",
-  "pp.plateformes.note": "Ocultar no borra ningún dato.",
+  "pp.plateformes.note": "Ocultar no borra nada ni cambia ningún total.",
   "pp.objectif.ou": "Vendido, beneficio o ventas: elígelo en la tarjeta de Hoy.",
   "pp.jevends.preciser": "Precisar mis categorías",
   "pp.l.equipe-aide": "Equipo y ayudantes",
