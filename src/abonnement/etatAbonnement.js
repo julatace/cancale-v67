@@ -7,7 +7,7 @@
 // la ligne de la coque (J-3, J-1) et la porte. Rien n'est recalculé de l'accès :
 // `acces` et `lecture` viennent de la base.
 //
-//   chargement · pas-su · proprietaire · non-branche · sans · essai ·
+//   chargement · pas-su · proprietaire · offert · non-branche · sans · essai ·
 //   essai-resilie · actif · resilie · impaye · expire
 //
 // À l'EXPIRATION (essai fini sans paiement, abonnement arrêté, impayé > 14 j,
@@ -48,6 +48,11 @@ export function etatAbonnement(x, maintenant = Date.now()) {
     ? { montant: Number(pa.montant), devise: pa.devise.toUpperCase(), intervalle: typeof pa.intervalle === 'string' ? pa.intervalle : '', nIntervalles: Number.isInteger(pa.nIntervalles) && pa.nIntervalles > 1 ? pa.nIntervalles : 1 } : null;
   const base = { lectureSeule, acces: x.acces, prixAbonnement: prixAbo, prixDetail, finPeriode: x.finPeriode || null };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
+  // (12 déc.) ACCÈS OFFERT par Julien (migration 062) : la BASE l'a dit (`acces`, `offert` lus par le serveur) ;
+  // jamais si la base ferme (échu ou retiré ⇒ l'état de tout le monde), ni à qui gère un abonnement Stripe.
+  if (x.offert && typeof x.offert.jusquAu === 'string' && x.acces === true && !x.peutGerer) {
+    return { ...base, etat: 'offert', jours: joursAvant(x.offert.jusquAu, maintenant), finIso: x.offert.jusquAu, finLe: dateCourte(x.offert.jusquAu) };
+  }
   const statut = String(x.statut || '');
   if (statut === 'trialing') {
     const jours = joursAvant(x.finPeriode, maintenant);

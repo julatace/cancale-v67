@@ -184,6 +184,7 @@ import ecran_fraiscarte from './es/fraiscarte.js';   // (14 nov., frais-carte)
 import ecran_atelier from './es/atelier.js';
 import ecran_accompagnement from './es/accompagnement.js';   // (14 nov.) les quatre moments d'un geste
 import ecran_partenaires from './es/partenaires.js';   // (15 nov.) programme partenaire
+import ecran_accesOfferts from './es/accesOfferts.js';   // (12 déc.) accès offert aux testeurs
 import ecran_argentprix from './es/argentprix.js';   // (14 nov., argent-prix)
 import ecran_argentMieux from './es/argentMieux.js';   // (16 nov., argent-mieux)
 import ecran_argentPlus from './es/argentPlus.js';   // (15 nov., lot argent-plus)
@@ -316,6 +317,7 @@ export default {
   ...ecran_argentMieux,
   ...ecran_argentPlus,
   ...ecran_partenaires,
+  ...ecran_accesOfferts,
   ...ecran_plateformes,
   ...ecran_idees,
   ...ecran_idees29,

@@ -88,6 +88,7 @@ import { routeFacturePro } from './_lib/facture-pro.js';
 import { routeFactureAutre } from './_lib/facture-autres.js';
 import { routeEntreprise } from './_lib/entreprise.js';
 import { accesVendeur } from './_lib/abonnement.js';
+import { routeAccesOfferts } from './_lib/acces-offerts.js';   // (12 déc.) l'accès offert aux testeurs, Julien seul (migration 062)
 import { routeEquipe } from './_lib/equipe.js';
 import { routeCommunaute } from './_lib/communaute.js';
 import { pagePublique } from './_lib/formateur.js';
@@ -193,7 +194,10 @@ async function accesDe(req) {
     if (!j || typeof j !== 'object' || typeof j.acces !== 'boolean') return undefined;
     // `lecture` (migration 027) : la base laisse LIRE quand l'accès est coupé
     // (lecture seule) — absent tant que la 027 n'est pas passée.
-    return { obligatoire: j.obligatoire === true, proprietaire: j.proprietaire === true, acces: j.acces, lecture: j.lecture === true };
+    // `offert_jusqu_au` (migration 062, 12 déc.) : l'accès offert par Julien à CE vendeur, encore valable — la base le
+    // dit (table fermée aux navigateurs) ; absent tant que la 062 n'est pas passée ⇒ rien d'offert.
+    const offert = typeof j.offert_jusqu_au === 'string' && Number.isFinite(Date.parse(j.offert_jusqu_au)) ? j.offert_jusqu_au : null;
+    return { obligatoire: j.obligatoire === true, proprietaire: j.proprietaire === true, acces: j.acces, lecture: j.lecture === true, offertJusquAu: offert };
   } catch (_) { return undefined; }
 }
 
@@ -856,7 +860,9 @@ async function abonnement(req, res) {
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
   const lu = sub ? planDeLAbonnement(sub, optsPlan()) : null;
-  const plan = acc.proprietaire ? PLAN_PRO : (lu ? lu.plan : null);
+  // (12 déc.) Un testeur à qui Julien OFFRE l'accès (062, lu dans la base) : niveau Pro jusqu'à la date.
+  const offert = !acc.proprietaire && acc.acces === true && acc.offertJusquAu ? acc.offertJusquAu : null;
+  const plan = acc.proprietaire || offert ? PLAN_PRO : (lu ? lu.plan : null);
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
   const conforme = prix ? prixConforme(prix) : null;
@@ -867,12 +873,12 @@ async function abonnement(req, res) {
   const manque = mentionsManquantes(lues);
   // (14 nov., idée 147) L'appel de bienvenue : le lien que Julien a rangé, rendu à un compte PRO seul
   // (le plan lu chez Stripe, jamais un champ du navigateur) ; '' sinon — rien n'apparaît.
-  const appelBienvenue = plan === PLAN_PRO && !acc.proprietaire ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
+  const appelBienvenue = plan === PLAN_PRO && !acc.proprietaire && !offert ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
   // Essai gratuit encore disponible ? Jamais si propriétaire ou déjà abonné ;
   // `null` d'éligibilité ⇒ false (on n'annonce pas un essai qu'on ne pourrait
   // pas honorer). Une seule fois par e-mail ET par compte Vinted.
   const dejaAbo = !!(ligne && abonnementActif(ligne.statut));
-  const essaiDispo = (!acc.proprietaire && !dejaAbo && stripePret())
+  const essaiDispo = (!acc.proprietaire && !offert && !dejaAbo && stripePret())
     ? (await essaiDejaUtilise(u.email, await lireVintedIds(u.id))) === false
     : false;
   // (12 nov.) « OUVRIR LES PAIEMENTS » : au PROPRIÉTAIRE seul, chaque prérequis
@@ -900,6 +906,8 @@ async function abonnement(req, res) {
     // au propriétaire seul, comme la liste ; un vendeur n'en lit rien.
     mentionsErreur: acc.proprietaire && manque === null ? String((lues && lues.erreur) || 'illisible') : undefined,
     proprietaire: acc.proprietaire,
+    // (12 déc.) L'accès offert par Julien (062) : `{ jusquAu }` ou null. L'app dit « Accès offert jusqu'au … ».
+    offert: offert ? { jusquAu: offert } : null,
     configure: stripePret(),
     modeTest: stripePret() ? stripeModeTest() : null,
     obligatoire: acc.obligatoire,
@@ -1511,6 +1519,18 @@ async function partenairesAdmin(req, res) {
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
   if (corps.action === 'verse-parrain') { const v = await noterVerseParrain(corps); return repondre(res, v.http, v.corps); }
   const r = await actionAdmin(corps);
+  return repondre(res, r.http, r.corps);
+}
+
+// `mode=acces-offerts` (12 déc.) : JULIEN SEUL. GET la liste des testeurs ; POST offrir (adresse d'un compte VRM, date)
+// ou retirer. La session est vérifiée chez Supabase, le propriétaire lu par la clé de service (api/_lib/acces-offerts.js).
+async function accesOfferts(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const u = await utilisateurDe(req);
+  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
+  const corps = req.method === 'POST' ? await lireCorpsJson(req) : null;
+  const proprietaire = process.env.SUPABASE_SERVICE_KEY ? await proprioAlertes().catch(() => null) : null;
+  const r = await routeAccesOfferts({ methode: req.method, corps, utilisateur: u, proprietaire, url: SUPABASE_URL, fetcher: fetchAvecDelai });
   return repondre(res, r.http, r.corps);
 }
 
@@ -2733,6 +2753,7 @@ export default async function handler(req, res) {
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'acces-offerts') return (m === 'GET' || m === 'POST') ? accesOfferts(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (12 déc.) testeurs
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre') return m === 'POST' ? resilier(req, res, true) : repondre(res, 405, { erreur: 'POST seulement' });

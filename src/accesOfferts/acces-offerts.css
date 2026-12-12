@@ -1,0 +1,16 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   RÉGLAGES → ABONNEMENT → TESTEURS (12 déc.) — jetons --sb-* seulement, comme Partenaires.
+   Une ligne par testeur : son adresse, jusqu'à quand ; « Prolonger » et « Retirer ». Jamais de rouge.
+   ════════════════════════════════════════════════════════════════════════════ */
+.vrm-ao-ligne { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 64px; box-sizing: border-box; }
+.vrm-ao-ligne + .vrm-ao-ligne, .vrm-ao-ligne + .vrm-pt-form, .vrm-pt-vide + .vrm-pt-form { box-shadow: inset 0 .5px 0 rgb(var(--sb-o, 20 40 60) / .12); }
+.vrm-ao-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font: 500 13px/1.35 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
+.vrm-ao-email { font-size: 15px; font-weight: 600; color: var(--sb-encre); overflow-wrap: anywhere; }
+.vrm-ao-ligne[data-actif="0"] .vrm-ao-email { color: var(--sb-encre-2); }
+.vrm-ao-gestes { flex: none; flex-wrap: nowrap; gap: 6px 14px; }
+.vrm-ao-gestes .sb-lien { min-height: 44px; }
+@media (max-width: 520px) {
+  .vrm-ao-ligne { flex-direction: column; align-items: stretch; gap: 8px; }
+  .vrm-ao-gestes { justify-content: flex-end; }
+  .vrm-ao-deux { grid-template-columns: minmax(0, 1fr); }
+}
