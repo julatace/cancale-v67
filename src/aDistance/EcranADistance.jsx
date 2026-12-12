@@ -530,8 +530,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   // Les comptes, toutes plateformes (un compte retiré n'est pas montré).
   const colis = load('vrm_colis_aposter', null);
   const parCompte = colis && colis.parCompte && typeof colis.parCompte === 'object' ? colis.parCompte : null;
+  // (12 déc., une-verite — mesuré au banc) Sur « Mes comptes », un compte retiré de SES chiffres par son interrupteur reste dans la
+  // liste, interrupteur éteint (il disparaissait : impossible de le remettre d'ici). Ailleurs, un compte écarté n'est pas montré.
+  const garderVinted = (u) => !ecarte(u) || (comptesV4 && masquesTot.has(u));
   const comptes = [
-    ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id)))
+    ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && garderVinted(String(a.vinted_user_id)))
       .map((a) => ({ site: 'vinted', id: String(a.vinted_user_id), nom: String(a.login || ''), lu: Math.max(lus ? Number(lus[String(a.vinted_user_id)]) || 0 : 0, Number((br.etat.comptes.find((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id)) || {}).lu) || 0) || null, luSu: !!lus || br.etat.comptes.some((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id) && k.lu),
         aEnvoyer: parCompte ? Number(parCompte[String(a.vinted_user_id)] || 0) : null })),
     ...(Array.isArray(autres && autres.leboncoin) ? autres.leboncoin : []).map((c) => ({ site: 'leboncoin', id: String(c.id), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
@@ -545,7 +548,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const [ajoutes, gestesAjout] = useComptesAjoutes(() => ({ url: SUPABASE_URL, entetes: () => sbAuth(), avecOwner: (r) => withOwner(r), owner: (AUTH.user && AUTH.user.id) || '', cloisonne: CLOISONNE }));
   const etatExt = br.faits && br.faits.ext ? br.faits.ext.etat : null;
   const extMoi = !!(etatExt && etatExt.vrm && etatExt.vrm.connecte === true && AUTH.user && String(etatExt.vrm.user_id || '') === String(AUTH.user.id));
-  const masques = new Set((Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && ecarte(String(a.vinted_user_id))).map((a) => 'vinted:' + String(a.vinted_user_id)));
+  const masques = new Set((Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && !garderVinted(String(a.vinted_user_id))).map((a) => 'vinted:' + String(a.vinted_user_id)));
   const vusDe = (site) => comptes.filter((c) => c.site === site).map((c) => ({ id: c.id, nom: c.nom, etat: etatDe(c.site, c.id) }));
   const vusVinted = (() => {
     if (comptesVinted === undefined) return undefined;

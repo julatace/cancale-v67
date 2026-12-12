@@ -89,6 +89,11 @@ const CAS = {
       await capt(o, `comptes-interrupteur-${th}-${W}`);
       dit(!!e2 && !!e2a && e2.coche !== e2a.coche && !e2.page, `[${W}·${th}] 1b toucher l'interrupteur change « dans mes chiffres » et n'ouvre rien`, { avant: e2a, apres: e2 });
       dit(!!e2 && /chiffres/.test(e2.nom) && e2.h >= 44 && e2.w >= 44, `[${W}·${th}] 1b l'interrupteur a un nom et une cible ≥ 44 px`, e2 && { nom: e2.nom, h: e2.h, w: e2.w });
+      // Retiré de ses chiffres, le compte reste dans la liste : un 2e toucher le remet.
+      if (W <= 743) await sw.tap({ force: true }).catch(() => sw.click({ force: true }).catch(() => {})); else await sw.click({ force: true }).catch(() => {});
+      await o.pg.waitForTimeout(700);
+      const e3 = await etat();
+      dit(!!e3 && !!e2a && e3.coche === e2a.coche && !e3.page, `[${W}·${th}] 1b retiré de ses chiffres, le compte reste listé et se remet d'un toucher`, e3);
       await o.ctx.close();
     }
   },
