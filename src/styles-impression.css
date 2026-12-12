@@ -79,3 +79,8 @@
 .vrm-thimp-question { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: var(--d-t-15, 15px); font-weight: 600; color: var(--d-encre, var(--vrm-ink, #1D1D1F)); }
 .vrm-thimp-touche { min-height: 44px; min-width: 64px; }
 :root[data-theme="dark"] .vrm-thimp-carte { background: var(--d-case, #2C2C2E); border-color: rgba(255,255,255,.10); }
+/* (12 déc., lot parametres-propres) Le rond de choix de la feuille « Ton imprimante » se voit : 20 px, centré sur la hauteur
+   (8 px avant, illisible). La cible reste la tuile entière (64 px). */
+.vrm-impr-papier { padding-right: 48px; }
+.vrm-impr-papier .vrm-impr-diode { top: 50%; right: 16px; width: 20px; height: 20px; margin-top: -10px; box-shadow: inset 0 0 0 1.5px var(--n-encre-3, rgba(0,0,0,.28)); }
+.vrm-impr-papier[aria-checked="true"] .vrm-impr-diode { background: var(--n-plein, var(--d-accent, #16181D)); box-shadow: inset 0 0 0 5px var(--n-carte, #fff); outline: 1.5px solid var(--n-plein, var(--d-accent, #16181D)); outline-offset: -1.5px; }

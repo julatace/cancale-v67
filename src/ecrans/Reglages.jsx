@@ -75,6 +75,8 @@ import { photoACacherSelon, poserReglesStream, normaliserRegles, masquerTexteStr
 import { noterTicketDiscord } from '../communaute/discordAttente.js';
 import { CLE_MODELES } from '../modelesDescription.js';
 import { MesModeles } from '../ModelesDescription.jsx';
+import { nomFormatImpression } from '../impression/nomFormat.js';   // (12 déc., lot parametres-propres) un seul nom par format
+import { formatRetenu } from '../impression/lotSimple.js';
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU } from '../numeroEcrit.js';
@@ -638,13 +640,16 @@ const ImpressionBordereaux = ({ mode, reg, changer }) => {
 const APERCU_MAX = 24;
 const ImprimanteSetting = ({ nu = false }) => {
   const [mode, setMode] = React.useState(imprimanteChoisie);
+  // (12 déc., lot parametres-propres) Jamais choisi ⇒ aucune pastille enfoncée et « À choisir » : la feuille
+  // d'impression de Ventes demande alors (même règle, `formatRetenu`) ; choisi ici ou là-bas ⇒ plus jamais demandé.
+  const [choisi, setChoisi] = React.useState(() => formatRetenu(load('vrm_imprimante', null)) != null);
   const touche = React.useRef(false);
-  React.useEffect(() => onCloudReady(() => { if (!touche.current) setMode(imprimanteChoisie()); }), []);
+  React.useEffect(() => onCloudReady(() => { if (!touche.current) { setMode(imprimanteChoisie()); setChoisi(formatRetenu(load('vrm_imprimante', null)) != null); } }), []);
   const [erreurMode,setErreurMode]=React.useState('');
   const choisir = (v) => {
     const m=imprMode(v);touche.current=true;
     if(!ecrireCopieLocale('vrm_imprimante',m)){setErreurMode('Le format n’a pas pu être appliqué sur cet appareil. Réessaie après avoir libéré du stockage.');return;}
-    setErreurMode('');setMode(m);save('vrm_imprimante',m);
+    setErreurMode('');setMode(m);setChoisi(true);save('vrm_imprimante',m);
   };
   // (11 nov., lot thermique) Le papier thermique, la marge, l'encre, le tampon, la fiche :
   // `vrm_impression`, synchronisé ; lu au moment d'imprimer (`reglageImpressionChoisi`).
@@ -704,9 +709,9 @@ const ImprimanteSetting = ({ nu = false }) => {
   return (
     <div data-imprimante-reglage={mode} style={nu ? {} : {padding:'13px 16px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,marginBottom:8}}>
       {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>Imprimante et bordereaux</div>}
-      <Segmente forme="pilules" label="Imprimante" plein value={mode} onChange={choisir} style={{marginTop:nu?0:10}}
-        options={IMPR_MODES.map((v) => ({ v, l: v === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papier) }) : v === 'planche4' ? tr('cp.planche.choix') : tr('reglages.imprimante.normale'), data: { 'data-imprimante-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):`Format appliqué sur cet appareil : ${mode==='thermique'?`étiquettes ${nomPapier(papier)}`:'papier A4'}.`)}</div>
+      <Segmente forme="pilules" label={tr('reglages.imprimante.lib')} plein value={choisi ? mode : null} onChange={choisir} style={{marginTop:nu?0:10}}
+        options={IMPR_MODES.map((v) => ({ v, l: nomFormatImpression(v, reg), data: { 'data-imprimante-choix': v } }))}/>
+      <div className="vrm-setting-applique" role="status" data-imprimante-choisi={choisi ? '1' : '0'} style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(!choisi?tr('pp.impr.aChoisir'):mode==='planche4'?tr('cp.planche.applique'):`Format appliqué sur cet appareil : ${mode==='thermique'?`étiquettes ${nomPapier(papier)}`:'papier A4'}.`)}</div>
       <GuideReglage titre="Avant d’imprimer" etapes={[
         ['Choisis le papier', 'A4 en classique, celui de ton rouleau en thermique.'],
         ['Vérifie un aperçu', 'Codes lisibles, N° et titre hors des codes.'],
@@ -720,7 +725,7 @@ const ImprimanteSetting = ({ nu = false }) => {
           : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label="Recto-verso ?">Le document n’est pas réduit. Si ton imprimante sort du recto-verso, décoche-le dans sa fenêtre d’impression : le PDF le demande, le pilote peut passer outre.</Pourquoi></>}
       </div>
       <ImpressionBordereaux mode={mode} reg={reg} changer={changerReg}/>
-      <TamponsBordereaux/>
+      <TamponsBordereaux mode={mode} papier={papier}/>
       <div style={{marginTop:14,paddingTop:12,borderTop:`1px solid ${C.border}`}}>
         <div style={{fontSize:13,fontWeight:600,color:C.text}}>Tes types de bordereaux</div>
         {ap&&ap.etat!=='charge'&&<button type="button" onClick={charger} style={{marginTop:8,minHeight:44,border:`1px solid ${C.border}`,borderRadius:12,background:'transparent',color:C.text,padding:'8px 12px',font:'inherit',cursor:'pointer'}}>Actualiser les aperçus</button>}
@@ -2349,7 +2354,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   //    recalculées (§11). Relues à chaque rendu (fermer un sous-écran en est un).
   const valNumeros = (() => { const p = prefixeNumeros(); return p ? `Série ${p}` : 'Chiffres'; })();
   const lireMethodeBrute = () => ({ numeroEcrit: load(CLE_QUI, null), prefixe: load(CLE_PREFIXE, ''), etiquetage: load(CLE_ETIQUETAGE, null) });
-  const valEtiquetage = (() => { const m = methodeDe(lireMethodeBrute()); if (!m.qui) return tr('etq.val.aChoisir'); return tr(m.qui === 'moi' ? 'etq.resume.moi' : m.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: m.lettre }); })();
+  const valEtiquetage = (() => { const m = methodeDe(lireMethodeBrute()); return tr(m.qui === 'moi' ? 'etq.resume.moi' : m.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: m.lettre }); })();
   // Les écritures de la méthode : la lettre passe par la copie locale (lue tout de suite par les champs N°, comme
   // NumerosSetting) ; chaque clé prévient ceux qui l'écoutent. Une clé hors CLES_METHODE n'est JAMAIS écrite.
   const ecrireMethode = (ecritures) => Promise.all((ecritures || []).filter((w) => CLES_METHODE.includes(w.cle)).map((w) => new Promise((res) => {
@@ -2569,7 +2574,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'modeles', type:'panneau', nu:true, ic:'gabarit', lib:tr('reglages.modeles.lib'), desc:tr('reglages.modeles.desc'), val:String(lireModelesRanges().length || ''), data:{ 'data-reglage-modeles':'' }, el:<ModelesSetting/> },
     ]},
     { id:'impression', titre:tr('reglages.groupe.impression'), items:[
-      { id:'imprimante', type:'panneau', nu:true, ic:'printer', lib:tr('reglages.imprimante.lib'), desc:tr('reglages.imprimante.desc'), val: imprimanteChoisie() === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papierThermique(reglageImpression(load(CLE_IMPRESSION, null)))) }) : tr('reglages.imprimante.normale'), el:<ImprimanteSetting nu/> },
+      { id:'imprimante', type:'panneau', nu:true, ic:'printer', lib:tr('reglages.imprimante.lib'), desc:tr('reglages.imprimante.desc'), val: formatRetenu(load('vrm_imprimante', null)) == null ? tr('etq.val.aChoisir') : nomFormatImpression(imprimanteChoisie(), reglageImpression(load(CLE_IMPRESSION, null))), el:<ImprimanteSetting nu/> },
     ]},
     { id:'compta', titre:tr('reglages.groupe.compta'), items:[
       // (1er nov.) À droite, le statut CHOISI (lu dans `vinted_regime`, jamais deviné) :
