@@ -1,6 +1,8 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import React from 'react';
+import { lienAjouterExtension, ajoutParBoutique } from '../extensionLien.js';
+import { tr } from '../i18n/index.js';
 import { boutiqueIci, boutiqueOrion, installerExtensionIci, estAndroid, nomNavigateurIci, mobileIci, LIENS_BOUTIQUES, LIEN_FIREFOX_ANDROID, LIEN_ORION_FICHIER, NOTICE_ORION } from '../navigateurExtension.js';
 import { AUTH, Bouton, C, EXT_ATTENDUE, INV_STATUS, NAV, Pourquoi, boutonLierExt, deconnecterExtensionAncienne, fenetreAncienne, minutesAvantReessai, useEtapePont, useSansSouris, vmrExtVersion, voieConnexionExt } from '../App.jsx';
 
@@ -226,13 +228,8 @@ function PremiersPas({ onNav, titreNeuf, introNeuf, dansGuide = false }) {
       {dansGuide ? null : introNeuf ? <p style={{margin:'0 0 10px'}}>{introNeuf}</p> : (
         <p style={{margin:'0 0 10px'}}>Une petite extension lit tes pages Vinted et range tout ici. Jamais ton mot de passe.</p>
       )}
-      <p style={{margin:'0 0 4px'}}>Commence par la télécharger. Ensuite&nbsp;:</p>
-      <ul style={{margin:'6px 0 0',padding:'0 0 0 18px',lineHeight:1.7}}>
-        <li>ouvre le fichier pour le décompresser&nbsp;— tu obtiens un dossier <b style={{color:C.text}}>VRM-extension</b>&nbsp;;</li>
-        <li>{NAV.dansNu}, {NAV.pageExt ? <>va sur <code style={{fontSize:12,background:C.bg,padding:'1px 5px',borderRadius:6}}>{NAV.pageExt}</code></> : <>ouvre la page des extensions</>}&nbsp;;</li>
-        <li>allume <b style={{color:C.text}}>Mode développeur</b>, en haut à droite (normal, hors magasin)&nbsp;;</li>
-        <li>clique <b style={{color:C.text}}>Charger l’extension non empaquetée</b> et choisis le dossier.</li>
-      </ul>
+      {/* (12 déc., Julien : « ne fais pas ces tutos pour installer l'extension ») plus aucun pas à pas : le bouton
+          « Ajouter l'extension » plus bas, et c'est tout (src/extensionLien.js). */}
     </>
   );
 
@@ -251,7 +248,7 @@ function PremiersPas({ onNav, titreNeuf, introNeuf, dansGuide = false }) {
   const bouton = (!fait.ext && mobile==='ios-orion' && !orion)
     ? <a href={`${LIEN_ORION_FICHIER}?v=${EXT_ATTENDUE}`} download data-premiers-geste="orion-fichier" className="vrm-b vrm-b-primaire">Télécharger pour Orion</a>
     : (!fait.ext && boutique.lien && (!sansSouris || (boutique.nav === 'firefox' && estAndroid())))
-    ? <a href={boutique.lien} target="_blank" rel="noreferrer" data-premiers-geste="boutique" className="vrm-b vrm-b-primaire">Installer depuis la boutique</a>
+    ? <a href={boutique.lien} target="_blank" rel="noreferrer" data-premiers-geste="boutique" data-ajouter-extension="boutique" className="vrm-b vrm-b-primaire">{tr('dm.ext.ajouter')}</a>
     : (!fait.ext && orion && (boutique.nav === 'safari' || boutique.nav === 'orion') && !(sansSouris && estAndroid()))
     ? <a href={orion} target="_blank" rel="noreferrer" data-premiers-geste="orion" className="vrm-b vrm-b-primaire">Installer dans Orion</a>
     : (!fait.ext && sansSouris && LIENS_BOUTIQUES.firefox && (mobile === 'samsung' || mobile === 'android' || mobile === 'duckduckgo'))
@@ -261,7 +258,7 @@ function PremiersPas({ onNav, titreNeuf, introNeuf, dansGuide = false }) {
     : (!fait.ext && (boutique.nav === 'firefox' || boutique.nav === 'safari' || boutique.nav === 'samsung' || boutique.nav === 'duckduckgo' || boutique.nav === 'orion'))
     ? null   // le zip est un paquet Chromium : rien à proposer ici
     : !fait.ext
-    ? <a href="/VRM-extension.zip" download className="vrm-b vrm-b-primaire">Télécharger l’extension</a>
+    ? <a href={lienAjouterExtension()} {...(ajoutParBoutique() ? { target: '_blank', rel: 'noreferrer' } : { download: '' })} data-premiers-geste="ajouter" data-ajouter-extension={ajoutParBoutique() ? 'boutique' : 'paquet'} className="vrm-b vrm-b-primaire">{tr('dm.ext.ajouter')}</a>
     : majLiaison
       ? <>
           {installerExtensionIci().boutique

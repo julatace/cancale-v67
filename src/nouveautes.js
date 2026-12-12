@@ -58,7 +58,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-clair', date: '2026-12-12', titre: 'Republier : la photo publiée se voit', phrase: 'Un bouton qui dit pourquoi, une carte claire.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (12 déc., apercu-net) docs/passation/2026-12-12-apercu-net.md : le mode stream se voit au téléphone ; l'aperçu flouté le dit.
   // (12 déc., premier-contact — Julien : « qu'on puisse se comprendre sans m'appeler ») docs/passation/2026-12-12-premier-contact.md.
-  { id: 'premier-contact', date: '2026-12-12', titre: 'Installer l’extension, en images', phrase: 'Chaque pas montre ce que tu vas voir ; écrans vides plus clairs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'premier-contact', date: '2026-12-12', titre: 'Un bouton : Ajouter l’extension', phrase: 'Plus de pas à pas ; écrans vides plus clairs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stream-pastille-apercu', date: '2026-12-12', titre: 'Mode stream : une pastille pour l’arrêter', phrase: 'L’aperçu des bordereaux flouté le dit, « Montrer » le rend net.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., studio-ouverture) docs/passation/2026-12-12-studio-ouverture.md : Menu → Photos ouvre le studio (viseur), comme le « + ».
   { id: 'studio-menu-photos', date: '2026-12-12', titre: 'Menu → Photos ouvre le studio', phrase: 'Le viseur en deux touchers, au téléphone aussi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

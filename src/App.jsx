@@ -21151,7 +21151,7 @@ function gesteCarteParcours(c, sansSouris) {
   if (c.cle === 'leboncoin' || c.cle === 'vestiaire') return ouGesteParcours(sansSouris) === NAV.dansNu ? { libelle: c.geste, href: LIENS_SITE_PARCOURS[c.cle] } : null;
   if (c.cle === 'ebay') return null;
   if (c.cle === 'vinted') return ouGesteParcours(sansSouris) === NAV.dansNu ? { libelle: tr('dm.comptes.ouvrir', { domaine: 'vinted.fr' }), href: 'https://www.vinted.fr' } : null;
-  if (c.cle === 'extension' && c.detail === 'absente') { const lien = lienInstallerIci(sansSouris); return lien ? { libelle: tr('dm.ext.telecharger'), href: lien, telecharger: /\.zip(\?|$)/.test(lien) } : null; }
+  if (c.cle === 'extension' && c.detail === 'absente') { const lien = lienInstallerIci(sansSouris); return lien ? { libelle: tr('dm.ext.ajouter'), href: lien, telecharger: /\.zip(\?|$)/.test(lien) } : null; }
   return null;
 }
 // (15 nov., parcours nouveau) La carte de Ma journée d'un parcours commencé : l'étape où il

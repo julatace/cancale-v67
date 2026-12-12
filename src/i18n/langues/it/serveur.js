@@ -56,7 +56,7 @@ export default {
   "srv.e.profil": "Crea un profilo del browser per questo account",
   "srv.e.profilSous": "Nel tuo browser (Chrome, Edge, Brave o Opera): la tua foto profilo in alto a destra → Aggiungi. Un profilo = un account Vinted, mai due.",
   "srv.e.extension": "Installa l’estensione VRM in questo profilo",
-  "srv.e.extensionSous": "Decomprimi VRM-extension.zip, poi chrome://extensions → Modalità sviluppatore → Carica estensione non pacchettizzata.",
+  "srv.e.extensionSous": "Tocca «Aggiungi l’estensione» in questo profilo.",
   "srv.e.connecter": "Collega l’estensione al tuo account VRM",
   "srv.e.connecterSous": "Lo stesso account VRM in tutti i profili. Icona VRM → Accedi.",
   "srv.e.vinted": "Apri vinted.fr e accedi con questo account",

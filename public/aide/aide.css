@@ -30,6 +30,9 @@ code{font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--
 .marque span{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .marque em{font-style:normal;font-weight:400;color:var(--gris)}
 .ouvrir{font-size:15px;min-height:44px;display:flex;align-items:center}
+/* (12 déc.) LE bouton « Ajouter l’extension » : un seul, plein, à l’encre ; aucun pas à pas autour */
+.bouton{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--encre);color:var(--verre-o);font-weight:600;font-size:17px;width:fit-content}
+.bouton:focus-visible{outline:2px solid var(--encre);outline-offset:3px}
 
 /* Titres : serrés quand ils grandissent */
 h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:0 0 10px;text-wrap:balance}

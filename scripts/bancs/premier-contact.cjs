@@ -3,7 +3,10 @@
 //  Julien : « si on arrive sur le site, on puisse se comprendre sans avoir besoin de m'appeler ».
 //  Un compte NEUF, sur une base INVENTÉE (_ux-harnais : rien ne sort, aucune donnée réelle), 390 tactile et 1512, sombre :
 //   X  l'extension, page « Installe l'extension » de Bien démarrer :
-//      X1 (Chrome d'ordinateur, le zip) UNE image par pas, quatre, dessinées et visibles, le dossier « VRM-extension » nommé ;
+//      X1 (Chrome d'ordinateur, le zip) — 12 déc., Julien : « ne fais pas ces tutos pour installer l'extension, je vais
+//         bientôt la mettre dans Google Chrome » : AUCUN pas à pas (ni image, ni pas numéroté, ni « dézippe / mode
+//         développeur / charger »), UN SEUL bouton « Ajouter l'extension » (src/extensionLien.js : la boutique si
+//         EXTENSION_STORE_URL est posée, sinon le zip téléchargé), 44 px ;
 //      X2 (iPhone Safari) les pas montrés ⇒ aucune phrase contraire au-dessus (« Laisse VRM ouvert sur l'ordinateur » avec
 //         « Installe Orion » dessous : deux ordres qui se contredisent).
 //   V  les écrans principaux VIDES (Aujourd'hui, Ventes, Achats, Messages, Argent) d'un compte sans aucun site relié :
@@ -69,7 +72,7 @@ const SONDE = (pg) => pg.evaluate(() => {
 const API_NOUVEAU = (u) => (/mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: false, acces: true, lecture: true, etat: 'essai', jours: 7 } }
   : /mode=proprietaire/.test(u) ? { body: { ok: true, proprietaire: false } } : null);
 
-// ── X. L'EXTENSION, EN IMAGES ─────────────────────────────────────────────────
+// ── X. L'EXTENSION : UN BOUTON, AUCUN TUTO ─────────────────────────────────────────────────
 async function partieX(nav, W) {
   const tel = W < 600;
   const T = `[X ${W}]`;
@@ -82,18 +85,19 @@ async function partieX(nav, W) {
   const m = await o.pg.evaluate(() => {
     const R = document.querySelector('[data-parcours-nouveau]');
     const g = R.querySelector('[data-dm-mode]');
-    const imgs = [...R.querySelectorAll('[data-pc-image]')].map((f) => { const s = f.querySelector('svg'); const r = s ? s.getBoundingClientRect() : { width: 0, height: 0 }; return { n: f.getAttribute('data-pc-image'), w: Math.round(r.width), h: Math.round(r.height), formes: s ? s.querySelectorAll('rect, path, circle').length : 0, mots: s ? s.textContent : '', nom: s ? s.getAttribute('aria-label') : '' }; });
     const statut = R.querySelector('[data-dm-ext-ligne]');
-    return { mode: g ? g.getAttribute('data-dm-mode') : '', imgs, statut: statut ? statut.innerText : '', pas: [...R.querySelectorAll('[data-dm-pas] .n-rangee-titre, [data-dm-pas] [class*="titre"]')].map((x) => x.innerText).join(' | '), texte: R.innerText };
+    const boutons = [...document.querySelectorAll('[data-ajouter-extension]')].filter((b) => b.getClientRects().length).map((b) => { const r = b.getBoundingClientRect(); return { tag: b.tagName, href: b.getAttribute('href') || '', download: b.hasAttribute('download'), texte: (b.innerText || '').trim(), h: Math.round(r.height), quoi: b.getAttribute('data-ajouter-extension') }; });
+    return { mode: g ? g.getAttribute('data-dm-mode') : '', images: R.querySelectorAll('[data-pc-image], [data-dm-img], img, figure').length, pasNumerotes: R.querySelectorAll('[data-dm-pas]').length, boutons, statut: statut ? statut.innerText : '', texte: R.innerText };
   });
   if (!tel) {
-    dit(m.mode === 'zip', `${T} X1 Chrome d'ordinateur : l'installation par le zip`, m.mode);
-    dit(m.imgs.length === 4 && m.imgs.every((x) => x.w >= 200 && x.h >= 60 && x.formes >= 3 && x.nom), `${T} X1 une image par pas (4), dessinée, nommée, visible`, m.imgs);
-    dit(m.imgs.length === 4 && /VRM-extension/.test(m.imgs[0].mots) && /VRM-extension/.test(m.imgs[2].mots), `${T} X1 le zip donne UN dossier « VRM-extension » (pas 1 et 3)`, m.imgs.map((x) => x.mots));
-    dit(m.imgs.length === 4 && /Mode développeur/.test(m.imgs[1].mots) && /non empaquetée/.test(m.imgs[2].mots), `${T} X1 l'image montre les mots que Chrome affiche`, m.imgs.map((x) => x.mots));
-    // L'image se voit en entier sur la page (on fait défiler jusqu'à la dernière).
-    await o.pg.locator('[data-pc-image="4"]').scrollIntoViewIfNeeded().catch(() => {});
-    await capture(o.pg, `x-${W}-extension-images-bas`);
+    dit(m.mode === 'zip', `${T} X1 Chrome d'ordinateur, aucune fiche de boutique posée : le zip`, m.mode);
+    dit(m.images === 0 && m.pasNumerotes === 0, `${T} X1 aucun tuto : ni image, ni pas numéroté`, { images: m.images, pas: m.pasNumerotes });
+    const jargon = (m.texte.match(/d[ée]zipp|d[ée]compress|mode d[ée]veloppeur|non empaquet|chrome:\/\/extensions|charger l.extension|VRM-extension\b/gi) || []);
+    dit(!jargon.length, `${T} X1 aucun mot du pas à pas (dézippe, mode développeur, charger…)`, jargon);
+    const b = m.boutons;
+    dit(b.length === 1, `${T} X1 UN SEUL bouton « Ajouter l'extension »`, b);
+    dit(b.length === 1 && b[0].tag === 'A' && b[0].texte === 'Ajouter l’extension' && b[0].quoi === 'paquet' && /^\/VRM-extension\.zip$/.test(b[0].href) && b[0].download, `${T} X1 il télécharge le zip (aucune adresse de boutique inventée)`, b);
+    dit(b.length === 1 && b[0].h >= 44, `${T} X1 44 px au doigt`, b);
   } else {
     dit(!/ordinateur/i.test(m.statut) || !/Orion/.test(m.texte), `${T} X2 iPhone : la ligne d'état ne contredit pas les pas (Orion)`, m.statut);
   }

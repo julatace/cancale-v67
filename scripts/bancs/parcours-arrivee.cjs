@@ -313,9 +313,9 @@ async function carteGestes(nav, W, theme) {
   await attendre(o.pg, async () => !!(await carte(o.pg)), 15000);
   let c = await carte(o.pg);
   dit(c && c.mode === 'etape' && c.courante === 'extension' && c.faites === '1' && c.total === '3', `${T} D1 compte neuf : « Démarrer avec VRM · 1 sur 3 », l'extension`, JSON.stringify(c));
-  dit(c && /^Télécharge-la, puis installe-la (dans|sur) .+\.$/.test(c.ligne) && (!o.tel || /sur ton ordinateur/.test(c.ligne)), `${T} D1 le geste exact : « ${c && c.ligne} »`, JSON.stringify(c));
+  dit(c && /^Ajoute l’extension (dans|sur) .+\.$/.test(c.ligne) && (!o.tel || /sur ton ordinateur/.test(c.ligne)), `${T} D1 le geste exact : « ${c && c.ligne} »`, JSON.stringify(c));
   if (o.tel) dit(c && c.tag === 'BUTTON' && /Continuer/.test(c.continuerTexte) && c.continuer >= 43.5, `${T} D1 au téléphone : « Continuer » (le guide « sur ton ordinateur »), 44 px`, JSON.stringify(c));
-  else dit(c && c.tag === 'A' && /\/VRM-extension\.zip/.test(c.href) && c.download && /Télécharger l’extension/.test(c.continuerTexte), `${T} D1 sur ordinateur : le bouton EST le téléchargement (zip)`, JSON.stringify(c));
+  else dit(c && c.tag === 'A' && /\/VRM-extension\.zip/.test(c.href) && c.download && /^Ajouter l’extension$/.test(c.continuerTexte.trim()), `${T} D1 sur ordinateur : le bouton EST le téléchargement (zip)`, JSON.stringify(c));
   dit(c && c.mots <= 12, `${T} D1 la ligne tient en 12 mots au plus (${c && c.mots})`);
   await capture(o.pg, `pa-${W}-${theme}-7-carte-extension`);
   await o.pg.evaluate(() => { localStorage.setItem('banc_ext', 'connectee'); window.__bancExtAllume && window.__bancExtAllume(); });

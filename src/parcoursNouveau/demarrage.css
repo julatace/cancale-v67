@@ -97,21 +97,3 @@
 /* (10 déc., revue du coordinateur) Les rangées de sites : 56 px, rond de coche 28 px (la rangée entière est la cible, ≥ 44 px). */
 :root:root body .dm [data-pn-site] { min-height: 56px !important; }
 :root:root body .dm .dm-coche { width: 28px; height: 28px; border-radius: 14px; }
-/* (12 déc., premier-contact) Les images des pas d'installation (./ImagesInstallation.jsx) : dessinées aux jetons, clair et sombre. */
-.dm-img { margin: 0; padding: 4px 16px 14px 58px; }
-.dm-img svg { display: block; width: 100%; max-width: 360px; height: auto; }
-.dm-img-texte { fill: var(--n-encre); font-family: var(--n-police); font-size: 11px; }
-.dm-img-petit { fill: var(--n-encre-2); font-size: 10px; }
-.dm-img-fort { font-weight: 600; font-size: 12px; }
-.dm-img-sur-accent { fill: var(--n-fond); font-weight: 600; font-size: 11px; }
-.dm-img-fenetre { fill: var(--n-fond); stroke: var(--n-trait); stroke-width: 1; }
-.dm-img-barre { fill: var(--n-carte); }
-.dm-img-point, .dm-img-gris { fill: var(--n-trait); }
-.dm-img-champ { fill: var(--n-fond); }
-.dm-img-plein { fill: var(--n-carte); stroke: var(--n-trait); stroke-width: 1; }
-.dm-img-accent { fill: var(--n-encre); }
-.dm-img-rond { fill: var(--n-fond); }
-.dm-img-coche { stroke: var(--n-fond); }
-.dm-img-trait { stroke: var(--n-encre-2); }
-.dm-img-zip { stroke: var(--n-encre-2); fill: none; }
-.dm-img-cible { stroke: var(--n-encre-2); }

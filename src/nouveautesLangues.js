@@ -25,10 +25,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Stream-Modus: ein Knopf zum Ausschalten', 'Die verschwommene Vorschau sagt es; „Zeigen“ macht sie scharf.'],
   },
   'premier-contact': {
-    en: ['Install the extension, with pictures', 'Each step shows what you will see; clearer empty screens.'],
-    es: ['Instalar la extensión, con imágenes', 'Cada paso muestra lo que verás; pantallas vacías más claras.'],
-    it: ['Installare l’estensione, con immagini', 'Ogni passo mostra ciò che vedrai; schermate vuote più chiare.'],
-    de: ['Die Erweiterung installieren, mit Bildern', 'Jeder Schritt zeigt, was du siehst; klarere leere Seiten.'],
+    en: ['One button: Add the extension', 'No more step-by-step; clearer empty screens.'],
+    es: ['Un botón: Añadir la extensión', 'Sin más paso a paso; pantallas vacías más claras.'],
+    it: ['Un pulsante: Aggiungi l’estensione', 'Niente più passo passo; schermate vuote più chiare.'],
+    de: ['Ein Knopf: Erweiterung hinzufügen', 'Keine Schritt-für-Schritt-Anleitung mehr; klarere leere Seiten.'],
   },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],

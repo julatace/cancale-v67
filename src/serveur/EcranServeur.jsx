@@ -15,6 +15,7 @@ import { Page, Groupe, Rangee, Attente, Bouton, Feuille, poserIcone, iconePosee 
 import { Pourquoi } from '../natif/Actions.jsx';
 import { Icon, SUPABASE_URL, sbAuth } from '../App.jsx';
 import { usePresencesServeur, SELECT_SERVEUR as SELECT_PRESENCES } from '../brancher/useBrancher.js';   // (1er déc.) la lecture, partagée avec « Brancher VRM »
+import { lienAjouterExtension, ajoutParBoutique } from '../extensionLien.js';   // (12 déc.) un seul lien « Ajouter l'extension », jamais un tuto
 import '../extension/extension.css';
 import { lignesServeur, SRV_LATENCE, SRV_LATENCE_RAPIDE, SRV_PLAFOND_LECTURES, SRV_RAPIDE_PLAFOND } from '../ordinateurServeur.js';
 
@@ -68,7 +69,7 @@ function FeuilleBrancherCompte({ ouverte, onFermer }) {
         {ETAPES.map((x, j) => <li key={x} data-srv-etape={x} data-srv-etape-fait={j < i ? '1' : j === i ? 'ici' : '0'} aria-current={j === i ? 'step' : undefined}/>)}
       </ol>
       <Groupe>
-        <Rangee icone={<span className="n-br-num" aria-hidden="true">{i + 1}</span>} titre={tr('srv.e.' + k)} lignes={2} sousTitre={tr('srv.e.' + k + 'Sous')} sousLignes={2} attrs={{ 'data-srv-detail': k }}/>
+        <Rangee icone={<span className="n-br-num" aria-hidden="true">{i + 1}</span>} titre={tr('srv.e.' + k)} lignes={2} sousTitre={tr('srv.e.' + k + 'Sous')} sousLignes={2} href={k === 'extension' ? lienAjouterExtension() : ''} attrs={{ 'data-srv-detail': k, ...(k === 'extension' ? { 'data-ajouter-extension': ajoutParBoutique() ? 'boutique' : 'paquet' } : {}) }}/>
       </Groupe>
       {i > 0 ? <div className="n-br-gestes"><Bouton variante="texte" onClick={() => setI(i - 1)} attrs={{ 'data-srv-feuille-precedent': '' }}>{tr('srv.feuille.precedent')}</Bouton></div> : null}
       {dernier ? <Groupe><Rangee titre={tr('srv.e.regle1')} lignes={2}/><Rangee titre={tr('srv.e.regle2')} lignes={2}/></Groupe> : null}
