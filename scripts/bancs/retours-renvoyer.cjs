@@ -1,3 +1,4 @@
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ═══════════════════════════════════════════════════════════════════════════
 // BANC : « À RENVOYER » — les retours d'achat, en tête de Ma journée et dans Achats
 //        (15 nov., lot retours · node scripts/bancs/retours-renvoyer.cjs —

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  AUDIT — LES E-MAILS DE RETOUR D'ACHAT, LEUR RECLASSEMENT ET « À RENVOYER »
 //  (15 nov., lot retours · node scripts/audit-retours-emails.cjs ·

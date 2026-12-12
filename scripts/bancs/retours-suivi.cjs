@@ -1,3 +1,4 @@
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ═══════════════════════════════════════════════════════════════════════════
 // BANC : LE SUIVI D'UN RETOUR (15 nov., lot retours-suivi — node scripts/bancs/retours-suivi.cjs)
 // Les données du banc « À renvoyer » + un faux transporteur LOCAL : l'e-mail Mondial Relay
