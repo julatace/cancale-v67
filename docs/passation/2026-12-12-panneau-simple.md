@@ -82,11 +82,11 @@ principale (dossier de travail, jamais dans le dépôt).
   hauteur (188 px mesurés). Fenêtre `popup.html` : plus de `min-height: 420px`.
 - Banc `panneau-simple` : T1 (une ligne ≤ 8 mots par bloc, un seul « Pourquoi ? », sur chaque rangée des 4 groupes), C1 « vide
   sous le contenu ≤ 24 px ». Code d'avant : 6 rouges (5 T1 + 1 C1) ; mutation (`pourquoiUnique6` rendu inerte) : 5 rouges.
-- Version 5.625.0 (main est passé en 5.624.0 avec dates-versement).
+- Version 5.625.0 à l’origine ; servie en 5.633.0 (à la fusion, au-dessus de main 5.631.0 et des versions réclamées par les PR ouvertes, jusqu’à 5.632.0).
 
 ## 4. Pas fait / à surveiller
 
 - Cadence, garde du prix et « comme Bleam » (Paramètres → Ce compte / L'extension) gardent leur « Enregistrer » (leurs
   confirmations « plus vite » / garde sont liées au bouton) ; l'éditeur de messages des favoris (feuille « Réglages ») aussi.
 - 390 px : `BANC_LARGEUR=390 node scripts/bancs/panneau-simple.cjs` (130 verts) ; au téléphone Annonces et Paramètres sont sous « Plus ».
-- Geste de Julien : installer l'extension 5.625.0.
+- Geste de Julien : installer l'extension 5.633.0.

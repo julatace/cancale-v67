@@ -83,7 +83,10 @@ async function juger(src, dire, opts = {}) {
   // .titre / .geste / .pourquoi. Lus en paire (début + fin), la part tombe à ~65 Ko. La limite ne bouge pas.
   // (22 nov. soir, style-clarte) 79 → 80 Ko : la feuille « Ton extension » en groupes (À relire · À jour · Bannis) et « Une mise à
   // jour est prête » vivent dans la coque (le panneau d'état, monté au démarrage) : leurs phrases y sont lues. Mesuré : 79,4 Ko.
-  dit(gB <= 80 * 1024, `la part du démarrage pèse au plus 80 Ko compressés`, (gB / 1024).toFixed(1) + ' Ko');
+  // (12 déc., langues-12dec) 80 → 86 Ko : ~300 textes du démarrage (aria-label, title, toasts d'App.jsx et de Comptabilite.jsx)
+  // écrits jusque-là EN DUR dans le code passent par tr() : leur français quitte le morceau App et entre ici (6,9 Ko gz mesurés,
+  // 84,4 Ko au total) — rien n'est chargé en plus, le texte a changé de fichier.
+  dit(gB <= 86 * 1024, `la part du démarrage pèse au plus 86 Ko compressés`, (gB / 1024).toFixed(1) + ' Ko');
   dit(gR >= 60 * 1024, `le reste (chargé avec les écrans) pèse au moins 60 Ko compressés`, Math.round(gR / 1024) + ' Ko');
   const vite = opts.vite != null ? opts.vite : lireR('vite.config.js');
   const app = opts.app != null ? opts.app : lireR('src/App.jsx');

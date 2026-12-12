@@ -151,7 +151,7 @@ export function QuelCompteVend({ plateforme = 'vinted', comptes, ventes, comptes
         <div className="vrm-plan-phrase">Avec Solo, un compte vend par plateforme : ici, sur {nomP}, ses ventes, annonces, colis à envoyer et sa compta comptent. Tes autres comptes {nomP} restent des comptes d'achat : leurs achats et leurs retraits sont tous là, rien n'est supprimé.{' '}
           {attendre ? `Tu pourras changer de compte vendeur ${nomP} le ${dateLongue(attendre)}.` : `Tu pourras en changer une fois tous les ${JOURS_CHANGEMENT_VENDEUR} jours.`}</div>
         {!liste.length && <div className="vrm-plan-phrase" data-quel-compte-vide="">Aucun compte {nomP} relié pour l'instant : relie ton compte qui vend, puis reviens ici.</div>}
-        <div role="radiogroup" aria-label="Le compte qui vend" className="vrm-plan-comptes">
+        <div role="radiogroup" aria-label={tr('td.compteQuiVend')} className="vrm-plan-comptes">
           {liste.map((c) => {
             const u = vinted ? String(c.uid) : (idCompteVendeur(plateforme, c.uid) || String(c.uid)); const n = nVentes.get(u) || 0;
             const coche = (choix || actuel) === u;
@@ -210,7 +210,7 @@ export function AjouterCompteVendeur({ comptes, ventes, uidPropose, enTete, onFe
         {!inclus && <div className="vrm-plan-phrase" data-sup-sans-inclus="">Choisis d’abord le compte inclus (« Quel compte vend ? »).</div>}
         {ferme && <div className="vrm-plan-phrase" data-sup-bientot=""><b>Bientôt.</b> Pas encore ouvert au paiement : rien ne t'est demandé.</div>}
         {!liste.length && <div className="vrm-plan-phrase" data-sup-vide="">Tous tes comptes Vinted reliés vendent déjà. Relie un autre compte, puis reviens ici.</div>}
-        <div role="radiogroup" aria-label="Le compte qui vendra" className="vrm-plan-comptes">
+        <div role="radiogroup" aria-label={tr('td.compteQuiVendra')} className="vrm-plan-comptes">
           {liste.map((c) => {
             const u = String(c.uid), n = nVentes.get(u) || 0, coche = choix === u;
             return (

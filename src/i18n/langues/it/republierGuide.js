@@ -284,7 +284,7 @@ export default {
   "rgm.prep.relancer": "Prepara le foto",
   "rgm.prep.refaire": "Rifai le foto",
   "rgm.prep.retirer": "Rimuovi",
-  "rgm.prep.echecs": "{n} foto senza marchio verificato: salvataggio bloccato.",
+  "rgm.prep.echecs": { one: "{n} foto senza marchio verificato: salvataggio bloccato.", other: "{n} foto senza marchio verificato: salvataggio bloccato." },
   "rgm.prep.recap": "{n} foto pronte · filigrana verificata su {v}/{m}",
   "rgm.prep.recapNum": "{n} foto pronte · filigrana verificata su {v}/{m} · N. {num}",
   "rgm.prep.e.attente": "In attesa",

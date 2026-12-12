@@ -104,9 +104,14 @@ const attendre = async (pg, q) => { await pg.waitForSelector(q, { timeout: 30000
         const bouton = await pg.evaluate(() => { const e = document.querySelector('[data-colis-barre-btn="imprimer"]'); return { n: Number(e.getAttribute('data-imprimer-prets')), txt: e.innerText.trim() }; });
         // (14 nov., impression-simple) « Imprimer (N) » imprime d'un toucher ; la feuille qui dit POURQUOI les autres n'y
         // sont pas est « Choisir », juste à côté (`data-lot-ouvrir`), et son lien le dit déjà (« 2 autres · Choisir »).
-        dit(bouton.n === 2 && /Imprimer \(2\)/.test(bouton.txt), 'L le bouton compte ce qui PART : « Imprimer (2) » (2 prêts, pas les 4 lignes du lot)', JSON.stringify(bouton));
+        // (12 déc., bancs-impression) Le libellé v4 est « Imprimer 2 bordereaux » : on juge le NOMBRE (§6.4), plus l'orthographe.
+        dit(bouton.n === 2 && /(^|\D)2(\D|$)/.test(bouton.txt) && !/(^|\D)4(\D|$)/.test(bouton.txt), 'L le bouton compte ce qui PART : 2 (2 prêts, pas les 4 lignes du lot)', JSON.stringify(bouton));
+        // (12 déc.) « Choisir » (`data-lot-ouvrir`) vit dans le ⋯ depuis le v4 : on l'ouvre (celui de la liste, sinon celui du haut).
+        if (!(await pg.locator('[data-lot-ouvrir="1"]').first().isVisible().catch(() => false))) { const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]'; const pl = pg.locator(plus).first(); if (tel) await pl.tap(); else await pl.click(); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 8000 }).catch(() => {}); }
         const autres = await pg.evaluate(() => { const e = document.querySelector('[data-lot-ouvrir="1"]'); return e ? { n: e.getAttribute('data-impr-autres'), txt: e.innerText.trim() } : null; });
-        dit(autres && autres.n === '2' && /2/.test(autres.txt), 'L à côté du bouton : « 2 autres · Choisir » (ce qui ne part pas est DIT)', JSON.stringify(autres));
+        // (12 déc.) Le v4 NOMME ce qui ne part pas (« … attend son bordereau · … déjà imprimé · + 1 autre · Choisir ») : on juge le nombre
+        // publié (`data-impr-autres`) et qu'une phrase est dite ; jamais « 1 autres ».
+        dit(autres && autres.n === '2' && autres.txt.length > 10 && !/(^|\D)1 autres/.test(autres.txt), 'L « Choisir » dit les 2 autres (ce qui ne part pas est DIT)', JSON.stringify(autres));
         const btn = pg.locator('[data-lot-ouvrir="1"]').first();
         if (tel) await btn.tap(); else await btn.click();
         await pg.waitForSelector('[data-lot-etape="choix"]', { timeout: 12000 });
@@ -119,7 +124,7 @@ const attendre = async (pg, q) => { await pg.waitForSelector(q, { timeout: 30000
             sans: r('sans-bordereau'), imprimes: r('imprimes'), anciennes: r('anciennes'), generer: gen ? gen.innerText.replace(/\s+/g, ' ').trim() : null,
             avantListe: p ? !!(p.compareDocumentPosition(document.querySelector('[data-lot-section="partent"]')) & Node.DOCUMENT_POSITION_FOLLOWING) : false };
         });
-        dit(f.imprimer === bouton.n && /Imprimer \(2\)/.test(f.txt), 'L la feuille imprime le nombre du bouton : « Imprimer (2) »', JSON.stringify({ bouton: bouton.n, feuille: f.imprimer, txt: f.txt }));
+        dit(f.imprimer === bouton.n && /(^|\D)2(\D|$)/.test(f.txt), 'L la feuille imprime le nombre du bouton : 2', JSON.stringify({ bouton: bouton.n, feuille: f.imprimer, txt: f.txt }));
         dit(f.pourquoi && f.avantListe, 'L la feuille dit POURQUOI les autres n’y sont pas, en haut (avant la liste)', f.texte);
         dit(f.sans === 1 && /Tout générer \(1\)/.test(f.generer || ''), 'L « 1 sans bordereau encore » avec son geste (Tout générer)', JSON.stringify({ sans: f.sans, generer: f.generer }));
         dit(f.imprimes === 1 && f.anciennes === 1, 'L « 1 déjà imprimé » et « 1 vendue il y a plus de 14 j » nommés', JSON.stringify(f));

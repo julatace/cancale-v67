@@ -15,6 +15,7 @@ import { Btn, C, DEMANDE_EBAY_PAIRE, signalerDemandeSite, FermeAuRetour, Icon, P
 // ⟦← App.jsx #2⟧
 // ⟦→ ecrans/Comptabilite.jsx #102⟧   // (6 nov., v36-visuel-2) les dessins des états vides
 import { SITES_PUBLIER, apercuEnvoi, manquesEnvoi, etatsPaire, partoutLeMeme, lienVu, chercherPaires, enLigneSur } from "../publierAilleurs.js";
+import { tr } from '../i18n/index.js';
 
 // ⟦← App.jsx #1⟧   // (22 nov., ext. 5.436 `adistance`) « Mes comptes » : tes comptes à distance, ton ordinateur exécute   // (19 nov., demande H) LE seul endroit « Extension »   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
 const PublierAilleurs = aLaDemande(() => import('../PublierAilleurs.jsx'), true);
@@ -126,14 +127,14 @@ function BackupModal({catalog,sales,garageGrid,blockedCells,onClose,onImport}) {
       try{
         const data=JSON.parse(ev.target.result);
         if(!data.catalog&&!data.sales){
-          toast('❌ Fichier invalide : pas de données détectées');
+          toast(tr('td.fichierInvalidePasDonnees'));
           return;
         }
         if(await askConfirm(`Importer cette sauvegarde ?\n\nCatalogue: ${data.catalog?.length||0} articles\nVentes: ${data.sales?.length||0} ventes\n\n⚠️ Tes données actuelles seront remplacées.`)){
           onImport(data);
         }
       }catch(err){
-        toast('❌ Erreur de lecture : '+err.message);
+        toast(tr('td.erreurLecture', { msg: err.message }));
       }
     };
     reader.readAsText(file);
@@ -152,7 +153,7 @@ function BackupModal({catalog,sales,garageGrid,blockedCells,onClose,onImport}) {
       }}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
           <h3 style={{margin:0,color:C.accentTexte,fontSize:20,fontWeight:600}}>💾 Sauvegarde</h3>
-          <button className="vrm-icon-control" type="button" aria-label="Fermer la fenêtre" onClick={onClose} style={{background:'transparent',border:'none',color:C.muted,fontSize:20,cursor:'pointer'}}><Icon name="close" size={15}/></button>
+          <button className="vrm-icon-control" type="button" aria-label={tr('td.fermerFenetre')} onClick={onClose} style={{background:'transparent',border:'none',color:C.muted,fontSize:20,cursor:'pointer'}}><Icon name="close" size={15}/></button>
         </div>
         
         <div style={{fontSize:12,color:C.muted,marginBottom:18,lineHeight:1.5}}>
