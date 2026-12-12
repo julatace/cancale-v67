@@ -3008,7 +3008,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 9 déc. (filigrane-v2 et ebay-chiffres, CLAUDE.md à 60 Ko)
 - **8 déc. · Favoris : plusieurs messages au hasard, puces de variables, aperçu réel, ext. 5.582.0** (Messages → Favoris → Messages ; même valeur que le panneau ; tirage neutre ne répète plus ; l'app n'écrit plus `vrm_favoris_reglages_*`, la carte lit `favMessages` d'abord ; < 5.580 : ancien texte jusqu'à « Enregistrer » au panneau) · `historique-favoris-messages.md` · geste : installer 5.582.0.
 
-### Ligne de §9 déplacée le 9 déc. (photo-preuve, CLAUDE.md à 60 Ko)
+### Ligne de §9 déplacée le 9 déc. (ebay-fiche-texte et photo-preuve, la même, CLAUDE.md à 60 Ko)
 - **8 déc. · Prix mini : en ligne et invendues seulement** (« pas de prix mini sur des articles vendus ») : `prixMiniManquants` seul propriétaire (Offres auto, « Compléter », Aujourd'hui, Annonces) ; « à confirmer » à part ; entrée : Annonces → Actions « Prix mini · N à poser » (Liste · Un par un) · `audit-prix-mini-en-ligne`, banc `prix-mini-en-ligne` · geste : aucun.
 
 ### Lignes de §9 déplacées le 9 déc. (design-v4, CLAUDE.md à 60 Ko)
@@ -3274,10 +3274,20 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - Bancs locaux : la machine partagée tuait les builds (OOM) et faisait tomber le moteur de rendu ; aide-decision vert à 390 clair/sombre, 1512 pas joué localement. `signaler-etat` : les rouges de la FEUILLE (« Plantages » renommé « Erreurs de cet appareil » par main, Envoyer mesuré 22 px) viennent de main, la partie « Corrigé » du lot g est verte.
 - **11 déc. · Lot g repris sur le v4 (PR #1832, brouillon)** : aide à la décision (reste par modèle, délai d'envoi par compte en ligne neutre, argent qui dort par meuble — Statistiques, carte cachée tant qu'elle ne dirait que « — »), satisfaction (signalements reçu·en cours·corrigé, 10 premières minutes anonymes coupables, Ma semaine), lien aidant lecture seule (photo : domaines nommés), frise d'un article en attente · détail : `historique-divers.md` (fin) · geste : regarder les captures, puis décider de la fusion.
 
-### Lignes de §9 déplacées le 11 déc. (favoris-envoi-revenu, fusion des trois lots 5.602.0)
-- **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
+- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
+### Lignes de §9 déplacées le 11 déc. (lot ebay-publier, CLAUDE.md à 60 Ko)
 - **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
+- **11 déc. · eBay Publier** : livraison choisie (gérée, ou SES règles lues, jamais choisies par VRM), récap avant « Publier », auto relue chez eBay, série. `2026-12-11-ebay-publier.md`. Geste : décisions en fin de passation.
 - **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
+- **11 déc. · eBay après la vente (ebay-apres-vente)** : Ce matin dit « À répondre sur eBay » (date LUE) et « Vendues ailleurs, encore sur eBay » ; argent par vente. `2026-12-11-ebay-apres-vente.md`. Geste : aucun.
+### Ligne de §9 déplacée le 11 déc. (accueil-vendeurs, pour rester sous 60 Ko)
+- **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
+- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
+## Ligne §9 déplacée de CLAUDE.md (11 déc., recherche-historique — CLAUDE.md sous 60 000 octets)
+- **11 déc. · Loupe, frise, gestes en série (recherche-historique)** : acheteur par pseudo EXACT (eBay ⇒ sa fiche), vente Vestiaire prouvée dans la frise, issue par article (« fait » relu seulement), Stock : cocher → déplacer, étiquettes, prix, publier ailleurs (par Annonces). `2026-12-11-recherche-historique.md`. Geste : aucun.
+- **11 déc. · eBay incroyable (ebay-incroyable, PR brouillon)** : onglet eBay : un ACCUEIL (cases, UN « Publier un article », rangées), « eBay relié » refait, robot eBay par la ligne du moteur, photos VRM d'abord, #1893 et #1890 fusionnées. `2026-12-11-ebay-incroyable.md`. Geste : 4 décisions (§4, §6).
+
+### Lignes de §9 déplacées le 11 déc. (favoris-envoi-revenu, fusion des trois lots 5.602.0)
 
 ### Ligne de §9 déplacée le 11 déc. (fusion de main dans vestiaire-tout-11dec)
 - **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
@@ -3301,6 +3311,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.
 - **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
 - **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
+
+### Ligne de §9 déplacée le 11 déc. (main, interface-oublies), telle quelle
 - **11 déc. · Interface : quatre PR d'avant la v4 reprises (interface-oublies-11dec)** : #1848 fenêtres justes + `audit-popups-app` ; #1871 « Nouveau » en îles, l'ajout entouré (feuille refusée partie, chargé au toucher) ; #1692 icônes Lucide trait 1,5, mot VRM en vecteur ; #1864 en partie : mot VRM + pourcentage de la barre en CSS seul (zéro JS, squelette gardé). `2026-12-11-interface-oublies.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 11 déc. (main, interface-oublies), telle quelle
@@ -3339,3 +3351,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 déplacée le 12 déc. (train du 12 déc., securite-milliers, CLAUDE.md à 60 Ko), telle quelle
 - **10 déc. · Sécurité avant des milliers (securite-milliers)** : 029 et 058 APPLIQUÉES le 10 déc. ; 059 = BROUILLON (`supabase/brouillons/`, ne pas appliquer) ; fast-xml-parser 5.12.1. `2026-12-10-securite-milliers.md` §4. Geste : réglages Auth.
+
+### Ligne de §9 déplacée le 12 déc. (train du 12 déc., train B, CLAUDE.md à 60 Ko), telle quelle
+- **11 déc. · Extension autonome (ext. 5.617.0 ; 5.613, 5.611 jamais servies)** : configuration distante SIGNÉE (données : où apprendre les commandes, autres noms de champs, statuts, versions minimales ; jamais une écriture, un autre hôte, une garde ou un plafond ; absente ⇒ valeurs intégrées), auto-diagnostic des lectures (`pl` dans `ext_appareil_*`, dit une fois), « Mettre à jour » panneau/carte/robot ; recommandation : Chrome Web Store non répertorié. `2026-12-11-extension-autonome.md`. Geste : poser `VRM_CONFIG_CLE_PRIVEE` sur Vercel ; compte Store 5 $ et envoi du paquet.

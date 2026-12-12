@@ -86,8 +86,24 @@ export const NOUVEAUTES = Object.freeze([
   // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
   { id: 'benefice-par-compte', date: '2026-12-11', titre: 'Le bénéfice de chaque compte, près des sites', phrase: 'Argent montre ce que rapporte chaque compte Vinted, couverture comprise.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ebay-incroyable — Julien : « prendre les photos que j'ai prises dans l'application ») le formulaire eBay propose d'abord ses photos VRM.
+  // (11 déc. nuit, ebay-incroyable — Julien : « l'onglet eBay est nul et incompréhensible ») docs/passation/2026-12-11-ebay-incroyable.md §8.
+  { id: 'ebay-accueil', date: '2026-12-11', titre: 'eBay : tout se comprend d’un coup', phrase: 'Ce qui est en ligne, ce qu’il faut faire, Publier.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-photos-vrm', date: '2026-12-11', titre: 'eBay : tes photos VRM d’abord', phrase: 'Les photos préparées de l’article sont déjà choisies.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
+  // (11 déc., ebay-publier) docs/passation/2026-12-11-ebay-publier.md : livraison choisie, récapitulatif avant « Publier », publication auto relue.
+  { id: 'ebay-publier-recap', date: '2026-12-11', titre: 'eBay : livraison choisie, tout revu avant publier', phrase: 'L’acheteur voit tes modes de livraison ; rien ne part incomplet.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., ebay-tout-dans-vrm) docs/passation/2026-12-11-ebay-tout-dans-vrm.md : objet non reçu, retour reçu, annulation.
+  { id: 'ebay-tout-dans-vrm', date: '2026-12-11', titre: 'eBay : réclamations et annulations sans ouvrir eBay', phrase: 'Envoie le suivi, rembourse, annule : relu chez eBay.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
+  // (11 déc., accueil-vendeurs) docs/passation/2026-12-11-accueil-vendeurs.md : importer en copier-coller, parcours écarté pour de bon.
+  { id: 'accueil-vendeurs', date: '2026-12-11', titre: 'Importer ton stock en copier-coller', phrase: 'Colle les lignes de ton tableur ; aperçu, puis Annuler en un toucher.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., recherche-historique — Julien : « fais tout ce que tu as dit ») acheteurs dans la loupe, vente Vestiaire dans la frise,
+  // gestes en série du Stock, issue par article.
+  { id: 'recherche-historique', date: '2026-12-11', titre: 'Cocher plusieurs articles du Stock, un geste', phrase: 'La loupe trouve un acheteur ; chaque article dit son résultat.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
   { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., interface-oublies — reprise partielle de #1864) L'écran d'ouverture : le mot VRM en vecteur, et le pourcentage
   // de la barre (ses vrais jalons, écrit en CSS : aucun octet de JS). Squelette et copie instantanée inchangés.
@@ -220,6 +236,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., lot thermique-imprimante — Julien : « fais bien les bordereaux pour les imprimantes thermiques, regarde comment font les autres »)
   { id: 'thermique-imprimante', date: '2026-12-09', titre: 'Imprimante thermique : réglée une fois, page test', phrase: 'Papier, échelle, marges ; 203 ou 300 dpi ; images vers l’app.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-fiche-texte) Titre eBay au maximum, pointures converties par table de marque, réponses de la paire.
+  { id: 'ebay-fiche-texte', date: '2026-12-09', titre: 'eBay : titres au maximum, pointures exactes', phrase: 'Titre complet, US/UK par table de marque, réponses en un toucher.', tab: 'plat_ebay', pour: 'sneakers', mode: 'tous' },
+  // (9 déc., ebay-europe) Vendre sur eBay.de/.it/.es (même prix, euros), soldes au plancher, authenticité garantie lue chez eBay.
+  { id: 'ebay-europe', date: '2026-12-09', titre: 'eBay : vendre en Europe, soldes, authenticité', phrase: 'Allemagne, Italie, Espagne au même prix ; soldes jamais sous ton plancher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Messages, une conversation, Favoris, E-mails et Retours au dessin des maquettes v4 (téléphone).

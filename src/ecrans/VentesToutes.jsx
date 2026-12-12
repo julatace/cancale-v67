@@ -30,6 +30,7 @@ import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '..
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc } from '../i18n/index.js';
 import { BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
 
 // ⟦← App.jsx #2⟧
 // ⟦→ ecrans/FichePaire.jsx #2⟧
@@ -469,6 +470,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         {l.site === 'vestiaire' && l.brut && l.brut.bordereau && l.brut.bordereau.id ? <div className="vrm-toutes-bord" data-toutes-bordereau={l.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: '4px 0 12px' }}>
           <BoutonImprimerVc v={{ ...l.brut, id: l.id, num: l.num || '', titre: l.titre }} grand/>
         </div> : null}
+        {eb ? <ParcoursAuthenticite order={l.ordre}/> : null}
         {lien || l.num ? <Natif.Groupe>
           {lien ? <Natif.Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={lien} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
           {l.num ? <Natif.Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => { setVenteEbay(null); try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(l.num) })); } catch (_) {} }} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}

@@ -693,7 +693,6 @@ const VentesTableau = aLaDemande(() => import('./natif/ecrans/VentesTableau.jsx'
 const AchatsTableau = aLaDemande(() => import('./natif/ecrans/AchatsTableau.jsx'));
 const VentesNatif = aLaDemande(() => import('./natif/ecrans/Ventes.jsx'));
 // (10 déc.) « Recevoir tes ventes par e-mail » proposé dans l'espace eBay tant qu'aucun e-mail eBay n'est arrivé (src/GuideVentesEmail.jsx).
-const ProposerGuideVentesEmailLazy = aLaDemande(() => import('./GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
 // (29 nov., lot factures-acheteur) « Envoyer la facture à l'acheteur » à côté de chaque vente (src/FactureAcheteur.jsx).
 const CelluleFactureVente = aLaDemandeDiscret(() => import('./FactureAcheteur.jsx'));
 const RetoursVentes = aLaDemande(() => import('./natif/ecrans/RetoursVentes.jsx'));   // (20 nov.) Retours et litiges, une présentation
@@ -954,6 +953,7 @@ const EbayAnnonces = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({
 const EbayConnexion = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayConnexion })));
 const GuidesEbay = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.GuidesEbay })));
 const EbayRemises = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayRemises })));
+const EbayOuf = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayOuf })));   // (9 déc.) Europe, soldes, authenticité
 const EbayVentes = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayVentes })));
 // (15 nov., eBay complet 2) L'espace eBay : Tableau · Argent · Trafic · Santé (src/ebay/EspaceEbay.jsx), à la demande.
 const TableauEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.TableauEbay })));
@@ -972,7 +972,7 @@ const EspaceEbayEcran = aLaDemande(() => import('./ecrans/EspaceEbay.jsx'));
 // Le total d'observateurs d'un compte eBay (la ligne des annonces, la même projection que partout ; la règle : src/ebay/espace.js).
 const lireObservateursEbay = async (ref) => { const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null); const { observateursDe } = await import('./ebay/espace.js'); return observateursDe(lu, ref); };
 // (10 déc., onglet eBay) UNE lecture des annonces pour deux cases : « En ligne » (annoncesEnLigneDe) et les observateurs.
-const lireAnnoncesEspaceEbay = async (ref) => { const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null); const { observateursDe, annoncesEnLigneDe } = await import('./ebay/espace.js'); return { obs: observateursDe(lu, ref), enLigne: annoncesEnLigneDe(lu, ref) }; };
+const lireAnnoncesEspaceEbay = async (ref) => { const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null); const [{ observateursDe, annoncesEnLigneDe }, { titresCourtsDe }] = await Promise.all([import('./ebay/espace.js'), import('./ebay/conseils.js')]); return { obs: observateursDe(lu, ref), enLigne: annoncesEnLigneDe(lu, ref), titres: titresCourtsDe(lu, ref) }; };
 // Les repères d'une offre eBay : SON N° par identité (`numEbayLu`, jamais le titre), les fiches et les prix d'achat (src/ebayGestion.jsx).
 // Le « Reçu par commande » de l'onglet (rubrique Argent) : LA règle `montantRecuEbay`, sur les ventes du CA eBay (payées, pas
 // annulées : `commandeEbayEngagee`). Des flèches : rien n'est lu avant leur déclaration (plus bas dans ce fichier).
@@ -4591,7 +4591,7 @@ const SYNC_KEYS = [
   'vrm_ebay_rythme',
   // (11 nov., ebay-complet) Les réglages de publication eBay par défaut (Paramètres → Comptes eBay ;
   // src/ebay/parametres.js `defautsDepuis` relit chaque valeur) et « 1re publication » déjà guidée.
-  'vrm_ebay_publication_defaut','vrm_ebay_guide_vu',
+  'vrm_ebay_publication_defaut','vrm_ebay_guide_vu','vrm_ebay_livraison',   // (11 déc., lot ebay-publier) la livraison par défaut de chaque compte eBay (src/ebay/livraisonEbay.js), lue aussi par le serveur
   'vrm_ebay_depart',          // (9 déc., ebay-connexion-belle) l'accompagnement après la 1re connexion eBay (src/ebay/connexionBelle.js)
   // (9 déc., lot ebay-accompagnement) L'onglet eBay : le mode simple / expert et les bulles d'aide déjà fermées, par écran
   // (src/ebay/accompagnement.js `reglagesLus`) — synchronisés : une bulle fermée sur l'iPhone ne revient pas sur l'ordinateur.
@@ -15699,7 +15699,8 @@ function RobotIci({ ecran, children }) {
   }, [ecran]);
   return ici ? createPortal(children(true), ici) : children(false);
 }
-const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages'];
+// (11 déc. soir, coordination robot) + l'espace eBay : SES conseils (src/ebay/conseils.js) par la MÊME ligne — une seule voie.
+const ECRANS_ROBOT = ['journee', 'ventes', 'achats', 'annonces', 'garage', 'compta', 'messages', 'ebay'];
 const OUTILS_ROBOT = { load: (k, d) => load(k, d), pret: () => isCloudReady(), uid: () => AUTH.user?.id || '', connecte: () => !!AUTH.user, url: SUPABASE_URL, entetes: () => sbAuth(), withOwner: (r) => withOwner(r), filtre: () => filtreInventaire() };
 // (11 déc., ext. 5.599 `retourrassurant`) LE RETOUR D'UNE ACTION DE L'EXTENSION, DANS VRM : réussi (une ligne, 3 s) ou échec
 // (le pop-up rassurant, l'état RÉEL relu par l'extension). La source est l'extension seule (`etatPourApp().retours`) ;
@@ -21083,6 +21084,8 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
   // à son étape ; fini mais une PREUVE manque encore (extension, première lecture) : la même carte, à cette étape.
   const pn = lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null));
   if (pn && !exempleActif()) {
+    // (11 déc., accueil-vendeurs) Écarté (« Plus tard ») : plus de carte non plus — il se reprend dans Réglages → Bien démarrer.
+    if (!pn.fini && pn.plusTard) return sinon;
     if (!pn.fini) return <><CarteParcoursNouveau pos={pn}/>{sinon}</>;
     const manque = etat && !etat.fini && etat.courante ? (etat.courante === 'extension' ? 'extension' : etat.courante === 'compte' ? null : 'comptes') : null;
     return <>{manque ? <CarteParcoursNouveau pos={{ ...pn, etape: manque }}/> : null}{sinon}</>;
@@ -33170,7 +33173,8 @@ function AppCoeur() {
     if(!load('vrm_bienvenue_vue',null)) save('vrm_bienvenue_vue',{at:new Date().toISOString(),par:'parcours-nouveau'});
     if(!load(CLE_VISITE,null)) save(CLE_VISITE,{at:new Date().toISOString(),par:'parcours-nouveau'});
     // L'étape 7 a montré Ma journée : ses bulles ne repartent pas dès la fermeture (rejouables par son « ? »).
-    if(comment==='fin'){ try{ save(CLE_AIDES_PN, noterVisiteVuePN(load(CLE_AIDES_PN,null),'journee')); }catch(_){} }
+    // (11 déc., accueil-vendeurs) Écarté (« Plus tard ») non plus : il vient de dire « pas maintenant », aucune bulle ne surgit derrière.
+    if(comment==='fin'||comment==='plusTard'){ try{ save(CLE_AIDES_PN, noterVisiteVuePN(load(CLE_AIDES_PN,null),'journee')); }catch(_){} }
     if(comment==='fin'&&tab!=='journee') setTab('journee'); };
   const [configSeule,setConfigSeule]=useState(null);   // (11 nov., lot DJ2) 'vends' : la question seule
   useEffect(()=>{
@@ -35662,7 +35666,8 @@ function AppCoeur() {
             : titreDansCoque ? null : <h1>{TITRES_TACHE[t]}</h1>}
           {/* (17 nov., nouveau design) PLATEFORME + COMPTE = UN MENU sous le grand titre : les mêmes contrôles qu'avant
               (FiltreSites, SelecteurCompte), dans sa feuille. Éteint : rien de ceci n'est rendu. */}
-          {designV2App ? null : <PhraseEcran cle={t}/>}
+          {/* (11 déc., lot ebay-tout-dans-vrm) Ventes · eBay : pas de « ? » seul au-dessus des onglets (l'aide de Ventes reste sur Vinted). */}
+          {designV2App || (t === 'ventes' && site === 'ebay') ? null : <PhraseEcran cle={t}/>}
           {/* (15 nov., refonte-journee — la maquette « Annonces ») Annonces | Stock | Achats SOUS le titre d'Annonces (le même
               sélecteur que la coque, qui ne le pose plus au-dessus pour cet écran). */}
           {t==='annonces' && !ordi && estPaires(tab) && tab==='annonces' && !designV2App ? <SelecteurPaires tab={tab} setTab={setTab} badges={badgesNav} sites={sitesPresents}/> : null}
@@ -35913,7 +35918,8 @@ function AppCoeur() {
             const cmd=ebayCmdTous&&Array.isArray(ebayCmdTous.items)&&!ill?ebayCmdTous.items.filter((o)=>(o._compte||'principal')===ref||(ref==='principal'&&!o._compte)):null;
             const colis=cmd?colisEbay(cmd):null;
             const numDe=(a)=>{ if(a&&Array.isArray(a.lineItems)){ const l0=a.lineItems[0]||{}; return numEbayLu(l0.sku,l0.legacyItemId||l0.itemId,null,null)||''; } return numEbayLu(a&&a.sku,a&&a.itemId,null,a&&a.debut)||''; };
-            return sec==='tableau'?<><ProposerGuideVentesEmailLazy site="ebay"/><TableauEbay key={'tb-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} aExpedier={colis?colis.aPoster.length:null} colis={colis?colis.aPoster:null} commandes={cmd} onSection={allerSec} onMessages={()=>{ setEbayVue(ref); if(opts.aller){ allerSec('messages'); return; } setTab('ebay_messages'); }} onReconnecter={allerComptesEbay} espace={opts.espace?{ ...opts.espace, lireObservateurs: lireObservateursEbay, lireAnnonces: lireAnnoncesEspaceEbay, garder: RECU_EBAY.garder }:null}/></>
+            return sec==='tableau'?<>{/* (11 déc., ebay-incroyable) Plus de « Reçois tes ventes eBay par e-mail » en tête du tableau : un compte eBay RELIÉ
+                lit ses ventes chez eBay même ; la proposition coiffait l'onglet, au-dessus de ce qu'il y a à faire. */}<TableauEbay key={'tb-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} aExpedier={colis?colis.aPoster.length:null} colis={colis?colis.aPoster:null} commandes={cmd} onSection={allerSec} onMessages={()=>{ setEbayVue(ref); if(opts.aller){ allerSec('messages'); return; } setTab('ebay_messages'); }} onReconnecter={allerComptesEbay} espace={opts.espace?{ ...opts.espace, lireObservateurs: lireObservateursEbay, lireAnnonces: lireAnnoncesEspaceEbay, garder: RECU_EBAY.garder }:null}/></>
               :sec==='argent'?<ArgentEbay key={'ar-'+ref} compte={ref} headers={enTeteSession} commandes={cmd} numDe={numDe} onReconnecter={allerComptesEbay} recu={opts.aller?RECU_EBAY:null} owner={(AUTH.user&&AUTH.user.id)||''}/>
               :sec==='trafic'?<TraficEbay key={'tf-'+ref} compte={ref} headers={enTeteSession} numDe={numDe} domaine={domaine} onReconnecter={allerComptesEbay} onPromotion={()=>allerSec('promo')} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>
               :<SanteEbay key={'sa-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} onReconnecter={allerComptesEbay} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>;
@@ -35929,13 +35935,13 @@ function AppCoeur() {
             const ficheDe=(num)=>{ const k=cleNum(num); if(!k) return null; const fs=Object.entries(fichesPourEbay()||{}).filter(([,f])=>f&&f.numero!=null&&cleNum(f.numero)===k); if(fs.length!==1) return null; const it=(Array.isArray(inventory)?inventory:[]).find((x)=>x&&String(x.id)===fs[0][0]); if(!it) return null; return { marque: it.brand||'', taille: it.size||'', couleur: '', reference: '' }; };
             return <AnalyseEbay key={'an-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={domaine} numDe={numDe} ficheDe={ficheDe} onReconnecter={allerComptesEbay}/>;
           }}</EbayActionCompte>)}
-                    {sec==='ventes'&&<EbayVentes baseKO={baseKO} vue={ebayVueEff} comptesEbay={comptesEbay} cible={ebayCible?.section==='ventes'?ebayCible:null} onClearCible={()=>setEbayCible(null)} parEtat={!!opts.parEtat} retours={opts.retours||null}/>}
+                    {sec==='ventes'&&<EbayVentes baseKO={baseKO} vue={ebayVueEff} comptesEbay={comptesEbay} cible={opts.cible?opts.cible:(ebayCible?.section==='ventes'?ebayCible:null)} onClearCible={opts.onClearCible||(()=>setEbayCible(null))} parEtat={!!opts.parEtat} retours={opts.retours||null}/>}
           {sec==='messages'&&<div style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayMessagesVolets key={ref} comptesEbay={comptesEbay} owner={AUTH.user?.id || 'installation'} cible={ebayCible?.compte===ref && ebayCible.section==='messages'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/>}</EbayActionCompte></div>}
-          {sec==='agent'&&<div className="vrm-ebay-panneau" style={{padding:16}}>{opts.aller?null:<GuidesEbay ids={['vente','retour']}/>}<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><><EbayRetours key={'rt-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay} controle={{deps:{numEbayLu,fiches:fichesPourEbay(),cleNum,numsPresents,numeroReprenable,load,save,telecharger:telechargerFichier},onAssistant:()=>setTab('litiges')}}/><EbayAgent key={ref} headers={enTeteSession} theme={C} compte={ref} onReconnecter={allerComptesEbay} onSection={(section,t)=>{setEbayVue(ref);setEbayCible(cibleEbay(ref,{...t,section}));allerSec(section);}}/><EbayEvaluations key={'ev-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/></>}</EbayActionCompte></div>}
+          {sec==='agent'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><><EbayRetours key={'rt-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay} controle={{deps:{numEbayLu,fiches:fichesPourEbay(),cleNum,numsPresents,numeroReprenable,load,save,telecharger:telechargerFichier},onAssistant:()=>setTab('litiges')}}/><EbayAgent key={ref} headers={enTeteSession} theme={C} compte={ref} onReconnecter={allerComptesEbay} onSection={(section,t)=>{setEbayVue(ref);setEbayCible(cibleEbay(ref,{...t,section}));allerSec(section);}}/><EbayEvaluations key={'ev-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/></>}</EbayActionCompte></div>}
           {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
           {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
           {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}/>}</EbayActionCompte></div>}
-          {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 -16px 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/></>}</EbayActionCompte></div>}
+          {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 -16px 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/><EbayOuf key={'ouf-'+ref} compte={ref}/></>}</EbayActionCompte></div>}
           {/* (20 nov., « même squelette ») Achats · eBay : les achats gagnés sous « En route » (la disposition de Vinted) ; les
               recherches et alertes eBay vivent dans « Plus › eBay » (`vrm:ebay-recherches`). */}
           {sec==='achats'&&<Natif.Groupe titre={tr('achats.site.enRoute')} nu attrs={{ 'data-achats-site': 'ebay' }}><div className="vrm-ebay-achats-natif"><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayAchats key={'ac-'+ref} headers={enTeteSession} theme={C} compte={ref} sansTitre/>}</EbayActionCompte></div></Natif.Groupe>}
@@ -36986,7 +36992,8 @@ function AppCoeur() {
         {tab==='achats'&&<GardeEcran nom="achats">{rendreTache('achats')}</GardeEcran>}
         {ebayAuto ? <GardeEcran nom="ebay-automatismes"><Natif.PagePoussee ouverte titre={tr('eauto.titre')} onRetour={() => setEbayAuto(false)} attrs={{ 'data-ebay-automatismes': '' }}>
           <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <AutomatismesEbay key={'ea-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}
-            onBrouillons={() => { setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}/>}</EbayActionCompte>
+            onBrouillons={() => { setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}
+            onCompleter={(id) => { DEMANDE_EBAY_PAIRE.id = String(id); DEMANDE_EBAY_PAIRE.at = Date.now(); signalerDemandeSite(); setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}/>}</EbayActionCompte>
         </Natif.PagePoussee></GardeEcran> : null}
         {ebayDormantes ? <GardeEcran nom="ebay-dormantes"><Natif.PagePoussee ouverte titre={tr(ebayDormantes === 'groupe' ? 'eauto.grp.titre' : 'eauto.dorm.titre')} onRetour={() => setEbayDormantes(null)} attrs={{ 'data-ebay-dormantes': ebayDormantes }}>
           <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <DormantesGroupeEbay key={'dg-' + ebayDormantes + '-' + ref} vue={ebayDormantes} compte={ref} headers={enTeteSession} confirm={askConfirm}/>}</EbayActionCompte>

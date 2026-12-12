@@ -79,8 +79,10 @@ const urlPhoto = (p) => { if (!p) return ''; if (typeof p === 'string') return p
 // chez lui (tout ce qui n'est pas `sens: 'sortant'`) : `groupe` de l'entrée.
 // (15 nov., vendre plus) + `stock` (un N° rangé sans fiche, et le lieu de rangement d'une paire)
 // et `retour` (un retour d'achat à renvoyer, par SON n° de transaction et SON n° de suivi).
-export const TYPES = ['paire', 'vente', 'achat', 'colis', 'retrait', 'message', 'annonce', 'facture', 'stock', 'retour'];
-export const GROUPES_LOUPE = [['paire', 'Paires'], ['vente', 'Ventes'], ['achat', 'Achats'], ['colis', 'Colis'], ['retrait', 'Retraits'], ['message', 'Messages'], ['annonce', 'Annonces sans N°'], ['facture', 'Factures'], ['stock', 'Stock'], ['retour', 'Retours']];
+// (11 déc., recherche-historique) + `acheteur` (en dernier dans la liste ; l'écran suit `ordre`, le plus probable d'abord) : UN acheteur par son pseudo EXACT tel que lu (site + pseudo), jamais un
+// morceau de pseudo ni une ressemblance — voir `acheteursTrouves`.
+export const TYPES = ['paire', 'vente', 'achat', 'colis', 'retrait', 'message', 'annonce', 'facture', 'stock', 'retour', 'acheteur'];
+export const GROUPES_LOUPE = [['paire', 'Paires'], ['vente', 'Ventes'], ['achat', 'Achats'], ['colis', 'Colis'], ['retrait', 'Retraits'], ['message', 'Messages'], ['annonce', 'Annonces sans N°'], ['facture', 'Factures'], ['stock', 'Stock'], ['retour', 'Retours'], ['acheteur', 'Acheteurs']];
 export const groupeDe = (e) => (e && e.groupe) || (e && e.type) || '';
 
 // (10 nov., lot AX) LES IDENTITÉS : une correspondance EXACTE sur l'une d'elles passe
@@ -417,6 +419,31 @@ const presDe = (e, proches) => !!proches && proches.size > 0 && motsDe(e).some((
 // chaque résultat = { e (l'entrée), par: 'code'|'numero'|'suivi'|'transaction'|'facture'|'montant'|'pseudo'|'titre', exact, valeur }.
 // `max` : un nombre (le même pour chaque groupe) ou { type: nombre } (« Voir les N autres »).
 // `numero` : la clé du N° tapé (`lireNumeroCherche` de l'app) — une fiche de CE N° est `exact`.
+// (11 déc., recherche-historique — Julien : « fais tout ce que tu as dit ») L'ACHETEUR, PAR SON IDENTIFIANT.
+// Seules les VENTES trouvées par leur pseudo, et seulement quand le pseudo lu est ÉGAL à la requête (`exact`, la clé
+// normalisée) : « lili » ne donne jamais l'acheteur « lili75 ». Un acheteur = (site, pseudo) : le même pseudo sur deux
+// sites n'est pas prouvé être la même personne, il fait deux lignes. Il ne RELIE rien : il liste les ventes déjà
+// rattachées à ce pseudo par leur propre lecture (e-mail de vente, commande). Pas de fiche hors eBay (§3) : sur eBay,
+// la fiche de l'acheteur (CRM, par identifiant) ; ailleurs, SA vente la plus récente, par son identité.
+export function acheteursTrouves(trouve, qn) {
+  const q = normaliser(qn);
+  if (!q) return [];
+  const par = new Map();
+  for (const t of Array.isArray(trouve) ? trouve : []) {
+    const e = t && t.e;
+    if (!e || e.type !== 'vente' || t.par !== 'pseudo' || t.exact !== true) continue;
+    const i = (e.pseudos || []).findIndex((p) => p === q);
+    if (i < 0) continue;
+    const site = e.site || 'vinted';
+    const k = site + ':' + q + (site === 'ebay' ? ':' + str(e.compte || '') : '');
+    let a = par.get(k);
+    if (!a) { a = { type: 'acheteur', cle: 'acheteur:' + k, site, pseudo: str((e.pseudosAff || [])[i] || q), compte: site === 'ebay' ? str(e.compte || '') : '', ventes: [], titre: '', t: '', pseudos: [q], pseudosAff: [], suivis: [], codes: [], date: '' }; par.set(k, a); }
+    a.ventes.push(e);
+    if (!a.date || (e.date && e.date > a.date)) { a.date = str(e.date); a.derniere = e; }
+  }
+  return [...par.values()].map((a) => ({ e: { ...a, derniere: a.derniere || a.ventes[0] }, par: 'pseudo', exact: true, valeur: a.pseudo, rang: RANG.pseudo - 2.5 }));
+}
+
 // (10 nov., lot AX) `exactesEnTete` : les correspondances EXACTES d'identité
 // (`estIdentiteExacte`) sortent de leur groupe et vont dans `exactes` (rendu en tête,
 // jamais deux fois) ; sans l'option, `exactes` est rempli aussi mais les groupes gardent tout.
@@ -467,6 +494,9 @@ export function chercherPartout(index, q, { max = MAX_PAR_GROUPE, numero = null,
     if (!par && flou && e.t && tests.every((f, k) => f(e.t) || presDe(e, proches[k]))) { par = 'titre'; approx = true; bonus = 0.6 + (e.enLigne === false ? 0.1 : 0); }
     if (par) trouve.push(approx ? { e, par, exact, valeur, rang: RANG[par] + bonus, approx: true } : { e, par, exact, valeur, rang: RANG[par] - (exact ? 0.5 : 0) + bonus });
   }
+  // (11 déc., recherche-historique) LES ACHETEURS : un pseudo tapé EN ENTIER (égalité, sans accents ni majuscules) regroupe
+  // les ventes de CET acheteur, site par site. Un morceau de pseudo trouve encore ses ventes, jamais un acheteur.
+  for (const a of acheteursTrouves(trouve, qn)) trouve.push(a);
   const numVal = (e) => { const m = /(\d+)$/.exec(e.numK || ''); return m ? Number(m[1]) : Infinity; };
   trouve.sort((a, b) => a.rang - b.rang || (a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : 0) || numVal(a.e) - numVal(b.e));
   const maxDe = (t) => (max && typeof max === 'object' ? (Number.isFinite(max[t]) ? max[t] : MAX_PAR_GROUPE) : max);
@@ -502,6 +532,8 @@ export function destinationResultat(r) {
   if (e.type === 'vente' && e.site === 'ebay') return { tab: 'ebay_ventes', ebay: { compte: e.compte || null, orderId: e.id } };
   if (e.type === 'vente' && e.site === 'vestiaire') return { tab: 'vestiaire_ventes', sub: 'vestiaire', cible: { type: 'vcvente', vc: e.id } };
   if (e.type === 'vente' && e.site === 'leboncoin') return { tab: 'ventes', sub: 'leboncoin', cible: null };
+  // (11 déc.) Un acheteur eBay : SA fiche (CRM, par identifiant + compte) ; ailleurs, SA vente la plus récente (son identité).
+  if (e.type === 'acheteur') return e.site === 'ebay' ? { acheteurEbay: { acheteur: e.pseudo, compte: e.compte || 'principal' } } : (e.derniere ? destinationResultat({ e: e.derniere, par: 'pseudo' }) : null);
   if (e.type === 'vente') return e.tx ? { tab: 'ventes', sub: 'vinted', cible: { type: 'vente', tx: e.tx } } : { tab: 'ventes', sub: 'vinted', cible: null };
   // (9 nov.) Une conversation ouvre CETTE conversation (compte + n°).
   if (e.type === 'message') return { tab: 'cat_msg', cible: { type: 'conv', conv: e.id, compte: e.compte || '' } };

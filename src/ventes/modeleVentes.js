@@ -132,6 +132,8 @@ export function rangeeEnvoyer(f = {}) {
     detail: f.detail || null,   // ce que le détail montre (vendu, pour toi, étapes…) — rempli par l'écran
     gestes: f.gestes || {},
     preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » de CETTE vente
+    // (11 déc., lot ebay-tout-dans-vrm) eBay : SA commande (n° lu, compte) — « Annuler la commande » dans la fiche. Rien d'autre.
+    ebayCommande: f.ebayCommande && str(f.ebayCommande.orderId) ? { orderId: str(f.ebayCommande.orderId), compte: str(f.ebayCommande.compte) || 'principal' } : null,
   };
 }
 

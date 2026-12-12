@@ -406,6 +406,11 @@
    couvre sur la page reste touchable à travers elle. Banc imprimer-compte-exact C4/C9 (rouge avant). */
 :root:root body .n-v4-pastille, :root:root body .vrm-maj { pointer-events: none !important; }
 :root:root body .n-v4-pastille :is(button, a, [role="button"]), :root:root body .vrm-maj :is(button, a, [role="button"]) { pointer-events: auto !important; }
+/* (11 déc., recherche-historique) Une barre de série ouverte (html[data-serie-ouverte], sa hauteur mesurée --vrm-serie-h) : la
+   pastille monte AU-DESSUS d'elle, jamais dessus (« 13 changements en attente » couvrait « 3 articles choisis · Ranger 3 » à 1512).
+   Banc recherche-historique S1d. */
+:root:root[data-serie-ouverte] body .n-v4-pastille, :root:root[data-serie-ouverte] body .vrm-maj { bottom: calc(var(--vrm-barre-bas, 84px) + var(--vrm-serie-h, 120px) + 24px + env(safe-area-inset-bottom, 0px)) !important; }
+@media (min-width: 1024px) { :root:root[data-serie-ouverte] body .n-v4-pastille, :root:root[data-serie-ouverte] body .vrm-maj { bottom: calc(var(--vrm-serie-h, 64px) + 28px) !important; } }
 @keyframes n-v4-pastille-entre { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { :root:root body .n-v4-pastille, :root:root body .vrm-maj { animation: none !important; } }
 /* (10 déc., budget de vitesse) Les règles v4 de Messages que l'APP rend au démarrage (la tête des écrans poussés, ce que la

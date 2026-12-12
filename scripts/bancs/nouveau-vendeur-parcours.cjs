@@ -17,6 +17,8 @@
 //     eBay » ; un plein par page, rien ne déborde, 44 px au doigt ; on finit par « Ouvrir VRM ».
 //  E  les écrans VIDES (Aujourd'hui, Ventes, Achats, Annonces, Argent) : jamais un écran blanc, jamais
 //     « undefined/NaN », et pour eBay seul aucun ordre « installe l'extension / ouvre vinted.fr ».
+//  A  (11 déc., accueil-vendeurs) sans extension : « Sans l'extension, déjà » ; « Plus tard » écarte pour de bon
+//     (jamais relancé, plus de carte) ; Réglages → Bien démarrer dit où il en est.
 //  `SHOTS=<dossier>` (défaut : scripts/bancs/captures/nouveau-vendeur-parcours, jamais commité) ;
 //  `PROFILS=vinted,ebay,tout` `VUES=390-sombre,390-clair,1512-clair,1512-sombre` `PARTIES=V,I,P,E` ;
 //  `BANC_DIST=<dist>` pour juger un autre arbre (origin/main du 10 déc. : ROUGE sur P).
@@ -35,7 +37,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const PROFILS = liste('PROFILS', 'vinted,ebay,tout');
 const VUES = liste('VUES', '390-sombre,390-clair,1512-clair,1512-sombre');
-const PARTIES = liste('PARTIES', 'V,I,P,E');
+const PARTIES = liste('PARTIES', 'V,I,A,P,E');
 const VERSION_EXT = JSON.parse(fs.readFileSync(path.join(RAC, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
 const REG = fs.readFileSync(path.join(RAC, 'src', 'accueil-reglages.js'), 'utf8');
 const R = { PRIX_MOIS: (/export const PRIX_MOIS = '([^']+)'/.exec(REG) || [])[1] || '16,99', PRIX_PRO_MOIS: (/export const PRIX_PRO_MOIS = '([^']+)'/.exec(REG) || [])[1] || '19,99' };
@@ -463,6 +465,84 @@ async function partieProfil(nav, profil, W, sombre) {
   await ctx.close();
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+//  A — ACCUEILLIR (11 déc., accueil-vendeurs — Julien : « jamais relancé une fois écarté », « l'état où j'en suis
+//  visible dans Réglages », « dire clairement ce qui marche sans l'extension »). Un vendeur Vinted SANS extension :
+//  A1 la page de l'extension dit ce qui marche déjà sans elle (eBay, Importer mon stock) ;
+//  A2 « Plus tard » : noté écarté dans SA base ; rechargé, le parcours ne se rouvre PAS et Ma journée n'a plus sa carte ;
+//  A3 Réglages → Bien démarrer dit « Mis de côté : L'extension ».
+async function partieAccueil(nav, W, sombre) {
+  const nomVue = `${W}-${sombre ? 'sombre' : 'clair'}`;
+  const etq = `[A ${nomVue}]`;
+  const tel = W < 600;
+  const base = nouvelleBase();
+  const { ctx, pg, journal } = await ouvrir(nav, { W, sombre, base, ext: '' });
+  await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="sommaire"]', { timeout: 40000 }).then(() => true).catch(() => false);
+  dit(ouvert, `${etq} un compte neuf : « Bien démarrer » s'ouvre seul`);
+  if (!ouvert) { await shot(pg, `${nomVue}-A-RATE`); await ctx.close(); return; }
+  await pg.click('[data-pn-plein]');
+  await attendre(pg, async () => (await etapeVue(pg)) === 'plateformes', 6000);
+  await pg.waitForSelector('[data-pn-site="vinted"]', { timeout: 10000 }).catch(() => {});
+  const estCoche = (s) => pg.$eval(`[data-pn-site="${s}"]`, (e) => !!e.querySelector('.n-rangee-coche, [data-dm-coche="1"]')).catch(() => false);
+  if (!(await estCoche('vinted'))) await pg.click('[data-pn-site="vinted"]');
+  for (const x of ['leboncoin', 'ebay', 'vestiaire']) if (await estCoche(x)) await pg.click(`[data-pn-site="${x}"]`);
+  await pg.click('[data-pn-plein]');
+  const surExt = await attendre(pg, async () => (await etapeVue(pg)) === 'extension', 10000);
+  dit(surExt, `${etq} Vinted ⇒ la page de l'extension`, await etapeVue(pg));
+  await pg.waitForTimeout(800);
+  const sans = await pg.evaluate(() => {
+    const g = document.querySelector('[data-dm-sans-ext]');
+    if (!g) return null;
+    const r = g.getBoundingClientRect();
+    return { rangs: [...g.querySelectorAll('[data-dm-sans]')].map((e) => e.getAttribute('data-dm-sans')), texte: g.innerText, h: Math.round(r.height) };
+  });
+  dit(sans && sans.rangs.join() === 'ebay,importer', `${etq} A1 « Sans l'extension, déjà » : eBay et Importer mon stock`, sans && JSON.stringify(sans));
+  await juger(pg, etq, 'extension (sans elle)', tel);
+  await pg.$eval('[data-dm-sans-ext]', (e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+  await pg.waitForTimeout(300);
+  await shot(pg, `${nomVue}-A1-extension-sans`);
+  // A2 — « Plus tard » écarte pour de bon.
+  await pg.click('[data-pn-plus-tard]');
+  dit(await pg.waitForSelector('[data-parcours-nouveau]', { state: 'detached', timeout: 8000 }).then(() => true).catch(() => false), `${etq} A2 « Plus tard » ferme le parcours`);
+  dit(await attendre(pg, async () => !!(main(base).vrm_parcours_nouveau && main(base).vrm_parcours_nouveau.plusTard), 8000), `${etq} A2 écarté : noté dans SA base`, JSON.stringify(main(base).vrm_parcours_nouveau));
+  await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  await pg.waitForTimeout(9000);
+  const apres = await pg.evaluate(() => ({ parcours: !!document.querySelector('[data-parcours-nouveau]'), carte: !!document.querySelector('[data-pn-carte]'), bulle: [...document.querySelectorAll('[data-visite]')].some((e) => e.getClientRects().length), corps: (document.querySelector('.vrm-main, main') || document.body).innerText.length }));
+  dit(apres.corps > 20 && !apres.parcours, `${etq} A2 rechargé : le parcours ne se rouvre PAS`, JSON.stringify(apres));
+  dit(!apres.carte, `${etq} A2 rechargé : plus de carte « Continuer » sur Ma journée`, JSON.stringify(apres));
+  dit(!apres.bulle, `${etq} A2 écarté : aucune bulle de visite ne surgit derrière`, JSON.stringify(apres));
+  await shot(pg, `${nomVue}-A2-journee-apres-ecarte`);
+  // A3 — Réglages dit où il en est.
+  await pg.goto(ORIGINE + '/?tab=settings', { waitUntil: 'domcontentloaded' }).catch(() => {});
+  // Une page qui ne répond plus ne doit pas figer le banc : chaque lecture a sa limite (rouge, jamais suspendu).
+  const borne = (p, ms = 8000) => Promise.race([p, new Promise((r) => setTimeout(() => r('__fige'), ms))]);
+  let ou = null, fige = 0;
+  for (let k = 0; k < 12 && !ou; k++) {
+    await pg.waitForTimeout(900);
+    ou = await borne(pg.evaluate(() => { const e = [...document.querySelectorAll('[data-pn-ou]')].find((x) => x.getClientRects().length); return e ? { cle: e.getAttribute('data-pn-ou'), etape: e.getAttribute('data-pn-ou-etape'), texte: e.innerText } : null; }));
+    if (ou === '__fige') { ou = null; fige++; continue; }
+    // La sous-page glisse : pendant son entrée, le texte peut se lire vide. On relit, sans recliquer.
+    if (ou && !String(ou.texte || '').trim() && k < 11) { ou = null; continue; }
+    if (ou) break;
+    const cle = await borne(pg.evaluate(() => {
+      const vis = (x) => x.getClientRects().length;
+      const sous = [...document.querySelectorAll('[data-sous-ouvrir="aide-revoir"]')].find(vis);
+      if (sous) { sous.click(); return 'sous'; }
+      const cat = [...document.querySelectorAll('[data-categorie-ouvrir]')].find((x) => vis(x) && / (bien-demarrer|aide-revoir) /.test(x.getAttribute('data-categorie-contient') || ''));
+      if (cat) { cat.click(); return 'cat'; }
+      return '';
+    }));
+    if (cle === '__fige') fige++;
+  }
+  dit(fige === 0, `${etq} A3 Réglages répond (aucune lecture figée)`, fige);
+  dit(ou && ou.cle === 'ecarte' && ou.etape === 'extension' && /extension/i.test(ou.texte), `${etq} A3 Réglages → Bien démarrer : « Mis de côté : L'extension »`, JSON.stringify(ou));
+  if (ou) { await borne(pg.$eval('[data-pn-ou]', (e) => e.scrollIntoView({ block: 'center' })).catch(() => {})); await pg.waitForTimeout(300); }
+  await borne(shot(pg, `${nomVue}-A3-reglages-ou`), 15000);
+  dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));
+  await ctx.close();
+}
+
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
@@ -470,6 +550,7 @@ async function partieProfil(nav, profil, W, sombre) {
     const vues = VUES.map((v) => { const [w, t] = v.split('-'); return { W: Number(w), sombre: t === 'sombre' }; });
     if (PARTIES.includes('V')) { for (const v of vues) await partieVitrine(nav, v.W, v.sombre); await partieLangues(nav); }
     if (PARTIES.includes('I')) { for (const v of vues.filter((x) => !x.sombre || x.W < 600)) await partieInscription(nav, v.W, v.sombre); }
+    if (PARTIES.includes('A')) { for (const v of vues) await partieAccueil(nav, v.W, v.sombre); }
     if (PARTIES.includes('P')) {
       for (const profil of PROFILS) for (const v of vues) {
         // Le profil complet à 390 sombre et 1512 clair ; les autres vues pour Vinted seul (le plus fréquent).

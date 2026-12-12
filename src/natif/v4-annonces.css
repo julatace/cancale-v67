@@ -9,10 +9,12 @@
 
 /* ═══ Les pièces des feuilles (AnnoncesV4.jsx) ═══ */
 :root:root body .n-v4a-lab { margin: 0 0 10px !important; font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; }
-:root:root body .n-v4a-g { display: grid !important; margin: 0 0 28px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+:root:root body .n-v4a-g { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; margin: 0 0 28px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
 :root:root body .n-v4a-r { appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 13px !important;
   width: 100% !important; min-height: 54px !important; margin: 0 !important; padding: 8px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
   color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; text-align: left !important; -webkit-tap-highlight-color: transparent !important; }
+/* (11 déc.) La colonne de la grille est bornée (minmax(0, 1fr)) : un texte sans espace (« Vinted · atelier_sneakers_paris_officiel »)
+   se coupe par « … » au lieu d'élargir la rangée hors de sa carte (fiche v4, 390 ; banc recherche-historique H2). */
 :root:root body .n-v4a-r + .n-v4a-r { border-top: 1px solid var(--n-v3-trait) !important; }
 :root:root body button.n-v4a-r { cursor: pointer !important; }
 :root:root body button.n-v4a-r:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; border-radius: 8px !important; }

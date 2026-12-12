@@ -12,4 +12,15 @@ export default {
   "imps.neufs": {"one": "{n} avec un N° neuf", "other": "{n} avec un N° neuf"},
   "imps.neufsToast1": "N°{n} : à noter sur ton article",
   "imps.neufsToast": "N°{de} à {a} : à noter sur tes articles",
+  // (11 déc., accueil-vendeurs)
+  "imps.colle.ouvrir": "Coller depuis mon tableur",
+  "imps.colle.lib": "Colle tes lignes, titres de colonnes compris",
+  "imps.colle.exemple": "N°\tTitre\tMarque\tTaille\tPrix d’achat\n12\tAir Max 90\tNike\t42\t35",
+  "imps.colle.lire": "Voir l’aperçu",
+  "imps.colle.vide": "Il faut la ligne des titres et une ligne au moins.",
+  "imps.colle.nom": "Lignes collées",
+  "imps.fait": {"one": "{n} ligne importée", "other": "{n} lignes importées"},
+  "imps.fait.annuler": "Annuler",
+  "imps.fait.retirer": {"one": "Retirer {n} ligne", "other": "Retirer les {n} lignes"},
+  "imps.photos": "Photos : celles de l’annonce, une fois reliée.",
 };

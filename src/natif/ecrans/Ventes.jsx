@@ -333,6 +333,9 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
       {/* (30 nov., lot facture-acheteur-pro-bouton — Julien : « J'ai toujours pas le bouton pour les comptes pro ») La facture
           d'une vente d'un compte Pro, ICI aussi (« À envoyer », « En route ») : la cellule de l'app (`g.facture`, rien sinon). */}
       {g && g.facture ? <div className="vrm-vn-facture" data-vn-facture={r.cle}>{g.facture(r)}</div> : null}
+      {/* (11 déc., lot ebay-tout-dans-vrm — « qu'il n'y ait rien à faire sur eBay ») Une vente eBay à envoyer : l'annuler d'ici
+          (rupture, demande, adresse), vérifiée chez eBay, confirmée, relue — la cellule de l'app (`g.ebayGestes`, rien sinon). */}
+      {g && g.ebayGestes && r.ebayCommande ? <div className="vrm-vn-ebay-gestes" data-vn-ebay-gestes={r.cle}>{g.ebayGestes(r)}</div> : null}
       <Groupe attrs={{ 'data-vn-gestes': r.cle }}>
         {/* (1er déc., lot ou-est-la-paire) UN toucher : le N° et sa place (meuble, rangée, case) en très grand — « Pas rangée » sinon. */}
         {!route && r.num ? <Rangee icone={<Icon name="pin" size={22}/>} titre={tr('oe.bouton')} fin="chevron"
@@ -429,6 +432,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer }) {
           </ListeGroupee>
         </> : null}
       {g && g.facture ? <div className="vrm-vn-facture n-v4-col" data-vn-facture={r.cle}>{g.facture(r)}</div> : null}
+      {g && g.ebayGestes && r.ebayCommande ? <div className="vrm-vn-ebay-gestes n-v4-col" data-vn-ebay-gestes={r.cle}>{g.ebayGestes(r)}</div> : null}
       {gestes.length || prixAchat ? <ListeGroupee className="n-v4a-liste" plate attrs={{ 'data-vn-gestes': r.cle }}>
         {prixAchat ? <LigneListe icone={ic('tag')} titre={tr('vt.prixAchatChamp')} fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
         {gestes.map((x) => <LigneListe key={x.cle} icone={ic(x.icone)} titre={x.titre} fin={x.chevron ? 'chevron' : null} onClick={x.onClick} attrs={{ 'data-vn-geste': x.cle, ...(x.attrs || {}) }}/>)}

@@ -130,4 +130,16 @@ export default {
   "dm.comptes.phraseEbay": "eBay si collega dalla sua pagina di accesso: nessuna estensione, nessuna password data a VRM.",
   "dm.sommaire.comptesEbay": "Con l’accesso ufficiale di eBay",
   "dm.comptes.relierEbay": "Collega il mio account eBay",
+  // (11 déc., accueil-vendeurs)
+  "dm.reglage.desc.court": "Il percorso di 2 minuti",
+  "dm.reglage.ou.pas": "Non iniziato",
+  "dm.reglage.ou.etape": "Da riprendere: {etape}",
+  "dm.reglage.ou.ecarte": "Messo da parte: {etape}",
+  "dm.reglage.ou.fini": "Completato",
+  "dm.sans.groupe": "Già ora, senza estensione",
+  "dm.sans.ebay": "eBay",
+  "dm.sans.ebaySous": "Con l’accesso ufficiale di eBay",
+  "dm.sans.importer": "Importa il mio stock",
+  "dm.sans.importerSous": "Un foglio di calcolo o copia-incolla",
+  "dm.premiere.groupe": "Il tuo primo dato",
 };

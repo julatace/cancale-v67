@@ -113,7 +113,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         // qu'à CHERCHER : chaque ligne ouvre SON objet par son identité (src/rechercheUnique.js).
         // (10 nov., lot AX) `exactesEnTete` : une correspondance EXACTE d'identité (N°, suivi, code,
         // transaction, commande, facture — jamais le titre) sort de son groupe et passe EN TÊTE.
-        const trouve = q ? chercherPartout(idx, qBrut, { numero: kNumQ, exactesEnTete: true, max: { paire: gsMax.paire || 12, vente: gsMax.vente || 8, achat: gsMax.achat || 8, colis: gsMax.colis || 8, retrait: gsMax.retrait || 8, message: gsMax.message || 6, annonce: gsMax.annonce || 8, facture: gsMax.facture || 6, stock: gsMax.stock || 6, retour: gsMax.retour || 6 } }) : null;
+        const trouve = q ? chercherPartout(idx, qBrut, { numero: kNumQ, exactesEnTete: true, max: { acheteur: gsMax.acheteur || 6, paire: gsMax.paire || 12, vente: gsMax.vente || 8, achat: gsMax.achat || 8, colis: gsMax.colis || 8, retrait: gsMax.retrait || 8, message: gsMax.message || 6, annonce: gsMax.annonce || 8, facture: gsMax.facture || 6, stock: gsMax.stock || 6, retour: gsMax.retour || 6 } }) : null;
         // (9 nov.) Ce que la requête a l'air d'être — DIT, jamais décidé : tout est cherché.
         const compris = q ? reconnaitreRequete(qBrut, { numero: kNumQ }) : null;
         // Un NUMÉRO tapé (« 128 », « B128 », « n128 ») : le bloc « Tout sur le N° » passe devant,
@@ -148,6 +148,8 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
           if (qBrut.trim()) setGsRecents(noterRecent(qBrut.trim()));
           setGsOpen(false);
           if (d.fiche) { setFicheNum(String(d.fiche)); return; }
+          // (11 déc., recherche-historique) Un acheteur eBay : SA fiche (CRM, par identifiant), chargée à la demande.
+          if (d.acheteurEbay) { import('../crm/api.js').then((m) => m.ouvrirFicheAcheteur(d.acheteurEbay)).catch(() => {}); return; }
           // (15 nov.) Un N° rangé sans fiche : le Stock, sur CE N° (comme « Tout sur le N° »).
           if (d.stock) { setGarageLocate(String(d.stock)); DEMANDE_STOCK_CHERCHE.nums=[String(d.stock)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); return; }
           if (d.facture) demanderOuverture('facture', d.facture);
@@ -192,7 +194,12 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         // UNE ligne de résultat, quel que soit son type : vignette · titre · une ligne d'info · pastille · ›
         const ligne = (r, type, i) => { const e = r.e; const o = e.o; const c = e.c || {};
           let vignette, titre, info, etat = '';
-          if (type === 'paire') {
+          if (type === 'acheteur') {
+            // (11 déc.) UN acheteur, par son pseudo EXACT tel que lu : combien de ventes, sur quel site — rien n'est relié ici.
+            vignette = thumb(null, <Icon name="compte" size={18} style={{color:C.muted}}/>);
+            titre = <span className="vrm-sensible" data-stream-type="acheteur">{e.pseudo}</span>; etat = tr('rhs.loupe.acheteur.etat');   // le titre EST le pseudo : pas de pastille qui le redit ; le mode stream le cache
+            info = [tr(e.site === 'ebay' ? 'rhs.loupe.acheteur.fiche' : 'rhs.loupe.acheteur.derniere'), tr('rhs.loupe.acheteur.n', { n: String(e.ventes.length) }), e.date ? jourCourt(e.date) : ''].filter(Boolean).join(' · ');
+          } else if (type === 'paire') {
             const box = garageBoxOf(e.numero); const onLbc = lbcSet.has(String(e.id)) || lbcSet.has(String(e.numero));
             vignette = <>{numBadge(e.numero)}{thumb(e.photo)}</>;
             titre = e.titre || '(sans titre)';
@@ -236,7 +243,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
               style={styleLigne}>
               {/* (14 nov., passe 2) Trouvée PAR son N° : le N° est déjà écrit sur la rangée (la pastille de gauche, ou « N°… »
                   de la ligne d'info) — il ne s'écrit pas une seconde fois à droite (§7 : le même nombre, une fois). */}
-              {vignette}{ligneTexte(titre, info, siteDe(type, e))}{(r.par === 'numero' && e.numero) || r.par === 'rangement' ? null : pastille(r)}
+              {vignette}{ligneTexte(titre, info, siteDe(type, e))}{(r.par === 'numero' && e.numero) || r.par === 'rangement' || type === 'acheteur' ? null : pastille(r)}
               <span style={{fontSize:17,color:C.muted}}>›</span>
             </button>); };
         // Un e-mail trouvé par le moteur de l'écran E-mails : sa nature, l'essentiel, sa date.
@@ -254,7 +261,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         const plus = (type, reste) => reste > 0 ? <button type="button" className="vrm-lien-action" data-recherche-plus={type} onClick={()=>setGsMax(m=>({...m,[type]:500}))} style={{minHeight:44,width:'100%',border:0,background:'transparent',color:C.accentTexte,fontFamily:'inherit',fontSize:13,fontWeight:600,cursor:'pointer',textAlign:'left',padding:'0 10px'}}>Voir les {reste} autres</button> : null;
         // (10 nov., lot AX) Paires · Ventes · Achats · Colis · Retraits · … (src/rechercheUnique.js).
         // (15 nov., vendre plus) + Stock et Retours ; les groupes suivent `ordre` (le plus probable d'abord).
-        const libGroupe = (t, l) => (t === 'paire' ? motsVendeur().Noms : t === 'stock' ? tr('vp.loupe.stock') : t === 'retour' ? tr('vp.loupe.retour') : l);
+        const libGroupe = (t, l) => (t === 'paire' ? motsVendeur().Noms : t === 'acheteur' ? tr('rhs.loupe.acheteurs') : t === 'stock' ? tr('vp.loupe.stock') : t === 'retour' ? tr('vp.loupe.retour') : l);
         const GROUPES = (trouve && Array.isArray(trouve.ordre) ? trouve.ordre.map((t) => GROUPES_LOUPE.find(([k]) => k === t)).filter(Boolean) : GROUPES_LOUPE).map(([t, l]) => [t, libGroupe(t, l)]);
         // La TÊTE : la correspondance exacte d'identité, et PAR QUOI (« par son n° de suivi »).
         const parExacte = (l) => [...new Set(l.map(r => IDENTITES_EXACTES[r.par]).filter(Boolean))].join(', ');

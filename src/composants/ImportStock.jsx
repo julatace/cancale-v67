@@ -9,7 +9,7 @@
 // Tout ce qui lit ou écrit ses données arrive par `outils` (App.jsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { lireFichierAchats } from '../importAchats.js';
+import { lireFichierAchats, lireCsv } from '../importAchats.js';
 import { NOMS, champsDe, OBLIGATOIRES, reconnaitreColonnes, colonnesManquantes, changerColonne, apercuParTranches, resume, ecritures, propositionAnnonce } from '../importStock.js';
 import './import-stock.css';
 import { motsVendeur } from '../profilVendeur.js';
@@ -58,6 +58,11 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
   const [annonces, setAnnonces] = React.useState(() => outils.annonces());
   const entree = React.useRef(null);
   const gen = React.useRef(0);
+  // (11 déc., accueil-vendeurs) Copier-coller depuis son tableur (les cellules arrivent séparées par des tabulations) :
+  // lu par la MÊME lecture que le fichier (`lireCsv`), puis le même aperçu. Rien n'est écrit avant « Importer ».
+  const [colle, setColle] = React.useState(null);           // null fermé · '' ouvert · le texte collé
+  // Le dernier import de CET écran : « Annuler » juste après, en bloc (le même retrait que la liste plus bas).
+  const [dernier, setDernier] = React.useState(null);       // { id, n }
 
   React.useEffect(() => outils.ecouter(() => { setEtat(outils.lireEtat()); setAnnonces(outils.annonces()); }), [outils]);
 
@@ -100,6 +105,12 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
     } catch (_) { setErreur('Fichier illisible : enregistre-le en .csv.'); }
     setLecture(false);
   };
+  const lireColle = () => {
+    const rows = lireCsv(colle || '');
+    setErreur('');
+    if (!rows || rows.length < 2) { setErreur(tr('imps.colle.vide')); return; }
+    setColonnes(reconnaitreColonnes(mode, rows[0])); setFichier({ nom: tr('imps.colle.nom'), rows }); setColle(null);
+  };
   const changerMode = (m) => {
     if (m === mode) return;
     setMode(m); setAvecSansRef(false);
@@ -116,13 +127,14 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
       if (r && r.ok) {
         outils.toast(`${pl(w.items.length, mode === 'ventes' ? 'vente importée' : `${motsVendeur().nom} importé${motsVendeur().e}`, mode === 'ventes' ? 'ventes importées' : `${motsVendeur().noms} importé${motsVendeur().es}`)}`);
         if (w.neufs && w.neufs.length) outils.toast(w.neufs.length === 1 ? tr('imps.neufsToast1', { n: w.neufs[0] }) : tr('imps.neufsToast', { de: w.neufs[0], a: w.neufs[w.neufs.length - 1] }));
-        setFichier(null); setLignes(null); setEtat(outils.lireEtat());
+        setFichier(null); setLignes(null); setEtat(outils.lireEtat()); setDernier({ id: importId, n: w.items.length });
       } else { setErreur((r && r.raison) || 'Rien n’a été écrit : réessaie.'); setRelire((x) => x + 1); }
     } finally { setEcriture(false); }
   };
   const annuler = async (imp) => {
     const r = await outils.annuler(imp);
     setAAnnuler(null);
+    if (r && r.ok && dernier && imp && imp.id === dernier.id) setDernier(null);
     if (r && r.ok) { outils.toast(`Import annulé · ${pl(r.retires, 'ligne retirée', 'lignes retirées')}`); setEtat(outils.lireEtat()); }
     else outils.toast((r && r.raison) || 'Pas pu annuler : réessaie.');
   };
@@ -151,6 +163,14 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
     <div className="vrm-imps" data-imps={fichier ? (lignes ? 'apercu' : 'calcul') : 'choisir'} data-imps-mode={mode}>
       <Segmente forme="pilules" label="Quoi importer" plein value={mode} onChange={changerMode}
         options={[{ v: 'stock', l: 'Mon stock', data: { 'data-imps-mode-choix': 'stock' } }, { v: 'ventes', l: 'Mes ventes passées', data: { 'data-imps-mode-choix': 'ventes' } }]}/>
+      {dernier && !fichier && (imports.some((x) => x.id === dernier.id)) ? (
+        <div className="vrm-imps-fait" role="status" data-imps-fait={dernier.n}>
+          <span className="vrm-imps-fait-texte">{tr('imps.fait', { n: dernier.n })}</span>
+          {aAnnuler === dernier.id
+            ? <Bouton variante="danger" onClick={() => annuler(imports.find((x) => x.id === dernier.id))} data-imps-fait-confirmer="">{tr('imps.fait.retirer', { n: dernier.n })}</Bouton>
+            : <Bouton variante="discret" onClick={() => setAAnnuler(dernier.id)} data-imps-fait-annuler="">{tr('imps.fait.annuler')}</Bouton>}
+        </div>
+      ) : null}
       {!fichier && (
         <>
           <p className="vrm-imps-phrase">{mode === 'ventes' ? 'Une ligne par vente. VRM lit ces colonnes :' : `Une ligne par ${motsVendeur().nom}. VRM lit ces colonnes :`}</p>
@@ -163,6 +183,14 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
         </>
       )}
       {erreur && <p className="vrm-imps-erreur" role="alert" data-imps-erreur="">{erreur}</p>}
+      {!fichier && colle !== null ? (
+        <div className="vrm-imps-colle" data-imps-colle="">
+          <label className="vrm-imps-colle-lib" htmlFor="vrm-imps-colle-zone">{tr('imps.colle.lib')}</label>
+          <textarea id="vrm-imps-colle-zone" className="vrm-imps-colle-zone" rows={6} value={colle} onChange={(e) => setColle(e.target.value)}
+            placeholder={tr('imps.colle.exemple')} spellCheck={false} autoComplete="off" data-imps-colle-zone=""/>
+          <Bouton variante="secondaire" disabled={!String(colle || '').trim()} onClick={lireColle} data-imps-colle-lire="">{tr('imps.colle.lire')}</Bouton>
+        </div>
+      ) : null}
       {fichier && (
         <>
           <p className="vrm-imps-fichier" data-imps-fichier-nom="">{fichier.nom} · {pl(fichier.rows.length - 1, 'ligne', 'lignes')}</p>
@@ -192,6 +220,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
                 {res.averifier > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.averifier}</b> à vérifier</span>}
                 {res.ecartees > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.ecartees.toLocaleString('fr-FR')}</b> ignorée{res.ecartees > 1 ? 's' : ''}</span>}
               </div>
+              {mode === 'stock' && res.ok > 0 ? <p className="vrm-imps-note" data-imps-photos="">{tr('imps.photos')}</p> : null}
               {mode === 'ventes' && res.aDater > 0 && <p className="vrm-imps-note" data-imps-note-adater={res.aDater}>{pl(res.aDater, 'vente sans date de versement', 'ventes sans date de versement')} : à dater, dans aucun mois déclaré.</p>}
               {(res.averifier > 0 || avecSansRef) && (
                 <label className="vrm-imps-case" data-imps-sans-ref={avecSansRef ? 'on' : 'off'}>
@@ -224,6 +253,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
         <Bouton variante={fichier ? 'discret' : 'primaire'} plein={!fichier} disabled={lecture || ecriture} onClick={() => entree.current && entree.current.click()} data-imps-choisir="">
           {lecture ? 'Lecture…' : fichier ? 'Autre fichier' : 'Choisir le fichier'}
         </Bouton>
+        {!fichier && colle === null ? <Bouton variante="discret" disabled={lecture || ecriture} onClick={() => { setErreur(''); setColle(''); }} data-imps-coller="">{tr('imps.colle.ouvrir')}</Bouton> : null}
       </div>
 
       {imports.length > 0 && (

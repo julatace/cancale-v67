@@ -24,6 +24,7 @@
 import { parcoursPaire } from './fichePaire.js';
 import { seriePrix } from './historiquePrix.js';
 import { etatOffreVinted } from './offresVinted.js';
+import { venteVcProuvee, montantRecuVc, dateVenteVc, dateVersementVc } from '../api/_lib/vestiaire-regle.js';   // (11 déc., recherche-historique) la vente Vestiaire PROUVÉE
 import { preuveDeLigne } from '../api/_lib/depart-vente.js';   // (29 nov., lot parcours-recherche) le dépôt PROUVÉ par le transporteur   // (15 nov.) l'état d'une offre : acceptée · refusée · en attente…
 
 export const ORDRE_HISTOIRE = ['achat', 'numero', 'stock', 'annonces', 'prix', 'offres', 'favoris', 'vente', 'colis', 'argent', 'retour', 'benefice'];
@@ -183,6 +184,14 @@ export function histoireArticle(rn, d = {}, o = {}) {
       const r = o.montantRecuEbay ? o.montantRecuEbay(c) : { eur: null };
       ev.push({ at: iso(c.creationDate), texte: ['eBay', r && r.eur != null ? eur(r.eur) + ' reçus' : null].filter(Boolean).join(' · '), preuve: `commande ${str(c.orderId)}`, cle: 'ebay' });
     }
+    // (11 déc., recherche-historique) VESTIAIRE : une vente que Vestiaire a ÉCRITE (`venteVcProuvee` : liste des ventes,
+    // « à expédier » ou e-mail dont la Réf dit le n°, jamais une frise seule ni une annulée), rattachée par le N° que
+    // `ventesVcDe` lui a posé par identité. Sa date et son montant sont ceux LUS ; absents ⇒ rien d'écrit.
+    for (const v of ((rn.ventes && rn.ventes.vc) || [])) {
+      if (!venteVcProuvee(v)) continue;
+      const t1 = dateVenteVc(v); const r = montantRecuVc(v);
+      ev.push({ at: t1 > 0 ? new Date(t1).toISOString() : null, texte: ['Vestiaire', r && r.eur != null ? eur(r.eur) + ' reçus' : null].filter(Boolean).join(' · '), preuve: `vente ${str(v.id)}`, cle: 'vestiaire', vc: str(v.id) });
+    }
     // (24 nov.) `mail` : vendue d'après l'e-mail de vente (son annonce par identité), Vinted pas encore relu — gardée telle quelle.
     pose('vente', ev.length ? 'fait' : (e ? (e.etat === 'passu' ? 'passu' : e.etat === 'mail' ? 'mail' : 'absent') : 'passu'), ev.length ? (e && e.etat === 'fait' ? e.titre : 'Vendu') : 'Vente', ev, ev.length ? null : (e ? e.detail : null));
   }
@@ -218,7 +227,16 @@ export function histoireArticle(rn, d = {}, o = {}) {
   }
 
   // 10. VERSEMENT — l'étape « argent » de `parcoursPaire` (date 450 lue).
-  { const e = ancien.get('argent'); pose('argent', e ? e.etat : 'passu', e ? e.titre : 'Argent', e && e.date ? [{ at: iso(e.date), texte: e.detail || '', preuve: 'commande finalisée', cle: 'versement' }] : [], e && !e.date ? e.detail : null); }
+  {
+    const e = ancien.get('argent');
+    const ev = e && e.date ? [{ at: iso(e.date), texte: e.detail || '', preuve: 'commande finalisée', cle: 'versement' }] : [];
+    // (11 déc.) Le versement d'une vente Vestiaire PROUVÉE : la date que Vestiaire ÉCRIT (`verseLe`), jamais déduite d'un mot.
+    for (const v of ((rn.ventes && rn.ventes.vc) || [])) { if (!venteVcProuvee(v)) continue; const t2 = dateVersementVc(v); if (t2 > 0) ev.push({ at: new Date(t2).toISOString(), texte: 'Vestiaire · versé', preuve: `vente ${str(v.id)}`, cle: 'versement-vc' }); }
+    const vcSansVersement = ((rn.ventes && rn.ventes.vc) || []).some((v) => venteVcProuvee(v) && !(dateVersementVc(v) > 0));
+    const etat = ev.length ? 'fait' : vcSansVersement && (!e || e.etat === 'absent') ? 'passu' : (e ? e.etat : 'passu');
+    const detail = ev.length ? null : vcSansVersement && (!e || e.etat === 'absent') ? 'versement Vestiaire pas encore lu' : (e && !e.date ? e.detail : null);
+    pose('argent', etat, e && (e.etat === 'fait' || !ev.length) ? e.titre : 'Argent versé', ev, detail);
+  }
 
   // 11. RETOUR — une vente que son état fait revenir (annulée, retour…).
   {
@@ -250,7 +268,7 @@ export function histoireArticle(rn, d = {}, o = {}) {
   for (const e of etapes) {
     const evs = e.evenements || [];
     if (e.cle === 'achat') { const a = (ancien.get('achat') || {}).buyFromId; if (a) e.source = { tab: 'achats', cible: { type: 'achat', tx: String(a) } }; }
-    else if (e.cle === 'vente') { const v = evs.find((x) => x.tx); if (v) e.source = { tab: 'ventes', sub: 'vinted', cible: { type: 'vente', tx: String(v.tx) } }; else if (evs.length) e.source = { tab: 'ventes', sub: evs[0].cle === 'leboncoin' ? 'leboncoin' : evs[0].cle === 'ebay' ? 'ebay' : 'vinted', cible: null }; }
+    else if (e.cle === 'vente') { const v = evs.find((x) => x.tx); const vc = evs.find((x) => x.vc); if (v) e.source = { tab: 'ventes', sub: 'vinted', cible: { type: 'vente', tx: String(v.tx) } }; else if (vc) e.source = { tab: 'vestiaire_ventes', sub: 'vestiaire', cible: { type: 'vcvente', vc: String(vc.vc) } }; else if (evs.length) e.source = { tab: 'ventes', sub: evs[0].cle === 'leboncoin' ? 'leboncoin' : evs[0].cle === 'ebay' ? 'ebay' : 'vinted', cible: null }; }
     else if (e.cle === 'colis' && e.tx) e.source = { tab: 'cat_bord', cible: { type: 'colis', tx: String(e.tx) } };
     else if (e.cle === 'argent' && e.etat !== 'absent') e.source = { tab: 'compta', cible: null };
     else if (e.cle === 'annonces' && (rn.annonces || []).length) e.source = { tab: 'cat_annonces', cible: { type: 'annonce', id: String(rn.annonces[0].id) } };

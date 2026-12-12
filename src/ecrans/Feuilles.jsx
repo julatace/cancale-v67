@@ -451,6 +451,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
       onBrancher={navExt && navExt.geste === 'brancher' ? () => { brancherExtensionApp(); setTimeout(() => setTour((t) => t + 1), 1500); } : null}
       onExemple={bacASableEtape() ? null : () => entrerModeExemple()}
       onEbay={() => allerAilleurs('?tab=plat_ebay&section=compte')}
+      onImporter={bacASableEtape() ? null : () => allerAilleurs('?tab=settings&section=importer')}
       onDetailsExtension={() => { ranger('aller', ici || 'extension'); if (onFermer) onFermer('plusTard'); setTimeout(ouvrirPageExtension, 0); }}
     /></Suspense></>;
 }
