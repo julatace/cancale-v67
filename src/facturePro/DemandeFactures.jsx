@@ -17,7 +17,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { V4Dialogue } from '../natif/V4Dialogue.jsx';
-import Robot from '../robot/Robot.jsx';
+// (12 déc., notifs-iphone) plus de robot : l'icône de VRM (celle de l'écran d'accueil) en tête du dialogue.
+const IconeVrm = () => <img src="/vrm-icon-v5-96.png" alt="" width="40" height="40" style={{ display: 'block', borderRadius: 10 }} aria-hidden="true" draggable="false"/>;
 import { useFactures, useEtatEnvoi, useFicheFacturation, listeVentesPro, commandesDeCoque, routeFacture, FeuilleFP, FeuilleFactureVente, FicheFacturation, relireFactures, relireEtatEnvoi, bloqueEnvoi, ecrireChampsFiche } from '../FacturePro.jsx';
 import { aDemander, ID_DEMANDES, canalVente, avecModeCompte } from './modeEnvoi.js';
 import { champsManquantsFacture } from './envoiAcheteur.js';
@@ -124,7 +125,7 @@ export default function DemandeFactures({ deps, pret = true, silence = false }) 
   if (resultats) {
     const ko = resultats.filter((r) => !r.ok); const ok = resultats.length - ko.length;
     return (
-      <V4Dialogue ouverte onFermer={() => { setVue(null); setResultats(null); }} icone={<Robot attitude="souci" taille={40}/>}
+      <V4Dialogue ouverte onFermer={() => { setVue(null); setResultats(null); }} icone={<IconeVrm/>}
         titre={ko.length > 1 ? tr('fd.echec.titreN', { n: ko.length }) : tr('fd.echec.titre')}
         texte={ok ? tr('fd.echec.partielles', { n: ok }) : ''}
         principal={{ libelle: enCours ? tr('fd.envoi', enCours) : tr('fd.reessayer'), onClick: enCours ? null : () => envoyer(false, ko.map((r) => r.it)), attrs: { 'data-fd-reessayer': ko.length } }}
@@ -147,7 +148,7 @@ export default function DemandeFactures({ deps, pret = true, silence = false }) 
   if (champs.length) {
     return (
       <>
-        <V4Dialogue ouverte onFermer={() => fermer('plus-tard')} icone={<Robot attitude="afaire" taille={40}/>}
+        <V4Dialogue ouverte onFermer={() => fermer('plus-tard')} icone={<IconeVrm/>}
           titre={un ? tr('fd.titre1') : tr('fd.titreN', { n: liste.length })}
           texte={tr('fd.manque.texte', { quoi: champs.map((c) => tr('fa.champ.' + c)).join(', ') })}
           principal={{ libelle: tr('fd.completer'), onClick: () => setFiche(champs[0]), attrs: { 'data-fd-completer': champs[0] } }}
@@ -166,7 +167,7 @@ export default function DemandeFactures({ deps, pret = true, silence = false }) 
   const peutEnvoyer = !bloque && choisies.length > 0 && choisies.every((x) => canalVente(x).canal);
   return (
     <>
-      <V4Dialogue ouverte onFermer={() => fermer('plus-tard')} icone={<Robot attitude="afaire" taille={40}/>}
+      <V4Dialogue ouverte onFermer={() => fermer('plus-tard')} icone={<IconeVrm/>}
         titre={un ? tr('fd.titre1') : tr('fd.titreN', { n: liste.length })}
         texte={texte}
         principal={{ libelle: enCours ? tr('fd.envoi', enCours) : un ? tr('fd.envoyer') : tr('fd.envoyerN', { n: choisies.length }), onClick: peutEnvoyer && !enCours ? () => envoyer(false) : null, attrs: { 'data-fd-envoyer': choisies.length } }}

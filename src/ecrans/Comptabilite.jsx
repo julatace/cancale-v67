@@ -116,7 +116,7 @@ import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
-import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
+import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
 import { acheteurVenteVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) l'acheteur d'une vente Vestiaire PAR SON IDENTIFIANT
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
@@ -409,7 +409,7 @@ import { suiteAchatScan, numerosDeLAchat, numerosVendus } from '../scanAchatSuit
 import { chercherCodeDansEtiquettes } from "../etiquettesScan.js";
 // ⟦← App.jsx #66⟧
 import { entreeEnvoiQr, CLE_ENVOIS_QR, classerEnvoi } from "../envoiDepot.js";   // (9 déc., envois sans impression)
-import { ligneLotAutre, cochesParDefaut, selectionImprimable, texteSansBordereau, resumeLot, nombreAImprimer, libelleImprimer, texteExclus } from "../lotSelection.js";
+import { ligneLotAutre, cochesParDefaut, selectionImprimable, texteSansBordereau, resumeLot, nombreAImprimer, libelleImprimer, texteExclus, limiteLigneLot } from "../lotSelection.js";
 // (15 nov., maquettes validées) Ventes « Verre dépoli » : les règles (src/ventesVerre.js) et l'habit (src/ventes/VentesVerre.jsx).
 import { cochesEffectives, basculerCoche, memeQueDefaut, emplacementDe as emplacementVente, etapesRoute, etapesFicheVente, cleRecherche, contientRecherche } from "../ventesVerre.js";
 // (19 nov., « VRM natif ») Le fond de l'écran Ventes : les rangées en objets (src/ventes/modeleVentes.js), remplies ici.
@@ -7047,7 +7047,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (stop || !Array.isArray(rows)) return;
     const d = rows[0] || {}; const out = new Set();
     for (const [id, it] of Object.entries(d.items || {})) {
-      if (!it || !/^(published|online|active)$/i.test(String(it.statut || '').trim())) continue;
+      if (!it || etatAnnonceVcBrut(it, false, null) !== 'en-ligne') continue;   // (12 déc., lot vestiaire) la règle unique « en ligne »
       const k = numeroVcIdentite(id, it, d.liens || {}); if (k) out.add(k);
     }
     setVcNumsAnn(out);
@@ -22739,12 +22739,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           } : {}),
           aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
-          t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
+          t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt, ...(e.__autre === 'lbc' ? [o.dateVente, x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null] : [])], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).
           compteCle: (() => { const id = e.__autre === 'eb' ? identiteCompteVente('ebay', x.ordre || {}) : e.__autre === 'lbc' ? identiteCompteVente('leboncoin', x) : identiteCompteVente('vestiaire', v); return id ? site + ':' + id : ''; })(),
           echeance: e.lim ? echeanceCourteColis(e.lim) : null, limiteEstimee: !!(e.lim && e.lim.limite === 'estimee'), presse: avantDemainColis(e), attente: attenteColis(e),
           // (9 déc., lot ebay-heure-delai) LE DÉLAI D'ENVOI eBAY, en direct : le temps qui reste jusqu'à la date LUE chez eBay
           // (`x.limite` de la règle `colisEbay`, `shipByDate`) ; pas lue ⇒ « — », jamais estimée.
+          // (12 déc., leboncoin — vendeur Leboncoin d'abord, §2.11) Une vente Leboncoin « À envoyer » disait Prix « — » et Date « — »
+          // alors que les deux sont LUS (`lbc_ventes` : `price` en centimes, `dateVente`) — la liste « Toutes » les montrait. La même
+          // règle qu'elle (`VentesToutes` : price / 100, date lue sinon datée à la main `vrm_lbc_dates`) ; pas lu ⇒ « — ».
+          ...(e.__autre === 'lbc' ? (() => { const c = o.price != null && String(o.price).trim() !== '' ? Number(o.price) : NaN;
+            return { prix: Number.isFinite(c) ? montant(c / 100) : '', vendueLe: o.dateVente || (x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null) || null }; })() : {}),
           ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
             delai: (() => { const d = delaiEnvoiEbay(x.limite, Date.now()); return { texte: texteDelaiEbay(d, tr), ms: d ? d.ms : null, passe: !!(d && d.passe), lu: !!d }; })() } : {}),
           ligneLot: lotPar.get(cle) || null, lotEnLecture, coches, place: num ? (() => { try { return emplacementVente(ouDansMeubles(num)); } catch (_) { return null; } })() : null,
@@ -24398,6 +24403,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           }
           if (vc && vc.messages > 0) jobs.push({ id: 'vestiaire-messages', n: vc.messages, icon: 'chat', color: C.text,
             title: tr('journee.messagesVestiaireNon', { n: String(vc.messages) }), sub: tr('journee.repondsVestiaire'), tab: 'messages', avant: allerMessagesVc, prio: 2.1 });
+          // (12 déc., lot vestiaire — §2.11 : Vestiaire n'est pas un site « d'appoint ») Le nombre de la case « Messages » compte AUSSI
+          // les non-lus Vestiaire, comme ceux d'eBay (9 déc., `ebay`) : avant, un vendeur Vestiaire lisait « 0 · Aucun message non lu ·
+          // + 1 ailleurs ». « + N ailleurs » ne les recompte pas (`vestiaire`). La case « pas su » (Vinted pas lu) reste « — ».
+          if (vc && vc.messages > 0 && tuiles.messages) tuiles.messages = { ...tuiles.messages, n: (Number(tuiles.messages.n) || 0) + vc.messages, vestiaire: vc.messages };
           // (11 nov., lot vestiaire-plus) LES OFFRES VESTIAIRE REÇUES, encore à toi : une ligne par
           //    offre, celle qui expire le plus tôt d'abord (échéance LUE ; ambre sous 6 h), avec le
           //    geste « Répondre » (Messages → Vestiaire : Accepter · Refuser · Contre-offre si appris,
@@ -26128,7 +26137,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // (15 nov., rouges-connus) Leboncoin et Vestiaire aussi, comme la case d'avant la grille (la part de
                 // chaque site dans « À envoyer » ; banc vestiaire-bout-en-bout E) — la grille ne les posait plus.
                 'data-leboncoin': x.id === 'envoyer' && x.t && x.t.leboncoin !== undefined ? (x.t.leboncoin === null ? 'passu' : String(x.t.leboncoin)) : undefined,
-                'data-vestiaire': x.id === 'envoyer' && x.t && x.t.vestiaire !== undefined ? (x.t.vestiaire === null ? 'passu' : String(x.t.vestiaire)) : undefined,
+                'data-vestiaire': (x.id === 'envoyer' || x.id === 'messages') && x.t && x.t.vestiaire !== undefined ? (x.t.vestiaire === null ? 'passu' : String(x.t.vestiaire)) : undefined,
                 'data-jp-force': visT(x.id).force ? '' : undefined,
                 'data-presses': x.id === 'envoyer' && x.t && x.t.presses ? String(x.t.presses.n) : undefined,
                 'data-limite-heure': x.id === 'envoyer' && x.t && x.t.presses ? x.t.presses.heure : undefined,
@@ -26236,7 +26245,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const jobsM = jobsDe(['messages-ebay', 'vestiaire-messages']);
               if (xM && visT('messages').montree) {
                 // (9 déc., ebay-seul) Le nombre de la case compte DÉJÀ les messages eBay (`tuiles.messages.ebay`) : « + N ailleurs » ne les recompte pas.
-                const n = nDe(xM), ailleurs = Math.max(0, sommeN(jobsM) - (xM.t && Number(xM.t.ebay) > 0 ? Number(xM.t.ebay) : 0));
+                const n = nDe(xM), ailleurs = Math.max(0, sommeN(jobsM) - (xM.t && Number(xM.t.ebay) > 0 ? Number(xM.t.ebay) : 0) - (xM.t && Number(xM.t.vestiaire) > 0 ? Number(xM.t.vestiaire) : 0));
                 const nonLues = (convs.items || []).filter((c) => !acctOffOf(c) && conversationNonLue(c) && !conversationRetiree(convRetirees, String((c._acc && c._acc.vinted_user_id) || ''), c));
                 const estOffre = (c) => /\boffre\b|\d\s?€/i.test(String(c.description || ''));
                 out.simples.push({ id: 'messages', lib: xM.pasSu ? tr('sj.l.messages') : tr('sj.v.messagesN', { n }), aria: tr('sj.aria.messages', { n: xM.pasSu ? '—' : n }), attrs: attrsCase(xM), vide: !xM.pasSu && n === 0 && !ailleurs,
@@ -26247,7 +26256,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <span key={String(c.id || k)} className="sj-v-conv"><b>{(c.opposite_user && c.opposite_user.login) || tr('sj.conversation')}</b>
                         <span className={estOffre(c) ? 'sj-v-am' : ''}>{String(c.description || '').slice(0, 60)}</span></span>))}</span>
                       : (!xM.pasSu && n === 0 ? <span className="sj-v-convs is-vide"><span className="sj-v-conv"><span>{tr('sj.v.aucunNonLu')}</span></span></span> : null)}
-                    {ailleurs ? <span className="sj-sous"><span className="sj-sous-l">{tr('sj.ailleurs', { n: ailleurs })}</span></span> : null}</>),
+                    {ailleurs ? <span className="sj-sous" data-sj-ailleurs={String(ailleurs)}><span className="sj-sous-l">{tr('sj.ailleurs', { n: ailleurs })}</span></span> : null}</>),
                   deplie: (<>
                     {nonLues.length ? <div className="sj-liste" role="list">{nonLues.slice(0, 6).map((c, k) => (
                       <RangeeJ key={String(c.id || k)} photo={(photosCase.messages || [])[k] || null} Photo={PhotoVinted} icone={<Icon name="chat" size={18}/>}
@@ -31083,7 +31092,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (`baseKO`) ⇒ ce n'est pas « aucun compte » : les colonnes et leurs notes
           // restent. Un colis d'un autre site (eBay, Leboncoin, Vestiaire) ⇒ les
           // colonnes restent aussi : il y a quelque chose de LU à montrer.
-          colisSansCompte = noAcc && !baseKO && vue.total === 0;
+          // (12 déc., leboncoin) …et AUCUNE VENTE LUE d'aucun site : un vendeur Leboncoin seul (§2.11, sans compte Vinted) dont une
+          // vente est lue (Aujourd'hui la comptait : « 1 vente ») lisait ici « Aucune vente lue » + « Relier un site », sa vente cachée.
+          colisSansCompte = noAcc && !baseKO && vue.total === 0 && !(vendus && Array.isArray(vendus.lignes) && vendus.lignes.length > 0);
           // (21 nov., ux-reglages, audit design n° 45 : « Ventes (base vide) = page blanche, un titre, rien d'autre ») Dans
           // Ventes, le même `Vide` natif : l'icône du sac, « Aucune vente lue pour l'instant. », UN geste « Relier un compte ».
           // (Achats porte déjà le sien, `NoAcc`.)
@@ -31443,7 +31454,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   ventesNatifRef.current = {
                     m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, auMoins: !!(envPartiel && nTete != null), nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: !!(voitSite('vinted') && sales.error && !(sales.items || []).length),
-                        rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length }),
+                        rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length, pret: nImpr > 0 && !!sigDefaut && !!pretPour(sigDefaut) }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),
                         format: formatLot, autres: resLot.autres, aPreparer: (nEnv || 0) > 0, aEmballer: nPrets > 0,
                         // (9 déc., envois sans impression) Les envois au QR (src/envoiDepot.js) : la ligne « À présenter au dépôt · QR ».
@@ -32026,8 +32037,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const partent = L.filter((l) => !estRetour(l) && l.cochable !== false && !aVerif(l));
                   const verifier = L.filter((l) => !estRetour(l) && aVerif(l));
                   const ebayL = L.filter((l) => l.cochable === false);
-                  const limite = (l) => { const lim = l.e && l.e.lim; const j = lim && lim.daysLeft; if (j == null || !Number.isFinite(j)) return null;
-                    return j < 0 ? { t: 'en retard', urgent: true } : j === 0 ? { t: lim.heure ? `avant ${lim.heure}` : 'aujourd’hui', urgent: true } : j === 1 ? { t: 'demain', urgent: false } : { t: `dans ${j} j`, urgent: false }; };
+                  // (12 déc., lot colis) La règle pure `limiteLigneLot` (src/lotSelection.js) : une date ESTIMÉE se dit « vers le … »,
+                  // jamais « dans N j » ni « en retard » (§5) ; la limite LUE de Vestiaire est dite aussi (`limiteDepuisInstant`).
+                  const limite = (l) => { const lim = (l.e && l.e.lim) || (l.site === 'vestiaire' && l.v && l.v.limite ? limiteDepuisInstant(l.v.limite) : null);
+                    const x = limiteLigneLot(lim); if (!x) return null;
+                    const jourTxt = x.jour ? (() => { const d = new Date(x.jour + 'T12:00:00'); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : x.jour; })() : '';
+                    return { t: tr(x.cle, { n: x.n, heure: x.heure ? heureCourteJ(x.heure) : '', jour: jourTxt }), urgent: x.urgent, cle: x.cle }; };
                   const raison = (l) => l.depotAVerifier ? 'déposé ? à vérifier' : l.imprime ? 'déjà imprimé' : l.ancienne ? `vendue il y a ${Math.floor(l.age)} j` : l.pdf === false ? 'sans bordereau' : '';
                   const logo = (l) => { const c = cleTransporteur(l.trNom); return c ? <LogoTransporteur cle={c} taille={22}/> : <LogoInconnu taille={22}/>; };
                   // (11 nov., intégration colis — arbitrage c) L'EMPLACEMENT (pièce · meuble · case) en petit sous chaque paire :
@@ -32044,7 +32059,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         <span className="vrm-tip-corps">
                           <span className="vrm-titre-entier vrm-tip-titre" data-titre-entier="lot">{l.titre}</span>
                           <span className="vrm-tip-sous">{num ? <b className="vrm-tip-num">N°{num}</b> : <b className="vrm-tip-num is-sans" title="Numéro VRM non confirmé : vérifie l’article avec sa photo">sans N°</b>}
-                            {lim ? <span className={lim.urgent?'vrm-tip-lim is-urgent':'vrm-tip-lim'}>{lim.t}</span> : null}
+                            {lim ? <span className={lim.urgent?'vrm-tip-lim is-urgent':'vrm-tip-lim'} data-lot-limite={lim.cle}>{lim.t}</span> : null}
                             {r ? <span className="vrm-tip-raison" data-lot-raison="">{r}</span> : null}
                             {l.imprime && <span hidden data-lot-imprime="1"/>}{l.ancienne && <span hidden data-lot-ancienne="1"/>}{l.depotAVerifier && <span hidden data-lot-depot-verifier="1"/>}{l.pdf===false && l.cochable!==false && <span hidden data-lot-sans-bordereau="1"/>}
                             {lot.echecs.includes(l.cle) && <span className="vrm-tip-raison">PDF pas lu</span>}</span>

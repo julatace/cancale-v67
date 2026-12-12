@@ -7,7 +7,8 @@
 //   P1 connecté, envoi EN COURS pendant une pause de Vinted : n/N, « ⏸ Vinted · reprise hh:mm » + compte à rebours, chaque
 //      rangée (✓ Envoyé · heure, En cours, Pas parti, Déjà contacté), un déjà contacté sans case ;
 //   P2 Pause ⇒ UNE commande `favorisPilote` pause ; Tout arrêter ⇒ UNE commande arreter ; une case cochée + Envoyer +
-//      SA confirmation ⇒ UNE commande `favoris` avec CE favori seul ; Relancer · 1 ⇒ le « Pas parti » ;
+//      SA confirmation (« Envoyer à 1 favori ? », au singulier depuis le 12 déc.) ⇒ UNE commande `favoris` avec CE favori seul ;
+//      Relancer · 1 ⇒ le « Pas parti » ;
 //   P3 SA pause publiée ⇒ « ⏸ Pause » et Reprendre à la place de Pause ;
 //   P4 pas d'extension ⇒ gestes visibles, éteints, « Extension pas connectée », un toucher n'envoie RIEN ;
 //   P5 extension 5.551 ⇒ « Mets l'extension à jour », rien n'est envoyé ;
@@ -193,7 +194,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
       await attendre(2000);
       const fav = commandes().filter((c) => c.geste === 'favoris');
-      dit(conf && /Envoyer à 1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
+      dit(conf && /Envoyer à 1 favori ?/.test(conf) && !/1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
       await toucher(pg, '[data-fp-geste="relancer"]');
       await attendreQue(pg, () => (document.querySelector('.vrm-confirmation') ? true : null), null, 8000);
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
@@ -232,7 +233,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
         await attendre(2000);
         const fav6 = commandes().filter((c) => c.geste === 'favoris');
-        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
+        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favori ?/.test(conf6) && !/1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
           'P6 « Choisir une action → Répondre aux favoris · 1 » + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ choix, conf6, fav6 }));
         await ctx.close();
       }
