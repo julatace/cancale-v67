@@ -70,7 +70,10 @@ export function faireGeste(geste, a, { num = '', onPrix } = {}) {
 }
 
 // Le verdict de la porte pour une case (pur : les faits sont lus une fois par la section, `useFaitsAgir`).
-const verdictDe = (a, geste) => { const p = porteDe(a.site, geste); return p ? agirMaintenant(a.site, a.compte, p.geste, p.par) : null; };
+// (12 déc., ext. 5.640 `lbcrepubseul`) Republier une annonce Leboncoin dont l'article n'a AUCUNE annonce Vinted : la copie vient
+// de l'annonce Leboncoin elle-même — seule une extension qui sait le faire le promet (`republierseul`, src/agir/peutAgir.js).
+const gestePorte = (a, p, geste, l) => (a.site === 'leboncoin' && geste === 'republier' && Array.isArray(l) && !l.some((x) => x && x.site === 'vinted') ? 'republierseul' : p.geste);
+const verdictDe = (a, geste, l) => { const p = porteDe(a.site, geste); return p ? agirMaintenant(a.site, a.compte, gestePorte(a, p, geste, l), p.par) : null; };
 // La phrase COURTE d'une case éteinte (≤ 8 mots) ; la phrase entière (`texteRaison`) va sous « Pourquoi ? ».
 export function courtDe(c, site) {
   if (!c || c.sorte !== 'eteint') return '';
@@ -91,8 +94,8 @@ function GesteBandeau({ b }) {
 // LA FEUILLE D'UN GESTE : une rangée par site de l'article — le geste, ou éteinte (raison courte) ; « pas sur » au pied.
 function FeuilleGeste({ geste, l, sites, num, onFermer, onPrix }) {
   useFaitsAgir();
-  const lignes = l.filter((a) => gesteDe(a.site, geste)).map((a) => ({ a, c: { ...celluleGeste(a.site, geste, a, verdictDe(a, geste)) } }));
-  for (const x of lignes) if (x.c.porte) x.c.geste = (verdictDe(x.a, geste) || {}).geste || 'autre';
+  const lignes = l.filter((a) => gesteDe(a.site, geste)).map((a) => ({ a, c: { ...celluleGeste(a.site, geste, a, verdictDe(a, geste, l)) } }));
+  for (const x of lignes) if (x.c.porte) x.c.geste = (verdictDe(x.a, geste, l) || {}).geste || 'autre';
   const sans = sites.filter((s) => !gesteDe(s, geste));
   const longs = lignes.filter((x) => x.c.sorte === 'eteint').map((x) => ({ cle: x.a.site + ':' + x.a.id, t: NOM[x.a.site] + ' : ' + longDe(x.c, x.a.site) }));
   return (
@@ -121,7 +124,7 @@ export default function GestesPartout({ annonces = [], pasLus = [], enCours = fa
   // Chaque case : sa sorte, et pour une porte fermée le geste qu'elle demande (le bandeau les regroupe).
   const cases = {};
   for (const geste of GESTES_PARTOUT) for (const a of l) {
-    const v = gesteDe(a.site, geste) ? verdictDe(a, geste) : null;
+    const v = gesteDe(a.site, geste) ? verdictDe(a, geste, l) : null;
     const c = celluleGeste(a.site, geste, a, v);
     cases[geste + '|' + a.site + '|' + a.id] = { ...c, geste: c.porte ? (v && v.geste) || 'autre' : undefined, long: c.porte ? texteRaison(v) : '' };
   }
