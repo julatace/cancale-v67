@@ -52,7 +52,7 @@ export default {
   "sp.m.detourageIci": "Scontorno in questo browser… (la prima volta carica circa 16 MB)",
   "sp.m.detourageKo": "Impossibile scontornare in questo browser ({raison}). La foto originale è conservata.",
   "sp.m.detoureeBaseKo": "Scontornata, ma la base non ha risposto: nulla è stato salvato. Riprova.",
-  "sp.m.detoureeIci": "Scontornata qui, senza inviare nulla. Controlla i bordi: la foto originale resta accanto.",
+  "sp.m.detoureeIci": "Scontornata qui, senza invio. Originale conservato.",
   "sp.m.photoroomEnCours": "Scontorno con Photoroom… (il tuo account Photoroom paga questa foto)",
   "sp.m.photoroomIncertain": "Nessuna risposta: Photoroom potrebbe averla scontornata (e addebitata). La foto originale è conservata; riprova tra poco.",
   "sp.m.photoroomRefus": "Photoroom non ha scontornato questa foto: {raison}. La foto originale è conservata.",

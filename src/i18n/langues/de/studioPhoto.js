@@ -52,7 +52,7 @@ export default {
   "sp.m.detourageIci": "Freistellen in diesem Browser… (beim ersten Mal lädt es etwa 16 MB)",
   "sp.m.detourageKo": "Freistellen war in diesem Browser nicht möglich ({raison}). Dein Originalfoto bleibt erhalten.",
   "sp.m.detoureeBaseKo": "Freigestellt, aber die Datenbank hat nicht geantwortet: nichts gespeichert. Versuch es erneut.",
-  "sp.m.detoureeIci": "Hier freigestellt, nichts gesendet. Prüfe die Ränder: Das Originalfoto bleibt daneben.",
+  "sp.m.detoureeIci": "Hier freigestellt, nichts gesendet. Original bleibt.",
   "sp.m.photoroomEnCours": "Freistellen mit Photoroom… (dein Photoroom-Konto zahlt dieses Foto)",
   "sp.m.photoroomIncertain": "Keine Antwort: Photoroom hat es vielleicht freigestellt (und berechnet). Dein Originalfoto bleibt; versuch es gleich erneut.",
   "sp.m.photoroomRefus": "Photoroom hat dieses Foto nicht freigestellt: {raison}. Dein Originalfoto bleibt erhalten.",

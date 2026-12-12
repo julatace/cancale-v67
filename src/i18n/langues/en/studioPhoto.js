@@ -52,7 +52,7 @@ export default {
   "sp.m.detourageIci": "Removing the background in this browser… (the first time, it loads about 16 MB)",
   "sp.m.detourageKo": "The background couldn’t be removed in this browser ({raison}). Your original photo is kept.",
   "sp.m.detoureeBaseKo": "Background removed, but the database didn’t answer: nothing was saved. Try again.",
-  "sp.m.detoureeIci": "Background removed here, nothing sent. Check the edges: the original photo stays next to it.",
+  "sp.m.detoureeIci": "Background removed here, nothing sent. Original kept.",
   "sp.m.photoroomEnCours": "Removing with Photoroom… (your Photoroom account pays for this photo)",
   "sp.m.photoroomIncertain": "No answer: Photoroom may have processed it (and charged). Your original photo is kept; try again in a moment.",
   "sp.m.photoroomRefus": "Photoroom didn’t process this photo: {raison}. Your original photo is kept.",

@@ -45,3 +45,16 @@ téléphone n'avait plus d'entrée : ça, c'était un vrai défaut, corrigé ici
   non touché (décision de dessin), pas en CI.
 - `onglets-menu` est rouge sur des points de tête (O2, O3, O4, O13) sans lien avec la tuile Photos ; pas en CI.
 - Rien sur un vrai iPhone (caméra réelle, permission d'iOS).
+
+## 5. Revue des captures (12 déc., 2e passe)
+
+- **Une seule explication** : « Détourée ici, sans rien envoyer. Vérifie les bords : la photo d’origine reste à côté. » (message)
+  ET « « Détourer ici » : dans ce navigateur, sans envoi… » (note du bas) disaient la même chose. Le message devient court
+  (`sp.m.detoureeIci` : « Détourée ici, sans envoi. Original gardé. », 5 langues) ; la note passe sous « Pourquoi ? ».
+- **La tête de la feuille** (titre « Studio photo · N°… », « Changer d’article », ✕) reste collée en haut (`position: sticky`) :
+  à 1512 comme à 390, la feuille défilait jusqu'à la caméra et le titre et le ✕ sortaient par le haut (titre à −217 px à 1512,
+  −389 px à 390 ; le « Photos ✕ » vu à 390 était la feuille de l'atelier DERRIÈRE). + `FermeAuRetourUi` : le geste retour ferme le studio.
+- Banc (contrôle 10) : titre et ✕ dans l'écran ET touchés au point de leur centre, caméra ouverte et après le détourage ;
+  « sans envoi » une seule fois dans le texte visible. **Rouge sur le code d'avant** (4 KO : tête à 390 et 1512, explication ×2
+  aux deux tailles), vert après (lanceur, 80 s).
+- `textes-visibles` : rouge sur 7 écrans SANS rapport (Annonces, Compta, Stock, Messages : bandeaux longs), pas en CI ; le studio n'y est pas mesuré.
