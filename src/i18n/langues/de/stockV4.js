@@ -29,5 +29,6 @@ export default {
   "v4st.rien": "Nichts gefunden",
   "v4st.ranger": "Einräumen",
   "v4st.resultat": "{n} Ergebnis",
-  "v4st.resultats": "{n} Ergebnisse"
+  "v4st.resultats": "{n} Ergebnisse",
+  "v4st.double": "doppelt"
 };
