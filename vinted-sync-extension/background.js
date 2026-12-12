@@ -2448,6 +2448,7 @@ async function logActivity(text) {
 const DIAG_BUF = 'vrmDiagBuf';
 let _diagChaine = Promise.resolve();   // sérialise les lecture-modification-écriture
 let _diagFlushAt = 0;
+const DIAG_ENVOI_MS = 5 * 60000;   // (12 déc.) au plus un envoi du diagnostic toutes les 5 min par navigateur
 
 // Toute modification du tampon passe par ici : deux appels concurrents feraient
 // sinon un lire-modifier-écrire croisé et perdraient des incréments.
@@ -2459,8 +2460,14 @@ function majTampon(fn) {
     fn(buf);
     try { await chrome.storage.local.set({ [DIAG_BUF]: buf }); } catch (_) {}
     // Le flux Supabase reste throttlé — mais s'il ne part pas, rien n'est perdu.
-    if (Date.now() - _diagFlushAt < 60000) return;
+    // ⚠️ (12 déc., données propres) L'heure du dernier envoi vit AVEC le tampon (`buf.envoyeLe`, §4.9) : en
+    //    variable de module, elle repartait de 0 à chaque réveil du service worker (tué après 30 s) — mesuré,
+    //    2 132 réécritures en 24 h de `panel_diag_capture` par un navigateur, une toutes les ~17 s.
+    const dernier = Math.max(_diagFlushAt, Number(buf.envoyeLe) || 0);
+    if (Date.now() - dernier >= 0 && Date.now() - dernier < DIAG_ENVOI_MS) return;
     _diagFlushAt = Date.now();
+    buf.envoyeLe = _diagFlushAt;
+    try { await chrome.storage.local.set({ [DIAG_BUF]: buf }); } catch (_) {}
     await viderTampon(buf);
   }).catch(() => {});
   return _diagChaine;
@@ -6332,6 +6339,19 @@ function fusionnerSeen(cur, paths, reponses, conversation) {
 // Diagnostic : liste des CHEMINS d'API que le site appelle réellement (aucun
 // contenu, aucun paramètre). Sert à repérer tout de suite quand Vinted déplace
 // un endpoint — c'est ce qui avait rendu la moisson muette pendant 18 jours.
+const SEEN_RAFRAICHIR_MS = 30 * 60000;
+// Le relevé SANS ses compteurs ni ses heures : ce qui, s'il change, est une nouvelle.
+function signatureSeen(d) {
+  const sans = (v) => {
+    if (Array.isArray(v)) return v.map(sans);
+    if (!v || typeof v !== 'object') return v;
+    const o = {};
+    for (const k of Object.keys(v).sort()) if (k !== 'n' && k !== 'at' && k !== 'trames') o[k] = sans(v[k]);
+    return o;
+  };
+  const x = d && typeof d === 'object' ? d : {};
+  return JSON.stringify([[...new Set(Array.isArray(x.paths) ? x.paths : [])].sort(), sans(x.reponses || {}), sans(x.conversation || null)]);
+}
 async function storeSeenUrls(domain, paths, reponses, conversation) {
   const uid = await activeAccountId(domain);
   if (!uid) return;
@@ -6356,6 +6376,12 @@ async function storeSeenUrls(domain, paths, reponses, conversation) {
     if (JSON.stringify(f.paths) === JSON.stringify(cur.paths || [])
         && JSON.stringify(f.reponses) === JSON.stringify(cur.reponses || {})
         && JSON.stringify(f.conversation || null) === JSON.stringify(cur.conversation || null)) return undefined;
+    // (12 déc., données propres) Rien de neuf SAUF des compteurs et des heures (`n`, `at`, `trames`) : mesuré,
+    // 3 380 réécritures en 24 h de 6 lignes (une toutes les ~20 s de visite) pour un diagnostic dont le but est
+    // d'attraper un chemin NEUF ou un statut qui change. Ces passages-là sont réécrits au plus toutes les
+    // `SEEN_RAFRAICHIR_MS` ; un chemin, une réponse, un statut ou une forme neufs partent tout de suite.
+    const vieux = Date.parse(cur.capturedAt || '');
+    if (signatureSeen(f) === signatureSeen(cur) && Number.isFinite(vieux) && Date.now() - vieux >= 0 && Date.now() - vieux < SEEN_RAFRAICHIR_MS) return undefined;
     return Object.assign({ uid }, f, { capturedAt: new Date().toISOString(), ver: EXT_VERSION });
   });
 }
@@ -6412,6 +6438,21 @@ function formeCorps(body) {
   if (j !== null && typeof j === 'object') walk(j, '', 0); else if (j !== null) out.push('(racine):' + typ(j));
   return out;
 }
+const WREQ_VUES = 'vrmWreqVues';            // { [id]: { h, at } } — ce que CE navigateur a rangé
+const WREQ_IDENTIQUE_MS = 30 * 60000;
+const WREQ_VUES_MAX = 300;
+async function wreqDejaRangee(id, sig) {
+  try { const v = ((await chrome.storage.local.get(WREQ_VUES))[WREQ_VUES] || {})[id]; return !!(v && v.h === sig && Date.now() - Number(v.at || 0) >= 0 && Date.now() - Number(v.at || 0) < WREQ_IDENTIQUE_MS); } catch (_) { return false; }
+}
+async function noterWreqRangee(id, sig) {
+  try {
+    const vues = (await chrome.storage.local.get(WREQ_VUES))[WREQ_VUES] || {};
+    vues[id] = { h: sig, at: Date.now() };
+    const cles = Object.keys(vues);
+    if (cles.length > WREQ_VUES_MAX) for (const k of cles.sort((a, b) => Number(vues[a].at || 0) - Number(vues[b].at || 0)).slice(0, cles.length - WREQ_VUES_MAX)) delete vues[k];
+    await chrome.storage.local.set({ [WREQ_VUES]: vues });
+  } catch (_) {}
+}
 async function storeWriteReq(domain, method, url, body, contexteFavori=null,tabId=null) {
   const scope=await authToken();if(!scope?.user_id)return;
   const uid = await activeAccountId(domain);
@@ -6462,7 +6503,18 @@ async function storeWriteReq(domain, method, url, body, contexteFavori=null,tabI
       if(m&&m[1]===id(c.item_id)&&id(c.opposite_user_id)&&id(c.opposite_user_id)!==String(uid)&&Object.keys(c).sort().join(',')==='initiator,item_id,opposite_user_id'&&typeof c.initiator==='string'&&c.initiator.length>0&&c.initiator.length<=80&&u.protocol==='https:'&&!u.username&&!u.password&&/^(?:www\.)?vinted\.(fr|com|it|de)$/.test(u.hostname)&&u.href.length<=2000){data.contexteFavori=u.href;data.body=JSON.stringify(c);}
     }catch{}
   }
-  await supabaseUpsert('app_data', [{ id: `harvest_${uid}_wreq_${key}`, data }], 'id',scope.user_id);
+  // (12 déc., données propres) LA MÊME REQUÊTE N'EST PAS RÉÉCRITE. Mesuré (journal des écritures, comptes
+  // seulement) : 2 476 réécritures en 24 h d'UNE ligne `…_wreq_web_api_auth_refresh` — la page renouvelle son
+  // jeton toutes les ~35 s, même méthode, même adresse, corps vide : seule `capturedAt` changeait. Une requête
+  // IDENTIQUE (méthode, adresse, corps, forme) déjà rangée par CE navigateur il y a moins de `WREQ_IDENTIQUE_MS`
+  // n'est pas renvoyée (la ligne en base est déjà la même). Jamais pour une conversation (favoris : chaque
+  // ouverture compte) ni une requête liée à un geste de VRM. La mémoire vit dans `chrome.storage.local` (§4.9).
+  const idW = `harvest_${uid}_wreq_${key}`;
+  const sansContexte = !data.contexteFavori && !ouvertureLiee && path !== '/api/v2/conversations';
+  const sigW = sansContexte ? empreinteJeton(JSON.stringify([data.method, data.url, data.path, data.body, data.forme || null, scope.user_id])) : '';
+  if (sansContexte && await wreqDejaRangee(idW, sigW)) return;
+  const okW = await supabaseUpsert('app_data', [{ id: idW, data }], 'id',scope.user_id);
+  if (sansContexte && okW === true) await noterWreqRangee(idW, sigW);
   let conserve=null;
   if(data.contexteFavori&&String(await compteConnecte(domain))===String(uid))conserve=await archiveNotifications(uid,{domain,ownerAttendu:scope.user_id,creation:data});
   if(ouvertureLiee)await stockageFavorisOnglets().set({[ouvertureLiee.cle]:{...ouvertureLiee.record,etat:conserve?'confirmee':'erreur',raison:conserve?'':!data.contexteFavori?'contexte_ou_format_incompatible':'enregistrement_non_confirme'}});

@@ -66,6 +66,10 @@ function demarrerWorker(bloc, magasin, journal) {
   return ctx;
 }
 const attendre = () => new Promise((r) => setTimeout(r, 30));
+// (12 déc., données propres) L'heure du dernier envoi vit dans le tampon (`envoyeLe`, §4.9) : un worker
+// qui repart n'envoie plus aussitôt (avant : un envoi par réveil, ~17 s mesurées). Les cas ci-dessous
+// jugent que RIEN n'est perdu d'un worker à l'autre : la fenêtre d'envoi est passée entre les deux vies.
+const plusTard = (magasin) => { const b = magasin.vrmDiagBuf; if (b && b.envoyeLe) b.envoyeLe -= 60 * 60000; };
 
 (async () => {
   const bloc = blocDiag();
@@ -99,6 +103,7 @@ const attendre = () => new Promise((r) => setTimeout(r, 30));
       await c1.echantillonRate('label', '511', '{"shipment":{}}');
       await c1.echantillonRate('label_label_options', '511', '{"options":[]}');
       await attendre();
+      plusTard(magasin);
       const c2 = demarrerWorker(bloc, magasin, journal);   // le worker est mort, il repart
       await c2.noterDiag('label_url_introuvable'); await attendre();
       const r = journal.base.rates || {};
@@ -115,6 +120,7 @@ const attendre = () => new Promise((r) => setTimeout(r, 30));
       await c1.noterDiag('label_url_trouve');   // 1er appel : il part
       await c1.noterDiag('label_envoye');       // throttlé : il attend dans le tampon
       await attendre();
+      plusTard(magasin);
       const c2 = demarrerWorker(bloc, magasin, journal);   // Chrome tue le worker
       await c2.noterDiag('label_envoye'); await attendre();
       const n = journal.base.n || {};
@@ -128,6 +134,7 @@ const attendre = () => new Promise((r) => setTimeout(r, 30));
       const magasin = {}; const journal = { base: {}, ecritures: 0, casse: true };
       const c1 = demarrerWorker(bloc, magasin, journal);
       await c1.noterDiag('label_envoye'); await attendre();
+      plusTard(magasin);
       journal.casse = false;
       const c2 = demarrerWorker(bloc, magasin, journal);
       await c2.noterDiag('label_envoye'); await attendre();
