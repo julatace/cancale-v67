@@ -22626,9 +22626,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const pv = !annulee && p != null ? montantCommandeLu(o) : null;
     return { relie, prix: p != null ? montant(p) : '', marge: pv != null && pv > 0 ? Math.round((pv - p) * 100) / 100 : null, titre: (o && o.title) || '', saisir,
       voir: relie ? () => voirRelie(lienDeVente(o)) : null,
-      // (2 déc., lot ventes-relier-achat) « Relier un achat » ouvre « Relier achats et ventes » avec CETTE vente déjà choisie
-      // (sa clé `v:{tx}`, la cible de `vendusSansAchat`) : il touche l'achat à gauche, puis « Oui ». Rien n'est relié tout seul.
-      ouvrir: o && o.transaction_id != null ? () => ouvrirGlisser({ cible: cleArticleVente(o.transaction_id) }) : null };
+      // (2 déc., lot ventes-relier-achat) « Relier un achat » ouvrait « Relier achats et ventes » (deux colonnes, puis « Oui »).
+      // (12 déc., lot relier-simple) Il ouvre LA feuille unique sur CETTE vente (`choisirAchatVente` : la fiche de SON annonce par
+      // identité, sinon la vente elle-même) : suggestions, recherche, « Relier » en un toucher, « Annuler ». Rien n'est relié tout seul.
+      ouvrir: o && o.transaction_id != null ? () => { let idf = null; try { idf = identiteAnnonce(o); } catch (_) { idf = null; } choisirAchatVente({ o, idf }); } : null };
   };
   // (21 nov.) L'ACHAT d'une vente des AUTRES sites, avec les règles de CHAQUE site :
   //  · eBay : le bilan de la ligne eBay (`bilanCommandeEbay` + `vrm_ebay_couts[[compte, commande]]`, la clé de `sauverCouts`,
