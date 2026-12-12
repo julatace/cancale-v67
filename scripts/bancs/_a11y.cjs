@@ -113,6 +113,11 @@ async function ouvrir(b, { largeur, sombre, tab, zoom, url, attente }) {
     { id: 'harvest_111_orders_sold', data: { capturedAt: auj.toISOString(), payload: { my_orders: VENTES } } },
     { id: 'harvest_111_orders_purchased', data: { capturedAt: auj.toISOString(), payload: { my_orders: ACHATS } } },
     { id: 'vinted_item_details', data: {} },
+    // (12 déc., lot accessibilite) Une conversation INVENTÉE (forme de `messagerie.cjs`) : « répondre à un message » se mesure
+    // au clavier seul (accessibilite-contrat.cjs, partie G).
+    { id: 'harvest_111_inbox', data: { capturedAt: auj.toISOString(), payload: { conversations: [{ id: 9701, unread: true, updated_at: ilYa(1), description: 'Toujours dispo ?', opposite_user: { id: 59701, login: 'acheteur_banc' } }] } } },
+    { id: 'harvest_111_conv_9701', data: { capturedAt: auj.toISOString(), payload: { conversation: { id: 9701, opposite_user: { id: 59701, login: 'acheteur_banc' }, transaction: { id: 9801, item_id: 9303, status: 1, current_user_side: 'seller', item_title: 'Nike Dunk Low Panda taille 42' },
+      messages: [{ id: 1, created_at_ts: ilYa(1), entity_type: 'message', entity: { id: 1, user_id: 59701, body: 'Toujours dispo ?' } }] } } } },
     { id: `harvest_111_txn_${TX_ENVOI}`, data: { capturedAt: ilYa(1), payload: { transaction: { id: TX_ENVOI, item_id: `i${TX_ENVOI}` } } } },
     // (lot 2) Leboncoin, eBay et Vestiaire : une annonce chacun (formes des bancs lbc-flou-compte,
     // annonces-carte, tout-imprimer) — sans elles, ces écrans retombent sur Vinted.
