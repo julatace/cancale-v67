@@ -62,7 +62,8 @@ async function verifier(S) {
   dit(fam('chrome', 'android') === 'inconnu' && fam('firefox', 'firefox-android') === 'firefox', 'G3e Android : Firefox seul, sinon l’ordinateur');
   dit(fam('safari', 'autre') === 'inconnu' && A.nomSu('safari', 'autre') === '', 'G3f Safari d’ordinateur : rien nommé au hasard');
   const pEdge = A.pageAccompagnement(E.map((x) => x.cle === 'extension' ? { ...x, etat: 'afaire' } : x), 'extension', { nav: 'edge', mobile: 'autre' });
-  dit(pEdge && pEdge.marches.length === 3 && pEdge.marches[0] === 'acc.ext.chromium.1' && pEdge.geste.cle === 'acc.geste.extension.chromium' && pEdge.geste.nom === 'Edge', 'G3g les marches et le geste d’Edge');
+  dit(pEdge && pEdge.marches.length === 0 && pEdge.geste.cle === 'acc.geste.extension.chromium' && pEdge.geste.nom === 'Edge', 'G3g Edge : aucune marche (pas de tuto, 12 déc.), UN geste');
+  dit(/^Ajouter l’extension$/.test((lire('src/i18n/langues/fr/accompagnementDemarrage.js').match(/"acc\.geste\.extension\.chromium": "([^"]*)"/) || [])[1] || ''), 'G3h le geste Chromium dit « Ajouter l’extension »');
   const pFait = A.pageAccompagnement(E, 'extension', { nav: 'edge', mobile: 'autre' });
   dit(pFait && pFait.fait === true, 'G4b une étape faite est dite faite');
   const J = sansCommentaires(S.jsx);

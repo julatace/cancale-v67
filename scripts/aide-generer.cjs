@@ -22,12 +22,20 @@ const { ARTICLES, ETAPES_ECRANS } = require('./aide-contenu.cjs');
 // (10 nov., lot J) Les étapes du « ? » de chaque écran : le même texte, rangé pour l'app.
 const ETAPES_JS = path.join(__dirname, '..', 'src', 'aideEtapes.js');
 
+// (12 déc., Julien : « ne fais pas ces tutos pour installer l'extension ») `[texte](@extension)` = LE bouton
+// « Ajouter l'extension » : la fiche de la boutique Chrome si `EXTENSION_STORE_URL` (src/extensionLien.js) est
+// posée, sinon le zip. Relancer ce script après l'avoir remplie.
+const EXTENSION_STORE_URL = ((fs.readFileSync(path.join(__dirname, '..', 'src', 'extensionLien.js'), 'utf8')
+  .match(/export const EXTENSION_STORE_URL\s*=\s*'([^']*)'/) || [])[1]) || '';
+const LIEN_EXTENSION = EXTENSION_STORE_URL || '/VRM-extension.zip';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Un texte d'article : **gras**, `code`, [lien](url) — rien d'autre (aucun HTML brut).
 const enLigne = (s) => esc(s)
   .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
   .replace(/`([^`]+)`/g, '<code>$1</code>')
-  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => `<a href="${u}">${t}</a>`);
+  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => u === '@extension'
+    ? `<a href="${esc(LIEN_EXTENSION)}" class="bouton" data-ajouter-extension="${EXTENSION_STORE_URL ? 'boutique' : 'paquet'}"${EXTENSION_STORE_URL ? '' : ' download'}>${t}</a>`
+    : `<a href="${u}">${t}</a>`);
 
 function bloc(b) {
   if (typeof b === 'string') return `<p>${enLigne(b)}</p>`;

@@ -31,7 +31,8 @@ if (process.argv.includes('--prouve')) {
     'l’état de l’annonce deviné par le titre': [[C, "try { idf = identiteAnnonce(o); } catch (_) { idf = null; } return idf ? 'reliee' : 'attente'; };", "try { idf = identiteAnnonce(o) || (o.title ? o.title : null); } catch (_) { idf = null; } return idf ? 'reliee' : 'attente'; };"]],
     'identiteAnnonce relie par le titre': [[C, "    return entryKeyByPhoto(o) || null;\n  }, () => [txnItem,", "    return entryKeyByPhoto(o) || Object.keys(numeros).find((k) => numeros[k] && numeros[k].title === o.title) || null;\n  }, () => [txnItem,"]],
     'la règle pure relie sans photo': [['src/venteMailAnnonce.js', 'const k = cleImageVinted(n.photo); if (!k) continue;', 'const k = cleImageVinted(n.photo) || [...parImage.keys()][0];']],
-    '« Relier un achat » rouvre l’ancien sélecteur': [[C, "ouvrir: o && o.transaction_id != null ? () => ouvrirGlisser({ cible: cleArticleVente(o.transaction_id) }) : null };", "ouvrir: () => choisirAchatVente({ o, idf: null }, null, { triArrivee: true, bleam: true }) };"]],
+    // (12 déc., relier-simple) « Relier un achat » ouvre la feuille unique sur CETTE vente, par SON identité d'annonce : la perdre est la régression.
+    '« Relier un achat » perd l’identité de la vente': [[C, "choisirAchatVente({ o, idf }); } : null };", "choisirAchatVente({ o, idf: null }, null, { triArrivee: true, bleam: true }); } : null };"]],
     'les ventes e-mail ne sont plus des cibles': [[C, "    if (!Array.isArray(ventesListe)) return null;\n    const out = [];\n    for (const o of ventesListe) {", "    if (!Array.isArray(sales.items)) return null;\n    const out = [];\n    for (const o of sales.items) {"]],
     'une vente e-mail sans n° devient une cible': [[C, "if (!o || o.transaction_id == null || o._sansTx || isHidden(o)", "if (!o || o.transaction_id == null || isHidden(o)"]],
     'la rangée sans « Relier un achat »': [[V, "const piedAchat = (r, achat, Icon) => ((r.achat && (r.achat.relie === true || r.achat.ouvrir)) || achat.pied ? <AchatRangee a={r.achat} titre={r.titre} Icon={Icon} pied={achat.pied}/> : null);", "const piedAchat = (r, achat) => achat.pied;"]],
@@ -88,7 +89,9 @@ const tous = (dir, ext = /\.(jsx?|mjs)$/) => { const out = []; const pas = (d) =
 
   // ── R3 : « Relier un achat » ouvre le panneau sur CETTE vente ; les ventes e-mail sont des cibles ──
   const an = (comp.split('const achatNatifDe = (o) => {')[1] || '').split('const achatAutreSiteDe')[0];
-  dit(/ouvrir: o && o\.transaction_id != null \? \(\) => ouvrirGlisser\(\{ cible: cleArticleVente\(o\.transaction_id\) \}\) : null/.test(an) && !/choisirAchatVente/.test(an), 'R3 « Relier un achat » ⇒ « Relier achats et ventes » avec CETTE vente (`v:{tx}`)');
+  // (12 déc., relier-simple) ou LA feuille unique sur CETTE vente : son identité d'annonce (`identiteAnnonce`), sinon la vente elle-même.
+  dit((/ouvrir: o && o\.transaction_id != null \? \(\) => ouvrirGlisser\(\{ cible: cleArticleVente\(o\.transaction_id\) \}\) : null/.test(an) && !/choisirAchatVente/.test(an))
+    || (/ouvrir: o && o\.transaction_id != null \? \(\) => \{ let idf = null; try \{ idf = identiteAnnonce\(o\); \} catch \(_\) \{ idf = null; \} choisirAchatVente\(\{ o, idf \}\); \} : null/.test(an) && !/bleam/.test(an)), 'R3 « Relier un achat » ⇒ « Relier achats et ventes » avec CETTE vente (`v:{tx}`)');
   dit(/const cleArticleVente = \(tx\) => `v:\$\{tx\}`/.test(lire('src/liaisonAchat.js')), 'R3 la clé de la cible est celle de `vendusSansAchat` (`v:{tx}`)');
   const vs = (comp.split('const vendusSansAchat = (borne) => {')[1] || '').split('const fileVendus')[0];
   dit(/if \(!Array\.isArray\(ventesListe\)\) return null;/.test(vs) && /for \(const o of ventesListe\)/.test(vs) && /o\._sansTx/.test(vs) && /key = cleArticleVente\(o\.transaction_id\)/.test(vs), 'R3 les ventes vues par e-mail sont des cibles (`ventesListe`), pas celles sans n° de transaction');

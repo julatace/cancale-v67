@@ -1,5 +1,6 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './es/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './es/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './es/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -205,6 +206,7 @@ import ecran_compteBloque from './es/compteBloque.js';
 import ecran_reglagesDonnees from './es/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './es/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './es/popupsApp.js';   // (7 déc.) lot fix-popups-app
+import ecran_relierSimple from './es/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_annulees from './es/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './es/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './es/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -597,7 +599,7 @@ export default {
   "auth.champ.mdp": "Contraseña",
   "auth.champ.nouveauMdpPlaceholder": "Nueva contraseña (mín. 8 caracteres)",
   "auth.champ.prenom": "Nombre",
-  "auth.champ.prenomPlaceholder": "Tu nombre (opcional)",
+  "auth.champ.prenomPlaceholder": "¿Cómo te llamamos?",
   "auth.confirmer.apres": " con el enlace recibido por e-mail.",
   "auth.confirmer.avant": "Tras registrarte, ",
   "auth.confirmer.gras": "confirma tu dirección",
@@ -641,11 +643,11 @@ export default {
   "auth.info.nouvelEmail": "Nuevo e-mail enviado — usa el más reciente.",
   "auth.inscriptionsBientot": "Registros abiertos pronto",
   "auth.isolation.fermee.1": "Cada vendedor solo ve sus propios datos.",
-  "auth.isolation.fermee.2": "El aislamiento lo aplica la base de datos, no la aplicación.",
-  "auth.isolation.inactive.texte": "Inicia sesión para recuperar tus datos — pero no invites a nadie hasta que se haya hecho la migración.",
-  "auth.isolation.inactive.titre": "Separación de cuentas aún no activada.",
-  "auth.isolation.ouverte.texte": "La clave pública de esta página aún lee los datos. Inicia sesión para recuperar los tuyos — pero no invites a nadie hasta que el bloqueo (RLS) esté puesto.",
-  "auth.isolation.ouverte.titre": "Separación de cuentas aún no bloqueada.",
+  "auth.isolation.fermee.2": "Es el servidor el que separa las cuentas, no la página.",
+  "auth.isolation.inactive.texte": "Puedes iniciar sesión. Espera antes de invitar a alguien.",
+  "auth.isolation.inactive.titre": "Las cuentas aún no están separadas.",
+  "auth.isolation.ouverte.texte": "Puedes iniciar sesión. Espera antes de invitar a alguien.",
+  "auth.isolation.ouverte.titre": "Las cuentas aún no están del todo separadas.",
   "auth.lienAide.1": "Si el enlace del correo muestra «",
   "auth.lienAide.2": "no se puede acceder al sitio",
   "auth.lienAide.3": "»,",
@@ -699,6 +701,8 @@ export default {
   "auth.sous.newpw": "Elige una nueva, seguirás conectado.",
   "auth.sous.pasCloisonne": "Atención: la separación de datos aún no está activada en la base. Una cuenta creada ahora abre la MISMA tienda — resérvala para ti.",
   "auth.sous.reset": "Te enviamos un enlace para elegir una nueva.",
+  "auth.porte.fermee.titre": "Las suscripciones abren pronto.",
+  "auth.porte.fermee.phrase": "Tu cuenta está creada y no se cobra nada. Vuelve un poco más tarde.",
   "auth.titre.newpw": "Nueva contraseña",
   "auth.titre.reset": "Contraseña olvidada",
   "auth.titre.up": "Crea tu cuenta",
@@ -1877,8 +1881,8 @@ export default {
   "ebay.remise.poser": {"one": "Aplicar el descuento ({n} anuncio)", "other": "Aplicar el descuento ({n} anuncios)"},
   "ebay.remise.aucune": "Marca al menos un anuncio.",
   "ebay.remise.conf.titre": "¿Aplicar este descuento en eBay?",
-  "ebay.remise.conf.periode": "−{r} % en {n} anuncio(s), mostrado por eBay.",
-  "ebay.remise.conf.quantite": "En {n} anuncio(s): {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r} % en {n} anuncio, mostrado por eBay.", other: "−{r} % en {n} anuncios, mostrado por eBay." },
+  "ebay.remise.conf.quantite": { one: "En {n} anuncio: {paliers}.", other: "En {n} anuncios: {paliers}." },
   "ebay.remise.conf.fin": "Termina el {date}.",
   "ebay.remise.conf.port": "El envío sigue a cargo del comprador: nunca envío gratis.",
   "ebay.remise.conf.ok": "Sí, aplicar",
@@ -2798,4 +2802,6 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_relierSimple,
+  ...ecran_textesEnDur,
 };

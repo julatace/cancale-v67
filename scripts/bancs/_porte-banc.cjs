@@ -119,7 +119,11 @@ function poser(pw) {
   const tracer = (ctx) => { if (process.env.BANC_TRACE !== '1') return; ctx.on('response', (r) => { const u = decodeURIComponent(r.url()); if (/\/rest\/v1\/|\/api\//.test(u) && (r.status() >= 400 || process.env.BANC_TRACE_TOUT)) console.log('TRACE', r.status(), u.slice(0, 200)); }); ctx.on('requestfailed', (r) => { if (/\/rest\/v1\/|\/api\//.test(r.url())) console.log('TRACE échec', r.url().slice(0, 200)); }); };
   // BANC_SESSION_UID : un banc qui déclare SON vendeur (owner explicite sur ses lignes) le donne ici.
   const script = () => SCRIPT.replace(/__UID_BANC__/g, process.env.BANC_SESSION_UID || '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b');
-  const surContexte = (ctx) => { try { ctx.addInitScript(script()); tracer(ctx); } catch (_) {} return ctx; };
+  // (12 déc., notifs-iphone) Les conseils arrivent en notification d'iPhone (en haut, quelques secondes) : un banc qui ne les
+  // juge pas les tait (`window.__vrmBancSansConseils`, src/conseils/LigneConseil.jsx) ; `BANC_CONSEILS=1` les garde (notifs-iphone,
+  // ventes-une-voix, espace-ebay). La mémoire « dite une fois » s'écrit pareil.
+  const sansConseils = () => process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;';
+  const surContexte = (ctx) => { try { ctx.addInitScript(script() + sansConseils()); tracer(ctx); } catch (_) {} return ctx; };
   // Un banc écrit sur une autre machine vise parfois /usr/bin/chromium : absent,
   // on prend le Chromium installé ici (même moteur, rien d'autre ne change).
   const fs = require('fs');
@@ -136,7 +140,7 @@ function poser(pw) {
     const b = await launch(...a);
     const nc = b.newContext.bind(b), np = b.newPage.bind(b);
     b.newContext = async (...x) => surContexte(await nc(...x));
-    b.newPage = async (...x) => { const p = await np(...x); try { await p.addInitScript(script()); } catch (_) {} return p; };
+    b.newPage = async (...x) => { const p = await np(...x); try { await p.addInitScript(script() + sansConseils()); } catch (_) {} return p; };
     return b;
   };
   const lpc = c.launchPersistentContext.bind(c);
@@ -151,7 +155,7 @@ function poser(pw) {
       const b = await wl(...a);
       const nc = b.newContext.bind(b), np = b.newPage.bind(b);
       b.newContext = async (...x) => surContexte(await nc(...x));
-      b.newPage = async (...x) => { const p = await np(...x); try { await p.addInitScript(script()); } catch (_) {} return p; };
+      b.newPage = async (...x) => { const p = await np(...x); try { await p.addInitScript(script() + sansConseils()); } catch (_) {} return p; };
       return b;
     };
   }

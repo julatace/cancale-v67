@@ -172,7 +172,9 @@ async function session(nav, cfg, page) {
   t.aller = async () => {
     if (!(await t.pg.evaluate(() => window.__banc.ouverte()))) await t.montrer();
     if (page && (await t.pg.evaluate(() => window.__banc.page())) !== page) {
-      await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = r.querySelector(`[data-onglet-b="${p}"]`); } if (b) b.click(); }, page);
+      await t.pg.evaluate((p) => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll(`[data-onglet-b="${p}"]`)).find((x) => x.getClientRects().length); let plus = null; if (!b) { plus = r.querySelector('[data-vx-plus]'); if (plus) plus.click(); b = r.querySelector(`[data-onglet-b="${p}"]`); } if (b) b.click(); else if (plus) plus.click(); }, page);
+      // 12 déc. (panneau simple) : un onglet RETIRÉ (file, santé) n'a plus de bouton — le menu ouvert pour le chercher se referme,
+      //    le panneau reste sur la page où l'onglet a été migré (Accueil) et c'est elle qui est touchée.
     }
     await calme(t.pg);
   };

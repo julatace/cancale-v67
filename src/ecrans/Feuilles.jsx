@@ -473,16 +473,16 @@ const PhotoLienVc = ({ src }) => (/vestiairecollective\./i.test(String(src || ''
 const REFUS_LIEN_VC = { identite: 'Article illisible — rien n’est relié', 'sans-numero': 'L’article Vinted n’a pas encore de N° — rien n’est relié', 'deja-relie': 'Déjà relié', 'vinted-deja-relie': 'Cet article Vinted est déjà relié à une autre annonce Vestiaire' };
 // Relier (sur SON toucher, confirmé). `productId` Vestiaire, `item` + `numVinted` Vinted.
 async function relierVc({ productId, item, numVinted, titre }) {
-  if (!isCloudReady()) { toast('Tes données ne sont pas encore chargées — réessaie dans un instant'); return false; }
+  if (!isCloudReady()) { toast(tr('td.donneesNeSontPas')); return false; }
   const liens = vcCarte('vrm_vc_liens');
   const numVc = carteNumerosVc(vcCarte('vrm_vc_numeros'))[String(productId)] || '';
   const r = poserLienVc({ liens, productId, item, numeroVinted: numVinted, numeroVc: numVc, cleNum });
-  if (r.refus) { toast(REFUS_LIEN_VC[r.refus] || 'Rien n’est relié'); return false; }
+  if (r.refus) { toast(REFUS_LIEN_VC[r.refus] || tr('td.rienRelie')); return false; }
   const de = r.liens[String(productId)].de;
   const ok = await askConfirm({ title: `Un seul N° : N°${numVinted}`, desc: [titre ? `« ${String(titre).slice(0, 60)} »` : '', de ? `N°${de} → N°${numVinted} là où l’article est rangé.` : ''].filter(Boolean).join('\n'), ok: 'Relier', cancel: 'Annuler' });
   if (!ok) return false;
   vcPoser('vrm_vc_liens', poserLienVc({ liens: vcCarte('vrm_vc_liens'), productId, item, numeroVinted: numVinted, numeroVc: numVc, cleNum }).liens || vcCarte('vrm_vc_liens'));
-  toast(de ? `Relié · N°${numVinted} · barre le N°${de}` : `Relié · N°${numVinted}`);
+  toast(de ? tr('td.vc.relieBarre', { num: numVinted, de }) : tr('td.vc.relie', { num: numVinted }));
   return true;
 }
 // ⟦← App.jsx #16⟧
@@ -790,13 +790,13 @@ function PlaceurTamponFeuille({ q, fin }) {
   const h = boite ? hDe(boite) : 0;
   const surCode = !!boite && !fiche && recouvreTampon(codes, { x: boite.x, y: boite.y, w: boite.w, h });
   const ppt = geo ? geo.ppt : 1;
-  return createPortal(<div data-placeur-tampon={etat} data-raison={raison || undefined} data-forme={q.forme && q.forme.cle} data-noswipe="1" role="dialog" aria-modal="true" aria-label="Place du tampon"
+  return createPortal(<div data-placeur-tampon={etat} data-raison={raison || undefined} data-forme={q.forme && q.forme.cle} data-noswipe="1" role="dialog" aria-modal="true" aria-label={tr('td.placeTampon')}
       className="vrm-tampon-voile" style={{ zIndex: Z_CONFIRMATION }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); fin(null); } }}>
     <FermeAuRetour fermer={() => fin(null)}/>
     <div className="vrm-tampon-feuille" style={{ background: C.card, color: C.text }}>
       <div className="vrm-tampon-tete">
         <b>{(q.forme && q.forme.nom) || 'Bordereau'}</b>
-        <Bouton variante="discret" icone="close" aria-label="Fermer" data-tampon-fermer="1" onClick={() => fin(null)}/>
+        <Bouton variante="discret" icone="close" aria-label={tr('fd.fermer')} data-tampon-fermer="1" onClick={() => fin(null)}/>
       </div>
       <div className="vrm-tampon-zone">
         <div ref={scene} className="vrm-tampon-scene" data-tampon-scene="1" data-ppt={ppt.toFixed(4)}
