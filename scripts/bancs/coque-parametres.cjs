@@ -233,9 +233,15 @@ async function parametres(nav, { W, theme }) {
   dit(!c.cdc.length, 'H3', `${T} Mon compte : aucune carte dans une carte`, c.cdc.join(' ¦ '));
   dit(c.avatars === 1 && c.photoHors === 0, 'H3', `${T} Mon compte : UN avatar (la photo se change dans la carte du profil)`, JSON.stringify({ avatars: c.avatars, photoHors: c.photoHors }));
   // (9 déc., maquette v4 27) les connexions (Google, Discord…) sont dans « Mon compte › Connexion et sécurité », à un toucher.
-  let discord = c.discord;
-  if (!discord && await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').count()) { await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').first().click().catch(() => {}); await attendre(900); discord = (await mesure()).discord; }
-  dit(discord === 1, 'H3', `${T} Mon compte (› Connexion et sécurité) : Discord dit UNE fois`, String(discord));
+  // (12 déc., parametres-propres) Discord n'est PAS ouvert dans ce jeu, ni relié : plus de rangée « Bientôt » qui ne fait rien.
+  // On ouvre « Connexion et sécurité » (la page doit s'ouvrir : e-mail, mot de passe), Discord y dit AU PLUS une fois et
+  // jamais « Bientôt » (aucun `data-connexion-indispo`) ; relié, il y serait une fois (`ConnexionsCompte`, `estLie`).
+  if (await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').count()) { await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').first().click().catch(() => {}); await attendre(900); }
+  const cs = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0;
+    return { page: ['email', 'motdepasse'].filter((id) => [...document.querySelectorAll(`[data-reglage-id="${id}"]`)].some(vis)).length,
+      indispo: [...document.querySelectorAll('[data-connexion-indispo], [data-connexion-compte="bientot"]')].filter(vis).length,
+      discord: [...document.querySelectorAll('[data-connexion-compte="discord"], [data-discord-compte]')].filter(vis).length }; });
+  dit(cs.page === 2 && cs.indispo === 0 && cs.discord <= 1, 'H3', `${T} Mon compte (› Connexion et sécurité) : Discord au plus UNE fois, jamais « Bientôt »`, JSON.stringify(cs));
   await capture(pg, `ch-moncompte-${W}-${theme}`);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `ch-moncompte-${W}-${theme}-page.png`), fullPage: true }).catch(() => {});
   dit(!o.journal.erreurs.length, 'H0', `${T} aucune erreur JS (Paramètres)`, o.journal.erreurs.join(' ¦ '));

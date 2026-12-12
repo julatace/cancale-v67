@@ -16,6 +16,9 @@ export default function ConnexionsCompte({theme:C,providers,enabled,relier,lire,
  // au lieu d'une rangée « Bientôt » par fournisseur. Chaque fournisseur garde son `data-connexion-indispo` (sur son icône).
  const estLie=id=>Array.isArray(associes)&&!!associes.find(a=>a.fournisseur===id);
  const bientot=providers.filter(pr=>!enabled(pr.id)&&!estLie(pr.id));
+ // (12 déc., parametres-propres) Rien d'ouvert ni de relié : rien du tout (plus de rangée « Bientôt » qui ne fait rien). Un
+ // fournisseur RELIÉ reste montré même fermé (son « Délier » ne se perd pas) : la règle suit `associes`, lu ici.
+ if(!providers.some(pr=>!bientot.includes(pr))&&!message) return null;
  return <section aria-label="Connexions à VRM">{providers.filter(pr=>!bientot.includes(pr)).map(pr=>{const actif=enabled(pr.id),ident=Array.isArray(associes)?associes.find(a=>a.fournisseur===pr.id):null,lie=!!ident;
   const delierIci=async()=>{setBusy(pr.id);setMessage('');try{const r=await delier(pr.id,ident.id,autres);if(r&&r.ok){setMessage(`${pr.label} n’est plus relié à ton compte VRM.`);setTour(t=>t+1);}else if(r&&r.error)setMessage(r.error);}catch(_){setMessage('Le retrait n’a pas pu être confirmé. Réessaie.');}finally{setBusy('');}};
   return <div key={pr.id} data-connexion-compte={pr.id} data-connexion-etat={associes===undefined?'lecture':associes===null?'pas-su':lie?'relie':'aucun'} style={nu?{padding:'10px 14px 10px 16px',minHeight:56,boxSizing:'border-box',color:C.text,display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',alignItems:'center',gap:10}:{padding:14,border:`1px solid ${C.border}`,borderRadius:12,background:C.card,color:C.text,marginBottom:8,display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',alignItems:'center',gap:10}}>
