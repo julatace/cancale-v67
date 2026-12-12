@@ -3455,4 +3455,34 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
 
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (annonces)
 - **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+- **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
+
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/colis-12dec)
+- **12 déc. · Dates de versement (dates-versement-12dec, ext. 5.624.0)** : mesuré — `forme_releve` = formulaire de virement `payouts/new`, relevé du porte-monnaie VIDE partout ; comptes ouverts datés à 100 %, le manque = comptes rarement ouverts (garde de l'onglet) ; `ext_dates_{uid}` publie l'état, Déclarer dit « Lecture en cours ». `2026-12-12-dates-versement.md`. Geste : installer 5.624.0, ouvrir vinted.fr sur ses comptes peu ouverts.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/vestiaire-12dec)
+- **12 déc. · CI saine (ci-sante-12dec)** : WebKit `tout-imprimer` vert (vrai « ⋯ » v4) ; `choisirSite` attend l'état (iphone-reprise sous charge) ; attentes mortes v4 retirées (ventes-ligne-propre 400→36 s, ventes-ligne-etat 183→49 s) ; `DUREES_CI` remesurées ; main jamais annulé ; ≈ 160 min-machine par push de PR, 30 % jetés en runs annulés — dépôt privé ⇒ minutes à décider. `2026-12-12-ci-sante.md`. Geste : décider runner/offre si privé.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/leboncoin-12dec)
+- **12 déc. · Accessibilité, suite (accessibilite-12dec)** : fenêtres au clavier (scanner : Tab piégé, focus rendu ; « État des actions » : focus entre), menus aux flèches et focus rendu après un choix, message de l'île dit DANS la feuille modale ; banc `accessibilite-contrat` en CI. `2026-12-12-accessibilite.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/stock-12dec)
+- **12 déc. · Colis, la date du lot juste (colis-12dec)** : « Choisir ce qui part » : estimée = « vers le … », jamais « dans N j » ni « en retard » ; Vestiaire dit (`limiteLigneLot`, `audit-limite-lot`) ; bancs d'impression hors CI périmés listés. `2026-12-12-colis.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/mode-clair-12dec)
+- **12 déc. · Bancs d'impression au v4 (bancs-impression-12dec)** : 6 bancs hors CI remis aux sélecteurs v4 (aucun contrôle affaibli) ; `data-impr-pret` rendu au bouton v4 ; « + 1 autre ». Restent : colis-envoi, retrait-parfait, achats-retraits. `2026-12-12-bancs-impression.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/messages-12dec)
+- **12 déc. · Vestiaire, site principal (vestiaire-12dec)** : compte Vestiaire sous son pseudo (Annonces, fiche), fiche d'un article en modération avec titre et photo, « en ligne » Vestiaire = `etatAnnonceVcBrut` partout, case Messages d'Aujourd'hui compte les non-lus Vestiaire ; banc `vestiaire-fiche-compte`. `2026-12-12-vestiaire.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/annonces-12dec)
+- **12 déc. · Leboncoin d'abord (leboncoin-12dec)** : vendeur Leboncoin seul — Ventes ne cache plus sa vente (« Aucune vente lue » exige aucune vente lue), prix et date sur la rangée « À envoyer », « 1 vente » ; banc `lbc-vendeur-seul` en CI. `2026-12-12-leboncoin.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/notifs-iphone-12dec)
+- **12 déc. · Stock à volume réel (stock-12dec)** : recherche de l'ordinateur sans limite cachée (nombre dit, « Voir N de plus »), N° en double dit dans les résultats, silhouettes selon ce qu'il vend, bord estompé d'un meuble trop large ; banc `stock-recherche-entiere`. `2026-12-12-stock.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/extension-robuste-12dec)
+- **12 déc. · Mode clair (mode-clair-12dec)** : chaque écran, panneau, feuille, accueil, connexion et panne rendus en Clair (390, 1512) ; `--n-v3-faible` #6E6E76 (texte 4,5:1) et `--n-v3-gt` #85858C (chevrons 3:1), sombre identique au pixel ; bancs `mode-clair`, `mode-clair-sombre-intact`. `2026-12-12-mode-clair.md`. Geste : aucun.

@@ -138,13 +138,19 @@ jobs:
           # avec le logo de son site dans Ventes (rangée visible) — rouge sur main sans que la CI le voie.
           # (12 déc., studio-ouverture) + studio-photo (part 1) : le studio s'ouvre de la fiche et en deux touchers (Menu → Photos à 390), cadre, détourage local, aucun service payant.
           # (12 déc., ventes-ligne-etat) + ventes-ligne-etat (part 2) : la ligne d'état de Ventes se referme quand elle n'a rien à dire (plus de trou sous « Imprimer »).
+          # (12 déc., notifs-iphone) + notifs-iphone (part 3) : les pop-up comme une notification d'iPhone (icône VRM, « VRM · maintenant »,
+          # titre, une ligne ; part seule, glisser, toucher), aucune tête de robot, aucune place réservée — rouge sur le code d'avant.
           # (12 déc., apercu-net) + apercu-net (part 2) : l'aperçu avant impression net hors stream ; en stream il le dit et « Montrer » le rend net ; pastille Stream au téléphone ; Menu sans interrupteur Stream non choisi.
+          # (12 déc., annonces) + annonces-nouvel-article (part 3) : « Nouvel article » un nom, en tête du « ⋯ » (2 touchers), Brouillons vide a son geste, le « ⋯ » d'une ligne sans doublon de la fiche.
+          # (12 déc., leboncoin) + lbc-vendeur-seul (part 3) : un vendeur Leboncoin sans compte Vinted voit sa vente dans Ventes (jamais « Aucune vente lue »), son prix et sa date ; aucun banc Leboncoin n'était en CI.
+          # (12 déc., accessibilite) + accessibilite-contrat : les fenêtres au clavier (nom, focus piégé, Échap, focus rendu), le résultat dit DANS une feuille,
+          # les gestes principaux au clavier seul (G/H/I, part 3) et le mouvement réduit (J, part 1).
           - part: 1
-            lot: studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes
+            lot: accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes
           - part: 2
             lot: charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne
           - part: 3
-            lot: charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3 relier-colonnes feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512
+            lot: lbc-vendeur-seul accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3 relier-colonnes feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

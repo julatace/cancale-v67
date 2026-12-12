@@ -49,4 +49,4 @@ R1 écouteur retiré (3 relais muets ⇒ 0 écouteur ; avec réponse : rendue), 
 `origin/main` (R1 « apres: 3 », R2 « 2026-12-12 », R3), chaque mutation ⇒ rouge.
 
 ## Geste de Julien
-Installer l'extension **5.626.0** (remplacer le dossier, ⟳ dans chaque Chrome).
+Installer l'extension **5.631.0** (5.626.0 jamais servie : à la fusion avec main elle reprend les dates de versement de 5.624 et passe au-dessus des versions réclamées par les autres PR ; remplacer le dossier, ⟳ dans chaque Chrome).
