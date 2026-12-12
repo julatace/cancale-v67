@@ -602,7 +602,10 @@
 .vrm-chat-history { padding:16px 14px !important; gap:4px !important; }
 .vrm-bulle-l { display:flex; flex-direction:column; align-items:flex-start; max-width:80%; align-self:flex-start; margin-top:6px; }
 .vrm-bulle-l.vrm-bulle-moi { align-items:flex-end; align-self:flex-end; }
-.vrm-bulle { padding:9px 14px; border-radius:20px 20px 20px 6px; font-size:15px; line-height:1.4; white-space:pre-wrap; word-break:break-word; box-sizing:border-box; }
+/* (12 déc., vestiaire-finitions — « Bonj / our ! » à 1512) `word-break:break-word` (= `overflow-wrap:anywhere`) comptait chaque
+   lettre comme une coupure possible : la bulle se rétrécissait jusqu'à couper un mot court. `overflow-wrap:break-word` ne coupe
+   QUE le mot plus long que la bulle à sa largeur maximale (un lien, une référence) ; une largeur minimale en plus. */
+.vrm-bulle { padding:9px 14px; border-radius:20px 20px 20px 6px; font-size:15px; line-height:1.4; white-space:pre-wrap; word-break:normal; overflow-wrap:break-word; min-width:64px; box-sizing:border-box; }
 .vrm-bulle-moi > .vrm-bulle { border-radius:20px 20px 6px 20px; border:0 !important; }
 .vrm-bulle-pied { display:flex; align-items:center; gap:12px; margin:3px 6px 0; min-height:20px; font-size:11px; }
 .vrm-chat-link { display:inline-flex; align-items:center; min-height:44px; margin:-8px 4px -10px; font-size:13px; font-weight:600; text-decoration:none; }

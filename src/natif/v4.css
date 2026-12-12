@@ -188,6 +188,10 @@
 /* ═══ Les pièces d'avant au dessin v4 (téléphone) ═══ */
 @media (max-width: 759px) {
   /* La barre du haut : titre 34/700 à 22 px, deux ronds de 38 au plus (fond carte, sans contour), 10 entre deux, le dernier à 22 du bord. */
+  /* (11 déc., vestiaire-finitions — coordinateur : « la rangée Tous les sites coupée en haut, glissée sous le grand titre ») La barre
+     du téléphone mesure 66 px (ci-dessous) : ce qui se COLLE sous elle (sites et comptes, filtres, en-têtes de liste) part de 66,
+     jamais de l'ancien 52 (14 px passaient sous le titre). Une seule hauteur : la barre et ce qui se colle dessous lisent la même. */
+  :root:root body .vrm-main { --n-h-barre: 66px; }
   :root:root body .n-barre-titre.n-v3-tete { height: calc(66px + env(safe-area-inset-top, 0px)) !important; padding: calc(17px + env(safe-area-inset-top, 0px)) 22px 0 !important; align-items: center !important; }
   :root:root body .n-v3-tete .n-v3-titre { font: 700 34px/49px var(--n-police) !important; letter-spacing: -.85px !important; }
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 28px !important; letter-spacing: -.6px !important; }
@@ -222,6 +226,10 @@
     height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important; border-width: 4px 0 !important;
     background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
   :root:root body .n-v3-pilule.n-v3-rond { width: 44px !important; padding: 0 !important; margin: -4px !important; border-width: 4px !important; }
+  /* (11 déc., vestiaire-finitions) Un site « — pas lu » (une note, pas un bouton) : la même pilule de 36 au même endroit que ses
+     voisines (elle était 4 px plus bas et 4 px plus basse, avec le contour d'avant). Gris faible : elle ne se choisit pas. */
+  :root:root body .n-fsc .n-ad-puce.n-fp-paslu { height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; }
+  :root:root body .n-fsc .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { height: 36px !important; padding: 0 15px !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; color: var(--n-v3-faible) !important; font: 400 15px/18px var(--n-police) !important; }
   :root:root body :is(.n-v3-pilule, .n-contour):is(.is-actif, [aria-pressed="true"]), :root:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] {
     background: var(--n-v3-actif) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
   :root:root body :is(.n-v3-pilule-n, .n-segmente[data-v3-forme] .n-segmente-n) { opacity: 1 !important; color: var(--n-v3-faible) !important; font-size: 15px !important; font-weight: 400 !important; display: inline-block !important; min-width: 2ch !important; text-align: left !important; }
@@ -253,6 +261,9 @@
   :root:root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe-tete, .n-carte-tete) { padding: 0 0 10px !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe-titre, .n-carte-titre) { font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe, .n-carte, .n-tuiles) { margin: 0 22px 28px !important; }
+  /* (11 déc., vestiaire-finitions) « Tes meilleures sources » sur Achats est déjà DANS un bloc qui a sa gouttière : sans les 22 px de
+     plus (elle débordait du bord des autres blocs, « — » collé au bord gauche). */
+  :root:root body .vrm-main:not([data-espace="autres"]) .vrm-achats > .vrm-achats-sources > .n-carte { margin: 0 0 28px !important; }
 
   /* Les listes groupées : UN bloc graphite (rayon 22, padding 0 16), un filet #26262B entre deux articles ; rangées 13 px, vignette 50 rayon 14. */
   :root:root body .n-v3-liste, :root:root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte { margin: 0 22px 28px !important; padding: 0 16px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; border: 0 !important; }

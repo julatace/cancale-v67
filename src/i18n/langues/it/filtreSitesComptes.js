@@ -5,6 +5,7 @@ export default {
   "fsc.plateformes": "Piattaforme",
   "fsc.comptes": "Account",
   "fsc.toutes": "Tutti i siti",
+  "fsc.toutesCourt": "Tutti",
   "fsc.tous": "Tutti",
   "fsc.nComptes": {"one": "{n} account", "other": "{n} account"},
   "fsc.toutesPlateformes": "Tutte le piattaforme",
