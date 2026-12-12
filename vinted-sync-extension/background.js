@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.622.0';
+const CODE_VERSION = '5.623.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5032,6 +5032,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixPartoutSites') { prixPartoutSites(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.432
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixCarte') { changerPrixCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierVerifier') { atelierVerifier(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierApercuPhoto') { atelierApercuPhoto(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.621 : la photo TELLE QU'ELLE PARTIRA
     if (msg && msg.from === 'vrm-restriction' && msg.action === 'vu') { restrictionVue(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.553
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingPlus') { dressingPlus(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.410.4
     if (msg && msg.from === 'vrm-dressing' && msg.action === 'dressingAction') { dressingAction(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -21576,8 +21577,12 @@ async function verifierRepub(msg) {
   const total = Number.isInteger(msg.total) && msg.total > 0 ? Math.min(msg.total, 60) : ids.length;
   // Une lecture par annonce GARDÉE pour le départ de chacune (au plus 10 dans l'heure).
   let permis = Math.max(0, LECTURES_MAX_HEURE - (await lecturesFaitesHeure(uid)) - Math.min(total, 10));
-  const paires = []; let arret = '';
+  // 5.621 (`repubclair`) : les paires jugées sont rangées AU FIL de la vérification (`msg.recu`) — l'atelier garde celles
+  //    qui sont faites quand l'échéance (`msg.fin`) tombe ; après l'échéance, AUCUNE nouvelle lecture ne part.
+  const paires = Array.isArray(msg.recu) ? msg.recu : []; let arret = '';
+  const fin = Number(msg.fin) > 0 ? Number(msg.fin) : 0;
   for (const id of ids) {
+    if (!arret && fin && Date.now() >= fin) arret = RAISON_VERIF_DELAI;
     if (!arret && permis <= 0) arret = 'budget';
     if (arret) { paires.push({ id, etat: 'pas-verifie', raison: arret === 'budget' ? 'pas vérifiée maintenant : VRM garde ses lectures de Vinted pour la republication elle-même — elle sera vérifiée à son départ (rien ne part si elle est incomplète)' : arret }); continue; }
     let coffre; try { coffre = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=p:data->photos,pr:data->>price`); } catch (_) { coffre = null; }
@@ -29914,6 +29919,14 @@ const ATELIER_ESPACE_MIN = [1, 120];       // minutes
 //    absente ne part jamais ; SA réponse (« Choisir la taille ») voyage avec SA paire. Gardé dans `vrmAtelierVerif`.
 const ATELIER_VERIF = 'vrmAtelierVerif';
 async function atelierVerifLue() { try { const v = (await chrome.storage.local.get(ATELIER_VERIF))[ATELIER_VERIF]; return v && v.v === 1 ? v : null; } catch (_) { return null; } }
+// ⚠️ 5.621 (`repubclair`, Julien, 12 déc. : « Vérification de chaque annonce chez Vinted… » restait affiché sans fin et
+//    « Republier maintenant » restait gris) : la vérification lit l'annonce PAR LA PAGE, puis la grille des tailles par la
+//    page « Vendre » de l'onglet de travail (`grilleParPage` : navigation, formulaire, réessais) — et attend son tour dans la
+//    file Vinted (`avecVinted`) derrière tout autre travail. Aucune borne d'ensemble : la réponse au panneau pouvait ne
+//    jamais venir. Désormais elle FINIT en `ATELIER_VERIF_DELAI.ms` : ce qui est jugé est gardé, le reste est « pas
+//    vérifiée » avec la raison (vérifiée à son départ, comme avant : rien ne part incomplet). Aucune garde n'est retirée.
+const ATELIER_VERIF_DELAI = { ms: 45000 };
+const RAISON_VERIF_DELAI = "pas vérifiée à temps : Vinted n'a pas répondu assez vite — elle sera vérifiée à son départ (rien ne part si elle est incomplète)";
 async function atelierVerifier(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
@@ -29925,13 +29938,44 @@ async function atelierVerifier(msg, sender) {
   const prec = await atelierVerifLue();
   const verif = prec && prec.uid === String(uid) ? Object.assign({}, prec.paires) : {};
   const reps = msg.reponses && typeof msg.reponses === 'object' ? msg.reponses : {};
-  const r = await verifierRepub({ uid: String(uid), ids, reponses: reps, total: tous.length });
+  const recu = [], fin = Date.now() + ATELIER_VERIF_DELAI.ms;
+  let minuteur = null;
+  const delai = new Promise((ok) => { minuteur = setTimeout(() => ok({ accepte: true, etape: 'delai', paires: recu.slice(), delai: true }), ATELIER_VERIF_DELAI.ms); });
+  let r = await Promise.race([Promise.resolve().then(() => verifierRepub({ uid: String(uid), ids, reponses: reps, total: tous.length, recu, fin })).catch(() => null), delai]);
+  try { clearTimeout(minuteur); } catch (_) {}
+  if (r && r.delai) {
+    noterDiag('repub_verif_delai');
+    const faites = new Set(r.paires.map((x) => String(x && x.id)));
+    r = { accepte: true, paires: r.paires.concat(ids.filter((id) => !faites.has(id)).map((id) => ({ id, etat: 'pas-verifie', raison: RAISON_VERIF_DELAI }))) };
+  }
   if (!r || r.accepte === false || !Array.isArray(r.paires)) {
     for (const id of ids) verif[id] = { id, etat: 'pas-verifie', corrections: [], manque: [], question: null, raison: String((r && r.raison) || 'pas vérifiée'), rep: verif[id] && verif[id].rep };
   } else for (const x of r.paires) { const q = GARDES_APP.paireVerif(x); if (q) verif[q.id] = Object.assign({}, q, { rep: reps[q.id] || (verif[q.id] && verif[q.id].rep), champs: champsRecopiesSurs(x.champs), prixCoffre: Number(x.prixCoffre) > 0 && Number(x.prixCoffre) < 100000 ? Number(x.prixCoffre) : null }); }
   const v = { v: 1, uid: String(uid), at: Date.now(), paires: verif };
   try { await chrome.storage.local.set({ [ATELIER_VERIF]: v }); } catch (_) {}
   return { ok: true, paires: verif, resume: GARDES_APP.resumeVerif(tous, verif), lancer: GARDES_APP.lancerPermis(tous, verif, false) };
+}
+// 5.621 (`repubclair`, Julien : « on n'a même pas le rendu de la photo modifiée ») — L'APERÇU = CE QUI PART : la photo de
+//    l'annonce passée par LA MÊME fonction que l'envoi (`photoReglee`, réglages bornés par `reglagesPhotoSurs`, « Modifier
+//    les photos » éteint ⇒ réglages neutres, comme `atelierPreparer`). Une lecture d'image chez Vinted (images*.vinted.net),
+//    aucune requête au site, rien n'est rangé. Rendue au panneau en octets (le panneau la dessine dans une toile).
+const APERCU_PHOTO_MEMO = new Map();
+async function atelierApercuPhoto(msg) {
+  const url = String((msg && msg.url) || '');
+  if (!/^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(url)) return { ok: false, code: 'adresse', raison: 'photo introuvable' };
+  const reglages = msg.photos === false ? reglagesPhotoSurs(null) : reglagesPhotoSurs(msg.photo);
+  const cle = url + '|' + JSON.stringify(reglages);
+  if (APERCU_PHOTO_MEMO.has(cle)) return APERCU_PHOTO_MEMO.get(cle);
+  let blob = null;
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return { ok: false, code: 'lecture', raison: 'photo pas lue (' + r.status + ')' }; blob = await r.blob(); } catch (_) { return { ok: false, code: 'lecture', raison: 'photo pas lue' }; }
+  let sortie;
+  try { sortie = await photoReglee(blob, reglages); } catch (e) { return { ok: false, code: 'rendu', raison: String((e && e.message) || e).slice(0, 80) }; }
+  let b64 = '';
+  try { const u8 = new Uint8Array(await sortie.arrayBuffer()); let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); b64 = btoa(s); } catch (_) { return { ok: false, code: 'rendu', raison: 'photo illisible' }; }
+  const rep = { ok: true, b64, type: sortie.type || 'image/jpeg', neutre: reglagesNeutres(reglages) };
+  APERCU_PHOTO_MEMO.set(cle, rep);
+  while (APERCU_PHOTO_MEMO.size > 8) APERCU_PHOTO_MEMO.delete(APERCU_PHOTO_MEMO.keys().next().value);
+  return rep;
 }
 async function atelierEtat() { try { const a = (await chrome.storage.local.get(ATELIER_CLE))[ATELIER_CLE]; return a && a.v === 1 ? a : null; } catch (_) { return null; } }
 async function atelierLancer(msg, sender) {

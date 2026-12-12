@@ -1,4 +1,4 @@
-# 12 décembre 2026 — Le panneau simple (branche `claude/panneau-simple-12dec`, extension 5.622.0, `panneausimple`)
+# 12 décembre 2026 — Le panneau simple (branche `claude/panneau-simple-12dec`, extension 5.623.0, `panneausimple`)
 
 Décisions de Julien du 12 déc. (transmises par la session principale), « pratique, pas chiant » (§2.10) appliqué au panneau
 de l'extension (`vinted-sync-extension/vrm-badge.js`). Aucun garde-fou touché : `garde`, plafonds, rythme des favoris, ordre
@@ -74,4 +74,4 @@ principale (dossier de travail, jamais dans le dépôt).
 - Cadence, garde du prix et « comme Bleam » (Paramètres → Ce compte / L'extension) gardent leur « Enregistrer » (leurs
   confirmations « plus vite » / garde sont liées au bouton) ; l'éditeur de messages des favoris (feuille « Réglages ») aussi.
 - 390 px (téléphone) : mesuré par les bancs existants seulement ; captures à 1512.
-- Geste de Julien : installer l'extension 5.622.0.
+- Geste de Julien : installer l'extension 5.623.0.
