@@ -46,6 +46,7 @@ function pieger(base) {
 }
 const LIRE_JOURNAL = () => { try { return JSON.parse(localStorage.getItem('vrm_coherence') || 'null'); } catch (_) { return null; } };
 const WIDGET = [];
+const ATTENDUES = ['etat-contredit', 'a-envoyer', 'fiche-hors-comptes'];
 
 async function scenario(nav, ICI, vue, piege) {
   const base = B.fabriquer();
@@ -61,6 +62,11 @@ async function scenario(nav, ICI, vue, piege) {
   await pg.waitForTimeout(3000);
   // Les écrans qui déposent leur total, puis retour à Ma journée (la coque recoupe).
   await B.aller(pg, 'argent', 4000); await B.aller(pg, 'ventes', 4000); await B.aller(pg, 'journee', 4000);
+  // (12 déc., chiffres-alignes) Jamais un délai fixe (§6.5) : sous une machine chargée la garde recalcule après les colis,
+  // le journal lu à 4 s n'avait pas encore « a-envoyer » (rouge au hasard, une vue sur deux). Base piégée : on attend que la
+  // garde ait conclu sur les trois clés (au plus 30 s) ; si elle ne les trouve pas, le banc reste rouge.
+  if (piege) await pg.waitForFunction((cles) => { try { const j = JSON.parse(localStorage.getItem('vrm_coherence') || 'null'); const r = (j && j.resultat) || {}; return cles.every((k) => r[k] && r[k].n > 0) && !!document.querySelector('[data-coherence-a-verifier]'); } catch (_) { return false; } }, ATTENDUES, { timeout: 30000, polling: 500 }).catch(() => {});
+  else await pg.waitForFunction(() => !!localStorage.getItem('vrm_coherence'), null, { timeout: 30000, polling: 500 }).catch(() => {});
   const jr = await pg.evaluate(LIRE_JOURNAL);
   const ligne = await pg.evaluate(() => { const e = document.querySelector('[data-coherence-a-verifier]'); return e ? { n: Number(e.getAttribute('data-coherence-n')), cles: (e.getAttribute('data-coherence-cles') || '').split(/[\s,]+/).filter(Boolean) } : null; });
   return { pg, ctx, JJ, jr, ligne };
@@ -84,7 +90,7 @@ async function scenario(nav, ICI, vue, piege) {
       {
         const { pg, ctx, jr, ligne, JJ } = await scenario(nav, ICI, vue, true);
         const res = (jr && jr.resultat) || {};
-        const attendues = ['etat-contredit', 'a-envoyer', 'fiche-hors-comptes'];
+        const attendues = ATTENDUES;
         const manquent = attendues.filter((k) => !(res[k] && res[k].n > 0));
         J.dit(vue, 'K2 · la garde attrape la vente remboursée, « À envoyer » sous les ventes prouvées, le N° d’un autre compte', !manquent.length, manquent.length ? 'manquent : ' + manquent.join(', ') + ' — ' + JSON.stringify(res).slice(0, 300) : attendues.map((k) => `${k}·${res[k].n}`).join(' '));
         J.dit(vue, 'K2 · UNE ligne « à vérifier » sur Ma journée qui les nomme', !!ligne && attendues.every((k) => ligne.cles.includes(k)) && ligne.n >= 3, JSON.stringify(ligne));
@@ -110,7 +116,10 @@ async function scenario(nav, ICI, vue, piege) {
           const el = h.asElement(); if (!el) return false;
           await el.click().catch(() => {}); await pg.waitForTimeout(1500); return true;
         };
-        await toucher('Données'); await toucher('Sécurité des données');
+        // (12 déc.) Les rangées attendues VUES avant de toucher (sous charge, Paramètres se montait après le toucher : « 0 visible »).
+        const attendreRangee = (txt) => pg.waitForFunction((txt) => [...document.querySelectorAll('button, a, [role="button"], [role="link"], [tabindex]')].some((e) => e.getClientRects().length && !e.closest('[hidden],[inert]') && (e.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] === txt), txt, { timeout: 15000, polling: 300 }).catch(() => {});
+        await attendreRangee('Données'); await toucher('Données');
+        await attendreRangee('Sécurité des données'); await toucher('Sécurité des données');
         await pg.waitForSelector('[data-coherence-panneau]', { state: 'visible', timeout: 10000 }).catch(() => {});
         const vu = await pg.locator('[data-coherence-panneau]').filter({ visible: true }).count();
         J.dit(vue, 'K3 · la liste se voit par Paramètres → Données → Sécurité des données', vu === 1, `${vu} visible`);
