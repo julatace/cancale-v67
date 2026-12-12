@@ -61,7 +61,7 @@ Branche `claude/parametres-propres-12dec`. Banc : `scripts/bancs/parametres-prop
 - SMS de colis : « Achats → À retirer » ; Raccourcis clavier : « Aujourd'hui » (plus « Ma journée »).
 
 ## Preuve
-Voir le rapport de la PR (banc rouge sur `origin/main`, vert après ; captures avant/après dans le dossier de session).
+Banc `scripts/bancs/parametres-propres.cjs` (390 tactile et 1512, sombre, jugé sur des data-*) : sur le code d'avant (`073bcac172`), 2 OK / 32 KO (seul G « Signaler ouvre sans erreur » passe : il fonctionnait déjà) ; après, 17/17 à 390 et 17/17 à 1512. Captures avant/après hors dépôt (dossier de session).
 
 ## Geste de Julien
 Aucun.
