@@ -131,7 +131,7 @@ export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffre
 // qu'il y a à faire, comment publier — les cases, UN bouton plein « Publier un article », puis des rangées (Annonces · Ventes ·
 // Offres et messages · Chiffres · Réglages). Une partie touchée s'ouvre seule, avec « ‹ eBay » pour revenir.
 const VUES = Object.freeze(['accueil'].concat(PARTIES));
-const ICONE_PARTIE = Object.freeze({ annonces: 'chaussure', ventes: 'colis', echanges: 'message', chiffres: 'euro' });
+const ICONE_PARTIE = Object.freeze({ annonces: 'etiquette', ventes: 'colis', echanges: 'message', chiffres: 'euro' });
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
 // (12 déc.) Ce qu'eBay apporte ici, dit à un vendeur pas encore relié : les quatre parties de l'onglet, dans leur ordre.
@@ -320,7 +320,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   // ce qu'eBay apporte ici (quatre rangées, les quatre parties de l'onglet), UN plein « Relier mon compte eBay », et sous « Pourquoi ? »
   // que la connexion se fait chez eBay (VRM ne voit jamais son mot de passe) et se défait dans Paramètres.
   else if (!relie) corps = (
-    <>
+    <div className="vrm-ebe-pas-relie" data-ebe-pas-relie="">
       <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1></header>
       <div className="vrm-ebe-neuf" data-ebe-pas-relie-tete=""><p className="vrm-ebe-neuf-titre">{tr('ebe.pasrelie.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.pasrelie.sous')}</p></div>
       <ListeGroupee attrs={{ 'data-ebe-etat': 'pas-relie', 'aria-label': tr('ebe.pasrelie.libelle') }}>
@@ -328,7 +328,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       </ListeGroupee>
       <div className="vrm-ebe-publier" data-ebe-relier-zone=""><Bouton variante="plein" onClick={onRelier || undefined} attrs={{ 'data-ebe-relier': '', 'data-ebe-relier-plein': '' }}>{tr('ebe.relier')}</Bouton></div>
       <Pourquoi attrs={{ 'data-ebe-relier-pourquoi': '' }}>{tr('ebe.pasrelie.pourquoi')}</Pourquoi>
-    </>
+    </div>
   );
   else if (publier) corps = (
     <>

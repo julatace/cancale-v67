@@ -482,11 +482,21 @@ async function pasRelie(b, vp, sombre, nom) {
         if (n > 8) longs.push(t.slice(0, 80));
       }
       const coupees = [...(zone ? zone.querySelectorAll('[data-ebe-apport] *') : [])].filter((x) => vis(x) && !x.children.length && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent);
-      return { coupees, points: zone ? zone.querySelectorAll('[data-ebe-apport]').length : 0, pleins: pleins.length, plein: !!plein, h: r ? Math.round(r.height) : 0, longs };
+      // P7 (ordinateur) une colonne lisible, le plein pas en travers ; P8 (téléphone) la phrase sous le grand titre, sans place vide ;
+      // P9 aucun dessin de chaussure (un article n'est pas une chaussure) — le tracé de `chaussure` (src/natif/v3.jsx).
+      const bloc = document.querySelector('[data-ebe-pas-relie]'), tete = document.querySelector('[data-ebe-pas-relie-tete]');
+      const bb = bloc ? bloc.getBoundingClientRect() : null;
+      const titres = [...document.querySelectorAll('h1')].filter((h) => vis(h) && tete && h.getBoundingClientRect().bottom <= tete.getBoundingClientRect().top + 1);
+      const basTitre = titres.length ? Math.max(...titres.map((h) => h.getBoundingClientRect().bottom)) : null;
+      const chaussures = [...(zone ? zone.querySelectorAll('svg path') : [])].filter((x) => /^M3 17\.5V12l3\.2/.test(x.getAttribute('d') || '')).length;
+      return { largeurBloc: bb ? Math.round(bb.width) : 0, largeurPlein: r ? Math.round(r.width) : 0, ecart: basTitre == null || !tete ? null : Math.round(tete.getBoundingClientRect().top - basTitre), chaussures, coupees, points: zone ? zone.querySelectorAll('[data-ebe-apport]').length : 0, pleins: pleins.length, plein: !!plein, h: r ? Math.round(r.height) : 0, longs };
     });
     dit(p.plein && p.pleins === 1 && p.points >= 3, `P1 ${nom} : pas relié ⇒ ce qu'eBay apporte (${p.points}) et UN plein « Relier mon compte eBay »`, JSON.stringify(p));
     dit(!p.longs.length, `P2 ${nom} : aucun texte visible de plus de 8 mots`, p.longs.join(' | '));
     dit(!p.coupees.length, `P6 ${nom} : aucune rangée « ce qu'eBay apporte » coupée`, p.coupees.join(' | '));
+    if (vp.width >= 900) dit(p.largeurBloc > 0 && p.largeurBloc <= 640 && p.largeurPlein < p.largeurBloc, `P7 ${nom} : une colonne lisible (≤ 640 px), le plein pas en travers`, `bloc ${p.largeurBloc} · plein ${p.largeurPlein}`);
+    else dit(p.ecart != null && p.ecart <= 40, `P8 ${nom} : la phrase suit le grand titre (≤ 40 px), aucune place vide`, p.ecart);
+    dit(p.chaussures === 0, `P9 ${nom} : aucun dessin de chaussure (un article, pas une chaussure)`, p.chaussures);
     dit(p.h >= 44, `P3 ${nom} : le plein fait au moins 44 px`, p.h);
     await capt(o.pg, nom + '-pas-relie-accueil');
     if (p.plein) {
