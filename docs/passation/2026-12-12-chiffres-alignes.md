@@ -1,0 +1,83 @@
+# 12 déc. — « chiffres-alignes » (branche `claude/chiffres-alignes-12dec`)
+
+Une revue extérieure a trouvé cinq chiffres qui ne suivaient pas la même règle d'un écran à l'autre (§5 « Les chiffres » :
+une notion, une règle, un propriétaire). Rien de visible n'est redessiné : si un nombre change à l'écran, c'est le but.
+Preuve : `node scripts/audit-chiffres-alignes.cjs` (34 contrôles ; **33 rouges** sur `073bcac172`, l'arbre d'avant extrait
+par `git archive` ; `--prouve` : **13/13 mutations rouges**).
+
+## 1. Le compte PERSONNEL sort de TOUS les totaux (P)
+
+**La règle écrite** (`src/rolesComptes.js`, 20 nov.) : un compte personnel n'entre dans aucun total « exactement comme un
+compte écarté » ; ses ventes restent dans les LISTES. Ma journée, le widget, le bilan de la semaine (serveur, 21 nov.),
+l'écran Ventes et le bénéfice (30 nov.) l'appliquaient déjà à Vendu ET Reçu. **La doc et Ma journée sont d'accord** ; seule
+la phrase d'en-tête de `rolesComptes.js` (« seuls les TOTAUX déclarés ») était plus étroite que ce que le code et la passation
+du 21 nov. faisaient : elle dit maintenant « tous les totaux et statistiques de ventes et d'achats ».
+
+**La règle unique** : `comptesHorsTotauxLus(load)` (écartés + personnels) et `CLES_HORS_TOTAUX` (les deux clés synchronisées,
+pour se relire quand le rôle change). Appliquée là où un total lisait `vinted_accounts_hidden` seul :
+
+| écran | ce qui change |
+|---|---|
+| Statistiques (coque, `liveStats`) | CA finalisé, nombre de ventes, en cours, CA par compte (`comptesCa`), CA par jour/mois |
+| Statistiques (`useCompteEcarte`, `StatsDetaillees`) | rythme par compte, Boost, Offres, taux d'annulation |
+| Répartitions des ventes | sans le compte personnel |
+| Argent : « Comptes · N » (ordinateur et Mois), DAC7 par compte, porte-monnaie par compte, rapport du mois (en-tête) | le compte personnel compté « hors » comme un écarté |
+| Registre des achats, export comptable, justificatifs du mois | les achats du compte personnel dehors |
+| Repères de prix eBay (achats) | moyennes/médianes sans ses ventes personnelles |
+
+**Restent inchangés exprès** (listes, pas des totaux — « un colis caché est un colis perdu ») : Ventes « Toutes »
+(`VentesToutes.jsx`), colis, annonces, recherche, état des comptes, « vendu en main propre », santé des comptes.
+
+## 2. Argent « Vendu et reçu » = Vendu d'Aujourd'hui (E)
+
+`ventesFaites` reçoit partout la même entrée `importees` : `importeesVendu(useVentesEmailSites(...))` (App.jsx) — ventes
+importées + ventes Leboncoin / eBay / Vestiaire connues PAR E-MAIL. Argent ne passait que les importées. Le REÇU
+(`ventesDeclarables`, daté au versement) ne les voit toujours jamais.
+
+## 3. Statistiques au versement (V)
+
+La boucle de la coque (« Finalisé sur Vinted », vente moyenne, en cours par compte, CA par jour) lit
+`ventesAuVersement(sold.items, versements)` — la carte `fetchVersementsVinted`, lancée en parallèle du porte-monnaie. Une
+vente versée que la liste dit encore « en cours » ou « retour » est finalisée, comme sur Ventes et Argent. Versements pas sus
+⇒ la liste seule (rien de deviné).
+
+## 4. Prix du marché (M)
+
+`classifyOrderStatus(o.status)==='completed'` au lieu de `/finalis/i` : les ventes des comptes en anglais (« Order completed
+successfully ») entrent dans le prix du marché.
+
+## 5. Les achats : UNE population, UN coût (A) — la règle énoncée
+
+`src/achatsRetenus.js` (module pur) :
+- **population** (`achatsRetenus`, `achatHorsComptes`) : les achats captés − ceux dont la transaction est AUSSI une de SES
+  ventes (transfert entre ses comptes, identité) − ceux qu'il a masqués + les achats IMPORTÉS (fichier, Kops, VTools,
+  `fusionAchatsImportes`) qu'aucun capté ne porte. Ses ventes pas sues ⇒ aucun transfert écarté, et le registre le NOMME
+  (« ventes (transferts entre tes comptes) » dans ce qui manque).
+- **coût** (`montantAchat`, `coutAchatRetenu`) : le REÇU juste de CET achat (e-mail de Vinted par SON n°, sinon le total de la
+  ligne importée, `ventilationImport`) > les prix SAISIS des fiches reliées par SON clic (jamais un prix d'achat en gros) >
+  l'article seul ; rien ⇒ `null` (« prix pas lu »). Annulé / remboursé = 0 ; partiel = le reste.
+
+Qui la lit : l'écran Achats (chargement : `achatHorsComptes`, `achatsRetenus`) ; « Dépensé du mois » (carte, case
+« Dépensé », vitrine) et `vrm_achats_jours` / `vrm_achats_releve` par `coutAchatLu` (avant : l'article seul, protection et
+port oubliés) ; le registre des achats et l'export comptable (`lireAchatsRegistre` → `achatsRetenus` ; `registreDesAchats` →
+`montantAchat`). Un achat importé SANS ligne de reçu détaillée ne faisait pas planter : `montantAchat` accepte une ventilation
+sans `lignes` (le total importé).
+
+Le « Prix médian » d'Achats reste au prix de l'article (« par article »).
+
+## 6. Bancs
+
+- `coherence-donnees.cjs` : le piège « vente remboursée » (« Not sent. Buyer refunded. ») est désormais LU par la règle
+  (`statutFr` ⇒ « Remboursement effectué ») : la garde `etat-contredit` n'avait plus rien à attraper. Nouveau piège : un état
+  qu'aucune langue ne traduit (« Sale voided by Vinted. ») avec `transaction_user_status: failed` — une vraie contradiction.
+- `urssaf.cjs`, `argent.cjs`, `chiffres-croises.cjs` : voir §7 (état mesuré cette session).
+- audits suivis : `audit-relier-retires` (D12 et la mutation `depense-brute` visent `coutAchatLu` dans Comptabilite.jsx),
+  `audit-achats-export` (copie `achatsRetenus.js`, `importAchatsCsv.js`, `kopsEtats.js` dans son dossier de modules).
+
+## 7. État des bancs à la fin de la session
+
+(rempli en fin de session)
+
+## Geste de Julien
+
+Aucun.
