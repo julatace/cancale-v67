@@ -340,15 +340,7 @@
   .stu-declencheur:active i { transform: scale(.86); }
   .stu-declencheur:disabled { opacity: .4; cursor: default; }
   .stu-terminer { justify-self: end; min-height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #fff; color: #000; font: 600 16px var(--n-police); cursor: pointer; }
-  .stu-terminer:disabled { background: transparent; color: rgb(255 255 255 / .5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28); cursor: default; }
-  /* (12 déc., une-verite) Chaque bloc à SA rangée : sans la pastille de vue (appareil absent, refus), « .stu-bas » tombait dans la
-     rangée 1fr — déclencheur, galerie et « Terminer » collés en HAUT, sur les coins du cadre. Le cadre tient entre le haut et le bas
-     (jamais sous les vignettes) et disparaît quand il n'y a pas d'image à cadrer. */
-  .stu-haut { grid-row: 1; }
-  .stu-vue { grid-row: 2; }
-  .stu-bas { grid-row: 3; }
-  .stu-cadre { max-height: min(70%, calc(100% - 340px)); }
-  .stu-viseur[data-etat="absente"] .stu-cadre, .stu-viseur[data-etat="refus"] .stu-cadre, .stu-viseur[data-etat="erreur"] .stu-cadre { display: none; }
+  .stu-terminer:disabled { opacity: .35; cursor: default; }
   .stu-viseur :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .stu-rond-galerie:has(.atv-fichier:focus-visible), .stu-pilule:has(.atv-fichier:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
   .stu-rond-galerie, .stu-pilule { position: relative; }

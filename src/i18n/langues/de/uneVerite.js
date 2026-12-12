@@ -1,8 +1,9 @@
 // de · une vérité (12 déc., lot une-verite) — un nom par écran, un verbe, un nombre partout
 export default {
-  "auto.e.offres": "Angebote automatisch annehmen",
-  "auto.e.baisse": "Preissenkung nach Regel",
-  "auto.e.paliers": "Gegenangebot in Stufen",
+  "auto.g.favoris": "Nachrichten an Favoriten",
+  "auto.g.offres": "Angebote und Stufen",
+  "auto.g.baisse": "Preissenkung",
+  "auto.g.apresvente": "Nach dem Verkauf",
   "auto.e.on": "An",
   "auto.e.off": "Aus",
   "auto.e.vide": "Keine Automatik eingeschaltet",

@@ -84,6 +84,7 @@ const lireEcran = (pg, sel) => pg.evaluate((sel) => {
     etapes: [...r.querySelectorAll('[data-br-etape]')].map((x) => [x.getAttribute('data-br-etape'), x.getAttribute('data-br-etat')]),
     pleins: r.querySelectorAll('.n-bouton[data-n-variante="plein"], [data-n-plein] .n-bouton').length,
     plein: (r.querySelector('[data-ext-plein]') || { getAttribute: () => null }).getAttribute('data-ext-plein'),
+    vers: Number((r.querySelector('[data-adist-vers-comptes]') || { getAttribute: () => -1 }).getAttribute('data-adist-vers-comptes')),
     comptes: [...r.querySelectorAll('[data-adist-compte]')].map((x) => [x.getAttribute('data-adist-compte'), x.getAttribute('data-adist-etat-compte')]),
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }, sel).catch(() => null);
@@ -123,16 +124,21 @@ const ATTENDU = { rien: ['afaire', 'installer'], 'pas-connecte': ['afaire', 'con
       dit(!errs.length, `${nom} : aucune erreur d’app`, errs.join(' | ').slice(0, 200));
       if (sc === 'pret') {
         // « Mes comptes » : la même règle, une rangée par compte avec SON étiquette.
-        await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
-        const c = await attendreEcran(pg, '[data-ecran-adistance]', (x) => x.comptes.length >= 2 && x.comptes.every((y) => y[1] && y[1] !== 'lecture') && /Pourquoi/.test(x.texte), 70000);
+        // (12 déc., une-verite) « Mes comptes » est ?tab=vintedaccounts, la SEULE liste ; « À distance » y mène par une rangée.
+        await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
+        const c = await attendreEcran(pg, '[data-ecran-comptes="liste"]', (x) => x.comptes.length >= 2 && x.comptes.every((y) => y[1] && y[1] !== 'lecture') && /Pourquoi/.test(x.texte), 70000);
         await attendre(600); await photo(pg, 'comptes-' + nom);
         dit(!!c && c.comptes.length === 2 && c.comptes.every((y) => y[1] === 'branche'), `${nom} : « Mes comptes » dit « Branché » pour les deux comptes (la même règle que « Prêt »)`, JSON.stringify(c && c.comptes));
         dit(!!c && !/VRM lit ces comptes pour toi/.test(c.texte) && !/profil pas encore lu/.test(c.texte), `${nom} : aucune phrase au premier niveau (la phrase commune est sous « Pourquoi ? »), rien de répété sur chaque rangée`, c && c.texte.slice(0, 200));
         dit(!!c && c.deborde <= 0 && (!mobile || !c.petites.length), `${nom} : « Mes comptes » sans débordement, cibles ≥ 44 px`, JSON.stringify(c && [c.deborde, c.petites.slice(0, 4)]));
         // L'ancienne route « Comptes liés » mène au même écran ; la fiche d'un compte garde ses réglages.
-        await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
-        const v = await attendreEcran(pg, '[data-ecran-adistance]', (x) => x.comptes.length >= 2);
-        dit(!!v, `${nom} : ?tab=vintedaccounts (Comptes liés) ouvre « Mes comptes » (aucun lien mort)`);
+        // « À distance » ne double pas la liste : UNE rangée vers « Mes comptes », qui y mène (aucun lien mort).
+        await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+        const d = await attendreEcran(pg, '[data-ecran-comptes="distance"]', (x) => x.vers >= 2);
+        dit(!!d && d.comptes.length === 0 && d.vers === 2, `${nom} : « À distance » : aucune 2e liste, UNE rangée « Mes comptes · 2 »`, JSON.stringify(d && { n: d.comptes.length, vers: d.vers }));
+        await pg.click('[data-adist-vers-comptes]').catch(() => {});
+        const v = await attendreEcran(pg, '[data-ecran-comptes="liste"]', (x) => x.comptes.length >= 2);
+        dit(!!v, `${nom} : sa rangée ouvre « Mes comptes » (aucun lien mort)`);
         await pg.click(`[data-adist-compte="vinted:${A}"] .n-rangee-corps`).catch(() => pg.click(`[data-adist-compte="vinted:${A}"]`).catch(() => {}));
         const fiche = await pg.waitForSelector('[data-adist-reglages] [data-compte-lie="vinted"]', { timeout: 20000 }).then(() => true).catch(() => false);
         await attendre(500); await photo(pg, 'fiche-' + nom);

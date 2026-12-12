@@ -5,14 +5,18 @@
 import React from 'react';
 import { Page, Groupe, Rangee, Vide } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
-import { etatAutomatisations } from '../automatisationsEtat.js';
+import { groupesAutomatismes } from '../automatisationsEtat.js';
+import { bleamDe } from '../reglagesAutoLigne.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 
-const NOMS = { offres: 'auto.e.offres', baisse: 'auto.e.baisse', paliers: 'auto.e.paliers' };
+// Les QUATRE groupes du panneau de l'extension (#2013, `AUTO_GROUPES6`) : mêmes noms, même ordre.
+const NOMS = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', baisse: 'auto.g.baisse', apresvente: 'auto.g.apresvente' };
 
 export function EcranAutomatismes({ load }) {
-  const liste = React.useMemo(() => { try { return etatAutomatisations(load); } catch (_) { return null; } }, [load]);
-  const n = Array.isArray(liste) ? liste.filter((a) => a.actif === true).length : null;
+  const liste = React.useMemo(() => { try { return groupesAutomatismes(load, bleamDe); } catch (_) { return null; } }, [load]);
+  // Groupes allumés ; aucun allumé mais un groupe pas su ⇒ « pas su » (jamais « 0 »).
+  const on = Array.isArray(liste) ? liste.filter((a) => a.actif === true).length : 0;
+  const n = !Array.isArray(liste) ? null : on > 0 || liste.every((a) => a.actif === false) ? on : null;
   return (
     <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': n === null ? 'passu' : String(n) }}>
       {n === 0 ? <Vide phrase={tr('auto.e.vide')} detail={tr('auto.e.videDetail')}/> : null}

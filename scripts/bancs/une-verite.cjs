@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Le regard extérieur du 12 déc. : trois « Mes comptes », un « Prêt » vert à côté de « mets à jour », trois nombres « à régler »,
 // « Rien pour l'instant » sous une alerte, Automatismes = une feuille sur une page vide, la loupe qui propose « Baisser » sur un
-// article vendu, la fiche ouverte DERRIÈRE la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre, les vues
+// article vendu, la fiche ouverte DERRIÈRE la loupe, l'île « Mis à jour » sur le titre, les vues
 // d'un site sans le site. Chaque contrôle lit des data-* et des nombres, jamais un libellé (§6.4). Il ÉCHOUE sur le code d'avant
 // (BANC_DIST=<dist d'avant>), et par mutation (docs/passation/2026-12-12-une-verite.md).
 //   node scripts/bancs/une-verite.cjs                    (dist/ ; LARGEURS=390,1512 ; SHOTS=<dossier des captures>)
@@ -97,7 +97,12 @@ const CAS = {
     const o = await ouvrir(nav, W, '?tab=automatisations', 3000); await capt(o, `automatismes-${W}`);
     const r = await o.pg.evaluate(`(()=>{const v=${vis};return {ecran:[...document.querySelectorAll('[data-ecran-automatismes]')].filter(v).length,types:[...document.querySelectorAll('[data-auto-type]')].filter(v).map(e=>e.getAttribute('data-auto-type')+':'+e.getAttribute('data-auto-etat')),feuille:document.querySelectorAll('[data-auto-redirige]').length,geste:[...document.querySelectorAll('[data-auto-regler]')].filter(v).length}})()`);
     await o.ctx.close();
-    dit(r.ecran === 1 && r.types.length === 3 && r.feuille === 0 && r.geste === 1, `[${W}] 5 Automatismes : un écran, 3 automatismes et leur état, UN geste`, r);
+    // Les QUATRE groupes du panneau de l'extension (#2013, `AUTO_GROUPES6`), dans SON ordre, chacun allumé / éteint / pas su ;
+    // les messages aux favoris (mode auto, file du serveur, pas lue par l'app) ne sont JAMAIS dits « éteints ».
+    const ORDRE = ['favoris', 'offres', 'baisse', 'apresvente'];
+    const ok = r.ecran === 1 && r.types.length === 4 && r.types.every((t, i) => t.split(':')[0] === ORDRE[i] && /^(on|off|passu)$/.test(t.split(':')[1]))
+      && r.types[0] !== 'favoris:off' && r.feuille === 0 && r.geste === 1;
+    dit(ok, `[${W}] 5 Automatismes : un écran, les 4 groupes du panneau et leur état, UN geste`, r);
   },
   // 6. La loupe sur un article VENDU : ni Baisser, ni Republier, ni Publier partout, ni Au Stock ; Entrée ⇒ la fiche SEULE.
   async loupe(nav, W) {
@@ -116,20 +121,7 @@ const CAS = {
     await o.ctx.close();
     dit(f.fiche >= 1 && f.loupe === 0, `[${W}] 6 la fiche ouverte depuis la loupe est SEULE (la liste fermée, son Retour visible)`, f);
   },
-  // 7. Le studio : commandes EN BAS (sous le milieu de l'écran), « Terminer » éteint à 0 photo.
-  async studio(nav, W) {
-    const o = await ouvrir(nav, W, '?tab=menu', 2500);
-    await o.pg.evaluate(`(()=>{const v=${vis};const e=[...document.querySelectorAll('button,[role="button"],a')].filter(v).find(e=>e.matches('[data-n-plus-entree="photos"],[data-nav-entree="photos"],[data-menu-entree="photos"]'));if(e){e.click();return}const t=[...document.querySelectorAll('button,[role="button"],a')].filter(v).find(e=>/^Photos$/i.test((e.innerText||'').trim()));t&&t.click()})()`);
-    await o.pg.waitForSelector('[data-stu-viseur]', { timeout: 20000 }).catch(() => {}); await o.pg.waitForTimeout(2500); await capt(o, `studio-${W}`);
-    const r = await o.pg.evaluate(() => { const h = innerHeight; const q = (s) => document.querySelector(s); const t = q('[data-stu-terminer]'), d = q('[data-stu-declencheur]'), g = q('[data-stu-galerie]');
-      const y = (e) => (e ? Math.round(e.getBoundingClientRect().top) : null);
-      return { viseur: !!q('[data-stu-viseur]'), h, terminer: y(t), declencheur: y(d), galerie: y(g), n: t ? t.getAttribute('data-stu-terminer') : null, eteint: t ? t.disabled : null,
-        fond: t ? getComputedStyle(t).backgroundColor : null }; });
-    await o.ctx.close();
-    const bas = r.viseur && [r.terminer, r.declencheur, r.galerie].every((v) => v !== null && v > r.h / 2);
-    dit(bas, `[${W}] 7 studio : déclencheur, galerie et Terminer sous le milieu de l'écran (jamais sur le cadre, en haut)`, r);
-    dit(r.n === '0' && r.eteint === true && !/rgb\(255, 255, 255\)/.test(String(r.fond)), `[${W}] 7 « Terminer » à 0 photo : éteint et sans l'aplat blanc d'un bouton actif`, { n: r.n, eteint: r.eteint, fond: r.fond });
-  },
+  // 7. Le studio : retiré de ce lot (refait par #2024 sur la référence de Julien ; son banc le juge).
   // 8. L'île « Mis à jour » : jamais sur le titre ; jamais une capsule vide qui reste en se refermant.
   async ile(nav, W) {
     const o = await ouvrir(nav, W, '?tab=ventes', 500);

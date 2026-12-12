@@ -1,8 +1,9 @@
 // en · une vérité (12 déc., lot une-verite) — un nom par écran, un verbe, un nombre partout
 export default {
-  "auto.e.offres": "Offers accepted automatically",
-  "auto.e.baisse": "Price drop by rule",
-  "auto.e.paliers": "Tiered counter-offer",
+  "auto.g.favoris": "Messages to favourites",
+  "auto.g.offres": "Offers and steps",
+  "auto.g.baisse": "Price drops",
+  "auto.g.apresvente": "After the sale",
   "auto.e.on": "On",
   "auto.e.off": "Off",
   "auto.e.vide": "No automation turned on",

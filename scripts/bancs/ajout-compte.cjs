@@ -73,10 +73,12 @@ function semer(avecComptes) {
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: B, login: 'atelier_b', domain: 'www.vinted.fr', owner: U.id }];
 }
 const lire = (pg) => pg.evaluate(() => {
-  const g = document.querySelector('[data-adist-groupe="comptes"]');
+  // (12 déc., une-verite) UN écran « Mes comptes » (?tab=vintedaccounts) : ses compteurs sur l'écran, ses rangées dans ses groupes
+  // (Vinted · autres sites) ; « À distance » ne liste plus les comptes (une rangée vers celui-ci).
+  const g = document.querySelector('[data-ecran-comptes="liste"][data-aj-tous]');
   const de = document.documentElement;
   const vis = (x) => { const b = x.getBoundingClientRect(); const s = getComputedStyle(x); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden'; };
-  const racine = document.querySelector('.n-feuille') || document.querySelector('[data-ecran-adistance]');
+  const racine = document.querySelector('.n-feuille') || document.querySelector('[data-ecran-comptes="liste"]');
   const cibles = racine ? [...racine.querySelectorAll('button, a[href], summary, [role="button"]')].filter(vis).map((x) => { const b = x.getBoundingClientRect(); return { h: Math.round(b.height), t: (x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 30) }; }) : [];
   return g ? { tous: g.getAttribute('data-aj-tous'), co: g.getAttribute('data-aj-connectes'), att: g.getAttribute('data-aj-attente'), av: g.getAttribute('data-aj-averifier'),
     rangs: [...g.querySelectorAll('[data-aj-cle]')].map((x) => [x.getAttribute('data-aj-cle'), x.getAttribute('data-aj-statut'), x.getAttribute('data-aj-fete')]),
@@ -120,7 +122,7 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       semer(false);
       let ctx = await contexte(nav, { mobile, sombre, avecComptes: false }); let pg = await ctx.newPage();
       const errs = []; pg.on('pageerror', (e) => errs.push(String(e && e.message || e)));
-      await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+      await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
       let e = await attendreQue(pg, (x) => x.vide);
       await attendre(500); await photo(pg, `ajout-vide-${passe}`);
       dit(!!e && e.vide && e.tous === '0' && e.plein === 1, `${passe} : aucun compte ⇒ l’état vide illustré et UN bouton plein « Ajouter un compte »`, JSON.stringify(e));
@@ -131,7 +133,7 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       ctx = await contexte(nav, { mobile, sombre }); pg = await ctx.newPage();
       pg.on('pageerror', (x) => errs.push(String(x && x.message || x)));
       const versVinted = []; pg.on('request', (q) => { if (/^https?:\/\/[^/]*vinted\.(fr|com|net)\//.test(q.url())) versVinted.push(q.url()); });
-      await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+      await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
       e = await attendreQue(pg, (x) => x.tous === '2' && x.co === '2');
       dit(!!e && e.tous === '2' && e.co === '2' && e.att === '0', `${passe} : deux comptes vus ⇒ Tous 2 · Connectés 2`, JSON.stringify(e && [e.tous, e.co, e.att, e.av]));
       await ajouter(pg, { lien: `https://www.vinted.fr/member/${N}-nouvelle_boutique`, nom: `ajout-${passe}` });
@@ -180,13 +182,13 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       e = await attendreQue(pg, (x) => !x.rangs.some((r) => r[0] === 'vinted:p:atelier_b'), 6000);
       for (let i = 0; i < 20 && !(lignes()[0] && lignes()[0].data.comptes.length === 1); i++) await attendre(200);
       dit(!!e && e.tous === '3' && (lignes()[0] && lignes()[0].data.comptes.length === 1) && M.st.tables.vinted_accounts.length === 3, `${passe} : « Retirer de VRM » d’un toucher : l’entrée part, rien d’autre n’est supprimé`, JSON.stringify(e && [e.tous, lignes()[0] && lignes()[0].data.comptes.length]));
-      // Les onglets d'état.
-      await toucher(pg, '[data-aj-seg="connecte"]');
+      // (12 déc., une-verite) Les onglets d'état de l'ancienne liste d'« À distance » n'existent plus (la liste unique se range par
+      // site) : chaque rangée DIT son état et les compteurs de l'écran sont exactement ceux des rangées.
       e = await attendreQue(pg, (x) => x.rangs.length === 3 && x.rangs.every((r) => r[1] === 'connecte'), 4000);
-      dit(!!e && e.rangs.length === 3, `${passe} : l’onglet « Connectés » ne montre que les connectés`, JSON.stringify(e && e.rangs));
-      await toucher(pg, '[data-aj-seg="attente"]');
-      const vo = await pg.waitForSelector('[data-aj-vide-onglet="attente"]', { timeout: 4000 }).then(() => true).catch(() => false);
-      dit(vo, `${passe} : « Pas encore » vide ⇒ « Aucun compte ici »`);
+      dit(!!e && e.rangs.length === 3 && e.rangs.every((r) => r[1] === 'connecte'), `${passe} : trois rangées, chacune « Connecté »`, JSON.stringify(e && e.rangs));
+      const cpt = e && ['connecte', 'attente', 'averifier'].map((k) => e.rangs.filter((r) => r[1] === k).length);
+      dit(!!e && String(e.rangs.length) === e.tous && String(cpt[0]) === e.co && String(cpt[1]) === e.att && String(cpt[2]) === e.av,
+        `${passe} : les compteurs de l’écran sont ceux des rangées (Tous ${e && e.tous} · Connectés ${e && e.co} · Pas encore ${e && e.att} · À vérifier ${e && e.av})`, JSON.stringify(cpt));
       e = await lire(pg);
       dit(!!e && e.deborde <= 0 && (!mobile || !e.petites.length) && e.mdp === 0, `${passe} : aucun débordement, cibles ≥ 44 px, aucun champ de mot de passe`, JSON.stringify(e && [e.deborde, e.petites.slice(0, 4)]));
       dit(versVinted.length === 0, `${passe} : aucune requête de VRM vers Vinted`, versVinted.slice(0, 3).join(' '));
@@ -198,7 +200,7 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
     console.log('\n── mouvement réduit (390 clair)');
     semer(true);
     let ctx = await contexte(nav, { mobile: true, sombre: false, reduit: true }); let pg = await ctx.newPage();
-    await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+    await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
     await attendreQue(pg, (x) => x.tous === '2');
     await toucher(pg, '[data-aj-ajouter]'); await toucher(pg, '[data-aj-site="vinted"]');
     await pg.waitForSelector('[data-aj-champ]', { timeout: 8000 }).catch(() => {});
@@ -228,7 +230,7 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       semer(true);
       fs.mkdirSync(VIDEO, { recursive: true });
       ctx = await contexte(nav, { mobile: true, sombre: false, video: VIDEO }); pg = await ctx.newPage();
-      await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
+      await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
       await attendreQue(pg, (x) => x.tous === '2'); await attendre(1200);
       await ajouter(pg, { lien: `vinted.fr/member/${N}-nouvelle_boutique`, lent: true });
       await attendreQue(pg, (x) => x.rangs.some((r) => r[0] === `vinted:id:${N}`), 6000); await attendre(1600);
