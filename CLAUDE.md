@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
 - **11 déc. · Vestiaire finitions (vestiaire-finitions-11dec)** : Achats/Ventes au téléphone — pilules sous le titre (66 px), « Tous » quand ça déborde, sources alignées et vraie raison, bandeau qui ne couvre plus, pas de litiges sous Annulées. `2026-12-11-vestiaire-finitions.md`. Geste : aucun.
 - **11 déc. · Choisir les bordereaux (bordereaux-choix-11dec)** : un rond par vente d'« À envoyer » au téléphone ; relus au retour. `2026-12-11-choisir-bordereaux.md`. Geste : aucun.
 - **11 déc. · Robot relié + Kops (ext. 5.619.0)** : « Pas relié » seulement prouvé ; vente, bordereau dits sur 4 sites ; « Vus seulement par Kops » (ventes Kops PAS captées). `2026-12-11-robot-relie.md`. Geste : installer 5.619.0.

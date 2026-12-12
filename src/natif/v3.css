@@ -642,8 +642,11 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root body [data-eg-tete][data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 2px 0 !important; }   /* (10 déc., chargement-stable) Annonces : la vraie rangée (le choix segmenté) a 36 de contenu, l’attente en avait 44 — la liste remontait de 8 px quand les pilules arrivaient (layout-shift 0,0057, banc chargement-stable S1) */
 /* (10 déc., chargement-rapide) Annonces : la place du nombre de la pilule choisie tient trois chiffres (« 214 ») — il s'écrit dedans. */
 :root:root body [data-eg-tete-v3] .n-segmente[data-v3-forme] .n-segmente-choix .n-segmente-n.n-segmente-n-place, :root:root body [data-eg-tete-v3] .n-segmente .n-segmente-choix .n-segmente-n.n-segmente-n-place { min-width: 3.4ch !important; font-variant-numeric: tabular-nums; }
-/* (10 déc., chargement-rapide) Ventes : la ligne d'état en tête a sa hauteur réservée (44 + 12), pleine ou vide ; rien ne pousse la liste. */
+/* (10 déc., chargement-rapide) Ventes : la ligne d'état en tête a sa hauteur (44 + 12) quand elle parle. */
+/* (12 déc., ventes-ligne-etat — une bande vide réservée ressemble à une panne) VIDE ⇒ hauteur 0, aucune marge : la ligne ne tient
+   sa place que quand elle a quelque chose à dire (banc ventes-ligne-etat). */
 :root body .n-vn-ligne-etat { height: 44px; margin: 0 0 12px; overflow: hidden; }
+:root body .n-vn-ligne-etat[data-vn-ligne-etat="vide"] { height: 0; margin: 0; }
 :root body .n-vn-ligne-etat > * { margin-top: 0 !important; margin-bottom: 0 !important; }
 /* (10 déc., chargement-rapide — reperes-fixes : la liste d'Annonces remontait de 2–3 px à l'arrivée des annonces) La tête d'attente du
    compte a la hauteur de la vraie (46 : sa pilule de 36 + 10 dessous, v4.css), au lieu de 44. */
