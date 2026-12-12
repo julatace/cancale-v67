@@ -6,7 +6,7 @@
 //   LE ROBOT (src/robot/Robot.jsx) et UNE bulle de parole à côté de lui, non bloquante (rien derrière n'est couvert ni éteint) :
 //   · au téléphone, au-dessus de la barre d'onglets (mesurée : jamais sur elle ni sur un bouton plein du bas) ; à l'ordinateur,
 //     en bas à droite ;
-//   · RÉUSSI (prouvé par l'extension) : `role="status"`, le robot sourit, la bulle se referme seule (tenue sous le doigt/la souris) ;
+//   · RÉUSSI (prouvé par l'extension) : `role="status"`, la carte se referme seule (tenue sous le doigt/la souris) ;
 //   · ÉCHEC / PAS SU : `role="alert"`, elle RESTE jusqu'à son geste ou la croix — ce qui n'a pas marché · l'état RÉEL d'après
 //     (la phrase choisie PAR L'EXTENSION après sa relecture : l'app ne la choisit jamais) · le geste court dans la bulle ;
 //   · plusieurs retours ⇒ UNE bulle qui dit le compte (« 3 retours ») et se déplie, jamais une pile ;

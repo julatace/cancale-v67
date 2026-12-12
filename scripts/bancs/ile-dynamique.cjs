@@ -187,7 +187,7 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     const premiere = v.cle;
     // I4 balayer vers le haut
     const bx = v.cx, by = v.y + v.h / 2;
-    await pg.mouse.move(bx, by); await pg.mouse.down(); for (let k = 1; k <= 6; k++) { await pg.mouse.move(bx, by - k * 10); await pg.waitForTimeout(16); } await pg.mouse.up();
+    await pg.mouse.move(bx, by); await pg.mouse.down(); for (let k = 1; k <= 6; k++) { await pg.mouse.move(bx, by - k * 10); await pg.waitForTimeout(16); } await pg.mouse.up(); await pg.mouse.move(2, 900);   // (revue du 12 déc.) la souris s’en va : à 1512 la suivante se pose SOUS le pointeur (sous la cloche) et la souris dessus la tient, voulu
     v = await attendre(pg, (x) => x.vis && x.cle !== premiere && x.phase === 'ouvert', 3000);
     dit(v.vis && v.cle !== premiere, 'I4 balayer vers le haut la renvoie ; la suivante s’ouvre', `${premiere} → ${v.cle}`);
     await pg.waitForTimeout(700); v = await ile(pg);

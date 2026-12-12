@@ -10,7 +10,7 @@
   .n-ile-zone { position: fixed; z-index: 30500; top: calc(env(safe-area-inset-top, 0px) + 8px + var(--n-retour-h, 0px));   /* (12 déc.) sous un retour d'action montré (RetoursAction pose sa hauteur) */
     left: 8px; right: 8px; height: 0; pointer-events: none;
     --n-ile-doux: cubic-bezier(.22, 1, .36, 1); --n-nt-entree: cubic-bezier(.2, 1.12, .32, 1);
-    --n-nt-fond: rgb(242 242 244 / .96); --n-nt-encre: #16181D; --n-nt-encre-2: rgb(22 24 29 / .62); --n-nt-voile: rgb(22 24 29 / .07);
+    --n-nt-fond: rgb(242 242 244 / .96); --n-nt-encre: #16181D; --n-nt-encre-2: rgb(22 24 29 / .68); --n-nt-voile: rgb(22 24 29 / .07);
     --n-nt-voile-2: rgb(22 24 29 / .12); --n-nt-trait: rgb(22 24 29 / .1); --n-nt-filet: rgb(0 0 0 / .06); --n-nt-ombre: 0 10px 30px -8px rgb(0 0 0 / .22);
     --n-nt-pile: rgb(226 226 230 / .96); --n-nt-vert: #1F8A4C; }
   :root[data-theme="dark"] .n-ile-zone { --n-nt-fond: rgb(30 30 33 / .96); --n-nt-encre: #fff; --n-nt-encre-2: rgb(255 255 255 / .6); --n-nt-voile: rgb(255 255 255 / .12);
@@ -52,7 +52,7 @@
   .n-ile-ini { font-size: 16px; font-weight: 600; line-height: 1; }
   .n-ile-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .n-ile-tete { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; line-height: 16px; color: var(--n-nt-encre-2); }
-  .n-ile-nom-app { font-weight: 600; letter-spacing: .02em; text-transform: uppercase; font-size: 11.5px; }
+  .n-ile-nom-app { font-weight: 600; letter-spacing: .02em; font-size: 11.5px; }
   .n-ile-quand { margin-left: auto; white-space: nowrap; }
   .n-ile-titre { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--n-nt-encre);
     display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

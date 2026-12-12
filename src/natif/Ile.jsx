@@ -93,14 +93,19 @@ function IconeNotif({ e }) {
   );
 }
 // Le titre en gras et la ligne d'une notification (et d'une ligne du détail) : `t0` est le titre s'il existe.
+// (revue du 12 déc.) Le nom du bouton reprend le texte VU, dans l'ordre (« VRM maintenant », titre, lignes, montant) : un nom
+// qui ne contient pas ce qu'on lit trompe la commande vocale (axe « label-content-name-mismatch ») ; des espaces VRAIS entre
+// les morceaux de Textes (sinon « VRMmaintenantColis… » pour qui lit le texte).
+const nomAccessible = (e, deplie) => [e.compact ? '' : tr('pop.app') + ' ' + tr('pop.maintenant'), e.t0, e.t1, e.t2, deplie ? e.t3 : '', e.droite].filter(Boolean).join(' · ');
+
 function Textes({ x, montrerT3, tete }) {
   const titre = x.t0 || x.t1, corps = x.t0 ? x.t1 : x.t2, encore = x.t0 ? x.t2 : '';
   return (
     <span className="n-ile-col">
-      {tete ? <span className="n-ile-tete" data-n-ile-tete=""><span className="n-ile-nom-app">{tr('pop.app')}</span><span className="n-ile-quand">{tr('pop.maintenant')}</span></span> : null}
-      <span className={(x.t0 ? 'n-ile-t0' : 'n-ile-t1') + ' n-ile-titre'} data-n-ile-titre="">{titre}</span>
-      {corps ? <span className={(x.t0 ? 'n-ile-t1' : 'n-ile-t2') + ' n-ile-corps'} data-n-ile-corps="">{String(corps)}</span> : null}
-      {encore ? <span className="n-ile-t2">{String(encore)}</span> : null}
+      {tete ? <span className="n-ile-tete" data-n-ile-tete=""><span className="n-ile-nom-app">{tr('pop.app')}</span>{' '}<span className="n-ile-quand">{tr('pop.maintenant')}</span></span> : null}{' '}
+      <span className={(x.t0 ? 'n-ile-t0' : 'n-ile-t1') + ' n-ile-titre'} data-n-ile-titre="">{titre}</span>{' '}
+      {corps ? <span className={(x.t0 ? 'n-ile-t1' : 'n-ile-t2') + ' n-ile-corps'} data-n-ile-corps="">{String(corps)}</span> : null}{' '}
+      {encore ? <span className="n-ile-t2">{String(encore)}</span> : null}{' '}
       {x.t3 && montrerT3 ? <span className="n-ile-t2" data-n-ile-t3="">{String(x.t3)}</span> : null}
     </span>
   );
@@ -219,7 +224,9 @@ export function Ile() {
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setTimeout(() => setPhase((p) => (p === 'capsule' ? 'ouvert' : p)), CAPSULE_MS)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
   }, [id, e && e.rafraichie]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { setDeplie(false); tenue.current.deplie = false; }, [id]);
+  // (revue du 12 déc.) Une nouvelle île repart sans « souris dessus » : renvoyée à la souris, l'ancienne laissait la tenue
+  // collée (même nœud sous le pointeur, aucun pointerleave) et la suivante ne partait plus.
+  React.useEffect(() => { setDeplie(false); tenue.current.deplie = false; tenue.current.souris = false; }, [id]);
   // Dépliée (ou repliée) : l'île se remesure et se remodèle sur place (le ressort vif), sans repasser par la capsule ; le
   // temps s'arrête tant qu'elle est dépliée.
   const deplieAvant = React.useRef(false);
@@ -305,9 +312,9 @@ export function Ile() {
           onBlur={(x) => { if (!x.currentTarget.contains(x.relatedTarget)) tenir('focus', false); }}>
           <div ref={contenu} className="n-ile-contenu" aria-hidden={ouvert ? undefined : 'true'}>
             <button type="button" className="n-ile-toucher" onClick={toucher} tabIndex={ouvert ? 0 : -1}
-              aria-label={[e.t0, e.t1, e.t2, e.droite].filter(Boolean).join(' · ') + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer'))}>
+              aria-label={nomAccessible(e, deplie) + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer'))}>
               {Array.isArray(e.photos) ? <Duo e={e}/> : <IconeNotif e={e}/>}
-              <Textes x={e} montrerT3={deplie} tete={!e.compact}/>
+              <Textes x={e} montrerT3={deplie} tete={!e.compact}/>{' '}
               {e.droite ? <span className="n-ile-droite" data-ton={e.vert ? 'vert' : undefined} data-n-ile-montant="">{e.droite}</span> : null}
             </button>
             {deplie && Array.isArray(e.detail) && e.detail.length ? (
