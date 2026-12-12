@@ -257,7 +257,7 @@ const octetsDe = (pg, sel) => pg.$$eval(sel, async (l) => Promise.all(l.map(asyn
           const q = fichiers.map((f) => dqt0(f.b64));
           dit(q.every((x) => x != null && x <= 3), `P3 ${T} un encodage JPEG à 0,92 au moins (table de quantification)`, q);
           const coins = sorties.map((im) => { const px = (x, y) => { const i = (y * im.width + x) * 4; return Math.min(im.data[i], im.data[i + 1], im.data[i + 2]); }; return Math.min(px(2, 2), px(im.width - 3, 2), px(2, im.height - 3), px(im.width - 3, im.height - 3)); });
-          dit(coins.every((x) => x >= 245), `P4 ${T} les coins découverts par la rotation sont BLANCS, jamais gris`, coins);
+          dit(coins.every((x) => x >= 250), `P4 ${T} les coins découverts par la rotation sont BLANCS, jamais gris`, coins);
           // D : la suppression, sur SON clic, différée (pas d'extension).
           await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
           await clic(pg, `${F} [data-rgm-supprimer]`);

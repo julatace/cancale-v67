@@ -73,7 +73,7 @@ async function juger(src) {
       coins.push(Math.min(px(2, 2), px(W - 3, 2), px(2, H - 3), px(W - 3, H - 3)));
     }
     dit(lus.every((x) => x === ID), `E1 ${nom} : 3 photos réglées (rotation, lumière, contraste, zoom) puis marquées, JPEG ${RR.QUALITE_JPEG_REGLEE} : la marque se relit`, lus);
-    dit(coins.every((c) => c >= 240), `E1b ${nom} : les coins découverts par la rotation sont blancs, jamais gris`, coins);
+    dit(coins.every((c) => c >= 250), `E1b ${nom} : les coins découverts par la rotation sont blancs, jamais gris`, coins);
   }
   dit(RR.QUALITE_JPEG_REGLEE >= 0.92, 'E1c la photo enregistrée part en JPEG 0,92 au moins (une seule compression)', RR.QUALITE_JPEG_REGLEE);
 
