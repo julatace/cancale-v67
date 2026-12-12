@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-simple': {
+    en: ['Link: one sheet, one tap', 'Linked, suggestions, search; “Undo” removes the link.'],
+    es: ['Vincular: una hoja, un toque', 'Vinculado, sugerencias, búsqueda; «Deshacer» quita el vínculo.'],
+    it: ['Collega: un solo foglio, un tocco', 'Collegato, suggerimenti, ricerca; «Annulla» toglie il collegamento.'],
+    de: ['Verknüpfen: ein Blatt, ein Tipp', 'Verknüpft, Vorschläge, Suche; „Rückgängig“ löst die Verknüpfung.'],
+  },
   'ebay-pas-relie': {
     en: ['eBay: link your account in one tap', 'What eBay brings here, then a single button.'],
     es: ['eBay: vincula tu cuenta en un gesto', 'Lo que eBay aporta aquí, luego un solo botón.'],

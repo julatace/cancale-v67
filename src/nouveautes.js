@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., relier-simple) docs/passation/2026-12-12-relier-simple.md : une seule feuille « Relier », un toucher, « Annuler ».
+  { id: 'relier-simple', date: '2026-12-12', titre: 'Relier : une seule feuille, un toucher', phrase: 'Relié, suggestions, recherche ; « Annuler » défait le lien.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., ebay) docs/passation/2026-12-12-ebay.md : l'onglet eBay d'un vendeur pas relié dit ce qu'il apporte.
   { id: 'ebay-pas-relie', date: '2026-12-12', titre: 'eBay : relier ton compte en un geste', phrase: 'Ce qu’eBay apporte ici, puis un seul bouton.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-relier-plein]' },
   // (12 déc., pannes) docs/passation/2026-12-12-pannes.md : la base revient ⇒ VRM aussi, sans recharger ; session expirée dite.

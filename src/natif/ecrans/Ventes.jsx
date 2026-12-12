@@ -536,6 +536,11 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
           : <p className="n-v4-lab" data-vn-v4-imprimer="0" data-vn-v4-sans-bordereau="">{tr('v4v.sansBordereau')}</p>}
       </div> : null}
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-vn-v4-faits': r.cle }}>
+        {/* (12 déc., lot relier-simple — « relier c'est assez compliqué ») L'ACHAT, en tête des faits : « Relier un achat » ouvre LA feuille
+            unique d'un toucher (avant : « ⋯ » puis la rangée) ; relié ⇒ son prix, le toucher le montre. Le même geste que la rangée de « ⋯ ». */}
+        {r.achat && (r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir)
+          ? <LigneListe titre={tr(r.achat.relie === true ? 'vl.achat' : 'vl.relierAchat')} valeur={r.achat.relie === true ? (r.achat.prix || tr('vl.reliee')) : null} fin="chevron"
+              onClick={r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir} attrs={{ 'data-vn-v4-achat': r.achat.relie === true ? 'relie' : 'arelier' }}/> : null}
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
         {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
