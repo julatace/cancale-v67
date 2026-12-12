@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'kops-achats': {
+    en: ['Kops: everything captured', 'The robot says what it adds; My accounts groups Kops accounts.'],
+    es: ['Kops: todo lo captado', 'El robot dice lo que añade; Mis cuentas agrupa las cuentas Kops.'],
+    it: ['Kops: tutto ciò che è rilevato', 'Il robot dice cosa aggiunge; I miei account raggruppa gli account Kops.'],
+    de: ['Kops: alles Erfasste', 'Der Roboter sagt, was er hinzufügt; Meine Konten gruppiert Kops-Konten.'],
+  },
+  'robot-relie': {
+    en: ['The robot says what it sends', '“Sale read · No. 234”, “Label sent to VRM”, on every site.'],
+    es: ['El robot dice lo que envía', '«Venta leída · N.º 234», «Etiqueta enviada a VRM», en cada sitio.'],
+    it: ['Il robot dice cosa invia', '«Vendita letta · N. 234», «Etichetta inviata a VRM», su ogni sito.'],
+    de: ['Der Roboter sagt, was er sendet', '„Verkauf gelesen · Nr. 234“, „Etikett an VRM gesendet“, auf jeder Seite.'],
+  },
   'colis-recu-acheteur': {
     en: ['Parcel received by the buyer: VRM knows', 'Vinted’s e-mail takes the sale out of “To send”.'],
     es: ['Paquete recibido por el comprador: VRM lo sabe', 'El e-mail de Vinted saca la venta de «Por enviar».'],

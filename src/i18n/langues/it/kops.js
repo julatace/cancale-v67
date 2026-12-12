@@ -19,5 +19,11 @@ export default {
   "kops.lecteur.personne": "Nessuna estensione legge Kops ora",
   "kops.lecteur.dernier": "Ultimo segnale alle {quand}",
   "kops.petite.installer": "Installa VRM Kops (copiatore)",
-  "kops.petite.pourquoi": "Copia tutto ciò che Kops mostra, per inviarlo"
+  "kops.petite.pourquoi": "Copia tutto ciò che Kops mostra, per inviarlo",
+  "kseul.etiq": "Kops · acquisti",
+  "kseul.etiqVtools": "VTools · acquisti",
+  "kseul.groupe": "Visti solo tramite {outil}",
+  "kseul.achats": {"one": "{n} acquisto", "other": "{n} acquisti"},
+  "kseul.pourquoi": "Visto solo tramite {outil}, senza connessione diretta. VRM vi legge i suoi acquisti, senza poter fare nulla.",
+  "kseul.pourquoiRien": "Visto solo tramite {outil}, senza connessione diretta. Non è ancora stato captato nulla e VRM non può fare nulla."
 };
