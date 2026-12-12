@@ -18,7 +18,7 @@ export default {
   "impr.exclu.decoche": "{nom} non selezionato",
   "impr.exclu.ebay": "{nom}: etichetta su eBay",
   "impr.exclu.sansNom": "un pacco",
-  "impr.exclu.plus": "+ altri {n}",
+  "impr.exclu.plus": {"one": "+ {n} altro", "other": "+ altri {n}"},
   "impr.exclu.choisir": "{liste} · Scegli",
   "impr.choisirTitre": "Scegli cosa parte",
   "impr.papier.titre": "La tua stampante",
