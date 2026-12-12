@@ -1342,6 +1342,86 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .geste6 .vu-btn:not(.vu-plein) { background: var(--n-carte-2); color: var(--n-encre); box-shadow: none; }
   .carte[data-grand] .geste6 .rg6:last-child { border-bottom: 0; }
   .geste6 h3 { margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  /* 5.621 (repubclair, Julien : « fais quelque chose de plus beau ») — l'atelier Republier : UNE carte centrée, l'article en
+     tête (vignette, N° gravé, nom, prix), une phrase d'état (point vert = prêt), le héros avant → ce qui sera publié, une rangée
+     de pilules, « Réglages » et « Pourquoi ? » repliés, Annuler en lien et UN bouton plein. Aucune couleur hors le vert. */
+  /* Le vert de « prêt / fait » : un point et une coche, rien d'autre (demande du 12 déc. : « seulement le vert pour prêt /
+     fait ») — un jeton LOCAL à l'atelier : le panneau v4 reste sans vert ailleurs (--n-vert y vaut l'encre). 3:1 sur blanc et sur #17171A. */
+  .geste6.rq9 { --rq9-ok: #24A148; }
+  .geste6.rq9, .carte[data-grand] .geste6.rq9, .carte[data-grand] .vx6 .geste6.rq9 { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 16px; }
+  .rq9-carte { max-width: 720px; margin: 0 auto; padding: 28px; border-radius: 20px; background: var(--n-carte); border: 1px solid var(--n-trait); display: grid; gap: 20px; box-sizing: border-box; }
+  .rq9-sur { margin: 0; font: 600 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .rq9-tete { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .rq9-av { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: var(--n-carte-2); border: 1px solid var(--n-trait); }
+  .rq9-tt { display: grid; gap: 3px; min-width: 0; justify-items: start; }
+  .rq9-tt .plaque { margin-bottom: 2px; }
+  .rq9-tt > b, .rq9-h { font: 600 17px/22px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); overflow-wrap: anywhere; }
+  .rq9-tt > small { font: 400 14px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .rq9-etat { margin: -8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font: 500 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .rq9-point { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--n-encre-3); }
+  .rq9-point[data-k="ok"] { background: var(--rq9-ok); }
+  .rq9-point[data-k="cours"] { background: var(--n-encre-2); animation: rq9-pouls 1.2s ease-in-out infinite; }
+  @keyframes rq9-pouls { 50% { opacity: .3; } }
+  .rq9-heros { display: grid; grid-template-columns: minmax(0, 300px) 32px minmax(0, 300px); justify-content: center; align-items: center; gap: 8px; }
+  .rq9-heros.rq9-un { grid-template-columns: minmax(0, 300px); }
+  .rq9-f { margin: 0; display: grid; gap: 8px; }
+  .rq9-img { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: contain; border-radius: 16px; background: var(--n-carte-2); border: 1px solid var(--n-gris-bord, var(--n-trait)); box-sizing: border-box; }
+  .rq9-f figcaption { text-align: center; font: 500 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .rq9-f[data-apercu="pret"] figcaption { color: var(--n-encre); }
+  .rq9-fl { color: var(--n-encre-3); display: grid; place-items: center; } .rq9-fl svg { width: 24px; height: 24px; }
+  .rq9-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+  .rq9-art { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--n-trait); }
+  .rq9-art .rq9-av { width: 44px; height: 44px; border-radius: 12px; } .rq9-art .rq9-tt { flex: 1; }
+  .rq9-ordre { display: flex; gap: 6px; } .rq9-note { margin: -12px 0 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .rq9-rapides { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  .rq9-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .rq9-gl { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); margin-right: 4px; }
+  .rq9-pil { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--n-gris-bord, var(--n-trait)); background: transparent; color: var(--n-encre); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: none; }
+  .rq9-pil[aria-pressed="true"] { border-color: var(--n-encre-2); background: color-mix(in srgb, var(--n-encre) 12%, transparent); font-weight: 600; }
+  .rq9-pil:focus-visible, .rq9-lien:focus-visible, .rq9-plein:focus-visible, .rq9-d > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .rq9-d { border-radius: 14px; background: var(--n-carte-2); padding: 0 16px; }
+  .rq9-d > summary { min-height: 48px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; list-style: none; font: 500 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-d > summary::-webkit-details-marker { display: none; }
+  .rq9-d > summary small { color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
+  .rq9-d > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 1.5px solid var(--n-encre-3); border-bottom: 1.5px solid var(--n-encre-3); transform: rotate(45deg); }
+  .rq9-d[open] > summary::after { transform: rotate(-135deg); }
+  .rq9-d[open] { padding-bottom: 12px; }
+  .rq9-d + .rq9-d { margin-top: -12px; }
+  .rq9-pied { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; }
+  .rq9-lien { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre-2); font: 500 15px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: none; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+  .rq9-lien:hover { color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-etat .rq9-lien { min-height: 32px; color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-plein { min-height: 48px; padding: 0 28px; border-radius: 999px; border: 0; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: 600 16px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: 0 1 auto; display: inline-grid; place-items: center; text-decoration: none; }
+  .rq9-plein:disabled { background: var(--n-carte-2); color: var(--n-encre-2); cursor: not-allowed; }
+  .rq9-afin { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .rq9-afin small { font: inherit; color: inherit; }
+  .rq9-afin .rq9-lien { min-height: 32px; padding: 0; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-frise { list-style: none; margin: 0; padding: 0; display: grid; }
+  .rq9-frise li { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: start; padding-bottom: 18px; }
+  .rq9-frise li:last-child { padding-bottom: 0; }
+  .rq9-frise li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--n-trait); }
+  .rq9-frise li[data-etat="faite"]:not(:last-child)::after { background: var(--rq9-ok); opacity: .5; }
+  .rq9-pt { width: 28px; height: 28px; border-radius: 14px; border: 2px solid var(--n-gris-bord, var(--n-trait)); box-sizing: border-box; display: grid; place-items: center; }
+  .rq9-pt svg { width: 16px; height: 16px; }
+  .rq9-frise li[data-etat="faite"] .rq9-pt { border-color: var(--rq9-ok); background: var(--rq9-ok); color: #FFFFFF; }
+  .rq9-frise li[data-etat="cours"] .rq9-pt { border-color: var(--n-encre); border-top-color: transparent; animation: rq9-tourne .9s linear infinite; }
+  @keyframes rq9-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .rq9-frise li[data-etat="cours"] .rq9-pt, .rq9-point[data-k="cours"] { animation: none; } }
+  .rq9-pl { display: grid; gap: 2px; padding-top: 3px; }
+  .rq9-pl b { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-frise li[data-etat="attente"] .rq9-pl b { color: var(--n-encre-2); font-weight: 500; }
+  .rq9-pl small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .rq9-suivi > .rq9-sur { max-width: 720px; margin: 0 auto 8px; }
+  .rq9-suivi > .rq9-pied { max-width: 720px; margin: 8px auto 0; }
+  .rq9-fini { justify-items: center; text-align: center; }
+  .rq9-fini-img { width: 160px; height: 160px; object-fit: cover; border-radius: 16px; border: 1px solid var(--n-gris-bord, var(--n-trait)); }
+  .rq9-ok { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 17px/22px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-fini .rq9-pied { width: 100%; }
+  .rq9-fini .rq9-tete .rq9-av { display: none; } .rq9-fini .rq9-tete { justify-content: center; } .rq9-fini .rq9-tt { justify-items: center; }
+  .rq9-sous { margin: 0; color: var(--n-encre-2); }
+  @media (max-width: 760px) { .geste6.rq9 { margin: 8px; } .rq9-carte { padding: 20px; gap: 18px; } .rq9-heros { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } .rq9-heros.rq9-un { grid-template-columns: minmax(0, 260px); } .rq9-plein { flex: 1 1 auto; } .rq9-gl { flex-basis: 100%; margin: 0 0 2px; } .rq9-pil { padding: 0 12px; } }
+  .afin7-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px; color: var(--n-encre-2); font: 500 14px/20px -apple-system, Inter, system-ui, sans-serif; }
+  .afin7-mini .vu-btn { width: auto; flex: none; min-height: 44px; }
   /* 5.432 (gardeprix, prixpartout) : la confirmation du chiffre EN GRAND ; les autres sites sous la saisie. */
   .garde6 { display: block; border-left: 3px solid var(--vu-ambre); }
   .garde6 h3 { margin: 0 0 6px; }
@@ -2001,7 +2081,7 @@ function vrmVerifVisible(sel) {
     min-height: 44px; padding: 0 16px; border: 0 !important; border-radius: 12px; background-clip: border-box !important;
     background-color: var(--n-carte-2); box-shadow: none; color: var(--n-encre); font: 600 14px/20px var(--n-police);
     transition: transform 90ms ease-out, background-color 120ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-bord); }
+  .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-gris-bord, var(--n-trait)); }
   .carte[data-grand] .vx6 .vu-btn:active:not(:disabled), .carte[data-grand] .vx6 .imp6:active:not(:disabled), .carte[data-grand] .vx6 .maj6:active,
   .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active, .carte[data-grand] .vx6 .sw7:active { transform: scale(.97); }
   .rep10 { margin: 4px 16px 12px; padding: 16px 18px; border-radius: 22px; background: var(--n-carte); display: flex; flex-direction: column; gap: 6px; }
@@ -2009,9 +2089,9 @@ function vrmVerifVisible(sel) {
   .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
   .rep10 .rep10-quoi { color: var(--n-encre-2); font-size: 13px; }
   .carte[data-grand] .vx6 .seg6 button[data-robot] { min-width: 64px; min-height: 44px; }
-  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--n-plein); color: var(--n-sur-plein); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
   .rep10 .rep10-b:active { transform: scale(.97); }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--vu-plein, var(--n-encre)) !important; color: var(--vu-plein-encre, var(--n-carte)) !important; box-shadow: none !important; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein { border-radius: 22px; padding: 0 20px; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { filter: none; background-color: var(--n-encre-2) !important; }
   .carte[data-grand] .vx6 .vu-btn:disabled, .carte[data-grand] .vx6 .imp6:disabled { opacity: .45; cursor: default; }
@@ -2023,10 +2103,10 @@ function vrmVerifVisible(sel) {
     background-color: var(--n-carte) !important; color: var(--n-encre) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25) !important; }
   /* L'interrupteur : la forme de l'app (51 × 31 dans une cible de 44). Allumé = l'encre ; éteint = le creux. */
   .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 16px;
-    background: var(--n-bord); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
+    background: var(--n-gris-bord, var(--n-trait)); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
   .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
-  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--n-plein); }
-  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--n-sur-plein); }
+  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--vu-plein, var(--n-encre)); }
+  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--vu-plein-encre, var(--n-carte)); }
   .carte[data-grand] .sw7.sw7-b { box-sizing: content-box; width: 51px !important; height: 31px !important; margin: 0; border: 7px solid transparent !important; background-clip: padding-box !important; border-radius: 23px; }
   .carte[data-grand] .sw7-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
   .carte[data-grand] .sw7-l > span { min-width: 0; display: flex; flex-direction: column; }
@@ -2083,7 +2163,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .cpt7-r { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--n-encre); text-align: left; cursor: pointer; }
   .carte[data-grand] .cpt7-r:hover, .carte[data-grand] .cpt7-r[aria-selected="true"] { background: var(--n-carte-2); }
   .carte[data-grand] .cpt7-r > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--n-encre); color: var(--n-fond); font: 700 12px/1 var(--n-police); font-style: normal; }
-  .carte[data-grand] .cpt7-r[data-ici="non"] > i { background: var(--n-bord); color: var(--n-encre); }
+  .carte[data-grand] .cpt7-r[data-ici="non"] > i { background: var(--n-gris-bord, var(--n-trait)); color: var(--n-encre); }
   .carte[data-grand] .cpt7-r > span { display: flex; flex-direction: column; min-width: 0; }
   .carte[data-grand] .cpt7-r b { font: 600 14px/18px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .carte[data-grand] .cpt7-r small { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
@@ -2127,9 +2207,9 @@ function vrmVerifVisible(sel) {
      la plaque N° en métal gravé, des étiquettes d'état en pilule, des cases nettes ; « Envoyer » d'une rangée au survol
      à l'ordinateur (la rangée porte son état ; le geste principal est « Envoyer à N » en bas). Couleurs : les jetons de l'app. */
   .carte[data-grand] .side6 { background: var(--n-laterale, var(--n-carte)) !important; }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-perle-2, var(--n-plein)) !important; background-image: linear-gradient(180deg, var(--n-perle-1, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important;
-    color: var(--n-sur-perle, var(--n-sur-plein)) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .28) !important; border-radius: 999px; font-weight: 650; }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { background-image: linear-gradient(180deg, var(--n-perle-2, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-perle-2, var(--vu-plein, var(--n-encre))) !important; background-image: linear-gradient(180deg, var(--n-perle-1, var(--vu-plein, var(--n-encre))), var(--n-perle-2, var(--vu-plein, var(--n-encre)))) !important;
+    color: var(--n-sur-perle, var(--vu-plein-encre, var(--n-carte))) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .28) !important; border-radius: 999px; font-weight: 650; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { background-image: linear-gradient(180deg, var(--n-perle-2, var(--vu-plein, var(--n-encre))), var(--n-perle-2, var(--vu-plein, var(--n-encre)))) !important; }
   .carte[data-grand] .par5 .vu-btn.vu-plein { background-image: none !important; box-shadow: none !important; }
   .carte[data-grand] .plaque { height: 22px; padding: 2px 7px 0; border-radius: 5px; clip-path: none; color: #1E2227 !important; background: linear-gradient(180deg, #E9ECEF 0%, #BAC1C8 55%, #A7AFB7 100%) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 -1px 0 rgb(0 0 0 / .25), 0 1px 2px rgb(0 0 0 / .4) !important; text-shadow: 0 1px 0 rgb(255 255 255 / .55); font: 700 12px/20px var(--n-police); }
@@ -4432,16 +4512,16 @@ function vrmVerifVisible(sel) {
   function photoDefaut6() { return { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false }; }
   function optDefaut6() { return { photos: true, titreOn: false, titreMode: 'prefixe', titreVal: '', titreChe: '', prixOn: false, prixPct: -10, cloud: true, publier: true, delai: 15 }; }
   function optEnvoi6(o0) { const o = Object.assign(optDefaut6(), o0 || {}); return { photos: o.photos, titre: o.titreOn ? { mode: o.titreMode, valeur: o.titreVal, chercher: o.titreChe } : null, prix: o.prixOn ? { pct: Number(o.prixPct) } : null, cloud: o.cloud, publier: o.publier, delai: Number(o.delai) }; }
-  function optionsAtelierHtml6(g) {
+  function optionsAtelierHtml6(g, op) {
+    const sansRapides = !!(op && op.sansRapides);   // 5.621 : retourner / recadrer vivent dans la rangée de pilules
     const o = Object.assign(optDefaut6(), g.opt || {}), ph = g.photo;
     const sw = (k, on, lib) => `<label class="rg6 sw7-l"><span><b>${esc(TU(lib))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-opt="${k}"${on ? ' checked' : ''}></label>`;
     const curseur = (k, min, max, pas, lib) => `<label class="champ6 cd6"><b>${esc(TU(lib))}</b><span class="cd6-l"><input type="range" min="${min}" max="${max}" step="${pas}" value="${ph[k]}" data-atelier-photo="${k}"><output>${esc(String(ph[k]))}</output></span></label>`;
     const photos = o.photos ? `<div data-atelier-photos-reglages>
-        <div class="rg6"><span><b>${esc(TU('rq_retourner'))}</b></span><div class="vu-seg vue5" role="group">${['flipH', 'flipV'].map((k) => `<button type="button" data-atelier-flip="${k}" aria-pressed="${ph[k] === true}">${esc(TU('rq_' + k))}</button>`).join('')}</div></div>
-        <div class="rg6"><span><b>${esc(TU('rq_recadrer'))}</b></span><div class="vu-seg vue5" role="group">${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => `<button type="button" data-atelier-crop="${k}" aria-pressed="${(ph.crop || 'aucun') === k}">${esc(k === 'aucun' ? TU('rq_aucun') : k)}</button>`).join('')}</div></div>
+        ${sansRapides ? '' : `<div class="rg6"><span><b>${esc(TU('rq_retourner'))}</b></span><div class="vu-seg vue5" role="group">${['flipH', 'flipV'].map((k) => `<button type="button" data-atelier-flip="${k}" aria-pressed="${ph[k] === true}">${esc(TU('rq_' + k))}</button>`).join('')}</div></div>
+        <div class="rg6"><span><b>${esc(TU('rq_recadrer'))}</b></span><div class="vu-seg vue5" role="group">${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => `<button type="button" data-atelier-crop="${k}" aria-pressed="${(ph.crop || 'aucun') === k}">${esc(k === 'aucun' ? TU('rq_aucun') : k)}</button>`).join('')}</div></div>`}
         <label class="rg6 sw7-l"><span><b>${esc(TU('rq_cadre'))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-cadre${ph.cadre ? ' checked' : ''}></label>
-        ${curseur('rot', -15, 15, 1, 'rq_incliner')}${curseur('bright', 0.5, 1.5, 0.05, 'g6_luminosite')}${curseur('contrast', 0.5, 1.5, 0.05, 'g6_contraste')}${curseur('sat', 0, 2, 0.05, 'g6_saturation')}${curseur('zoom', 1, 2, 0.05, 'g6_zoom')}
-        <p class="note5">${esc(TU('rq_photos_toutes'))}</p></div>` : '';
+        ${curseur('rot', -15, 15, 1, 'rq_incliner')}${curseur('bright', 0.5, 1.5, 0.05, 'g6_luminosite')}${curseur('contrast', 0.5, 1.5, 0.05, 'g6_contraste')}${curseur('sat', 0, 2, 0.05, 'g6_saturation')}${curseur('zoom', 1, 2, 0.05, 'g6_zoom')}</div>` : '';
     const titre = o.titreOn ? `<div class="rg6" data-atelier-titre-mode="${esc(o.titreMode)}"><div class="vu-seg vue5" role="group">${['prefixe', 'suffixe', 'remplacer'].map((k) => `<button type="button" data-atelier-titre-choix="${k}" aria-pressed="${o.titreMode === k}">${esc(TU('rq_titre_' + k))}</button>`).join('')}</div></div>${o.titreMode === 'remplacer' ? `<label class="champ6"><b>${esc(TU('rq_chercher'))}</b><input type="text" maxlength="80" data-atelier-titre-che value="${esc(o.titreChe)}"></label>` : ''}<label class="champ6"><b>${esc(TU('rq_texte'))}</b><input type="text" maxlength="80" data-atelier-titre-val value="${esc(o.titreVal)}"></label>` : '';
     const prix = o.prixOn ? `<label class="rg6"><span><b>${esc(TU('rq_prix_pct'))}</b></span><span class="outils"><input type="number" min="-50" max="50" step="1" class="prix6" data-atelier-prix-pct value="${esc(String(o.prixPct))}" aria-label="%"><span>%</span></span></label>` : '';
     const pub = o.publier ? `<label class="rg6"><span><b>${esc(TU('rq_delai'))}</b><small>${esc(TU('rq_delai_note'))}</small></span><span class="outils"><input type="number" min="0" max="240" step="1" class="prix6" data-atelier-delai value="${esc(String(o.delai))}" aria-label="min"><span>min</span></span></label>` : `<p class="note5" data-atelier-brouillons>${esc(TU('rq_brouillons'))}</p>`;
@@ -4450,7 +4530,7 @@ function vrmVerifVisible(sel) {
   function republierDirect6(ids) {
     const l = [...new Set((ids || []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, 50);
     if (!l.length) return;
-    geste6 = { k: 'atelier', ids: l, mode: 'aleatoire', min: 2, max: 6, photo: photoDefaut6(), opt: optDefaut6(), verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false, aa: true, direct: true };
+    geste6 = { k: 'atelier', ids: l, mode: 'aleatoire', min: 2, max: 6, photo: photoDefaut6(), opt: optDefaut6(), verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false, direct: true };
     geste6Etat = null; rendre(); atelierVerifier6(null, null);
   }
   // ══ 5.424 — « PUBLIER AUSSI SUR… » : la feuille avant / après (champ par champ, ✓ ou « à choisir »), puis la frise ══
@@ -4581,12 +4661,6 @@ function vrmVerifVisible(sel) {
       const un = L.some((l) => l.site) ? `<p class="note5" data-pp-un>${esc(TU('pp_un_a_la_fois'))}</p>` : '';
       return `<section class="geste6" data-geste="prix" data-aa-vue><h3>${esc(TU('m3_feuille'))}</h3>${etat}${hc}${gc}${U.MODIF ? U.MODIF.avantApresHtml(L) : ''}${un}<div class="pied6"><button type="button" class="vu-btn" data-aa-retour>${esc(TU('m3_retour'))}</button><button type="button" class="vu-btn vu-plein" data-prix-confirmer${geste6EnVol || !L.length || geste6.hausseConf || gc ? ' disabled' : ''}>${esc(TU('m3_lancer'))}</button></div></section>`;
     }
-    if (geste6.k === 'atelier' && geste6.aa) {
-      const g = geste6, lp = g.verif && g.verif.lancer;
-      const L = lignesAtelier6();
-      const lpN = lp && !lp.ok ? `<p class="note5" data-atelier-ferme>${esc(TU(lp.raison === 'a-corriger' ? 'g6_lancer_ferme' : 'g6_toutes_absentes', { n: lp.n || 0 }))}</p>` : '';
-      return `<section class="geste6" data-geste="atelier" data-aa-vue${g.direct ? ' data-repub-direct' : ''}><h3>${esc(g.direct ? TU(g.ids.length === 1 ? 'rd_titre_un' : 'rd_titre', { n: g.ids.length }) : TU('m3_feuille'))}</h3>${etat}<p class="note5">${esc(TU('g6_atelier_ordre'))}</p>${g.verifEnCours ? `<p class="note5" data-atelier-recap="cours">${esc(TU('g6_verif_cours'))}</p>` : ''}${U.MODIF ? U.MODIF.avantApresHtml(L) : ''}${lpN}<div class="pied6">${g.direct ? fermer : ''}<button type="button" class="vu-btn" data-aa-retour>${esc(TU(g.direct ? 'rd_reglages' : 'm3_retour'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-lancer${geste6EnVol || g.verifEnCours || !L.length || (lp && !lp.ok) ? ' disabled' : ''}>${esc(TU(g.direct ? 'rd_maintenant' : 'm3_lancer'))}</button></div></section>`;
-    }
     if (geste6.k === 'prix') {
       const lignes = geste6.ids.map((id) => { const x = de(id); const pl = plancher6(x); const v = geste6.prix[id] != null ? geste6.prix[id] : '';
         return `<div class="rg6" data-prix-ligne="${esc(id)}"><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b><small>${esc(TU('g6_prix_vu', { p: Number(x.prix) > 0 ? euroTxt(x.prix) : '—' }))} · ${esc(pl ? TU(pl.de === 'mini' ? 'g6_plancher_mini' : 'g6_plancher_achat', { p: euroTxt(pl.v) }) : TU('g6_plancher_pas_su'))}</small></span><input type="text" inputmode="decimal" class="prix6" data-prix-nouveau="${esc(id)}" value="${esc(v)}" aria-label="${esc(TU('g6_nouveau_prix'))}" placeholder="${esc(TU('g6_nouveau_prix'))}">${ppSousLigne6(id)}</div>`; }).join('');
@@ -4597,22 +4671,7 @@ function vrmVerifVisible(sel) {
       const hc = geste6.hausseConf ? `<div class="conf5" role="alertdialog" data-prix-hausse="${geste6.hausseConf.length}">${geste6.hausseConf.map((h) => `<p>${esc(TU('g6_monter_q', { p: euroTxt(h.prix), avant: euroTxt(h.prixVu) }))}${h.num ? ' · N°' + esc(h.num) : ''}</p>`).join('')}<div class="outils"><button type="button" class="vu-btn vu-plein" data-prix-hausse-oui>${esc(TU('g6_monter_oui'))}</button><button type="button" class="vu-btn" data-prix-hausse-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
       return `<section class="geste6" data-geste="prix"><h3>${esc(TU('g6_prix_titre', { n: geste6.ids.length }))}</h3>${etat}${hc}<div class="outils">${[5, 10, 15, 20].map((p) => `<button type="button" class="vu-btn" data-prix-pct="${p}">−${p} %</button>`).join('')}</div>${lignes}${ppChoix}<div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-prix-confirmer${geste6EnVol ? ' disabled' : ''}>${esc(TU('m3_revoir'))}</button></div></section>`;
     }
-    if (geste6.k === 'atelier') {
-      const g = geste6;
-      const liste = g.ids.map((id, i) => { const x = de(id); const v = g.verif && g.verif.paires ? g.verif.paires[id] : null;
-        const detail = v ? `${etiquette5(v.etat, TU('g6_v_' + (['ok', 'corrige', 'a-corriger', 'absente'].includes(v.etat) ? v.etat.replace('-', '_') : 'pas_verifie')), v.etat === 'a-corriger' ? 'ambre' : '')}${(v.corrections || []).map((c) => `<small>${esc((c.nom || c.champ) + ' : ' + (c.raison || ''))}</small>`).join('')}${(v.manque || []).map((m) => `<small>${esc(TU('g6_manque', { m }))}</small>`).join('')}${v.raison && v.etat !== 'ok' ? `<small>${esc(v.raison)}</small>` : ''}${v.etat === 'a-corriger' && v.question && Array.isArray(v.question.options) ? `<label class="champ6"><b>${esc(TU('g6_choisir', { nom: v.question.nom || v.question.champ }))}</b><select data-atelier-question="${esc(id)}" data-champ="${esc(v.question.champ)}"><option value=""></option>${v.question.options.map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></label>` : v.etat === 'a-corriger' && v.question && v.question.geste ? `<small>${esc(v.question.geste)}</small>` : ''}${v.etat === 'a-corriger' || v.etat === 'absente' ? `<button type="button" class="vu-btn" data-atelier-retirer="${esc(id)}">${esc(TU('g6_retirer'))}</button>` : ''}` : '';
-        return `<li class="rg6" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}"><span><b>${i + 1}. ${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${detail}</span><span class="outils"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled'}>↓</button></span></li>`; }).join('');
-      const rs = g.verif && g.verif.resume, lp = g.verif && g.verif.lancer;
-      const recap = g.verifEnCours ? `<p class="note5" data-atelier-recap="cours">${esc(TU('g6_verif_cours'))}</p>` : rs ? `<p class="note5" data-atelier-recap="${rs.aCorriger ? 'bloque' : 'ok'}"><b>${esc(TU('g6_verif_recap', { v: rs.verifiees, c: rs.corrige, a: rs.aCorriger }))}</b>${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : '';
-      return `<section class="geste6" data-geste="atelier"><h3>${esc(TU('g6_atelier_titre', { n: g.ids.length }))}</h3><p class="note5">${esc(TU('g6_atelier_ordre'))}</p>${etat}${recap}<ol class="au6-l">${liste}</ol>
-        <div class="rg6"><span><b>${esc(TU('g6_espacement'))}</b></span><div class="vu-seg vue5" role="group">${['fixe', 'aleatoire'].map((k) => `<button type="button" data-atelier-mode="${k}" aria-pressed="${g.mode === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
-        <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
-        ${optionsAtelierHtml6(g)}
-        <div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
-        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}
-        ${g.progConf ? `<div class="conf5" role="alertdialog" data-atelier-prog-confirme="${esc(String(atDe6(g.at) || ''))}"><p class="prog6-q">${esc(phraseProg6(g.ids.length, atDe6(g.at), { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }))}</p><div class="pied6 prog6-pied"><button type="button" class="vu-btn" data-atelier-prog-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-oui${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_confirmer'))}</button></div></div>` : ''}
-        ${g.progConf ? '' : `<div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-atelier-lancer${geste6EnVol || g.verifEnCours || (lp && !lp.ok) ? ' disabled' : ''}>${esc(TU(g.quand === 'programmer' ? 'g6_programmer_btn' : 'm3_revoir'))}</button></div>`}${lp && !lp.ok ? `<p class="note5" data-atelier-ferme>${esc(TU(lp.raison === 'a-corriger' ? 'g6_lancer_ferme' : 'g6_toutes_absentes', { n: lp.n || 0 }))}</p>` : ''}</section>`;
-    }
+    if (geste6.k === 'atelier') return atelierHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'aussi') return aussiHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'publier') {
       const g = geste6, x = g.fiche ? { id: g.fiche, num: g.fiche, titre: '' } : de(g.id);
@@ -4846,6 +4905,10 @@ function vrmVerifVisible(sel) {
     } catch (_) {}
   }
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmActionEnCours) lireModif6(); }); } catch (_) {}
+  // 5.621 (`repubclair`) : la série de l'atelier avance (paire faite, arrêtée, finie) ⇒ les Annonces se relisent seules : après
+  //    « Republier », Julien VOIT la série avancer jusqu'à sa fin, sans toucher « Mis à jour ».
+  let atelierRelu6 = null;
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch.vrmAtelierRepub || ongletListe !== 'annonces') return; clearTimeout(atelierRelu6); atelierRelu6 = setTimeout(() => { if (vivant() && carte.classList.contains('on')) chargerListes(true); }, 300); }); } catch (_) {}
   setTimeout(lireModif6, 0);
   const tempsModif6 = (a) => { const m = a.modif, e = Math.max(0, Date.now() - Number(m.debut || Date.now())), est = Number(m.estimeMs) || 0, apres = Math.max(0, (Number(a.total) || 0) - (Number(a.fait) || 0) - 1);
     return est ? TU('m3_ecoule', { e: U.duree(e), r: U.duree(Math.max(0, est - e) + apres * est) }) : TU('m3_ecoule_seul', { e: U.duree(e) }); };
@@ -4878,12 +4941,13 @@ function vrmVerifVisible(sel) {
   function repubAFinirHtml() {
     const l0 = listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir : [];
     const dans = new Set(listes && listes.atelier && Array.isArray(listes.atelier.ids) ? listes.atelier.ids.map(String) : []);
-    const l = l0.filter((x) => x && !dans.has(String(x.id)));
+    const ouvert = geste6 && geste6.k === 'atelier' ? new Set(geste6.ids.map(String)) : null;   // 5.621 : l'atelier ouvert
+    const l = l0.filter((x) => x && !dans.has(String(x.id)) && !(ouvert && ouvert.has(String(x.id))));
     if (!l.length && !repubAFinirEtat) return '';
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
     // UN bouton plein à l'écran : la paire arrêtée de l'atelier d'abord ; sinon la première d'ici (la cachée d'abord).
     const at = listes.atelier && listes.atelier.paires ? Object.values(listes.atelier.paires) : [];
-    const pleinIci = !at.some((p) => p && p.etape === 'arret');
+    const pleinIci = !at.some((p) => p && p.etape === 'arret') && !geste6;   // 5.621 : l'atelier ouvert garde SON bouton plein (un seul par écran)
     const lignes = l.map((x, i) => { const y = toutes.find((z) => String(z.id) === String(x.id)) || {}; const num = x.num || y.num || ''; const t = x.titre || y.titre || '#' + x.id;
       const etat = x.derniere && x.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + x.derniere) }) : TU('rs_arretee_avant');
       return `<div class="rg6" data-repub-afinir="${esc(x.id)}" data-derniere="${esc(x.derniere || '')}"${x.cachee ? ' data-cachee' : ''}><span><b>${num ? plaque(num) + ' ' : ''}${esc(t)}</b>${x.cachee ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : x.enVol ? `<small>${esc(TU('rs_en_vol'))}</small>` : ''}</span><span>${etiquette5('arret', etat, '')} <button type="button" class="vu-btn" data-repub-reprendre="${esc(x.id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button></span></div>`; }).join('');
@@ -4893,6 +4957,13 @@ function vrmVerifVisible(sel) {
     const cachees = l.filter((x) => x.cachee).length, autres = l.length - cachees;
     const ordre = l.slice().sort((x, y) => (y.cachee ? 1 : 0) - (x.cachee ? 1 : 0)).map((x) => String(x.id));
     const phrase = [cachees ? TU(cachees === 1 ? 'rs7_hors_1' : 'rs7_hors_n', { n: cachees }) : '', autres ? TU(autres === 1 ? 'rs7_finir_1' : 'rs7_finir_n', { n: autres }) : ''].filter(Boolean).join(' · ');
+    // 5.621 (Julien : « on ne comprend rien ») : l'atelier ouvert garde l'écran — les autres articles à finir tiennent en UNE
+    //    petite ligne (un lien « Remettre en ligne »), jamais une carte qui rivalise avec « Republier ».
+    // …et de même pendant qu'une série de l'atelier se déroule ou vient de finir (sa frise garde l'écran).
+    const serie = !!(listes.atelier && Array.isArray(listes.atelier.ids) && listes.atelier.ids.length && (listes.atelier.etat === 'cours' || listes.atelier.etat === 'finie'));
+    // 12 déc. (revue) : l'atelier OUVERT cache la bande entière — le lien de SA carte suffit (un seul « Remettre en ligne »).
+    if (ouvert) return st;
+    if (serie) return l.length ? `<p class="afin7-mini" data-repub-afinir-liste="${l.length}" data-afin7-mini><span data-afin7-phrase>${esc(phrase)}</span><button type="button" class="vu-btn vu-sec" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button></p>${st}` : st;
     return `<section class="geste6 afin7" data-repub-afinir-liste="${l.length}"><div class="afin7-l"><span class="afin7-t" data-afin7-phrase>${esc(phrase)}</span>${l.length ? `<button type="button" class="vu-btn${pleinIci ? ' vu-plein' : ''}" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button>` : ''}</div>${st}${l.length ? `<details class="afin7-d" data-afin7-detail><summary>${esc(TU('rs7_voir'))}</summary><p class="note5">${esc(TU('rs_afinir_note'))}</p>${lignes}</details>` : ''}</section>`;
   }
   function atelierEtatHtml() {
@@ -4921,7 +4992,36 @@ function vrmVerifVisible(sel) {
     const finies = a.ids.filter((id) => { const p = a.paires && a.paires[id]; return p && (p.etape === 'fait' || p.etape === 'planifiee'); }).length;
     const rp = live && live.repub && live.repub.photos && Number(live.repub.photos.total) > 0 ? live.repub.photos : null;
     const etapeTache = a.etat === 'cours' && rp && Number(rp.fait) < Number(rp.total) ? `<p class="note5" data-tache-etape="photo">${esc(TU('rq_photo_n', { i: Math.min(Number(rp.total), Number(rp.fait) + 1), n: Number(rp.total) }))}</p>` : '';
-    return pr + `<section class="geste6" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><h3>${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</h3>${etapeTache}${vfH}${l}${a.etat === 'cours' ? `<div class="pied6"><span></span><button type="button" class="vu-btn" data-atelier-arreter>${esc(TU('g6_arreter'))}</button></div>` : ''}</section>`;
+    // 5.621 (`repubclair`, Julien : « fais quelque chose de plus beau ») : l'article EN COURS montre sa frise VERTICALE (coffre →
+    //    brouillon → suppression → en ligne, ✓ et l'heure de SA preuve, le délai au hasard de l'étape suivante dit) ; la série
+    //    FINIE, un état calme (« En ligne · il y a 1 min », « Voir sur Vinted »). Les autres articles gardent leur rangée.
+    const idCours = a.etat === 'cours' ? a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'cours') : null;
+    const toutFait = a.ids.length && a.ids.every((id) => a.paires && a.paires[id] && a.paires[id].etape === 'fait');
+    const heros = idCours ? suiviCoursHtml6(idCours, toutes, live, a) : toutFait && a.etat !== 'cours' ? suiviFiniHtml6(a, toutes) : '';
+    const lignes = heros && a.ids.length === 1 ? '' : l;
+    return pr + `<section class="geste6 rq9 rq9-suivi" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><p class="rq9-sur">${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</p>${etapeTache}${vfH}${heros}${lignes}${a.etat === 'cours' ? `<div class="rq9-pied"><button type="button" class="rq9-lien" data-atelier-arreter>${esc(TU('g6_arreter'))}</button><span></span></div>` : ''}</section>`;
+  }
+  const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
+  function suiviCoursHtml6(id, toutes, live, a) {
+    const x = toutes.find((y) => y.id === id) || {};
+    const enDirect = live && String(live.modif.id) === String(id);
+    const pr = (enDirect ? live.modif.preuves : a.paires[id] && a.paires[id].preuves) || {};
+    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : 0;
+    const ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
+    const cours = ETAPES.find((k) => !(Number(pr[k]) > 0));
+    const pas = ETAPES.map((k) => { const fait = Number(pr[k]) > 0, enCours = k === cours;
+      const quand = fait ? heureRq9(pr[k]) : enCours && du ? TU('rq9_dans', { n: Math.max(1, Math.ceil((du - Date.now()) / 60000)) }) : enCours ? TU('rq9_en_cours') : '';
+      return `<li data-etape="${k}" data-etat="${fait ? 'faite' : enCours ? 'cours' : 'attente'}"><span class="rq9-pt" aria-hidden="true">${fait ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4L18 8"/></svg>' : ''}</span><span class="rq9-pl"><b>${esc(TU('m3_e_' + k))}</b>${quand ? `<small>${esc(quand)}</small>` : ''}</span></li>`; }).join('');
+    return `<div class="rq9-carte" data-rq9-cours="${esc(id)}">${teteArticle6(x, esc(TU('rq9_republication')))}<ol class="rq9-frise" aria-label="${esc(TU('r_etapes'))}">${pas}</ol></div>`;
+  }
+  function suiviFiniHtml6(a, toutes) {
+    const id = a.ids[a.ids.length - 1], x = toutes.find((y) => y.id === id) || {}, p = a.paires[id] || {};
+    const t = Number(p.preuves && p.preuves.enligne) || Number(a.finLe) || 0;
+    const ilya = t ? (Date.now() - t < 90000 ? TU('rq9_il_y_a_1') : TU('rq9_il_y_a', { n: Math.round((Date.now() - t) / 60000) })) : '';
+    const voir = /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rq9-plein" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
+    const photo = /^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-fini-img" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
+    return `<div class="rq9-carte rq9-fini" data-rq9-fini="${esc(id)}">${photo}<p class="rq9-ok"><span class="rq9-point" data-k="ok" aria-hidden="true"></span>${esc(TU('rq9_en_ligne'))}${ilya ? ' · ' + esc(ilya) : ''}</p>${teteArticle6(x, '')}${a.ids.length > 1 ? `<p class="rq9-sous">${esc(TU('rq9_n_en_ligne', { n: a.ids.length }))}</p>` : ''}<div class="rq9-pied"><span></span>${voir}</div></div>`;
   }
   // Les OFFRES en attente (Messagerie, Commandes) : accepter (vend la paire : confirmation, garde anti double-vente),
   // contre-offre (au-dessus de son offre, jamais sous ton plancher), refuser.
@@ -4941,16 +5041,156 @@ function vrmVerifVisible(sel) {
           : `<button type="button" class="vu-btn" data-offre-quoi="accept">${esc(TU('g6_accepter'))}</button><input type="text" inputmode="decimal" class="prix6" data-offre-contre-prix="${esc(k)}" value="${esc(offreContre[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><button type="button" class="vu-btn" data-offre-quoi="contre">${esc(TU('g6_contre'))}</button><button type="button" class="vu-btn" data-offre-quoi="reject">${esc(TU('g6_refuser'))}</button>`)
         + `</span></div>`; }).join('')}</section>`;
   }
+  // ══ 5.621 (`repubclair`, Julien, 12 déc. : « je veux republier un article le bouton marche pas … on ne comprend rien … on
+  //    n'a même pas le rendu de la photo modifiée ») — L'ATELIER REPUBLIER EN UN ÉCRAN, COMME VINTEX ══════════════════════
+  //  Un titre (« Republier N° 175 »), chaque article avec SA photo AVANT → APRÈS côte à côte (l'après = la photo TELLE
+  //  QU'ELLE PARTIRA : rendue par le fond avec la MÊME fonction que l'envoi, `atelierApercuPhoto` → `photoReglee`), les
+  //  réglages de Vintex groupés (+ l'espacement au hasard), UN bouton plein qui dit ce qui part, la raison sous lui quand
+  //  il est fermé. L'ordre, la légende, le récapitulatif détaillé : sous « Pourquoi ? ». La vérification finit TOUJOURS
+  //  (le fond en `ATELIER_VERIF_DELAI`, le panneau en `VERIF_PANNEAU_MS` s'il ne répond pas) : « pas vérifiée » ne
+  //  ferme rien (vérifiée au départ, comme avant). Plus de feuille « Voir l'avant / après » ni de « Réglages / Retour ».
+  const VERIF_PANNEAU_MS = 60000;
+  const photoNeutre6 = (ph) => { const r = Object.assign(photoDefaut6(), ph || {}); return Number(r.rot) === 0 && Number(r.bright) === 1 && Number(r.contrast) === 1 && Number(r.sat) === 1 && Number(r.zoom) === 1 && !r.flipH && !r.flipV && !r.cadre && (!r.crop || r.crop === 'aucun'); };
+  const photoEffective6 = (g) => (Object.assign(optDefaut6(), g.opt || {}).photos ? Object.assign(photoDefaut6(), g.photo || {}) : photoDefaut6());
+  const photoVinted6 = (u) => /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(String(u || ''));
+  function titreAtelier6(g) {
+    if (g.ids.length !== 1) return TU('rq8_titre_n', { n: g.ids.length });
+    const x = deAnn6(g.ids[0]);
+    return x.num ? TU('rq8_titre_num', { n: x.num }) : TU('rq8_titre_un');
+  }
+  // Pourquoi le bouton est fermé : { k, texte } (une phrase, le geste dedans) ; null ⇒ ouvert.
+  function pourquoiFerme6(g, L, lp) {
+    if (geste6EnVol) return { k: 'envoi', texte: TU('rq8_envoi') };
+    if (g.verifEnCours) return { k: 'verif', texte: TU('rq8_verif_cours') };
+    if (g.verifRefus) return { k: 'refus', texte: g.verifRefus.code === 'compte' ? TU('rq8_compte', { c: (listes && listes.compte && listes.compte.nom) || '' }) : g.verifRefus.code === 'onglet' ? TU('rq8_onglet') : g.verifRefus.texte };
+    if (!L.length) return { k: 'absentes', texte: TU('g6_toutes_absentes') };
+    if (lp && !lp.ok) return { k: lp.raison === 'a-corriger' ? 'corriger' : 'absentes', texte: lp.raison === 'a-corriger' ? TU('rq8_corriger', { n: lp.n || 0 }) : TU('g6_toutes_absentes') };
+    return null;
+  }
+  function resumeReglages6(g) {
+    const o = Object.assign(optDefaut6(), g.opt || {});
+    return [g.mode === 'aleatoire' ? TU('rq8_r_alea', { a: g.min, b: g.max }) : TU('rq8_r_fixe', { a: g.min }), o.photos && !photoNeutre6(g.photo) ? TU('rq8_r_photos') : '', o.publier ? TU('rq8_r_delai', { n: o.delai }) : TU('rq8_r_brouillon')].filter(Boolean).join(' · ');
+  }
+  // L'APRÈS d'un article : la toile (rendu du fond), la photo d'origine (réglages neutres : rien n'est retouché), ou « — ».
+  function apercuHtml6(g, id, x) {
+    const eff = photoEffective6(g);
+    if (!photoVinted6(x.photo)) return `<figure class="rq8-f" data-aa-photo-apres data-apercu="pas-su"><span class="rq8-img" aria-hidden="true"></span><figcaption>${esc(TU('m3_apres'))} · —</figcaption></figure>`;
+    if (photoNeutre6(eff)) return `<figure class="rq8-f" data-aa-photo-apres data-apercu="origine"><img class="rq8-img" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async"><figcaption>${esc(TU('rq8_photo_origine'))}</figcaption></figure>`;
+    const a = g.apercu && g.apercu[id];
+    const etat = a && a.cle === cleApercu6(g, x) ? a.etat : 'cours';
+    return `<figure class="rq8-f" data-aa-photo-apres data-apercu="${esc(etat)}"><canvas class="rq8-img" data-rq8-apres="${esc(id)}" aria-label="${esc(TU('rq8_photo_modifiee'))}"></canvas><figcaption>${esc(etat === 'pret' ? TU('rq8_photo_modifiee') : etat === 'pas-su' ? TU('rq8_photo_pas_su') : TU('rq8_photo_cours'))}</figcaption></figure>`;
+  }
+  const cleApercu6 = (g, x) => String(x.photo || '') + '|' + JSON.stringify(photoEffective6(g));
+  // Demande au fond le rendu de chaque article visible (6 au plus) dont les réglages ont changé ; une réponse périmée est jetée.
+  function apercusDemander6() {
+    const g = geste6; if (!g || g.k !== 'atelier') return;
+    const eff = photoEffective6(g); if (photoNeutre6(eff)) return;
+    g.apercu = g.apercu || {};
+    for (const id of g.ids.slice(0, 6)) {
+      const x = deAnn6(id); if (!photoVinted6(x.photo)) continue;
+      const cle = cleApercu6(g, x);
+      if (g.apercu[id] && g.apercu[id].cle === cle) continue;
+      g.apercu[id] = { cle, etat: 'cours' };
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierApercuPhoto', url: x.photo, photo: eff, photos: true }, (r) => {
+          void chrome.runtime.lastError;
+          const a = g.apercu && g.apercu[id]; if (geste6 !== g || !a || a.cle !== cle) return;
+          if (!(r && r.ok && r.b64)) { g.apercu[id] = { cle, etat: 'pas-su' }; rendre(); return; }
+          let bin; try { const t = atob(r.b64); bin = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) bin[k] = t.charCodeAt(k); } catch (_) { g.apercu[id] = { cle, etat: 'pas-su' }; rendre(); return; }
+          createImageBitmap(new Blob([bin], { type: r.type || 'image/jpeg' })).then((bm) => { const b = g.apercu && g.apercu[id]; if (!b || b.cle !== cle) return; g.apercu[id] = { cle, etat: 'pret', bm, b64: r.b64 }; rendre(); }, () => { g.apercu[id] = { cle, etat: 'pas-su' }; rendre(); });
+        });
+      } catch (_) { g.apercu[id] = { cle, etat: 'pas-su' }; }
+    }
+  }
+  // Dessine les rendus reçus dans leurs toiles (le DOM est refait à chaque rendu ; le rendu, lui, est gardé).
+  function apercusDessiner6(R) {
+    const g = geste6; if (!g || g.k !== 'atelier' || !g.apercu) return;
+    R.querySelectorAll('canvas[data-rq8-apres]').forEach((c) => { const a = g.apercu[c.getAttribute('data-rq8-apres')]; if (!a || a.etat !== 'pret' || !a.bm) return; c.width = a.bm.width; c.height = a.bm.height; try { c.getContext('2d').drawImage(a.bm, 0, 0); } catch (_) {} });
+  }
+  function atelierHtml6(g, de, etat, fermer) {
+    void fermer;
+    const V = (g.verif && g.verif.paires) || {}, rs = g.verif && g.verif.resume, lp = g.verif && g.verif.lancer;
+    const L = g.ids.filter((id) => !(V[id] && V[id].etat === 'absente'));
+    const ferme = pourquoiFerme6(g, L, lp);
+    const plusieurs = g.ids.length > 1;
+    const o = Object.assign(optDefaut6(), g.opt || {});
+    const euroA = (n) => (Number(n) > 0 ? (U.MODIF ? U.MODIF.euro(n) : String(n) + ' €') : '');
+    // Ce qu'il faut savoir d'un article (vérification, question, « pas finie ») : sous son nom, jamais une carte de plus.
+    const detailDe = (id) => { const v = V[id] || null;
+      const d = v ? `${v.etat === 'corrige' || v.etat === 'a-corriger' || v.etat === 'absente' ? etiquette5(v.etat, TU('g6_v_' + v.etat.replace('-', '_')), '') : ''}${(v.corrections || []).map((c) => `<small>${esc((c.nom || c.champ) + ' : ' + (c.raison || ''))}</small>`).join('')}${(v.manque || []).map((m) => `<small>${esc(TU('g6_manque', { m }))}</small>`).join('')}${v.etat === 'a-corriger' && v.question && Array.isArray(v.question.options) ? `<label class="champ6"><b>${esc(TU('g6_choisir', { nom: v.question.nom || v.question.champ }))}</b><select data-atelier-question="${esc(id)}" data-champ="${esc(v.question.champ)}"><option value=""></option>${v.question.options.map((q) => `<option value="${esc(q[0])}">${esc(q[1])}</option>`).join('')}</select></label>` : v.etat === 'a-corriger' && v.question && v.question.geste ? `<small>${esc(v.question.geste)}</small>` : ''}${v.etat === 'a-corriger' || v.etat === 'absente' ? `<button type="button" class="rq9-lien" data-atelier-retirer="${esc(id)}">${esc(TU('g6_retirer'))}</button>` : ''}` : '';
+      const af = (listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir : []).find((y) => y && String(y.id) === String(id));
+      const afinir = af ? `<span class="rq9-afin" data-rq8-afinir="${esc(id)}"><small>${esc(TU(af.cachee ? 'rq9_hors_ici' : 'rs7_finir_1'))}</small><button type="button" class="rq9-lien" data-repub-reprendre="${esc(id)}"${geste6EnVol ? ' disabled aria-describedby="rq8-pourquoi-ferme"' : ''}>${esc(TU('rs7_remettre'))}</button></span>` : '';
+      return d + afinir; };
+    // L'en-tête : la photo en vignette, le N° gravé, le nom, le prix ; une phrase d'état dessous (point vert = prêt).
+    const x0 = de(g.ids[0]);
+    const tete = plusieurs ? `<div class="rq9-tete"><span class="rq9-tt"><b class="rq9-h" data-rq8-titre>${esc(titreAtelier6(g))}</b></span></div>`
+      : `<div class="rq9-tete" data-atelier-paire="${esc(g.ids[0])}" data-verif="${esc(V[g.ids[0]] ? V[g.ids[0]].etat : '')}">${/^https:\/\//.test(String(x0.photo || '')) ? `<img class="rq9-av" src="${esc(x0.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x0.num ? plaque(x0.num) : ''}<b class="rq9-h" data-rq8-titre data-titre-long="${esc(titreAtelier6(g))}">${esc(x0.titre || titreAtelier6(g))}</b>${euroA(x0.prix) ? `<small>${esc(euroA(x0.prix))}</small>` : ''}${detailDe(g.ids[0])}</span></div>`;
+    const recapTxt = rs ? TU('g6_verif_recap', { v: rs.verifiees, c: rs.corrige, a: rs.aCorriger }) : '';
+    const etatVerif = ferme ? [ferme.k === 'verif' ? 'cours' : ferme.k === 'refus' ? 'refus' : ferme.k === 'corriger' ? 'bloque' : ferme.k, ferme.texte] : !rs ? ['', ''] : (rs.aCorriger || rs.corrige || rs.absente) ? ['ok', recapTxt] : rs.pasVerifie && rs.pasVerifie >= rs.total ? ['pas-su', TU('rq8_verif_pas_su')] : rs.pasVerifie ? ['partiel', TU('rq8_verif_partiel')] : ['ok', TU('rq9_pret')];
+    const revoir = etatVerif[0] === 'pas-su' || etatVerif[0] === 'refus' || etatVerif[0] === 'partiel';
+    // La phrase d'état EST la raison d'un bouton fermé (aria-describedby) : une seule ligne, le geste dedans.
+    const ligneVerif = etatVerif[0] ? `<p class="rq9-etat" role="status" id="rq8-pourquoi-ferme" data-atelier-recap="${esc(etatVerif[0])}" data-rq8-verif="${esc(etatVerif[0])}"${ferme ? ` data-lancer-pourquoi="${esc(ferme.k)}"` : ''}${ferme && (ferme.k === 'corriger' || ferme.k === 'absentes') ? ' data-atelier-ferme' : ''}><span class="rq9-point" data-k="${etatVerif[0] === 'ok' ? 'ok' : etatVerif[0] === 'cours' ? 'cours' : 'neutre'}" aria-hidden="true"></span><span>${esc(etatVerif[1])}</span>${revoir ? `<button type="button" class="rq9-lien" data-atelier-reverifier>${esc(TU('rq8_reverifier'))}</button>` : ''}</p>` : '';
+    // LE HÉROS : avant → ce qui sera publié, côte à côte ; rien ne change ⇒ UNE photo, « inchangée ».
+    const eff = photoEffective6(g), neutre = photoNeutre6(eff);
+    const imgAvant = /^https:\/\//.test(String(x0.photo || '')) ? `<img class="rq9-img" src="${esc(x0.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-img" aria-hidden="true"></span>';
+    let heros;
+    if (neutre || !photoVinted6(x0.photo)) heros = `<div class="rq9-heros rq9-un"><figure class="rq9-f" data-aa-photo-avant data-aa-photo-apres data-apercu="${photoVinted6(x0.photo) ? 'origine' : 'pas-su'}">${imgAvant}<figcaption>${esc(TU(photoVinted6(x0.photo) ? 'rq9_inchangee' : 'rq8_photo_pas_su'))}</figcaption></figure></div>`;
+    else { const a = g.apercu && g.apercu[g.ids[0]]; const et = a && a.cle === cleApercu6(g, x0) ? a.etat : 'cours';
+      heros = `<div class="rq9-heros"><figure class="rq9-f" data-aa-photo-avant>${imgAvant}<figcaption>${esc(TU('rq9_aujourdhui'))}</figcaption></figure><span class="rq9-fl" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg></span><figure class="rq9-f" data-aa-photo-apres data-apercu="${esc(et)}"><canvas class="rq9-img" data-rq8-apres="${esc(g.ids[0])}" aria-label="${esc(TU('rq8_photo_modifiee'))}"></canvas><figcaption>${esc(et === 'pret' ? TU('rq9_publiee') : et === 'pas-su' ? TU('rq8_photo_pas_su') : TU('rq8_photo_cours'))}</figcaption></figure></div>`; }
+    // Plusieurs articles : une rangée chacun (vignette, N°, nom, ↑ ↓), le héros montre le réglage sur le premier.
+    const articles = plusieurs ? `<ol class="rq9-liste">${g.ids.map((id, i) => { const x = de(id); const v = V[id] || null;
+      return `<li class="rq9-art" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || id)}</b>${euroA(x.prix) ? `<small>${esc(euroA(x.prix))}</small>` : ''}${detailDe(id)}</span><span class="rq9-ordre"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↓</button></span></li>`; }).join('')}</ol><p class="rq9-note" id="rq9-ordre-note">${esc(TU('rq9_ordre'))}</p>` : '';
+    // Les réglages rapides : UNE rangée de pilules (espacement ; photo : retourner, recadrer) ; le reste derrière « Réglages ».
+    const ph = Object.assign(photoDefaut6(), g.photo || {});
+    const pil = (attr, val, on, txt, lab) => `<button type="button" class="rq9-pil" ${attr}="${esc(val)}" aria-pressed="${on}"${lab ? ` aria-label="${esc(lab)}"` : ''}>${txt}</button>`;
+    const rapides = `<div class="rq9-rapides" data-rq9-rapides><div class="rq9-grp" role="group" aria-label="${esc(TU('g6_espacement'))}"><span class="rq9-gl">${esc(TU('g6_espacement'))}</span>${pil('data-atelier-mode', 'fixe', g.mode === 'fixe', esc(TU('rq8_r_fixe', { a: g.min })))}${pil('data-atelier-mode', 'aleatoire', g.mode === 'aleatoire', esc(TU('rq8_r_alea', { a: g.min, b: g.mode === 'aleatoire' ? g.max : g.min + 3 })))}</div>`
+      + (o.photos ? `<div class="rq9-grp" role="group" aria-label="${esc(TU('rq_retourner'))}"><span class="rq9-gl">${esc(TU('rq9_photo'))}</span>${pil('data-atelier-flip', 'flipH', ph.flipH === true, '⇆', TU('rq_flipH'))}${pil('data-atelier-flip', 'flipV', ph.flipV === true, '⇅', TU('rq_flipV'))}${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => pil('data-atelier-crop', k, (ph.crop || 'aucun') === k, esc(k === 'aucun' ? TU('rq9_entiere') : k), k === 'aucun' ? '' : TU('rq_recadrer') + ' ' + k)).join('')}</div>` : '') + '</div>';
+    const quand = `<div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
+        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}`;
+    const reglages = `<details class="rq9-d" data-rq8-reglages${g.reglagesOuverts ? ' open' : ''}><summary><b>${esc(TU('rq8_reglages'))}</b><small data-rq8-resume>${esc(resumeReglages6(g))}</small></summary>
+        <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
+        ${optionsAtelierHtml6(g, { sansRapides: true })}${quand}</details>`;
+    const pourquoi = `<details class="rq9-d rq9-pq" data-rq8-pourquoi><summary><b>${esc(TU('rq8_pourquoi'))}</b></summary><p class="note5">${esc(TU('g6_atelier_ordre'))}</p><p class="note5">${esc(TU('rq8_pq_photos'))}</p>${rs ? `<p class="note5" data-rq8-recap-detail>${esc(recapTxt)}${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : ''}${Object.values(V).filter((v) => v && v.etat === 'pas-verifie' && v.raison).slice(0, 2).map((v) => `<p class="note5">${esc(v.raison)}</p>`).join('')}</details>`;
+    const prog = g.progConf ? `<div class="conf5" role="alertdialog" data-atelier-prog-confirme="${esc(String(atDe6(g.at) || ''))}"><p class="prog6-q">${esc(phraseProg6(g.ids.length, atDe6(g.at), { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }))}</p><div class="pied6 prog6-pied"><button type="button" class="vu-btn" data-atelier-prog-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-oui${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_confirmer'))}</button></div></div>` : '';
+    const libelle = g.quand === 'programmer' ? TU('g6_programmer_btn') : g.ids.length === 1 ? titreAtelier6(g) : TU('rq8_titre_n', { n: L.length || g.ids.length });
+    const pied = g.progConf ? '' : `<div class="rq9-pied"><button type="button" class="rq9-lien" data-geste-fermer>${esc(TU('ra_annuler'))}</button><button type="button" class="rq9-plein" data-atelier-lancer${ferme ? ` disabled aria-describedby="rq8-pourquoi-ferme"` : ''}>${esc(libelle)}</button></div>`;
+    return `<section class="geste6 rq8 rq9" data-geste="atelier" data-rq8${g.direct ? ' data-repub-direct' : ''}><div class="rq9-carte"><p class="rq9-sur">${esc(plusieurs ? TU('rq9_sur') : titreAtelier6(g))}</p>${tete}${ligneVerif}${etat}${heros}${articles}${rapides}${reglages}${pourquoi}${prog}${pied}</div></section>`;
+  }
   // Le contrôle avant de lancer (fond : `verifierRepub`) ; `ids` vides ⇒ seulement recalculer pour la file actuelle.
+  //    5.621 : il FINIT toujours — sans réponse du fond en `VERIF_PANNEAU_MS`, chaque article est « pas vérifié » (dit, vérifié
+  //    à son départ) ; un refus du fond (onglet, compte) ferme le bouton avec la raison et « Revérifier ».
   function atelierVerifier6(ids, reponses) {
     const g = geste6; if (!g || g.k !== 'atelier') return;
     const cibles = ids && ids.length ? ids : g.ids;
     if (!cibles.length) { g.verif = null; rendre(); return; }
-    g.verifEnCours = true; rendre();
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierVerifier', ids: cibles, tous: g.ids.slice(), ...(reponses ? { reponses } : {}) }, (r) => { void chrome.runtime.lastError; if (geste6 !== g) return; g.verifEnCours = false; if (r && r.ok) g.verif = { paires: r.paires, resume: r.resume, lancer: r.lancer }; else geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) { g.verifEnCours = false; rendre(); }
+    const jeton = (g.verifJeton || 0) + 1; g.verifJeton = jeton;
+    g.verifEnCours = true; g.verifRefus = null; rendre();
+    const finir = (r) => {
+      if (geste6 !== g || g.verifJeton !== jeton || !g.verifEnCours) return;
+      clearTimeout(g.verifMinuteur); g.verifEnCours = false;
+      if (r && r.ok) g.verif = { paires: r.paires, resume: r.resume, lancer: r.lancer };
+      else if (r && (r.code === 'onglet' || r.code === 'compte')) g.verifRefus = { code: r.code, texte: r.raison || TU('ra_ko') };
+      else {
+        // Pas de réponse (ou une erreur) : « pas su », jamais « ok » — chaque article sera vérifié à son départ.
+        const P = Object.assign({}, (g.verif && g.verif.paires) || {});
+        for (const id of cibles) P[id] = { id, etat: 'pas-verifie', corrections: [], manque: [], raison: (r && r.raison) || TU('rq8_verif_muet') };
+        const tous = g.ids.map((id) => P[id]).filter(Boolean);
+        const pas = g.ids.filter((id) => !P[id] || P[id].etat === 'pas-verifie').length;
+        const ac = tous.filter((p) => p.etat === 'a-corriger').length, ab = tous.filter((p) => p.etat === 'absente').length, co = tous.filter((p) => p.etat === 'corrige').length;
+        g.verif = { paires: P, resume: { total: g.ids.length, verifiees: g.ids.length - pas, ok: tous.filter((p) => p.etat === 'ok').length, corrige: co, aCorriger: ac, absente: ab, pasVerifie: pas }, lancer: ac ? { ok: false, raison: 'a-corriger', n: ac } : ab && ab === g.ids.length ? { ok: false, raison: 'toutes-absentes' } : { ok: true } };
+      }
+      rendre();
+    };
+    clearTimeout(g.verifMinuteur);
+    g.verifMinuteur = setTimeout(() => finir(null), VERIF_PANNEAU_MS);
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierVerifier', ids: cibles, tous: g.ids.slice(), ...(reponses ? { reponses } : {}) }, (r) => { void chrome.runtime.lastError; finir(r || null); }); } catch (_) { finir(null); }
   }
   function brancherGestes6(racine) {
     const R = racine;
+    try { apercusDessiner6(R); } catch (_) {}   // 5.621
+    try { if (geste6 && geste6.k === 'atelier') { clearTimeout(brancherGestes6.apercuT); brancherGestes6.apercuT = setTimeout(apercusDemander6, 200); } } catch (_) {}
+    { const rv = R.querySelector('[data-atelier-reverifier]'); if (rv) rv.addEventListener('click', () => { if (geste6 && geste6.k === 'atelier') atelierVerifier6(null, null); }); }
+    { const dr = R.querySelector('[data-rq8-reglages]'); if (dr) dr.addEventListener('toggle', () => { if (geste6 && geste6.k === 'atelier') geste6.reglagesOuverts = dr.open; }); }
     try { brancherLbcInt(R); } catch (_) {}
     try { brancherLbcOff(R); } catch (_) {}   // 5.466
     try { brancherVcOff(R); } catch (_) {}   // 5.474
@@ -5013,6 +5253,7 @@ function vrmVerifVisible(sel) {
     { const c = R.querySelector('[data-atelier-prix-pct]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.prixPct = Number.isFinite(n) ? Math.max(-50, Math.min(50, n)) : -10; rendre(); }); }
     { const c = R.querySelector('[data-atelier-delai]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.delai = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 15; rendre(); }); }
     R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('input', () => { geste6.photo[c.getAttribute('data-atelier-photo')] = Number(c.value); const o = c.parentNode.querySelector('output'); if (o) o.textContent = c.value; }));
+    R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('change', () => { if (geste6) rendre(); }));   // 5.621 : l'aperçu suit le curseur relâché
     R.querySelectorAll('[data-atelier-question]').forEach((c) => c.addEventListener('change', () => { if (!c.value) return; const id = c.getAttribute('data-atelier-question'); atelierVerifier6([id], { [id]: { [c.getAttribute('data-champ')]: c.value } }); }));
     R.querySelectorAll('[data-atelier-retirer]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-atelier-retirer'); geste6.ids = geste6.ids.filter((x) => x !== id); atelierVerifier6([], null); }));
     R.querySelectorAll('[data-atelier-quand-choix]').forEach((b) => b.addEventListener('click', () => { geste6.quand = b.getAttribute('data-atelier-quand-choix'); geste6.progConf = false; geste6Etat = null; rendre(); }));
@@ -5031,7 +5272,7 @@ function vrmVerifVisible(sel) {
       const g = geste6;
       // « Programmer à … » : l'heure qu'IL a tapée, vérifiée ici (2 min à 7 jours), puis la phrase à confirmer.
       if (g.quand === 'programmer') { const at = atDe6(g.at); if (at == null || at < Date.now() + PROG_AVANCE_MIN || at > Date.now() + PROG_AVANCE_MAX) { geste6Etat = { ok: false, texte: TU('g6_prog_heure_ko') }; rendre(); return; } geste6Etat = null; g.progConf = true; rendre(); return; }
-      if (!g.aa) { g.aa = true; geste6Etat = null; rendre(); return; }   // 5.423 : d'abord la feuille Avant | Après (« Republier maintenant »)
+      if (pourquoiFerme6(g, g.ids.filter((id) => !(g.verif && g.verif.paires && g.verif.paires[id] && g.verif.paires[id].etat === 'absente')), g.verif && g.verif.lancer)) { rendre(); return; }   // 5.621 : fermé ⇒ la raison est dite, rien ne part
       envoyer6({ action: 'atelierLancer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), options: optEnvoi6(g.opt), confirme: true }, (r) => {
         if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : (r && r.raison) || TU('ra_ko') }; });   // 5.438 : « compte précieux » dit dans SA langue
     });
@@ -5143,7 +5384,7 @@ function vrmVerifVisible(sel) {
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
     const vcApprisOk = !!(vcSuppr6 && vcSuppr6.appris === true);
-    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : avecGestesRepub6(['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir']);   /* 5.571 : « Publier les brouillons » et « Sauvegarder dans le cloud » ajoutés après « Republier » */   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
+    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : avecGestesRepub6(['republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir']);   /* 5.571 : « Publier les brouillons » et « Sauvegarder dans le cloud » ajoutés après « Republier » */   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
     const actions = `<select class="act5" data-ann-action aria-label="${esc(TU('a_choisir'))}"${nSel ? '' : ' disabled'}><option value="">${esc(nSel ? TU('a_choisir_n', { n: nSel }) : TU('a_choisir'))}</option>`
       + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi' || k === 'republier_lbc' || k === 'publier_brouillons') && nSel > 10) || (k === 'supprimer' && site === 'vestiaire' && !vcApprisOk) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU(k === 'supprimer' && site === 'vinted' ? 'ac_supprimer_vinted' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k))}</option>`).join('') + '</select>';
     // Vestiaire : tant que le geste n'est pas appris, « Supprimer » est éteint et le geste à faire UNE fois est dit.
