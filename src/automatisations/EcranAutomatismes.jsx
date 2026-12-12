@@ -1,0 +1,32 @@
+// ── src/automatisations/EcranAutomatismes.jsx — l'écran « Automatismes » (12 déc., une-verite) ─────────────
+// Avant : `?tab=automatisations` ouvrait une feuille sur une page VIDE (grisée au téléphone). Les automatismes se
+// RÈGLENT toujours dans le panneau de l'extension (décision du 20 nov.) ; cet écran dit seulement lesquels sont
+// allumés (lu, jamais deviné : `etatAutomatisations`, la règle de la tuile du Menu) et propose UN geste : le panneau.
+import React from 'react';
+import { Page, Groupe, Rangee, Vide } from '../natif/index.js';
+import { tr } from '../i18n/index.js';
+import { etatAutomatisations } from '../automatisationsEtat.js';
+import { BoutonExtension } from '../BoutonExtension.jsx';
+
+const NOMS = { offres: 'auto.e.offres', baisse: 'auto.e.baisse', paliers: 'auto.e.paliers' };
+
+export function EcranAutomatismes({ load }) {
+  const liste = React.useMemo(() => { try { return etatAutomatisations(load); } catch (_) { return null; } }, [load]);
+  const n = Array.isArray(liste) ? liste.filter((a) => a.actif === true).length : null;
+  return (
+    <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': n === null ? 'passu' : String(n) }}>
+      {n === 0 ? <Vide phrase={tr('auto.e.vide')} detail={tr('auto.e.videDetail')}/> : null}
+      {Array.isArray(liste) ? (
+        <Groupe attrs={{ 'data-auto-liste': '' }}>
+          {liste.map((a) => (
+            <Rangee key={a.cle} titre={tr(NOMS[a.cle])} valeur={a.actif === true ? tr('auto.e.on') : a.actif === false ? tr('auto.e.off') : '—'}
+              attrs={{ 'data-auto-type': a.cle, 'data-auto-etat': a.actif === true ? 'on' : a.actif === false ? 'off' : 'passu' }}/>
+          ))}
+        </Groupe>
+      ) : null}
+      <div style={{ padding: '4px 16px 24px' }}>
+        <BoutonExtension action="automatisations" large attrs={{ 'data-auto-regler': '' }}/>
+      </div>
+    </Page>
+  );
+}

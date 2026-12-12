@@ -12,10 +12,16 @@ import { CLE_PALIERS, reglagesPaliers } from './negociationPaliers.js';
 
 // (21 nov., lot journee-stats) Combien de types sont comptés ici : « N sur 3 » dans Statistiques · Pilotage (la même règle).
 export const AUTOMATISATIONS_COMPTEES = 3;
+// (12 déc., une-verite) L'état de CHAQUE automatisme (l'écran « Automatismes » les liste) : true allumé · false éteint ·
+// null pas su (clé illisible). `automatisationsActives` en est le compte — une règle, deux lectures.
+export function etatAutomatisations(load) {
+  const lire = (f) => { try { return f() === true; } catch (_) { return null; } };
+  return [
+    { cle: 'offres', actif: lire(() => load('vinted_offres_auto', false)) },
+    { cle: 'baisse', actif: lire(() => { const r = load(REGLE_CLE, null); return !!(r && r.comptes && typeof r.comptes === 'object' && Object.values(r.comptes).some((c) => c && c.actif === true)); }) },
+    { cle: 'paliers', actif: lire(() => reglagesPaliers(load(CLE_PALIERS, null)).actif) },
+  ];
+}
 export function automatisationsActives(load) {
-  let n = 0;
-  try { if (load('vinted_offres_auto', false) === true) n++; } catch (_) {}
-  try { const r = load(REGLE_CLE, null); if (r && r.comptes && typeof r.comptes === 'object' && Object.values(r.comptes).some((c) => c && c.actif === true)) n++; } catch (_) {}
-  try { if (reglagesPaliers(load(CLE_PALIERS, null)).actif === true) n++; } catch (_) {}
-  return n;
+  return etatAutomatisations(load).filter((a) => a.actif === true).length;
 }
