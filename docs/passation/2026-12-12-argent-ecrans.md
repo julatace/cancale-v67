@@ -46,6 +46,22 @@ D2 DAC7 en anglais sans mot français ; S1 pas de « CA », « Panier moyen », 
 Captures avant/après (sombre, 390 et 1512, démo) : `docs/captures-revue/argent-ecrans/{avant,apres}/`.
 Script de captures : `scripts/bancs/_argent-ecrans-captures.cjs`.
 
+## Suite de la revue (même jour)
+
+Demandé par la session de coordination sur `apres/feuille-declaration-390.png` :
+- **Clôturer** (`src/ClotureVue.jsx`) : une raison « pas su » portée par 2 étapes ou plus est dite UNE fois sous le titre
+  (« Ouvre Ventes une fois pour tout calculer » + « Ouvrir Ventes », porte `ventes` → `cat_ventes` ; « Choisis ton statut pour
+  calculer le reste ») ; ces étapes ne montrent plus ni « Pas su », ni « — », ni la phrase (`data-cloture-tue`, le ton
+  `passu` reste pour les audits). L'inventaire « à faire le 31 » n'écrit plus le grand « 31 déc. » à côté de l'étiquette.
+- **Une surface** : dans la feuille, `.vrm-mb` prend `--n-v3-surface` (#17171A) au lieu de l'ardoise `--mb-carte` (règle DANS
+  `@layer vrm-premium`, sinon un `!important` hors couche perd).
+- **Statut** : une option = nom + une ligne ; ce que VRM fait pour chacune sous un seul « Pourquoi ? ».
+- **« Déclarer » ×3** : le grand chiffre sans période s'appelle « À déclarer » (`v4a.dec.titreSans`). Restent deux
+  navigations (le segment d'Argent et les pilules Mois · Année · Déclarer de la maquette 14 validée) : pas retirées
+  ici, plusieurs bancs les utilisent — décision de design à prendre.
+- Banc : C1–C5 ajoutés, tout vert. audit-cloture-simple 53 / audit-cloture-annee 54 verts, banc cloture-portes vert.
+  Banc cloture-annee : 2 rouges « J 390-clair » (clic qui expire) — IDENTIQUES sur origin/main, pas de ce lot.
+
 ## Pas fait (à reprendre)
 
 - `src/ecrans/Stats.jsx` garde beaucoup de petits textes en dur en français (« ventes pas pu être lues », « je lis tes
