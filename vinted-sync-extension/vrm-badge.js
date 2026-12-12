@@ -1108,6 +1108,13 @@ function vrmVerifVisible(sel) {
   .th6r .cels6 > [data-fav6-tri="acheteur"], .th6r .cels6 > [data-fav6-tri="etat"], .th6r .cels6 > [data-fav6-tri="date"] { justify-content: flex-start; }
   .cel6 .of6, .cel6 .rs6 { display: block; margin-top: 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); white-space: normal; }
   .cel6[data-col="etat"] { white-space: normal; }
+  /* 5.621 — J'aime Vestiaire : « Pseudo non lu » en gris ; « Pourquoi ? » replié (une phrase visible, le reste dessous). */
+  .vf6 .vf-gris { color: var(--n-encre-3, var(--vu-muet)); }
+  .vf6 .vf-pq { margin-top: 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .vf6 .vf-pq > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: var(--n-encre-2); list-style: none; }
+  .vf6 .vf-pq > summary::-webkit-details-marker { display: none; }
+  .vf6 .vf-pq > p { margin: 0 0 6px; white-space: normal; max-width: 46ch; }
+  .vf6 .fav6-envoi [data-vf-recharger] { min-height: 44px; }
   /* ══ 5.554 (Julien, 5 déc. : « fais quelque chose d'un peu mieux en termes de design ») — LA RANGÉE D'UN FAVORI CONTACTÉ ══
      Le prix porte l'offre faite (« 49 € → 26,60 € », la réduction en petite plaque), l'état une pastille à icône (✓ envoyé ·
      bulle « déjà contacté », contour seul : un fait calme), puis UNE ligne (« 09:57 · version 2 », l'heure à l'encre). Gris de
@@ -7212,10 +7219,21 @@ function vrmVerifVisible(sel) {
   function lireSante(frais) {
     if (!frais && santeV !== undefined && Date.now() - santeAt < 30000) return;
     santeAt = Date.now(); if (santeV === undefined) santeV = null;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'santeCarte', frais: !!frais }, (r) => { void chrome.runtime.lastError; santeV = r && r.ok ? r : { ok: false }; if (['sante', 'accueil', 'parametres'].includes(ongletListe) || !ongletListe) rendre(); }); } catch (_) { santeV = { ok: false }; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'santeCarte', frais: !!frais }, (r) => { void chrome.runtime.lastError; santeV = r && r.ok ? r : { ok: false, vcFavDiag: (r && r.vcFavDiag) || null }; if (['sante', 'accueil', 'parametres'].includes(ongletListe) || !ongletListe) rendre(); }); } catch (_) { santeV = { ok: false }; }
   }
   const TON_SANTE = { bon: '', attention: 'ambre', pause: 'ambre', passu: '' };
-  function santeHtml() {
+  // 5.621 (12 déc.) : le DERNIER refus des messages aux j'aime Vestiaire (étape, adresse en modèle, code HTTP, code d'erreur du
+  //    serveur, motif, étapes faites) — de quoi savoir, au prochain essai de Julien, QUELLE requête Vestiaire refuse et pourquoi.
+  function vcFavDiagHtml() {
+    const d = santeV && santeV.vcFavDiag;
+    if (!d || typeof d !== 'object' || !d.at) return '';
+    const l = (k, v, a) => `<div class="rg6" data-vcf-diag-l="${k}"${a || ''}><span><b>${esc(TU('sa_vcf_' + k))}</b></span><span class="v6">${esc(v === '' || v == null ? '—' : String(v))}</span></div>`;
+    return `<section class="sec6" data-vcf-diag data-vcf-diag-etape="${esc(d.etape || '')}" data-vcf-diag-statut="${Number(d.statut) || 0}" data-vcf-diag-code="${esc(d.code || '')}"><h3>${esc(TU('sa_vcf_titre'))}</h3>`
+      + l('etape', d.etape) + l('adresse', d.chemin) + l('http', Number(d.statut) || '') + l('code', d.code) + l('motif', d.motif || d.erreur) + l('suite', d.etapes) + l('quand', Number(d.at) > 0 ? dateCourte5(Number(d.at)) + ' · v' + (d.v || '') : '')
+      + `<p class="note5">${esc(TU('sa_vcf_note'))}</p></section>`;
+  }
+  function santeHtml() { const c = santeHtml0(); const dg = vcFavDiagHtml(); return dg ? c.replace(/^(<div class="sa10"[^>]*>)/, `$1${dg}`) : c; }
+  function santeHtml0() {
     lireSante(false);
     if (santeV == null) return `<div class="sa10" data-sante="lecture"><p class="note5" role="status">${esc(TU('sa_lecture'))}</p></div>`;
     if (!santeV.ok) return `<div class="sa10" data-sante="pas-su"><p class="note5">— ${esc(TU('sa_pas_su'))}</p></div>`;
@@ -7492,8 +7510,8 @@ function vrmVerifVisible(sel) {
     if (!c.length) return '';
     return `<section class="rep10" role="status" data-reparer-carte="${esc(c.join(' '))}"><b>${esc(TU('rp10_titre'))}</b>${c.map((x) => `<p data-cause="${x}">${esc(TU('rp10_' + x))}</p>`).join('')}<button class="rep10-b" type="button" data-reparer data-a-reparer="${esc(c.join(' '))}">${esc(TU('rp10_bouton'))}</button></section>`;
   }
-  let robotReglage = 'essentiel';
-  try { chrome.storage.local.get('vrmRobot', (g) => { void chrome.runtime.lastError; if (g && ['tout', 'essentiel', 'ventes', 'non'].includes(g.vrmRobot)) robotReglage = g.vrmRobot; else if (g && g.vrmRobot === 'oui') robotReglage = 'tout'; }); } catch (_) {}
+  let robotReglage = 'tout';   // 5.621 (`robotlu`) : sans choix posé, le robot dit TOUT (Julien, 11 déc.) — la même règle que vrm-capte.js
+  try { chrome.storage.local.get('vrmRobot', (g) => { void chrome.runtime.lastError; if (g && ['tout', 'essentiel', 'ventes', 'non'].includes(g.vrmRobot)) robotReglage = g.vrmRobot; else robotReglage = 'tout'; }); } catch (_) {}
   function accueilHtml(e) {
     const l = listes || {};
     const site = (e && e.site) || {};

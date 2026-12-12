@@ -56,11 +56,17 @@
   const euros = (v) => (v == null ? '—' : Number(v).toLocaleString('fr-FR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €');
   const date = (t) => { if (!t) return '—'; try { return new Date(Number(t)).toLocaleDateString([], { day: '2-digit', month: '2-digit' }) + ' · ' + new Date(Number(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
   const photo = (u) => (/^https:\/\/images\.vestiairecollective\.com\//.test(String(u || '')) ? `<img class="vig" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="vig" aria-hidden="true"></span>');
+  // 5.621 (12 déc., Julien : « tout le monde s'appelle “Un acheteur” ») : le pseudo lu sur SA page (cloche, conversation) ;
+  //    pas encore lu ⇒ « Pseudo non lu », en gris (jamais un nom inventé). Rien de cela ne quitte ce navigateur.
+  const quiVc = (x) => x.pseudo || T('vf_pseudo_non_lu');
+  const quiHtml = (x) => (x.pseudo ? esc(x.pseudo) : `<span class="vf-gris" data-vf-sans-pseudo>${esc(T('vf_pseudo_non_lu'))}</span>`);
+  // Une phrase visible (≤ 8 mots), le reste sous « Pourquoi ? » (règle « trop de texte », 23 nov.).
+  const pourquoi = (texte, attr) => (texte ? `<details class="vf-pq" ${attr}><summary>${esc(T('f6_pourquoi'))}</summary><p>${esc(texte)}</p></details>` : '');
   const etiquette = (k) => `<span class="et6" data-statut="${esc(k)}"${AMBRE.has(k) ? ' data-ton="ambre"' : ''}>${esc(T(ETATS[k] || 'vf_e_arret'))}</span>`;
   function etatLigne(x, e) {
     if (e && e.enCours === x.cle && !e.fin) return { k: 'encours', raison: '' };
     const l = e && e.lignes && e.lignes[x.cle];
-    if (l && l.etat && x.etat === 'nouveau' && ETATS[l.etat]) return { k: l.etat, raison: l.raison || '' };
+    if (l && l.etat && x.etat === 'nouveau' && ETATS[l.etat]) return { k: l.etat, raison: l.raison || '', court: l.court || '' };
     return { k: x.etat, raison: x.raison || (l && l.raison) || '' };
   }
   function reglagesHtml() {
@@ -79,7 +85,14 @@
     const actif = !e.fin && (e.reste > 0 || e.enCours);
     const tete = T(actif ? 'vf_env_encours' : e.fin === 'fini' ? 'vf_env_fini' : 'vf_env_arrete', { f: e.faits, s: e.sautes, n: e.n });
     const prochain = actif && e.prochain && !e.enCours && Number(e.prochain) > Date.now() ? `<small data-vf-prochain>${esc(T('vf_env_prochain', { s: Math.ceil((Number(e.prochain) - Date.now()) / 1000) }))}</small>` : '';
-    return `<div class="conf5 fav6-envoi" role="status" data-vf-envoi="${actif ? 'actif' : esc(e.fin || 'fini')}" data-vf-faits="${Number(e.faits) || 0}"><p><b>${esc(tete)}</b></p>${prochain}${e.raison ? `<p class="note5" data-vf-envoi-raison>${esc(e.raison)}</p>` : ''}`
+    // 5.621 : arrêté ⇒ UNE phrase (« Envoi arrêté · 0 envoyé sur 3 »), la raison sous « Pourquoi ? », et le geste qu'elle demande
+    //    en UN bouton qui le fait (« Recharger la page »).
+    if (!actif && e.fin === 'arret') {
+      const court = T(Number(e.faits) > 1 ? 'vf_env_arrete_courts' : 'vf_env_arrete_court', { f: Number(e.faits) || 0, n: e.n });
+      return `<div class="conf5 fav6-envoi" role="status" data-vf-envoi="arret" data-vf-faits="${Number(e.faits) || 0}"><p><b data-vf-envoi-court>${esc(court)}</b></p>${pourquoi(e.raison, 'data-vf-envoi-raison')}`
+        + (e.geste === 'recharger' ? `<div class="outils"><button type="button" class="vu-btn vu-sec" data-vf-recharger>${esc(T('vf_recharger'))}</button></div>` : '') + '</div>';
+    }
+    return `<div class="conf5 fav6-envoi" role="status" data-vf-envoi="${actif ? 'actif' : esc(e.fin || 'fini')}" data-vf-faits="${Number(e.faits) || 0}"><p><b>${esc(tete)}</b></p>${prochain}${pourquoi(e.raison, 'data-vf-envoi-raison')}`
       + (actif ? `<div class="outils"><button type="button" class="vu-btn vu-sec" data-vf-arreter>${esc(T('c_tout_arreter'))}</button></div>` : '') + '</div>';
   }
   function html(c) {
@@ -110,8 +123,8 @@
     const g = COLS.map((k) => W[k]).join(' ');
     const enTete = `<div class="tr6 th6r" style="--n6:${COLS.length};--g6:${g}">${cochables.length ? `<label class="case5"><input type="checkbox" data-vf-tout="${tout ? 'aucun' : 'tous'}"${tout ? ' checked' : ''} aria-label="${esc(T('f6_tout'))}" title="${esc(T('f6_tout'))}"></label>` : '<span></span>'}<span class="th6">${esc(T('c5_article'))}</span><span class="cels6">${COLS.map((k) => `<span class="th6" data-col="${k}">${esc(T(k === 'date' ? 'vf_c_date' : 'f6_c_' + k))}</span>`).join('')}</span><span></span></div>`;
     const ligne = ({ x, et }) => {
-      const on = !actif && !tel && x.cochable === true && et.k === 'nouveau', coche = on && sel.has(x.cle), qui = x.pseudo || T('fl_acheteur');
-      const cel = (k) => k === 'prix' ? `<b>${esc(euros(x.prix))}</b>` : k === 'acheteur' ? esc(qui) : k === 'date' ? esc(date(x.at)) : `${etiquette(et.k)}${et.raison ? `<small class="rs6 det6" data-vf-raison>${esc(et.raison)}</small>` : ''}`;
+      const on = !actif && !tel && x.cochable === true && et.k === 'nouveau', coche = on && sel.has(x.cle), qui = quiVc(x);
+      const cel = (k) => k === 'prix' ? `<b>${esc(euros(x.prix))}</b>` : k === 'acheteur' ? quiHtml(x) : k === 'date' ? esc(date(x.at)) : `${etiquette(et.k)}${et.court ? `<small class="rs6" data-vf-court="${esc(et.court)}">${esc(T('vf_court_' + et.court))}</small>` : ''}${pourquoi(et.raison, 'data-vf-raison')}`;
       return `<li data-vf-cle="${esc(x.cle)}" data-vf-etat="${esc(et.k)}"${coche ? ' data-coche' : ''}${on ? '' : ' data-vf-off'}><div class="tr6" style="--n6:${COLS.length};--g6:${g}">`
         + (on ? `<label class="case5"><input type="checkbox" data-vf-coche="${esc(x.cle)}"${coche ? ' checked' : ''} aria-label="${esc(T('fl_cocher', { qui }))}"></label>` : '<span class="case5" aria-hidden="true"></span>')
         + `<span class="art6">${photo(x.photo)}<span class="ti">${esc(x.titre || T('fl_article'))}</span></span>`
@@ -148,7 +161,7 @@
   }
   function brancher(racine) {
     racine.addEventListener('click', (ev) => {
-      const t = ev.target && ev.target.closest ? ev.target.closest('[data-vf-filtre],[data-vf-relire],[data-vf-ouvrir-reglages],[data-vf-reg-fermer],[data-vf-enregistrer],[data-vf-ajouter],[data-vf-retirer],[data-vf-rythme],[data-vf-envoyer],[data-vf-confirmer-oui],[data-vf-confirmer-non],[data-vf-arreter],button[data-vf-tout]') : null;
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-vf-filtre],[data-vf-relire],[data-vf-ouvrir-reglages],[data-vf-reg-fermer],[data-vf-enregistrer],[data-vf-ajouter],[data-vf-retirer],[data-vf-rythme],[data-vf-envoyer],[data-vf-confirmer-oui],[data-vf-confirmer-non],[data-vf-arreter],[data-vf-recharger],button[data-vf-tout]') : null;
       if (!t || !racine.contains(t)) return;
       if (t.hasAttribute('data-vf-filtre')) { filtre = t.getAttribute('data-vf-filtre'); rendre(); return; }
       if (t.hasAttribute('data-vf-relire')) {
@@ -165,6 +178,7 @@
       if (t.hasAttribute('data-vf-envoyer')) { if (sel.size) { confirme = true; rendre(); } return; }
       if (t.hasAttribute('data-vf-confirmer-non')) { confirme = false; rendre(); return; }
       if (t.hasAttribute('data-vf-confirmer-oui')) { if (!enVol) lancer(); return; }
+      if (t.hasAttribute('data-vf-recharger')) { try { location.reload(); } catch (_) {} return; }
       if (t.hasAttribute('data-vf-arreter')) { demander('vcFavArreter').then(() => { liste = { data: liste && liste.data }; charger(); }); return; }
       if (t.getAttribute('data-vf-tout') === 'aucun') { sel = new Set(); confirme = false; rendre(); }
     });

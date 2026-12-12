@@ -114,7 +114,7 @@ async function monde(o = {}) {
 }
 
 // ── La page : le vrai panneau, `chrome` relié au fond.
-async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, orion = false, scheme = 'light', langue = 'fr', url = 'https://www.vinted.fr/catalog', corps = '', robot = false, telephone = false } = {}) {
+async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, orion = false, scheme = 'light', langue = 'fr', url = 'https://www.vinted.fr/catalog', corps = '', robot = false, telephone = false, vcf = false } = {}) {
   const UA_ORION = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0';
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, locale: ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue] || 'fr-FR', viewport: { width: largeur, height: hauteur } }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: UA_ORION } : {}));
   const pg = await ctx.newPage();
@@ -181,7 +181,7 @@ async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, o
       tabs: { create(o) { window.__ouverts.push('tabs.create:' + (o && o.url)); } },
     };
     for (const js of fichiers) { if (!js) continue; const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); }
-  }, { telephone, version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-accueil.js'), robot ? lireExt('vrm-capte.js') : '', lireExt('vrm-badge.js')] });
+  }, { telephone, version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-accueil.js'), robot ? lireExt('vrm-capte.js') : '', vcf ? lireExt('vc-favoris-panneau.js') : '', lireExt('vrm-badge.js')] });   // `vcf` (12 déc.) : le tableau « J’aime » de Vestiaire, comme l’extension le charge
   await pg.waitForTimeout(350);
   t.montrer = async () => {
     const b = await pg.evaluate(() => { const h = document.getElementById('vrm-badge'); const x = h && h.shadowRoot && h.shadowRoot.querySelector('.btn'); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
