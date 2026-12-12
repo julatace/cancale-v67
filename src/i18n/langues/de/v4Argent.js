@@ -6,6 +6,7 @@ export default {
   "v4a.dec.cotis": "Beiträge {m} · {taux} %",
   "v4a.dec.aiDeclare": "Ich habe {mois} gemeldet",
   "v4a.dec.aDater": "Verkäufe ohne Datum",
+  "v4a.dec.aDaterEnCours": "Wird gerade gelesen",
   "v4a.dec.plafond": "Micro-Obergrenze",
   "v4a.dec.detail": "Meldung",
   "v4a.fac.emises": "Ausgestellt",

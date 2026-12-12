@@ -6,6 +6,7 @@ export default {
   "v4a.dec.cotis": "cotisations {m} · {taux} %",
   "v4a.dec.aiDeclare": "J'ai déclaré {mois}",
   "v4a.dec.aDater": "Ventes à dater",
+  "v4a.dec.aDaterEnCours": "Lecture en cours",
   "v4a.dec.plafond": "Plafond micro",
   "v4a.dec.detail": "Déclaration",
   "v4a.fac.emises": "Émises",
