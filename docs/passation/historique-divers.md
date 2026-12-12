@@ -3452,3 +3452,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **11 déc. · Vestiaire finitions (vestiaire-finitions-11dec)** : Achats/Ventes au téléphone — pilules sous le titre (66 px), « Tous » quand ça déborde, sources alignées et vraie raison, bandeau qui ne couvre plus, pas de litiges sous Annulées. `2026-12-11-vestiaire-finitions.md`. Geste : aucun.
 - **11 déc. · Choisir les bordereaux (bordereaux-choix-11dec)** : un rond par vente d'« À envoyer » au téléphone ; relus au retour. `2026-12-11-choisir-bordereaux.md`. Geste : aucun.
 - **11 déc. · Colis déduits (colis-deduits)** : e-mail « a reçu sa commande » relié par identité ⇒ hors d'« À envoyer », preuve sûre de « VRM a décidé » ; Vestiaire : frise « envoi en attente » ⇒ à envoyer. `2026-12-11-colis-deduits.md`. Geste : installer 5.618.0.
+
+### Ligne de CLAUDE.md §9 déplacée le 12 déc. (parametres-propres)
+- **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
