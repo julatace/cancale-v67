@@ -24,6 +24,7 @@ import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { effacerEquipe } from './equipe.js';
 import { effacerCommunaute } from './communaute.js';
 import { effacerFavorisDe } from './favoris-confidentialite.js';
+import { rpcEquipe } from './equipe.js';
 import { lignesPriveesProfil } from './profil-avatar.js';
 import { requetes } from './suppression-compte.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -79,6 +80,22 @@ async function poserFacturesGardees(url, service, owner, n, maintenant) {
   } catch (_) { return false; }
 }
 
+// (12 déc., lot abonnement) L'AGENT eBAY ET LE COFFRE (migration 014, en place en production) : ses tâches, commandes,
+// journal (le texte des messages envoyés en son nom), compteurs, mémos, routes, le COFFRE (ses accès chiffrés), ses
+// titulaires et l'index de ses annonces eBay, ses preuves. La base porte UNE fonction pour ça (`vrm_agent_effacer_vendeur`,
+// clé de service seule, verrou et pierre tombale) — elle existait, personne ne l'appelait : « Supprimer mon compte »
+// laissait tout. Fonction absente de la base (404 / PGRST202) ⇒ 0 ; refus ou panne ⇒ `null` (l'étape n'est pas faite,
+// le compte de connexion reste, la suppression se relance). Rend le nombre de lignes effacées.
+export async function effacerAgent(owner, service) {
+  if (!UUID.test(String(owner || '')) || owner === PROPRIETAIRE_NEUTRE || !service) return null;
+  const r = await rpcEquipe('vrm_agent_effacer_vendeur', { p_owner: owner }, sbCle(service));
+  if (r.etat === 'absent') return 0;
+  if (r.etat !== 'ok' || !r.data || typeof r.data !== 'object' || Array.isArray(r.data)) return null;
+  let n = 0;
+  for (const v of Object.values(r.data)) { const k = Number(v); if (!Number.isFinite(k) || k < 0) return null; n += k; }
+  return n;
+}
+
 // `inv` : l'inventaire lu juste avant (api/_lib/suppression-compte.js).
 // Rend { ok, etapes, fait, pasFait } — `fait`/`pasFait` en phrases.
 export async function effacerCompte({ url, service, owner, proprio, inv, maintenant = Date.now() }) {
@@ -100,6 +117,7 @@ export async function effacerCompte({ url, service, owner, proprio, inv, mainten
     ['compteurs', () => effacer(url, service, `detourage_usage?owner=eq.${encodeURIComponent(owner)}`), 'tes compteurs de détourage'],
     ['equipe', () => effacerEquipe(owner, service), 'ton équipe'],
     ['communaute', () => effacerCommunaute(owner, service), 'ta présence sur la carte de la communauté'],
+    ['agent', () => effacerAgent(owner, service), 'tes accès eBay et le journal de l’agent'],
     ['photos', () => viderCacheDetourage(url, service, owner), 'tes photos détourées'],
   ];
   let casse = false;
@@ -124,6 +142,7 @@ export async function effacerCompte({ url, service, owner, proprio, inv, mainten
   if (etapes.signalements > 0) fait.push(nb(etapes.signalements, 'signalement effacé', 'signalements effacés'));
   if (etapes.equipe > 0) fait.push(nb(etapes.equipe, 'invitation d’équipe effacée', 'invitations d’équipe effacées'));
   if (etapes.communaute > 0) fait.push('ta présence sur la carte de la communauté effacée');
+  if (etapes.agent > 0) fait.push('tes accès eBay et le journal de l’agent effacés');
   if (etapes.photos > 0) fait.push(nb(etapes.photos, 'photo détourée effacée', 'photos détourées effacées'));
   if (connexion) fait.push('ton compte de connexion supprimé');
   if (etapes.facturesGardees > 0) fait.push(`${nb(etapes.facturesGardees, 'facture Pro gardée', 'factures Pro gardées')} 10 ans (obligation légale), sans accès`);
