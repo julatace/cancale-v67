@@ -126,7 +126,7 @@ const lireColis = (pg) => pg.evaluate(() => {
     cmds: [...document.querySelectorAll('[data-colis-ebay-cmd]')].map((x) => ({ id: x.getAttribute('data-colis-ebay-cmd'), num: x.getAttribute('data-numero'), j: x.getAttribute('data-jours'),
       auth: !!x.querySelector('[data-colis-ebay-auth]'), dest: (x.querySelector('[data-colis-ebay-dest]') || { getAttribute: () => null }).getAttribute('data-colis-ebay-dest'), destTxt: (x.querySelector('[data-colis-ebay-dest]') || {}).innerText || '', lien: (x.querySelector('[data-lien-etiquette-ebay]') || {}).href || '' })),
     ne: ne ? [...ne.querySelectorAll('[data-ebay-ne-pas-poster-cmd]')].map((x) => x.getAttribute('data-ebay-ne-pas-poster-cmd')) : null,
-    phrases: (document.body.innerText.match(/L'étiquette se prend dans eBay : elle est prépayée/g) || []).length,
+    phrases: (document.body.innerText.match(/L['’]étiquette se prend dans eBay : elle est prépayée/g) || []).length,
   };
 });
 
