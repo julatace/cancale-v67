@@ -287,6 +287,10 @@ function filtreData(cle, expr) {
     if ((m = /^gte\.(.*)$/.exec(expr))) return v != null && String(v) >= m[1].replace(/^"(.*)"$/, '$1');
     if ((m = /^gt\.(.*)$/.exec(expr))) return v != null && String(v) > m[1].replace(/^"(.*)"$/, '$1');
     if ((m = /^lt\.(.*)$/.exec(expr))) return v != null && String(v) < m[1];
+    // (11 déc., colis-deduits) `in.(a,b)` et `ilike.*motif*` comme chez PostgREST : sans eux, le banc
+    // rendait TOUTES les lignes à une lecture filtrée (une fiction de 72 Ko, §6.3).
+    if ((m = /^in\.\((.*)\)$/.exec(expr))) return v != null && m[1].split(',').map((x) => x.replace(/^"(.*)"$/, '$1')).includes(String(v));
+    if ((m = /^ilike\.(.*)$/.exec(expr))) { const re = new RegExp('^' + m[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$', 'is'); return v != null && re.test(String(v)); }
     return true;
   };
 }

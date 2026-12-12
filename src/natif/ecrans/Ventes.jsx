@@ -238,6 +238,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
 // photo 48, le titre sur UNE ligne, dessous la plaque du N° (ou « N° à poser », le geste) puis l'échéance · le transporteur, le prix
 // à droite. La rangée entière se touche : sa fiche (PagePoussee) porte les gestes (imprimer, relier un achat, où est-elle…), la case
 // du lot vit dans « ⋯ › Choisir » (le bouton « Imprimer N bordereaux » dit le lot). Les repères `data-vn-*` sont ceux d'avant.
+const NOMS_SITE_V3 = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 // (11 déc., choisir-bordereaux — Julien, iPhone : « D'ici je ne peux pas sélectionner mes bordereaux que je n'ai pas imprimés. Je veux
 // pouvoir sélectionner ce que je vais imprimer ») LE ROND DE SÉLECTION d'« À envoyer », à gauche, 44 px au doigt : la MÊME case que la
 // colonne de l'ordinateur (`r.coche`, le lot `cochesEffectives`, `g.basculer`) — cochée d'office si le bordereau est prêt et pas encore
@@ -245,7 +246,9 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
 // dit pourquoi (`raisonSansRond`). Le bouton « Imprimer N bordereaux » compte la sélection (`pleinImprimer`).
 function RondChoix({ r, g }) {
   const s = rondSelection(r);
-  if (!s.rond) return <span className="n-v4-choix n-v4-choix-sans" aria-hidden="true" data-vn-choix-sans={s.raison || ''}/>;
+  // (12 déc.) Sans rond, la place reste (photos alignées) et porte un signe gris, jamais un rond : l'horloge (bordereau attendu) ou
+  // la flèche vers eBay (l'étiquette est là-bas). Le mot de la raison est sur la ligne, après la limite (il peut s'y raccourcir).
+  if (!s.rond) return <span className="n-v4-choix n-v4-choix-sans" aria-hidden="true" data-vn-choix-sans={s.raison || ''}>{s.raison ? <IconeV3 nom={s.raison === 'ebay' ? 'externe' : 'horloge'} taille={18}/> : null}</span>;
   // Une CASE native (role checkbox, clavier, lecteur d'écran) dessinée en rond : le label entier (44 px) se touche.
   return <label className={'n-v4-choix' + (s.on ? ' is-on' : '')} data-vn-choix={r.cle} data-vn-choix-on={s.on ? '1' : '0'} onClick={(ev) => ev.stopPropagation()}>
     <input type="checkbox" className="n-v4-choix-case" checked={s.on} aria-label={tr('vv.coche.label', { titre: r.titre || r.num || '' })}
@@ -278,7 +281,9 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{ech}</span>) : ech}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
+      // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
+      // site avant la plaque (§2.11, LogoSite du 20 nov.), comme la colonne « Site » de l'ordinateur — nommé pour le lecteur d'écran.
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{ech}</span>) : ech}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',

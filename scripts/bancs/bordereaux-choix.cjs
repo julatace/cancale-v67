@@ -80,8 +80,8 @@ const lire = (pg) => pg.evaluate(() => {
     const br = rond ? rond.getBoundingClientRect() : null;
     rangs[c] = { rond: !!rond, on: rond ? (rond.querySelector('input[type=checkbox]') && rond.querySelector('input[type=checkbox]').checked ? 'true' : 'false') : null, cible: br ? Math.min(br.width, br.height) : 0, mot: mot ? mot.getAttribute('data-vn-choix-mot') : '',
       liste: (x.closest('[data-vn-v4-liste]') || { getAttribute: () => '' }).getAttribute('data-vn-v4-liste') || '',
-      // la limite (et la raison sans rond) ne se coupe jamais : ni dans sa boîte (scrollWidth), ni par un parent qui cache ce qui dépasse.
-      coupes: [...x.querySelectorAll('[data-vn-echeance], [data-vn-choix-mot]')].filter(vis).filter((e) => {
+      // la limite ne se coupe jamais (la raison, elle, peut se raccourcir : son signe est dans la place du rond) : ni dans sa boîte (scrollWidth), ni par un parent qui cache ce qui dépasse.
+      coupes: [...x.querySelectorAll('[data-vn-echeance]')].filter(vis).filter((e) => {
         if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') return true;
         const re = e.getBoundingClientRect();
         for (let a = e.parentElement; a && a !== x.parentElement; a = a.parentElement) {
@@ -90,6 +90,7 @@ const lire = (pg) => pg.evaluate(() => {
         }
         return false;
       }).map((e) => e.textContent),
+      signe: (x.querySelector('[data-vn-choix-sans] svg') && x.querySelector('[data-vn-choix-sans]').getAttribute('data-vn-choix-sans')) || '',
       echeance: x.querySelector('[data-vn-echeance]') ? x.querySelector('[data-vn-echeance]').textContent : '',
       limite: x.getAttribute('data-vn-limite') || '', code: x.getAttribute('data-vn-limite-code') || '', texte: x.innerText.replace(/\n/g, ' · ') };
   }
@@ -126,6 +127,7 @@ const trouver = (r, tx) => { const k = Object.keys(r.rangs).find((c) => c.endsWi
           dit(r250 && !r250.rond && r250.mot === 'attente', 'K N°250 : aucun rond, « bordereau pas encore là »', r250);
           dit([r297, r300, r280].every((x) => x && x.cible >= 44), 'K cible du rond ≥ 44 px', [r297, r300, r280].map((x) => x && x.cible));
           dit([r300, r280, r297, r250].every((x) => x && x.coupes.length === 0 && x.echeance), 'T 390 : la limite et le retard jamais coupés (« 2 j de reta… »)', [r300, r280, r297, r250].map((x) => x && { e: x.echeance, coupes: x.coupes }));
+          dit(r250 && r250.signe === 'attente', 'K N°250 : le signe « bordereau attendu » dans la place du rond', r250);
           dit(r300 && r300.liste === 'retard' && [r280, r297, r250].every((x) => x && x.liste !== 'retard' && x.liste !== 'presses'), 'G N°300 (limite LUE passée) sous « En retard », jamais « Avant demain » ; les autres hors des deux', [r300, r280, r297, r250].map((x) => x && x.liste));
           await pg.screenshot({ path: path.join(SHOTS, `ventes-${W}-${theme}-1-ouverture.png`) });
           await pg.click('[data-vn-rang$="8100000280"] [data-vn-choix]');

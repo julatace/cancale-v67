@@ -89,7 +89,9 @@ const ETATS_LIVRE = new Set(['livre', 'retire']);
 // horsParcours : vrai pour une vente en litige, en retour, annulée.
 // Rend { vendue, bordereau, deposee, enroute, livree, finalisee, versee } —
 // chacune { lu: true, t, source } ou { lu: false }.
-export function preuvesFriseVinted({ vente, bord = null, label = null, suiviPdf = '', depart = null, departs = null, emails = null, ambigus = null, etat = null, versement = null, horsParcours = false } = {}) {
+// recue      : (11 déc., colis-deduits) l'e-mail « <acheteur> a reçu sa commande » relié à CETTE vente par
+//              identité (api/_lib/commande-recue.js `relierRecues` : { at, par, pseudo }) ou null.
+export function preuvesFriseVinted({ vente, bord = null, label = null, suiviPdf = '', depart = null, departs = null, emails = null, ambigus = null, etat = null, versement = null, horsParcours = false, recue = null } = {}) {
   const o = vente || {};
   const p = {};
   const non = { lu: false };
@@ -121,7 +123,8 @@ export function preuvesFriseVinted({ vente, bord = null, label = null, suiviPdf 
   const prise = nSur && departs ? departProuve(nSur, departs, { venteMs, ambigus }) : null;
 
   // Déposée : la règle unique du départ (§11), sinon l'état Vinted « déposé ».
-  if (depart && depart.type) p.deposee = lue(depart.at, depart.phrase || depart.type);
+  // (11 déc., colis-deduits) « reçue par l'acheteur » prouve le dépôt, pas SA date : déposée, sans date inventée.
+  if (depart && depart.type) p.deposee = lue(depart.type === 'recue' ? null : depart.at, depart.phrase || depart.type);
   else if (listeParle && RE_DEPOSE.test(st)) p.deposee = lue(null, 'vinted');
   else p.deposee = non;
 
@@ -137,6 +140,10 @@ export function preuvesFriseVinted({ vente, bord = null, label = null, suiviPdf 
   else if (parEtat.delivered) p.livree = lue(parEtat.delivered.at, 'email');
   else if (listeParle && !RE_FINALISEE.test(st) && RE_LIVREE.test(st)) p.livree = lue(null, 'vinted');
   else p.livree = non;
+  // (11 déc., colis-deduits) Reçue par l'acheteur : l'e-mail Vinted relié par identité (jamais avant la vente).
+  const recueAt = recue ? ms(recue.at) : null;
+  p.recue = recue && !(venteMs != null && recueAt != null && recueAt < venteMs - TOLERANCE_AVANT_VENTE_MS) ? lue(recue.at, 'acheteur') : non;
+  if (!p.livree.lu && p.recue.lu) p.livree = p.recue;
 
   // Finalisée : la commande le dit (450, texte, champ machine) — sa date n'est pas lue à part.
   p.finalisee = RE_FINALISEE.test(st) || tus === 'completed' || s === 450 ? lue(null, s === 450 ? 'transaction' : 'vinted') : non;

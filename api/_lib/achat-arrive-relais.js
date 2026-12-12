@@ -60,7 +60,7 @@ const SUIVI = /links\.vinted\.com\/(?:e\/)?t\/([A-Za-z0-9_\-+/]{16,}={0,2})/g;
 // Mesuré sur sa base : 49 e-mails Vinted relus, dont 32 d'achats « Transaction
 // finalisée » — affichés « à vérifier » ou « peut-être en double » au lieu de finis.
 // `atob` (navigateur, Node ≥ 16) + `TextDecoder` pour l'UTF-8 ; `Buffer` sinon.
-function decoder64(b) {
+export function decoder64(b) {
   try {
     let n = b.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
     // Un lien COUPÉ (corps gardé à 2 000 caractères) : un dernier caractère seul ne

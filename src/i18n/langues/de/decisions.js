@@ -19,6 +19,7 @@ export default {
   "dec.src.email": "E-Mail von {t} · {etat}",
   "dec.src.vinted": "Vinted: {etat}",
   "dec.src.finalisee": "Vinted: Verkauf abgeschlossen",
+  "dec.src.recue": "Vinted: vom Käufer erhalten",
   "dec.src.emailVinted": "Nur Vinted-E-Mail, ohne Sendungsverfolgung",
   "dec.etat.enRoute": "unterwegs",
   "dec.etat.auRelais": "im Paketshop",
