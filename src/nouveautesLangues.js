@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vincular: una hoja, un toque', 'Vinculado, sugerencias, búsqueda; «Deshacer» quita el vínculo.'],
     it: ['Collega: un solo foglio, un tocco', 'Collegato, suggerimenti, ricerca; «Annulla» toglie il collegamento.'],
     de: ['Verknüpfen: ein Blatt, ein Tipp', 'Verknüpft, Vorschläge, Suche; „Rückgängig“ löst die Verknüpfung.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
