@@ -141,7 +141,9 @@ async function scenario(b, nom, vue, LIGNES) {
   await pg.waitForTimeout(800);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-colis.png`) });
   const natif = await pg.$('[data-vn-plein]');
-  if (natif) { await pg.click('[data-vn-plus]').catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
+  // (12 déc., lot colis) Au téléphone, sous « Toutes », le ⋯ de la liste n'existe plus : « Bordereaux » (`data-lot-ouvrir`)
+  // est dans le ⋯ du haut (`data-n-coque-plus`), le même geste. Le banc touchait un bouton absent et rougissait à 390.
+  if (natif) { const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]'; await pg.click(plus, { timeout: 8000 }).catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
   const btn = await pg.$(natif ? '[data-lot-ouvrir="1"]' : 'button[data-lot-ouvrir="1"]');
   const vis = natif ? await natif.isVisible() && !!btn : (btn ? await btn.isVisible() : false);
   dit(vis, `${nom} : A « Tout imprimer » est VISIBLE dans À envoyer`);
