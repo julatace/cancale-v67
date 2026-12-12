@@ -3756,6 +3756,10 @@ const wipeLocalData = (avantCompte) => {
   try { import('./indexPhotos.js').then((m) => m.oublierIndex()).catch(() => {}); } catch (_) {}
   // (12 déc., lot isolation) Et les deux bases d'appareil qui restaient : les photos du studio pas encore enregistrées
   // (`vrm-studio`, src/atelier/reprise.js) et les couleurs de SES photos (`vrm_couleurs_photos`, clés = adresses de ses photos).
+  // La déconnexion recharge la page 300 ms après (et une connexion peut la remplacer) : un `import()` puis une transaction
+  // n'avaient pas le temps de finir (mesuré au banc cloisonnement-onglet : la prise du studio de A restait). La SUPPRESSION
+  // de la base est demandée TOUT DE SUITE, sans attendre un module : le navigateur la mène à bout, même après le rechargement.
+  try { if (typeof indexedDB !== 'undefined') { indexedDB.deleteDatabase('vrm-studio'); indexedDB.deleteDatabase('vrm_couleurs_photos'); } } catch (_) {}
   try { import('./atelier/reprise.js').then((m) => m.effacerPrises()).catch(() => {}); } catch (_) {}
   try { import('./indexCouleurs.js').then((m) => m.oublierCouleurs()).catch(() => {}); } catch (_) {}
 };

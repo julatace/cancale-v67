@@ -21,7 +21,8 @@ const ouvrir = () => {
       if (typeof indexedDB === 'undefined') return ok(null);
       const r = indexedDB.open(BASE, 1);
       r.onupgradeneeded = () => { try { r.result.createObjectStore(MAGASIN); } catch (_) {} };
-      r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); r.onblocked = () => ok(null);
+      // Une suppression de la base (déconnexion) : on lâche la connexion, la prochaine lecture rouvre une base neuve.
+      r.onsuccess = () => { const db = r.result; db.onversionchange = () => { try { db.close(); } catch (_) {} _db = null; }; ok(db); }; r.onerror = () => ok(null); r.onblocked = () => ok(null);
     } catch (_) { ok(null); }
   });
   return _db;
