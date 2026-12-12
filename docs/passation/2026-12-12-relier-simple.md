@@ -51,7 +51,8 @@ rangée appelle `onRelier` avec CETTE rangée (sa clé = n° de transaction / cl
 | vente → achat, ordinateur (cellule de la colonne Achat) | 3 | **2** |
 | vente → achat, téléphone (depuis la liste) | 5 | **3** (vente · « Relier un achat », désormais en tête de la fiche · « Relier ») |
 | annonce / fiche → achat | 2 (autre feuille) | **2** (la même feuille) |
-| achat → article (Achats ⋯, téléphone) | 4 | **3** (dont 2 pour ouvrir le menu) |
+| achat → article, téléphone (Achats ▸ « N achats arrivés sans vente », en série) | 3 (ouvrir · « Relier » · « Oui ») | **2** |
+| achat → article, ordinateur (⋯ de la rangée ▸ « Relier à une vente / annonce ») | 4 | **3** (dont 2 pour ouvrir le menu) |
 | en série, par vente | 2 (« Relier » · « Oui ») | **1** |
 | annuler un lien | « Annuler » (5 s) | « Annuler » (5 s) ou « Délier » dans « Relié » |
 

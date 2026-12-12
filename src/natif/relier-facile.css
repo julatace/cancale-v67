@@ -85,5 +85,6 @@
   .n-fr-note, .n-fr-attente { padding: 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-fr-lien { align-self: center; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--n-encre); font: var(--n-t-second-fort); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .n-fr-relier:focus-visible, .n-fr-delier:focus-visible, .n-fr-lien:focus-visible, .n-fr-fermer:focus-visible, .n-fr-ecarter:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  @media (max-width: 599px) { .n-fr-rangee .n-fr-titre { -webkit-line-clamp: 2; } }
   @media (min-width: 900px) { .n-fr-rangee { min-height: 60px; } }
 }

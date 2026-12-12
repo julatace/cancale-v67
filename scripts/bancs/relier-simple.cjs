@@ -217,12 +217,19 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
       } else {
         // À l'ordinateur : le « ⋯ » d'une rangée (`data-tt-plus`) ▸ « Relier à une vente / annonce » (`data-tt-plus-choix="relier"`),
         // offert seulement pour un achat arrivé et libre — on essaie les rangées jusqu'à en trouver un.
+        // Les achats arrivés sont sous « Terminées » (les premiers de « Toutes » sont en route).
+        await A.pg.evaluate(() => { const o = document.querySelector('[data-ak-onglet="terminees"]'); if (o) o.click(); });
+        await A.pg.waitForTimeout(800);
         const n = await A.pg.evaluate(() => document.querySelectorAll('[data-achats-tableau] [data-tt-plus]').length);
-        for (let i = 0; i < Math.min(n, 60) && !ouvert; i++) {
+        for (let i = 0; i < Math.min(n, 100) && !ouvert; i++) {
           await A.pg.evaluate((i) => { const bt = document.querySelectorAll('[data-achats-tableau] [data-tt-plus]')[i]; if (bt) { bt.scrollIntoView({ block: 'center' }); bt.click(); } }, i);
           await A.pg.waitForTimeout(250);
           const it = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-tt-plus-choix="relier"]')].find((y) => y.getClientRects().length); if (x) { x.click(); return true; } return false; });
-          if (it) ouvert = true; else { await A.pg.keyboard.press('Escape').catch(() => {}); await A.pg.waitForTimeout(150); }
+          if (!it) { await A.pg.keyboard.press('Escape').catch(() => {}); await A.pg.waitForTimeout(150); continue; }
+          // Un achat sans article vendu APRÈS lui n'a rien à proposer (juste) : on referme et on prend le suivant.
+          await attendre(A.pg, () => !!document.querySelector('[data-fr-feuille="article"][data-fr-charge="1"]'), 15000);
+          if (await A.pg.evaluate(() => !!document.querySelector('[data-fr-tous] [data-fr-relier]'))) ouvert = true;
+          else { await A.pg.locator('[data-relier-fermer]').first().click().catch(() => {}); await A.pg.waitForTimeout(400); }
         }
       }
       dit(ouvert, 'I « Relier à une vente / annonce » depuis un achat');
