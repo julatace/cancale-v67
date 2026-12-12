@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.624.0';
+const CODE_VERSION = '5.628.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -26329,6 +26329,11 @@ async function noterPartage(u, sorte) {
 // réessayer (0 = jamais tout seul : la vérification attend SA reprise).
 // Un bordereau (une obligation d'envoi) n'attend que la vérification.
 async function porteDiscretion(uid, sorte, opts = {}) {
+  // (12 déc., lot abonnement) abonnement fini ⇒ AUCUN geste, sur tout site (Vinted, Leboncoin, Vestiaire) — ni automatique
+  //    ni de son toucher : CLAUDE.md §3 « Sans abonnement » = aucune action (l'app arrête déjà chaque clic, src/abonnement/
+  //    apercu.js ; le panneau de l'extension est VRM aussi). Rendu comme un arrêt (`tout-arrete`, `quoi: 'abonnement'`) :
+  //    les moteurs qui ne s'arrêtent que sur un arrêt (baisses par règle) s'arrêtent aussi. Les LECTURES ne passent pas ici.
+  if (await abonnementCoupeExt()) return { ok: false, code: 'tout-arrete', quoi: 'abonnement', depuis: Date.now(), attendreMs: 0, error: PHRASE_ABO_COUPE };
   const u = String(uid || '');
   if (!cleDiscretionOk(u)) return null;                   // un compte de site inconnu : pas cette porte (Vestiaire `vc:{id}` 5.392, Leboncoin `lbc:{id}` 5.410)
   const t = Date.now();
@@ -26637,6 +26642,9 @@ function execPermis(methode, endpoint) {
   return EXEC_PERMIS.find((p) => p.methode === methode && p.chemin.test(e)) || null;
 }
 async function gardeStricte(uid, acc, opts = {}) {
+  // (12 déc., lot abonnement) abonnement fini ⇒ aucune action, même un clic (§3 « Sans abonnement ») ; une LECTURE passe
+  // (ce sont SES données, la base les lui laisse lire, migration 027). « Pas su » ne coupe jamais (abonnementCoupeExt).
+  if (!opts.lecture && await abonnementCoupeExt()) return { ok: false, code: 'abonnement', error: PHRASE_ABO_COUPE };
   // (5.366) Vinted a demandé une vérification anti-robot sur CE compte : plus rien ne part,
   // pas même une lecture, jusqu'à une lecture normale de sa page (`secuLectureNormale`).
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }
@@ -40084,7 +40092,43 @@ async function retraitsPourPanneau() {
   return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }) };
 }
 // Renvoie null si l'action peut partir, sinon l'objet d'erreur à renvoyer tel quel.
+// ══ 5.628.0 (12 déc., lot abonnement) : ABONNEMENT FINI ⇒ AUCUNE ACTION (automatique ou clic), LES LECTURES PASSENT ═══════════════════════════════
+// Mesuré au code : la base laisse LIRE un vendeur dont l'abonnement a pris fin (027, l'aperçu) — le moteur des offres,
+// les baisses par règle, les favoris, les bordereaux de la visite lisaient donc toujours SES réglages et agissaient
+// chez Vinted en son nom, sans abonnement (CLAUDE.md §3 « Sans abonnement » : aucune action). La règle n'est PAS
+// recopiée ici : c'est la base qui la dit (`rpc/vrm_acces`, la même que la porte de l'app et RLS). Coupé = la base
+// répond `acces: false` hors propriétaire ; « pas su » (pas de session, base muette, autre forme) NE COUPE PAS
+// (comme `accesVendeur` du serveur : couper un vendeur qui paie parce que la base a hoqueté lui ferait rater une vente).
+// Une lecture par compte VRM toutes les 10 min au plus (coupé : 15 min), gardée dans `chrome.storage.local` (§4.9).
+const ABO_COUPE_CLE = 'vrmAboCoupe';
+const ABO_COUPE_TTL_OUI_MS = 15 * 60000, ABO_COUPE_TTL_NON_MS = 10 * 60000, ABO_COUPE_GARDE_MS = 3600000;
+const PHRASE_ABO_COUPE = 'Ton abonnement VRM a pris fin : VRM n’agit plus sur tes comptes. Rien n’est parti. Reprends l’abonnement dans VRM (Paramètres → Abonnement) pour que tout reparte.';
+async function abonnementCoupeExt() {
+  try {
+    const s = await authToken();
+    if (!s || !s.user_id || !s.access_token) return false;
+    const owner = String(s.user_id);
+    let lu = null;
+    try { lu = (await chrome.storage.local.get(ABO_COUPE_CLE))[ABO_COUPE_CLE] || null; } catch (_) { lu = null; }
+    const connu = lu && lu.owner === owner && typeof lu.v === 'boolean' ? lu : null;
+    if (connu && Date.now() - Number(connu.at || 0) < (connu.v ? ABO_COUPE_TTL_OUI_MS : ABO_COUPE_TTL_NON_MS)) return connu.v;
+    // Pas su ⇒ la dernière réponse de la base si elle a moins d'une heure, sinon « pas coupé ».
+    const repli = () => !!(connu && connu.v === true && Date.now() - Number(connu.at || 0) < ABO_COUPE_GARDE_MS);
+    let j = null;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_acces`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: '{}', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      if (!r || !r.ok) return repli();
+      j = await r.json();
+    } catch (_) { return repli(); }
+    if (!j || typeof j !== 'object' || typeof j.acces !== 'boolean') return repli();
+    const v = j.acces === false && j.proprietaire !== true;
+    if (String((await loadSession())?.user_id || '') !== owner) return false;   // le compte VRM a changé pendant la lecture
+    try { await chrome.storage.local.set({ [ABO_COUPE_CLE]: { owner, v, at: Date.now() } }); } catch (_) {}
+    return v;
+  } catch (_) { return false; }
+}
 async function garde(uid, acc, opts = {}) {
+  if (await abonnementCoupeExt()) return { ok: false, code: 'abonnement', error: PHRASE_ABO_COUPE };   // (12 déc.) abonnement fini ⇒ aucune action (§3)
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }   // (5.366) vérification anti-robot en cours : rien
   { const cb = await pauseCompteBloqueDit(uid); if (cb) return cb; }     // (5.409) compte bloqué, annonces en pause : rien d'automatique
   const pause = await pauseVinted();
