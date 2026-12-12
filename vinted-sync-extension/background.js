@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.623.0';
+const CODE_VERSION = '5.625.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -9531,11 +9531,20 @@ async function noterEtatReleve(uid, e) {
 //      (`porteurDuReleve`) ; une réponse du porte-monnaie SANS mouvements
 //      lisibles n'écrit rien et le DIT (`releve_forme_inconnue`, sa forme —
 //      noms de clés et types, jamais une valeur — dans `harvest_{uid}_forme_releve`).
+// Le formulaire de virement (« Retirer mon argent ») n'est pas un relevé (5.624, mesuré le 12 déc.).
+function estFormulaireVirement(url) {
+  let p = ''; try { p = new URL(String(url || ''), 'https://www.vinted.fr').pathname; } catch (_) { return false; }
+  return /\/payouts\/new\/?$/i.test(p);
+}
 async function storeReleve(uid, payload, domain, sourceUrl) {
   try {
     const porteur = porteurDuReleve(payload);
     const lignes = porteur ? porteur.invoice_lines : null;
     if (!lignes) {
+      // 5.624 (12 déc.) — MESURÉ (lecture seule, sa base) : les 5 lignes `forme_releve` venaient TOUTES de
+      //    `payments/public/api/payouts/new` (le formulaire « Retirer mon argent » : `payout.amount`, `payout.note`),
+      //    jamais d'un relevé — aucune transaction, aucune date. Ce n'est pas un relevé : rien d'écrit, un compteur à part.
+      if (estFormulaireVirement(sourceUrl)) { noterDiag('releve_pas_un_releve'); return false; }
       if (/\/wallet\/invoices|\/payouts(?:[/?]|$)/i.test(String(sourceUrl || ''))) { noterDiag('releve_forme_inconnue'); await noterFormeReleve(uid, payload, sourceUrl); }
       return false;
     }
@@ -41575,6 +41584,36 @@ function detailsPrioritaires(ventes, det, listeCap, retours, maintenant = Date.n
   }
   return out;
 }
+// ══ 5.624.0 (12 déc., `datesetat`) — LE RATTRAPAGE DES DATES DE VERSEMENT SE VOIT DANS L'APP ══════════════════════
+// MESURÉ (lecture seule, sa base, 12 déc.) : 1 739 ventes finalisées en 2026, ~437 datées. Les comptes ouverts
+// régulièrement dans un onglet sont datés À 100 % (109/109, 45/45, 44/44…) : le rattrapage marche. Le manque vient de
+// quatre comptes rarement ouverts (le grand : 886 ventes de 2026 sans date, dernier détail relu le 29 nov.), que la
+// garde du compte de l'onglet (§3) interdit de lire ailleurs. Le relevé du porte-monnaie n'aide pas : Vinted y rend
+// `invoice_lines: []` et `history: []` sur tous les comptes actifs. ⇒ Rien de plus n'est lu ; l'état de chaque passage
+// (combien restent, combien lues, pourquoi il s'est arrêté) est publié dans SA ligne `ext_dates_{uid}` (des NOMBRES et
+// un code — aucun n°, aucun texte) : l'app dit « lecture en cours » seulement quand une lecture vient VRAIMENT d'avoir lieu.
+// Écrite seulement quand elle change, ou une fois par heure (égress) ; une écriture ratée ne casse rien.
+const DATES_ETAT_MEMO = 'vrmDatesEtat';           // { [uid]: { sig, at } } (§4.9)
+const DATES_ETAT_RAFRAICHIR_MS = 3600000;
+async function publierEtatDates(uid, e) {
+  try {
+    if (!/^\d{1,20}$/.test(String(uid || ''))) return false;
+    const t = Date.now();
+    const memo = (await chrome.storage.local.get(DATES_ETAT_MEMO))[DATES_ETAT_MEMO] || {};
+    const av = memo[String(uid)] || {};
+    const lus = Math.max(0, Number(e && e.lus) || 0);
+    const data = { type: 'dates_versement', v: 1, uid: String(uid), at: new Date(t).toISOString(), atMs: t,
+      nonDatees: Math.max(0, Math.round(Number(e && e.nonDatees) || 0)), lus, ecrites: Math.max(0, Number(e && e.ecrites) || 0),
+      // La dernière lecture RÉELLE d'un détail (une requête partie) — c'est elle qui fait « lecture en cours ».
+      dernierLuMs: lus > 0 ? t : (Number(av.dernierLuMs) || 0),
+      arret: /^[a-z0-9-]{0,24}$/.test(String((e && e.arret) || '')) ? String((e && e.arret) || '') : 'autre' };
+    const sig = JSON.stringify([data.nonDatees, data.arret, lus > 0]);
+    if (sig === av.sig && lus === 0 && t - Number(av.at || 0) < DATES_ETAT_RAFRAICHIR_MS) return false;
+    const ok = await supabaseUpsert('app_data', [{ id: `ext_dates_${uid}`, data }], 'id');
+    if (ok !== false) { memo[String(uid)] = { sig, at: t, dernierLuMs: data.dernierLuMs }; await chrome.storage.local.set({ [DATES_ETAT_MEMO]: memo }); }
+    return ok !== false;
+  } catch (_) { return false; }
+}
 async function capterDatesVersement(uid) {
   const opts = arguments[1] || {};
   if (_versementEnCours) { try { noterDiag('versement_deja_en_cours'); } catch (_) {} return 0; }
@@ -41619,18 +41658,18 @@ async function capterDatesVersementUn(uid, opts) {
       return !(memo[tx] && Date.now() - Number(memo[tx]) < VERSEMENT_RETRY_MS);
     };
     const part = opts.fond ? 0 : VERSEMENT_PART_VISITE;
-    let n = 0, ecrites = 0;
+    let n = 0, ecrites = 0, arret = '';
     const parTxListe = new Map(ventes.filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
     const enPrio = new Set(prio.map((p) => p.tx));
     const aParcourir = [...prio.map((p) => ({ ...(parTxListe.get(p.tx) || {}), transaction_id: p.tx, _prio: p.raison })), ...finalisees.filter((o) => !enPrio.has(String(o.transaction_id)))];
     for (const o of aParcourir) {
-      if (n >= VERSEMENT_MAX_PAR_VISITE) break;
+      if (n >= VERSEMENT_MAX_PAR_VISITE) { arret = 'passage-fini'; break; }
       if (!aLire(o)) continue;
       const tx = String(o.transaction_id);
       // 5.341 : au plus 15 lectures d'argent dans l'heure (stockage muet ⇒ rien).
       const lus = await versementsLusHeure(uid);
-      if (lus === null) { noterDiag('versement_compteur_muet'); break; }
-      if (lus.length >= VERSEMENT_MAX_HEURE) { noterDiag('versement_plafond_heure'); break; }
+      if (lus === null) { noterDiag('versement_compteur_muet'); arret = 'stockage'; break; }
+      if (lus.length >= VERSEMENT_MAX_HEURE) { noterDiag('versement_plafond_heure'); arret = 'plafond-heure'; break; }
       // Au-delà de la part ordinaire : jamais la place des codes, preuves, relevés.
       const rattrapage = n >= part;
       const plafond = rattrapage ? LECTURES_MAX_HEURE - (await reserveAutresQueVersement(uid)) : LECTURES_MAX_HEURE;
@@ -41641,6 +41680,7 @@ async function capterDatesVersementUn(uid, opts) {
       if (refus) {
         if (rattrapage && refus.code === 'trop-de-lectures') noterDiag('versement_laisse_la_place');
         else if (refus.code !== 'vinted-pause') logActivity(`⚠️ Dates de versement non lues : ${refus.error}`);
+        arret = String(refus.code || 'refus').slice(0, 24);
         break;
       }
       await noterVersementLu(uid);
@@ -41672,18 +41712,18 @@ async function capterDatesVersementUn(uid, opts) {
       };
       if (!rep.ok || !rep.json) {
         noterDiag(`versement_refuse_${rep.status}`);
-        if (memoApresEchec(memo, tx, rep, VERSEMENT_RETRY_MS)) break;
-        if ((rep.status === 404 || rep.status === 410) && (await parLaConversation()) === 'stop') break;
+        if (memoApresEchec(memo, tx, rep, VERSEMENT_RETRY_MS)) { arret = `vinted-${Number(rep.status) || 0}`; break; }
+        if ((rep.status === 404 || rep.status === 410) && (await parLaConversation()) === 'stop') { arret = 'conversation'; break; }
         continue;
       }
       const t = rep.json.transaction;
-      if (!t || typeof t !== 'object') { noterDiag('versement_sans_transaction'); if ((await parLaConversation()) === 'stop') break; continue; }
+      if (!t || typeof t !== 'object') { noterDiag('versement_sans_transaction'); if ((await parLaConversation()) === 'stop') { arret = 'conversation'; break; } continue; }
       const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr',
         capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
       const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id');
       // Notre base refuse : la date n'est PAS rangée — relue à la visite suivante
       // (pas dans 24 h), et on s'arrête (la suivante échouerait aussi).
-      if (ok === false) { noterDiag('versement_ecriture_ratee'); delete memo[tx]; break; }
+      if (ok === false) { noterDiag('versement_ecriture_ratee'); delete memo[tx]; arret = 'base'; break; }
       if (String(t.status) === '450' && t.status_updated_at) { ecrites++; datees.add(tx); noterDiag('versement_date_ecrit'); }
       else noterDiag(`versement_statut_${String(t.status).slice(0, 8)}`);
     }
@@ -41691,7 +41731,10 @@ async function capterDatesVersementUn(uid, opts) {
     // `nonDatees` : toutes les finalisées sans date (ce que la carte dit) ;
     // `reste` : celles à lire maintenant (la réserve).
     const nonDatees = finalisees.filter((o) => /^\d+$/.test(String(o.transaction_id)) && !datees.has(String(o.transaction_id))).length;
-    await noterLecturesDues(uid, 'versement', finalisees.filter(aLire).length, { nonDatees });
+    const resteMaintenant = finalisees.filter(aLire).length;
+    await noterLecturesDues(uid, 'versement', resteMaintenant, { nonDatees });
+    // 5.624 : l’état du rattrapage, publié pour l'app (« N ventes à dater · lecture en cours »).
+    await publierEtatDates(uid, { nonDatees, lus: n, ecrites, arret: arret || (resteMaintenant ? '' : 'fini') });
     if (ecrites) {
       logActivity(`💶 ${ecrites} date${ecrites > 1 ? 's' : ''} de versement récupérée${ecrites > 1 ? 's' : ''}`);
       notifierApp({ type: 'maj', quoi: 'versements', uid: String(uid) });

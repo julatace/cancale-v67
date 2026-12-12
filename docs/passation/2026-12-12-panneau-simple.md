@@ -1,4 +1,4 @@
-# 12 décembre 2026 — Le panneau simple (branche `claude/panneau-simple-12dec`, extension 5.623.0, `panneausimple`)
+# 12 décembre 2026 — Le panneau simple (branche `claude/panneau-simple-12dec`, extension 5.625.0, `panneausimple`)
 
 Décisions de Julien du 12 déc. (transmises par la session principale), « pratique, pas chiant » (§2.10) appliqué au panneau
 de l'extension (`vinted-sync-extension/vrm-badge.js`). Aucun garde-fou touché : `garde`, plafonds, rythme des favoris, ordre
@@ -72,9 +72,21 @@ principale (dossier de travail, jamais dans le dépôt).
   « Envoyer à 1 favori » (confirmation de CE favori, n = 1, rien parti) ; plus d'« Envoyer » par rangée ; le bloc C
   « Quel message vend le mieux » est retiré avec sa raison (Statistiques retiré, plus joignable). La réserve (C7) reste.
 
+## 3 bis. Revue du 12 déc. (coordinateur)
+
+- Détail des automatisations (les 4 groupes, chaque rangée) : tout texte de plus de 8 mots passe TEL QUEL sous l'unique
+  « Pourquoi ? » de la page (`pourquoiUnique6`, en bas s'il n'y en avait pas) ; une note de réglage y garde le nom de son
+  réglage. États (role=status), confirmations (alertdialog) et réglages inchangés. Trois sous-titres raccourcis
+  (`au6_favoris_sous`, `bm_agent_sous`, `bm_lot_sous`, en français).
+- Carte de connexion : plus de hauteur fixe (300 px) ; la ligne d'état a une hauteur fixe ⇒ les trois états ont la même
+  hauteur (188 px mesurés). Fenêtre `popup.html` : plus de `min-height: 420px`.
+- Banc `panneau-simple` : T1 (une ligne ≤ 8 mots par bloc, un seul « Pourquoi ? », sur chaque rangée des 4 groupes), C1 « vide
+  sous le contenu ≤ 24 px ». Code d'avant : 6 rouges (5 T1 + 1 C1) ; mutation (`pourquoiUnique6` rendu inerte) : 5 rouges.
+- Version 5.625.0 (main est passé en 5.624.0 avec dates-versement).
+
 ## 4. Pas fait / à surveiller
 
 - Cadence, garde du prix et « comme Bleam » (Paramètres → Ce compte / L'extension) gardent leur « Enregistrer » (leurs
   confirmations « plus vite » / garde sont liées au bouton) ; l'éditeur de messages des favoris (feuille « Réglages ») aussi.
-- 390 px (téléphone) : mesuré par les bancs existants seulement ; captures à 1512.
-- Geste de Julien : installer l'extension 5.623.0.
+- 390 px : `BANC_LARGEUR=390 node scripts/bancs/panneau-simple.cjs` (130 verts) ; au téléphone Annonces et Paramètres sont sous « Plus ».
+- Geste de Julien : installer l'extension 5.625.0.
