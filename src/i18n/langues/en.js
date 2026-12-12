@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './en/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './en/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -1875,8 +1876,8 @@ export default {
   "ebay.remise.poser": {"one": "Apply the discount ({n} listing)", "other": "Apply the discount ({n} listings)"},
   "ebay.remise.aucune": "Tick at least one listing.",
   "ebay.remise.conf.titre": "Apply this discount on eBay?",
-  "ebay.remise.conf.periode": "−{r}% on {n} listing(s), shown by eBay.",
-  "ebay.remise.conf.quantite": "On {n} listing(s): {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r}% on {n} listing, shown by eBay.", other: "−{r}% on {n} listings, shown by eBay." },
+  "ebay.remise.conf.quantite": { one: "On {n} listing: {paliers}.", other: "On {n} listings: {paliers}." },
   "ebay.remise.conf.fin": "It ends on {date}.",
   "ebay.remise.conf.port": "Postage stays paid by the buyer: never free shipping.",
   "ebay.remise.conf.ok": "Yes, apply",
@@ -2796,4 +2797,5 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_textesEnDur,
 };

@@ -11,6 +11,7 @@
 import React from 'react';
 import { Carte } from '../natif/index.js';
 import '../natif/ecrans/argent.css';
+import { tr } from '../i18n/index.js';
 
 const cents = (v) => (v == null ? '' : String(Math.round(Number(v) * 100)));
 const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
@@ -35,7 +36,7 @@ export default function CarteOffres({ S, etat, fmt, nomDe }) {
     const raison = !S ? (etat === 'passu' ? 'Tes conversations ne sont pas encore lues.' : 'Lecture en cours…')
       : pasLues ? 'Conversations pas encore lues : elles arrivent à ta prochaine visite sur Vinted.' : 'Aucune offre sur la période.';
     return (
-      <Carte titre="Les offres" className="n-arg-offres" sousTitre={<span data-of-vide={S ? (pasLues ? 'pas-lues' : 'aucune') : (etat || 'encours')}>{raison}</span>}
+      <Carte titre={tr('tarifs.offres.titre')} className="n-arg-offres" sousTitre={<span data-of-vide={S ? (pasLues ? 'pas-lues' : 'aucune') : (etat || 'encours')}>{raison}</span>}
         attrs={{ 'data-stats-carte': 'sv-offres', 'data-sv-repliee': '', 'data-of-etat': S ? 'lu' : (etat || 'encours'), 'data-of-couv': couv }}/>
     );
   }
@@ -62,7 +63,7 @@ export default function CarteOffres({ S, etat, fmt, nomDe }) {
           {tuile('paroffre', 'Ventes par offre', T.parOffre == null ? '—' : `${T.parOffre}/${T.lues}`, { 'data-v': T.parOffre == null ? '' : `${T.parOffre}/${T.lues}` })}
         </div>
         {comptes.length ? (
-          <div className="n-arg-table" role="table" aria-label="Offres par compte" data-arg-offres="" data-arg-colonnes-cachees={vides.join(',')} data-arg-ncol={String(cols.length)}>
+          <div className="n-arg-table" role="table" aria-label={tr('td.offresCompte')} data-arg-offres="" data-arg-colonnes-cachees={vides.join(',')} data-arg-ncol={String(cols.length)}>
             {cols.length ? (
               <div className="n-arg-tr n-arg-th" role="row">
                 <span role="columnheader" className="n-arg-td-nom">Compte</span>
@@ -93,7 +94,7 @@ export default function CarteOffres({ S, etat, fmt, nomDe }) {
     );
   }
   return (
-    <Carte titre="Les offres" sousTitre={`Vinted${couv ? ` · ventes lues ${couv}` : ''}`} className="n-arg-offres"
+    <Carte titre={tr('tarifs.offres.titre')} sousTitre={`Vinted${couv ? ` · ventes lues ${couv}` : ''}`} className="n-arg-offres"
       attrs={{ 'data-stats-carte': 'sv-offres', 'data-of-etat': S ? 'lu' : (etat || 'encours'), 'data-of-couv': couv }}>
       {corps}
     </Carte>

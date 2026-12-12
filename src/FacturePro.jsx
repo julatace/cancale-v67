@@ -422,7 +422,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           {/* (11 nov., lot DJ1) La recherche part à la VALIDATION : Entrée, sortie du champ, ou « Rechercher ». */}
           <label className="vrm-fp-champ" data-fp-champ="siret" data-fp-manque={champManque.has('siret') ? '1' : undefined}>
             <span>SIRET</span>
-            <input type="text" value={cfg.siret || ''} placeholder="14 chiffres" inputMode="numeric" autoComplete="off" enterKeyHint="search" data-fp-siret=""
+            <input type="text" value={cfg.siret || ''} placeholder={tr('td.14Chiffres')} inputMode="numeric" autoComplete="off" enterKeyHint="search" data-fp-siret=""
               onChange={(e) => upd('siret', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); recherche.lancer(); } }}
               onBlur={() => recherche.lancerUneFois()}/>
@@ -431,7 +431,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           <CarteVerifEntreprise recherche={recherche} actuel={cfg} onModifier={allerAuChamp} onEcrire={(patch) => { updPlusieurs(patch); return true; }} data={{ 'data-fp-registre': '' }}/>
           <div className="vrm-fp-champ" data-fp-champ="forme" data-fp-manque={champManque.has('forme') ? '1' : undefined}>
             <span>Forme de l'entreprise</span>
-            <select value={cfg.forme || ''} onChange={(e) => { upd('forme', e.target.value); setFormeVue(e.target.value); }} aria-label="Forme de l'entreprise">
+            <select value={cfg.forme || ''} onChange={(e) => { upd('forme', e.target.value); setFormeVue(e.target.value); }} aria-label={tr('td.formeEntreprise')}>
               <option value="">Choisir…</option>
               {FORMES.map((f) => <option key={f.v} value={f.v}>{f.l}</option>)}
             </select>
@@ -453,7 +453,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
 
         <section className="vrm-fp-section" data-fp-champ="tva_regime" data-fp-manque={champManque.has('tva_regime') ? '1' : undefined}>
           <h3>TVA</h3>
-          <div className="vrm-fp-choix" role="radiogroup" aria-label="Régime de TVA">
+          <div className="vrm-fp-choix" role="radiogroup" aria-label={tr('td.regimeTva')}>
             {REGIMES_TVA.map((r) => (
               <button key={r.v} type="button" role="radio" aria-checked={cfg.tva_regime === r.v} data-fp-regime={r.v} onClick={() => upd('tva_regime', r.v)}>
                 <b>{r.l}</b><span>{r.d}</span>
@@ -463,7 +463,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           {!cfg.tva_regime ? <p className="vrm-fp-muet">Micro sous le seuil de TVA : en général « Franchise ». Un doute ? Ton comptable.</p> : null}
           {cfg.tva_regime === 'normal' ? <div className="vrm-fp-champ" data-fp-champ="tva_taux" data-fp-manque={champManque.has('tva_taux') ? '1' : undefined}>
             <span>Taux de TVA</span>
-            <select value={cfg.tva_taux || ''} onChange={(e) => upd('tva_taux', Number(e.target.value))} aria-label="Taux de TVA">
+            <select value={cfg.tva_taux || ''} onChange={(e) => upd('tva_taux', Number(e.target.value))} aria-label={tr('ebay.param.tva')}>
               <option value="">Choisir…</option>{TAUX_TVA.map((t) => <option key={t} value={t}>{String(t).replace('.', ',')}&nbsp;%</option>)}
             </select></div> : null}
           {cfg.tva_regime === 'normal' || cfg.tva_regime === 'marge' ? champ({ k: 'tva', label: 'N° de TVA intracommunautaire', placeholder: 'FR12345678901', majuscules: true }) : null}
@@ -487,7 +487,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
         <section className="vrm-fp-section">
           <h3>Ta facture</h3>
           <div className="vrm-fp-logo" data-fp-champ="logo">
-            {cfg.logo ? <img src={cfg.logo} alt="Ton logo"/> : <span className="vrm-fp-logo-vide">Pas de logo (facultatif)</span>}
+            {cfg.logo ? <img src={cfg.logo} alt={tr('td.logo')}/> : <span className="vrm-fp-logo-vide">Pas de logo (facultatif)</span>}
             <label className="vrm-b vrm-b-secondaire">
               <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
                 const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -501,13 +501,13 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           </div>
           <div className="vrm-fp-champ" data-fp-champ="couleur">
             <span>Couleur</span>
-            <div className="vrm-fp-couleurs" role="radiogroup" aria-label="Couleur de la facture">
+            <div className="vrm-fp-couleurs" role="radiogroup" aria-label={tr('td.couleurFacture')}>
               {COULEURS.map((c) => <button key={c} type="button" role="radio" aria-checked={(cfg.couleur || COULEURS[0]) === c} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => upd('couleur', c)}/>)}
             </div>
           </div>
           {champ({ k: 'mentionPaiement', label: 'Mentions de paiement (facultatif)', placeholder: 'Paiement reçu par Vinted.', large: true, aide: 'Ajouté après « Facture acquittée — payée le … via Vinted ».' })}
           <label className="vrm-fp-champ is-large" data-fp-champ="note"><span>Texte en bas de la facture (facultatif)</span>
-            <textarea rows={2} value={cfg.note || ''} placeholder="Merci pour votre achat !" onChange={(e) => upd('note', e.target.value)}/></label>
+            <textarea rows={2} value={cfg.note || ''} placeholder={tr('td.merciVotreAchat')} onChange={(e) => upd('note', e.target.value)}/></label>
         </section>
 
         <section className="vrm-fp-section" data-fp-numerotation="">
@@ -593,7 +593,7 @@ function EnvoiFacture({ deps, cfg, upd, updPlusieurs, etat }) {
   return (
     <section className="vrm-fp-section" data-fp-champ="envoi" data-fp-envoi-par={par}>
       <h3>Envoi à l'acheteur</h3>
-      <div className="vrm-fp-choix" role="radiogroup" aria-label="Qui envoie la facture">
+      <div className="vrm-fp-choix" role="radiogroup" aria-label={tr('td.quiEnvoieFacture')}>
         <button type="button" role="radio" aria-checked={par === 'vrm'} data-fp-par="vrm" onClick={() => upd('envoiPar', 'vrm')}>
           <b>VRM l'envoie pour toi (conseillé)</b>
           <span>« {String(cfg.nom || 'Ta boutique').trim() || 'Ta boutique'} via VRM » ; réponses chez toi, copie pour toi.</span>
@@ -929,7 +929,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
     {forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}
     {corps}
     {ouverte && emise ? <FeuilleFactureVente vente={venteF} preuve={null} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/> : null}
-    {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
+    {fiche ? <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
   </span>;
 }
 
@@ -1052,7 +1052,7 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
   const emise = !!(facture && facture.emiseLe) || !!emiseIci;
   const numero = (emiseIci && emiseIci.numero) || (facture && facture.numero) || '';
 
-  if (fiche) return <Feuille titre="Ma facture" fermer={() => { setFiche(false); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={typeof fiche === 'string' ? fiche : null} surPrete={() => setFiche(false)}/></Feuille>;
+  if (fiche) return <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(false); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={typeof fiche === 'string' ? fiche : null} surPrete={() => setFiche(false)}/></Feuille>;
 
   const mv = cfg ? manquantsVendeur(cfg) : [];
   const mvt = donnees ? manquantsVente(donnees, { pourEnvoi: true }) : [];
@@ -1428,7 +1428,7 @@ export function FacturesAEnvoyer({ deps }) {
       {verifierL.length || autresL.length ? groupe('verifier', tr('fa.grp.verifier'), verifierL.length + autresL.length, tr('fa.grp.verifierPhrase'), null, [...verifierL, ...autresL]) : null}
       {msg ? <p className={`vrm-fp-retour-msg${msg.ko ? ' is-ko' : ''}`} role="status" data-fp-lot={msg.ko ? 'ko' : 'ok'}>{msg.t}</p> : null}
       {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || preuveDeLigne(ouverte)} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
-      {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
+      {fiche ? <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
     </section>
   );
 }
@@ -1547,7 +1547,7 @@ export function ListeFacturesPro({ deps }) {
       <AttenteVentesVinted etat={etatEnvoi}/>
       <div className="vrm-fp-tete-ligne">
         <h3>Registre des factures</h3>
-        {tout.length ? <select className="vrm-fp-periode" aria-label="Période" value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
+        {tout.length ? <select className="vrm-fp-periode" aria-label={tr('fc.periode')} value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
           {per.mois.map((m) => <option key={m} value={m}>{libelleMois(m)}</option>)}
           {per.ans.map((a) => <option key={a} value={a}>Année {a}</option>)}
         </select> : null}

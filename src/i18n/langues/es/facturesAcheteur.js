@@ -201,7 +201,7 @@ export default {
   "fb.prixPhrase": "Precio de venta, sin envío.",
   "fb.detailsPourquoi": "La talla y el estado vienen de la venta de Vinted; la marca y el color, de tu título. Corrígelos si hace falta: un campo vacío no aparece en la factura.",
   "fb.langue.titre": "Idioma de la factura",
-  "fb.langue.bi": "Français + {nom}",
+  "fb.langue.bi": "Francés + {nom}",
   "fb.langue.adresse": "Envío: {pays}",
   "fb.langue.vinted": "Comprador en Vinted: {pays}",
   "fb.langue.vendeur": "País del comprador desconocido: tu idioma",

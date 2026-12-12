@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { CASES_EMBALLAGE, ordreSeance, complet, aMarquerPostes, lireSeance, ecrireSeance, oublierSeance } from './emballage.js';
 import './styles-emballage.css';
 import { motsVendeur } from './profilVendeur.js';
+import { tr } from './i18n/index.js';
 
 const PHRASE_NUM = {
   double: (n) => `Deux ${motsVendeur().noms} portent le N°${n} : vérifie là où ${motsVendeur().elle}s sont rangé${motsVendeur().e}s avant d'emballer.`,
@@ -130,7 +131,7 @@ export default function ModeEmballage({ colis, lecture = null, onFermer, onMarqu
           {c.emplacement.detail ? <span className="vrm-emb-ou-detail">{c.emplacement.detail}</span> : null}
         </div>
         {c.transport ? <p className="vrm-emb-transport" data-emb-transport="">{c.transport}</p> : null}
-        <div className="vrm-emb-cases" role="group" aria-label="Avant de passer au suivant">
+        <div className="vrm-emb-cases" role="group" aria-label={tr('td.avantPasserSuivant')}>
           {CASES_EMBALLAGE.map((q) => <Case key={q.cle} cle={q.cle} libelle={q.cle === 'colle' && c.transporteur ? `Bordereau ${c.transporteur} collé` : q.libelle} coche={!!cases[q.cle]} onBascule={() => basculer(q.cle)}/>)}
         </div>
         {onFiche && c.num ? <button type="button" className="vrm-emb-lien" data-emb-fiche={c.num} onClick={() => onFiche(c.num)}>Toute l'histoire du N°{c.num} ›</button> : null}
@@ -154,13 +155,13 @@ export default function ModeEmballage({ colis, lecture = null, onFermer, onMarqu
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="vrm-emb" role="dialog" aria-modal="true" aria-label="Mode emballage" data-emballage={n} data-emb-vue={vue} data-emb-ordre={liste.join(',')} data-emb-veille={veille ? '1' : '0'} data-noswipe="1" ref={haut}>
+    <div className="vrm-emb" role="dialog" aria-modal="true" aria-label={tr('td.modeEmballage')} data-emballage={n} data-emb-vue={vue} data-emb-ordre={liste.join(',')} data-emb-veille={veille ? '1' : '0'} data-noswipe="1" ref={haut}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-emb-cadre">
         <header className="vrm-emb-tete">
-          <button type="button" className="vrm-emb-rond" aria-label="Fermer le mode emballage" data-emb-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={20}/> : '×'}</button>
+          <button type="button" className="vrm-emb-rond" aria-label={tr('td.fermerModeEmballage')} data-emb-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={20}/> : '×'}</button>
           <span className="vrm-emb-titre" data-emb-titre="">{titreTete}</span>
-          {vue === 'colis' && n ? <button type="button" className="vrm-emb-rond" aria-label="Voir tous les colis de la séance" data-emb-liste="" onClick={() => setVue('fin')}>{Icon ? <Icon name="menu" size={20}/> : '≡'}</button> : <span className="vrm-emb-rond-vide" aria-hidden="true"/>}
+          {vue === 'colis' && n ? <button type="button" className="vrm-emb-rond" aria-label={tr('td.voirTousColisSeance')} data-emb-liste="" onClick={() => setVue('fin')}>{Icon ? <Icon name="menu" size={20}/> : '≡'}</button> : <span className="vrm-emb-rond-vide" aria-hidden="true"/>}
         </header>
         <div className="vrm-emb-corps">{contenu}</div>
         <div className="vrm-emb-pied">{pied}</div>
