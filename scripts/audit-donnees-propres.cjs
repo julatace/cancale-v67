@@ -78,6 +78,12 @@ const BG = path.join(R, 'vinted-sync-extension', 'background.js');
     lignes[id].capturedAt = new Date(Date.now() - 31 * 60000).toISOString();
     await f.ctx.storeSeenUrls('www.vinted.fr', ['/api/v2/neuf'], { 'GET /api/v2/neuf': { st: 200, n: 2, at: new Date(Date.now() + 10).toISOString() } }, null);
     dit(posts(f, RS) === 4 && (lignes[id].reponses['GET /api/v2/neuf'] || {}).n === 2, 'C2 après 30 min, les compteurs à jour repartent', String(posts(f, RS)));
+    // le relevé d'une CONVERSATION reste strict : un passage qui n'en change que le compteur est rangé tout de suite
+    const conv = (n) => ({ req: { 'GET /inbox-messaging/v1/threads/{id}/items': { st: 200, n, at: new Date(Date.now() + n).toISOString() } }, canaux: {}, pages: {}, next: null });
+    await f.ctx.storeSeenUrls('www.vinted.fr', [], {}, conv(1));
+    const avantConv = posts(f, RS);
+    await f.ctx.storeSeenUrls('www.vinted.fr', [], {}, conv(2));
+    dit(posts(f, RS) === avantConv + 1 && ((lignes[id].conversation || {}).req || {})['GET /inbox-messaging/v1/threads/{id}/items'].n === 2, 'C2 le relevé d’une conversation part tout de suite, compteur compris', String(posts(f, RS) - avantConv));
   });
 
   // ── C3. le diagnostic : au plus un envoi par fenêtre, même après un réveil du worker ──

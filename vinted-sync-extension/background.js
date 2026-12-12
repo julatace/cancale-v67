@@ -6350,7 +6350,9 @@ function signatureSeen(d) {
     return o;
   };
   const x = d && typeof d === 'object' ? d : {};
-  return JSON.stringify([[...new Set(Array.isArray(x.paths) ? x.paths : [])].sort(), sans(x.reponses || {}), sans(x.conversation || null)]);
+  // Le relevé d'une conversation reste STRICT (compteurs compris) : un passage sur une conversation est rare
+  // et `audit-endpoints-vus` exige qu'il soit rangé tout de suite ; seuls les compteurs de `reponses` attendent.
+  return JSON.stringify([[...new Set(Array.isArray(x.paths) ? x.paths : [])].sort(), sans(x.reponses || {}), x.conversation || null]);
 }
 async function storeSeenUrls(domain, paths, reponses, conversation) {
   const uid = await activeAccountId(domain);
