@@ -77,6 +77,7 @@ import { estEmailVestiaire, lireEmailVenteVc, fusionnerVenteEmailVc } from './_l
 // (9 nov.) Les autres e-mails Vestiaire (rappel d'envoi, annonce en attente / en ligne, offres, marketing).
 import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiaire-email-autres.js';
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
+import { lireCommandeRecue, cleRecue, ligneRecue } from './_lib/commande-recue.js';   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
 import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
 import { lireEmailAchat, fusionAchatEmail, idAchatEmail, PREFIXE_A_VERIFIER } from './_lib/achats-email.js';
 import { verdictExpediteur, enteteAuthentification, resumeAuthentification } from './_lib/expediteur-authentifie.js';
@@ -3124,6 +3125,23 @@ export async function traiterEmail(req, res) {
     //      sites, toujours « à vérifier ») : api/_lib/achats-email.js.
     if (await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
 
+    // 0a-bis) (11 déc., colis-deduits) « COMMANDE MISE À JOUR » : « <ACHETEUR> A (BIEN) REÇU SA COMMANDE ».
+    // Règle : api/_lib/commande-recue.js. Une ligne LÉGÈRE (`email_recu_*`, scalaires) : le pseudo de
+    // l'acheteur, la CONVERSATION du lien (l'identité de la commande), le titre en libellé seulement.
+    // Elle n'est reliée à une vente qu'à la lecture (app, widget, rappels : `relierRecues`), par
+    // transaction, conversation, ou pseudo unique — jamais ici, jamais par le titre. Écriture ratée ⇒ 503.
+    {
+      const lu = lireCommandeRecue(mail, corpsTexte);
+      if (lu) {
+        const rowId = cleRecue(lu, mail.messageId);
+        const ok = await supabaseUpsert([{ id: rowId, data: ligneRecue(lu, { cle: rowId, emailAt: dateDeLEmail(corpsBrut) || now, recuLe: now, account: acc.login || '', uid: acc.uid || '' }) }]);
+        if (!ok) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable' }); return; }
+        const famille = 'commande reçue par l’acheteur';
+        await logEmail({ type: 'connu-sans-action', subject, from: mail.from, famille, account: acc.login || '' });
+        await repondre(res, 200, { ok: true, type: 'connu-sans-action', famille, recue: true, conv: lu.conv || '', ligne: rowId });
+        return;
+      }
+    }
     // 0a) (3 nov.) « COMMANDE MISE À JOUR » : UN DE SES ACHATS L'ATTEND.
     // Règle : api/_lib/achat-arrive-relais.js. Une ligne de colis à retirer
     // (`email_track_autre_conv-{conversation}`), comme un e-mail de transporteur :
