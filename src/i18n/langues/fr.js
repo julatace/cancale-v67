@@ -1644,7 +1644,7 @@ export default {
   "ebay.cx.bouton": "Connecter mon compte eBay",
   "ebay.cx.ouverture": "Ouverture d'eBay…",
   "ebay.cx.plusieurs": "Plusieurs comptes ? Relie le premier, puis « Connecter un autre compte eBay ».",
-  "ebay.cx.passu": "État du compte pas lu pour l'instant (la base n'a pas répondu).",
+  "ebay.cx.passu": "État du compte pas encore chargé.",
   "ebay.cx.retour.ajoute": "Compte eBay « {compte} » ajouté.",
   "ebay.cx.retour.relie": "Compte eBay « {compte} » relié.",
   "ebay.cx.retour.relieSansNom": "Compte eBay relié.",

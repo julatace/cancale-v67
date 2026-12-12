@@ -1,7 +1,7 @@
 // de · „Server-Computer“: der Dauerbetrieb-Modus (28. Nov., Ext. 5.469)
 export default {
-  "nav.serveur": "Server-Computer",
-  "srv.titre": "Server-Computer",
+  "nav.serveur": "Computer an",
+  "srv.titre": "Computer an",
   "srv.g.comptes": "Deine Konten auf dem Dauer-Computer",
   "srv.pied": "Bereit: {n} von {total}",
   "srv.passu": "— · ich konnte den Zustand deines Computers nicht lesen",
@@ -40,7 +40,7 @@ export default {
   "srv.g.prudence": "Vinted hat eine Anfrage abgelehnt: 24 Std. lang liest dieses Konto nicht mehr im Hintergrund. Nachrichten kommen solange per E-Mail.",
   "srv.g.budget": "Die Überwachung stoppt bei {n} Lesungen pro Stunde, damit Geld, Pakete und Fotos durchkommen. Sie geht von selbst weiter.",
   "srv.g.off": "In diesem Browserprofil: Panel der VRM-Erweiterung → Einstellungen → „Dauerbetrieb“ → Einschalten.",
-  "srv.g.eteint": "Dieses Profil meldet sich seit 3 Min. nicht: Der Computer schläft, der Browser mit der VRM-Erweiterung ist zu oder das Profil ist nicht offen. Öffne es.",
+  "srv.g.eteint": "Dieses Profil ist seit 3 Min. nicht zu sehen: Computer im Ruhezustand oder Browser zu. Öffne ihn.",
   "srv.l.modeRapide": "schnelle Überwachung",
   "srv.l.modeNormale": "normale Überwachung",
   "srv.v.rapide": "Schnelle Überwachung: im Schnitt {moy}",

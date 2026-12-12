@@ -1,7 +1,7 @@
 // es · «Ordenador servidor»: el modo ordenador encendido (28 nov., ext. 5.469)
 export default {
-  "nav.serveur": "Ordenador servidor",
-  "srv.titre": "Ordenador servidor",
+  "nav.serveur": "Ordenador encendido",
+  "srv.titre": "Ordenador encendido",
   "srv.g.comptes": "Tus cuentas en el ordenador encendido",
   "srv.pied": "Listas: {n} de {total}",
   "srv.passu": "— · no he podido leer el estado de tu ordenador",
@@ -40,7 +40,7 @@ export default {
   "srv.g.prudence": "Vinted rechazó una petición: durante 24 h esta cuenta ya no lee en segundo plano. Mientras tanto los mensajes llegan por e-mail.",
   "srv.g.budget": "La vigilancia se detiene en {n} lecturas por hora para dejar pasar el dinero, los paquetes y las fotos. Vuelve sola.",
   "srv.g.off": "En este perfil del navegador: panel de la extensión VRM → Ajustes → «Modo ordenador encendido» → Encender.",
-  "srv.g.eteint": "Este perfil no da señales desde hace 3 min: el ordenador duerme, el navegador con la extensión VRM está cerrado o el perfil no está abierto. Ábrelo.",
+  "srv.g.eteint": "Este perfil no se ve desde hace 3 min: ordenador en reposo o navegador cerrado. Ábrelo.",
   "srv.l.modeRapide": "vigilancia rápida",
   "srv.l.modeNormale": "vigilancia normal",
   "srv.v.rapide": "Vigilancia rápida: {moy} de media",

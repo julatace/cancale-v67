@@ -163,7 +163,7 @@ export default {
   "sg.suivi.recu": "Recibido · te respondemos aquí",
   "sg.suivi.repondu": "Respuesta",
   "sg.suivi.aucun": "Ningún aviso enviado.",
-  "sg.suivi.pasSu": "No leído: vuelve a abrir en un momento.",
+  "sg.suivi.pasSu": "No cargado, inténtalo en un momento.",
   "sg.suivi.lib": "Mis avisos",
   "sg.suivi.desc": "Lo que avisaste, y la respuesta",
   "sg.repondre": "Responder",

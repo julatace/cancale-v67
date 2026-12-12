@@ -163,7 +163,7 @@ export default {
   "sg.suivi.recu": "Ricevuto · ti rispondiamo qui",
   "sg.suivi.repondu": "Risposta",
   "sg.suivi.aucun": "Nessuna segnalazione inviata.",
-  "sg.suivi.pasSu": "Non letto: riapri tra un attimo.",
+  "sg.suivi.pasSu": "Non caricato, riprova tra poco.",
   "sg.suivi.lib": "Le mie segnalazioni",
   "sg.suivi.desc": "Cosa hai segnalato, e la risposta",
   "sg.repondre": "Rispondi",

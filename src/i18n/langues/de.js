@@ -1639,7 +1639,7 @@ export default {
   "ebay.cx.bouton": "Mein eBay-Konto verbinden",
   "ebay.cx.ouverture": "eBay wird geöffnet…",
   "ebay.cx.plusieurs": "Mehrere Konten? Verbinde das erste, dann „Weiteres Konto verbinden“.",
-  "ebay.cx.passu": "Kontostatus noch nicht gelesen (die Datenbank antwortete nicht).",
+  "ebay.cx.passu": "Kontostatus noch nicht geladen.",
   "ebay.cx.retour.ajoute": "eBay-Konto „{compte}“ hinzugefügt.",
   "ebay.cx.retour.relie": "eBay-Konto „{compte}“ verbunden.",
   "ebay.cx.retour.relieSansNom": "eBay-Konto verbunden.",

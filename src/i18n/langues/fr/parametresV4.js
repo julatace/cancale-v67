@@ -32,7 +32,7 @@ export default {
   "v4.pm.l.mes-plateformes": "Sites affichés",
   "v4.pm.l.adresses": "Ma boîte e-mail",
   "v4.pm.l.connexionsext": "Connexions",
-  "v4.pm.l.capte": "Dire ce qu’elle capte",
+  "v4.pm.l.capte": "Ce que l’extension lit",
   "v4.pm.l.automatisations-ext": "De l’extension",
   "v4.pm.l.ebay-automatismes": "eBay",
   "v4.pm.l.ebay-recherches": "Recherches eBay",

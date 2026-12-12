@@ -7,7 +7,7 @@ export default {
   "adist.ordi.allumeComptes": "{nom} è acceso · {comptes}",
   "adist.ordi.eteint": "{nom} è spento dalle {heure} — le tue azioni aspetteranno",
   "adist.ordi.eteintJour": "{nom} è spento dal {date} — le tue azioni aspetteranno",
-  "adist.ordi.aucun": "Nessun computer ha ancora dato segni di vita",
+  "adist.ordi.aucun": "Nessun computer visto per ora",
   "adist.ordi.aucunSous": "Installa l’estensione VRM 5.436 o più recente nel browser del tuo computer, collegala al tuo account VRM, poi lascia aperto quel browser.",
   "adist.ordi.passu": "— · non sono riuscito a leggere lo stato dei tuoi computer",
   "adist.ordi.lecture": "Controllo se il tuo computer è acceso…",

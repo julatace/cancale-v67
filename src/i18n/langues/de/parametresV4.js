@@ -32,7 +32,7 @@ export default {
   "v4.pm.l.mes-plateformes": "Angezeigte Seiten",
   "v4.pm.l.adresses": "Mein Postfach",
   "v4.pm.l.connexionsext": "Verbindungen",
-  "v4.pm.l.capte": "Sagen, was sie erfasst",
+  "v4.pm.l.capte": "Was die Erweiterung liest",
   "v4.pm.l.automatisations-ext": "Der Erweiterung",
   "v4.pm.l.ebay-automatismes": "eBay",
   "v4.pm.l.ebay-recherches": "eBay-Suchen",

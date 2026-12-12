@@ -1,7 +1,7 @@
 // en · "Server computer": the always-on computer mode (28 Nov, ext. 5.469)
 export default {
-  "nav.serveur": "Server computer",
-  "srv.titre": "Server computer",
+  "nav.serveur": "Computer always on",
+  "srv.titre": "Computer always on",
   "srv.g.comptes": "Your accounts on the always-on computer",
   "srv.pied": "Ready: {n} of {total}",
   "srv.passu": "— · I couldn’t read your computer’s status",
@@ -40,7 +40,7 @@ export default {
   "srv.g.prudence": "Vinted refused a request: for 24 h this account no longer reads in the background. Messages arrive by e-mail meanwhile.",
   "srv.g.budget": "Watching stops at {n} reads per hour so money, parcels and photos get through. It resumes by itself.",
   "srv.g.off": "In this browser profile: VRM extension panel → Settings → “Always-on computer mode” → Turn on.",
-  "srv.g.eteint": "This profile hasn’t been heard from for 3 min: the computer is asleep, the browser with the VRM extension is closed, or this profile isn’t open. Open it.",
+  "srv.g.eteint": "This profile hasn’t been seen for 3 min: computer asleep or browser closed. Open it.",
   "srv.l.modeRapide": "fast watch",
   "srv.l.modeNormale": "normal watch",
   "srv.v.rapide": "Fast watch: {moy} on average",

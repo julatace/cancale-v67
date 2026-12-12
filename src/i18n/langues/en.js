@@ -1639,7 +1639,7 @@ export default {
   "ebay.cx.bouton": "Connect my eBay account",
   "ebay.cx.ouverture": "Opening eBay…",
   "ebay.cx.plusieurs": "Several accounts? Link the first, then “Connect another eBay account”.",
-  "ebay.cx.passu": "Account status not read yet (the database did not answer).",
+  "ebay.cx.passu": "Account status not loaded yet.",
   "ebay.cx.retour.ajoute": "eBay account “{compte}” added.",
   "ebay.cx.retour.relie": "eBay account “{compte}” linked.",
   "ebay.cx.retour.relieSansNom": "eBay account linked.",

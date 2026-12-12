@@ -1,7 +1,7 @@
 // it · «Computer server»: la modalità computer acceso (28 nov., ext. 5.469)
 export default {
-  "nav.serveur": "Computer server",
-  "srv.titre": "Computer server",
+  "nav.serveur": "Computer acceso",
+  "srv.titre": "Computer acceso",
   "srv.g.comptes": "I tuoi account sul computer acceso",
   "srv.pied": "Pronti: {n} su {total}",
   "srv.passu": "— · non sono riuscito a leggere lo stato del tuo computer",
@@ -40,7 +40,7 @@ export default {
   "srv.g.prudence": "Vinted ha rifiutato una richiesta: per 24 h questo account non legge più in background. Nel frattempo i messaggi arrivano per e-mail.",
   "srv.g.budget": "La sorveglianza si ferma a {n} letture all’ora per lasciar passare soldi, pacchi e foto. Riprende da sola.",
   "srv.g.off": "In questo profilo del browser: pannello dell’estensione VRM → Impostazioni → «Modalità computer acceso» → Accendi.",
-  "srv.g.eteint": "Questo profilo non dà segni da 3 min: il computer dorme, il browser con l’estensione VRM è chiuso o il profilo non è aperto. Aprilo.",
+  "srv.g.eteint": "Questo profilo non si vede da 3 min: computer in standby o browser chiuso. Aprilo.",
   "srv.l.modeRapide": "sorveglianza rapida",
   "srv.l.modeNormale": "sorveglianza normale",
   "srv.v.rapide": "Sorveglianza rapida: {moy} in media",

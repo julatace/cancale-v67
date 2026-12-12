@@ -79,7 +79,7 @@ export default {
   "br.s.connecter.relais": "Par ton ordinateur",
   "br.s.connecter.ailleurs": "Par {ou}",
   "br.s.connecter.ailleursSans": "Par un autre navigateur",
-  "br.s.connecter.eteint": "Aucun signe de vie depuis 24 h",
+  "br.s.connecter.eteint": "Ordinateur pas vu depuis 24 h",
   "br.s.connecter.vrm": "Pas encore connectée",
   "br.s.connecter.autre-vrm": "Connectée à un autre compte VRM",
   "br.s.connecter.attend": "Après l’étape 1",

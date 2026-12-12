@@ -7,7 +7,7 @@ export default {
   "adist.ordi.allumeComptes": "{nom} ist an · {comptes}",
   "adist.ordi.eteint": "{nom} ist seit {heure} aus — deine Aktionen warten",
   "adist.ordi.eteintJour": "{nom} ist seit dem {date} aus — deine Aktionen warten",
-  "adist.ordi.aucun": "Noch kein Computer hat sich gemeldet",
+  "adist.ordi.aucun": "Noch kein Computer gesehen",
   "adist.ordi.aucunSous": "Installiere die VRM-Erweiterung 5.436 oder neuer im Browser deines Computers, verbinde sie mit deinem VRM-Konto und lass diesen Browser offen.",
   "adist.ordi.passu": "— · ich konnte den Zustand deiner Computer nicht lesen",
   "adist.ordi.lecture": "Ich prüfe, ob dein Computer an ist…",

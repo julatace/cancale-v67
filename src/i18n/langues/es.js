@@ -1639,7 +1639,7 @@ export default {
   "ebay.cx.bouton": "Conectar mi cuenta de eBay",
   "ebay.cx.ouverture": "Abriendo eBay…",
   "ebay.cx.plusieurs": "¿Varias cuentas? Vincula la primera y luego «Conectar otra cuenta».",
-  "ebay.cx.passu": "Estado de la cuenta aún no leído (la base no respondió).",
+  "ebay.cx.passu": "Estado de la cuenta aún no cargado.",
   "ebay.cx.retour.ajoute": "Cuenta de eBay «{compte}» añadida.",
   "ebay.cx.retour.relie": "Cuenta de eBay «{compte}» vinculada.",
   "ebay.cx.retour.relieSansNom": "Cuenta de eBay vinculada.",

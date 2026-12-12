@@ -74,7 +74,7 @@ export default {
   "br.s.connecter.relais": "Through your computer",
   "br.s.connecter.ailleurs": "Through {ou}",
   "br.s.connecter.ailleursSans": "Through another browser",
-  "br.s.connecter.eteint": "No sign of life for 24 h",
+  "br.s.connecter.eteint": "Computer not seen for 24 h",
   "br.s.connecter.vrm": "Not connected yet",
   "br.s.connecter.autre-vrm": "Connected to another VRM account",
   "br.s.connecter.attend": "After step 1",
