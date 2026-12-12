@@ -545,3 +545,8 @@
   :root:root body .n-vt-rang[data-vn-rang] :is(.n-v4-sous-reste, .n-v4-choix-mot) { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; }
   :root:root body .n-vt-rang[data-vn-rang] .n-v4-ech { flex: none !important; white-space: nowrap !important; }
 }
+
+/* (12 déc., onglets-justes P17) « Modèle · taille » : le modèle se coupe, la taille reste visible (TitreTaille, v4.jsx). */
+.n-tt { display: flex; min-width: 0; max-width: 100%; }
+.n-tt-m { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-tt-t { flex: none; white-space: pre; }

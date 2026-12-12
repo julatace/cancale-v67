@@ -44,7 +44,7 @@ import { DonneesDu, useIncidentsFraicheur } from '../../DonneesDu.jsx';
 import { dateDonneesDu } from '../../fraicheurIncidents.js';
 import { jourParis } from '../../dateParis.js';
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
-import { BoutonBlanc, Lab, useGlisseAction, titreTaille, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { BoutonBlanc, Lab, useGlisseAction, titreTaille, TitreTaille, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
@@ -282,7 +282,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
   const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
-    <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, 50)} titre={<TitreTaille titre={r && r.titre} taille={r && r.taille}/>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
@@ -516,7 +516,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         </span>
       </div>
       <ListeGroupee className="n-vn-v4-carte" attrs={{ 'data-vn-detail-tete': r.cle }}>
-        <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)}
+        <LigneListe image={vignette(r, Photo, 50)} titre={<TitreTaille titre={r && r.titre} taille={r && r.taille}/>}
           sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}{r.compte ? <CompteV4 compte={{ uid: String(r.compteCle || '').split(':')[1] || '', login: r.compte, site: r.site || 'vinted' }} taille={22}/> : <span className="n-v3-sous-texte">{site}</span>}</span>}/>
       </ListeGroupee>
       {/* (11 déc., vestiaire-egalite — revue de la fiche Vestiaire) Montant pas lu : UNE ligne courte (« Vendue le … · Montant pas encore
@@ -537,7 +537,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
       </div> : null}
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-vn-v4-faits': r.cle }}>
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
-        {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
+        {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
         {!route && r.delai ? <LigneListe titre={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
         <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>

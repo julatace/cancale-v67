@@ -104,6 +104,8 @@ export default {
   "journee.limiteAVerifierCourt": "Da verificare su Vinted",
   "journee.limiteInconnue": "scadenza sconosciuta: nessuna e-mail di etichetta",
   "journee.limiteInconnueCourt": "Scadenza sconosciuta",
+  "journee.semPassee": "Settimana scorsa",
+  "journee.colisVieux": { one: "{n} pacco venduto da 6 g o più", other: "{n} pacchi venduti da 6 g o più" },
   "journee.pasDepose": "non ancora consegnato, secondo {nom}",
   "journee.pasDeposeCourt": "Non ancora consegnato",
   "journee.verifier2": "+ {aVerifier} da verificare",

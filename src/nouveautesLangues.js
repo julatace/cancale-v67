@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'un-article-un-numero': {
+    en: ['One item, the same number everywhere', 'Sales, printing, Today and the item card show the same number.'],
+    es: ['Un artículo, el mismo N.º en todas partes', 'Ventas, impresión, Hoy y la ficha muestran el mismo N.º.'],
+    it: ['Un articolo, lo stesso N. ovunque', 'Vendite, stampa, Oggi e la scheda mostrano lo stesso N.'],
+    de: ['Ein Artikel, überall dieselbe Nr.', 'Verkäufe, Druck, Heute und die Karte zeigen dieselbe Nr.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],

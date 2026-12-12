@@ -75,10 +75,9 @@ const photoBanc = (u) => {
 // (12 déc., onglets-justes) LA VRAIE FORME DES N° : `numero` (et `vinted_used_numeros`), les ventes avec la fiche de LEUR annonce
 // et l'e-mail du bordereau à SON N°. Avant, `num` (un nom que l'app ne lit plus) : l'app renumérotait tout à chaque ouverture et le
 // regard extérieur a vu « N°12 » dans Ventes, « N°981 » dans « Choisir ce qui part » — un tirage par capture, pas deux lectures.
-// Par défaut ici, encore la base d'avant (les bancs de la CI) ; `base({ comptes: 3, formeReelle: true, ventesNumerotees: true })`
-// sert la vraie forme (banc numero-partout.cjs). La branche onglets-justes passe la vraie forme par défaut.
+// `BASE_ANCIENNE=1` : la base d'avant (pour comparer). Banc : numero-partout.cjs.
 function base(opts = null) {
-  const b = fabriquer(opts || { comptes: 3 });
+  const b = fabriquer(opts || (process.env.BASE_ANCIENNE === '1' ? { comptes: 3 } : { comptes: 3, formeReelle: true, ventesNumerotees: true }));
   const m = b.main[0].data;
   const at = '2026-11-01T10:00:00.000Z';
   m.vrm_bienvenue_vue = { at }; m.vrm_visite_vue = { at };
