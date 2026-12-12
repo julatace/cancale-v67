@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { achatsRetenus, txDesVentes } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent
+import { achatsRetenus, txDesVentes } from '../achatsRetenus.js';
+import { ventilationImport } from '../importAchatsCsv.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
@@ -2151,7 +2152,8 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
   // leur total + frais, lus par LA règle du registre (`lireRegistre`).
   // (10 nov., lot BH) Un achat hors plateforme masqué comme DOUBLE d'un autre n'est pas compté deux fois.
   return registreDesAchats({ achats: avecRemboursementsPublies(achats), hors: horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || []), fiches, periode,
-    ventilationDe: (tx) => { const r = index.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; },
+    // (12 déc., chiffres-alignes) le reçu de CET achat par SON n°, sinon le total d'un achat IMPORTÉ (Kops, VTools, fichier).
+    ventilationDe: (tx, o) => { const r = tx ? index.get(String(tx)) : null; return (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o); },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
     // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Comptes liés) n'entre pas

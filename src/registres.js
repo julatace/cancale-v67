@@ -47,8 +47,7 @@
 // « encaissé » (§5).
 // ─────────────────────────────────────────────────────────────────────────────
 import { motsVendeur } from './profilVendeur.js';
-import { montantAchat } from './achatsRetenus.js';
-import { ventilationImport } from './importAchatsCsv.js';
+import { montantAchat } from './prixAchatPropose.js';   // (12 déc., chiffres-alignes) le coût d'un achat, celui de « Dépensé »
 import { modePaiementLu, libellePaiement } from './modePaiement.js';
 import { jourParis, moisParis } from './dateParis.js';
 
@@ -196,10 +195,10 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
     vus.add(id);
     const liees = tx ? (parTx.get(tx) || []) : [];
     const nums = liees.map((e) => String(e.numero == null ? '' : e.numero).trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
-    // (12 déc., lot chiffres-alignes) LE montant d'un achat : `montantAchat` (src/achatsRetenus.js) — reçu juste, sinon les
+    // (12 déc., lot chiffres-alignes) LE montant d'un achat : `montantAchat` (src/prixAchatPropose.js) — reçu juste, sinon les
     // prix SAISIS des fiches reliées par SON clic (`buyFromId`, jamais un prix d'achat en gros), sinon l'article seul. La même
-    // règle que « Dépensé » de l'écran Achats. Un achat importé porte son reçu (`ventilationImport`) quand Vinted n'en a pas envoyé.
-    const vent = (tx ? ventilationDe(tx, o) : null) || ventilationImport(o);
+    // règle que « Dépensé » de l'écran Achats. `ventilationDe(tx, achat)` : l'appelant rend aussi le reçu d'un achat IMPORTÉ.
+    const vent = ventilationDe(tx, o);
     let { montant, source, raison, saisi } = montantAchat(o, { ventilation: vent, liees });
     // (21 nov., lot relier-retires) Un remboursement PARTIEL lu (src/coutAchatNet.js, `_rembPartiel`, par SON n°) : seul le
     // RESTE est un achat ; le remboursé est dit sur la ligne (`rembourse`). Jamais sous 0.

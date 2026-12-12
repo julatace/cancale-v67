@@ -30,7 +30,7 @@ const MUTS = {
   'marche-finalis': ['src/App.jsx', "if(classifyOrderStatus(o.status)==='completed') sold.push(o);", "if(/finalis/i.test(o.status||'')) sold.push(o);"],
   'transfert-compte': ['src/achatsRetenus.js', 'return !!((ventesTx && typeof ventesTx.has', 'return !!((false && ventesTx && typeof ventesTx.has'],
   'import-oublie': ['src/achatsRetenus.js', "  if (!importes || typeof importes !== 'object') return C;", '  return C;'],
-  'recu-oublie': ['src/achatsRetenus.js', "  if (m && m.source === 'recu') return", "  if (false && m && m.source === 'recu') return"],
+  'recu-oublie': ['src/prixAchatPropose.js', "  if (m && m.source === 'recu') return", "  if (false && m && m.source === 'recu') return"],
   'registre-sans-population': ['src/ecrans/Compta.jsx', 'const out = achatsRetenus(captes, { ventesTx, masques: achatsMasques(), importes: imp })', 'const out = (captes)'],
   'depense-article': ['src/ecrans/Comptabilite.jsx', 'const depS = lu ? sommeConnue(mois, coutAchatLu) : null;', 'const depS = lu ? sommeConnue(mois, (o) => coutAchatNet(o, montantCommandeLu)) : null;'],
 };
@@ -159,13 +159,14 @@ const tranche = (src, debut, fin) => { const a = src.indexOf(debut); const b = a
     && AR.coutAchatRetenu({ transaction_id: 9, price: null, status: '' }, {}) === null, 'A4 remboursé = 0, partiel = le reste du reçu, prix pas lu = null (jamais 0)');
   // Le registre et « Dépensé » donnent le MÊME total sur la même population.
   const imp7 = ret.find((o) => String(o.transaction_id) === '91000007');
-  const reg = RG.registreDesAchats({ achats: ret, fiches: {}, periode: '2026-12', ventilationDe: (tx) => (String(tx) === '91000001' ? v : null) });
+  const reg = RG.registreDesAchats({ achats: ret, fiches: {}, periode: '2026-12', ventilationDe: (tx, o) => (String(tx) === '91000001' ? v : null) || IC.ventilationImport(o) });
   const totReg = reg ? reg.lignes.filter((l) => l.plateforme === 'Vinted').reduce((t, l) => t + (l.montant || 0), 0) : null;
   const totDep = ret.reduce((t, o) => t + (AR.coutAchatRetenu(o, { ventilation: (String(o.transaction_id) === '91000001' ? v : null) || IC.ventilationImport(o) }) || 0), 0);
   dit(reg && Math.round(totReg * 100) === Math.round(totDep * 100) && Math.round(totReg * 100) === 4699 + 3480 && !!imp7,
     'A5 le registre et « Dépensé » : le même total (reçu Vinted 46,99 + total importé 34,80)', `registre ${totReg} · dépensé ${totDep}`);
   } else for (const k of ['A1', 'A2', 'A3', 'A4', 'A5']) dit(false, k + ' la règle des achats qui comptent', 'src/achatsRetenus.js absent');
   const regA = corps(COMPTA, 'const lireAchatsRegistre = async (');
+  dit(/ventilationDe: \(tx, o\) =>[^\n]*\|\| ventilationImport\(o\)/.test(corps(COMPTA, 'const registreAchatsDe = (')), 'A6b le registre lit le reçu d’un achat IMPORTÉ (son total) quand Vinted n’en a pas envoyé');
   dit(/achatsRetenus\(captes,\s*\{\s*ventesTx,\s*masques:\s*achatsMasques\(\),\s*importes:\s*imp\s*\}\)/.test(regA) && /_ventesTxPasSu/.test(COMPTA),
     'A6 le registre et l’export comptable lisent la population d’Achats (transferts et masqués dehors, importés dedans ; ventes pas sues NOMMÉES)');
   dit(/achatHorsComptes\(id,\s*\{\s*ventesTx:\s*soldTxns,\s*masques:\s*masquesA\s*\}\)/.test(COMPTAB) && /achatsRetenus\(out,\s*\{\s*ventesTx:\s*soldTxns,\s*masques:\s*masquesA,\s*importes:\s*imp\s*\}\)/.test(COMPTAB),
