@@ -1871,6 +1871,16 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
 }
 // ⟦← App.jsx #28⟧
 const PROFIL_CHAMPS = [['siret', 'SIRET (14 chiffres) ou SIREN', '1 1 100%'], ['nom', "Nom de l'entreprise", '1 1 100%'], ['tva', 'N° TVA intracom. (si assujetti)', '1 1 200px'], ['adresse', 'Adresse', '1 1 100%'], ['codePostal', 'Code postal', '0 1 140px'], ['ville', 'Ville', '1 1 160px']];
+function EntrepriseSection({ liveStats, onNav }) {
+  const regime = useRegimeFiscal();
+  return (<>
+    <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
+    {regime === 'particulier' ? null : <>
+      <div className="vrm-compta-q-tete" data-entreprise-titre=""><h2 className="vrm-compta-question">{tr('compta.tonEntreprise')}</h2></div>
+      <ProfilFiscalCarte onNav={onNav} />
+    </>}
+  </>);
+}
 function ProfilFiscalCarte({ onNav }) {
   const [cfg, setCfg] = React.useState(undefined);          // undefined = en cours · null = pas su · objet = lu
   const [statut, setStatut] = React.useState('');
@@ -5843,9 +5853,9 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           </Card>
         </section>
         <section id="compta-avance" className="vrm-compta-q" data-argent-groupe="statut" style={{ display: 'flex', flexDirection: 'column', gap: 16, scrollMarginTop: 72 }}>
-          <div className="vrm-compta-q-tete"><h2 className="vrm-compta-question">{tr('compta.statut2')}</h2></div>
-          <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
-          <ProfilFiscalCarte onNav={onNav} />
+          {/* (12 déc., argent-ecrans) « Ton statut » faisait doublon avec « Quel est ton statut ? » plus haut : la section dit ce qu'elle
+              est (SIRET, nom, adresse) ; un particulier n'a pas d'entreprise ⇒ ni titre ni formulaire (statut pas choisi : montré). */}
+          <EntrepriseSection liveStats={liveStats} onNav={onNav} />
         </section>
       </>);
       // (12 déc., argent-ecrans) La feuille est rendue HORS de `.vrm-main` (portail) : toutes les règles de Compta

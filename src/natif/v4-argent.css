@@ -364,3 +364,8 @@
   :root:root body .n-vn-v4-plus-corps > .n-v4-col { padding: 0 22px !important; margin: 0 0 18px !important; }
   :root:root body .n-vn-v4-plus-corps .n-vn-v4-coche { display: flex !important; align-items: center !important; padding: 0 16px 0 8px !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
 }
+/* (12 déc., argent-ecrans) Feuille « Déclaration » (téléphone) : les rangées du Récap du mois sur la surface de leur carte,
+   comme à l'ordinateur (avant : un bloc #2C2C2F, `--n-carte-2`, plus clair que toutes les autres cartes de la feuille). */
+@layer vrm-v3 {
+  :root:root body [data-arg-v4-dec-detail] [data-recap-gestes] :is(.n-rangee, .n-rangee-corps) { background: transparent !important; }
+}

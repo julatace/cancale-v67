@@ -683,6 +683,7 @@ export default {
   "compta.resultatCompte": "Lo que cuenta este resultado",
   "compta.caDeclareAnnee": "La facturación declarada del año (todas las plataformas) menos tus cargas. No descuenta el precio de compra de tus artículos: tu beneficio bruto y neto, que sí lo hace, está en «Tu beneficio», en el Resumen.",
   "compta.statut2": "Tu estatus",
+  "compta.tonEntreprise": "Tu empresa",
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} artículo en stock desde hace más de 30 días", other: "{n} artículos en stock desde hace más de 30 días" },
   "compta.ventes2": { one: "en {n} venta de {x}", other: "en {n} ventas de {x}" },
