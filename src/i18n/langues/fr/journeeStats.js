@@ -1,7 +1,7 @@
 // fr · « Ma journée courte et Statistiques Pilotage · Finances » (21 nov., lot journee-stats) — docs/passation/2026-11-21-journee-stats.md
 export default {
   "v2.stats.beneficeNet": "Bénéfice net",
-  "v2.ps.auto.titre": "Automatisations actives",
+  "v2.ps.auto.titre": "Automatismes actifs",
   "v2.ps.auto.sur": "{n} sur {m}",
   "v2.ps.auto.sous": "réglées dans l’extension",
   "v2.ps.seg.transporteurs": "Livreurs",

@@ -1,7 +1,7 @@
 // en · "Remote": your accounts from your iPhone, your computer does the work (22 Nov, ext. 5.436)
 export default {
-  "nav.adistance": "My accounts",
-  "adist.titre": "My accounts",
+  "nav.adistance": "Remote",
+  "adist.titre": "Remote",
   "adist.groupe.ordis": "Your computer",
   "adist.ordi.allume": "{nom} is on",
   "adist.ordi.allumeComptes": "{nom} is on · {comptes}",

@@ -58,7 +58,7 @@ export default {
   "v4.pm.l.mes-comptes": "Mis cuentas",
   "v4.comptes.vinted": "Vinted · en los totales",
   "v4.comptes.autres": "Otros sitios",
-  "v4.comptes.relier": "Vincular una cuenta",
+  "v4.comptes.relier": "Añadir una cuenta",
   "v4.comptes.totaux": "En los totales",
   "v4.comptes.achats": "Solo compras",
   "v4.comptes.ouvrir": "Abrir",

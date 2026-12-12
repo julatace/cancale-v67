@@ -1,7 +1,7 @@
 // it · «A distanza»: i tuoi account dall'iPhone, il tuo computer esegue (22 nov., est. 5.436)
 export default {
-  "nav.adistance": "I miei account",
-  "adist.titre": "I miei account",
+  "nav.adistance": "A distanza",
+  "adist.titre": "A distanza",
   "adist.groupe.ordis": "Il tuo computer",
   "adist.ordi.allume": "{nom} è acceso",
   "adist.ordi.allumeComptes": "{nom} è acceso · {comptes}",

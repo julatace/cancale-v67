@@ -1,7 +1,7 @@
 // de · „Aus der Ferne“: deine Konten vom iPhone, dein Computer führt aus (22. Nov., Erw. 5.436)
 export default {
-  "nav.adistance": "Meine Konten",
-  "adist.titre": "Meine Konten",
+  "nav.adistance": "Aus der Ferne",
+  "adist.titre": "Aus der Ferne",
   "adist.groupe.ordis": "Dein Computer",
   "adist.ordi.allume": "{nom} ist an",
   "adist.ordi.allumeComptes": "{nom} ist an · {comptes}",

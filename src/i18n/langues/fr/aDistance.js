@@ -1,7 +1,7 @@
 // fr · « À distance » : tes comptes depuis l'iPhone, ton ordinateur exécute (22 nov., ext. 5.436) — docs/passation/2026-11-22-a-distance.md
 export default {
-  "nav.adistance": "Mes comptes",
-  "adist.titre": "Mes comptes",
+  "nav.adistance": "À distance",
+  "adist.titre": "À distance",
   "adist.groupe.ordis": "Ton ordinateur",
   "adist.ordi.allume": "{nom} est allumé",
   "adist.ordi.allumeComptes": "{nom} est allumé · {comptes}",
