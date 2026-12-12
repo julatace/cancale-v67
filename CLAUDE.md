@@ -479,10 +479,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **12 déc. · Messages lisibles (messages-12dec)** : SA bulle lisible en clair au téléphone (`-webkit-text-fill-color`, v4-conversation.css) ; « Tous · Offres · Non lus » aussi à l'ordinateur ; pluriels des favoris (« 1 favori ») ; banc `messages-justes`, `audit-pluriels-croises`. `2026-12-12-messages.md`. Geste : aucun.
 - **12 déc. · Prod lente + CSP (prod-lent-csp-12dec)** : e-mails gardés filtrés sur `meta` (arrivées, reçues, reclasser), sans-meta borné ; `fetch` hors `connect-src` refusé sans requête ; 058/060 datées appliquées ; `famille` : brouillon 061 ⛔. `2026-12-12-prod-lent-csp.md`. Geste : aucun.
-- **12 déc. · Dates de versement (dates-versement-12dec, ext. 5.624.0)** : mesuré — `forme_releve` = formulaire de virement `payouts/new`, relevé du porte-monnaie VIDE partout ; comptes ouverts datés à 100 %, le manque = comptes rarement ouverts (garde de l'onglet) ; `ext_dates_{uid}` publie l'état, Déclarer dit « Lecture en cours ». `2026-12-12-dates-versement.md`. Geste : installer 5.624.0, ouvrir vinted.fr sur ses comptes peu ouverts.
-- **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
-- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+- **12 déc. · Mode clair (mode-clair-12dec)** : chaque écran, panneau, feuille, accueil, connexion et panne rendus en Clair (390, 1512) ; `--n-v3-faible` #6E6E76 (texte 4,5:1) et `--n-v3-gt` #85858C (chevrons 3:1), sombre identique au pixel ; bancs `mode-clair`, `mode-clair-sombre-intact`. `2026-12-12-mode-clair.md`. Geste : aucun.
+- **12 déc. · Stock à volume réel (stock-12dec)** : recherche de l'ordinateur sans limite cachée (nombre dit, « Voir N de plus »), N° en double dit dans les résultats, silhouettes selon ce qu'il vend, bord estompé d'un meuble trop large ; banc `stock-recherche-entiere`. `2026-12-12-stock.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
