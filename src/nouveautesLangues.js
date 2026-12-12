@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vestiaire-finitions': {
+    en: ['Purchases and Sales: nothing cut off', 'One amount per sale, the message bar always visible.'],
+    es: ['Compras y Ventas: nada cortado', 'Un solo importe por venta, la barra de mensajes visible.'],
+    it: ['Acquisti e Vendite: niente tagliato', 'Un solo importo per vendita, la barra dei messaggi visibile.'],
+    de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ein Betrag pro Verkauf, die Nachrichtenleiste sichtbar.'],
+  },
   'kops-achats': {
     en: ['Kops: everything captured', 'The robot says what it adds; My accounts groups Kops accounts.'],
     es: ['Kops: todo lo captado', 'El robot dice lo que añade; Mis cuentas agrupa las cuentas Kops.'],

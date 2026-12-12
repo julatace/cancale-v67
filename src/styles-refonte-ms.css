@@ -162,7 +162,10 @@
 :root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi { align-items: flex-end !important; }
 :root:root body .vrm-chat-panel .vrm-bulle.vrm-bulle {
   max-width: min(78%, 520px) !important; padding: 8px 12px 6px !important; border-radius: 20px !important; border: 0 !important; box-shadow: none !important;
-  font: 400 17px/22px var(--vrm-police) !important; letter-spacing: -.01em !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important;
+  font: 400 17px/22px var(--vrm-police) !important; letter-spacing: -.01em !important; white-space: pre-wrap !important;
+  /* (12 déc., vestiaire-finitions — « Bonj / our ! » à 1512) `anywhere` comptait chaque lettre comme une coupure possible : la bulle
+     se rétrécissait jusqu'à couper un mot court. `break-word` ne coupe QUE le mot plus long que la bulle à sa largeur maximale. */
+  overflow-wrap: break-word !important; word-break: normal !important; min-width: 64px !important;
   background: var(--d-bulle-autre, #E9E9EB) !important; color: var(--d-encre, #1D1D1F) !important;
 }
 :root:root body .vrm-chat-panel .vrm-bulle.vrm-bulle[data-bulle="moi"] { background: var(--d-encre, #1D1D1F) !important; color: var(--d-carte, #fff) !important; border-bottom-right-radius: 6px !important; }

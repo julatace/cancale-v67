@@ -19139,6 +19139,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sales.items, sales.failedUids, buys.items, buys.failedUids, numeros, saleOv, buyByNum, offBuys, registreFo, autresBenefice, hiddenSales, hiddenAccts]);
+  // (11 déc., vestiaire-finitions — coordinateur : « “ouvre Achats pour les calculer”, absurde sur Achats ») La VRAIE raison
+  // pour laquelle « Tes meilleures sources » n'est pas encore publiée ici : les mêmes portes que l'effet ci-dessous, dans
+  // son ordre (ventes Vinted, achats Vinted, ventes des autres sites). `null` = rien ne manque (le calcul arrive).
+  const raisonSourcesPasSu = !Array.isArray(sales.items) || (Array.isArray(sales.failedUids) ? sales.failedUids : []).some((u) => !acctOff(u)) ? 'ventes'
+    : !Array.isArray(buys.items) || (Array.isArray(buys.failedUids) ? buys.failedUids : []).some((u) => !acctOff(u)) ? 'achats'
+    : !Array.isArray(autresBenefice) ? 'autres' : null;
   // ── (11 nov.) TES MEILLEURES SOURCES — publiées pour Argent et Achats (src/meilleuresSources.js) ──
   // Les ACHATS (Vinted lus, hors annulés — la règle de « Dépensé » ; hors plateforme ; en gros chez
   // un fournisseur QU'IL a créé), et les ventes prouvées pas annulées, rattachées à LEUR achat par
@@ -22689,9 +22695,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (`sellerPrice`, sinon rien — jamais le versé à sa place). Sans bordereau rangé : « attente » (jamais une case cochée).
         const vcBord = e.__autre === 'vc' && v.bordereau && typeof v.bordereau.id === 'string' ? v.bordereau : null;
         const vcImprime = e.__autre === 'vc' && !!(vcCarte('vrm_vc_imprimes') || {})[String(v.id)];
-        const vcPrix = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
+        // (12 déc., vestiaire-finitions — « une vente, deux montants » : « — » sous En cours, 180,50 € sous Toutes) Le montant
+        // de la RANGÉE = celui de « Toutes » et des totaux : ce que Vestiaire verse (`montantRecuVc`, la règle du 6 nov.,
+        // audit-onglets-a V1) ; pas sûr ⇒ « — ». La fiche sépare : « Vendu » = le prix de vente LU seul (`sellerPrice`),
+        // « Pour toi » = le versé seul — jamais l'un sous le nom de l'autre.
+        const vcRecu = e.__autre === 'vc' ? montantRecuVc(v).eur : null;
+        const vcPrix = vcRecu != null ? montant(vcRecu) : '';
+        const vcVendu = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
+        const vcDetail = e.__autre === 'vc' ? { vendu: vcVendu, pourToi: vcPrix } : null;
         return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
-          ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, vendueLe: v.date || null,
+          ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, detail: vcDetail, vendueLe: v.date || null,
           } : {}),
           aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
@@ -29155,7 +29168,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov.) Où acheter ce qui se revend le mieux : la carte lit la publication faite plus haut
             (`publierMeilleures`), la même qu'Argent → Statistiques. (Intégration colis, demande g) APRÈS la liste :
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}
-        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats"/></div>)}
+        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats" raisonPasSu={raisonSourcesPasSu}/></div>)}
         {/* (14 nov., lot messages-achats-plus) Même annonce achetée deux fois (131), carnet des vendeurs (125),
             liste de recherche (111) : sous la liste, comme les sources (la liste d'abord).
             (9 déc., onglets-v3 achats 1512) `flow-root` : la marge de sa carte reste DEDANS — quand son morceau arrivait (squelette
