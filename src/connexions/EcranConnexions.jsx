@@ -125,7 +125,8 @@ function RangeeNavigateur({ n, maintenant, iciVrm, homonyme = false }) {
 // ── Un compte vendeur ───────────────────────────────────────────────────────
 function texteJauge(j) {
   if (j === undefined) return '…';
-  if (!j) return '—';
+  // (12 déc., parametres-propres) Jauge pas sue : rien à droite (un « — » seul se lisait comme un petit bouton de 6 px).
+  if (!j) return null;
   return tr('cnx.jauge', { n: j.n, max: j.max });
 }
 function RangeeCompte({ c, maintenant }) {

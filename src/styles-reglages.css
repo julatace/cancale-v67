@@ -251,3 +251,14 @@ button.vrm-set-ligne { transition: background-color .12s ease; }
    Et le bouton ne se coupe jamais (banc scripts/bancs/ecrans-restes.cjs, C3). */
 html .vrm-app-shell .vrm-set-tete > .vrm-settings-status, html .vrm-app-shell .vrm-set-nav > .vrm-settings-status { padding-right: 0; }
 .vrm-set-tete > .vrm-settings-status > .vrm-b, .vrm-set-nav > .vrm-settings-status > .vrm-b { flex: none; white-space: nowrap; }
+/* (12 déc., lot parametres-propres) « Résoudre un problème » : des rangées comme toutes les listes de Paramètres
+   (52 px, séparateur fin, chevron à DROITE qui tourne à l'ouverture), plus des liens flottants au chevron collé. */
+html body .vrm-settings-help details{padding:0 !important;border-bottom:.5px solid var(--n-bord,rgba(127,127,127,.22)) !important;font-size:15px;}
+html body .vrm-settings-help details:last-child{border-bottom:0 !important;}
+html body .vrm-settings-help summary{display:flex !important;align-items:center;gap:12px;min-height:52px;padding:6px 16px !important;list-style:none;font:400 17px/1.3 var(--vrm-police,inherit) !important;color:var(--n-encre,inherit);}
+html body .vrm-settings-help summary::-webkit-details-marker{display:none;}
+html body .vrm-settings-help summary::marker{content:'';}
+html body .vrm-settings-help summary::after{content:'';flex:none;margin-left:auto;width:8px;height:8px;border-right:2px solid var(--n-encre-3,#8E8E93);border-top:2px solid var(--n-encre-3,#8E8E93);transform:rotate(45deg);transition:transform .15s ease;}
+html body .vrm-settings-help details[open] > summary::after{transform:rotate(135deg);}
+html body .vrm-settings-help details > :not(summary){margin:0 16px 12px;}
+@media (prefers-reduced-motion:reduce){html body .vrm-settings-help summary::after{transition:none;}}

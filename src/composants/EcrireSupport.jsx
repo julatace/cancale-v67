@@ -84,8 +84,8 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
           ) : null}
           {etat.phase === 'refus' && <p role="alert" data-support-refus="" style={{ margin: '14px 0 0', padding: '10px 12px', borderRadius: 12, background: 'var(--vrm-warn-soft)', color: 'var(--vrm-ink)', fontSize: 15, lineHeight: 1.4 }}><b style={{ color: 'var(--vrm-warn)' }}>Pas envoyé.</b> {(() => { const r = etat.phrase.replace(/^Pas envoyé : /, ''); return r.charAt(0).toUpperCase() + r.slice(1); })()}</p>}
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-            <Bouton variante="discret" onClick={onClose} style={{ flex: 1 }}>Annuler</Bouton>
-            <Bouton variante="primaire" onClick={envoi} occupe={etat.phase === 'envoi'} disabled={!apercu} data-support-envoyer="" style={{ flex: 2 }}
+            {/* (12 déc., lot parametres-propres) Plus d'« Annuler » : la croix de la feuille ferme déjà (un geste, une place). */}
+            <Bouton variante="primaire" onClick={envoi} occupe={etat.phase === 'envoi'} disabled={!apercu} data-support-envoyer="" style={{ flex: 1 }}
               title={apercu ? undefined : 'Écris d’abord ta question'}>
               {etat.phase === 'envoi' ? 'Envoi…' : 'Envoyer'}
             </Bouton>

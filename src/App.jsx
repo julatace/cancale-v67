@@ -31772,7 +31772,10 @@ function useQuoiDeNeuf() {
   // autre appareil, son statut) ⇒ rien : jamais un compte faux qui change sous ses yeux ni une carte qui clignote.
   const pret = p.uid === (AUTH.user?.id || '') && !!p.uid && isCloudReady();
   // (7 déc., revue n° 46) La carte et la feuille : 7 jours, 10 au plus (`nouveautesCarte`) ; Paramètres garde tout.
-  return { aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : [], tout: pret ? nouveautesDuCompte(ctx) : [], vues: lireVuesNouveautes(vues), marquer };
+  // (12 déc., lot parametres-propres) Paramètres : pas encore prêt ⇒ `null` (rien n'est dit, jamais « Rien de neuf ») ;
+  // date d'inscription pas sue ⇒ toutes les nouveautés qui le concernent (« pas su » ne vaut pas « rien »).
+  const toutCompte = !pret ? null : ctx.inscritLe ? nouveautesDuCompte(ctx) : nouveautesDuCompte({ ...ctx, inscritLe: '2000-01-01' });
+  return { aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : [], tout: toutCompte, vues: lireVuesNouveautes(vues), marquer };
 }
 // ⟦→ ecrans/Comptabilite.jsx #263⟧
 export function QuoiDeNeufParametres({ onNav }) {
