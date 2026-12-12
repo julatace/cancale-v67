@@ -96,7 +96,9 @@ async function partieX(nav, W) {
 }
 
 // ── V. LES ÉCRANS VIDES D'UN COMPTE NEUF ─────────────────────────────────────
-const ECRANS = [['journee', 'aujourdhui'], ['ventes', 'ventes'], ['achats', 'achats'], ['messages', 'messages'], ['compta', 'argent']];
+// `ECRANS=achats,argent` pour n'en jouer que certains (un banc long se coupe en morceaux de SA variable, §6 CI).
+const ECRANS = [['journee', 'aujourdhui'], ['ventes', 'ventes'], ['achats', 'achats'], ['messages', 'messages'], ['compta', 'argent']]
+  .filter(([, nom]) => !process.env.ECRANS || liste('ECRANS', '').includes(nom));
 async function partieV(nav, W) {
   const T = (nom) => `[V ${W} ${nom}]`;
   for (const [tab, nom] of ECRANS) {
