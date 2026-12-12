@@ -8,7 +8,7 @@
 //   M  les réglages sans effet ou en double ne sont plus des rangées (visite, conseils, mesure du démarrage, Bientôt…) ;
 //      « Raccourcis clavier » pas au téléphone, « Onglets de la barre » pas à l'ordinateur ;
 //   B  à l'ordinateur, un réglage ouvert reste dans les deux volets (le sommaire à gauche) ;
-//   T  un titre de page ne coupe jamais un mot (Import des e-mails, Connexions de l'extension, Journal) ;
+//   T  un titre de page tient sur une ligne sans couper de mot (Connexions de l'extension, Journal) ;
 //   S  la feuille « Écrire au support » : la croix dans la feuille, plus d'« Annuler » à côté d'elle ;
 //   N  « Quoi de neuf » ne dit jamais « rien » quand la date d'inscription n'est pas sue ;
 //   U  le Menu du téléphone : « Cacher les montants » / « Mode présentation » seulement allumés ; « Extension » porte le
@@ -28,13 +28,17 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
   try {
     for (const vue of VUES) {
       const tel = vue.startsWith('tel');
-      const { ctx, pg } = await B.ouvrir(nav, vue, B.fabriquer({ annonces: 30 }));
+      const { ctx, pg, J: JP } = await B.ouvrir(nav, vue, B.fabriquer({ annonces: 30 }));
       const cap = (nom) => pg.screenshot({ path: path.join(SORTIE, `${vue}-${nom}.png`) }).catch(() => {});
+      // Le point à toucher est pris dans la page (premier élément VISIBLE, amené au milieu de l'écran par la page elle-même) :
+      // le défilement de Playwright, sur une liste dont une copie cachée existe, ramenait parfois Paramètres à sa racine.
       const toucher = async (sel) => {
-        const loc = pg.locator(sel).filter({ visible: true }).first();
-        await loc.scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
-        const b = await loc.boundingBox({ timeout: 4000 }).catch(() => null); if (!b) return false;
-        if (tel) await pg.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); else await pg.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+        const trouve = (s, defiler) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length > 0 && !x.closest('[hidden],[inert]')); if (!e) return null; if (defiler) e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+        if (!(await pg.evaluate(`(${trouve})(${JSON.stringify(sel)}, true)`).catch(() => null))) return false;
+        await pg.waitForTimeout(300);
+        const p = await pg.evaluate(`(${trouve})(${JSON.stringify(sel)}, false)`).catch(() => null);
+        if (!p) return false;
+        if (tel) await pg.touchscreen.tap(p.x, p.y); else await pg.mouse.click(p.x, p.y);
         await pg.waitForTimeout(900); return true;
       };
       // Un seul vrai chargement ; ensuite l'app change d'écran sans recharger (`vrm:aller`), ce qui remonte Paramètres à sa racine.
@@ -65,7 +69,11 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
 
       // ── S · « Écrire au support » : la croix dans la feuille, plus d'« Annuler ».
       etape('S');
-      await categorie('aide'); await sous('obtenir-aide'); const okS = await sous('support');
+      await categorie('aide'); await sous('obtenir-aide');
+      // le sous-écran peut arriver après le toucher (morceau chargé à la demande) : on l'attend, un second toucher sinon
+      if (!(await pg.locator('button[data-reglage-id="support"]').filter({ visible: true }).first().waitFor({ timeout: 6000 }).then(() => true, () => false))) { await categorie('aide'); await sous('obtenir-aide'); await pg.waitForTimeout(2000); }
+      const okS = await sous('support');
+      await pg.locator('[data-feuille-support]').first().waitFor({ timeout: 8000 }).catch(() => {});
       await pg.waitForTimeout(800);
       const s = await pg.evaluate(() => {
         const f = [...document.querySelectorAll('[data-feuille-support]')].find((e) => e.getClientRects().length > 0);
@@ -78,6 +86,15 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       await cap('support');
       J.dit(vue, 'S la croix est DANS la feuille (≥ 12 px du bord droit et du haut arrondi)', okS && s && s.droite >= 12 && s.haut >= 12, JSON.stringify(s));
       J.dit(vue, 'S plus d’« Annuler » à côté de la croix et d’« Envoyer »', okS && s && s.autres === 0, JSON.stringify(s));
+      await pg.keyboard.press('Escape').catch(() => {});
+
+      // ── G · « Signaler un problème » (il avait planté deux fois sur une machine chargée) : la feuille s'ouvre, aucune erreur.
+      const errAvant = JP.erreurs.length;
+      await categorie('aide'); await sous('obtenir-aide'); const okG = await sous('signaler'); await pg.waitForTimeout(1500);
+      const g = await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].filter((e) => e.getClientRects().length > 0).length);
+      const errG = JP.erreurs.slice(errAvant).filter((e) => !/Service Worker/.test(e));
+      await cap('signaler');
+      J.dit(vue, 'G « Signaler un problème » ouvre sa feuille, sans erreur de page', okG && g > 0 && errG.length === 0, JSON.stringify({ okG, g, errG: errG.slice(0, 3) }));
       await pg.keyboard.press('Escape').catch(() => {});
 
       // ── I · Imprimante : un seul format, rien d'enfoncé tant que rien n'est choisi, aperçus sombres.
@@ -159,13 +176,15 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
               const re = /\S+/g; let m;
               while ((m = re.exec(n.data))) { const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const lignes = new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))); if (lignes.size > 1) coupes.push(m[0]); }
             }
-            return { coupes, deborde: h.scrollWidth > h.clientWidth + 1 };
+            const rg = document.createRange(); rg.selectNodeContents(h);
+            const lignes = new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+            return { coupes, lignes, deborde: h.scrollWidth > h.clientWidth + 1 };
           });
           titres.push({ id, ok, r });
           if (id === 'connexionsext') await cap('titre-connexions');
         }
-        const mal = titres.filter((t) => !t.ok || !t.r || t.r.coupes.length || t.r.deborde);
-        J.dit(vue, 'T aucun titre de page ne coupe un mot (connexions, journal ; « Import des e-mails » n’existe que pour le propriétaire)', mal.length === 0, JSON.stringify(titres));
+        const mal = titres.filter((t) => !t.ok || !t.r || t.r.coupes.length || t.r.deborde || t.r.lignes > 1);
+        J.dit(vue, 'T un titre de page tient sur une ligne sans couper de mot (connexions, journal ; « Import des e-mails » n’existe que pour le propriétaire)', mal.length === 0, JSON.stringify(titres));
       }
 
       // ── N · Quoi de neuf : la date d'inscription n'est pas sue dans ce jeu ⇒ jamais « rien de neuf ».
