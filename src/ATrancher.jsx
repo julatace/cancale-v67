@@ -87,7 +87,8 @@ export default function ATrancher({ etat, onAller, onTrancher = null, Photo = nu
   const { total, partiel, manque } = etat;
   const c = cartesATrancher(etat);
   // (11 nov., lot DJ2) Hors Sneakers, les questions disent « article » (mêmes cartes, mêmes nombres).
-  if (vend !== 'sneakers') c.groupes = c.groupes.map((g) => ({ ...g, sources: (g.sources || []).map((s) => ({ ...s, cartes: (s.cartes || []).map((k) => ({ ...k, question: enArticles(k.question) })) })) }));
+  // (11 déc.) « article » pour tous, Sneakers compris (décision de Julien) : `vend` ne choisit plus le mot.
+  c.groupes = c.groupes.map((g) => ({ ...g, sources: (g.sources || []).map((s) => ({ ...s, cartes: (s.cartes || []).map((k) => ({ ...k, question: enArticles(k.question) })) })) }));
   // Un seul groupe : le total du haut est déjà son compte (un nombre ne s'écrit qu'une fois).
   if (c.groupes.length === 1) c.groupes[0] = { ...c.groupes[0], compteVisible: false };
   const lignes = new Map((etat.lignes || []).map((l) => [l.cle, l]));

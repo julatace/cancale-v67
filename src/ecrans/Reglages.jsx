@@ -73,7 +73,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -120,7 +120,9 @@ import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., 
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov.) « Ouvrir le paiement · N › » du propriétaire
 import { preparerApercusModes } from '../apercusBordereaux.js';
-import { CLE_IMPRESSION, FORMATS_THERMIQUES, TAMPONS, ENCRES, CONTRASTES, MARGE_MAX_MM, AUTRE_MIN_MM, AUTRE_MAX_MM, reglageImpression, papierThermique, fmtMm } from '../impression/thermique.js';   // (11 nov., lot thermique)
+import { CLE_IMPRESSION, FORMATS_THERMIQUES, TAMPONS, ENCRES, CONTRASTES, MARGE_MAX_MM, AUTRE_MIN_MM, AUTRE_MAX_MM, reglageImpression, papierThermique, fmtMm, DPIS, moduleMinMm } from '../impression/thermique.js';
+import { CarteReglerImprimante, PageTestImprimante, DEMANDE_REGLER } from '../impression/ReglerImprimante.jsx';   // (9 déc., lot thermique-imprimante)
+// (11 nov., lot thermique) — ci-dessus ; (9 déc.) PourquoiNatif est importé plus bas
 import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import TamponsBordereaux from '../parametres/TamponsBordereaux.jsx';   // (16 nov., lot tampons-parametres)
 import { reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
@@ -176,6 +178,10 @@ import { VAPID_PUBLIC_KEY } from "../vapid.js";
 import TesDonnees from '../composants/TesDonnees.jsx';
 import NavigateursExtension from '../NavigateursExtension.jsx';   // (23 nov.) les navigateurs de l'extension
 import { deconnecterPartout, deconnecterAutres, cleConfirmationPartout, ligneJournal, filtrerJournal, comptesDuJournal, FILTRES_TYPE } from '../securiteCompte.js';
+import { evenementsFactures, evenementsNumeros, evenementsEmails, fusionnerJournal, filtrerPeriode, PERIODES_JOURNAL, depuisSeptJours, evenementsColisPartis, evenementsRetraitsPartout } from '../journalVrmPlus.js';
+import { departsConstates } from '../colisPartis/regle.js';   // (11 déc., decisions-expliquees) les colis vus partir, publiés par Colis
+import { CLE_REGLAGE_DECISIONS, reglageDecisions } from '../decisions/regle.js';   // (11 déc.) « Me dire ce que VRM décide »   // (11 déc.) factures, N° réattribués, e-mails rangés
+import { CLE_JOURNAL_NUMEROS as CLE_JOURNAL_NUMEROS_VU } from '../historiqueNumero.js';
 // ⟦← App.jsx #14⟧
 import { DISCORD_ERREURS } from "../communaute/discordErreurs.js";
 // ⟦← App.jsx #15⟧
@@ -507,6 +513,9 @@ const ImpressionBordereaux = ({ mode, reg, changer }) => {
   const choisirTamponCourt = (v) => { const c = contenuDuMode(v); if (!c) return; const n = avecChoixTampons(tps, 'tous', { contenu: c }, { support: th ? 'th' : 'a4' }); ecrireReglageTampons(n); setTps(reglageTamponsChoisi()); };
   const papier = papierThermique(reg);
   const fmt = FORMATS_THERMIQUES.find((f) => f.id === reg.format) || FORMATS_THERMIQUES[0];
+  // (9 déc., lot thermique-imprimante) La carte « Régler ton imprimante » : ouverte par « Non » à la page test, ou par
+  // le lien de l'aperçu avant impression (drapeau de séance `DEMANDE_REGLER`, lu une fois).
+  const [carteOuverte, setCarteOuverte] = React.useState(() => { try { const v = sessionStorage.getItem(DEMANDE_REGLER) === '1'; if (v) sessionStorage.removeItem(DEMANDE_REGLER); return v; } catch (_) { return false; } });
   const [ap, setAp] = React.useState(null);   // null · {etat:'charge'} · {etat:'ko'} · {etat:'lu', octets, pages, r1}
   const cle = JSON.stringify([mode, reg, tps]);
   React.useEffect(() => { setAp(null); }, [cle]);
@@ -558,6 +567,17 @@ const ImpressionBordereaux = ({ mode, reg, changer }) => {
           <Segmente forme="pilules" label={tr('impression.contraste')} plein value={reg.contraste} onChange={(v) => changer({ contraste: v })}
             options={Object.keys(CONTRASTES).map((v) => ({ v, l: tr(`impression.contraste.${v}`), data: { 'data-impression-contraste': v } }))}/>
         </div>}
+        {/* (9 déc., lot thermique-imprimante) La finesse de la tête : le noir pur est rendu à CE dpi, le contrôle des barres aussi. */}
+        <div style={{ marginTop: 12 }} data-impression-dpi={reg.dpi == null ? 'avant' : reg.dpi}>
+          <Segmente label={tr('thimp.dpi.titre')} plein value={reg.dpi} onChange={(v) => changer({ dpi: v })}
+            options={DPIS.map((v) => ({ v, l: tr('thimp.dpi.v', { dpi: v }), data: { 'data-impression-dpi-choix': v } }))}/>
+          <div style={aide}>{tr(reg.dpi == null ? 'thimp.dpi.pasChoisi' : 'thimp.dpi.aide')}</div>
+          <PourquoiNatif>{tr('thimp.dpi.pourquoi', { mm: fmtMm(moduleMinMm(reg.dpi)) })}</PourquoiNatif>
+        </div>
+        {mode === 'thermique' && <>
+          <CarteReglerImprimante reg={reg} ouverte={carteOuverte} onOuverte={setCarteOuverte} Segmente={Segmente} Bouton={Bouton}/>
+          <PageTestImprimante reg={reg} Bouton={Bouton} ouvrirVisionneuse={_poserVisionneuse} onNon={() => setCarteOuverte(true)}/>
+        </>}
       </> : <div style={aide}>{tr('impression.a4')}</div>}
       <div style={{ marginTop: 12 }}>
         {/* Une liste, pas des pastilles : quatre choix ne tiennent pas sur 390 px (« Rie… » coupé). */}
@@ -1641,21 +1661,21 @@ function RelancesEssaiSetting() {
   }, []);
   useEffect(() => { lire(); }, [lire]);
   if (r === undefined) return null;
-  if (r === null) return <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>E-mails de l’essai : —</div>;
-  if (!r.proprietaire && !r.essai) return null;
+  if (r === null) return <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>{tr('mcy.conseils.passu')}</div>;
+  // (7 déc., fix-mails-cycle) L'interrupteur à TOUT compte : il coupe aussi l'inscription (ins-*), l'essai fini et le retour,
+  // pas seulement l'essai. Avant : rendu null hors essai, l'inscrit ou l'ex-essai ne trouvait aucun réglage.
   const basculer = async () => {
     if (busy || r.abonne === null) return; setBusy(true);
     try {
       const x = await fetch('/api/compte?mode=relances', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ abonne: !r.abonne }) });
       const j = x.ok ? await x.json() : null;
-      if (j && j.ok) setR({ ...r, abonne: j.abonne }); else toast('Choix non enregistré — réessaie dans un instant.');
-    } catch (_) { toast('Choix non enregistré — réessaie quand tu as du réseau.'); }
+      if (j && j.ok) setR({ ...r, abonne: j.abonne }); else toast(tr('mcy.conseils.erreur'));
+    } catch (_) { toast(tr('mcy.conseils.erreurReseau')); }
     setBusy(false);
   };
-  const envoyes = r.envois ? Object.values(r.envois).filter((e) => e && e.issue === 'envoye').length : null;
   return (
     <div data-relances-essai={r.configure ? 'pret' : 'non-configure'} style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
-      <div className="vrm-np-titre">E-mails de l’essai gratuit</div>
+      <div className="vrm-np-titre">{tr('mcy.conseils.titre')}</div>
       {r.proprietaire ? (
         <div className="vrm-np-relance" data-relances-proprio="">
           {r.configure
@@ -1663,13 +1683,11 @@ function RelancesEssaiSetting() {
             : <><b>Pas configurés : aucun e-mail ne part.</b> À poser sur Vercel (Settings → Environment Variables), avec une boîte d’envoi de VRM : {(r.manque || []).map((m, i) => <React.Fragment key={m}>{i ? ', ' : ''}<code>{m}</code></React.Fragment>)}.</>}
         </div>
       ) : null}
-      {r.essai ? (
-        <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
-          <span className="vrm-np-lib">Conseils par e-mail pendant l’essai<small>{!r.configure ? 'L’envoi d’e-mails n’est pas configuré : aucun ne part.' : envoyes ? `${envoyes} reçu${envoyes > 1 ? 's' : ''} sur 3 au plus.` : 'Trois au plus, à l’adresse de ton compte.'}</small></span>
-          {r.abonne === null ? <span className="vrm-np-relance">—</span>
-            : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={`Conseils par e-mail : ${r.abonne ? 'activés' : 'désactivés'}`}/>}
-        </div>
-      ) : null}
+      <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
+        <span className="vrm-np-lib">{tr('mcy.conseils.lib')}<small>{!r.configure ? tr('mcy.conseils.nonConfigure') : tr('mcy.conseils.liste')}</small></span>
+        {r.abonne === null ? <span className="vrm-np-relance">—</span>
+          : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr(r.abonne ? 'mcy.conseils.on' : 'mcy.conseils.off')}/>}
+      </div>
     </div>
   );
 }
@@ -1889,7 +1907,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       <div className="vrm-notif-groupes" data-notif-groupes="">
         {groupesFamillesNotif(PUSH_FAMILLES).map(g => (
           <section key={g.id} className="vrm-notif-groupe" data-notif-groupe={g.id}>
-            <h4 className="vrm-notif-groupe-titre">{g.titre}</h4>
+            <h4 className="vrm-notif-groupe-titre">{g.titreCle ? trFam(g.titreCle, g.titre) : g.titre}</h4>
             <div className="vrm-notif-groupe-corps">
               {g.familles.map(c => <LigneFamilleNotif key={c.id} c={c} on={actif(c)} disabled={!prefs||busy} onBascule={()=>bascule(c)}/>)}
             </div>
@@ -2030,7 +2048,7 @@ const GROUPES_NOTIF = [
   { id: 'argent', titre: 'Ventes, argent et rappels', ids: ['ventes', 'doublevente', 'rappels'] },
   { id: 'colis', titre: 'Colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
   { id: 'echanges', titre: 'Échanges avec les acheteurs', ids: ['offres', 'messages'] },
-  { id: 'comptes', titre: 'Comptes et avis', ids: ['comptes', 'avis'] },
+  { id: 'comptes', titre: 'Comptes, pannes et avis', titreCle: 'notifFam.groupe.comptes', ids: ['pannes', 'comptes', 'avis'] },   // (7 déc.) + « Pannes et arrêts »
   { id: 'achats', titre: 'Achats', ids: ['alertesebay'] },
   { id: 'communaute', titre: 'Communauté', ids: ['communaute'] },
 ];
@@ -2041,8 +2059,13 @@ function groupesFamillesNotif(familles) {
   if (reste.length) out.push({ id: 'autres', titre: 'Autres', familles: reste });
   return out;
 }
+// (7 déc., lot notifs-serveur) Le nom et la phrase d'une famille dans la langue choisie (src/i18n/langues/{langue}/notifFamilles.js) ;
+// une famille ajoutée plus tard sans traduction garde le texte du serveur (jamais une clé à l'écran).
+const trFam = (cle, defaut) => { const v = tr(cle); return v && v !== cle ? v : defaut; };
 function LigneFamilleNotif({ c, on, disabled, onBascule }) {
   const ap = apercuFamilleNotif(c.id);
+  const titreFam = trFam('notifFam.titre.' + c.id, c.titre);
+  const quoiFam = ap ? trFam('notifFam.quoi.' + c.id, ap.quoi) : null;
   const pf = useProfilFiscal();
   // Le rappel URSSAF n'existe que pour un micro-entrepreneur (le serveur le même :
   // api/_lib/rappel-urssaf.js) — la ligne le dit, selon SON statut.
@@ -2058,11 +2081,11 @@ function LigneFamilleNotif({ c, on, disabled, onBascule }) {
       <div className="vrm-notif-famille-tete">
         <span className="vrm-notif-famille-icone" aria-hidden="true"><Icon name={ICONE_FAMILLE_NOTIF[c.id] || 'info'} size={17}/></span>
         <span className="vrm-notif-famille-txt">
-          <b>{c.titre}</b>
-          {ap ? <span className="vrm-notif-famille-quoi">{ap.quoi}</span> : null}
+          <b>{titreFam}</b>
+          {ap ? <span className="vrm-notif-famille-quoi">{quoiFam}</span> : null}
           {noteRappels ? <span className="vrm-notif-famille-quoi" data-rappels-urssaf={pf.urssaf ? 'oui' : 'non'}>{noteRappels}</span> : null}
         </span>
-        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={`${c.titre} : ${on?'activé':'désactivé'}`}/>
+        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={`${titreFam} : ${on?'activé':'désactivé'}`}/>
       </div>
       {ap && ap.exemples.length ? <>
         <button type="button" className="vrm-notif-apercu-bouton" aria-expanded={vue} aria-controls={idAp} data-apercu-ouvrir={c.id} onClick={()=>setVue(v=>!v)}>
@@ -2258,6 +2281,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const presentationOn = usePresentation();
   const [nMuetsPush, setNMuetsPush] = React.useState(null);
   const capte = useReglageCapte();   // (14 nov., ext. 5.377)
+  // (11 déc., lot decisions-expliquees) « Me dire ce que VRM décide » : allumé par défaut, seul SON « éteint » est rangé (SYNC_KEYS).
+  const [decisionsOn, setDecisionsOn] = React.useState(() => reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)).actif);
+  const basculerDecisions = () => { const v = reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)); const n = { actif: !decisionsOn, familles: v.familles }; save(CLE_REGLAGE_DECISIONS, n); setDecisionsOn(n.actif); };
   const [rechercheReglage, setRechercheReglage] = React.useState('');
   // (5 nov., chantier G, revue 2.24) Les e-mails ne sont plus un sous-écran d'ici : la demande
   // « ouvre mes adresses » (`DEMANDE_ADRESSES`) est servie par l'écran E-mails, onglet « Relier ma boîte ».
@@ -2499,6 +2525,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && { id:'agenda', type:'panneau', ic:'target', lib:tr('reglages.agenda.lib'), desc:tr('reglages.agenda.desc'), data:{ 'data-reglage-agenda':'' }, el:<AgendaEcheances enTete={enTeteSession} toast={toast} confirmer={askConfirm}/> },
       { id:'alertes', type:'switch', ic:'alert', lib:tr('reglages.alertes.lib'), desc:tr('reglages.alertes.desc'), on:!!notifEnabled, onClick:onToggleNotif, data:{ 'data-reglage-alertes': notifEnabled ? 'on' : 'off' } },
       // (14 nov., ext. 5.377) « L'extension a capté » : le petit message sur le site et ici — le même réglage que la carte du logo.
+      // (11 déc., lot decisions-expliquees) « VRM a décidé » : la feuille qui dit chaque décision automatique, une fois.
+      { id:'decisions', type:'switch', ic:'porteVoix', lib:tr('dec.reglage.lib'), desc:tr('dec.reglage.desc'), on:decisionsOn, onClick:basculerDecisions, data:{ 'data-reglage-decisions': decisionsOn ? 'on' : 'off' } },
       { id:'capte', type:'switch', ic:'camera', lib:tr('capte.reglage.lib'), desc:capte.connu ? tr('capte.reglage.desc') : tr('capte.reglage.pasSu'), on:capte.on, onClick:capte.basculer, data:{ 'data-reglage-capte': capte.on ? 'on' : 'off' } },
     ]},
     // (15 nov.) « Mon abonnement » n'est plus un onglet ni un renvoi : c'est un panneau de « Mon compte »
@@ -2508,7 +2536,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Les seules clés écrites : CLES_METHODE (src/etiquetage/methode.js) — aucun numéro, aucun pool.
       { id:'etiquetage', type:'panneau', nu:true, ic:'cintre', lib:tr('etq.lib'), desc:tr('etq.desc'), val:valEtiquetage, data:{ 'data-reglage-etiquetage':'' },
         el:<EtiquetageReglage lire={lireMethodeBrute} archive={archiveNumeros()} ecrire={ecrireMethode} onNumeros={()=>{ DEMANDE_REGLAGE_SOUS.id='numeros'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
-      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr(profilV.vend === 'sneakers' ? 'reglages.numeros.desc.paires' : 'reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
+      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
       // (16 nov., lot partage-aidant) Un lien en lecture seule pour un aidant sans compte : où est chaque N°, jamais un prix.
       { id:'aidant', type:'panneau', nu:true, ic:'compte', lib:tr('aidant.reglage.lib'), desc:tr('aidant.reglage.desc'), data:{ 'data-reglage-aidant':'' }, el:<PartageAidantSetting/> },
       // ⛔ Réponse automatique aux messages Vinted retirée (16 oct., sa décision).
@@ -3636,14 +3664,33 @@ function AppareilsConnectes() {
     </div>
   );
 }
+// Une puce de filtre du journal (période, type) : UN radio, le même pour les deux rangées.
+function PuceJournal({ actif, attrs, onClick, children }) {
+  return <button type="button" role="radio" aria-checked={actif} className={'vrm-compte-puce' + (actif ? ' is-actif' : '')} {...attrs} onClick={onClick}>{children}</button>;
+}
 function JournalVrm() {
   const [etat, setEtat] = React.useState(undefined);
   const [compte, setCompte] = React.useState('*');
   const [type, setType] = React.useState('tous');
+  // (11 déc., lot confiance-argent) « Ce que VRM a fait pour toi » : la période (aujourd'hui · 7 jours · tout), 7 jours d'abord.
+  const [periodeJ, setPeriodeJ] = React.useState('semaine');
+  // Les gestes automatiques qui ont DÉJÀ leur registre, lus ici (src/journalVrmPlus.js) : factures envoyées, N° réattribués,
+  // e-mails rangés. `undefined` en cours · `null` pas lu (nommé sous la liste) · liste lue.
+  const [plus, setPlus] = React.useState({});
   const [n, setN] = React.useState(60);
   const lire = React.useCallback(async () => {
     const { status, j } = await appelSecurite('journal');
     setEtat(status === 200 && j && Array.isArray(j.evenements) ? j : { erreur: true });
+    const [fact, mails] = await Promise.all([
+      lireTout(`id=like.email_invoice_*&select=numero:data->>number,transaction:data->>transaction,envoi:data->envoi&order=id.desc`, { strict: true }).catch(() => null),
+      lireTout(`id=like.email_reception_*&data->>at=gte.${encodeURIComponent(depuisSeptJours())}&select=at:data->>at,etat:data->>etat&order=id.asc`, { strict: true }).catch(() => null),
+    ]);
+    let nums = null; try { const v = load(CLE_JOURNAL_NUMEROS_VU, []); nums = Array.isArray(v) ? v : null; } catch (_) { nums = null; }
+    // (11 déc., lot decisions-expliquees) + les colis vus partir (publiés par Colis ; pas encore calculés ⇒ pas lu) et les
+    //    annonces Leboncoin mises en pause parce que vendues ailleurs (`vrm_retraits_partout`, projeté).
+    const rp = await lireTout('id=eq.vrm_retraits_partout&select=items:data->items', { strict: true }).catch(() => null);
+    setPlus({ factures: evenementsFactures(fact), numeros: evenementsNumeros(nums), emails: evenementsEmails(mails),
+      colis: evenementsColisPartis(departsConstates()), retraits: Array.isArray(rp) ? evenementsRetraitsPartout((rp[0] && rp[0].items) || {}) : null });
   }, []);
   React.useEffect(() => { lire(); }, [lire]);
   const fiches = load('vinted_annonce_numeros', {}) || {};
@@ -3653,8 +3700,12 @@ function JournalVrm() {
   const numeroDeItem = (id) => (fiches[id] && fiches[id].numero) || null;
   if (etat === undefined) return <div className="vrm-sec-liste"><div className="vrm-sec-vide">…</div></div>;
   if (etat.erreur) return <><TravauxPasses/><div className="vrm-sec-liste" data-journal="pas-su"><div className="vrm-sec-ligne"><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>Je n'ai pas pu lire le journal — réessaie dans un instant.</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>Réessayer</button></div></div></>;
-  const comptesJ = comptesDuJournal(etat.evenements);
-  const vus = filtrerJournal(etat.evenements, { compte, type });
+  const tousEv = fusionnerJournal(etat.evenements, plus.factures, plus.numeros, plus.emails, plus.colis, plus.retraits);
+  const comptesJ = comptesDuJournal(tousEv);
+  const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type }), periodeJ);
+  const titreJ = (e, L) => (e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
+  const preuveJ = (e, L) => (e.source === 'factures' ? tr('journalPlus.preuve.facture') : e.source === 'numeros' ? tr('journalPlus.preuve.numero') : e.source === 'emails' ? tr('journalPlus.preuve.emails') : e.source === 'depart' ? tr('dec.journal.preuveColis') : e.source === 'retraits' ? tr('dec.journal.preuveRetraits') : L.preuve);
+  const pasLuPlus = ['factures', 'numeros', 'emails', 'colis', 'retraits'].filter((k) => plus[k] === null);
   const jours = [];
   for (const e of vus.slice(0, n)) {
     const j = e.at ? dateJourFr(new Date(e.at)) : 'En cours';
@@ -3668,8 +3719,11 @@ function JournalVrm() {
       <HistoriqueModifications owner={AUTH.user?.id||''}/>
       {/* (11 nov., lot suivi-travail) Les travaux longs suivis par la feuille « VRM travaille », gardés sur cet appareil. */}
       <TravauxPasses/>
+      <div className="vrm-sec-filtres vrm-compte-puces" role="radiogroup" aria-label={tr('journalPlus.periode')} data-journal-periodes="">
+        {PERIODES_JOURNAL.map((id) => <PuceJournal key={id} actif={periodeJ === id} attrs={{ 'data-journal-periode': id }} onClick={() => setPeriodeJ(id)}>{tr('journalPlus.periode.' + id)}</PuceJournal>)}
+      </div>
       <div className="vrm-sec-filtres vrm-compte-puces" role="radiogroup" aria-label="Type">
-        {FILTRES_TYPE.map(([id, lib]) => <button key={id} type="button" role="radio" aria-checked={type === id} data-journal-type={id} className={'vrm-compte-puce' + (type === id ? ' is-actif' : '')} onClick={() => setType(id)}>{lib}</button>)}
+        {[...FILTRES_TYPE, ['factures', tr('journalPlus.filtre.factures')], ['numeros', tr('journalPlus.filtre.numeros')], ['emails', tr('journalPlus.filtre.emails')], ['colis', tr('dec.journal.filtreColis')]].map(([id, lib]) => <PuceJournal key={id} actif={type === id} attrs={{ 'data-journal-type': id }} onClick={() => setType(id)}>{lib}</PuceJournal>)}
       </div>
       {comptesJ.length >= 2 && <ListeComptes id="vrm-journal-compte" valeur={compte} onChange={setCompte} options={comptesJ.map((c) => ({ val: c, site: /^\d+$/.test(c) ? 'vinted' : c === 'principal' ? 'ebay' : 'autre', nom: nomCompte(c) || (c === 'principal' ? 'eBay principal' : c) }))}/>}   {/* (4 déc.) le site : l'identifiant Vinted est numérique, « principal » est la référence eBay */}
       {!vus.length && <div className="vrm-sec-liste"><div className="vrm-sec-vide" data-journal-vide="">Rien pour l’instant.</div></div>}
@@ -3677,10 +3731,10 @@ function JournalVrm() {
         <div key={g.j}>
           <div className="vrm-sec-jour">{g.j}</div>
           <div className="vrm-sec-liste">
-            {g.l.map((e, i) => { const L = ligneJournal(e, { numeroDeItem, nomCompte }); return (
+            {g.l.map((e, i) => { const L0 = ligneJournal(e, { numeroDeItem, nomCompte }); const L = { ...L0, preuve: preuveJ(e, L0) }; return (
               <div key={i} className="vrm-sec-ligne" data-journal-ligne={e.type} data-journal-resultat={e.resultat}>
                 <div className="vrm-sec-corps">
-                  <span className="vrm-sec-titre">{L.titre}{L.article ? <> · {L.article}</> : null}{L.montant ? <> · {L.montant}</> : null}</span>
+                  <span className="vrm-sec-titre">{titreJ(e, L)}{L.article ? <> · {L.article}</> : null}{L.montant ? <> · {L.montant}</> : null}</span>
                   <span className="vrm-sec-sous">{e.at ? new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}{L.compte ? ` · ${L.compte}` : ''}{e.via === 'telephone' ? ' · depuis ton téléphone' : ''}</span>
                   {/* (8 nov., confiance) La PREUVE de la ligne : ce qui, dans sa base, note ce geste. */}
                   <span className="vrm-sec-sous vrm-sec-preuve" data-journal-preuve={L.preuve ? 'oui' : 'pas-su'}>{L.preuve || 'D’où vient cette ligne : pas su'}</span>
@@ -3694,6 +3748,7 @@ function JournalVrm() {
       {vus.length > n && <div style={{ marginTop: 12 }}><Bouton variante="secondaire" onClick={() => setN((x) => x + 100)} style={{ width: '100%' }}>Voir plus</Bouton></div>}
       <div className="vrm-sec-trous" data-journal-trous="">
         {(etat.pasLu || []).length ? <p data-journal-pas-lu={etat.pasLu.join(',')}>Pas pu lire : {etat.pasLu.map((x) => ({ favoris: 'favoris', ebayAgent: 'actions eBay', ebayRetraits: 'retraits eBay', brouillons: 'republications', bordereaux: 'bordereaux', relais: 'commandes du téléphone', extension: 'gestes de l’extension', moderation: 'ce que Vinted a masqué ou limité' }[x] || x)).join(', ')}.</p> : null}
+        {pasLuPlus.length ? <p data-journal-pas-lu-plus={pasLuPlus.join(',')}>{tr('journalPlus.pasLu', { liste: pasLuPlus.map((k) => tr(k === 'retraits' ? 'dec.journal.filtreRetraits' : k === 'colis' ? 'dec.journal.filtreColis' : 'journalPlus.filtre.' + k)).join(', ') })}</p> : null}
         {(etat.nonJournalise || []).map((x) => <p key={x.id} data-journal-non={x.id}>{x.texte}</p>)}
       </div>
     </div>
@@ -4667,7 +4722,7 @@ function JeVendsSetting() {
     <div data-reglage-je-vends={vend} data-reglage-je-vends-choix={r.choix}>
       <Segmente forme="pilules" label="Je vends" plein value={r.choix} onChange={choisir}
         options={[['auto', 'Automatique'], ['sneakers', 'Sneakers'], ['autre', 'Autre']].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM parle de « paires » et vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
+      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
       {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>Tu as dit vendre : {cats.join(', ')}.</div> : null}
       {/* (11 nov., lot DJ2) Les tuiles « Tu vends quoi ? », seules (la même question que la configuration). */}
       <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>Choisir dans la liste</Bouton>
@@ -5187,7 +5242,7 @@ function ReglagesStream() {
   const motPhoto = regles.marques[0] || regles.contient[0] || (regles.prefixes[0] ? regles.prefixes[0] + 'ina' : 'Marque');
   // (11 nov., lot DJ2) L'exemple ne parle de basket que chez un vendeur de sneakers.
   const snEx = vendActuel() === 'sneakers';
-  const photosEx = snEx ? [`${motPhoto} Air Max 90 · taille 42`, 'Autre paire · taille 41'] : [`${motPhoto} article d’exemple`, 'Autre article'];
+  const photosEx = snEx ? [`${motPhoto} Air Max 90 · taille 42`, 'Autre article · taille 41'] : [`${motPhoto} article d’exemple`, 'Autre article'];
   const lignes = [
     snEx ? `${marque} Air Max 90 · taille 42 · 89,00\u00a0€` : `${marque} article d’exemple · 89,00\u00a0€`,
     snEx ? 'Vendue sur ton_compte à acheteur_exemple' : 'Vendu sur ton_compte à acheteur_exemple',
@@ -6087,7 +6142,7 @@ function EmailsSetting({onComptes}) {
     return ok === true;
   };
   const ajouter = async () => {
-    const a = await askText({ desc: "Tes adresses personnelles, où Vinted t’écrit.\n\nPlusieurs : sépare-les par des virgules.", value: '', ok: 'Ajouter' });
+    const a = await askText({ desc: tr('mcy.adr.ajouter'), value: '', ok: 'Ajouter' });
     const adresses=[...new Set(String(a||'').split(/[,;\n]+/).map(normAdresse).filter(Boolean))];
     if(!adresses.length)return;
     if(adresses.some(adr=>!ADRESSE_RECEPTION_OK.test(adr))){toast('Une adresse est incorrecte — vérifie la liste avant de l’ajouter.');return;}
@@ -6168,7 +6223,7 @@ function EmailsSetting({onComptes}) {
       ? { t: "Aucune adresse déclarée, et un autre compte a déclaré les siennes : e-mails mis de côté." + (pers ? '' : ' Ajoute tes adresses de réception.'), alerte: true }
     : misDeCote
       ? { t: "Aucune adresse déclarée : aucun e-mail ne t'est attribué. Ajoute la tienne.", alerte: true }
-      : { t: "Aucune adresse déclarée. Ajoute celle où Vinted t’écrit.", alerte: false };
+      : { t: tr('mcy.adr.aucune'), alerte: false };
   // ── L'état de preuve de chaque adresse, tel que le SERVEUR le décide ──────
   const etatsPreuve = preuves && preuves.cloisonnee ? (preuves.adresses || {}) : null;
   const etatDe = (adr) => (etatsPreuve ? (etatsPreuve[normAdresse(adr)] || null) : null);
@@ -6177,7 +6232,10 @@ function EmailsSetting({onComptes}) {
   const boite = preuves ? preuves.collecteur : null;               // null = pas su
   const boiteAge = boite && boite.at ? Date.now() - Date.parse(boite.at) : null;
   const dureeLisible = (ms) => { const h = ms / 3600e3; return h < 1 ? `${Math.max(1, Math.round(ms / 60000))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} jours`; };
-  const phraseBoite = !enPreparation || !boite ? null
+  // (7 déc., fix-mails-cycle) Plafond du jour atteint (le serveur le dit, `plafondJour`) : « demain matin », jamais « dans les prochaines minutes ».
+  const phraseBoite = !enPreparation ? null
+    : preuves && preuves.plafondJour === true ? tr('mcy.adr.plafond')
+    : !boite ? null
     : !boite.at ? "La boîte d'envoi de VRM n'a pas encore tourné : le lien partira ensuite."
     : boiteAge > 30 * 60000 ? `La boîte d'envoi de VRM n'a pas tourné depuis ${dureeLisible(boiteAge)} : le lien partira dès qu'elle reprend.`
     : `Il part de la boîte VRM (${ADRESSE_COLLECTRICE}) dans les prochaines minutes — regarde aussi les indésirables.`;
@@ -6206,7 +6264,7 @@ function EmailsSetting({onComptes}) {
     {/* (10 nov., soir) L'adresse VRM n'est plus répétée ici : LE parcours est en tête de « Relier ma boîte », juste au-dessus. */}
     <div data-reglage-adresses="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
       <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>Mes adresses de réception</div>
-      <p className="vrm-email-intro-adresses">Ajoute les adresses où Vinted t’écrit, puis configure leur transfert vers VRM.</p>
+      <p className="vrm-email-intro-adresses">{tr('mcy.adr.intro')}</p>
       {/* ⚠️ (16 octobre) Julien : « je ne comprends pas à quoi ça sert ». Le
           paragraphe d'avant disait la RÈGLE (« l'adresse d'arrivée décide »)
           sans dire l'USAGE. Trois lignes visibles — à quoi ça sert, un exemple,
@@ -6319,9 +6377,9 @@ function EmailsSetting({onComptes}) {
       <div data-adresses-explication="" style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',margin:'6px 0 12px'}}>
         <div style={{display:'grid',gridTemplateColumns:'auto 1fr',columnGap:9,rowGap:6,fontSize:13,lineHeight:1.45,color:C.text}}>
           <span aria-hidden="true" style={{color:C.accentTexte,marginTop:2}}><Icon name="mail" size={14}/></span>
-          <span>VRM range tes e-mails Vinted (bordereaux, ventes, colis) dans ta boutique <b>grâce à l'adresse où ils arrivent</b>.</span>
+          <span>{tr('mcy.adr.range1')}<b>{tr('mcy.adr.range2')}</b>.</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="check" size={14}/></span>
-          <span><span style={{color:C.muted}}>Exemple :</span> Vinted t'écrit sur <b style={{whiteSpace:'nowrap'}}>tonnom@exemple.fr</b> → ajoute cette adresse ici.</span>
+          <span><span style={{color:C.muted}}>{tr('mcy.adr.exemple1')}</span>{tr('mcy.adr.exemple2')}<b style={{whiteSpace:'nowrap'}}>tonnom@exemple.fr</b>{tr('mcy.adr.exemple3')}</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="clock" size={14}/></span>
           <span data-adresses-promesse={promesse}>{promesse === 'confirmation'
             ? "Adresse absente ou pas confirmée ? E-mails gardés, proposés une fois confirmée."
@@ -6331,10 +6389,10 @@ function EmailsSetting({onComptes}) {
         </div>
         <div data-adresse-transfert-vrm="" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:10,fontSize:12}}><span>Adresse de transfert : <b style={{overflowWrap:'anywhere'}}>{ADRESSE_COLLECTRICE}</b></span><Bouton variante="secondaire" taille="petit" onClick={async()=>{try{await navigator.clipboard.writeText(ADRESSE_COLLECTRICE);toast('Adresse de transfert copiée.');}catch(_){toast('Sélectionne l’adresse affichée pour la copier.');}}}>Copier l’adresse</Bouton></div>
         <details style={{marginTop:8}}>
-          <summary style={{cursor:'pointer',fontSize:13,fontWeight:600,color:C.accentTexte,padding:'13px 0',minHeight:44,boxSizing:'border-box'}}>Comment faire suivre mes e-mails Vinted vers VRM&nbsp;?</summary>
+          <summary style={{cursor:'pointer',fontSize:13,fontWeight:600,color:C.accentTexte,padding:'13px 0',minHeight:44,boxSizing:'border-box'}}>{tr('mcy.adr.comment')}</summary>
           <ol style={{margin:'8px 0 0',paddingLeft:18,fontSize:12,color:C.text,lineHeight:1.5,display:'grid',gap:5}}>
             <li>Sur Vinted, dans chaque compte : <b>Paramètres → Notifications</b>, laisse les e-mails activés (ventes, bordereaux, messages).</li>
-            <li>Ajoute ici <b>ton adresse personnelle</b>, celle où Vinted t’écrit.</li>
+            <li>{tr('mcy.adr.etape2a')}<b>{tr('mcy.adr.etape2b')}</b>{tr('mcy.adr.etape2c')}</li>
             <li>Dans Gmail : <b>Paramètres → Voir tous les paramètres → Transfert et POP/IMAP → Ajouter une adresse de transfert</b>, puis <b>{ADRESSE_COLLECTRICE}</b>. Outlook, iCloud : une règle de transfert.</li>
             <li>Google peut demander une validation : sans elle, rien ne part.</li>
             <li>Transfère seulement <b>Vinted et tes transporteurs</b>, pièces jointes comprises.</li>

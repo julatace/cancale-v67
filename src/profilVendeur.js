@@ -198,6 +198,16 @@ let sourceVend = null;
 export const poserSourceVend = (f) => { sourceVend = typeof f === 'function' ? f : null; };
 export const vendCourant = () => { try { const v = sourceVend ? sourceVend() : 'sneakers'; return v === 'sneakers' ? 'sneakers' : 'autre'; } catch (_) { return 'sneakers'; } };
 export const motsVendeur = () => motsArticle(vendCourant());
+// (11 déc., lot article-pas-paire) Julien, mot pour mot : « Et dit article pas paires. » ⇒ le MOT est « article » pour
+// TOUS, Sneakers compris (§2.11 : l'objet central est l'ARTICLE). L'app pose `poserSourceVend(() => MOT_DE_TOUS)` : le
+// vocabulaire (`vendCourant`, `motsVendeur`, `motArticle`) dit « article ». Ce qu'il vend VRAIMENT — les FONCTIONS de
+// Sneakers (cote, pointure, semelle, taille lue dans le titre, exemples) — se lit par `vendReel()`, posé par
+// `poserSourceVendReel(() => vendActuel())`. (La table et `motsArticle` restent telles quelles : l'extension en porte
+// une copie, recopiée à l'identique — elle suivra avec sa version.) Garde : scripts/audit-article-pas-paire.cjs.
+export const MOT_DE_TOUS = 'autre';
+let sourceReel = null;
+export const poserSourceVendReel = (f) => { sourceReel = typeof f === 'function' ? f : null; };
+export const vendReel = () => { try { const v = sourceReel ? sourceReel() : 'sneakers'; return v === 'sneakers' ? 'sneakers' : 'autre'; } catch (_) { return 'sneakers'; } };
 // Les PHRASES écrites d'avance pour Sneakers dans une table de données (aide du « ? »,
 // étapes) : leur version « article », écrite EN ENTIER (jamais un mot remplacé dans la
 // phrase). Une phrase absente de la table ne parle pas de paire : elle sort telle quelle.
@@ -211,7 +221,7 @@ export const PHRASES_ARTICLE = {
   'Range chaque paire là où VRM l’indique.': 'Range chaque article là où VRM l’indique.',
   'Un N° en rouge : deux paires dessous, vérifie les deux.': 'Un N° en rouge : deux articles dessous, vérifie les deux.',
 };
-export const phraseVendeur = (t, vend = vendCourant()) => (vend === 'sneakers' || typeof t !== 'string' ? t : (PHRASES_ARTICLE[t] || t));
+export const phraseVendeur = (t) => (typeof t !== 'string' ? t : (PHRASES_ARTICLE[t] || t));   // (11 déc.) « article » pour tous
 // « 3 paires » / « 1 article », pour le vendeur connecté (ou `vend` donné).
 export const motArticle = (n, { vend } = {}) => nArticles(n, vend === undefined ? vendCourant() : vend);
 

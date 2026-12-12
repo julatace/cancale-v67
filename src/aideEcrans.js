@@ -30,7 +30,7 @@ export const ARTICLES_AIDE = {
   parametres: 'Paramètres : où trouver quoi',
   stock: 'Le Stock en étagères',
   'retirer-ailleurs': 'Vendue ? La retirer des autres sites',
-  'meme-photo': 'Même photo qu’une paire Vinted : relier',
+  'meme-photo': 'Même photo qu’un article Vinted : relier',
   republier: 'Republier, pas à pas',
   retours: 'Retours : « À renvoyer »',
   'argent-a-venir': 'L’argent à venir',

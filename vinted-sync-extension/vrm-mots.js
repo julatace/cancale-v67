@@ -27,5 +27,5 @@ const MOTS = {
     chrome.storage.local.get('vrm_vend_ext').then((o) => lire(o && o.vrm_vend_ext)).catch(() => {});
     chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrm_vend_ext) lire(ch.vrm_vend_ext.newValue); });
   } catch (_) {}
-  globalThis.VRM_MOTS = { mots: () => MOTS_ARTICLE[vend], vend: () => vend, MOTS_ARTICLE };
+  globalThis.VRM_MOTS = { mots: () => MOTS_ARTICLE.autre, vend: () => vend, MOTS_ARTICLE };
 })();

@@ -92,6 +92,9 @@ async function regleVentes(dir) {
     { transaction_id: 2, status: 'Not sent. Buyer refunded.', transaction_user_status: 'failed', date: new Date(T - 864e5).toISOString(), price: { amount: '40', currency_code: 'EUR' }, _acc: { vinted_user_id: '1' } },
     { transaction_id: 3, status: 'Paiement validé', date: new Date(T + 5 * 864e5).toISOString(), price: { amount: '50', currency_code: 'EUR' }, _acc: { vinted_user_id: '1' } },
     { transaction_id: 4, status: 'Paiement validé', date: new Date(T - 864e5).toISOString(), price: { amount: '-5', currency_code: 'EUR' }, _acc: { vinted_user_id: '1' } },
+    // (11 déc., fusion avec urgence-ventes) « Not sent. Buyer refunded. » est désormais LU (statut en toute langue ⇒ annulée) :
+    // l'état texte et le champ machine `failed` ne se contredisent plus. La contradiction se prouve sur un texte « en route ».
+    { transaction_id: 5, status: 'Colis en cours d\'acheminement', transaction_user_status: 'failed', date: new Date(T - 864e5).toISOString(), price: { amount: '45', currency_code: 'EUR' }, _acc: { vinted_user_id: '1' } },
   ];
   const f = V.ventesFaites({ vinted, lbc: [], ebay: [] });
   const av = (f.nonComptees || []).filter((x) => x.aVerifier).map((x) => x.aVerifier).sort().join();
@@ -125,7 +128,7 @@ async function base(dir) {
   const L = {
     txn: sale2,
     profils: [{ owner: 'u', id: 'harvest_1_profile', pid: 'P1', login: 'compte-un' }, { owner: 'u', id: 'harvest_2_profile', pid: 'P2', login: 'compte-deux' }],
-    ventes: [{ owner: 'u', id: 'harvest_1_orders_sold', cap: '2026-12-10T10:00:00Z', o: [o(11, 'Order completed successfully. The buyer accepted the item.'), o(13, 'Bordereau envoyé au vendeur'), o(15, 'Not sent. Buyer refunded.', { transaction_user_status: 'failed' }), o(16, 'Paiement validé', { price: { amount: '10', currency_code: 'GBP' } }), o(17, 'Paiement validé', { date: '2027-01-30T10:00:00Z' }), o(18, 'Shipping label sent to seller.')] },
+    ventes: [{ owner: 'u', id: 'harvest_1_orders_sold', cap: '2026-12-10T10:00:00Z', o: [o(11, 'Order completed successfully. The buyer accepted the item.'), o(13, 'Bordereau envoyé au vendeur'), o(15, 'Not sent. Buyer refunded.', { transaction_user_status: 'failed' }), o(19, 'Colis en cours d\'acheminement', { transaction_user_status: 'failed' }), o(16, 'Paiement validé', { price: { amount: '10', currency_code: 'GBP' } }), o(17, 'Paiement validé', { date: '2027-01-30T10:00:00Z' }), o(18, 'Shipping label sent to seller.')] },
       { owner: 'u', id: 'harvest_2_orders_sold', cap: '2026-12-10T10:00:00Z', o: [o(21, 'Commande finalisée'), o(18, 'Shipping label sent to seller.')] }],
     achats: [{ owner: 'u', id: 'harvest_1_orders_purchased', o: [o(13, 'Bordereau envoyé au vendeur')] }],
     achatsAnciens: [{ owner: 'u', id: 'harvest_1_orders_bought' }],

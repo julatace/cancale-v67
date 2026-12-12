@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -26,6 +27,7 @@ import ecran_argent_simple from './fr/argentSimple.js';   // (1er déc.) Argent 
 import ecran_tableau_entreprise from './fr/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_admin_tout from './fr/adminTout.js';   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './fr/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
+import ecran_notif_familles from './fr/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './fr/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './fr/rangement.js';
@@ -98,6 +100,7 @@ import ecran_observation from './fr/observation.js';   // (24 nov.) ext. 5.440.3
 import ecran_ext5428 from './fr/ext5428.js';   // (21 nov.) ext. 5.428   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_relier_retires from './fr/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './fr/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
+import ecran_envoi_doute from './fr/envoiDoute.js';   // (8 déc.) ventes « à vérifier » : limite passée, Vinted pas relu
 import ecran_achats_suivi from './fr/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_achats_suivi_complet from './fr/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_achats_colis from './fr/achatsColis.js';
@@ -108,6 +111,7 @@ import ecran_venteArrivee from './fr/venteArrivee.js';   // (9 déc.) la vente q
 import ecran_vestiaireTout from './fr/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
 import ecran_ventesEmailSites from './fr/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
 import ecran_outils_suivi from './fr/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_mails_cycle from './fr/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './fr/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './fr/fiched.js';
 import ecran_vente_mail from './fr/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -175,6 +179,7 @@ import ecran_plateformes from './fr/plateformes.js';
 import ecran_colisplus from './fr/colisplus.js';   // (14 nov., lot colis-plus)
 import ecran_studioventes from './fr/studioventes.js';   // (14 nov., Studio bleu clair) Ventes et Achats
 import ecran_impression from './fr/impression.js';
+import ecran_thermique_imprimante from './fr/thermiqueImprimante.js';   // (9 déc., lot thermique-imprimante)
 import ecran_tampons from './fr/tampons.js';   // (16 nov., lot tampons-parametres)   // (14 nov., impression-simple)
 import ecran_accueilReste from './fr/accueilReste.js';
 import ecran_fraiscarte from './fr/fraiscarte.js';   // (14 nov., frais-carte)
@@ -211,6 +216,7 @@ import ecran_arrivee from './fr/arrivee.js';   // (15 nov.) atelier d'arrivée, 
 import ecran_stock_rangement from './fr/stockRangement.js';
 import ecran_arrivee_scan from './fr/arriveeScan.js';
 import ecran_ce_matin from './fr/ceMatin.js';
+import ecran_ebay_apres_vente from './fr/ebayApresVente.js';   // (11 déc., lot ebay-apres-vente)
 import ecran_achats_plus from './fr/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './fr/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './fr/prioRecherche.js';   // (21 nov., lot prio-recherche)
@@ -261,6 +267,7 @@ import ecran_ebayConnexion from './fr/ebayConnexion.js';
 import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
+  ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
   ...ecran_revue_lbc,
@@ -316,6 +323,7 @@ export default {
   ...ecran_colisplus,
   ...ecran_studioventes,
   ...ecran_impression,
+  ...ecran_thermique_imprimante,
   ...ecran_tampons,
   ...ecran_stats,
   ...ecran_emails,
@@ -639,9 +647,9 @@ export default {
   "auth.lienAide.4": " copie le lien",
   "auth.lienAide.5": " (appui long → Copier le lien) et colle-le ici — on s'occupe du reste.",
   "auth.lienAide.confirmer": "Confirmer avec ce lien",
-  "auth.lienAide.label": "Lien de confirmation reçu par e-mail",
-  "auth.lienAide.placeholder": "Colle le lien du mail ici",
-  "auth.lienAide.q": "Le lien de confirmation ne s’ouvre pas ?",
+  "auth.lienAide.label": "Code à 6 chiffres ou lien reçu par e-mail",
+  "auth.lienAide.placeholder": "Code à 6 chiffres ou lien du mail",
+  "auth.lienAide.q": "Saisir le code de l’e-mail",
   "auth.lienConnexion": "Recevoir un lien de connexion",
   "auth.lier.extension": "Connecte-toi ici : l'extension {navigateur} se connecte aussi, rien à taper.",
   "auth.parrain.offertPar": "Offert par {nom}",
@@ -787,6 +795,20 @@ export default {
   "reglages.je-vends.desc": "Ce que tu vends : les mots et les exemples suivent.",
   "reglages.je-vends.lib": "Je vends",
   "reglages.journal-vrm.lib": "Journal : ce que VRM a fait",
+  "journalPlus.facture": "Facture envoyée",
+  "journalPlus.numero": "N° réattribué (doublon)",
+  "journalPlus.emails": {"one": "{n} e-mail rangé", "other": "{n} e-mails rangés"},
+  "journalPlus.periode": "Période",
+  "journalPlus.periode.jour": "Aujourd’hui",
+  "journalPlus.periode.semaine": "7 jours",
+  "journalPlus.periode.tout": "Tout",
+  "journalPlus.filtre.factures": "Factures",
+  "journalPlus.filtre.numeros": "N°",
+  "journalPlus.filtre.emails": "E-mails",
+  "journalPlus.preuve.facture": "Noté sur la facture dans ta base",
+  "journalPlus.preuve.numero": "Noté au journal des N°",
+  "journalPlus.preuve.emails": "Noté par la réception des e-mails",
+  "journalPlus.pasLu": "Pas pu lire : {liste}.",
   "reglages.langue.chargement": "Chargement…",
   "reglages.langue.desc": "La langue de VRM, la même sur tous tes appareils.",
   "reglages.langue.rate": "Pas pu charger cette langue — réessaie.",
@@ -799,7 +821,6 @@ export default {
   "reglages.modeles.lib": "Mes modèles",
   "reglages.motdepasse.lib": "Changer mon mot de passe",
   "reglages.numeros.desc.articles": "Comment s’écrivent les numéros de tes prochains articles.",
-  "reglages.numeros.desc.paires": "Comment s’écrivent les numéros de tes prochaines paires.",
   "reglages.numeros.lib": "Numéros de rangement",
   "reglages.ma-journee.desc": "Montrer, cacher et ranger les cartes de Ma journée.",
   "reglages.ma-journee.lib": "Ma journée",
@@ -2684,6 +2705,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_ebay_apres_vente,
   ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,
@@ -2725,8 +2747,10 @@ export default {
   ...ecran_vestiaireTout,
   ...ecran_ventesEmailSites,
   ...ecran_outils_suivi,
+  ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
+  ...ecran_envoi_doute,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
   ...ecran_contre_offre,
@@ -2740,6 +2764,7 @@ export default {
   ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_notif_familles,
   ...ecran_gestes_partout,
   ...ecran_repub_lbc_suppr_vc,
   ...ecran_etat_lecture,

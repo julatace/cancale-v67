@@ -14,5 +14,12 @@ export default {
   "cm.nom.bordereaux": "etichette",
   "cm.nom.retraits": "pacchi",
   "cm.nom.offres": "offerte",
-  "cm.nom.verifications": "account"
+  "cm.nom.verifications": "account",
+  "cm.l.ebayRepondre": "Rispondere su eBay",
+  "cm.l.ebayEncore": "Ancora in vendita su eBay",
+  "cm.nom.ebayRepondre": "resi eBay",
+  "cm.nom.ebayEncore": "annunci eBay",
+  "cm.avant": "Entro il {date}",
+  "cm.delaiNonLu": "Scadenza non letta",
+  "cm.vendueAilleurs": "Venduti altrove",
 };

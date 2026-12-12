@@ -194,7 +194,11 @@ const APP = charge(['classifyOrderStatus', 'venteFinalisee', 'tsCommande', 'mont
   // « à expédier » et « Imprimer » — jamais « Déposé » ni « en transit » (audit-bordereau-des-email).
   dit(/const (?:peutDeposer|aDeposerVente) = !o\._venteEmail &&/.test(S) && /if \(o\._venteEmail && vFilter === 'aexpedier'\) return estColisEmail\(o\);/.test(S) && /if \(o\._venteEmail && vFilter === 'transit'\) return false;/.test(S), 'F8 une vente e-mail n\'a aucun geste d\'envoi (« à expédier » seulement avec SON bordereau) et n\'est jamais « en transit »', '');
   const modSrc = sansCommentaires(fs.existsSync(path.join(R, 'src', 'venteEmailFraiche.js')) ? fs.readFileSync(path.join(R, 'src', 'venteEmailFraiche.js'), 'utf8') : '');
-  dit(modSrc.length > 0 && !/numero|bord/i.test(modSrc), 'F8 la règle ne lit aucun N° (ni d\'un bordereau, ni du titre) : le N° passe par l\'identité', '');
+  // (2 déc., vente-email-marque ; reporté le 11 déc.) Seule exception : le N° de la MARQUE de la photo, lu par le serveur
+  // (une identité, pas un titre), pris seulement « relie » — audit-vente-email-marque M9.
+  const sansMarque = modSrc.replace(/_?numeroMarque/g, '');
+  dit(modSrc.length > 0 && !/numero|bord/i.test(sansMarque), 'F8 la règle ne lit aucun N° (ni d\'un bordereau, ni du titre) : le N° passe par l\'identité (la marque de la photo seule exceptée)', '');
+  dit(/String\(m\.marqueEtat \|\| ''\) === 'relie' \?/.test(modSrc), 'F8 le N° de la marque n\'est pris que « relie »', '');
   dit(/select=id,type:meta->>type,tx:meta->>transaction/.test(modSrc) && !/select=data/.test(modSrc), 'F8 lecture projetée (`meta->>`), jamais `select=data`', '');
   dit(/gesteVenteEmail\(dans\)/.test(S) && /motsNavigateur|NAV\.dans/.test(S) && !/Mes commandes[^`'"]*Chrome/.test(S + modSrc), 'F8 le geste nomme le navigateur par `motsNavigateur` (jamais « Chrome » en dur)', '');
 

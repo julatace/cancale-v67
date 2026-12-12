@@ -57,6 +57,16 @@
     versements: { fr: ['{n} versement daté', '{n} versements datés'], en: ['{n} payout dated', '{n} payouts dated'], es: ['{n} pago fechado', '{n} pagos fechados'], it: ['{n} pagamento datato', '{n} pagamenti datati'], de: ['{n} Auszahlung datiert', '{n} Auszahlungen datiert'] },
     numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
     // Les bandeaux (ce que l'extension a FAIT).
+    // 5.613 : l'extension plus ancienne que celle servie (installée à la main) — « Mettre à jour » + le pas à pas en 3 lignes.
+    maj: { fr: 'Version {v} disponible.', en: 'Version {v} is out.', es: 'Versión {v} disponible.', it: 'Versione {v} disponibile.', de: 'Version {v} verfügbar.' },
+    maj_depassee: { fr: 'Je suis dépassé : mets-moi à jour.', en: 'I’m out of date: update me.', es: 'Estoy desfasado: actualízame.', it: 'Sono superato: aggiornami.', de: 'Ich bin veraltet: aktualisiere mich.' },
+    maj_b: { fr: 'Mettre à jour', en: 'Update', es: 'Actualizar', it: 'Aggiorna', de: 'Aktualisieren' },
+    maj_c1: { fr: '1. Ouvre le fichier : il se dézippe.', en: '1. Open the file: it unzips.', es: '1. Abre el archivo: se descomprime.', it: '1. Apri il file: si decomprime.', de: '1. Öffne die Datei: sie wird entpackt.' },
+    maj_c2: { fr: '2. Remplace l’ancien dossier VRM.', en: '2. Replace the old VRM folder.', es: '2. Sustituye la carpeta VRM antigua.', it: '2. Sostituisci la vecchia cartella VRM.', de: '2. Ersetze den alten VRM-Ordner.' },
+    maj_c3: { fr: '3. chrome://extensions → ⟳ sur VRM.', en: '3. chrome://extensions → ⟳ on VRM.', es: '3. chrome://extensions → ⟳ en VRM.', it: '3. chrome://extensions → ⟳ su VRM.', de: '3. chrome://extensions → ⟳ bei VRM.' },
+    maj_o1: { fr: '1. Touche « Mettre à jour ».', en: '1. Tap “Update”.', es: '1. Toca «Actualizar».', it: '1. Tocca «Aggiorna».', de: '1. Tippe auf „Aktualisieren“.' },
+    maj_o2: { fr: '2. Orion → Extensions → + → ce fichier.', en: '2. Orion → Extensions → + → this file.', es: '2. Orion → Extensiones → + → este archivo.', it: '2. Orion → Estensioni → + → questo file.', de: '2. Orion → Erweiterungen → + → diese Datei.' },
+    maj_o3: { fr: '3. Recharge cette page.', en: '3. Reload this page.', es: '3. Recarga esta página.', it: '3. Ricarica questa pagina.', de: '3. Lade diese Seite neu.' },
     b_fait: { fr: 'Fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
     b_fait_l: { fr: 'Action de VRM faite.', en: 'VRM action done.', es: 'Acción de VRM hecha.', it: 'Azione VRM fatta.', de: 'VRM-Aktion erledigt.' },
     b_pas_fait: { fr: 'Pas fait', en: 'Not done', es: 'No hecho', it: 'Non fatto', de: 'Nicht erledigt' },
@@ -222,6 +232,7 @@
     coin.setAttribute('data-humeur', 'content');
     if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
+  const LIENS_MAJ = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi'];
   const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; b.addEventListener('click', fn); return b; };
 
   // ── LES BANDEAUX (ce que l'extension a FAIT) : du haut, ressort ; 3 s ; deux au plus ; glisser vers le haut ⇒ il part ─────
@@ -289,6 +300,16 @@
       const m = a && Array.isArray(a.reste) ? a.reste.find((x) => x.site === r.site && (x.etat === 'jamais' || x.etat === 'ancien')) : null;
       if (m) etapes.push({ texte: T('reste', { f: T('f_' + m.famille) }), actes: [bouton(T('ouvrir'), () => { try { location.href = m.url; } catch (_) {} })], ms: 3800 });
     }
+    // 5.613 : plus ancienne que la version servie, ou dite trop ancienne par la configuration distante ⇒ il le dit, avec
+    // « Mettre à jour » (le paquet SERVI seulement, jamais une adresse reçue) et 3 lignes. Venue d'une boutique ⇒ rien.
+    const mj = await envoyer('miseAJour');
+    const depassee = !!(mj && Array.isArray(mj.depassees) && mj.depassees.length);
+    if (mj && mj.ok && (mj.nouvelle === true || depassee) && mj.origine !== 'boutique' && LIENS_MAJ.includes(String(mj.lien || ''))) {
+      const o = mj.moteur === 'firefox' ? 'o' : 'c';
+      coin.setAttribute('data-maj', String(mj.servie || ''));
+      etapes.push({ texte: depassee ? T('maj_depassee') : T('maj', { v: String(mj.servie || '') }), actes: [bouton(T('maj_b'), () => { try { window.open(mj.lien, '_blank', 'noopener'); } catch (_) {} })], ms: 4200 });
+      for (const i of [1, 2, 3]) etapes.push({ texte: T('maj_' + o + i), ms: 2600 });
+    }
     await dire(etapes);
     coin.removeAttribute('data-reveil');
   }
@@ -332,6 +353,150 @@
         if (n > 0) dire([{ texte: T('outil_bravo', { n }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
       } catch (_) {}
     });
+  } catch (_) {}
+  // ══ 5.599 (`retourrassurant`, 11 déc. — Julien : « quand une action ne réussit pas […] un pop-up qui rassure »,
+  //    « quand une action réussit, on reçoit le pop-up ou une info », « mets le petit robot », puis, en voyant la feuille :
+  //    « Tu peux juste faire le robot qui parle ») — LE RETOUR D'UNE ACTION, DIT PAR LE ROBOT ════════════════════════════
+  //  Le robot (le MÊME dessin, `bot`), dans son coin, et UNE bulle de parole compacte à côté de lui ; aucun voile, rien de
+  //  couvert ni d'éteint sur le site (hôte `pointer-events: none` : seuls la bulle et ses boutons se touchent) :
+  //   · RÉUSSI : `role="status"`, il sourit (« Prix passé à 49 € »), la bulle part seule après 4 s (tenue sous la souris) ;
+  //   · ÉCHEC / PAS SU : `role="alert"`, ce qui n'a pas marché · l'état RÉEL d'après (prouvé par le fond, jamais un texte
+  //     fixe) · le geste court (« Réessayer », « Reprendre », « Ouvrir Vinted ») + une croix (44 px) ; elle RESTE ;
+  //   · plusieurs retours ⇒ UNE bulle qui dit le compte (« 3 retours ») et se déplie, jamais une pile ;
+  //   · Échap la ferme ; `prefers-reduced-motion` ⇒ des fondus.
+  //  Source : `vrmRetours` (le fond, <retour-action-regle>) ; un retour AUTOMATIQUE (`auto`, une règle) n'est jamais dit ici ;
+  //  un retour est dit UNE fois (`retourVu`) dans l'onglet visible, seulement s'il a moins de 2 min.
+  const hoteR = document.createElement('vrm-retour');
+  hoteR.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;';
+  const ombreR = hoteR.attachShadow({ mode: 'closed' });
+  ombreR.innerHTML = `<style>
+    :host{all:initial}
+    [hidden]{display:none!important}
+    *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none;max-width:calc(100vw - 32px)}
+    .tete{flex:none;width:48px;height:48px;display:block;overflow:visible;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+    .bulle{pointer-events:auto;position:relative;width:min(340px,calc(100vw - 90px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:4px 4px 12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);transition:opacity 200ms ease,transform 200ms ease}
+    .coin[data-part] .bulle{opacity:0;transform:translateY(8px)}
+    .haut{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
+    .coin[data-n="1"] .ligne[data-principale]{margin-top:-30px;padding-right:48px}
+    .coin:not([data-n="1"]) .haut{margin-bottom:4px}
+    .ligne{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-right:10px}
+    .ligne+.ligne{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+    .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
+    .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
+    button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    button:active{transform:scale(.97)}
+    button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
+    .geste{position:relative;min-height:36px;margin-top:8px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600}
+    .geste::before{content:"";position:absolute;inset:-4px -2px}
+    .croix{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#F5F5F7}
+    .croix::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#202024}
+    .croix svg{position:relative;display:block;width:16px;height:16px}
+    .compte{display:flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;color:#C9C9CF;font-size:12px;font-weight:600}
+    .compte svg{width:12px;height:12px;display:block}
+    .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms cubic-bezier(0.32,0.72,0,1),opacity 160ms ease}
+    .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
+    @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+    .joie{opacity:0;transition:opacity 160ms ease}
+    [data-humeur="content"] .yeux{opacity:0}[data-humeur="content"] .joie{opacity:1}
+    [data-humeur="souci"] .yeux{transform:scaleY(.45)}[data-humeur="souci"] .oeil{animation:none}
+    [data-humeur="doute"] .yeux{opacity:.38}[data-humeur="doute"] .oeil{animation:none}
+    @media (prefers-reduced-motion: reduce){.oeil{animation:none}.yeux,.joie,button,.bulle{transition:none}button:active{transform:none}.coin[data-part] .bulle{transform:none}}
+  </style><div class="coin" data-retours hidden></div>`;
+  const coinR = ombreR.querySelector('[data-retours]');
+  const poserR = () => { if (!hoteR.isConnected || hoteR.nextSibling) (document.documentElement || document.body).appendChild(hoteR); };
+  const UI = () => window.VRM_UI || null;
+  const RETOURS_DITS = new Set();
+  let ITEMS = [], ouvertR = false, tenuR = false, minuteR = null;
+  const CROIX = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // Le robot du coin se tait pendant qu'il parle d'un retour (un seul robot à l'écran).
+  const robotDuCoin = (montre) => { try { coin.hidden = !montre; } catch (_) {} };   // [hidden] : display none (sa bulle aussi)
+  function finirR(ids) {
+    const l = ids || ITEMS.map((y) => y.x.id);
+    ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));
+    if (ITEMS.length) { rendreR(); return; }
+    clearInterval(minuteR); minuteR = null;
+    const fin = () => { coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
+    if (reduit()) { fin(); return; }
+    coinR.setAttribute('data-part', ''); setTimeout(fin, 220);
+  }
+  function ouvrirSite(x) {
+    const site = (x.vars && x.vars.site) || 'vinted';
+    const u = site === 'leboncoin' ? 'https://www.leboncoin.fr/compte/part/mes-annonces' : site === 'vestiaire' ? 'https://www.vestiairecollective.com/'
+      : /^\d{1,20}$/.test(String(x.uid || '')) ? 'https://' + (/(^|\.)vinted\.[a-z.]+$/i.test(location.hostname) ? location.hostname : 'www.vinted.fr') + '/member/' + x.uid : 'https://www.vinted.fr/';
+    try { if (new URL(u).hostname === location.hostname) location.href = u; else window.open(u, '_blank', 'noopener'); } catch (_) {}
+  }
+  function ligneR({ x, m }, principale) {
+    const l = document.createElement('div'); l.className = 'ligne';
+    l.setAttribute('data-retour', m.issue); if (m.etat) l.setAttribute('data-retour-etat', m.etat);
+    l.setAttribute('data-retour-action', x.action); l.setAttribute('data-retour-phrase', x.phrase);
+    if (principale) l.setAttribute('data-principale', '');
+    const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); l.appendChild(l1);
+    if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); l.appendChild(l2); }
+    if (m.issue === 'echec' && m.geste) {
+      const g = document.createElement('button'); g.type = 'button'; g.className = 'geste'; g.textContent = m.geste; g.setAttribute('data-retour-geste', m.cleGeste);
+      g.addEventListener('click', () => {
+        g.disabled = true;
+        if (m.cleGeste === 'ouvrir') { envoyer('retourVu', { id: x.id }); ouvrirSite(x); finirR([x.id]); return; }
+        if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} finirR([x.id]); return; }
+        envoyer('retourGeste', { id: x.id, geste: m.cleGeste }).then(() => finirR([x.id]));
+      });
+      l.appendChild(g);
+    }
+    return l;
+  }
+  function rendreR() {
+    const echec = ITEMS.some((y) => y.m.issue === 'echec');
+    const n = ITEMS.length, p = ITEMS[0];
+    coinR.textContent = ''; coinR.hidden = false; coinR.removeAttribute('data-part');
+    coinR.setAttribute('data-n', String(n)); coinR.setAttribute('data-retour-issue', echec ? 'echec' : 'ok');
+    const tete = document.createElement('span'); tete.className = 'tete'; tete.setAttribute('data-humeur', p.m.humeur); tete.setAttribute('aria-hidden', 'true'); tete.innerHTML = bot.innerHTML;
+    const b = document.createElement('div'); b.className = 'bulle'; b.setAttribute('data-retour-bulle', '');
+    b.setAttribute('role', echec ? 'alert' : 'status'); b.setAttribute('aria-live', echec ? 'assertive' : 'polite');
+    const haut = document.createElement('div'); haut.className = 'haut';
+    if (n > 1) {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'compte'; c.setAttribute('data-retour-compte', ''); c.setAttribute('aria-expanded', ouvertR ? 'true' : 'false');
+      const ui = UI(); c.textContent = ui && ui.T ? ui.T('rt_n_retours', { n }) : n + '';
+      c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${ouvertR ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+      c.addEventListener('click', () => { ouvertR = !ouvertR; rendreR(); try { coinR.querySelector('[data-retour-compte]').focus({ preventScroll: true }); } catch (_) {} });
+      haut.appendChild(c);
+    } else haut.appendChild(document.createElement('span'));
+    const f = document.createElement('button'); f.type = 'button'; f.className = 'croix'; f.innerHTML = CROIX; f.setAttribute('data-retour-fermer', '');
+    f.setAttribute('aria-label', p.m.fermer); f.title = p.m.fermer; f.addEventListener('click', () => finirR());
+    haut.appendChild(f); b.appendChild(haut);
+    b.appendChild(ligneR(p, true));
+    if (n > 1 && ouvertR) for (const y of ITEMS.slice(1)) b.appendChild(ligneR(y, false));
+    b.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); finirR(); } });
+    b.addEventListener('pointerenter', () => { tenuR = true; }); b.addEventListener('pointerleave', () => { tenuR = false; });
+    coinR.append(tete, b);
+    robotDuCoin(false);
+    clearInterval(minuteR); minuteR = null;
+    if (!echec) { const fin = Date.now() + 4000; minuteR = setInterval(() => { if (Date.now() > fin && !tenuR) finirR(); }, 200); }
+  }
+  function carteRetour(x) {
+    const ui = UI(); if (!ui || typeof ui.retour !== 'function') return null;
+    const m = ui.retour(x); if (!m || (m.issue !== 'echec' && m.issue !== 'ok')) return null;
+    poserR();
+    ITEMS = ITEMS.filter((y) => y.x.id !== x.id); ITEMS.push({ x, m });
+    // l'échec d'abord (il attend un geste), le plus récent d'abord dans chaque groupe
+    ITEMS.sort((a, b) => (a.m.issue === 'echec' ? 0 : 1) - (b.m.issue === 'echec' ? 0 : 1) || Number(b.x.at || 0) - Number(a.x.at || 0));
+    const neuf = coinR.hidden;
+    rendreR();
+    if (neuf && !reduit()) { const b = coinR.querySelector('.bulle'); if (b && b.animate) b.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
+    return coinR;
+  }
+  function lireRetoursPage(liste) {
+    if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
+    for (const x of liste.slice(-3)) {
+      if (!x || !x.id || x.vu || RETOURS_DITS.has(x.id) || x.origine === 'auto' || x.issue === 'cours' || !(Date.now() - Number(x.at || 0) < 120000)) continue;
+      RETOURS_DITS.add(x.id);
+      if (carteRetour(x)) envoyer('retourVu', { id: x.id });
+    }
+  }
+  try {
+    chrome.storage.local.get('vrmRetours', (g) => { void chrome.runtime.lastError; setTimeout(() => lireRetoursPage(g && g.vrmRetours), 700); });
+    chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmRetours) lireRetoursPage(ch.vrmRetours.newValue); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chrome.storage.local.get('vrmRetours', (g) => { void chrome.runtime.lastError; lireRetoursPage(g && g.vrmRetours); }); });
   } catch (_) {}
   // Pour les bancs : le même chemin que le stockage.
   window.addEventListener('vrm:robot-relire', () => { lireLot(); });

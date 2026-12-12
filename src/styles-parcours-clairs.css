@@ -48,11 +48,6 @@
 :root:root body .vrm-app-shell .vrm-main .vrm-champ-recherche:focus-within { outline:2px solid var(--d-accent); outline-offset:2px; }
 :root:root body .vrm-app-shell .vrm-main .vrm-seg { border:0 !important; box-shadow:none !important; padding:4px; border-radius:12px; }
 :root:root body .vrm-app-shell .vrm-main .vrm-seg-btn { min-height:44px; font-size:13px; }
-:root:root body .vrm-app-shell .vrm-main .vrm-empty-clair { display:flex !important; gap:16px; align-items:flex-start; padding:20px !important; text-align:left !important; border:0 !important; border-radius:20px; background:var(--d-carte) !important; box-shadow:var(--d-ombre-carte); }
-:root:root body .vrm-app-shell .vrm-main .vrm-empty-clair .vrm-empty-ic { flex:none; width:64px; margin:0 !important; color:var(--d-gris); }
-.vrm-empty-corps { min-width:0; flex:1; }
-.vrm-empty-corps h3 { margin:0; font-size:17px; line-height:1.35; font-weight:600; }
-.vrm-empty-corps p { margin:6px 0 0; font-size:13px; line-height:1.5; color:var(--d-gris); }
 .vrm-empty-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
 .vrm-etat-panne-repere { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:12px; background:var(--d-remplir); color:var(--d-gris); }
 .vrm-notice-indice { flex:none; width:7px; height:7px; align-self:center; border-radius:50%; background:var(--d-gris); }
@@ -89,12 +84,8 @@
 @keyframes vrm-action-attente { to { transform:rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .vrm-b-indicateur { animation:none; } }
 :root:root body .vrm-b[aria-busy="true"] { opacity:1 !important; color:var(--d-gris,#6e6e73) !important; background:var(--d-remplir,rgba(118,118,128,.12)) !important; cursor:progress; }
-.vrm-boite-vue-filtree { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:4px; }
-.vrm-boite-vue-filtree>span { min-width:0; color:var(--d-gris,#6e6e73); font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
-.vrm-boite-vue-filtree>button { flex:none; min-height:44px; font-size:12px; padding-inline:10px; }
 /* Les libellés complets restent dans le bouton sur un petit écran. */
 :root:root body .vrm-b:not(.vrm-b-icone) { white-space:normal !important; overflow-wrap:anywhere; height:auto; padding-block:8px; }
-.vrm-boite-aide-recherche { margin:0; color:var(--d-gris,#6e6e73); font-size:12px; line-height:1.4; }
 :root:root body .vrm-b-rangee:not(:has(>:not(.vrm-b, .n-bouton, .n-bouton-bloc))) { align-items:stretch; }   /* (26 nov.) le bouton natif aussi */
 
 /* 8 novembre : colonne par tâches, hiérarchie calme, sans doublons de site. */

@@ -319,7 +319,7 @@ const liste = (xs, max = 2) => xs.length <= max ? xs.join(', ') : `${xs.slice(0,
 
 // (11 nov., lot vocabulaire-article) `mots` : « paire » / « article » du vendeur (api/_lib/mots-vendeur.js) ;
 // absent ⇒ les mots de Sneakers, le texte d'avant mot pour mot.
-export function texteBilan(b, sem, mots = motsArticle('sneakers')) {
+export function texteBilan(b, sem, mots = motsArticle('autre')) {
   const titre = `📊 Ta semaine du ${jourMois(sem.lundi)} au ${jourMois(sem.dimanche)}`;
   const l = [];
   const v = b.vendu;

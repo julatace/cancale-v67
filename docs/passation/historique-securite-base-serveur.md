@@ -2606,6 +2606,65 @@ vestiaire-partout.
 **Reste** : lecteurs d'e-mail de vente Leboncoin / eBay (aucune forme reçue) ; une vente eBay apprise par la
 synchro serveur (`api/ebay.js`) pourrait appeler la même règle.
 
+## 7 décembre — Notifications du serveur : rappels colis, retraits, pannes, contrôle de nuit (branche `claude/fix-notifs-serveur`)
+
+Une revue a CONFIRMÉ, en exécutant origin/main, des défauts dans les notifications envoyées par le serveur. Lot repris
+ici : n° 8 à 16 (rappels d'expédition, retraits) et 37 à 45 (familles, pannes, contrôle de nuit). Preuve :
+`scripts/audit-notifs-serveur-lot.cjs` EXÉCUTE la vraie route `api/ship-reminders.js` (matin, soir), la vraie porte
+`sendPushToAll`, la vraie route `api/email-inbound.js`, les vrais émetteurs, le vrai réveil et le vrai contrôle de nuit,
+sur une fausse base. Sur origin/main : 30 rouges sur 31 (le seul vert est un contrôle compagnon du curseur du réveil,
+qui ne s'applique que si le réveil envoie). Sur la branche : 31 verts. `--mutations` : chaque règle réaffaiblie ⇒ rouge.
+
+**Corrigé**
+- **8** Matin : un site pas relu (eBay, Vestiaire, colis Vinted illisibles alors que des ventes existent) est NOMMÉ
+  (« Au moins … · eBay pas relu : peut-être plus. ») ; le mémo du jour porte aussi les sites manquants (un passage qui lit
+  tout redit le vrai total). Leboncoin n'entre pas au matin (pas de date limite) : jamais nommé.
+- **9** Soir : Vestiaire par IDENTITÉ (`colisVcDuSoir`, clé `c:{id}`) dans le mémo des colis déjà dits, comme Vinted et eBay.
+- **10** Matin et soir dans la langue du compte : sortes `colisMatin` et `resumeSoir` (`api/_lib/colis-rappel-textes.js`,
+  cinq langues ; le français est le texte d'avant, `texteMatin`/`texteSoir` le rendent).
+- **11** Soir : une limite LUE ce soir et pas encore passée (Vinted, eBay `jours` 0, Vestiaire) est `ceSoir`
+  (« N encore à déposer ce soir, avant H »), jamais « déjà en retard ». Banc `rappel-soir` mis à jour.
+- **12** Matin : l'échéance du jour (limite lue avec heure, eBay `shipByDate`) est passée à `sendPushToAll` : avant 10 h,
+  elle perce les heures calmes (`echeancePressante`).
+- **13** « Dernier jour » d'un retrait : l'échéance est toujours passée (l'heure lue, sinon la fin du jour limite à Paris,
+  `finDuJourParis`) ⇒ un jour calme le laisse passer. L'entrée du journal garde `ech` ; le réveil ne rejoue jamais
+  une entrée échue, et UN JOUR CALME il dit les entrées gardées par les heures calmes dont l'échéance tombe dans les
+  24 h (la règle de `calmePourLeJour`), sans avancer son curseur. Gardé pour plus tard, le texte dit le jour
+  (« jusqu'au mer. 21 oct. ») — jamais « aujourd'hui ».
+- **15** Le colis d'une VENTE (sens sortant) qui revient : « ↩️ Ta vente revient », ouvre la VENTE (`DESTINATIONS.vente`),
+  jamais Achats ni « vérifie le remboursement » (c'est l'acheteur qui est remboursé).
+- **16** Rappel de retrait (veille, jour même) et arrivée au point (e-mail Vinted et transporteur) : sortes `retrait` et
+  `arrivee`, cinq langues. Un article trop long pour le titre (40) descend ENTIER dans le corps.
+- **37** Nouvelle famille « Pannes et arrêts » (`pannes`, allumée) : la catégorie `capture` (vérification Vinted,
+  compte déconnecté, compte qui n'arrive plus, geste à distance) n'est plus dans « Rappels ». Paramètres la montre
+  dans « Comptes, pannes et avis ».
+- **38** « Paire vendue encore en ligne » : catégorie `doublevente` (le même risque — sonne la nuit, hors « Rappels »),
+  corps court qui garde le geste (« N°124 · Leboncoin : retire-la, risque de double vente. »), toucher ⇒ Ma journée
+  « À retirer ailleurs » sur LE N° ; sorte `retraitsRetard`.
+- **39** Le bouton d'action suit la langue de la notification (`libelleAction`, push seule et résumé groupé).
+- **40** « Vinted demande une vérification » / « compte déconnecté » (sorte `verification`), l'essai (sorte `test`, « sur tes
+  appareils » : il sonne partout) ; Paramètres → Notifications : nom et phrase de chaque famille par `tr()`
+  (`src/i18n/langues/*/notifFamilles.js`, variante « article » hors Sneakers). `texteVerification` vit dans
+  `notif-textes.js` (pur : l'aperçu ne tire plus l'envoi).
+- **41** Contrôle de nuit : quand chaque contrôle notifié est LU et à zéro, le mémo s'efface (`controleEnOrdre`) — le même
+  problème qui revient est redit. « Pas su » n'efface rien.
+- **42** « Comptes pas relus depuis 24 h » n'est plus notifié (reste dans « Tout va bien ? », comme `comptes-48h`).
+- **43** Liste des N° rétrécie : `n` = N° manquants nommés + K (« 50 », plus « 1 ») ; la référence est le plus grand nombre
+  jamais vu (`poolMax`) — l'alerte ne s'efface plus seule la nuit suivante.
+- **44** La source des totaux est datée par TOUS les sites (Vinted `cap`, `lbc_ventes.updatedAt`, `vc_ventes.capturedAt`,
+  `ebay_orders*.capturedAt`, une lecture de scalaires) ; nouvel inscrit sans liste ni aucun N° posé ⇒ en ordre.
+- **45** Allemand : « Konten », « 1 N° fehlt ».
+
+**Pas corrigé**
+- **14** (« Ta semaine » / « pendant ton absence » : colis à retirer d'une photo vieille de plusieurs jours) : la règle est
+  dans `api/_lib/bilan-mois.js` (`colisDuResume`), qu'une autre PR modifie — interdit à ce lot. À reprendre là
+  (passer `sorti`, comme `api/widget.js` `sortisDepuisPhoto`).
+
+**Audits voisins mis à jour (changement voulu)** : `audit-notifications` F5 et `audit-compte-pas-relu` A26 (quinze
+familles), `audit-avis-negatif` A6 (groupe `['pannes', 'comptes', 'avis']`), `audit-fiabilite-auto` A3/A4/B4 (forme
+`{ ids, n, manque }`, « 2 N° manquent », `poolMax`), `audit-rappels-paire` (article long ⇒ corps), banc `rappel-soir`.
+`rappel-soir` garde un rouge qui existe déjà sur origin/main (lectures sans `owner=eq.`, 36 lectures).
+
 ## 7 déc. · La première connexion d'un navigateur (`claude/fix-premiere-connexion`)
 
 **Défauts confirmés par deux vérificateurs.**

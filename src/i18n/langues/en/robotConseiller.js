@@ -83,6 +83,7 @@ export default {
  },
  "rc.repub.sansN": "A relisting stopped halfway.",
  "rc.compte.un": "{compte} hasn't been read for {j} days: open Vinted on this account.",
+ "rc.compte.ventes": "{compte}'s sales read on {date}: open My sales on this account.",
  "rc.compte.n": {
   "one": "{n} account hasn't been read for over a day.",
   "other": "{n} accounts haven't been read for over a day."

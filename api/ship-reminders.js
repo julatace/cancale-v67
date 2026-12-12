@@ -22,6 +22,7 @@
 
 import './_lib/sans-bruit.js';
 import crypto from 'node:crypto';
+import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme, langueDuVendeur } from './_lib/push.js';
 import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, partagerRetardServeur, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
 import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG, programmesManques, memoApres as memoRepubApres, texteManque as texteRepubManque, cleManque as cleRepubManque, URL_REPUBLIER, FENETRE_DEPART_MS as FENETRE_REPUB_MS, MARGE_APPAREIL_MS as MARGE_REPUB_MS, MAX_AGE_MS as AGE_REPUB_MS } from './_lib/repub-programme-notif.js';
@@ -50,7 +51,7 @@ import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // 
 // l'app et de l'extension par audit-statuts.cjs). Importée, jamais recopiée.
 import { aExpedier } from './widget.js';
 // La date limite d'envoi (avec son heure) : UNE règle, celle de l'app (§11).
-import { bordsParTransaction, compterEcheances, heureCourte } from './_lib/limite-envoi.js';
+import { bordsParTransaction, compterEcheances, heureCourte, finDuJourParis } from './_lib/limite-envoi.js';
 
 import { withOwnerAll, conflictTarget, contexteVendeur, proprietaireCourant } from './_lib/owner.js';
 brancherMemoLectures(contexteVendeur);   // (7 déc.) les lectures communes d'un vendeur (`memoLectures`, api/_lib/fetch-delai.js)
@@ -65,7 +66,7 @@ import { colisEbay, resumeColisEbay, lireCommandesEbayServeur } from './_lib/eba
 // (1er nov., audit A4) Les colis Leboncoin et Vestiaire à poster, et les ventes
 // Vestiaire du bilan : les règles de l'app (un propriétaire, importé).
 import { resumeColisSites } from './_lib/colis-sites.js';
-import { ventesVcDe, numerosVcAvecLiens, vcVenteAnnulee as vcVenteAnnuleeServeur, dateVenteVc as dateVenteVcServeur } from './_lib/vestiaire-regle.js';
+import { colisVcAPoster, ventesVcDe, numerosVcAvecLiens, vcVenteAnnulee as vcVenteAnnuleeServeur, dateVenteVc as dateVenteVcServeur } from './_lib/vestiaire-regle.js';
 import { SELECT_DEPART_META, departsParSuivi, txVintedParties } from './_lib/depart-colis.js';
 import { ventesPartiesParPreuve, lirePreuvesDepart } from './_lib/depart-vente.js';
 import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/colis-ventes-email.js';
@@ -73,7 +74,7 @@ import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
 import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
-import { rappelsRetraitDuJour, texteRappelRetrait, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
+import { rappelsRetraitDuJour, texteRappelRetrait, nomTransporteurSuivi, lieuCourt, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
 import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titreDuColis } from './_lib/commande-colis.js';   // (13 nov.) le nom de la paire
 // (24 oct.) Le statut des colis lu chez leur transporteur (C1, C5).
 import { passageTransporteurs, MAX_CRON, BUDGET_CRON_MS, MAX_DEPARTS_CRON } from './_lib/transporteurs-lecture.js';
@@ -114,8 +115,9 @@ import { compteEcarte } from './_lib/ventes-regle.js';
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan } from './_lib/plan-regle.js';
 import { resumeDuSoir, offresVcDemain } from './_lib/resume-soir.js';
-import { colisVintedDuSoir, colisEbayDuSoir, aDireCeSoir, memoColisApres, numerosDesColis } from './_lib/soir-colis.js';   // (16 nov., alerte-soir-colis)
-import { comptesARelire, dernieresCaptures, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
+import { colisVintedDuSoir, colisEbayDuSoir, colisVcDuSoir, aDireCeSoir, memoColisApres, numerosDesColis } from './_lib/soir-colis.js';   // (16 nov., alerte-soir-colis)
+import { redigerColisMatin } from './_lib/colis-rappel-textes.js';   // (7 déc., lot notifs-serveur) cinq langues
+import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
 // (8 nov.) Les alertes de plantage restées en attente pendant l'heure de repos : dites ici.
@@ -386,7 +388,7 @@ async function lireDonneesBilan() {
     commandes = {};
     for (const l of lignes) {
       const um = String((l && l.id) || '').match(/^harvest_(.+?)_orders_sold$/);
-      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null };
+      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? commandesStatutFr(l.orders) : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null };
     }
     // (16 nov. au soir, décision de Julien, lot deux-prix-compter) Sur un compte Vinted PRO, la règle des
     // deux prix de l'app (`appliquerPrixPro`, src/vintedPro.js) est posée sur ses ventes AVANT le bilan :
@@ -579,7 +581,12 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
   // pas un fait. Il reste dans Colis → « à vérifier ». Seul « dernier jour » sonne.
   for (const x of nouveaux.filter((y) => y.etat === 'dernier' || y.etat === 'demain')) {
     const t = texteRappelRetrait(x);
-    envoi = await sendPushToAll({ cat: 'colis', title: t.title, body: t.body, echeance: x.limiteAt || null, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }) });
+    // (7 déc., lot notifs-serveur) L'ÉCHÉANCE est toujours dite : l'heure LUE, sinon la fin du jour limite (Paris).
+    // Sans elle, un jour calme rangeait « Dernier jour » jusqu'au lendemain (colis reparti). Le texte se refait dans
+    // la langue du vendeur (`redaction`) ; rangé pour plus tard, il dit le JOUR en clair, jamais « aujourd'hui ».
+    const echeance = x.limiteAt || finDuJourParis(x.limite) || null;
+    envoi = await sendPushToAll({ cat: 'colis', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
+      redaction: { sorte: 'retrait', etat: x.etat, article: x.article || '', transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
   }
   // Aucun n° de suivi ni lieu dans la réponse d'un cron : des nombres.
   return { retrait: 'envoyé', dernier: nouveaux.filter((x) => x.etat === 'dernier').length, veille: nouveaux.filter((x) => x.etat === 'demain').length, aVerifier: nouveaux.filter((x) => x.etat === 'a_verifier').length,
@@ -838,12 +845,14 @@ async function rappelPannesCapture(maintenant = Date.now()) {
   if (!Array.isArray(comptesL) || m === undefined || panneau === undefined || etats === undefined || noirs === undefined || !Array.isArray(lignes)
     || lbcA === undefined || lbcL === undefined || vcS === undefined || vcL === undefined || vcV === undefined) return vide('lecture ratée — rien envoyé');
   const caps = dernieresCaptures(lignes) || {};
+  // (11 déc.) la date de la liste des VENTES de chaque compte : une extension trop ancienne n'est une panne que si elle est figée.
+  const ventesCap = {}; for (const r of lignes) { const mm = /^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')); if (mm) { const t = dateCapture(r); if (t > 0) ventesCap[mm[1]] = t; } }
   const masques = ensemble(m && m.vinted_accounts_hidden), supprimes = ensemble(noirs && noirs.uids), et = objet(etats && etats.comptes), pan = objet(panneau);
   const comptes = [];
   for (const c of comptesL) {
     const uid = String((c && c.vinted_user_id) || ''); if (!/^\d+$/.test(uid)) continue;
     const ecarte = supprimes.has(uid) || compteEcarte(uid, masques, pan) || !!(et[uid] && et[uid].etat === 'banni');
-    comptes.push({ plateforme: 'vinted', id: uid, nom: String((c && c.login) || '').trim(), lu: Number.isFinite(caps[uid]) ? caps[uid] : null, ecarte });
+    comptes.push({ plateforme: 'vinted', id: uid, nom: String((c && c.login) || '').trim(), lu: Number.isFinite(caps[uid]) ? caps[uid] : null, ventesLu: Number.isFinite(ventesCap[uid]) ? ventesCap[uid] : null, ecarte });
   }
   for (const c of comptesLbcLies(objet(lbcA && lbcA.accounts), objet(lbcL && lbcL.lectures))) comptes.push({ ...c, ecarte: false });
   for (const c of comptesVcLies(vcS, { captures: [vcL && vcL.capturedAt, vcV && vcV.capturedAt] })) comptes.push({ ...c, ecarte: !!c.nonIdentifie });
@@ -1346,12 +1355,29 @@ async function traiterVendeurApresRelecture() {
     if (vcR) { overdue += vcR.overdue; dueToday += vcR.today; dueTomorrow += vcR.tomorrow; }
     const total = overdue + aVerifier + dueToday + dueTomorrow;
     const nePasPoster = eb ? eb.nePasPoster : 0;
+    // (7 déc., lot notifs-serveur) LES SITES PAS RELUS, NOMMÉS (« au moins … · eBay pas relu : peut-être plus »),
+    // comme le résumé du soir : eBay illisible, Vestiaire illisible, ou les colis Vinted pas lus (ventes,
+    // réglages ou bordereaux illisibles alors que des ventes existent). Le total n'est alors qu'un plancher.
+    // Leboncoin n'entre pas dans le matin (ses colis n'ont pas de date limite) : il n'y est pas nommé.
+    const vintedManque = vintedSkip && vintedSkip !== 'aucune vente Vinted captée' && (!t || t.vinted.size > 0);
+    const manque = [vintedManque && 'Vinted', !eb && 'eBay', !vcR && 'Vestiaire'].filter(Boolean);
+    // (7 déc.) L'ÉCHÉANCE DU JOUR passée à l'envoi : une limite LUE aujourd'hui (Vinted : l'e-mail du bordereau,
+    // avec son heure ; eBay : l'instant `shipByDate`), pas encore passée — la plus proche. Une limite avant 10 h
+    // sonne alors pendant les heures calmes (`echeancePressante`), comme le rappel des retraits ; sinon il
+    // attendait le récapitulatif du réveil (8 h 07 au plus tôt).
+    const echeancesDuJour = [];
+    if (c && c.premierLu && c.premierLu.aujourdhui && c.premierLu.aujourdhui.heure) echeancesDuJour.push(c.premierLu.aujourdhui.at);
+    if (eb) { try { const ce = colisEbay(d.ebay); for (const x of ((ce && ce.aPoster) || [])) if (x && x.jours === 0 && Number.isFinite(x.limite)) echeancesDuJour.push(x.limite); } catch (_) {} }
+    const maintenantMatin = Date.now();
+    const echeanceMatin = echeancesDuJour.filter((x) => Number.isFinite(x) && x > maintenantMatin).sort((a, b) => a - b)[0] || null;
 
     // Anti-doublon : une seule notification par jour pour un même total.
     const dedupLu = await getRow('ship_reminder_dedup');
     // (11 nov., M81) un mémo illisible n'est pas « jamais notifié » : rien ne part.
     if (dedupLu === undefined) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'mémo illisible — rien', total };
-    const memeJour = (d) => !!d && d.date === today && d.total === total && (d.nePasPoster || 0) === nePasPoster;
+    // (7 déc.) + les sites pas relus : un passage suivant qui lit TOUT n'est pas « déjà notifié » (il dit le vrai total).
+    const manqueCle = manque.join(',');
+    const memeJour = (d) => !!d && d.date === today && d.total === total && (d.nePasPoster || 0) === nePasPoster && String(d.manque || '') === manqueCle;
     if (memeJour(dedupLu)) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
 
     // (5 déc., lot 1) Une RELANCE après 9 h (heure de Paris — un cron GitHub qui a glissé) : le rappel
@@ -1360,15 +1386,17 @@ async function traiterVendeurApresRelecture() {
     if ((total > 0 || nePasPoster > 0) && (contexteVendeur.getStore() || {}).relance === true && heureParisMinutes(Date.now()) >= HEURE_LIMITE_MATIN_MIN) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'après 9 h (heure de Paris) : le rappel du matin ne part plus aujourd’hui', tardif: true, total };
     if ((total > 0 || nePasPoster > 0) && await pushCategorieActive('expedier')) {
       // (11 nov., B130) réservé AVANT l'envoi : deux passages ⇒ une seule notification.
-      const res = await reserverDedup('ship_reminder_dedup', memeJour, () => ({ date: today, total, nePasPoster }));
+      const res = await reserverDedup('ship_reminder_dedup', memeJour, () => ({ date: today, total, nePasPoster, ...(manqueCle ? { manque: manqueCle } : {}) }));
       if (!res.reserve) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: res.raison === 'deja' ? 'déjà notifié' : 'mémo illisible — rien', total };
-      const txt = texteMatin({ overdue, aVerifier, dueToday, dueTomorrow, ebayDus, vestiaireDus: vcDus, nePasPoster, vinted: c });
+      const donneesMatin = { overdue, aVerifier, dueToday, dueTomorrow, ebayDus, vestiaireDus: vcDus, nePasPoster, vinted: c ? { premier: c.premier, estimees: c.estimees } : null, manque };
+      const txt = texteMatin(donneesMatin);
       // (11 nov.) Des colis dus aujourd'hui (ou en retard) : urgent — il passe un jour calme.
-      await sendPushToAll({ cat: 'expedier', ...txt, tag: 'ship-reminder', url: DESTINATIONS.colis({}), ...(overdue + dueToday > 0 ? { urgent: true } : {}) });
-    } else await ecrireDedup('ship_reminder_dedup', { date: today, total, nePasPoster });
+      // (7 déc.) + l'échéance du jour (heures calmes : une limite avant 10 h sonne) et la rédaction dans la langue du compte.
+      await sendPushToAll({ cat: 'expedier', ...txt, tag: 'ship-reminder', url: DESTINATIONS.colis({}), redaction: { sorte: 'colisMatin', ...donneesMatin }, ...(echeanceMatin ? { echeance: echeanceMatin } : {}), ...(overdue + dueToday > 0 ? { urgent: true } : {}) });
+    } else await ecrireDedup('ship_reminder_dedup', { date: today, total, nePasPoster, ...(manqueCle ? { manque: manqueCle } : {}) });
     return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, overdue, aVerifier, dueToday, dueTomorrow, total,
       ...(c ? { heures: { aujourdhui: c.premier.aujourdhui ? c.premier.aujourdhui.heure : null, demain: c.premier.demain ? c.premier.demain.heure : null }, estimees: c.estimees, sansLimite: c.sansLimite } : {}),
-      ebay: eb ? { aPoster: eb.total, dus: ebayDus, nePasPoster } : null, vestiaire: vcR ? { aPoster: vcR.total, dus: vcDus } : null, ...(vintedSkip ? { vintedSkip } : {}) };
+      ebay: eb ? { aPoster: eb.total, dus: ebayDus, nePasPoster } : null, vestiaire: vcR ? { aPoster: vcR.total, dus: vcDus } : null, ...(vintedSkip ? { vintedSkip } : {}), ...(manque.length ? { manque } : {}) };
 }
 
 // Le texte du matin : une fonction pure (le banc la juge par la sortie de la
@@ -1378,44 +1406,9 @@ async function traiterVendeurApresRelecture() {
 // « du retard ! » ne part QUE sur une limite LUE et dépassée (`overdue`) ; une
 // date ESTIMÉE dépassée est « à vérifier sur Vinted » (`aVerifier`), jamais un
 // retard (revue du 22 octobre).
-export function texteMatin({ overdue, aVerifier = 0, dueToday, dueTomorrow, ebayDus = 0, vestiaireDus = 0, nePasPoster = 0, vinted = null }) {
-  const total = overdue + aVerifier + dueToday + dueTomorrow;
-  const premier = (vinted && vinted.premier) || {};
-  const avec = (n, mot, p) => {
-    const H = p && p.heure ? heureCourte(p.heure) : '';
-    if (!H) return `${n} ${mot}`;
-    return n === 1 ? `1 ${mot} avant ${H}` : `${n} ${mot}, dont un avant ${H}`;
-  };
-  const parts = [];
-  if (overdue) parts.push(`${overdue} en retard`);
-  if (aVerifier) parts.push(`${aVerifier} à vérifier sur Vinted — date estimée dépassée`);
-  if (dueToday) parts.push(avec(dueToday, "aujourd'hui", premier.aujourdhui));
-  if (dueTomorrow) parts.push(avec(dueTomorrow, 'demain', premier.demain));
-  // Le mot suit la donnée : une étiquette eBay se prend DANS eBay (l'acheteur
-  // l'a payée, §2.8). Côté Vinted, ce sont des COLIS : une vente sans
-  // bordereau reçu compte aussi (22 octobre).
-  // (1er nov.) Vestiaire : son bordereau se prend sur Vestiaire — dit dans le « dont ».
-  const dont = [ebayDus ? `${ebayDus} eBay` : '', vestiaireDus ? `${vestiaireDus} Vestiaire` : ''].filter(Boolean);
-  const quoi = !dont.length ? `${total} colis à envoyer`
-    : ebayDus === total ? `${total} colis eBay à envoyer`
-    : vestiaireDus === total ? `${total} colis Vestiaire à envoyer`
-    : `${total} colis à envoyer, dont ${dont.join(' et ')}`;
-  // La date estimée : dite pour celles d'aujourd'hui et de demain, et pour
-  // celles « à vérifier » (une phrase, §7 : leur part le dit déjà « estimée »).
-  const est = vinted && vinted.estimees ? vinted.estimees.estimeeDepassee + vinted.estimees.aujourdhui + vinted.estimees.demain : 0;
-  // (15 nov.) Corps ≤ 90 : l'estimation est dite DANS la parenthèse (« · 1 estimée ») ; le
-  // détail (vente + 7 j, bordereau pas reçu, jusqu'à 3 j de plus) est dans l'app.
-  const estime = '';
-  const corps = total > 0 ? `${quoi} (${[...parts, est ? `${est} estimée${est > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}).` : '';
-  const stop = nePasPoster ? ` ${nePasPoster > 1 ? `${nePasPoster} acheteurs eBay ont` : 'Un acheteur eBay a'} demandé l'annulation : ne poste pas ${nePasPoster > 1 ? 'ces colis' : 'ce colis'}.` : '';
-  return {
-    title: nePasPoster && !total ? 'Commande eBay : ne poste pas' : overdue ? 'Colis en retard à expédier' : 'Colis à expédier',   // (8 nov.) le retard DANS le titre, sans emoji
-    // (15 nov.) « Ouvre l'app… » seulement s'il tient dans les 90 caractères (le toucher l'ouvre de toute façon).
-    // (16 nov.) « ne poste pas » ne tombe JAMAIS sous la coupe des 90 : s'il ne tient pas avec le détail, le détail part
-    // (il est dans l'app) et la phrase d'annulation reste entière.
-    body: ((b0, fin) => (b0 + fin).length <= 90 ? b0 + fin : b0.length <= 90 || !stop ? b0 : ((total > 0 ? `${quoi}.` : '') + stop).trim())((corps + estime + stop).trim(), ebayDus || vestiaireDus || nePasPoster ? " Ouvre l'app pour les voir." : " Ouvre l'app pour les préparer."),
-  };
-}
+// (7 déc., lot notifs-serveur) Le texte vit dans api/_lib/colis-rappel-textes.js (cinq langues,
+// le français mot pour mot celui d'avant) ; `manque` (un site pas relu) y est NOMMÉ : « au moins ».
+export function texteMatin(d) { return redigerColisMatin(d || {}, 'fr'); }
 
 // ── LES DONNÉES DES COLIS — LE MATIN ET LE SOIR LISENT LA MÊME CHOSE ────────
 // La liste « à expédier » (`txsAExpedier`) et la date limite de chaque vente
@@ -1464,7 +1457,7 @@ async function completerVentesColis(d, lireListes) {
   if (!d || !d.commandes || d.listesEntieres) return d;
   const mettre = (lignes) => {
     if (!Array.isArray(lignes)) { d.commandes = null; return; }
-    for (const l of lignes) { const u = uidLigneVentes(l && l.id); if (u && d.commandes[u]) d.commandes[u].orders = Array.isArray(l.orders) ? l.orders : []; }
+    for (const l of lignes) { const u = uidLigneVentes(l && l.id); if (u && d.commandes[u]) d.commandes[u].orders = Array.isArray(l.orders) ? commandesStatutFr(l.orders) : []; }
   };
   // 1. Une vente vue par e-mail se juge sur les n° de TOUTES les listes : si le
   //    résumé seul en laisse une à juger, toutes les listes sont relues (comme avant).
@@ -1521,7 +1514,7 @@ async function lireDonneesColis() {
     commandes = {};
     for (const l of lignes) {
       const um = String((l && l.id) || '').match(/^harvest_(.+?)_orders_sold$/);
-      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null, ...(l.dates !== undefined ? { dates: l.dates } : {}) };
+      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? commandesStatutFr(l.orders) : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null, ...(l.dates !== undefined ? { dates: l.dates } : {}) };
     }
   }
   const ventesEmail = ventesEmailDuBanc(ventesMailSites, lbcL, vcV, ebay);
@@ -1639,8 +1632,8 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   // plancher) ; l'heure = la plus proche des lues. Bordereaux illisibles ⇒ les
   // dates Vinted ne sont pas sues : Vinted nommé (« au moins »).
   // (16 nov., lot alerte-soir-colis) COLIS PAR COLIS, par identité (api/_lib/soir-colis.js) : chaque colis déjà
-  // dit un soir précédent ne fait plus sonner — sauf si sa date limite est demain. Vestiaire reste compté en
-  // nombres (pas d'identité ici).
+  // dit un soir précédent ne fait plus sonner — sauf si sa date limite est demain. (7 déc., #1851) Vestiaire aussi,
+  // par l'identifiant de SA vente.
   // (9 déc., lot resume-soir-20h) Quand le résumé PART, il compte TOUT (les colis déjà dits compris) : un
   // total partiel ne se présente jamais comme complet. Les N°, eux, ne sont redits que pour les colis neufs.
   const manqueDates = [...manque];
@@ -1648,26 +1641,29 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   if (Array.isArray(d.bords)) vintedSoir = colisVintedDuSoir({ txs: [...t.vinted], ventes: ventesParTx(d), bords: bordsDuVendeur(d), maintenant });
   else if (t.vinted.size) manqueDates.unshift('Vinted');
   let ebaySoir = [];
-  if (t.ebay) { try { const ce = colisEbay(d.ebay); ebaySoir = colisEbayDuSoir(ce && ce.aPoster); } catch (_) { ebaySoir = []; } }
+  if (t.ebay) { try { const ce = colisEbay(d.ebay, maintenant); ebaySoir = colisEbayDuSoir(ce && ce.aPoster, maintenant); } catch (_) { ebaySoir = []; } }
+  // (7 déc., lot notifs-serveur) Vestiaire COLIS PAR COLIS, par identité (`c:<id de la vente>`) : un colis
+  // Vestiaire en retard était redit chaque soir (il était ajouté en nombres, sans mémoire).
+  let vcSoir = [];
+  if (t.vestiaire) { try { vcSoir = colisVcDuSoir(colisVcAPoster(d.vc, maintenant), maintenant); } catch (_) { vcSoir = []; } }
   const memoColis = deja && typeof deja.colis === 'object' ? deja.colis : {};
-  const tous = [...vintedSoir, ...ebaySoir];
+  const tous = [...vintedSoir, ...ebaySoir, ...vcSoir];
   const dits = aDireCeSoir(tous, memoColis, today);
   const deJa = tous.length - dits.length;
   const nb = (cl) => tous.filter((c) => c.classe === cl).length;
-  let retard = nb('retard'), aVerifier = nb('verifier'), demain = nb('demain');
-  const lusDemain = tous.filter((c) => c.classe === 'demain' && c.heure && c.cle.startsWith('v:')).sort((a, b) => a.at - b.at);
-  const heureDemain = lusDemain.length ? lusDemain[0].heure : null;
-  const vcDus = t.vestiaire ? t.vestiaire.overdue + t.vestiaire.today + t.vestiaire.tomorrow : 0;
-  if (t.vestiaire) { retard += t.vestiaire.overdue + t.vestiaire.today; demain += t.vestiaire.tomorrow; }
+  const retard = nb('retard'), aVerifier = nb('verifier'), demain = nb('demain'), ceSoir = nb('ceSoir');
+  const premiereHeure = (cl) => { const l = tous.filter((c) => c.classe === cl && c.heure && c.cle.startsWith('v:')).sort((a, b) => a.at - b.at); return l.length ? l[0].heure : null; };
+  // L'heure n'est dite que si TOUS les colis de la classe sont des Vinted (eBay, Vestiaire : pas d'heure ici).
+  const seulVinted = (cl) => !tous.some((c) => c.classe === cl && !c.cle.startsWith('v:'));
   // Les N° des colis Vinted NEUFS ce soir (identité : item_id de la transaction → N°). Pas su ⇒ sans N°.
   let nums = null;
   try {
     const parTx = await numerosVintedDuSoir(dits.filter((c) => c.tx).map((c) => c.tx));
     const liste = (cl) => dits.filter((c) => c.classe === cl && c.tx && parTx[c.tx]).map((c) => parTx[c.tx]);
-    nums = { demain: liste('demain'), retard: liste('retard') };
+    nums = { demain: liste('demain'), ceSoir: liste('ceSoir'), retard: liste('retard') };
   } catch (_) { nums = null; }
-  const colis = { demain, retard, aVerifier, manque: manqueDates, nums,
-    heure: ebaySoir.some((c) => c.classe === 'demain') || (t.vestiaire && t.vestiaire.tomorrow) ? null : heureDemain };
+  const colis = { demain, ceSoir, retard, aVerifier, manque: manqueDates, nums,
+    heure: seulVinted('demain') ? premiereHeure('demain') : null, heureCeSoir: seulVinted('ceSoir') ? premiereHeure('ceSoir') : null };
   // (9 déc.) TOUS les colis à retirer : arrivée prouvée, aucune fin prouvée par aucune identité (la règle du
   // matin, `rappelsRetraitDuJour`, jourCible 'tous') ; 'demain' = dernier jour LU demain. Lecture ratée ⇒
   // « pas su » : les retraits ne sont pas dits (et ne font pas sonner), le cron le rapporte.
@@ -1696,15 +1692,15 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
     const [ligne, regle] = await Promise.all([getRowProjete('vc_offres', ['offres', 'capturedAt']), regleDuVendeur(proprietaireCourant()).catch(() => null)]);
     offres = offresVcDemain(ligne, { maintenant, demain: parisDate(1), horsPlan: (cpt) => venteAutreHorsPlan(regle, 'vestiaire', cpt) });
   } catch (_) { offres = null; }
-  const neuf = dits.length > 0 || vcDus > 0 || retraitsNeufs > 0 || (Array.isArray(offres) && offres.length > 0);
+  const neuf = dits.length > 0 || retraitsNeufs > 0 || (Array.isArray(offres) && offres.length > 0);
   let langue = 'fr';
   try { langue = await langueDuVendeur(); } catch (_) { langue = 'fr'; }
   const r = resumeDuSoir({ colis, retraits, offres, neuf, langue });
-  const bilan = { n, retard, aVerifier, demain, dejaDits: deJa, auMoins: manqueDates.length > 0, manque: manqueDates,
+  const bilan = { n, retard, ceSoir, aVerifier, demain, dejaDits: deJa, auMoins: manqueDates.length > 0, manque: manqueDates,
     retraits: retraits === null ? 'pas su' : retraits.length, retraitsNeufs, offres: offres === null ? 'pas su' : offres.length };
   if (!r.envoyer) return { soir: r.raison, ...bilan };
   if (!(await ecrireDedup('soir_reminder_dedup', { date: today, n, compte: r.compte, colis: memoColisApres(memoColis, dits, today), retraits: memoRetraits || objet(deja && deja.retraits) }))) return { soir: 'mémo non écrit — rien envoyé' };
-  const envoi = await sendPushToAll({ cat: 'soir', title: r.title, body: r.body, tag: 'soir-' + today, url: r.url });
+  const envoi = await sendPushToAll({ cat: 'soir', title: r.title, body: r.body, tag: 'soir-' + today, url: r.url, redaction: { sorte: 'resumeSoir', ...r.donnees } });   // (7 déc., #1851) refait dans la langue du compte
   return { soir: 'envoyé', ...bilan, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
 }
 // (5 nov.) `?moment=reveil` : à la fin de ses heures calmes, UNE notification
@@ -2087,13 +2083,13 @@ async function sondeDesCaptures(maintenant = Date.now()) {
     lireEtat: lireEtatSonde,
     ecrireEtat: ecrireEtatSonde,
     alerter: (signal) => (_bancSondeCaptures.alerter ? _bancSondeCaptures.alerter(signal, proprietaire) : alerterProduction(proprietaire, { signaux: [signal], vidange: false })),
-    courriel: async ({ sujet, texte }) => {
+    courriel: async ({ sujet, texte, html }) => {
       if (_bancSondeCaptures.courriel) return _bancSondeCaptures.courriel({ sujet, texte }, proprietaire);
       const cfg = configurationRelances();
       if (!cfg.pret || cfg.modeTest || !proprietaire) return null;   // pas configuré : rien (la notification suffit)
       const adr = await adresseDuCompte(proprietaire);
       if (!adr || adr.etat !== 'ok' || !adr.email) return null;
-      return envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte });
+      return envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte, html });
     },
   });
 }

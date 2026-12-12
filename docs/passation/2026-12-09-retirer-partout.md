@@ -70,3 +70,10 @@ N°17 » / « retirée sur Leboncoin, eBay · reste à faire : Vestiaire ». Une
 
 Installer l'extension 5.592.0. Rien d'autre : tout est allumé par défaut ; l'éteindre = Paramètres du panneau →
 Automatisations → Retirer partout (Leboncoin) et écran eBay (retrait automatique).
+
+## Complément du 11 déc. (lot `ebay-apres-vente`)
+
+Le journal « en pause par VRM » n'est plus cru sur parole : la route `retirer` RELIT la quantité chez eBay avant de répondre
+« déjà fait » (pause défaite ⇒ remise à 0), et Ma journée → Ce matin dit « Vendues ailleurs, encore sur eBay » quand la
+dernière lecture d'eBay montre achetable une annonce de cette liste (identité seulement ; pas su ⇒ « à vérifier »).
+Détail : `2026-12-11-ebay-apres-vente.md`.

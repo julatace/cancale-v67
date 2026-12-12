@@ -50,6 +50,7 @@
       canal = event.ports[0];
       canal.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object') return; for (const f of recus) { try { f(m); } catch (_) {} } };
       obsVersPage();   // 5.440.3 : « Observer Vinted » déjà allumé quand la page arrive
+      try { cfgVersPage(); } catch (_) {}   // 5.613 : où apprendre la liste des commandes
     } catch (_) {}
   }, false);
   const canalSur = () => { try { return !globalThis.__vrmOrionCompat || globalThis.__vrmCanalInline === true; } catch (_) { return false; } };
@@ -67,6 +68,15 @@
   try {
     chrome.storage.local.get('vrmObservation', (x) => { void (chrome.runtime && chrome.runtime.lastError); obsEtat = (x && x.vrmObservation) || null; obsVersPage(); });
     chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmObservation) { obsEtat = ch.vrmObservation.newValue || null; obsVersPage(); } });
+  } catch (_) {}
+
+  // ── 5.613 (`configdistante`) : OÙ APPRENDRE la liste des commandes, posé par le FOND seul (`vrmConfigPage`, issu d'une
+  // configuration SIGNÉE et validée) ; remis à la page par le canal privé (une page ne peut ni le lire ni le poser).
+  let cfgPage = null;
+  function cfgVersPage() { versPage({ __tag: 'CANCALE_VINTED_CONFIG', commandes: cfgPage && Array.isArray(cfgPage.commandes) ? cfgPage.commandes.slice(0, 6) : [] }); }
+  try {
+    chrome.storage.local.get('vrmConfigPage', (x) => { void (chrome.runtime && chrome.runtime.lastError); cfgPage = (x && x.vrmConfigPage) || null; cfgVersPage(); });
+    chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmConfigPage) { cfgPage = ch.vrmConfigPage.newValue || null; cfgVersPage(); } });
   } catch (_) {}
 
   // Injecte inject.js dans le MAIN world (via un <script> pointant sur la
@@ -92,7 +102,7 @@
   //   `domain` restent posés par NOUS : la page ne doit pas pouvoir les dicter.
   surCanal((d) => {
     if (!d || d.__tag !== TAG) return;
-    if (d.kind === 'injectReady') { obsVersPage(); return; }
+    if (d.kind === 'injectReady') { obsVersPage(); try { cfgVersPage(); } catch (_) {} return; }
     try {
       const m = {};
       for (const k of Object.keys(d)) {

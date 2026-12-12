@@ -6,7 +6,7 @@ export default {
   "arv.action": "A parcel arrives",
   "arv.actionSous": "Scan the label: its N°, its slot",
   "arv.scan.titre": "A parcel arrives",
-  "arv.scan.aide": "Aim at the label or the pickup code.",
+  "arv.scan.aide": "Label or pickup code",
   "arv.scan.ouvrir": "Open the arrival",
   "arv.scan.aucun": "To check: no purchase with this number",
   "arv.scan.sansAchat": "To check: not linked to a purchase",

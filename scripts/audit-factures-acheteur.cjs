@@ -331,7 +331,7 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
     base.set(`${A}|vrm_facture_auto`, { v: 1, at: vieux, pause: null, essais: { [TXA]: { issue: 'pas-prouvee', raison: 'la vente n’est pas (encore) lue', at: new Date(maintenant - 3 * 3600000).toISOString() } }, rev: 'j1' });
     const AU = await imp('api/_lib/factures-auto.js');
     const env = { ...process.env, RELANCES_SMTP_HOTE: 'smtp.exemple.invalid', RELANCES_SMTP_PORT: '465', RELANCES_SMTP_UTILISATEUR: 'u', RELANCES_SMTP_MOT_DE_PASSE: 'p', RELANCES_EXPEDITEUR: 'factures@exemple.test' };
-    const r = await AU.factureAutoVendeur(A, { maintenant, env });
+    const r = await AU.factureAutoVendeur(A, { maintenant, env, acces: async () => true });
     const f = base.get(`${A}|email_invoice_tx${TXA}`);
     const j = base.get(`${A}|vrm_facture_auto`);
     dit(r.fait === true && f && f.contenu && f.emiseLe && j.essais[TXA] && j.essais[TXA].issue !== 'pas-prouvee',

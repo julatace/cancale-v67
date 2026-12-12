@@ -33,7 +33,7 @@ import { traiterEmail, lireRegistreEmails, prevoirRetour } from './email-inbound
 import { reclasserRetours, transporteursRetours } from './_lib/reclasser-retours.js';   // (15 nov., lots retours, retour-parfait)
 import { contexteVendeur, withOwnerAll, conflictTarget } from './_lib/owner.js';
 import { PROPRIETAIRE_NEUTRE, peutReclamer, pourquoiPersonne, repliInstallation, normAdresse, estAdresseCollectrice } from './_lib/proprietaire-email.js';
-import { PREFIXE_PREUVE, idPreuve, cleLiens, lireLien, verifierJeton, etatAdresse, adresseRetenue, prouveeParCompte, relaisApple, adresseVerifiable, DUREE_LIEN_MS, DELAI_RENVOI_MS, MAX_ENVOIS_ADRESSE_JOUR, MAX_ADRESSES_JOUR, MAX_DEMANDES_VENDEUR_JOUR, idCompteurVendeur, reserverDemande } from './_lib/preuve-adresse.js';
+import { PREFIXE_PREUVE, idPreuve, cleLiens, lireLien, verifierJeton, etatAdresse, adresseRetenue, prouveeParCompte, relaisApple, adresseVerifiable, DUREE_LIEN_MS, DELAI_RENVOI_MS, MAX_ENVOIS_ADRESSE_JOUR, MAX_ADRESSES_JOUR, MAX_DEMANDES_VENDEUR_JOUR, idCompteurVendeur, reserverDemande, ID_LIENS_JOUR, liensRestants } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { sbCle } from './_lib/cle.js';
 import { finALaFrontiere } from './_lib/ordre-stable.js';   // (11 nov.) 416 à une frontière exacte = fin de liste
@@ -41,6 +41,7 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 import { idIndexJeton } from './_lib/jeton-index.js';
 import { domaineReception, nouveauJeton, jetonValide, adresseDeJeton, ecrireIndexReception, marquerRemplacee, ID_ADRESSE, ID_VU, ID_CODE, ID_ESSAI, etatMiseEnService } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { langueMail } from './_lib/mail-textes.js';   // (7 déc., fix-mails-cycle) la langue du compte pour le lien de preuve
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const ANON = process.env.SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxnb254enJ6amNxdGhqdGJkcHpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1ODIyMjYsImV4cCI6MjA5NTE1ODIyNn0.QJQSKILJLEpbDvBP4w7xD-olxoUjX1H2rxrYdo63GWQ';
@@ -67,7 +68,9 @@ async function utilisateurDuJeton(jeton) {
     // Le propriétaire neutre n'est la session de personne (Supabase n'émet pas
     // d'identifiant nul) — mais on ne laisse pas une réponse étrange l'ouvrir.
     if (!id || id === NEUTRE) return null;
-    return { id, email: String(j.email || ''), email_confirmed_at: j.email_confirmed_at || j.confirmed_at || null, confirmation_sent_at: j.confirmation_sent_at || null };
+    // (7 déc., fix-mails-cycle) + la langue du compte (Paramètres → Langue, user_metadata.langue) : sans elle,
+    // la demande de preuve était rangée sans `langue` et le lien partait en français à tout le monde.
+    return { id, email: String(j.email || ''), email_confirmed_at: j.email_confirmed_at || j.confirmed_at || null, confirmation_sent_at: j.confirmation_sent_at || null, langue: langueMail(j.user_metadata && j.user_metadata.langue) };
   } catch (_) { return undefined; }
 }
 async function vendeurDuJeton(jeton) { const u = await utilisateurDuJeton(jeton); return u === undefined ? undefined : u ? u.id : ''; }
@@ -371,7 +374,11 @@ async function preuves(req, res) {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${NEUTRE}&id=in.(vrm_email_collecteur_passage,vrm_email_collecteur_succes)&select=id,at:data->>at`, { headers: HEADERS });
     if (r.ok) { const j = await r.json(); if (Array.isArray(j)) { const ats = j.map((x) => x && x.at).filter((x) => Number.isFinite(Date.parse(x || ''))).sort(); collecteur = { at: ats.length ? ats[ats.length - 1] : null }; } }
   } catch (_) { collecteur = null; }
-  res.status(200).json({ ok: true, cloisonnee: true, installation: u.id === installation(), adresses, collecteur });
+  // (7 déc., fix-mails-cycle) Les 40 liens du jour sont-ils partis ? Trois états : true « demain matin », false, null pas su
+  // (Réglages ne dit alors rien de plus). Avant, l'écran promettait « dans les prochaines minutes » plafond atteint.
+  const compteurJour = await lireNeutre(ID_LIENS_JOUR);
+  const plafondJour = compteurJour ? liensRestants(compteurJour.data) === 0 : null;
+  res.status(200).json({ ok: true, cloisonnee: true, installation: u.id === installation(), adresses, collecteur, plafondJour });
 }
 
 async function preuveDemander(req, res) {
@@ -462,7 +469,9 @@ async function preuveConfirmer(req, res) {
   const cle = cleLiens(process.env.SUPABASE_SERVICE_KEY || '');
   if (!cle) { res.status(503).json({ ok: false, error: 'cle-service' }); return; }
   const v = verifierJeton(cle, { id, nonce: d.nonce, expire: d.expire }, l.jeton);
-  if (v === 'faux') { inconnu(); return; }
+  // (7 déc., fix-mails-cycle) La ligne est la SIENNE (même vendeur, même adresse) : un jeton qui ne colle pas à l'aléa
+  // courant est l'ancien e-mail d'avant un « Renvoyer » — « remplacé », avec le geste, jamais « lien d'un autre compte ».
+  if (v === 'faux') { res.status(409).json({ ok: false, raison: 'change', adresse: normAdresse(d.adresse), message: 'Ce lien a été remplacé par un plus récent : ouvre le dernier e-mail reçu, ou renvoie-en un depuis Réglages → Mes adresses de réception.' }); return; }
   if (v === 'perime') { res.status(410).json({ ok: false, raison: 'perime', adresse: normAdresse(d.adresse), message: 'Ce lien a expiré : demande-en un nouveau depuis Réglages → Mes adresses de réception.' }); return; }
   // Écriture CONDITIONNELLE : la même demande (même aléa), encore en attente.
   let n = null;

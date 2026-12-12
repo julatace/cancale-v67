@@ -36,8 +36,8 @@
 .vrm-note:focus-visible, .vrm-note-ajout:focus-visible { outline: 2px solid var(--vrm-focus, #16181D); outline-offset: 2px; }
 /* Une rangée qui porte la note (Annonces, Ventes, Stock) : elle se pose sous le titre. */
 .vrm-note-rangee { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
-.vrm-ledger-sale-row > .vrm-note-rangee, [data-fu-forme] > .vrm-note-rangee { padding: 0 12px 8px 70px; }
-@media (max-width: 640px) { [data-fu-forme] > .vrm-note-rangee, .vrm-ledger-sale-row > .vrm-note-rangee { padding-left: 12px; } }
+[data-fu-forme] > .vrm-note-rangee { padding: 0 12px 8px 70px; }
+@media (max-width: 640px) { [data-fu-forme] > .vrm-note-rangee { padding-left: 12px; } }
 /* Le scanner est toujours sombre (fond noir) : la pastille s'y éclaire. */
 .vrm-scan .vrm-scan-note { display: block; margin-top: 6px; }
 .vrm-scan .vrm-note { background: rgba(255,255,255,.14); color: #fff; }

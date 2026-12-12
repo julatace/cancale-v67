@@ -36,8 +36,8 @@ const propre = (s, n) => String(s == null ? '' : s).replace(/<[^>]*>/g, ' ').rep
 
 // Le texte (une phrase, le titre de la vente lu par identité). Exporté pour l'audit.
 // (26 nov., vocabulaire-article) `mots` : « paire » (Sneakers, le texte d'avant) ou « article » (`motsServeur`).
-export function texteRetourArrive(titre, mots = motsArticle('sneakers')) {
-  const nom = propre(titre, 60), m = mots || motsArticle('sneakers');
+export function texteRetourArrive(titre, mots = motsArticle('autre')) {
+  const nom = propre(titre, 60), m = mots || motsArticle('autre');
   const ta = m.ta.charAt(0).toUpperCase() + m.ta.slice(1);
   return { title: 'Retour arrivé · Remettre en ligne ?', body: `${nom || ta} est revenu${m.e} chez toi. ${m.Elle} repart en stock sous son N°.` };
 }
