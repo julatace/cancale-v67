@@ -243,7 +243,7 @@ export function DeclarerV4({ D, montant }) {
         <BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D && D.geste ? D.geste.onClick : null} attrs={(D && D.geste && D.geste.attrs) || null}>{D && D.geste ? D.geste.libelle : tr('v4a.dec.aiDeclare', { mois: '' })}</BoutonBlanc>
       </div>
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
-        <LigneListe titre={tr('v4a.dec.aDater')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.aDater == null ? '—' : nb(D.aDater)} fin="chevron" onClick={D ? D.ouvrirDetail : null}
+        <LigneListe titre={tr('v4a.dec.aDater')} sous={lu && D.lectureEnCours && Number(D.aDater) > 0 ? <span data-arg-v4-adater-encours="">{tr('v4a.dec.aDaterEnCours')}</span> : null} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.aDater == null ? '—' : nb(D.aDater)} fin="chevron" onClick={D ? D.ouvrirDetail : null}
           attrs={{ 'data-arg-v4-adater': lu && D.aDater != null ? String(D.aDater) : '' }}/>
         <LigneListe titre={tr('v4a.dec.plafond')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.plafond == null ? '—' : nb(D.plafond) + ' %'} fin="chevron" onClick={D ? D.ouvrirDetail : null}
           attrs={{ 'data-arg-v4-plafond': lu && D.plafond != null ? String(D.plafond) : '' }}/>
