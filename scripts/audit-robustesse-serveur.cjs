@@ -285,7 +285,7 @@ const ligne = (owner, id) => base.find((r) => r.owner === owner && r.id === id);
     if (!prop || !inbound) return;
     const adr = prop.adressesDeLivraison({ envelopeTo: 'a@vrm.center', to: 'b@vrm.center', cc: 'b@vrm.center' }, { to: 'b@vrm.center' });
     dit(adr.length === 1 && adr[0] === 'a@vrm.center', 'P enveloppe connue : To et Cc (écrits par l’expéditeur) ne comptent pas', adr.join(', '));
-    const col = prop.adressesDeLivraison({ deliveredTo: 'vrm.vinted35@gmail.com', to: 'b@vrm.center' }, { to: 'b@vrm.center' });
+    const col = prop.adressesDeLivraison({ deliveredTo: 'vrm.exemple00@gmail.com', to: 'b@vrm.center' }, { to: 'b@vrm.center' });
     dit(col.includes('b@vrm.center'), 'P enveloppe = boîte collective seule : les en-têtes servent encore (transfert Gmail)', col.join(', '));
     base = [registre(A, ['a@vrm.center']), registre(B, ['b@vrm.center'])]; pannes = [];
     await envoyer({ from: 'Vinted <no-reply@vinted.fr>', to: 'b@vrm.center', envelopeTo: 'a@vrm.center', messageId: '<p1@banc>', ...bordereau('b@vrm.center', '700000009', true), envelope: { to: 'a@vrm.center' } });

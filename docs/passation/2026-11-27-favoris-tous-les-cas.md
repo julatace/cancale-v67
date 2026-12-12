@@ -3,7 +3,7 @@
 Branche `claude/favoris-tous-les-cas`. Données des bancs INVENTÉES (dépôt public).
 
 ## Ce que Julien a vu et demandé (5.455.3, 27 nov.)
-- 18:42, arthuror2, file de 2 : favori 1 (N°247) « Ignoré · autre article dans la conversation » ; favori 2 « En attente · 18:42 »,
+- 18:42, vendeurx_e, file de 2 : favori 1 (N°247) « Ignoré · autre article dans la conversation » ; favori 2 « En attente · 18:42 »,
   « 0 sur 2 » ; « le chronomètre ne marche pas ».
 - « Tu vas tout reprendre comme Vintex », « tu enlèves ce qui existe si c'est pas ouf », « je ne veux aucune erreur possible »,
   « 100 % automatique » ; « sur certains comptes, quand on ouvre le favori, l'offre est proposée directement ».

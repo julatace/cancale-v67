@@ -12,7 +12,7 @@
 > `audit-exec`, `audit-relais` §7, `audit-compteurs-concurrents`, `audit-tout-generer`, `audit-recreer` §Q (tous verts).
 > Ne PAS le redescendre à 20 sans qu'il le demande.
 
-> ⚠️⚠️ **29 octobre — REPUBLIER « COMME VINTEX » (5.277), après la restriction de 24 h d'angeled92 :** Vinted a écrit
+> ⚠️⚠️ **29 octobre — REPUBLIER « COMME VINTEX » (5.277), après la restriction de 24 h d'vendeurx_k :** Vinted a écrit
 > « activité automatisée » après une republication de VRM. Mesuré (extension VRM Observateur, lecture seule, 266 requêtes
 > de Vintex sur 2 articles) : Vintex fait TOUT depuis l'onglet vinted.fr (cookies du site, `x-csrf-token` de la page,
 > aucun `Authorization`), GET de l'annonce → photos à 1,5–3 s → brouillon → suppression juste après → 1 à 3 min →
@@ -29,7 +29,7 @@
 > = 5.277.0 (le texte « comme Vintex » de Republier n'est dit qu'à elle). Preuve : `audit-recreer.cjs` (135 ; 49 rouges
 > sur la 5.276 — dont « toutes les requêtes partent de la page, sans Authorization »). ⚠️ Non mesuré : que ce soit ce qui
 > a déclenché la restriction (probable, pas prouvé) ; que Vinted ne restreigne plus. **Geste de Julien** : laisser un
-> onglet vinted.fr ouvert sur le bon compte pendant Republier ; ne pas republier sur angeled92 avant la fin des 24 h.
+> onglet vinted.fr ouvert sur le bon compte pendant Republier ; ne pas republier sur vendeurx_k avant la fin des 24 h.
 > **Suite (5.278), relu requête par requête contre le relevé de Vintex** : photos du brouillon en forme COURTE
 > `{id, orientation}` (VRM envoyait la forme longue de la création directe : `ai_detected`, `c2pa_read_error`,
 > `digital_source_type`), `feedback_id: null` comme Vintex, et les délais MESURÉS : lecture → 1re photo 1,5–4 s, entre
@@ -157,20 +157,20 @@ qu'aucune règle n'en désigne une.
 ### Achats : le compte se nomme UNE fois quand c'est le même
 Il a **neuf comptes** et l'extension ne travaille que pour celui qui est
 connecté dans l'onglet : savoir lequel est **indispensable**, et ça ne se perd
-jamais. Mais vu en capture le 8 septembre : « **compte julatace3535** » écrit
+jamais. Mais vu en capture le 8 septembre : « **compte vendeurx_c** » écrit
 **cinq fois**, sous cinq titres différents, alors que les cinq colis du groupe
 sont sur ce compte-là — et « Ouvrir la conversation **→ le code arrive tout de
 suite** » cinq fois aussi, alors que l'en-tête du groupe l'explique déjà.
 C'est §7 mot pour mot, sur un groupe **uniforme**.
 - Le compte est nommé **dans l'en-tête du groupe** quand il est le même
-  (« Ils sont tous sur `julatace3535`. »), **sur chaque ligne** quand le groupe
+  (« Ils sont tous sur `vendeurx_c`. »), **sur chaque ligne** quand le groupe
   est mixte — là seulement la ligne distingue.
 - Le libellé long ne reste que s'il distingue (groupe mixte, ce colis-ci n'a pas
   son code alors que ses voisins l'ont). Mesuré : **3 098 → 2 875 caractères**.
 - Le banc `retrait.cjs` exige **les deux à la fois** : le compte apparaît **au
   moins une fois** (jamais perdu) **et** pas une fois par colis quand ils sont
   tous sur le même. Un contrôle qui n'aurait que la première moitié serait vert
-  sur le défaut. Prouvé : « julatace3535 » ×5 avant, ×1 après.
+  sur le défaut. Prouvé : « vendeurx_c » ×5 avant, ×1 après.
 - ⚠️ **Deux erreurs dans mon propre banc, corrigées** : (1) une commande
   moissonnée **ne porte aucun champ de compte** — c'est l'identifiant de ligne
   (`harvest_{uid}_orders_purchased`) qui le dit ; `o.account || o.uid` valait
@@ -194,7 +194,7 @@ lisaient en `res.ok ? … : []`, puis le résultat était **mis en cache** (5 mi
   doit repasser sur Vinted. C'est mot pour mot « l'extension ne veut pas
   renvoyer mes nouveaux comptes », déclenché par 60 s de lecture ratée.
 - **Liste noire lue vide → un compte supprimé se fait re-capter** (le cas
-  `shop_cancale`, « il revenait tout le temps »).
+  `vendeurx_j`, « il revenait tout le temps »).
 ⇒ `null` = « pas su » : on **ne met pas en cache un échec**, on garde la
 dernière valeur connue, et `captureDomain` **n'efface que s'il SAIT** (les deux
 listes lues). Au pire un compte supprimé est re-capté une fois — ça se répare
@@ -218,7 +218,7 @@ l'était **du côté qui lit**. C'est l'**app** qui écrit cette liste
 ⇒ Un simple timeout — la base debout par ailleurs, donc **l'écriture passe** —
 repartait d'une liste vide et **réécrivait la ligne avec le seul compte du
 moment**. Prouvé au banc sur le code d'avant : la ligne part avec `["333"]`,
-**`shop_cancale` et l'autre compte effacés**. Tous les comptes supprimés avant
+**`vendeurx_j` et l'autre compte effacés**. Tous les comptes supprimés avant
 lui redeviennent capturables, **jetons compris** — c'est mot pour mot « il
 revenait tout le temps ».
 *La moitié qui écrit n'avait jamais appris la leçon de la moitié qui lit.*
@@ -292,18 +292,18 @@ compte si on n'en a pas.
 
 
 ### ⚠️⚠️ UN COMPTE SUPPRIMÉ DÉFINITIVEMENT ALIMENTAIT ENCORE LES FILES DE PUBLICATION
-Mesuré le 19 septembre, en isolant `shop_cancale` (que Vinted a bloqué, uid
-**199082413**). Il y a **TROIS** listes de comptes écartés, pas deux, et elles
+Mesuré le 19 septembre, en isolant `vendeurx_j` (que Vinted a bloqué, uid
+**390000009**). Il y a **TROIS** listes de comptes écartés, pas deux, et elles
 ne se recouvrent pas :
 - `vinted_accounts_hidden` — masqué à la main dans l'app ;
 - `vinted_accounts_blocked` — « refusé par Vinted » (LOCAL à l'appareil, §5.31) ;
 - `vrm_blocked_accounts` — **supprimé DÉFINITIVEMENT** (celle que l'extension lit
-  pour refuser de recapter, celle où vit `shop_cancale`).
+  pour refuser de recapter, celle où vit `vendeurx_j`).
 
 Les files de cross-posting — `buildLbcData`, `buildEbayData` **et l'écran
 Leboncoin de l'app** — ne construisaient leur `off` que des **deux premières**.
 Un compte supprimé définitivement n'y était donc **pas**, et ses paires
-numérotées en ligne (mesuré : **96** pour `shop_cancale`) étaient proposées à la
+numérotées en ligne (mesuré : **96** pour `vendeurx_j`) étaient proposées à la
 republication sur Leboncoin/eBay — alors que les écrans d'annonces de l'app
 l'écartent déjà (plus de ligne `vinted_accounts`, donc absent d'`accountUids`).
 C'est la divergence §11 (« l'app annonçait 39, le panneau 40 »), sur la liste
@@ -944,7 +944,7 @@ avait oublié la couleur et la taille, et elle insistait, et Vinted a détecté
 l'automatisation » ; « quand je suis sur le compte Angèle et que je me promène sur le compte
 Arthur, je ne veux pas voir le numéro associé à l'annonce d'Arthur » ; « tant que l'extension
 n'a pas capté depuis le compte où l'annonce est, elle ne peut pas ajouter une annonce dans
-VRM — c'est ce qui s'est passé avec shop_cancale ».
+VRM — c'est ce qui s'est passé avec vendeurx_j ».
 Mesuré (diagnostic `panel_diag_capture`, compteurs cumulés) : `brouillon_publier_refuse_400`
 11, `vinted_refus_champs_size` 10, `republier_mise_en_ligne_refusee_400` 6,
 `refaire_mise_en_ligne_refusee_400` 3, une fois `listing_restricted`.

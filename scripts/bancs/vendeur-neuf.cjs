@@ -101,7 +101,7 @@ async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephon
   return { ...lu, erreurs };
 }
 const ADMIN = /Restart project|supabase\.com|VAPID_PRIVATE_KEY|EBAY_RUNAME|docs\/ebay-api|AI_API_KEY|Environment Variables|cancale-v67/i;
-const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
+const JULIEN = /Julien|Cancale|hopcancale|leax5723|vendeurx_k/i;
 
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent — lance d’abord `npm run build`.'); process.exit(1); }

@@ -144,7 +144,7 @@ annonce sur deux comptes + historique d'un N°) · AG = 47 (ligne de fraîcheur 
 
 ## Demandes de Julien du 9 nov. (soir, 21 h) — captures Annonces (Vinted par compte, Vestiaire), Stock
 Toutes à faire (« reste cohérent et fais tout parfaitement ») :
-1. Les longs textes d'explication (bandeaux « 3 annonces plus en ligne sur Vinted… shop_cancale : annonces lues
+1. Les longs textes d'explication (bandeaux « 3 annonces plus en ligne sur Vinted… vendeurx_j : annonces lues
    aujourd'hui à 14 h 50… », « Une annonce remise en ligne ? … », « Coche des annonces d'un même compte… »,
    « 3 rangées · 42 pas encore rangées · dont 3 à confirmer… » du Stock, « 3 annonces (au moins), lues sur
    Vestiaire il y a 7 j… ») ⇒ remplacés par des POP-UPS (une pastille/icône discrète qui ouvre l'explication ou

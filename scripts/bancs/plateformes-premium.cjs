@@ -53,8 +53,8 @@ const MAIN = { vinted_annonce_numeros: {
 }, vrm_lbc_liens: { lb3: 'B233' } };
 const DETAILS = Object.fromEntries([...ITEMS_A, ...ITEMS_B].map((it, k) => [String(it.id), { photos: Array.from({ length: k % 3 === 0 ? 3 : 6 }, (_, i) => `https://images1.vinted.net/t/b${k * 7 + i}/f800/d${it.id}-${i}.jpeg`), description: 'Très bon état, portée quelques fois.' }]));
 const ACCS = [
-  { id: 1, vinted_user_id: '111', login: 'julatace35260', domain: 'www.vinted.fr', updated_at: cap },
-  { id: 2, vinted_user_id: '222', login: 'tomj606', domain: 'www.vinted.fr', updated_at: cap },
+  { id: 1, vinted_user_id: '111', login: 'vendeurx_d', domain: 'www.vinted.fr', updated_at: cap },
+  { id: 2, vinted_user_id: '222', login: 'vendeurx_a', domain: 'www.vinted.fr', updated_at: cap },
 ];
 // Leboncoin : trois ventes, un achat ; des annonces portant la référence VRM.
 const lbc = (txId, titre, cents, o) => Object.assign({ txId, title: titre, price: cents, isSeller: true, at: ilYaJ(2).toISOString(), image: `https://images1.vinted.net/t/b${++nPhoto}/f800/lbc${txId}.jpeg`, photo: `https://images1.vinted.net/t/b${nPhoto}/f800/lbc${txId}.jpeg` }, o);

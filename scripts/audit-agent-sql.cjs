@@ -871,7 +871,7 @@ const verifier = (FMIG, db) => {
     rd('ebay:s1:cmd:O8', uuid(83), `p_echec => true, p_fini => true`);
     dit(A(`select count(*) from public.vrm_agent_file where cle = 'ebay:s1:cmd:O8'`) === '1', '« fini » ET échec : la tâche reste (l\'échec gagne)');
     tache(J, 'ebay:s1:cmd:O9', 's1', -60, { jeton: uuid(84), jusqua: 60 });
-    S(`select public.vrm_agent_rendre('${J}', 'ebay:s1:cmd:O9', '${uuid(84)}', ${t(600)}, true, 'Réponse brute : Jean Dupont, 12 rue des Lilas 35260 Cancale', p_maintenant => ${t(10)});`);
+    S(`select public.vrm_agent_rendre('${J}', 'ebay:s1:cmd:O9', '${uuid(84)}', ${t(600)}, true, 'Réponse brute : Jean Dupont, 12 rue des Lilas 35990 Cancale', p_maintenant => ${t(10)});`);
     dit(A(`select raison from public.vrm_agent_file where cle = 'ebay:s1:cmd:O9'`) === 'raison-illisible', 'une raison qui n\'est pas un CODE (une réponse brute, adresse comprise) n\'est jamais gardée (R18)');
   });
   await essaie('une sonnette pendant le bail n\'est jamais perdue', () => {
@@ -981,7 +981,7 @@ const verifier = (FMIG, db) => {
       'un pays qui n\'est pas un code ISO 2': { pays: 'France' },
       'des valeurs à la place des noms de clés (avec espace)': { cles_shipto: ['Jean Dupont', '12 rue des Lilas'] },
       'des valeurs d\'UN mot à la place des noms de clés': { cles_shipto: ['Dupont', 'Cancale', 'Rennes'] },
-      'l\'acheteur recopié dans data': { data: { acheteur: { nom: 'Dupont', rue: '12 rue des Lilas', cp: '35260', ville: 'Cancale', tel: '0612345678', email: 'jean@exemple.fr' } } },
+      'l\'acheteur recopié dans data': { data: { acheteur: { nom: 'Dupont', rue: '12 rue des Lilas', cp: '35990', ville: 'Cancale', tel: '0612345678', email: 'jean@exemple.fr' } } },
       'le shipTo d\'eBay recopié dans data': { data: { shipTo: { fullName: 'Jean Dupont', contactAddress: { city: 'Cancale' } } } },
       'une adresse email en valeur dans data': { data: { note: 'jean.dupont@exemple.fr' } },
       'un nom et un téléphone comme transporteur': { transporteur: 'Jean Dupont 06 12 34 56 78' },
@@ -1000,7 +1000,7 @@ const verifier = (FMIG, db) => {
   await essaie('ce que le journal ne garde jamais (R18)', () => {
     const n = (e) => run(COMME.serveur + `select public.vrm_agent_noter('${J}', ${js(e)}, ${t(0)});`, { db: DB });
     const refuses = {
-      'une adresse comme référence': { geste: 'bordereau', resultat: 'fait', ref: 'Jean Dupont, 12 rue des Lilas 35260 Cancale' },
+      'une adresse comme référence': { geste: 'bordereau', resultat: 'fait', ref: 'Jean Dupont, 12 rue des Lilas 35990 Cancale' },
       'un « défaire » de 200 Ko': { geste: 'prix', resultat: 'fait', defaire: { x: 'y'.repeat(200000) } },
       'l\'acheteur dans « défaire »': { geste: 'prix', resultat: 'fait', defaire: { acheteur: { nom: 'Dupont' } } },
       'une phrase comme source': { geste: 'prix', resultat: 'fait', source: 'réponse de Boxtal pour Jean' },

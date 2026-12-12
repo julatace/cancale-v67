@@ -848,7 +848,7 @@ function LeboncoinScreen() {
     // ⚠️⚠️ ET LES SUPPRIMÉS DÉFINITIVEMENT (`vrm_blocked_accounts`) : une TROISIÈME
     //    liste, que ni `vinted_accounts_hidden` ni `vinted_accounts_blocked` ne
     //    recouvrent. Sans ça les paires d'un compte fermé par Vinted (mesuré :
-    //    `shop_cancale`, 96 paires numérotées) étaient proposées à la
+    //    `vendeurx_j`, 96 paires numérotées) étaient proposées à la
     //    republication, ici comme dans le panneau. `null`/échec ⇒ on n'exclut
     //    RIEN (ne pas cacher un compte vivant sur un hoquet — sens inverse du cas
     //    d'écriture). C'est la MÊME règle que `buildLbcData`/`buildEbayData` (§11).

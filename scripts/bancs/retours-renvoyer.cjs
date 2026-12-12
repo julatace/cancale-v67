@@ -3,7 +3,7 @@
 //        (15 nov., lot retours · node scripts/bancs/retours-renvoyer.cjs —
 //         après `npm run build` ; BANC_PORT=…, BANC_DIST=…, BANC_SHOTS=…)
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien : « j'ai un retour sur shop_cancale » puis « c'est vraiment pas ouf » (deux lignes
+// Julien : « j'ai un retour sur vendeurx_j » puis « c'est vraiment pas ouf » (deux lignes
 // « Retour · Renvoyer ↗ » sans nom ni heure). Données INVENTÉES (dépôt public) à la forme
 // mesurée le 15 nov. :
 //   · 990009602 « Baskets banc Air… Pointure 42.5 » : achat « Retour initié », son bordereau

@@ -63,7 +63,7 @@ quitte l'écran (une phrase d'explication) reste lu au lecteur d'écran et dans 
   passer le titre sur deux lignes ferait des rangées de plus de 96 px (`studio-ventes` L, densité à 1 000 colis).
 - **Achats · la première rangée sous la moitié de l'écran** (règle « liste d'abord ») : il faudrait refondre la
   tête (comptes, bande, filtres) — une décision de composition, pas une finition.
-- **Ventes à l'ordinateur · la liste du bas de sa capture** (« adidas handball… · Vinted · tomj606 · aujourd'hui ·
+- **Ventes à l'ordinateur · la liste du bas de sa capture** (« adidas handball… · Vinted · vendeurx_a · aujourd'hui ·
   ● À envoyer · 62 € », grand vide photo ↔ titre, « IN_PROGRESS », « n° 37451417 ») : la base inventée ne la rend
   pas (aucune rangée de ce type mesurée) — pas touchée à l'aveugle ; Vestiaire est corrigé ailleurs
   (`claude/vestiaire-ventes`). La refonte « tableau de bord » complète de Ventes (colonnes photo · N° · titre ·

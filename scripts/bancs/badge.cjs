@@ -39,14 +39,14 @@ const MIN = 60000;
 // du chargement du banc — un banc long faisait vieillir « 3 min » en « 4 min » (rouge selon
 // la charge de la machine, pas selon l'app).
 const ETATS = {
-  get deconnecte() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: false, cloisonne: true }, site: { id: '111', nom: 'angeled92' }, flux: {}, bascule: null }; },
-  get connecte() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '111', nom: 'angeled92' }, flux: { okAt: Date.now() - 3 * MIN }, bascule: null }; },
-  get expiree() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: false, expiree: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '111', nom: 'angeled92' }, flux: { okAt: Date.now() - 90 * MIN }, bascule: null }; },
+  get deconnecte() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: false, cloisonne: true }, site: { id: '111', nom: 'vendeurx_k' }, flux: {}, bascule: null }; },
+  get connecte() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '111', nom: 'vendeurx_k' }, flux: { okAt: Date.now() - 3 * MIN }, bascule: null }; },
+  get expiree() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: false, expiree: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '111', nom: 'vendeurx_k' }, flux: { okAt: Date.now() - 90 * MIN }, bascule: null }; },
   get refuse() { return { ok: true, plateforme: 'leboncoin', capte: true, version: '5.130.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '9', nom: 'Sophie B.', type: 'particulier' }, flux: { okAt: Date.now() - 60 * MIN, koAt: Date.now() - 2 * MIN }, bascule: null }; },
   get refuse403() { return { ok: true, plateforme: 'leboncoin', capte: true, version: '5.189.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '9', nom: 'Sophie B.', type: 'particulier' }, flux: { okAt: Date.now() - 60 * MIN, koAt: Date.now() - 2 * MIN, koStatut: '403' }, bascule: null }; },
   get refuse503() { return { ok: true, plateforme: 'leboncoin', capte: true, version: '5.189.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true }, site: { id: '9', nom: 'Sophie B.', type: 'particulier' }, flux: { okAt: Date.now() - 60 * MIN, koAt: Date.now() - 2 * MIN, koStatut: '503' }, bascule: null }; },
   get vestiaire() { return { ok: true, plateforme: 'vestiaire', capte: false, mesure: true, version: '5.154.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true }, site: null, flux: { okAt: Date.now() - 120000 }, bascule: null }; },
-  get bascule() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: true, email: 'autre@exemple.fr', cloisonne: true }, site: { id: '111', nom: 'angeled92' }, flux: { okAt: Date.now() - MIN }, bascule: { de: 'sophie@exemple.fr', vers: 'autre@exemple.fr', at: Date.now() - 30 * MIN } }; },
+  get bascule() { return { ok: true, plateforme: 'vinted', capte: true, version: '5.130.0', vrm: { ok: true, connecte: true, email: 'autre@exemple.fr', cloisonne: true }, site: { id: '111', nom: 'vendeurx_k' }, flux: { okAt: Date.now() - MIN }, bascule: { de: 'sophie@exemple.fr', vers: 'autre@exemple.fr', at: Date.now() - 30 * MIN } }; },
 };
 
 async function rendre(nav, etat, { url = 'https://www.vinted.fr/items/1', deuxFois = false, dansIframe = false, scheme = 'dark', mobile = null } = {}) {
@@ -267,7 +267,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
     await survoler(pg);
     l = await lire(pg);
     dit(/sophie@exemple\.fr/.test(l.carte), 'la carte nomme le compte VRM utilisé', l.carte.slice(0, 120));
-    dit(/angeled92/.test(l.carte), 'et le compte Vinted connecté', l.carte.slice(0, 160));
+    dit(/vendeurx_k/.test(l.carte), 'et le compte Vinted connecté', l.carte.slice(0, 160));
     dit(/Tes données sont à jour · il y a 3 min/.test(l.carte), 'et dit quand les données sont parties pour la dernière fois', l.carte.replace(/\n/g, ' · '));
     await pg.screenshot({ path: path.join(SORTIE, 'badge-connecte.png') });
     await cliquer(pg);
@@ -445,12 +445,12 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
   // capture de CE compte (section 10, vrai background.js) ; « Oui » ne
   // redemande plus ; login inconnu ⇒ aucune question.
   console.log('\n── Confirmer le bon compte Vinted');
-  const AC = (site, autre) => Object.assign({}, ETATS.connecte, { site: Object.assign({ id: '111', nom: 'angeled92', choix: null }, site) }, autre || {});
+  const AC = (site, autre) => Object.assign({}, ETATS.connecte, { site: Object.assign({ id: '111', nom: 'vendeurx_k', choix: null }, site) }, autre || {});
   await essaie('question posée', async () => {
     const { ctx, pg, erreurs } = await rendre(nav, AC());
     let l = await lire(pg);
     dit(!erreurs.length, 'aucune erreur', erreurs[0]);
-    dit(/angeled92/.test(l.question) && l.questionLogin === 'angeled92', 'la question apparaît d’elle-même, avec le BON login', l.question.replace(/\n/g, ' · ').slice(0, 200));
+    dit(/vendeurx_k/.test(l.question) && l.questionLogin === 'vendeurx_k', 'la question apparaît d’elle-même, avec le BON login', l.question.replace(/\n/g, ' · ').slice(0, 200));
     dit(/Oui, capter ce compte/.test(l.question) && /Non, ignorer ce compte/.test(l.question), 'deux réponses : « Oui, capter ce compte » / « Non, ignorer ce compte »');
     dit(l.hauteursQ.length >= 2 && l.hauteursQ.every((h) => h >= 44), 'chaque bouton fait au moins 44 px', JSON.stringify(l.hauteursQ));
     dit(!l.point, 'pas de pastille ambre : une question n’est pas une panne');
@@ -480,7 +480,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
     await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await survoler(pg);
     l = await lire(pg);
-    dit(!l.question && /angeled92/.test(l.carte) && !/ignoré/i.test(l.carte), 'et ne revient pas (état relu : déjà confirmé)', JSON.stringify({ q: l.question.slice(0, 60) }));
+    dit(!l.question && /vendeurx_k/.test(l.carte) && !/ignoré/i.test(l.carte), 'et ne revient pas (état relu : déjà confirmé)', JSON.stringify({ q: l.question.slice(0, 60) }));
     await ctx.close();
     const d = await rendre(nav, AC({ choix: 'oui' }));
     const l2 = await lire(d.pg);
@@ -513,7 +513,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
     const l2 = await lire(lbc.pg);
     dit(!l2.question, 'ailleurs que sur Vinted : aucune question');
     await lbc.ctx.close();
-    const deco = await rendre(nav, Object.assign({}, ETATS.deconnecte, { site: { id: '111', nom: 'angeled92', choix: null } }));
+    const deco = await rendre(nav, Object.assign({}, ETATS.deconnecte, { site: { id: '111', nom: 'vendeurx_k', choix: null } }));
     const l3 = await lire(deco.pg);
     dit(!l3.question, 'pas connecté à VRM : la connexion d’abord, pas la question');
     await deco.ctx.close();
@@ -540,7 +540,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
       await toucher(pg, '.btn');
       let l = await lire(pg);
       dit(!erreurs.length, `${nom} : aucune erreur`, erreurs[0]);
-      dit(l.carteVisible && /angeled92/.test(l.carte), `${nom} : toucher le logo OUVRE la carte d'état (pas de survol au doigt)`, l.carte.replace(/\n/g, ' · ').slice(0, 120));
+      dit(l.carteVisible && /vendeurx_k/.test(l.carte), `${nom} : toucher le logo OUVRE la carte d'état (pas de survol au doigt)`, l.carte.replace(/\n/g, ' · ').slice(0, 120));
       dit(!l.envoyes.includes('ouvrirVRM'), `${nom} : le premier toucher n'ouvre pas VRM à l'aveugle`, JSON.stringify(l.envoyes));
       const c = await rect(pg, '.carte');
       dit(c && c.l >= 0 && c.r <= largeur, `${nom} : la carte tient dans l'écran (${c && Math.round(c.l)}–${c && Math.round(c.r)} sur ${largeur})`, JSON.stringify(c));
@@ -567,7 +567,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
   await essaie('doigt question', async () => {
     const { ctx, pg } = await rendre(nav, AC(), { mobile: { ua: UA_FX, largeur: 360 } });
     let l = await lire(pg);
-    dit(/angeled92/.test(l.question), 'au doigt : la question apparaît d’elle-même');
+    dit(/vendeurx_k/.test(l.question), 'au doigt : la question apparaît d’elle-même');
     const q = await rect(pg, '.question');
     dit(q && q.l >= 0 && q.r <= 360, 'au doigt : la question tient dans 360 px', JSON.stringify(q));
     await toucher(pg, '[data-choix="non"]');
@@ -655,7 +655,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
   await essaie('fond', async () => {
     const { faireFond } = require(path.join(__dirname, '..', '_fond-vm.cjs'));
     const SRC_FOND = process.env.BANC_FOND_SRC || path.join(EXT, 'background.js');
-    const profil = JSON.stringify({ user: { id: 9, login: 'angeled92' } });
+    const profil = JSON.stringify({ user: { id: 9, login: 'vendeurx_k' } });
     const tour = async (store) => {
       // Compte lié SANS login en base (premier passage) : seul users/current le nomme.
       const f = faireFond({ src: SRC_FOND, store, comptes: [{ vinted_user_id: '111', login: '', domain: 'www.vinted.fr', access_token: 'jeton' }] });
@@ -664,19 +664,19 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
       await new Promise((r) => setTimeout(r, 40));
       return { f, ecrits: [].concat(...f.j.posts).filter((id) => /^harvest_111_/.test(String(id))) };
     };
-    const non = await tour({ vrmChoixComptes: { 111: { choix: 'non', login: 'angeled92', at: 1 } } });
+    const non = await tour({ vrmChoixComptes: { 111: { choix: 'non', login: 'vendeurx_k', at: 1 } } });
     dit(non.ecrits.length === 0, '« Non » : AUCUNE écriture harvest_111_* ne part', JSON.stringify(non.ecrits));
-    const oui = await tour({ vrmChoixComptes: { 111: { choix: 'oui', login: 'angeled92', at: 1 } } });
+    const oui = await tour({ vrmChoixComptes: { 111: { choix: 'oui', login: 'vendeurx_k', at: 1 } } });
     dit(oui.ecrits.includes('harvest_111_orders_sold'), 'autre sens : « Oui » capte (les ventes partent)', JSON.stringify(oui.ecrits));
     const rien = await tour({});
     dit(rien.ecrits.includes('harvest_111_orders_sold'), 'pas encore répondu : la capture continue COMME AVANT', JSON.stringify(rien.ecrits));
     const lv = rien.f.store.vrmLoginsVus || {};
-    dit(lv['111'] && lv['111'].login === 'angeled92', 'le login lu dans users/current est retenu (pour NOMMER le compte)', JSON.stringify(lv));
+    dit(lv['111'] && lv['111'].login === 'vendeurx_k', 'le login lu dans users/current est retenu (pour NOMMER le compte)', JSON.stringify(lv));
     // L'état de la carte porte le login et le choix ; le message ne vaut que pour le compte du cookie.
     const f = rien.f;
     const vinted = { tab: { url: 'https://www.vinted.fr/items/1' } };
     const e1 = await f.envoyer({ from: 'vrm-badge', action: 'etat' }, vinted);
-    dit(e1 && e1.site && e1.site.nom === 'angeled92' && e1.site.choix === null, 'l’état de la carte nomme le compte et dit « jamais répondu »', JSON.stringify(e1 && e1.site));
+    dit(e1 && e1.site && e1.site.nom === 'vendeurx_k' && e1.site.choix === null, 'l’état de la carte nomme le compte et dit « jamais répondu »', JSON.stringify(e1 && e1.site));
     const autre = await f.envoyer({ from: 'vrm-badge', action: 'choixCompte', uid: '222', choix: 'non' }, vinted);
     dit(autre && autre.ok === false && !((f.store.vrmChoixComptes || {})['222']), 'un AUTRE compte que celui du cookie : refusé, rien de noté', JSON.stringify(autre));
     const r = await f.envoyer({ from: 'vrm-badge', action: 'choixCompte', uid: '111', choix: 'non' }, vinted);

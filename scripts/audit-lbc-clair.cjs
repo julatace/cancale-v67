@@ -70,7 +70,7 @@ const annonces = (n, owner) => Array.from({ length: n }, (_, i) => ({ list_id: I
   url: 'https://www.leboncoin.fr/ad/chaussures/' + (ID0 + i), images: { urls: ['https://img.leboncoin.fr/api/v1/essai/' + i + '.jpg'] }, first_publication_date: '2026-11-01 10:00:00', counters: {} }));
 
 // ── UNE PAGE leboncoin.fr : deux mondes (page, isolé) sur UNE fenêtre ────────
-function fairePage(fond, { tabId = 9, comptes = [{ id: MOI, nom: 'Totomondu' }], nAnnonces = 37, parPage = 35 } = {}) {
+function fairePage(fond, { tabId = 9, comptes = [{ id: MOI, nom: 'Magasinxb' }], nAnnonces = 37, parPage = 35 } = {}) {
   const journal = { lbc: [] };
   const ecoutesRelais = [];
   const bus = [];   // { win, fn }
@@ -159,13 +159,13 @@ const etat = async (fond, p) => fond.ctx.etatSite('https://www.leboncoin.fr/comp
     const okA = await jusqua(() => nbAnnonces(fond, MOI) === 37 && fond.lignes.lbc_listings && fond.lignes.lbc_listings.lectures && fond.lignes.lbc_listings.lectures[MOI], 10000);
     dit(okA, 'après la connexion, sans recharger : les 37 annonces (2 pages : 35 + 2) sont rangées sous SON compte', `${nbAnnonces(fond, MOI)} rangées`);
     const acc = (fond.lignes.lbc_accounts || {}).accounts || {};
-    dit(!!acc['lbc-account:' + MOI] && acc['lbc-account:' + MOI].name === 'Totomondu', 'le compte Leboncoin est confirmé tout seul (même compte vu par la page, preuve privée)', JSON.stringify(Object.keys(acc)));
+    dit(!!acc['lbc-account:' + MOI] && acc['lbc-account:' + MOI].name === 'Magasinxb', 'le compte Leboncoin est confirmé tout seul (même compte vu par la page, preuve privée)', JSON.stringify(Object.keys(acc)));
     const L = fond.lignes.lbc_listings && fond.lignes.lbc_listings.lectures && fond.lignes.lbc_listings.lectures[MOI];
     dit(!!L && L.total === 37 && L.n === 37 && Array.isArray(L.ids) && L.ids.length === 37, 'la lecture COMPLÈTE est notée (37 sur 37, identifiants gardés)', JSON.stringify(L && { total: L.total, n: L.n, ids: L.ids && L.ids.length }));
     const pages = p.journal.lbc.filter((x) => /dashboard\/v1\/search/.test(x.u)).map((x) => JSON.parse(x.corps).offset);
     dit(JSON.stringify(pages) === '[0,35]', 'la page manquante est relue avec LA requête du site (seul `offset` change), une seule fois', JSON.stringify(pages));
     const e1 = await etat(fond, p);
-    dit(e1.lbc && e1.lbc.compte.ok === true && /Totomondu/.test(e1.lbc.compte.texte), 'carte : « Compte Leboncoin : Totomondu ✓ »', JSON.stringify(e1.lbc && e1.lbc.compte));
+    dit(e1.lbc && e1.lbc.compte.ok === true && /Magasinxb/.test(e1.lbc.compte.texte), 'carte : « Compte Leboncoin : Magasinxb ✓ »', JSON.stringify(e1.lbc && e1.lbc.compte));
     dit(e1.lbc && e1.lbc.annonces.ok === true && /^37 lues en entier/.test(e1.lbc.annonces.texte), 'carte : « Annonces : 37 lues en entier il y a … ✓ »', JSON.stringify(e1.lbc && e1.lbc.annonces));
     dit(e1.lbc && e1.lbc.compte.geste === '' && e1.lbc.annonces.geste === '', 'aucun geste demandé quand tout est prouvé', JSON.stringify(e1.lbc));
   })();
@@ -187,7 +187,7 @@ const etat = async (fond, p) => fond.ctx.etatSite('https://www.leboncoin.fr/comp
   console.log('\n── C. Identité CONTRADICTOIRE dans le même onglet ⇒ rien envoyé + un geste');
   await (async () => {
     const fond = faireFond({ src: path.join(EXT, 'background.js'), store: { vrmSession: SESSION }, lignes: {} });
-    const p = fairePage(fond, { comptes: [{ id: MOI, nom: 'Totomondu' }, { id: AUTRE, nom: 'Autrecompte' }], nAnnonces: 2 });
+    const p = fairePage(fond, { comptes: [{ id: MOI, nom: 'Magasinxb' }, { id: AUTRE, nom: 'Autrecompte' }], nAnnonces: 2 });
     // Deux réponses « moi » différentes AVANT toute liste.
     await p.page.fetch('https://api.leboncoin.fr/api/account/v2/members/me/account', { method: 'GET' });
     await p.page.fetch('https://api.leboncoin.fr/api/account/v2/members/me/account', { method: 'GET' });

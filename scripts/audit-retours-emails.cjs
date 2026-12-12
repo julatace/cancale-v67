@@ -4,7 +4,7 @@
 //  (15 nov., lot retours · node scripts/audit-retours-emails.cjs ·
 //   --prouve : chaque mutation doit rendre l'audit ROUGE)
 // ════════════════════════════════════════════════════════════════════════════
-// Julien : « j'ai un retour sur shop_cancale, je te laisse regarder pour bien le gérer ».
+// Julien : « j'ai un retour sur vendeurx_j, je te laisse regarder pour bien le gérer ».
 // Mesuré dans sa base (lecture seule, 15 nov. — formes, aucune donnée ici) :
 //   · le bordereau de retour du 8 nov. gardé « aucune règle ne le reconnaît » : la règle
 //     (api/_lib/retour-email.js) est arrivée le 11 nov. — son corps gardé porte le PDF

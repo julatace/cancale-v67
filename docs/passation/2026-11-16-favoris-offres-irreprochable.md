@@ -8,7 +8,7 @@ refus, contre-offre de l'app) et la couche de sécurité des comptes (`secuGeste
 
 Règles intouchables respectées (CLAUDE.md §3) : 50 actions/h/compte (réserve 5 ⇒ 45), délai aléatoire
 3–20 min de l'acceptation (30–120 min la nuit, 5.370), rythme « comme Vintex », **pas** de plafond de
-10 messages/60 min (retiré, non remis), aucune « théorie vanessa5723 », rien de piloté au clavier/souris.
+10 messages/60 min (retiré, non remis), aucune « théorie leax5723 », rien de piloté au clavier/souris.
 
 ## ÉTAT À LA REPRISE
 - Branche `claude/favoris-offres-irreprochable` (depuis `origin/main` 5a9abe571), poussée.

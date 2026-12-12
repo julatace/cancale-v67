@@ -157,7 +157,7 @@ select count(*) filter (where id like 'harvest_%_txn_%') as transactions,
   from public.app_data;
 explain (analyze, buffers)
 select meta->>'id' from public.app_data
- where id like 'harvest_%_txn_%' and owner = '74eea6e7-f060-46b6-b9c7-d500cedf4738';
+ where id like 'harvest_%_txn_%' and owner = '<UID_JULIEN>';
 ```
 
 ## 6. En passant : `audit-pagination-ordre` était rouge sur `main`

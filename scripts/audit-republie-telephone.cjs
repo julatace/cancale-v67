@@ -75,7 +75,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(
   if (!L.corps || L.manque.length || !L.N || !L.R) { console.log(`\n❌ Republiée : ${ko} rouge(s), ${ok} vert(s)`); process.exit(1); }
   const MAINT = Date.now();
   const iso = (ms) => new Date(ms).toISOString();
-  const A = '3156028798';
+  const A = '3900000004';
   const acc = { vinted_user_id: A };
   const ann = (id, title, o = {}) => ({ id: String(id), title, photo: `https://images1.vinted.net/t/02_${id}/f800/${id}.jpeg`, _acc: acc, t: MAINT - 12 * 3600e3 + (Number(String(id).slice(-4)) || 0), ...o });   // (19 nov.) créée APRÈS la dernière vue de l'ancienne (2 j)
   const pool = Array.from({ length: 216 }, (_, i) => i + 1);

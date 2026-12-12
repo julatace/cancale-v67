@@ -219,7 +219,7 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
   // Il a NEUF comptes et l'extension ne travaille que pour celui qui est
   // connecté dans l'onglet : savoir lequel est indispensable, et ça ne se perd
   // jamais. Mais vu en capture le 8 septembre, sur l'écran Achats :
-  // « compte julatace3535 » écrit CINQ fois, sous cinq titres différents,
+  // « compte vendeurx_c » écrit CINQ fois, sous cinq titres différents,
   // alors que les cinq colis sont sur ce compte-là. C'est §7 mot pour mot.
   //
   // ⚠️ LA BASE DÉCLENCHE, PAS LA FORMULATION. Deux exigences, et elles
@@ -231,7 +231,7 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
     const comptes = [...new Set(sansCode.map(o => o.__uid).filter(Boolean))];
     // ⚠️ LA FENÊTRE S'ARRÊTE À LA FIN DU BLOC. Premier jet : 1 400 caractères à
     // partir de « Point relais » — ça débordait sur le bandeau voisin « 2
-    // comptes Vinted ne reçoivent aucun email — tomj606, angeled92 », et le
+    // comptes Vinted ne reçoivent aucun email — vendeurx_a, vendeurx_k », et le
     // banc y trouvait un login qui n'a rien à voir avec ce groupe.
     // ⚠️ ET L'ANCRE « Point relais » NE SE TROUVAIT PLUS : l'étiquette du
     // groupe est en `text-transform: uppercase`, et `innerText` rend

@@ -325,7 +325,7 @@ const quiRepond = (r, t) => (t.vivante(r) ? String(t.vivante(r)) : 'vide/erreur'
     dit(e !== 'pend' && e && e.vinted && e.vinted.uid === UID, 'e · le compte Vinted du cookie est quand même dit', JSON.stringify(e && e !== 'pend' && e.vinted));
   });
   await essaie('e · tout le réseau muet, session valide', async () => {
-    const b = faireBg({ store: { vrmSession: session(3600e3), vrmCloisonne: true, vrmLogins: { owner:'vendeur-1', at: Date.now() - 600000, map: { [UID]: 'angeled92' } } }, jeton: JAMAIS, sonde: JAMAIS, autre: JAMAIS });
+    const b = faireBg({ store: { vrmSession: session(3600e3), vrmCloisonne: true, vrmLogins: { owner:'vendeur-1', at: Date.now() - 600000, map: { [UID]: 'vendeurx_k' } } }, jeton: JAMAIS, sonde: JAMAIS, autre: JAMAIS });
     const t0 = Date.now();
     const e = await borne(b.ctx.etatPourApp(), 3000);
     const dt = Date.now() - t0;
@@ -333,13 +333,13 @@ const quiRepond = (r, t) => (t.vivante(r) ? String(t.vivante(r)) : 'vide/erreur'
     const v = (e && e !== 'pend' && e.vrm) || {};
     dit(v.connecte === true && v.email === 'essai@exemple.invalid' && v.user_id === 'vendeur-1', "e · connecté, avec l'email ET l'identifiant du compte VRM (l'app compare des identités)", JSON.stringify(v));
     dit(v.cloisonne === true, 'e · le cloisonnement rangé est dit sans sonder', JSON.stringify(v.cloisonne));
-    dit(e !== 'pend' && e && e.vinted && e.vinted.login === 'angeled92', 'e · le login mémorisé, même ancien, est servi sans attendre la base', JSON.stringify(e && e !== 'pend' && e.vinted));
+    dit(e !== 'pend' && e && e.vinted && e.vinted.login === 'vendeurx_k', 'e · le login mémorisé, même ancien, est servi sans attendre la base', JSON.stringify(e && e !== 'pend' && e.vinted));
   });
   await essaie('e · login inconnu, base qui répond', async () => {
     const b = faireBg({ store: { vrmSession: session(3600e3) } });
-    b.ctx.getStoredAccounts = async () => [{ owner:'vendeur-1', vinted_user_id: UID, login: 'angeled92' }];
+    b.ctx.getStoredAccounts = async () => [{ owner:'vendeur-1', vinted_user_id: UID, login: 'vendeurx_k' }];
     const e = await borne(b.ctx.etatPourApp(), 3000);
-    dit(e !== 'pend' && e && e.vinted && e.vinted.login === 'angeled92', 'e · autre sens : sans mémo, une base qui répond donne quand même le login', JSON.stringify(e && e !== 'pend' && e.vinted));
+    dit(e !== 'pend' && e && e.vinted && e.vinted.login === 'vendeurx_k', 'e · autre sens : sans mémo, une base qui répond donne quand même le login', JSON.stringify(e && e !== 'pend' && e.vinted));
   });
 
   // ══ g. « PAS SU » N'EST PAS « AUCUN COMPTE VINTED » (revue du 5 octobre) ══

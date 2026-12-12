@@ -198,7 +198,7 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
         ] },
     });
     // Les e-mails « disponible » de ces colis (le widget relit qu'ils sont encore là).
-    const tr = (carrier, suivi, o = {}) => base.set(`${A}|email_track_${carrier}_${suivi}`, { type: 'suivi', carrier, suivi, status: 'available', subject: `Votre colis ${suivi} est disponible`, receivedAt: '2026-11-12T08:00:00Z', emailAt: '2026-11-12T08:00:00Z', arriveLe: '2026-11-12T08:00:00Z', lieu: 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35260 Cancale', ...o });
+    const tr = (carrier, suivi, o = {}) => base.set(`${A}|email_track_${carrier}_${suivi}`, { type: 'suivi', carrier, suivi, status: 'available', subject: `Votre colis ${suivi} est disponible`, receivedAt: '2026-11-12T08:00:00Z', emailAt: '2026-11-12T08:00:00Z', arriveLe: '2026-11-12T08:00:00Z', lieu: 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35990 Cancale', ...o });
     tr('mondialrelay', '40000001', { limite: '2026-11-17', code: '400001' }); tr('chronopost', '06000000000001', { limite: '2026-11-14', code: '700001' }); tr('mondialrelay', '40000002', { limite: '2026-11-16', code: '400002' });
     // Le PIÈGE : un achat « au point relais » (même point, même jour) qu'aucune identité ne relie au Chronopost.
     base.set(`${A}|harvest_111_orders_purchased`, { capturedAt: '2026-11-13T06:00:00Z', resume: { n: 1, at: '2026-11-13T06:00:00Z', txns: ['9502'] }, payload: { my_orders: [

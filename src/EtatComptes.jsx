@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  TES COMPTES, EN LISTE GROUPÉE (22 nov., chantier style-clarte) — la feuille « Ce que VRM peut faire depuis cette page ».
 //  Julien (capture de la prod, 22 nov.) : la liste des comptes était « moche et pas visuelle » — 16 lignes de texte plat
-//  (« julatace35260 Vinted — relu il y a 3 j · ouvre vinted.fr connecté sur ce compte dans ce Chrome » en ambre) ; « dis-toi
+//  (« vendeurx_d Vinted — relu il y a 3 j · ouvre vinted.fr connecté sur ce compte dans ce Chrome » en ambre) ; « dis-toi
 //  que tout le monde doit pouvoir comprendre ». Maintenant :
 //    · trois groupes, dans cet ordre : « À relire » (un geste à faire : ambre), « À jour », « Bannis et masqués » (replié) ;
 //    · une rangée = le logo du site, le pseudo, une étiquette SEULEMENT quand il y a quelque chose à faire ou à savoir,

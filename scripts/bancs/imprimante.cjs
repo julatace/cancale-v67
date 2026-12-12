@@ -63,7 +63,7 @@ async function synthetiques() {
     if (quoi === 'chrono') {
       p.drawRectangle({ x: 20, y: 380, width: 260, height: 430, borderColor: PL.rgb(0, 0, 0), borderWidth: 1 });
       p.drawText('Chronopost Shop2Shop', { x: 28, y: 790, size: 12, font: f });
-      for (let i = 0; i < 10; i++) p.drawText('ADRESSE DESTINATION 35260', { x: 28, y: 760 - i * 30, size: 9, font: f });
+      for (let i = 0; i < 10; i++) p.drawText('ADRESSE DESTINATION 35990', { x: 28, y: 760 - i * 30, size: 9, font: f });
       p.drawRectangle({ x: 30, y: 420, width: 240, height: 60, color: PL.rgb(0, 0, 0) });
       p.drawText('Fiche destinataire', { x: 340, y: 700, size: 14, font: f });
       for (let i = 0; i < 8; i++) p.drawText('A glisser a l interieur du colis', { x: 340, y: 660 - i * 24, size: 9, font: f });

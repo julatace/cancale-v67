@@ -6,16 +6,16 @@ qu'on regarde un compte, mais les ventes ne sont pas regroupées et donc ce n'es
 regrouper ça mieux ».
 
 Précision transmise par l'agent principal (capture Achats → Vinted, 1512 px) : l'en-tête de l'app disait
-« angeled92 » alors que les lignes NETTES étaient celles de « shop_cancale ».
+« vendeurx_k » alors que les lignes NETTES étaient celles de « vendeurx_j ».
 
 ## Ce qui décide « le compte regardé » (vérifié avant de coder)
 - **Vinted** : `selEff = compteEffectif(compteSel, compteConnecte, …)` (App.jsx) — **son choix d'abord**
   (puce de compte, mémorisée PAR SITE et suivie d'un appareil à l'autre par la reprise d'écran), sinon le
   compte ouvert dans Chrome (`etatActionsExt(...).niveau === 'ok'`), sinon rien (« pas su » ⇒ aucun flou).
   Le flou (`estFloute`) et désormais les groupes lisent CE `selEff`.
-- ⇒ La capture de Julien s'explique par un choix mémorisé (shop_cancale) qui prime sur le compte de Chrome
-  (angeled92). Rien de faux dans le flou ; c'était seulement **non dit**. L'en-tête du groupe le dit
-  maintenant : « **Compte choisi** : shop_cancale · N achats » avec, à droite, « **Chrome : angeled92 ›** »
+- ⇒ La capture de Julien s'explique par un choix mémorisé (vendeurx_j) qui prime sur le compte de Chrome
+  (vendeurx_k). Rien de faux dans le flou ; c'était seulement **non dit**. L'en-tête du groupe le dit
+  maintenant : « **Compte choisi** : vendeurx_j · N achats » avec, à droite, « **Chrome : vendeurx_k ›** »
   (un toucher passe au compte de Chrome) ; sans choix : « **Compte ouvert dans Chrome** : … ».
 - **Leboncoin** : `compteLbcOuvert` (session relevée < 12 h) · **Vestiaire** : `compteVcOuvert`
   (`vc_session` < 12 h) — src/flouCompte.js, inchangés.

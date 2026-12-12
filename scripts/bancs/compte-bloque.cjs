@@ -5,14 +5,14 @@ require('./_porte-banc.cjs');
 //  servie par la règle de table du mode exemple (src/exempleBase.js : `select=`
 //  projeté, `meta->>`, `id=like.`, écritures gardées).
 //   A. compte bloqué (profil lu `banni`), aucun choix : LA carte sur la coque,
-//      « Vinted a bloqué shop_cancale · Mettre ses 3 annonces en pause ? »,
+//      « Vinted a bloqué vendeurx_j · Mettre ses 3 annonces en pause ? »,
 //      Oui / Garder / Plus tard ; « Oui » ⇒ son choix rangé (`vrm_comptes_bloques`,
 //      épisode du blocage), la carte s'en va. 390 tactile et 1512, clair et sombre.
-//   B. débloqué (profil relu « actif ») après SA pause : « shop_cancale est
+//   B. débloqué (profil relu « actif ») après SA pause : « vendeurx_j est
 //      débloqué : 3 annonces remises » ; « OK » ⇒ clos, plus de carte.
 //   C. état illisible (503) ⇒ aucune carte, aucune erreur (pas su ≠ bloqué).
 //   D. Annonces : en pause ⇒ ses annonces hors de la liste, « 2 annonces en pause ·
-//      compte bloqué (shop_cancale) » ; l'autre compte reste.
+//      compte bloqué (vendeurx_j) » ; l'autre compte reste.
 //   E. « Garder » ⇒ plus de question, ses annonces restent.
 //  Captures dans BANC_CAPTURES (à regarder : §6.2).
 // ════════════════════════════════════════════════════════════════════════════
@@ -44,7 +44,7 @@ const base = ({ etat111 = BANNI, choix = null, panne = false } = {}) => ({ app_d
   ligne('panel_comptes_etat', { comptes: { 111: etat111, 222: { etat: 'actif', at: iso(H), preuve: 'champ profil is_account_banned' } } }),
   dressing(111, [article(1000041, 'Nike Air Max 90 blanche'), article(1000042, 'Adidas Samba noire'), article(1000043, 'New Balance 550')]),
   dressing(222, [article(2000051, 'Asics Gel-Kayano 14')]),
-] }, vinted_accounts: { lignes: [compte(111, 'shop_cancale'), compte(222, 'autre_compte')] } });
+] }, vinted_accounts: { lignes: [compte(111, 'vendeurx_j'), compte(222, 'autre_compte')] } });
 
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -103,7 +103,7 @@ async function scenarioA(nav, largeur, sombre) {
     const c = pg.locator(CARTE).first();
     const txt = await c.innerText();
     dit(await c.getAttribute('data-compte-bloque') === '111' && await c.getAttribute('data-compte-bloque-phase') === 'question', `${nom} : une carte, le compte bloqué seulement`);
-    dit(/Vinted a bloqué shop_cancale/.test(txt) && /Mettre ses 3 annonces en pause/.test(txt), `${nom} : « Vinted a bloqué shop_cancale · Mettre ses 3 annonces en pause ? »`, txt);
+    dit(/Vinted a bloqué vendeurx_j/.test(txt) && /Mettre ses 3 annonces en pause/.test(txt), `${nom} : « Vinted a bloqué vendeurx_j · Mettre ses 3 annonces en pause ? »`, txt);
     dit((await pg.locator(CARTE).count()) === 1, `${nom} : l’autre compte (actif) ⇒ aucune carte`);
     dit((await c.locator('button').count()) === 3 && (await c.locator('.vrm-cb-plein').count()) === 1, `${nom} : Oui / Garder / Plus tard, un seul plein`);
     dit((await cibles44(pg)) === 0, `${nom} : cibles de 44 px`);
@@ -141,7 +141,7 @@ async function scenarioB(nav, largeur) {
     dit(await vue(pg), `${nom} : la carte est VUE (rien par-dessus)`);
     const c = pg.locator(CARTE).first();
     const txt = await c.innerText();
-    dit(await c.getAttribute('data-compte-bloque-phase') === 'remis' && /shop_cancale est débloqué : 3 annonces remises/.test(txt), `${nom} : « shop_cancale est débloqué : 3 annonces remises »`, txt);
+    dit(await c.getAttribute('data-compte-bloque-phase') === 'remis' && /vendeurx_j est débloqué : 3 annonces remises/.test(txt), `${nom} : « vendeurx_j est débloqué : 3 annonces remises »`, txt);
     dit((await cibles44(pg)) === 0, `${nom} : cibles de 44 px`);
     await capture(pg, nom);
     await c.locator('[data-compte-bloque-geste="ok"]').click();
@@ -174,7 +174,7 @@ async function scenarioD(nav, largeur, choix, attendu) {
     const txt = await pg.locator('[data-annonces-en-pause]').first().innerText().catch(() => '');
     const page = await pg.evaluate(() => document.body.innerText);
     if (attendu === 'pause') {
-      dit(enPause === '3' && /3 annonces en pause · compte bloqué \(shop_cancale\)/.test(txt), `${nom} : « 3 annonces en pause · compte bloqué (shop_cancale) »`, String(enPause) + ' ' + txt);
+      dit(enPause === '3' && /3 annonces en pause · compte bloqué \(vendeurx_j\)/.test(txt), `${nom} : « 3 annonces en pause · compte bloqué (vendeurx_j) »`, String(enPause) + ' ' + txt);
       dit(!/Adidas Samba noire/.test(page) && /Asics Gel-Kayano 14/.test(page), `${nom} : ses annonces hors de la liste, l’autre compte reste`);
     } else {
       dit(enPause === null, `${nom} : « garder » ⇒ aucune ligne « en pause »`, String(enPause));

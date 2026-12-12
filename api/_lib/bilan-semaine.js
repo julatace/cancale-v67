@@ -122,7 +122,7 @@ export function versementsDeLignes(rows, releveRows = null, conversations = null
 }
 
 // (1er déc., bug-bilan-lu) « lu samedi » se disait aussi d'une lecture vieille de HUIT jours (mesuré : le bilan du
-// 29 nov. disait « shop_cancale (lu samedi) » pour une lecture du samedi 21) : le jour de la semaine seul n'est juste
+// 29 nov. disait « vendeurx_j (lu samedi) » pour une lecture du samedi 21) : le jour de la semaine seul n'est juste
 // que dans les 6 derniers jours ; au-delà, la date (« lu le 21 nov. »).
 export const jourCourt = (t, maintenant = Date.now()) => (maintenant - t >= 0 && maintenant - t < 6 * JOUR
   ? new Date(t).toLocaleDateString('fr-FR', { timeZone: PARIS, weekday: 'long' })

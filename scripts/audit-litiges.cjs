@@ -121,7 +121,7 @@ if (arg.includes('--prouve')) {
   const mails = [
     // Litige sur la vente 7001 (conversation A, lien de suivi en base64).
     { id: 'email_inconnu_l1', subject: 'Action requise : problème avec la commande « ' + T + ' »', receivedAt: '2026-11-02T09:00:00Z',
-      brut: brut(`julienf765,\nL'acheteur a signalé un problème avec la commande « ${T} ». Consulte les détails et propose-lui une solution. Nous avons suspendu la commande jusqu'à ce que tu le fasses.\nVoir le litige \n<${lien(CONV_A)}>\n*Remboursement intégral avec retour* : l'acheteur renvoie le ou les articles concernés sous 5 jours ouvrés.`) },
+      brut: brut(`vendeurx_n,\nL'acheteur a signalé un problème avec la commande « ${T} ». Consulte les détails et propose-lui une solution. Nous avons suspendu la commande jusqu'à ce que tu le fasses.\nVoir le litige \n<${lien(CONV_A)}>\n*Remboursement intégral avec retour* : l'acheteur renvoie le ou les articles concernés sous 5 jours ouvrés.`) },
     // Litige sur une vente FINALISÉE (7003) ⇒ clos.
     { id: 'email_inconnu_l2', subject: 'Action requise : problème avec la commande « Nike Air Max 1 taille 44 »', receivedAt: '2026-09-03T09:00:00Z', brut: brut(`Voir le litige <${lien('24618670001')}>`) },
     // Annulation sur une vente REMBOURSÉE (7008) ⇒ close.

@@ -132,7 +132,7 @@ async function etiquette(lignes) {
   lignes.forEach((t, i) => p.drawText(t, { x: 20, y: 560 - i * 18, size: 10, font: f }));
   return Buffer.from(await d.save()).toString('base64');
 }
-const LIGNES_OK = ['EXPEDITEUR : VENDEUR TEST', '1 RUE DU QUAI', '35260 CANCALE', 'DESTINATAIRE : ACHETEUR TEST', `POINT RELAIS : ${POINT}`, '12 RUE IMAGINAIRE', '56000 VANNES', '56300000041234567890123456', 'Mondial Relay SAS 59650 VILLENEUVE D ASCQ'];
+const LIGNES_OK = ['EXPEDITEUR : VENDEUR TEST', '1 RUE DU QUAI', '35990 CANCALE', 'DESTINATAIRE : ACHETEUR TEST', `POINT RELAIS : ${POINT}`, '12 RUE IMAGINAIRE', '56000 VANNES', '56300000041234567890123456', 'Mondial Relay SAS 59650 VILLENEUVE D ASCQ'];
 const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TEST', '56300000071234567890123456'];
 
 (async () => {
@@ -172,7 +172,7 @@ const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TE
   await essaie('A2 colis neuf', async () => {
     base.clear(); appels.length = 0;
     base.set(`${A}|main`, { vrm_colis_collected: [] });
-    await bord(TX1, N1, LIGNES_OK);          // l'étiquette : 35260 (vendeur) et 56000 (point relais)
+    await bord(TX1, N1, LIGNES_OK);          // l'étiquette : 35990 (vendeur) et 56000 (point relais)
     vente(TX1, ADR('29000'));
     mr = accepte(N1, '29000');
     await passage();
@@ -188,7 +188,7 @@ const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TE
     base.set(`${A}|main`, { vrm_colis_collected: [] });
     await bord(TX2, N2, LIGNES_OK);
     // La ligne telle qu'elle est sur sa base : étiquette lue (règle d'aujourd'hui), ses codes refusés, 4 essais.
-    base.set(`${A}|depart_mondialrelay_${N2}`, { v: 1, sens: 'sortant', suivi: N2, carrier: 'mondialrelay', cpsPdf: '35260,56000', cpsRefuses: '35260,56000', cpsLu: new Date(NOW - 30 * H).toISOString(), cpsV: 2, essai: new Date(NOW - 30 * H).toISOString(), essaiRes: 'cp-inconnu', essais: 4, fini: false, clos: false });
+    base.set(`${A}|depart_mondialrelay_${N2}`, { v: 1, sens: 'sortant', suivi: N2, carrier: 'mondialrelay', cpsPdf: '35990,56000', cpsRefuses: '35990,56000', cpsLu: new Date(NOW - 30 * H).toISOString(), cpsV: 2, essai: new Date(NOW - 30 * H).toISOString(), essaiRes: 'cp-inconnu', essais: 4, fini: false, clos: false });
     vente(TX2, 'Straat 9, Dorp, 5916 NE, NL, Nederland');
     mr = accepte(N2, '5916NE');
     await passage();
@@ -226,7 +226,7 @@ const LIGNES_SANS_CP = ['EXPEDITEUR : VENDEUR TEST', 'DESTINATAIRE : ACHETEUR TE
   });
 
   await essaie('A7 la phrase', async () => {
-    const m = D.departDeMeta({ id: 'depart_mondialrelay_30000020', suivi: '30000020', carrier: 'mondialrelay', cpsPdf: '35260,56000', cpsRefuses: '35260,56000', cpsLu: new Date(NOW - H).toISOString(), cpsV: 2, essaiRes: 'cp-inconnu', essais: 4, essai: new Date(NOW - H).toISOString() });
+    const m = D.departDeMeta({ id: 'depart_mondialrelay_30000020', suivi: '30000020', carrier: 'mondialrelay', cpsPdf: '35990,56000', cpsRefuses: '35990,56000', cpsLu: new Date(NOW - H).toISOString(), cpsV: 2, essaiRes: 'cp-inconnu', essais: 4, essai: new Date(NOW - H).toISOString() });
     dit(D.mrSansCodePostal(m) === false, 'A7 tant que l’adresse de l’acheteur n’a pas été cherchée, Ventes ne dit pas « suivi impossible »', J(D.mrSansCodePostal(m)));
   });
 

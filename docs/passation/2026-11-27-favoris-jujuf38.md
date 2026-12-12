@@ -1,9 +1,9 @@
-# 27 nov. 22:42 — Favoris : « Ignoré · acheteur pas encore confirmé » ×5 (jujuf38) — ext. 5.455.6
+# 27 nov. 22:42 — Favoris : « Ignoré · acheteur pas encore confirmé » ×5 (vendeurx_f) — ext. 5.455.6
 
 Branche `claude/favoris-suite`. Données des bancs INVENTÉES (dépôt public).
 
 ## Ce que Julien a vu
-Compte jujuf38, 5 favoris du N°180 (salomon XT-6 noir 42,5, 55 €), 5 acheteurs, favoris du 08/11 au 22/11 : chaque ligne
+Compte vendeurx_f, 5 favoris du N°180 (salomon XT-6 noir 42,5, 55 €), 5 acheteurs, favoris du 08/11 au 22/11 : chaque ligne
 « Ignoré · acheteur pas encore confirmé » (`f6_r_non_prouve`). Rien ne pouvait partir. « Pourquoi j'ai ça », puis « comme Vintex ».
 
 ## La cause
@@ -42,7 +42,7 @@ personne (23 nov.). Vintex et Bleam s'en servent directement.
 | « 30 jours » entre deux messages à la même personne (mode auto) | règle d'avant, gardée (non bloquante pour les autres) |
 
 ## Preuves
-- `scripts/audit-favoris-jujuf38.cjs` (nouveau) : SON cas de bout en bout sur le vrai code — carte (`apercu`), `lancer`, puis
+- `scripts/audit-favoris-vendeurx_f.cjs` (nouveau) : SON cas de bout en bout sur le vrai code — carte (`apercu`), `lancer`, puis
   les 5 envois par le vrai background.js avec `consommer` / `verifier` / `terminer` par la vraie route : 5 demandes à 5 personnes,
   5 offres à 49,50 €, 5 messages, « 5 envoyés » (J1–J3) ; notification sans personne ⇒ `sans_acheteur`, les autres cochables (J4) ;
   lien d'application, compte lui-même, `user_id` commun (J5). Sur l'arbre d'avant : rouge (J1 « bloque · dressing_ancien », J2

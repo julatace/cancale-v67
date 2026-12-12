@@ -19,14 +19,14 @@
 ## Ce qui a été mesuré (base de production, lecture seule, projections scalaires)
 
 1. Lignes `harvest_{uid}_orders_sold|purchased` : `data->>capturedAt` le plus récent = **2026-11-23T07:13:53Z**
-   (compte 3171228253) ; toutes les autres sont plus anciennes. Gros compte `199082413` (envoi léger,
+   (compte 3900000011) ; toutes les autres sont plus anciennes. Gros compte `390000009` (envoi léger,
    `rev` 31 / 11) : dernière écriture le 22 nov. Rien depuis, sur aucun compte.
 2. Même moisson, mêmes comptes : `harvest_{uid}_profile`, `_listings`, `_inbox`, `_billing` réécrits le
    1er déc. à la même seconde (moisson dans la page, `pageActiveFetch`). La moisson tourne donc bien.
 3. `harvest_{uid}_seen_urls.reponses["GET /api/v2/my_orders"]` (statut de la dernière réponse vue par la
    page, chemin seul) : **404 sur les 9 comptes lus depuis le 23 nov.** (dernier vu le 1er déc. 19:54) ;
    200 sur les comptes dont la dernière lecture est d'avant (17 et 19 nov.). Le 404 apparaît pour la
-   première fois le 23 nov. (compte 24602614, 19:52).
+   première fois le 23 nov. (compte 39000007, 19:52).
 4. `panel_diag_capture` : aucun compteur de refus de la route `commandes` (`ecriture_ratee_harvest_orders_*`
    n'a pas bougé de façon notable), et `ext_appareil_*.diag` du jour ne porte rien sur les commandes : rien
    n'était envoyé, rien ne le disait.

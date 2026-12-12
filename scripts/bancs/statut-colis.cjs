@@ -49,7 +49,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 200)); } };
 
 // ── Les lignes (inventées, vraie forme) ─────────────────────────────────────────
-const MAISON = 'MAISON DE LA PRESSE, 40 RUE DU PORT, 35260 CANCALE';
+const MAISON = 'MAISON DE LA PRESSE, 40 RUE DU PORT, 35990 CANCALE';
 const mr = (suivi, o) => ({ id: `email_track_mondialrelay_${suivi}`, data: { type: 'suivi', carrier: 'mondialrelay', suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible 📦`, code2: null, qrB64: null, qrUrl: null, qrType: null, consigne: false, account: 'compte_a', artTitle: null, ...o } });
 const transp = (carrier, suivi, o) => ({ id: `transp_${carrier}_${suivi}`, data: { v: 1, rev: 1, carrier, suivi, etat: null, detail: null, etatAt: null, libelle: '', lieuNom: '', lieuVille: '', lieuCp: '', lieuRue: '', limite: null, limiteSure: false, lu: null, source: 'serveur', essai: iso(MS - 600e3), essaiRes: 'ok', essais: 0, voie: carrier === 'mondialrelay' ? 'mr-fr-mvc' : 'vg-v3', fini: false, evenements: [], ...o } });
 const uuid = (n) => `01a0aaaa-bbbb-7ccc-8ddd-${String(n).padStart(12, '0')}`;
@@ -74,7 +74,7 @@ let LIGNES = null;
 async function fabriquer() {
   const sms = await import('file://' + path.join(__dirname, '..', '..', 'api', '_lib', 'sms-mondialrelay.js'));
   const ligneSms = (texte, at, prev = null) => { const lu = sms.lireSmsMondialRelay({ texte, expediteur: 'MRELAY' }); const l = sms.ligneSms(lu, prev, { smsAt: at, maintenant: at }); return { id: sms.idLigneSms(lu.suivi), data: l.data }; };
-  const c3mail = mr('81000003', { lieu: 'LOCKER 24/7 SUPER U, Rue de la Bretonnière, 35260 Cancale', consigne: true, code: '700003', emailAt: Z('11-05T17:00'), receivedAt: Z('11-05T17:01'), arriveLe: Z('11-05T17:00'), limite: '2026-11-10' });
+  const c3mail = mr('81000003', { lieu: 'LOCKER 24/7 SUPER U, Rue de la Bretonnière, 35990 Cancale', consigne: true, code: '700003', emailAt: Z('11-05T17:00'), receivedAt: Z('11-05T17:01'), arriveLe: Z('11-05T17:00'), limite: '2026-11-10' });
   const c3 = ligneSms('Votre colis 81000003 est disponible au LOCKER 24/7 SUPER U. Retirez-le vite avec le code 711113. Détails sur l\'app mrcolis.fr', Z('11-05T17:05'), c3mail.data);
   const c16 = ligneSms('Votre colis 81000016 est disponible au LOCKER 24/7 INTERMARCHÉ. Retirez-le vite avec le code 716161. Détails sur l\'app mrcolis.fr', Z('11-05T09:00'));
   LIGNES = [
@@ -84,20 +84,20 @@ async function fabriquer() {
     { id: 'panel_colis_relais', data: { 9100005: { tx: '9100005', code: '', lieu: 'TABAVAP, TABAVAP, 29 RUE HOCHE, 56000 VANNES', at: Z('11-04T15:00'), arriveLe: Z('11-04T15:00'), transporteur: '', qr: '', titre: '', conv: '' } } },
     // C1 — « disponible » à 09 h 50 (Paris) ; le transporteur relu à 08 h 07 disait « en route ».
     mr('81000001', { lieu: MAISON, code: '700001', emailAt: Z('11-06T07:50'), receivedAt: Z('11-06T07:51'), arriveLe: Z('11-06T07:50'), limite: '2026-11-11' }),
-    transp('mondialrelay', '81000001', { etat: 'en_route', etatAt: Z('11-06T05:32'), lu: Z('11-06T07:07'), libelle: 'Colis en route vers le point de livraison', cp: '35260' }),
+    transp('mondialrelay', '81000001', { etat: 'en_route', etatAt: Z('11-06T05:32'), lu: Z('11-06T07:07'), libelle: 'Colis en route vers le point de livraison', cp: '35990' }),
     // C2 — « en route » daté 6 h APRÈS l'arrivée.
     mr('81000002', { lieu: MAISON, code: '700002', emailAt: Z('11-05T09:00'), receivedAt: Z('11-05T09:01'), arriveLe: Z('11-05T09:00'), limite: '2026-11-10' }),
-    transp('mondialrelay', '81000002', { etat: 'en_route', etatAt: Z('11-05T15:00'), lu: Z('11-05T16:00'), libelle: 'Colis en route vers le point de livraison', cp: '35260' }),
+    transp('mondialrelay', '81000002', { etat: 'en_route', etatAt: Z('11-05T15:00'), lu: Z('11-05T16:00'), libelle: 'Colis en route vers le point de livraison', cp: '35990' }),
     // C3 — e-mail + SMS (codes différents) du même casier.
     { id: c3mail.id, data: c3.data },
     // C4 — retiré hier ; la relance « Le temps file » arrive ce matin.
     mr('81000004', { lieu: MAISON, code: '700004', subject: 'Le temps file : votre colis vous attend avec impatience ⏳', emailAt: Z('11-06T06:00'), receivedAt: Z('11-06T06:01'), arriveLe: Z('11-03T09:00'), limite: '2026-11-08' }),
-    transp('mondialrelay', '81000004', { etat: 'retire', fini: true, etatAt: Z('11-05T17:00'), lu: Z('11-05T18:00'), libelle: 'Colis livré au destinataire', cp: '35260' }),
+    transp('mondialrelay', '81000004', { etat: 'retire', fini: true, etatAt: Z('11-05T17:00'), lu: Z('11-05T18:00'), libelle: 'Colis livré au destinataire', cp: '35990' }),
     // C5 — S10 irlandais : suivi Vinted sans transporteur, ligne Chronopost d'une ancienne devinette abandonnée.
     suiviVinted(9100005, 'CP123456785IE', { dernier: { t: 'Disponible pour retrait', at: Z('11-04T15:00') }, etapes: [{ t: 'Disponible pour retrait', at: Z('11-04T15:00') }] }),
     { id: 'transp_chronopost_CP123456785IE', data: { v: 1, rev: 3, carrier: 'chronopost', suivi: 'CP123456785IE', fini: true, essaiRes: 'introuvable', essais: 3, essai: Z('11-05T10:00'), essaiSource: 'serveur', voie: 'cp-ws2' } },
     // C6 — le comptoir SUPER U (pas le casier).
-    mr('81000006', { lieu: 'SUPER U, Rue de la Bretonnière, 35260 Cancale', code: '700006', emailAt: Z('11-05T11:00'), receivedAt: Z('11-05T11:01'), arriveLe: Z('11-05T11:00'), limite: '2026-11-10' }),
+    mr('81000006', { lieu: 'SUPER U, Rue de la Bretonnière, 35990 Cancale', code: '700006', emailAt: Z('11-05T11:00'), receivedAt: Z('11-05T11:01'), arriveLe: Z('11-05T11:00'), limite: '2026-11-10' }),
     // C7-C9 — Tabavap écrit trois façons ; C10 — un Tabavap à Rennes.
     mr('81000007', { lieu: "TABA'VAP, 29 Rue Hoche, 56000 Vannes", code: '700007', emailAt: Z('11-05T12:00'), receivedAt: Z('11-05T12:01'), arriveLe: Z('11-05T12:00'), limite: '2026-11-10' }),
     mr('81000008', { lieu: 'TABAVAP, TABAVAP, 29 RUE HOCHE, 56000 VANNES', code: '700008', emailAt: Z('11-05T12:10'), receivedAt: Z('11-05T12:11'), arriveLe: Z('11-05T12:10'), limite: '2026-11-10' }),
@@ -105,7 +105,7 @@ async function fabriquer() {
     mr('81000010', { lieu: 'TABAVAP, 12 RUE NATIONALE, 35000 RENNES', code: '700010', emailAt: Z('11-05T12:30'), receivedAt: Z('11-05T12:31'), arriveLe: Z('11-05T12:30'), limite: '2026-11-10' }),
     // C11 — arrivé le 2, reparti chez l'expéditeur le 5 (lu chez le transporteur).
     mr('81000011', { lieu: MAISON, code: '700011', emailAt: Z('11-02T09:00'), receivedAt: Z('11-02T09:01'), arriveLe: Z('11-02T09:00'), limite: '2026-11-07' }),
-    transp('mondialrelay', '81000011', { etat: 'retour_expediteur', etatAt: Z('11-05T08:00'), lu: Z('11-05T09:00'), libelle: 'Colis en retour vers l’expéditeur', cp: '35260' }),
+    transp('mondialrelay', '81000011', { etat: 'retour_expediteur', etatAt: Z('11-05T08:00'), lu: Z('11-05T09:00'), libelle: 'Colis en retour vers l’expéditeur', cp: '35990' }),
     // C12 — l'achat est annulé ; sa moitié Vinted « t'attend » (relié par la conversation).
     vintedHalf(uuid(12), { titre: 'Achat annulé C12', lieu: MAISON, at: Z('11-04T10:00') }),
     // C13 — une moitié Vinted sans achat relu, au point du C1, le même jour.
@@ -123,10 +123,10 @@ async function fabriquer() {
     transp('vinted', '1789000000000018', { etat: 'retire', fini: true, etatAt: Z('10-27T16:00'), lu: Z('10-27T17:00'), libelle: 'Colis récupéré', lieuNom: 'Kusmi Test', lieuRue: '13 Rue Saint-Vincent', lieuVille: 'Vannes' }),
     // C19 — a quitté le point relais sans être retiré.
     mr('81000019', { lieu: MAISON, code: '700019', emailAt: Z('11-05T08:00'), receivedAt: Z('11-05T08:01'), arriveLe: Z('11-05T08:00'), limite: '2026-11-10' }),
-    transp('mondialrelay', '81000019', { etat: 'incident', detail: 'quitte_relais', etatAt: Z('11-05T18:00'), lu: Z('11-05T19:00'), libelle: 'Le colis a quitté le Point Relais', cp: '35260' }),
+    transp('mondialrelay', '81000019', { etat: 'incident', detail: 'quitte_relais', etatAt: Z('11-05T18:00'), lu: Z('11-05T19:00'), libelle: 'Le colis a quitté le Point Relais', cp: '35990' }),
     // C20 — limite lue 27/11 ; le transporteur déduit « vers le 11/11 ».
     mr('81000020', { lieu: MAISON, code: '700020', emailAt: Z('11-06T07:52'), receivedAt: Z('11-06T07:53'), arriveLe: Z('11-06T07:52'), limite: '2026-11-27' }),
-    transp('mondialrelay', '81000020', { etat: 'disponible', etatAt: Z('11-06T07:41'), lu: Z('11-06T08:00'), libelle: '5 jours restants pour retirer le colis en Point Relais', limite: '2026-11-11', limiteSure: false, cp: '35260' }),
+    transp('mondialrelay', '81000020', { etat: 'disponible', etatAt: Z('11-06T07:41'), lu: Z('11-06T08:00'), libelle: '5 jours restants pour retirer le colis en Point Relais', limite: '2026-11-11', limiteSure: false, cp: '35990' }),
   ];
 }
 

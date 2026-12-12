@@ -92,7 +92,7 @@ données de l'acheteur (dépôt public) :
 
 ## B. Messages / offres aux favoris (comme Vintex)
 - 🟨 B1 — RAPPORT D'OBSERVATION DE VINTEX (Claude in Chrome, 30/09, compte
-  angeled92 ; aucune action envoyée, pas de capture réseau) :
+  vendeurx_k ; aucune action envoyée, pas de capture réseau) :
   · panneau `vintex-proxy-panel` injecté dans vinted.fr (shadow DOM fermé) =
     RELAIS : les actions pilotées depuis vintex.app s'exécutent dans l'onglet
     Vinted avec la session de l'utilisateur ; pont v2.7.0.
@@ -115,7 +115,7 @@ données de l'acheteur (dépôt public) :
     (pseudo/id, item_id, date, pagination) avant toute règle.
   · Garde-fous si on construit l'envoi : compte de l'onglet (`garde`), un par
     un, plafond/heure et /jour, jamais 2 fois la même personne, déclenché par
-    lui (§3 : `vanessa5723`). Pas de délais « faussement humains ».
+    lui (§3 : `leax5723`). Pas de délais « faussement humains ».
   Méthode initiale : une extension ne peut PAS observer une autre (isolation Chrome).
   Méthode donnée à Julien : DevTools du service worker de Vintex + DevTools de
   la page Vinted, onglet Network, « Keep log », une action Vintex, export HAR
@@ -124,7 +124,7 @@ données de l'acheteur (dépôt public) :
   messages / offres aux favoris et le reproduire. ⚠️ §3 : « Vinted ne dit jamais
   QUI a mis en favori » — mesuré. Si Vintex le fait, c'est qu'un endpoint existe :
   MESURER d'abord (mouchard `seen_urls` quand Vintex agit), ne pas deviner.
-  Garde-fous anti-blocage (§3, `vanessa5723`) non négociables.
+  Garde-fous anti-blocage (§3, `leax5723`) non négociables.
 - ⬜ B2. Retirer « Répondre aux messages Vinted » des Réglages ; faire un ONGLET
   dédié (comme Vintex), orienté envoi de messages aux personnes qui ont mis
   l'article en favori.
@@ -150,10 +150,10 @@ données de l'acheteur (dépôt public) :
 - ✅ D4. Retirer « 20 messages non lus ».
 - 🟨 D5 — MESURÉ 30/09 : 4 ventes « à expédier » dans la moisson ; 3 déjà cochées
   « colis fait » par Julien (`vinted_ship_done`), donc hors compte. Reste
-  **angeled92, tx 22501209977, vente du 22/09, acheteur cladej** : Vinted dit
+  **vendeurx_k, tx 22501209977, vente du 22/09, acheteur cladej** : Vinted dit
   encore « Bordereau envoyé au vendeur » (status 230) au détail du 28/09 ET à la
   liste du 30/09. ⇒ demandé à Julien si ce colis est parti. Compte
-  `julienf765` capté il y a 10 j (20/09) : ses deux ventes y étaient figées.
+  `vendeurx_n` capté il y a 10 j (20/09) : ses deux ventes y étaient figées.
   « Vente à expédier » : seulement si VRAIMENT sûr qu'elle n'est pas
   expédiée (il a déjà reçu l'argent pour celle signalée). Revoir la règle.
 - ✅ D6 (partiel) — MESURÉ : 9 colis « disponible » sans lieu, dont les 5 Mondial
@@ -249,7 +249,7 @@ données de l'acheteur (dépôt public) :
 
 ## O. Demandes du 30/09 (après le rapport Vintex)
 - ⛔ Pauses aléatoires « pour paraître humain » : refusées (§3 — évasion de
-  détection bot, cause du blocage de `vanessa5723`). Julien a insisté ; refus
+  détection bot, cause du blocage de `leax5723`). Julien a insisté ; refus
   maintenu et expliqué.
 - ⬜ O1. « Republier en 1 clic » — Julien : « je ne veux pas le faire
   manuellement / je ne veux pas avoir à le faire tout seul ». Conception
@@ -293,7 +293,7 @@ données de l'acheteur (dépôt public) :
 Mesuré : `app_data` avait RLS ACTIVÉ mais 3 règles « tout_select/insert/update »
 ouvertes à `public` (= grande ouverte, sans DELETE) ; `vinted_accounts` RLS
 DÉSACTIVÉ (jetons Vinted lisibles/écrits par la clé publique). 1 seul compte
-auth : vendeur@exemple.test = `74eea6e7-f060-46b6-b9c7-d500cedf4738`
+auth : vendeur@exemple.test = `<UID_JULIEN>`
 (dernière connexion le 30/09 — l'app tourne connectée). Extension installée :
 5.114. Vercel : ni `SUPABASE_SERVICE_KEY`, ni `CRON_SECRET`, ni `AI_API_KEY`.
 - ✅ Sauvegarde intégrale : schéma privé `sauvegarde` (app_data 5 916 lignes,

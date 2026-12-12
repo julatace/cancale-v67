@@ -89,8 +89,8 @@ async function ouvrir(b, vp, sombre, url) {
     if (/select=owner/.test(u) && !/vinted_accounts/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     if (/id=in\.\(lbc_listings/.test(u) && /select=id(&|$)/.test(u)) return j([{ id: 'lbc_accounts' }]);
-    if (/id=eq\.lbc_messages/.test(u)) return j([{ compteurs: { [U1]: { unread: 1, at: iso(auj - 600e3) } }, comptes: { [U1]: { name: 'Totomondu', pro: false, at: iso(auj) } } }]);
-    if (/id=eq\.lbc_accounts/.test(u)) return j([{ a: { ['lbc-account:' + U1]: { id: 'lbc-account:' + U1, name: 'Totomondu', type: 'particulier', sessionAt: iso(auj) } } }]);
+    if (/id=eq\.lbc_messages/.test(u)) return j([{ compteurs: { [U1]: { unread: 1, at: iso(auj - 600e3) } }, comptes: { [U1]: { name: 'Magasinxb', pro: false, at: iso(auj) } } }]);
+    if (/id=eq\.lbc_accounts/.test(u)) return j([{ a: { ['lbc-account:' + U1]: { id: 'lbc-account:' + U1, name: 'Magasinxb', type: 'particulier', sessionAt: iso(auj) } } }]);
     if (/id=like\.lbc_fil_/.test(u)) return j([{ id: 'lbc_fil_' + CONV, n: '2', da: MESSAGES[1].at, ap: MESSAGES[1].t, dm: 'true', compte: U1 }]);
     if (/id=eq\.lbc_fil_/.test(u)) return j([{ messages: MESSAGES, page: '/messages/id/' + CONV }]);
     if (/id=eq\.lbc_envoi/.test(u)) return j([{ appris: true, raison: '', at: iso(auj - 86400e3) }]);

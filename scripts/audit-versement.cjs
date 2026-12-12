@@ -20,7 +20,7 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`✅ ${quoi}${det ? ' — ' + det : ''}`); } else { ko++; console.log(`❌ ${quoi}${det ? ' — ' + det : ''}`); } };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`❌ ${quoi} — a levé : ${e && e.message}`); return null; } };
 
-const UID = '3171228253';
+const UID = '3900000011';
 // La forme MESURÉE : payload.my_orders, statut en libellé, transaction_id.
 const VENTES = [
   { transaction_id: 101, status: 'Commande finalisée ! Ton article est arrivé' },   // date déjà connue → rien
@@ -96,7 +96,7 @@ function faireCtx({ ventes = VENTES, txn = TXN, gardeStop = null, srcOverride = 
   ctx.self = ctx; ctx.globalThis = ctx; ctx.window = undefined;
   vm.createContext(ctx);
   vm.runInContext(srcOverride || SRC, ctx, { filename: 'background.js' }); ctx.authToken = async () => ({ access_token: 'jeton_banc', user_id: 'vendeur_banc', expires_at: Date.now() + 3600e3 }); ctx.loadSession = ctx.authToken; // 5.193 : sa sonde de schéma répond 200 (base cloisonnée) — sans session l'extension n'écrit plus rien (une écriture vouée au 400)
-  ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'julatace3535', domain: 'www.vinted.fr' }];
+  ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'vendeurx_c', domain: 'www.vinted.fr' }];
   // 5.162 : la lecture des versements passe par `gardeLecture` (budget de
   // LECTURE) — on stubbe les deux gardes, la règle testée est la même : un
   // refus de la garde ⇒ zéro requête.

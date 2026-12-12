@@ -29,9 +29,9 @@ with cibles as (
     left join lateral (
       select lower(m[1]) as adr
         from regexp_matches(coalesce(c.data->>'to', ''), '([A-Za-z0-9._%+=-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})', 'g') as m
-       -- jamais la boîte collective (vrm.vinted35@gmail.com, points et étiquette « + » compris)
+       -- jamais la boîte collective (vrm.exemple00@gmail.com, points et étiquette « + » compris)
        where not (lower(split_part(m[1], '@', 2)) in ('gmail.com', 'googlemail.com')
-                  and replace(split_part(lower(split_part(m[1], '@', 1)), '+', 1), '.', '') = 'vrmvinted35')
+                  and replace(split_part(lower(split_part(m[1], '@', 1)), '+', 1), '.', '') = 'vrmexemple00')
     ) a on true
    group by c.id
 )

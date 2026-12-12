@@ -81,7 +81,7 @@ const REGLES = [
       (D) => { D.jour.aRetirerApres = 3; },
       (D) => { D.jour.recu = 2000; },
       (D) => { D.stock = D.stock.filter((n) => n !== D.vente.n); },
-      (D) => { D.comptes[0].nom = 'julatace3535'; },
+      (D) => { D.comptes[0].nom = 'vendeurx_c'; },
       (D) => { D.reste.lieu = 'contact@exemple.fr'; },
       (D) => { D.reste.dispo = 0; },
     ];

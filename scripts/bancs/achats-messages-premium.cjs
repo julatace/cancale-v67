@@ -40,8 +40,8 @@ const ACHATS = [
   achat(9308, 'Adidas Gazelle rouge taille 40', 34, 'Commande non réclamée - Retournée à l\'expéditeur.rice', 9),
 ];
 const RELAIS = {
-  9301: { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35260 Cancale', transporteur: 'mondialrelay', at: ilYa(0) },
-  9302: { code: '481207', lieu: 'Phone Cash, 12 rue du Port, 35260 Cancale', transporteur: 'mondialrelay', at: ilYa(0) },
+  9301: { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35990 Cancale', transporteur: 'mondialrelay', at: ilYa(0) },
+  9302: { code: '481207', lieu: 'Phone Cash, 12 rue du Port, 35990 Cancale', transporteur: 'mondialrelay', at: ilYa(0) },
 };
 const TRACK = { status: 'available', statusLabel: 'Arrivé au point de retrait', code: '7731', lieu: 'Tabac de la Houle', carrier: 'chronopost', suivi: 'XW476115185FR', artTitle: 'Nike Air Force 1 blanche taille 42', receivedAt: ilYa(1), limite: ilYa(-3) };
 
@@ -58,8 +58,8 @@ const FIL = { id: 301, opposite_user: { id: 5301, login: 'margaux_lp' }, transac
 // Native message identities are stable across stored and refreshed copies.
 FIL.messages=FIL.messages.map((m,i)=>({...m,id:i+1,entity:{...m.entity,id:i+1}}));
 const ACCOUNTS = [
-  { id: 1, vinted_user_id: UID, login: 'julatace35260', domain: 'www.vinted.fr', updated_at: ilYa(0) },
-  { id: 2, vinted_user_id: UID2, login: 'tomj606', domain: 'www.vinted.fr', updated_at: ilYa(0) },
+  { id: 1, vinted_user_id: UID, login: 'vendeurx_d', domain: 'www.vinted.fr', updated_at: ilYa(0) },
+  { id: 2, vinted_user_id: UID2, login: 'vendeurx_a', domain: 'www.vinted.fr', updated_at: ilYa(0) },
 ];
 const cap = ilYa(0);
 const LIGNES = [
@@ -121,7 +121,7 @@ const PONT = ({ fils }) => {
   const post = (m) => window.postMessage({id:'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',...m}, '*');
   Object.defineProperty(window.chrome,'runtime',{configurable:true,value:{sendMessage:(id,m,cb)=>{
     if(id!=='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')return cb(null);
-    if(m.type==='favorisEtat')return cb({ok:true,ext:id,version,code:version,vrm:{ok:true,connecte:true,email:'banc@vrm.test',user_id:'0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b'},vinted:{uid:'111',login:'julatace35260'},cmds:{}});
+    if(m.type==='favorisEtat')return cb({ok:true,ext:id,version,code:version,vrm:{ok:true,connecte:true,email:'banc@vrm.test',user_id:'0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b'},vinted:{uid:'111',login:'vendeurx_d'},cmds:{}});
     if(m.type==='favorisOuvrir'){window.favorisOuvertures=window.favorisOuvertures||[];window.favorisOuvertures.push(m);return cb({ok:true,status:200,data:{ouvert:true,preuve:'confirmee',version}});}
     if(m.type==='favorisExec'){window.favorisExec=window.favorisExec||[];window.favorisExec.push(m);return cb({ok:true,status:200,data:{resultat:'envoye'}});}
     cb(null);
@@ -130,7 +130,7 @@ const PONT = ({ fils }) => {
     const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
     if (d.__vmr === 'ping') post({ __vmr: 'ready', version });
     if (d.__vmr === 'authEtat') post({ __vmr: 'authEtat:result', reqId: d.reqId, etat: { ok: true, connecte: true, expiree: false, email: 'banc@vrm.test', user_id: '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b' /* la session de banc (_porte-banc.cjs) */, cloisonne: false } });
-    if (d.__vmr === 'etat'&&version==='5.216.0') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version, code:version, vrm: { ok: true, connecte: true, email: 'banc@vrm.test', user_id: '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b' /* la session de banc (_porte-banc.cjs) */ }, vinted: { uid: '111', login: 'julatace35260' }, cmds: {} } });
+    if (d.__vmr === 'etat'&&version==='5.216.0') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version, code:version, vrm: { ok: true, connecte: true, email: 'banc@vrm.test', user_id: '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b' /* la session de banc (_porte-banc.cjs) */ }, vinted: { uid: '111', login: 'vendeurx_d' }, cmds: {} } });
     if (d.__vmr === 'exec') {
       window.favorisExec=window.favorisExec||[];if(d.endpoint==='/vrm/favoris')window.favorisExec.push(d);
       const m = /conversations\/(\d+)$/.exec(d.endpoint || '');

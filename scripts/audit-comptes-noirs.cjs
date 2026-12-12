@@ -7,7 +7,7 @@
 //
 // Deux conséquences réelles, opposées :
 //   · liste noire lue vide  → un compte supprimé définitivement se fait
-//     re-capter (le cas `shop_cancale`, « il revenait tout le temps ») ;
+//     re-capter (le cas `vendeurx_j`, « il revenait tout le temps ») ;
 //   · contre-ordre lu vide  → un compte qu'il vient de RÉAUTORISER est traité
 //     comme encore supprimé : **sa ligne est effacée**, ses jetons partent, et
 //     il faut repasser sur Vinted. C'est « l'extension ne veut pas renvoyer mes

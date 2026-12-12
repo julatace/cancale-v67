@@ -329,9 +329,9 @@ async function supabaseUpsert(rows) {
 //    comptes Vinted écrivent à la MÊME boîte (une adresse pour tous) : le premier
 //    de la liste raflait les e-mails des autres ; (2) sinon le premier pseudo
 //    trouvé N'IMPORTE OÙ dans le texte, même collé dans un autre mot (« shop »
-//    dans « shop_cancale », un pseudo d'acheteur, un titre).
+//    dans « vendeurx_j », un pseudo d'acheteur, un titre).
 //    Désormais (`compteDeLEmail`, pur) :
-//      a. le pseudo SALUÉ par Vinted (« Bonjour shop_cancale, »), mot exact,
+//      a. le pseudo SALUÉ par Vinted (« Bonjour vendeurx_j, »), mot exact,
 //         s'il désigne UN compte lié ;
 //      b. sinon l'adresse de réception, seulement si elle n'appartient qu'à UN
 //         compte ;
@@ -1488,7 +1488,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   // Lieu de retrait : nom/adresse du point relais ou du locker.
   let lieu = null;
   // Format réel Mondial Relay : « Point Relais » sur sa ligne, puis le nom
-  // (Maison de la Presse) et l'adresse (40 Rue du Port / 35260 Cancale)
+  // (Maison de la Presse) et l'adresse (40 Rue du Port / 35990 Cancale)
   // sur les lignes SUIVANTES.
   // ⚠️ 30 septembre : les lockers Mondial Relay (« Locker », « Locker 24/7 »,
   //    « Consigne », « Casier ») et « Adresse » seule (Vinted Go) ; (23 oct.)
@@ -1520,7 +1520,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
     if (lieu) break;
   }
   // Consigne Pickup (casier automatique) : « Consigne Pickup <enseigne> » + adresse
-  // « RUE … 35260 CANCALE ». Format réel des emails de casier (août 2026).
+  // « RUE … 35990 CANCALE ». Format réel des emails de casier (août 2026).
   if (!lieu) {
     // ⚠️ On travaille LIGNE PAR LIGNE sur le texte, pas sur `all` (qui contient le
     //    sujet et tout le HTML). Sans ça, « Votre colis est arrivé en consigne

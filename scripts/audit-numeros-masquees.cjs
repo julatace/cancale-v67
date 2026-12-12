@@ -73,7 +73,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(
   if (!L.corps || L.manque.length || !L.N || !L.R || !L.E || !L.C) { console.log(`\n❌ Masquées : ${ko} rouge(s), ${ok} vert(s)`); process.exit(1); }
   const N = L.N;
   const MAINT = Date.now();
-  const A = '24602614';   // un compte inventé (forme mesurée : identifiant numérique)
+  const A = '39000007';   // un compte inventé (forme mesurée : identifiant numérique)
   const acc = { vinted_user_id: A };
   const ann = (id, title, o = {}) => ({ id, title, photo: `https://images1.vinted.net/t/01_${id}/f800/${id}.jpeg`, _acc: acc, t: 1000 + Number(String(id).slice(-4)), ...o });
   const masquee = (id, title, o = {}) => ann(id, title, { _vrmMasquee: true, _vrmVueMasqueeLe: MAINT - 10 * 60e3, _vrmMasqueeComplete: true, ...o });

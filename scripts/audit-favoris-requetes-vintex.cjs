@@ -27,7 +27,7 @@
 //       deux transactions différentes ; ids en texte, le vendeur lui-même dans la liste ⇒ envoyé
 //   V17 {marque} inconnue ⇒ la version neutre part ; jamais « article ou destinataire pas confirmé »
 //   V18 transaction illisible ⇒ le prix de SON dressing (par l'identifiant), le plancher tenu, offre + message
-//  5.455.4 (Julien, 27 nov. 18:42, arthuror2 « autre article dans la conversation » ; « tout reprendre comme Vintex ») : le chemin
+//  5.455.4 (Julien, 27 nov. 18:42, vendeurx_e « autre article dans la conversation » ; « tout reprendre comme Vintex ») : le chemin
 //  RÉÉCRIT court — demande → conversation et transaction de SA réponse → une relecture (historique, personne) → offre (plancher)
 //  → message ; registre avant/après. V10 (ancienne conversation) retiré avec son code ; V18 : plus jamais le prix du dressing.
 //   V16b/c, V19–V21 une conversation rendue à propos d'un autre article ; V22–V24 4xx = rien d'écrit ; V25 offre déjà là ;
@@ -203,7 +203,7 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     dit(res(r).resultat === 'ignore' && res(r).raison === 'fil_non_relu' && ecr(f).length === 1, 'V15 conversation jamais relue ⇒ sauté (« fil_non_relu »), ni offre ni message, la file continue', court(f, r)); }
   { const f = monter(Object.assign({}, MESUREE, { convBrute: Object.assign({}, MESUREE.convBrute, { opposite_users: [{ id: '999' }] }) })); const r = await jouer(f);
     dit(res(r).resultat === 'refuse' && res(r).raison === 'destinataire_different' && res(r).etape === 'verification' && ecr(f).length === 1, 'V16a autre personne LUE (id en texte) ⇒ refus nommé, rien de plus', court(f, r)); }
-  // ── 5.455.4 (Julien, 27 nov. 18:42, arthuror2 : « Ignoré · autre article dans la conversation » sur un vrai favori) ──
+  // ── 5.455.4 (Julien, 27 nov. 18:42, vendeurx_e : « Ignoré · autre article dans la conversation » sur un vrai favori) ──
   const offreSur = (f) => { const o = ecr(f).find((x) => /\/offers$/.test(x.chemin)); return o ? o.chemin : ''; };
   { const f = monter(Object.assign({}, MESUREE, { convBrute: Object.assign({}, MESUREE.convBrute, { data: { items: [{ id: 555, item_id: 102 }] } }) })); const r = await jouer(f);
     dit(res(r).resultat === 'envoye' && parti(f) && offreSur(f) === '/api/v2/transactions/5002/offers', 'V16b conversation rendue à propos d’un AUTRE article (même personne, vide) ⇒ envoyé comme Vintex, offre sur la transaction de la DEMANDE', court(f, r)); }

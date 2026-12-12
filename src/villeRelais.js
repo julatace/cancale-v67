@@ -25,7 +25,7 @@
 //   2. `villeDuPoint` : la ville LUE (avec ou sans code postal) ; sinon, pour un
 //      code postal seul, la TABLE OFFICIELLE (Base Adresse Nationale, communes
 //      de ce code postal) — une seule commune ⇒ son nom, plusieurs ⇒ le code
-//      postal seul (« 35260 »), jamais une ville fausse ; sinon la ville du
+//      postal seul (« 35990 »), jamais une ville fausse ; sinon la ville du
 //      géocodage SÛR de l'adresse, si son code postal est le même.
 //   3. `villesDesPoints` : une ville = un bouton (même écrite autrement), le
 //      nombre = les colis COMPTÉS de cette ville ; deux villes homonymes de deux

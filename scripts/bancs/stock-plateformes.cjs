@@ -36,8 +36,8 @@ const FICHES = {
   '7047': { numero: '47', title: 'Adidas Samba blanche 41', photo: ph('PHOTOC').url },
   '7060': { numero: '60', title: 'Samba (annonce Vinted supprimée)', photo: ph('PHOTOE').url },
   '7063': { numero: '63', title: 'Asics vendue', photo: ph('PHOTOV').url },
-  // (29 oct.) une fiche d'un compte SUPPRIMÉ pour de bon (shop_cancale) : jamais au Stock.
-  '7070': { numero: '70', title: 'Paire de shop_cancale', photo: ph('PHOTOS').url, accountId: 199082413 },
+  // (29 oct.) une fiche d'un compte SUPPRIMÉ pour de bon (vendeurx_j) : jamais au Stock.
+  '7070': { numero: '70', title: 'Paire de vendeurx_j', photo: ph('PHOTOS').url, accountId: 390000009 },
 };
 const VENTES = [{ transaction_id: 9063, title: 'Asics vendue', status: 'Commande finalisée', price: { amount: '40.0', currency_code: 'EUR' }, date: iso(48), photo: ph('PHOTOV') }];
 const EBAY = [
@@ -58,7 +58,7 @@ const lignes = () => [
   { id: 'lbc_listings', data: { items: LBC_ITEMS, lectures: { lbc1: { at: iso(0.5), total: 2, n: 2 } } } },
   { id: 'ebay_listings', data: { items: EBAY, capturedAt: iso(0.1), complet: true } },
   { id: 'vrm_room', data: JSON.parse(JSON.stringify(PLAN)) },
-  { id: 'vrm_blocked_accounts', data: { uids: ['199082413'], logins: ['shop_cancale'] } },
+  { id: 'vrm_blocked_accounts', data: { uids: ['390000009'], logins: ['vendeurx_j'] } },
   { id: 'harvest_111_listings', data: { uid: '111', capturedAt: iso(0.1), nItems: ANNS.length, payload: { items: ANNS, pagination: { total_entries: ANNS.length, total_pages: 1 } } } },
   { id: 'harvest_111_orders_sold', data: { uid: '111', capturedAt: iso(0.1), nItems: VENTES.length, payload: { my_orders: VENTES, pagination: { total_pages: 1 } } } },
 ];
@@ -153,7 +153,7 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       // (avant v32 : toute fiche numérotée l'était). Banc dédié : stock-annonces.
       dit(!ns.includes('46'), 'la N°46 (fiche numérotée, aucune annonce en ligne) n’est pas « à ranger »' + T, ns.join(','));
       dit(ns.includes('47'), 'la N°47 (Vinted seule) reste' + T, ns.join(','));
-      dit(!ns.includes('70'), 'la N°70 (compte supprimé, shop_cancale) n’est pas à ranger' + T, ns.join(','));
+      dit(!ns.includes('70'), 'la N°70 (compte supprimé, vendeurx_j) n’est pas à ranger' + T, ns.join(','));
       dit(!errs.length, 'aucune erreur de page' + T, errs.join(' | '));
       await ctx.close();
     } catch (e) { dit(false, 'le scénario a pu s’exécuter' + T, String(e && e.message || e).split('\n')[0]); }

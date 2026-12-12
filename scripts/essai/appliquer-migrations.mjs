@@ -48,7 +48,7 @@ export function preparer(nom, sql, proprietaire) {
   const uid = /^[0-9a-f-]{36}$/i.test(String(proprietaire || '')) ? proprietaire : NEUTRE;
   // `concurrently` ne passe pas dans une transaction ; sur une base VIDE il n'apporte rien.
   return sql.replace(/\b(index)\s+concurrently\b/gi, '$1')
-    .replace(/METS-TON-UID-ICI/g, uid).replace(/<UID_JULIEN>/g, uid).replace(/74eea6e7-f060-46b6-b9c7-d500cedf4738/g, uid);
+    .replace(/METS-TON-UID-ICI/g, uid).replace(/<UID_JULIEN>/g, uid).replace(/<UID_JULIEN>/g, uid);
 }
 
 function psql(url, args, entree) {

@@ -404,7 +404,7 @@ const lusDe = (u, owner, entete = owner) => lignes(en(u, `select id from public.
   });
 
   await essaie('la liste blanche, cas par cas', () => {
-    const cas = { email_bord_23052006117: true, email_track_chronopost_XW476115185SP: true, 'email_track_vinted_04103186091937': true, harvest_199082413_label_23052006117: true,
+    const cas = { email_bord_23052006117: true, email_track_chronopost_XW476115185SP: true, 'email_track_vinted_04103186091937': true, harvest_390000009_label_23052006117: true,
       harvest_9_label_latest: true, panel_colis_relais: true, main: false, harvest_9_orders_sold: false, harvest_9_txn_1: false, 'email_bord_1 ': false,
       'email_bord_1/../main': false, email_bordx_1: false, 'email_track__x': false, harvest_x_label_1: false, ebay_tokens: false, ebay_tokens_ab12: false,
       email_sale_1: false, email_quarantaine_1: false, panel_buyprices: false, 'Email_bord_1': false };

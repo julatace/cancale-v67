@@ -528,4 +528,4 @@ async function relancerFavori(fav, texte, prix, uid) {
 - Supprimer avant de recréer → perte d'annonce possible.
 - Ce guide ne contient pas de système de pauses aléatoires ni de retouche
   d'images destinés à tromper la détection de Vinted : c'est exactement ce qui a
-  coûté `vanessa5723`.
+  coûté `leax5723`.

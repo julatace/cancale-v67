@@ -85,7 +85,7 @@ if (process.argv.includes('--mutations')) {
 const UID = '11111111-2222-4333-8444-555555555555';
 const HORLOGE = '2026-11-15T13:28:00.000Z';          // 14 h 28 à Paris, un dimanche
 const T0 = Date.parse(HORLOGE);
-const PSEUDOS = ['acheteuse_banc35260', 'client_test_91', 'mme_exemple_44', 'banc_achat_07', 'pseudo_fictif_12', 'essai_offre_88', 'exemple_lola_3', 'faux_acheteur_5'];
+const PSEUDOS = ['acheteuse_banc35990', 'client_test_91', 'mme_exemple_44', 'banc_achat_07', 'pseudo_fictif_12', 'essai_offre_88', 'exemple_lola_3', 'faux_acheteur_5'];
 const TX_RETOUR = '7700112233';
 const TX_VENTE = '7700445566';
 const VC_ID = '37451417';

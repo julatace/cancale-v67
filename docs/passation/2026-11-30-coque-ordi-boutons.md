@@ -5,7 +5,7 @@
 faire beaucoup mieux… Je veux que tu améliores les boutons… Les couleurs, c'est franchement pas mal. Après, côté design,
 oui, tu peux clairement faire mieux… on n'y est pas du tout au prime de VRM… N'hésite pas à innover. »
 
-Sa capture (Safari, fenêtre ≈ 1000 × 650) : en tête le logo + « DAVID FOURNIER (SHOPCANCALE) » en capitales sur deux lignes
+Sa capture (Safari, fenêtre ≈ 1000 × 650) : en tête le logo + « PAUL EXEMPLE (MAGASINXA) » en capitales sur deux lignes
 + un ☰ ; en pied la même chose tronquée + « 11 comptes Vinted · Pro » ; trois petites icônes muettes au-dessus ;
 « Aide › Extension » coupé par le bas.
 

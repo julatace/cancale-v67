@@ -50,21 +50,21 @@ function like(valeur, motif) {
 
   // ── V : la copie de la règle ──
   const FORMES = [
-    ['harvest_3175765377_txn_14000123456', 'harvest_txn'], ['harvest_3175765377_label_14000123456', 'harvest_label'],
-    ['harvest_3175765377_suivi_14000123456', 'harvest_suivi'], ['harvest_3175765377_conv_19000555', 'harvest_conv'],
-    ['harvest_3175765377_orders_sold', 'harvest_orders_sold'], ['harvest_3175765377_orders_purchased', 'harvest_orders_purchased'],
-    ['harvest_3175765377_listings', 'harvest_listings'], ['harvest_3175765377_inbox', 'harvest_inbox'],
-    ['harvest_3175765377_releve_2026', 'harvest_releve'], ['harvest_3175765377_retour_14000123456', 'harvest_retour'],
+    ['harvest_3900000010_txn_14000123456', 'harvest_txn'], ['harvest_3900000010_label_14000123456', 'harvest_label'],
+    ['harvest_3900000010_suivi_14000123456', 'harvest_suivi'], ['harvest_3900000010_conv_19000555', 'harvest_conv'],
+    ['harvest_3900000010_orders_sold', 'harvest_orders_sold'], ['harvest_3900000010_orders_purchased', 'harvest_orders_purchased'],
+    ['harvest_3900000010_listings', 'harvest_listings'], ['harvest_3900000010_inbox', 'harvest_inbox'],
+    ['harvest_3900000010_releve_2026', 'harvest_releve'], ['harvest_3900000010_retour_14000123456', 'harvest_retour'],
     ['email_bord_14000123456', 'email_bord'], ['email_bordretour_14000123456', 'email_bordretour'],
     ['email_retourdemande_ab12cd', 'email_retourdemande'], ['email_track_colissimo_6A12345678901', 'email_track'],
     ['email_track_mondialrelay_ZX9', 'email_track'], ['email_track_chronopost', 'email_track'],
     ['email_inconnu_9f86d081884c7d659a2feaa0c55ad015', 'email_inconnu'], ['email_sale_1700000000', 'email_sale'],
     ['colis_suivi_6A12345', 'colis_suivi'], ['plantage_1764000000000', 'plantage'], ['main', 'main'],
     ['vrm_email_preuve_' + 'a1'.repeat(20), 'vrm_email_preuve'], ['vrm_email_owners', 'vrm_email_owners'],
-    ['vrm_reglages_auto', 'vrm_reglages_auto'], ['coffre_3175765377_5512', 'coffre'], ['cmd_dist_1764000000', 'cmd_dist'],
+    ['vrm_reglages_auto', 'vrm_reglages_auto'], ['coffre_3900000010_5512', 'coffre'], ['cmd_dist_1764000000', 'cmd_dist'],
     ['lbc_listings', 'lbc_listings'], ['vc_ventes', 'vc_ventes'], ['presence_9f86d081884c7d65', 'presence'],
-    ['actions_compte_3175765377_2026-12-05', 'actions_compte'], ['ebay_orders_0123456789abcdef', 'ebay_orders'],
-    ['ebay_orders', 'ebay_orders'], ['moderation_vinted_3175765377', 'moderation_vinted'], ['transp_mr_6A12', 'transp_mr'],
+    ['actions_compte_3900000010_2026-12-05', 'actions_compte'], ['ebay_orders_0123456789abcdef', 'ebay_orders'],
+    ['ebay_orders', 'ebay_orders'], ['moderation_vinted_3900000010', 'moderation_vinted'], ['transp_mr_6A12', 'transp_mr'],
   ];
   const faux = FORMES.filter(([id, f]) => vrmFamille(id) !== f);
   dit(!faux.length, `V les ${FORMES.length} formes de R8 : la copie de vrm_famille rend leur famille`, JSON.stringify(faux));

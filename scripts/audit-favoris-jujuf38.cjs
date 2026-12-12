@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  5.455.6 — LE CAS DE JULIEN (27 nov. 22:42, compte jujuf38) DE BOUT EN BOUT, SUR LE VRAI CODE
+//  5.455.6 — LE CAS DE JULIEN (27 nov. 22:42, compte vendeurx_f) DE BOUT EN BOUT, SUR LE VRAI CODE
 //  Cinq favoris du même article (N°180, 55 €), cinq personnes, des notifications au lien web mesuré
 //  `/items/N/want_it/new?offering_id=U`, AUCUNE création native apprise (pas de `wreq_api_v2_conversations`), un dressing
 //  ancien. Avant : « Ignoré · acheteur pas encore confirmé » ×5, rien ne pouvait partir.
@@ -40,7 +40,7 @@ const { faireBase, appelant } = eval('(()=>{' + srcAuto.slice(srcAuto.indexOf('f
   let racine = RACINE;
   if (argMut) {
     const M = MUTATIONS[argMut]; if (!M) { console.log('mutation inconnue'); process.exit(2); }
-    racine = fs.mkdtempSync(path.join(os.tmpdir(), 'jujuf38-'));
+    racine = fs.mkdtempSync(path.join(os.tmpdir(), 'vendeurx_f-'));
     for (const d of ['api', 'src']) fs.cpSync(path.join(RACINE, d), path.join(racine, d), { recursive: true });
     fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(racine, 'node_modules'));
     fs.writeFileSync(path.join(racine, 'package.json'), fs.readFileSync(path.join(RACINE, 'package.json')));
@@ -52,7 +52,7 @@ const { faireBase, appelant } = eval('(()=>{' + srcAuto.slice(srcAuto.indexOf('f
   process.env.SUPABASE_SERVICE_KEY = 'sb_secret_banc';
   const T0 = Date.parse('2026-11-27T21:42:00Z'), ancienNow = Date.now; let horloge = T0; Date.now = () => horloge;
   const ITEM = '7000000180', COMMUN = 9000000001;
-  const ACHETEURS = ['3000000001', '3000000002', '3000000003', '3000000004', '3000000005'];   // mika8890, kenellecancale35, aloyslrt, j13no, matteosantarossa25 (ids inventés)
+  const ACHETEURS = ['3000000001', '3000000002', '3000000003', '3000000004', '3000000005'];   // mika8890, vendeurx_g, aloyslrt, j13no, matteosantarossa25 (ids inventés)
   const notif = (i, lien) => ({ id: 'jn' + i, user_id: COMMUN, body: 'Quelqu’un a ajouté ton article à ses favoris.', link: lien, created_at: new Date(T0 - (i + 1) * 24 * H).toISOString() });
   const monde = (b, notifs) => {
     b.poser(`harvest_${UID}_notifications`, { uid: UID, type: 'notifications', domain: 'www.vinted.fr', payload: { notifications: notifs } });
@@ -129,6 +129,6 @@ const { faireBase, appelant } = eval('(()=>{' + srcAuto.slice(srcAuto.indexOf('f
     const d2 = R.identiteDirecteFavori({ link: `/items/${ITEM}/want_it/new?offering_id=${COMMUN}`, user_id: COMMUN }, UID, 'www.vinted.fr');
     dit(Array.isArray(r) && r[0].recipientId === ACHETEURS[3] && r[0].itemId === ITEM && d === null && d2 === null, 'J5 lien d’application ⇒ prouvé seul ; un lien qui désigne le compte lui-même, ou le user_id commun des notifications ⇒ rien', JSON.stringify({ r, d, d2 })); }
   Date.now = ancienNow;
-  console.log(ko ? `❌ favoris jujuf38 : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris jujuf38 : ${ok} vert(s)`);
+  console.log(ko ? `❌ favoris vendeurx_f : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris vendeurx_f : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ J0 a levé : ' + (e && e.stack || e)); process.exit(1); });

@@ -5,8 +5,8 @@ Bah non, il n'y en a pas 3, il y en a 2 à envoyer. Il y en a un que j'ai imprim
 été expédié. Donc tu me mets pas à vérifier, tu vérifies sur le site du transporteur et tu me l'enlèves à imprimer. »
 Puis sa capture (Ventes, ordinateur, 20 h 21) : « À envoyer 3 », badge « Ventes 3 », « 3 ventes · 2 : bordereau imprimé »,
 « Imprimer 2 bordereaux », « 1 colis · À vérifier sur Vinted », la note « 3 ventes à confirmer · Vinted pas relu sur 2 comptes
-(shop_cancale, arthuror2) depuis 9 jours », et deux litiges : « Litige · délai non lu » (sans article) et « Litige · N°124 ·
-nike air max 1 athletic department bleu taille 44 · délai non lu · compte jujuf38 ».
+(vendeurx_j, vendeurx_e) depuis 9 jours », et deux litiges : « Litige · délai non lu » (sans article) et « Litige · N°124 ·
+nike air max 1 athletic department bleu taille 44 · délai non lu · compte vendeurx_f ».
 
 Pas d'accès à la base de production depuis cette session (le projet Supabase de VRM n'est pas joignable par l'outil) :
 la cause est MESURÉE dans le code et reproduite sur une base inventée à la forme réelle.

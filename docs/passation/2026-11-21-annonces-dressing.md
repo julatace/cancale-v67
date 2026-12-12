@@ -8,7 +8,7 @@ Branche `claude/annonces-dressing` (non fusionnée). Écran Annonces seulement ;
   (grille de cartes photo, 2 colonnes au téléphone) et de la page **« Articles » de Vintex** (liste fine : case, vignette, titre,
   prix, date, vues, favoris, statut en étiquette douce). Puis : « ça fait trop vibe codé, c'est dégueulasse sur téléphone ;
   sur ordinateur c'est vraiment bien » ⇒ téléphone calme, rien d'empilé, 1–2 touchers par geste, aucun saut au chargement.
-  Captures iPhone (21 nov., 16:07) : vignettes vides, squelette qui reste, en-tête « V SHOP_CANCALE · 29 ANNONCES ⌄ » en
+  Captures iPhone (21 nov., 16:07) : vignettes vides, squelette qui reste, en-tête « V vendeurx_j · 29 ANNONCES ⌄ » en
   capitales, « 22 prix d'achat à compléter » en tête de liste, grand plein « Publier un article » collé sur la barre, « T. 40,5 »
   qui répète la taille du titre. Audit `docs/design/audit-2026-11-20.md` (branche `claude/audit-design`) §11–13, §60.
 - (b) « Quand un compte est ban je veux quand même pouvoir voir les annonces qu'il y avait dessus. »
@@ -51,7 +51,7 @@ publique (`harvest_*_enligne` : 0 id). Trois causes, toutes dans `src/ecrans/Ann
 une barre (recherche « N°, titre, compte » · bascule grille ⇄ liste · ⋯), les segments (En ligne · À publier · Dorment
 [· Bloqués] — à 4 segments le nombre n'est écrit que sur le segment choisi, sinon « À publ… » était coupé), **UNE** rangée
 « À régler · 2 à relier · 22 prix d'achat › » pour tout l'écran (un sujet ⇒ droit au geste, deux ⇒ une feuille), « Mis à jour
-il y a 18 min ⟳ », puis la liste divisée par compte sous un intertitre calme et collant « shop_cancale · 29 ⌄ » (13/18 gris, plus
+il y a 18 min ⟳ », puis la liste divisée par compte sous un intertitre calme et collant « vendeurx_j · 29 ⌄ » (13/18 gris, plus
 de capitales).
 - **Grille** (défaut, mémorisée `vrm_annonces_vue` sur l'appareil) : 2 colonnes, photo 4:5 **à taille réservée** (rien ne
   saute), un seul rond « ⋯ » 44 × 44 en haut à droite (la feuille des gestes de l'article), au plus un bandeau d'état neutre
@@ -82,7 +82,7 @@ Vintex, compacte et nette :
   **B** = le prix en gras DANS la méta, le titre a toute la largeur, l'état en haut à droite. A retenue : le prix se lit en
   colonne comme chez Vintex, l'état ne se coupe jamais, et le « mini » garde sa place.
 - **En-tête** : grand titre, une recherche (+ bascule, « ⋯ »), segments, puis UNE ligne fine « Mis à jour il y a 18 min ·
-  ● 24 à régler › · ⟳ » ; intertitres de compte petits (13/18 gris, « shop_cancale · 29 »).
+  ● 24 à régler › · ⟳ » ; intertitres de compte petits (13/18 gris, « vendeurx_j · 29 »).
 - **Grille plus sobre** : photo carrée, titre 2 lignes, UNE ligne « logo · prix · N° · ⋯ » (le ⋯ discret à côté du prix, plus
   de gros rond noir sur la photo).
 - Banc : formes A et B, clair et sombre : rangées 64–72, vignette 52 réservée, ≥ 8 rangées entières par écran (base de

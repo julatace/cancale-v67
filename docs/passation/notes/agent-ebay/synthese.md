@@ -54,7 +54,7 @@ sortent devant, à égalité de points (section 1) :
 
 1. **Une vente eBay fait sonner ton téléphone**, en une ligne qui dit tout :
    « Vendu sur eBay · N°214 (carton B12) · Air Max 1 · 120 € · à poster avant
-   jeu. 16/10 — ⚠️ encore en ligne sur Vinted (tomj683) : retire-la ». Le N° vient
+   jeu. 16/10 — ⚠️ encore en ligne sur Vinted (vendeurx_b) : retire-la ». Le N° vient
    du SKU `VRM-214` de l'annonce, jamais du titre. Dans les 15 minutes dès que
    l'agent est allumé, dans la minute une fois les notifications d'eBay branchées.
 2. **Elle entre dans Colis, Ma journée, le widget et le rappel du matin**, avec la
@@ -316,7 +316,7 @@ défaut, plafonné, en répétition d'abord) · **clic** = ton geste, préparé.
 | quand | ce qui se passe sans toi | mode | ce que tu vois | ce que tu fais |
 |---|---|---|---|---|
 | mar. 14 h 02 | l'acheteur paie ; eBay sonne sur l'adresse de **ce** compte (`ORDER_CONFIRMATION`, signée) | auto | — | — |
-| 14 h 03 | relecture de la commande **chez eBay avec le jeton de ce compte** ; N° par le SKU ; `shipByDate` ; voie du bordereau (§9.1) ; la N°214 est-elle encore en vente ailleurs ? | auto | 📱 « Vendu sur eBay · N°214 (carton B12) · 120 € · à poster avant jeu. 16/10 — ⚠️ encore en ligne sur Vinted (tomj683) : retire-la » | retirer l'annonce Vinted (toujours toi) |
+| 14 h 03 | relecture de la commande **chez eBay avec le jeton de ce compte** ; N° par le SKU ; `shipByDate` ; voie du bordereau (§9.1) ; la N°214 est-elle encore en vente ailleurs ? | auto | 📱 « Vendu sur eBay · N°214 (carton B12) · 120 € · à poster avant jeu. 16/10 — ⚠️ encore en ligne sur Vinted (vendeurx_b) : retire-la » | retirer l'annonce Vinted (toujours toi) |
 | 14 h 03 | une **autre** annonce eBay du même N° (autre compte) : retirée | réglage (allumé chez toi) | journal | — |
 | 14 h 03 → 16 h 03 | délai de grâce (l'acheteur peut changer d'avis) | auto | — | — |
 | 16 h 03 | **voie eBay** : rien n'est acheté, un bouton t'attend. **Voie VRM** : devis, plafonds réservés, achat, PDF rangé, suivi déclaré à eBay | auto / réglage | « N°214 : achète le bordereau dans eBay (un clic) » **ou** « Bordereau acheté pour le N°214 · 5,40 € » | voie eBay : un clic dans eBay |
@@ -833,10 +833,10 @@ de l'app (`api/_lib/ebay-regle.js`, §8.4).
 état de vente, ni bordereau) veut dire « une paire de ce compte est vendue, je
 ne sais pas laquelle ». C'est un « pas su », et il agit comme tel :
 - **aucune** paire de ce compte ne peut être publiée ni programmée sur eBay
-  (le bouton le dit : « une vente du 11/10 sur tomj683 n'est pas encore reliée à
+  (le bouton le dit : « une vente du 11/10 sur vendeurx_b n'est pas encore reliée à
   son annonce — publie dès que VRM l'a reliée ») ;
 - si des paires de ce compte **sont** en vente sur eBay : une notification
-  `double`, **sans nommer de paire** (« 1 vente Vinted sur tomj683 n'est pas
+  `double`, **sans nommer de paire** (« 1 vente Vinted sur vendeurx_b n'est pas
   encore reliée à une paire ; 2 paires de ce compte sont en vente sur eBay —
   ouvre Vinted sur ce compte pour que VRM la relie ») ; aucun retrait ;
 - le gel tombe dès que la preuve arrive. Il ne vaut **que** pour le compte de
@@ -1399,7 +1399,7 @@ notification.**
 
 | catégorie | défaut | ce qu'elle porte |
 |---|---|---|
-| `vente` (existe) | allumée | **la ligne qui dit tout** (V) : « Vendu sur eBay · N°214 (carton B12) · Air Max 1 · 120 € · à poster avant jeu. 16/10 — ⚠️ encore en ligne sur Vinted (tomj683) : retire-la » ; la seconde partie n'apparaît que s'il y a quelque chose à retirer |
+| `vente` (existe) | allumée | **la ligne qui dit tout** (V) : « Vendu sur eBay · N°214 (carton B12) · Air Max 1 · 120 € · à poster avant jeu. 16/10 — ⚠️ encore en ligne sur Vinted (vendeurx_b) : retire-la » ; la seconde partie n'apparaît que s'il y a quelque chose à retirer |
 | `double` (nouvelle) | **allumée** | vendue ailleurs et encore en vente ici ; retirée automatiquement ; vendue deux fois ; une vente Vinted sans preuve sur un compte qui a des paires sur eBay (le gel) |
 | `expedier` (existe) | allumée | date limite demain ; pas scanné |
 | `agent` (nouvelle) | **allumée** | ce que l'agent attend de toi (« 2 bordereaux à confirmer · 11,30 € », « je ne sais pas si le bordereau de la N°412 a été acheté — regarde dans Boxtal ») et son état (horloge, compte refusé, plafond atteint) |
@@ -1418,7 +1418,7 @@ notification.**
 | # | initiative | ce qu'elle t'évite ou te rapporte | garde | mode | chantier | vient de |
 |---|---|---|---|---|---|---|
 | **I1** | **« La N°553 ne peut plus arriver »** : (a) preuve élargie au bordereau ; (b) l'extension lit le détail d'une vente dès qu'elle la voit (`capterPreuveVente`) ; (c) **une vente sans preuve gèle** la publication des paires de son compte ; (d) « Publier » demande confirmation si les ventes de ce compte n'ont pas été relues depuis 30 min ; (e) revérification +10 min, +1 h, +6 h, +24 h après chaque publication ; (f) l'exception `ebay-apres-vente` retirée (ta décision) | la double vente par manque de source | identité seulement ; « pas su » ⇒ aucun retrait, et le gel ne nomme aucune paire | auto (lecture) ; retrait = ton réglage | 1, 7 | B, É, V ; (b) et (c) cette synthèse |
-| **I2** | **La fenêtre de double vente, mesurée et dite** par compte Vinted (« VRM apprend tes ventes de tomj683 en 4 h en médiane ») ; « publier seul tes paires prêtes » n'est proposé que si elle est courte | savoir si mettre 40 paires sur eBay est sûr | le chiffre, jamais la promesse | auto (lecture) | 1, 14 | V (I18), mesurée ici |
+| **I2** | **La fenêtre de double vente, mesurée et dite** par compte Vinted (« VRM apprend tes ventes de vendeurx_b en 4 h en médiane ») ; « publier seul tes paires prêtes » n'est proposé que si elle est courte | savoir si mettre 40 paires sur eBay est sûr | le chiffre, jamais la promesse | auto (lecture) | 1, 14 | V (I18), mesurée ici |
 | **I3** | **Imprimer la journée** + liste de ramassage + Garage 3D | un seul tour d'étagères, un seul lot | N° par SKU ; emplacement seulement s'il est dans ton Garage | clic | 6 | V |
 | **I4** | **Le PDF eBay glissé, tamponné** ; fiche carton sinon | le N° sur tes étiquettes eBay aussi | tamponné seulement sur un n° de suivi **exact** | clic | 6 | V, É |
 | **I5** | **Ne jamais être en retard** : rappels J-1 18 h et J 9 h, seulement s'il n'y a ni étiquette ni scan | ton taux de retard (évalué par eBay) | `shipByDate` donné par eBay, jamais estimé | auto | 6 | B, É, V |
@@ -1459,7 +1459,7 @@ notification.**
 - **Un message « expédié »** : doublon d'eBay. **Un rappel d'évaluation** : eBay
   en envoie déjà un.
 - **Masquer ou mettre en pause une annonce Vinted**, même pour éviter une double
-  vente : §3, et c'est le signal qui a fait bloquer `vanessa5723`.
+  vente : §3, et c'est le signal qui a fait bloquer `leax5723`.
 
 ---
 

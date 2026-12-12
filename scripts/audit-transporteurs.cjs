@@ -123,10 +123,10 @@ const { demasquerRelais } = await import('file://' + path.resolve(__dirname, '..
   A('la forme mesurée (entité HTML, deux espaces) → les 6 chiffres', 'communiquez le code de retrait suivant au commer&ccedil;ant :  482913', '482913');
   A('la même, accents décodés', 'Communiquez le code de retrait suivant au commerçant : 482913', '482913');
   A('le mot « suivant » sans nombre → rien', 'communiquez le code de retrait suivant au commerçant : suivant', '');
-  A('un nombre sur la LIGNE SUIVANTE (un code postal ?) → rien', 'communiquez le code de retrait suivant au commerçant :\n35260 Cancale', '');
+  A('un nombre sur la LIGNE SUIVANTE (un code postal ?) → rien', 'communiquez le code de retrait suivant au commerçant :\n35990 Cancale', '');
   A('un n° de suivi de 14 chiffres → rien', 'communiquez le code de retrait suivant au commerçant : 09440000000001', '');
   A('une date → rien', 'communiquez le code de retrait suivant au commerçant : 29/10/2026', '');
-  A('« code de retrait » ailleurs dans le texte → rien', 'Présentez votre Pickup Pass ou le code de retrait ci-dessus. Agence 35260', '');
+  A('« code de retrait » ailleurs dans le texte → rien', 'Présentez votre Pickup Pass ou le code de retrait ci-dessus. Agence 35990', '');
 
   // B. la vraie route
   try {
@@ -135,7 +135,7 @@ const { demasquerRelais } = await import('file://' + path.resolve(__dirname, '..
     const t = parseCarrierEmail({ from: 'Chronopost Pickup via Vinted <shipping@relay.vinted.com>', subject: 'Votre colis VINTED est arrivé en relais Pickup', text: '', html }, 'chronopost');
     (t.status === 'available' && t.code === '482913' && !t.extraitCode) ? ok('route — l’email du 22 oct. (forme mesurée) range le code « 482913 », plus d’extrait à mesurer')
       : nok('route — l’email Pickup du 22 oct. range son code', JSON.stringify({ s: t.status, c: t.code, e: t.extraitCode }));
-    const t2 = parseCarrierEmail({ from: 'Chronopost Pickup via Vinted <shipping@relay.vinted.com>', subject: 'Votre colis VINTED est arrivé en relais Pickup', text: '', html: '<p>Votre colis 09440000000002 est arrivé.</p><p>communiquez le code de retrait suivant au commer&ccedil;ant :</p><p>35260 Cancale</p>' }, 'chronopost');
+    const t2 = parseCarrierEmail({ from: 'Chronopost Pickup via Vinted <shipping@relay.vinted.com>', subject: 'Votre colis VINTED est arrivé en relais Pickup', text: '', html: '<p>Votre colis 09440000000002 est arrivé.</p><p>communiquez le code de retrait suivant au commer&ccedil;ant :</p><p>35990 Cancale</p>' }, 'chronopost');
     (!t2.code && typeof t2.extraitCode === 'string') ? ok('route — la tournure sans nombre sur sa ligne : AUCUN code inventé (le code postal n’est pas pris), l’extrait reste pour mesurer')
       : nok('route — pas de code inventé', JSON.stringify({ c: t2.code, e: t2.extraitCode }));
   } catch (e) { nok('route — parseCarrierEmail', String(e && e.message || e).slice(0, 160)); }
@@ -166,7 +166,7 @@ const { demasquerRelais } = await import('file://' + path.resolve(__dirname, '..
     const lu = ctx.reclassifyTrack(ligne);
     ctx.codeRetrait(lu && lu.code) === '482913' ? ok('app — la ligne déjà rangée (code vide, extrait gardé) affiche son code « 482913 »')
       : nok('app — la ligne déjà rangée affiche son code', JSON.stringify(lu && lu.code));
-    const sans = ctx.reclassifyTrack({ ...ligne, extraitCode: 'communiquez le code de retrait suivant au commer&ccedil;ant : | 35260 Cancale' });
+    const sans = ctx.reclassifyTrack({ ...ligne, extraitCode: 'communiquez le code de retrait suivant au commer&ccedil;ant : | 35990 Cancale' });
     !ctx.codeRetrait(sans && sans.code) ? ok('app — un extrait sans nombre sur la ligne : aucun code inventé')
       : nok('app — aucun code inventé', JSON.stringify(sans && sans.code));
     const garde = ctx.reclassifyTrack({ ...ligne, code: '715204', extraitCode: ligne.extraitCode });

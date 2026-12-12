@@ -13,11 +13,11 @@ dès » acceptée 3 à 20 min après (hasard), < « Refuser sous » refusée, ga
 
 ## 1. L'étude « ne jamais être banni »
 
-`docs/passation/2026-11-11-anti-ban.md` : les deux blocages connus (vanessa5723, angeled92), douze
+`docs/passation/2026-11-11-anti-ban.md` : les deux blocages connus (leax5723, vendeurx_k), douze
 signaux de risque et ce que VRM fait déjà pour chacun, douze propositions classées par gain/risque.
 La plus forte (**P1**, pour la 5.341) : **les offres partent encore du service worker**
 (`repondreOffre` et `executerPourApp` → `vintedSend` : `Authorization: Bearer`,
-`credentials:'omit'`), la forme retirée de Republier après la restriction d'angeled92 ; les faire
+`credentials:'omit'`), la forme retirée de Republier après la restriction d'vendeurx_k ; les faire
 passer par `vintedPage` (l'onglet vinted.fr) comme tout le reste.
 
 ## 2. Un défaut trouvé : le mini à virgule était IGNORÉ par le moteur

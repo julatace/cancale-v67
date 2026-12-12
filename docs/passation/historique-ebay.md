@@ -367,7 +367,7 @@ appuies dessus, le site VRM s'ouvre ».
 - ⚠️ **L'email du compte VRM se perdait au premier renouvellement** de session :
   gardé, sinon lu dans la revendication `email` du JWT (une identité).
 - ⚠️ **Une session VRM d'un autre compte adoptée dans ce Chrome** (mesuré le
-  2 oct. : 18 lignes, dont 3 bordereaux, parties chez `julien.fournier3535@…`)
+  2 oct. : 18 lignes, dont 3 bordereaux, parties chez `essai.vendeurx@…`)
   est notée (`vrmBascule`) et la carte nomme **les deux** adresses pendant 7 j.
 - **Panneaux retirés** : `vinted-panel.js` → `vinted-capture.js` (date,
   description, photos lues sur la page — la seule chose que rien d'autre ne
@@ -433,10 +433,10 @@ Leboncoin et eBay n'apparaissaient que dans un total « depuis le début », san
      part. ⚠️ **Ne plus lui parler des comptes retirés** : il l'a demandé, c'est
      réglé — aucun texte visible ne les nomme (vérifié).
   2. **Tous les comptes Vinted chargés par l'extension sont à lui.** Les comptes
-     VRM créés le 2 octobre (`julien.fournier3535@…` et un second) étaient des
+     VRM créés le 2 octobre (`essai.vendeurx@…` et un second) étaient des
      **essais**. Mesuré : le second ne porte que sa ligne `main` ; le premier
-     porte 18 lignes (`angeled92`, dont 3 bordereaux) — **toutes existent
-     aussi chez lui**, rien n'est perdu. `angeled92` est donc déclaré chez deux
+     porte 18 lignes (`vendeurx_k`, dont 3 bordereaux) — **toutes existent
+     aussi chez lui**, rien n'est perdu. `vendeurx_k` est donc déclaré chez deux
      propriétaires. Supprimer ces comptes d'essai est irréversible : **à faire
      sur sa demande**, pas avant.
   3. **eBay = « l'argent que tu reçois »** (dû au vendeur − frais eBay). ⚠️ **Une
@@ -1228,7 +1228,7 @@ aussi écrite deux fois.
 
 
 ### ⚠️⚠️ « VENDUE HIER, RELIÉE, NI RETIRÉE D'eBAY NI PROPOSÉE » — LA PREUVE DE VENTE MANQUAIT (11 octobre, 5.169)
-**Mesuré (lecture seule)** : la N°553 (tx 23052006117, angeled92) n'avait
+**Mesuré (lecture seule)** : la N°553 (tx 23052006117, vendeurx_k) n'avait
 **aucune** ligne `harvest_*_txn_*` — elle n'arrive que quand la conversation
 est ouverte sur vinted.fr, geste que « Générer le bordereau » depuis l'app rend
 inutile. Son bordereau (21:55) portait pourtant l'annonce, lue dans la

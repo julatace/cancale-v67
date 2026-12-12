@@ -63,7 +63,7 @@ export function compterMorceauPerime(err) {
 }
 
 // ⚠️ Revue adverse du 4 octobre : la première version laissait passer un login
-//    cité par le navigateur (« reading 'julatace3535' »), un téléphone espacé,
+//    cité par le navigateur (« reading 'vendeurx_c' »), un téléphone espacé,
 //    un prix, un `refresh_token=…` (le `\b` ne se pose pas après `_`), un UUID
 //    et une adresse encodée (`%40`). Chaque forme est maintenant retirée.
 export function nettoyer(texte) {

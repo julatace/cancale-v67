@@ -10,7 +10,7 @@ const RACINE = path.join(__dirname, '..', '..');
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
 
-const APP = 'davidfou-VRM-PRD-xxxx', CERT = 'PRD-secret-cert-zzzz', RU = 'David_F-VRM-abcde';
+const APP = 'paulexem-VRM-PRD-xxxx', CERT = 'PRD-secret-cert-zzzz', RU = 'David_F-VRM-abcde';
 const REFRESH = 'v^1.1#i^1#REFRESHSECRET', ACCESS = 'v^1.1#i^1#ACCESSTOKEN';
 let supaWriteOk = true, ebayMode = 'ok';
 // Depuis le 5 octobre, le retour n'échange un code que si la demande a été

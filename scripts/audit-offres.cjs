@@ -29,7 +29,7 @@ const T = (nom, texte, mAttendu, qAttendu) => {
 T("le prix de l'article vient avant l'offre",
   "Nouvelle offre pour nike zoom fly 5\nPrix affiché : 45,00 €\nmarie35 t'a fait une offre de 30,00 € pour ton article", '30,00', 'marie35');
 T('formulation « t’a fait une offre de X € »',
-  "tomj683 t'a fait une offre de 28,00 € pour nike zoom fly 5", '28,00', 'tomj683');
+  "vendeurx_b t'a fait une offre de 28,00 € pour nike zoom fly 5", '28,00', 'vendeurx_b');
 T('apostrophe typographique',
   "lolanisse t’a envoyé une offre de 23,50 € pour adidas spezial", '23,50', 'lolanisse');
 T('« propose 25 € »',
@@ -39,7 +39,7 @@ T('« 32 € au lieu de 45 € »',
 T('« de la part de »',
   "Nouvelle offre de la part de julien_c\nMontant de l'offre : 19,00 €", '19,00', 'julien_c');
 T('« a fait une offre » (3e personne)',
-  "shop_cancale a fait une offre\nOffre : 12,50 €", '12,50', 'shop_cancale');
+  "vendeurx_j a fait une offre\nOffre : 12,50 €", '12,50', 'vendeurx_j');
 T('repli : un seul montant dans le message',
   "Tu as reçu une proposition\n17,00 €", '17,00', null);
 

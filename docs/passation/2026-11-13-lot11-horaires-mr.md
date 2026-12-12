@@ -11,7 +11,7 @@ public). `vinted-sync-extension/` pas touché. Aucune fonction `api/` ajoutée (
   ont été lues par le SERVEUR (voie `mr-fr-mvc`, code postal connu pour les 52) et sont aujourd'hui « retiré ».
   Toutes les lignes `transp_mondialrelay_*` (80) : `pointId` vide partout (le serveur ne le gardait pas).
 - **L'identité du point dans l'e-mail** : le texte gardé (`email_texte_*`) donne nom + adresse + code postal
-  (« MAISON DE LA PRESSE / 40 RUE DU PORT / 35260 CANCALE »), « Horaires d'ouvertures, photo, itinéraire : toutes les
+  (« MAISON DE LA PRESSE / 40 RUE DU PORT / 35990 CANCALE »), « Horaires d'ouvertures, photo, itinéraire : toutes les
   informations juste ici ! » et **aucun n° de point**. Le HTML gardé (`email_html_*`, 28 e-mails Mondial Relay) : le
   lien est une **redirection de suivi opaque** `notification.mondialrelay.fr/c?q=…`, propre au destinataire — on ne
   la suit pas (elle compte un clic et ne dit pas le n° de point).

@@ -75,7 +75,7 @@ const LIGNES = [
   { id: 'harvest_111_orders_purchased', data: { capturedAt: iso(MS), payload: { my_orders: ACHATS } } },
   { id: `email_track_mondialrelay_${MR_ACHAT}`, data: { type: 'suivi', carrier: 'mondialrelay', suivi: MR_ACHAT, transaction: TX_ACHAT, status: 'available', statusLabel: 'Arrivé au point de retrait',
     subject: `Votre colis ${MR_ACHAT} est disponible`, receivedAt: iso(MS - 0.3 * J), emailAt: iso(MS - 0.3 * J), arriveLe: iso(MS - 0.3 * J), code: CODE_RETRAIT,
-    lieu: 'Point relais inventé, 35260 Cancale', limite: jourDans(4), consigne: false, account: 'compte_test' } },
+    lieu: 'Point relais inventé, 35990 Cancale', limite: jourDans(4), consigne: false, account: 'compte_test' } },
 ];
 
 // Les codes filmés (une scène = une vidéo ; la rafale = trois codes à la suite).

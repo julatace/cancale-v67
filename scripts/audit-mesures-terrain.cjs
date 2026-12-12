@@ -31,7 +31,7 @@ const R = path.join(__dirname, '..');
 const FICHIERS = ['src/mesuresTerrain.js', 'src/mesuresCollecte.js', 'src/plantages.js', 'src/demarrage.js', 'api/_lib/mesures-terrain.js', 'api/_lib/signalement.js', 'api/_lib/cle.js', 'api/_lib/veille-plantages.js'];
 
 // Ce qui ne doit JAMAIS sortir de l'appareil ni être rangé.
-const PERSO = ['jean.dupont@gmail.com', 'julatace3535', '7200000001', 'FR7630006000011234567890189', '120,00', 'https://www.vinted.fr/items/7200000001', '0612345678',
+const PERSO = ['jean.dupont@gmail.com', 'vendeurx_c', '7200000001', 'FR7630006000011234567890189', '120,00', 'https://www.vinted.fr/items/7200000001', '0612345678',
   'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.sig', '9b2f6c1e-4d4a-4c55-9a0e-1f2b3c4d5e6f', 'Rue des Bains Cancale'];
 const UID = '9b2f6c1e-4d4a-4c55-9a0e-1f2b3c4d5e6f';
 const UID2 = '5a5a5a5a-1111-2222-3333-444444444444';
@@ -78,7 +78,7 @@ async function verifier(racine, tag) {
   dit(T.totalLot(plein) === T.MESURES_MAX_PAR_LOT, 'R8 un lot est plafonné', String(T.totalLot(plein)));
   const lourd = { h: {} }; for (const e of T.ECRANS.slice(0, 6)) lourd.h[`${e}|telephone|peu`] = new Array(n('peu')).fill(T.COMPTE_MAX_PAR_CASE);
   dit(T.totalLot(T.normaliserLot(lourd)) <= T.MESURES_MAX_PAR_LOT, 'R9 le serveur borne aussi un lot trop gros (le filtre s\'arrête au plafond)', String(T.totalLot(T.normaliserLot(lourd))));
-  const v0 = T.lotVide(); T.ajouterMesure(v0, 'julatace3535', 'telephone', 'peu', 100); T.ajouterMesure(v0, 'cat_bord', 'telephone', 'peu', -5); T.ajouterMesure(v0, 'cat_bord', 'telephone', 'peu', 'abc'); T.ajouterMesure(v0, 'cat_bord', 'telephone', 'peu', 11 * 60000);
+  const v0 = T.lotVide(); T.ajouterMesure(v0, 'vendeurx_c', 'telephone', 'peu', 100); T.ajouterMesure(v0, 'cat_bord', 'telephone', 'peu', -5); T.ajouterMesure(v0, 'cat_bord', 'telephone', 'peu', 'abc'); T.ajouterMesure(v0, 'cat_bord', 'telephone', 'peu', 11 * 60000);
   dit(T.totalLot(v0) === 0, 'R10 un écran inconnu ou une valeur absurde ne compte pas', JSON.stringify(v0.h));
   // Quantiles justes : 5 000 valeurs tirées (log-normales), comparées aux vrais.
   let graine = 7; const alea = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
@@ -112,7 +112,7 @@ async function collecte(racine, tag, dit) {
     const envois = [];
     const ecouteurs = {}; const obs = {};
     let maintenant = Date.parse('2026-11-06T09:00:00Z'); let perf = 1200;
-    const main = { innerText: 'julatace3535 a acheté Nike Air Max pour 120,00 € — jean.dupont@gmail.com — FR7630006000011234567890189 — tx 7200000001 — 0612345678 — Rue des Bains Cancale', querySelector: () => null };
+    const main = { innerText: 'vendeurx_c a acheté Nike Air Max pour 120,00 € — jean.dupont@gmail.com — FR7630006000011234567890189 — tx 7200000001 — 0612345678 — Rue des Bains Cancale', querySelector: () => null };
     const g = {
       window: { innerWidth: 390, matchMedia: () => ({ matches: true }), addEventListener: (t, f) => { (ecouteurs[t] = ecouteurs[t] || []).push(f); }, __vrmEcranMesure: 'cat_bord' },
       document: { visibilityState: 'visible', addEventListener: (t, f) => { (ecouteurs['doc:' + t] = ecouteurs['doc:' + t] || []).push(f); }, querySelector: (s) => (/main/.test(s) ? main : null) },
@@ -143,7 +143,7 @@ async function collecte(racine, tag, dit) {
       env.obs.event && env.obs.event({ getEntries: () => [{ interactionId: 3, startTime: 1500, duration: 240, name: 'pointerdown' }, { interactionId: 0, startTime: 1500, duration: 900 }] });
       env.obs['layout-shift'] && env.obs['layout-shift']({ getEntries: () => [{ value: 0.04, startTime: 1300, hadRecentInput: false }, { value: 0.5, startTime: 1400, hadRecentInput: true }] });
       env.avance(2000);
-      M.mesuresEcran('julatace3535');   // pas un écran : ignoré
+      M.mesuresEcran('vendeurx_c');   // pas un écran : ignoré
       M.mesuresEcran('journee');         // changement d'écran : la visite de Colis se termine
       await dormir(80);
       env.avance(61000);

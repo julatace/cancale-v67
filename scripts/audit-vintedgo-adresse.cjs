@@ -139,7 +139,7 @@ const ban = (feats) => ({ type: 'FeatureCollection', features: feats.map((f) => 
     dit(!M.lieuCompleteParTransporteur(email, { ...tr, etat: 'en_route' }).lieuComplete, 'un suivi « en route » ne complète rien (le colis n’attend nulle part)', '');
     // Mondial Relay / Chronopost : nom + CP + ville, sans rue ⇒ rien de changé.
     const mr = { lieuNom: 'Tabac Exemple', lieuAdresse: '' };
-    const trMr = { carrier: 'mondialrelay', etat: 'disponible', lieuNom: 'TABAC EXEMPLE', lieuCp: '35260', lieuVille: 'CANCALE', lieuRue: '' };
+    const trMr = { carrier: 'mondialrelay', etat: 'disponible', lieuNom: 'TABAC EXEMPLE', lieuCp: '35990', lieuVille: 'CANCALE', lieuRue: '' };
     const m2 = M.lieuCompleteParTransporteur(mr, trMr);
     dit(JSON.stringify(m2) === JSON.stringify(mr), 'Mondial Relay / Chronopost (aucune rue) : le lieu de l’e-mail est rendu tel quel', JSON.stringify(m2));
     // Les lignes déjà rangées avec le pays en ville (mesurées en base le 2 nov.) :

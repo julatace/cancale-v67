@@ -74,7 +74,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   dit(!('45' in ph) && Object.keys(ph).length === 2, 'B seules les lignes `harvest_{uid}_profile` comptent', Object.keys(ph));
   dit(M.photosDesLignes(null) && !Object.keys(M.photosDesLignes(null)).length, 'B « pas su » (null) ⇒ aucune photo, sans erreur');
   dit(M.uidPhotoDe('vinted:' + U) === U, 'C `vinted:{uid}` ⇒ l’uid de SA ligne');
-  dit(['leboncoin:' + U, 'ebay:abc', 'vestiaire:12', 'vinted:shop_cancale', U, '', null].every((c) => M.uidPhotoDe(c) === null), 'C Leboncoin, eBay, Vestiaire, un pseudo ⇒ aucune photo');
+  dit(['leboncoin:' + U, 'ebay:abc', 'vestiaire:12', 'vinted:vendeurx_j', U, '', null].every((c) => M.uidPhotoDe(c) === null), 'C Leboncoin, eBay, Vestiaire, un pseudo ⇒ aucune photo');
   const q = M.REQUETE_PHOTOS_COMPTES;
   dit(/^id=like\.harvest_\*_profile&/.test(q) && !/select=[^&]*\bdata(,|&|$)/.test(q) && /photo->>url/.test(q) && /user->>id/.test(q), 'D la lecture est projetée (photo, id du compte), lignes de profil seulement', q);
   dit(/q && q === etat\.qui \? etat\.photos : undefined/.test(src), 'F l’instantané n’est servi qu’au vendeur qui l’a lu');

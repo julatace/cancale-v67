@@ -40,7 +40,7 @@ cliquer ⟳. Il faut les DEUX, dans cet ordre.
 ✅ Sur leboncoin.fr, la petite carte VRM dit « Annonces : N lues en entier ✓ ».
 
 ### 3. Vinted : ouvrir le compte des deux achats irlandais (⏱ 2 min)
-1. Sur **vinted.fr**, connecte-toi au compte **loladupuis35260**.
+1. Sur **vinted.fr**, connecte-toi au compte **vendeurx_i**.
 2. Ouvre **Mes commandes → Achats**, laisse charger.
 
 ✅ Dans VRM → Colis → À retirer, les 2 colis « à vérifier » (n° finissant par « IE »)
@@ -107,7 +107,7 @@ conversation. Aujourd'hui ces logos sont leur nom en couleurs, pas le vrai dessi
 | 5 | 025 | https://github.com/julatace/cancale-v67/blob/main/supabase/migrations/025-communaute-accompagnement.sql | les groupes d'accompagnement de la Communauté |
 | 6 | 026 | https://github.com/julatace/cancale-v67/blob/main/supabase/migrations/026-charge-ebay-et-id.sql | eBay plus léger |
 | 7 | 027 | https://github.com/julatace/cancale-v67/blob/main/supabase/migrations/027-abonnement-apercu-et-parrainage.sql | aperçu sans abonnement + parrainage |
-| 8 | 023 | https://github.com/julatace/cancale-v67/blob/main/supabase/migrations/023-un-compte-vinted-par-vrm.sql | un compte Vinted = un seul compte VRM. ⚠️ Elle peut REFUSER en nommant un compte Vinted en double (ex. `angeled92` sur ton compte d'essai) : c'est normal, envoie-moi le message, on décide ensemble quel compte VRM le garde. |
+| 8 | 023 | https://github.com/julatace/cancale-v67/blob/main/supabase/migrations/023-un-compte-vinted-par-vrm.sql | un compte Vinted = un seul compte VRM. ⚠️ Elle peut REFUSER en nommant un compte Vinted en double (ex. `vendeurx_k` sur ton compte d'essai) : c'est normal, envoie-moi le message, on décide ensemble quel compte VRM le garde. |
 | 9 | 016 | https://github.com/julatace/cancale-v67/blob/main/supabase/migrations/016-equipe.sql | le mode équipe (aide qui imprime les bordereaux). Seulement si tu veux le mode équipe. |
 
 ✅ À la fin, envoie-moi « migrations faites » : je vérifie tout depuis ici en lecture seule.
@@ -184,7 +184,7 @@ Le plus simple : **envoie-moi ces 9 informations** dans la conversation, je les 
 9. Médiateur de la consommation (nom + site web) — à choisir chez un médiateur agréé
    (liste sur economie.gouv.fr, « médiateurs de la consommation »)
 
-Et l'e-mail de contact public (aujourd'hui `vrm.vinted35+contact@gmail.com` : garde-le ou
+Et l'e-mail de contact public (aujourd'hui `vrm.exemple00+contact@gmail.com` : garde-le ou
 donne-m'en un autre).
 
 ### 11. Stripe (⏱ 30 min) — fais-le d'abord en **mode test**

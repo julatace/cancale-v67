@@ -28,7 +28,7 @@ alter table public.vrm_reglages force row level security;
 revoke all on public.vrm_reglages from anon, authenticated;
 insert into public.vrm_reglages (cle, valeur) values
   ('abonnement_obligatoire', '0'),
-  ('proprietaire', '74eea6e7-f060-46b6-b9c7-d500cedf4738')   -- = VRM_OWNER_UID (Vercel) : Julien ne paie pas
+  ('proprietaire', '<UID_JULIEN>')   -- = VRM_OWNER_UID (Vercel) : Julien ne paie pas
 on conflict (cle) do nothing;
 
 -- Depuis quand le prélèvement échoue (Stripe réessaie pendant ce temps).

@@ -34,7 +34,7 @@ const COMPTE_A = { id: 1, vinted_user_id: '111', login: 'compte_seul', domain: '
 const COMPTE_N = { id: 3, vinted_user_id: '333', login: 'compte_neuf', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() };
 const VA = [vente(9101, 50, 'Paiement validé', il(0)), vente(9102, 80, 'Commande finalisée', il(1))];
 const COMPTE_L = { id: 4, vinted_user_id: '444', login: 'compte_recent', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() };
-// Le cas mesuré chez Julien le 5 nov. (loladupuis35260) : un compte récent dont la SEULE vente est en cours.
+// Le cas mesuré chez Julien le 5 nov. (vendeurx_i) : un compte récent dont la SEULE vente est en cours.
 const VL = [vente(9401, 50.4, 'Bordereau envoyé au vendeur', il(0))];
 // (revue) Un compte dont une vente finalisée a un prix ILLISIBLE : son CA par compte est un minimum.
 const COMPTE_P = { id: 5, vinted_user_id: '555', login: 'compte_prix_illisible', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() };

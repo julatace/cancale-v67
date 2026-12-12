@@ -2,7 +2,7 @@
 
 Branche `claude/favoris-identite-fix`. Données des bancs INVENTÉES (dépôt public).
 
-## Le symptôme (Julien, 27 nov. 17:31, compte tomj606, nouvelle messagerie `/inbox/<uuid>`)
+## Le symptôme (Julien, 27 nov. 17:31, compte vendeurx_a, nouvelle messagerie `/inbox/<uuid>`)
 Favoris → « Messages aux favoris · 0 envoyés · 1 pas envoyé · 3 en attente » ;
 « Interrompu : L'article ou le destinataire du fil n'a pas été confirmé. Aucun message envoyé. » ;
 le 1er favori « Ignoré · article ou destinataire pas confirmé ». Rien n'est parti.

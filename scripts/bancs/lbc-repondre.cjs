@@ -72,8 +72,8 @@ async function ouvrir(b, vp, { version = '5.318.0', suite = 'fait', appris = tru
     if (route.request().method() !== 'GET') return j([]);
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/id=in\.\(lbc_listings/.test(u) && /select=id(&|$)/.test(u)) return j([{ id: 'lbc_accounts' }]);
-    if (/id=eq\.lbc_messages/.test(u)) return j([{ compteurs: { [U1]: { unread: 1, at: new Date(auj - 600e3).toISOString() } }, comptes: { [U1]: { name: 'Totomondu', pro: false, at: new Date(auj).toISOString() } } }]);
-    if (/id=eq\.lbc_accounts/.test(u)) return j([{ a: { ['lbc-account:' + U1]: { id: 'lbc-account:' + U1, name: 'Totomondu', type: 'particulier', sessionAt: new Date(auj).toISOString() } } }]);
+    if (/id=eq\.lbc_messages/.test(u)) return j([{ compteurs: { [U1]: { unread: 1, at: new Date(auj - 600e3).toISOString() } }, comptes: { [U1]: { name: 'Magasinxb', pro: false, at: new Date(auj).toISOString() } } }]);
+    if (/id=eq\.lbc_accounts/.test(u)) return j([{ a: { ['lbc-account:' + U1]: { id: 'lbc-account:' + U1, name: 'Magasinxb', type: 'particulier', sessionAt: new Date(auj).toISOString() } } }]);
     if (/id=like\.lbc_fil_/.test(u)) return j([{ id: 'lbc_fil_' + CONV, n: '3', da: MESSAGES[2].at, ap: MESSAGES[2].t, dm: 'false', compte: U1 }]);
     if (/id=eq\.lbc_fil_/.test(u)) return j([{ messages: MESSAGES, page: '/messages/id/' + CONV }]);
     if (/id=eq\.lbc_envoi/.test(u)) return j(appris ? [{ appris: true, raison: '', at: new Date(auj - 86400e3).toISOString() }] : []);
@@ -95,7 +95,7 @@ async function ouvrir(b, vp, { version = '5.318.0', suite = 'fait', appris = tru
       console.log(`── ${L} — extension 5.318, recette apprise`);
       const { ctx, pg, errs } = await ouvrir(b, vp, { sombre });
       const conv = await pg.evaluate((c) => { const e = document.querySelector(`[data-lbc-conv="${c}"]`); return e ? e.innerText : null; }, CONV);
-      dit(conv && /Totomondu/.test(conv) && /Envoi possible en point relais/.test(conv), `${L} : la conversation lue, le compte nommé, l’aperçu du dernier message`, conv && conv.replace(/\n/g, ' · '));
+      dit(conv && /Magasinxb/.test(conv) && /Envoi possible en point relais/.test(conv), `${L} : la conversation lue, le compte nommé, l’aperçu du dernier message`, conv && conv.replace(/\n/g, ' · '));
       await pg.click(`[data-lbc-conv="${CONV}"] button`);
       await pg.waitForSelector('[data-lbc-fil-etat="lu"]', { timeout: 8000 }).catch(() => {});
       const fil = await pg.evaluate(() => { const e = document.querySelector('[data-lbc-fil-etat]'); if (!e) return null; return { etat: e.getAttribute('data-lbc-fil-etat'), n: e.getAttribute('data-lbc-fil-n'), qui: [...e.querySelectorAll('[data-lbc-msg]')].map((x) => x.getAttribute('data-lbc-msg')), t: e.innerText }; });

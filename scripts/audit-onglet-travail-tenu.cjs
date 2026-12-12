@@ -3,7 +3,7 @@
 //  L'ONGLET DE TRAVAIL TENU (ext. 5.559.0 — `travailtenu` ; écrit le 1er déc. pour la 5.479.0, PR #1596, jamais fusionnée ;
 //  refait sur main le 5 déc.)
 //
-//  Julien, 1er déc. 14:41, compte jujuf38, panneau → Messages aux favoris, 1 favori « avec offre » : « Envoi arrêté : l'onglet
+//  Julien, 1er déc. 14:41, compte vendeurx_f, panneau → Messages aux favoris, 1 favori « avec offre » : « Envoi arrêté : l'onglet
 //  de travail de VRM a été fermé », « 0 sur 1 envoyés · 1 annulé » — il n'avait rien fermé. « Corrige, elle ne marche pas. »
 //  Avant : toute disparition du n° de l'onglet de travail (vue par `tabs.onRemoved`) pendant une série valait « fermé par lui »
 //  ⇒ arrêt ; déchargé (économiseur de mémoire de Chrome), parti ailleurs ou renuméroté (`tabs.onReplaced`), il était abandonné

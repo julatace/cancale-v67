@@ -24,7 +24,7 @@ const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`✅ ${quoi}`); }
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`❌ ${quoi} — a levé : ${e && e.message}`); return null; } };
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const UID = '3175765377', TX = '22501209977', APP = 'https://vrm.center';
+const UID = '3900000010', TX = '22501209977', APP = 'https://vrm.center';
 
 // `vinted` décrit ce que Vinted répond : shipment déjà là ? PUT accepté / 409 ?
 function faireCtx({ connecte = UID, dejaRange = false, shipment = false, putStatus = 200, labelUrl = true } = {}) {
@@ -59,7 +59,7 @@ function faireCtx({ connecte = UID, dejaRange = false, shipment = false, putStat
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: 'background.js' });
   // Les portes du monde extérieur, remplacées pour COMPTER.
-  ctx.getStoredAccounts = async () => [{ owner:'vendeur_banc', vinted_user_id: UID, login: 'angeled92', domain: 'www.vinted.fr' }, { owner:'vendeur_banc', vinted_user_id: '999', login: 'julienf765', domain: 'www.vinted.fr' }];
+  ctx.getStoredAccounts = async () => [{ owner:'vendeur_banc', vinted_user_id: UID, login: 'vendeurx_k', domain: 'www.vinted.fr' }, { owner:'vendeur_banc', vinted_user_id: '999', login: 'vendeurx_n', domain: 'www.vinted.fr' }];
   ctx.activeAccountId = async () => connecte;
   // 5.414 : la conversation de la vente, par IDENTITÉ (la commande captée porte son n° de conversation).
   ctx.sbGet = async (q) => (/label_/.test(q) ? (dejaRange ? [{ id: `harvest_${UID}_label_${TX}`, cap: '2026-10-02' }] : []) : /orders_sold/.test(q) ? [{ v: [{ transaction_id: Number(TX), conversation_id: 77120 }] }] : []);
@@ -121,7 +121,7 @@ const CMD = { action: 'cmd', cmd: 'bordereau', uid: UID, tx: TX };
     const ack = await envoyer(CMD);
     await attendre(30);
     dit(j.requetes.length === 0 && ack && ack.accepte === false && ack.code === 'vinted-autre', 'Chrome sur un AUTRE compte : refus « vinted-autre », zéro requête Vinted', JSON.stringify(ack));
-    dit(ack && ack.actifLogin === 'julienf765', "et l'app sait sur quel compte Chrome est connecté (pour le dire)", JSON.stringify(ack));
+    dit(ack && ack.actifLogin === 'vendeurx_n', "et l'app sait sur quel compte Chrome est connecté (pour le dire)", JSON.stringify(ack));
   });
   await essaie('aucun compte', async () => {
     const { j, envoyer } = faireCtx({ connecte: null });
@@ -173,7 +173,7 @@ const CMD = { action: 'cmd', cmd: 'bordereau', uid: UID, tx: TX };
   await essaie('état', async () => {
     const { j, envoyer } = faireCtx();
     const e = await envoyer({ action: 'etat' });
-    dit(e && e.ok && e.vinted && e.vinted.uid === UID && e.vinted.login === 'angeled92', "l'état dit quel compte Vinted est connecté, avec son login", JSON.stringify(e && e.vinted));
+    dit(e && e.ok && e.vinted && e.vinted.uid === UID && e.vinted.login === 'vendeurx_k', "l'état dit quel compte Vinted est connecté, avec son login", JSON.stringify(e && e.vinted));
     dit(j.requetes.length === 0, "l'état ne coûte AUCUNE requête Vinted", j.requetes.join(','));
   });
   console.log(`\n${ok} ✅ · ${ko} ❌`);

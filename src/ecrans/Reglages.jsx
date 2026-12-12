@@ -317,7 +317,7 @@ function ModelesSetting() {
 //    choisies (`{supprime:true}`, le DELETE ne marche pas sur `app_data`, §
 //    deleteVintedAccount) ; une re-capture les réécrit (listePlusRiche repart
 //    d'un `nItems` absent → écrit). Le blocage définitif reste un geste SÉPARÉ
-//    (deleteVintedAccount), pour un compte fermé par Vinted (shop_cancale).
+//    (deleteVintedAccount), pour un compte fermé par Vinted (vendeurx_j).
 // ⚠️ GARDE DESTRUCTIVE : le `_` de PostgREST `like` est un joker 1-caractère, donc
 //    `harvest_35_*` matcherait `harvest_352_*`. On relit la liste et on filtre
 //    sur le préfixe EXACT en JS avant d'effacer quoi que ce soit.
@@ -777,7 +777,7 @@ const ecrireReglesStream = (r) => {
 // ══════════════════════════════════════════════════════════════════════════════
 // ⚠️⚠️ IL Y AVAIT DEUX ONBOARDINGS, ET ILS NE DISAIENT PAS LA MÊME CHOSE.
 // Mesuré au rendu le 16 septembre sur une installation neuve : le tableau de
-// bord récitait « 3 étapes » (installe « Shop Cancale35 – Vinted Sync », va sur
+// bord récitait « 3 étapes » (installe « Boutique Exemple – Vinted Sync », va sur
 // vinted.fr, reviens ici) — SANS lien de téléchargement, avec le nom de la
 // boutique de quelqu'un d'autre, et surtout SANS l'étape qui sépare les
 // vendeurs : se connecter à l'extension avec le même email. Ma journée, elle,
@@ -1157,7 +1157,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } catch (_) { return ''; } })() : '';
     // ⚠️⚠️ UN CHOIX N'EST PAS UNE PANNE. Vu en capture le 9 septembre :
     // l'en-tête annonçait « 2 en panne » en ROUGE, et l'un des deux était
-    // `liliand653` — le compte que Julien a lui-même EXCLU de l'application
+    // `vendeurx_p` — le compte que Julien a lui-même EXCLU de l'application
     // (le bandeau juste au-dessus le dit : « 1 compte est exclu »). Sa carte
     // affichait donc « Masqué (annonces + compta) » ET « Pas capté (il y a
     // 38 j) » en rouge, avec le conseil « repasse sur vinted.fr » — c'est-à-dire

@@ -145,13 +145,13 @@ function forwardVintedEmails() {
  const debut=Date.now(),bilan={debut:new Date().toISOString(),confirmes:0,aVerifier:0,aReessayer:0,classementEchoue:0};
  try{
   if(!secretVRM())throw Error('Renseigne EMAIL_INBOUND_SECRET dans les propriétés du script.');
-  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!=='vrm.vinted35@gmail.com')throw Error('Ce script collectif doit être installé dans vrm.vinted35@gmail.com.');
+  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!=='vrm.exemple00@gmail.com')throw Error('Ce script collectif doit être installé dans vrm.exemple00@gmail.com.');
   compteVerifie=true;signalerPassageVRM('debut');
   const traite=labelVRM(LABEL),preuve=labelVRM(LABEL_PREUVE),erreur=labelVRM('vrm-a-reessayer');
   confirmationTransfertVRM();
-  // (31 oct.) L'adresse de CONTACT de VRM (vrm.vinted35+contact@gmail.com, pages légales,
+  // (31 oct.) L'adresse de CONTACT de VRM (vrm.exemple00+contact@gmail.com, pages légales,
   // Réglages) n'entre jamais dans la réception des colis : ce sont des clients qui écrivent.
-  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration -to:(vrm.vinted35+contact@gmail.com) -in:spam -in:trash -in:sent after:'+getStartDate();
+  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration -to:(vrm.exemple00+contact@gmail.com) -in:spam -in:trash -in:sent after:'+getStartDate();
   // (22 oct.) `-in:sent` : ce que CETTE boîte envoie (factures, liens de
   // confirmation d'adresse — l'expéditeur contient « vinted ») n'est pas un
   // email reçu, il ne repart pas vers VRM.
@@ -341,7 +341,7 @@ function resetLabels() {
 function verifierInstallationVRM(){
  if(!secretVRM())throw Error('Ajoute EMAIL_INBOUND_SECRET aux propriétés du script.');
  const profil=gmailVRM('profile');
- if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!=='vrm.vinted35@gmail.com')throw Error('Mauvais compte Google : utilise la boîte collective.');
+ if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!=='vrm.exemple00@gmail.com')throw Error('Mauvais compte Google : utilise la boîte collective.');
  const r=appVRM('reception-diagnostic');
  if(!r.ok || r.data.accuses!==2 || (BOITE_PARTAGEE && r.data.boitePartagee!==true))throw Error('La réception VRM ne confirme pas le protocole v2 ('+r.code+').');
  Logger.log('Compte Gmail et réception VRM v2 vérifiés. Aucun email transféré ni envoyé.');

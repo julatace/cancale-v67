@@ -4,7 +4,7 @@ Branche `claude/carte-extension`. Pas de PR (consolidation par la session princi
 
 ## Ce que Julien a envoyé
 
-Trois captures (iPhone, Orion, vinted.fr en sombre, compte de l'onglet `shop_cancale`) et ses
+Trois captures (iPhone, Orion, vinted.fr en sombre, compte de l'onglet `vendeurx_j`) et ses
 mots : « tout doit être parfait », « je veux voir les favoris du plus récent au plus vieux pour
 envoyer des messages aux favoris, voir les annonces et ventes à chaque fois sur le compte connecté,
 les autres comptes floutés sauf si tous les comptes sont sélectionnés, mais aucune action possible
@@ -33,7 +33,7 @@ dessus ».
   `CHEMINS_ATTESTES`, jamais la deviner.
 
 ### 2. Favoris : aucune liste, seulement une phrase
-- **Cause** (mesurée en lecture seule sur la base) : `shop_cancale` n'a **pas** de ligne
+- **Cause** (mesurée en lecture seule sur la base) : `vendeurx_j` n'a **pas** de ligne
   `vrm_favoris_reglages_{uid}` (le message aux favoris s'écrit **par compte** ; d'autres comptes en
   ont un). Le serveur (`apercuCarte`, `api/_lib/favoris-carte.js`) rendait alors
   `{ etat: 'bloque', raison: 'reglages' }` **avant même de lire les favoris** ; la carte n'avait
@@ -64,7 +64,7 @@ dessus ».
 
 ### 3. Ventes : une case « — » au début de chaque ligne
 - **Cause** : la plaque N° vide (`plaque vide` « — ») quand le N° de la vente n'est pas connu par
-  identité — sur `shop_cancale`, aucun.
+  identité — sur `vendeurx_j`, aucun.
 - **Changé** : la plaque ne s'affiche que si le N° est connu ; une liste sans aucun N° n'a pas de
   colonne N° ; une ligne sans N° dans une liste qui en a garde une place vide, rien d'écrit.
 
@@ -110,6 +110,6 @@ fois, pause 429/403, `garde`/`gardeStricte`, envoi aux favoris sur SON clic seul
 
 ## Geste de Julien
 Installer l'extension **5.380.0** (Chrome : remplacer le dossier puis ⟳ ; Orion :
-`VRM-Orion-dossier.zip`). Puis, une fois : **écrire son message aux favoris pour shop_cancale**
+`VRM-Orion-dossier.zip`). Puis, une fois : **écrire son message aux favoris pour vendeurx_j**
 (le lien « Écris d'abord ton message dans VRM › » de la carte y mène) — la liste s'affiche déjà
 sans ça.

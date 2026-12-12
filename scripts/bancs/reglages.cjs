@@ -49,7 +49,7 @@ const REGLAGES = {
     familles: { ventes: true, offres: true, messages: true, poster: true, arrives: true, doublevente: true, rappels: true }, regrouper: true },
   vrm_email_config: { startDate: '2026-07-10', updatedAt: '2026-07-15T21:18:21.389Z' },
   vrm_pro_facture: { actif: true, prefixe: 'VRM', tauxTva: 20, nom: 'MA RAISON SOCIALE',
-    siret: '00000000000000', adresse: '1 rue du Banc', ville: 'Cancale', codePostal: '35260',
+    siret: '00000000000000', adresse: '1 rue du Banc', ville: 'Cancale', codePostal: '35990',
     tva: '', logo: '', autoSend: false, mentions: '' },
   vrm_email_owners: { adresses: {
     'a@exemple.test': { owner: 'u1', label: '', at: '2026-07-01T00:00:00.000Z' },

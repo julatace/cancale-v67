@@ -53,7 +53,7 @@ export const sansEtiquette = (a) => {
 //    LIVRÉ : `envelopeTo`, `envelope.to`, `Delivered-To`, `OriginalRecipient`…)
 //    nomme une adresse qui n'est pas la boîte collective, elle décide SEULE :
 //    To/Cc ne sont pas lus. Une enveloppe qui ne dit que la boîte collective (le
-//    transfert Gmail vers vrm.vinted35@) ne désigne personne : alors seulement
+//    transfert Gmail vers vrm.exemple00@) ne désigne personne : alors seulement
 //    les en-têtes de destination servent, comme avant (sinon TOUT le flux de la
 //    boîte collective partirait en quarantaine) — et la boîte collective seule
 //    ne désigne jamais personne (`resoudreProprietaire`).
@@ -195,12 +195,12 @@ function regNormalise(registre) {
 // appartient au premier. Un nouvel utilisateur peut ne pas avoir fini son setup.
 export function repliInstallation(_registre, _defaut) { return false; }
 
-export const ADRESSE_COLLECTRICE = 'vrm.vinted35@gmail.com';
+export const ADRESSE_COLLECTRICE = 'vrm.exemple00@gmail.com';
 export function estAdresseCollectrice(adresse) {
   const a=normAdresse(adresse),i=a.lastIndexOf('@');
   if(i<0)return false;
   const domaine=a.slice(i+1),local=a.slice(0,i).split('+')[0].replace(/\./g,'');
-  return ['gmail.com','googlemail.com'].includes(domaine)&&local==='vrmvinted35';
+  return ['gmail.com','googlemail.com'].includes(domaine)&&local==='vrmexemple00';
 }
 
 export function resoudreProprietaire(adresses, registre, defaut, conflits) {

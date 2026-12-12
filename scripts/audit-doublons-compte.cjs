@@ -13,7 +13,7 @@
 //   · une republication EN COURS (opération de l'appareil, journal < 2 h, `recreeDe` neuf) ⇒
 //     pas d'alerte, comptée dans `exclus` ; une ancienne encore là après 2 h ⇒ dite ;
 //   · une annonce plus en ligne (masquée, « à confirmer ») ou un compte pas relu ⇒ rien ;
-//   · la phrase « 2 annonces de tomj606 sont la même paire (N°124) », « peut-être » pour un indice,
+//   · la phrase « 2 annonces de vendeurx_a sont la même paire (N°124) », « peut-être » pour un indice,
 //     « Voir les deux » ; l'app branche la règle sur Ma journée ET Annonces, sans rien supprimer.
 //   node scripts/audit-doublons-compte.cjs [--mutation=NOM | --prouve]
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -105,58 +105,58 @@ if (arg.includes('--prouve')) {
   const ids = (r) => r.res.groupes.map((g) => `${g.etat}:${g.annonces.map((a) => a.id).join('+')}`);
 
   essaie('identité', () => {
-    let r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: cinquante() }] });
+    let r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: cinquante() }] });
     dit(r.res.pret && r.res.groupes.length === 0, '50 annonces au même titre, photos et N° différents ⇒ AUCUNE alerte (jamais le titre)', ids(r));
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: cinquante({ 3: { photo: 'https://images1.vinted.net/t/a7/f7.jpeg', numero: '124' }, 7: { numero: '124' } }) }] });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: cinquante({ 3: { photo: 'https://images1.vinted.net/t/a7/f7.jpeg', numero: '124' }, 7: { numero: '124' } }) }] });
     // a3 et a7 : même fichier ⇒ même photo exacte ; même N° aussi.
     dit(ids(r).join() === 'sur:9000003+9000007', 'la même photo EXACTE sur deux annonces du compte ⇒ un groupe « sûr »', ids(r));
     const t = DC.texteDoublonsCompte(r.res.groupes);
-    dit(t && t.phrase === '2 annonces de tomj606 sont le même article (N°124)' && t.complet.startsWith(t.phrase) && t.geste === 'Voir les deux', '… la phrase « 2 annonces de tomj606 sont le même article (N°124) » (infobulle, feuille) · « Voir les deux »', t);
+    dit(t && t.phrase === '2 annonces de vendeurx_a sont le même article (N°124)' && t.complet.startsWith(t.phrase) && t.geste === 'Voir les deux', '… la phrase « 2 annonces de vendeurx_a sont le même article (N°124) » (infobulle, feuille) · « Voir les deux »', t);
     dit(t && t.titre === 'N°124 · 2 annonces, 1 article' && t.detail === 'Même compte · retire celle en trop', '… la carte, courte (une ligne à 390 px) : « N°124 · 2 annonces, 1 article » / « Même compte · retire celle en trop »', t);
     const h = hexa();
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: cinquante({ 10: { h }, 20: { h } }) }] });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: cinquante({ 10: { h }, 20: { h } }) }] });
     dit(ids(r).join() === 'verifier:9000010+9000020', 'la même photo à l’EMPREINTE (unique et mutuelle) ⇒ un groupe « à vérifier »', ids(r));
     const tv = DC.texteDoublonsCompte(r.res.groupes);
     dit(tv && /peut-être/.test(tv.phrase) && tv.detail === 'Même compte · peut-être · à vérifier', '… dit « peut-être » et « à vérifier », jamais « sûr »', tv);
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: cinquante(Object.fromEntries(Array.from({ length: 50 }, (_, i) => [i, { h }]))) }] });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: cinquante(Object.fromEntries(Array.from({ length: 50 }, (_, i) => [i, { h }]))) }] });
     dit(r.res.groupes.length === 0, '50 paires photographiées au même endroit (empreintes proches entre toutes) ⇒ rien', ids(r));
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: cinquante({ 5: { numero: '124' }, 6: { numero: '124' } }) }] });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: cinquante({ 5: { numero: '124' }, 6: { numero: '124' } }) }] });
     dit(r.res.groupes.length === 0 && r.enLigneDeux.numeroSeul.length === 1, 'le même N° sur deux annonces ⇒ rien ICI (le bloc rouge « deux paires sous un N° » le dit déjà)', { g: ids(r), rouge: r.enLigneDeux.numeroSeul.length });
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: [{ id: '1001', title: T, photo: 'p/a.jpeg', h, depuis: MAINTENANT - 9 * 24 * H }] }, { uid: '2', nom: 'kicks_sud', annonces: [{ id: '2001', title: T, photo: 'p/b.jpeg', h, depuis: MAINTENANT - 9 * 24 * H }] }] });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: [{ id: '1001', title: T, photo: 'p/a.jpeg', h, depuis: MAINTENANT - 9 * 24 * H }] }, { uid: '2', nom: 'kicks_sud', annonces: [{ id: '2001', title: T, photo: 'p/b.jpeg', h, depuis: MAINTENANT - 9 * 24 * H }] }] });
     dit(r.res.groupes.length === 0, 'deux comptes DIFFÉRENTS ⇒ rien ici (« Deux comptes, une paire » le dit)', ids(r));
   });
 
   essaie('en ligne, pas su', () => {
     const h = hexa();
-    let r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: cinquante({ 10: { h }, 20: { h, horsLigne: true } }) }] });
+    let r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: cinquante({ 10: { h }, 20: { h, horsLigne: true } }) }] });
     dit(r.res.groupes.length === 0, 'une des deux plus en ligne (masquée, « à confirmer ») ⇒ rien', ids(r));
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', lu: MAINTENANT - 30 * H, annonces: cinquante({ 3: { photo: 'x' }, 7: { photo: 'x' } }) }] });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', lu: MAINTENANT - 30 * H, annonces: cinquante({ 3: { photo: 'x' }, 7: { photo: 'x' } }) }] });
     dit(!r.res.pret && r.res.groupes.length === 0, 'un compte lu il y a plus de 24 h ne conclut rien', ids(r));
   });
 
   essaie('republication en cours', () => {
     const recree = (depuis) => cinquante({ 3: { recreeDe: '9000007', depuis } });
-    let r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: recree(MAINTENANT - 20 * 60e3) }] });
+    let r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: recree(MAINTENANT - 20 * 60e3) }] });
     dit(r.res.groupes.length === 0 && r.res.exclus === 1, '`recreeDe` : la nouvelle en ligne depuis 20 min (l’ancienne pas encore partie) ⇒ pas d’alerte, comptée « exclue »', { g: ids(r), exclus: r.res.exclus });
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: recree(MAINTENANT - 3 * 24 * H) }] });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: recree(MAINTENANT - 3 * 24 * H) }] });
     dit(ids(r).join() === 'sur:9000003+9000007', '`recreeDe` : 3 jours après, l’ancienne toujours en ligne ⇒ dite (vraie double vente possible)', ids(r));
     const h = hexa();
     const deux = cinquante({ 10: { h }, 20: { h } });
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: deux }], journal: { 9000020: { anc: '9000010', at: MAINTENANT - 10 * 60e3 } } });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: deux }], journal: { 9000020: { anc: '9000010', at: MAINTENANT - 10 * 60e3 } } });
     dit(r.res.groupes.length === 0 && r.res.exclus === 1, 'le journal des republications : l’une remplace l’autre depuis 10 min ⇒ pas d’alerte', ids(r));
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: deux }], journal: { 9000020: { anc: '9000010', at: MAINTENANT - 5 * H } } });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: deux }], journal: { 9000020: { anc: '9000010', at: MAINTENANT - 5 * H } } });
     dit(ids(r).join() === 'verifier:9000010+9000020', '… republiée il y a 5 h et l’ancienne toujours là ⇒ dite', ids(r));
     const op = (o) => ({ v: 1, action: 'recreer', majAt: new Date(MAINTENANT - 5 * 60e3).toISOString(), fini: false, paires: [{ id: '9000010', etat: 'encours' }], ...o });
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: deux }], operation: op() });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: deux }], operation: op() });
     dit(r.res.groupes.length === 0 && r.res.exclus === 1, 'l’opération Republier de cet appareil porte l’une des deux (en cours) ⇒ pas d’alerte', ids(r));
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: deux }], operation: op({ fini: true }) });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: deux }], operation: op({ fini: true }) });
     dit(ids(r).length === 1, '… opération FINIE ⇒ l’alerte revient', ids(r));
-    r = scene({ comptes: [{ uid: '1', nom: 'tomj606', annonces: deux }], operation: op({ majAt: new Date(MAINTENANT - 5 * H).toISOString() }) });
+    r = scene({ comptes: [{ uid: '1', nom: 'vendeurx_a', annonces: deux }], operation: op({ majAt: new Date(MAINTENANT - 5 * H).toISOString() }) });
     dit(ids(r).length === 1, '… opération abandonnée il y a 5 h ⇒ l’alerte revient', ids(r));
   });
 
   essaie('textes', () => {
-    const t = DC.texteDoublonsCompte([{ etat: 'sur', nom: 'tomj606', numeros: [], annonces: [{}, {}] }, { etat: 'verifier', nom: 'x', numeros: [], annonces: [{}, {}] }]);
+    const t = DC.texteDoublonsCompte([{ etat: 'sur', nom: 'vendeurx_a', numeros: [], annonces: [{}, {}] }, { etat: 'verifier', nom: 'x', numeros: [], annonces: [{}, {}] }]);
     dit(t && t.titre === '2 articles en double sur un compte' && t.geste === 'Voir', 'plusieurs groupes : « 2 articles en double sur un compte »', t);
     dit(DC.texteDoublonsCompte([]) === null, 'rien ⇒ aucune carte');
   });

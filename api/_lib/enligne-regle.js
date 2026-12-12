@@ -44,7 +44,7 @@ function dateLectureDressing(ligne) {
 //     dites à part, jamais comptées (« rien lu ne vaut pas rien », §4.1).
 // ⚠️ (2 nov., Julien : « tant que l'extension n'a pas capté depuis le compte où
 // l'annonce est, elle ne peut pas ajouter une annonce dans VRM » — le cas
-// shop_cancale) Une annonce présente dans la lecture publique mais JAMAIS dans
+// vendeurx_j) Une annonce présente dans la lecture publique mais JAMAIS dans
 // le dressing capté connecté n'est PAS ajoutée : elle attend la capture faite
 // depuis son compte. Un compte sans aucune capture connectée n'apparaît pas.
 // Une annonce ouverte dans un dressing plus ancien et ABSENTE de la lecture

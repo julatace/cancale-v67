@@ -19,8 +19,8 @@ try {
   schemaProd(Q);
   const ligne = (owner, id, data) => `('${owner}', '${id}', '${JSON.stringify(data).replace(/'/g, "''")}'::jsonb)`;
   Q(`insert into app_data (owner, id, data) values
-    ${ligne(N, 'email_quarantaine_ma', { raison: R, adresses: [], to: 'Sophie <Sophie.Banc@icloud.com>, vrm.vinted35+sophie@gmail.com', from: 'x@icloud.com' })},
-    ${ligne(N, 'email_quarantaine_mb', { raison: R, adresses: [], to: 'v.r.m.vinted35@gmail.com' })},
+    ${ligne(N, 'email_quarantaine_ma', { raison: R, adresses: [], to: 'Sophie <Sophie.Banc@icloud.com>, vrm.exemple00+sophie@gmail.com', from: 'x@icloud.com' })},
+    ${ligne(N, 'email_quarantaine_mb', { raison: R, adresses: [], to: 'v.r.m.exemple00@gmail.com' })},
     ${ligne(N, 'email_quarantaine_mc', { raison: R, adresses: [], to: 'banc-a@exemple.test; banc-b@exemple.test' })},
     ${ligne(N, 'email_quarantaine_md', { raison: 'adresse de réception inconnue', adresses: [], to: 'autre@exemple.test' })},
     ${ligne(N, 'email_quarantaine_me', { raison: R, adresses: [], to: 'vide@exemple.test', supprime: true })},

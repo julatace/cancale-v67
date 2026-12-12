@@ -51,7 +51,7 @@ async function monde(racine, opts = {}) {
   const call = (action, extra = {}) => appel(handler, b, 'https://vrm.center/api/compte?mode=favoris&uid=' + UID + (action ? '' : '&carte=1'), action ? { method: 'POST', body: JSON.stringify(Object.assign({ action }, extra, { carte: true })) } : { method: 'GET' });
   if (opts.avant) await opts.avant({ b, call, h, UID, ITEMS, ACH });
   const { faireFond } = require(path.join(S, '_fond-vm.cjs'));
-  const ACC = { vinted_user_id: UID, login: 'jujuf38', domain: 'www.vinted.fr', access_token: 'jeton' };
+  const ACC = { vinted_user_id: UID, login: 'vendeurx_f', domain: 'www.vinted.fr', access_token: 'jeton' };
   const vintedDefaut = (e) => {
     if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') { const c = JSON.parse(e.corps || '{}'); const i = ACH.indexOf(String(c.receiver_id)); return i < 0 ? { status: 422, body: {} } : { status: 201, body: { inquiry_id: 'q' + i, transaction_id: TX[i], conversation_id: UUIDS[i], read_after_write_token: 'eyJhbGc.x.y' } }; }
     const mc = /^\/messaging\/main\/conversations\/([0-9a-f-]{36})$/.exec(e.chemin.split('?')[0]);
@@ -73,7 +73,7 @@ async function monde(racine, opts = {}) {
       getOwnPropertyDescriptor: (t, k) => (k in t ? Reflect.getOwnPropertyDescriptor(t, k) : [...b.lignes.values()].some((r) => r.id === k) ? { configurable: true, enumerable: true, writable: true, value: ([...b.lignes.values()].find((r) => r.id === k) || {}).data } : undefined),
     }),
     ...(opts.onglets ? { onglets: opts.onglets } : {}),
-    store: { ...(opts.store || {}), __commeBleamDefaut: true, __favorisVintex: true, vrmChoixComptes: { [UID]: { choix: 'oui', login: 'jujuf38', at: 1 } }, vrmSession: { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'banc@vrm.test', expires_at: Date.now() + 365 * 864e5 } },
+    store: { ...(opts.store || {}), __commeBleamDefaut: true, __favorisVintex: true, vrmChoixComptes: { [UID]: { choix: 'oui', login: 'vendeurx_f', at: 1 } }, vrmSession: { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'banc@vrm.test', expires_at: Date.now() + 365 * 864e5 } },
     vinted: (e) => (opts.vinted && opts.vinted(e)) || vintedDefaut(e) });
   vm.runInContext('Date.now = () => __h();', Object.assign(f.ctx, { __h: () => h.t }));
   const fetchFond = f.ctx.fetch;

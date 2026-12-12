@@ -53,23 +53,23 @@ const track = (id, o) => ({ id, data: { type: 'suivi', status: 'available', stat
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', updated_at: new Date(NOW).toISOString() }];
 const BASE = () => [
   { id: 'main', data: {} },
-  { id: 'panel_colis_relais', data: { '9604': { code: '582614', lieu: 'Tabac Banc, 9 Rue Exemple, 35260 Cancale', at: j(0.5), url: 'https://www.vinted.fr/inbox/7604' } } },
+  { id: 'panel_colis_relais', data: { '9604': { code: '582614', lieu: 'Tabac Banc, 9 Rue Exemple, 35990 Cancale', at: j(0.5), url: 'https://www.vinted.fr/inbox/7604' } } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: j(0.05), payload: { my_orders: ACHATS } } },
   suiviVinted('111', 9601, { suivi: '30000057', dernier: { t: NV_9601, at: j(0.4), code: null } }),
   suiviVinted('222', 9602, { suivi: '30000058', dernier: { t: NV_AUTRE, at: j(0.4), code: null } }),   // un autre compte : ne relie rien
   suiviVinted('111', 9603, { suivi: '30000053', dernier: { t: 'Commande expédiée', at: j(2), code: null } }),
   suiviVinted('111', 9604, { suivi: '', dernier: { t: NV_9604, at: j(0.3), code: null } }),
   // Mondial Relay, le colis toujours là, code postal dans le lieu
-  track('email_track_mondialrelay_30000051', { carrier: 'mondialrelay', suivi: '30000051', subject: 'Votre colis 30000051 est disponible 📦', code: '482913', lieu: 'Bar Banc, 5 Rue Exemple, 35260 Cancale' }),
+  track('email_track_mondialrelay_30000051', { carrier: 'mondialrelay', suivi: '30000051', subject: 'Votre colis 30000051 est disponible 📦', code: '482913', lieu: 'Bar Banc, 5 Rue Exemple, 35990 Cancale' }),
   // retiré sous une AUTRE clé, n° dans le seul sujet
-  track('email_track_mondialrelay_30000052', { carrier: 'mondialrelay', suivi: '30000052', subject: 'Votre colis 30000052 est disponible 📦', code: '111222', lieu: 'Bar Banc, 5 Rue Exemple, 35260 Cancale' }),
+  track('email_track_mondialrelay_30000052', { carrier: 'mondialrelay', suivi: '30000052', subject: 'Votre colis 30000052 est disponible 📦', code: '111222', lieu: 'Bar Banc, 5 Rue Exemple, 35990 Cancale' }),
   track('email_track_vinted_aa1', { carrier: 'vinted', suivi: '', status: 'delivered', statusLabel: 'Livré / retiré', subject: 'Ton colis a été retiré #30000052', receivedAt: j(0.2), limite: null }),
   // Chronopost retiré : la ligne NL rangée « info » (relue avec la règle d'aujourd'hui)
   track('email_track_chronopost_XW000000055FR', { carrier: 'chronopost', suivi: 'XW000000055FR', subject: 'Votre colis est disponible dans votre Relais Pickup', code: '333444', lieu: 'Relais Banc, 7 Rue Exemple, 35000 Rennes' }),
   track('email_track_dpd_XW000000055FR', { carrier: 'dpd', suivi: 'XW000000055FR', status: 'info', statusLabel: 'Information', subject: 'Uw pakket is afgehaald door de ontvanger', receivedAt: j(0.2), limite: null }),
   // retiré, PUIS un rappel « disponible » plus récent : ne ressuscite pas
   track('email_track_vinted_aa2', { carrier: 'vinted', suivi: '', status: 'delivered', statusLabel: 'Livré / retiré', subject: 'Ton colis a été retiré #30000054', receivedAt: j(0.6), limite: null }),
-  track('email_track_mondialrelay_30000054', { carrier: 'mondialrelay', suivi: '30000054', subject: 'Le temps file : votre colis vous attend avec impatience ⏳', receivedAt: j(0.1), arriveLe: j(2), code: '555666', lieu: 'Bar Banc, 5 Rue Exemple, 35260 Cancale' }),
+  track('email_track_mondialrelay_30000054', { carrier: 'mondialrelay', suivi: '30000054', subject: 'Le temps file : votre colis vous attend avec impatience ⏳', receivedAt: j(0.1), arriveLe: j(2), code: '555666', lieu: 'Bar Banc, 5 Rue Exemple, 35990 Cancale' }),
   // achat 9603 retiré par son n° : e-mail « retiré » sous une clé Vinted, n° dans le sujet
   track('email_track_vinted_aa3', { carrier: 'vinted', suivi: '', status: 'delivered', statusLabel: 'Livré / retiré', subject: 'Ton colis a été retiré #30000053', receivedAt: j(0.2), limite: null }),
   // Vinted Go : le n° n'est QUE dans le sujet — montré, avec son n°
@@ -78,7 +78,7 @@ const BASE = () => [
   track('email_track_vinted_aa5', { carrier: 'vinted', suivi: '', subject: 'Ton colis est arrivé à la consigne #VGS12345678062', code: 'C62626', lieu: 'Consigne Vinted Go, 4 Rue Exemple, 35000 Rennes', limite: null }),
   track('email_track_vinted_aa6', { carrier: 'vinted', suivi: '', status: 'delivered', statusLabel: 'Livré / retiré', subject: 'Ton colis a été retiré #VGS12345678062', receivedAt: j(0.2), limite: null }),
   // l'e-mail relié à la commande 9604 par le CODE de retrait (même code des deux côtés)
-  track('email_track_mondialrelay_30000064', { carrier: 'mondialrelay', suivi: '30000064', subject: 'Votre colis 30000064 est disponible 📦', code: '582614', lieu: 'Tabac Banc, 9 Rue Exemple, 35260 Cancale' }),
+  track('email_track_mondialrelay_30000064', { carrier: 'mondialrelay', suivi: '30000064', subject: 'Votre colis 30000064 est disponible 📦', code: '582614', lieu: 'Tabac Banc, 9 Rue Exemple, 35990 Cancale' }),
 ];
 
 const SESSION = { access_token: 'session-suivi-colis', refresh_token: 'r', totp: [], expires_at: NOW + 30 * 86400000, user: { id: '11111111-1111-4111-8111-111111111111', email: 'suivi@example.test', totp: [] } };
@@ -272,7 +272,7 @@ async function navigateur() {
         dit(e64 && e64.nv.length === 1 && e64.nv[0] === NV_9604 && r.nNouvelles.filter((x) => x === NV_9604).length === 1, `${nom} : l'e-mail relié à la commande 9604 par le CODE de retrait porte SA nouvelle, une fois`, e64 && e64.nv.join(' | '));
         const s51 = parSuivi('30000051')[0];
         const b51 = s51 && s51.suivre[0];
-        dit(b51 && b51.site === 'transporteur' && /mondialrelay\.fr\/suivi-de-colis\/\?numeroExpedition=30000051&codePostal=35260$/.test(b51.href) && /Suivre chez le transporteur/.test(b51.t), `${nom} : « Suivre chez le transporteur ↗ », n° pré-rempli, code postal LU dans le lieu`, b51 && b51.href);
+        dit(b51 && b51.site === 'transporteur' && /mondialrelay\.fr\/suivi-de-colis\/\?numeroExpedition=30000051&codePostal=35990$/.test(b51.href) && /Suivre chez le transporteur/.test(b51.t), `${nom} : « Suivre chez le transporteur ↗ », n° pré-rempli, code postal LU dans le lieu`, b51 && b51.href);
         const bv = vgo && vgo.suivre[0];
         // (24 oct.) Vinted Go a une page de suivi publique (`vintedgo.com/fr/tracking/{n}`,
         // mesurée en 200) : le lien y mène. Un transporteur sans page connue reste
@@ -312,15 +312,15 @@ async function navigateur() {
         await outils(pg); await pg.locator('[data-suivi-ajouter]').click();
         await pg.locator('[data-suivi-saisie]').fill('30 000 071');
         dit(await pg.locator('[data-suivi-transporteur="mondialrelay"]').count() === 1, `C ${nom} : 8 chiffres ⇒ Mondial Relay, lu à la forme du n°`);
-        await pg.locator('[data-suivi-cp]').fill('35260');
+        await pg.locator('[data-suivi-cp]').fill('35990');
         await pg.locator('[data-suivi-enregistrer]').click();
         await pg.locator('[data-suivi-manuel="30000071"]').waitFor({ timeout: 8000 });
         const ligne = ROWS.find((x) => x.id === 'colis_suivi_mondialrelay_30000071');
-        dit(ligne && ligne.data.suivi === '30000071' && ligne.data.transporteur === 'mondialrelay' && ligne.data.codePostal === '35260' && !ligne.data.tx, `C ${nom} : rangé UNE ligne par n° (colis_suivi_mondialrelay_30000071), sans achat relié`, JSON.stringify(ligne && ligne.data));
+        dit(ligne && ligne.data.suivi === '30000071' && ligne.data.transporteur === 'mondialrelay' && ligne.data.codePostal === '35990' && !ligne.data.tx, `C ${nom} : rangé UNE ligne par n° (colis_suivi_mondialrelay_30000071), sans achat relié`, JSON.stringify(ligne && ligne.data));
         const m = pg.locator('[data-suivi-manuel="30000071"]');
         dit((await m.getAttribute('data-suivi-etape')) === 'attente' && /Suivi ajouté — en attente d’une nouvelle/.test(await m.innerText()), `C ${nom} : « Suivi ajouté — en attente d'une nouvelle »`);
         const href = await m.locator('a[data-suivre-colis]').getAttribute('href');
-        dit(/numeroExpedition=30000071&codePostal=35260$/.test(href || ''), `C ${nom} : « Suivre ↗ » avec le code postal qu'il a donné`, href);
+        dit(/numeroExpedition=30000071&codePostal=35990$/.test(href || ''), `C ${nom} : « Suivre ↗ » avec le code postal qu'il a donné`, href);
         dit((await lire(pg)).total === total0, `C ${nom} : JAMAIS « à retirer » (le compte ne bouge pas)`, `${total0}`);
         // Un n° à la forme ambiguë : on DEMANDE le transporteur.
         await outils(pg); await pg.locator('[data-suivi-ajouter]').click();
@@ -428,7 +428,7 @@ async function revue24(b) {
   // 5 jours) ⇒ les colis vus par Vinted passent « à vérifier » eux aussi.
   const rowsAV = (vieux = false) => {
     const rows = BASE();
-    rows.push(track('email_track_mondialrelay_30000090', { carrier: 'mondialrelay', suivi: '30000090', subject: 'Votre colis 30000090 est disponible 📦', code: '909090', lieu: 'Bar Banc, 5 Rue Exemple, 35260 Cancale', receivedAt: j(9), arriveLe: j(9), limite: new Date(NOW - 3 * 86400000).toISOString().slice(0, 10) }));
+    rows.push(track('email_track_mondialrelay_30000090', { carrier: 'mondialrelay', suivi: '30000090', subject: 'Votre colis 30000090 est disponible 📦', code: '909090', lieu: 'Bar Banc, 5 Rue Exemple, 35990 Cancale', receivedAt: j(9), arriveLe: j(9), limite: new Date(NOW - 3 * 86400000).toISOString().slice(0, 10) }));
     const i = rows.findIndex((r) => r.id === 'harvest_111_orders_purchased');
     rows[i] = JSON.parse(JSON.stringify(rows[i]));
     rows[i].data.payload.my_orders.push({ ...achat(9620, 7620, 'Salomon XT6 grise taille 41'), date: j(12) });
@@ -527,8 +527,8 @@ async function cronDuMatin() {
   const pushes = []; webpush.setVapidDetails = () => {}; webpush.sendNotification = async (sub, body) => { pushes.push(JSON.parse(body)); return { statusCode: 201 }; };
   const base = new Map([
     ['main', { vrm_colis_collected: [] }], ['push_subs', { subs: [{ endpoint: 'https://web.push.apple.com/banc' }] }], ['push_prefs', { colis: true }],
-    ['email_track_mondialrelay_30000081', { status: 'available', suivi: '30000081', carrier: 'mondialrelay', subject: 'Votre colis 30000081 est disponible 📦', receivedAt: j(2), arriveLe: j(2), limite: null, lieu: 'Bar Banc, 5 Rue Exemple, 35260 Cancale' }],
-    ['email_track_mondialrelay_30000082', { status: 'available', suivi: '30000082', carrier: 'mondialrelay', subject: 'Votre colis 30000082 est disponible 📦', receivedAt: j(2), arriveLe: j(2), limite: null, lieu: 'Bar Banc, 5 Rue Exemple, 35260 Cancale' }],
+    ['email_track_mondialrelay_30000081', { status: 'available', suivi: '30000081', carrier: 'mondialrelay', subject: 'Votre colis 30000081 est disponible 📦', receivedAt: j(2), arriveLe: j(2), limite: null, lieu: 'Bar Banc, 5 Rue Exemple, 35990 Cancale' }],
+    ['email_track_mondialrelay_30000082', { status: 'available', suivi: '30000082', carrier: 'mondialrelay', subject: 'Votre colis 30000082 est disponible 📦', receivedAt: j(2), arriveLe: j(2), limite: null, lieu: 'Bar Banc, 5 Rue Exemple, 35990 Cancale' }],
     ['email_track_vinted_bb1', { status: 'delivered', suivi: '', carrier: 'vinted', subject: 'Ton colis a été retiré #30000082', receivedAt: j(0.3) }],
   ]);
   const metaDe = (d) => { const m = {}; for (const [k, v] of Object.entries(d || {})) if (v != null && typeof v !== 'object' && String(v).length <= 600) m[k] = String(v); return m; };

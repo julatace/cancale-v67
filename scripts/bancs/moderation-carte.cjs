@@ -6,7 +6,7 @@ require('./_porte-banc.cjs');
 //  table du mode exemple (src/exempleBase.js).
 //   (24 nov.) RÉCONCILIÉ avec la revue UX (#1321, sur main) : la carte est la LIGNE COMPACTE d'un compte (photos
 //   empilées) et la FEUILLE qu'elle ouvre (les grandes photos). Les règles du lot restent, jugées là où elles vivent :
-//    1. la ligne dit le compte et la fenêtre UNE fois (« 5 annonces ont disparu de shop_cancale », « entre le … et
+//    1. la ligne dit le compte et la fenêtre UNE fois (« 5 annonces ont disparu de vendeurx_j », « entre le … et
 //       le … ») ; le nom du compte n'est écrit qu'une fois par groupe ; aucune case ne répète la fenêtre ;
 //    2. l'explication (« Aucune vente prouvée… ») UNE fois, dans la feuille, sous « Pourquoi ? » ;
 //    3. UN bouton (le geste) par feuille, qui ouvre vinted.fr/inbox ;
@@ -185,19 +185,19 @@ async function scenario(nav, { cas, largeur, sombre }) {
   let comptes, lignesMod, fiches, attendus, sansFiche;
   if (cas === 'deux') {
     const a = jeu(111, 3, 0), b = jeu(222, 2, 100);
-    comptes = [compte(111, 'shop_cancale'), compte(222, 'paris_sneak')];
+    comptes = [compte(111, 'vendeurx_j'), compte(222, 'paris_sneak')];
     const masq = { k: `masquee:2000500:${T}`, s: 'masquee', t: T + 1000, a: '2000500', av: AV, ti: 'Asics Gel 1130', ta: '41' };
     lignesMod = [MOD(111, [...a.evts, masq]), MOD(222, b.evts)];
     fiches = { ...a.fiches, ...b.fiches };
-    attendus = [{ uid: '111', login: 'shop_cancale', n: 3 }, { uid: '222', login: 'paris_sneak', n: 2 }];
+    attendus = [{ uid: '111', login: 'vendeurx_j', n: 3 }, { uid: '222', login: 'paris_sneak', n: 2 }];
     sansFiche = a.evts[a.evts.length - 1].a;
   } else {
     const n = Number(cas.replace('n', ''));
     const a = jeu(111, n, 0);
-    comptes = [compte(111, 'shop_cancale')];
+    comptes = [compte(111, 'vendeurx_j')];
     lignesMod = [MOD(111, a.evts)];
     fiches = a.fiches;
-    attendus = [{ uid: '111', login: 'shop_cancale', n }];
+    attendus = [{ uid: '111', login: 'vendeurx_j', n }];
     sansFiche = n > 1 ? a.evts[a.evts.length - 1].a : null;
   }
   const total = attendus.reduce((s, x) => s + x.n, 0) + (cas === 'deux' ? 1 : 0);

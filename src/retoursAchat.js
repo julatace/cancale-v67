@@ -65,7 +65,7 @@ const jourCourt = (iso) => { const t = Date.parse(str(iso)); if (!isFinite(t)) r
 // ════════════════════════════════════════════════════════════════════════════
 //  (15 nov., lot retours) « À RENVOYER » : UNE RÈGLE, UNE CARTE PAR RETOUR
 // ════════════════════════════════════════════════════════════════════════════
-// Julien : « j'ai un retour sur shop_cancale, je te laisse regarder pour bien le gérer »,
+// Julien : « j'ai un retour sur vendeurx_j, je te laisse regarder pour bien le gérer »,
 // puis « c'est vraiment pas ouf » (Ma journée : deux lignes « Retour · Renvoyer ↗ » sans
 // nom ni heure, éparpillées). Un retour d'ACHAT (il renvoie) se voit par trois sources :
 //   1. le BORDEREAU reçu par e-mail (`email_bordretour_{tx}`, ou encore gardé « inconnu »

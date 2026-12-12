@@ -83,7 +83,7 @@ export function fenetreCourte(evts) {
 }
 // La photo d'une annonce : celle de SA fiche (`vinted_annonce_numeros[id].photo`), par identifiant — jamais par titre.
 const photoDeFiche = (f) => (f && (typeof f.photo === 'string' ? f.photo : (f.photo && f.photo.url))) || '';
-// « 5 annonces ont disparu de shop_cancale » : jamais un « · » en début de ligne.
+// « 5 annonces ont disparu de vendeurx_j » : jamais un « · » en début de ligne.
 const insecable = (t) => String(t || '').replace(/ · /g, '\u00a0·\u00a0');
 const PHOTOS_VISIBLES = 6;
 
@@ -156,7 +156,7 @@ export default function AlerteModeration({ comptes = [] }) {
   // dressing qui la voit visible) est DITE trois jours, une fois (« C'est vu » la range : clé `{cle}:f`) — jamais devinée.
   const revenues = (evenementsDesLignes(rows) || []).filter((e) => e.s === 'masquee' && Number(e.f) > 0 && maintenant - Number(e.f) < 3 * 864e5 && !(vu[e.cle + ':f'] != null) && (!uids.size || uids.has(e.compte)));
   // (23 nov., Julien : « montre-moi les PHOTOS des annonces supprimées au lieu de dire ça, et fais un pop-up ») Les annonces
-  // DISPARUES d'un compte : UNE ligne compacte (photos empilées, « 5 annonces ont disparu de shop_cancale »), le détail dans une
+  // DISPARUES d'un compte : UNE ligne compacte (photos empilées, « 5 annonces ont disparu de vendeurx_j »), le détail dans une
   // feuille. La photo, le titre, le prix et le N° viennent de la fiche de CET identifiant d'annonce (`vinted_annonce_numeros`,
   // clé = l'id Vinted) — jamais d'une ressemblance ; sans fiche : une vignette neutre et « l'annonce {id} ».
   const disparues = liste.filter((e) => e.s === 'disparue');
@@ -232,7 +232,7 @@ export default function AlerteModeration({ comptes = [] }) {
         </span>
         <span className="vrm-mod-disp-texte">
           <span className="vrm-mod-disp-titre" data-moderation-groupe-titre="">{insecable(tr('ru.mod.disparuesCourt', { n: evts.length }))}</span>
-          {/* (25 nov., Julien : « trop de texte ») « 5 annonces disparues » puis « shop_cancale · 21–23 nov. » ; la phrase entière au lecteur d'écran. */}
+          {/* (25 nov., Julien : « trop de texte ») « 5 annonces disparues » puis « vendeurx_j · 21–23 nov. » ; la phrase entière au lecteur d'écran. */}
           <span className="vrm-mod-disp-quand" data-moderation-fenetre="">{nom + ' · ' + fenetreCourte(evts)}</span>
         </span>
         <span className="vrm-mod-chev" aria-hidden="true"><Icon name="chevron" size={18}/></span>

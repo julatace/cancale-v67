@@ -219,10 +219,10 @@ const B = '22222222-2222-2222-2222-222222222222';   // un second vendeur
     dit(e.code===503&&!e.corps.reception,'route : suivi non enregistré ⇒ pas de confirmation au collecteur');
   });
   await essaie('route : boîte Gmail collective',async()=>{
-    const centrale={owner:J,data:{adresses:{'vrm.vinted35@gmail.com':{owner:J}}}};
-    const route=await nouvelle('collective-seule'),o=await envoyer(route,'vrm.vinted35@gmail.com',{lignes:[centrale]});
+    const centrale={owner:J,data:{adresses:{'vrm.exemple00@gmail.com':{owner:J}}}};
+    const route=await nouvelle('collective-seule'),o=await envoyer(route,'vrm.exemple00@gmail.com',{lignes:[centrale]});
     dit(o.code===200&&o.corps.quarantaine&&metier(o.ecrites).length===0,'route : la seule adresse collective ne livre aucun contenu à son propriétaire');
-    const route2=await nouvelle('collective-personnelle'),p=await envoyer(route2,'sophie@vrm.center, vrm.vinted35@gmail.com',{lignes:[centrale,LIGNE_B]});
+    const route2=await nouvelle('collective-personnelle'),p=await envoyer(route2,'sophie@vrm.center, vrm.exemple00@gmail.com',{lignes:[centrale,LIGNE_B]});
     dit(metier(p.ecrites).every(x=>x.owner===B)&&metier(p.ecrites).length>0,'route : l’adresse personnelle prime sur la boîte collective');
   });
   await essaie('route : deux accusés parallèles restent isolés',async()=>{

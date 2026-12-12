@@ -71,14 +71,14 @@ const cap = iso(MS);
 // Un QR INVENTÉ (un carré noir et blanc en SVG : il ne contient rien).
 const QR = { type: 'image/svg+xml', b64: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4" fill="#fff"/><rect width="2" height="2" fill="#000"/><rect x="2" y="2" width="2" height="2" fill="#000"/></svg>').toString('base64') };
 const track = (carrier, suivi, lieu, code, extra = {}) => ({ id: `email_track_${carrier}_${suivi}`, data: Object.assign({ type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible`, receivedAt: ilYa(0.3), emailAt: ilYa(0.3), arriveLe: ilYa(0.3), code, lieu, limite: jourDans(5), consigne: false, account: '' }, extra) });
-const LIEU = 'MAISON DU QUAI, 40 RUE DU QUAI, 35260 CANCALE';
+const LIEU = 'MAISON DU QUAI, 40 RUE DU QUAI, 35990 CANCALE';
 const TRACKS = [
   track('mondialrelay', '81000001', LIEU, '100001', { recuSur: ['boite-a@exemple.fr'], account: 'compte_a', arriveLe: ilYa(1.2), receivedAt: ilYa(0.3), emailAt: ilYa(0.3) }),
   track('mondialrelay', '81000006', LIEU, '100006', { recuSur: ['boite-b@exemple.fr'], receivedAt: iso(MS - 60e3), emailAt: iso(MS - 60e3), arriveLe: iso(MS - 60e3) }),
   track('mondialrelay', '81000007', LIEU, '200007', { recuSur: ['boite-a@exemple.fr'], receivedAt: iso(MS - 60e3), emailAt: iso(MS - 60e3), arriveLe: iso(MS - 60e3) }),
   track('mondialrelay', '81000002', LIEU, '100002', { recuSur: ['boite-b@exemple.fr'] }),
   track('mondialrelay', '81000005', LIEU, '100005', { recuSur: ['boite-a@exemple.fr'] }),
-  track('chronopost', 'XW100000001JB', 'RELAIS PICKUP DU PORT, 2 QUAI GAMBETTA, 35260 CANCALE', '700001'),
+  track('chronopost', 'XW100000001JB', 'RELAIS PICKUP DU PORT, 2 QUAI GAMBETTA, 35990 CANCALE', '700001'),
   track('vinted', 'VGS0000000000201', 'Consigne Vinted Go, Thé Bleu, 13 Rue Saint-Vincent, 56000 Vannes', 'A10201', { consigne: true, qrUrl: 'https://p.vintedgo.com/public/v1/qr_codes/exemple201' }),
 ];
 const MR = [
@@ -89,12 +89,12 @@ const MR = [
     { suivi: '81000099', etat: 'disponible', code: '100099', qr: QR, lieu: LIEU, sens: 'sortant' },
   ] } },
   { id: 'mr_colis_b2', data: { v: 1, compte: { libelle: 'compte-mr-2' }, luAt: iso(MS - 2 * 3600e3), complet: true, colis: [
-    { suivi: '81000004', etat: 'disponible', code: '100004', qr: QR, lieu: 'TABAC DE LA HOULE, 3 RUE HAUTE, 35260 CANCALE', limite: jourDans(3), sens: 'entrant' },
+    { suivi: '81000004', etat: 'disponible', code: '100004', qr: QR, lieu: 'TABAC DE LA HOULE, 3 RUE HAUTE, 35990 CANCALE', limite: jourDans(3), sens: 'entrant' },
   ] } },
 ];
 const LBC = { id: 'lbc_ventes', data: { ventes: {
   9001: { txId: 9001, isSeller: true, title: 'Exemple vendu sur Leboncoin', stepStatus: 'paid', stepLabel: 'Vente confirmée', at: ilYa(1), label: { voucherUrl: 'https://exemple.invalid/bordereau.pdf', qrUrl: 'https://api.leboncoin.fr/api/shippingproxy/exemple/qr' } },
-  9002: { txId: 9002, isSeller: false, title: 'Exemple acheté sur Leboncoin', stepStatus: 'validation', at: ilYa(3), label: { trackingUrl: 'https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRLBCOIN&exp=81000005&language=FR&CodePostal=35260' } },
+  9002: { txId: 9002, isSeller: false, title: 'Exemple acheté sur Leboncoin', stepStatus: 'validation', at: ilYa(3), label: { trackingUrl: 'https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRLBCOIN&exp=81000005&language=FR&CodePostal=35990' } },
 } } };
 const TOTAL = 9;
 const lignes = (sombre) => [

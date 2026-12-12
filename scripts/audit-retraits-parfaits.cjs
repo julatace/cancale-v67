@@ -119,7 +119,7 @@ const lire = (p) => { try { return fs.readFileSync(path.join(R, p), 'utf8'); } c
     // eslint-disable-next-line no-new-func
     const codeRetrait = ligneApp ? new Function(ligneApp.replace(/^const codeRetrait = /, 'return ') )() : () => '';
     const { codeRetraitMr } = await importer('src/retraitQr.js');
-    const CAS = ['123456', 'B12345', 'CA4934', '012345', '6A4B2C', 'K7P2Q9', '12O456', 'I23456', 'SUIVANT', 'AB', '1234', '12', '35260CANCALE', 'XW611500001TS', 'ABCDE1', 'A1B2C', '9539'];
+    const CAS = ['123456', 'B12345', 'CA4934', '012345', '6A4B2C', 'K7P2Q9', '12O456', 'I23456', 'SUIVANT', 'AB', '1234', '12', '35990CANCALE', 'XW611500001TS', 'ABCDE1', 'A1B2C', '9539'];
     let accord = true; const ecarts = [];
     for (const c of CAS) { const v = F.codeDeForme(c); if (codeRetrait(c) !== v || codeRetraitMr(c) !== v) { accord = false; ecarts.push(c); } }
     dit(accord, 'C1 la règle, l’app et src/retraitQr.js rendent la même chose sur 17 formes', ecarts.join(', '));

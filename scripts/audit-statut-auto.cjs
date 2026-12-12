@@ -208,13 +208,13 @@ const VENDEUR = '3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
     return res;
   };
   // Une donnée d'un vendeur glissée dans la ligne d'état : elle ne doit jamais sortir.
-  const e0 = etat(); e0.composants.base.pseudo = 'vanessa5723'; e0.composants.emails.email = 'jean.dupont@gmail.com'; e0.owner = VENDEUR; e0.incidents = [...(e0.incidents || []), { composant: 'emails', debut: maintenantIso(3 * 3600e3), fin: maintenantIso(2 * 3600e3), dureeMin: 60, texte: 'colis de @vanessa5723' }];
+  const e0 = etat(); e0.composants.base.pseudo = 'leax5723'; e0.composants.emails.email = 'jean.dupont@gmail.com'; e0.owner = VENDEUR; e0.incidents = [...(e0.incidents || []), { composant: 'emails', debut: maintenantIso(3 * 3600e3), fin: maintenantIso(2 * 3600e3), dureeMin: 60, texte: 'colis de @leax5723' }];
   lignes.set(`${NEUTRE}|statut_sondes`, e0);
   const s1 = await sante();
   const st = s1.corps && s1.corps.statut;
   const brut = JSON.stringify(st || null);
   vrai(st && st.composants && st.composants.base.etat === 'pas_su' && st.incidents.some((x) => x.composant === 'base' && x.fin === null && x.dureeMin >= 1 && /base de données/.test(x.phrase)), 'S6 /api/sante rend l’état rangé : la base « pas su » maintenant, son incident EN COURS avec sa phrase', st);
-  vrai(st && !/vanessa|dupont|3f2b8c1e|11111111-2222|pseudo|"email"|"owner"|"texte"/.test(brut) && Array.isArray(st.jours) && st.jours.length === 30, 'S6 la projection publique ne porte rien de la base (ni pseudo, ni adresse, ni identifiant) ; 30 jours', brut.slice(0, 300));
+  vrai(st && !/leax|dupont|3f2b8c1e|11111111-2222|pseudo|"email"|"owner"|"texte"/.test(brut) && Array.isArray(st.jours) && st.jours.length === 30, 'S6 la projection publique ne porte rien de la base (ni pseudo, ni adresse, ni identifiant) ; 30 jours', brut.slice(0, 300));
   vrai(st && st.jours[29] && st.jours[29].base === 'degrade' && Object.keys(st.jours[29]).sort().join() === 'base,connexion,emails,envoi,extension,jour,notifications', 'S6 aujourd’hui : la base « incident » dans la barre du jour, six morceaux', st && st.jours[29]);
   // S4 : retour.
   mode.base = 'ok';
@@ -261,10 +261,10 @@ const VENDEUR = '3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
   if (typeof statutSur !== 'function') vrai(false, 'S8 public/statut.js `statutSur` exécutable');
   else {
     const T = Date.parse('2026-11-09T12:00:00Z');
-    const s = statutSur({ at: new Date(T - 5 * 60e3).toISOString(), composants: { base: { etat: 'ok', raison: 'repond', pseudo: 'vanessa5723' }, emails: { etat: 'pas_su', raison: 'sans-reponse' }, envoi: { etat: 'vert', raison: 'inventee' } }, jours: [{ jour: '2026-11-09', base: 'ok', emails: 'pas_su', envoi: 'n/d' }], incidents: [{ composant: 'emails', debut: '2026-11-09T10:00:00Z', fin: null, dureeMin: 120, phrase: 'Écris à jean@x.fr' }] }, T);
+    const s = statutSur({ at: new Date(T - 5 * 60e3).toISOString(), composants: { base: { etat: 'ok', raison: 'repond', pseudo: 'leax5723' }, emails: { etat: 'pas_su', raison: 'sans-reponse' }, envoi: { etat: 'vert', raison: 'inventee' } }, jours: [{ jour: '2026-11-09', base: 'ok', emails: 'pas_su', envoi: 'n/d' }], incidents: [{ composant: 'emails', debut: '2026-11-09T10:00:00Z', fin: null, dureeMin: 120, phrase: 'Écris à jean@x.fr' }] }, T);
     const sortie = JSON.stringify(s);
     vrai(s && s.composants.emails.etat === 'pas_su' && s.composants.envoi.etat === 'pas_su' && s.composants.connexion.etat === 'pas_su' && s.jours[0].envoi === 'pas_su' && s.jours[0].emails === 'pas_su', 'S8 la page : « pas su », un état inconnu ou absent ⇒ gris, jamais « ok »', s && s.composants);
-    vrai(s && !/vanessa|jean@|phrase|pseudo/.test(sortie), 'S8 la page ne garde que des mots connus (aucun texte venu du serveur)', sortie.slice(0, 200));
+    vrai(s && !/leax|jean@|phrase|pseudo/.test(sortie), 'S8 la page ne garde que des mots connus (aucun texte venu du serveur)', sortie.slice(0, 200));
     const p = statutSur({ at: new Date(T - 50 * 60e3).toISOString(), composants: { base: { etat: 'ok', raison: 'repond' } } }, T);
     vrai(p && p.composants.base.etat === 'pas_su' && p.perime === true, 'S8 la page revérifie l’heure : rangé il y a 50 min ⇒ « pas su »', p && p.composants.base);
   }

@@ -3,7 +3,7 @@
 //
 //  Décision de Julien, 27 octobre (« Moteur auto (accepte seul) », le risque sous
 //  les yeux ; il a aussi dit, en propriétaire du compte, que l'acceptation auto
-//  n'est PAS ce qui a bloqué `vanessa5723`). On NE vérifie donc pas que « rien
+//  n'est PAS ce qui a bloqué `leax5723`). On NE vérifie donc pas que « rien
 //  n'accepte » — on vérifie que ce qui accepte reste SOUS GARDE, en EXÉCUTANT le
 //  vrai `autoAccepterOffres` de `background.js` dans un `vm` (faux Vinted qui
 //  COMPTE les requêtes, fausse base à état) :

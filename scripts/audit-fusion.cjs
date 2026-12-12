@@ -241,7 +241,7 @@ const CAS = [
   // `deleteVintedAccount`, et elle le faisait avec `r.ok ? await r.json() : []` :
   // une lecture ratée repartait d'une liste vide et **remplaçait la ligne par le
   // seul compte du moment**. Tous les comptes supprimés avant lui redevenaient
-  // capturables, jetons compris — mot pour mot le cas `shop_cancale`, « il
+  // capturables, jetons compris — mot pour mot le cas `vendeurx_j`, « il
   // revenait tout le temps », que le dossier décrivait comme corrigé.
   // *La moitié qui écrit n'avait jamais appris la leçon de la moitié qui lit.*
   //
@@ -275,7 +275,7 @@ const CAS = [
               return { ok: false, status: 522, json: async () => { throw new Error('HTML'); }, text: async () => '<html>522</html>' };
             }
             if (/vrm_blocked_accounts/.test(u)) {
-              return { ok: true, status: 200, json: async () => ([{ data: { uids: ['111', '222'], logins: ['shop_cancale', 'ancien2'] } }]) };
+              return { ok: true, status: 200, json: async () => ([{ data: { uids: ['111', '222'], logins: ['vendeurx_j', 'ancien2'] } }]) };
             }
             return { ok: true, status: 200, json: async () => ([]) };
           },

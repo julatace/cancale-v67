@@ -10,8 +10,8 @@
   `lecture_commandes_nouvelle_ratee_sold_404` = 10, `…_purchased_404` = 10, `…_200` = 2 chacun.
   Son appareil en 5.521 : `lecture_commandes_absentes_sold`.
 - Au même moment, SA page chargeait `GET /escrow-orders/api/v2/current-user/escrow-orders` avec 200
-  (`harvest_3175765377_seen_urls.reponses`, 36 fois).
-- `harvest_3175765377_forme_escrow_orders` (5.501, 3 déc.) : paramètres `page=1, per_page=20, type=purchased, status=…`
+  (`harvest_3900000010_seen_urls.reponses`, 36 fois).
+- `harvest_3900000010_forme_escrow_orders` (5.501, 3 déc.) : paramètres `page=1, per_page=20, type=purchased, status=…`
   — la valeur de `status` n'est pas un simple mot.
 
 ## La cause

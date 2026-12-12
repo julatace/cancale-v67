@@ -12,7 +12,7 @@
 ## La cause (lue dans le code)
 
 1. **#1711** (R6, « boîte collective authentifiée », commit `ef586d436`, fusionnée le 4 déc. 17:17 UTC) : pour tout
-   e-mail de la boîte collective (`vrm.vinted35@gmail.com`, enveloppe ou source `gmail-shared`/`gmail-v2`), la route
+   e-mail de la boîte collective (`vrm.exemple00@gmail.com`, enveloppe ou source `gmail-shared`/`gmail-v2`), la route
    répond **503 « authentification-absente »** si le corps ne porte pas l'en-tête `Authentication-Results`. C'est
    voulu : sans signature, l'en-tête `To` (écrit par l'expéditeur) ne prouve rien, et un inconnu pourrait fabriquer
    une fausse vente chez un vendeur.
@@ -57,7 +57,7 @@ et un nombre faux est pire qu'aucun. Le panneau des alertes (Paramètres) montre
 
 Durée : 5 minutes. Rien n'est à copier depuis un chat : la clé ne quitte jamais Google ni Vercel.
 
-1. Sur l'ordinateur, ouvrir **https://script.google.com**, connecté avec le compte **vrm.vinted35@gmail.com** (la
+1. Sur l'ordinateur, ouvrir **https://script.google.com**, connecté avec le compte **vrm.exemple00@gmail.com** (la
    boîte collective). Avec un autre compte, l'étape 6 refuse (« Mauvais compte Google »).
 2. Dans « Mes projets », ouvrir le projet **qui tourne déjà** (celui du transfert VRM). Ne pas en créer un nouveau :
    ses « Propriétés du script » contiennent déjà la clé.
@@ -74,7 +74,7 @@ Durée : 5 minutes. Rien n'est à copier depuis un chat : la clé ne quitte jama
      pour l'afficher, copier). Ne la montrer à personne, ne la coller dans aucun message.
 6. Retour à l'éditeur (icône `< >`). En haut, dans la liste des fonctions, choisir **`verifierInstallationVRM`**
    puis **Exécuter**. Si Google demande une autorisation : « Examiner les autorisations » → le compte
-   vrm.vinted35 → « Autoriser ». Le journal doit dire : *« Compte Gmail et réception VRM v2 vérifiés. »*
+   vrm.exemple00 → « Autoriser ». Le journal doit dire : *« Compte Gmail et réception VRM v2 vérifiés. »*
 7. Choisir **`installerVRM`** puis **Exécuter**. Le journal dit : *« Transfert VRM programmé toutes les minutes. »*
    (l'ancien déclencheur est remplacé, il n'y en a qu'un).
 8. Vérifier : icône réveil **« Déclencheurs »** : une seule ligne `forwardVintedEmails`, toutes les minutes.

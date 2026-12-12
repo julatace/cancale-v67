@@ -47,8 +47,8 @@ function fauxMonde({ moi = PROPRIO, pannes = {} } = {}) {
     enligne: [{ owner: A, total: '120', complet: 'true', at: il(0.2) }, { owner: PROPRIO, total: '30', complet: 'false', at: il(3) }],
     sites: [{ owner: A, id: 'ebay_orders', cap: String(MAINTENANT - 3600e3), maj: null }, { owner: A, id: 'lbc_ventes', cap: null, maj: il(2) }],
     garde: [
-      { owner: A, id: 'actions_compte_3170801262_741413b68508c6b6', ev: [{ t: MAINTENANT - 3600e3, s: 'captcha' }, { t: MAINTENANT - 7200e3, s: '429' }, { t: MAINTENANT - 9 * 864e5, s: '403' }], cap: String(MAINTENANT - 3600e3), arr: 'captcha' },
-      { owner: A, id: 'actions_compte_3170801262_98b31dfa4ba76857', ev: [{ t: MAINTENANT - 3600e3, s: 'captcha' }, { t: MAINTENANT - 864e5 - 60e3, s: '403' }], cap: null, arr: null },
+      { owner: A, id: 'actions_compte_3900000001_741413b68508c6b6', ev: [{ t: MAINTENANT - 3600e3, s: 'captcha' }, { t: MAINTENANT - 7200e3, s: '429' }, { t: MAINTENANT - 9 * 864e5, s: '403' }], cap: String(MAINTENANT - 3600e3), arr: 'captcha' },
+      { owner: A, id: 'actions_compte_3900000001_98b31dfa4ba76857', ev: [{ t: MAINTENANT - 3600e3, s: 'captcha' }, { t: MAINTENANT - 864e5 - 60e3, s: '403' }], cap: null, arr: null },
       { owner: A, id: 'actions_compte_99_pasunnavigateur', ev: [{ t: MAINTENANT - 1000, s: 'captcha' }] },
     ],
     sondes: [{ comp: { base: { etat: 'ok', at: il(0), echecs: 0, incident: null }, emails: { etat: 'panne', at: il(0), echecs: 3, incident: { debut: il(0.1) } } }, inc: [
@@ -126,7 +126,7 @@ test('le propriétaire : des agrégats seulement, aucune donnée privée détail
   const txt = JSON.stringify(r.body);
   assert.ok(!txt.includes('@'), 'aucune adresse');
   assert.ok(!txt.includes(A) && !txt.includes(PROPRIO), 'aucun identifiant de vendeur');
-  assert.ok(!txt.includes('3170801262'), 'aucun identifiant de compte Vinted');
+  assert.ok(!txt.includes('3900000001'), 'aucun identifiant de compte Vinted');
   assert.ok(!txt.includes(SECRET_TITRE) && !txt.includes(SECRET_MSG), 'aucun titre ni message');
   // Une colonne `data` ou `*` dans un select (seule, ou parmi d'autres) = une ligne entière lue.
   const entiere = (x) => { const sel = (/[?&]select=([^&]*)/.exec(x) || [])[1]; return sel != null && sel.split(',').some((c) => /^(\w+:)?(data|\*)$/.test(c.trim())); };

@@ -14,7 +14,7 @@ Rappels valables pour les 4 :
   worker MV3 meurt à 30 s).
 - ❓ = à mesurer avant de coder (méthode : DevTools → Network → Payload/Response).
 - **Aucune pause « faussement humaine », aucune retouche d'image pour tromper la
-  détection.** C'est ce qui a fait bloquer `vanessa5723`.
+  détection.** C'est ce qui a fait bloquer `leax5723`.
 
 ---
 
@@ -156,7 +156,7 @@ personnes ayant mis en favori (nommées), l'éditeur de règles, un bilan « N
 messages envoyés / à qui / quand ». Éteint par défaut.
 
 **⚠️ Le plus gros risque de blocage.** 60 messages/jour envoyés par un programme,
-c'est le signal robot exact de `vanessa5723`. Garder un **plafond quotidien** bas
+c'est le signal robot exact de `leax5723`. Garder un **plafond quotidien** bas
 et réglable, en plus des 50/h.
 
 **Bench.** `audit-favoris.cjs` : sert des notifications de favori, vérifie le
