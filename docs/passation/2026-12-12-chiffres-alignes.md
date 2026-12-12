@@ -48,7 +48,8 @@ successfully ») entrent dans le prix du marché.
 
 ## 5. Les achats : UNE population, UN coût (A) — la règle énoncée
 
-`src/achatsRetenus.js` (module pur) :
+`src/achatsRetenus.js` (module pur ; le COÛT vit dans `src/prixAchatPropose.js`, sans import, que `registres.js` lit et que
+`achatsRetenus.js` réexporte — des audits copient `registres.js` seul dans un dossier) :
 - **population** (`achatsRetenus`, `achatHorsComptes`) : les achats captés − ceux dont la transaction est AUSSI une de SES
   ventes (transfert entre ses comptes, identité) − ceux qu'il a masqués + les achats IMPORTÉS (fichier, Kops, VTools,
   `fusionAchatsImportes`) qu'aucun capté ne porte. Ses ventes pas sues ⇒ aucun transfert écarté, et le registre le NOMME
@@ -60,8 +61,9 @@ successfully ») entrent dans le prix du marché.
 Qui la lit : l'écran Achats (chargement : `achatHorsComptes`, `achatsRetenus`) ; « Dépensé du mois » (carte, case
 « Dépensé », vitrine) et `vrm_achats_jours` / `vrm_achats_releve` par `coutAchatLu` (avant : l'article seul, protection et
 port oubliés) ; le registre des achats et l'export comptable (`lireAchatsRegistre` → `achatsRetenus` ; `registreDesAchats` →
-`montantAchat`). Un achat importé SANS ligne de reçu détaillée ne faisait pas planter : `montantAchat` accepte une ventilation
-sans `lignes` (le total importé).
+`montantAchat` ; le reçu d'un achat importé, `ventilationImport`, est donné par l'appelant : `registreAchatsDe`,
+`ventilationDe(tx, o)`). Un achat importé SANS ligne de reçu détaillée ne fait pas planter : `montantAchat` accepte une
+ventilation sans `lignes` (le total importé).
 
 Le « Prix médian » d'Achats reste au prix de l'article (« par article »).
 
@@ -72,7 +74,12 @@ Le « Prix médian » d'Achats reste au prix de l'article (« par article »).
   qu'aucune langue ne traduit (« Sale voided by Vinted. ») avec `transaction_user_status: failed` — une vraie contradiction.
 - `urssaf.cjs`, `argent.cjs`, `chiffres-croises.cjs` : voir §7 (état mesuré cette session).
 - audits suivis : `audit-relier-retires` (D12 et la mutation `depense-brute` visent `coutAchatLu` dans Comptabilite.jsx),
-  `audit-achats-export` (copie `achatsRetenus.js`, `importAchatsCsv.js`, `kopsEtats.js` dans son dossier de modules).
+  `audit-achats-export` (copie `achatsRetenus.js`, `importAchatsCsv.js`, `kopsEtats.js` dans son dossier de modules),
+  `audit-import-achats-csv` (W4), `audit-import-autre-outil` (`importeesVendu`), `audit-personnel-serveur`,
+  `audit-robustesse-donnees` (`achatHorsComptes`), `audit-vague3-ecrans` (`CLES_HORS_TOTAUX`).
+
+Preuve de `scripts/audit-chiffres-alignes.cjs` : 35 ✅ sur ce code ; copié dans l'arbre d'avant (`git archive 073bcac172`) :
+2 ✅ · 34 ❌ ; `--prouve` : 13/13 mutations attrapées.
 
 ## 7. État des bancs à la fin de la session
 
