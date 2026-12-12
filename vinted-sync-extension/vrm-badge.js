@@ -5437,7 +5437,8 @@ function vrmVerifVisible(sel) {
     // Masquer OU Afficher : « Afficher » quand toute la sélection est masquée, sinon « Masquer » (un seul bouton).
     const tousMasques = sel.length > 0 && sel.every((x) => x.statut === 'masque');
     const principaux = ['republier', 'republier_lbc', 'baisser', tousMasques ? 'afficher' : 'masquer', 'cloud', 'supprimer'].filter((k) => gestes.includes(k));
-    const plein = principaux.includes('republier') ? 'republier' : principaux.includes('republier_lbc') ? 'republier_lbc' : '';
+    // Un geste ouvert (l'atelier de republication, une feuille) porte SON plein : la barre n'en pose alors aucun (un plein par écran).
+    const plein = typeof geste6 !== 'undefined' && geste6 ? '' : principaux.includes('republier') ? 'republier' : principaux.includes('republier_lbc') ? 'republier_lbc' : '';
     const autres = gestes.filter((k) => !principaux.includes(k) && k !== (tousMasques ? 'masquer' : 'afficher'));
     const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'baisser' ? 'ann6_prix' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'ann6_cloud' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k);
     const ico = (k) => icoAnn6(k === 'republier_lbc' ? 'republier' : k);
