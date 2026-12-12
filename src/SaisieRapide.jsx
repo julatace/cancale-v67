@@ -9,6 +9,7 @@
 import React from 'react';
 import { aujourdhui, dateValide } from './venteAilleurs.js';
 import './styles-saisie-rapide.css';
+import { tr } from './i18n/index.js';
 
 // La lecture d'un montant tapé : « 45 », « 45,50 € » ⇒ nombre ; sinon null (rien de deviné).
 export function lireMontant(t) {
@@ -99,7 +100,7 @@ export function FeuillePrixAchat({ ventes, onEnregistrer, onFermer, Feuille, Bou
       <label key={v.tx} className="vrm-sr-champ vrm-sr-achat" data-prix-achat-tx={v.tx} data-prix-achat-num={v.num}>
         <span className="vrm-sr-qui"><b>N°{v.num}</b> · {v.sous != null ? v.sous : `vendu ${eur(v.eur)}`}</span>
         <span className="vrm-sr-saisie">
-          <input autoFocus={i === 0} inputMode="decimal" enterKeyHint={i === l.length - 1 ? 'done' : 'next'} autoComplete="off" placeholder="Payé"
+          <input autoFocus={i === 0} inputMode="decimal" enterKeyHint={i === l.length - 1 ? 'done' : 'next'} autoComplete="off" placeholder={tr('rv.paye')}
             aria-label={`Prix d'achat du N°${v.num}`} aria-invalid={faux[v.tx] ? 'true' : undefined} value={vals[v.tx] || ''}
             onChange={(e) => { const t = e.target.value; setVals((s) => ({ ...s, [v.tx]: t })); }}/>
           <b aria-hidden="true">€</b>

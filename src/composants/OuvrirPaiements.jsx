@@ -10,6 +10,7 @@ import React from 'react';
 import { GroupeIos } from './Ios.jsx';
 import { etapesPaiement } from '../ouverturePaiements.js';
 import { PRO_OUVERT } from '../accueil-reglages.js';
+import { tr } from '../i18n/index.js';
 
 const MARQUE = { ok: '✓', manque: 'À faire', 'pas-su': '—' };
 
@@ -44,7 +45,7 @@ export function OuvrirPaiements({ entetes = () => ({}), proAccueil = PRO_OUVERT,
           {r.liste.map((x) => <span key={x.cle} style={{ flex: 1, height: 6, borderRadius: 3, background: x.etat === 'ok' ? 'var(--vrm-accent)' : x.etat === 'manque' ? 'var(--vrm-warn, var(--n-ambre))' : 'var(--vrm-line)', opacity: x.etat === 'ok' ? 0.9 : 0.75 }}/>)}
         </div>
       </div>
-      <GroupeIos titre="Ce qu’il faut">
+      <GroupeIos titre={tr('td.t.ceQuIlFaut')}>
         {r.liste.map((x, i) => {
           const deplie = ouvert === x.cle;
           return (

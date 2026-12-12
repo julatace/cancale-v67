@@ -2,6 +2,7 @@ import React,{useState,useEffect} from 'react';
 import {ADRESSE_COLLECTRICE} from '../api/_lib/proprietaire-email.js';
 import {etapesTransfert} from './receptionEmail.js';
 import Pourquoi from './composants/PourquoiReplie.jsx';
+import { tr } from './i18n/index.js';
 const services={gmail:{nom:'Gmail',url:'https://mail.google.com/mail/u/0/#settings/fwdandpop',etapes:'Paramètres → Voir tous les paramètres → Transfert et POP/IMAP → Ajouter une adresse de transfert.'},outlook:{nom:'Outlook',url:'https://outlook.live.com/mail/0/options/mail/forwarding',etapes:'Paramètres → Courrier → Transfert, ou crée une règle pour les e-mails Vinted et des transporteurs.'},icloud:{nom:'iCloud',url:'https://www.icloud.com/mail/',etapes:'Réglages Mail → Règles : crée une règle de transfert pour les e-mails Vinted et des transporteurs.'},autre:{nom:'Autre messagerie',etapes:'Dans les paramètres de ta messagerie, crée une règle de transfert ciblant Vinted et les transporteurs.'}};
 const libelles={fait:'Confirmé', 'non-requis':'Non requis', 'a-faire':'À faire',attente:'En attente',externe:'Dans ta messagerie',inconnu:'Non vérifié',preparation:'Lien en préparation'};
 export default function ConfigurerTransfert({adresses=[],preuves,onComptes,onDeclarer,onConfirmer,onActualiser,ouvert=false,adresseInitiale,onChoixAdresse}){
@@ -19,7 +20,7 @@ export default function ConfigurerTransfert({adresses=[],preuves,onComptes,onDec
  {!a&&<button type="button" onClick={onComptes}>Ouvrir mes comptes Vinted</button>}
  {a&&<>
  <div className="vrm-transfert-identite"><strong>{unique?a.comptes[0].nom:'Compte à associer'}</strong><small>{a.adresse}</small></div>
- <nav className="vrm-transfert-etapes" aria-label="Étapes du transfert">{etapes.map((e,i)=><button type="button" key={e.id} disabled={busy} aria-current={active===i?'step':undefined} aria-label={`${i+1}. ${e.titre} · ${libelles[e.etat]}`} title={e.titre} onClick={()=>{setEtape(i);setRetour('');}} data-etape-transfert={e.id} data-etat={e.etat}><span>{i+1}</span><b>{e.titre}</b><small>{libelles[e.etat]}</small></button>)}</nav>
+ <nav className="vrm-transfert-etapes" aria-label={tr('td.etapesTransfert')}>{etapes.map((e,i)=><button type="button" key={e.id} disabled={busy} aria-current={active===i?'step':undefined} aria-label={`${i+1}. ${e.titre} · ${libelles[e.etat]}`} title={e.titre} onClick={()=>{setEtape(i);setRetour('');}} data-etape-transfert={e.id} data-etat={e.etat}><span>{i+1}</span><b>{e.titre}</b><small>{libelles[e.etat]}</small></button>)}</nav>
  <section className="vrm-transfert-etape-active" aria-label={etapes[active].titre}>
  <h4>{active+1}. {etapes[active].titre}</h4>
  {active===0&&(unique?<p>Le compte {a.comptes[0].nom} est associé à cette adresse.</p>:<><p>{a.comptes?.length>1?'Plusieurs comptes utilisent cette adresse : corrige le doublon.':'Dans Comptes liés, renseigne l’adresse où Vinted écrit à ce compte.'}</p><button type="button" onClick={onComptes}>Associer le bon compte</button></>)}

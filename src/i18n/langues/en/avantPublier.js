@@ -59,7 +59,7 @@ export default {
   "fa.toutEnFile": "Everything is already queued or published",
   "fa.pasPret": "First choose what is missing",
   "fa.pasEcrit": "Nothing was queued: try again.",
-  "fa.enFile": "{n} publication(s) queued",
+  "fa.enFile": { one: "{n} publication queued", other: "{n} publications queued" },
   "fa.ouvrir": "Open {site}",
   "fa.champ.titre": "Title",
   "fa.champ.description": "Description",

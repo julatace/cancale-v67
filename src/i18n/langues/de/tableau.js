@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Paket · {k} verknüpft",
   "la.serie.n": "{i} von {n}",
   "la.serie.passer": "Überspringen",
-  "la.serie.fin": "Serie fertig: {n} verknüpft",
+  "la.serie.fin": { one: "Serie fertig: {n} verknüpft", other: "Serie fertig: {n} verknüpft" },
   "la.serie.rien": "Nichts zu verknüpfen: alles hat seinen Einkauf",
   "la.serie.entree": "Nacheinander verknüpfen",
   "la.serie.sansAchat": "{n} ohne Einkauf",
@@ -400,7 +400,7 @@ export default {
   "la.inv.confirmerVente": "Mit diesem Verkauf verknüpfen?",
   "la.inv.confirmerAnnonce": "Mit dieser Anzeige verknüpfen?",
   "la.inv.achete": "Dein Einkauf",
-  "la.inv.lot": "Paket · {k} von {n} verknüpft: wähle den nächsten Artikel",
+  "la.inv.lot": "Paket · verknüpft: {k} von {n} — wähle den nächsten Artikel",
   "la.inv.lotSans": "Paket · {k} verknüpft: wähle den nächsten Artikel",
   "tableau.pilule.tous": "Alle",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

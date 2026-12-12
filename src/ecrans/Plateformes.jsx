@@ -27,6 +27,7 @@ import {repereAdmis} from "../repereEbay.js";
 // ⟦← App.jsx #7⟧
 // ⟦→ ecrans/Comptabilite.jsx #73⟧
 import { beneficeLigneVente, texteBenefice, euros as eurosLigne } from "../beneficeLigne.js";
+import { tr } from '../i18n/index.js';
 
 // ⟦← App.jsx #4⟧
 // ⟦→ ecrans/Vestiaire.jsx #3⟧
@@ -102,7 +103,7 @@ function CarteLbc({ o, num = '', benef = null, floute = false, compte = undefine
   const etatCourt = lbcAnnulee(o) ? 'Annulée' : lbcFinalisee(o) ? 'Finalisée' : ton === 'action' ? 'À envoyer' : lbcExpediee(o) ? 'En transit' : (o.stepLabel || o.stepStatus || '');
   // (3 nov., critique #3) La frise de Vinted, sur ce que l'extension a LU de la transaction :
   // « Postée » = expédiée, « Livrée » et « Payée » = finalisée (Leboncoin verse à la finalisation).
-  const friseLbc = lbcAnnulee(o) ? null : <Frise etapes={friseVenteLue({ vendue: true, postee: lbcExpediee(o) || lbcFinalisee(o), livree: lbcFinalisee(o), payee: lbcFinalisee(o) }, { geste: ton === 'action' })} cle={'lbc' + o.txId} className="vrm-fu-ligne-frise" label="Où en est la vente"/>;
+  const friseLbc = lbcAnnulee(o) ? null : <Frise etapes={friseVenteLue({ vendue: true, postee: lbcExpediee(o) || lbcFinalisee(o), livree: lbcFinalisee(o), payee: lbcFinalisee(o) }, { geste: ton === 'action' })} cle={'lbc' + o.txId} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/>;
   return <LigneVente frise={friseLbc} numerosArticle={num?[num]:[]} plateforme="leboncoin" data={{ 'data-lbc-vente': String(o.txId), 'data-lbc-etat': etatCourt, 'data-flou': floute ? '1' : '0' }} floute={floute} photo={photoArticle(o)} titre={titre} sous={sous} compte={compte} ton={ton} montant={montant(o.price != null && String(o.price).trim() !== '' ? Number(o.price) / 100 : null)} etat={motEtatVente(etatCourt)}
     suite={o.isSeller === true ? <><RemiseMainPropre o={o} num={num} eligible={!lbcAnnulee(o) && !lbcExpediee(o) && (!lbcFinalisee(o) || /main propre/i.test(String(o.deliveryLabel || '')))}/><FactureAutreVente plateforme="leboncoin" vente={o} deps={DEPS_FACTURE}/></> : null}
     meta={<>{o.stepLabel || o.stepStatus || ''}{o.deliveryLabel ? ` · ${o.deliveryLabel}` : ''}{benef != null ? <span data-lbc-benef={benef.toFixed(2)} style={{ color: benef >= 0 ? C.text : C.warn, fontWeight: 600 }}> · marge avant frais {fmt(benef)}</span> : null}</>}/>;
@@ -173,7 +174,7 @@ function VentesLeboncoin({ lbcVentes = {ventes:[],inconnues:0}, sansTotaux = fal
     return { num, benef, achat, compte: compteVenteLbc(o, itemsLbc, annLbc) };
   };
   return <div>
-    <ScreenHead icon="cash" title="Ventes"/>
+    <ScreenHead icon="cash" title={tr('vn.titre')}/>
     <FiltresVentes plateforme="leboncoin" value={filtre} onChange={setFiltre} search={recherche} onSearch={setRecherche} count={visibles.length} cancelled/>
     <FiabiliteVentes perimetre="Leboncoin · ventes finalisées" lignes={visibles.map(o=>{const info=infoVente(o);return {incluse:lbcFinalisee(o)&&!lbcAnnulee(o),achatConnu:info.achat!=null,prixConnu:o.price!=null&&String(o.price).trim()!==''&&Number.isFinite(Number(o.price)),valide:info.benef!=null,fraisSuivis:false};})}/>
     <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden'}}><ListeParCompte lignes={visibles} ouvert={lbcOuvert} floute={(o)=>lbcFloute(lbcOuvert, o.account)} compteDe={(o)=>idCompteLbcApp(o.account)} unite="vente" libelle="Compte ouvert sur Leboncoin" nomDe={(id)=>nomCompteLbcGroupe(annLbc, id)}

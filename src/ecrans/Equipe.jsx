@@ -7,6 +7,7 @@ import { tr as trEq } from '../i18n/index.js';   // (5 déc.) l'état d'un borde
 import { estAVerifier, GARDE_MAX_J } from '../../api/_lib/retrait-colis.js';
 import { C, CARRIERS, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, LignePanne, Operations, PhotoVinted, SUPABASE_URL, THEMES, TeteEquipe, aExpedier, boiteEquipe, cadreEquipe, cleanLieu, codeRetrait, enTeteSession, etatColisEmail, finsColis, isAtRelayStatus, joursAvant, libererOngletPdf, lirePdfLigne, messagePdfManquant, orderPhoto, ouvrirPdfOnglet, posePrefsImpression, qrImage, reclassifyTrack, sbAuth, tamponPourPage, tamponnerBordereau } from '../App.jsx';
 import { prefixeLike } from '../motifLike.js';
+import { tr } from '../i18n/index.js';
 
 
 // ⟦← App.jsx #1⟧
@@ -157,7 +158,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
             {code
               ? <div className="vrm-sensible" data-stream-type="code" data-equipe-code={k} style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '.06em', marginTop: 8 }}>{code}</div>
               : <div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{d.relais === null ? 'Code pas encore vérifié' : 'Code pas encore lu — il est dans la conversation Vinted de cet achat.'}</div>}
-            {qr && <PhotoVinted src={qr} alt="QR de retrait" style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
+            {qr && <PhotoVinted src={qr} alt={tr('v2.passe.qr')} style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
           </div>
         );
       })}
@@ -172,7 +173,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
                   la date se lit comme sur l'écran Achats ; illisible ⇒ rien. */}
               {joursAvant(t.limite) != null && <div data-equipe-limite="" style={{ fontSize: 13, color: C.muted, marginTop: 3 }}>à retirer avant le {new Date(String(t.limite) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
               {code ? <div className="vrm-sensible" data-stream-type="code" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '.06em', marginTop: 8 }}>{code}</div> : null}
-              {qr && <PhotoVinted src={qr} alt="QR de retrait" style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
+              {qr && <PhotoVinted src={qr} alt={tr('v2.passe.qr')} style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
             </div>
           );
         })}
@@ -190,7 +191,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
               <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{(CARRIERS[t.carrier] && CARRIERS[t.carrier].name) || 'Transporteur'}{t.lieu ? ` · ${cleanLieu(t.lieu).nom || t.lieu}` : ''}</div>
               <div style={{ fontSize: 13, color: C.warn, marginTop: 3 }}>{raison}{t.suivi ? ` · n° ${t.suivi}` : ''}</div>
               {code ? <div className="vrm-sensible" data-stream-type="code" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '.06em', marginTop: 8 }}>{code}</div> : null}
-              {qr && <PhotoVinted src={qr} alt="QR de retrait" style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
+              {qr && <PhotoVinted src={qr} alt={tr('v2.passe.qr')} style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
             </div>
           );
         })}

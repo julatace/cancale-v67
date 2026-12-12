@@ -16,6 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React from 'react';
 import './design/suivi-ligne.css';
+import { tr } from './i18n/index.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // (11 nov., soir) LA LIGNE DE SUIVI COMPACTE — Julien, sur une capture de production
@@ -39,7 +40,7 @@ export function LigneSuivi({ C, cle = '', suivi, logo = null, nom = '', lien = n
   const copier = async (e) => {
     if (e) e.stopPropagation();
     try { await navigator.clipboard.writeText(suivi); setCopie(true); setTimeout(() => setCopie(false), 1500); }
-    catch (_) { if (toast) toast('Copie impossible ici'); }
+    catch (_) { if (toast) toast(tr('annonces.copieImpossibleIci')); }
   };
   return (
     <div className="vrm-suivi-ligne" data-suivi-commande={cle || suivi} data-suivi-n={suivi} data-suivi-ligne=""
@@ -48,7 +49,7 @@ export function LigneSuivi({ C, cle = '', suivi, logo = null, nom = '', lien = n
       <div className="vrm-sl-rang">
         {logo ? <span className="vrm-sl-logo">{logo}</span> : null}
         {nom ? <span className="vrm-sl-nom">{nom}</span> : null}
-        <button type="button" className="vrm-sl-n" onClick={copier} data-suivi-copier={suivi} aria-label={`Copier le n° de suivi ${suivi}`} title="Copier le n° de suivi">
+        <button type="button" className="vrm-sl-n" onClick={copier} data-suivi-copier={suivi} aria-label={`Copier le n° de suivi ${suivi}`} title={tr('td.copierNSuivi')}>
           <span data-suivi-copie={copie ? '1' : '0'}>{copie ? 'Copié ✓' : `N° ${suivi}`}</span>
         </button>
         {lien ? <a className="vrm-sl-lien" href={lien.url} target="_blank" rel="noreferrer" data-suivi-lien={lien.site ? 'transporteur' : 'recherche'}

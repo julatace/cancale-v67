@@ -75,7 +75,7 @@ export default {
   "crm.enregistre": "Saved",
   "crm.journal.titre": "What VRM did",
   "crm.journal.vide": "Nothing yet.",
-  "crm.journal.dernier": "Last run {quand}: {n} sent",
+  "crm.journal.dernier": { one: "Last run {quand}: {n} sent", other: "Last run {quand}: {n} sent" },
   "crm.journal.ligne": "{acheteur} · version {v}",
   "crm.defaut.apresVente": "Hi {acheteur}, thank you for buying “{article}”! I’ll ship it very soon and let you know as soon as it’s on its way.",
   "crm.defaut.apresVente2": "Thanks {acheteur}! Your order “{article}” is confirmed, I’m packing it with care.",

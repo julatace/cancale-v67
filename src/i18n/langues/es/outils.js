@@ -31,7 +31,7 @@ export default {
   "outil.err.onglet": "Pestaña rechazada: vuelve a «Leer todo».",
   "outil.err.chemins": "Menú no encontrado: abre sus compras en {o}.",
   "outil.err.refuse": "Permite {o}: panel VRM → Ajustes.",
-  "outil.aVerifier": "{n} correo(s) por revisar, nada vinculado",
+  "outil.aVerifier": { one: "{n} correo por revisar, nada vinculado", other: "{n} correos por revisar, nada vinculado" },
   "outil.ouvrir": "Abrir {o}",
   "outil.pourquoi1": "VRM lee {o} cuando lo abres, o con «Leer todo»; lo vuelve a leer solo cada 6 a 8 h.",
   "outil.pourquoi2": "Cada paso se marca cuando la extensión lo ha hecho de verdad.",

@@ -6,7 +6,8 @@
 // d'import circulaire avec App.jsx. Rendu derrière <Suspense> côté App.
 import React, { useState, useEffect, useRef } from 'react';
 import { plateauxMeuble, hauteurPile } from './stockRegles.js';
-import { cleNum } from '../api/_lib/numerotation.js';   // (11 nov.) deux N° se comparent par cleNum
+import { cleNum } from '../api/_lib/numerotation.js';
+import { tr } from './i18n/index.js';   // (11 nov.) deux N° se comparent par cleNum
 
 // (28 oct., « les photos avec les numéros sur les boîtes ») : une image par adresse,
 // gardée pour la session (une reconstruction de la scène ne la redemande pas).
@@ -1700,7 +1701,7 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
   return (
     <div data-noswipe="1" data-stock3d="" tabIndex={0} role="application" onKeyDown={surTouche3D}
       onPointerDown={(e) => { try { if (e.target && e.target.tagName === 'CANVAS') e.currentTarget.focus({ preventScroll: true }); } catch (_) {} }}
-      aria-label="Stock en 3D. Glisser : tourner. Molette : zoomer vers le point visé. Clic droit : déplacer. Double-clic : se mettre en face. Flèches : tourner et zoomer. Début : toute la pièce. Échap : désélectionner."
+      aria-label={tr('td.stock3dGlisserTourner')}
       style={{ position: 'relative', width: '100%', height: 'min(52vh, 460px)', minHeight: 320, borderRadius: 14, overflow: 'hidden', border: `1px solid ${C.border}`, background: '#e9edf2', boxShadow: C.shadow, outlineOffset: -2 }}>
       <div ref={mountRef} style={{ width: '100%', height: '100%', touchAction: 'none', userSelect: 'none' }} />
       {loading && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted, fontSize: 13, fontWeight: 700 }}>Chargement de la 3D…</div>}
@@ -1712,7 +1713,7 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
           pièce tous les jours. */}
       {!loading && (
         <div data-noswipe="1" style={{ position: 'absolute', top: 8, left: 8, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-          <button type="button" onPointerDown={e => e.stopPropagation()} onClick={() => setAmbOpen(v => !v)} title="Changer l'ambiance"
+          <button type="button" onPointerDown={e => e.stopPropagation()} onClick={() => setAmbOpen(v => !v)} title={tr('td.changerAmbiance')}
             style={{ border: '1px solid rgba(255,255,255,0.34)', background: 'rgba(20,22,30,0.55)', color: '#fff', borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 600, cursor: 'pointer', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
             {(GARAGE_AMBIANCES.find(a => a.id === amb) || GARAGE_AMBIANCES[0]).emoji} Ambiance
           </button>
@@ -1742,16 +1743,16 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
                 elles n'y tiennent pas, la navigation remonte d'un cran. */}
             <div data-commandes-3d="" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, display: 'flex', flexWrap: 'wrap-reverse', justifyContent: 'space-between', alignItems: 'flex-end', gap: 6, pointerEvents: 'none' }}>
             <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('resetView')} title="Voir toute la pièce" style={btn} aria-label="Voir toute la pièce"><Icon name="home" size={18}/></button>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('topView')} title="Vue de dessus (plan)" style={btn} aria-label="Vue de dessus"><Icon name="grid" size={18}/></button>
-              {enDessus && <button type="button" data-revenir-3d="" onPointerDown={stop} onClick={() => { call('revenir3D'); setEnDessus(false); }} title="Revenir à la vue en 3D" style={{ ...btn, width: 'auto', padding: '0 11px', gap: 6, fontSize: 13, fontWeight: 700 }} aria-label="Revenir à la vue en 3D">↩ 3D</button>}
-              {sel && <button type="button" onPointerDown={stop} onClick={() => call('flyTo', sel)} title="Se mettre en face du meuble" style={{ ...btn, width: 'auto', padding: '0 11px', gap: 6, fontSize: 13, fontWeight: 700 }} aria-label="Se mettre en face du meuble"><Icon name="eye" size={16}/> De face</button>}
+              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('resetView')} title={tr('td.voirToutePiece')} style={btn} aria-label={tr('td.voirToutePiece')}><Icon name="home" size={18}/></button>
+              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('topView')} title={tr('td.vueDessusPlan')} style={btn} aria-label={tr('td.vueDessus')}><Icon name="grid" size={18}/></button>
+              {enDessus && <button type="button" data-revenir-3d="" onPointerDown={stop} onClick={() => { call('revenir3D'); setEnDessus(false); }} title={tr('td.revenirVue3d')} style={{ ...btn, width: 'auto', padding: '0 11px', gap: 6, fontSize: 13, fontWeight: 700 }} aria-label={tr('td.revenirVue3d')}>↩ 3D</button>}
+              {sel && <button type="button" onPointerDown={stop} onClick={() => call('flyTo', sel)} title={tr('td.seMettreFaceMeuble')} style={{ ...btn, width: 'auto', padding: '0 11px', gap: 6, fontSize: 13, fontWeight: 700 }} aria-label={tr('td.seMettreFaceMeuble')}><Icon name="eye" size={16}/> De face</button>}
             </div>
             <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' }}>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('rotateView', -22)} title="Tourner à gauche" style={btn} aria-label="Tourner la vue à gauche">◀</button>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('zoomView', 0.85)} title="Zoom avant" style={btn} aria-label="Zoom avant">＋</button>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('zoomView', 1.18)} title="Zoom arrière" style={btn} aria-label="Zoom arrière">−</button>
-              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('rotateView', 22)} title="Tourner à droite" style={btn} aria-label="Tourner la vue à droite">▶</button>
+              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('rotateView', -22)} title={tr('td.tournerGauche')} style={btn} aria-label={tr('td.tournerVueGauche')}>◀</button>
+              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('zoomView', 0.85)} title={tr('td.zoomAvant')} style={btn} aria-label={tr('td.zoomAvant')}>＋</button>
+              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('zoomView', 1.18)} title={tr('td.zoomArriere')} style={btn} aria-label={tr('td.zoomArriere')}>−</button>
+              <button className="vrm-icon-control" type="button" onPointerDown={stop} onClick={() => call('rotateView', 22)} title={tr('td.tournerDroite')} style={btn} aria-label={tr('td.tournerVueDroite')}>▶</button>
             </div>
             </div>
           </>

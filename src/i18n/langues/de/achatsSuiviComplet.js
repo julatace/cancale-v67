@@ -54,6 +54,6 @@ export default {
   "pr.mesures": "Gemessen an {n} von {t} Paketen: Versand und Ankunft am Punkt beim Versanddienst gelesen.",
   "pr.jours": "{j} T",
   "pr.pct": "{p} %",
-  "pr.peu": "{n} gemessen, zu wenige",
+  "pr.peu": { one: "{n} gemessen, zu wenige", other: "{n} gemessen, zu wenige" },
   "pr.moyenneSur": "Schnitt {j} T · von {n}",
 };

@@ -15,6 +15,7 @@ import { SEUILS_QUI_DORMENT } from '../quiDorment.js';
 import { SEUILS_FAVORIS, texteCompteur } from '../vendrePlus.js';
 import LigneGlissable from '../LigneGlissable.jsx';
 import { texteBeneficeSiVendue } from '../dormantes.js';
+import { tr } from '../i18n/index.js';
 
 // (10 nov., lot C) `selection` (Set d'identifiants) + `onSelection` + `onBaisser` : une case
 // par ligne et « Baisser le prix (N) » — la feuille de baisse en série (src/BaissePrixSerie.jsx).
@@ -33,7 +34,7 @@ export default function QuiDorment({ liste, seuil, onSeuil, onAgir, onGeste, onP
   return (
     <section className="vrm-qd" data-qui-dorment="" data-qd-mode={mode} data-qd-seuil={fav ? seuilFavoris : seuil} data-qd-n={liste ? liste.length : ''} {...(attrs || {})}>
       {onMode ? (
-        <Segmente label="Quelle liste" className="vrm-qd-modes" value={mode} onChange={(v) => onMode(v)}
+        <Segmente label={tr('td.quelleListe')} className="vrm-qd-modes" value={mode} onChange={(v) => onMode(v)}
           options={[
             { v: 'dort', l: <>Qui dorment{nDort != null ? <span className="vrm-of-n">{nDort}</span> : null}</>, data: { 'data-qd-mode-choix': 'dort' } },
             { v: 'favoris', l: <>Favoris sans vente{nFavoris != null ? <span className="vrm-of-n">{nFavoris}</span> : null}</>, data: { 'data-qd-mode-choix': 'favoris' } },
@@ -42,9 +43,9 @@ export default function QuiDorment({ liste, seuil, onSeuil, onAgir, onGeste, onP
       <div className="vrm-qd-tete">
         <h2 className="vrm-display vrm-qd-titre">{titre}{liste ? <span className="vrm-qd-n">{liste.length}</span> : null}</h2>
         {fav
-          ? <Segmente label="Au moins" className="vrm-qd-seuils" value={String(seuilFavoris)} onChange={(v) => onSeuilFavoris && onSeuilFavoris(Number(v))}
+          ? <Segmente label={tr('stats.moins2')} className="vrm-qd-seuils" value={String(seuilFavoris)} onChange={(v) => onSeuilFavoris && onSeuilFavoris(Number(v))}
               options={SEUILS_FAVORIS.map((s) => ({ v: String(s), l: `${s} favoris`, data: { 'data-qd-choix': s } }))}/>
-          : <Segmente label="En ligne depuis" className="vrm-qd-seuils" value={String(seuil)} onChange={(v) => onSeuil(Number(v))}
+          : <Segmente label={tr('qr.reglage.jours')} className="vrm-qd-seuils" value={String(seuil)} onChange={(v) => onSeuil(Number(v))}
               options={SEUILS_QUI_DORMENT.map((s) => ({ v: String(s), l: `${s} j`, data: { 'data-qd-choix': s } }))}/>}
       </div>
       <p className="vrm-qd-sous vrm-qd-note" data-qd-note="">
@@ -93,7 +94,7 @@ export default function QuiDorment({ liste, seuil, onSeuil, onAgir, onGeste, onP
                     ) : null}
                   </span>
                   {a.geste && onGeste
-                    ? <button type="button" className="vrm-qd-agir vrm-qd-plus" data-qd-agir={a.id} aria-haspopup="dialog" aria-label="Autres gestes" onClick={() => onAgir(a)}><IconePlus/></button>
+                    ? <button type="button" className="vrm-qd-agir vrm-qd-plus" data-qd-agir={a.id} aria-haspopup="dialog" aria-label={tr('ebt.diag.autres')} onClick={() => onAgir(a)}><IconePlus/></button>
                     : <button type="button" className="vrm-qd-agir" data-qd-agir={a.id} aria-haspopup="dialog" onClick={() => onAgir(a)}>Agir</button>}
                   {tiroirG}
                 </li>

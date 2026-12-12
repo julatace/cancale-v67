@@ -206,7 +206,7 @@ export function CodePromoEbay({ compte = 'principal', headers }) {
           ? <Bouton variante="plein" chargement={envoi} onClick={poser} attrs={{ 'data-eplus-poser': '' }}>{tr('eplus.code.poser', { remise: remiseTexte, n: apercu.incluses })}</Bouton>
           : <Bouton variante="plein" indisponible={!pret} raison={!pret ? tr('eplus.code.manque') : ''} onClick={verifier} attrs={{ 'data-eplus-verifier': '' }}>{tr('eplus.code.verifier')}</Bouton>}>
         <Groupe pied={tr('eplus.code.public')}>
-          <Champ libelle={tr('eplus.code.code')} valeur={code} onChange={(v) => { setCode(codePropre(v)); setApercu(null); }} placeholder="HIVER10" attrs={{ 'data-eplus-champ-code': '', maxLength: 15 }}/>
+          <Champ libelle={tr('eplus.code.code')} valeur={code} onChange={(v) => { setCode(codePropre(v)); setApercu(null); }} placeholder={tr('td.hiver10')} attrs={{ 'data-eplus-champ-code': '', maxLength: 15 }}/>
           <Segmente libelle={tr('eplus.code.type')} valeur={type} onChange={(v) => { setType(v); setApercu(null); }}
             options={[{ cle: 'pct', libelle: tr('eplus.code.pct') }, { cle: 'montant', libelle: tr('eplus.code.montant') }]}/>
           <Champ libelle={tr('eplus.code.valeur')} valeur={valeur} onChange={(v) => { setValeur(v); setApercu(null); }} inputMode="decimal" suffixe={type === 'pct' ? '%' : '€'} attrs={{ 'data-eplus-valeur': '' }}/>

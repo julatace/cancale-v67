@@ -5,6 +5,7 @@
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -1880,8 +1881,8 @@ export default {
   "ebay.remise.poser": {"one": "Poser la remise ({n} annonce)", "other": "Poser la remise ({n} annonces)"},
   "ebay.remise.aucune": "Coche au moins une annonce.",
   "ebay.remise.conf.titre": "Poser cette remise sur eBay ?",
-  "ebay.remise.conf.periode": "−{r} % sur {n} annonce(s), affiché par eBay.",
-  "ebay.remise.conf.quantite": "Sur {n} annonce(s) : {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r} % sur {n} annonce, affiché par eBay.", other: "−{r} % sur {n} annonces, affiché par eBay." },
+  "ebay.remise.conf.quantite": { one: "Sur {n} annonce : {paliers}.", other: "Sur {n} annonces : {paliers}." },
   "ebay.remise.conf.fin": "Elle s'arrête le {date}.",
   "ebay.remise.conf.port": "Le port reste payé par l'acheteur : jamais de livraison gratuite.",
   "ebay.remise.conf.ok": "Oui, poser",
@@ -2801,4 +2802,5 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_textesEnDur,
 };

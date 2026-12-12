@@ -13,6 +13,7 @@
 //     pendant une vérification réelle.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { phraseARelier, verifRelie } from './relierCompte.js';
+import { tr } from './i18n/index.js';
 
 const RELIRE_MS = 60e3;
 const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''; };
@@ -28,7 +29,7 @@ export function ChoixCompte({ comptes, uid, onChoisir }) {
   const liste = Array.isArray(comptes) ? comptes : [];
   if (!liste.length) return null;
   return (
-    <div className="vrm-pv-comptes" role="radiogroup" aria-label="Quel compte ?" data-choix-compte={liste.length}>
+    <div className="vrm-pv-comptes" role="radiogroup" aria-label={tr('td.quelCompte')} data-choix-compte={liste.length}>
       {liste.map((c) => (
         <button key={c.uid} type="button" role="radio" aria-checked={c.uid === uid} className="vrm-pv-compte" data-choix-compte-uid={c.uid}
           title={phraseARelier(c)} onClick={() => onChoisir && onChoisir(c.uid === uid ? '' : c.uid)}>

@@ -39,7 +39,7 @@ export default {
   "fc.raison.detailPasLu": "sale details not read",
   "fc.raison.adresseAbsente": "address not provided",
   "fc.raison.siteNeDonnePas": "the site doesn’t give the place",
-  "fc.departement": "Département {dep}",
+  "fc.departement": "Department {dep}",
   "fc.villesAPlacer": { one: "{n} town not placed yet", other: "{n} towns not placed yet" },
   "fc.horsCarte": "off the map",
   "fc.lieux": "Places",

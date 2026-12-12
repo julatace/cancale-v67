@@ -1,4 +1,12 @@
 // ── LE ROBOT QUI CONSEILLE : LA LIGNE (11 déc. 2026, robot-conseiller) ────────────────────────────────────────────────
+// ⚠️ (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux. Les pop-up ne sont pas comme ça
+// d'habitude. C'est un peu comme quand je reçois un message ») PLUS DE LIGNE NI DE ROBOT : ce que le moteur a à dire arrive
+// comme une NOTIFICATION D'IPHONE (l'île du haut, src/natif/Ile.jsx : icône de VRM, « VRM · maintenant », un titre, une ligne),
+// UNE FOIS par fait (la mémoire `vrm_robot_conseils` : dite = écartée, elle ne revient que si son fait change, jamais le jour
+// même), puis elle part seule. Plusieurs à la fois : UN groupe (« 3 notifications ») qui se déplie. Aucune place réservée dans
+// l'écran : ce composant ne rend qu'un repère invisible (hauteur 0, `data-robot-*` pour les bancs et la bulle d'accompagnement).
+// Ce qui demande un geste reste trouvable après son départ : chaque règle CONSOMME une chose que son écran (ou la cloche) dit déjà.
+// Le contenu (règles, tri, « pas su », une seule voix avec la note de Ventes) ne change pas.
 // Julien : « fais un robot qui conseille » — « Oui sur toute l'app ». UNE ligne sobre, le petit robot de l'extension en
 // tête (src/robot/Robot.jsx), UN conseil à la fois, son geste, « Pas maintenant », et « +N » discret pour les autres.
 // Chargée À LA DEMANDE (App.jsx : `RobotConseilLazy`) : aucun octet de plus avant le service worker ; la place est
@@ -11,8 +19,7 @@
 import React from 'react';
 import { tr, date } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import Robot from '../robot/Robot.jsx';
-import { estTelRc } from '../robot/ici.jsx';
+import { montrerIle, dureeIle } from '../natif/ile.js';
 import { REGLES } from './regles.js';
 import { conseiller, ecarter, normaliserMemoire, modifierMemoire, LIGNE_ROBOT } from './moteur.js';
 import { donneesRobot } from './sources.js';
@@ -38,7 +45,10 @@ const T0 = Date.now();
 const POSE_EXTENSION_MS = 5000;   // la coque a entendu l'extension (sinon « absente » n'est pas encore su)
 
 // ── LA MÉMOIRE ─────────────────────────────────────────────────────────────────────────────────────────────────────
-const MEM = { m: undefined, lecture: null, abonnes: new Set() };
+// `ligne` : la dernière ligne LUE ou ÉCRITE (avec sa `rev`) — la 1re tentative de comparer-et-échanger part d'elle, sans relire
+// (12 déc. : « dite une fois » écrit seul ; relire avant chaque écriture lisait la ligne deux fois au démarrage). Périmée ⇒ la
+// base refuse l'échange, la tentative suivante relit.
+const MEM = { m: undefined, lecture: null, abonnes: new Set(), ligne: null };
 const cleCopie = (uid) => `vrm_robot_conseils_copie:${uid || ''}`;
 const poser = (m, uid) => { MEM.m = m; try { if (m && uid) localStorage.setItem(cleCopie(uid), JSON.stringify(m)); } catch (_) {} for (const f of [...MEM.abonnes]) { try { f(m); } catch (_) {} } };
 function lecteurs(o) {
@@ -81,7 +91,7 @@ function useMemoire(o) {
     MEM.abonnes.add(f);
     if (MEM.m === undefined && !MEM.lecture) {
       const { lire } = lecteurs(o);
-      MEM.lecture = lire().then((l) => { poser(l ? normaliserMemoire(l.data) : null, uid); }).finally(() => { MEM.lecture = null; });
+      MEM.lecture = lire().then((l) => { MEM.ligne = l && typeof l === 'object' ? l : null; poser(l ? normaliserMemoire(l.data) : null, uid); }).finally(() => { MEM.lecture = null; });
     } else if (MEM.m !== undefined) setM(MEM.m);
     return () => { MEM.abonnes.delete(f); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,7 +104,19 @@ function useMemoire(o) {
     if (r.etat === 'ok') poser(r.data, uid);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);
-  return [m, ecarterConseil];
+  // (12 déc.) Dites ensemble : UNE écriture pour toutes (comparer-et-échanger), jamais une par notification.
+  const ecarterConseils = React.useCallback(async (cs) => {
+    if (!cs || !cs.length) return;
+    const t = Date.now();
+    poser(cs.reduce((x, c) => ecarter(x, c, t), MEM.m || null), uid);
+    const { lire, ecrire } = lecteurs(o);
+    let connue = MEM.ligne; MEM.ligne = null;
+    const lireUneFois = () => { if (connue) { const l = connue; connue = null; return Promise.resolve(l); } return lire(); };
+    const r = await modifierMemoire(lireUneFois, ecrire, (x) => cs.reduce((y, c) => ecarter(y, c, t), x));
+    if (r.etat === 'ok') { MEM.ligne = { existe: true, data: r.data }; poser(r.data, uid); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+  return [m, ecarterConseil, ecarterConseils];
 }
 
 // ── LES DONNÉES (relues à chaque publication de leur écran propriétaire, et chaque minute) ─────────────────────────────
@@ -136,90 +158,75 @@ function texte(p) {
   return tr(p.cle, v);
 }
 
-function Ligne({ c, ecran, aller, onEcarter, autres, ouvert, onAutres, principale }) {
-  const phrase = sansN(ecran, c.id) && c.phraseSansN ? c.phraseSansN : c.phrase;
-  const geste = c.geste || null;
-  const attitude = c.attitude === 'souci' ? 'souci' : 'afaire';
-  const dit = texte(phrase);
-  const corps = (
-    <>
-      {principale ? <Robot attitude={attitude} taille={28}/> : <span className="vrm-rc-retrait" aria-hidden="true"/>}
-      <span className="vrm-rc-texte">
-        {c.urgence === 'presse' ? <span className={'vrm-rc-point' + (c.doublon ? ' is-doublon' : '')} aria-hidden="true"/> : null}
-        <span>{dit}</span>
-      </span>
-    </>
-  );
-  // La rangée entière se touche (le geste) ; au téléphone le libellé du geste se range (place du texte), un chevron le dit.
-  return (
-    <div className="vrm-rc-ligne" data-robot-conseil={c.id} data-robot-urgence={c.urgence} data-robot-site={c.site || 'tous'}
-      data-robot-preuve={c.preuve && Number.isInteger(c.preuve.n) ? String(c.preuve.n) : ''} data-robot-doublon={c.doublon ? '1' : undefined}
-      data-robot-sans-n={phrase === c.phraseSansN ? '1' : undefined}>
-      {geste ? <button type="button" className="vrm-rc-corps" data-robot-geste={c.id} aria-label={`${dit} · ${tr(geste.cle)}`} onClick={() => aller && aller({ geste })}>
-        {corps}
-        <span className="sb-touche vrm-rc-geste" aria-hidden="true">{tr(geste.cle)}</span>
-        <svg className="vrm-rc-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg>
-      </button> : <div className="vrm-rc-corps">{corps}</div>}
-      {principale && autres > 0 ? <button type="button" className="sb-lien vrm-rc-autres" aria-expanded={ouvert} data-robot-autres={String(autres)}
-        aria-label={ouvert ? tr('rc.moins') : tr('rc.autres', { n: autres })} onClick={onAutres}>{ouvert ? tr('rc.moinsCourt') : `+${autres}`}</button>
-        : principale ? <span className="vrm-rc-autres-place" aria-hidden="true"/> : null}
-      <button type="button" className="sb-rond vrm-rc-ecarter" data-robot-ecarter={c.id} aria-label={tr('rc.pasMaintenant')} title={tr('rc.pasMaintenant')} onClick={() => onEcarter(c)}>
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7"/></svg>
-      </button>
-    </div>
-  );
+// Le titre en gras de la notification : ce dont il s'agit (une clé par règle ; un site ou l'urgence sinon).
+const TITRES = { 'colis-envoyer': 'rc.titre.envoyer', 'colis-retirer': 'rc.titre.retirer', 'numeros-double': 'rc.titre.double', 'vendu-en-ligne': 'rc.titre.vendu',
+  urssaf: 'rc.titre.urssaf', 'offres-attente': 'rc.titre.offres', 'prix-mini': 'rc.titre.prixMini', 'prix-achat': 'rc.titre.achat',
+  'repub-interrompue': 'rc.titre.repub', 'compte-a-relire': 'rc.titre.compte', extension: 'rc.titre.extension' };
+const titreDe = (c) => tr(TITRES[c.id] || (c.site === 'ebay' ? 'rc.titre.ebay' : c.urgence === 'presse' ? 'rc.titre.presse' : 'rc.titre.conseil'));
+const phraseDe = (c, ecran) => texte(sansN(ecran, c.id) && c.phraseSansN ? c.phraseSansN : c.phrase);
+// Dites une fois par session ici aussi (la mémoire synchronisée suit) : un rendu de plus ne redit rien.
+const DITS = new Set();
+
+// La notification d'un conseil (ou le groupe de plusieurs) — le geste au toucher (la navigation des « à trancher »).
+export function notificationConseils(cs, ecran, aller) {
+  const ouvrir = (c) => (c.geste && aller ? () => aller({ geste: c.geste }) : undefined);
+  if (cs.length === 1) {
+    const c = cs[0]; const dit = phraseDe(c, ecran);
+    return { cle: 'rc:' + c.id, sorte: 'conseil', t0: titreDe(c), t1: dit, ouvrir: ouvrir(c), attendre: true, duree: Math.max(5000, dureeIle(dit, { action: true })),
+      attrs: { 'data-robot-conseil': c.id, 'data-robot-urgence': c.urgence, 'data-robot-site': c.site || 'tous', 'data-robot-doublon': c.doublon ? '1' : '' } };
+  }
+  return { cle: 'rc:groupe:' + cs.map((c) => c.id).join(','), sorte: 'conseil', t0: tr('rc.titre.groupe', { n: cs.length }), t1: cs.map(titreDe).join(' · '), attendre: true, duree: 7000,   // (revue du 12 déc.) la ligne NOMME les articles, jamais la 1re redite
+   
+    detail: cs.map((c) => ({ cle: c.id, icone: c.doublon ? 'alert' : 'bell2', t0: titreDe(c), t1: phraseDe(c, ecran), ouvrir: ouvrir(c), attrs: { 'data-robot-conseil': c.id } })),
+    attrs: { 'data-robot-conseils': cs.map((c) => c.id).join(' '), 'data-robot-urgence': cs[0].urgence } };
 }
 
-export default function LigneConseil({ ecran = 'journee', dansPlace = false, notifs, comptes, aller, outils }) {
+export default function LigneConseil({ ecran = 'journee', notifs, comptes, aller, outils }) {
   useLangue();
   const ing = useIngredients(outils, notifs, comptes);
-  const [memoire, ecarterConseil] = useMemoire(outils);
-  // Les règles des sites (eBay) : tant qu'elles ne sont pas chargées, rien n'est dit (un « +1 » arrivé après coup ferait glisser la ligne).
+  const [memoire, , ecarterConseils] = useMemoire(outils);
+  // Les règles des sites (eBay) : tant qu'elles ne sont pas chargées, rien n'est dit (un conseil eBay arrivé après coup ferait deux notifications).
   const [sites, setSites] = React.useState(undefined);
-  const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => { let vivant = true; chargerSites().then((m) => { if (vivant) setSites(m); }); return () => { vivant = false; }; }, []);
   // (11 déc.) Les comptes que la note « Ventes de X lues le … » nomme déjà (publiés par l'écran Ventes) : le robot ne les redit pas.
   const [pasRelues, setPasRelues] = React.useState(pasReluesPublies);
   React.useEffect(() => { const f = () => setPasRelues(pasReluesPublies()); f(); window.addEventListener('vrm:ventes-pas-relues', f); return () => window.removeEventListener('vrm:ventes-pas-relues', f); }, []);
   const maintenant = Date.now();
-  const res = React.useMemo(() => {
+  const calc = React.useMemo(() => {
     let donnees = donneesRobot(ing, maintenant);
     let regles = REGLES;
     for (const m of sites || []) {
       if (m && typeof m.donneesEbay === 'function') { try { donnees = { ...donnees, ...m.donneesEbay(ing, maintenant) }; } catch (_) {} }
       if (m && Array.isArray(m.REGLES_EBAY)) regles = regles.concat(m.REGLES_EBAY.map((r) => ({ site: 'ebay', ...r })));
     }
-    return conseiller({ donnees, regles, ecran, memoire: memoire === undefined ? null : memoire, maintenant, contexte: { appareil: estOrdinateur() ? 'ordinateur' : 'telephone', pasRelues } });
+    const contexte = { appareil: estOrdinateur() ? 'ordinateur' : 'telephone', pasRelues };
+    // `tout` : sans la mémoire (ce qui est vrai ici) — la bulle d'accompagnement s'en tait ; `res` : ce qui n'a pas encore été dit.
+    return { res: conseiller({ donnees, regles, ecran, memoire: memoire === undefined ? null : memoire, maintenant, contexte }), tout: conseiller({ donnees, regles, ecran, memoire: null, maintenant, contexte }) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ing, memoire, sites, ecran, pasRelues]);
-  // La place : téléphone (coque du téléphone, src/coque.js) ⇒ 60 px et la gouttière de 22 ; dans la place d'un écran ⇒ sans marge.
-  const place = 'vrm-rc-place' + (estTelRc() ? ' is-tel' : '') + (dansPlace ? ' is-dans' : '');
-  if (lectureSeuleActive()) return <div className={place} data-robot-ligne="" data-robot-etat="tait" aria-hidden="true"/>;
-  if (sites === undefined) return <div className={place} data-robot-ligne="" data-robot-etat="encours" aria-hidden="true"/>;
-  // La mémoire pas encore lue (ni copie ici) : un conseil écarté ne doit pas s'afficher une seconde puis disparaître.
-  if (memoire === undefined) return <div className={place} data-robot-ligne="" data-robot-etat="encours" aria-hidden="true"/>;
-  const [premier, ...reste] = res.liste;
-  // Le conseil montré se tait dans la bulle d'accompagnement (src/accompagnement.js : `data-robot-dit`) — jamais deux fois.
-  const dit = res.liste.map((c) => c.bulle).filter(Boolean).join(' ');
-  if (!premier) {
-    // « Pas su » n'est dit qu'après la pose (les écrans propriétaires ont eu le temps de publier) : avant, la place reste vide.
-    // (11 déc.) 'ailleurs' : l'écran le dit lui-même ⇒ rien n'est dit (jamais « Tout est à jour ») et la place se REFERME (`is-vide`,
-    // hauteur 0, la place de l'écran à l'ordinateur aussi) : une bande vide réservée ressemble à une panne.
-    const etat = res.etat === 'ailleurs' ? 'encours' : res.etat === 'passu' && Date.now() - T0 < POSE_EXTENSION_MS ? 'encours' : res.etat;
-    return (
-      <div className={place + (res.etat === 'ailleurs' ? ' is-vide' : '')} data-robot-ligne="" data-robot-etat={res.etat === 'ailleurs' ? 'ailleurs' : etat} role="status">
-        {etat === 'encours' ? null : <div className="vrm-rc-ligne is-calme" key={etat}>
-          <div className="vrm-rc-corps"><Robot attitude={etat === 'ajour' ? 'bien' : 'passu'} taille={28}/><span className="vrm-rc-texte"><span>{tr(etat === 'ajour' ? 'rc.ajour' : 'rc.passu')}</span></span></div>
-        </div>}
-      </div>
-    );
-  }
-  return (
-    <section className={place} data-robot-ligne="" data-robot-etat="conseils" data-robot-n={String(res.liste.length)} data-robot-dit={dit || undefined} aria-label={tr('rc.robot')}>
-      <Ligne key={premier.id + '|' + premier.fait} c={premier} ecran={ecran} aller={aller} onEcarter={ecarterConseil} autres={reste.length} ouvert={ouvert} onAutres={() => setOuvert((x) => !x)} principale/>
-      {ouvert && reste.length ? <div className="vrm-rc-reste" data-robot-reste="">
-        {reste.map((c) => <Ligne key={c.id} c={c} ecran={ecran} aller={aller} onEcarter={ecarterConseil}/>)}
-      </div> : null}
-    </section>
-  );
+  const { res, tout } = calc;
+  // Prêt à parler : abonné, règles des sites et mémoire lues (un conseil déjà dit ne doit pas repartir).
+  const pret = !lectureSeuleActive() && sites !== undefined && memoire !== undefined;
+  const neufs = pret ? res.liste.filter((c) => !DITS.has(c.id + '|' + c.fait)) : [];
+  const cleNeufs = neufs.map((c) => c.id + '|' + c.fait).join(',');
+  // 1,2 s de calme d'abord : les sources publient l'une après l'autre ; ce qui arrive ensemble part en UN groupe.
+  const neufsRef = React.useRef(neufs); neufsRef.current = neufs;
+  React.useEffect(() => {
+    if (!cleNeufs) return undefined;
+    const t = setTimeout(() => {
+      const l = neufsRef.current.filter((c) => !DITS.has(c.id + '|' + c.fait)); if (!l.length) return;
+      for (const c of l) DITS.add(c.id + '|' + c.fait);
+      // Crochet de banc (comme `__VRM_BANC_PLANTE`) : posé par scripts/bancs/_porte-banc.cjs sauf `BANC_CONSEILS=1`, pour que
+      // les bancs qui ne jugent pas ces notifications ne les voient pas couvrir le haut de l'écran. Jamais posé par l'app.
+      if (typeof window === 'undefined' || !window.__vrmBancSansConseils) montrerIle(notificationConseils(l, ecran, aller));
+      ecarterConseils(l);
+    }, 1200);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleNeufs]);
+  // Le repère : invisible, AUCUNE hauteur (rien n'est réservé dans l'écran). La bulle d'accompagnement s'y tait (`data-robot-dit`).
+  const dit = tout.liste.map((c) => c.bulle).filter(Boolean).join(' ');
+  const etat = !pret ? 'encours' : res.etat === 'ailleurs' || tout.etat === 'ailleurs' ? 'ailleurs' : tout.liste.length ? 'conseils' : tout.etat;
+  return <div className="vrm-rc-place" data-robot-ligne="" data-robot-etat={etat} data-robot-n={String(tout.liste.length)}
+    data-robot-ids={tout.liste.map((c) => c.id).join(' ') || undefined} data-robot-dit={dit || undefined} aria-hidden="true"/>;
 }

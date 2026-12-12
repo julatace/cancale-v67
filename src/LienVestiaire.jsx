@@ -48,7 +48,7 @@ export default function FeuilleLienVc({ cible, candidats, suggestions = [], lect
           <span className="vrm-lvc-photo">{cible.photo && Photo ? <Photo src={cible.photo}/> : null}</span>
           <span className="vrm-ao-site-nom vrm-lvc-nom"><b>{cible.titre || '—'}</b><small>{cible.num ? `N°${cible.num}` : ''}{cible.site ? `${cible.num ? ' · ' : ''}${cible.site}` : ''}</small></span>
         </div>
-        <input className="vrm-lvc-cherche" type="search" inputMode="search" enterKeyHint="search" aria-label="Chercher" placeholder="Titre ou N°" value={q} onChange={(e) => setQ(e.target.value)} data-lien-vc-cherche=""/>
+        <input className="vrm-lvc-cherche" type="search" inputMode="search" enterKeyHint="search" aria-label={tr('v4.chercher')} placeholder={tr('td.titreOuN')} value={q} onChange={(e) => setQ(e.target.value)} data-lien-vc-cherche=""/>
         {panne ? <p className="vrm-ao-vide" data-lien-vc-panne="">Lecture impossible — réessaie</p>
           : lecture ? <p className="vrm-ao-vide" data-lien-vc-lecture="">…</p>
           : <>

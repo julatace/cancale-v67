@@ -52,7 +52,7 @@ export function BarreObjectif({ prog, fmt, onOuvrir = null, maintenant = null, p
         <span {...{ [P + '-tete']: '' }}>{tete}</span>
         <b>{prog.valeur == null ? '—' : <>{prog.partiel ? <span className="vrm-fu-objectif-sur">au moins </span> : null}{montre(prog.valeur)}</>}</b>
       </span>
-      <span className="vrm-fu-objectif-piste" role="progressbar" aria-label="Objectif du mois" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct == null ? undefined : prog.pct}>
+      <span className="vrm-fu-objectif-piste" role="progressbar" aria-label={tr('v2.obj.titre')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct == null ? undefined : prog.pct}>
         {prog.pct ? <span style={{ width: `${prog.pct}%` }} /> : null}
       </span>
       <span className="vrm-fu-objectif-bas">

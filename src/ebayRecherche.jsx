@@ -83,6 +83,7 @@ export function raisonEchec(res) {
 // charger cet écran) ; ré-exporté ici, ses lecteurs ne changent pas.
 import { repereAdmis } from './repereEbay.js';
 import { jourParis as jourParisRegle } from './dateParis.js';
+import { tr } from './i18n/index.js';
 export { repereAdmis };
 // (11 nov.) La forme vit dans metier.js : le serveur des alertes la lit aussi (§11).
 export { criteresDeVeille };
@@ -347,10 +348,10 @@ export default function RechercheEbay({ headers, theme: C, owner, repere, sessio
       <h3 style={{ margin: '0 0 4px', fontSize: 15, color: C.text }}>{'Chercher des articles sur eBay'}</h3>
       <p style={{ margin: '0 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>Les plus récentes d’abord. Pour acheter, ouvre l’annonce sur eBay.</p>
       <form onSubmit={chercher} data-ebay-form-recherche="" style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', alignItems: 'end' }}>
-        <label style={{ ...S.label, gridColumn: '1 / -1' }}>Modèle, marque…<input aria-label="Mots à chercher" value={f.mots} onChange={(e) => setF({ ...f, mots: e.target.value })} placeholder={sn ? 'ex. salomon xt-6' : (exemple || 'ex. lampe vintage').replace(/^ex : /, 'ex. ')} style={S.input} /></label>
-        {sn && <label style={S.label}>Pointure<input aria-label="Pointure" inputMode="decimal" value={f.pointure} onChange={(e) => setF({ ...f, pointure: e.target.value })} placeholder="42 ou 42,5" style={S.input} /></label>}
-        <label style={S.label}>Prix max, port compris (€)<input aria-label="Prix maximum" inputMode="decimal" value={f.maximum} onChange={(e) => setF({ ...f, maximum: e.target.value })} placeholder="ex. 80" style={S.input} /></label>
-        <label style={S.label}>État<select aria-label="État" value={f.etat} onChange={(e) => setF({ ...f, etat: e.target.value })} style={S.input}><option value="tous">Tous</option><option value="neuf">Neuf</option><option value="occasion">Occasion</option></select></label>
+        <label style={{ ...S.label, gridColumn: '1 / -1' }}>Modèle, marque…<input aria-label={tr('td.motsChercher')} value={f.mots} onChange={(e) => setF({ ...f, mots: e.target.value })} placeholder={sn ? 'ex. salomon xt-6' : (exemple || 'ex. lampe vintage').replace(/^ex : /, 'ex. ')} style={S.input} /></label>
+        {sn && <label style={S.label}>Pointure<input aria-label={tr('snk.pointure')} inputMode="decimal" value={f.pointure} onChange={(e) => setF({ ...f, pointure: e.target.value })} placeholder={tr('agent.pointure.aide')} style={S.input} /></label>}
+        <label style={S.label}>Prix max, port compris (€)<input aria-label={tr('td.prixMaximum')} inputMode="decimal" value={f.maximum} onChange={(e) => setF({ ...f, maximum: e.target.value })} placeholder={tr('td.ex80')} style={S.input} /></label>
+        <label style={S.label}>État<select aria-label={tr('rlf.etat')} value={f.etat} onChange={(e) => setF({ ...f, etat: e.target.value })} style={S.input}><option value="tous">Tous</option><option value="neuf">Neuf</option><option value="occasion">Occasion</option></select></label>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: 13, color: C.text }}><input type="checkbox" checked={f.achatImmediat} onChange={(e) => setF({ ...f, achatImmediat: e.target.checked })} style={{ width: 20, height: 20 }} />Achat immédiat</label>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: 13, color: C.text }}><input type="checkbox" checked={f.livraisonFR} onChange={(e) => setF({ ...f, livraisonFR: e.target.checked })} style={{ width: 20, height: 20 }} />Livrable en France</label>
         <button type="submit" disabled={manuel === 'encours' || plafondJour === jourParis()} data-geste="chercher" style={{ ...S.bouton, background: C.text, color: C.card, border: 'none' }}>{manuel === 'encours' ? 'Recherche…' : 'Chercher'}</button>

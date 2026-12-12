@@ -14,6 +14,7 @@ import React from 'react';
 import { previsionMois, textePrevision, eurosRonds } from './previsionMois.js';
 import { coutParPlateforme, sitesMontresCout, moisAvant, nomMois, CATEGORIES_COUT } from './coutPlateformes.js';
 import './argent-plus.css';
+import { tr } from './i18n/index.js';
 
 const lireReleveLocal = () => { try { const v = JSON.parse(localStorage.getItem('vrm_stats_ventes') || 'null'); return v && Array.isArray(v.l) ? v.l : null; } catch (_) { return null; } };
 // Le relevé de Ventes, relu quand l'écran Ventes le republie (même évènement que `useLigneSynchro`).
@@ -116,7 +117,7 @@ export function CoutPlateformes({ parPeriode = null, releve, ebay, compta, exclu
   const [ouvert, setOuvert] = React.useState(null);   // 'ym|site'
   const choix = [{ v: 'periode', l: 'Sur la période' }, { v: 'mois', l: 'Mois par mois' }];
   const bascule = Segmente
-    ? <Segmente label="Vue" className="vrm-ap-vue" value={vue} onChange={setVue} options={choix.map((o) => ({ ...o, data: { 'data-cout-vue-choix': o.v } }))}/>
+    ? <Segmente label={tr('fc.vue')} className="vrm-ap-vue" value={vue} onChange={setVue} options={choix.map((o) => ({ ...o, data: { 'data-cout-vue-choix': o.v } }))}/>
     : <div className="vrm-ap-vue" role="group">{choix.map((o) => <button key={o.v} type="button" aria-pressed={vue === o.v} data-cout-vue-choix={o.v} onClick={() => setVue(o.v)}>{o.l}</button>)}</div>;
   if (vue === 'periode') return <div className="vrm-ap-cout" data-cout-vue="periode">{bascule}{parPeriode}</div>;
   const sites = sitesMontresCout(M);
@@ -127,7 +128,7 @@ export function CoutPlateformes({ parPeriode = null, releve, ebay, compta, exclu
       <section className="vrm-ap-carte" data-argent-plus="cout-mois" data-cout-mois={mois.join(',')}>
         <div className="vrm-ap-tete"><h2 className="vrm-display vrm-ap-titre">Ce que te coûte chaque site</h2><span className="vrm-ap-note">par mois</span></div>
         {!sites.length ? <p className="vrm-ap-sous" data-cout-vide="">Aucun frais ni vente sur ces 4 mois.</p> : (
-          <div className="vrm-ap-table" role="table" aria-label="Coût par site et par mois" style={{ '--n': mois.length }}>
+          <div className="vrm-ap-table" role="table" aria-label={tr('td.coutSiteMois')} style={{ '--n': mois.length }}>
             <div className="vrm-ap-tr vrm-ap-th" role="row">
               <span role="columnheader" className="vrm-ap-site"/>
               {M.map((m, i) => <span key={m.ym} role="columnheader" className="vrm-ap-mois">{i === 0 ? 'Ce mois' : nomMois(m.ym, true)}</span>)}
@@ -144,7 +145,7 @@ export function CoutPlateformes({ parPeriode = null, releve, ebay, compta, exclu
                       onClick={() => setOuvert(ouvert === k ? null : k)}
                       title={s.manques.length ? s.manques.join(' · ') : undefined}>
                       <span className={s.total == null ? 'is-vide' : undefined}>{s.total == null ? '—' : eur2(s.total)}</span>
-                      {s.partiel && s.total != null ? <i aria-label="incomplet">*</i> : null}
+                      {s.partiel && s.total != null ? <i aria-label={tr('adm.abo.etat.incomplete')}>*</i> : null}
                     </button>
                   );
                 })}

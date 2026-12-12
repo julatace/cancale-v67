@@ -8,10 +8,11 @@ import React from 'react';
 import './design/sms-colis.css';
 import { BoutonBase as Bouton } from './composants/Bouton.jsx';
 import { RACCOURCIS_SIRI, ORIGINE_VRM } from './raccourcisSiri.js';
+import { tr } from './i18n/index.js';
 
 export default function RaccourcisSiri({ toast = () => {}, origine = ORIGINE_VRM }) {
   const copier = async (lien) => {
-    try { await navigator.clipboard.writeText(lien); toast('✓ Lien copié'); } catch (_) { toast('Copie impossible : sélectionne le lien', 'error'); }
+    try { await navigator.clipboard.writeText(lien); toast(tr('td.lienCopie')); } catch (_) { toast(tr('td.copieImpossibleSelectionneLien'), 'error'); }
   };
   return (
     <div className="vrm-sc" data-raccourcis-siri="">

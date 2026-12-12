@@ -81,7 +81,26 @@ function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, h
     document.addEventListener('pointerdown', dehors, true); document.addEventListener('keydown', echap, true);
     const premier = ref.current && ref.current.querySelector('input, button');
     if (premier) { try { premier.focus({ preventScroll: true }); } catch (_) {} }
-    return () => { document.removeEventListener('pointerdown', dehors, true); document.removeEventListener('keydown', echap, true); };
+    // (12 déc., lot accessibilite) Le menu fermé par un CHOIX : le focus, qui était dans le menu, tombait sur <body> (WCAG 2.4.3,
+    // mesuré : Annonces → « Ancienneté » → « À republier » au clavier). Il revient au bouton qui l'a ouvert ; si l'écran a changé de
+    // vue et que ce bouton n'existe plus, au même bouton de la nouvelle vue, sinon au titre de l'écran. Fermé par un clic ailleurs,
+    // le focus reste où il est allé.
+    const ouvreur = ref.current && ref.current.parentElement && ref.current.parentElement.querySelector('button');
+    const cle = ouvreur && ouvreur.getAttribute('data-tt-ouvre');
+    return () => {
+      document.removeEventListener('pointerdown', dehors, true); document.removeEventListener('keydown', echap, true);
+      setTimeout(() => {
+        const ici = document.activeElement;
+        if (ici && ici !== document.body) return;
+        const memes = cle ? [...document.querySelectorAll('[data-tt-ouvre]')].filter((x) => x.getAttribute('data-tt-ouvre') === cle && x.getClientRects().length) : [];
+        const zone = document.getElementById('vrm-contenu');
+        const titre = zone ? [...zone.querySelectorAll('h1, h2')].find((x) => x.getClientRects().length && x.textContent.trim()) : null;
+        const cible = ouvreur && ouvreur.isConnected && ouvreur.getClientRects().length ? ouvreur : memes[0] || titre || zone;
+        if (!cible) return;
+        if (cible === titre || cible === zone) { if (!cible.hasAttribute('tabindex')) cible.setAttribute('tabindex', '-1'); }
+        try { cible.focus({ preventScroll: true }); } catch (_) {}
+      }, 0);
+    };
   }, [ouvert, onFermer]);
   if (!ouvert) return null;
   return <div ref={ref} className="n-tt-pop" data-tt-droite={droite ? '1' : undefined} data-tt-large={large ? '1' : undefined} data-tt-haut={haut ? '1' : undefined} role="dialog" aria-label={libelle} {...(attrs || {})}>{children}</div>;

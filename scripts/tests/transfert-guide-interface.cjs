@@ -11,7 +11,9 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
  const source=fs.readFileSync('src/ConfigurerTransfert.jsx','utf8').replace(/^import .*\n/gm,'').replace('export default function','function');
  // (11 nov.) le « Pourquoi ? » replié du composant (src/composants/PourquoiReplie.jsx), ses imports retirés comme ci-dessus.
  const pourquoi=fs.readFileSync('src/composants/PourquoiReplie.jsx','utf8').replace(/^import .*\n/gm,'').replace('export default function PourquoiReplie','function Pourquoi');
- await p.addScriptTag({content:esbuild.transformSync(`const {useState,useEffect}=React;const ADRESSE_COLLECTRICE='reception@example.test';${helper}\n${pourquoi}\n${source};window.ConfigurerTransfert=ConfigurerTransfert;`,{loader:'jsx'}).code});
+ // (12 déc., langues-12dec) le composant lit ses textes par tr() : le VRAI dictionnaire français des textes sortis du code.
+ const dico=fs.readFileSync('src/i18n/langues/fr/textesEnDur.js','utf8').replace(/^export default\s*/m,'const __dico=');
+ await p.addScriptTag({content:esbuild.transformSync(`const {useState,useEffect}=React;const ADRESSE_COLLECTRICE='reception@example.test';${dico}\nconst tr=(k)=>{const v=__dico[k];return typeof v==='string'?v:k;};${helper}\n${pourquoi}\n${source};window.ConfigurerTransfert=ConfigurerTransfert;`,{loader:'jsx'}).code});
  await p.evaluate(()=>{window.root=ReactDOM.createRoot(document.getElementById('root'));window.actualisations=0;root.render(React.createElement(ConfigurerTransfert,{adresses:[{adresse:'vendeur@example.test',comptes:[{id:1,nom:'Boutique test'}],declaree:false}],preuves:{cloisonnee:true,adresses:{}},onDeclarer:async()=>false,onActualiser:async()=>{actualisations++;return true;},onComptes:()=>{}}));});
  await p.getByText('Configurer un transfert · étape par étape',{exact:true}).click();
  await p.getByRole('combobox',{name:'Compte et adresse'}).selectOption('vendeur@example.test');

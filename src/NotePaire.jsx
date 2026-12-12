@@ -11,6 +11,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import './styles-note-paire.css';
+import { tr } from './i18n/index.js';
 
 export function IconeNote({ size = 16 }) {
   return (
@@ -31,7 +32,7 @@ export function NotePaireVue({ note = null, variante = 'ligne', ajout = false, o
   if (!note) {
     if (!ajout || !onEditer) return null;
     return <button type="button" className={'vrm-note-ajout' + (bloc ? ' is-bloc' : '')} data-note-paire="ajout" data-note-num={numero || undefined}
-      aria-label={numero ? `Ajouter une note privée au N°${numero}` : 'Ajouter une note privée'} title="Note privée (toi seul la vois)" onClick={onEditer}>
+      aria-label={numero ? `Ajouter une note privée au N°${numero}` : 'Ajouter une note privée'} title={tr('td.notePriveeToiSeul')} onClick={onEditer}>
       <IconeNote size={bloc ? 18 : 16}/>{bloc ? <span>Ajouter une note</span> : null}
     </button>;
   }

@@ -31,6 +31,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { IconeComposant } from './icones.jsx';
+import { tr } from '../i18n/index.js';
 
 const EASE_FEUILLE = 'cubic-bezier(.32,.72,0,1)';   // la courbe des tiroirs d'iOS
 const DUREE_ENTREE = 320;
@@ -247,7 +248,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
               {sousTitre ? <p className="vrm-fs-sous-titre">{sousTitre}</p> : null}
             </div>
             {avecCroix ? (
-              <button type="button" className="vrm-fs-croix" data-feuille-croix="" aria-label="Fermer"
+              <button type="button" className="vrm-fs-croix" data-feuille-croix="" aria-label={tr('fd.fermer')}
                 disabled={!!bloque} title={bloque || undefined}
                 onClick={() => { const f = refFermer.current; if (f) f(); }}>
                 <span className="vrm-fs-croix-rond"><IconeComposant nom="close" taille={15} trait={2.2}/></span>

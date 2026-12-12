@@ -36,7 +36,8 @@ import './styles-inventaire.css';
 import { useLectureCamera, phraseSansCamera, creerBip } from './ScannerColis.jsx';   // (10 nov., lot W) la caméra du lot V
 import { numeroDuScan } from './inventaireAnnuel.js';
 import './styles-inventaire-annuel.css';
-import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from './composants/Bouton.jsx';
+import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const plur = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 const cleLocale = (owner) => 'vrm_inventaire_local_' + (owner || 'anon');
@@ -57,7 +58,7 @@ const doigt = () => { try { return window.matchMedia('(pointer: coarse)').matche
 const TOUCHES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'B', '0', '⌫'];
 function PaveGeant({ onTouche, desactive }) {
   return (
-    <div className="vrm-inv-pave" role="group" aria-label="Pavé numérique" data-inv-pave="">
+    <div className="vrm-inv-pave" role="group" aria-label={tr('td.paveNumerique')} data-inv-pave="">
       {TOUCHES.map((t) => (
         <button key={t} type="button" className={'vrm-inv-touche' + (t === '⌫' ? ' vrm-inv-touche-efface' : '') + (t === 'B' ? ' vrm-inv-touche-lettre' : '')} data-inv-touche={t}
           aria-label={t === '⌫' ? 'Effacer le dernier chiffre' : (t === 'B' ? 'Lettre B (ancien numéro)' : t)} disabled={desactive}
@@ -240,14 +241,14 @@ export function InventaireStock({ stock, meubles = [], slots = {}, owner = '', l
     <div className="vrm-inv-saisie" data-inv-vue="saisie" data-inv-n={vusCles.size}>
       {cases.length > 0 && (
         <div className="vrm-inv-mode">
-          <SegmenteBase label="Comment tu fais le tour" plein value={modeCase ? 'case' : 'tout'} onChange={(v) => setModeCase(v === 'case')}
+          <SegmenteBase label={tr('td.commentTuFaisTour')} plein value={modeCase ? 'case' : 'tout'} onChange={(v) => setModeCase(v === 'case')}
             options={[{ v: 'tout', l: 'Tout le stock', data: { 'data-inv-mode': 'tout' } }, { v: 'case', l: 'Case par case', data: { 'data-inv-mode': 'case' } }]}/>
           {caseCour && (
             <div className="vrm-inv-case" data-inv-case={caseCour.cle}>
-              <button type="button" className="vrm-inv-pas" aria-label="Case précédente" disabled={caseIdx <= 0} onClick={() => setCaseIdx((i) => Math.max(0, i - 1))}>‹</button>
+              <button type="button" className="vrm-inv-pas" aria-label={tr('td.casePrecedente')} disabled={caseIdx <= 0} onClick={() => setCaseIdx((i) => Math.max(0, i - 1))}>‹</button>
               <span className="vrm-inv-case-nom"><b>{caseCour.nom}</b>
                 <small>{noteesIci.length ? <>Notées ici : {noteesIci.map((k) => <span key={k} data-inv-notee={k} data-inv-notee-vue={vusCles.has(k) ? '1' : '0'} className="vrm-inv-notee">N°{k}{vusCles.has(k) ? ' ✓' : ''}</span>)}</> : `${motsVendeur().Aucune} noté${motsVendeur().e} dans cette case`}</small></span>
-              <button type="button" className="vrm-inv-pas" aria-label="Case suivante" data-inv-case-suivante="" disabled={caseIdx >= cases.length - 1} onClick={() => setCaseIdx((i) => Math.min(cases.length - 1, i + 1))}>›</button>
+              <button type="button" className="vrm-inv-pas" aria-label={tr('td.caseSuivante')} data-inv-case-suivante="" disabled={caseIdx >= cases.length - 1} onClick={() => setCaseIdx((i) => Math.min(cases.length - 1, i + 1))}>›</button>
             </div>
           )}
         </div>
@@ -264,14 +265,14 @@ export function InventaireStock({ stock, meubles = [], slots = {}, owner = '', l
       <form className="vrm-inv-champ" onSubmit={(e) => { e.preventDefault(); valider(texte); }}>
         <input ref={champ} value={texte} onChange={(e) => setTexte(e.target.value)} inputMode={lettres ? 'text' : (auDoigt ? 'none' : 'numeric')} pattern={lettres ? undefined : '[0-9]*'}
           autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done" maxLength={12}
-          placeholder={lettres ? 'B125' : 'N°'} aria-label="Numéro écrit sur l’article ou son rangement" data-inv-champ=""/>
-        <button type="button" className="vrm-inv-abc" aria-pressed={lettres} onClick={() => { setLettres((x) => !x); setTimeout(() => { try { champ.current && champ.current.focus(); } catch (_) {} }, 30); }} title="Un N° avec une lettre (B125)">{lettres ? '123' : 'ABC'}</button>
+          placeholder={lettres ? 'B125' : 'N°'} aria-label={tr('td.numeroEcritArticleOu')} data-inv-champ=""/>
+        <button type="button" className="vrm-inv-abc" aria-pressed={lettres} onClick={() => { setLettres((x) => !x); setTimeout(() => { try { champ.current && champ.current.focus(); } catch (_) {} }, 30); }} title={tr('td.nAvecLettreB125')}>{lettres ? '123' : 'ABC'}</button>
         <BoutonBase variante="primaire" type="submit" className="vrm-inv-ok" data-inv-valider="" disabled={!texte.trim()}>OK</BoutonBase>
       </form>
       {auDoigt && !lettres ? <PaveGeant onTouche={toucher}/> : null}
       <div className="vrm-inv-gestes">
         <BoutonBase variante="secondaire"  data-inv-annuler="" disabled={!vivantes.length} onClick={annuler}>{vivantes.length ? `Annuler N°${vivantes[vivantes.length - 1].k}` : 'Annuler le dernier'}</BoutonBase>
-        {Micro ? <Micro titre="Dire le N° (« numéro 125 », « B 125 »)" onText={voix}/> : null}
+        {Micro ? <Micro titre={tr('td.t.direLeNNumero')} onText={voix}/> : null}
         <BoutonBase variante="secondaire"  data-inv-scanner={scan ? '1' : '0'} aria-pressed={scan} onClick={() => setScan((x) => !x)}>{scan ? 'Fermer la caméra' : 'Scanner'}</BoutonBase>
         <span style={{ flex: 1 }}/>
         <BoutonBase variante="secondaire"  data-inv-terminer="" onClick={terminer}>Terminer</BoutonBase>

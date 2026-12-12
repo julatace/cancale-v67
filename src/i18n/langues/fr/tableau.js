@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Lot · {k} relié(s)",
   "la.serie.n": "{i} sur {n}",
   "la.serie.passer": "Passer",
-  "la.serie.fin": "Série finie : {n} reliée(s)",
+  "la.serie.fin": { one: "Série finie : {n} reliée", other: "Série finie : {n} reliées" },
   "la.serie.rien": "Rien à relier : tout a son achat",
   "la.serie.entree": "Relier en série",
   "la.serie.sansAchat": "{n} sans achat",
@@ -400,7 +400,7 @@ export default {
   "la.inv.confirmerVente": "Relier à cette vente ?",
   "la.inv.confirmerAnnonce": "Relier à cette annonce ?",
   "la.inv.achete": "Ton achat",
-  "la.inv.lot": "Lot · {k} sur {n} relié(s) : choisis l’article suivant",
+  "la.inv.lot": "Lot · reliés : {k} sur {n} — choisis l’article suivant",
   "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant",
   "tableau.pilule.tous": "Tous",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

@@ -10,6 +10,7 @@ import { beneficeParSource, texteSource, lireSources, CLE_SOURCES, EVT_SOURCES }
 import './styles-sources-achats.css';
 import { Carte, Rangee } from './natif/index.js';
 import './natif/ecrans/argent.css';
+import { tr } from './i18n/index.js';
 
 export function useSources(owner) {
   const [v, setV] = useState(() => lireSources(owner));
@@ -34,7 +35,7 @@ export default function SourcesAchats({ owner = '', de, a }) {
   // en gris, le bénéfice moyen à droite, aligné), le manque NOMMÉ en lignes grises dessous. Les mêmes textes (`texteSource`).
   let corps;
   if (!r) corps = <Rangee titre="—" sousTitre="ouvre Ventes pour les calculer" attrs={{ 'data-sa-etat': 'passu' }}/>;
-  else if (!r.n) corps = <Rangee titre="Aucune vente finalisée sur la période." attrs={{ 'data-sa-etat': 'lu', 'data-sa-n': '0' }}/>;
+  else if (!r.n) corps = <Rangee titre={tr('ac.qr.aucune')} attrs={{ 'data-sa-etat': 'lu', 'data-sa-n': '0' }}/>;
   else corps = (
     <div className="vrm-sa" data-sa-etat="lu" data-sa-n={r.n}>
       {r.groupes.map((g) => {
@@ -46,5 +47,5 @@ export default function SourcesAchats({ owner = '', de, a }) {
       {r.sansAchat ? <p className="n-arg-pied" data-sa-sans-achat={r.sansAchat}>{pl(r.sansAchat, 'vente')} sans achat relié : source pas sue.</p> : null}
     </div>
   );
-  return <Carte titre="D’où viennent mes achats" sousTitre="bénéfice moyen" className="vrm-sa-carte" attrs={{ 'data-stats-carte': 'sources-achats' }}>{corps}</Carte>;
+  return <Carte titre={tr('td.t.dOuViennentMes')} sousTitre="bénéfice moyen" className="vrm-sa-carte" attrs={{ 'data-stats-carte': 'sources-achats' }}>{corps}</Carte>;
 }

@@ -55,7 +55,7 @@ export default function AutresVersions({ nom, premier = '', variantes = [], onCh
         </div>
       ))}
       {variables && (
-        <div className="vrm-versions-variables" role="group" aria-label="Variables" data-versions-variables="">
+        <div className="vrm-versions-variables" role="group" aria-label={tr('td.variables')} data-versions-variables="">
           {VARIABLES_PROPOSEES.map(([v, sens]) => (
             <button key={v} type="button" className="vrm-versions-variable" data-version-variable={v.slice(1, -1)} disabled={desactive || !premier.trim()} title={sens} onClick={() => inserer(v)}>{v}</button>
           ))}

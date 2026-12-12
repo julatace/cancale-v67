@@ -285,7 +285,7 @@ export default {
   "rgm.prep.relancer": "Préparer les photos",
   "rgm.prep.refaire": "Refaire les photos",
   "rgm.prep.retirer": "Retirer",
-  "rgm.prep.echecs": "{n} photo(s) sans marque vérifiée : enregistrement bloqué.",
+  "rgm.prep.echecs": { one: "{n} photo sans marque vérifiée : enregistrement bloqué.", other: "{n} photos sans marque vérifiée : enregistrement bloqué." },
   "rgm.prep.recap": "{n} photos prêtes · filigrane vérifié sur {v}/{m}",
   "rgm.prep.recapNum": "{n} photos prêtes · filigrane vérifié sur {v}/{m} · N°{num}",
   "rgm.prep.e.attente": "En attente",

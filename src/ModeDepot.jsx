@@ -88,12 +88,12 @@ export default function ModeDepot({ colis, etatDe = () => '', onDeposer, onAnnul
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="vrm-depot" role="dialog" aria-modal="true" aria-label="Je dépose" data-depot={liste.length} data-depot-ordre={liste.map((c) => c.cle).join(',')}
+    <div className="vrm-depot" role="dialog" aria-modal="true" aria-label={tr('journee.jeDepose')} data-depot={liste.length} data-depot-ordre={liste.map((c) => c.cle).join(',')}
       data-depot-progres={`${prog.deposes}/${prog.total}`} data-depot-hors-ligne={horsLigne ? '1' : '0'} data-depot-veille={veille} data-depot-camera={camera} data-noswipe="1" style={zIndex ? { zIndex } : undefined}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-depot-cadre">
         <header className="vrm-depot-tete">
-          <button type="button" className="vrm-depot-rond" aria-label="Fermer" data-depot-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={22}/> : '×'}</button>
+          <button type="button" className="vrm-depot-rond" aria-label={tr('fd.fermer')} data-depot-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={22}/> : '×'}</button>
           <span className="vrm-depot-titre">Je dépose</span>
           <span className="vrm-depot-rond-vide" aria-hidden="true"/>
         </header>
@@ -122,7 +122,7 @@ export default function ModeDepot({ colis, etatDe = () => '', onDeposer, onAnnul
               : <span className="vrm-depot-res-non" data-depot-message="" data-acc-echec="colis.depose" data-acc-raison={res.etat === 'ambigu' ? 'ambigu' : 'introuvable'}>{res.etat === 'ambigu' ? `${Array.isArray(res.colis) ? res.colis.length : 2} colis portent ce n° : vérifie` : 'Pas dans tes colis à déposer'}<small>{res.lu} · {tr('acc.colis.depose.introuvable')}</small></span>}
           </div>
           <form className="vrm-depot-saisie" onSubmit={valider}>
-            <input ref={saisieRef} data-depot-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="N° du bordereau" inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-label="N° de suivi du bordereau"/>
+            <input ref={saisieRef} data-depot-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={tr('td.nBordereau')} inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-label={tr('td.nSuiviBordereau')}/>
             <button type="submit" data-depot-ok="" disabled={!saisie.trim()}>OK</button>
           </form>
         </div>
@@ -157,7 +157,7 @@ export default function ModeDepot({ colis, etatDe = () => '', onDeposer, onAnnul
         ))}
       </div>
       {tout ? (
-        <div className="vrm-depot-tout" role="alertdialog" aria-label="Tout est déposé" data-depot-tout={prog.total} data-acc-apres="colis.depose">
+        <div className="vrm-depot-tout" role="alertdialog" aria-label={tr('td.toutDepose')} data-depot-tout={prog.total} data-acc-apres="colis.depose">
           <span className="vrm-depot-tout-coche" aria-hidden="true">✓</span>
           <p className="vrm-depot-tout-t">Tout est déposé</p>
           {nFile ? <p className="vrm-depot-tout-s">{nFile} dépôt{nFile > 1 ? 's' : ''} à envoyer au retour du réseau</p> : <p className="vrm-depot-tout-s" data-acc-ensuite="">{tr('acc.colis.depose.suite')}</p>}

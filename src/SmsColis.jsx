@@ -10,6 +10,7 @@ import React from 'react';
 import './design/sms-colis.css';
 import { BoutonBase as Bouton } from './composants/Bouton.jsx';
 import { ETAPES_RACCOURCI, EXPEDITEURS_SMS, SMS_EXEMPLE, etatJetonSms, nouveauJetonSms, urlSms, texteEssai, JETON_COUPE } from './smsColis.js';
+import { tr } from './i18n/index.js';
 
 const DessinOnglet = () => (
   <svg viewBox="0 0 120 84" aria-hidden="true" focusable="false">
@@ -80,9 +81,9 @@ export default function SmsColisSetting({ jeton = '', onJeton, toast = () => {},
   const [voir, setVoir] = React.useState(false);
   const [essai, setEssai] = React.useState(null);     // null · { busy } · { ok, t }
   const [confirme, setConfirme] = React.useState('');  // '' · 'regenerer' · 'couper'
-  const creer = () => { try { onJeton && onJeton(nouveauJetonSms()); setEssai(null); setConfirme(''); toast('Jeton créé'); } catch (_) { toast('Création impossible sur cet appareil', 'error'); } };
-  const couper = () => { onJeton && onJeton(JETON_COUPE); setEssai(null); setConfirme(''); setVoir(false); toast('Réception des SMS coupée'); };
-  const copier = (v, quoi) => { try { navigator.clipboard.writeText(v); toast(`✓ ${quoi} copié${quoi === 'Adresse' ? 'e' : ''}`); } catch (_) { toast('Copie impossible', 'error'); } };
+  const creer = () => { try { onJeton && onJeton(nouveauJetonSms()); setEssai(null); setConfirme(''); toast(tr('td.jetonCree')); } catch (_) { toast(tr('td.creationImpossibleAppareil'), 'error'); } };
+  const couper = () => { onJeton && onJeton(JETON_COUPE); setEssai(null); setConfirme(''); setVoir(false); toast(tr('td.receptionSmsCoupee')); };
+  const copier = (v, quoi) => { try { navigator.clipboard.writeText(v); toast(quoi === 'Adresse' ? tr('td.sms.adresseCopiee') : tr('td.sms.jetonCopie')); } catch (_) { toast(tr('commun.copieImpossible'), 'error'); } };
   const tester = async () => {
     if (!url) return;
     setEssai({ busy: true });
@@ -124,7 +125,7 @@ export default function SmsColisSetting({ jeton = '', onJeton, toast = () => {},
             <Bouton variante="discret" data-sms-couper="" onClick={() => setConfirme('couper')}>Couper</Bouton>
           </div>
           {confirme ? (
-            <div className="vrm-sc-confirme" role="alertdialog" aria-label="Confirmer" data-sms-confirme={confirme}>
+            <div className="vrm-sc-confirme" role="alertdialog" aria-label={tr('evente.conf.ok')} data-sms-confirme={confirme}>
               <span>{confirme === 'regenerer' ? 'L’ancienne adresse ne marchera plus : il faudra recoller la nouvelle dans Raccourcis.' : 'Plus aucun SMS ne sera accepté tant que tu ne crées pas de nouvelle adresse.'}</span>
               <div className="vrm-sc-gestes">
                 <Bouton variante="danger" data-sms-confirmer="" onClick={confirme === 'regenerer' ? creer : couper}>{confirme === 'regenerer' ? 'Régénérer' : 'Couper'}</Bouton>
@@ -135,12 +136,12 @@ export default function SmsColisSetting({ jeton = '', onJeton, toast = () => {},
           <div className="vrm-sc-sous">L’adresse contient ton jeton : elle suffit pour ranger des colis chez toi, ne la partage pas. « Tester » envoie un SMS d’exemple inventé : rien n’est rangé.</div>
         </div>
       )}
-      <ol className="vrm-sc-court" aria-label="Transférer les SMS en 5 étapes" data-sms-court="">
+      <ol className="vrm-sc-court" aria-label={tr('td.transfererSms5Etapes')} data-sms-court="">
         {ETAPES_RACCOURCI.map((e) => <li key={e.cle} data-sms-etape={e.cle}>{e.court || e.titre}</li>)}
       </ol>
       <details className="vrm-sc-detail" data-sms-detail="">
         <summary>Voir chaque écran en détail</summary>
-        <ol className="vrm-sc-etapes" aria-label="Créer l’automatisation Raccourcis">
+        <ol className="vrm-sc-etapes" aria-label={tr('td.creerAutomatisationRaccourcis')}>
           {ETAPES_RACCOURCI.map((e, i) => {
             const D = DESSINS[e.dessin];
             return (

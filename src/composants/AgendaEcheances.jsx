@@ -8,6 +8,7 @@ import React from 'react';
 import { BoutonBase as Bouton } from './Bouton.jsx';
 import { webcal, googleAgenda } from '../agendaEcheances.js';
 import './agenda-echeances.css';
+import { tr } from '../i18n/index.js';
 
 const CE_QUI_Y_EST = [
   ['urssaf', 'Déclaration URSSAF', 'le dernier jour pour déclarer'],
@@ -45,15 +46,15 @@ export default function AgendaEcheances({ enTete = () => ({}), toast = () => {},
     if (r && r.url) aller(webcal(r.url));
   };
   const copier = async () => {
-    try { await navigator.clipboard.writeText(etat.url); toast('✓ Lien copié.', 'ok'); } catch (_) { toast('Copie impossible ici : appuie longuement sur le lien.', 'info'); }
+    try { await navigator.clipboard.writeText(etat.url); toast(tr('td.lienCopie2'), 'ok'); } catch (_) { toast(tr('td.copieImpossibleIciAppuie'), 'info'); }
   };
   const changer = async () => {
     if (!(await confirmer({ title: 'Changer le lien ?', desc: 'L’ancien lien cessera de marcher. Réabonne ton agenda au nouveau.', ok: 'Changer le lien', cancel: 'Annuler' }))) return;
-    if (await agir('regenerer')) toast('✓ Nouveau lien. Ajoute-le à ton agenda.', 'ok');
+    if (await agir('regenerer')) toast(tr('td.nouveauLienAjouteAgenda'), 'ok');
   };
   const couper = async () => {
     if (!(await confirmer({ title: 'Couper le lien ?', desc: 'Ton agenda ne recevra plus tes échéances.', ok: 'Couper', cancel: 'Annuler', danger: true }))) return;
-    if (await agir('couper')) toast('✓ Lien coupé.', 'ok');
+    if (await agir('couper')) toast(tr('td.lienCoupe'), 'ok');
   };
   const actif = !!(etat && !etat.erreur && etat.actif);
   return (

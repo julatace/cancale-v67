@@ -63,7 +63,7 @@ const INTERDITS = [
   "Qui les a mis en favori, Vestiaire ne l'a jama", "Aucun article en ligne et numéroté pour l'inst", "L'extension ouvre Vestiaire (clique « Vendre u",
   "C'est l'extension, dans le Chrome de ton ordin", "c'est là que tourne l'extension qui", "Extension VRM pas détectée dans ce navigateur —",
   "Installe l'extension Chrome puis ouvre vinted.", "n'est comptée dans aucun total (vendu, chiffre", 'ouvre la vente sur Vestiaire, il arrive ici',
-  "je n'ai pas pu lire tes retours eBay — un reto", "Ventes eBay : l'étiquette se prend dans eBay (", "L'étiquette se prend dans eBay : elle est prép",
+  "je n'ai pas pu lire tes retours eBay — un reto", "Ventes eBay : l'étiquette se prend dans eBay (", "L'étiquette se prend dans eBay : elle est prép", 'L’étiquette se prend dans eBay : elle est prép',
   'n’a pas encore été lue.', 'l’extension y lit le point et le code', "Tant qu'aucun compte n'est relié, VRM ne lit r",
   'La fiche de la paire s’affiche ici quand tu ouv', 'Vérifie ta connexion, ou que ton compte Vinted', 'Messages, offres et suivi de colis.',
   'Touche-en une pour la lire', 'au dernier relevé',
