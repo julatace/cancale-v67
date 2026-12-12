@@ -19,6 +19,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ordreDeSeance, ordreRelais, pointsDeSeance, cleDuPoint, sensGlisse } from './preparerRelais.js';
 import { heureVue } from './modeDepot.js';
+import { tr } from './i18n/index.js';
 
 const DUREE_ANNULER = 5000;
 
@@ -110,19 +111,19 @@ export default function ModeRelais({ colis, onRetire, onAnnuler, onFermer, Retou
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="vrm-relais" role="dialog" aria-modal="true" aria-label="Mode relais" data-relais={n} data-relais-ordre={ordre.join(',')} data-relais-idents={ordreTout.map((k) => (vus.current.get(k) || {}).ident || '').join(',')}
+    <div className="vrm-relais" role="dialog" aria-modal="true" aria-label={tr('journee.modeRelais')} data-relais={n} data-relais-ordre={ordre.join(',')} data-relais-idents={ordreTout.map((k) => (vus.current.get(k) || {}).ident || '').join(',')}
       data-relais-position={n ? `${idx + 1}/${n}` : '0/0'} data-relais-veille={veille} data-relais-hors-ligne={horsLigne ? '1' : '0'} data-noswipe="1" style={zIndex ? { zIndex } : undefined}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-relais-cadre">
         <header className="vrm-relais-tete">
-          <button type="button" className="vrm-relais-rond" aria-label="Fermer le mode relais" data-relais-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={22}/> : '×'}</button>
+          <button type="button" className="vrm-relais-rond" aria-label={tr('td.fermerModeRelais')} data-relais-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={22}/> : '×'}</button>
           <span className="vrm-relais-titre">{n ? `${idx + 1} sur ${n}` : 'Mode relais'}{nRetires ? <span className="vrm-relais-sous"> · {nRetires} retiré{nRetires > 1 ? 's' : ''}</span> : null}</span>
           <span className="vrm-relais-rond-vide" aria-hidden="true"/>
         </header>
         {horsLigne ? <p className="vrm-relais-lum vrm-relais-vue" data-relais-vue={vueA || ''}>Hors ligne · codes {heureVue(vueA, Date.now(), 'vus') || 'gardés ici'}</p> : null}
         <p className="vrm-relais-lum" data-relais-luminosite="">Monte la luminosité au maximum : VRM ne peut pas la régler.{veille === 'actif' ? ' L’écran reste allumé.' : ''}</p>
         {points.length > 1 ? (
-          <div className="vrm-relais-points" role="group" aria-label="Le point où tu es">
+          <div className="vrm-relais-points" role="group" aria-label={tr('td.pointOuTuEs')}>
             <button type="button" className={'vrm-relais-point' + (!point ? ' is-choisi' : '')} aria-pressed={!point} data-relais-point="" onClick={() => { setPoint(''); setI(0); }}>Tous · {ordreTout.length}</button>
             {points.map((p) => <button key={p.cle} type="button" className={'vrm-relais-point' + (point === p.cle ? ' is-choisi' : '')} aria-pressed={point === p.cle} data-relais-point={p.cle} onClick={() => { setPoint(p.cle); setI(0); }}>{p.nom} · {p.n}</button>)}
           </div>
@@ -140,7 +141,7 @@ export default function ModeRelais({ colis, onRetire, onAnnuler, onFermer, Retou
             <div className="vrm-relais-codes">
               {c.code2 ? <div className="vrm-relais-code-bloc"><span className="vrm-relais-code-lib">Identifiant</span><span className="vrm-relais-code vrm-sensible" data-stream-type="code" data-relais-code2={c.code2}>{c.code2}</span></div> : null}
               {c.code ? <div className="vrm-relais-code-bloc"><span className="vrm-relais-code-lib">{c.code2 ? 'Code d’ouverture' : 'Code de retrait'}</span><span className="vrm-relais-code vrm-sensible" data-stream-type="code" data-relais-code={c.code}>{c.code}</span></div> : null}
-              {c.qr ? <img className="vrm-relais-qr" data-relais-qr="" src={c.qr} alt="QR de retrait" draggable={false}/> : null}
+              {c.qr ? <img className="vrm-relais-qr" data-relais-qr="" src={c.qr} alt={tr('v2.passe.qr')} draggable={false}/> : null}
               {/* (10 nov., retraits irréprochables) Deux sources, deux codes : les deux, avec leur source — jamais un choix silencieux. */}
               {!c.code && Array.isArray(c.desaccord) && c.desaccord.length > 1 ? <div className="vrm-relais-code-bloc" data-relais-desaccord=""><span className="vrm-relais-code-lib" style={{ color: 'var(--vrm-warn, var(--n-ambre))' }}>Deux codes différents — essaie l’un puis l’autre</span>
                 {c.desaccord.map((d) => <span key={d.source + d.code} className="vrm-relais-code vrm-sensible" data-stream-type="code" data-relais-desaccord-code={d.code}>{d.code} <small style={{ fontSize: '0.35em', fontWeight: 400 }}>{d.source === 'message' ? 'message' : d.source === 'sms' ? 'SMS' : 'e-mail'}</small></span>)}</div> : null}
@@ -163,10 +164,10 @@ export default function ModeRelais({ colis, onRetire, onAnnuler, onFermer, Retou
           </div>
         )}
         {n ? (
-          <nav className="vrm-relais-pied" aria-label="Colis précédent ou suivant">
-            <button type="button" className="vrm-relais-b vrm-relais-fleche" data-relais-precedent="" aria-label="Colis précédent" disabled={idx === 0} onClick={() => aller(-1)}>‹</button>
+          <nav className="vrm-relais-pied" aria-label={tr('td.colisPrecedentOuSuivant')}>
+            <button type="button" className="vrm-relais-b vrm-relais-fleche" data-relais-precedent="" aria-label={tr('v2.passe.precedent')} disabled={idx === 0} onClick={() => aller(-1)}>‹</button>
             <span className="vrm-relais-points-pos" aria-hidden="true">{ordre.map((k, j) => <i key={k} className={(j === idx ? 'is-ici' : '') + (retires[k] ? ' is-fait' : '')}/>)}</span>
-            <button type="button" className="vrm-relais-b vrm-relais-fleche" data-relais-suivant="" aria-label="Colis suivant" disabled={idx >= n - 1} onClick={() => aller(1)}>›</button>
+            <button type="button" className="vrm-relais-b vrm-relais-fleche" data-relais-suivant="" aria-label={tr('v2.passe.suivant')} disabled={idx >= n - 1} onClick={() => aller(1)}>›</button>
           </nav>
         ) : null}
       </div>

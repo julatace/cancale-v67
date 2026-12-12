@@ -17,6 +17,7 @@ import { statutProposeEntreprise } from './entrepriseRecherche.js';
 import { tauxMicro, detailTaux, AIDE_NEUTRE, SOURCES_OFFICIELLES, seuilsActivite, regimeLu } from './profilFiscal.js';
 import './configuration-depart.css';
 import Pourquoi from './composants/PourquoiReplie.jsx';
+import { tr } from './i18n/index.js';
 
 const pct = (n) => `${String(n).replace('.', ',')} %`;
 const euros = (n) => `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} €`;
@@ -193,7 +194,7 @@ export default function ConfigurationDepart({ lus: lus0, lirePushPrefs, ecrire, 
       <div className="vrm-cfg-panneau" role="dialog" aria-modal="true" aria-labelledby="vrm-cfg-titre">
         <header className="vrm-cfg-tete">
           <button type="button" className="vrm-cfg-lien" data-configuration-retour="" onClick={retour} disabled={idx === 0 || occupe} aria-hidden={idx === 0 ? 'true' : undefined} style={idx === 0 ? { visibility: 'hidden' } : undefined}>Retour</button>
-          <div className="vrm-cfg-barre" role="progressbar" aria-label="Avancement de ta configuration" aria-valuemin={1} aria-valuemax={n} aria-valuenow={idx + 1} aria-valuetext={`Étape ${idx + 1} sur ${n}`}>
+          <div className="vrm-cfg-barre" role="progressbar" aria-label={tr('td.avancementConfiguration')} aria-valuemin={1} aria-valuemax={n} aria-valuenow={idx + 1} aria-valuetext={`Étape ${idx + 1} sur ${n}`}>
             {etapes.map((e, i) => <span key={e.cle} data-fait={i < idx ? '1' : '0'} data-ici={i === idx ? '1' : '0'} />)}
           </div>
           <button type="button" className="vrm-cfg-lien" data-configuration-plus-tard="" onClick={() => finir('plusTard')} disabled={occupe}>Plus tard</button>
@@ -234,12 +235,12 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
     const basculer = (v) => { const n = cats.includes(v) ? cats.filter((x) => x !== v) : [...cats, v]; poser({ vends: n.length ? n : null }); };
     const mot = !cats.length ? null : cats.length === 1 && cats[0] === 'sneakers' ? 'paire' : 'article';
     return (<>
-      <div className="vrm-cfg-tuiles" role="group" aria-label="Ce que tu vends (plusieurs choix possibles)">
+      <div className="vrm-cfg-tuiles" role="group" aria-label={tr('td.tuVendsPlusieursChoix')}>
         {CHOIX_VENDS.map((x) => <Tuile key={x.v} v={x.v} titre={x.titre} choisi={cats.includes(x.v)} onClick={() => basculer(x.v)} />)}
       </div>
       {cats.includes('autre') ? <label className="vrm-cfg-libre">
         <span>Autre chose : quoi ?</span>
-        <input type="text" value={c.vendsAutre || ''} maxLength={AUTRE_MAX} placeholder="Vélos, plantes, outils…" onChange={(e) => poser({ vendsAutre: e.target.value })} data-configuration-autre="" />
+        <input type="text" value={c.vendsAutre || ''} maxLength={AUTRE_MAX} placeholder={tr('td.velosPlantesOutils')} onChange={(e) => poser({ vendsAutre: e.target.value })} data-configuration-autre="" />
       </label> : null}
       <p className="vrm-cfg-note" data-configuration-mot={mot || ''}>{mot === 'paire'
         ? 'VRM vérifiera la taille et la marque avant de publier.'
@@ -251,7 +252,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
   if (cle === 'plateformes') {
     const relies = lus.relies || {};
     return (<>
-      <Groupe label="Tes plateformes" multi colonnes="2">
+      <Groupe label={tr('td.plateformes')} multi colonnes="2">
         {PLATEFORMES.map((p) => {
           const relie = relies[p.id] === true;
           const on = relie || (c.plateformes || []).includes(p.id);
@@ -264,7 +265,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
     </>);
   }
   if (cle === 'statut') return (<>
-    <Groupe label="Ton statut">
+    <Groupe label={tr('compta.statut2')}>
       {CHOIX_STATUT.map((x) => <Carte key={x.v} choisi={c.statut === x.v} onClick={() => poser({ statut: x.v })} titre={x.titre} sous={x.sous} effet={x.effet} data={{ 'data-configuration-choix': `statut:${x.v}` }} />)}
     </Groupe>
     {c.statut === 'inconnu' ? <AideNeutre /> : null}
@@ -278,11 +279,11 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
     const s = seuilsActivite(new Date().getFullYear(), activite);
     return (<>
       <h2 className="vrm-cfg-question">Tu déclares</h2>
-      <Groupe label="Rythme de déclaration" colonnes="duo">
+      <Groupe label={tr('compta.rythmeDeclaration')} colonnes="duo">
         {CHOIX_RYTHME.map((x) => <Carte key={x.v} choisi={c.rythme === x.v} onClick={() => poser({ rythme: x.v })} titre={x.titre} sous={x.sous} data={{ 'data-configuration-choix': `rythme:${x.v}` }} />)}
       </Groupe>
       <h2 className="vrm-cfg-question">Versement libératoire de l’impôt</h2>
-      <Groupe label="Versement libératoire" colonnes="duo">
+      <Groupe label={tr('compta.versementLiberatoire')} colonnes="duo">
         {CHOIX_LIBERATOIRE.map((x) => <Carte key={x.v} choisi={c.liberatoire === x.v} onClick={() => poser({ liberatoire: x.v })} titre={x.titre} sous={x.sous} data={{ 'data-configuration-choix': `liberatoire:${x.v}` }} />)}
       </Groupe>
       <h2 className="vrm-cfg-question">ACRE (aide à la création)</h2>
@@ -298,7 +299,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
     </>);
   }
   if (cle === 'societe') return (
-    <Groupe label="Ta TVA">
+    <Groupe label={tr('td.tva')}>
       {CHOIX_TVA_SOCIETE.map((x) => <Carte key={x.v} choisi={c.tvaSociete === x.v} onClick={() => poser({ tvaSociete: x.v })} titre={x.titre} sous={x.sous} data={{ 'data-configuration-choix': `tva:${x.v}` }} />)}
     </Groupe>
   );
@@ -307,19 +308,19 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
     const ou = c.numeroOu || [];
     const basculer = (k) => { const n = ou.includes(k) ? ou.filter((x) => x !== k) : [...ou, k]; if (n.length) poser({ numero: 'moi', numeroOu: n }); };
     return (<>
-      <Groupe label="Qui numérote" colonnes="2">
+      <Groupe label={tr('td.quiNumerote')} colonnes="2">
         {CHOIX_NUMERO.map((x) => <Carte key={x.v} choisi={c.numero === x.v} onClick={() => poser({ numero: x.v, ...(x.v === 'moi' && !ou.length ? { numeroOu: ['description'] } : {}) })} titre={x.titre} sous={x.sous} data={{ 'data-configuration-choix': `numero:${x.v}` }} />)}
       </Groupe>
       {c.numero === 'moi' ? <>
         <h2 className="vrm-cfg-question">Où l’écris-tu ?</h2>
-        <Groupe label="Où est ton numéro" multi>
+        <Groupe label={tr('td.ouNumero')} multi>
           {CHOIX_OU.map((x) => <Carte key={x.v} multi choisi={ou.includes(x.v)} onClick={() => basculer(x.v)} titre={x.titre} sous={x.sous} data={{ 'data-configuration-choix': `ou:${x.v}` }} />)}
         </Groupe>
       </> : null}
       {/* (19 nov., lot stock-etiquetage) VRM numérote : la forme des PROCHAINS N° ; puis l'étiquette (main ou imprimée). */}
       {c.numero === 'vrm' ? <>
         <h2 className="vrm-cfg-question">Tes prochains numéros</h2>
-        <Groupe label="Forme des prochains numéros" colonnes="2">
+        <Groupe label={tr('td.formeProchainsNumeros')} colonnes="2">
           {CHOIX_SERIE.map((x) => <Carte key={x.v} choisi={(c.numeroSerie || 'chiffres') === x.v} onClick={() => poser({ numeroSerie: x.v })} titre={x.titre} sous={x.v === 'lettre' && c.numeroLettre ? `${c.numeroLettre}1, ${c.numeroLettre}2…` : x.sous} data={{ 'data-configuration-choix': `serie:${x.v}` }} />)}
         </Groupe>
         {c.numeroSerie === 'lettre' ? <label className="vrm-cfg-libre">La lettre de ta série
@@ -330,10 +331,10 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
       </> : null}
       {c.numero ? <>
         <h2 className="vrm-cfg-question">Ton étiquette</h2>
-        <Groupe label="Ton étiquette" colonnes="2">
+        <Groupe label={tr('etq.support.titre')} colonnes="2">
           {CHOIX_ETIQUETTE.map((x) => <Carte key={x.v} choisi={c.etiquette === x.v} onClick={() => poser({ etiquette: x.v })} titre={x.titre} sous={x.sous} data={{ 'data-configuration-choix': `etiquette:${x.v}` }} />)}
         </Groupe>
-        {c.etiquette === 'imprimee' ? <Groupe label="Format de l’étiquette">
+        {c.etiquette === 'imprimee' ? <Groupe label={tr('etq.format.titre')}>
           {CHOIX_FORMAT_ETIQUETTE.map((x) => <Carte key={x.v} choisi={c.etiquetteFormat === x.v} onClick={() => poser({ etiquetteFormat: x.v })} titre={x.titre} sous={x.sous} data={{ 'data-configuration-choix': `format:${x.v}` }} />)}
         </Groupe> : null}
       </> : null}
@@ -343,7 +344,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
   if (cle === 'affichage') {
     const reco = affichageRecommande(contexte);
     return (<>
-      <div className="vrm-cfg-affichage" role="radiogroup" aria-label="Affichage">
+      <div className="vrm-cfg-affichage" role="radiogroup" aria-label={tr('la.vue')}>
         {CHOIX_AFFICHAGE.map((x) => <CarteAffichage key={x.v} x={x} choisi={c.affichage === x.v} reco={reco === x.v} onClick={() => poserEtSuivre({ affichage: x.v })} />)}
       </div>
       <p className="vrm-cfg-note" data-configuration-reco={reco || ''}>Rien n’est supprimé. Tu pourras changer dans {CHEMIN_REGLAGE_AFFICHAGE}.</p>
@@ -354,7 +355,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
     if (!lus.pushPrefs || !c.familles) return <p className="vrm-cfg-note" data-configuration-notifs="passu">Notifications pas lues : rien changé. Elles sont dans Réglages → Notifications.</p>;
     const micro = c.statut === 'micro-vente' || c.statut === 'micro-services';
     return (
-      <Groupe label="Notifications" multi colonnes="2">
+      <Groupe label={tr('pop.region')} multi colonnes="2">
         {FAMILLES_NOTIF.map((f) => <Carte key={f.id} multi choisi={!!c.familles[f.id]} titre={f.titre}
           sous={f.id === 'rappels' && !micro ? 'Bilan, factures. Aucun rappel URSSAF : tu n’es pas micro-entrepreneur.' : NOTE_FAMILLE[f.id]}
           onClick={() => poser({ familles: { ...c.familles, [f.id]: !c.familles[f.id] } })} data={{ 'data-configuration-choix': `notif:${f.id}` }} />)}
@@ -424,7 +425,7 @@ function SiretConfiguration({ entreprise, statut, poser }) {
       <h2 className="vrm-cfg-question">Ton SIRET (facultatif)</h2>
       <label className="vrm-cfg-libre">
         <span>VRM cherche ton entreprise au registre public. Rien écrit sans ton accord.</span>
-        <input type="text" inputMode="numeric" autoComplete="off" placeholder="14 chiffres" value={saisie} data-configuration-siret-champ=""
+        <input type="text" inputMode="numeric" autoComplete="off" placeholder={tr('td.14Chiffres')} value={saisie} data-configuration-siret-champ=""
           onChange={(e) => { touche.current = true; setSaisie(e.target.value); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); recherche.lancer(); } }} onBlur={() => recherche.lancerUneFois()} />
       </label>

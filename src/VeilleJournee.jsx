@@ -16,6 +16,7 @@ import { BoutonBase } from './composants/Bouton.jsx';
 import { CLE_VEILLE, alertesAMontrer, texteAlerte } from './veilleChiffres.js';
 import { lireLigneVeille, lireControleNuit, lireControleInstallation, marquerAlerteVue } from './veilleLigne.js';
 import './styles-veille.css';
+import { tr } from './i18n/index.js';
 
 const aller = (u) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: String(u || '').replace(/^\//, '') })); } catch (_) {} };
 
@@ -65,7 +66,7 @@ export function VeilleJournee() {
   const alertes = chiffres ? alertesAMontrer(chiffres, maintenant) : [];
   if (!alertes.length) return null;
   return (
-    <section className="vrm-veille" aria-label="Veille" data-veille={alertes.length}>
+    <section className="vrm-veille" aria-label={tr('td.veille')} data-veille={alertes.length}>
       {alertes.map((a) => <CarteAlerte key={a.k} a={a} onVue={relire}/>)}
     </section>
   );

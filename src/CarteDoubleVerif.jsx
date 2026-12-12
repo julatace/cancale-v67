@@ -32,7 +32,7 @@ export default function CarteDoubleVerif() {
   // (14 nov., refonte visible) UNE rangée de Réglages (pastille, titre, une ligne, deux gestes en mots) : les
   // trois étapes se lisent au toucher de « Comment ? » (plus 250 px de carte avant la liste des réglages).
   return (
-    <section className="vrm-carte-mfa vrm-pf-mfa" data-carte-mfa="" aria-label="Protège ton compte VRM">
+    <section className="vrm-carte-mfa vrm-pf-mfa" data-carte-mfa="" aria-label={tr('td.protegeCompteVrm')}>
       <span className="vrm-at-pastille is-ambre" aria-hidden="true"><Icon name="lock" size={17}/></span>
       <div className="vrm-pf-mfa-corps">
         <strong>Protège ton compte VRM</strong>

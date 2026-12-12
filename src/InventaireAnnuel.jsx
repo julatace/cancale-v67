@@ -18,7 +18,8 @@ import { normaliserInventaire, fusionnerInventaire, inventaireVide } from './inv
 import { Numero } from './composants/Numero.jsx';
 import { motsVendeur } from './profilVendeur.js';
 import './styles-inventaire-annuel.css';
-import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from './composants/Bouton.jsx';
+import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const lireLocal = (owner) => { try { const v = localStorage.getItem('vrm_inventaire_local_' + (owner || 'anon')); return v ? normaliserInventaire(JSON.parse(v)) : inventaireVide(); } catch (_) { return inventaireVide(); } };
 const telecharger = (contenu, nom, type) => {
@@ -104,7 +105,7 @@ export function InventaireAnnuel({ owner = '', cle, Feuille, onFermer, onSaisirP
     </li>);
 
   const verif = !inv ? null : (
-    <section className="vrm-ia-carte" data-ia-verif={ecarts ? 'oui' : 'non'} aria-label="Vérification dans tes rangements">
+    <section className="vrm-ia-carte" data-ia-verif={ecarts ? 'oui' : 'non'} aria-label={tr('td.verificationRangements')}>
       <div className="vrm-ia-tete">Dans tes rangements</div>
       {ecarts ? (
         <div className="vrm-ia-montant" data-ia-trouvees={ecarts.trouvees.length} data-ia-cochables={nCochables}><b>{ecarts.trouvees.length}</b><span> trouvées sur {nCochables}</span></div>
@@ -128,11 +129,11 @@ export function InventaireAnnuel({ owner = '', cle, Feuille, onFermer, onSaisirP
       <div className="vrm-ia" data-ia-etat={inv ? (inv.v.centimes == null ? 'passu' : 'ok') : 'jamais'}>
         <label className="vrm-ia-date">
           <span>Au</span>
-          <input type="date" value={date} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} data-ia-date="" aria-label="Date de l’inventaire"/>
+          <input type="date" value={date} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} data-ia-date="" aria-label={tr('td.dateInventaire')}/>
         </label>
         <p className="vrm-ia-lue" data-ia-lue={inv ? inv.at : 0}>{phraseDate(date, inv ? inv.at : 0)}</p>
 
-        <section className="vrm-ia-carte" aria-label="Valeur du stock" data-ia-valeur={inv ? (inv.v.centimes == null ? 'passu' : String(inv.v.centimes)) : 'jamais'} data-ia-au-moins={t && t.auMoins ? '1' : '0'}>
+        <section className="vrm-ia-carte" aria-label={tr('ars.pm.valeur')} data-ia-valeur={inv ? (inv.v.centimes == null ? 'passu' : String(inv.v.centimes)) : 'jamais'} data-ia-au-moins={t && t.auMoins ? '1' : '0'}>
           <div className="vrm-ia-tete">Valeur au prix d’achat</div>
           <div className="vrm-ia-montant">{t && t.auMoins ? <span className="vrm-ia-borne">au moins </span> : null}<b>{t ? t.montant : '—'}</b></div>
           {inv && inv.v.n ? <div className="vrm-ia-jauge" role="img" aria-label={`${inv.v.nPrix} sur ${inv.v.n} avec un prix d’achat`}><span style={{ width: `${pct}%` }}/></div> : null}

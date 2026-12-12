@@ -36,6 +36,7 @@ import { DEMO, PLATEFORMES, euros } from './accueil-demo.js';
 import { seg, mix, sortie, trajet, clamp01, centreDans } from './accueil-mouvement.js';
 import { CarteJourEcran } from './accueil-carte.jsx';
 import { EcranColis, EcranAilleurs, EcranMois } from './accueil-scenes.jsx';
+import { tr } from './i18n/index.js';
 
 const V = DEMO.vente, R = DEMO.reste;
 const POLICE_TITRE = "-apple-system,BlinkMacSystemFont,'Inter',system-ui,sans-serif";
@@ -118,7 +119,7 @@ export default function Film() {
     window.addEventListener('resize', f);
     document.body.style.background = K.bg;
     document.documentElement.style.overflow = 'hidden';
-    document.title = 'VRM — une journée avec VRM';
+    document.title = tr('td.vrmJourneeAvecVrm');
     return () => window.removeEventListener('resize', f);
   }, [DUREE]);
   const plan = planDe(t, PLANS);

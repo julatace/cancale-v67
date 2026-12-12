@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './en/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './en/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -2796,4 +2797,5 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_textesEnDur,
 };

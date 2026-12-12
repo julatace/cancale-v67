@@ -10,6 +10,7 @@
 //    sa case, vendue) et les trois phrases lisibles d'un coup (`data-anime="0"`).
 import React from 'react';
 import './styles-stock-2d.css';
+import { tr } from './i18n/index.js';
 
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
@@ -27,12 +28,12 @@ export default function StockExplication({ onFermer = null, sneakers = true }) {
   for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) cases.push({ r, c, x: X[c], y: Y[r] });
   const pleines = { '0:2': 'N°7', '1:0': 'N°3' };
   return (
-    <section className="vrm-sx" data-stock-explication="" data-anime={anime ? '1' : '0'} aria-label="Comment marche le Stock">
+    <section className="vrm-sx" data-stock-explication="" data-anime={anime ? '1' : '0'} aria-label={tr('td.commentMarcheStock')}>
       <div className="vrm-sx-tete">
         <span className="vrm-sx-titre">Comment marche le Stock</span>
-        {onFermer && <button type="button" className="vrm-sx-fermer" onClick={onFermer} aria-label="Fermer l’explication" data-stock-explication-fermer="">×</button>}
+        {onFermer && <button type="button" className="vrm-sx-fermer" onClick={onFermer} aria-label={tr('td.fermerExplication')} data-stock-explication-fermer="">×</button>}
       </div>
-      <svg className="vrm-sx-scene" viewBox={anime ? '0 0 320 184' : '140 4 170 176'} data-cadre={anime ? 'film' : 'fixe'} role="img" aria-label="Une annonce N°12 va dans une case de l’étagère ; vendue, sa case s’allume ; le colis part et la case se libère.">
+      <svg className="vrm-sx-scene" viewBox={anime ? '0 0 320 184' : '140 4 170 176'} data-cadre={anime ? 'film' : 'fixe'} role="img" aria-label={tr('td.annonceN12Va')}>
         {/* L'étagère : deux montants, un chapeau, une planche, un socle. */}
         <g className="vrm-sx-meuble">
           <rect x="150" y="34" width="150" height="6" rx="3" className="vrm-sx-bois" />

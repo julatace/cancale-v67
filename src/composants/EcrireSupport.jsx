@@ -60,11 +60,11 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
         <div data-support-etat={etat.phase}>
           <label htmlFor="vrm-support-texte" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--vrm-ink)', margin: '0 0 8px' }}>Ta question</label>
           <textarea id="vrm-support-texte" data-support-texte="" value={texte} maxLength={TEXTE_AIDE_MAX} rows={4}
-            placeholder="Ex. : comment relier mon deuxième compte Vinted ?"
+            placeholder={tr('td.exCommentRelierMon')}
             onChange={(e) => { setTexte(e.target.value); if (etat.phase === 'refus') setEtat({ phase: 'ecrire' }); }}
             style={{ width: '100%', boxSizing: 'border-box', minHeight: 112, resize: 'vertical', fontSize: 17, lineHeight: 1.4, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--vrm-line)', background: 'var(--vrm-surface)', color: 'var(--vrm-ink)', fontFamily: 'inherit', outline: 'none' }}/>
           <p style={{ ...S.muet, margin: '6px 2px 12px' }}>{PHRASE_REPONSE}</p>
-          <section data-support-apercu="" aria-label="Ce qui part avec ta question">
+          <section data-support-apercu="" aria-label={tr('td.quiPartAvecQuestion')}>
             <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--vrm-muted)', margin: '0 0 8px' }}>Ce qui part, exactement</h3>
             <dl style={{ ...S.carte, margin: 0, padding: '4px 14px' }}>
               {lignesApercuAide(montre).map(([k, v], i) => (
@@ -145,7 +145,7 @@ export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (ty
   const montres = vue === 'atraiter' ? aTraiter : liste;
   return (
     <div data-demandes-aide={liste.length} data-demandes-aide-a-traiter={aTraiter.length}>
-      <SegmenteBase label="Demandes d’aide" value={vue} onChange={setVue} style={{ marginBottom: 12 }}
+      <SegmenteBase label={tr('adm3.demandesAide')} value={vue} onChange={setVue} style={{ marginBottom: 12 }}
         options={[{ v: 'atraiter', l: 'À traiter', n: aTraiter.length || null }, { v: 'toutes', l: 'Toutes', n: liste.length || null }]}/>
       {msg && <p role="alert" style={{ ...S.muet, color: 'var(--vrm-warn)' }}>{msg}</p>}
       {ecartees > 0 && <p style={S.muet} data-demandes-ecartees={ecartees}>{ecartees} ligne{ecartees > 1 ? 's' : ''} sans sceau du serveur, pas montrée{ecartees > 1 ? 's' : ''}.</p>}

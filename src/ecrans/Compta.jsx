@@ -1616,7 +1616,7 @@ async function generateFacturXPdf(inv, ent){
     a.href=url; a.download=`facture-${String(inv.number||'').replace(/[^\w-]/g,'_')||'facturx'}.pdf`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(()=>URL.revokeObjectURL(url),2000);
-  }catch(e){ try{toast('Facture électronique impossible : '+e.message);}catch(_){} }
+  }catch(e){ try{toast(tr('td.fx.impossible', { msg: e.message }));}catch(_){} }
 }
 // ⟦← App.jsx #24⟧
 const COMPTA_CATS = ['Emballage', 'Fournitures', 'Abonnement', 'Frais plateforme', 'Transport', 'Matériel', 'Autre'];
@@ -2232,7 +2232,7 @@ function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accoun
       if (forme === 'csv') telechargerFichier(new Blob([csvConforme(R, { entreprise, maintenant })], { type: 'text/csv;charset=utf-8' }), nomFichierConforme(R, 'csv', maintenant), 'text/csv;charset=utf-8');
       else if (forme === 'xlsx') telechargerFichier(new Blob([xlsxClasseur(feuillesConformes(R, { entreprise, maintenant }), { titre: nomFichierConforme(R, 'xlsx', maintenant), quand: new Date(maintenant) })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomFichierConforme(R, 'xlsx', maintenant), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       else telechargerFichier(new Blob([await pdfConforme(R, { entreprise, maintenant })], { type: 'application/pdf' }), nomFichierConforme(R, 'pdf', maintenant), 'application/pdf');
-    } catch (err) { toast('Registre pas créé : ' + ((err && err.message) || err)); }
+    } catch (err) { toast(tr('td.registrePasCree', { msg: (err && err.message) || err })); }
     setEnCours('');
   };
   const ligne = (type, nom, R) => (
@@ -2654,7 +2654,7 @@ function Dac7ComptesCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acco
       const entreprise = ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : null;
       if (forme === 'csv') telechargerFichier(new Blob([csvDac7(k, annee, { entreprise })], { type: 'text/csv;charset=utf-8' }), nomFichierDac7(k, annee, 'csv'), 'text/csv;charset=utf-8');
       else telechargerFichier(new Blob([await pdfDac7(k, annee, { entreprise })], { type: 'application/pdf' }), nomFichierDac7(k, annee, 'pdf'), 'application/pdf');
-    } catch (err) { toast('Export DAC7 pas créé : ' + ((err && err.message) || err)); }
+    } catch (err) { toast(tr('td.dac7PasCree', { msg: (err && err.message) || err })); }
     setEnCours('');
   };
   return <Dac7Comptes R={R} annee={annee} annees={annees} onAnnee={setAnnee} emails={emails} blocages={blocages} onExport={exporter} enCours={enCours} />;
@@ -3842,7 +3842,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
       moisRecap.forEach((m) => rows.push([m.label, m.count, m.ca.toFixed(2), m.profit == null ? '' : m.profit.toFixed(2), m.urssaf.toFixed(2), m.net.toFixed(2)]));
       const csv = rows.map((r) => r.join(';')).join('\n');
       telechargerFichier(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `vrm-comptabilite-${jourParis()}.csv`, 'text/csv;charset=utf-8');
-    } catch (err) { toast('Erreur export : ' + err.message); }
+    } catch (err) { toast(tr('td.erreurExport', { msg: err.message })); }
   };
   // ── (3 nov.) « RÉCAP DE [MOIS] » : un PDF et un tableur (src/recapMois.js) ──
   // Les MÊMES chiffres que le tableau ci-dessous et que Comptabilité : le bénéfice
@@ -3867,7 +3867,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
       const d = await donneesRecap(ymRecap);
       if (forme === 'csv') telechargerFichier(new Blob([csvRecapMois(d)], { type: 'text/csv;charset=utf-8' }), nomFichierRecap(ymRecap, 'csv'), 'text/csv;charset=utf-8');
       else telechargerFichier(new Blob([await pdfRecapMois(d)], { type: 'application/pdf' }), nomFichierRecap(ymRecap, 'pdf'), 'application/pdf');
-    } catch (err) { toast('Récap pas créé : ' + (err && err.message || err)); }
+    } catch (err) { toast(tr('td.recapPasCree', { msg: (err && err.message) || err })); }
     setRecapEnCours('');
   };
   // (13 nov., point 16) « Imprimer » : UNE page A4 (src/recapImprimable.js) dans la fenêtre
@@ -3886,7 +3886,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
     try {
       const d = await assembleRapportMois({ ym: ymRecap, liveStats, compta: comptaEcran || comptaB, pub: pubB, ligneUrssaf: v, regime: regimeB, panelOff, accounts, complet: false });
       ouvrirDocumentImprimable(pageRecapImprimable(d, { periode: regimeB === 'micro' ? periodeUrssafDuMois(ymRecap, v, declareB, tauxUrssaf()) : null }), w);
-    } catch (err) { try { w.close(); } catch (_) {} toast('Récap pas créé : ' + (err && err.message || err)); }
+    } catch (err) { try { w.close(); } catch (_) {} toast(tr('td.recapPasCree', { msg: (err && err.message) || err })); }
     setRecapEnCours('');
   };
   return (

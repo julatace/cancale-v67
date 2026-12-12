@@ -13,6 +13,7 @@
 // les CODES seulement — piste `mr_colis_*`, src/retraitQr.js). Rien lu ⇒ rien ici.
 import React from 'react';
 import { ilYa } from './retraitQr.js';
+import { tr } from './i18n/index.js';
 
 const CSS = `
 .mrx{--mrx-ink:var(--vrm-ink,#1D1D1F);--mrx-muted:var(--vrm-muted,#6E6E73);--mrx-line:var(--vrm-line,#E5E5EA);--mrx-surface:var(--vrm-surface,#FFFFFF);--mrx-bg:var(--vrm-bg,#F5F5F7);--mrx-accent:var(--vrm-accent,#16181D);
@@ -69,7 +70,7 @@ export default function ExpliqueMondialRelay({ anime = true }) {
   return (
     <div className={'mrx' + (anime ? ' mrx-anime' : '')} data-explique-mr="" data-explique-mr-chemin="capture">
       <style>{CSS}</style>
-      <div className="mrx-scene" role="img" aria-label="Exemple inventé : une capture d’écran de l’app Mondial Relay, choisie sur le colis dans VRM, qui y montre ensuite le code et le QR">
+      <div className="mrx-scene" role="img" aria-label={tr('td.exempleInventeCaptureEcran')}>
         <div className="mrx-fen mrx-src">
           <div className="mrx-barre"><i/><i/><i/>App Mondial Relay</div>
           <div className="mrx-colis"><Boite/><b>n° {EXEMPLE.n}</b></div>

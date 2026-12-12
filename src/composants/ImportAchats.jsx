@@ -9,6 +9,7 @@ import React from 'react';
 import { motsVendeur } from '../profilVendeur.js';
 import { lireFichierAchats, reconnaitreColonnes, colonnesSuffisantes, apercuImport, resumeImport, ecrituresImport, NOMS_CHAMPS, CHAMPS } from '../importAchats.js';
 import './import-achats.css';
+import { tr } from '../i18n/index.js';
 
 const LIGNES_AFFICHEES = 150;
 const prixTexte = (p) => (p ? `${p} €` : '—');
@@ -52,7 +53,7 @@ export function ImportAchatsFeuille({ onClose, onImporter, existants, numeroDe, 
         {!fichier && (
           <>
             <p className="vrm-imp-phrase">Une ligne par achat. VRM lit ces colonnes&nbsp;:</p>
-            <ul className="vrm-imp-puces" aria-label="Colonnes lues">
+            <ul className="vrm-imp-puces" aria-label={tr('td.colonnesLues')}>
               {CHAMPS.map((c) => <li key={c} data-imp-colonne-attendue={c}>{NOMS_CHAMPS[c]}{['date', 'titre', 'prix'].includes(c) ? '' : ' · facultatif'}</li>)}
             </ul>
             <p className="vrm-imp-note">Rien n’est enregistré avant ton «&nbsp;Importer&nbsp;».</p>

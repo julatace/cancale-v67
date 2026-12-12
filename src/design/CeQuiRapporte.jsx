@@ -100,7 +100,7 @@ export default function CeQuiRapporte({ lignes, Segmente, fmt, etat }) {
         <h2 className="vrm-display vrm-cr-titre">Ce qui rapporte le plus</h2>
         {C && C.n > 0 ? <span className="vrm-cr-note" data-cr-couv={`${C.nCout}/${C.n}`}>prix d’achat connus {C.nCout}/{C.n}</span> : null}
       </div>
-      <Segmente label="Classer par" className="vrm-cr-axes" value={axe} onChange={choisir} options={Object.entries(AXES_RAPPORTE).map(([v, l]) => ({ v, l, data: { 'data-cr-choix': v } }))}/>
+      <Segmente label={tr('gp.cl.metrique')} className="vrm-cr-axes" value={axe} onChange={choisir} options={Object.entries(AXES_RAPPORTE).map(([v, l]) => ({ v, l, data: { 'data-cr-choix': v } }))}/>
       {corps}
     </section>
   );

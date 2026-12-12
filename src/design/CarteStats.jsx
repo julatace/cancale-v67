@@ -160,7 +160,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
   const bilan = page === 'journee' && poserObjectif ? bilanObjectif(objectifBrut, sources, regles) : null;
   const courbe = g.place.id === 'vendu' && !g.hors ? courbeVendu(sources, sel, g.p, regles) : null;
   const modifier = (
-    <button type="button" className="vrm-fu-modifier" style={{ whiteSpace: 'nowrap' }} data-carte-modifier={page} aria-label="Modifier les chiffres de la carte" title="Choisir les chiffres que montre cette carte" onClick={() => setOuvert(true)}>{/* (23 nov., revue UX #9) le mot dit CE qu'il change */}{tr('ru.carte.chiffres') + ' ▾'}</button>
+    <button type="button" className="vrm-fu-modifier" style={{ whiteSpace: 'nowrap' }} data-carte-modifier={page} aria-label={tr('td.modifierChiffresCarte')} title={tr('td.choisirChiffresMontreCarte')} onClick={() => setOuvert(true)}>{/* (23 nov., revue UX #9) le mot dit CE qu'il change */}{tr('ru.carte.chiffres') + ' ▾'}</button>
   );
   return (
     <>
@@ -171,7 +171,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
         action={modifier}
         grandAttrs={{ ...attrsDeValeur(g, page), ...(g.attrs || {}), ...(g.def && g.def.local && g.def.attrs ? g.def.attrs : {}), title: titreDe(g), ...(plus(g) || {}) }}
         valeur={affiche(g, fmt, true)}
-        sous={sous || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label="D’où viennent ces chiffres ?" title="D’où viennent ces chiffres ?" onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
+        sous={sous || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label={tr('td.ouViennentChiffres')} title={tr('td.ouViennentChiffres')} onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
         courbe={courbe && courbe.length > 1 ? courbe : null}
         pile={extra.pile || null}
         bande={!!extra.bande}
@@ -261,7 +261,7 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
     <SheetShell titre={(PAGES_CARTE[page] && PAGES_CARTE[page].nom) || 'La carte'} sousTitre="Les chiffres de la carte" onClose={fermer} FermeAuRetour={FermeAuRetour}
       z={20000} maxWidth={560} className="vrm-carte-feuille" data-noswipe="" data-carte-feuille={page}>
         <div className="vrm-carte-feuille-corps">
-          <div className="vrm-carte-places" role="group" aria-label="Place à régler">
+          <div className="vrm-carte-places" role="group" aria-label={tr('td.placeRegler')}>
             {places.map((x, i) => {
               const d = x ? defDe(x.id, locaux) : null;
               return (
@@ -293,7 +293,7 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
                 onChange={(v) => choisir(actuelle.id, periodeDeValeur(v, def.periodes) || periodeDefaut(def))}/>
             </div>
           ) : (
-            <div className="vrm-carte-periodes vrm-seg" role="group" aria-label="Période">
+            <div className="vrm-carte-periodes vrm-seg" role="group" aria-label={tr('fc.periode')}>
               {def.periodes.map((p) => (
                 <button key={p} type="button" className="vrm-seg-btn" aria-pressed={actuelle.p === p} data-carte-periode={p} onClick={() => choisir(actuelle.id, p)}>{NOM_PERIODE[p]}</button>
               ))}
@@ -365,7 +365,7 @@ export function ObjectifFeuille({ page, objectif, objectifBrut = null, poserObje
       </button>
       {ouvert ? (
         <div className="vrm-carte-objectif-corps">
-          <div className="vrm-carte-objectif-types" role="group" aria-label="Type d’objectif">
+          <div className="vrm-carte-objectif-types" role="group" aria-label={tr('stats.typeObjectif')}>
             {Object.entries(TYPES_OBJECTIF).map(([k, d]) => (
               <button key={k} type="button" aria-pressed={type === k} data-carte-objectif-type={k} onClick={() => setType(k)}>{tr('ac.obj.type.' + k)}</button>
             ))}

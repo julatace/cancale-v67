@@ -10,6 +10,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import './styles-achats-doubles.css';
+import { tr } from './i18n/index.js';
 
 const eur = (n) => (n == null || !isFinite(n) ? '—' : `${Number(n).toFixed(2).replace('.', ',')} €`);
 const jour = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -21,7 +22,7 @@ export function AchatsEnDouble({ groupes = [], masques = [], onGarder, onReaffic
   const m = Array.isArray(masques) ? masques.length : 0;
   if (!n && !m) return null;
   return (
-    <section className="vrm-doubles" data-achats-doubles={n} aria-label="Achats saisis deux fois">
+    <section className="vrm-doubles" data-achats-doubles={n} aria-label={tr('td.achatsSaisisDeuxFois')}>
       {n > 0 && <header className="vrm-doubles-tete">
         <span className="vrm-doubles-pastille" aria-hidden="true">{n}</span>
         <span className="vrm-doubles-titre">{n > 1 ? 'Achats saisis deux fois' : 'Achat saisi deux fois'}</span>

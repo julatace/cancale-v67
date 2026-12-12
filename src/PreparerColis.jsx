@@ -21,6 +21,7 @@ import { ordreDeSeance, indexDeReprise, progression, lireSeancePreparer, ecrireS
 // le temps par colis (mesuré entre deux « Colis fait » de CETTE ouverture, sur l'appareil).
 import { MainsLibres } from './MainsLibres.jsx';
 import { TempsColis, useJournalTemps } from './TempsColis.jsx';
+import { tr } from './i18n/index.js';
 
 const PHRASE_NUM = {
   double: (n) => `Deux articles portent le N°${n} : vérifie là où ils sont rangés avant de fermer le colis.`,
@@ -186,7 +187,7 @@ export default function PreparerColis({ colis, uid = '', attente = '', onFait, o
           <button type="button" className="vrm-emb-b vrm-emb-b-plein" data-preparer-fermer-fin="" onClick={fermer}>Fermer</button>
         </>
       : <>
-          <button type="button" className="vrm-emb-b vrm-prep-fleche" data-preparer-precedent="" aria-label="Colis précédent" disabled={idx === 0} onClick={precedent}>‹</button>
+          <button type="button" className="vrm-emb-b vrm-prep-fleche" data-preparer-precedent="" aria-label={tr('v2.passe.precedent')} disabled={idx === 0} onClick={precedent}>‹</button>
           {enAttente
             ? <button type="button" className="vrm-emb-b" data-preparer-annuler={cle} onClick={annuler}>Annuler</button>
             : !fait && c && c.peutFaire && !sorti
@@ -197,13 +198,13 @@ export default function PreparerColis({ colis, uid = '', attente = '', onFait, o
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="vrm-emb vrm-prep-feuille" role="dialog" aria-modal="true" aria-label="Préparer mes colis" data-preparer={n} data-preparer-ordre={ordre.join(',')} data-preparer-position={fin ? 'fin' : `${prog.position}/${prog.total}`} data-preparer-faits={nFaits} data-noswipe="1" ref={haut} style={zIndex ? { zIndex } : undefined}>
+    <div className="vrm-emb vrm-prep-feuille" role="dialog" aria-modal="true" aria-label={tr('v2v.outils.preparer')} data-preparer={n} data-preparer-ordre={ordre.join(',')} data-preparer-position={fin ? 'fin' : `${prog.position}/${prog.total}`} data-preparer-faits={nFaits} data-noswipe="1" ref={haut} style={zIndex ? { zIndex } : undefined}>
       {Retour ? <Retour fermer={fermer}/> : null}
       <div className="vrm-emb-cadre">
         <header className="vrm-emb-tete">
-          <button type="button" className="vrm-emb-rond" aria-label="Fermer : la séance reprendra ici" data-preparer-fermer="" onClick={fermer}>{Icon ? <Icon name="close" size={20}/> : '×'}</button>
+          <button type="button" className="vrm-emb-rond" aria-label={tr('td.fermerSeanceReprendraIci')} data-preparer-fermer="" onClick={fermer}>{Icon ? <Icon name="close" size={20}/> : '×'}</button>
           <span className="vrm-emb-titre" data-preparer-titre-tete="">{titreTete}{n && !fin && nFaits ? <span className="vrm-prep-faits"> · {nFaits} fait{nFaits > 1 ? 's' : ''}</span> : null}</span>
-          {n && !fin ? <button type="button" className="vrm-emb-rond" aria-label="Voir tous les colis de la séance" data-preparer-liste="" onClick={() => setFin(true)}>{Icon ? <Icon name="menu" size={20}/> : '≡'}</button> : <span className="vrm-emb-rond-vide" aria-hidden="true"/>}
+          {n && !fin ? <button type="button" className="vrm-emb-rond" aria-label={tr('td.voirTousColisSeance')} data-preparer-liste="" onClick={() => setFin(true)}>{Icon ? <Icon name="menu" size={20}/> : '≡'}</button> : <span className="vrm-emb-rond-vide" aria-hidden="true"/>}
         </header>
         {n && !fin ? <div className="vrm-prep-barre" aria-hidden="true"><span style={{ width: `${Math.round((nFaits / n) * 100)}%` }}/></div> : null}
         {n ? <MainsLibres onCommande={commande}/> : null}

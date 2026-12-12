@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { useReperes, repereDe, FondRelais, raisonPasSurCarte, codePasSurCarte } from './CarteRelais.jsx';
 import { texteJours } from './tournee.js';
 import './styles-tournee.css';
+import { tr } from './i18n/index.js';
 
 const plur = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 
@@ -99,7 +100,7 @@ export function CarteTournee({ tournee, nArrets = 0, onEtape, onOuvrirTournee })
   if (!tournee || !tournee.utile) return null;
   const { etapes } = tournee;
   return (
-    <section className="vrm-tr" data-tournee="" data-tournee-faites={tournee.faites} aria-label="Ta tournée du jour">
+    <section className="vrm-tr" data-tournee="" data-tournee-faites={tournee.faites} aria-label={tr('td.tourneeJour')}>
       <header className="vrm-tr-tete">
         <h2 className="vrm-tr-titre">Ta tournée</h2>
         <span className="vrm-tr-compte">{tournee.faites} sur {etapes.length} faite{tournee.faites === 1 ? '' : 's'}</span>
@@ -182,10 +183,10 @@ export function TourneePleinEcran({ arrets = [], C, onFermer, onArret, zIndex = 
   const nDepots = arrets.filter((a) => a.type === 'depot').length;
   const ko = etatFond === 'ko';
   return createPortal(
-    <div className="vrm-tr-plein" role="dialog" aria-modal="true" aria-label="Ta tournée" data-tournee-plein="" style={{ zIndex }}>
+    <div className="vrm-tr-plein" role="dialog" aria-modal="true" aria-label={tr('td.tournee')} data-tournee-plein="" style={{ zIndex }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-tr-plein-barre">
-        <button type="button" className="vrm-tr-fermer" data-tournee-fermer="" aria-label="Fermer la tournée" onClick={onFermer}>
+        <button type="button" className="vrm-tr-fermer" data-tournee-fermer="" aria-label={tr('td.fermerTournee')} onClick={onFermer}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
         </button>
         <span className="vrm-tr-plein-compte" data-tournee-arrets={arrets.length}>{plur(arrets.length, 'arrêt')}</span>

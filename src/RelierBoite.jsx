@@ -14,6 +14,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ADRESSE_COLLECTRICE } from '../api/_lib/proprietaire-email.js';
 import Pourquoi from './composants/PourquoiReplie.jsx';
 import { MESSAGERIES, EXPEDITEURS, ADRESSE_EXEMPLE, BOITE_VRM_EXEMPLE, regleFiltre, motsScene } from './relierBoite.js';
+import { tr } from './i18n/index.js';
 
 const DUREE_ETAPE = 4200;
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
@@ -124,7 +125,7 @@ export default function RelierBoite({ onAdresses, messagerieInitiale = 'gmail' }
       <p className="vrm-relier-intro">Ta messagerie fait suivre à VRM une <b>copie</b> des e-mails de vente. Rien d’autre ne part.</p>
       <Pourquoi>Ta messagerie fait suivre à VRM une copie des e-mails de Vinted, des transporteurs et des sites de vente. Rien d’autre ne part, et cette page n’envoie rien : elle te montre le geste.</Pourquoi>
 
-      <div className="vrm-relier-choix" role="group" aria-label="Ta messagerie">
+      <div className="vrm-relier-choix" role="group" aria-label={tr('gve.boite')}>
         {MESSAGERIES.map((x) => <button key={x.id} type="button" aria-pressed={x.id === m.id} data-relier-messagerie={x.id} onClick={() => { setMid(x.id); setI(0); }}>
           <b>{x.nom}</b><small>{x.famille}</small>
         </button>)}
@@ -141,13 +142,13 @@ export default function RelierBoite({ onAdresses, messagerieInitiale = 'gmail' }
             <button type="button" onClick={() => setLecture((v) => !v)} aria-pressed={lecture} data-relier-lecture="">{lecture ? 'Pause' : 'Lecture'}</button>
             <button type="button" onClick={() => { setLecture(false); setI((n) => (n + 1) % etapes.length); }} data-relier-suivant="">Suivant</button>
           </div>
-          <ol className="vrm-relier-points" aria-label="Étapes">
+          <ol className="vrm-relier-points" aria-label={tr('ak.frise')}>
             {etapes.map((e, k) => <li key={k}><button type="button" aria-current={k === i ? 'step' : undefined} aria-label={`${k + 1}. ${e.titre}`} onClick={() => { setLecture(false); setI(k); }}><span/></button></li>)}
           </ol>
         </div>
       </div>
 
-      {!sansRegle && <section className="vrm-relier-bloc" aria-label="Les expéditeurs à faire suivre">
+      {!sansRegle && <section className="vrm-relier-bloc" aria-label={tr('td.expediteursFaireSuivre')}>
         <h3>Les expéditeurs à faire suivre</h3>
         <p className="vrm-relier-doux">Touche un expéditeur pour voir sa règle. Décoche ceux que tu n’utilises pas.</p>
         <ul className="vrm-relier-exp">
@@ -160,7 +161,7 @@ export default function RelierBoite({ onAdresses, messagerieInitiale = 'gmail' }
         </ul>
       </section>}
 
-      {m.regle !== 'relais' && <section className="vrm-relier-bloc" aria-label="À copier dans ta messagerie">
+      {m.regle !== 'relais' && <section className="vrm-relier-bloc" aria-label={tr('td.copierMessagerie')}>
         <h3>À copier dans ta messagerie</h3>
         <div className="vrm-relier-copier">
           <span>L’adresse de VRM</span>

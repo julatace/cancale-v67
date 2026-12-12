@@ -11,6 +11,7 @@
 import React from 'react';
 import { Carte } from '../natif/index.js';
 import '../natif/ecrans/argent.css';
+import { tr } from '../i18n/index.js';
 
 const cents = (v) => (v == null ? '' : String(Math.round(Number(v) * 100)));
 const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
@@ -62,7 +63,7 @@ export default function CarteOffres({ S, etat, fmt, nomDe }) {
           {tuile('paroffre', 'Ventes par offre', T.parOffre == null ? '—' : `${T.parOffre}/${T.lues}`, { 'data-v': T.parOffre == null ? '' : `${T.parOffre}/${T.lues}` })}
         </div>
         {comptes.length ? (
-          <div className="n-arg-table" role="table" aria-label="Offres par compte" data-arg-offres="" data-arg-colonnes-cachees={vides.join(',')} data-arg-ncol={String(cols.length)}>
+          <div className="n-arg-table" role="table" aria-label={tr('td.offresCompte')} data-arg-offres="" data-arg-colonnes-cachees={vides.join(',')} data-arg-ncol={String(cols.length)}>
             {cols.length ? (
               <div className="n-arg-tr n-arg-th" role="row">
                 <span role="columnheader" className="n-arg-td-nom">Compte</span>

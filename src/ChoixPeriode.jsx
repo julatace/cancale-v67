@@ -23,6 +23,7 @@ import {
   grilleMois, nomMois, decalerMois, cleJour, libellePlage, libellePeriodeAffichee, nbJours, raccourcisPeriode, raccourciDe,
   toucherJour, etatJour, valeurDeSelection, moisDefilants, JOURS_INITIALES, MOIS_LONG,
 } from './periodeCalendrier.js';
+import { tr } from './i18n/index.js';
 
 const majuscule = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // Une borne peut arriver en Date ou en chaîne (vue enregistrée, session) :
@@ -167,7 +168,7 @@ export default function ChoixPeriode({ owner = '', datation = '', value: brut, o
   const auBout = droite.annee > auj.getFullYear() || (droite.annee === auj.getFullYear() && droite.mois >= auj.getMonth());
 
   const corpsRaccourcis = (
-    <div className="vrm-cal-raccourcis" role="group" aria-label="Raccourcis de période">
+    <div className="vrm-cal-raccourcis" role="group" aria-label={tr('td.raccourcisPeriode')}>
       {raccourcis.map((r) => (
         <button key={r.cle} type="button" data-periode-raccourci={r.cle} aria-pressed={actif === r.cle} onClick={() => appliquer({ ...r.valeur })}>{r.nom}</button>
       ))}
@@ -194,7 +195,7 @@ export default function ChoixPeriode({ owner = '', datation = '', value: brut, o
           aria-expanded={ouvert} aria-haspopup="dialog" data-periode-valeur={value && value.from ? `${cleJour(value.from)}..${cleJour(value.to || value.from)}` : ''}>
           {Icon ? <Icon name="calendar" size={15}/> : null}<span data-periode-libelle>{libelle || libelleValeur(value, vide)}</span>
         </button>
-        {value && (value.from || value.to) ? <button type="button" className="vrm-icon-control vrm-cal-croix" aria-label="Effacer la période" onClick={() => { onChange(null); fermer(); }}>{Icon ? <Icon name="close" size={14}/> : '×'}</button> : null}
+        {value && (value.from || value.to) ? <button type="button" className="vrm-icon-control vrm-cal-croix" aria-label={tr('td.effacerPeriode')} onClick={() => { onChange(null); fermer(); }}>{Icon ? <Icon name="close" size={14}/> : '×'}</button> : null}
       </div>
       {ouvert && !etroit && (
         <div ref={pop} className={`vrm-cal-pop ${cote}`} role="dialog" aria-label={titre} data-periode-panneau data-periode-mode="deux-mois"
@@ -202,14 +203,14 @@ export default function ChoixPeriode({ owner = '', datation = '', value: brut, o
           {corpsRaccourcis}
           <div className="vrm-cal-duo">
             <div className="vrm-cal-fleches">
-              <button type="button" className="vrm-cal-fleche an" aria-label="Un an plus tôt" title="Un an plus tôt" data-periode-prec-an onClick={() => setVue((v) => decalerMois(v.annee, v.mois, -12))}>«</button>
-              <button type="button" className="vrm-cal-fleche prec" aria-label="Mois précédent" data-periode-prec onClick={() => setVue((v) => decalerMois(v.annee, v.mois, -1))}>‹</button>
+              <button type="button" className="vrm-cal-fleche an" aria-label={tr('td.anPlusTot')} title={tr('td.anPlusTot')} data-periode-prec-an onClick={() => setVue((v) => decalerMois(v.annee, v.mois, -12))}>«</button>
+              <button type="button" className="vrm-cal-fleche prec" aria-label={tr('td.moisPrecedent')} data-periode-prec onClick={() => setVue((v) => decalerMois(v.annee, v.mois, -1))}>‹</button>
             </div>
             <Mois annee={vue.annee} mois={vue.mois} entete {...propsMois}/>
             <Mois annee={droite.annee} mois={droite.mois} entete {...propsMois}/>
             <div className="vrm-cal-fleches">
-              <button type="button" className="vrm-cal-fleche suiv" aria-label="Mois suivant" data-periode-suiv disabled={auBout} onClick={() => setVue((v) => decalerMois(v.annee, v.mois, 1))}>›</button>
-              <button type="button" className="vrm-cal-fleche an" aria-label="Un an plus tard" title="Un an plus tard" data-periode-suiv-an disabled={auBout} onClick={() => setVue((v) => { const n = decalerMois(v.annee, v.mois, 12); const max = decalerMois(auj.getFullYear(), auj.getMonth(), -1); return (n.annee > max.annee || (n.annee === max.annee && n.mois > max.mois)) ? max : n; })}>»</button>
+              <button type="button" className="vrm-cal-fleche suiv" aria-label={tr('td.moisSuivant')} data-periode-suiv disabled={auBout} onClick={() => setVue((v) => decalerMois(v.annee, v.mois, 1))}>›</button>
+              <button type="button" className="vrm-cal-fleche an" aria-label={tr('td.anPlusTard')} title={tr('td.anPlusTard')} data-periode-suiv-an disabled={auBout} onClick={() => setVue((v) => { const n = decalerMois(v.annee, v.mois, 12); const max = decalerMois(auj.getFullYear(), auj.getMonth(), -1); return (n.annee > max.annee || (n.annee === max.annee && n.mois > max.mois)) ? max : n; })}>»</button>
             </div>
           </div>
           {pied}
@@ -222,7 +223,7 @@ export default function ChoixPeriode({ owner = '', datation = '', value: brut, o
           <div className="vrm-cal-feuille" role="dialog" aria-modal="true" aria-label={titre} data-periode-panneau data-periode-mode="defile">
             <div className="vrm-cal-tete">
               <b>{titre}</b>
-              <button type="button" className="vrm-cal-fermer" aria-label="Fermer" onClick={fermer}>×</button>
+              <button type="button" className="vrm-cal-fermer" aria-label={tr('fd.fermer')} onClick={fermer}>×</button>
             </div>
             {corpsRaccourcis}
             <div className="vrm-cal-jours-tete" aria-hidden="true">{JOURS_INITIALES.map((j, i) => <span key={i}>{j}</span>)}</div>

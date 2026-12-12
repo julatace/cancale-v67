@@ -161,7 +161,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
   const imports = (etat.imports || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return (
     <div className="vrm-imps" data-imps={fichier ? (lignes ? 'apercu' : 'calcul') : 'choisir'} data-imps-mode={mode}>
-      <Segmente forme="pilules" label="Quoi importer" plein value={mode} onChange={changerMode}
+      <Segmente forme="pilules" label={tr('td.quoiImporter')} plein value={mode} onChange={changerMode}
         options={[{ v: 'stock', l: 'Mon stock', data: { 'data-imps-mode-choix': 'stock' } }, { v: 'ventes', l: 'Mes ventes passées', data: { 'data-imps-mode-choix': 'ventes' } }]}/>
       {dernier && !fichier && (imports.some((x) => x.id === dernier.id)) ? (
         <div className="vrm-imps-fait" role="status" data-imps-fait={dernier.n}>
@@ -174,7 +174,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
       {!fichier && (
         <>
           <p className="vrm-imps-phrase">{mode === 'ventes' ? 'Une ligne par vente. VRM lit ces colonnes :' : `Une ligne par ${motsVendeur().nom}. VRM lit ces colonnes :`}</p>
-          <ul className="vrm-imps-puces" aria-label="Colonnes lues">
+          <ul className="vrm-imps-puces" aria-label={tr('td.colonnesLues')}>
             {champsDe(mode).map((c) => <li key={c} data-imps-attendue={c}>{nomDe(c)}{OBLIGATOIRES[mode].includes(c) || (mode === 'stock' && c === 'numero') ? '' : ' · facultatif'}</li>)}
           </ul>
           <p className="vrm-imps-note">{mode === 'ventes'

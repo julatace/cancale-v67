@@ -4,7 +4,8 @@ import { emballagesAvecCout } from './emballages.js';
 import { BarreCoutVente, PointCout } from './CascadeVente.jsx';
 import './styles-calculette-emballages.css';
 import { vendReel } from './profilVendeur.js';   // (11 déc.) la FONCTION Sneakers : ce qu'il vend vraiment
-import CoteAchat from './sneakers/CoteAchat.jsx';   // (28 nov., lot sneakers-cote) la cote VRM à l'achat (SES ventes de la même référence)
+import CoteAchat from './sneakers/CoteAchat.jsx';
+import { tr } from './i18n/index.js';   // (28 nov., lot sneakers-cote) la cote VRM à l'achat (SES ventes de la même référence)
 
 // ════════════════════════════════════════════════════════════════════════════
 //  LA CALCULETTE D'ACHAT (10 nov., lot L) — ouverte depuis Achats et ⌘K.
@@ -37,21 +38,21 @@ export default function CalculetteAchat({ onClose, Feuille, contexte = {}, embal
     <div className="vrm-calc" data-calculette="" data-calc-etat={r.etat} data-calc-site={site}
       data-calc-benefice={r.etat === 'ok' ? String(r.benefice) : ''} data-calc-borne={r.etat === 'ok' ? r.borne : ''}>
       <div className="vrm-calc-grille">
-        <Champ id="calc-achat" label="Je l’achète" value={achat} onChange={setAchat} placeholder="60" autoFocus/>
-        <Champ id="calc-revente" label="Je la revends" value={revente} onChange={setRevente} placeholder="120"/>
+        <Champ id="calc-achat" label={tr('td.jeAchete')} value={achat} onChange={setAchat} placeholder="60" autoFocus/>
+        <Champ id="calc-revente" label={tr('td.jeRevends')} value={revente} onChange={setRevente} placeholder="120"/>
       </div>
       {/* (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote. */}
       {vendReel() === 'sneakers' ? <CoteAchat achat={achat} onRevente={setRevente} load={load}/> : null}
-      <div className="vrm-calc-sites" role="radiogroup" aria-label="Sur quelle plateforme ?">
+      <div className="vrm-calc-sites" role="radiogroup" aria-label={tr('td.quellePlateforme')}>
         {SITES_CALCULETTE.map((s) => (
           <button key={s.cle} type="button" role="radio" aria-checked={site === s.cle} className={'vrm-calc-site' + (site === s.cle ? ' is-on' : '')}
             data-calc-site-choix={s.cle} onClick={() => setSite(s.cle)}>{s.nom}</button>
         ))}
       </div>
       <div className="vrm-calc-emb">
-        <Champ id="calc-emballage" label="Emballage" value={emb} onChange={setEmb} placeholder="0,80"/>
+        <Champ id="calc-emballage" label={tr('cr.emballage')} value={emb} onChange={setEmb} placeholder="0,80"/>
         {choix.length ? (
-          <div className="vrm-calc-puces" aria-label="Mes emballages">
+          <div className="vrm-calc-puces" aria-label={tr('td.mesEmballages')}>
             {choix.map((t) => <button key={t.id} type="button" className="vrm-calc-puce" data-calc-emb-choix={t.id} onClick={() => setEmb(t.cout)}>{t.nom} · {t.cout} €</button>)}
           </div>
         ) : null}

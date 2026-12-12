@@ -9,7 +9,8 @@ import { cheminMonotone } from '../courbeMonotone.js';
 import { PileVignettes } from './PileVignettes.jsx';
 import { attenteDe, attrsAttente } from '../natif/outils.js';
 import './carte-pages.css';
-import '../ui/ui.css';   // (14 nov.) la bande de chiffres des écrans de liste (`bande`)   // (11 nov., lot stats-plus) plus de trois cases : pages de 2×2 au téléphone
+import '../ui/ui.css';
+import { tr } from '../i18n/index.js';   // (14 nov.) la bande de chiffres des écrans de liste (`bande`)   // (11 nov., lot stats-plus) plus de trois cases : pages de 2×2 au téléphone
 
 // La courbe : des valeurs (une par jour), dessinées sans sommet inventé
 // (interpolation monotone), remplissage dégradé. Moins de trois points ⇒ rien (deux points font un trait plat, pas une tendance — critique du 3 nov., #12).
@@ -287,7 +288,7 @@ export function CasesEnPages({ cases, children }) {
         {children(cases)}
       </div>
       {nPages > 1 ? (
-        <div className="vrm-fu-points" data-fu-points="" role="group" aria-label="Pages des chiffres">
+        <div className="vrm-fu-points" data-fu-points="" role="group" aria-label={tr('td.pagesChiffres')}>
           {Array.from({ length: nPages }, (_, i) => (
             <button key={i} type="button" className="vrm-fu-point" aria-current={i === page ? 'true' : undefined} aria-label={`Page ${i + 1} sur ${nPages}`} data-fu-point={i} onClick={() => aller(i)}><span aria-hidden="true"/></button>
           ))}

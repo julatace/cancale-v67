@@ -11,6 +11,7 @@
 import React from 'react';
 import { DAC7, OU_TROUVER, PLATEFORMES } from './dac7Comptes.js';
 import { montant } from './format.js';
+import { tr } from './i18n/index.js';
 
 // (6 nov., finition) l'écriture unique des euros (montant) : « 665 € », jamais « 665,00 € ».
 const eur = (c) => (c == null ? '—' : montant(c, { enCentimes: true }));
@@ -99,7 +100,7 @@ export default function Dac7Comptes({ R, annee, annees = [], onAnnee, emails, bl
     <div className="vrm-d7-tete">
       <span className="vrm-d7-regle">Au moins {DAC7.ventes} ventes ou plus de {eurRond(DAC7.centimes)} dans l'année sur une plateforme : elle transmet tes ventes aux impôts et t'envoie son rapport avant le 31 janvier. Chaque compte est jugé seul.</span>
       {annees.length > 1 ? (
-        <select className="vrm-d7-annee" aria-label="Année DAC7" data-dac7-annee-choix="" value={String(annee)} onChange={(e) => onAnnee && onAnnee(Number(e.target.value))}>
+        <select className="vrm-d7-annee" aria-label={tr('td.anneeDac7')} data-dac7-annee-choix="" value={String(annee)} onChange={(e) => onAnnee && onAnnee(Number(e.target.value))}>
           {annees.map((a) => <option key={a} value={String(a)}>{a}</option>)}
         </select>
       ) : null}

@@ -63,10 +63,10 @@ export function JourneeInstantanee({ snap, maintenant = null, ScreenHead = null,
     // Le cadre de l'écran vrai (la racine de `Comptabilite` : 16 px en haut), puis sa mise en page.
     <div ref={ref} style={{ padding: '16px 14px 40px' }} data-journee-instantane="" data-ji-t={String(M.t)} data-ji-age={String(Math.floor(M.age / 60000))} data-ji-etat={etat || undefined} aria-busy={arret ? undefined : 'true'}>
     <div className="vrm-day-layout vrm-fu-ecran vrm-fu-journee vrm-ji sj-journee" data-espace="journee" data-sj-ordi={ordiJI() ? '1' : '0'}>
-      {ScreenHead ? <ScreenHead icon="soleilLevant" title="Ma journée"/> : null}
+      {ScreenHead ? <ScreenHead icon="soleilLevant" title={tr('nav.journee')}/> : null}
       {/* (14 nov., Studio) Le même habit que l'écran vrai (`.sj-journee`, src/design/studio-journee.css) : la lumière de
           studio et l'affiche, aucune carte sombre qui basculerait au clair à l'arrivée des données. */}
-      <section className="vrm-day-greeting vrm-w-tete vrm-fu-tete sj-tete" aria-label="Ta journée — derniers chiffres connus" style={largeurOk && M.hauteur ? { minHeight: M.hauteur } : undefined}>
+      <section className="vrm-day-greeting vrm-w-tete vrm-fu-tete sj-tete" aria-label={tr('td.journeeDerniersChiffresConnus')} style={largeurOk && M.hauteur ? { minHeight: M.hauteur } : undefined}>
         <div className="vrm-day-hello vrm-fu-bonjour sj-bonjour">{hello}{M.prenom ? ' ' + M.prenom : ''}</div>
         {/* (21 nov.) Un seul titre : « Aujourd’hui », celui de la coque (plus de « Ma journée » ici). */}
         {/* (16 nov.) « Mis à jour… » dans la tête, toujours (posé dans la tuile des cases, il recouvrait le dernier montant) */}
@@ -89,7 +89,7 @@ export function JourneeInstantanee({ snap, maintenant = null, ScreenHead = null,
         ) : pr === undefined && M.gestes ? <div className="vrm-jv2-prochain-attente" aria-hidden="true"/> : null}
         {F ? (
           <div className="vrm-jv2-argent vrm-ji-chiffres" data-ji-frise="">
-            <ol className="vrm-fu-semaine vrm-jv2-frise" aria-label="Les sept derniers jours">
+            <ol className="vrm-fu-semaine vrm-jv2-frise" aria-label={tr('journee.septDerniersJours')}>
               {F.jours.map((j) => (
                 <li key={j.iso} className="vrm-fu-jour" data-auj={j.k === 0 ? '' : undefined} data-choisi={P && P.choisi === j.iso ? '' : undefined} data-ji-jour={j.iso} data-ji-n={j.n == null ? '' : String(j.n)} data-ji-v={j.v == null ? '' : String(j.v)}>
                   <button type="button" className="vrm-jv2-jour" tabIndex={-1} aria-hidden="true">
@@ -139,7 +139,7 @@ export function JourneeInstantanee({ snap, maintenant = null, ScreenHead = null,
         </div>
       ) : null}
       {M.gestes && !arret ? (
-        <section className="vrm-fu-afaire" aria-label="À faire" aria-busy="true" data-ji-gestes={String(M.gestes)}>
+        <section className="vrm-fu-afaire" aria-label={tr('br.e.afaire')} aria-busy="true" data-ji-gestes={String(M.gestes)}>
           {/* Le titre de l'écran vrai : « Ensuite » s'il reste des gestes après la prochaine chose. */}
           <div className="vrm-fu-titre-section"><h2 className="vrm-day-titre-section">{M.gestes - (pr ? 1 : 0) > 0 && pr ? 'Ensuite' : 'À faire'}</h2><span>{M.gestes} geste{M.gestes > 1 ? 's' : ''}</span></div>
           {pr && M.gestes <= 1 ? <p className="vrm-fu-vide vrm-jv2-rien-dautre">Rien d’autre pour l’instant.</p> : <SqLignes n={Math.min(3, Math.max(1, M.gestes - (pr ? 1 : 0)))} montant={false}/>}

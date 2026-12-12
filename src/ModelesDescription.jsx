@@ -36,8 +36,8 @@ export function MesModeles({ modeles, onChange, confirmer }) {
         <div key={m.id} className="vrm-ao-modele" data-modele={m.id}>
           {ouvert === m.id ? (
             <>
-              <input aria-label="Nom du modèle" value={m.nom} placeholder="Nom" maxLength={40} onChange={(e) => maj(m.id, { nom: e.target.value })} data-modele-nom=""/>
-              <textarea aria-label="Texte du modèle" ref={(el) => { champs.current[m.id] = el; }} value={m.texte} maxLength={2000} onChange={(e) => maj(m.id, { texte: e.target.value })} data-modele-texte=""/>
+              <input aria-label={tr('crm.reponses.nom')} value={m.nom} placeholder={tr('aox.nom')} maxLength={40} onChange={(e) => maj(m.id, { nom: e.target.value })} data-modele-nom=""/>
+              <textarea aria-label={tr('td.texteModele')} ref={(el) => { champs.current[m.id] = el; }} value={m.texte} maxLength={2000} onChange={(e) => maj(m.id, { texte: e.target.value })} data-modele-texte=""/>
               <div className="vrm-ao-vars">{[...new Set([...VARIABLES_ARTICLE, ...VARIABLES, ...VARIABLES_MODELE])].map((v) => <button key={v} type="button" onClick={() => variable(m.id, v)} data-modele-var={v}>{`{${v}}`}</button>)}</div>
               {/* 5.429 : la PORTÉE — « à insérer » (comme avant), ou choisi tout seul pour une fiche préparée (modèle > marque > défaut). */}
               <div className="vrm-ao-vars" role="radiogroup" aria-label={tr('modeles.portee')} data-modele-portee={m.portee || ''}>

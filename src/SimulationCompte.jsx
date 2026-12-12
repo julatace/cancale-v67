@@ -10,7 +10,8 @@ import React from 'react';
 import { jouerTout, SCENARIOS } from './simulationCompte.js';
 import { ParcoursArrivee } from './ParcoursArrivee.jsx';
 import './simulation-compte.css';
-import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from './composants/Bouton.jsx';
+import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const OFFRE = { solo: 'Solo', pro: 'Pro' };
 const EXT = { connectee: 'Extension connectée', absente: 'Sans extension', pasconnectee: 'Extension pas connectée', autrecompte: 'Extension d’un autre compte' };
@@ -80,7 +81,7 @@ export function SimulationCompte() {
           <div className="vrm-sim-loupe-cadre" onClick={(ev) => ev.stopPropagation()}>
             <div className="vrm-sim-loupe-haut">
               <span><b data-ok={grand.e.ok ? '1' : '0'}>{grand.e.ok ? '✓' : '✗'}</b> {grand.e.court} · {grand.e.ok ? (grand.e.reussite || 'Fait') : grand.e.accroche}</span>
-              <button type="button" className="vrm-sim-loupe-fermer" aria-label="Fermer" onClick={() => setGrand(null)}>✕</button>
+              <button type="button" className="vrm-sim-loupe-fermer" aria-label={tr('fd.fermer')} onClick={() => setGrand(null)}>✕</button>
             </div>
             <Miniature apercu={grand.e.apercu} grand />
           </div>

@@ -145,7 +145,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const filtresEtTout = types.length > 1 ? (
     <div className="vrm-cn-barre">
       {types.length > 1 ? (
-        <div className="vrm-cn-filtres" role="tablist" aria-label="Type de notification">
+        <div className="vrm-cn-filtres" role="tablist" aria-label={tr('td.typeNotification')}>
           <button type="button" role="tab" aria-selected={!filtre} className={'vrm-cn-filtre' + (!filtre ? ' is-actif' : '')} onClick={() => setFiltre('')}>{tr('journee.toutes')}</button>
           {types.map((t) => <button key={t.id} type="button" role="tab" aria-selected={filtre === t.id} data-centre-filtre={t.id} className={'vrm-cn-filtre' + (filtre === t.id ? ' is-actif' : '')} onClick={() => setFiltre(filtre === t.id ? '' : t.id)}>{t.titre}</button>)}
         </div>

@@ -20,6 +20,7 @@ import { motsVendeur } from './profilVendeur.js';
 import { classer, NIVEAUX } from './empreintePhoto.js';
 import { mettreAJourIndex, empreinteDeFichier } from './indexPhotos.js';
 import { Numero } from './composants/Numero.jsx';
+import { tr } from './i18n/index.js';
 
 // L'état d'une annonce, tel que VRM le sait (« pas su » se dit, jamais deviné).
 const ETATS = { 'en-ligne': 'En ligne', 'a-confirmer': 'À confirmer (lecture ancienne)', vendue: 'Vendue', 'hors-ligne': 'Pas en ligne sur Vinted', 'pas-su': 'État pas lu' };
@@ -78,7 +79,7 @@ export default function RecherchePhoto({ C, Feuille, Bouton, PhotoVinted, lireCa
         {choix}
         {apercu && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>
-            <img src={apercu} alt="Ta photo" data-rp-apercu="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 12, border: `1px solid ${C.border}`, flexShrink: 0 }} />
+            <img src={apercu} alt={tr('td.photo')} data-rp-apercu="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 12, border: `1px solid ${C.border}`, flexShrink: 0 }} />
             <div style={{ fontSize: 13, color: C.text, minWidth: 0 }}>
               {etat === 'calcul' && (progres && progres.total
                 ? <span data-rp-progres={`${progres.faits}/${progres.total}`}>Je prépare tes photos d'annonces : {progres.faits} sur {progres.total}. La première fois prend un moment, ensuite elles sont gardées sur cet appareil.</span>

@@ -178,7 +178,7 @@ function ClePhotoroom({ cadre = true }) {
     </div>
   );
   return (
-    <section data-photoroom-cle={etat} aria-label="Ta clé Photoroom"
+    <section data-photoroom-cle={etat} aria-label={tr('td.clePhotoroom')}
       style={cadre ? { background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, display: 'grid', gap: 14 } : { display: 'grid', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: `${C.text}0d`, color: C.text, flex: '0 0 auto' }}><Icon name="image" size={20}/></span>
@@ -225,7 +225,7 @@ function ClePhotoroom({ cadre = true }) {
           <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}><label htmlFor="vrm-photoroom-cle">{remplacer ? 'Colle ta nouvelle clé' : 'Colle ta clé API Photoroom'}</label>{' '}<Pourquoi titre="Ta clé Photoroom">VRM la vérifie chez Photoroom (sans dépenser d'image), puis la range chiffrée. Tu n'en reverras que les 4 derniers caractères.</Pourquoi></span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input id="vrm-photoroom-cle" data-photoroom-champ="" value={val} onChange={(e) => setVal(e.target.value)} type="password" autoComplete="off" spellCheck={false} autoCapitalize="off"
-              placeholder="Ta clé Photoroom" aria-label="Clé API Photoroom"
+              placeholder={tr('td.clePhotoroom')} aria-label={tr('td.cleApiPhotoroom')}
               style={{ flex: '1 1 200px', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.bg, color: C.text, fontSize: 17, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}/>
             <button type="submit" data-photoroom-enregistrer="" disabled={!!occupe || !val.trim()} style={{ ...bouton(true), opacity: (occupe || !val.trim()) ? 0.55 : 1 }}>{occupe === 'poser' ? 'Vérification…' : 'Vérifier et ranger'}</button>
             {remplacer && <Bouton variante="discret" onClick={() => { setRemplacer(false); setVal(''); }} style={bouton(false)}>Annuler</Bouton>}
@@ -380,7 +380,7 @@ function AnnoncesVestiaire() {
         {baisseOuverte ? <FeuilleExtension action="baisser" site="vestiaire" ids={liste.filter((l) => l.etat === 'en-ligne').map(({ id }) => String(id))} onFermer={() => setBaisseOuverte(false)}/> : null}
         {/* (2 nov., soir) « c'est beaucoup zoomé sur le produit » : la photo ENTIÈRE
             (contenue sur fond blanc, `vrm-vc-catalog`), aux proportions des fiches. */}
-        <section className="vrm-pf-liste vrm-vc-catalog" aria-label="Mes annonces Vestiaire" data-pf-liste="vestiaire" style={{ margin: 0 }}>
+        <section className="vrm-pf-liste vrm-vc-catalog" aria-label={tr('vcx.liste')} data-pf-liste="vestiaire" style={{ margin: 0 }}>
           {/* (11 nov.) Regroupées par compte quand un compte Vestiaire est ouvert (src/regroupeComptes.js, suit le flou). */}
           {!visibles.length ? <p className="vrm-pf-vide" data-vc-annonces-rien="">{tr('plateformes.rien')}</p> : null}
           {/* (30 nov., lot vestiaire-design — Julien : « les annonces Vestiaire Collective qui sont pas très belles ») UNE rangée
@@ -820,7 +820,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
           <h2 id={titreId} className="vrm-recap-nom">{titre}</h2>
           <p className="vrm-recap-sous">Vestiaire Collective</p>
         </div>
-        <button ref={fermerRef} type="button" className="vrm-recap-fermer" aria-label="Fermer les détails de la vente" onClick={fermer}><Icon name="close" size={18}/></button>
+        <button ref={fermerRef} type="button" className="vrm-recap-fermer" aria-label={tr('ventes.fermerDetailsVente')} onClick={fermer}><Icon name="close" size={18}/></button>
       </header>
       <section className="vrm-recap-etat" data-recap-etat={etat}>
         <p className="vrm-recap-phrase" data-recap-phrase=""><strong>{phrase.gras}</strong>{phrase.suite ? ' ' + phrase.suite : ''}</p>
@@ -833,7 +833,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
           authentification → validé/refusé → payé), chaque étape lue (src/parcoursVestiaire.js), et le
           moment où l'argent arrive (CA daté au versement). Une vente annulée n'a pas de parcours. */}
       {!vcVenteAnnulee(v) ? <ParcoursVestiaire v={v} colisFait={fait || null}/> : null}
-      <section className="vrm-recap-argent" aria-label="L'argent">
+      <section className="vrm-recap-argent" aria-label={tr('ventes.argent')}>
         <h3 className="vrm-recap-titre">L'argent</h3>
         <dl>
           {/* (11 nov. soir, Julien) « Prix · Frais Vestiaire (%) · Pour toi » : les frais LUS (`fraisVc`),
@@ -847,7 +847,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
           {!vcVenteAnnulee(v) ? <LigneArgentVc v={v}/> : null}
         </dl>
       </section>
-      <section className="vrm-recap-details" aria-label="Détails">
+      <section className="vrm-recap-details" aria-label={tr('br.details')}>
         <dl>
           <div className="vrm-recap-ligne"><dt>Vendue</dt><dd>{v.date ? dateCourteVc(v.date) : '— date pas lue'}</dd></div>
           {refVc ? <div className="vrm-recap-ligne" data-recap-ref-vc={v.productId}><dt>Vestiaire</dt><dd>{refVc}</dd></div> : null}
@@ -857,7 +857,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
         </dl>
         {enV ? <p data-vc-vente-vinted="" className="vrm-recap-issue">Encore en ligne sur Vinted : retire-la, sinon double vente. <a href={`https://www.vinted.fr/items/${enV.id}`} target="_blank" rel="noreferrer">Ouvrir l'annonce ↗</a></p> : null}
       </section>
-      <section className="vrm-recap-gestes" aria-label="Actions">
+      <section className="vrm-recap-gestes" aria-label={tr('fiche.actions')}>
         {v.aExpedier && !fait && v.bordereau ? <div className="vrm-recap-principal vrm-rangee-bord" data-rangee-bord=""><PastilleTransporteur t={trV} C={C} data-recap-transporteur=""/><BoutonImprimerVc v={v} grand/></div> : null}
         {!(v.aExpedier&&!fait)&&v.bordereau?.id?<BoutonImprimerVc v={v} lectureSeule/>:null}
         {v.prixVente && !vcVenteAnnulee(v) ? <FactureVcVente plateforme="vestiaire" vente={v} deps={DEPS_FACTURE}/> : null}
@@ -880,7 +880,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
       montant={prixPrincipal != null ? `${eurosLigne(prixPrincipal)}\u00a0€` : '—'} benef={benef} recap={recap}
       fusion={{ nom: titre, num: v.num || '', site: 'vestiaire', siteNom: 'Vestiaire', transp: trV && trV.cle ? trV : null, taille: '', ref: refVc,
         prix: prixPrincipal != null ? `${eurosLigne(prixPrincipal)}\u00a0€` : '', sousPrix: pourToi, benefSu, deuxLignes: true }}
-      frise={fuVc ? <Frise etapes={fuVc} cle={'vc' + v.id} className="vrm-fu-ligne-frise" label="Où en est la vente"/> : null}/>
+      frise={fuVc ? <Frise etapes={fuVc} cle={'vc' + v.id} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/> : null}/>
   );
 }
 // ⟦← App.jsx #13⟧
@@ -917,7 +917,7 @@ function VentesVestiaire({ comptes }) {
   // total « toutes plateformes » (« au moins »). La phrase le dit, des mêmes lignes.
   const nPasSur = d && d.ventes ? Object.values(d.ventes).filter((v) => v && typeof v === 'object' && !vcVenteAnnulee(v) && montantRecuVc(v).eur == null).length : 0;
   const phraseMontant = <div data-vc-ventes-montant="" data-vc-ventes-pas-sur={nPasSur} style={{ ...style, marginTop: 8 }}>{nPasSur
-    ? <span title="Montant pas sûr : prix de vente ou somme versée ? Chaque total le dit à côté (« au moins »).">{nPasSur} vente{nPasSur > 1 ? 's' : ''} non comptée{nPasSur > 1 ? 's' : ''}</span>
+    ? <span title={tr('td.montantPasPrixVente')}>{nPasSur} vente{nPasSur > 1 ? 's' : ''} non comptée{nPasSur > 1 ? 's' : ''}</span>
     : null}</div>;
   let corps;
   if (d === undefined) corps = <div data-vc-ventes="charge" style={style}>Lecture de tes ventes Vestiaire…</div>;
@@ -1215,7 +1215,7 @@ function MessagesVestiaire() {
                         photo={(fv && fv.photo) || v.photoArticle} nom={(fv && fv.titre) || v.titreArticle || 'Article Vestiaire'} quand={isFinite(t) ? t : null} couleurHeure={v.nonLu === true ? C.text : C.muted}
                         titre={v.num || v.titreArticle ? '' : 'Pas reliée à un article VRM'} num={v.num}
                         extrait={v.apercu || (v.lu ? '' : 'Texte pas encore lu')} toi={!!v.apercu && v.deMoi} couleurExtrait={v.nonLu === true ? C.text : C.muted}
-                        apres={<>{offresEtat.etat === 'lu' && v.pid && offresEtat.parProduit[v.pid] ? <span className="vrm-of-tag" data-vc-conv-offre={offresEtat.parProduit[v.pid].id}>offre {euros(offresEtat.parProduit[v.pid].offre)}</span> : null}{v.nonLu == null ? <span className="vrm-msg-etat" title="Vestiaire ne dit pas si elle est lue" style={{ color: C.muted, borderColor: C.border }}>lu ?</span> : null}<PastilleArnaque motif={motifDeLApercu(v.apercu, v.deMoiSu)}/></>}
+                        apres={<>{offresEtat.etat === 'lu' && v.pid && offresEtat.parProduit[v.pid] ? <span className="vrm-of-tag" data-vc-conv-offre={offresEtat.parProduit[v.pid].id}>offre {euros(offresEtat.parProduit[v.pid].offre)}</span> : null}{v.nonLu == null ? <span className="vrm-msg-etat" title={tr('td.vestiaireNeDitPas')} style={{ color: C.muted, borderColor: C.border }}>lu ?</span> : null}<PastilleArnaque motif={motifDeLApercu(v.apercu, v.deMoiSu)}/></>}
                         point={v.nonLu === true ? C.accent : null}/>
                     </div></React.Fragment>
                   );
