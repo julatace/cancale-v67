@@ -29,5 +29,6 @@ export default {
   "v4st.rien": "Nessun risultato",
   "v4st.ranger": "Sistema",
   "v4st.resultat": "{n} risultato",
-  "v4st.resultats": "{n} risultati"
+  "v4st.resultats": "{n} risultati",
+  "v4st.double": "doppio"
 };

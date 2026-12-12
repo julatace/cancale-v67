@@ -3469,3 +3469,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/vestiaire-12dec)
 - **12 déc. · Accessibilité, suite (accessibilite-12dec)** : fenêtres au clavier (scanner : Tab piégé, focus rendu ; « État des actions » : focus entre), menus aux flèches et focus rendu après un choix, message de l'île dit DANS la feuille modale ; banc `accessibilite-contrat` en CI. `2026-12-12-accessibilite.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/stock-12dec)
+- **12 déc. · Colis, la date du lot juste (colis-12dec)** : « Choisir ce qui part » : estimée = « vers le … », jamais « dans N j » ni « en retard » ; Vestiaire dit (`limiteLigneLot`, `audit-limite-lot`) ; bancs d'impression hors CI périmés listés. `2026-12-12-colis.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/stock-12dec)
+- **12 déc. · Bancs d'impression au v4 (bancs-impression-12dec)** : 6 bancs hors CI remis aux sélecteurs v4 (aucun contrôle affaibli) ; `data-impr-pret` rendu au bouton v4 ; « + 1 autre ». Restent : colis-envoi, retrait-parfait, achats-retraits. `2026-12-12-bancs-impression.md`. Geste : aucun.

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stock-recherche-entiere': {
+    en: ['Stock: every search result is reachable', 'The count is shown, a duplicate number stands out.'],
+    es: ['Stock: cada resultado de búsqueda es accesible', 'Se dice el número, un N° duplicado se ve.'],
+    it: ['Stock: ogni risultato della ricerca è raggiungibile', 'Il numero è indicato, un N° doppio si vede.'],
+    de: ['Lager: jedes Suchergebnis ist erreichbar', 'Die Anzahl wird genannt, eine doppelte Nr. fällt auf.'],
+  },
   'leboncoin-ventes-seul': {
     en: ['Leboncoin: your sales show in Sales', 'Price and sale date on every line.'],
     es: ['Leboncoin: tus ventas aparecen en Ventas', 'Precio y fecha de venta en cada línea.'],

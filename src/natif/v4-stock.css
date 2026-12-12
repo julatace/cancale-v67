@@ -19,6 +19,10 @@
   :root:root body .v4st-ouvrir:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 4px !important; }
   :root:root body .v4st-meuble-defile.is-large { overflow-x: auto !important; overscroll-behavior-x: contain !important; scrollbar-width: none !important; }
   :root:root body .v4st-meuble-defile.is-large > * { min-width: calc(var(--v4st-n) * 40px) !important; }
+  /* (12 déc., lot stock) Le bord où le meuble CONTINUE s'estompe (src/stockV2/StockV4.jsx `useSuiteDefile`) : la suite se devine. */
+  :root:root body .v4st-meuble-defile.is-large[data-v4st-suite="droite"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent) !important; }
+  :root:root body .v4st-meuble-defile.is-large[data-v4st-suite="gauche"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent) !important; }
+  :root:root body .v4st-meuble-defile.is-large[data-v4st-suite="deux"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent) !important; }
 
   /* ── l'étagère ── */
   :root:root body .v4st-meuble { position: relative !important; padding: 0 7px !important; margin: 0 0 24px !important; }
@@ -121,4 +125,6 @@
 
   /* (11 déc., stock-400-v4) Deux paires présentes sous un N° : la case (ou le crochet) cerclée de ROUGE — le seul rouge (§5, §7). */
   :root:root body .v4st-case.is-doublon, :root:root body .v4st-crochet.is-doublon { outline: 2px solid var(--n-doublon) !important; outline-offset: -1px !important; border-radius: 7px !important; }
+  /* (12 déc., lot stock) La plaque d'un N° porté par DEUX articles présents, dans une liste (recherche, « à ranger ») : cerclée de rouge (§5). */
+  :root:root body .v4st-plaque.is-doublon { outline: 2px solid var(--n-doublon) !important; outline-offset: 2px !important; }
 }
