@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., vestiaire-finitions) docs/passation/2026-12-11-vestiaire-finitions.md : pilules, sources, bandeau, Annulées.
+  { id: 'vestiaire-finitions', date: '2026-12-11', titre: 'Achats et Ventes : plus rien de coupé', phrase: 'Un seul montant par vente, le pied des messages visible.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ext. 5.619 `kopsbilan`) docs/passation/2026-12-11-robot-relie.md : Kops dit tout ce qu'il capte ; « Kops · achats ».
   { id: 'kops-achats', date: '2026-12-11', titre: 'Kops : tout ce qui est capté', phrase: 'Le robot dit ce qu’il ajoute ; Mes comptes groupe les comptes Kops.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (11 déc., ext. 5.619 `robotrelie`) docs/passation/2026-12-11-robot-relie.md : plus de faux « Pas relié » ; ventes et bordereaux dits avec le N°.
@@ -72,6 +74,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vestiaire-egalite', date: '2026-12-11', titre: 'Vestiaire : le N° et l’acheteur', phrase: 'Plaque N°, N° du filigrane, photo de l’acheteur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire', 'extension'] },
   // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
   { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (11 déc., choisir-bordereaux — Julien, iPhone) un rond par vente d'« À envoyer » ; bordereaux relus au retour sur l'app.
+  { id: 'choisir-bordereaux', date: '2026-12-11', titre: 'Choisis les bordereaux à imprimer', phrase: 'Un rond par vente ; un bordereau reçu apparaît au retour.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vn-choix]' },
   // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
   // (11 déc., coherence-donnees — Julien : « on ne doit jamais afficher une donnée fausse ») Garde src/coherence/.
   { id: 'coherence-donnees', date: '2026-12-11', titre: 'Les données douteuses sont dites « à vérifier »', phrase: 'Ventes anglaises « completed » comptées dans le reçu.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },

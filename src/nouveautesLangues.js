@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo studio foto: mirino, cartella, filigrana', 'Salva crea una cartella; ogni foto ritrova il suo articolo.'],
     de: ['Neues Fotostudio: Sucher, Ordner, Wasserzeichen', 'Speichern legt einen Ordner an; jedes Foto findet seinen Artikel wieder.'],
   },
+  'vestiaire-finitions': {
+    en: ['Purchases and Sales: nothing cut off', 'One amount per sale, the message bar always visible.'],
+    es: ['Compras y Ventas: nada cortado', 'Un solo importe por venta, la barra de mensajes visible.'],
+    it: ['Acquisti e Vendite: niente tagliato', 'Un solo importo per vendita, la barra dei messaggi visibile.'],
+    de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ein Betrag pro Verkauf, die Nachrichtenleiste sichtbar.'],
+  },
   'kops-achats': {
     en: ['Kops: everything captured', 'The robot says what it adds; My accounts groups Kops accounts.'],
     es: ['Kops: todo lo captado', 'El robot dice lo que añade; Mis cuentas agrupa las cuentas Kops.'],
@@ -161,6 +167,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Se acabó el «N.º por escribir»', 'VRM numera solo; el N.º aparece en el artículo.'],
     it: ['Basta «N° da scrivere»', 'VRM numera da solo; il N° compare sull’articolo.'],
     de: ['Kein „Nr. aufschreiben“ mehr', 'VRM nummeriert selbst; die Nr. steht am Artikel.'],
+  },
+  'choisir-bordereaux': {
+    en: ['Choose which labels to print', 'One circle per sale; a label received shows up on return.'],
+    es: ['Elige las etiquetas que imprimir', 'Un círculo por venta; una etiqueta recibida aparece al volver.'],
+    it: ['Scegli le etichette da stampare', 'Un cerchio per vendita; un’etichetta ricevuta appare al ritorno.'],
+    de: ['Wähle die Etiketten zum Drucken', 'Ein Kreis pro Verkauf; ein erhaltenes Etikett erscheint beim Zurückkehren.'],
   },
   'stock-400-v4': {
     en: ['Stock: a duplicate number circled in red', 'The magnifier says how many items it finds and shows them all.'],

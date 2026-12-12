@@ -459,6 +459,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
           {l.site !== 'vestiaire' ? (() => { const v = eb ? (l.vendu != null ? montant(l.vendu, { devise: l.deviseVendu || 'EUR' }) : '') : prix(l);   // (1er déc.) eBay : le prix des articles, à part de ce qui est reçu
             return <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={v || '—'} valeurForte={!eb} attrs={{ 'data-toutes-vendu': v || '' }}/>; })() : null}
           {eb ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={pourToi} valeurForte attrs={{ 'data-toutes-pour-toi': recu && Number.isFinite(recu.eur) ? String(recu.eur) : '' }}/> : null}
+          {/* (12 déc., vestiaire-finitions) La rangée montre ce que Vestiaire verse (`montantRecuVc`, ce que « vendu » compte) ; la
+              fiche ajoute « Vendu » = le prix de vente LU (`prixVente`, clé `sellerPrice`, en euros) quand il l'est — jamais l'un sous le nom de l'autre. */}
+          {l.site === 'vestiaire' && l.brut && l.brut.prixVente && typeof l.brut.prixVente.valeur === 'number' && String(l.brut.prixVente.devise || '').toUpperCase() === 'EUR'
+            ? <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={montant(l.brut.prixVente.valeur)} attrs={{ 'data-toutes-vendu': montant(l.brut.prixVente.valeur) }}/> : null}
           {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={prix(l) || '—'} valeurForte attrs={{ 'data-toutes-pour-toi': prix(l) || '' }}/> : null}
           {/* (9 déc., lot vestiaire-vente-parfaite) La date de vente, l'envoi et le transporteur, tels que la ligne les a lus. */}
           {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.vendueLe')} valeur={l.t != null ? dateLoc(l.t, { day: 'numeric', month: 'long', year: 'numeric' }) : '—'} attrs={{ 'data-toutes-vendue-le': l.t != null ? String(l.t) : '' }}/> : null}

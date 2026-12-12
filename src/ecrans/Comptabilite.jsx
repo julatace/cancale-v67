@@ -155,6 +155,7 @@ import { rythme } from '../rythmeLectures.js';
 import { veilleVivante } from '../tempsReel.js';
 import { CLE_ROLES_COMPTES, comptesPersonnels } from '../rolesComptes.js';
 import { venteHorsPlanUid, signaturePlan } from '../abonnement/planVentes.js';
+import { brancherRelectureRetour } from '../relireBordereauxRetour.js';   // (11 déc.) bordereaux relus au retour sur l'app
 import { VentesHorsPlan } from '../abonnement/PlansSoloPro.jsx';
 import { lectureComplete, construirePhoto, ecrirePhoto, adresseQrLocale, CACHE_QR } from '../journeeHorsLigne.js';
 import { stockageCoffre, lireCoffre, ecrireCoffre, CLE_CODES } from '../coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la copie chiffrée
@@ -15141,7 +15142,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     };
     const offRetourBord = vivant ? vivant.surRetour(() => { if (aRelire) { aRelire = false; relire(); } }) : null;
     window.addEventListener('vrm:neuf', neufBord);
-    return () => { if (offRetour) offRetour(); if (offRetourBord) offRetourBord(); window.removeEventListener('vrm:etiquettes-lues', relire); window.removeEventListener('vrm:etiquette-lue-ici', redessiner); window.removeEventListener('vrm:neuf', neufBord); };
+    // (11 déc., choisir-bordereaux — Julien : « reçu par e-mail, la vente ne se met pas à jour ») Au retour sur l'app après ≥ 20 s
+    // cachée, la liste des bordereaux est RELUE : la veille ne voit que les 10 dernières minutes, une app iPhone gelée plus
+    // longtemps ne voyait jamais le bordereau arrivé entre-temps (src/relireBordereauxRetour.js).
+    const offVisBord = brancherRelectureRetour({ relire, estCache: cache, plusTard: () => { aRelire = true; } });
+    return () => { offVisBord(); if (offRetour) offRetour(); if (offRetourBord) offRetourBord(); window.removeEventListener('vrm:etiquettes-lues', relire); window.removeEventListener('vrm:etiquette-lue-ici', redessiner); window.removeEventListener('vrm:neuf', neufBord); };
     /* eslint-disable-next-line */
   }, []);
   // Détecte un bordereau PDF capté par l'extension (téléchargé sur Vinted) et
@@ -19160,6 +19165,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sales.items, sales.failedUids, buys.items, buys.failedUids, numeros, saleOv, buyByNum, offBuys, registreFo, autresBenefice, hiddenSales, hiddenAccts]);
+  // (11 déc., vestiaire-finitions — coordinateur : « “ouvre Achats pour les calculer”, absurde sur Achats ») La VRAIE raison
+  // pour laquelle « Tes meilleures sources » n'est pas encore publiée ici : les mêmes portes que l'effet ci-dessous, dans
+  // son ordre (ventes Vinted, achats Vinted, ventes des autres sites). `null` = rien ne manque (le calcul arrive).
+  const raisonSourcesPasSu = !Array.isArray(sales.items) || (Array.isArray(sales.failedUids) ? sales.failedUids : []).some((u) => !acctOff(u)) ? 'ventes'
+    : !Array.isArray(buys.items) || (Array.isArray(buys.failedUids) ? buys.failedUids : []).some((u) => !acctOff(u)) ? 'achats'
+    : !Array.isArray(autresBenefice) ? 'autres' : null;
   // ── (11 nov.) TES MEILLEURES SOURCES — publiées pour Argent et Achats (src/meilleuresSources.js) ──
   // Les ACHATS (Vinted lus, hors annulés — la règle de « Dépensé » ; hors plateforme ; en gros chez
   // un fournisseur QU'IL a créé), et les ventes prouvées pas annulées, rattachées à LEUR achat par
@@ -22710,9 +22721,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (`sellerPrice`, sinon rien — jamais le versé à sa place). Sans bordereau rangé : « attente » (jamais une case cochée).
         const vcBord = e.__autre === 'vc' && v.bordereau && typeof v.bordereau.id === 'string' ? v.bordereau : null;
         const vcImprime = e.__autre === 'vc' && !!(vcCarte('vrm_vc_imprimes') || {})[String(v.id)];
-        const vcPrix = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
+        // (12 déc., vestiaire-finitions — « une vente, deux montants » : « — » sous En cours, 180,50 € sous Toutes) Le montant
+        // de la RANGÉE = celui de « Toutes » et des totaux : ce que Vestiaire verse (`montantRecuVc`, la règle du 6 nov.,
+        // audit-onglets-a V1) ; pas sûr ⇒ « — ». La fiche sépare : « Vendu » = le prix de vente LU seul (`sellerPrice`),
+        // « Pour toi » = le versé seul — jamais l'un sous le nom de l'autre.
+        const vcRecu = e.__autre === 'vc' ? montantRecuVc(v).eur : null;
+        const vcPrix = vcRecu != null ? montant(vcRecu) : '';
+        const vcVendu = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
+        const vcDetail = e.__autre === 'vc' ? { vendu: vcVendu, pourToi: vcPrix } : null;
         return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
-          ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, vendueLe: v.date || null,
+          ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, detail: vcDetail, vendueLe: v.date || null,
             // (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») L'acheteur PAR SON IDENTIFIANT (frise ⇒
             // `acheteurId`, `vc_personnes`) : son pseudo et sa photo ; inconnu ⇒ rien (« — »), jamais deviné.
             ...(() => { const a = acheteurVenteVc(v, vcEtat && vcEtat.personnes); return a ? { acheteur: a.pseudo, acheteurPhoto: a.photo } : {}; })(),
@@ -29184,7 +29202,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov.) Où acheter ce qui se revend le mieux : la carte lit la publication faite plus haut
             (`publierMeilleures`), la même qu'Argent → Statistiques. (Intégration colis, demande g) APRÈS la liste :
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}
-        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats"/></div>)}
+        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats" raisonPasSu={raisonSourcesPasSu}/></div>)}
         {/* (14 nov., lot messages-achats-plus) Même annonce achetée deux fois (131), carnet des vendeurs (125),
             liste de recherche (111) : sous la liste, comme les sources (la liste d'abord).
             (9 déc., onglets-v3 achats 1512) `flow-root` : la marge de sa carte reste DEDANS — quand son morceau arrivait (squelette
