@@ -101,14 +101,16 @@ const MESURE = ([clavier]) => {
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return false; if (el.closest(CACHE2)) return false;
     // Recouvert (une feuille, un voile) : le centre doit tomber sur l'élément ou un de ses descendants.
     const h = document.elementFromPoint(Math.min(innerWidth - 1, r.left + r.width / 2), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
-    return !!h && (h === el || el.contains(h) || h.contains(el) || (el.parentElement && el.parentElement.contains(h))); };
+    return !!h && (h === el || el.contains(h) || h.contains(el)); };
+  // Le contenu d'un <details> fermé n'est pas affiché (Chrome lui garde une boîte) : seul son <summary> se voit.
+  const replie = (el) => { const d = el.closest('details:not([open])'); return !!d && !(el.closest('summary') && el.closest('summary').parentElement === d); };
   const nom = (el) => (el.getAttribute('aria-label') || el.textContent || el.className || el.tagName).toString().replace(/\s+/g, ' ').trim().slice(0, 40);
   const ou = (el) => { const cl = (el.className && el.className.baseVal != null ? el.className.baseVal : el.className) || ''; return el.tagName.toLowerCase() + (cl ? '.' + String(cl).trim().split(/\s+/).slice(0, 2).join('.') : ''); };
 
   // ── T : les textes ──
   const T = [], vusT = new Set(); let nT = 0;
   for (const el of document.querySelectorAll('body *')) {
-    if (!vu(el)) continue;
+    if (!vu(el) || replie(el)) continue;
     const t = [...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join('').trim();
     // Une seule lettre compte aussi (les jours d'un graphique « L M M J », un compteur « 9 ») ; un chevron « › » est jugé comme icône (3:1).
     if (!t || !/[\p{L}\p{N}›‹→←]/u.test(t)) continue;
@@ -128,7 +130,7 @@ const MESURE = ([clavier]) => {
 
   // ── T (suite) : le texte d'aide d'un champ vide (placeholder) — il dit quoi taper, il se lit (4,5:1). ──
   for (const el of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
-    if (!vu(el) || el.value || el.disabled) continue;
+    if (!vu(el) || replie(el) || el.value || el.disabled) continue;
     const pc = parse(getComputedStyle(el, '::placeholder').color); if (!pc) continue;
     const f = fondDe(el, lum(pc) > 0.4, el.getBoundingClientRect().left + 30); if (!f) continue;
     const o = opacite(el) * (Number(getComputedStyle(el, '::placeholder').opacity) || 1);
@@ -140,7 +142,7 @@ const MESURE = ([clavier]) => {
   const I = [], vusI = new Set(); let nI = 0;
   for (const s of document.querySelectorAll('svg')) {
     if (s.parentElement && s.parentElement.closest('svg')) continue;
-    if (!vu2(s)) continue;
+    if (!vu2(s) || replie(s)) continue;
     const r = s.getBoundingClientRect(); if (r.width < 12 || r.height < 12 || r.width > 64 || r.height > 64) continue;
     if (s.closest('.n-ile-zone, [disabled], [aria-disabled="true"], .n-logo-site, [data-logo-site], [data-logo], .vrm-logo, [class*="logo" i], [class*="Logo"], [class*="courbe" i], [class*="graphe" i], [class*="sparkline" i], [class*="jauge" i], [class*="anneau" i], [class*="spinner" i], [class*="attente" i]')) continue;
     // La couleur du trait ou du remplissage effectivement peint (le premier tracé visible).
@@ -160,7 +162,7 @@ const MESURE = ([clavier]) => {
   // ── N : les blocs noirs vides ──
   const N = [];
   for (const el of document.querySelectorAll('body *')) {
-    if (!vu2(el)) continue;
+    if (!vu2(el) || replie(el)) continue;
     // L'île dynamique est une pilule gris foncé JOUR COMME NUIT (décision de Julien, src/natif/ile.css) : pas une fuite.
     if (el.closest('.n-ile-zone')) continue;
     const r = el.getBoundingClientRect(); if (r.width * r.height < 300) continue;
@@ -174,6 +176,9 @@ const MESURE = ([clavier]) => {
     if (['::before', '::after'].some((p) => { const c = getComputedStyle(el, p).content; return c && c !== 'none' && c !== 'normal' && c !== '""'; })) continue;
     if ((el.innerText || '').trim()) continue;
     if (el.closest('[class*="photo" i], [class*="vignette" i], [class*="studio" i], [class*="camera" i]')) continue;
+    // Une fuite du sombre, c'est du noir posé sur du CLAIR : sur une page sombre par choix (l'accueil public), rien à dire.
+    const autour = el.parentElement ? fondDe(el.parentElement, false, r.left - 2 >= 0 ? r.left - 2 : r.right + 2, r.top + r.height / 2) : null;
+    if (autour && lum(autour) < 0.4) continue;
     N.push(`${ou(el)} ${Math.round(r.width)}×${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)}`);
   }
 
