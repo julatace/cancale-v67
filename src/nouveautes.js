@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (12 déc., notifs-iphone — Julien : « comme quand je reçois un message ») docs/passation/2026-12-12-notifs-iphone.md : plus de robot.
   { id: 'notifs-iphone', date: '2026-12-12', titre: 'Les pop-up comme les notifications d’iPhone', phrase: 'Icône VRM, un titre, une ligne ; elles partent seules.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., apercu-net) docs/passation/2026-12-12-apercu-net.md : le mode stream se voit au téléphone ; l'aperçu flouté le dit.
+  { id: 'stream-pastille-apercu', date: '2026-12-12', titre: 'Mode stream : une pastille pour l’arrêter', phrase: 'L’aperçu des bordereaux flouté le dit, « Montrer » le rend net.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., studio-ouverture) docs/passation/2026-12-12-studio-ouverture.md : Menu → Photos ouvre le studio (viseur), comme le « + ».
   { id: 'studio-menu-photos', date: '2026-12-12', titre: 'Menu → Photos ouvre le studio', phrase: 'Le viseur en deux touchers, au téléphone aussi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., vestiaire-finitions) docs/passation/2026-12-11-vestiaire-finitions.md : pilules, sources, bandeau, Annulées.

@@ -532,6 +532,8 @@ export default {
   "presentation.desc": "Solo en pantalla: importes, usuarios, direcciones, códigos y números de seguimiento ocultos; cuentas como «Cuenta 1, 2…». No se cambia nada.",
   "presentation.pastille": "Presentación",
   "presentation.quitter": "Salir del modo presentación",
+  "stream.pastille": "Stream",
+  "stream.quitter": "Desactivar el modo stream",
   "presentation.compte": "Cuenta {n}",
   "coque.nouveau": "nuevo",
   "coque.misAJour": "Actualizado a las {h}",

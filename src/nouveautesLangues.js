@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Avvisi come le notifiche dell’iPhone', 'Icona VRM, un titolo, una riga; spariscono da soli.'],
     de: ['Hinweise wie iPhone-Mitteilungen', 'VRM-Symbol, ein Titel, eine Zeile; sie verschwinden selbst.'],
   },
+  'stream-pastille-apercu': {
+    en: ['Stream mode: a pill to turn it off', 'A blurred label preview says so; “Show” makes it sharp.'],
+    es: ['Modo stream: una píldora para apagarlo', 'La vista previa difuminada lo dice; «Mostrar» la aclara.'],
+    it: ['Modalità stream: una pillola per spegnerla', 'L’anteprima sfocata lo dice; «Mostra» la rende nitida.'],
+    de: ['Stream-Modus: ein Knopf zum Ausschalten', 'Die verschwommene Vorschau sagt es; „Zeigen“ macht sie scharf.'],
+  },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
     es: ['Menú → Fotos abre el estudio', 'El visor en dos toques, también en el teléfono.'],
