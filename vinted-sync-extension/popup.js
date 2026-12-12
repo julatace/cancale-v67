@@ -93,7 +93,7 @@ const MOTS = {
   cx6_pas_connecte: { fr: 'Pas connecté', en: 'Not connected', es: 'No conectado', it: 'Non connesso', de: 'Nicht verbunden' },
   cx6_attente: { fr: 'En attente de VRM…', en: 'Waiting for VRM…', es: 'Esperando a VRM…', it: 'In attesa di VRM…', de: 'Warte auf VRM…' },
   cx6_connecte: { fr: 'Connecté', en: 'Connected', es: 'Conectado', it: 'Connesso', de: 'Verbunden' },
-  cx_titre: { fr: 'Relie l’extension à VRM', en: 'Link the extension to VRM', es: 'Vincula la extensión a VRM', it: 'Collega l’estensione a VRM', de: 'Verbinde die Erweiterung mit VRM' },
+  cx_titre: { fr: 'Connecte VRM', en: 'Connect VRM', es: 'Conecta VRM', it: 'Collega VRM', de: 'VRM verbinden' },   // 12 déc. : le même titre que le panneau
   cx_sert: { fr: 'Envoie tes ventes, achats et messages à VRM.', en: 'Sends your sales, purchases and messages to VRM.', es: 'Envía tus ventas, compras y mensajes a VRM.', it: 'Invia vendite, acquisti e messaggi a VRM.', de: 'Sendet Verkäufe, Käufe und Nachrichten an VRM.' },
   cx_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
   cx_pied: { fr: 'VRM s’ouvre dans un onglet.', en: 'VRM opens in a tab.', es: 'VRM se abre en una pestaña.', it: 'VRM si apre in una scheda.', de: 'VRM öffnet sich in einem Tab.' },
