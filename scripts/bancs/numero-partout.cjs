@@ -111,6 +111,29 @@ const ecarts = (lu, attendu) => Object.entries(lu).filter(([k, v]) => v && atten
       const attendusV = new Set(Object.values(V));
       const horsV = [...numsListe].filter((n) => !attendusV.has(n));
       dit(pub.liste && numsListe.size >= 3 && numsListe.has(LIEN_MAIN) && !horsV.length, `${W} D la liste publiée pour la loupe dit les N° de Ventes (dont N°${LIEN_MAIN})`, JSON.stringify({ n: numsListe.size, horsV, a900: numsListe.has(LIEN_MAIN) }));
+      // E. Annonces : la rangée, puis SA fiche.
+      await aller(pg, '?tab=annonces');
+      await pg.waitForTimeout(2500);
+      const A = await stable(pg, () => Object.fromEntries([...document.querySelectorAll('[data-carte-annonce][data-eg-numero], [data-carte-annonce] [data-eg-numero]')].map((e) => { const r = e.closest('[data-carte-annonce]') || e; const n = e.getAttribute('data-eg-numero') || r.getAttribute('data-eg-numero') || ''; return [r.getAttribute('data-carte-annonce'), n]; }).filter(([k, n]) => k && n)), null, { essais: 10, pas: 1000 });
+      await pg.screenshot({ path: path.join(SHOTS, `np-${W}-annonces.png`) });
+      const diffA = Object.entries(A).filter(([id, n]) => parItem[id] && parItem[id] !== n).map(([id, n]) => `${id}: liste ${n} · fiche ${parItem[id]}`);
+      dit(Object.keys(A).length >= 5 && !diffA.length, `${W} E Annonces : chaque N° est celui de la fiche de SON annonce (${Object.keys(A).length})`, diffA.join(' · ') || JSON.stringify(A));
+      const cible = Object.keys(A)[2] || Object.keys(A)[0];
+      if (cible) {
+        const sel = `[data-carte-annonce="${cible}"]`;
+        await pg.evaluate((s) => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'center' }); }, sel);
+        const el = await pg.$(`${sel} .n-ar-titre, ${sel} [class*="titre"], ${sel}`);
+        await (el || await pg.$(sel)).click({ position: undefined }).catch(() => {});
+        await pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 }).catch(() => {});
+        await pg.waitForTimeout(1200);
+        const F = await pg.evaluate(() => { const f = document.querySelector('[data-fiche-paire]'); if (!f) return null; return { nom: f.getAttribute('data-fiche-paire'), ident: f.getAttribute('data-fiche-identite') || '', texte: (f.innerText || '').slice(0, 300) }; });
+        await pg.screenshot({ path: path.join(SHOTS, `np-${W}-fiche.png`) });
+        const n = A[cible];
+        dit(!!F && new RegExp('(^|\\D)' + n + '(\\D|$)').test(F.nom + ' ' + F.texte) && !/Sans titre/i.test(F.texte), `${W} E toucher l'annonce N°${n} ouvre SA fiche, au même N° (identité : ${F && F.ident})`, JSON.stringify(F));
+        dit(!!F && /annonce/.test(F.ident), `${W} E la fiche est ouverte PAR L'IDENTITÉ de l'annonce, pas par le N° affiché`, F && F.ident);
+      } else dit(false, `${W} E aucune annonce numérotée à toucher`);
+      dit(!o.erreurs.length, `${W} aucune erreur de page`, o.erreurs.join(' | '));
+      await o.ctx.close();
       // C. Ma journée — dans son propre onglet (la même base) : l'app revient sur le dernier écran, pas sur `?tab=`.
       {
         const oj = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=journee' });
@@ -135,29 +158,6 @@ const ecarts = (lu, attendu) => Object.entries(lu).filter(([k, v]) => v && atten
         dit(!oj.erreurs.length, `${W} C aucune erreur de page`, oj.erreurs.join(' | '));
         await oj.ctx.close();
       }
-      // E. Annonces : la rangée, puis SA fiche.
-      await aller(pg, '?tab=annonces');
-      await pg.waitForTimeout(2500);
-      const A = await stable(pg, () => Object.fromEntries([...document.querySelectorAll('[data-carte-annonce][data-eg-numero], [data-carte-annonce] [data-eg-numero]')].map((e) => { const r = e.closest('[data-carte-annonce]') || e; const n = e.getAttribute('data-eg-numero') || r.getAttribute('data-eg-numero') || ''; return [r.getAttribute('data-carte-annonce'), n]; }).filter(([k, n]) => k && n)), null, { essais: 10, pas: 1000 });
-      await pg.screenshot({ path: path.join(SHOTS, `np-${W}-annonces.png`) });
-      const diffA = Object.entries(A).filter(([id, n]) => parItem[id] && parItem[id] !== n).map(([id, n]) => `${id}: liste ${n} · fiche ${parItem[id]}`);
-      dit(Object.keys(A).length >= 5 && !diffA.length, `${W} E Annonces : chaque N° est celui de la fiche de SON annonce (${Object.keys(A).length})`, diffA.join(' · ') || JSON.stringify(A));
-      const cible = Object.keys(A)[2] || Object.keys(A)[0];
-      if (cible) {
-        const sel = `[data-carte-annonce="${cible}"]`;
-        await pg.evaluate((s) => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'center' }); }, sel);
-        const el = await pg.$(`${sel} .n-ar-titre, ${sel} [class*="titre"], ${sel}`);
-        await (el || await pg.$(sel)).click({ position: undefined }).catch(() => {});
-        await pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 }).catch(() => {});
-        await pg.waitForTimeout(1200);
-        const F = await pg.evaluate(() => { const f = document.querySelector('[data-fiche-paire]'); if (!f) return null; return { nom: f.getAttribute('data-fiche-paire'), ident: f.getAttribute('data-fiche-identite') || '', texte: (f.innerText || '').slice(0, 300) }; });
-        await pg.screenshot({ path: path.join(SHOTS, `np-${W}-fiche.png`) });
-        const n = A[cible];
-        dit(!!F && new RegExp('(^|\\D)' + n + '(\\D|$)').test(F.nom + ' ' + F.texte) && !/Sans titre/i.test(F.texte), `${W} E toucher l'annonce N°${n} ouvre SA fiche, au même N° (identité : ${F && F.ident})`, JSON.stringify(F));
-        dit(!!F && /annonce/.test(F.ident), `${W} E la fiche est ouverte PAR L'IDENTITÉ de l'annonce, pas par le N° affiché`, F && F.ident);
-      } else dit(false, `${W} E aucune annonce numérotée à toucher`);
-      dit(!o.erreurs.length, `${W} aucune erreur de page`, o.erreurs.join(' | '));
-      await o.ctx.close();
     }
   } catch (e) { dit(false, 'le banc a planté', e && e.stack); }
   await nav.close(); srv.close();
