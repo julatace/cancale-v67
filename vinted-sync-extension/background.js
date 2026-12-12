@@ -12585,24 +12585,30 @@ const reponsePage = (o) => (o && typeof o === 'object')
 //    `{ delai: true }` : « délai dépassé » n'est plus pris pour « pas de relais »
 //    — la MÊME requête n'est jamais renvoyée par la boîte (elle a pu partir).
 //    La boîte ne sert que si `tabs.sendMessage` n'a trouvé AUCUN destinataire.
+// 12 déc. (extension-robuste) : sans réponse, l'écouteur restait posé pour toujours (un de plus à chaque relais
+//    muet, chacun relu à CHAQUE écriture du stockage). Il se retire seul après `PAGE_BOITE_MS` — au-delà, content.js
+//    ne sert plus la demande (20 s) et `fetchParLaPage` a déjà rendu « pas de réponse » (25 s).
+const PAGE_BOITE_MS = 26000;
 function demandeParStockage(req, fin) {
-  let ecoute = null;
+  let ecoute = null, minuteur = null;
   if (req.tab == null) { fin(null); return; }
+  const detacher = () => { try { clearTimeout(minuteur); } catch (_) {} try { if (ecoute) chrome.storage.onChanged.removeListener(ecoute); } catch (_) {} };
   try {
     ecoute = (ch, zone) => {
       try {
         if (zone !== 'local' || !ch || !ch[PAGE_REP_STORE]) return;
         const v = ch[PAGE_REP_STORE].newValue;
         if (!v || v.id !== req.id) return;
-        try { chrome.storage.onChanged.removeListener(ecoute); } catch (_) {}
+        detacher();
         try { chrome.storage.local.remove(PAGE_REP_STORE); } catch (_) {}
         if (v.tab !== req.tab) { noterDiag('relais_boite_autre_onglet'); fin(null); return; }
         fin(v.delai ? null : v);
       } catch (_) {}
     };
     chrome.storage.onChanged.addListener(ecoute);
+    minuteur = setTimeout(() => { detacher(); fin(null); }, PAGE_BOITE_MS);
     chrome.storage.local.set({ [PAGE_REQ_STORE]: Object.assign({}, req, { at: Date.now() }) });
-  } catch (_) { try { if (ecoute) chrome.storage.onChanged.removeListener(ecoute); } catch (_) {} fin(null); }
+  } catch (_) { detacher(); fin(null); }
 }
 function fetchParLaPage(tabId, p, headers) {
   const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -56732,7 +56738,9 @@ async function cycleVieTickUn() {
   const fiches = m.vinted_annonce_numeros || {};
   let st; try { st = await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR]); } catch (_) { return { saute: 'stockage' }; }
   const etats = st[CYCLE_ETAT] || {}, jr0 = st[CYCLE_JOUR] || {};
-  const jourCle = new Date(t).toISOString().slice(0, 10);
+  // 12 déc. (extension-robuste) : le jour du quota est celui de PARIS, comme le créneau (`jourHeureParis`) — en UTC, le
+  //    quota d'hier courait encore de minuit à 1 h (2 h l'été) et un créneau de nuit comptait sur la veille.
+  const jourCle = secuParis(t).jour;
   const jr = jr0[uid] && jr0[uid].j === jourCle ? jr0[uid] : { j: jourCle, prix: 0, repub: 0, qPrix: quotaDuJour(plan.rythme.prix), qRepub: quotaDuJour(plan.rythme.repub) };
   const pretes = [];
   const precieuxCycle = !!(await precieuxBloque(uid, 'repub-serie'));   // 5.438 : les baisses du cycle restent ; les republications, non
