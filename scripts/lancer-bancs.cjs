@@ -78,6 +78,8 @@ const DUREES_CI = {
   'vestiaire-tout': 330, 'morceau-perime': 170, 'barre-achats': 141, 'statut-colis': 119, 'journee-coherence': 107, 'garde-ecrans': 59,
   'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'feuille-intacte': 600, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
+  'panneau-simple': 240,   // (12 déc., panneau-simple) 12 écrans du vrai panneau + la connexion — mesuré ici, seul : ~2 min
+  'panneau-reglages-conserves': 90,   // (12 déc., panneau-simple) les réglages des automatisations repris — mesuré ici, seul : ~50 s
   'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s

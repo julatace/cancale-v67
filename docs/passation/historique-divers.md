@@ -3497,3 +3497,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/langues-12dec)
 - **12 déc. · Pop-up comme une notification d'iPhone (notifs-iphone-12dec)** : plus de robot ni de ligne réservée ; l'île = carte translucide qui descend (icône VRM, « VRM · maintenant », titre, une ligne), part seule, glisser, toucher ; conseils dits une fois. `2026-12-12-notifs-iphone.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/panneau-simple-12dec)
+- **12 déc. · Extension robuste (extension-robuste-12dec, ext. 5.631.0)** : `unlimitedStorage` + mémo des empreintes élagué à 24 h (le stockage de 10 Mo pouvait se remplir), écouteur du relais retiré sans réponse, quota du cycle au jour de Paris, pseudos réels retirés des commentaires ; `audit-extension-robuste`. `2026-12-12-extension-robuste.md`. Geste : installer 5.631.0.
