@@ -30,11 +30,20 @@ const { dit, essaie } = A;
 const textesCoupes = (pg) => pg.evaluate(() => {
   const out = [];
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  // (12 déc., accessibilite) Un élément en `position: absolute` n'est rogné que par son BLOC CONTENEUR (`offsetParent`) et ce qui
+  // l'entoure : un parent statique en `overflow: hidden` entre les deux ne le coupe pas (CSS 2.1 §11.1.1). Mesuré : l'heure d'une
+  // conversation (Messages, `.vg-fil-quand`, posée à droite de la rangée) comptée « coupée » par son parent `.vg-fil-1` alors
+  // qu'elle s'affiche entière (capture à 200 %). `fixed` : seul l'écran la borne.
   const rognant = (el) => {
+    let saute = null;                                                   // le bloc conteneur à atteindre avant de regarder
     for (let x = el, i = 0; x && x !== document.body && i < 8; x = x.parentElement, i++) {
       const cs = getComputedStyle(x);
+      if (saute && x !== saute) { if (cs.position === 'absolute') saute = x.offsetParent; else if (cs.position === 'fixed') return null; continue; }
+      if (saute && x === saute) saute = null;
       if (/^(auto|scroll)$/.test(cs.overflowX)) return null;          // il défile : lisible
       if (/^(hidden|clip)$/.test(cs.overflowX) || cs.textOverflow === 'ellipsis') return x;
+      if (cs.position === 'fixed') return null;
+      if (cs.position === 'absolute') { saute = x.offsetParent; if (!saute) return null; }
     }
     return null;
   };

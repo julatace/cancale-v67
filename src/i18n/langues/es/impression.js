@@ -82,4 +82,11 @@ export default {
   "envoiQr.horsLigne": "Sin conexión · QR guardados aquí",
   "envoiQr.qrKo": "QR no guardado sin conexión: abre Leboncoin.",
   "envoiQr.limite": "Antes del {date}",
+  "impr.lim.versLe": "hacia el {jour}",
+  "impr.lim.estimeeDepassee": "fecha estimada pasada",
+  "impr.lim.retard": "con retraso",
+  "impr.lim.avant": "antes de las {heure}",
+  "impr.lim.aujourdhui": "hoy",
+  "impr.lim.demain": "mañana",
+  "impr.lim.dans": "en {n} d",
 };

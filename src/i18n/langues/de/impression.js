@@ -82,4 +82,11 @@ export default {
   "envoiQr.horsLigne": "Offline · QR-Codes hier gespeichert",
   "envoiQr.qrKo": "QR offline nicht gespeichert: Leboncoin öffnen.",
   "envoiQr.limite": "Vor dem {date}",
+  "impr.lim.versLe": "etwa am {jour}",
+  "impr.lim.estimeeDepassee": "geschätztes Datum überschritten",
+  "impr.lim.retard": "verspätet",
+  "impr.lim.avant": "vor {heure}",
+  "impr.lim.aujourdhui": "heute",
+  "impr.lim.demain": "morgen",
+  "impr.lim.dans": "in {n} T.",
 };
