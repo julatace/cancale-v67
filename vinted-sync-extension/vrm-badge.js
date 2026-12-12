@@ -1342,33 +1342,83 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .geste6 .vu-btn:not(.vu-plein) { background: var(--n-carte-2); color: var(--n-encre); box-shadow: none; }
   .carte[data-grand] .geste6 .rg6:last-child { border-bottom: 0; }
   .geste6 h3 { margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
-  /* 5.621 (repubclair) — l'atelier Republier en un écran : titre, avant → après côte à côte, réglages repliés, UN bouton. */
-  .geste6.rq8 h3[data-rq8-titre], .carte[data-grand] .geste6.rq8 h3[data-rq8-titre] { font: 700 20px/26px var(--n-police, -apple-system, Inter, system-ui, sans-serif); margin: 2px 0 6px; }
-  .rq8-etat { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 14px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
-  .rq8-etat .rq8-rev { min-height: 44px; width: auto; flex: none; }
-  .rq8-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  .rq8-a { padding: 10px 0; border-bottom: .5px solid var(--n-trait); }
-  .rq8-ph { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: center; gap: 6px; max-width: 420px; }
-  .rq8-fl { text-align: center; color: var(--n-encre-2); font: 600 16px/20px -apple-system, system-ui, sans-serif; }
-  .rq8-f { margin: 0; display: grid; gap: 4px; }
-  .rq8-img { display: block; width: 100%; aspect-ratio: 3 / 4; height: auto; object-fit: contain; border-radius: 10px; background: var(--n-carte-2); }
-  .rq8-f figcaption { font: 500 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); text-align: center; }
-  .rq8-f[data-apercu="pret"] figcaption { color: var(--n-encre); font-weight: 600; }
-  .rq8-ti { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-top: 8px; }
-  .rq8-ti > span:first-child { display: grid; gap: 2px; min-width: 0; }
-  .rq8-ti small { color: var(--n-encre-2); font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; }
-  .rq8-d { margin-top: 10px; border-radius: 12px; background: var(--n-carte-2); padding: 0 12px; }
-  .rq8-d > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; list-style: none; }
-  .rq8-d > summary::-webkit-details-marker { display: none; }
-  .rq8-d > summary::after { content: '›'; margin-left: auto; color: var(--n-encre-2); transform: rotate(90deg); }
-  .rq8-d[open] > summary::after { transform: rotate(-90deg); }
-  .rq8-d > summary small { color: var(--n-encre-2); font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; }
-  .rq8-d > summary:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 8px; }
-  .rq8-d[open] { padding-bottom: 8px; }
-  .rq8-pied { flex-wrap: wrap; }
-  .rq8-ferme { flex: 1 1 200px; margin: 0; min-width: 0; color: var(--n-encre); font: 600 14px/20px -apple-system, Inter, system-ui, sans-serif; }
-  .rq8-bt { display: flex; gap: 8px; align-items: center; margin-left: auto; }
-  .rq8-a [data-rq8-afinir] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+  /* 5.621 (repubclair, Julien : « fais quelque chose de plus beau ») — l'atelier Republier : UNE carte centrée, l'article en
+     tête (vignette, N° gravé, nom, prix), une phrase d'état (point vert = prêt), le héros avant → ce qui sera publié, une rangée
+     de pilules, « Réglages » et « Pourquoi ? » repliés, Annuler en lien et UN bouton plein. Aucune couleur hors le vert. */
+  /* Le vert de « prêt / fait » : un point et une coche, rien d'autre (demande du 12 déc. : « seulement le vert pour prêt /
+     fait ») — un jeton LOCAL à l'atelier : le panneau v4 reste sans vert ailleurs (--n-vert y vaut l'encre). 3:1 sur blanc et sur #17171A. */
+  .geste6.rq9 { --rq9-ok: #24A148; }
+  .geste6.rq9, .carte[data-grand] .geste6.rq9, .carte[data-grand] .vx6 .geste6.rq9 { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 16px; }
+  .rq9-carte { max-width: 720px; margin: 0 auto; padding: 28px; border-radius: 20px; background: var(--n-carte); border: 1px solid var(--n-trait); display: grid; gap: 20px; box-sizing: border-box; }
+  .rq9-sur { margin: 0; font: 600 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .rq9-tete { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .rq9-av { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: var(--n-carte-2); border: 1px solid var(--n-trait); }
+  .rq9-tt { display: grid; gap: 3px; min-width: 0; justify-items: start; }
+  .rq9-tt .plaque { margin-bottom: 2px; }
+  .rq9-tt > b, .rq9-h { font: 600 17px/22px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); overflow-wrap: anywhere; }
+  .rq9-tt > small { font: 400 14px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .rq9-etat { margin: -8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font: 500 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .rq9-point { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--n-encre-3); }
+  .rq9-point[data-k="ok"] { background: var(--rq9-ok); }
+  .rq9-point[data-k="cours"] { background: var(--n-encre-2); animation: rq9-pouls 1.2s ease-in-out infinite; }
+  @keyframes rq9-pouls { 50% { opacity: .3; } }
+  .rq9-heros { display: grid; grid-template-columns: minmax(0, 300px) 32px minmax(0, 300px); justify-content: center; align-items: center; gap: 8px; }
+  .rq9-heros.rq9-un { grid-template-columns: minmax(0, 300px); }
+  .rq9-f { margin: 0; display: grid; gap: 8px; }
+  .rq9-img { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: contain; border-radius: 16px; background: var(--n-carte-2); border: 1px solid var(--n-gris-bord, var(--n-trait)); box-sizing: border-box; }
+  .rq9-f figcaption { text-align: center; font: 500 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .rq9-f[data-apercu="pret"] figcaption { color: var(--n-encre); }
+  .rq9-fl { color: var(--n-encre-3); display: grid; place-items: center; } .rq9-fl svg { width: 24px; height: 24px; }
+  .rq9-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+  .rq9-art { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--n-trait); }
+  .rq9-art .rq9-av { width: 44px; height: 44px; border-radius: 12px; } .rq9-art .rq9-tt { flex: 1; }
+  .rq9-ordre { display: flex; gap: 6px; } .rq9-note { margin: -12px 0 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .rq9-rapides { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  .rq9-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .rq9-gl { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); margin-right: 4px; }
+  .rq9-pil { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--n-gris-bord, var(--n-trait)); background: transparent; color: var(--n-encre); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: none; }
+  .rq9-pil[aria-pressed="true"] { border-color: var(--n-encre-2); background: color-mix(in srgb, var(--n-encre) 12%, transparent); font-weight: 600; }
+  .rq9-pil:focus-visible, .rq9-lien:focus-visible, .rq9-plein:focus-visible, .rq9-d > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .rq9-d { border-radius: 14px; background: var(--n-carte-2); padding: 0 16px; }
+  .rq9-d > summary { min-height: 48px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; list-style: none; font: 500 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-d > summary::-webkit-details-marker { display: none; }
+  .rq9-d > summary small { color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
+  .rq9-d > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 1.5px solid var(--n-encre-3); border-bottom: 1.5px solid var(--n-encre-3); transform: rotate(45deg); }
+  .rq9-d[open] > summary::after { transform: rotate(-135deg); }
+  .rq9-d[open] { padding-bottom: 12px; }
+  .rq9-d + .rq9-d { margin-top: -12px; }
+  .rq9-pied { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; }
+  .rq9-lien { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre-2); font: 500 15px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: none; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+  .rq9-lien:hover { color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-etat .rq9-lien { min-height: 32px; color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-plein { min-height: 48px; padding: 0 28px; border-radius: 999px; border: 0; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: 600 16px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: 0 1 auto; display: inline-grid; place-items: center; text-decoration: none; }
+  .rq9-plein:disabled { background: var(--n-carte-2); color: var(--n-encre-2); cursor: not-allowed; }
+  .rq9-afin { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .rq9-afin small { font: inherit; color: inherit; }
+  .rq9-afin .rq9-lien { min-height: 32px; padding: 0; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-frise { list-style: none; margin: 0; padding: 0; display: grid; }
+  .rq9-frise li { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: start; padding-bottom: 18px; }
+  .rq9-frise li:last-child { padding-bottom: 0; }
+  .rq9-frise li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--n-trait); }
+  .rq9-frise li[data-etat="faite"]:not(:last-child)::after { background: var(--rq9-ok); opacity: .5; }
+  .rq9-pt { width: 28px; height: 28px; border-radius: 14px; border: 2px solid var(--n-gris-bord, var(--n-trait)); box-sizing: border-box; display: grid; place-items: center; }
+  .rq9-pt svg { width: 16px; height: 16px; }
+  .rq9-frise li[data-etat="faite"] .rq9-pt { border-color: var(--rq9-ok); background: var(--rq9-ok); color: #FFFFFF; }
+  .rq9-frise li[data-etat="cours"] .rq9-pt { border-color: var(--n-encre); border-top-color: transparent; animation: rq9-tourne .9s linear infinite; }
+  @keyframes rq9-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .rq9-frise li[data-etat="cours"] .rq9-pt, .rq9-point[data-k="cours"] { animation: none; } }
+  .rq9-pl { display: grid; gap: 2px; padding-top: 3px; }
+  .rq9-pl b { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-frise li[data-etat="attente"] .rq9-pl b { color: var(--n-encre-2); font-weight: 500; }
+  .rq9-pl small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .rq9-suivi > .rq9-sur { max-width: 720px; margin: 0 auto 8px; }
+  .rq9-suivi > .rq9-pied { max-width: 720px; margin: 8px auto 0; }
+  .rq9-fini { justify-items: center; text-align: center; }
+  .rq9-fini-img { width: 160px; height: 160px; object-fit: cover; border-radius: 16px; border: 1px solid var(--n-gris-bord, var(--n-trait)); }
+  .rq9-ok { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 17px/22px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-fini .rq9-pied { width: 100%; }
+  .rq9-sous { margin: 0; color: var(--n-encre-2); }
+  @media (max-width: 760px) { .geste6.rq9 { margin: 8px; } .rq9-carte { padding: 20px; gap: 18px; } .rq9-heros { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } .rq9-heros.rq9-un { grid-template-columns: minmax(0, 260px); } .rq9-plein { flex: 1 1 auto; } }
   .afin7-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px; color: var(--n-encre-2); font: 500 14px/20px -apple-system, Inter, system-ui, sans-serif; }
   .afin7-mini .vu-btn { width: auto; flex: none; min-height: 44px; }
   /* 5.432 (gardeprix, prixpartout) : la confirmation du chiffre EN GRAND ; les autres sites sous la saisie. */
@@ -2030,7 +2080,7 @@ function vrmVerifVisible(sel) {
     min-height: 44px; padding: 0 16px; border: 0 !important; border-radius: 12px; background-clip: border-box !important;
     background-color: var(--n-carte-2); box-shadow: none; color: var(--n-encre); font: 600 14px/20px var(--n-police);
     transition: transform 90ms ease-out, background-color 120ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-bord); }
+  .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-gris-bord, var(--n-trait)); }
   .carte[data-grand] .vx6 .vu-btn:active:not(:disabled), .carte[data-grand] .vx6 .imp6:active:not(:disabled), .carte[data-grand] .vx6 .maj6:active,
   .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active, .carte[data-grand] .vx6 .sw7:active { transform: scale(.97); }
   .rep10 { margin: 4px 16px 12px; padding: 16px 18px; border-radius: 22px; background: var(--n-carte); display: flex; flex-direction: column; gap: 6px; }
@@ -2038,9 +2088,9 @@ function vrmVerifVisible(sel) {
   .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
   .rep10 .rep10-quoi { color: var(--n-encre-2); font-size: 13px; }
   .carte[data-grand] .vx6 .seg6 button[data-robot] { min-width: 64px; min-height: 44px; }
-  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--n-plein); color: var(--n-sur-plein); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
   .rep10 .rep10-b:active { transform: scale(.97); }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--vu-plein, var(--n-encre)) !important; color: var(--vu-plein-encre, var(--n-carte)) !important; box-shadow: none !important; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein { border-radius: 22px; padding: 0 20px; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { filter: none; background-color: var(--n-encre-2) !important; }
   .carte[data-grand] .vx6 .vu-btn:disabled, .carte[data-grand] .vx6 .imp6:disabled { opacity: .45; cursor: default; }
@@ -2052,10 +2102,10 @@ function vrmVerifVisible(sel) {
     background-color: var(--n-carte) !important; color: var(--n-encre) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25) !important; }
   /* L'interrupteur : la forme de l'app (51 × 31 dans une cible de 44). Allumé = l'encre ; éteint = le creux. */
   .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 16px;
-    background: var(--n-bord); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
+    background: var(--n-gris-bord, var(--n-trait)); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
   .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
-  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--n-plein); }
-  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--n-sur-plein); }
+  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--vu-plein, var(--n-encre)); }
+  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--vu-plein-encre, var(--n-carte)); }
   .carte[data-grand] .sw7.sw7-b { box-sizing: content-box; width: 51px !important; height: 31px !important; margin: 0; border: 7px solid transparent !important; background-clip: padding-box !important; border-radius: 23px; }
   .carte[data-grand] .sw7-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
   .carte[data-grand] .sw7-l > span { min-width: 0; display: flex; flex-direction: column; }
@@ -2112,7 +2162,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .cpt7-r { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--n-encre); text-align: left; cursor: pointer; }
   .carte[data-grand] .cpt7-r:hover, .carte[data-grand] .cpt7-r[aria-selected="true"] { background: var(--n-carte-2); }
   .carte[data-grand] .cpt7-r > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--n-encre); color: var(--n-fond); font: 700 12px/1 var(--n-police); font-style: normal; }
-  .carte[data-grand] .cpt7-r[data-ici="non"] > i { background: var(--n-bord); color: var(--n-encre); }
+  .carte[data-grand] .cpt7-r[data-ici="non"] > i { background: var(--n-gris-bord, var(--n-trait)); color: var(--n-encre); }
   .carte[data-grand] .cpt7-r > span { display: flex; flex-direction: column; min-width: 0; }
   .carte[data-grand] .cpt7-r b { font: 600 14px/18px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .carte[data-grand] .cpt7-r small { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
@@ -2156,9 +2206,9 @@ function vrmVerifVisible(sel) {
      la plaque N° en métal gravé, des étiquettes d'état en pilule, des cases nettes ; « Envoyer » d'une rangée au survol
      à l'ordinateur (la rangée porte son état ; le geste principal est « Envoyer à N » en bas). Couleurs : les jetons de l'app. */
   .carte[data-grand] .side6 { background: var(--n-laterale, var(--n-carte)) !important; }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-perle-2, var(--n-plein)) !important; background-image: linear-gradient(180deg, var(--n-perle-1, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important;
-    color: var(--n-sur-perle, var(--n-sur-plein)) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .28) !important; border-radius: 999px; font-weight: 650; }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { background-image: linear-gradient(180deg, var(--n-perle-2, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-perle-2, var(--vu-plein, var(--n-encre))) !important; background-image: linear-gradient(180deg, var(--n-perle-1, var(--vu-plein, var(--n-encre))), var(--n-perle-2, var(--vu-plein, var(--n-encre)))) !important;
+    color: var(--n-sur-perle, var(--vu-plein-encre, var(--n-carte))) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .28) !important; border-radius: 999px; font-weight: 650; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { background-image: linear-gradient(180deg, var(--n-perle-2, var(--vu-plein, var(--n-encre))), var(--n-perle-2, var(--vu-plein, var(--n-encre)))) !important; }
   .carte[data-grand] .par5 .vu-btn.vu-plein { background-image: none !important; box-shadow: none !important; }
   .carte[data-grand] .plaque { height: 22px; padding: 2px 7px 0; border-radius: 5px; clip-path: none; color: #1E2227 !important; background: linear-gradient(180deg, #E9ECEF 0%, #BAC1C8 55%, #A7AFB7 100%) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 -1px 0 rgb(0 0 0 / .25), 0 1px 2px rgb(0 0 0 / .4) !important; text-shadow: 0 1px 0 rgb(255 255 255 / .55); font: 700 12px/20px var(--n-police); }
@@ -4461,13 +4511,14 @@ function vrmVerifVisible(sel) {
   function photoDefaut6() { return { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false }; }
   function optDefaut6() { return { photos: true, titreOn: false, titreMode: 'prefixe', titreVal: '', titreChe: '', prixOn: false, prixPct: -10, cloud: true, publier: true, delai: 15 }; }
   function optEnvoi6(o0) { const o = Object.assign(optDefaut6(), o0 || {}); return { photos: o.photos, titre: o.titreOn ? { mode: o.titreMode, valeur: o.titreVal, chercher: o.titreChe } : null, prix: o.prixOn ? { pct: Number(o.prixPct) } : null, cloud: o.cloud, publier: o.publier, delai: Number(o.delai) }; }
-  function optionsAtelierHtml6(g) {
+  function optionsAtelierHtml6(g, op) {
+    const sansRapides = !!(op && op.sansRapides);   // 5.621 : retourner / recadrer vivent dans la rangée de pilules
     const o = Object.assign(optDefaut6(), g.opt || {}), ph = g.photo;
     const sw = (k, on, lib) => `<label class="rg6 sw7-l"><span><b>${esc(TU(lib))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-opt="${k}"${on ? ' checked' : ''}></label>`;
     const curseur = (k, min, max, pas, lib) => `<label class="champ6 cd6"><b>${esc(TU(lib))}</b><span class="cd6-l"><input type="range" min="${min}" max="${max}" step="${pas}" value="${ph[k]}" data-atelier-photo="${k}"><output>${esc(String(ph[k]))}</output></span></label>`;
     const photos = o.photos ? `<div data-atelier-photos-reglages>
-        <div class="rg6"><span><b>${esc(TU('rq_retourner'))}</b></span><div class="vu-seg vue5" role="group">${['flipH', 'flipV'].map((k) => `<button type="button" data-atelier-flip="${k}" aria-pressed="${ph[k] === true}">${esc(TU('rq_' + k))}</button>`).join('')}</div></div>
-        <div class="rg6"><span><b>${esc(TU('rq_recadrer'))}</b></span><div class="vu-seg vue5" role="group">${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => `<button type="button" data-atelier-crop="${k}" aria-pressed="${(ph.crop || 'aucun') === k}">${esc(k === 'aucun' ? TU('rq_aucun') : k)}</button>`).join('')}</div></div>
+        ${sansRapides ? '' : `<div class="rg6"><span><b>${esc(TU('rq_retourner'))}</b></span><div class="vu-seg vue5" role="group">${['flipH', 'flipV'].map((k) => `<button type="button" data-atelier-flip="${k}" aria-pressed="${ph[k] === true}">${esc(TU('rq_' + k))}</button>`).join('')}</div></div>
+        <div class="rg6"><span><b>${esc(TU('rq_recadrer'))}</b></span><div class="vu-seg vue5" role="group">${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => `<button type="button" data-atelier-crop="${k}" aria-pressed="${(ph.crop || 'aucun') === k}">${esc(k === 'aucun' ? TU('rq_aucun') : k)}</button>`).join('')}</div></div>`}
         <label class="rg6 sw7-l"><span><b>${esc(TU('rq_cadre'))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-cadre${ph.cadre ? ' checked' : ''}></label>
         ${curseur('rot', -15, 15, 1, 'rq_incliner')}${curseur('bright', 0.5, 1.5, 0.05, 'g6_luminosite')}${curseur('contrast', 0.5, 1.5, 0.05, 'g6_contraste')}${curseur('sat', 0, 2, 0.05, 'g6_saturation')}${curseur('zoom', 1, 2, 0.05, 'g6_zoom')}</div>` : '';
     const titre = o.titreOn ? `<div class="rg6" data-atelier-titre-mode="${esc(o.titreMode)}"><div class="vu-seg vue5" role="group">${['prefixe', 'suffixe', 'remplacer'].map((k) => `<button type="button" data-atelier-titre-choix="${k}" aria-pressed="${o.titreMode === k}">${esc(TU('rq_titre_' + k))}</button>`).join('')}</div></div>${o.titreMode === 'remplacer' ? `<label class="champ6"><b>${esc(TU('rq_chercher'))}</b><input type="text" maxlength="80" data-atelier-titre-che value="${esc(o.titreChe)}"></label>` : ''}<label class="champ6"><b>${esc(TU('rq_texte'))}</b><input type="text" maxlength="80" data-atelier-titre-val value="${esc(o.titreVal)}"></label>` : '';
@@ -4907,7 +4958,9 @@ function vrmVerifVisible(sel) {
     const phrase = [cachees ? TU(cachees === 1 ? 'rs7_hors_1' : 'rs7_hors_n', { n: cachees }) : '', autres ? TU(autres === 1 ? 'rs7_finir_1' : 'rs7_finir_n', { n: autres }) : ''].filter(Boolean).join(' · ');
     // 5.621 (Julien : « on ne comprend rien ») : l'atelier ouvert garde l'écran — les autres articles à finir tiennent en UNE
     //    petite ligne (un lien « Remettre en ligne »), jamais une carte qui rivalise avec « Republier ».
-    if (ouvert) return l.length ? `<p class="afin7-mini" data-repub-afinir-liste="${l.length}" data-afin7-mini><span data-afin7-phrase>${esc(phrase)}</span><button type="button" class="vu-btn vu-sec" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button></p>${st}` : st;
+    // …et de même pendant qu'une série de l'atelier se déroule ou vient de finir (sa frise garde l'écran).
+    const serie = !!(listes.atelier && Array.isArray(listes.atelier.ids) && listes.atelier.ids.length && (listes.atelier.etat === 'cours' || listes.atelier.etat === 'finie'));
+    if (ouvert || serie) return l.length ? `<p class="afin7-mini" data-repub-afinir-liste="${l.length}" data-afin7-mini><span data-afin7-phrase>${esc(phrase)}</span><button type="button" class="vu-btn vu-sec" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button></p>${st}` : st;
     return `<section class="geste6 afin7" data-repub-afinir-liste="${l.length}"><div class="afin7-l"><span class="afin7-t" data-afin7-phrase>${esc(phrase)}</span>${l.length ? `<button type="button" class="vu-btn${pleinIci ? ' vu-plein' : ''}" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button>` : ''}</div>${st}${l.length ? `<details class="afin7-d" data-afin7-detail><summary>${esc(TU('rs7_voir'))}</summary><p class="note5">${esc(TU('rs_afinir_note'))}</p>${lignes}</details>` : ''}</section>`;
   }
   function atelierEtatHtml() {
@@ -4936,7 +4989,36 @@ function vrmVerifVisible(sel) {
     const finies = a.ids.filter((id) => { const p = a.paires && a.paires[id]; return p && (p.etape === 'fait' || p.etape === 'planifiee'); }).length;
     const rp = live && live.repub && live.repub.photos && Number(live.repub.photos.total) > 0 ? live.repub.photos : null;
     const etapeTache = a.etat === 'cours' && rp && Number(rp.fait) < Number(rp.total) ? `<p class="note5" data-tache-etape="photo">${esc(TU('rq_photo_n', { i: Math.min(Number(rp.total), Number(rp.fait) + 1), n: Number(rp.total) }))}</p>` : '';
-    return pr + `<section class="geste6" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><h3>${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</h3>${etapeTache}${vfH}${l}${a.etat === 'cours' ? `<div class="pied6"><span></span><button type="button" class="vu-btn" data-atelier-arreter>${esc(TU('g6_arreter'))}</button></div>` : ''}</section>`;
+    // 5.621 (`repubclair`, Julien : « fais quelque chose de plus beau ») : l'article EN COURS montre sa frise VERTICALE (coffre →
+    //    brouillon → suppression → en ligne, ✓ et l'heure de SA preuve, le délai au hasard de l'étape suivante dit) ; la série
+    //    FINIE, un état calme (« En ligne · il y a 1 min », « Voir sur Vinted »). Les autres articles gardent leur rangée.
+    const idCours = a.etat === 'cours' ? a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'cours') : null;
+    const toutFait = a.ids.length && a.ids.every((id) => a.paires && a.paires[id] && a.paires[id].etape === 'fait');
+    const heros = idCours ? suiviCoursHtml6(idCours, toutes, live, a) : toutFait && a.etat !== 'cours' ? suiviFiniHtml6(a, toutes) : '';
+    const lignes = heros && a.ids.length === 1 ? '' : l;
+    return pr + `<section class="geste6 rq9 rq9-suivi" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><p class="rq9-sur">${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</p>${etapeTache}${vfH}${heros}${lignes}${a.etat === 'cours' ? `<div class="rq9-pied"><button type="button" class="rq9-lien" data-atelier-arreter>${esc(TU('g6_arreter'))}</button><span></span></div>` : ''}</section>`;
+  }
+  const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
+  function suiviCoursHtml6(id, toutes, live, a) {
+    const x = toutes.find((y) => y.id === id) || {};
+    const enDirect = live && String(live.modif.id) === String(id);
+    const pr = (enDirect ? live.modif.preuves : a.paires[id] && a.paires[id].preuves) || {};
+    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : 0;
+    const ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
+    const cours = ETAPES.find((k) => !(Number(pr[k]) > 0));
+    const pas = ETAPES.map((k) => { const fait = Number(pr[k]) > 0, enCours = k === cours;
+      const quand = fait ? heureRq9(pr[k]) : enCours && du ? TU('rq9_dans', { n: Math.max(1, Math.ceil((du - Date.now()) / 60000)) }) : enCours ? TU('rq9_en_cours') : '';
+      return `<li data-etape="${k}" data-etat="${fait ? 'faite' : enCours ? 'cours' : 'attente'}"><span class="rq9-pt" aria-hidden="true">${fait ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4L18 8"/></svg>' : ''}</span><span class="rq9-pl"><b>${esc(TU('m3_e_' + k))}</b>${quand ? `<small>${esc(quand)}</small>` : ''}</span></li>`; }).join('');
+    return `<div class="rq9-carte" data-rq9-cours="${esc(id)}">${teteArticle6(x, esc(TU('rq9_republication')))}<ol class="rq9-frise" aria-label="${esc(TU('r_etapes'))}">${pas}</ol></div>`;
+  }
+  function suiviFiniHtml6(a, toutes) {
+    const id = a.ids[a.ids.length - 1], x = toutes.find((y) => y.id === id) || {}, p = a.paires[id] || {};
+    const t = Number(p.preuves && p.preuves.enligne) || Number(a.finLe) || 0;
+    const ilya = t ? (Date.now() - t < 90000 ? TU('rq9_il_y_a_1') : TU('rq9_il_y_a', { n: Math.round((Date.now() - t) / 60000) })) : '';
+    const voir = /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rq9-plein" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
+    const photo = /^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-fini-img" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
+    return `<div class="rq9-carte rq9-fini" data-rq9-fini="${esc(id)}">${photo}<p class="rq9-ok"><span class="rq9-point" data-k="ok" aria-hidden="true"></span>${esc(TU('rq9_en_ligne'))}${ilya ? ' · ' + esc(ilya) : ''}</p>${teteArticle6(x, '')}${a.ids.length > 1 ? `<p class="rq9-sous">${esc(TU('rq9_n_en_ligne', { n: a.ids.length }))}</p>` : ''}<div class="rq9-pied"><span></span>${voir}</div></div>`;
   }
   // Les OFFRES en attente (Messagerie, Commandes) : accepter (vend la paire : confirmation, garde anti double-vente),
   // contre-offre (au-dessus de son offre, jamais sous ton plancher), refuser.
@@ -5023,36 +5105,53 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('canvas[data-rq8-apres]').forEach((c) => { const a = g.apercu[c.getAttribute('data-rq8-apres')]; if (!a || a.etat !== 'pret' || !a.bm) return; c.width = a.bm.width; c.height = a.bm.height; try { c.getContext('2d').drawImage(a.bm, 0, 0); } catch (_) {} });
   }
   function atelierHtml6(g, de, etat, fermer) {
+    void fermer;
     const V = (g.verif && g.verif.paires) || {}, rs = g.verif && g.verif.resume, lp = g.verif && g.verif.lancer;
     const L = g.ids.filter((id) => !(V[id] && V[id].etat === 'absente'));
     const ferme = pourquoiFerme6(g, L, lp);
     const plusieurs = g.ids.length > 1;
-    const articles = g.ids.map((id, i) => { const x = de(id); const v = V[id] || null;
-      const detail = v ? `${v.etat !== 'ok' && v.etat !== 'pas-verifie' ? etiquette5(v.etat, TU('g6_v_' + (['ok', 'corrige', 'a-corriger', 'absente'].includes(v.etat) ? v.etat.replace('-', '_') : 'pas_verifie')), '') : ''}${(v.corrections || []).map((c) => `<small>${esc((c.nom || c.champ) + ' : ' + (c.raison || ''))}</small>`).join('')}${(v.manque || []).map((m) => `<small>${esc(TU('g6_manque', { m }))}</small>`).join('')}${v.etat === 'a-corriger' && v.question && Array.isArray(v.question.options) ? `<label class="champ6"><b>${esc(TU('g6_choisir', { nom: v.question.nom || v.question.champ }))}</b><select data-atelier-question="${esc(id)}" data-champ="${esc(v.question.champ)}"><option value=""></option>${v.question.options.map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></label>` : v.etat === 'a-corriger' && v.question && v.question.geste ? `<small>${esc(v.question.geste)}</small>` : ''}${v.etat === 'a-corriger' || v.etat === 'absente' ? `<button type="button" class="vu-btn" data-atelier-retirer="${esc(id)}">${esc(TU('g6_retirer'))}</button>` : ''}` : '';
-      const prix = Number(x.prix) > 0 ? (U.MODIF ? U.MODIF.euro(x.prix) : String(x.prix) + ' €') : '';
-      const avant = photoVinted6(x.photo) || /^https:\/\//.test(String(x.photo || '')) ? `<img class="rq8-img" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq8-img" aria-hidden="true"></span>';
+    const o = Object.assign(optDefaut6(), g.opt || {});
+    const euroA = (n) => (Number(n) > 0 ? (U.MODIF ? U.MODIF.euro(n) : String(n) + ' €') : '');
+    // Ce qu'il faut savoir d'un article (vérification, question, « pas finie ») : sous son nom, jamais une carte de plus.
+    const detailDe = (id) => { const v = V[id] || null;
+      const d = v ? `${v.etat === 'corrige' || v.etat === 'a-corriger' || v.etat === 'absente' ? etiquette5(v.etat, TU('g6_v_' + v.etat.replace('-', '_')), '') : ''}${(v.corrections || []).map((c) => `<small>${esc((c.nom || c.champ) + ' : ' + (c.raison || ''))}</small>`).join('')}${(v.manque || []).map((m) => `<small>${esc(TU('g6_manque', { m }))}</small>`).join('')}${v.etat === 'a-corriger' && v.question && Array.isArray(v.question.options) ? `<label class="champ6"><b>${esc(TU('g6_choisir', { nom: v.question.nom || v.question.champ }))}</b><select data-atelier-question="${esc(id)}" data-champ="${esc(v.question.champ)}"><option value=""></option>${v.question.options.map((q) => `<option value="${esc(q[0])}">${esc(q[1])}</option>`).join('')}</select></label>` : v.etat === 'a-corriger' && v.question && v.question.geste ? `<small>${esc(v.question.geste)}</small>` : ''}${v.etat === 'a-corriger' || v.etat === 'absente' ? `<button type="button" class="rq9-lien" data-atelier-retirer="${esc(id)}">${esc(TU('g6_retirer'))}</button>` : ''}` : '';
       const af = (listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir : []).find((y) => y && String(y.id) === String(id));
-      const afinir = af ? `<span data-rq8-afinir="${esc(id)}"><small>${esc(TU(af.cachee ? 'rs7_hors_1' : 'rs7_finir_1'))}</small><button type="button" class="vu-btn vu-sec" data-repub-reprendre="${esc(id)}"${geste6EnVol ? ' disabled aria-describedby="rq8-pourquoi-ferme"' : ''}>${esc(TU('rs7_remettre'))}</button></span>` : '';
-      return `<li class="rq8-a" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}"><div class="rq8-ph"><figure class="rq8-f" data-aa-photo-avant>${avant}<figcaption>${esc(TU('m3_avant'))}</figcaption></figure><span class="rq8-fl" aria-hidden="true">→</span>${apercuHtml6(g, id, x)}</div>
-        <div class="rq8-ti"><span><b>${plusieurs ? (i + 1) + '. ' : ''}${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${prix ? `<small>${esc(prix)}</small>` : ''}${detail}${afinir}</span>${plusieurs ? `<span class="outils"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled'}>↓</button></span>` : ''}</div></li>`; }).join('');
-    // La ligne d'état : UNE phrase ; elle finit toujours (vérifié · pas vérifié · refusé, avec la raison).
+      const afinir = af ? `<span class="rq9-afin" data-rq8-afinir="${esc(id)}"><small>${esc(TU(af.cachee ? 'rq9_hors_ici' : 'rs7_finir_1'))}</small><button type="button" class="rq9-lien" data-repub-reprendre="${esc(id)}"${geste6EnVol ? ' disabled aria-describedby="rq8-pourquoi-ferme"' : ''}>${esc(TU('rs7_remettre'))}</button></span>` : '';
+      return d + afinir; };
+    // L'en-tête : la photo en vignette, le N° gravé, le nom, le prix ; une phrase d'état dessous (point vert = prêt).
+    const x0 = de(g.ids[0]);
+    const tete = plusieurs ? `<div class="rq9-tete"><span class="rq9-tt"><b class="rq9-h" data-rq8-titre>${esc(titreAtelier6(g))}</b></span></div>`
+      : `<div class="rq9-tete" data-atelier-paire="${esc(g.ids[0])}" data-verif="${esc(V[g.ids[0]] ? V[g.ids[0]].etat : '')}">${/^https:\/\//.test(String(x0.photo || '')) ? `<img class="rq9-av" src="${esc(x0.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x0.num ? plaque(x0.num) : ''}<b class="rq9-h" data-rq8-titre data-titre-long="${esc(titreAtelier6(g))}">${esc(x0.titre || titreAtelier6(g))}</b>${euroA(x0.prix) ? `<small>${esc(euroA(x0.prix))}</small>` : ''}${detailDe(g.ids[0])}</span></div>`;
     const recapTxt = rs ? TU('g6_verif_recap', { v: rs.verifiees, c: rs.corrige, a: rs.aCorriger }) : '';
-    const etatVerif = g.verifEnCours ? ['cours', TU('rq8_verif_cours')] : g.verifRefus ? ['refus', g.verifRefus.texte] : !rs ? ['', ''] : (rs.aCorriger || rs.corrige || rs.absente) ? [rs.aCorriger ? 'bloque' : 'ok', recapTxt] : rs.pasVerifie && rs.pasVerifie >= rs.total ? ['pas-su', TU('rq8_verif_pas_su')] : rs.pasVerifie ? ['partiel', TU('rq8_verif_partiel')] : ['ok', TU('rq8_verif_ok')];
-    const raisonsPas = Object.values(V).filter((v) => v && v.etat === 'pas-verifie' && v.raison).map((v) => v.raison);
-    const ligneVerif = etatVerif[0] ? `<p class="rq8-etat" role="status" data-atelier-recap="${esc(etatVerif[0])}" data-rq8-verif="${esc(etatVerif[0])}">${esc(etatVerif[1])}${(etatVerif[0] === 'pas-su' || etatVerif[0] === 'refus') ? ` <button type="button" class="vu-btn vu-sec rq8-rev" data-atelier-reverifier>${esc(TU('rq8_reverifier'))}</button>` : ''}</p>` : '';
+    const etatVerif = ferme ? [ferme.k === 'verif' ? 'cours' : ferme.k === 'refus' ? 'refus' : ferme.k === 'corriger' ? 'bloque' : ferme.k, ferme.texte] : !rs ? ['', ''] : (rs.aCorriger || rs.corrige || rs.absente) ? ['ok', recapTxt] : rs.pasVerifie && rs.pasVerifie >= rs.total ? ['pas-su', TU('rq8_verif_pas_su')] : rs.pasVerifie ? ['partiel', TU('rq8_verif_partiel')] : ['ok', TU('rq9_pret')];
+    const revoir = etatVerif[0] === 'pas-su' || etatVerif[0] === 'refus' || etatVerif[0] === 'partiel';
+    // La phrase d'état EST la raison d'un bouton fermé (aria-describedby) : une seule ligne, le geste dedans.
+    const ligneVerif = etatVerif[0] ? `<p class="rq9-etat" role="status" id="rq8-pourquoi-ferme" data-atelier-recap="${esc(etatVerif[0])}" data-rq8-verif="${esc(etatVerif[0])}"${ferme ? ` data-lancer-pourquoi="${esc(ferme.k)}"` : ''}${ferme && (ferme.k === 'corriger' || ferme.k === 'absentes') ? ' data-atelier-ferme' : ''}><span class="rq9-point" data-k="${etatVerif[0] === 'ok' ? 'ok' : etatVerif[0] === 'cours' ? 'cours' : 'neutre'}" aria-hidden="true"></span><span>${esc(etatVerif[1])}</span>${revoir ? `<button type="button" class="rq9-lien" data-atelier-reverifier>${esc(TU('rq8_reverifier'))}</button>` : ''}</p>` : '';
+    // LE HÉROS : avant → ce qui sera publié, côte à côte ; rien ne change ⇒ UNE photo, « inchangée ».
+    const eff = photoEffective6(g), neutre = photoNeutre6(eff);
+    const imgAvant = /^https:\/\//.test(String(x0.photo || '')) ? `<img class="rq9-img" src="${esc(x0.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-img" aria-hidden="true"></span>';
+    let heros;
+    if (neutre || !photoVinted6(x0.photo)) heros = `<div class="rq9-heros rq9-un"><figure class="rq9-f" data-aa-photo-avant data-aa-photo-apres data-apercu="${photoVinted6(x0.photo) ? 'origine' : 'pas-su'}">${imgAvant}<figcaption>${esc(TU(photoVinted6(x0.photo) ? 'rq9_inchangee' : 'rq8_photo_pas_su'))}</figcaption></figure></div>`;
+    else { const a = g.apercu && g.apercu[g.ids[0]]; const et = a && a.cle === cleApercu6(g, x0) ? a.etat : 'cours';
+      heros = `<div class="rq9-heros"><figure class="rq9-f" data-aa-photo-avant>${imgAvant}<figcaption>${esc(TU('rq9_aujourdhui'))}</figcaption></figure><span class="rq9-fl" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg></span><figure class="rq9-f" data-aa-photo-apres data-apercu="${esc(et)}"><canvas class="rq9-img" data-rq8-apres="${esc(g.ids[0])}" aria-label="${esc(TU('rq8_photo_modifiee'))}"></canvas><figcaption>${esc(et === 'pret' ? TU('rq9_publiee') : et === 'pas-su' ? TU('rq8_photo_pas_su') : TU('rq8_photo_cours'))}</figcaption></figure></div>`; }
+    // Plusieurs articles : une rangée chacun (vignette, N°, nom, ↑ ↓), le héros montre le réglage sur le premier.
+    const articles = plusieurs ? `<ol class="rq9-liste">${g.ids.map((id, i) => { const x = de(id); const v = V[id] || null;
+      return `<li class="rq9-art" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || id)}</b>${euroA(x.prix) ? `<small>${esc(euroA(x.prix))}</small>` : ''}${detailDe(id)}</span><span class="rq9-ordre"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↓</button></span></li>`; }).join('')}</ol><p class="rq9-note" id="rq9-ordre-note">${esc(TU('rq9_ordre'))}</p>` : '';
+    // Les réglages rapides : UNE rangée de pilules (espacement ; photo : retourner, recadrer) ; le reste derrière « Réglages ».
+    const ph = Object.assign(photoDefaut6(), g.photo || {});
+    const pil = (attr, val, on, txt, lab) => `<button type="button" class="rq9-pil" ${attr}="${esc(val)}" aria-pressed="${on}"${lab ? ` aria-label="${esc(lab)}"` : ''}>${txt}</button>`;
+    const rapides = `<div class="rq9-rapides" data-rq9-rapides><div class="rq9-grp" role="group" aria-label="${esc(TU('g6_espacement'))}"><span class="rq9-gl">${esc(TU('g6_espacement'))}</span>${pil('data-atelier-mode', 'fixe', g.mode === 'fixe', esc(TU('rq8_r_fixe', { a: g.min })))}${pil('data-atelier-mode', 'aleatoire', g.mode === 'aleatoire', esc(TU('rq8_r_alea', { a: g.min, b: g.mode === 'aleatoire' ? g.max : g.min + 3 })))}</div>`
+      + (o.photos ? `<div class="rq9-grp" role="group" aria-label="${esc(TU('rq_retourner'))}"><span class="rq9-gl">${esc(TU('rq9_photo'))}</span>${pil('data-atelier-flip', 'flipH', ph.flipH === true, '⇆', TU('rq_flipH'))}${pil('data-atelier-flip', 'flipV', ph.flipV === true, '⇅', TU('rq_flipV'))}${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => pil('data-atelier-crop', k, (ph.crop || 'aucun') === k, esc(k === 'aucun' ? TU('rq9_entiere') : k), k === 'aucun' ? '' : TU('rq_recadrer') + ' ' + k)).join('')}</div>` : '') + '</div>';
     const quand = `<div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
         ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}`;
-    const reglages = `<details class="rq8-d" data-rq8-reglages${g.reglagesOuverts ? ' open' : ''}><summary><b>${esc(TU('rq8_reglages'))}</b><small data-rq8-resume>${esc(resumeReglages6(g))}</small></summary>
-        <div class="rg6"><span><b>${esc(TU('g6_espacement'))}</b></span><div class="vu-seg vue5" role="group">${['fixe', 'aleatoire'].map((k) => `<button type="button" data-atelier-mode="${k}" aria-pressed="${g.mode === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
+    const reglages = `<details class="rq9-d" data-rq8-reglages${g.reglagesOuverts ? ' open' : ''}><summary><b>${esc(TU('rq8_reglages'))}</b><small data-rq8-resume>${esc(resumeReglages6(g))}</small></summary>
         <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
-        ${optionsAtelierHtml6(g)}${quand}</details>`;
-    const pourquoi = `<details class="rq8-d rq8-pq" data-rq8-pourquoi><summary><b>${esc(TU('rq8_pourquoi'))}</b></summary><p class="note5">${esc(TU('g6_atelier_ordre'))}</p><p class="note5">${esc(TU('rq8_pq_photos'))}</p>${rs ? `<p class="note5" data-rq8-recap-detail>${esc(recapTxt)}${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : ''}${raisonsPas.slice(0, 2).map((r) => `<p class="note5">${esc(r)}</p>`).join('')}</details>`;
+        ${optionsAtelierHtml6(g, { sansRapides: true })}${quand}</details>`;
+    const pourquoi = `<details class="rq9-d rq9-pq" data-rq8-pourquoi><summary><b>${esc(TU('rq8_pourquoi'))}</b></summary><p class="note5">${esc(TU('g6_atelier_ordre'))}</p><p class="note5">${esc(TU('rq8_pq_photos'))}</p>${rs ? `<p class="note5" data-rq8-recap-detail>${esc(recapTxt)}${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : ''}${Object.values(V).filter((v) => v && v.etat === 'pas-verifie' && v.raison).slice(0, 2).map((v) => `<p class="note5">${esc(v.raison)}</p>`).join('')}</details>`;
     const prog = g.progConf ? `<div class="conf5" role="alertdialog" data-atelier-prog-confirme="${esc(String(atDe6(g.at) || ''))}"><p class="prog6-q">${esc(phraseProg6(g.ids.length, atDe6(g.at), { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }))}</p><div class="pied6 prog6-pied"><button type="button" class="vu-btn" data-atelier-prog-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-oui${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_confirmer'))}</button></div></div>` : '';
     const libelle = g.quand === 'programmer' ? TU('g6_programmer_btn') : g.ids.length === 1 ? titreAtelier6(g) : TU('rq8_titre_n', { n: L.length || g.ids.length });
-    // La raison d'un bouton fermé : sur la ligne du bouton, à sa gauche (jamais coupée sous lui).
-    const raison = ferme ? `<p class="rq8-ferme" id="rq8-pourquoi-ferme" role="status" data-lancer-pourquoi="${esc(ferme.k)}"${ferme.k === 'corriger' || ferme.k === 'absentes' ? ' data-atelier-ferme' : ''}>${esc(ferme.texte)}</p>` : '<span class="rq8-ferme"></span>';
-    const pied = g.progConf ? '' : `<div class="pied6 rq8-pied">${raison}<span class="rq8-bt">${fermer}<button type="button" class="vu-btn vu-plein" data-atelier-lancer${ferme ? ` disabled aria-describedby="rq8-pourquoi-ferme"` : ''}>${esc(libelle)}</button></span></div>`;
-    return `<section class="geste6 rq8" data-geste="atelier" data-rq8${g.direct ? ' data-repub-direct' : ''}><h3 data-rq8-titre>${esc(titreAtelier6(g))}</h3>${etat}${ligneVerif}<ol class="rq8-l">${articles}</ol>${reglages}${pourquoi}${prog}${pied}</section>`;
+    const pied = g.progConf ? '' : `<div class="rq9-pied"><button type="button" class="rq9-lien" data-geste-fermer>${esc(TU('ra_annuler'))}</button><button type="button" class="rq9-plein" data-atelier-lancer${ferme ? ` disabled aria-describedby="rq8-pourquoi-ferme"` : ''}>${esc(libelle)}</button></div>`;
+    return `<section class="geste6 rq8 rq9" data-geste="atelier" data-rq8${g.direct ? ' data-repub-direct' : ''}><div class="rq9-carte"><p class="rq9-sur">${esc(plusieurs ? TU('rq9_sur') : titreAtelier6(g))}</p>${tete}${ligneVerif}${etat}${heros}${articles}${rapides}${reglages}${pourquoi}${prog}${pied}</div></section>`;
   }
   // Le contrôle avant de lancer (fond : `verifierRepub`) ; `ids` vides ⇒ seulement recalculer pour la file actuelle.
   //    5.621 : il FINIT toujours — sans réponse du fond en `VERIF_PANNEAU_MS`, chaque article est « pas vérifié » (dit, vérifié
