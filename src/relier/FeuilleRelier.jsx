@@ -30,16 +30,17 @@ function Vignette({ src, Photo }) {
 function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, children }) {
   const meta = [el.site || '', jourCourt(el.t), el.deja || ''].filter(Boolean).join(' · ');
   return (
-    <div className="n-fr-rangee" data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined}>
+    <div className={raison ? "n-fr-rangee n-fr-a-raison" : "n-fr-rangee"} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined}>
       <Vignette src={el.photo} Photo={Photo}/>
       <span className="n-fr-txt">
         <span className="n-fr-titre">{el.num && Plaque ? <Plaque numero={el.num}/> : null}{el.titre || '—'}</span>
         {meta ? <span className="n-fr-meta">{meta}</span> : null}
-        {raison ? <span className="n-fr-raison" data-fr-raison="">{raison}</span> : null}
         {el.lot ? <span className="n-rf-lot" data-la-lot="">{el.lot}</span> : null}
       </span>
       <span className="n-fr-prix">{prixCourt(el.prix)}</span>
       <span className="n-fr-gestes">{children}</span>
+      {/* La raison passe SOUS la rangée, sur toute la largeur : au téléphone, le titre garde sa place. */}
+      {raison ? <span className="n-fr-raison" data-fr-raison="">{raison}</span> : null}
     </div>
   );
 }

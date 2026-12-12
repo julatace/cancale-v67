@@ -201,7 +201,11 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
       await attendre(A.pg, () => !!document.querySelector('.vrm-buy-more, [data-achats-tableau] [data-tt-ligne]'), 40000);
       await A.pg.waitForTimeout(1500); await sansToasts(A.pg);
       let ouvert = false;
-      if (tel) {
+      if (tel && await A.pg.evaluate(() => !!document.querySelector('[data-achats-serie]'))) {
+        // Au téléphone, Achats (tableau v4) : « N achats arrivés sans vente » ouvre la feuille sur le 1er achat libre (série).
+        await A.pg.evaluate(() => { const x = document.querySelector('[data-achats-serie]'); x.scrollIntoView({ block: 'center' }); x.click(); });
+        ouvert = true;
+      } else if (tel) {
         const idx = await A.pg.evaluate((mods) => { const out = []; document.querySelectorAll('.vrm-buy-more').forEach((x, i) => { const r = x.closest('[data-buy-row], .vrm-buy-row, li, [class*="vrm-buy-item"]') || x.parentElement.parentElement.parentElement; if (r && mods.some((m) => r.textContent.includes(m))) out.push(i); }); return out; }, MODELES);
         for (const i of idx.slice(0, 8)) {
           if (ouvert) break;
@@ -211,19 +215,24 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           else await A.pg.keyboard.press('Escape').catch(() => {});
         }
       } else {
-        const idx = await A.pg.evaluate((mods) => [...document.querySelectorAll('[data-achats-tableau] [data-tt-ligne]')].map((l, i) => (mods.some((m) => l.textContent.includes(m)) ? i : -1)).filter((i) => i >= 0), MODELES);
-        for (const i of idx.slice(0, 8)) {
-          if (ouvert) break;
-          await A.pg.evaluate((i) => { const l = document.querySelectorAll('[data-achats-tableau] [data-tt-ligne]')[i]; const bt = l && l.querySelector('[data-tt-menu], .n-tt-menu, button[aria-haspopup]'); if (bt) { bt.scrollIntoView({ block: 'center' }); bt.click(); } }, i);
-          await A.pg.waitForTimeout(300);
-          const it = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('[role="menuitem"], [data-tt-menu-item], button')].find((y) => y.getClientRects().length && /Relier à une vente/.test(y.textContent)); if (x) { x.click(); return true; } return false; });
-          if (it) ouvert = true; else await A.pg.keyboard.press('Escape').catch(() => {});
+        // À l'ordinateur : le « ⋯ » d'une rangée (`data-tt-plus`) ▸ « Relier à une vente / annonce » (`data-tt-plus-choix="relier"`),
+        // offert seulement pour un achat arrivé et libre — on essaie les rangées jusqu'à en trouver un.
+        const n = await A.pg.evaluate(() => document.querySelectorAll('[data-achats-tableau] [data-tt-plus]').length);
+        for (let i = 0; i < Math.min(n, 60) && !ouvert; i++) {
+          await A.pg.evaluate((i) => { const bt = document.querySelectorAll('[data-achats-tableau] [data-tt-plus]')[i]; if (bt) { bt.scrollIntoView({ block: 'center' }); bt.click(); } }, i);
+          await A.pg.waitForTimeout(250);
+          const it = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-tt-plus-choix="relier"]')].find((y) => y.getClientRects().length); if (x) { x.click(); return true; } return false; });
+          if (it) ouvert = true; else { await A.pg.keyboard.press('Escape').catch(() => {}); await A.pg.waitForTimeout(150); }
         }
       }
       dit(ouvert, 'I « Relier à une vente / annonce » depuis un achat');
       if (ouvert) {
         await attendre(A.pg, () => !!document.querySelector('[data-fr-feuille="article"][data-fr-charge="1"]'), 15000);
         await A.pg.waitForTimeout(600);
+        // Série : un achat sans article vendu APRÈS lui n'a rien à proposer (« Rien d'autre à relier », juste) ⇒ « Passer ».
+        for (let k = 0; k < 20 && await A.pg.evaluate(() => !document.querySelector('[data-fr-tous] [data-fr-relier]') && !!document.querySelector('[data-la-passer]')); k++) {
+          await A.pg.locator('[data-la-passer]').click(); await A.pg.waitForTimeout(500);
+        }
         const m = await A.pg.evaluate(mesure);
         await A.pg.screenshot({ path: path.join(SHOTS, `inverse-${W}-${th}.png`) });
         dit(m.ouverte && m.sens === 'article', 'I la MÊME feuille, l’achat en haut', m);
