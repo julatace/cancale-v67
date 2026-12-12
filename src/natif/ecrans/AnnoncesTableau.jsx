@@ -112,7 +112,8 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     { cle: 'mini', libelle: tr('egalite.saisie.min'), onClick: () => saisir(l.a, 'min') },
     { cle: 'achat', libelle: tr('egalite.saisie.buyPrice'), onClick: () => saisir(l.a, 'buyPrice') },
     ...(l.a.aRelier && onRelier ? [{ cle: 'relier', libelle: tr('egalite.relier.titre'), onClick: () => onRelier(l.a) }] : []),
-    ...(onFiche && l.a.numero ? [{ cle: 'toute', libelle: tr('egalite.touteLaFiche'), onClick: () => onFiche(l.a) }] : []),
+    // (12 déc., lot annonces) Plus de « Toute la fiche » ici : « Ouvrir la fiche » (onOuvrir, Annonces.jsx) ouvre DÉJÀ la fiche
+    // complète quand l'article a son N° — deux entrées pour le même geste, deux mots pour une chose.
   ]);
   // (21 nov.) La GRILLE de l'ordinateur : les mêmes cartes que le téléphone (photo, N°, logos, prix, vues · favoris · jours).
   const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null }) => (
