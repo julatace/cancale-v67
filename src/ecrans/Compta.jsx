@@ -3,7 +3,8 @@
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
-import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
+import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';
+import { useEtatDates, lectureDatesEnCours, comptesADater } from '../datesEtat.js';   // (12 déc.) « lecture en cours »   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { CLE_FOURNISSEURS, lireRegistre } from '../fournisseurs.js';
 import { motsVendeur } from '../profilVendeur.js';
@@ -1616,7 +1617,7 @@ async function generateFacturXPdf(inv, ent){
     a.href=url; a.download=`facture-${String(inv.number||'').replace(/[^\w-]/g,'_')||'facturx'}.pdf`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(()=>URL.revokeObjectURL(url),2000);
-  }catch(e){ try{toast('Facture électronique impossible : '+e.message);}catch(_){} }
+  }catch(e){ try{toast(tr('td.fx.impossible', { msg: e.message }));}catch(_){} }
 }
 // ⟦← App.jsx #24⟧
 const COMPTA_CATS = ['Emballage', 'Fournitures', 'Abonnement', 'Frais plateforme', 'Transport', 'Matériel', 'Autre'];
@@ -1870,6 +1871,16 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
 }
 // ⟦← App.jsx #28⟧
 const PROFIL_CHAMPS = [['siret', 'SIRET (14 chiffres) ou SIREN', '1 1 100%'], ['nom', "Nom de l'entreprise", '1 1 100%'], ['tva', 'N° TVA intracom. (si assujetti)', '1 1 200px'], ['adresse', 'Adresse', '1 1 100%'], ['codePostal', 'Code postal', '0 1 140px'], ['ville', 'Ville', '1 1 160px']];
+function EntrepriseSection({ liveStats, onNav }) {
+  const regime = useRegimeFiscal();
+  return (<>
+    <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
+    {regime === 'particulier' ? null : <>
+      <div className="vrm-compta-q-tete" data-entreprise-titre=""><h2 className="vrm-compta-question">{tr('compta.tonEntreprise')}</h2></div>
+      <ProfilFiscalCarte onNav={onNav} />
+    </>}
+  </>);
+}
 function ProfilFiscalCarte({ onNav }) {
   const [cfg, setCfg] = React.useState(undefined);          // undefined = en cours · null = pas su · objet = lu
   const [statut, setStatut] = React.useState('');
@@ -2232,7 +2243,7 @@ function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accoun
       if (forme === 'csv') telechargerFichier(new Blob([csvConforme(R, { entreprise, maintenant })], { type: 'text/csv;charset=utf-8' }), nomFichierConforme(R, 'csv', maintenant), 'text/csv;charset=utf-8');
       else if (forme === 'xlsx') telechargerFichier(new Blob([xlsxClasseur(feuillesConformes(R, { entreprise, maintenant }), { titre: nomFichierConforme(R, 'xlsx', maintenant), quand: new Date(maintenant) })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomFichierConforme(R, 'xlsx', maintenant), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       else telechargerFichier(new Blob([await pdfConforme(R, { entreprise, maintenant })], { type: 'application/pdf' }), nomFichierConforme(R, 'pdf', maintenant), 'application/pdf');
-    } catch (err) { toast('Registre pas créé : ' + ((err && err.message) || err)); }
+    } catch (err) { toast(tr('td.registrePasCree', { msg: (err && err.message) || err })); }
     setEnCours('');
   };
   const ligne = (type, nom, R) => (
@@ -2654,7 +2665,7 @@ function Dac7ComptesCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acco
       const entreprise = ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : null;
       if (forme === 'csv') telechargerFichier(new Blob([csvDac7(k, annee, { entreprise })], { type: 'text/csv;charset=utf-8' }), nomFichierDac7(k, annee, 'csv'), 'text/csv;charset=utf-8');
       else telechargerFichier(new Blob([await pdfDac7(k, annee, { entreprise })], { type: 'application/pdf' }), nomFichierDac7(k, annee, 'pdf'), 'application/pdf');
-    } catch (err) { toast('Export DAC7 pas créé : ' + ((err && err.message) || err)); }
+    } catch (err) { toast(tr('td.dac7PasCree', { msg: (err && err.message) || err })); }
     setEnCours('');
   };
   return <Dac7Comptes R={R} annee={annee} annees={annees} onAnnee={setAnnee} emails={emails} blocages={blocages} onExport={exporter} enCours={enCours} />;
@@ -2972,17 +2983,19 @@ function StatutFiscal({ liveStats, onNav, partie = 'declarer' }) {
         <button key={k} type="button" data-statut={k} aria-pressed={regime === k} onClick={() => choisir(k)} className="vrm-statut-option">
           <span className="vrm-statut-t">{t}</span>
           <span className="vrm-statut-s">{sous}</span>
-          <span className="vrm-statut-e">{effet}</span>
         </button>
       ))}
     </div>
   );
+  // (12 déc., argent-ecrans) Une option = son nom + une ligne ; ce que VRM fait pour chacune passe sous « Pourquoi ? » (§7).
+  const effetsStatut = <div data-statut-effets=""><Pourquoi label={tr('natif.pourquoi')}>{regimesFiscaux().map(([k, t, , effet]) => <p key={k} style={{ margin: '0 0 6px' }}><b>{t}</b> : {effet}</p>)}</Pourquoi></div>;
   const carteChoix = (
     <Card style={{ padding: 18 }}>
       <div data-statut-carte={regime ? 'changer' : 'question'}>
         <h3 className="vrm-titre-compta" style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 700, color: C.text }}>{regime ? tr('compta.changeStatut') : tr('compta.quelStatut')}</h3>
         <p className="vrm-aide" style={{ margin: '0 0 14px', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{tr('compta.urssafApparaitMicro')}</p>
         {choix}
+        {effetsStatut}
         {!regime && pf.etat === 'inconnu' ? <AideStatutNeutre /> : null}
         {regime && <button type="button" className="vrm-lien-action" onClick={() => setChanger(false)} style={{ marginTop: 10, border: 'none', background: 'transparent', color: C.muted, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', padding: 0 }}>{tr('achats.annuler')}</button>}
       </div>
@@ -3842,7 +3855,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
       moisRecap.forEach((m) => rows.push([m.label, m.count, m.ca.toFixed(2), m.profit == null ? '' : m.profit.toFixed(2), m.urssaf.toFixed(2), m.net.toFixed(2)]));
       const csv = rows.map((r) => r.join(';')).join('\n');
       telechargerFichier(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `vrm-comptabilite-${jourParis()}.csv`, 'text/csv;charset=utf-8');
-    } catch (err) { toast('Erreur export : ' + err.message); }
+    } catch (err) { toast(tr('td.erreurExport', { msg: err.message })); }
   };
   // ── (3 nov.) « RÉCAP DE [MOIS] » : un PDF et un tableur (src/recapMois.js) ──
   // Les MÊMES chiffres que le tableau ci-dessous et que Comptabilité : le bénéfice
@@ -3867,7 +3880,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
       const d = await donneesRecap(ymRecap);
       if (forme === 'csv') telechargerFichier(new Blob([csvRecapMois(d)], { type: 'text/csv;charset=utf-8' }), nomFichierRecap(ymRecap, 'csv'), 'text/csv;charset=utf-8');
       else telechargerFichier(new Blob([await pdfRecapMois(d)], { type: 'application/pdf' }), nomFichierRecap(ymRecap, 'pdf'), 'application/pdf');
-    } catch (err) { toast('Récap pas créé : ' + (err && err.message || err)); }
+    } catch (err) { toast(tr('td.recapPasCree', { msg: (err && err.message) || err })); }
     setRecapEnCours('');
   };
   // (13 nov., point 16) « Imprimer » : UNE page A4 (src/recapImprimable.js) dans la fenêtre
@@ -3886,7 +3899,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
     try {
       const d = await assembleRapportMois({ ym: ymRecap, liveStats, compta: comptaEcran || comptaB, pub: pubB, ligneUrssaf: v, regime: regimeB, panelOff, accounts, complet: false });
       ouvrirDocumentImprimable(pageRecapImprimable(d, { periode: regimeB === 'micro' ? periodeUrssafDuMois(ymRecap, v, declareB, tauxUrssaf()) : null }), w);
-    } catch (err) { try { w.close(); } catch (_) {} toast('Récap pas créé : ' + (err && err.message || err)); }
+    } catch (err) { try { w.close(); } catch (_) {} toast(tr('td.recapPasCree', { msg: (err && err.message) || err })); }
     setRecapEnCours('');
   };
   return (
@@ -4589,6 +4602,8 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
       .map((ym) => { const e = regLu[ym] || {}; const ca = e.ca != null && Number.isFinite(Number(e.ca)) ? Number(e.ca) : null; return { ym, libelle: nomMois(ym, true), ca }; })
     : [];
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
+  // (12 déc., 5.624 `datesetat`) « lecture en cours » : un détail VRAIMENT lu il y a moins de 30 min sur un compte à dater.
+  const etatDates = useEtatDates(extSait('datesetat') === 'ok');
   const D = {
     lu: P.etat !== 'encours', periode, annee,
     ca: P.etat === 'lu' ? P.ca : null, partiel: !!P.partiel, cotis: P.etat === 'lu' ? P.apayer : null, taux: String(tauxUrssaf()).replace('.', ','),
@@ -4596,6 +4611,13 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
       attrs: aNoter.length ? { 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] } : { 'data-urssaf-cest-declare-v4': '' } },
     // « pas su » (passu) sans compte lu ⇒ « — », jamais 0 (§5 : rien lu ne vaut pas rien).
     aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && ligne && ligne.aDater ? Number(P.aDater) || 0 : null, plafond, declares, ouvrirDetail,
+    lectureEnCours: lectureDatesEnCours(etatDates, comptesADater(ligne && ligne.aDater)),
+    // (12 déc., revue d'Argent) Pourquoi rien n'est calculé, et LE geste qui le règle (le statut et le rythme se choisissent dans la
+    // feuille « Déclaration » ; le chiffre d'affaires vient de la ligne publiée par Ventes).
+    cause: P.etat === 'statut' ? { cle: 'statut', texte: tr('v4a.dec.causeStatut'), geste: tr('v4a.dec.gesteStatut'), onClick: ouvrirDetail }
+      : P.etat === 'rythme' ? { cle: 'rythme', texte: tr('v4a.dec.causeRythme'), geste: tr('v4a.dec.gesteRythme'), onClick: ouvrirDetail }
+      : P.etat === 'passu' && !ligne ? { cle: 'ventes', texte: tr('v4a.dec.causeVentes'), geste: tr('v4a.dec.gesteVentes'), onClick: () => onNav && onNav('cat_ventes') }
+      : null,
   };
   return <DeclarerV4 D={D} montant={montant}/>;
 }
@@ -5176,6 +5198,7 @@ const portesCloture = ({ onNav }) => ({
   // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
   revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte]'),   // (9 déc., v4) la feuille du détail de Déclarer
   seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
+  ventes: () => { if (onNav) onNav('cat_ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
@@ -5495,7 +5518,9 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   const sansCompteVinted = comptesLus && Array.isArray(accounts) && accounts.length === 0 && !sansVintedArgent;
   const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) aucun compte relié sur aucun site : l'état vide v4 au téléphone
   // L'état vide n'existe que dans la vue v2/v4 (ArgentMoisV2) : ailleurs, le paragraphe « aucun compte relié » reste la cause dite.
-  const videCompte = designV2 && telV4 && aucunCpt === true;
+  // (12 déc., premier-contact) Aussi à l'ordinateur : « Ce calcul part de tes ventes Vinted » + « Ouvre Ventes une fois » ne disaient
+  // pas quoi faire à un compte neuf ; l'état vide v4 (un titre, une ligne, LE plein « Relier un compte ») partout.
+  const videCompte = designV2 && aucunCpt === true;
   return (
     <div className="vrm-finance-page vrm-fu-ecran vrm-argent" data-espace="argent" data-argent-ecran={vue} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* (10 nov., Argent) Statistiques et Comptabilité en UN endroit (src/argent.js) : le titre
@@ -5504,7 +5529,8 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       {vue !== 'factures' ? <ScreenHead titreCoque icon="euro" title={L.argent} phrase="compta" sous={argentNav} desc="Ce que tu as vendu, reçu, gagné, et ce que tu dois déclarer." /> : null}
       {vue !== 'factures' ? <PlaceRobot ecran="compta"/> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
-      {vue !== 'factures' && !videCompte && (vue !== 'resume' || sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
+      {/* (12 déc., revue d'Argent) Au téléphone, Déclarer dit lui-même pourquoi et porte LE geste (DeclarerV4) : pas deux fois. */}
+      {vue !== 'factures' && !videCompte && (vue !== 'resume' || sansCompteVinted) && !(vue === 'declarer' && telV4 && !sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
         {/* (2 nov.) Un compte neuf, sans compte Vinted : « ouvre Ventes » ne menait
             nulle part (Ventes n'a rien à publier). La cause vraie et son geste —
             seulement quand la liste des comptes est LUE (pas su ≠ aucun). */}
@@ -5781,7 +5807,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <DeclarationAnnuelleCarte />
           <StatutFiscal partie="suivi" liveStats={liveStats} onNav={onNav} />
           {/* (5 nov.) DAC7 compte par compte : ventes N/30, montant / 2 000 €, le rapport de la plateforme, l'export (src/dac7Comptes.js). */}
-          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume="Ce que chaque plateforme transmet aux impôts, compte par compte">
+          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume={tr('d7.resume')}>
             <Dac7ComptesCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
         {/* (10 nov.) Ce qui part chez le comptable, à un seul endroit. */}
@@ -5836,15 +5862,19 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           </Card>
         </section>
         <section id="compta-avance" className="vrm-compta-q" data-argent-groupe="statut" style={{ display: 'flex', flexDirection: 'column', gap: 16, scrollMarginTop: 72 }}>
-          <div className="vrm-compta-q-tete"><h2 className="vrm-compta-question">{tr('compta.statut2')}</h2></div>
-          <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
-          <ProfilFiscalCarte onNav={onNav} />
+          {/* (12 déc., argent-ecrans) « Ton statut » faisait doublon avec « Quel est ton statut ? » plus haut : la section dit ce qu'elle
+              est (SIRET, nom, adresse) ; un particulier n'a pas d'entreprise ⇒ ni titre ni formulaire (statut pas choisi : montré). */}
+          <EntrepriseSection liveStats={liveStats} onNav={onNav} />
         </section>
       </>);
+      // (12 déc., argent-ecrans) La feuille est rendue HORS de `.vrm-main` (portail) : toutes les règles de Compta
+      // (`.vrm-main[data-ecran="compta"] …`, `.vrm-main .vrm-compta-*`) la manquaient — titres collés au bord, deux fonds de
+      // carte, « DAC7Ce que… » collés. Le corps de la feuille porte donc la MÊME portée (`vrm-main` + `data-ecran="compta"`),
+      // sans les règles de la coque (`.vrm-app-shell .vrm-main` : la feuille n'est pas dans la coque). Banc : argent-ecrans.
       // (9 déc.) Feuille fermée : les cartes RESTENT MONTÉES, cachées (mêmes lectures, mêmes publications, mêmes data-*) —
       // une feuille fermée démonte son contenu, et rien de ce que Déclarer publiait ne doit s'arrêter au téléphone.
       return telV4 ? <>{detailDecl ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
-        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? avant : null}</NFeuille></> : avant; })()}
+        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? <div className="vrm-main vrm-main-feuille" data-ecran="compta" data-arg-v4-dec-corps="" style={{ padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>{avant}</div> : null}</NFeuille></> : avant; })()}
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>

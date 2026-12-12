@@ -12,7 +12,8 @@ import React from 'react';
 import { reussite, ligneEtape } from './parcoursArrivee.js';
 import './guide-demarrage.css';
 import './parcours-arrivee.css';
-import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from './composants/Bouton.jsx';
+import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const Coche = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
 
@@ -67,9 +68,9 @@ export function ParcoursArrivee({ etat, montree, succes = '', gestes = {}, detai
     <div className="vrm-pa" role="dialog" aria-modal="true" aria-labelledby="vrm-pa-titre" data-parcours="" data-parcours-etape={montree} data-parcours-etat={e ? e.etat : 'pret'} data-parcours-faites={etat.faites}>
       <div className="vrm-pa-haut">
         <span className="vrm-pa-compte" data-parcours-progres={`${etat.faites}/${etat.total}`}>{pret ? 'Tout est prêt' : `Étape ${i + 1} sur ${etat.total}`}</span>
-        <button type="button" className="vrm-pa-fermer" aria-label="Fermer" data-parcours-fermer="" onClick={onFermer}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+        <button type="button" className="vrm-pa-fermer" aria-label={tr('fd.fermer')} data-parcours-fermer="" onClick={onFermer}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
       </div>
-      <div className="vrm-guide-barre vrm-pa-barre" role="progressbar" aria-label="Étapes faites" aria-valuemin={0} aria-valuemax={etat.total} aria-valuenow={etat.faites}>
+      <div className="vrm-guide-barre vrm-pa-barre" role="progressbar" aria-label={tr('td.etapesFaites')} aria-valuemin={0} aria-valuemax={etat.total} aria-valuenow={etat.faites}>
         {etat.etapes.map((x) => <span key={x.cle} data-fait={x.etat === 'fait' ? '1' : '0'} data-ici={x.cle === montree ? '1' : '0'} />)}
       </div>
       <div className="vrm-pa-corps" key={montree}>
@@ -118,7 +119,7 @@ export function CarteParcours({ etat, mode, onContinuer, onPlusTard, onMasquer =
         <h2 id="vrm-pa-carte-titre" className="vrm-guide-titre">Démarrer avec VRM</h2>
         <span className="vrm-guide-compte" data-guide-progres={`${etat.faites}/${etat.total}`}>{etat.faites} sur {etat.total}</span>
       </div>
-      <div className="vrm-guide-barre" role="progressbar" aria-label="Étapes faites" aria-valuemin={0} aria-valuemax={etat.total} aria-valuenow={etat.faites}>
+      <div className="vrm-guide-barre" role="progressbar" aria-label={tr('td.etapesFaites')} aria-valuemin={0} aria-valuemax={etat.total} aria-valuenow={etat.faites}>
         {etat.etapes.map((x) => <span key={x.cle} data-fait={x.etat === 'fait' ? '1' : '0'} data-ici={x.cle === etat.courante ? '1' : '0'} />)}
       </div>
       {mode === 'etape' && c ? (

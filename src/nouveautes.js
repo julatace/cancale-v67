@@ -52,11 +52,41 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., argent-ecrans) docs/passation/2026-12-12-argent-ecrans.md : la feuille Déclaration rangée, DAC7 court, mots simples.
+  { id: 'argent-ecrans', date: '2026-12-12', titre: 'Argent : Déclarer plus clair, DAC7 en bref', phrase: 'Des mots simples, la règle sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., relier-simple) docs/passation/2026-12-12-relier-simple.md : une seule feuille « Relier », un toucher, « Annuler ».
+  { id: 'relier-simple', date: '2026-12-12', titre: 'Relier : une seule feuille, un toucher', phrase: 'Relié, suggestions, recherche ; « Annuler » défait le lien.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., ebay) docs/passation/2026-12-12-ebay.md : l'onglet eBay d'un vendeur pas relié dit ce qu'il apporte.
+  { id: 'ebay-pas-relie', date: '2026-12-12', titre: 'eBay : relier ton compte en un geste', phrase: 'Ce qu’eBay apporte ici, puis un seul bouton.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-relier-plein]' },
+  // (12 déc., pannes) docs/passation/2026-12-12-pannes.md : la base revient ⇒ VRM aussi, sans recharger ; session expirée dite.
+  { id: 'pannes-retour', date: '2026-12-12', titre: 'Après une panne, VRM revient seul', phrase: 'Plus besoin de recharger ; une session expirée se dit.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., stock-suite) docs/passation/2026-12-12-stock-suite.md : Stock plus rapide au téléphone, « 7 » / « B7 », « T37 », case en double.
+  { id: 'stock-plus-rapide', date: '2026-12-12', titre: 'Stock plus rapide avec beaucoup d’articles', phrase: 'La case en double s’ouvre d’elle-même ; « 7 » et « B7 » distingués.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., notifs-iphone — Julien : « comme quand je reçois un message ») docs/passation/2026-12-12-notifs-iphone.md : plus de robot.
+  { id: 'notifs-iphone', date: '2026-12-12', titre: 'Les pop-up comme les notifications d’iPhone', phrase: 'Icône VRM, un titre, une ligne ; elles partent seules.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., annonces) docs/passation/2026-12-12-annonces.md : « Nouvel article » en tête du « ⋯ », un seul nom, Brouillons vide a son geste.
+  { id: 'nouvel-article-un-nom', date: '2026-12-12', titre: '« Nouvel article » en tête du menu', phrase: 'Un seul nom, deux touchers, même depuis Brouillons vide.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-eg-publier]' },
+  // (12 déc., messages) docs/passation/2026-12-12-messages.md : tes messages se lisent en clair au téléphone ; mêmes filtres partout.
+  { id: 'messages-lisibles-12dec', date: '2026-12-12', titre: 'Messages : tes réponses se lisent', phrase: 'Mêmes filtres au téléphone et à l’ordinateur.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., mode-clair) docs/passation/2026-12-12-mode-clair.md : en apparence Claire, les gris pâles se lisent.
+  { id: 'mode-clair-lisible', date: '2026-12-12', titre: 'Apparence Claire : tout se lit', phrase: 'Les aides des champs et les compteurs gris sont plus nets.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., stock) docs/passation/2026-12-12-stock.md : recherche du Stock sans limite cachée, doublon dit, silhouettes selon ce qu'il vend.
+  { id: 'stock-recherche-entiere', date: '2026-12-12', titre: 'Stock : chaque résultat de recherche se rejoint', phrase: 'Le nombre est dit, un N° en double se voit.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., leboncoin) docs/passation/2026-12-12-leboncoin.md : un vendeur Leboncoin seul voit sa vente dans Ventes, avec son prix et sa date.
   { id: 'leboncoin-ventes-seul', date: '2026-12-12', titre: 'Leboncoin : tes ventes bien dans Ventes', phrase: 'Prix et date de vente sur chaque ligne.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  // (12 déc., vestiaire) docs/passation/2026-12-12-vestiaire.md : le compte Vestiaire sous son pseudo, la fiche d'un article en modération complète, ses messages dans la case.
+  { id: 'vestiaire-fiche-compte', date: '2026-12-12', titre: 'Vestiaire : ton pseudo, des fiches complètes', phrase: 'Les messages Vestiaire comptent dans Aujourd’hui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (12 déc., colis) docs/passation/2026-12-12-colis.md : « Choisir ce qui part » dit la date limite juste (estimée = « vers le … »).
+  { id: 'lot-date-limite-juste', date: '2026-12-12', titre: 'Bordereaux : la date limite dite juste', phrase: 'Une date estimée se dit « vers le … ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
+  { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
+  // (12 déc., ext. 5.633 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
+  { id: 'panneau-simple', date: '2026-12-12', titre: 'Extension : un panneau plus simple', phrase: 'Cinq onglets ; les automatisations en quatre groupes dans Paramètres.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.
   { id: 'republier-clair', date: '2026-12-12', titre: 'Republier : la photo publiée se voit', phrase: 'Un bouton qui dit pourquoi, une carte claire.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (12 déc., apercu-net) docs/passation/2026-12-12-apercu-net.md : le mode stream se voit au téléphone ; l'aperçu flouté le dit.
+  // (12 déc., premier-contact — Julien : « qu'on puisse se comprendre sans m'appeler ») docs/passation/2026-12-12-premier-contact.md.
+  { id: 'premier-contact', date: '2026-12-12', titre: 'Un bouton : Ajouter l’extension', phrase: 'Plus de pas à pas ; écrans vides plus clairs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stream-pastille-apercu', date: '2026-12-12', titre: 'Mode stream : une pastille pour l’arrêter', phrase: 'L’aperçu des bordereaux flouté le dit, « Montrer » le rend net.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., studio-ouverture) docs/passation/2026-12-12-studio-ouverture.md : Menu → Photos ouvre le studio (viseur), comme le « + ».
   { id: 'studio-menu-photos', date: '2026-12-12', titre: 'Menu → Photos ouvre le studio', phrase: 'Le viseur en deux touchers, au téléphone aussi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

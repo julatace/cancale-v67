@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './en/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './en/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -171,6 +172,7 @@ import ecran_fiche from './en/fiche.js';
 import ecran_ergonomie from './en/ergonomie.js';
 import ecran_tarifs from './en/tarifs.js';
 import ecran_argent_par_site from './en/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
+import ecran_dac7_ecran from './en/dac7Ecran.js';   // (12 déc., argent-ecrans) DAC7 compte par compte
 import ecran_nouveaux from './en/nouveaux.js';
 import ecran_plus from './en/plus.js';
 import ecran_plateformes from './en/plateformes.js';
@@ -204,6 +206,7 @@ import ecran_compteBloque from './en/compteBloque.js';
 import ecran_reglagesDonnees from './en/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './en/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './en/popupsApp.js';   // (7 déc.) lot fix-popups-app
+import ecran_relierSimple from './en/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_annulees from './en/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './en/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './en/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -306,6 +309,7 @@ export default {
   ...ecran_fraiscarte,
   ...ecran_tarifs,
   ...ecran_argent_par_site,
+  ...ecran_dac7_ecran,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
@@ -595,7 +599,7 @@ export default {
   "auth.champ.mdp": "Password",
   "auth.champ.nouveauMdpPlaceholder": "New password (8 characters min.)",
   "auth.champ.prenom": "First name",
-  "auth.champ.prenomPlaceholder": "Your first name (optional)",
+  "auth.champ.prenomPlaceholder": "What should we call you?",
   "auth.confirmer.apres": " with the link we emailed you.",
   "auth.confirmer.avant": "After signing up, ",
   "auth.confirmer.gras": "confirm your address",
@@ -639,11 +643,11 @@ export default {
   "auth.info.nouvelEmail": "New email sent — use the most recent one.",
   "auth.inscriptionsBientot": "Sign-ups opening soon",
   "auth.isolation.fermee.1": "Each seller only sees their own data.",
-  "auth.isolation.fermee.2": "Isolation is enforced by the database, not by the app.",
-  "auth.isolation.inactive.texte": "Sign in to find your data — but don’t invite anyone until the migration has run.",
-  "auth.isolation.inactive.titre": "Account separation not enabled yet.",
-  "auth.isolation.ouverte.texte": "This page’s public key can still read the data. Sign in to find yours — but don’t invite anyone until the lock (RLS) is in place.",
-  "auth.isolation.ouverte.titre": "Account separation not locked yet.",
+  "auth.isolation.fermee.2": "The server keeps accounts apart, not the page.",
+  "auth.isolation.inactive.texte": "You can sign in. Wait before inviting anyone.",
+  "auth.isolation.inactive.titre": "Accounts are not kept apart yet.",
+  "auth.isolation.ouverte.texte": "You can sign in. Wait before inviting anyone.",
+  "auth.isolation.ouverte.titre": "Accounts are not fully kept apart yet.",
   "auth.lienAide.1": "If the email link shows “",
   "auth.lienAide.2": "can’t reach this site",
   "auth.lienAide.3": "”,",
@@ -697,6 +701,8 @@ export default {
   "auth.sous.newpw": "Choose a new one, you’ll stay signed in.",
   "auth.sous.pasCloisonne": "Careful: data separation isn’t enabled in the database yet. An account created now opens the SAME shop — keep it for yourself.",
   "auth.sous.reset": "We’ll send you a link to choose a new one.",
+  "auth.porte.fermee.titre": "Subscriptions open soon.",
+  "auth.porte.fermee.phrase": "Your account is created and nothing is charged. Come back a little later.",
   "auth.titre.newpw": "New password",
   "auth.titre.reset": "Forgot password",
   "auth.titre.up": "Create your account",
@@ -1875,8 +1881,8 @@ export default {
   "ebay.remise.poser": {"one": "Apply the discount ({n} listing)", "other": "Apply the discount ({n} listings)"},
   "ebay.remise.aucune": "Tick at least one listing.",
   "ebay.remise.conf.titre": "Apply this discount on eBay?",
-  "ebay.remise.conf.periode": "−{r}% on {n} listing(s), shown by eBay.",
-  "ebay.remise.conf.quantite": "On {n} listing(s): {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r}% on {n} listing, shown by eBay.", other: "−{r}% on {n} listings, shown by eBay." },
+  "ebay.remise.conf.quantite": { one: "On {n} listing: {paliers}.", other: "On {n} listings: {paliers}." },
   "ebay.remise.conf.fin": "It ends on {date}.",
   "ebay.remise.conf.port": "Postage stays paid by the buyer: never free shipping.",
   "ebay.remise.conf.ok": "Yes, apply",
@@ -2796,4 +2802,6 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_relierSimple,
+  ...ecran_textesEnDur,
 };

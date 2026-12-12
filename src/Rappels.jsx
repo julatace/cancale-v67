@@ -16,6 +16,7 @@
 import React from 'react';
 import './styles-rappels.css';
 import { CHOIX_QUAND, NOTES_RAPIDES, NOTE_MAX, jourDuChoix, jourParis, ajouterJours, quandEnMots, objetRappel } from '../api/_lib/rappels-perso.js';
+import { tr } from './i18n/index.js';
 
 export function IconeRappel({ size = 18 }) {
   return (
@@ -50,15 +51,15 @@ export function FeuilleRappel({ Feuille, cible, libelle = '', existant = null, m
           ))}
           <label className={'vrm-rp-choix vrm-rp-date' + (choix === 'date' ? ' is-choisi' : '')} data-rappel-choix="date">
             <b>Une date</b>
-            <input type="date" min={auj} value={date} aria-label="Date du rappel" data-rappel-date="" onFocus={() => setChoix('date')} onChange={(e) => { setDate(e.target.value); setChoix('date'); }}/>
+            <input type="date" min={auj} value={date} aria-label={tr('td.dateRappel')} data-rappel-date="" onFocus={() => setChoix('date')} onChange={(e) => { setDate(e.target.value); setChoix('date'); }}/>
           </label>
         </fieldset>
         {mode === 'creer' ? <>
           <label className="vrm-rp-note">
             <span>Note <small>facultative</small></span>
-            <input type="text" value={note} maxLength={NOTE_MAX} placeholder="Par exemple : rebaisser le prix" data-rappel-note="" onChange={(e) => setNote(e.target.value)}/>
+            <input type="text" value={note} maxLength={NOTE_MAX} placeholder={tr('td.exempleRebaisserPrix')} data-rappel-note="" onChange={(e) => setNote(e.target.value)}/>
           </label>
-          {rapides.length ? <div className="vrm-rp-rapides" role="group" aria-label="Notes rapides">
+          {rapides.length ? <div className="vrm-rp-rapides" role="group" aria-label={tr('td.notesRapides')}>
             {rapides.map((t) => <button key={t} type="button" className="vrm-rp-rapide" aria-pressed={note === t} data-rappel-rapide={t} onClick={() => setNote(note === t ? '' : t)}>{t}</button>)}
           </div> : null}
         </> : null}
@@ -142,7 +143,7 @@ export function BandeauRappel({ r, etat, maintenant = Date.now(), onFait, onRepo
         {vide && onHistoire ? <button type="button" className="vrm-rp-geste" data-rappel-histoire={r.id} onClick={() => onHistoire(r, etat)}>{etat.etat === 'vendu' && etat.tx ? 'Voir la vente' : 'Voir son histoire'}</button> : null}
         {r.etat === 'actif' ? <button type="button" className="vrm-rp-geste" data-rappel-fait={r.id} onClick={() => onFait(r)}>Fait</button> : null}
         {r.etat === 'actif' ? <button type="button" className="vrm-rp-geste" data-rappel-reporter={r.id} onClick={() => onReporter(r)}>Reporter</button> : null}
-        <button type="button" className="vrm-rp-geste is-discret" aria-label="Fermer" data-rappel-bandeau-fermer="" onClick={onFermer}>×</button>
+        <button type="button" className="vrm-rp-geste is-discret" aria-label={tr('fd.fermer')} data-rappel-bandeau-fermer="" onClick={onFermer}>×</button>
       </span>
     </div>
   );

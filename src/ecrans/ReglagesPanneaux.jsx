@@ -19,6 +19,7 @@ import { AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NUM_OK, SUPABASE_URL, Segmen
 // ⟦← App.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
 import ChoixPlateformes from '../ChoixPlateformes.jsx';
+import { tr } from '../i18n/index.js';
 
 // ⟦← App.jsx #2⟧   // (16 nov., lot ecrans-restes) le stock importé, montré
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ImportStockReglage } (était importé en statique)
@@ -141,7 +142,7 @@ function RevenirEnArriere() {
     const suiv = pointSuivant(points, p);
     const [d, ds] = await Promise.all([lirePointServeur(p.slot), suiv ? lirePointServeur(suiv.slot) : Promise.resolve(null)]);
     setEtat('');
-    if (!d) { toast('Ce point n’a pas pu être lu : réessaie.'); return; }
+    if (!d) { toast(tr('td.pointNPasPu')); return; }
     setOuvert({ p, snap: d.snap, suivant: ds ? ds.snap : null, at: p.at, source: `${RAISONS_POINT[p.raison] || 'Point'} du ${dateHeurePoint(p.at)}` });
     calculer(d.snap, ds ? ds.snap : null);
   };
@@ -149,9 +150,9 @@ function RevenirEnArriere() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async (e) => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
-      let data; try { data = JSON.parse(await f.text()); } catch (_) { toast('⚠ Fichier de sauvegarde illisible.'); return; }
+      let data; try { data = JSON.parse(await f.text()); } catch (_) { toast(tr('td.fichierSauvegardeIllisible')); return; }
       const r = instantaneFichier(data, versionNumerotation());
-      if (!r.ok) { toast('⚠ Ce fichier n’est pas une « Sauvegarde complète » de VRM.'); return; }
+      if (!r.ok) { toast(tr('td.fichierNPasSauvegarde')); return; }
       setOuvert({ fichier: f.name, snap: r.snap, suivant: null, at: r.at, numerosFermes: r.numerosFermes, source: `Sauvegarde complète${r.at ? ` du ${dateHeurePoint(r.at)}` : ''}` });
       calculer(r.snap, null);
     };
@@ -176,7 +177,7 @@ function RevenirEnArriere() {
     setEtat('envoi');
     const r = await annulerRestauration(p);
     setEtat('');
-    toast(r.ok === false ? (MOTS_ECHEC[r.raison] || 'Rien n’a changé : réessaie.') : r.deja ? 'Déjà annulée.' : `Restauration annulée.${r.ignores ? ` ${r.ignores} valeur${r.ignores > 1 ? 's' : ''} changée${r.ignores > 1 ? 's' : ''} depuis, gardée${r.ignores > 1 ? 's' : ''}.` : ''}`);
+    toast(r.ok === false ? (MOTS_ECHEC[r.raison] || tr('td.rienChangeReessaie')) : r.deja ? tr('td.restau.dejaAnnulee') : tr('td.restau.annulee') + (r.ignores ? ' ' + tr('td.restau.ignores', { n: r.ignores }) : ''));
     setFait(null); relire();
   };
   // ── L'aperçu d'un moment ──
@@ -236,7 +237,7 @@ function RevenirEnArriere() {
                 </li>))}
               {nConflits > 6 && !deplie._conflits && <li className="vrm-retour-plus"><Bouton variante="discret" taille="petit" onClick={() => setDeplie((d) => ({ ...d, _conflits: true }))}>Voir les {nConflits - 6} autres</Bouton></li>}
             </ul>
-            <Segmente label="Valeurs plus récentes" value={conflits || ''} onChange={setConflits} options={[{ v: 'garder', l: 'Les garder', data: { 'data-retour-conflits-choix': 'garder' } }, { v: 'remettre', l: 'Revenir quand même', data: { 'data-retour-conflits-choix': 'remettre' } }]}/>
+            <Segmente label={tr('td.valeursPlusRecentes')} value={conflits || ''} onChange={setConflits} options={[{ v: 'garder', l: 'Les garder', data: { 'data-retour-conflits-choix': 'garder' } }, { v: 'remettre', l: 'Revenir quand même', data: { 'data-retour-conflits-choix': 'remettre' } }]}/>
           </div>)}
         <div className="vrm-retour-actions">
           <Bouton variante="primaire" icone="undo" data-retour-confirmer="" occupe={etat === 'envoi'} disabled={!ms || !ms.length} onClick={confirmer}>Revenir à ce moment</Bouton>
@@ -262,7 +263,7 @@ function RevenirEnArriere() {
       </ul>}
       <div className="vrm-retour-actions">
         <Bouton variante="secondaire" icone="archive" data-retour-fichier="" onClick={ouvrirFichier}>Depuis une sauvegarde complète</Bouton>
-        <Bouton variante="discret" data-retour-poser="" disabled={etat !== ''} onClick={() => { poserPoint('main', '', { force: true }).then((r) => toast(r.ok ? 'Point posé.' : 'Pas pu poser le point : réessaie.')); }}>Poser un point maintenant</Bouton>
+        <Bouton variante="discret" data-retour-poser="" disabled={etat !== ''} onClick={() => { poserPoint('main', '', { force: true }).then((r) => toast(r.ok ? tr('td.pointPose') : tr('td.pointPasPose'))); }}>Poser un point maintenant</Bouton>
       </div>
     </div>);
 }
@@ -420,7 +421,7 @@ function PlateformesSetting({ initial = false }) {
   if (initial && (!pret || r)) return null;
   return <ChoixPlateformes key={initial ? 'depart' : 'reglages'} initial={initial} pret={pret}
     valeur={plateformesAffichees(r, p.relies)} relies={p.relies}
-    onChoix={sites => new Promise((resolve, reject) => { save(CLE_PLATEFORMES, { sites, at: new Date().toISOString() }, ok => { if (!ok) { reject(new Error('stockage')); return; } maj(); toast('Choix conservé sur cet appareil. La synchronisation suit son état habituel.'); resolve(); }); })}/>;
+    onChoix={sites => new Promise((resolve, reject) => { save(CLE_PLATEFORMES, { sites, at: new Date().toISOString() }, ok => { if (!ok) { reject(new Error('stockage')); return; } maj(); toast(tr('td.choixConserveAppareilSynchronisation')); resolve(); }); })}/>;
 }
 // ⟦← App.jsx #9⟧
 
