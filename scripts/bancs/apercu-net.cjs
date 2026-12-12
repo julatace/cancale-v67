@@ -226,6 +226,10 @@ async function scenarioN(b, vue, theme) {
     const vu = await ouvrirApercu(o);
     const m0 = await nettete(o.pg);
     dit(vu && m0.note && m0.montrer, `${nom} : N2 stream allumé ⇒ la feuille dit « aperçu flouté » et offre « Montrer »`, JSON.stringify({ note: m0.note, montrer: m0.montrer, flous: m0.flous.length }));
+    // N3 la pastille, regardée avant tout geste (elle est au-dessus de tout, feuilles comprises)
+    const p = await o.pg.evaluate(() => { const e = document.querySelector('[data-pastille-stream]'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); const a = getComputedStyle(e, '::after'); return { h: r.height + (parseFloat(a.top) < 0 ? -2 * parseFloat(a.top) : 0), w: r.width, txt: e.textContent.trim(), nom: e.getAttribute('aria-label') }; });
+    if (tactile) dit(!!p && p.h >= 44 && /Stream/.test(p.txt), `${nom} : N3 la pastille « Stream » se voit au téléphone (≥ 44 px au doigt)`, JSON.stringify(p));
+    else dit(!p, `${nom} : N3 à l'ordinateur, pas de pastille (l'outil Stream de la colonne le dit)`);
     await shot(o.pg, `${vue}-${theme}-2-stream-flou-dit`);
     await toucher(o, '[data-impr-apercu-montrer]');
     await o.pg.waitForTimeout(300);
@@ -235,17 +239,12 @@ async function scenarioN(b, vue, theme) {
     dit(m1.petits.length === 0, `${nom} : N2 le canvas a assez de pixels`, JSON.stringify(m1.petits.slice(0, 2)));
     dit(etat.cle === '1' && etat.attr === '1', `${nom} : N2 le mode stream reste allumé ailleurs (rien d'écrit)`, JSON.stringify(etat));
     await shot(o.pg, `${vue}-${theme}-3-stream-montre`);
-    // N3 la pastille (fermer la feuille d'abord n'est pas nécessaire : elle est au-dessus de tout)
-    const p = await o.pg.evaluate(() => { const e = document.querySelector('[data-pastille-stream]'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); const a = getComputedStyle(e, '::after'); return { h: r.height + (parseFloat(a.top) < 0 ? -2 * parseFloat(a.top) : 0), w: r.width, txt: e.textContent.trim(), nom: e.getAttribute('aria-label') }; });
     if (tactile) {
-      dit(!!p && p.h >= 44 && /Stream/.test(p.txt), `${nom} : N3 la pastille « Stream » se voit au téléphone (≥ 44 px au doigt)`, JSON.stringify(p));
       await toucher(o, '[data-pastille-stream]');
       await o.pg.waitForTimeout(300);
       const apres = await o.pg.evaluate(() => ({ cle: localStorage.getItem('vrm_stream'), attr: document.documentElement.getAttribute('data-stream'), pastille: !!document.querySelector('[data-pastille-stream]') }));
       dit(apres.cle === '0' && apres.attr !== '1' && !apres.pastille, `${nom} : N3 la pastille touchée ⇒ le mode stream s'éteint`, JSON.stringify(apres));
       await shot(o.pg, `${vue}-${theme}-4-stream-eteint-par-pastille`);
-    } else {
-      dit(!p, `${nom} : N3 à l'ordinateur, pas de pastille (l'outil Stream de la colonne le dit)`);
     }
     dit(o.errs.length === 0, `${nom} : N2-N3 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : N2-N3 s'exécutent`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-${theme}-erreur-n2`); }
