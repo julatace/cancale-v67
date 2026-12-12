@@ -1187,7 +1187,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   };
   const sortirDeLaCase = (f) => {
     const k = cleDeFiche(f); const ou = ouEst(f); retirerCase(k);
-    toast(`N°${f.numero} retirée${ou ? ' de ' + ou.meuble.name : ''} : la case est libre, le numéro reste pris (jamais redonné).`, 'ok');
+    toast(tr('td.stk.retireCase', { num: f.numero, de: ou ? ' ' + tr('td.stk.de', { meuble: ou.meuble.name }) : '' }), 'ok');
   };
 
   // ── (5 nov.) LES CHIFFRES EN TÊTE : les annonces actuelles ─────────────────
@@ -2387,7 +2387,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
     const n=norm(input);
     // (23 nov., robot chaque-bouton) Champ vide : « Ajouter » met le doigt dans le champ (avant : rien ne se passait).
     if(!n){ try { champNumRef.current && champNumRef.current.focus(); } catch (_) {} return; }
-    if(stockVinted.includes(n)){ toast('Le numéro '+n+' est déjà dans le stock Vinted.'); setInput(''); return; }
+    if(stockVinted.includes(n)){ toast(tr('td.stk.dejaDansStock', { num: n })); setInput(''); return; }
     const u=[...stockVinted,n];
     setStockVinted(u); save('vinted_stock_vinted',u);
     setInput('');
@@ -2403,7 +2403,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
     const u=Array.from(set);
     setStockVinted(u); save('vinted_stock_vinted',u);
     setBulk(''); setShowBulk(false);
-    toast(added+' numéro(s) ajouté(s) au stock Vinted.');
+    toast(tr('td.stk.ajoutes', { n: added }));
   };
 
   // Retire un numéro manuellement

@@ -75,7 +75,7 @@ export default {
   "crm.enregistre": "Enregistré",
   "crm.journal.titre": "Ce que VRM a fait",
   "crm.journal.vide": "Rien encore.",
-  "crm.journal.dernier": "Dernier passage {quand} : {n} envoyé(s)",
+  "crm.journal.dernier": { one: "Dernier passage {quand} : {n} envoyé", other: "Dernier passage {quand} : {n} envoyés" },
   "crm.journal.ligne": "{acheteur} · version {v}",
   "crm.defaut.apresVente": "Bonjour {acheteur}, merci pour votre achat de « {article} » ! Je l’expédie très vite et je vous préviens dès qu’il part.",
   "crm.defaut.apresVente2": "Merci {acheteur} ! Votre commande « {article} » est bien reçue, je la prépare avec soin.",

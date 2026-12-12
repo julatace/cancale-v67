@@ -201,7 +201,7 @@ export default {
   "fb.prixPhrase": "Sale price, without shipping.",
   "fb.detailsPourquoi": "Size and condition come from the Vinted sale; brand and colour from your title. Fix them if needed: an empty field is left off the invoice.",
   "fb.langue.titre": "Invoice language",
-  "fb.langue.bi": "Français + {nom}",
+  "fb.langue.bi": "French + {nom}",
   "fb.langue.adresse": "Delivery: {pays}",
   "fb.langue.vinted": "Buyer on Vinted: {pays}",
   "fb.langue.vendeur": "Buyer’s country unknown: your language",

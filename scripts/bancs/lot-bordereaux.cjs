@@ -100,9 +100,11 @@ const projette = (row, sel) => {
     await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
     ctx.on('page', (p) => p.close().catch(() => {}));      // l'onglet d'impression réservé au clic
     await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('button[data-lot-ouvrir="1"]', { timeout: 20000 }).catch(() => {});
+    // (12 déc., bancs-impression) « Tout imprimer / Choisir » (`data-lot-ouvrir`) vit dans le ⋯ de Ventes depuis le v4.
+    await pg.waitForSelector('[data-lot-ouvrir="1"], [data-vn-plein]', { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(1200);
-    const ouvrir = await pg.$('button[data-lot-ouvrir="1"]');
+    if (!(await pg.locator('[data-lot-ouvrir="1"]').first().isVisible().catch(() => false))) { const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]'; await pg.click(plus, { timeout: 8000 }).catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 8000 }).catch(() => {}); }
+    const ouvrir = await pg.$('[data-lot-ouvrir="1"]');
     dit(!!ouvrir, 'le bouton « Tout imprimer » est là', errs.join(' | ').slice(0, 120));
     if (ouvrir) await ouvrir.click();
     await pg.waitForTimeout(500);
@@ -111,7 +113,8 @@ const projette = (row, sel) => {
     dit(ap.length === 4, 'l’aperçu liste les 4 bordereaux prêts, aucun caché', JSON.stringify(ap.map((x) => x.cle)));
     // (3 nov., choix de Julien n° 2) L'aperçu suit l'ordre des GROUPES de l'écran (le plus pressé d'abord, par
     // transporteur) — avant, la date de vente (la plus récente en haut). Jugé contre les cartes rendues.
-    const ecran = await pg.evaluate(() => [...document.querySelectorAll('[data-bord-card][data-tx-colis]')].map((e) => e.getAttribute('data-tx-colis')).filter((x, i, a) => a.indexOf(x) === i));
+    // (12 déc.) Les rangées de Ventes v4 (`data-vn-rang` = « v:{tx} ») ; les cartes d'avant restent lues.
+    const ecran = await pg.evaluate(() => [...document.querySelectorAll('[data-bord-card][data-tx-colis], [data-vn-rang]')].map((e) => (e.hasAttribute('data-vn-rang') ? e.getAttribute('data-vn-rang').replace(/^v:/, '') : e.getAttribute('data-tx-colis'))).filter((x, i, a) => x && a.indexOf(x) === i));
     // (11 nov., lot DJ3) « Tout imprimer » en trois temps : « Ce qui part » d'abord, « À vérifier » à part (décochés) — l'ordre
     // de chaque groupe reste celui de l'écran.
     const ordre = (L) => JSON.stringify(L.map((x) => x.cle)) === JSON.stringify(ecran.filter((c) => L.some((x) => x.cle === c)));
@@ -157,7 +160,8 @@ const projette = (row, sel) => {
       dit(JSON.stringify(imprimes) === '["9001"]', 'seul le bordereau PARTI est noté imprimé', JSON.stringify(imprimes));
       if (await pg.$('[data-impr-oui]')) await pg.click('[data-impr-oui]');
       await pg.waitForFunction(() => !document.querySelector('[data-impr-feuille]'), null, { timeout: 8000 }).catch(() => {});
-      await pg.click('button[data-lot-ouvrir="1"]').catch(() => {});
+      if (!(await pg.locator('[data-lot-ouvrir="1"]').first().isVisible().catch(() => false))) { const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]'; await pg.click(plus, { timeout: 8000 }).catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 8000 }).catch(() => {}); }
+      await pg.locator('[data-lot-ouvrir="1"]').first().click().catch(() => {});
       await pg.waitForSelector('[data-lot-etape="choix"]', { timeout: 15000 }).catch(() => {});
       await new Promise((r) => setTimeout(r, 600));
       const reprise = await pg.evaluate(() => { const b = document.querySelector('[data-lot] button[data-lot-imprimer]'); return b ? b.getAttribute('data-lot-imprimer') : null; });

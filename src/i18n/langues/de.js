@@ -1,5 +1,6 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './de/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './de/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './de/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './de/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -1875,8 +1876,8 @@ export default {
   "ebay.remise.poser": {"one": "Rabatt setzen ({n} Angebot)", "other": "Rabatt setzen ({n} Angebote)"},
   "ebay.remise.aucune": "Wähle mindestens ein Angebot.",
   "ebay.remise.conf.titre": "Diesen Rabatt bei eBay setzen?",
-  "ebay.remise.conf.periode": "−{r} % auf {n} Angebot(e), von eBay angezeigt.",
-  "ebay.remise.conf.quantite": "Auf {n} Angebot(e): {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r} % auf {n} Angebot, von eBay angezeigt.", other: "−{r} % auf {n} Angebote, von eBay angezeigt." },
+  "ebay.remise.conf.quantite": { one: "Auf {n} Angebot: {paliers}.", other: "Auf {n} Angebote: {paliers}." },
   "ebay.remise.conf.fin": "Er endet am {date}.",
   "ebay.remise.conf.port": "Porto zahlt weiter der Käufer: nie kostenloser Versand.",
   "ebay.remise.conf.ok": "Ja, setzen",
@@ -2796,4 +2797,5 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_textesEnDur,
 };
