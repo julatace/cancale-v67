@@ -6,7 +6,7 @@
 //   K1 · base PROPRE : la garde a calculé (journal `vrm_coherence` posé) et AUCUNE ligne « à vérifier » n'est rendue
 //        (pas de carte de reproche) ;
 //   K2 · base piégée (les cas MESURÉS sur la vraie base, inventés ici) : une vente remboursée selon le champ machine
-//        (`failed`, état en anglais), trois ventes « Bordereau envoyé au vendeur » que `aExpedier` ne compte pas
+//        (`failed`) sous un état texte qu'aucune langue de la règle ne lit (12 déc. : « Sale voided by Vinted. »), trois ventes « Bordereau envoyé au vendeur » que `aExpedier` ne compte pas
 //        (l'urgence « À envoyer 2 au lieu de 5 »), un N° posé sur l'article d'un compte qui n'est pas à lui ⇒ Ma
 //        journée montre UNE ligne « N données à vérifier » (dans les choses à régler) qui nomme ces trois clés ;
 //   K3 · Réglages → Sécurité des données : la liste complète, chaque invariant avec son état (ok / à vérifier / pas su) ;
@@ -30,8 +30,11 @@ function pieger(base) {
   const sold = base.rows.find((r) => r.id === `harvest_${a0}_orders_sold`);
   const o = sold.data.payload.my_orders;
   let tx = 29000000000, item = 7900000000;
-  // Une vente remboursée : l'état texte en anglais (inconnu de la règle), le champ machine dit `failed`.
-  o.unshift({ transaction_id: tx++, title: 'Article inventé A', price: { amount: '41.0', currency_code: 'EUR' }, status: 'Not sent. Buyer refunded.', date: ISO(3600e3), item_id: item++, transaction_user_status: 'failed' });
+  // Une vente que le champ machine dit `failed` (remboursée) sous un état texte que la règle ne connaît PAS — une CONTRADICTION.
+  // (12 déc., chiffres-alignes) Le piège d'avant (« Not sent. Buyer refunded. ») est désormais LU (src/statutVinted.js : « Remboursement
+  // effectué » ⇒ annulée) : la garde n'avait plus rien à contredire et K2 rougissait sans rien prouver. Une formulation qu'aucune langue
+  // de la règle ne traduit (« Sale voided by Vinted. ») reste « en cours » pour `classifyOrderStatus` alors que Vinted dit `failed`.
+  o.unshift({ transaction_id: tx++, title: 'Article inventé A', price: { amount: '41.0', currency_code: 'EUR' }, status: 'Sale voided by Vinted.', date: ISO(3600e3), item_id: item++, transaction_user_status: 'failed' });
   // Trois ventes que Vinted dit « bordereau envoyé » mais que le champ machine laisse « en attente ».
   for (let i = 0; i < 3; i++) o.unshift({ transaction_id: tx++, title: 'Article inventé B' + i, price: { amount: '33.0', currency_code: 'EUR' }, status: 'Bordereau envoyé au vendeur', date: ISO((i + 2) * 3600e3), item_id: item++, transaction_user_status: 'waiting' });
   sold.data.nItems = o.length;

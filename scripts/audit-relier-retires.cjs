@@ -34,7 +34,7 @@ const MUTS = {
   'fiche-tapee-touchee': ['src/coutAchatNet.js', "if (!e || e.buyPriceSource !== 'recu' || !(_publie instanceof Map)) return brut;", "if (!e || !(_publie instanceof Map)) return brut;"],
   'nr-sans-preuve': ['src/statsTransporteurs.js', 'const NR = F.filter((x) => x.nr);', 'const NR = F.filter((x) => x.nr || x.re);'],
   'risque-devine': ['src/statsTransporteurs.js', 'const reste = x.lim != null ? Math.floor((x.lim - maintenant) / JOUR) : null;', 'const reste = Math.floor(((x.lim ?? ((x.pt ?? maintenant) + 7 * JOUR)) - maintenant) / JOUR);'],
-  'depense-brute': ['src/App.jsx', "const depS = lu ? sommeConnue(mois, (o) => coutAchatNet(o, montantCommandeLu)) : null;", "const depS = lu ? sommeConnue(mois, montantCommandeLu) : null;"],
+  'depense-brute': ['src/ecrans/Comptabilite.jsx', "const depS = lu ? sommeConnue(mois, coutAchatLu) : null;", "const depS = lu ? sommeConnue(mois, montantCommandeLu) : null;"],
   'grille-sans-regle': ['src/App.jsx', "chezMoiDe={chezMoiDe} onRetire={markPickupDone} prixDe={prixPayeAchat}", "recuDe={(a)=>achatStage(a, trackForBuy(a)).step === 4} prixDe={prixPayeAchat}"],
 };
 if (process.argv.includes('--prouve')) {
@@ -167,9 +167,11 @@ const achat = (tx, title, t, status = FINI, prix = '35.0', extra = {}) => ({ tra
   CN.publierRemboursements(null);
   // L'app : « Dépensé » et la publication jour par jour comptent le coût net ; la liste des achats passe par la règle.
   dit(/avecRemboursements\(\(buys\.items \|\| \[\]\)\.filter\(o => !acctOffOf\(o\)\), \{ remb: rembAchatsParTx, txn: etatTxn, montantDe: montantCommandeLu \}\)/.test(APPs)
-    && /const depS = lu \? sommeConnue\(mois, \(o\) => coutAchatNet\(o, montantCommandeLu\)\) : null;/.test(APPs) && /j\[1\] \+= Math\.round\(\(coutAchatNet\(o, montantCommande\) \|\| 0\) \* 100\)/.test(APPs)
-    && /'Dépensé', texteSomme\(sommeConnue\(vrais, \(o\)=>coutAchatNet\(o, M\)\)/.test(APPs),
-    'D12 Achats « Dépensé du mois », la case « Dépensé » et `vrm_achats_jours` comptent le coût NET (une règle : src/coutAchatNet.js)');
+    // (12 déc., chiffres-alignes) Le coût d'un achat est celui du REGISTRE (`coutAchatLu` → `coutAchatRetenu`, src/achatsRetenus.js : reçu,
+    // saisi, article ; remboursé = 0, partiel = le reste) — scripts/audit-chiffres-alignes.cjs le juge en entier.
+    && /const depS = lu \? sommeConnue\(mois, coutAchatLu\) : null;/.test(APPs) && /j\[1\] \+= Math\.round\(\(coutAchatLu\(o\) \|\| 0\) \* 100\)/.test(APPs)
+    && /'Dépensé', texteSomme\(sommeConnue\(vrais, coutAchatLu\)/.test(APPs) && /return coutAchatRetenu\(o, \{/.test(APPs),
+    'D12 Achats « Dépensé du mois », la case « Dépensé » et `vrm_achats_jours` comptent le coût NET (la règle du registre : src/achatsRetenus.js)');
   dit(/tr\('rr\.rembAttente'/.test(APP_BRUT), 'D13 « remboursement en attente » est DIT à côté de « Dépensé »');
 
   // ── S : colis non retirés ──
