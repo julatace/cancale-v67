@@ -142,4 +142,16 @@ export default {
   "dm.sans.importer": "Import my stock",
   "dm.sans.importerSous": "A spreadsheet or copy-paste",
   "dm.premiere.groupe": "Your first data",
+  // (12 déc., premier-contact) Les images des pas d’installation (src/parcoursNouveau/ImagesInstallation.jsx).
+  "pc.img.modeDev": "Developer mode",
+  "pc.img.charger": "Load unpacked",
+  "pc.img.alt1": "The zip file gives one folder, VRM-extension",
+  "pc.img.alt2": "The extensions page, Developer mode on at the top right",
+  "pc.img.alt3": "The Load unpacked button, then the VRM-extension folder",
+  "pc.img.alt4": "VRM reloaded: the extension answers",
+  // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
+  "pc.vide.titre": "Link your first site",
+  "pc.vide.achats": "Your purchases will show up here.",
+  "pc.vide.messages": "Your messages will show up here.",
+  "pc.vide.tout": "Everything will show up here by itself.",
 };

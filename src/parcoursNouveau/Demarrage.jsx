@@ -16,6 +16,7 @@ import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js';
 import MarquePlateforme from '../plateformes/Marque.jsx';
 import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
+import { ImagePasZip } from './ImagesInstallation.jsx';
 import './demarrage.css';
 
 // Des noms propres, jamais traduits.
@@ -96,7 +97,10 @@ function valeurExtension(ext) {
 }
 function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEbay, onImporter }) {
   const nom = NOM_NAV[inst.nav] || tr('dm.ext.ceNavigateur');
-  const phrase = navExt && navExt.cle ? tr(navExt.cle, navExt.vars || {}) : '';
+  // (12 déc., premier-contact) Les pas d'installation sont montrés ⇒ ils disent quoi faire : la phrase de la page Extension se
+  // tait (mesuré sur iPhone : « Laisse VRM ouvert sur l'ordinateur » au-dessus de « Installe Orion » — deux ordres contraires).
+  const pasMontres = ext.etat !== 'fait' && ext.etat !== 'inutile' && !(navExt && navExt.geste === 'brancher');
+  const phrase = navExt && navExt.cle && !pasMontres ? tr(navExt.cle, navExt.vars || {}) : '';
   return (
     <>
       <Groupe titre={tr('dm.ext.groupeIci')} attrs={{ 'data-dm-ext-etat': ext.etat, 'data-dm-ext-code': ext.code || '', 'data-dm-nav': inst.nav, 'data-dm-mode': inst.mode }}>
@@ -107,8 +111,12 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
       </Groupe>
       {ext.etat !== 'fait' && ext.etat !== 'inutile' ? (
         <Groupe titre={tr('dm.ext.groupePas')} attrs={{ 'data-dm-pas': inst.mode }}>
+          {/* (12 déc., premier-contact) Le zip : UNE image par pas, ce qu'il va voir à l'écran (./ImagesInstallation.jsx). */}
           {pasInstallation(inst).map((cle, i) => (
-            <Rangee key={cle} icone={<span className="dm-num" aria-hidden="true">{i + 1}</span>} titre={tr(cle, { nav: nom, page: pageExt || tr('dm.ext.pageExt') })} lignes={2}/>
+            <React.Fragment key={cle}>
+              <Rangee icone={<span className="dm-num" aria-hidden="true">{i + 1}</span>} titre={tr(cle, { nav: nom, page: pageExt || tr('dm.ext.pageExt') })} lignes={2}/>
+              {inst.mode === 'zip' ? <ImagePasZip i={i} page={pageExt}/> : null}
+            </React.Fragment>
           ))}
         </Groupe>
       ) : null}

@@ -142,4 +142,16 @@ export default {
   "dm.sans.importer": "Importar mi stock",
   "dm.sans.importerSous": "Una hoja de cálculo o copiar y pegar",
   "dm.premiere.groupe": "Tu primer dato",
+  // (12 déc., premier-contact) Les images des pas d’installation (src/parcoursNouveau/ImagesInstallation.jsx).
+  "pc.img.modeDev": "Modo de desarrollador",
+  "pc.img.charger": "Cargar descomprimida",
+  "pc.img.alt1": "El archivo zip da una sola carpeta, VRM-extension",
+  "pc.img.alt2": "La página de extensiones, Modo de desarrollador activado arriba a la derecha",
+  "pc.img.alt3": "El botón Cargar descomprimida y luego la carpeta VRM-extension",
+  "pc.img.alt4": "VRM recargado: la extensión responde",
+  // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
+  "pc.vide.titre": "Vincula tu primer sitio",
+  "pc.vide.achats": "Tus compras aparecerán aquí.",
+  "pc.vide.messages": "Tus mensajes aparecerán aquí.",
+  "pc.vide.tout": "Todo aparecerá aquí, solo.",
 };

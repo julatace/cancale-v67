@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Feuille } from '../natif/index.js';
 import { useHorsLigneEtat } from '../horsLigneEtat.js';
+import { useAucunCompte } from '../aucunCompte.js';
 import { LigneHorsLigne } from '../LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) la même ligne que la cloche
 
 let conteneur = null, parking = null;
@@ -129,10 +130,13 @@ const lireOuverte = () => ouverteG;
 // LA ligne : toujours là, à la même place, la même hauteur.
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
-  const titre = n > 0 ? tr('alertesG.n', { n }) : tr('alertesG.rien');
+  // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : « Tout va bien » mentait (rien
+  // n'est relu) — la ligne dit « Aucun compte relié », à la même place, de la même hauteur.
+  const aucun = useAucunCompte() === true;
+  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : tr('alertesG.rien');
   return (
-    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes' }}>
-      <Rangee icone={Icon ? <Icon name={n > 0 ? 'alert' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 ? 'ambre' : 'neutre'} fin="chevron"
+    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}) }}>
+      <Rangee icone={Icon ? <Icon name={n > 0 ? 'alert' : aucun ? 'link' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 ? 'ambre' : 'neutre'} fin="chevron"
         onClick={() => poserOuverte(true)} attrs={{ 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
     </Groupe>
   );

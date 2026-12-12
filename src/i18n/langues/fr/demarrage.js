@@ -142,4 +142,16 @@ export default {
   "dm.sans.importer": "Importer mon stock",
   "dm.sans.importerSous": "Un tableur ou un copier-coller",
   "dm.premiere.groupe": "Ta première donnée",
+  // (12 déc., premier-contact) Les images des pas d’installation (src/parcoursNouveau/ImagesInstallation.jsx).
+  "pc.img.modeDev": "Mode développeur",
+  "pc.img.charger": "Charger l’extension non empaquetée",
+  "pc.img.alt1": "Le fichier zip donne un seul dossier, VRM-extension",
+  "pc.img.alt2": "La page des extensions, Mode développeur allumé en haut à droite",
+  "pc.img.alt3": "Le bouton Charger l’extension non empaquetée, puis le dossier VRM-extension",
+  "pc.img.alt4": "VRM rechargé : l’extension répond",
+  // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
+  "pc.vide.titre": "Relie ton premier site",
+  "pc.vide.achats": "Tes achats arriveront ici.",
+  "pc.vide.messages": "Tes messages arriveront ici.",
+  "pc.vide.tout": "Tout arrivera ici, tout seul.",
 };

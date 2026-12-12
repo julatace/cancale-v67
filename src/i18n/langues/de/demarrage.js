@@ -142,4 +142,16 @@ export default {
   "dm.sans.importer": "Meinen Bestand importieren",
   "dm.sans.importerSous": "Eine Tabelle oder Kopieren-Einfügen",
   "dm.premiere.groupe": "Deine ersten Daten",
+  // (12 déc., premier-contact) Les images des pas d’installation (src/parcoursNouveau/ImagesInstallation.jsx).
+  "pc.img.modeDev": "Entwicklermodus",
+  "pc.img.charger": "Entpackte Erweiterung laden",
+  "pc.img.alt1": "Die Zip-Datei ergibt einen einzigen Ordner, VRM-extension",
+  "pc.img.alt2": "Die Erweiterungsseite, Entwicklermodus oben rechts an",
+  "pc.img.alt3": "Die Taste „Entpackte Erweiterung laden“, dann der Ordner VRM-extension",
+  "pc.img.alt4": "VRM neu geladen: die Erweiterung antwortet",
+  // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
+  "pc.vide.titre": "Verbinde deine erste Plattform",
+  "pc.vide.achats": "Deine Käufe erscheinen hier.",
+  "pc.vide.messages": "Deine Nachrichten erscheinen hier.",
+  "pc.vide.tout": "Alles erscheint hier von selbst.",
 };
