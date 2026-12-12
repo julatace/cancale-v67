@@ -74,8 +74,13 @@ la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre
   totaux » + « Ouvrir » derrière le balayage), le clic qui suit le balayage BASCULAIT l'interrupteur — ouvrir un compte le retirait
   des totaux. Le corps (label) passe désormais par le même `clic` que les autres rangées (clic avalé après un balayage, ou qui
   referme une rangée ouverte). Les bancs ouvrent un compte par le vrai geste (balayer → « Ouvrir ») et exigent que
-  l'interrupteur n'ait pas bougé. À trancher par Julien : toucher une rangée connectée bascule « dans les totaux » (design v4) ;
-  l'ouvrir demande le balayage.
+  l'interrupteur n'ait pas bougé. **Tranché par Julien (12 déc.)** : un toucher de la rangée OUVRE
+  le compte ; l'interrupteur à droite, seul, le compte « dans mes chiffres » (nom accessible « Compter {nom} dans mes chiffres »,
+  `uv.comptes.totaux`, cible 44 px). `Rangee` : `interrupteur` + `onClick` ⇒ le corps est un bouton qui ouvre et l'interrupteur
+  a sa propre cible (`.n-rangee-bascule`) ; le balayage (« Ouvrir ») marche toujours. Trouvé au passage : un compte retiré de
+  ses chiffres DISPARAISSAIT de « Mes comptes » (impossible de le remettre) — il reste listé, interrupteur éteint. Banc
+  `une-verite` (1b, 390/1512, clair/sombre) : 16 verts ; 12 rouges sur la tête d'avant. `ajout-compte`, `a-distance`,
+  `brancher-vrm` ouvrent un compte d'un toucher de la rangée et exigent que l'interrupteur n'ait pas bougé.
 - Audits : traduction, quoi-de-neuf, icones, boutons, brancher-vrm verts.
 
 ## Geste de Julien
