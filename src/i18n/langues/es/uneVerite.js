@@ -16,4 +16,6 @@ export default {
   "uv.tousSites": "Todos los sitios",
   "uv.ebay.vide": "Ninguna cuenta de eBay vinculada",
   "uv.ebay.videDetail": "Tus ventas y anuncios de eBay aparecerán aquí.",
+  "uv.aVerifier": "Por revisar",
+  "alertesG.n": {"one":"{n} alerta","other":"{n} alertas"},
 };
