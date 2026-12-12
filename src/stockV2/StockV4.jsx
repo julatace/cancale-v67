@@ -182,7 +182,7 @@ const MEUBLES_TOUT_DE_SUITE = 2;
 const fileLoin = []; let pompeLoin = 0;
 function pomperLoin() {
   if (pompeLoin || !fileLoin.length || typeof window === 'undefined') return;
-  const ric = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 3000 }) : (f) => setTimeout(f, 150);
+  const ric = (f) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 150));
   pompeLoin = ric(() => { pompeLoin = 0; const f = fileLoin.shift(); if (f) f(); pomperLoin(); });
 }
 function MeubleLoin({ s, m, lettre, tot, onOuvrir }) {

@@ -80,7 +80,7 @@ function LbcNonLus({ n: comptes }) {
   return <div data-fils-lbc-nonlus={String(total)} style={{ padding: '12px 16px', color: C.text, fontSize: 15 }}>
     {comptes.map((c) => <div key={c.id} data-fils-lbc-compte={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 }}>
       <LogoSite site="leboncoin"/><span>{c.nom ? <b style={{ fontWeight: 600 }}>{c.nom + ' · '}</b> : null}{tr('messages.lbcNonLus', { n: c.n })}</span></div>)}
-    <a className="sb-lien" data-fils-lbc-ouvrir="" href="https://www.leboncoin.fr/messages" target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{tr('messages.ouvrirLbc')}</a>
+    <a className="vrm-pied-lien" data-fils-lbc-ouvrir="" href="https://www.leboncoin.fr/messages" target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{tr('messages.ouvrirLbc')}</a>
   </div>;
 }
 // Lecture des fils Leboncoin et Vestiaire (scalaires) — trois états par site.
