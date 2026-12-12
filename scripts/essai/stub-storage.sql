@@ -19,3 +19,17 @@ alter table auth.users add column if not exists last_sign_in_at timestamptz;
 alter table auth.users add column if not exists email_confirmed_at timestamptz;
 alter table auth.users add column if not exists raw_app_meta_data jsonb;
 create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid, created_at timestamptz, updated_at timestamptz, refreshed_at timestamp, user_agent text, aal text, not_after timestamptz);
+-- (12 déc., crons-supabase) Les doublures de pg_cron, pg_net et du Vault pour la 061 (un Postgres nu n'a ni
+-- l'extension pg_cron ni pg_net : la 061 ne les crée que si le serveur les offre). Elles notent, n'appellent rien.
+create schema if not exists cron;
+create table if not exists cron.job (jobid serial primary key, jobname text unique, schedule text, command text);
+create table if not exists cron.job_run_details (runid serial, jobid int, end_time timestamptz);
+create or replace function cron.schedule(n text, s text, c text) returns bigint language sql as
+  $$ insert into cron.job(jobname, schedule, command) values (n, s, c) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid::bigint $$;
+create or replace function cron.unschedule(n text) returns boolean language sql as
+  $$ with d as (delete from cron.job where jobname = n returning 1) select count(*) > 0 from d $$;
+create schema if not exists net;
+create or replace function net.http_get(url text, params jsonb default '{}'::jsonb, headers jsonb default '{}'::jsonb, timeout_milliseconds integer default 5000) returns bigint
+  language sql as $$ select 0::bigint $$;
+create schema if not exists vault;
+create table if not exists vault.decrypted_secrets (name text, decrypted_secret text);
