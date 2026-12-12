@@ -21,10 +21,9 @@
 //    vendeurs et exige que l'autre reste intact.
 import { sbCle } from './cle.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
-import { effacerEquipe } from './equipe.js';
+import { effacerEquipe, rpcEquipe } from './equipe.js';
 import { effacerCommunaute } from './communaute.js';
 import { effacerFavorisDe } from './favoris-confidentialite.js';
-import { rpcEquipe } from './equipe.js';
 import { lignesPriveesProfil } from './profil-avatar.js';
 import { requetes } from './suppression-compte.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
