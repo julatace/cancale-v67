@@ -13755,11 +13755,11 @@ async function numeroterVestiaire() {
       if (numeroEcritActif()) return 0;
       // (11 déc., vestiaire-egalite) + le filigrane lu sur les photos Vestiaire (`photo_marque_vc`, écrit par l'extension) :
       // projeté (marques, sans), une lecture ratée ⇒ `null` (« pas su », la règle attend s'il existe un dossier filigrané).
-      const [jl, jv, jr, jm] = await Promise.all([
+      //    (12 déc.) Lu SEULEMENT quand une annonce attend un N° (plus bas) : à l'ouverture, rien à numéroter ⇒ aucune lecture.
+      const [jl, jv, jr] = await Promise.all([
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt`),
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`),
         lireEnVol('panel_num_reserves', () => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_num_reserves&select=data`)),
-        lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.photo_marque_vc&select=m:data->payload->marques,s:data->payload->sans`).catch(() => null),
       ]);
       if (!Array.isArray(jl) || !Array.isArray(jv) || !Array.isArray(jr)) return 0;
       if (!numerotationPermise() || !isCloudReady()) return 0;
@@ -13769,12 +13769,21 @@ async function numeroterVestiaire() {
       const items = L.items && typeof L.items === 'object' ? L.items : null;
       const ventes = V.ventes && typeof V.ventes === 'object' ? V.ventes : null;
       // Une annonce ne se numérote que sur une liste LUE (capturedAt) ; une vente à expédier, toujours.
-      const auto = vcCarte('vrm_vc_numeros');
       // (3 nov.) Une annonce reliée à la main (`vrm_vc_liens`) porte DÉJÀ le N° de
       // son annonce Vinted : jamais un N° neuf pour elle.
-      const liensMainVc = carteNumerosVc(numerosVcAvecLiens({}, vcCarte('vrm_vc_liens')));
-      const ids = produitsANumeroter({ items: L.capturedAt ? items : null, ventes, liens: { ...liensMainVc, ...(L.liens || {}) }, auto, cleNum,
-        etatRetiree: (it) => etatAnnonceVcBrut(it, false, L.capturedAt) === 'retiree', venteAnnulee: vcVenteAnnulee });
+      const aNumeroter = () => {
+        const liensMainVc = carteNumerosVc(numerosVcAvecLiens({}, vcCarte('vrm_vc_liens')));
+        return produitsANumeroter({ items: L.capturedAt ? items : null, ventes, liens: { ...liensMainVc, ...(L.liens || {}) }, auto: vcCarte('vrm_vc_numeros'), cleNum,
+          etatRetiree: (it) => etatAnnonceVcBrut(it, false, L.capturedAt) === 'retiree', venteAnnulee: vcVenteAnnulee });
+      };
+      if (!aNumeroter().length) return 0;
+      // (12 déc.) Le filigrane lu, seulement maintenant qu'une annonce attend un N° ; une lecture ratée ⇒ `null` (« pas su »).
+      const jm = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.photo_marque_vc&select=m:data->payload->marques,s:data->payload->sans`).catch(() => null);
+      if (!numerotationPermise() || !isCloudReady()) return 0;
+      if (CLES_ECRITURE_NUMEROS.some((k) => _saveTimers[k])) { if (!_numVcRelance) _numVcRelance = setTimeout(() => { _numVcRelance = null; numeroterVestiaire(); }, 1500); return 0; }
+      // Relu APRÈS l'attente (une écriture de N° a pu passer entre-temps) : la suite est synchrone jusqu'à l'écriture.
+      const auto = vcCarte('vrm_vc_numeros');
+      const ids = aNumeroter();
       if (!ids.length) return 0;
       // TOUS les numéros servis (lus maintenant, synchrone jusqu'à l'écriture).
       const pris = new Set(), prisK = new Set();
