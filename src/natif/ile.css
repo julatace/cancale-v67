@@ -21,6 +21,8 @@
     box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
     transition: width var(--n-ile-rd) var(--n-ile-ressort), height var(--n-ile-rd) var(--n-ile-ressort), border-radius .45s var(--n-ile-doux), box-shadow .4s, opacity .18s linear, transform .35s var(--n-ile-doux); }
   .n-ile[data-n-ile-phase="parti"] { opacity: 0; transform: scale(.85); }
+  /* (12 déc., une-verite) La petite île (« Mis à jour à 14:02 ») s'efface EN SE REFERMANT : jamais une capsule grise vide posée en haut. */
+  .n-ile[data-n-ile-compact][data-n-ile-phase="ferme"] { opacity: 0; transition: width .3s var(--n-ile-doux), height .3s var(--n-ile-doux), opacity .22s linear; }
   .n-ile[data-n-ile-glisse] { transition: none; }
   /* Le contenu est posé à SA taille finale dès le départ (centré) : la pilule le découvre en s'ouvrant. */
   .n-ile-contenu { position: absolute; top: 0; left: 50%; width: var(--n-ile-l, 300px); margin-left: calc(var(--n-ile-l, 300px) / -2); box-sizing: border-box;
