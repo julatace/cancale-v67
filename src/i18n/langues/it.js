@@ -532,6 +532,8 @@ export default {
   "presentation.desc": "Solo sullo schermo: importi, nomi utente, indirizzi, codici e numeri di tracciamento nascosti; account come «Account 1, 2…». Nulla viene modificato.",
   "presentation.pastille": "Presentazione",
   "presentation.quitter": "Esci dalla modalità presentazione",
+  "stream.pastille": "Stream",
+  "stream.quitter": "Disattiva la modalità stream",
   "presentation.compte": "Account {n}",
   "coque.nouveau": "nuovo",
   "coque.misAJour": "Aggiornato alle {h}",
