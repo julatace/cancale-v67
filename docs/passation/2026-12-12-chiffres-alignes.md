@@ -99,9 +99,14 @@ Preuve de `scripts/audit-chiffres-alignes.cjs` : 35 ✅ sur ce code ; copié dan
 
 Lancés UN À LA FOIS par `scripts/lancer-bancs.cjs` (BANCS_PARALLELE=1), machine partagée (charge 20 à 28) :
 `coherence-donnees` 41 OK (195 s), `argent` 268 verts (483 s), `chiffres-croises` 48 verts (276 s), `urssaf` OK (18 s) —
-chacun vert deux fois de suite. Les trois premiers entrent en CI bloquante (`verifier.yml`, parts 1, 2 et 3 ;
-`DUREES_CI`) ; `python3 -I scripts/ci-controles.py --diff origin/main` : quatre contrôles ajoutés
-(`audit-chiffres-alignes` et ces trois bancs), aucun retiré.
+chacun vert deux fois de suite. `coherence-donnees` et `chiffres-croises` entrent en CI bloquante (`verifier.yml`,
+parts 1 et 3 ; `DUREES_CI`) et y sont verts (PR #2015 : 198 s et 128 s) ; `python3 -I scripts/ci-controles.py --diff
+origin/main` : trois contrôles ajoutés (`audit-chiffres-alignes` et ces deux bancs), aucun retiré.
+
+⚠️ `argent` reste HORS CI : vert dans le conteneur, mais sur le runner GitHub N4 rougit à 390 px (6 fois) —
+`{"coupe":1,"stats":true,"on":"stats","h1":"Statistiques"}` : UN segment de la barre d'Argent est coupé quand Vendu
+ouvre Statistiques (polices du runner). C'est un vrai défaut d'affichage (texte tronqué), pas une fragilité du banc :
+à corriger dans la barre (`[data-argent-nav]`) avant de mettre le banc en CI, sans affaiblir N4.
 
 Captures avant/après (sombre, 390 et 1512, base de démonstration des bancs avec le 2e compte posé « personnel ») :
 hors du dépôt (dossier de travail de la session). Seul chiffre changé sur cette base : la ligne « paires » de Comparer
