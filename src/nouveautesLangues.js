@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'lbc-repub-sans-vinted': {
+    en: ['Repost on Leboncoin, even without Vinted', 'The copy comes from your Leboncoin listing, reread before deleting.'],
+    es: ['Republica en Leboncoin, incluso sin Vinted', 'La copia viene de tu anuncio de Leboncoin, releído antes de borrar.'],
+    it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
+    de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
