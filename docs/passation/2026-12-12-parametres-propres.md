@@ -61,7 +61,21 @@ Branche `claude/parametres-propres-12dec`. Banc : `scripts/bancs/parametres-prop
 - SMS de colis : « Achats → À retirer » ; Raccourcis clavier : « Aujourd'hui » (plus « Ma journée »).
 
 ## Preuve
-Banc `scripts/bancs/parametres-propres.cjs` (390 tactile et 1512, sombre, jugé sur des data-*) : sur le code d'avant (`073bcac172`), 2 OK / 32 KO (seul G « Signaler ouvre sans erreur » passe : il fonctionnait déjà) ; après, 17/17 à 390 et 17/17 à 1512. Captures avant/après hors dépôt (dossier de session).
+Banc `scripts/bancs/parametres-propres.cjs` (390 tactile et 1512, sombre, jugé sur des data-*) : sur le code d'avant (`073bcac172`), 2 OK / 32 KO ; après, 38/38 (19 par vue : dont S « Envoyer » pleine largeur et P formats d'impression à la ligne, rouges sur `main`).
+
+Seconde passe (demande du coordinateur) — bancs voisins relancés un à un, `main` (7f74d388b7) contre la branche :
+
+| banc | `main` | branche avant la passe | branche après |
+|---|---|---|---|
+| parametres-haut | 10/0 | 8/2 (H4 « Bientôt » retiré exprès) | 10/0 — H4 juge la place unique (rouge sur `main` : 4 « Bientôt ») |
+| tampons-page | 56/0 | 50/6 (A4 : second sélecteur retiré exprès ; noms coupés à 1512 = page à 620 px dans les deux volets) | 60/0 — A4 juge les pilules d'Imprimante ; la page s'élargit à 880 px aux deux volets (rouge sur `main` : 6) |
+| coque-parametres | 34 KO | + « Discord dit UNE fois » (rangée « Bientôt » retirée) | 34 KO, les mêmes que `main` ; H3 Discord : au plus une fois, jamais « Bientôt » |
+| personnalisation-simple | 6 rouges | 4 rouges + flèches ↑↓ cachées (régression : remises) | 4 rouges, tous aussi sur `main` (M phrases, D) |
+| comptes-sup | 9 rouges | 11 (Ventes, lenteur de la machine) | 9, les mêmes que `main` |
+| parrainage-ecran | 2 rouges | 2 | 2, les mêmes |
+| relais-prevision | 23 rouges | 23 | 23, les mêmes |
+
+Code corrigé dans la passe : « Envoyer » pleine largeur (`plein`) ; formats d'impression qui passent à la ligne ; flèches ↑↓ de « Ma journée » rendues (le banc les exige) ; `ConnexionsCompte` : rien quand aucun fournisseur n'est ouvert NI relié, un fournisseur relié reste (son « Délier » ne se perd pas). Captures hors dépôt (dossier de session).
 
 ## Geste de Julien
 Aucun.
