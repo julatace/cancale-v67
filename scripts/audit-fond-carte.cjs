@@ -232,8 +232,11 @@ async function executer(src, { dit }, { styles }) {
   const dist = path.join(R, 'dist');
   if (fs.existsSync(path.join(dist, 'index.html'))) {
     const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+    // (12 déc., prod-lent-csp-12dec) Le NOM d'hôte seul est légitime au démarrage : la copie de `connect-src`
+    // (src/lisibleParLaPage.js, garde de `fetch` posée par main.jsx). Ce qui ne doit pas y être : MapLibre et les
+    // adresses de STYLE de src/fondCarte.js (`tiles.openfreemap.org/styles/…`).
     const refs = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
-    const lourds = refs.filter((r) => { try { return /maplibre|tiles\.openfreemap/.test(fs.readFileSync(path.join(dist, r), 'utf8')); } catch (_) { return false; } });
+    const lourds = refs.filter((r) => { try { return /maplibre|tiles\.openfreemap\.org\/styles/.test(fs.readFileSync(path.join(dist, r), 'utf8')); } catch (_) { return false; } });
     dit(refs.length > 0 && lourds.length === 0, 'aucun morceau chargé au démarrage ne contient MapLibre', lourds.join(' '));
   } else console.log('(dist/ absent : le contrôle du build est sauté)');
 
