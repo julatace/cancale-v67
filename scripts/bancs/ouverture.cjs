@@ -288,8 +288,9 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
   await new Promise((r) => srvBase.listen(PORT_BASE, '127.0.0.1', r));
   const regles = `MAP ${HOTE_BASE} 127.0.0.1:${PORT_BASE}, MAP *.supabase.co ~NOTFOUND, MAP *.supabase.in ~NOTFOUND, MAP vrm.center ~NOTFOUND, MAP *.vrm.center ~NOTFOUND, MAP * ~NOTFOUND, EXCLUDE localhost`;
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles}`, '--use-angle=swiftshader'] });
-  const contexte = async ({ sombre = false, reduit = false } = {}) => {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: sombre ? 'dark' : 'light', reducedMotion: reduit ? 'reduce' : 'no-preference' });
+  // (12 déc., vitesse-12dec) `ordi` : l'ordinateur (1512 × 945, souris) — scénario 11 sous `LARGEUR_11=1512`.
+  const contexte = async ({ sombre = false, reduit = false, ordi = false } = {}) => {
+    const ctx = await nav.newContext({ viewport: ordi ? { width: 1512, height: 945 } : { width: 390, height: 844 }, isMobile: !ordi, hasTouch: !ordi, deviceScaleFactor: ordi ? 1 : 2, colorScheme: sombre ? 'dark' : 'light', reducedMotion: reduit ? 'reduce' : 'no-preference' });
     await ctx.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
     await ctx.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); if (s) { localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_apparence', JSON.stringify('sombre')); } } catch (_) {} }, sombre);
     return ctx;
@@ -537,13 +538,16 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     site.dist = DIST_A;
     const ecran = process.env.BANC_ECRAN || 'ventes';
     const url = `http://localhost:${PORT}/?tab=${ecran}`;
-    const ctx = await contexte({ sombre: true });
+    // LARGEUR_11=1512 (12 déc.) : la même mesure à l'ordinateur (souris, sans bridage du processeur ni 4G lente : un
+    // ordinateur sur une box) — le reste à l'identique. Défaut : 390 tactile, CPU ×4, 4G lente.
+    const ORDI_11 = Number(process.env.LARGEUR_11) >= 1000;
+    const ctx = await contexte({ sombre: true, ordi: ORDI_11 });
     // SANS_FREIN_11=1 : ni processeur bridé ni 4G lente (comparer deux builds sans dépendre de l'ordre d'arrivée des lectures).
-    const { pg } = await nouvellePage(ctx, { cpu: process.env.SANS_FREIN_11 ? 0 : 4, mesure: true });
+    const { pg } = await nouvellePage(ctx, { cpu: process.env.SANS_FREIN_11 || ORDI_11 ? 0 : 4, mesure: true });
     const cdp = await ctx.newCDPSession(pg);
     await cdp.send('Network.enable');
     if (process.env.LOG_BASE) { const urls = {}; cdp.on('Network.requestWillBeSent', (e) => { urls[e.requestId] = e.request.url; }); cdp.on('Network.loadingFailed', (e) => { if (/label/.test(urls[e.requestId] || '')) console.log('ECHEC', e.errorText, e.blockedReason || '', e.corsErrorStatus ? JSON.stringify(e.corsErrorStatus) : '', (urls[e.requestId] || '').slice(60, 160)); }); cdp.on('Network.responseReceived', (e) => { if (/label/.test(e.response.url)) console.log('REP', e.response.status, e.response.url.slice(60, 140)); }); }
-    if (!process.env.SANS_FREIN_11) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    if (!process.env.SANS_FREIN_11 && !ORDI_11) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
     await pg.addInitScript(() => { window.__lec = []; const t0 = performance.now(); window.__vrmSuiviLectures = (n, v) => { window.__lec.push(Math.round(performance.now() - t0) + ' ' + (v ? '+' : '-') + n); }; });
     // DEBUG seulement : l'observateur du document entier (une mesure de mise en page à chaque mutation) fausse la vitesse.
     if (DEBUG) await pg.addInitScript((e) => { window.__jm = []; const t0 = performance.now(); let prec = ''; const voir = () => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); let briques = ''; try { const H = innerHeight; const v = a ? [...a.querySelectorAll('.n-os, .vrm-sq-barre')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < H && r.bottom > 0; }) : []; briques = v.slice(0, 4).map((b) => { let p = b; for (let i = 0; i < 4 && p && !(p.getAttribute && [...p.attributes].some((x) => x.name.startsWith('data-'))); i++) p = p.parentElement; return (p ? [...p.attributes].filter((x) => x.name.startsWith('data-')).map((x) => x.name).slice(0, 2).join(',') : '?'); }).join(' ; '); } catch (_) {} const x = (a ? a.getAttribute('data-attente') + ' ' + (a.getAttribute('data-attente-manque') || '') : '-') + ' | ' + (document.documentElement.getAttribute('data-vrm-preparations') || '') + (briques ? ' | briques: ' + briques : ''); if (x !== prec) { prec = x; window.__jm.push(Math.round(performance.now() - t0) + ' ' + x); } }; new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-attente-manque', 'data-vrm-preparations'] }); setInterval(voir, 500); }, process.env.BANC_ECRAN || 'ventes');
