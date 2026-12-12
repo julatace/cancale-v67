@@ -10,7 +10,8 @@ Rien de visible ne change (aucun écran touché).
    `chrome.storage.local.set` échoue en silence : pause 403/429, plafonds, files et verrous ne sont plus
    retenus. Le pire : `vrmEmpreintesMemo` (une entrée ~280 o toutes les 45 s, rien n'en sortait jamais,
    ~0,5 Mo par jour d'activité). **Corrigé** : droit `unlimitedStorage` (aucun avertissement à l'installation
-   sous Chrome ; déjà utilisé par le paquet Kops ; justifié dans les trois fiches de boutique) et
+   sous Chrome ; déjà utilisé par le paquet Kops ; justifié dans les trois fiches de boutique ; PAS dans le paquet
+   Orion, dont le manifeste reste celui de la référence installable — `orion-base-validee.py`) et
    `elaguerMemoEmpreintes` : une entrée de plus de 24 h (`EMPREINTES_RETRY_MS`) ne décide plus rien, elle sort.
 2. **Un écouteur `chrome.storage.onChanged` restait posé pour toujours** à chaque requête relayée par la boîte
    du stockage (`demandeParStockage`, quand aucun content.js n'a reçu la demande) sans réponse : un de plus à
