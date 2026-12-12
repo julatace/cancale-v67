@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (12 déc., ext. 5.630 `articlesext`) docs/passation/2026-12-12-articles-extension.md : « Nouvel article » et « Brouillons » dans le panneau.
+  { id: 'articles-extension', date: '2026-12-12', titre: 'Extension : nouvel article, brouillons, publier', phrase: 'Photos au studio, N° posé ; publie tes brouillons plus tard.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
   // (12 déc., ext. 5.623 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.

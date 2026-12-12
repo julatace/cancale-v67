@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.627.0';
+const CODE_VERSION = '5.630.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11514,7 +11514,8 @@ function accordMarques(lectures, cle) {
 const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');
 function idDuCode(code) { const m = /^k(\d{1,7})$/.exec(String(code == null ? '' : code).trim()); const id = m ? Number(m[1]) : null; return idValide(id) ? id : null; }
 // </filigrane-cle-regle>
-return { lireMarqueCle, codeMarqueCle, cleValide, accordMarques };
+// 5.630 (`articlesext`) : le studio de l'extension POSE la marque (la même règle que l'app) et tire l'identifiant du dossier.
+return { lireMarqueCle, codeMarqueCle, cleValide, accordMarques, poserMarqueCle, nouvelId };
 })();
 // SA clé : la chaîne (64 hexadécimaux) · '' (aucune clé posée : l'ancienne marque seule) · null (lecture ratée : pas su).
 async function cleMarqueVendeurLue() {
@@ -31110,8 +31111,6 @@ async function aussiFileTickUn() {
   const ligne = { jobs: rows[0] && rows[0].jobs };
   const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
   if (!attente.length) return { rien: true };
-  // 5.630 : la tâche suivante attend son tour (1 à 3 min au hasard après la précédente) — jamais deux d'affilée.
-  if (await faRythmeAttend()) return { saute: 'rythme' };
   await aussiInterrompus();
   const jobs0 = await aussiLire(AUSSI_JOBS);
   if (jobs0 === null) return { saute: 'stockage' };
@@ -31131,6 +31130,9 @@ async function aussiFileTickUn() {
     if (ok === true) { annulees++; try { logActivity(`File « publier aussi » : N°${j.numero} vendue (${v}) — la publication sur ${GARDES_APP.NOM_SITE_AUSSI[j.site]} est annulée`); } catch (_) {} }
   }
   if (annulees) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} return { annulees }; }
+  // 5.630 : la tâche suivante attend son tour (1 à 3 min au hasard après la précédente, tous sites confondus) — jamais deux
+  //    d'affilée. Après les annulations (une vendue ailleurs s'annule tout de suite, sans attendre).
+  if (await faRythmeAttend()) return { saute: 'rythme' };
   // LA PROCHAINE TÂCHE d'un site dont un onglet est ouvert, connecté (sinon elle attend, sans limite).
   for (const site of FA_SITES) {
     const p = faProchaine(ligne, site);
@@ -31189,8 +31191,9 @@ async function aussiFileTickUn() {
         }
       }
     } finally { _aussiEnVol = false; }
-    await faEcrire(p.cle, (x) => faApres(x, r, Date.now()));
-    await faRythmePoser();
+    let etatApres = '';
+    await faEcrire(p.cle, (x) => { const y = faApres(x, r, Date.now()); etatApres = String((y && y.etat) || ''); return y; });
+    if (etatApres !== 'attente') await faRythmePoser();   // un refus passager (plafond) n'a rien fait sur le site : pas d'attente
     try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
     return { site, etat: r && r.etat };
   }
@@ -31250,8 +31253,9 @@ async function faVintedTache(p, main) {
     else { await depotTick(); try { await _depotChaine; } catch (_) {} const fin = await depotEtat(); fi = fin && fin.aussi === p.cle ? fin.fiches[id] : null; }
   } finally { _aussiEnVol = false; }
   const r = faDepotIssue(fi, modeV);
-  await faEcrire(p.cle, (y) => faApres(y, r, Date.now()));
-  await faRythmePoser();
+  let etatApres = '';
+  await faEcrire(p.cle, (y) => { const z = faApres(y, r, Date.now()); etatApres = String((z && z.etat) || ''); return z; });
+  if (etatApres !== 'attente') await faRythmePoser();
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
   return { site: 'vinted', etat: r.etat || r.code };
 }
@@ -31328,12 +31332,20 @@ function artChamps(src) {
 function articlesFusion(fichesApp, ligne) {
   const L = artLigne(ligne);
   const out = Object.assign({}, fichesApp && typeof fichesApp === 'object' ? fichesApp : {});
-  for (const [id, f] of Object.entries(L.articles)) if (!out[id]) out[id] = Object.assign({}, f, { source: 'extension' });
+  for (const [id, f] of Object.entries(L.articles)) {
+    if (!out[id]) { out[id] = Object.assign({}, f, { source: 'extension' }); continue; }
+    // Déjà repris par VRM : les photos AJOUTÉES ici complètent son ordre quand le sien en est le début (la règle de
+    // src/articlesExtension.js) ; un ordre qu'il a changé dans VRM gagne.
+    const a = Array.isArray(out[id].depot && out[id].depot.photos) ? out[id].depot.photos.map(String) : [];
+    const b = Array.isArray(f.depot && f.depot.photos) ? f.depot.photos.map(String) : [];
+    if (b.length > a.length && a.every((x, i) => b[i] === x)) out[id] = Object.assign({}, out[id], { depot: Object.assign({}, out[id].depot || {}, { photos: b, couverture: (out[id].depot && out[id].depot.couverture) || b[0] || '' }) }, f.vignette && !out[id].vignette ? { vignette: f.vignette } : {});
+  }
   for (const [id, m] of Object.entries(L.modifs)) {
     const f = out[id]; if (!f) continue;
     if (Number(m.at) <= Number(f.majExtAt || 0)) continue;
     const g = Object.assign({}, f);
     for (const [k, v] of Object.entries(m.champs)) { if (v === null || v === '') delete g[k]; else g[k] = v; }
+    if ('couleur' in m.champs) delete g.couleurs;   // la même règle que VRM (src/articlesExtension.js)
     g.majExtAt = Number(m.at);
     out[id] = g;
   }
@@ -31365,9 +31377,18 @@ function mainPourNumero(main, L) {
   return Object.assign({}, m, { vinted_used_numeros: pool });
 }
 const artMarquerPermis = (main) => { const r = main && main.vrm_marquer_photos; return !(r && typeof r === 'object' && 'actif' in r && !r.actif); };
-const artCleMarque = (main) => { const l = main && main.vrm_cle_marque; return l && typeof l === 'object' && cleValide(String(l.cle || '')) ? String(l.cle) : ''; };
+const artCleMarque = (main) => { const l = main && main.vrm_cle_marque; return l && typeof l === 'object' && FILIGRANE_CLE.cleValide(String(l.cle || '')) ? String(l.cle) : ''; };
 const ART_MAIN_CLES = ['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_numero_ecrit', 'vrm_fiches_neuves', 'vrm_lbc_liens', 'vinted_offvinted_buys', 'vrm_slots', 'vrm_repub_main', 'vrm_cle_marque', 'vrm_marquer_photos'];
 // 1. NOUVEL ARTICLE : le N° réservé (la règle des réservations), puis la fiche dans la boîte d'arrivée. Rien n'est créé sur « pas su ».
+// Ce que VRM a REPRIS (la fiche est dans `vrm_fiches_neuves`, créée il y a plus d'une heure : son studio est fermé) quitte la
+// ligne de l'extension ; une modification que VRM a appliquée (`majExtAt` ≥ sa date) aussi. Rien d'autre n'est retiré.
+function artElaguer(L, main) {
+  const app = (main && main.vrm_fiches_neuves && typeof main.vrm_fiches_neuves === 'object') ? main.vrm_fiches_neuves : {};
+  const out = { articles: Object.assign({}, L.articles), modifs: Object.assign({}, L.modifs) };
+  for (const [id, g] of Object.entries(out.articles)) { const t = Date.parse((g && g.creeAt) || ''); if (app[id] && Number.isFinite(t) && Date.now() - t > 3600e3) delete out.articles[id]; }
+  for (const [id, m] of Object.entries(out.modifs)) if (app[id] && Number(app[id].majExtAt || 0) >= Number(m && m.at)) delete out.modifs[id];
+  return Object.assign({}, L, out);
+}
 async function articleNouveau() {
   const s = await authToken();
   if (!(s && s.user_id)) return { ok: false, code: 'session', raison: 'Connecte l’extension à VRM : rien n’est créé.' };
@@ -31376,6 +31397,8 @@ async function articleNouveau() {
     const L0 = await lireArticlesExt();
     if (main === null || L0 === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu : aucun N° n’est pris.' };
     if (numeroEcritAllume(main)) return { ok: false, code: 'ecrit', raison: 'Tu numérotes toi-même : crée l’article dans VRM.' };
+    // Ligne pleine (300 articles pas encore repris par VRM) : refusé AVANT de prendre un N° (jamais un N° réservé sans fiche).
+    if (Object.keys(artElaguer(L0, main).articles).length >= ART_MAX) return { ok: false, code: 'plein', raison: 'Ouvre VRM une fois pour qu’il range tes articles, puis recommence.' };
     let numero = '';
     const id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const ecrit = await modifierLigneCas(RESA_LIGNE, (d) => {
@@ -31390,12 +31413,12 @@ async function articleNouveau() {
     const cle = artCleMarque(main);
     if (cle && artMarquerPermis(main)) {
       const pris = new Set([...Object.values(main.vrm_fiches_neuves || {}), ...Object.values(main.vrm_repub_main || {}), ...Object.values(L0.articles)].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
-      marqueId = nouvelId(pris) || 0;
+      marqueId = FILIGRANE_CLE.nouvelId(pris) || 0;
     }
     const fiche = { id, numero: String(numero), origine: 'en-attente', creeAt: new Date().toISOString(), titre: '', marque: '', description: '', photos: [],
       depot: { photos: [], couverture: '' }, numeroPar: 'vrm', source: 'extension', ...(marqueId ? { marqueId } : {}) };
     const ok = await modifierLigneCas(ART_LIGNE, (d) => {
-      const L = artLigne(d);
+      const L = artElaguer(artLigne(d), main);
       if (Object.keys(L.articles).length >= ART_MAX) return undefined;
       L.articles[id] = fiche;
       return Object.assign({}, d || {}, L, { at: Date.now(), ver: EXT_VERSION });
@@ -31417,7 +31440,7 @@ async function marquerDataUrl(img, cle, marqueId) {
   const c = new OffscreenCanvas(bm.width, bm.height); const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(bm, 0, 0); try { bm.close(); } catch (_) {}
   const d = g.getImageData(0, 0, c.width, c.height);
-  if (!poserMarqueCle(d.data, c.width, c.height, { cle, id: Number(marqueId) })) return { img, marquee: false };
+  if (!FILIGRANE_CLE.poserMarqueCle(d.data, c.width, c.height, { cle, id: Number(marqueId) })) return { img, marquee: false };
   g.putImageData(d, 0, 0);
   const out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.84 });
   const u8 = new Uint8Array(await out.arrayBuffer()); let bin = '';

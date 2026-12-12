@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'articles-extension': {
+    en: ['Extension: new item, drafts, publish', 'Studio photos, No. set; publish your drafts later.'],
+    es: ['Extensión: nuevo artículo, borradores, publicar', 'Fotos de estudio, N.º puesto; publica tus borradores después.'],
+    it: ['Estensione: nuovo articolo, bozze, pubblica', 'Foto in studio, N. messo; pubblica le bozze più tardi.'],
+    de: ['Erweiterung: neuer Artikel, Entwürfe, veröffentlichen', 'Studiofotos, Nr. gesetzt; Entwürfe später veröffentlichen.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],

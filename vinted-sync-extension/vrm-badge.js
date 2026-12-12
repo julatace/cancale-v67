@@ -5243,6 +5243,7 @@ function vrmVerifVisible(sel) {
     try { brancherVcOff(R); } catch (_) {}   // 5.474
     try { brancherOffreAch(R); } catch (_) {}   // 5.474
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
+    try { const av = articlesVue(); if (av) av.lier(R); } catch (_) {}   // 5.630 : les brouillons
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
     try { brancherAussi6(R); } catch (_) {}
@@ -6015,7 +6016,14 @@ function vrmVerifVisible(sel) {
       if (k === 'favoris') { ongletListe = 'favoris'; if (ids.length === 1) filtreAnnonce = ids[0]; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }
     }
   }
+  // 12 déc. (5.630.0 `articlesext`) — « En ligne | Brouillons · N » en tête d'Annonces : les brouillons (studio de l'app
+  //    et de l'extension, par N°), « Nouvel article » (le studio de l'extension) et « Publier N » (vrm-articles.js).
   function annoncesHtml(e) {
+    const av = articlesVue();
+    if (!av) return annoncesHtml0(e);
+    return av.segHtml() + (av.actif() ? av.html() : annoncesHtml0(e));
+  }
+  function annoncesHtml0(e) {
     if (listesErreur) return `<div class="val gris" role="status">${esc(listesErreur)}</div>`;
     if (!listes) return '<div class="val gris" role="status" data-listes-charge>Je lis tes annonces…</div>';
     const a = listes.annonces;
@@ -9254,6 +9262,8 @@ function vrmVerifVisible(sel) {
   //    refait toutes les gardes). Absent (ancienne page, banc qui ne le charge pas) ⇒ rien n'est montré.
   // (`var` + fonction : lue par le rendu qui peut tourner AVANT cette ligne — jamais une zone morte temporelle, §4.6.)
   var _depotV;
+  var _articlesV;
+  function articlesVue() { if (_articlesV === undefined) _articlesV = !CADRE && !LISTES && globalThis.VRM_ARTICLES ? globalThis.VRM_ARTICLES.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _articlesV; }
   function depotVue() { if (_depotV === undefined) _depotV = !CADRE && !LISTES && globalThis.VRM_DEPOT ? globalThis.VRM_DEPOT.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _depotV; }
   if (lienPanneau) {
     ongletListe = lienPanneau.page;
