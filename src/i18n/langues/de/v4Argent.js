@@ -2,6 +2,7 @@
 export default {
   "v4a.mois12": "Erhalten pro Monat {annee}",
   "v4a.dec.titre": "Zu melden für {mois}",
+  "v4a.dec.titreSans": "Zu melden",
   "v4a.dec.cotis": "Beiträge {m} · {taux} %",
   "v4a.dec.aiDeclare": "Ich habe {mois} gemeldet",
   "v4a.dec.aDater": "Verkäufe ohne Datum",

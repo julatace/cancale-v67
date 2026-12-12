@@ -7,6 +7,8 @@
 //    D2 DAC7 en anglais : aucun mot français dans la carte (avant : tout en dur) ;
 //    S1 Statistiques : ni « CA », ni « Panier moyen », ni un « brut » seul à l'écran — « Vendu depuis le début »,
 //       « Prix moyen d'une vente », « bénéfice brut » ;
+//    C1–C5 (12 déc., revue) feuille Déclaration : la raison « pas su » dite une fois, une surface de carte, la date du 31 une fois,
+//       statut = nom + une ligne, le chiffre de Déclarer n'est plus un 3e « Déclarer » ;
 //    F1 Factures : la ligne « fiche incomplète » tient en ≤ 8 mots, la liste des mentions sous « Pourquoi ? ».
 //  Les règles jugées par data-* et par la géométrie (§6.4), jamais par une capture seule ; captures dans SHOTS.
 //    node scripts/bancs/argent-ecrans.cjs      (après npm run build)
@@ -66,7 +68,36 @@ async function ouvrirDeclaration(pg, W) {
         dit(g.seuilVu && mots(g.seuil) <= 8, `D1 ${W} : le seuil DAC7 en une ligne de ≤ 8 mots`, g.seuil);
         dit(g.pqFerme && g.source && !g.regleVisible, `D1 ${W} : la règle entière et sa source (2021/514) sous « Pourquoi ? », repliée`, g);
       }
+      if (W < 600) {
+        // ── C · la feuille « Déclaration » rangée (12 déc., revue) ──
+        const c = await pg.evaluate((sel) => {
+          const rac = document.querySelector(sel); const vu = (x) => !!(x && x.getClientRects().length);
+          const etapes = [...rac.querySelectorAll('[data-cloture-etape]')].filter(vu);
+          const repetees = etapes.filter((e) => [...e.querySelectorAll('.vrm-cl-sous')].some((x) => /ouvre Ventes une fois|choisis ton statut/i.test(x.textContent))).map((e) => e.getAttribute('data-cloture-etape'));
+          const pasSu = etapes.filter((e) => [...e.querySelectorAll('.vrm-cl-etiquette')].some((x) => vu(x) && /Pas su/.test(x.textContent))).length;
+          const communs = rac.querySelector('[data-cloture-communs]');
+          const porte = !!rac.querySelector('[data-cloture-porte="ventes"]');
+          const cl = rac.querySelector('#compta-cloture');
+          const sonde = document.createElement('div'); sonde.style.background = 'var(--n-v3-surface)'; rac.appendChild(sonde); const surface = getComputedStyle(sonde).backgroundColor; sonde.remove();
+          const fond = cl ? getComputedStyle(cl).backgroundColor : '';
+          const inv = rac.querySelector('[data-cloture-etape="inventaire"][data-cloture-etape-etat="attente"]');
+          const invDouble = !!(inv && inv.querySelector('[data-cloture-chiffre]') && inv.querySelector('.vrm-cl-etiquette'));
+          const effets = [...rac.querySelectorAll('.vrm-statut-e')].filter(vu).length;
+          const pqStatut = rac.querySelector('[data-statut-effets] details');
+          return { repetees, pasSu, communs: communs ? communs.innerText : null, porte, fond, surface, invDouble, effets, pqStatutFerme: !!(pqStatut && !pqStatut.open) };
+        }, portee);
+        dit(c.repetees.length === 0 && c.pasSu === 0, 'C1 390 : aucune étape ne répète « Pas su » / « ouvre Ventes une fois »', c);
+        dit(!!c.communs && /Ouvre Ventes une fois/.test(c.communs) && c.porte, 'C1 390 : la raison dite UNE fois en tête, avec « Ouvrir Ventes »', c.communs);
+        dit(!!c.fond && c.fond === c.surface, 'C2 390 : « Clôturer » a le fond des cartes v4 (une seule surface)', [c.fond, c.surface]);
+        dit(!c.invDouble, 'C3 390 : la date du 31 n’est écrite qu’une fois (étiquette, pas de grand chiffre)');
+        dit(c.effets === 0 && c.pqStatutFerme, 'C4 390 : une option de statut = nom + une ligne, le reste sous « Pourquoi ? »', c);
+      }
       await pg.screenshot({ path: path.join(SHOTS, `declaration-${W}.png`) });
+    }
+    if (W < 600) {
+      await aller(pg, '/?tab=argent_declarer');
+      const lib = await pg.evaluate(() => { const d = document.querySelector('[data-arg-v4-declarer]'); return d ? d.innerText.split('\n').map((x) => x.trim()).filter(Boolean) : null; });
+      dit(!!lib && !lib.includes('Déclarer'), 'C5 390 : le grand chiffre de Déclarer ne s’appelle plus « Déclarer » (« À déclarer … »)', lib && lib.slice(0, 4));
     }
     // ── S · Statistiques ──
     await aller(pg, '/?tab=stats');

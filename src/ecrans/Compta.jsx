@@ -2972,17 +2972,19 @@ function StatutFiscal({ liveStats, onNav, partie = 'declarer' }) {
         <button key={k} type="button" data-statut={k} aria-pressed={regime === k} onClick={() => choisir(k)} className="vrm-statut-option">
           <span className="vrm-statut-t">{t}</span>
           <span className="vrm-statut-s">{sous}</span>
-          <span className="vrm-statut-e">{effet}</span>
         </button>
       ))}
     </div>
   );
+  // (12 déc., argent-ecrans) Une option = son nom + une ligne ; ce que VRM fait pour chacune passe sous « Pourquoi ? » (§7).
+  const effetsStatut = <div data-statut-effets=""><Pourquoi label={tr('natif.pourquoi')}>{regimesFiscaux().map(([k, t, , effet]) => <p key={k} style={{ margin: '0 0 6px' }}><b>{t}</b> : {effet}</p>)}</Pourquoi></div>;
   const carteChoix = (
     <Card style={{ padding: 18 }}>
       <div data-statut-carte={regime ? 'changer' : 'question'}>
         <h3 className="vrm-titre-compta" style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 700, color: C.text }}>{regime ? tr('compta.changeStatut') : tr('compta.quelStatut')}</h3>
         <p className="vrm-aide" style={{ margin: '0 0 14px', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{tr('compta.urssafApparaitMicro')}</p>
         {choix}
+        {effetsStatut}
         {!regime && pf.etat === 'inconnu' ? <AideStatutNeutre /> : null}
         {regime && <button type="button" className="vrm-lien-action" onClick={() => setChanger(false)} style={{ marginTop: 10, border: 'none', background: 'transparent', color: C.muted, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', padding: 0 }}>{tr('achats.annuler')}</button>}
       </div>
@@ -5176,6 +5178,7 @@ const portesCloture = ({ onNav }) => ({
   // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
   revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte]'),   // (9 déc., v4) la feuille du détail de Déclarer
   seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
+  ventes: () => { if (onNav) onNav('cat_ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];

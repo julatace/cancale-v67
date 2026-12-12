@@ -2,6 +2,7 @@
 export default {
   "v4a.mois12": "Reçu par mois en {annee}",
   "v4a.dec.titre": "À déclarer pour {mois}",
+  "v4a.dec.titreSans": "À déclarer",
   "v4a.dec.cotis": "cotisations {m} · {taux} %",
   "v4a.dec.aiDeclare": "J'ai déclaré {mois}",
   "v4a.dec.aDater": "Ventes à dater",
