@@ -32,7 +32,9 @@ const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
 const { fabriquer, repondre } = require(path.join(__dirname, '_base-volume.cjs'));
 const { routeMain } = require(path.join(__dirname, '_base-ecritures.cjs'));   // la ligne `main` À ÉTAT : PATCH conditionnel sur `rev`, garde-fou 017
 const DIST = process.argv[2] || path.join(RACINE, 'dist'), PORT = +(process.argv[3] || process.env.BANC_PORT || (28000 + Math.floor(Math.random() * 4000)));
-const MODES = (process.env.MODES || 'p500,p503,p401,p429,quota,lent,api,coupe').split(',');
+// `liste('MODES', défaut)` : la forme que lit scripts/ci-controles.py (la CI coupe le banc en morceaux de MODES, tous couverts).
+const liste = (v, d) => (process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const MODES = liste('MODES', 'p500,p503,p401,p429,quota,lent,api,coupe');
 const TAILLES = (process.env.TAILLES || '390,1512').split(',');
 const PARTIES = (process.env.PARTIES || 'balayage,retour,horsligne').split(',');
 const SHOTS = process.env.SHOTS || '';
