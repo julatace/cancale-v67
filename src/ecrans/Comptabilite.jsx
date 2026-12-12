@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { achatHorsComptes, achatsRetenus, coutAchatRetenu } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { ModaleAccessible } from '../natif/modaleAccessible.js';
@@ -7696,6 +7697,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [recusDelies, setRecusDelies] = useStateCle('vrm_recus_delies', () => load('vrm_recus_delies', {}) || {});
   useEffect(() => { const relire = () => setRecusDelies(load('vrm_recus_delies', {}) || {}); const off = onCloudReady(relire); const f = (e) => { if (e && e.detail && e.detail.k === 'vrm_recus_delies') relire(); }; window.addEventListener('vrm:save', f); return () => { off(); window.removeEventListener('vrm:save', f); }; }, []);
   const indexRecusAchat = useMemo(() => indexRecusParTransaction(Array.isArray(recusAchat) ? recusAchat.filter((r) => !(r && r.id && recusDelies[r.id])) : recusAchat, (r) => ventilationRecuAchat(r && r.texte).trouve), [recusAchat, recusDelies]);
+  // (12 déc., lot chiffres-alignes) LE COÛT D'UN ACHAT, celui du REGISTRE (`coutAchatRetenu`, src/achatsRetenus.js) : le REÇU juste de
+  // CET achat (e-mail par SON n°, ou le total importé), sinon ses prix saisis sur les fiches reliées par SON clic, sinon l'article seul ;
+  // remboursé = 0, partiel = le reste. « Dépensé » (carte, case, vitrine) et les achats publiés jour par jour le lisent ; avant, ils
+  // comptaient l'article seul (protection et port oubliés) pendant que le registre comptait le reçu.
+  const coutAchatLu = useMemo(() => {
+    const fiches = load('vinted_annonce_numeros', {}) || {};
+    const liees = new Map();
+    for (const e of Object.values(fiches)) { if (!e || e.buyFromId == null || String(e.buyFromId).trim() === '') continue; const k = String(e.buyFromId).trim(); liees.set(k, [...(liees.get(k) || []), e]); }
+    return (o) => { const tx = String((o && o.transaction_id) || ''); const r = tx && indexRecusAchat && typeof indexRecusAchat.get === 'function' ? indexRecusAchat.get(tx) : null;
+      return coutAchatRetenu(o, { ventilation: (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o), liees: liees.get(tx) || [] }); };
+  }, [indexRecusAchat]);
   // (15 nov., atelier d'arrivée) L'entrée de l'atelier porte le prix PAYÉ de CET achat (par SON n° de transaction) :
   // la proposition de « Prix d'achat » (`propositionPrixAchat` : le reçu juste ⇒ « Payé sur Vinted », sinon l'article
   // seul, dit). Rien n'est écrit ici : l'atelier la montre, SON tap « Garder » l'écrit.
@@ -9151,8 +9163,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const t = o && o.date ? Date.parse(o.date) : NaN;
         if (isNaN(t) || new Date(t).getFullYear() < an0) continue;
         const k = jourClef(new Date(t)), j = jours[k] || (jours[k] = [0, 0]);
-        j[0] += 1; j[1] += Math.round((coutAchatNet(o, montantCommande) || 0) * 100);   // (21 nov.) remboursé partiel : le reste seul
-        l.push([t, String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), String(o.title || ''), coutAchatNet(o, montantCommandeLu)]);
+        j[0] += 1; j[1] += Math.round((coutAchatLu(o) || 0) * 100);   // (12 déc.) le coût du registre   // (21 nov.) remboursé partiel : le reste seul
+        l.push([t, String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), String(o.title || ''), coutAchatLu(o)]);
       }
       const charge = {}; for (const k of Object.keys(jours).sort()) charge[k] = jours[k];
       const avant = load('vrm_achats_jours', null);
@@ -9162,7 +9174,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(l300))) save('vrm_achats_releve', { v: 1, l: l300, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats]);
+  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats, coutAchatLu]);
   // (29 oct.) Combien de reçus reçus par email se relient à un achat AFFICHÉ, par
   // son n° de transaction (la même règle que la ligne, §11). `null` tant que les
   // reçus ou les achats ne sont pas lus — jamais un « 0 » inventé.
@@ -14561,8 +14573,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (res.ok) { anyOk=true; for (const o of res.items) {
         const id = String(o.transaction_id);
         if (seen.has(id)) continue;
-        if (type === 'purchased' && soldTxns.has(id)) continue; // transfert entre tes comptes (même transaction), pas un achat
-        if (type === 'purchased' && masquesA.has(id)) continue; // masqué à la main → Réglages « Achats masqués »
+        // (12 déc., lot chiffres-alignes) LA règle des achats qui comptent (src/achatsRetenus.js), la même que les registres :
+        // transfert entre tes comptes (même transaction qu'une de tes ventes) ou masqué à la main (Réglages « Achats masqués »).
+        if (type === 'purchased' && achatHorsComptes(id, { ventesTx: soldTxns, masques: masquesA })) continue;
         seen.add(id); out.push({ ...o, _acc: acc });
       } }
       else { anyErr=true; failed.push(accNameOf(acc)); failedUids.push(String(acc.vinted_user_id)); }
@@ -14582,7 +14595,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // transfert entre ses comptes ni un achat masqué. Lecture ratée ⇒ les captés seuls (rien d'inventé).
     if (type === 'purchased') {
       const imp = await lireAchatsImportes().catch(() => null);
-      if (imp) { const f = fusionAchatsImportes(out, imp, { exclus: new Set([...soldTxns, ...masquesA]) }); out.length = 0; out.push(...f); if (out.some((o) => o && o._importe)) anyOk = true; }
+      if (imp) { const f = achatsRetenus(out, { ventesTx: soldTxns, masques: masquesA, importes: imp }); out.length = 0; out.push(...f); if (out.some((o) => o && o._importe)) anyOk = true; }
     }
     // Erreur seulement si RIEN n'a pu être chargé et qu'au moins un appel a échoué.
     const error = out.length===0 && anyErr && !anyOk;
@@ -27461,7 +27474,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const annule = achatAnnule;   // (3 nov.) la règle de « Dépensé », partagée avec le registre des achats (src/registres.js)
           const mois = lu ? buysBase.filter((o) => !annule(o) && dansPeriode(o, duMois)) : [];
           // (11 nov., famille « pas su ≠ 0 ») prix illisible ou compte pas relu : « au moins », la couverture dite.
-          const depS = lu ? sommeConnue(mois, (o) => coutAchatNet(o, montantCommandeLu)) : null;   // (21 nov., lot relier-retires) remboursé = 0, partiel = le reste
+          // (12 déc., lot chiffres-alignes) le coût du REGISTRE (`coutAchatLu`), plus l'article seul
+          const depS = lu ? sommeConnue(mois, coutAchatLu) : null;
           const attente = lu ? enAttenteDe(mois, montantCommandeLu) : null;   // non réclamé / retour : compté, « remboursement en attente » dit
           const comptesKO = lu ? (Array.isArray(buys.failedUids) ? buys.failedUids : []).map(String).filter((u) => !acctOff(u)).length : 0;
           const depPartiel = !!(depS && (depS.partiel || comptesKO > 0));
@@ -27685,7 +27699,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // il est anormal (≥ 20 %) : c'est le seul chiffre à rattraper (§7).
             <div className="vrm-achats-kpis" style={{background:C.card,border:`1px solid ${C.border}`}}>
               {[
-                ['Dépensé', texteSomme(sommeConnue(vrais, (o)=>coutAchatNet(o, M)), fmtE0), `${vrais.length} article${vrais.length>1?'s':''}`, null],
+                ['Dépensé', texteSomme(sommeConnue(vrais, coutAchatLu), fmtE0), `${vrais.length} article${vrais.length>1?'s':''}`, null],
                 ['Prix médian', fmtE0(med), 'par article', null],
                 ['En route', texteSomme(somme(rte), fmtE0), `${rte.length} article${rte.length>1?'s':''}`, null],
                 ['Annulés', texteSomme(somme(ann), fmtE0), `${ann.length} sur ${dans.length} · ${tauxAnn}\u00a0%`, tauxAnn>=20?C.warn:null],
@@ -28926,7 +28940,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const m0v = new Date(); m0v.setDate(1);
               const luV = Array.isArray(buys.items);
               const moisV = luV ? buysBase.filter((o) => !achatAnnule(o) && compteAchatVu(o) && dansPeriode(o, { from: m0v, to: new Date() })) : [];   // (5 déc.) les comptes cochés seulement
-              const depV = luV ? sommeConnue(moisV, (o) => coutAchatNet(o, montantCommandeLu)) : null;   // la règle de la case « Dépensé » d'avant
+              const depV = luV ? sommeConnue(moisV, coutAchatLu) : null;   // (12 déc.) le coût du registre (`coutAchatLu`)
               const koV = luV ? (Array.isArray(buys.failedUids) ? buys.failedUids : []).map(String).filter((u) => !acctOff(u)).length : 0;
               const partielV = !!(depV && (depV.partiel || koV > 0));
               const montantV = depV && !(partielV && !depV.total) ? montant(depV.total) : null;

@@ -1,5 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { achatsRetenus, txDesVentes } from '../achatsRetenus.js';
+import { ventilationImport } from '../importAchatsCsv.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
@@ -58,7 +60,7 @@ import { reserverNumeroFacture, accesCompteurFactures } from '../factureNumeroCa
 import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from '../venteManuelle.js';   // (11 nov.) achat inconnu = pas su, jamais 0
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : le statut, l'activité du micro, la TVA d'une société.
 import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
-import { gesteCorbeille, lireVentesImportees } from '../App.jsx';   // (10 nov., lot Y) la corbeille 30 jours
+import { gesteCorbeille, lireVentesImportees, importeesVendu, useVentesEmailSites, ventesCoqueLues, lireAchatsImportes, achatsMasques } from '../App.jsx';   // (10 nov., lot Y) la corbeille 30 jours
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
 import { AUTH, lireExtrasRepartition } from '../App.jsx';
@@ -158,7 +160,7 @@ import { declarationAnnuelle } from '../declarationAnnuelle.js';
 // ⟦← App.jsx #4⟧
 import { accompagner } from '../accompagnement.js';   // (14 nov.) après / échec d'un geste
 import { AccAvant, AccEchec } from '../ui/Accompagne.jsx';
-import { CLE_ROLES_COMPTES, comptesHorsTotaux } from '../rolesComptes.js';   // (20 nov., lot bleam-suite) compte personnel hors totaux déclarés
+import { CLE_ROLES_COMPTES, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   // (20 nov., lot bleam-suite) compte personnel hors totaux déclarés
 const FicheFacturation = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FicheFacturation })));
 const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.ListeFacturesPro })));
 const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
@@ -1722,13 +1724,16 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
   const { ventes, ko } = useVentesCoque();
   // (6 nov.) VENDU compte aussi les ventes vues par e-mail pas encore relues (src/venteEmailFraiche.js) ;
   // REÇU (daté au versement) ne les voit jamais.
-  const hAccCle = [...comptesHorsTotaux(load('vinted_accounts_hidden', []) || [], load(CLE_ROLES_COMPTES, {}))].sort().join(',');
+  const hAccCle = [...comptesHorsTotauxLus(load)].sort().join(',');
   const ventesEmailCa = useVentesEmailFraiches(ventes, ko, accounts, (u) => compteEcarte(u, new Set(hAccCle ? hAccCle.split(',') : []), panelOff || {}), hAccCle + '|' + JSON.stringify(panelOff || {}));
   const ventesVendu = React.useMemo(() => avecVentesEmail(ventes, ventesEmailCa), [ventes, ventesEmailCa]);
   const [datesLbc] = useLigneSynchro('vrm_lbc_dates', lireDatesLbc);
   const [decAilleurs] = useLigneSynchro('vrm_cycle_decisions', () => load('vrm_cycle_decisions', {}));   // (11 nov.) « Vendu ailleurs »
   const txnVer = useTxnItemVer();   // (4 déc.) la table transaction → annonce arrivée ⇒ recalculé
   const ventesVc = useVentesVestiaire();
+  // (12 déc., lot chiffres-alignes) + les ventes Leboncoin / eBay / Vestiaire connues PAR E-MAIL : la MÊME entrée que Vendu
+  // d'Aujourd'hui (`importeesVendu`, App.jsx) — dans VENDU seulement, jamais dans le Reçu (daté au versement).
+  const ventesEmailSitesCa = useVentesEmailSites({ vc: ventesVc, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null, ebay: ebayCommandes });
   const [periode, setPeriode] = React.useState(() => { try { const v = localStorage.getItem('vrm_compta_periode'); return PERIODES_CA.some(([k]) => k === v) ? v : 'mois'; } catch (_) { return 'mois'; } });
   const choisir = (p) => { setPeriode(p); try { localStorage.setItem('vrm_compta_periode', p); } catch (_) {} };
   const [versements, setVersements] = React.useState(undefined);
@@ -1736,18 +1741,18 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
   // Les ventes et comptes masqués sont des réglages synchronisés (§5.49).
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => onCloudReady(() => setTick((t) => t + 1)), []);
-  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_sales_hidden' || k === 'vinted_accounts_hidden' || k === CLE_ROLES_COMPTES) setTick((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_sales_hidden' || CLES_HORS_TOTAUX.includes(k)) setTick((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
   const calc = React.useMemo(() => {
     if (ventes === undefined) return { etat: 'encours' };
     if (!Array.isArray(ventes)) return { etat: 'passu' };
     const hTx = new Set(VENTES_MASQUEES_AUCUNE().map(String));
-    const hAcc = comptesHorsTotaux(load('vinted_accounts_hidden', []) || [], load(CLE_ROLES_COMPTES, {}));   // (20 nov.) + les comptes PERSONNELS (src/rolesComptes.js)
+    const hAcc = comptesHorsTotauxLus(load);   // (20 nov.) + les comptes PERSONNELS (src/rolesComptes.js)
     const ecarte = (uid) => compteEcarte(uid, hAcc, panelOff || {});
     const uidDe = (o) => o && o._acc && o._acc.vinted_user_id;
     const lbc = lbcCoqueLu === true ? avecDatesLbc(((lbcVentes && lbcVentes.ventes) || []), datesLbc) : [];
     const ebay = Array.isArray(ebayCommandes) ? ebayCommandes : [];
     const vestiaire = ventesVc || [];
-    const vf = ventesFaites({ vinted: ventesVendu || ventes, lbc, ebay, vestiaire, cachee: (o) => hTx.has(String(o && o.transaction_id)) || ecarte(uidDe(o)), excluAutre, importees: lireVentesImportees(), main: ventesAilleursDe(ventesVendu || ventes), versements: versements || undefined });
+    const vf = ventesFaites({ vinted: ventesVendu || ventes, lbc, ebay, vestiaire, cachee: (o) => hTx.has(String(o && o.transaction_id)) || ecarte(uidDe(o)), excluAutre, importees: importeesVendu(ventesEmailSitesCa), main: ventesAilleursDe(ventesVendu || ventes), versements: versements || undefined });
     // (11 déc., lot coherence-donnees) Le VENDU du mois qu'Argent affiche, déposé pour la garde : il doit être celui de Ma journée.
     try { deposerTotal('argent', { lignes: vf.lignes, complet: lbcCoqueLu === true && Array.isArray(ebayCommandes) && Array.isArray(ventesVc) && !(ko || []).filter((uid) => !ecarte(uid)).length }); } catch (_) {}
     const decl = ventesDeclarables({ vinted: ventes, lbc, ebay, vestiaire, masquee: (o) => hTx.has(String(o && o.transaction_id)), exclu: (o) => ecarte(uidDe(o)), excluAutre, versements: versements || {}, importees: lireVentesImportees(), main: ventesAilleursDe(ventes) });
@@ -1772,7 +1777,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     // (1er nov., audits A2/A10) Les ventes dont l'argent ne se lit pas : dites, jamais 0 €.
     return { etat: 'lu', vendu: vf.lignes, finalise, recu, aDater, nDatees: versements ? decl.lignes.length : 0, venduSansDate: vf.sansDate, venduEbayEcartees: vf.ecartees || 0, finSansDate, manque, attente, venduNonComptees: vf.nonComptees || [], recuNonComptees: (decl.ecartees || []).filter((x) => x && x.manque), ecart: ecartNonCompte([...decl.lignes, ...decl.aDater]) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ventes, ventesVendu, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVc, excluAutre, decAilleurs, txnVer]);
+  }, [ventes, ventesVendu, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVc, excluAutre, decAilleurs, txnVer, ventesEmailSitesCa]);
   const lignes = calc.etat === 'lu' ? caParPeriodes({ vendu: calc.vendu, finalise: calc.finalise, recu: calc.recu }, periode, 6) : null;
   const cur = lignes ? lignes[0] : null;
   // Les périodes d'avant, sans les plus anciennes toutes vides (même règle qu'avant).
@@ -2024,13 +2029,13 @@ function useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   const [versements, setVersements] = React.useState(undefined);
   React.useEffect(() => { let mort = false; fetchVersementsVinted().then((m) => { if (!mort) setVersements(m); }).catch(() => { if (!mort) setVersements(null); }); return () => { mort = true; }; }, []);
   const [tick, setTick] = React.useState(0);
-  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_sales_hidden' || k === 'vinted_accounts_hidden' || k === CLE_ROLES_COMPTES) setTick((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_sales_hidden' || CLES_HORS_TOTAUX.includes(k)) setTick((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
   const calc = React.useMemo(() => {
     if (ventes === undefined) return { etat: 'encours' };
     if (!Array.isArray(ventes)) return { etat: 'passu' };
     if (avecDeclarations && !regDeclPret) return { etat: 'encours' };
     const hTx = new Set(VENTES_MASQUEES_AUCUNE().map(String));
-    const hAcc = comptesHorsTotaux(load('vinted_accounts_hidden', []) || [], load(CLE_ROLES_COMPTES, {}));   // (20 nov.) + les comptes PERSONNELS (src/rolesComptes.js)
+    const hAcc = comptesHorsTotauxLus(load);   // (20 nov.) + les comptes PERSONNELS (src/rolesComptes.js)
     const loginDe = (uid) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === String(uid)); return (a && a.login) || String(uid); };
     const lbc = lbcCoqueLu === true ? avecDatesLbc(((lbcVentes && lbcVentes.ventes) || []), datesLbc) : [];
     const ebay = Array.isArray(ebayCommandes) ? ebayCommandes : [];
@@ -2091,6 +2096,15 @@ function BanqueEtFacturesRecues({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff
 // (6 nov., vitesse 2) Seulement les achats des comptes LIÉS (`lireAchatsLies`), comme
 // les recettes d'à côté (`useVentesCoque`, comptes liés) : la liste des comptes lue
 // d'abord. Illisible ⇒ tous, comme avant ; réponse vide ⇒ relue par motif (§4.1).
+// (12 déc., lot chiffres-alignes) Les n° de transaction de SES ventes Vinted, pour écarter un transfert entre ses comptes :
+// celles de la coque (comptes liés) si elles sont lues, sinon la liste des ventes PROJETÉE (§4.4) ; illisible ⇒ null.
+const txVentesRegistre = async () => {
+  const v = ventesCoqueLues();
+  if (Array.isArray(v)) return txDesVentes(v);
+  const rows = await lireTout('id=like.harvest_%25_orders_sold&select=mo:data->payload->my_orders').catch(() => null);
+  if (!Array.isArray(rows)) return null;
+  return txDesVentes(rows.flatMap((r) => (Array.isArray(r && r.mo) ? r.mo : [])));
+};
 const lireAchatsRegistre = async () => {
   const comptesLus = fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=vinted_user_id,login`, { headers: sbAuth() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [lignes, comptesV] = await Promise.all([
@@ -2099,7 +2113,15 @@ const lireAchatsRegistre = async () => {
   ]);
   if (!Array.isArray(lignes)) return null;
   const login = new Map((Array.isArray(comptesV) ? comptesV : []).map((c) => [String(c.vinted_user_id), String(c.login || '')]));
-  const out = lignes.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String((r && r.id) || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, _uid: uid, compte: login.get(uid) || uid })); });
+  const captes = lignes.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String((r && r.id) || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, _uid: uid, compte: login.get(uid) || uid })); });
+  // (12 déc., lot chiffres-alignes) LA population des achats de l'écran Achats (`achatsRetenus`, src/achatsRetenus.js) :
+  // sans les TRANSFERTS entre ses comptes (la transaction est aussi une de SES ventes), sans les achats qu'il a masqués,
+  // avec les achats IMPORTÉS (fichier, Kops, VTools). Ses ventes : celles de la coque, sinon relues projetées ; pas sues
+  // ⇒ aucun transfert écarté et c'est NOMMÉ dans ce qui manque (`_ventesTxPasSu`).
+  const [ventesTx, imp] = await Promise.all([txVentesRegistre(), lireAchatsImportes().catch(() => null)]);
+  const out = achatsRetenus(captes, { ventesTx, masques: achatsMasques(), importes: imp })
+    .map((o) => (o && o._importe && o._uid == null ? { ...o, _uid: String((o._acc && o._acc.vinted_user_id) || ''), compte: String((o._acc && o._acc.login) || '') } : o));
+  if (ventesTx === null) out._ventesTxPasSu = true;
   // (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») Les achats LEBONCOIN (`lbc_ventes`,
   // côté acheteur `isSeller === false`) et VESTIAIRE (`vc_achats`), projetés, sous LA forme de la feuille « Relier un achat »
   // (`achatsAutresPourRelier`). Portés À CÔTÉ des achats Vinted (`_autres`) : `null` = pas lus (le registre le NOMME).
@@ -2123,7 +2145,7 @@ const lireAchatsRegistre = async () => {
 // Le registre des achats d'une période : UNE écriture pour la carte « Registres » et
 // « Exporter pour mon comptable » (9 nov.) — mêmes fiches, mêmes reçus, mêmes comptes écartés.
 const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
-  const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+  const hAcc = comptesHorsTotauxLus(load);
   const delies = load('vrm_recus_delies', {}) || {};
   const index = indexRecusParTransaction(Array.isArray(recus) ? recus.filter((r) => !(r && r.id && delies[r.id])) : recus, (r) => ventilationRecuAchat(r && r.texte).trouve);
   let fiches = null; try { fiches = load('vinted_annonce_numeros', {}) || {}; } catch (_) { fiches = null; }
@@ -2131,14 +2153,15 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
   // leur total + frais, lus par LA règle du registre (`lireRegistre`).
   // (10 nov., lot BH) Un achat hors plateforme masqué comme DOUBLE d'un autre n'est pas compté deux fois.
   return registreDesAchats({ achats: avecRemboursementsPublies(achats), hors: horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || []), fiches, periode,
-    ventilationDe: (tx) => { const r = index.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; },
+    // (12 déc., chiffres-alignes) le reçu de CET achat par SON n°, sinon le total d'un achat IMPORTÉ (Kops, VTools, fichier).
+    ventilationDe: (tx, o) => { const r = tx ? index.get(String(tx)) : null; return (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o); },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
     // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Comptes liés) n'entre pas
     // (son choix seul : l'offre Solo borne les comptes VENDEURS, jamais les achats).
     autres: (achats && achats._autres && achats._autres.achats) || [], autresManque: achats && achats._autres ? achats._autres.manque : [],
     excluAutre: excluAutreDe(load(CLE_COMPTES_EXCLUS, {}), null),
-    manque: recus === null ? ['reçus d’achat'] : [] });
+    manque: [...(recus === null ? ['reçus d’achat'] : []), ...(achats && achats._ventesTxPasSu ? ['ventes (transferts entre tes comptes)'] : [])] });
 };
 // Les recettes d'une période : la carte « Registres » et l'export comptable (même lecture).
 const recettesDe = ({ calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER }) => {
@@ -2320,7 +2343,7 @@ function ExportComptableCarte(props) {
 function JustificatifsMois({ achats, recus, periode, panelOff }) {
   const j = React.useMemo(() => {
     if (!Array.isArray(achats) || !Array.isArray(recus)) return achats === undefined || recus === undefined ? undefined : null;
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const hAcc = comptesHorsTotauxLus(load);
     const delies = load('vrm_recus_delies', {}) || {};
     return justificatifsDuMois({ achats: achats.filter((o) => !compteEcarteChoix(o && o._uid, hAcc, panelOff || {})), recus: recus.filter((r) => !(r && r.id && delies[r.id])), ym: periode });
   }, [achats, recus, periode, panelOff]);
@@ -2608,7 +2631,7 @@ function Dac7ComptesCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acco
   const R = React.useMemo(() => {
     if (calc.etat === 'encours') return { etat: 'encours', annee };
     if (calc.etat !== 'lu') return { etat: 'passu', annee };
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const hAcc = comptesHorsTotauxLus(load);
     const labels = load('vinted_account_labels', {}) || {};
     const nomVinted = (uid, login) => labels[uid] || login || uid;
     const ecarteV = (uid) => compteEcarte(uid, hAcc, panelOff || {});
@@ -4343,7 +4366,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // (8 déc., CI « rien ne bouge ») Tant que les comptes ne sont pas LUS, la rangée « Comptes » tient sa place (un squelette,
     // jamais « 0 ») : elle arrivait après la carte et poussait « Statistiques » de 52 px. Lus et aucun ⇒ pas de rangée.
     if (!liste || !liste.length) return comptesLus ? null : { dedans: null, texte: null, onClick: () => { if (onNav) onNav('vintedaccounts'); } };
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const hAcc = comptesHorsTotauxLus(load);
     const dedans = liste.filter((a) => !compteEcarte(String(a.vinted_user_id), hAcc, panelOff || {})).length;
     return { dedans, texte: dedans === liste.length ? String(dedans) : `${dedans}/${liste.length}`, onClick: () => { if (onNav) onNav('vintedaccounts'); } };
   })();
@@ -4909,10 +4932,10 @@ function PorteMonnaieCompta({ accounts, panelOff }) {
   React.useEffect(() => { relire(); }, [relire]);
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => onCloudReady(() => setTick((t) => t + 1)), []);
-  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_accounts_hidden') setTick((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (CLES_HORS_TOTAUX.includes(k)) setTick((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
   const pm = React.useMemo(() => {
     if (lu === undefined) return { etat: 'encours' };
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const hAcc = comptesHorsTotauxLus(load);
     const noms = load('vinted_account_labels', {}) || {};
     const comptes = (accounts || []).filter((a) => a && a.vinted_user_id != null).map((a) => ({ uid: String(a.vinted_user_id), nom: noms[String(a.vinted_user_id)] || a.login || String(a.vinted_user_id) }));
     return porteMonnaieParCompte({ billing: lu.billing, releves: lu.releves, comptes, ecarte: (uid) => compteEcarte(uid, hAcc, panelOff || {}) });
@@ -5083,7 +5106,7 @@ const assembleRapportMois = async ({ ym, liveStats, compta, pub, ligneUrssaf, re
     ...(regime === 'micro' ? montantPeriodeUrssaf(bornesPeriodeExport(ym), ligneUrssaf, taux) : {}) };
   // L'en-tête : SA fiche de facturation, sinon ses comptes vendeurs (jamais un acheteur).
   // Un compte écarté par SON choix n'est nommé nulle part (§5 : « ne plus lui parler des comptes retirés »).
-  const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+  const hAcc = comptesHorsTotauxLus(load);
   const comptes = [...new Set((accounts || []).filter((x) => x && !compteEcarteChoix(x.vinted_user_id, hAcc, panelOff || {})).map((x) => x.login || '').filter(Boolean))];
   const boutique = ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), sous: String(ent.siret || '').trim() ? `SIRET ${String(ent.siret).trim()}` : '' }
     : comptes.length ? { nom: comptes.slice(0, 3).join(' · ') + (comptes.length > 3 ? ` +${comptes.length - 3}` : ''), sous: 'Comptes vendeurs' } : null;

@@ -28,7 +28,7 @@ const MUTS = {
   // la règle elle-même (le propriétaire, src/rolesComptes.js)
   regle: ['src/rolesComptes.js', "o[u] === 'perso'", "o[u] === 'jamais'"],
   // l'app ne publie plus un VENDU sans le compte personnel (`widget_stats`, comparé la nuit au bilan)
-  app: ['src/App.jsx', "      const hAcc = comptesHorsTotaux(load('vinted_accounts_hidden', []) || [], load(CLE_ROLES_COMPTES, {}));", "      const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));"],
+  app: ['src/App.jsx', "      const hAcc = comptesHorsTotauxLus(load);", "      const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));"],
 };
 const ARG = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 if (process.argv.includes('--prouve')) {
@@ -217,8 +217,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     // Le calcul du VENDU de la coque (`liveStatsVus`) : ses comptes écartés passent par la règle des rôles.
     const i = app.indexOf('const liveStatsVus = useMemo(');
     const bloc = i >= 0 ? app.slice(i, app.indexOf('ventesFaites(', i)) : '';
-    dit(/const hAcc = comptesHorsTotaux\(/.test(bloc), 'le VENDU de la coque (Ma journée, `widget_stats`) écarte les comptes hors des totaux par `comptesHorsTotaux` (src/rolesComptes.js)');
-    dit(/const hAccCoqueCle = \[\.\.\.comptesHorsTotaux\(/.test(app), 'les ventes vues par e-mail de la coque suivent la même règle (`hAccCoqueCle`)');
+    // (12 déc., chiffres-alignes) `comptesHorsTotauxLus(load)` = `comptesHorsTotaux` des deux clés lues (src/rolesComptes.js).
+    dit(/const hAcc = comptesHorsTotaux(?:Lus)?\(/.test(bloc), 'le VENDU de la coque (Ma journée, `widget_stats`) écarte les comptes hors des totaux par `comptesHorsTotaux` (src/rolesComptes.js)');
+    dit(/const hAccCoqueCle = \[\.\.\.comptesHorsTotaux(?:Lus)?\(/.test(app), 'les ventes vues par e-mail de la coque suivent la même règle (`hAccCoqueCle`)');
   });
 
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);
