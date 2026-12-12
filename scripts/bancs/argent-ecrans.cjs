@@ -1,0 +1,98 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « ARGENT-ÉCRANS » (12 déc.) — la PRÉSENTATION des écrans d'Argent, sur la base de démonstration v4 (inventée).
+//    A1 téléphone : la feuille « Déclaration » (portail, hors de `.vrm-main`) reçoit les règles de Compta — le titre d'un
+//       repli et son résumé sont sur DEUX lignes (avant : « DAC7Ce que chaque… » collés, titres au bord, cartes d'un autre fond) ;
+//    A2 téléphone : les titres de section de la feuille ne touchent pas le bord (≥ 12 px) ;
+//    D1 DAC7 : le seuil en une ligne (≤ 8 mots) ; la règle légale entière et sa source sous « Pourquoi ? », REPLIÉE ;
+//    D2 DAC7 en anglais : aucun mot français dans la carte (avant : tout en dur) ;
+//    S1 Statistiques : ni « CA », ni « Panier moyen », ni un « brut » seul à l'écran — « Vendu depuis le début »,
+//       « Prix moyen d'une vente », « bénéfice brut » ;
+//    F1 Factures : la ligne « fiche incomplète » tient en ≤ 8 mots, la liste des mentions sous « Pourquoi ? ».
+//  Les règles jugées par data-* et par la géométrie (§6.4), jamais par une capture seule ; captures dans SHOTS.
+//    node scripts/bancs/argent-ecrans.cjs      (après npm run build)
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_porte-banc.cjs');
+const path = require('path'), fs = require('fs');
+const P = require('./design-passe.cjs');
+const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'argent-ecrans-banc');
+fs.mkdirSync(SHOTS, { recursive: true });
+let ko = 0;
+const dit = (ok, quoi, detail) => { if (!ok) ko++; console.log(`${ok ? '✓' : '✗'} ${quoi}${!ok && detail !== undefined ? ' — ' + JSON.stringify(detail).slice(0, 400) : ''}`); };
+// Un mot porte une lettre ou un chiffre (« : » et « € » n'en sont pas) ; « 2 000 » est un nombre, pas deux mots.
+const mots = (t) => String(t || '').replace(/(\d)[\s\u00a0\u202f]+(?=\d{3}\b)/g, '$1').trim().split(/\s+/).filter((x) => /[\p{L}\d]/u.test(x)).length;
+const aller = async (pg, url) => { await pg.goto(`http://localhost:${P.PORT}${url}`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(6000); };
+
+// La feuille « Déclaration » au téléphone : ouverte par la rangée « Plafond micro » ; à l'ordinateur, la page elle-même.
+async function ouvrirDeclaration(pg, W) {
+  await aller(pg, '/?tab=argent_declarer');
+  if (W >= 600) return 'body';
+  const r = await pg.$('[data-arg-v4-plafond]');
+  if (r) { await r.click().catch(() => {}); await pg.waitForTimeout(3000); }
+  return (await pg.$('[data-arg-v4-dec-detail]')) ? '[data-arg-v4-dec-detail]' : null;
+}
+
+(async () => {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  for (const W of [390, 1512]) {
+    const { ctx, pg } = await P.ouvrir(nav, { W, sombre: true, b: fabriquerDemo(), url: '/?tab=journee' });
+    await pg.waitForTimeout(7000);
+    // ── A · D (français) ──
+    const portee = await ouvrirDeclaration(pg, W);
+    dit(!!portee, `${W} : la Déclaration s'ouvre`);
+    if (portee) {
+      const g = await pg.evaluate((sel) => {
+        const racine = sel === 'body' ? document.querySelector('.vrm-main') : document.querySelector(sel);
+        const d = [...racine.querySelectorAll('details#compta-dac7')].find((x) => x.getClientRects().length);
+        if (!d) return { d: false };
+        d.open = true; d.scrollIntoView({ block: 'start' });
+        const t = d.querySelector('.vrm-compta-repli-titre').getBoundingClientRect(), r = d.querySelector('.vrm-compta-repli-resume').getBoundingClientRect();
+        const bord = racine.getBoundingClientRect().left;
+        const titres = [...racine.querySelectorAll('.vrm-compta-question')].filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().left - bord));
+        const seuil = d.querySelector('[data-dac7-seuil]');
+        const pq = d.querySelector('[data-dac7-pourquoi]');
+        const texte = (pq && pq.querySelector('.n-pourquoi-texte')) ? pq.querySelector('.n-pourquoi-texte').textContent : '';
+        return { d: true, deuxLignes: r.top >= t.bottom - 1, titres, seuil: seuil ? seuil.textContent : null, seuilVu: !!(seuil && seuil.getClientRects().length),
+          pqFerme: !!(pq && !pq.open), source: /2021\/514/.test(texte), regleVisible: /31 janvier/.test(d.innerText) };
+      }, portee);
+      dit(g.d, `${W} : la carte DAC7 est rendue`);
+      if (g.d) {
+        if (W < 600) {
+          dit(g.deuxLignes, 'A1 390 : dans la feuille, le titre « DAC7 » et son résumé sont sur deux lignes (règles de Compta reçues)', g);
+          dit(g.titres.length > 0 && g.titres.every((x) => x >= 12), 'A2 390 : les titres de section de la feuille ne touchent pas le bord (≥ 12 px)', g.titres);
+        }
+        dit(g.seuilVu && mots(g.seuil) <= 8, `D1 ${W} : le seuil DAC7 en une ligne de ≤ 8 mots`, g.seuil);
+        dit(g.pqFerme && g.source && !g.regleVisible, `D1 ${W} : la règle entière et sa source (2021/514) sous « Pourquoi ? », repliée`, g);
+      }
+      await pg.screenshot({ path: path.join(SHOTS, `declaration-${W}.png`) });
+    }
+    // ── S · Statistiques ──
+    await aller(pg, '/?tab=stats');
+    const st = await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
+    const jargon = [/\bCA\b/.test(st) && 'CA', /Panier moyen/i.test(st) && 'Panier moyen', /(^|[^é\p{L}])brut\b/imu.test(st.replace(/bénéfice brut/gi, '')) && 'brut seul'].filter(Boolean);
+    dit(jargon.length === 0, `S1 ${W} : Statistiques sans « CA », « Panier moyen » ni « brut » seul`, jargon);
+    dit(/Vendu depuis le début/.test(st), `S1 ${W} : « Vendu depuis le début » à l'écran`);
+    await pg.screenshot({ path: path.join(SHOTS, `stats-${W}.png`) });
+    // ── F · Factures ──
+    await aller(pg, '/?tab=invoices');
+    const f = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fd-reglage-repli]')].find((x) => x.getClientRects().length); if (!e) return null;
+      const c = e.querySelector('[data-fd-reglage-repli-court]'); const pq = e.querySelector('details'); return { court: c ? c.textContent : e.textContent, replie: !!(pq && !pq.open) }; });
+    dit(!!f, `F1 ${W} : la ligne « fiche incomplète » est là (la démo n'a pas rempli Ma facture)`);
+    if (f) dit(mots(f.court) <= 8 && f.replie, `F1 ${W} : ≤ 8 mots visibles, la liste sous « Pourquoi ? »`, f);
+    // ── D2 · DAC7 en anglais ──
+    await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'en'); } catch (_) {} });
+    const p2 = await ouvrirDeclaration(pg, W);
+    if (p2) {
+      const t = await pg.evaluate((sel) => { const racine = sel === 'body' ? document.querySelector('.vrm-main') : document.querySelector(sel);
+        const d = [...racine.querySelectorAll('details#compta-dac7')].find((x) => x.getClientRects().length); if (!d) return null; d.open = true; return d.innerText; }, p2);
+      const fr = t == null ? ['carte absente'] : ['Ventes', 'Montant', 'Aucun rapport', 'Au-dessus', 'Sous le seuil', 'compte', 'Tableur', 'Paramètres', 'Ce que chaque'].filter((m) => t.includes(m));
+      dit(fr.length === 0, `D2 ${W} : DAC7 en anglais, aucun mot français`, fr);
+    } else dit(false, `D2 ${W} : la Déclaration s'ouvre en anglais`);
+    await ctx.close();
+  }
+  await nav.close(); P.srv.close();
+  console.log(ko ? `\n${ko} rouge(s) — captures : ${SHOTS}` : `\nTout est vert — captures : ${SHOTS}`);
+  process.exit(ko ? 1 : 0);
+})();

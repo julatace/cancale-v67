@@ -5781,7 +5781,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <DeclarationAnnuelleCarte />
           <StatutFiscal partie="suivi" liveStats={liveStats} onNav={onNav} />
           {/* (5 nov.) DAC7 compte par compte : ventes N/30, montant / 2 000 €, le rapport de la plateforme, l'export (src/dac7Comptes.js). */}
-          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume="Ce que chaque plateforme transmet aux impôts, compte par compte">
+          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume={tr('d7.resume')}>
             <Dac7ComptesCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
         {/* (10 nov.) Ce qui part chez le comptable, à un seul endroit. */}
@@ -5841,10 +5841,14 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <ProfilFiscalCarte onNav={onNav} />
         </section>
       </>);
+      // (12 déc., argent-ecrans) La feuille est rendue HORS de `.vrm-main` (portail) : toutes les règles de Compta
+      // (`.vrm-main[data-ecran="compta"] …`, `.vrm-main .vrm-compta-*`) la manquaient — titres collés au bord, deux fonds de
+      // carte, « DAC7Ce que… » collés. Le corps de la feuille porte donc la MÊME portée (`vrm-main` + `data-ecran="compta"`),
+      // sans les règles de la coque (`.vrm-app-shell .vrm-main` : la feuille n'est pas dans la coque). Banc : argent-ecrans.
       // (9 déc.) Feuille fermée : les cartes RESTENT MONTÉES, cachées (mêmes lectures, mêmes publications, mêmes data-*) —
       // une feuille fermée démonte son contenu, et rien de ce que Déclarer publiait ne doit s'arrêter au téléphone.
       return telV4 ? <>{detailDecl ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
-        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? avant : null}</NFeuille></> : avant; })()}
+        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? <div className="vrm-main vrm-main-feuille" data-ecran="compta" data-arg-v4-dec-corps="" style={{ padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>{avant}</div> : null}</NFeuille></> : avant; })()}
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>

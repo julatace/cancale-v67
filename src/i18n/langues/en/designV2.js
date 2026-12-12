@@ -419,7 +419,7 @@ export default {
   "v2.stats.benefice": "Profit",
   "v2.stats.beneficeBrut": "Gross profit",
   "v2.stats.ventes": "Sales",
-  "v2.stats.panier": "Average sale",
+  "v2.stats.panier": "Average sale price",
   "v2.stats.auMoinsSur": "at least · costs {c}",
   "v2.stats.aucune": "no sales",
   "v2.stats.pasTout": "not all read",
