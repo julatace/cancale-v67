@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'pannes-retour': {
+    en: ['After an outage, VRM comes back by itself', 'No need to reload; an expired session is said.'],
+    es: ['Tras una caída, VRM vuelve solo', 'Ya no hace falta recargar; una sesión caducada se dice.'],
+    it: ['Dopo un guasto, VRM torna da solo', 'Non serve ricaricare; una sessione scaduta viene detta.'],
+    de: ['Nach einem Ausfall kommt VRM von selbst zurück', 'Kein Neuladen nötig; eine abgelaufene Sitzung wird gesagt.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
