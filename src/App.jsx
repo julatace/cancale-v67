@@ -31963,6 +31963,8 @@ AppCoeur.displayName = 'AppCoeur';
 function AppCoeur() {
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
+  // (12 déc., premier-contact — revue) Aucun compte relié (PROUVÉ) : le scanner de la latérale ne trouverait rien, il se tait.
+  const sansCompteCoque = useAucunCompte() === true;
   // (17 nov.) Le nouveau design (essai) : un menu plateforme · compte sous le grand titre des tâches.
   const designV2App = useDesignV2();
   // (19 nov.) « À régler » : la publication d'Aujourd'hui (src/designV2/aRegler.js), lue par la coque pour les pastilles.
@@ -36557,10 +36559,10 @@ function AppCoeur() {
         outils={<>
           <span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>
           {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran. */}
-          <button className="vrm-hbtn" type="button" data-n-tete-scanner="" data-scan-universel="tete" aria-label={tr('scan.u.bouton')} title={tr('scan.u.bouton')} onClick={() => ouvrirRetrouver('tete')}>
+          {sansCompteCoque ? null : <button className="vrm-hbtn" type="button" data-n-tete-scanner="" data-scan-universel="tete" aria-label={tr('scan.u.bouton')} title={tr('scan.u.bouton')} onClick={() => ouvrirRetrouver('tete')}>
             <Icon name="scan" size={21}/>
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
-          </button>
+          </button>}
           {(reglesStream.bouton || streamOn) ? <BoutonStream/> : null}
           {((!reglesStream.bouton && !streamOn) || montantsCaches) ? <BoutonMontants/> : null}
           <BoutonPresentation/>

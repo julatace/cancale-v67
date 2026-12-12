@@ -133,6 +133,8 @@ export function LigneAlertes({ Icon = null }) {
   // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : « Tout va bien » mentait (rien
   // n'est relu) — la ligne dit « Aucun compte relié », à la même place, de la même hauteur.
   const aucun = useAucunCompte() === true;
+  // (12 déc., revue) …et la ligne se TAIT : l'état vide de l'écran (« Relie ton premier compte ») le dit déjà, une seule fois.
+  if (!n && aucun) return null;
   const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : tr('alertesG.rien');
   return (
     <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}) }}>

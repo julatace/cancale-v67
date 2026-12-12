@@ -58,7 +58,7 @@ const SONDE = (pg) => pg.evaluate(() => {
   const lz = zone.getBoundingClientRect().width;
   const filets = [...zone.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return vis(e) && !hors(e) && r.width >= lz * 0.85 && r.height <= 3 && !e.children.length; }).map((e) => (e.className || e.tagName) + '@' + Math.round(e.getBoundingClientRect().top));
   const visTout = (sel) => [...document.querySelectorAll(sel)].some((e) => vis(e) && (e.textContent || '').trim() !== '' || (vis(e) && e.tagName === 'BUTTON'));
-  const redits = { aucunRelie: visTout('[data-alertes-aucun]'), misAJour: [...document.querySelectorAll('[data-tete-lu]')].some((e) => vis(e) && !e.hasAttribute('data-tete-lu-place')), scanner: visTout('[data-n-tete-scanner]'),
+  const redits = { aucunRelie: visTout('[data-alertes-aucun]'), misAJour: [...document.querySelectorAll('[data-tete-lu]')].some((e) => e !== document.documentElement && vis(e) && !e.hasAttribute('data-tete-lu-place')), scanner: visTout('[data-n-tete-scanner]'),
     titreEnDouble: [...document.querySelectorAll('[data-ux-bien-demarrer]')].some(vis) && /Relie ton premier compte/.test(t) };
   return { texte: t.replace(/\s+/g, ' ').trim(), filets, redits, pleins: pleins.map((p) => p.textContent.trim()), squelettes: zone.querySelectorAll('.n-squelette, .vrm-skel, [data-squelette]').length,
     ecran: (document.querySelector('[data-v2-ecran]') || {}).getAttribute ? document.querySelector('[data-v2-ecran]').getAttribute('data-v2-ecran') : '', etat: JSON.stringify(history.state && history.state.vrmTab || ''), url: location.search };
@@ -154,7 +154,8 @@ async function partieC(nav, W) {
   const RELIES = { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } };
   const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Article essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
   o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI, vrm_annonce_numeros: {} }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
-  await o.pg.waitForTimeout(8000);
+  // La liste peut se montrer « 3/3 » un instant avant de partir : on attend son départ (20 s au plus), jamais un délai fixe.
+  await H.attendre(o.pg, async () => !(await sondeBD(o.pg)), 20000);
   dit(!(await sondeBD(o.pg)), `${T} C2 tout prouvé ⇒ la liste part d'elle-même (jamais un rappel)`, await sondeBD(o.pg));
   await capture(o.pg, `c-${W}-fini`);
   await o.ctx.close();
