@@ -1,5 +1,23 @@
 // en · (11 déc., robot-conseiller) le robot qui conseille (src/conseils/LigneConseil.jsx, src/conseils/regles.js)
 export default {
+ "rc.titre.envoyer": "Parcels to send",
+ "rc.titre.retirer": "Parcels to collect",
+ "rc.titre.double": "Two items, one No.",
+ "rc.titre.vendu": "Sold, still listed",
+ "rc.titre.urssaf": "URSSAF return",
+ "rc.titre.offres": "Offers waiting",
+ "rc.titre.prixMini": "Minimum prices missing",
+ "rc.titre.achat": "Purchase prices missing",
+ "rc.titre.repub": "Relisting stopped",
+ "rc.titre.compte": "Account to refresh",
+ "rc.titre.extension": "Extension",
+ "rc.titre.ebay": "eBay",
+ "rc.titre.presse": "To do",
+ "rc.titre.conseil": "Tip",
+ "rc.titre.groupe": {
+  "one": "{n} notification",
+  "other": "{n} notifications"
+ },
  "rc.robot": "The VRM robot's advice",
  "rc.ajour": "Everything is up to date.",
  "rc.passu": "Not everything read yet: I can't say if everything is up to date.",

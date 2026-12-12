@@ -203,7 +203,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
             </div>
           ) : null}
           <div className="vfp-tete" role="status" aria-live="polite">
-            <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+            <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
             {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
             {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
             {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
@@ -233,7 +233,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
         </div>
       ) : null}
       <div className="vfp-tete" role="status" aria-live="polite">
-        <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+        <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
         {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
         {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
         {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}

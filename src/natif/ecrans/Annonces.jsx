@@ -584,6 +584,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // ailleurs, Modifier en masse, Préparer des photos, Sélectionner ⇒ toutes les actions d'hier) et ce qui est à régler (prix
   // d'achat, retirées, N° à écrire, à relier, prix mini, sans N°, à confirmer, baisses, écrans de site) dans « ⋯ » (04), avec
   // l'affichage, la relecture et le Menu. « En attente de publication » vit sous « Brouillons ».
+  // (12 déc., lot annonces) « Brouillons » vide : « Rien à publier. » sans geste laissait le vendeur devant un mur. Le geste
+  // qui remplit cette liste est là, sous le même nom que partout (« Nouvel article ») ; l'état vide d'un compte à relier garde le sien.
+  const videGeste = videAction || (filtre.etat === 'apublier' && onPublier && !A
+    ? <Bouton variante="teinte" onClick={onPublier} attrs={{ 'data-eg-vide-nouveau': '' }}>{tr('egalite.publier')}</Bouton> : null);
   const PILULES_V4 = ['enligne', 'apublier', 'toutes'];
   const nCompte = (e) => (Array.isArray(articles) && comptes && comptes[filtre.site] && comptes[filtre.site][e] > 0 ? comptes[filtre.site][e] : (Array.isArray(articles) ? 0 : undefined));
   const segN = (e) => { const k = nCompte(e); return k != null ? String(k) : undefined; };
@@ -616,10 +620,12 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const nPour = (x) => (x && Array.isArray(articles) ? liste.filter((a) => !x.pour || x.pour(a)).length : 0);
   const aRepub = actionV4('recreer'), aPartout = actionV4('partout'), aModif = actionV4('modifier') || actionV4('masse');
   const plusHaut = [
+    // (12 déc., lot annonces) Créer un article : LE geste le plus courant, en tête, sous LE nom qu'il porte partout (« Nouvel
+    // article » : le bouton de l'ordinateur, la feuille qu'il ouvre). « Préparer des photos » ne disait pas qu'on crée un article.
+    { cle: 'photos', ic: 'photo', t: tr('egalite.publier'), onClick: onPublier || null, desactive: !onPublier, attrs: { 'data-eg-publier': '' } },
     { cle: 'republier', ic: 'repub', t: tr('v4a.republier'), onClick: aRepub ? () => choisirAction(aRepub.cle) : null, desactive: !aRepub, attrs: { 'data-ad-v4-geste': 'recreer' } },
     { cle: 'partout', ic: 'partager', t: tr('v4a.publierAilleurs'), val: aPartout && nPour(aPartout) ? nombreI18n(nPour(aPartout)) : null, onClick: aPartout ? () => choisirAction(aPartout.cle) : null, desactive: !aPartout, attrs: { 'data-ad-v4-geste': 'partout' } },
     { cle: 'modifier', ic: 'crayon', t: tr('v4a.modifierMasse'), onClick: aModif ? () => choisirAction(aModif.cle) : null, desactive: !aModif, attrs: { 'data-ad-v4-geste': 'modifier' } },
-    { cle: 'photos', ic: 'photo', t: tr('v4a.preparerPhotos'), onClick: onPublier || null, desactive: !onPublier, attrs: { 'data-eg-publier': '' } },
     { cle: 'selectionner', ic: 'check', t: tr('v4a.selectionner'), fin: 'none', onClick: () => { setV4Plus(false); setMenuActions(true); }, desactive: !actions.length, attrs: { 'data-eg-actions': '' } },
   ];
   const sujetRelier = sujets.find((x) => x.cle === 'relier');
@@ -657,7 +663,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
               <GrilleInventaire items={undefined} attente={8} ligne={76} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
             : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
-            : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videAction : null}/>
+            : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videGeste : null}/>
             : listeV4}
         </>}
       {!enPrio && Array.isArray(articles) && manque ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
@@ -756,7 +762,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
           // (20 nov., chasse-bugs) Rien d'affiché ET une lecture ratée (`manque`) : « VRM n'a pas pu lire », jamais « Aucune annonce » (§5 : rien lu ≠ rien).
           : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
-          : !liste.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + filtre.etat)} action={!recherche ? videAction : null}/>
+          : !liste.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + filtre.etat)} action={!recherche ? videGeste : null}/>
           : ordinateur ? tableau
           : <div data-eg-liste="" data-eg-groupes={String(groupes.length)} data-inv-arrivee={enArrivee ? '1' : undefined} data-ad-liste={vueG ? 'grille' : 'liste'}>{groupes.map((g) => {
               const n = g.articles.length;

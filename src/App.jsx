@@ -316,6 +316,7 @@ import { bilanEnLigneLbc, etatEnLigneLbc, quandLectureLbc, LIEN_MES_ANNONCES_LBC
 import './ebay-annonces.css';
 import {suivreReceptionLeboncoin,lireReceptionLeboncoin} from './rafraichissementLeboncoin.js';
 import { STYLE_FLOU, compteLbcOuvert, lbcFloute, compteVcOuvert, vcFloute } from './flouCompte.js';
+import { profilsVcDe } from './vestiaire/compteVc.js';   // (12 déc., lot vestiaire) le pseudo LU d'un compte Vestiaire (fiche)
 // ⟦→ ecrans/Plateformes.jsx #2⟧
 import './styles-groupes-comptes.css'; // (8 nov.) style de ./GroupesComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : DiagnosticLeboncoin (était importé en statique)
@@ -2131,7 +2132,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.624.0';
+const EXT_ATTENDUE = '5.631.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -17115,6 +17116,9 @@ async function lireExtraFiche(rn) {
   // des republications de VRM (`vrm_repub_journal`) : projetés ; la ligne de temps ne garde que les annonces de CE N° (par identifiant).
   const jouP = ids.length ? sb(`app_data?id=like.journal_vrm_*&select=id,e:data->e`) : Promise.resolve([]);
   const repP = ids.length ? sb(`app_data?id=eq.${LIGNE_REPUB_JOURNAL}&select=e:data->e`) : Promise.resolve([]);
+  // (12 déc., lot vestiaire) + le pseudo LU des comptes Vestiaire (`profils_sites.vestiaire`, projeté) : la rangée Vestiaire de la
+  // fiche dit le compte comme Messages (« Vestiaire · pseudo ») ; une lecture ratée ⇒ rien (le n° du compte reste caché, comme avant).
+  const vcProfP = lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.profils_sites&select=v:data->vestiaire`).catch(() => null);
   const [cof, conv, rec, lbc, vc, livA] = await Promise.all([
     ids.length ? sb(`app_data?or=(${ou})&select=id,first:data->>firstSavedAt,saved:data->>savedAt,brand:data->>brand,etat:data->>etat,desc:data->>desc,title:data->>title,size:data->>size,price:data->>price`) : Promise.resolve([]),
     ids.length ? sb(`app_data?id=like.harvest_*_conv_*&data->payload->conversation->transaction->>item_id=in.(${ids.join(',')})&select=id,messages:data->payload->conversation->messages,item:data->payload->conversation->transaction->>item_id`) : Promise.resolve([]),
@@ -17139,13 +17143,15 @@ async function lireExtraFiche(rn) {
   if (conv) { offres = []; for (const r of conv) { const uid = (/^harvest_(\d+)_conv_/.exec(String(r.id || '')) || [])[1] || null; offres.push(...offresDeConversation({ messages: r.messages, transaction: { item_id: r.item } }, uid)); } }
   const recus = rec ? new Set(rec.map((r) => String(r.id || '').replace(/^email_invoice_tx/, ''))) : null;
   const vcL = Array.isArray(vc) ? (vc[0] || {}) : null;
+  const vcProf = await vcProfP;
+  const vcProfils = Array.isArray(vcProf) && vcProf[0] ? profilsVcDe(vcProf[0].v) : {};
   const colisVente = await lireColisDesVentes(rn);
   const modRows = await modP;
   const moderation = modRows == null ? null : evenementsDesLignes(modRows);
   const [jouRows, repRows] = await Promise.all([jouP, repP]);
   const gestes = jouRows == null ? null : jouRows.filter((r) => /^journal_vrm_\d{1,20}_[A-Za-z0-9-]{1,64}$/.test(String((r && r.id) || ''))).flatMap((r) => (Array.isArray(r.e) ? r.e : []));
   const repubs = repRows == null ? null : entreesRepubJournal(((repRows || [])[0]) || {});
-  return { moderation, gestes, repubs, reception, receptionRaison, coffres, offres, recus, lbcItems: lbc ? lbc.items || {} : null, lbcPubliees: lbc ? lbc.publiees || {} : null, vcItems: vcL ? (vcL.items || {}) : null, vcLiens: vcL ? (vcL.liens || {}) : {}, colisVente };
+  return { moderation, gestes, repubs, reception, receptionRaison, coffres, offres, recus, lbcItems: lbc ? lbc.items || {} : null, lbcPubliees: lbc ? lbc.publiees || {} : null, vcItems: vcL ? (vcL.items || {}) : null, vcLiens: vcL ? (vcL.liens || {}) : {}, vcProfils, colisVente };
 }
 // (9 nov., fiche paire) LA FRISE DU COLIS D'UNE VENTE, par identité : le bordereau de
 // CETTE transaction (`email_bord_*`, sa date de réception et son n° de suivi), SON clic
@@ -17201,6 +17207,7 @@ const sitesPrixDe = (k, rn, extra) => sitesDuNumero(k, { rn, fiches: load('vinte
   cleNum, recettes: extra ? extra.recettes : null, formats: extra ? extra.formats : null,
   numLbc: (ad, id) => numeroLbcIdentite({ itemId: id }, { [id]: ad }, load('vrm_lbc_liens', {}) || {}),
   numVc: (id, it) => numeroVcIdentite(id, it, extra ? extra.vcLiens : null),
+  etatVc: (it) => etatAnnonceVcBrut(it, false, null),   // (12 déc., lot vestiaire) la règle unique « en ligne » de Vestiaire
 });
 // (3 déc., lot gestes-partout) « Partout » sur la fiche : les annonces de CE N° sur chaque site, par les MÊMES identités que
 // `sitesPrixDe` et `annoncesHorsLigneAutresSitesFiche` (src/gestesSites.js `partoutDuNumero`) — jamais un titre.
@@ -20619,6 +20626,15 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   })();
   React.useEffect(() => { publierEtatActions({ ton, point, nom: nomPastille }); }, [ton, point, nomPastille]);
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:etat-actions-ouvrir', f); return () => window.removeEventListener('vrm:etat-actions-ouvrir', f); }, []);
+  // (12 déc., lot accessibilite) Ouvert depuis un autre bouton (« État des actions ») : le focus ENTRE dans le panneau, et revient
+  // à ce bouton quand le panneau se ferme (Échap, « Fermer ») — mesuré avant : focus resté dehors, rendu à <body> après Échap.
+  // Fermé par un toucher ailleurs, le focus reste là où il est allé.
+  React.useEffect(() => {
+    if (!ouvert || typeof document === 'undefined') return undefined;
+    const avant = document.activeElement;
+    const t = setTimeout(() => { const p = panneauEtat.current; if (p && !p.contains(document.activeElement)) { if (!p.hasAttribute('tabindex')) p.setAttribute('tabindex', '-1'); try { p.focus({ preventScroll: true }); } catch (_) {} } }, 0);
+    return () => { clearTimeout(t); setTimeout(() => { const ici = document.activeElement; if ((!ici || ici === document.body) && avant && avant !== document.body && avant.isConnected && typeof avant.focus === 'function') { try { avant.focus({ preventScroll: true }); } catch (_) {} } }, 0); };
+  }, [ouvert]);
   return (
     <div ref={boite} className="vrm-hdr-etat" style={{ position: 'relative', flexShrink: 0 }}>
       <button type="button" className="vrm-etat-pastille" aria-label={nomPastille} data-etat-relais={st.relais ? 'vivant' : (rl.niveau !== 'hors' ? rl.niveau : undefined)} data-etat-actions={st.niveau} data-etat-code={code} data-etat-ici={st.glob && st.glob.ici ? '1' : undefined} data-etat-ailleurs={st.glob && st.glob.ailleurs ? (st.glob.ailleurs.ver || '1') : undefined} data-etat-ton={ton} data-etat-exception={st.exception ? 'publication' : undefined} onClick={() => { setOuvert(false); if (onNav) onNav('extension'); else ouvrirPageExtension(); }}
@@ -23689,7 +23705,7 @@ function HoteRemiseSoldes({ comptes, onFermer }) {
       if (p.site === 'leboncoin') { if (!autres.lbcItems) return undefined; const a = autres.lbcItems[String(p.id)]; return !a || String(a.status || '').toLowerCase() !== 'active' ? null : (a.price == null ? undefined : Number(a.price)); }
       if (!autres.vcItems) return undefined;
       const it = autres.vcItems[String(p.id)];
-      if (!it || !/^(published|online|active)$/i.test(String(it.statut || ''))) return null;
+      if (!it || etatAnnonceVcBrut(it, false, null) !== 'en-ligne') return null;   // (12 déc., lot vestiaire) la règle unique « en ligne »
       const v = it.prix && typeof it.prix === 'object' ? it.prix.valeur : it.prix;
       return v == null ? undefined : Number(v);
     };
@@ -36382,7 +36398,7 @@ function AppCoeur() {
                 if (x.site === 'vinted') { const a = (rn.annonces || []).find((y) => String(y.id) === String(x.id)); return { photo: a ? (typeof a.photo === 'string' ? a.photo : ((a.photo && a.photo.url) || '')) : '', ...(() => { const t = (a && a.title) || (st && st[String(x.id)] && st[String(x.id)].titre) || ''; return !x.titre && t ? { titre: String(t) } : {}; })() }; }
                 if (x.site === 'leboncoin') { const ad = ex && ex.lbcItems ? ex.lbcItems[x.id] : null; return ad ? { photo: (Array.isArray(ad.images) && ad.images[0]) || '', depuis: msLu(ad.publieeLe), favoris: ad.stats && Number.isFinite(ad.stats.favoris) ? ad.stats.favoris : undefined, compte: ad.accountName || x.compte || '' } : {}; }
                 if (x.site === 'ebay') { const a = (rn.annoncesEbay || []).find((y) => String(y.itemId) === String(x.id)); return a ? { photo: typeof a.photo === 'string' ? a.photo : '', depuis: msLu(a.depuis), favoris: Number.isFinite(a.observateurs) ? a.observateurs : undefined } : {}; }
-                if (x.site === 'vestiaire') { const it = ex && ex.vcItems ? ex.vcItems[x.id] : null; return it ? { photo: typeof it.photo === 'string' ? it.photo : '', depuis: msLu(it.depuis) } : {}; }
+                if (x.site === 'vestiaire') { const it = ex && ex.vcItems ? ex.vcItems[x.id] : null; const pv = it && ex.vcProfils && ex.vcProfils[String(it.compte || '')]; return it ? { photo: typeof it.photo === 'string' ? it.photo : '', depuis: msLu(it.depuis), ...(pv && pv.nom ? { compte: pv.nom } : {}) } : {}; }
               } catch (_) {} return {}; };
               const prixLu = (x) => { const v = x.site === 'vinted' && st && st[x.id] ? st[x.id].prix : null; const n = v == null ? null : Number(typeof v === 'object' ? v.amount : v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
               // (19 nov., fiche directe) + l'identifiant de l'annonce et son prix mini (le fait « Prix mini », tapé sur place), ses vues
@@ -36427,7 +36443,11 @@ function AppCoeur() {
                   lien: e === 'retiree' ? '' : `https://www.vinted.fr/items/${encodeURIComponent(id)}` }); }
               // (22 nov., ext. 5.435, choix 2a) Leboncoin EN PAUSE, Vestiaire HORS LIGNE : leur propre rangée, par la MÊME identité que
               // la règle du prix (`numeroLbcIdentite`, `numeroVcIdentite`) — src/ficheSites.js `annoncesHorsLigneAutresSites`.
-              if (ex) for (const x of annoncesHorsLigneAutresSitesFiche(numF, ex)) if (!out.some((y) => y.site === x.site && String(y.id) === String(x.id))) out.push(x);
+              // (12 déc., lot vestiaire) + le titre et la photo LUS de l'annonce Vestiaire (par SON identifiant, comme `autreSite` des
+              // annonces en ligne) : un article en attente de validation / à corriger / refusé n'a souvent aucune autre annonce — sa
+              // fiche disait « Sans titre » (`articleFiche` les prend quand rien d'autre ne les donne). Aucun titre n'est comparé.
+              const vuVc = (x) => { const it = x.site === 'vestiaire' && ex && ex.vcItems ? ex.vcItems[x.id] : null; return it ? { titre: typeof it.titre === 'string' ? it.titre.trim().slice(0, 200) : '', photo: typeof it.photo === 'string' && /^https:\/\//i.test(it.photo) ? it.photo : '' } : {}; };
+              if (ex) for (const x of annoncesHorsLigneAutresSitesFiche(numF, ex)) if (!out.some((y) => y.site === x.site && String(y.id) === String(x.id))) out.push({ ...x, ...vuVc(x) });
             } catch (_) {}
             return out; })();
           // (19 nov., fiche directe) Ce qui n'est PAS lu est dit sous les sites (« Pas lu : Leboncoin ») : les sites que la règle
