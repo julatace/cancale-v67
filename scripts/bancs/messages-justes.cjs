@@ -165,6 +165,19 @@ function contrasteBulles() {
     return { ratio: Math.round(ratio * 100) / 100, opacite: Math.round(o * 100) / 100, texte: cs.webkitTextFillColor || cs.color, fond: getComputedStyle(bulle).backgroundColor };
   });
 }
+
+// La carte d'une offre : ses gestes éteints par la porte DISENT pourquoi SUR la carte (une ligne visible, non vide).
+const raisonCarte = () => { const c = document.querySelector('.vrm-chat-panel [data-agir-offre]'); if (!c) return null;
+  const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.3; };
+  const eteints = [...c.querySelectorAll('[data-agir="lecture"]')].filter(vis).length;
+  const lignes = [...c.querySelectorAll('.vrm-agir-pc')].filter((e) => vis(e) && (e.querySelector('.vrm-agir-pc-t') || e).innerText.trim()).map((e) => e.innerText.trim());
+  return { eteints, lignes }; };
+// Le titre de l'écran et ce qui est posé dessous ne se touchent pas (≥ 8 px d'air).
+const airTitre = () => { const t = [...document.querySelectorAll('h1')].find((h) => /Messages/.test(h.innerText) && h.getBoundingClientRect().height > 0); if (!t) return null;
+  const bt = t.getBoundingClientRect(); let min = null, quoi = '';
+  for (const e of document.querySelectorAll('.vrm-main *')) { if (e === t || t.contains(e) || e.contains(t)) continue; const r = e.getBoundingClientRect(); if (r.height < 20 || r.width < 200) continue;
+    if (r.top >= bt.top + 4 && r.left < bt.right && r.right > bt.left) { const d = r.top - bt.bottom; if (min == null || d < min) { min = d; quoi = (e.className && String(e.className).slice(0, 60)) || e.tagName; } } }
+  return { air: min == null ? null : Math.round(min), quoi }; };
 const vues = () => [...document.querySelectorAll('[data-msg-vue]')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => ({ k: b.getAttribute('data-msg-vue'), t: (b.innerText || '').replace(/\d+/g, '').replace(/\s+/g, ' ').trim() }));
 
 (async () => {
@@ -184,6 +197,7 @@ const vues = () => [...document.querySelectorAll('[data-msg-vue]')].filter((b) =
       console.log(`\n── ${nom}`);
       semer();
       const ctx = await contexte(nav, { mobile, sombre, ext: 'a-jour' }); const pg = await ctx.newPage();
+      // (12 déc., suite) la place du titre, à l'ordinateur
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
       await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
       await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 4 ? true : null);
@@ -193,14 +207,37 @@ const vues = () => [...document.querySelectorAll('[data-msg-vue]')].filter((b) =
       libelles[nom] = V;
       dit(V.length === 3 && V.every((v) => v.t), `${nom} : les trois filtres de la liste sont là`, JSON.stringify(V));
       await photo(pg, `liste-${nom}`);
+      if (!mobile) { const A2 = await pg.evaluate(airTitre); dit(A2 && A2.air != null && A2.air >= 8, `${nom} : le titre « Messages » ne touche pas ce qui est dessous (≥ 8 px)`, JSON.stringify(A2)); }
       const lu = await ouvrirFil(pg, C1);
       await attendre(1800);
       const B = await pg.evaluate(contrasteBulles);
       dit(lu && B.length >= 1, `${nom} : le fil s'ouvre, SA bulle est rendue`, JSON.stringify(B));
       dit(B.length >= 1 && B.every((b) => b.ratio >= 4.5), `${nom} : SA bulle se lit (contraste ≥ 4,5)`, JSON.stringify(B));
       await photo(pg, `fil-${nom}`);
+      // Les réponses rapides : un toucher REMPLIT le champ, rien ne part ; « Envoyer » ensuite dépose UNE commande, CE texte.
+      const n0 = commandes().length;
+      const puce = await pg.evaluate(() => { const b = [...document.querySelectorAll('.vrm-chat-panel [data-rr-app-remplir]')].find((x) => x.getBoundingClientRect().width > 0); if (!b) return null; b.click(); return b.getAttribute('data-rr-app-cat') || b.innerText.trim(); });
+      await attendre(600);
+      const champ = await pg.evaluate(() => { const t = document.querySelector('[data-agir-composer="vinted"] textarea'); return t ? t.value : null; });
+      dit(puce && champ && champ.trim().length > 3 && commandes().length === n0, `${nom} : réponse rapide « ${puce || '—'} » ⇒ le champ est rempli, rien n'est parti`, JSON.stringify({ puce, champ, n: commandes().length - n0 }));
+      await pg.click('[data-agir-composer="vinted"] [data-agir-envoyer]').catch(() => {});
+      await attendre(4000);
+      const rep = commandes().filter((c) => c.geste === 'repondre');
+      dit(rep.length === 1 && rep[0].compte === A && String(rep[0].args.conv) === C1 && JSON.stringify(rep[0].args).includes(JSON.stringify((champ || '').trim()).slice(1, -1).slice(0, 20)), `${nom} : Envoyer ⇒ UNE commande repondre, CE texte, au nom de boutique_a`, JSON.stringify(rep));
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
       await ctx.close();
+      // Extension pas à jour (5.430) : la carte de l'offre dit pourquoi ses gestes sont éteints.
+      semer();
+      const ctx2 = await contexte(nav, { mobile, sombre, ext: 'ancienne' }); const pg2 = await ctx2.newPage();
+      await pg2.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
+      await attendreQue(pg2, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 4 ? true : null);
+      await attendreQue(pg2, () => { const s = document.querySelector('[data-msg-statut]'); return s && s.getAttribute('data-msg-statut') === 'ecart' ? true : null; }, null, 25000);
+      await pg2.evaluate(() => { window.__t = window.__t || {}; });
+      await ouvrirFil(pg2, C1); await attendre(1800);
+      const RC = await pg2.evaluate(raisonCarte);
+      dit(RC && RC.eteints >= 1 && RC.lignes.length >= 1, `${nom} : extension pas à jour ⇒ la carte de l'offre dit pourquoi (${RC ? RC.lignes.join(' / ') : '—'})`, JSON.stringify(RC));
+      await photo(pg2, `offre-ancienne-${nom}`);
+      await ctx2.close();
     }
     // Les filtres : même phrase au téléphone et à l'ordinateur, dans chaque apparence.
     for (const s of ['clair', 'sombre']) {

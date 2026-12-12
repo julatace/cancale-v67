@@ -130,7 +130,8 @@ const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); whi
 const LIRE = () => {
   const r = document.querySelector('[data-favoris-pilote]'); if (!r) return null;
   const g = {}; for (const b of r.querySelectorAll('[data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
-  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille]') || {}).innerText || '' };
+  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length || (x.hasAttribute('data-fp-coche') ? 1 : 0),   // (12 déc.) au téléphone v4, la RANGÉE se coche (data-fp-coche, aria-pressed)
+     pastille: (x.querySelector('[data-fp-pastille]') || {}).innerText || '' };
   return { porte: r.getAttribute('data-fp-porte'), lecture: r.getAttribute('data-fp-lecture'), etat: r.getAttribute('data-fp-etat'), g, rangees,
     raison: (r.querySelector('[data-fp-raison]') || {}).innerText || '', tete: (r.querySelector('[data-fp-tete]') || {}).innerText || '', rebours: (r.querySelector('[data-fp-rebours]') || {}).innerText || '',
     compteur: (r.querySelector('[data-fp-compteur]') || {}).innerText || '' };
@@ -174,7 +175,10 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       const R = v ? v.rangees : {};
       dit(R.n1 && R.n1.etat === 'envoye' && /✓\s*Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
         'P1 rangées : ✓ Envoyé · heure, En cours, En attente, Pas parti, à choisir', JSON.stringify(R));
-      dit(R.n2 && R.n2.etat === 'deja' && R.n2.cases === 0 && /Déjà contacté/.test(R.n2.pastille) && R.n5 && R.n5.etat === 'deja' && R.n5.cases === 0 && R.n6 && R.n6.cases === 1,
+      // (12 déc., lot messages-suite) Au téléphone (maquette v4 21, validée le 9 déc.) l'écran ne montre que « À écrire » et l'envoi
+      // en cours : un déjà contacté n'y est PAS (donc jamais cochable) ; à l'ordinateur il est là, avec sa pastille, sans case.
+      const sansCase = (x) => (mobile ? !x || (x.etat === 'deja' && x.cases === 0) : x && x.etat === 'deja' && x.cases === 0 && /Déjà contacté/.test(x.pastille));
+      dit(sansCase(R.n2) && sansCase(R.n5) && R.n6 && R.n6.cases === 1,
         'P1 « Déjà contacté » : pastille, AUCUNE case ; seul le favori jamais contacté se coche', JSON.stringify({ n2: R.n2, n5: R.n5, n6: R.n6 }));
       const mal = await pg.evaluate(TEXTES).catch(() => ['?']);
       dit(Array.isArray(mal) && mal.length === 0, 'T aucune phrase d’explication (textes ≤ 5 mots, pastilles et données)', JSON.stringify(mal));

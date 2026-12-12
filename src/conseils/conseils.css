@@ -44,3 +44,5 @@ button.vrm-rc-corps { cursor: pointer; min-height: 44px; }
 .is-tel .vrm-rc-texte { font-size: 13px; line-height: 1.25; -webkit-line-clamp: 3; }
 .is-tel .vrm-rc-geste { display: none; }
 .is-tel .vrm-rc-chevron { display: block; }
+/* (12 déc., lot messages-suite) Messages à l'ordinateur : la ligne du robot collait au titre (0 px, banc messages-justes). */
+.vrm-rc-ici[data-robot-ici="messages"] { margin-top: 12px; }

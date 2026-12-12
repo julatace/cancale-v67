@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-envoi-visible-12dec': {
+    en: ['Favourites: follow and stop your send', 'Each favourite shows where it stands.'],
+    es: ['Favoritos: sigue y detén tu envío', 'Cada favorito dice cómo va.'],
+    it: ['Preferiti: segui e ferma il tuo invio', 'Ogni preferito dice a che punto è.'],
+    de: ['Favoriten: Versand verfolgen und stoppen', 'Jeder Favorit zeigt seinen Stand.'],
+  },
   'messages-lisibles-12dec': {
     en: ['Messages: your replies are readable', 'Same filters on phone and computer.'],
     es: ['Mensajes: tus respuestas se leen', 'Mismos filtros en el móvil y el ordenador.'],

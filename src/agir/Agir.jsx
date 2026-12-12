@@ -392,6 +392,9 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>}
+      {/* (12 déc., lot messages-suite) Gestes éteints par la porte (extension pas à jour, pas connectée…) ⇒ UNE ligne SUR la carte
+          dit pourquoi : la raison du champ de réponse est en bas de l'écran, loin des boutons gris (banc messages-justes). */}
+      {!fini && !vOffre.ok ? <p className="vrm-mp-offre-raison" data-agir-offre-raison={vOffre.raison || 'passu'}><PasConnectee verdict={vOffre}/></p> : null}
       {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
       {!fini && (vContre.ok || vOffre.ok) ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} decrit={decrit}

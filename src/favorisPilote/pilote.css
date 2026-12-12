@@ -94,5 +94,11 @@ label.vfp-rangee-in { cursor: pointer; }
   :root:root body .vfp-v4-val small { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne.is-choisie .n-v3-vignette { box-shadow: 0 0 0 2px var(--n-v3-encre) !important; border-radius: 14px !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; }
+  /* (12 déc., lot messages-suite) « Cet envoi » sur l'écran : l'état en pilules, puis Pause · Tout arrêter · Relancer à parts égales
+     deux par rangée dans la marge de la liste (à trois, « Tout arrêt… » était coupé à 390). */
+  :root:root body .vfp.vfp-v4 > .vfp-tete { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 0 0 12px !important; padding: 0 !important; }
+  :root:root body .vfp.vfp-v4 .vfp-v4-actions.n-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 0 16px !important; padding: 0 !important; }
+  :root:root body .vfp.vfp-v4 .vfp-v4-actions .n-bouton { min-width: 0 !important; width: 100% !important; padding-inline: 8px !important; }
+  :root:root body .vfp.vfp-v4 > .vfp-refus { margin: 0 0 12px !important; }
 }
 }
