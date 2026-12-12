@@ -15,12 +15,15 @@ moyen de retrouver les photos déjà prises.
    vérifiable ici** (pas de WebKit dans le conteneur). Puis l'image passait par
    2000 px, puis 1200 px en JPEG 0,84, puis était réencodée au marquage
    (deux fois 0,84).
-2. **Voyant rouge.** Un flux caméra tenu par une app web posée sur l'écran
-   d'accueil fait afficher par iOS la pastille « enregistrement ». **Une page web
-   ne choisit pas l'indicateur du système** : `audio:false` était déjà posé.
-   Le seul vrai remède est de ne tenir AUCUN flux : l'appareil photo de l'iPhone
-   (`<input capture="environment">`), qui rend une vraie photo (HDR, Deep Fusion,
-   orientation, couleurs du téléphone).
+2. **Voyant rouge.** Une page web **ne choisit pas l'indicateur du système**. Sur
+   iPhone, caméra seule = le point VERT (celui de son modèle) ; orange = micro ;
+   une pastille rouge = un enregistrement (écran, son). Le code de VRM demandait
+   déjà `audio:false` et n'enregistre rien ; la dictée et « mains libres » (micro)
+   ne démarrent que sur un toucher, dans d'autres écrans. Ce qui est garanti et
+   prouvé maintenant : aucun micro demandé, **aucun MediaRecorder** construit,
+   chaque piste arrêtée à la sortie et quand l'app passe derrière. Le voyant réel
+   reste à voir sur SON iPhone (pas de WebKit ici). Si le rouge persiste, ce
+   n'est pas une demande de VRM.
 3. **L'aperçu ≠ la photo.** L'aperçu était une vidéo plein écran en
    `object-fit: cover` (sur un écran haut, seulement le centre), la photo gardée
    était le capteur entier. Mesuré sur `main` : rapport aperçu 0,75 contre
@@ -28,23 +31,26 @@ moyen de retrouver les photos déjà prises.
 
 ## Ce qui change
 
+- **Viseur de l'atelier (Menu → Photos), refait sur le modèle envoyé par Julien**
+  (« comme ça en gros », `captures-12dec/studio2/reference/modele-julien.png`) :
+  barre noire « Annuler » · flash (s'il y en a un : flash d'ImageCapture auto /
+  allumé / éteint, sinon la lampe) · changer de caméra (s'il y en a deux) ·
+  « Terminé » (éteint à 0 photo) ; le viseur EN DIRECT de bord à bord (3:4), rien
+  posé dessus ; la bande des prises (≥ 7 cases, un toucher ⇒ revoir / supprimer) ;
+  la galerie à gauche, le gros déclencheur blanc au centre. « Annuler » ne jette
+  rien (les prises sont gardées, reprise.js). Caméra refusée ou absente ⇒ la raison
+  est dite et le déclencheur ouvre l'appareil photo du téléphone (`<input capture>`).
+  « Terminé » est blanc, pas doré : l'orange/ambre est refusé (src/CLAUDE.md).
 - `src/atelier/camera.js` (nouveau) : une seule façon d'ouvrir et de fermer la
   caméra pour les trois studios — `audio:false`, idéal 4032×3024 puis
   `applyConstraints` au maximum du capteur ; `arreterFlux` arrête chaque piste ;
-  `capturerZone` : `ImageCapture.grabFrame` si possible, recadrage EXACT de la
-  zone affichée en pleine résolution, canvas sRGB sans alpha, JPEG 0,95.
-- **Viseur de l'atelier (Menu → Photos)** : deux modes, « Appareil | Direct »,
-  retenus par appareil (`vrm_studio_mode`). Par défaut au doigt : **Appareil**
-  (l'appareil photo de l'iPhone, aucun flux, aucun voyant rouge). Par défaut à
-  l'ordinateur : **Direct**, dans un cadre 3:4 qui EST la photo. Commandes sous
-  le cadre : vignette de la galerie, déclencheur au centre, « Terminer » éteint
-  tant qu'il n'y a pas de photo. Plus de vues, de guide, de compteur.
-- ⚠️ **Compromis à connaître** : le 1er déc. Julien trouvait pénible le
-  « Utiliser » de l'appareil de l'iPhone après chaque photo (c'est pour ça que
-  la rafale existe). D'où la bascule « Direct », un toucher, retenue.
+  `capturerZone` : `ImageCapture.takePhoto` (flash compris) GARDÉE seulement si
+  son format est celui de l'aperçu, sinon `grabFrame`, sinon la vidéo (Safari) ;
+  recadrage EXACT de la zone affichée en pleine définition, canvas sRGB sans
+  alpha, JPEG 0,95.
 - **Rafale** (`src/enAttente/Rafale.jsx`) : même module, vidéo dans une boîte
-  3:4, la photo = la boîte. **PhotosArticle** ouvre l'appareil de l'iPhone au
-  doigt. **StudioPhoto** (ancien) : silhouette de chaussure retirée.
+  3:4, la photo = la boîte. **StudioPhoto** (ancien) : silhouette de chaussure
+  retirée.
 - **Rien sur les chaussures** : les guides de vues (`photosGuidees`) ne sont plus
   importés par le studio, l'atelier ni « En attente » (`guide={null}`).
 - **« Pas encore en ligne »** sous le studio vide : les articles en attente
@@ -54,23 +60,29 @@ moyen de retrouver les photos déjà prises.
   inventé : seuls les N° des dossiers existants.
 - Qualité gardée : `recadrer` 1200 px / 0,9 (était 900 / 0,82), `photos.js`
   `QUALITE` 0,9 (était 0,84). Le filigrane reste.
-- Textes : `stu.mode*`, `stu.pasEnLigne`, `stu.partager`, `stu.publier`,
-  `stu.pel.*` en cinq langues ; « Quoi de neuf » `studio-qualite`.
+- Textes : `stu.annuler`, `stu.termine`, `stu.flash*`, `stu.changerCamera`,
+  `stu.supprimerPhoto`, `stu.bande`, `stu.retourViseur`, `stu.pasEnLigne`,
+  `stu.partager`, `stu.publier`, `stu.pel.*` en cinq langues ; « Quoi de neuf »
+  `studio-qualite`.
 
 ## Preuves
 
 - Banc `scripts/bancs/studio-qualite.cjs` (fausse caméra = mire ColorChecker
-  1600×1200 en y4m ; photo d'appareil = JPEG 1536×2048) : 390 tactile et 1512,
-  mode Appareil, mode Direct, « Pas en ligne ». **52 verts** sur ce code ;
-  **20 rouges** sur `main` (getUserMedia appelé au doigt, mots de chaussure,
-  1920×1440, photo 1,333 contre aperçu 0,75, pas de liste). `--prouve` :
-  5 mutations (micro demandé, capteur entier, piste vivante, guide remis,
-  article en ligne listé), chacune rouge.
-- Mesures (`mesures.json` dans les captures) : Direct — aperçu 0,75 / photo
-  0,75, écart 3,5/255 (390) et 5,7/255 (1512), ΔE76 aperçu → photo 0,36
-  (RGB 0,26/255), mire → photo 0,55. Appareil — ΔE76 mire → dossier 0,42.
-- `scripts/bancs/studio-photo.cjs` : le « deux touchers » attend l'appareil du
-  téléphone à 390 et le flux à 1512. `atelier-studio.cjs` force `Direct`.
+  1600×1200 en y4m ; photo d'appareil = JPEG 1536×2048) : 390 tactile et 1512 —
+  disposition du modèle (Annuler à gauche, Terminé à droite éteint à 0, viseur de
+  bord à bord à 390, bande ≥ 7 cases sous lui, galerie à gauche du déclencheur
+  centré), aucun micro, aucun MediaRecorder, définition demandée ≥ 4032×3024,
+  photo = viseur, revoir + supprimer, caméra arrêtée en arrière-plan puis revenue,
+  arrêtée à la sortie ; caméra refusée ⇒ appareil du téléphone ; « Pas en ligne ».
+  **71 verts.** Sur `main` : **20 rouges** (première version du banc). `--prouve` :
+  6 mutations (micro demandé, capteur entier, piste vivante, guide remis, article
+  en ligne listé, enregistreur construit), chacune rouge.
+- Mesures (`mesures.json`) : la prise vient de `takePhoto` (même format que
+  l'aperçu) ; aperçu 0,75 / photo 0,75, écart 3,5/255, ΔE76 aperçu → photo 0,36
+  (RVB 0,26/255), mire → photo 0,55. Appareil du téléphone : ΔE76 mire → dossier
+  0,42.
+- `scripts/bancs/studio-photo.cjs` inchangé (le viseur reçoit la caméra en deux
+  touchers). `atelier-studio.cjs` : plus de guide ni de cases de vues.
 - Audits mis à jour : `audit-photos-guidees` (inversé : AUCUN guide),
   `audit-atelier-paquets` P8, `audit-rafale-plus` R2.
 - WebKit (Playwright) : **pas installé** dans le conteneur, non lancé. La pleine
@@ -83,5 +95,5 @@ moyen de retrouver les photos déjà prises.
 
 ## Geste de Julien
 
-Aucun. Sur l'iPhone : Menu → Photos ⇒ « Appareil » ouvre l'appareil photo
-(point vert du système, pas de rouge) ; « Direct » si la rafale lui manque.
+Aucun. Sur l'iPhone : Menu → Photos ⇒ l'appareil photo de VRM (point vert du
+système attendu). Dire si le rouge revient, et ce qu'il y a d'autre d'ouvert.

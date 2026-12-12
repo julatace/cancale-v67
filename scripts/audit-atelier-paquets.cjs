@@ -144,10 +144,10 @@ async function passe(mutation) {
     dit(!/creerArticleEnAttente|\bsave\(|modifierArticleEnAttente/.test(tri), 'P8 le tri (ajouter → regrouper) n’écrit rien et ne réserve rien', tri.length);
     const studioSrc = fs.readFileSync(path.join(R, 'src', 'atelier', 'Studio.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
     // (12 déc., studio-qualite) le flux est ouvert / arrêté par src/atelier/camera.js (`ouvrirFlux`, `arreterFlux`), pour le seul viseur ;
-    // le viseur garde l'appareil NATIF (input capture) en premier.
+    // le viseur garde l'appareil NATIF (input capture) quand la caméra est refusée ; aucun micro, aucun enregistreur.
     const cameraSrc = fs.readFileSync(path.join(R, 'src', 'atelier', 'camera.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
-    dit(!/getUserMedia|ouvrirFlux/.test(src) && /capture="environment"/.test(src) && /ouvrirFlux\(\)/.test(studioSrc) && /arreterFlux\(/.test(studioSrc) && /capture="environment"/.test(studioSrc) && /visibilitychange/.test(studioSrc)
-      && /getUserMedia\(CONTRAINTES_CAMERA\)/.test(cameraSrc) && /audio: false/.test(cameraSrc) && /\.stop\(\)/.test(cameraSrc), 'P8 le flux caméra seulement dans le viseur du studio (src/atelier/camera.js, sans micro, arrêté quand l’app est cachée) ; l’appareil natif (input capture) reste offert');
+    dit(!/getUserMedia|ouvrirFlux/.test(src) && /capture="environment"/.test(src) && /ouvrirFlux\(face\)/.test(studioSrc) && /arreterFlux\(/.test(studioSrc) && /capture="environment"/.test(studioSrc) && /visibilitychange/.test(studioSrc)
+      && /getUserMedia\(demande\)/.test(cameraSrc) && /const demande = face === 'environment' \? CONTRAINTES_CAMERA : \{ audio: false,/.test(cameraSrc) && /audio: false,\n\s*video: Object\.freeze/.test(cameraSrc) && !/audio: true/.test(cameraSrc) && !/MediaRecorder/.test(cameraSrc + studioSrc) && /\.stop\(\)/.test(cameraSrc), 'P8 le flux caméra seulement dans le viseur du studio (src/atelier/camera.js, sans micro, arrêté quand l’app est cachée) ; l’appareil natif (input capture) reste offert');
   }
   {
     const api = { create: async () => ({}), availability: async (o) => (o && o.expectedInputs && o.expectedInputs.some((x) => x.type === 'image') ? 'unavailable' : 'available') };

@@ -28,6 +28,8 @@ document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 
 // les demandes) ; avec ?camera=1, la fausse caméra de Chromium (--use-fake-device-for-media-stream) répond.
 // (12 déc., studio-qualite) chaque demande est notée TELLE QUELLE (`__contraintes` : le micro n'est jamais demandé).
 window.__getUserMedia = 0; window.__flux = []; window.__contraintes = [];
+// Aucun enregistrement : toute construction d'un MediaRecorder est comptée (le voyant d'enregistrement n'a aucune raison d'être).
+window.__enregistreurs = 0; try { const MR = window.MediaRecorder; if (MR) window.MediaRecorder = function (...a) { window.__enregistreurs++; return new MR(...a); }; } catch (_) {}
 try { if (navigator.mediaDevices) { const vrai = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getUserMedia = async (c) => { window.__getUserMedia++; try { window.__contraintes.push(JSON.parse(JSON.stringify(c))); } catch (_) { window.__contraintes.push(null); } if (P.get('camera') === '1') { const f = await vrai(c); window.__flux.push(f); return f; } const e = new Error('interdit'); e.name = 'NotAllowedError'; throw e; }; } } catch (_) {}
 // La feuille de partage du téléphone (« Enregistrer N images »).

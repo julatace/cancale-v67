@@ -17,7 +17,6 @@ import { mouvementReduit } from '../natif/outils.js';
 import { tr } from '../i18n/index.js';
 import { GrillePhotos, Appareil, Preparation, cameraPossible } from './Rafale.jsx';
 import { CLE_FICHES } from '../enAttente.js';
-import { appareilNatifDabord } from '../atelier/camera.js';
 import { changerPar, marqueAPoser, marquerNouvelles, ficheApres, idPhoto, placeLibre, PHOTOS_ARTICLE_MAX } from './dossierPhotos.js';
 
 const DELAI_ANNULER = 5000;
@@ -35,7 +34,6 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   const refFile = React.useRef(Promise.resolve());          // UN geste à la fois, dans l'ordre
   const refRetrait = React.useRef(null);
   const refFichier = React.useRef(null);
-  const refNatif = React.useRef(null);
   const vivant = React.useRef(true);
   const urls = React.useRef(new Set());
   const cle = M.cleNum(f.numero);
@@ -185,8 +183,7 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   // « Réessayer » sur une photo : son étape ratée est refaite (illisible ⇒ remise au format ; marque ⇒ remarquée ; écriture ⇒ réécrite).
   const reessayer = (k) => { const a = lu(k); if (!a) return; if (a.etat === 'erreur') un(a, { etat: 'file', img: null }); lancer(); };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
-  // (12 déc., studio-qualite) Au téléphone, l'appareil NATIF d'abord (sa qualité, aucun voyant tenu par VRM) ; la rafale de VRM ailleurs.
-  const rafale = () => { if (appareilNatifDabord() && refNatif.current) refNatif.current.click(); else if (cameraPossible()) setCam(true); else if (refFichier.current) refFichier.current.click(); return ''; };
+  const rafale = () => { if (cameraPossible()) setCam(true); else if (refFichier.current) refFichier.current.click(); return ''; };
 
   const occupees = () => (refPhotos.current || []).filter((p) => !refRetrait.current || idPhoto(p) !== refRetrait.current.id).length
     + refAjouts.current.filter((a) => a.etat !== 'enregistre').length;
@@ -210,7 +207,6 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
       {Array.isArray(photos) && !place ? <p className="ea-compte" role="status" data-eap-plein="">{tr('eap.plein', { n: PHOTOS_ARTICLE_MAX })}</p> : null}
       {dit ? <p className="ea-dit eap-dit" role="status" key={dit.id} data-eap-dit="">{dit.message}{dit.annuler ? <Bouton variante="texte" onClick={annuler} attrs={{ 'data-eap-annuler': '' }}>{tr('eap.annuler')}</Bouton> : null}</p> : null}
       <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-eap-fichiers=""/>
-      <input ref={refNatif} type="file" accept="image/*" capture="environment" hidden onChange={choisir} data-eap-natif=""/>
       <Pourquoi>{[tr('eap.pq'), fiche().marquees ? tr('eap.pqMarque') : ''].filter(Boolean).join(' ')}</Pourquoi>
       <Appareil ouvert={cam} reste={Math.max(1, place)} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>
       {ph ? <VuePhoto ph={ph} rang={rang} premiere={rang === 1} onFermer={() => setOuverte('')}

@@ -19,10 +19,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Stream-Modus: ein Knopf zum Ausschalten', 'Die verschwommene Vorschau sagt es; „Zeigen“ macht sie scharf.'],
   },
   'studio-qualite': {
-    en: ['Studio: your camera’s quality', 'The photo = the frame; your items not online yet.'],
-    es: ['Estudio: la calidad de tu cámara', 'La foto = el marco; tus artículos aún no publicados.'],
-    it: ['Studio: la qualità della tua fotocamera', 'La foto = la cornice; i tuoi articoli non ancora online.'],
-    de: ['Studio: die Qualität deiner Kamera', 'Das Foto = der Rahmen; deine Artikel noch nicht online.'],
+    en: ['Studio: a real camera', 'What you see = the photo; your items not online yet.'],
+    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto; tus artículos aún no publicados.'],
+    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto; i tuoi articoli non ancora online.'],
+    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto; deine Artikel noch nicht online.'],
   },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],

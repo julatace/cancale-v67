@@ -452,15 +452,8 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         const viseur = await pg.waitForSelector('[data-stu-viseur]', { timeout: 10000 }).then(() => true).catch(() => false);
         if (process.env.BANC_CAPTURES) await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-deux-touchers-${vp.width}.png`) }).catch(() => {});
         dit(viseur && touchers.length === 2 && !touchers.some((t) => / absent$/.test(t)), `le studio (viseur) s’ouvre en deux touchers (${vp.width < 600 ? 'Menu → Photos' : 'Nouveau → Photos'})`, touchers.join(' → '));
-        // (12 déc., studio-qualite) Au doigt, l'appareil photo de l'iPhone d'abord (aucun flux tenu, aucun voyant d'enregistrement) :
-        // le déclencheur est un champ `capture="environment"`. À l'ordinateur, le viseur en direct reçoit la (fausse) caméra.
-        if (vp.width < 600) {
-          const natif = viseur && await pg.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const i = v && v.querySelector('input[type=file][capture=environment]'); return !!v && v.getAttribute('data-stu-mode') === 'natif' && !!i && !v.querySelector('video'); });
-          dit(natif, 'au doigt, son déclencheur ouvre l’appareil photo du téléphone (aucun flux en direct)');
-        } else {
-          const prete = viseur && await pg.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return !!v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
-          dit(prete, 'son viseur reçoit l’image de la (fausse) caméra');
-        }
+        const prete = viseur && await pg.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return !!v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
+        dit(prete, 'son viseur reçoit l’image de la (fausse) caméra');
         dit(!errs.length, 'aucune erreur de page', errs[0]);
       } finally { await ctx7.close(); }
     }

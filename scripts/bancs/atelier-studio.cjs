@@ -109,8 +109,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   await page.clock.install(); await page.clock.resume();
   const nom = `S${largeur}-${theme}${reduit ? '-reduit' : ''}${moi ? '-moi' : ''}`;
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${nom}-${n}.png`) }); };
-  // (12 déc., studio-qualite) ce banc juge la vidéo « Direct » (le téléphone ouvre l'appareil natif par défaut : banc studio-qualite).
-  await page.addInitScript(() => { try { localStorage.setItem('vrm_studio_mode', 'direct'); } catch (_) {} });
+  // (12 déc., studio-qualite) la caméra en direct est le défaut partout (modèle de Julien) ; caméra refusée ⇒ appareil du téléphone (banc studio-qualite).
   await page.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=${theme}`);
   await page.waitForSelector('[data-banc-ouvrir]');
   await page.evaluate(() => window.__ouvrir({ appareil: true }));

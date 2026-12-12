@@ -6,12 +6,15 @@
 //  et la VRAIE marque (src/enAttente/photos.js), une base INVENTÉE, une caméra INVENTÉE : Chromium lit une MIRE de couleurs
 //  connues (fichier .y4m fabriqué ici, `--use-file-for-fake-video-capture`). Aucune vraie photo.
 //  Mesures (data-* et nombres, jamais un libellé) :
-//   N  (390 tactile) l'appareil NATIF par défaut : AUCUN flux demandé (aucun voyant tenu par VRM), le déclencheur est un
-//      `<input capture="environment">`, « Terminer » éteint à 0 photo, allumé à 1 ; la photo rendue = le fichier de
-//      l'appareil, octet pour octet (pleine définition) ;
-//   D  « Direct » : le micro n'est JAMAIS demandé (`audio === false`), la définition demandée ≥ 4032 × 3024 ; la photo =
-//      EXACTEMENT le cadre montré (capture de l'écran du cadre comparée à la photo : écart moyen ≤ 12/255), au rapport 3:4,
-//      à la pleine définition du flux ; les pistes sont ARRÊTÉES en passant en « Appareil » et à la fermeture ;
+//   D  (390 tactile et 1512) la caméra EN DIRECT par défaut, sur le modèle envoyé par Julien : « Annuler » à gauche,
+//      « Terminé » à droite (éteint à 0 photo), le viseur de bord à bord à 390, la bande des prises (≥ 7 cases) sous le
+//      viseur, la galerie à gauche et le déclencheur au centre sous la bande ; le micro n'est JAMAIS demandé
+//      (`audio === false`), aucun MediaRecorder construit, la définition demandée ≥ 4032 × 3024 ; la photo = EXACTEMENT
+//      le viseur montré (capture de l'écran comparée à la photo : écart moyen ≤ 12/255), au rapport 3:4, à la pleine
+//      définition du flux ; une prise revue puis supprimée sort de la bande ; les pistes sont ARRÊTÉES quand l'app passe
+//      derrière (puis la caméra revient) et à la fermeture ;
+//   N  (390 tactile) caméra REFUSÉE : le déclencheur ouvre l'appareil photo du téléphone (`<input capture="environment">`),
+//      la photo rendue = le fichier de l'appareil, octet pour octet ;
 //   C  couleurs : la mire (24 couleurs connues) relue dans la photo — ΔE76 moyen entre l'aperçu et la photo (ce que VRM
 //      fait) et entre la mire et la photo ; puis la chaîne entière jusqu'à la photo FILIGRANÉE du dossier ;
 //   S  aucun mot de chaussure ni guide de vue dans le studio (texte visible, aria-label, alt, title, data-*) ;
@@ -19,7 +22,7 @@
 //      (en ligne), 233 (retiré), 240 (pas du studio) ; chacun sa couverture ; toucher ⇒ ses 3 photos lues ;
 //   +  déclencheur au centre, sous le cadre ; cibles ≥ 44 ; aucun débordement ; aucune erreur de page.
 //  `--prouve` : mutations (micro demandé ; photo = image entière du capteur ; piste jamais arrêtée ; un guide de vue remis ;
-//  « Pas encore en ligne » qui liste un article en ligne) ⇒ le banc DOIT rougir.
+//  « Pas encore en ligne » qui liste un article en ligne ; un enregistreur construit) ⇒ le banc DOIT rougir.
 //  SHOTS (captures, dont les photos enregistrées) ; BANC_PORT. Une seule instance de Chromium.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -43,7 +46,8 @@ const MUTATIONS = {
   'micro-demande': ['src/atelier/camera.js', 'audio: false,\n  video: Object.freeze', 'audio: true,\n  video: Object.freeze'],
   'capteur-entier': ['src/atelier/camera.js', 'const z = zoneCover(sw, sh, ratio > 0 ? ratio : sw / sh); if (!z) return null;', 'const z = { x: 0, y: 0, w: sw, h: sh };'],
   'piste-vivante': ['src/atelier/camera.js', "try { if (flux) for (const t of flux.getTracks()) { try { t.stop(); n++; } catch (_) {} } } catch (_) {}", 'void flux;'],
-  'guide-remis': ['src/atelier/Studio.jsx', '<span className="stu-calme" data-stu-calme="">', '<span className="stu-calme" data-stu-calme="" data-stu-vue="semelle" aria-label="Semelle">'],
+  'guide-remis': ['src/atelier/Studio.jsx', 'data-stu-fente-vide=""', 'data-stu-fente-vide="" data-stu-vue="semelle"'],
+  'enregistreur': ['src/atelier/Studio.jsx', '      refFlux.current = flux;\n', '      refFlux.current = flux; try { new MediaRecorder(flux); } catch (_) {}\n'],
   'en-ligne-liste': ['src/atelier/Studio.jsx', "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue']]", "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue'], ...Object.values(e.neuves).filter((f) => f && f.origine === 'en-attente' && f.numero && !f.retireeAt && e.portes.has(e.cle(f.numero)))]"],
 };
 
@@ -164,11 +168,11 @@ const dE = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[
 const moyDE = (A, B) => A.reduce((s, a, i) => s + dE(a, B[i]), 0) / A.length;
 const ecrireDataUrl = (url, fichier) => { if (PROUVE) return; const m = /^data:([^;]+);base64,(.*)$/.exec(url || ''); if (m) fs.writeFileSync(fichier, Buffer.from(m[2], 'base64')); };
 
-async function ouvrirPage(nav, { largeur, hauteur, tactile, pel = false }) {
+async function ouvrirPage(nav, { largeur, hauteur, tactile, pel = false, camera = true }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: 'dark', permissions: ['camera'] });
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
-  await page.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=dark${pel ? '&pel=1' : ''}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?${camera ? 'camera=1&' : ''}theme=dark${pel ? '&pel=1' : ''}`);
   await page.waitForSelector('[data-banc-ouvrir]');
   await page.addScriptTag({ content: `window.MOTS_RE = ${MOTS.toString()}; window.__lireCharte = ${LIRE_CHARTE.toString()};` });
   return { ctx, page, erreurs };
@@ -177,19 +181,19 @@ const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }
 
 async function passeNatif(nav, jpegMire) {
   const nom = 'N390';
-  console.log('— 390 tactile, sombre : l’appareil natif');
-  const { ctx, page, erreurs } = await ouvrirPage(nav, { largeur: 390, hauteur: 844, tactile: true });
+  console.log('— 390 tactile, sombre : caméra refusée ⇒ l’appareil photo du téléphone');
+  const { ctx, page, erreurs } = await ouvrirPage(nav, { largeur: 390, hauteur: 844, tactile: true, camera: false });
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `390-${n}.png`) }); };
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
   await page.waitForSelector('[data-stu-viseur]', { timeout: 15000 });
   await page.waitForTimeout(700);
   const e0 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const inp = v.querySelector('[data-stu-declencheur] input[type="file"]');
     const t = v.querySelector('[data-stu-terminer]');
-    return { mode: v.getAttribute('data-stu-mode'), gum: window.__getUserMedia, capture: inp ? inp.getAttribute('capture') : null, accept: inp ? inp.getAttribute('accept') : null, terminerEteint: !!(t && t.disabled) }; });
-  dit(e0.mode === 'natif' && e0.gum === 0, `${nom} N au téléphone, l’appareil NATIF par défaut : aucun flux caméra demandé (aucun voyant tenu par VRM)`, e0);
+    return { mode: v.getAttribute('data-stu-mode'), repli: !!v.querySelector('[data-stu-repli]'), vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0), capture: inp ? inp.getAttribute('capture') : null, accept: inp ? inp.getAttribute('accept') : null, terminerEteint: !!(t && t.disabled) }; });
+  dit(e0.mode === 'natif' && e0.repli && e0.vivantes === 0, `${nom} N caméra refusée : la raison est dite, aucun flux vivant`, e0);
   dit(e0.capture === 'environment' && /^image\//.test(e0.accept || ''), `${nom} N le déclencheur ouvre l’appareil du téléphone (input capture="environment")`, e0);
-  dit(e0.terminerEteint, `${nom} N « Terminer » éteint tant qu’aucune photo n’est prise`, e0);
-  await shot('01-viseur-natif-vide');
+  dit(e0.terminerEteint, `${nom} N « Terminé » éteint tant qu’aucune photo n’est prise`, e0);
+  await shot('07-camera-refusee');
   const geo = await page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, cx: (b.left + b.right) / 2 }; };
     return { cadre: r('[data-stu-cadre]'), decl: r('[data-stu-declencheur]'), w: innerWidth }; });
   dit(geo.cadre && geo.decl && Math.abs(geo.decl.cx - geo.w / 2) <= 2 && geo.decl.t >= geo.cadre.b - 0.5, `${nom} + déclencheur au centre, SOUS le cadre (rien sur l’image)`, geo);
@@ -198,9 +202,9 @@ async function passeNatif(nav, jpegMire) {
   await page.setInputFiles('[data-stu-declencheur] input[type="file"]', { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: jpegMire.buffer });
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '1', null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(500);
-  const e1 = await page.evaluate(() => ({ n: document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'), terminer: !document.querySelector('[data-stu-terminer]').disabled, derniere: !!document.querySelector('[data-stu-derniere]'), gum: window.__getUserMedia }));
-  dit(e1.n === '1' && e1.terminer && e1.derniere && e1.gum === 0, `${nom} N une photo de l’appareil ⇒ dans le cadre, « Terminer » allumé, toujours aucun flux`, e1);
-  await shot('02-viseur-natif-photo');
+  const e1 = await page.evaluate(() => ({ n: document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'), terminer: !document.querySelector('[data-stu-terminer]').disabled, bande: !!document.querySelector('[data-stu-photo-bande="1"] img') }));
+  dit(e1.n === '1' && e1.terminer && e1.bande, `${nom} N une photo de l’appareil ⇒ dans la bande, « Terminé » allumé`, e1);
+  await shot('08-camera-refusee-photo');
   const c1 = await page.evaluate(CIBLES, '[data-stu-viseur]'); dit(!c1.length, `${nom} + viseur : cibles ≥ 44`, c1);
   await toucher(page, true, '[data-stu-terminer]');
   await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 }).catch(() => {});
@@ -228,15 +232,14 @@ async function passeNatif(nav, jpegMire) {
 
 async function passeDirect(nav, { largeur, hauteur, tactile }) {
   const nom = `D${largeur}`;
-  console.log(`— ${largeur} ${tactile ? 'tactile' : 'souris'}, sombre : la vidéo « Direct »`);
+  console.log(`— ${largeur} ${tactile ? 'tactile' : 'souris'}, sombre : la caméra en direct (modèle de Julien)`);
   const { ctx, page, erreurs } = await ouvrirPage(nav, { largeur, hauteur, tactile });
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${largeur}-${n}.png`) }); };
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
   await page.waitForSelector('[data-stu-viseur]', { timeout: 15000 });
   await page.waitForTimeout(400);
   const modeDepart = await page.evaluate(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-mode'));
-  if (modeDepart === 'natif') { await toucher(page, tactile, '[data-stu-mode-direct]'); }
-  if (!tactile) dit(modeDepart === 'direct' || modeDepart === null, `${nom} D à l’ordinateur, la vidéo d’abord`, modeDepart);
+  dit(modeDepart === 'direct', `${nom} D la caméra EN DIRECT par défaut (${tactile ? 'téléphone' : 'ordinateur'})`, modeDepart);
   let pret = true; try { await page.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return v && v.videoWidth > 0 && document.querySelector('[data-stu-viseur]').getAttribute('data-etat') === 'pret'; }, null, { timeout: 15000 }); } catch (_) { pret = false; }
   dit(pret, `${nom} D la vidéo de la (fausse) caméra arrive dans le cadre`);
   if (!pret) { await shot('00-direct-ko'); await ctx.close(); return; }
@@ -247,30 +250,61 @@ async function passeDirect(nav, { largeur, hauteur, tactile }) {
   const v0 = toutes[0] && toutes[0].video || {};
   const idealW = Math.max(Number(v0.width && v0.width.ideal) || 0, Number(v0.height && v0.height.ideal) || 0), idealH = Math.min(Number(v0.width && v0.width.ideal) || 0, Number(v0.height && v0.height.ideal) || 0);
   dit(idealW >= 4032 && idealH >= 3024, `${nom} D la plus haute définition est demandée (${idealW} × ${idealH} ; la caméra du banc donne ${c.reglages.map((r) => r.w + '×' + r.h).join(', ')})`, v0);
+  // LA DISPOSITION du modèle de Julien (data-* et géométrie, jamais un libellé).
+  const geo = await page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, cx: (b.left + b.right) / 2 }; };
+    const t = document.querySelector('[data-stu-terminer]');
+    return { w: innerWidth, fermer: r('[data-stu-fermer]'), terminer: r('[data-stu-terminer]'), terminerEteint: !!(t && t.disabled), cadre: r('[data-stu-cadre]'), bande: r('[data-stu-bande]'), decl: r('[data-stu-declencheur]'), galerie: r('[data-stu-galerie]'),
+      vides: document.querySelectorAll('[data-stu-fente-vide]').length, surImage: [...document.querySelectorAll('[data-stu-cadre] > :not(video)')].filter((e) => !e.matches('[role="status"]') && e.getBoundingClientRect().width > 0).length }; });
+  const ok = (x) => !!x;
+  dit(ok(geo.fermer) && ok(geo.terminer) && geo.fermer.cx < geo.w / 4 && geo.terminer.cx > geo.w * 3 / 4 && geo.fermer.b <= geo.cadre.t + 0.5 && geo.terminer.b <= geo.cadre.t + 0.5,
+    `${nom} + en haut : « Annuler » à gauche, « Terminé » à droite, au-dessus du viseur`, geo);
+  dit(geo.terminerEteint, `${nom} + « Terminé » éteint tant qu’aucune photo n’est prise`, geo);
+  if (tactile) dit(geo.cadre.w >= geo.w - 1, `${nom} + le viseur va de bord à bord (${geo.cadre.w.toFixed(0)} px sur ${geo.w})`, geo.cadre);
+  dit(ok(geo.bande) && geo.bande.t >= geo.cadre.b - 0.5 && geo.vides >= 7, `${nom} + la bande des prises (${geo.vides} cases vides) sous le viseur`, geo);
+  dit(ok(geo.decl) && Math.abs(geo.decl.cx - geo.w / 2) <= 2 && geo.decl.t >= geo.bande.b - 0.5 && ok(geo.galerie) && geo.galerie.r <= geo.decl.l && Math.abs((geo.galerie.t + geo.galerie.b) / 2 - (geo.decl.t + geo.decl.b) / 2) <= 4,
+    `${nom} + le déclencheur au centre sous la bande, la galerie à sa gauche`, geo);
+  dit(geo.surImage === 0, `${nom} + rien n’est posé sur l’image (ni cadre, ni repère, ni guide)`, geo.surImage);
   await shot('03-direct-apercu');
   // L'APERÇU : ce que l'écran montre dans le cadre (capture de l'écran, sans l'éclair), puis la prise.
   const apercu = (await page.locator('[data-stu-cadre]').screenshot()).toString('base64');
   await toucher(page, tactile, '[data-stu-declencheur]');
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '1', null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(600);
+  const e1 = await page.evaluate(() => ({ bande: !!document.querySelector('[data-stu-photo-bande="1"] img'), terminer: !document.querySelector('[data-stu-terminer]').disabled, source: document.querySelector('[data-stu-viseur]').getAttribute('data-stu-source') }));
+  dit(e1.bande && e1.terminer, `${nom} D la prise remplit la 1re case de la bande, « Terminé » s’allume`, e1);
+  mesures['source' + largeur] = e1.source;
   await shot('04-direct-prise');
   const cl = await page.evaluate(CIBLES, '[data-stu-viseur]'); dit(!cl.length, `${nom} + viseur : cibles ≥ 44`, cl);
   const db = await page.evaluate(DEBORD); dit(db <= 0, `${nom} + aucun débordement`, db);
   const s0 = await page.evaluate(CHAUSSURES, '[data-stu-viseur]');
   dit(!s0.length, `${nom} S le viseur : aucun mot de chaussure, aucune vue imposée`, s0);
-  // « Appareil » coupe la vidéo : plus aucune piste vivante (le voyant s'éteint).
-  if (tactile) {
-    const avant = await page.evaluate(() => window.__flux.length);
-    if (await page.$('[data-stu-mode-natif]')) await toucher(page, tactile, '[data-stu-mode-natif]');
-    await page.waitForTimeout(400);
-    const vivantes = await page.evaluate(() => window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0));
-    dit(avant >= 1 && vivantes === 0, `${nom} D en passant à « Appareil », la caméra est ARRÊTÉE (aucune piste vivante)`, { avant, vivantes });
-  }
+  // Une 2e prise, revue puis supprimée : elle sort de la bande, la 1re reste.
+  await toucher(page, tactile, '[data-stu-declencheur]');
+  await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '2', null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  await toucher(page, tactile, '[data-stu-photo-bande="2"]');
+  await page.waitForSelector('[data-stu-revoir="2"]', { timeout: 4000 }).catch(() => {});
+  await shot('05-direct-revoir');
+  const revu = await page.$('[data-stu-revoir="2"] img');
+  await toucher(page, tactile, '[data-stu-supprimer]');
+  await page.waitForTimeout(400);
+  const apres = await page.evaluate(() => ({ n: document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'), revoir: !!document.querySelector('[data-stu-revoir]'), cases: document.querySelectorAll('[data-stu-photo-bande]').length }));
+  dit(!!revu && apres.n === '1' && apres.cases === 1 && !apres.revoir, `${nom} D une prise revue puis supprimée sort de la bande (la 1re reste)`, apres);
+  // L'app passe derrière : plus aucune piste vivante ; au retour, la caméra revient.
+  const fond = await page.evaluate(async () => { const etat = (v) => Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+    const vivantes = () => window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0);
+    etat('hidden'); document.dispatchEvent(new Event('visibilitychange')); await new Promise((k) => setTimeout(k, 300)); const cache = vivantes();
+    etat('visible'); document.dispatchEvent(new Event('visibilitychange'));
+    for (let i = 0; i < 60 && document.querySelector('[data-stu-viseur]').getAttribute('data-etat') !== 'pret'; i++) await new Promise((k) => setTimeout(k, 100));
+    await new Promise((k) => setTimeout(k, 300)); return { cache, retour: vivantes(), etat: document.querySelector('[data-stu-viseur]').getAttribute('data-etat') }; });
+  dit(fond.cache === 0 && fond.retour >= 1 && fond.etat === 'pret', `${nom} D l’app passe derrière ⇒ caméra ARRÊTÉE ; au retour elle revient`, fond);
   await toucher(page, tactile, '[data-stu-terminer]');
   await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(700);
   const fin = await page.evaluate(() => ({ flux: window.__flux.length, vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0) }));
   dit(fin.flux >= 1 && fin.vivantes === 0, `${nom} D à la sortie, la caméra est ARRÊTÉE (${fin.flux} flux, 0 piste vivante)`, fin);
+  const enr = await page.evaluate(() => window.__enregistreurs);
+  dit(enr === 0, `${nom} D rien n’est enregistré (aucun MediaRecorder construit)`, enr);
   const rep = await page.evaluate(LIRE_REPRISE);
   const p0 = rep && rep[0];
   if (!p0) { dit(false, `${nom} D la photo prise est gardée`, rep); await ctx.close(); return; }

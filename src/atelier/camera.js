@@ -7,9 +7,9 @@
 //   · la photo était une IMAGE DE LA VIDÉO (getUserMedia) à 1920×1440 au mieux, réduite à 2000 px, puis 1200 px JPEG 0,84 et
 //     réencodée à la marque : la chaîne vidéo d'iOS n'a ni le HDR ni la fusion d'images de l'appareil photo, et le dessin
 //     d'une vidéo dans un canvas sous WebKit peut perdre la plage pleine (noirs relevés : l'image paraît grise) ;
-//   · un flux caméra VIVANT dans une app web d'écran d'accueil allume l'indicateur d'enregistrement d'iOS (la pastille
-//     rouge en haut à gauche). Une page ne choisit PAS l'indicateur du système ; seule façon de ne pas l'allumer : ne tenir
-//     aucun flux. D'où l'appareil photo NATIF (`<input capture>`) par défaut au téléphone ;
+//   · le voyant : une page ne choisit PAS l'indicateur du système. Caméra seule ⇒ le point VERT d'iOS (celui de son modèle) ;
+//     le rouge est celui d'un MICRO ou d'un enregistrement. D'où : `audio: false` partout, aucune API d'enregistrement
+//     (MediaRecorder), chaque piste arrêtée à la sortie ou quand l'app passe derrière (scripts/bancs/studio-qualite.cjs) ;
 //   · l'aperçu remplissait l'écran (`object-fit: cover` sur un écran haut et étroit : le centre seulement, « zoomé »), la
 //     photo gardait l'image ENTIÈRE du capteur (plus large). Maintenant la photo = EXACTEMENT la zone montrée.
 // Module sans React : exécuté tel quel par les bancs (scripts/bancs/studio-qualite.cjs).
@@ -24,13 +24,13 @@ export const COTE_PRISE_MAX = 4032;         // une prise n'est jamais agrandie ;
 export const RATIO_STUDIO = 3 / 4;          // largeur / hauteur du cadre du studio : le format portrait des annonces
 
 export const cameraDirectPossible = () => { try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { return false; } };
-// Le téléphone (doigt, pas de souris) : l'appareil photo NATIF passe en premier (qualité de l'appareil, aucun voyant tenu par VRM).
-export const appareilNatifDabord = () => { try { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches; } catch (_) { return false; } };
 
 // Ouvre le flux (vidéo seule), puis monte à la plus haute définition que la caméra annonce (même rapport) si le navigateur
 // a donné moins. Rend le flux, ou lève l'erreur du navigateur (NotAllowedError…).
-export async function ouvrirFlux() {
-  const flux = await navigator.mediaDevices.getUserMedia(CONTRAINTES_CAMERA);
+// `face` : 'environment' (arrière, par défaut) ou 'user' (avant) — le bouton « changer de caméra » du studio.
+export async function ouvrirFlux(face = 'environment') {
+  const demande = face === 'environment' ? CONTRAINTES_CAMERA : { audio: false, video: { ...CONTRAINTES_CAMERA.video, facingMode: { ideal: face } } };
+  const flux = await navigator.mediaDevices.getUserMedia(demande);
   try {
     const t = flux.getVideoTracks()[0];
     const c = t && t.getCapabilities ? t.getCapabilities() : null;
@@ -72,16 +72,52 @@ export function canvasPhoto(w, h) {
 }
 const enBlob = (cv, qualite = QUALITE_PRISE) => new Promise((ok) => { try { cv.toBlob((b) => ok(b || null), 'image/jpeg', qualite); } catch (_) { ok(null); } });
 
+// Ce que la caméra sait de l'éclairage : 'torche' (lampe continue), 'flash' (ImageCapture : auto / allumé), ou null.
+export async function eclairageDe(flux) {
+  try {
+    const t = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null; if (!t) return null;
+    if (typeof ImageCapture === 'function') {
+      const pc = await new ImageCapture(t).getPhotoCapabilities().catch(() => null);
+      const m = pc && Array.isArray(pc.fillLightMode) ? pc.fillLightMode : [];
+      if (m.includes('flash') || m.includes('auto')) return { type: 'flash', auto: m.includes('auto') };
+    }
+    const c = t.getCapabilities ? t.getCapabilities() : null;
+    if (c && c.torch) return { type: 'torche', auto: false };
+  } catch (_) {}
+  return null;
+}
+
 // LA PRISE : exactement la zone montrée par le cadre (rapport `ratio` = largeur / hauteur de l'élément vidéo à l'écran), à
-// la pleine définition du flux. `ImageCapture.grabFrame()` quand le navigateur l'a (l'image de la caméra, pas celle de
-// l'élément), sinon la vidéo elle-même. `takePhoto()` n'est PAS utilisé : son champ peut différer de celui de l'aperçu
-// (autre format du capteur) ⇒ la photo ne serait plus ce qu'il voit. Rend { blob, largeur, hauteur, source } ou null.
-export async function capturerZone(video, flux, ratio) {
+// la pleine définition. Dans l'ordre :
+//   1. `ImageCapture.takePhoto()` (la vraie photo du capteur, flash compris) — GARDÉE SEULEMENT si son format est celui de
+//      l'aperçu (même rapport que la vidéo à 1 % près) : la zone coupée est alors la même, à plus haute définition ;
+//      sinon (autre format du capteur) elle serait autre chose que ce qu'il voit ⇒ écartée ;
+//   2. `ImageCapture.grabFrame()` (l'image de la caméra, pas celle de l'élément) ;
+//   3. la vidéo elle-même (Safari n'a pas ImageCapture).
+// `options.eclairage` : 'auto' | 'flash' | 'off' (takePhoto seulement). Rend { blob, largeur, hauteur, source } ou null.
+export async function capturerZone(video, flux, ratio, options = {}) {
   if (!video) return null;
   let src = null, sw = 0, sh = 0, source = 'video';
+  const rVideo = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0;
+  const t0 = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null;
+  if (options.photo !== false && t0 && typeof ImageCapture === 'function' && t0.readyState === 'live' && rVideo) {
+    try {
+      const ic = new ImageCapture(t0);
+      const reglage = {};
+      try { const pc = await ic.getPhotoCapabilities(); const m = pc && Array.isArray(pc.fillLightMode) ? pc.fillLightMode : [];
+        const voulu = options.eclairage === 'flash' ? 'flash' : options.eclairage === 'auto' ? 'auto' : 'off';
+        if (m.includes(voulu)) reglage.fillLightMode = voulu;
+        if (pc && pc.imageWidth && pc.imageWidth.max) { reglage.imageWidth = pc.imageWidth.max; }
+      } catch (_) {}
+      const blob = await ic.takePhoto(reglage);
+      const b = blob && typeof createImageBitmap === 'function' ? await createImageBitmap(blob, { imageOrientation: 'from-image' }) : null;
+      if (b && b.width && b.height && Math.abs(b.width / b.height - rVideo) <= 0.01 && b.width >= video.videoWidth) { src = b; sw = b.width; sh = b.height; source = 'takePhoto'; }
+      else if (b) { try { b.close(); } catch (_) {} }
+    } catch (_) { src = null; }
+  }
   try {
-    const t = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null;
-    if (t && typeof ImageCapture === 'function' && t.readyState === 'live') {
+    const t = t0;
+    if (!src && t && typeof ImageCapture === 'function' && t.readyState === 'live') {
       const b = await new ImageCapture(t).grabFrame();
       if (b && b.width && b.height) { src = b; sw = b.width; sh = b.height; source = 'grabFrame'; }
     }
