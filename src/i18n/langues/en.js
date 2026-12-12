@@ -191,6 +191,7 @@ import ecran_rechliste from './en/rechliste.js';
 import ecran_recherche_serie from './en/rechercheSerie.js';   // (11 déc.) recherche-historique
 import ecran_studio_paires from './en/studio-paires.js';   // (14 nov., Studio bleu clair : Paires)
 import ecran_republier_guide from './en/republierGuide.js';
+import ecran_republier_choix from './en/republierChoix.js';
 import ecran_republication from './en/republication.js';   // (17 nov.) republier étape par étape (extension 5.408)   // (15 nov.) republier / publier à la main, guidés
 import ecran_prix_sans_manuel from './en/prixSansManuel.js';   // (19 nov.) « Changer le prix » en UN geste : l'extension baisse, ou la baisse attend
 import ecran_memePhoto from './en/memePhoto.js';   // (15 nov., lot meme-photo)
@@ -292,6 +293,7 @@ export default {
   ...ecran_ventesVerre,
   ...ecran_studio_paires,
   ...ecran_republier_guide,
+  ...ecran_republier_choix,
   ...ecran_republication,
   ...ecran_prix_sans_manuel,
   ...ecran_etageres,

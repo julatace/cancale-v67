@@ -98,6 +98,33 @@ export function appliquerCouleursPixels(data, r) {
   }
   return data;
 }
+// (12 déc., republier-main — Julien : « il faut un rendu pour les photos, vraiment quelque chose de parfait ») LA TOILE
+// DE SORTIE, la même pour l'APERÇU et pour la PHOTO ENREGISTRÉE (« Photos dans ma galerie ») : aucune autre chaîne.
+//   · pleine résolution : la toile a la taille de l'ORIGINAL (w × h), jamais réduite ;
+//   · sRGB explicite, lissage « high » (rotation, zoom) ;
+//   · les couleurs ne touchent QUE la photo, jamais le fond blanc des coins (sans `ctx.filter`, Safari, l'ancien repli
+//     traitait TOUTE la toile : contraste ou lumière < 1 ⇒ des coins GRIS) — la photo est colorée seule, puis posée.
+// `creerToile(w, h)` rend une toile (document.createElement('canvas') ou OffscreenCanvas). Rend la toile.
+export function rendrePhotoReglee(creerToile, img, w, h, r) {
+  const x = bornerPhoto(r);
+  const cv = creerToile(w, h);
+  const ctx = cv.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+  try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+  const couleurs = !(x.bright === 1 && x.contrast === 1 && x.sat === 1);
+  if (dessinerPhotoReglee(ctx, img, w, h, x) === 'pixels' && couleurs) {
+    const src = creerToile(w, h);
+    const sx = src.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+    sx.drawImage(img, 0, 0, w, h);
+    const d = sx.getImageData(0, 0, w, h); appliquerCouleursPixels(d.data, x); sx.putImageData(d, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    dessinerPhotoReglee(ctx, src, w, h, { ...x, bright: 1, contrast: 1, sat: 1 });
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  try { if (typeof ctx.filter === 'string') ctx.filter = 'none'; } catch (_) {}
+  return cv;
+}
+// La qualité du JPEG enregistré (et de l'aperçu, encodé pareil) : UN encodage, depuis les pixels, jamais depuis un JPEG.
+export const QUALITE_JPEG_REGLEE = 0.92;
 export function nomPhotoReglee(num, i) {
   const n = String(num || '').replace(/[^0-9A-Za-z]/g, '');
   return `VRM-${n || 'annonce'}-${String(i + 1).padStart(2, '0')}.jpg`;

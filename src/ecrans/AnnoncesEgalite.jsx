@@ -666,7 +666,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         const j = jugerCibles(comptes.map((c) => ({ site: 'vinted', compte: String(c) })), g);
         // (7 déc.) « Modifier les articles » passe d'abord par la file (la feuille de VRM) : la porte du geste `modifier` suffit.
         if (A.cle === 'modifier' && comptes.length && jugerCibles(comptes.map((c) => ({ site: 'vinted', compte: String(c) })), 'modifier', ['file']).ok) return { ok: true };
-        if (comptes.length && !j.ok) return refusPorte(j.verdict);
+        // (12 déc., republier-main) « Republier » ouvre LE choix : « Photos dans ma galerie » marche sans l'extension ; la façon
+        // « VRM republie » s'y éteint avec SA raison. Le geste reste donc allumé ici.
+        if (comptes.length && !j.ok && A.cle !== 'recreer') return refusPorte(j.verdict);
       }
       return { ok: true };
     },

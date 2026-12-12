@@ -145,6 +145,14 @@ export function useSuiviCommande(id) {
 // après UNE confirmation (elle supprime l'ancienne annonce). Seules les annonces dont le compte passe la porte partent ;
 // les autres sont dites. `annonces` : [{ compte (uid Vinted), id, num? }] — l'identité, jamais un titre (§5).
 // Rend { ok, n, refusees, verdict? } ; `null` si la porte dit non à TOUTES (l'appelant ouvre alors le panneau, gardé).
+// Le réglage photo d'une republication, borné comme la règle (src/republierReglages.js `CURSEURS_PHOTO`) ; neutre ou illisible ⇒ null.
+const BORNES_PHOTO = { rot: [-15, 15, 0], bright: [0.5, 1.5, 1], contrast: [0.5, 1.5, 1], sat: [0, 2, 1], zoom: [1, 2, 1] };
+export function photoCommande(r) {
+  if (!r || typeof r !== 'object') return null;
+  const o = {}; let neutre = true;
+  for (const [k, [a, b, d]] of Object.entries(BORNES_PHOTO)) { const n = Number(r[k]); const v = Number.isFinite(n) ? Math.min(b, Math.max(a, Math.round(n * 100) / 100)) : d; o[k] = v; if (v !== d) neutre = false; }
+  return neutre ? null : o;
+}
 export async function republierDansApp(annonces, confirmer) {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);
   const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, 'republier', 'file').ok);
@@ -153,7 +161,10 @@ export async function republierDansApp(annonces, confirmer) {
   if (!oui) return { ok: false, n: 0, refusees: 0, annule: true };
   let n = 0;
   for (const a of ok) {
-    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste: 'republier', distGeste: 'republier', args: { id: String(a.id) }, confirme: true, num: a.num || '' });
+    // (12 déc.) LE réglage photo du choix « Republier » (le même que « Photos dans ma galerie ») voyage avec la commande ;
+    // réglage neutre ⇒ rien d'ajouté (la commande d'avant, mot pour mot).
+    const ph = photoCommande(a.photo);
+    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste: 'republier', distGeste: 'republier', args: ph ? { id: String(a.id), photo: ph } : { id: String(a.id) }, confirme: true, num: a.num || '' });
     if (r.ok) n++;
   }
   return { ok: n > 0, n, refusees: l0.length - ok.length };

@@ -209,9 +209,12 @@ async function auditer(src) {
   const ecran = ecranSans;
   const iM = ecran.indexOf('function RepublierALaMain'), jM = ecran.indexOf('\nfunction CarteKit');
   const main = iM >= 0 ? ecran.slice(iM, jM < 0 ? undefined : jM) : '';
+  // (12 déc.) La lecture de l'annonce (coffre, fiche de la page) est un crochet partagé avec le choix « Republier ».
+  const iL = ecran.indexOf('function useLectureAnnonce');
+  const lecture = iL >= 0 ? ecran.slice(iL, iM) : '';
   dit(/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setRepubMainOuvert\(choisies\[0\]\)/.test(app) && !/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setKitMain\(choisies/.test(app), 'D1 « À la main » ouvre la feuille guidée tout de suite (le kit reste à un toucher dedans)');
   dit(/navigator\.share\(\{ files/.test(main) && /usePhotosReglees\(choisies, regs\.photo, paire\.numero, \{ auto: fiche !== undefined && detail !== undefined(?:, source: \{[^}]*\})?(?:, marque: [^}]*?)? \}\)/.test(main) && /if \(auto && photos\.length && !ph(?: && !annulee)?\) preparer\(\);/.test(main), 'D2 les photos préparées d’avance, puis UN toucher ouvre le partage de fichiers dans le geste');
-  dit(/const lecturePh = photosDeLAnnonce\(\{ coffre: f\.photos, detail, liste: paire\.photos, couverture: paire\.photo/.test(main) && /id=eq\.vinted_item_details&select=ph:data->/.test(main) && !/select=data[&`]/.test(main)
+  dit(/const lecturePh = photosDeLAnnonce\(\{ coffre: f\.photos, detail, liste: paire\.photos, couverture: paire\.photo/.test(main) && /id=eq\.vinted_item_details&select=ph:data->/.test(lecture + main) && !/select=data[&`]/.test(lecture + main) && /useLectureAnnonce\(paire, relu\)/.test(main)
     && /const choisies = photosChoisies\(photos, exclues\)/.test(main) && !/paire\.photo \? \[paire\.photo\]/.test(main) && /photos: \(Array\.isArray\(it\.photosDetail\)/.test(app),
     'D6 la feuille prend TOUTES les photos (coffre, fiche de la page en projection, dressing), plus jamais la vignette seule par défaut ; il peut en retirer');
   { const iC = ecran.indexOf('function CurseursPresentation'); const cur = iC >= 0 ? ecran.slice(iC, ecran.indexOf('\nfunction ', iC + 10)) : '';

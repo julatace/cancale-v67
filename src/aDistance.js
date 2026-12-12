@@ -175,6 +175,15 @@ function adistCommande(d) {
   if (geste === 'masquer' || geste === 'afficher' || geste === 'republier') {
     const id = String(a.id == null ? '' : a.id);
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
+    // 5.632 (`repubphoto`, 12 déc.) : « VRM republie » prend LE réglage photo du choix « Republier » (le même que « Photos dans
+    //    ma galerie ») — cinq nombres bornés comme la règle de l'app, rien d'autre ; un champ hors bornes ⇒ refus.
+    if (geste === 'republier' && a.photo != null) {
+      const B = { rot: [-15, 15], bright: [0.5, 1.5], contrast: [0.5, 1.5], sat: [0, 2], zoom: [1, 2] };
+      if (typeof a.photo !== 'object' || Array.isArray(a.photo) || Object.keys(a.photo).some((k) => !B[k])) return { refus: 'arguments' };
+      const ph = {};
+      for (const k of Object.keys(B)) { const v = a.photo[k] == null ? null : Number(a.photo[k]); if (v != null && !(Number.isFinite(v) && v >= B[k][0] && v <= B[k][1])) return { refus: 'arguments' }; if (v != null) ph[k] = v; }
+      return out({ id, photo: ph }, id);
+    }
     return out({ id }, id);
   }
   // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)

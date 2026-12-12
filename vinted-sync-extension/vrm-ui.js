@@ -1085,6 +1085,7 @@
     rq9_sur: { fr: "Republier", en: "Relist", es: "Republicar", it: "Ripubblica", de: "Neu einstellen" },
     rq9_pret: { fr: "Prêt · vérifié chez Vinted", en: "Ready · checked on Vinted", es: "Listo · comprobado en Vinted", it: "Pronto · verificato su Vinted", de: "Bereit · bei Vinted geprüft" },
     rq9_inchangee: { fr: "Photo inchangée", en: "Photo unchanged", es: "Foto sin cambios", it: "Foto invariata", de: "Foto unverändert" },
+    rq9_galerie: { fr: "Photos dans ma galerie", en: "Photos to my gallery", es: "Fotos en mi galería", it: "Foto nella mia galleria", de: "Fotos in meine Galerie" },
     rq9_aujourdhui: { fr: "Aujourd'hui", en: "Today", es: "Hoy", it: "Oggi", de: "Heute" },
     rq9_publiee: { fr: "Ce qui sera publié", en: "What will be posted", es: "Lo que se publicará", it: "Ciò che sarà pubblicato", de: "Was veröffentlicht wird" },
     rq9_ordre: { fr: "Republiés dans cet ordre, un à la fois.", en: "Relisted in this order, one at a time.", es: "Republicados en este orden, uno a uno.", it: "Ripubblicati in quest'ordine, uno alla volta.", de: "In dieser Reihenfolge, einzeln." },
