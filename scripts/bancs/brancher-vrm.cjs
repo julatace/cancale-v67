@@ -89,6 +89,20 @@ const lireEcran = (pg, sel) => pg.evaluate((sel) => {
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }, sel).catch(() => null);
 const attendreEcran = async (pg, sel, bon, ms = 40000) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lireEcran(pg, sel); if (e && bon(e)) return e; await attendre(400); } return e; };
+// (12 déc., une-verite) Ouvrir un compte depuis la liste unique « Mes comptes » : une rangée connectée porte l'interrupteur
+// « dans les totaux » (toute la rangée le bascule) ; son geste « Ouvrir » est derrière le balayage vers la gauche — on balaie,
+// puis « Ouvrir » (le vrai geste), et l'interrupteur ne doit pas avoir bougé. Une autre rangée s'ouvre d'un toucher.
+const ouvrirCompte = async (pg, cle) => {
+  const sel = `[data-adist-compte="${cle}"]`;
+  if (!(await pg.$(`${sel} [data-n-action="ouvrir"]`))) return pg.click(sel);
+  const avant = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
+  const b = await pg.locator(`${sel} .n-rangee-corps`).first().boundingBox();
+  if (b) { const y = b.y + b.height / 2, x0 = b.x + b.width * 0.7; await pg.mouse.move(x0, y); await pg.mouse.down(); for (let i = 1; i <= 10; i++) await pg.mouse.move(x0 - i * 18, y); await pg.mouse.up(); }
+  await pg.waitForTimeout(450);
+  await pg.click(`${sel} [data-n-action="ouvrir"]`, { timeout: 8000 });
+  const apres = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
+  if (avant !== apres) throw new Error(`ouvrir ${cle} a basculé « dans les totaux »`);
+};
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: true }); } catch (_) {} };
 const REQUISES = ['installer', 'connecter', 'comptes'];
 // L'état attendu par scénario (au téléphone, sans extension ici : « installe-la sur ton ordinateur »).
@@ -139,7 +153,7 @@ const ATTENDU = { rien: ['afaire', 'installer'], 'pas-connecte': ['afaire', 'con
         await pg.click('[data-adist-vers-comptes]').catch(() => {});
         const v = await attendreEcran(pg, '[data-ecran-comptes="liste"]', (x) => x.comptes.length >= 2);
         dit(!!v, `${nom} : sa rangée ouvre « Mes comptes » (aucun lien mort)`);
-        await pg.click(`[data-adist-compte="vinted:${A}"] .n-rangee-corps`).catch(() => pg.click(`[data-adist-compte="vinted:${A}"]`).catch(() => {}));
+        await ouvrirCompte(pg, `vinted:${A}`).catch(() => {});
         const fiche = await pg.waitForSelector('[data-adist-reglages] [data-compte-lie="vinted"]', { timeout: 20000 }).then(() => true).catch(() => false);
         await attendre(500); await photo(pg, 'fiche-' + nom);
         dit(fiche, `${nom} : la fiche du compte porte ses réglages (la carte de « Comptes liés » : nom, rôle, Pro ou particulier, supprimer)`);

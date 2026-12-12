@@ -214,6 +214,20 @@ const lireEcran = (pg) => pg.evaluate(() => {
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44 || c.w < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }).catch(() => null);
 const attendreEcran = async (pg, bon, ms = 30000, pas = 50) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lireEcran(pg); if (e && bon(e)) return e; await attendre(pas); } return e; };
+// (12 déc., une-verite) Ouvrir un compte depuis la liste unique « Mes comptes » : une rangée connectée porte l'interrupteur
+// « dans les totaux » (toute la rangée le bascule) ; son geste « Ouvrir » est derrière le balayage vers la gauche — on balaie,
+// puis « Ouvrir » (le vrai geste), et l'interrupteur ne doit pas avoir bougé. Une autre rangée s'ouvre d'un toucher.
+const ouvrirCompte = async (pg, cle) => {
+  const sel = `[data-adist-compte="${cle}"]`;
+  if (!(await pg.$(`${sel} [data-n-action="ouvrir"]`))) return pg.click(sel);
+  const avant = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
+  const b = await pg.locator(`${sel} .n-rangee-corps`).first().boundingBox();
+  if (b) { const y = b.y + b.height / 2, x0 = b.x + b.width * 0.7; await pg.mouse.move(x0, y); await pg.mouse.down(); for (let i = 1; i <= 10; i++) await pg.mouse.move(x0 - i * 18, y); await pg.mouse.up(); }
+  await pg.waitForTimeout(450);
+  await pg.click(`${sel} [data-n-action="ouvrir"]`, { timeout: 8000 });
+  const apres = await pg.evaluate((s) => { const i = document.querySelector(s + ' input[role="switch"]'); return i ? i.checked : null; }, sel);
+  if (avant !== apres) throw new Error(`ouvrir ${cle} a basculé « dans les totaux »`);
+};
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }); } catch (_) {} };
 const TECHNIQUES = /\b(cmd_dist|presence_|Realtime|WebSocket|token|jeton|requête|service worker|undefined|NaN|null)\b/i;
 // « À distance » → sa rangée « Mes comptes » → la liste unique (UN toucher).
@@ -246,7 +260,7 @@ async function parcours(nav, { mobile, sombre, nom }) {
     dit(!!e && e.deborde <= 0 && (!mobile || !e.petites.length), 'aucun débordement ; cibles ≥ 44 px', JSON.stringify(e && { d: e.deborde, p: e.petites.slice(0, 4) }));
     dit(!!e && !TECHNIQUES.test(e.texte), 'aucun mot technique ni « undefined » dans le texte rendu', e && (e.texte.match(TECHNIQUES) || [])[0]);
     // ── un compte → sa boîte → le fil → répondre (UN toucher pour envoyer)
-    await pg.click(`[data-adist-compte="vinted:${A}"]`);
+    await ouvrirCompte(pg, `vinted:${A}`);
     await pg.waitForSelector(`[data-adist-conv="${CONV}"]`, { timeout: 15000 }).catch(() => {});
     await attendre(400); await photo(pg, nom + '-2-compte');
     { const n = await pg.evaluate(() => { const g = document.querySelector('[data-adist-note]'); return g ? { n: g.getAttribute('data-adist-note'), t: (g.innerText || '').replace(/\s+/g, ' '), pt: !!g.querySelector('[data-adist-note-point="captcha"]'), mq: !!g.querySelector('[data-adist-note-manque="vues"]') } : null; });
@@ -302,7 +316,7 @@ async function parcours(nav, { mobile, sombre, nom }) {
     await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await photo(pg, nom + '-6-file');
     if (!mobile) {
-      await pg.click(`[data-adist-compte="vinted:${B}"]`).catch(() => {});
+      await ouvrirCompte(pg, `vinted:${B}`).catch(() => {});
       await pg.click(`[data-adist-relire="vinted:${B}"]`, { timeout: 8000 }).catch(() => {});
       const e5 = await attendreEcran(pg, (x) => x.cmds.some((c) => c.geste === 'relire'), 5000, 50);
       dit(!!e5 && cmdsBase().some((r) => r.data.geste === 'relire' && r.data.compte === B), '« Relire » d’atelier_b ⇒ UNE commande `relire` au bon compte', JSON.stringify(cmdsBase().map((r) => r.data.geste)));
@@ -335,7 +349,7 @@ async function miroir(nav, { mobile, sombre, nom }) {
     dit(await versComptes(pg), '… et sa rangée « Mes comptes » la liste');
     await attendreEcran(pg, (x) => x.liste === 'liste' && x.comptes.length >= 3, 30000, 200);
     // ── ANNONCES d'un compte Vinted
-    await pg.click(`[data-adist-compte="vinted:${A}"]`);
+    await ouvrirCompte(pg, `vinted:${A}`);
     await pg.click('[data-adist-vue="annonces"]', { timeout: 10000 }).catch(() => {});
     await pg.waitForSelector('[data-adist-annonce="91010001"]', { timeout: 15000 }).catch(() => {});
     await attendre(500); await photo(pg, nom + '-7-annonces');
@@ -408,7 +422,7 @@ async function miroir(nav, { mobile, sombre, nom }) {
     await pg.keyboard.press('Escape').catch(() => {}); await attendre(400);
     await pg.locator('button', { hasText: 'Mes comptes' }).last().click({ timeout: 5000 }).catch(() => {}); await attendre(600);
     // ── LEBONCOIN : boîte, fil, répondre ; annonces avec « Changer le prix »
-    await pg.click(`[data-adist-compte="leboncoin:${LBC}"]`).catch(() => {});
+    await ouvrirCompte(pg, `leboncoin:${LBC}`).catch(() => {});
     await pg.waitForSelector('[data-adist-conv="conv-lbc-1"]', { timeout: 15000 }).catch(() => {});
     await pg.click('[data-adist-conv="conv-lbc-1"]').catch(() => {});
     await pg.waitForSelector('[data-adist-saisie]', { timeout: 10000 }).catch(() => {});
@@ -437,7 +451,7 @@ async function eteint(nav, { mobile, sombre, nom }) {
     dit(!!e && e.ordi.some((o) => o.allume === '0' && /éteint depuis \d\d:\d\d — tes gestes attendront/.test(o.texte)), '« Chrome · Mac est éteint depuis HH:MM — tes gestes attendront »', JSON.stringify(e && e.ordi));
     await versComptes(pg);
     await attendreEcran(pg, (x) => x.liste === 'liste' && x.comptes.length >= 2, 30000, 200);
-    await pg.click(`[data-adist-compte="vinted:${A}"]`);
+    await ouvrirCompte(pg, `vinted:${A}`);
     await pg.click(`[data-adist-relire="vinted:${A}"]`, { timeout: 8000 }).catch(() => {});
     await attendre(300);
     // La page du compte dit l'état de SON geste ; puis la file d'« À distance » (où il s'annule).

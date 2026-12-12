@@ -273,7 +273,10 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   const ariaGeste = {}, attrsCadre = {};
   for (const [k, v] of Object.entries(attrs || {})) { if (touchable && /^aria-/.test(k)) ariaGeste[k] = v; else attrsCadre[k] = v; }
   let corps;
-  if (interrupteur) corps = <label {...commun}>{contenu}</label>;
+  // (12 déc., une-verite — mesuré au banc a-distance) Une rangée à interrupteur ET à actions (« Mes comptes » : « dans les totaux » +
+  // « Ouvrir ») : le clic qui suit un balayage, ou qui referme la rangée ouverte, NE bascule PAS l'interrupteur (il basculait :
+  // ouvrir un compte le retirait des totaux).
+  if (interrupteur) corps = <label {...commun} onClick={aActions ? clic : undefined}>{contenu}</label>;
   else if (href && !indisponible) corps = <a {...commun} {...ariaGeste} href={href} onClick={clic}>{contenu}</a>;
   else if (onClick) corps = <button {...commun} {...ariaGeste} type="button" onClick={clic}>{contenu}</button>;
   else corps = <div {...commun} tabIndex={aActions ? 0 : undefined} role={aActions ? 'group' : undefined} onClick={aActions ? clic : undefined}>{contenu}</div>;
