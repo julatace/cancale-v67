@@ -501,9 +501,38 @@
 @layer vrm-v3 { :root:root body [data-compta-cache] { display: none !important; } }
 /* (10 déc., bugs iPhone) « Toutes · N » sous les quatre cases de Ventes : le texte à la gouttière de 22 (il était à 30). */
 @layer vrm-v3 { @media (max-width: 759px) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes { padding-left: 0 !important; } } }
+/* (11 déc., choisir-bordereaux) « À envoyer » au téléphone : le rond de sélection à gauche de chaque vente (44 px au doigt, rond de 24),
+   coché = rond d'encre et sa coche ; sans bordereau prêt, la place reste (les photos restent alignées) mais rien ne se coche. */
+@layer vrm-v3 {
+  :root:root body .n-v3-ligne-debut { gap: 0 !important; }
+  :root:root body .n-v4-choix { flex: none !important; width: 44px !important; min-width: 44px !important; height: 44px !important; margin: 0 4px 0 -10px !important; padding: 0 !important; border: 0 !important; background: none !important; display: grid !important; place-items: center !important; cursor: pointer !important; border-radius: 22px !important; -webkit-tap-highlight-color: transparent; }
+  :root:root body .n-v4-choix { position: relative !important; }
+  :root:root body .n-v4-choix > .n-v4-choix-case { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0 !important; cursor: pointer !important; }
+  :root:root body .n-v4-choix:has(> .n-v4-choix-case:focus-visible) { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
+  :root:root body .n-v4-choix-rond { width: 24px !important; height: 24px !important; border-radius: 50% !important; box-sizing: border-box !important; border: 2px solid var(--n-v3-faible) !important; background: transparent center / 14px no-repeat !important; }
+  :root:root body .n-v4-choix.is-on .n-v4-choix-rond { border-color: var(--n-v3-encre) !important; background-color: var(--n-v3-encre) !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+  :root:root[data-theme="dark"] body .n-v4-choix.is-on .n-v4-choix-rond { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+  :root:root body .n-v4-choix-sans { cursor: default !important; display: grid !important; place-items: center !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-v4-choix-mot { color: var(--n-v3-gris) !important; }
+}
+@layer vrm-v3 { :root:root body .n-v4-choix-imprime { flex: none !important; display: inline-grid !important; place-items: center !important; color: var(--n-v3-gris) !important; } :root:root body .n-v4-choix-imprime svg { width: 14px !important; height: 14px !important; } }
 /* (11 déc., vestiaire-tout) Le compte Vestiaire en tête de sa carte (src/vestiaire/CompteVestiaire.jsx) : la photo de 44 et le pseudo
    (la pièce commune CompteV4), le site dessous, à la gouttière des rangées. */
 @layer vrm-v3 {
   :root:root body .vct-tete { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; padding: 14px 16px 12px !important; min-width: 0 !important; }
   :root:root body .vct-tete .n-v4-compte.is-grand .n-v4-compte-nom { font: 600 17px/22px var(--n-police) !important; }
+}
+/* (12 déc., revue des captures) « À envoyer » au téléphone : la limite et le retard ne se coupent JAMAIS (« 2 j de reta… »). La deuxième
+   ligne passe SOUS le prix (une grille : photo | titre | prix, puis la ligne sous le titre ET le prix) : une seule ligne, des rangées
+   toutes de même hauteur (onglets-v3 V11), rien ne bouge (V1). Dans la ligne, la limite passe d'abord (insécable), puis la raison en un mot ; le titre se tronque. */
+@layer vrm-v3 {
+  :root:root body .n-vt-rang[data-vn-rang] > .n-v3-ligne-corps { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; column-gap: 14px !important; row-gap: 0 !important; align-items: center !important; }
+  :root:root body .n-vt-rang[data-vn-rang] > .n-v3-ligne-corps > .n-v3-vignette { grid-column: 1 !important; grid-row: 1 / span 2 !important; }
+  :root:root body .n-vt-rang[data-vn-rang] > .n-v3-ligne-corps > .n-v3-ligne-textes { display: contents !important; }
+  :root:root body .n-vt-rang[data-vn-rang] .n-v3-ligne-titre { grid-column: 2 !important; grid-row: 1 !important; min-width: 0 !important; }
+  :root:root body .n-vt-rang[data-vn-rang] .n-v3-ligne-valeur { grid-column: 3 !important; grid-row: 1 !important; }
+  :root:root body .n-vt-rang[data-vn-rang] .n-v3-ligne-sous { grid-column: 2 / span 2 !important; grid-row: 2 !important; min-width: 0 !important; }
+  :root:root body .n-vt-rang[data-vn-rang] .n-v3-sous-texte { display: flex !important; align-items: baseline !important; min-width: 0 !important; overflow: hidden !important; }
+  :root:root body .n-vt-rang[data-vn-rang] :is(.n-v4-sous-reste, .n-v4-choix-mot) { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; }
+  :root:root body .n-vt-rang[data-vn-rang] .n-v4-ech { flex: none !important; white-space: nowrap !important; }
 }
