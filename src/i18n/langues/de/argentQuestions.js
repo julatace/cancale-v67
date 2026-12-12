@@ -57,6 +57,7 @@ export default {
   "sg.benef.couv": "Einkaufspreis bekannt {k}/{n}",
   "sg.benef.aucun": "Kein bekannter Einkaufspreis in diesen Monaten.",
   "sg.benef.note": "Verkäufe mit bekanntem Einkaufspreis, nach Auszahlungsmonat.",
+  "sg.benef.auPlus": {"one": "{v} Verkauf mit unbestätigten Gebühren: der Gewinn kann niedriger sein.", "other": "{v} Verkäufe mit unbestätigten Gebühren: der Gewinn kann niedriger sein."},
   "sg.benef.completer": "Einkaufspreise ergänzen",
   "sg.rythme.titre": "Tempo des Monats",
   "sg.rythme.memesJours": "{mois}, gleiche Tage",

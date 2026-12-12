@@ -206,9 +206,10 @@ const vue=async(pg,cle)=>{
         { const b=pg.locator('[data-ps-seg-choix="apercu"]').first(); if(await b.count()){ await b.click(); await pg.waitForSelector('[data-sa-benef]',{timeout:15000}).catch(()=>{}); } }
         const G=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-sa-benef] [data-sg-mois]')].map(c=>{ const b=c.querySelector('[data-sg-barre]'); const k=c.querySelector('[data-sa-benef-couv]');
           return [c.getAttribute('data-sg-mois'),{ v:c.getAttribute('data-sg-v'), barre:!!b&&b.getBoundingClientRect().height>0, t:(c.querySelector('[data-sg-val]')||{}).textContent||'', couv:k?k.getAttribute('data-sa-benef-couv'):null, couvTxt:k?k.textContent.trim():'' }]; })));
+        G.__auPlus=await pg.evaluate(()=>{ const e=document.querySelector('[data-sa-benef-auplus]'); return e?e.getAttribute('data-sa-benef-auplus'):null; });
         console.log('   aperçu',JSON.stringify(G));
         const G1=G[YM1], G2=G[YM2];
-        dit(!!G1&&!!M1&&G1.v===M1.net&&G1.barre&&G1.couv===`${M1.nNet}/${M1.n}`&&G1.couvTxt.replace(/\s/g,'')===`${M1.nNet}/${M1.n}`&&/au plus/.test(G1.t),'V7 · '+YM1+' : le graphique Bénéfice = Gains au centime (54,50 « au plus »), couverture 2/4 sous le mois',G1);
+        dit(!!G1&&!!M1&&G1.v===M1.net&&G1.barre&&G1.couv===`${M1.nNet}/${M1.n}`&&G1.couvTxt.replace(/\s/g,'')===`${M1.nNet}/${M1.n}`&&!/au plus/.test(G1.t)&&Number(G.__auPlus)>=1,'V7 · '+YM1+' : le graphique Bénéfice = Gains au centime (54,50), couverture 2/4 sous le mois ; « au plus » dit UNE fois sous le graphe (12 déc.), jamais sur la barre',{ ...G1, auPlus: G.__auPlus });
         dit(!!G2&&G2.v===''&&!G2.barre&&G2.t.trim()==='—'&&G2.couv===`0/${M2?M2.n:'?'}`,'V7 · '+YM2+' : aucun prix d’achat connu ⇒ pas de colonne, « — », jamais 0 €',G2);
         { const b=pg.locator('[data-ps-seg-choix="gains"]').first(); if(await b.count()){ await b.click(); await pg.waitForSelector('[data-ps-bloc="gains"]',{timeout:15000}).catch(()=>{}); } }
         await vue(pg,'mois').catch(()=>{}); await pg.waitForSelector('[data-vb-mois]',{timeout:15000}).catch(()=>{});

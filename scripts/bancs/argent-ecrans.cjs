@@ -162,6 +162,23 @@ async function ouvrirDeclaration(pg, W) {
     for (const [tab, nom] of [['argent', 'mois'], ['stats', 'stats'], ['invoices', 'factures']]) {
       await aller(pg, `/?tab=${tab}`);
       iles += await pg.evaluate(() => window.__ileArgent || 0);
+      // R5 (12 déc., revue) Le graphe Bénéfice de Statistiques : chaque étiquette DANS sa carte, aucune sur sa voisine ; « au plus »
+      // jamais sur une barre (une incertitude des frais se dit UNE fois sous le graphe, `data-sa-benef-auplus`).
+      if (tab === 'stats' && !tel) {
+        await pg.waitForSelector('[data-sa-benef] [data-sg-val]', { timeout: 15000 }).catch(() => {});
+        const g = await pg.evaluate(() => {
+          const graphe = document.querySelector('[data-sa-benef]'); if (!graphe) return { vu: false };
+          const carte = graphe.closest('[data-sa-bloc="benefice"]') || graphe.parentElement; const c = carte.getBoundingClientRect();
+          const cols = [...graphe.querySelectorAll('[data-sg-mois]')].map((li) => { const v = li.querySelector('[data-sg-val]'); const r = document.createRange(); r.selectNodeContents(v); const b = r.getBoundingClientRect();
+            const couv = (li.querySelector('[data-sa-benef-couv]') || { getAttribute: () => '' }).getAttribute('data-sa-benef-couv') || '';
+            return { mois: li.getAttribute('data-sg-mois'), t: v.textContent, g: b.left, d: b.right, h: b.top, b: b.bottom, couv }; }).filter((x) => x.t && x.t !== '—');
+          const dehors = cols.filter((x) => x.g < c.left - 0.5 || x.d > c.right + 0.5).map((x) => x.mois);
+          const chevauche = []; for (let i = 0; i + 1 < cols.length; i++) { const A = cols[i], B = cols[i + 1]; if (A.d > B.g + 0.5 && A.b > B.h && B.b > A.h) chevauche.push(A.mois + '/' + B.mois); }
+          const auPlus = cols.filter((x) => /au plus/i.test(x.t)).map((x) => x.mois + ' ' + x.couv);
+          return { vu: cols.length > 0, n: cols.length, dehors, chevauche, auPlus, note: !!carte.querySelector('[data-sa-benef-auplus]') }; });
+        dit(g.vu && !g.dehors.length && !g.chevauche.length, `R5 ${W} : les étiquettes du Bénéfice restent dans la carte, sans se chevaucher`, g);
+        dit(g.vu && !g.auPlus.length, `R5 ${W} : « au plus » n'est sur aucune barre du Bénéfice`, g);
+      }
       await pg.screenshot({ path: path.join(SHOTS, `${nom}-reel-${W}.png`) });
     }
     const portee = await ouvrirDeclaration(pg, W);

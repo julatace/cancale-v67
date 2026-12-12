@@ -57,6 +57,7 @@ export default {
   "sg.benef.couv": "purchase price known {k}/{n}",
   "sg.benef.aucun": "No known purchase price in these months.",
   "sg.benef.note": "Sales with a known purchase price, by payout month.",
+  "sg.benef.auPlus": {"one": "{v} sale with unconfirmed fees: profit may be lower.", "other": "{v} sales with unconfirmed fees: profit may be lower."},
   "sg.benef.completer": "Add purchase prices",
   "sg.rythme.titre": "This month’s pace",
   "sg.rythme.memesJours": "{mois}, same days",

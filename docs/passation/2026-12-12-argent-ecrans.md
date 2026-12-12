@@ -83,11 +83,17 @@ Demandé par la session de coordination sur `apres/feuille-declaration-390.png` 
 - **Bénéfice « — pas encore calculé » de Statistiques** : capture du DOM ancien, Ventes jamais ouvert (`vrm_benefice_jours` pas
   publié). Vrai design : marge 45 %, bénéfice par mois au graphe (1512). Le « — Pour vendre » du téléphone = pas de durée de vente
   mesurable dans la démo.
+- **Graphe Bénéfice (Statistiques, 1512)** : « au plus » ne parlait PAS de couverture (5/5) mais des FRAIS pas confirmés
+  (`src/vraiBenefice.js`, `etat 'auPlus'` : un boost peut manquer) — une vraie incertitude. Elle n'est plus sur chaque barre :
+  UNE ligne sous le graphe (« 47 ventes aux frais pas confirmés : le bénéfice peut être plus bas. », `sg.benef.auPlus`,
+  `data-sa-benef-auplus`), et dans la bulle du mois. Étiquettes courtes (« 538 € », « 1,2 k€ ») : plus de chevauchement, Déc
+  dans la carte. Banc R5 (rouge sur l'ancienne tête : 2 chevauchements, Déc hors carte, « au plus » sur 6 barres à 5/5…17/17) ;
+  `vrai-benefice` V7 mis à la règle (88 verts). `argent-lisible` (hors CI) : 24 rouges à 390, tous « Statistiques s'ouvre sur
+  Aperçu » (clic qui expire, vue téléphone différente) — 1512 vert, pas de ce changement.
 - `design-v2-argent` (hors CI) : 115 rouges, banc du design v2 périmé — pas de ce lot.
 
 ## Pas fait (à reprendre)
 
-- Statistiques 1512 : les étiquettes « au plus … € » du graphe Bénéfice se chevauchent (Oct/Nov) ; « au plus » à 5/5 connus.
 - Checks S1/F1 du banc tournent encore sur le DOM ancien (textes absents du vrai design).
 
 - `src/ecrans/Stats.jsx` garde beaucoup de petits textes en dur en français (« ventes pas pu être lues », « je lis tes
