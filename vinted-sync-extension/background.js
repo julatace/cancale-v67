@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.622.0';
+const CODE_VERSION = '5.634.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -260,9 +260,10 @@ function surMenuIcone(info, tab) {
   const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
   // 5.460.1 : pas connecté ⇒ LE PANNEAU (la connexion dedans, vérification anti-robot comprise), pas d'onglet.
   loadSession().then((s) => {
-    if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
-    try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet&vue=etat' + depuis }); } catch (_) {}
-    return null;
+    // 12 déc. (Julien : « une seule surface de connexion ») : connecté OU pas ⇒ LE PANNEAU (son Accueil dit l'état, les sites,
+    //    la réparation) — plus la fenêtre `popup.html?mode=onglet` qui s'ouvrait dans un onglet puis se fermait seule.
+    void depuis;
+    return ouvrirPanneauConnexion(tab);
   }).catch(() => {});
   return true;
 }
@@ -1986,7 +1987,7 @@ async function activeAccountId(domain) {
 
 // ⚠️ COMPTES SUPPRIMÉS DÉFINITIVEMENT (liste vrm_blocked_accounts en base).
 // Tant qu'un compte reste connecté dans Chrome, l'extension le re-capte à
-// chaque cycle → il « revenait tout le temps » (cas shop_cancale). On lit donc
+// chaque cycle → il « revenait tout le temps » (cas compte-D). On lit donc
 // cette liste et on NE capte JAMAIS un compte bloqué (et on nettoie sa ligne).
 // ⚠️⚠️ UNE LECTURE RATÉE N'EST PAS UNE LISTE VIDE — ET ICI ÇA SUPPRIME.
 // Ces deux listes décident, dans `captureDomain`, si on EFFACE la ligne
@@ -1994,7 +1995,7 @@ async function activeAccountId(domain) {
 // estampillaient le cache : un 522 devenait donc une mesure « rien », gardée
 // 5 minutes (60 s pour l'autre). Deux conséquences réelles, et opposées :
 //   · liste noire lue vide → un compte SUPPRIMÉ définitivement se fait
-//     re-capter (« shop_cancale revenait tout le temps ») ;
+//     re-capter (« compte-D revenait tout le temps ») ;
 //   · contre-ordre lu vide → un compte qu'il vient de RÉAUTORISER est traité
 //     comme encore supprimé : **sa ligne est effacée**, ses jetons partent, et
 //     il doit repasser sur Vinted. C'est « l'extension ne veut pas renvoyer mes
@@ -2108,7 +2109,7 @@ async function blockedAccounts() {
     _blockedAccts = new Set(uids);
     // Le pseudo est stocké à côté de l'identifiant. Sans lui, un compte supprimé
     // s'affiche « compte 2413 » — illisible, alors qu'on sait qu'il s'appelle
-    // shop_cancale (sa ligne `vinted_accounts` a justement été effacée).
+    // compte-D (sa ligne `vinted_accounts` a justement été effacée).
     _blockedNames = {};
     uids.forEach((u, i) => { const n = (d.logins || [])[i]; if (n) _blockedNames[u] = String(n); });
     _blockedAt = Date.now();
@@ -2448,6 +2449,7 @@ async function logActivity(text) {
 const DIAG_BUF = 'vrmDiagBuf';
 let _diagChaine = Promise.resolve();   // sérialise les lecture-modification-écriture
 let _diagFlushAt = 0;
+const DIAG_ENVOI_MS = 5 * 60000;   // (12 déc.) au plus un envoi du diagnostic toutes les 5 min par navigateur
 
 // Toute modification du tampon passe par ici : deux appels concurrents feraient
 // sinon un lire-modifier-écrire croisé et perdraient des incréments.
@@ -2459,8 +2461,14 @@ function majTampon(fn) {
     fn(buf);
     try { await chrome.storage.local.set({ [DIAG_BUF]: buf }); } catch (_) {}
     // Le flux Supabase reste throttlé — mais s'il ne part pas, rien n'est perdu.
-    if (Date.now() - _diagFlushAt < 60000) return;
+    // ⚠️ (12 déc., données propres) L'heure du dernier envoi vit AVEC le tampon (`buf.envoyeLe`, §4.9) : en
+    //    variable de module, elle repartait de 0 à chaque réveil du service worker (tué après 30 s) — mesuré,
+    //    2 132 réécritures en 24 h de `panel_diag_capture` par un navigateur, une toutes les ~17 s.
+    const dernier = Math.max(_diagFlushAt, Number(buf.envoyeLe) || 0);
+    if (Date.now() - dernier >= 0 && Date.now() - dernier < DIAG_ENVOI_MS) return;
     _diagFlushAt = Date.now();
+    buf.envoyeLe = _diagFlushAt;
+    try { await chrome.storage.local.set({ [DIAG_BUF]: buf }); } catch (_) {}
     await viderTampon(buf);
   }).catch(() => {});
   return _diagChaine;
@@ -2676,7 +2684,7 @@ async function listePlusRiche(rowId, parsed, cle) {
 // ══ LA BOÎTE DE RÉCEPTION SE FUSIONNE, ELLE NE SE COMPTE PAS (5.162) ═══════
 // MESURÉ le 6 octobre sur sa base : deux comptes avaient leur boîte figée sur
 // une page ANCIENNE — `24602614` sur la page 5 (dernière conversation captée le
-// 27 juillet, dernière vente le 2 octobre), `3156028798` sur la page 3
+// 27 juillet, dernière vente le 2 octobre), `<uid-B>` sur la page 3
 // (25 août / 5 octobre). Cause : `listePlusRiche` ne compare que des NOMBRES.
 // Quand il fait défiler sa messagerie, la page charge les pages 2…6 (50
 // conversations chacune) et la plus profonde est rangée ; la page 1 fraîche
@@ -2731,9 +2739,9 @@ async function inboxFusionnee(rowId, neuf) {
 
 // ══ LES VENTES ET LES ACHATS SE FUSIONNENT PAR N° DE TRANSACTION (5.323) ═════
 // MESURÉ le 6 novembre (lecture seule, sa base) : une vente faite à 07:50 sur le
-// compte 199082413 n'était pas dans VRM, alors que la visite du matin avait relu
+// compte <uid-D> n'était pas dans VRM, alors que la visite du matin avait relu
 // annonces, boîte et profil. Le compte a 2 162 ventes chez Vinted
-// (`total_entries`), la ligne `harvest_199082413_orders_sold` en porte 2 000
+// (`total_entries`), la ligne `harvest_<uid-D>_orders_sold` en porte 2 000
 // (`nItems`, la lecture de 20 pages × 100 de `inject.js`). Les autres lectures
 // sont PLAFONNÉES plus bas : `rafraichirVentes` 8 × 40 = 320, la moisson de la
 // page 10 × 100 = 1 000. `listePlusRiche` n'écrit que si la lecture est
@@ -2873,7 +2881,7 @@ async function commandesARanger(rowId, type, payload) {
 
 // ══ LES COMMANDES S'ENVOIENT LÉGÈRES (5.326, 8 nov.) ═════════════════════════
 // Son iPhone (5.322) : « Dernier envoi refusé — la base n'a pas répondu, ça
-// réessaie tout seul », en boucle, et les ventes de shop_cancale (~2 160) plus
+// réessaie tout seul », en boucle, et les ventes de compte-D (~2 160) plus
 // relues depuis le 6 nov. Fusionner (5.323) voulait dire RELIRE la ligne
 // entière (≈ 0,9 Mo pour 2 000 ventes) puis la RÉÉCRIRE en entier (autant)
 // pour y ranger 320 ventes : un `POST` de près d'un mégaoctet depuis un
@@ -4460,8 +4468,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
 
   // ⚠️⚠️ ON NE REMPLACE JAMAIS UN DRESSING PAR UN PLUS PAUVRE.
   // C'est LE défaut qui vidait les annonces. Mesuré en base le 15 août :
-  //   julatace35260 → 4 articles captés alors que Vinted en annonce 100
-  //   julatace3535  → 20 captés sur 55 · shop_cancale → 96 sur 603
+  //   compte-B → 4 articles captés alors que Vinted en annonce 100
+  //   compte-C  → 20 captés sur 55 · compte-D → 96 sur 603
   // La capture passive écrivait **tout ce que la page chargeait**, y compris
   // une réponse partielle (une page 2, une liste filtrée, un aperçu de
   // profil) — et cette réponse partielle ÉCRASAIT la moisson complète. Le
@@ -6332,6 +6340,21 @@ function fusionnerSeen(cur, paths, reponses, conversation) {
 // Diagnostic : liste des CHEMINS d'API que le site appelle réellement (aucun
 // contenu, aucun paramètre). Sert à repérer tout de suite quand Vinted déplace
 // un endpoint — c'est ce qui avait rendu la moisson muette pendant 18 jours.
+const SEEN_RAFRAICHIR_MS = 30 * 60000;
+// Le relevé SANS ses compteurs ni ses heures : ce qui, s'il change, est une nouvelle.
+function signatureSeen(d) {
+  const sans = (v) => {
+    if (Array.isArray(v)) return v.map(sans);
+    if (!v || typeof v !== 'object') return v;
+    const o = {};
+    for (const k of Object.keys(v).sort()) if (k !== 'n' && k !== 'at' && k !== 'trames') o[k] = sans(v[k]);
+    return o;
+  };
+  const x = d && typeof d === 'object' ? d : {};
+  // Le relevé d'une conversation reste STRICT (compteurs compris) : un passage sur une conversation est rare
+  // et `audit-endpoints-vus` exige qu'il soit rangé tout de suite ; seuls les compteurs de `reponses` attendent.
+  return JSON.stringify([[...new Set(Array.isArray(x.paths) ? x.paths : [])].sort(), sans(x.reponses || {}), x.conversation || null]);
+}
 async function storeSeenUrls(domain, paths, reponses, conversation) {
   const uid = await activeAccountId(domain);
   if (!uid) return;
@@ -6356,6 +6379,12 @@ async function storeSeenUrls(domain, paths, reponses, conversation) {
     if (JSON.stringify(f.paths) === JSON.stringify(cur.paths || [])
         && JSON.stringify(f.reponses) === JSON.stringify(cur.reponses || {})
         && JSON.stringify(f.conversation || null) === JSON.stringify(cur.conversation || null)) return undefined;
+    // (12 déc., données propres) Rien de neuf SAUF des compteurs et des heures (`n`, `at`, `trames`) : mesuré,
+    // 3 380 réécritures en 24 h de 6 lignes (une toutes les ~20 s de visite) pour un diagnostic dont le but est
+    // d'attraper un chemin NEUF ou un statut qui change. Ces passages-là sont réécrits au plus toutes les
+    // `SEEN_RAFRAICHIR_MS` ; un chemin, une réponse, un statut ou une forme neufs partent tout de suite.
+    const vieux = Date.parse(cur.capturedAt || '');
+    if (signatureSeen(f) === signatureSeen(cur) && Number.isFinite(vieux) && Date.now() - vieux >= 0 && Date.now() - vieux < SEEN_RAFRAICHIR_MS) return undefined;
     return Object.assign({ uid }, f, { capturedAt: new Date().toISOString(), ver: EXT_VERSION });
   });
 }
@@ -6412,6 +6441,21 @@ function formeCorps(body) {
   if (j !== null && typeof j === 'object') walk(j, '', 0); else if (j !== null) out.push('(racine):' + typ(j));
   return out;
 }
+const WREQ_VUES = 'vrmWreqVues';            // { [id]: { h, at } } — ce que CE navigateur a rangé
+const WREQ_IDENTIQUE_MS = 30 * 60000;
+const WREQ_VUES_MAX = 300;
+async function wreqDejaRangee(id, sig) {
+  try { const v = ((await chrome.storage.local.get(WREQ_VUES))[WREQ_VUES] || {})[id]; return !!(v && v.h === sig && Date.now() - Number(v.at || 0) >= 0 && Date.now() - Number(v.at || 0) < WREQ_IDENTIQUE_MS); } catch (_) { return false; }
+}
+async function noterWreqRangee(id, sig) {
+  try {
+    const vues = (await chrome.storage.local.get(WREQ_VUES))[WREQ_VUES] || {};
+    vues[id] = { h: sig, at: Date.now() };
+    const cles = Object.keys(vues);
+    if (cles.length > WREQ_VUES_MAX) for (const k of cles.sort((a, b) => Number(vues[a].at || 0) - Number(vues[b].at || 0)).slice(0, cles.length - WREQ_VUES_MAX)) delete vues[k];
+    await chrome.storage.local.set({ [WREQ_VUES]: vues });
+  } catch (_) {}
+}
 async function storeWriteReq(domain, method, url, body, contexteFavori=null,tabId=null) {
   const scope=await authToken();if(!scope?.user_id)return;
   const uid = await activeAccountId(domain);
@@ -6462,7 +6506,18 @@ async function storeWriteReq(domain, method, url, body, contexteFavori=null,tabI
       if(m&&m[1]===id(c.item_id)&&id(c.opposite_user_id)&&id(c.opposite_user_id)!==String(uid)&&Object.keys(c).sort().join(',')==='initiator,item_id,opposite_user_id'&&typeof c.initiator==='string'&&c.initiator.length>0&&c.initiator.length<=80&&u.protocol==='https:'&&!u.username&&!u.password&&/^(?:www\.)?vinted\.(fr|com|it|de)$/.test(u.hostname)&&u.href.length<=2000){data.contexteFavori=u.href;data.body=JSON.stringify(c);}
     }catch{}
   }
-  await supabaseUpsert('app_data', [{ id: `harvest_${uid}_wreq_${key}`, data }], 'id',scope.user_id);
+  // (12 déc., données propres) LA MÊME REQUÊTE N'EST PAS RÉÉCRITE. Mesuré (journal des écritures, comptes
+  // seulement) : 2 476 réécritures en 24 h d'UNE ligne `…_wreq_web_api_auth_refresh` — la page renouvelle son
+  // jeton toutes les ~35 s, même méthode, même adresse, corps vide : seule `capturedAt` changeait. Une requête
+  // IDENTIQUE (méthode, adresse, corps, forme) déjà rangée par CE navigateur il y a moins de `WREQ_IDENTIQUE_MS`
+  // n'est pas renvoyée (la ligne en base est déjà la même). Jamais pour une conversation (favoris : chaque
+  // ouverture compte) ni une requête liée à un geste de VRM. La mémoire vit dans `chrome.storage.local` (§4.9).
+  const idW = `harvest_${uid}_wreq_${key}`;
+  const sansContexte = !data.contexteFavori && !ouvertureLiee && path !== '/api/v2/conversations';
+  const sigW = sansContexte ? empreinteJeton(JSON.stringify([data.method, data.url, data.path, data.body, data.forme || null, scope.user_id])) : '';
+  if (sansContexte && await wreqDejaRangee(idW, sigW)) return;
+  const okW = await supabaseUpsert('app_data', [{ id: idW, data }], 'id',scope.user_id);
+  if (sansContexte && okW === true) await noterWreqRangee(idW, sigW);
   let conserve=null;
   if(data.contexteFavori&&String(await compteConnecte(domain))===String(uid))conserve=await archiveNotifications(uid,{domain,ownerAttendu:scope.user_id,creation:data});
   if(ouvertureLiee)await stockageFavorisOnglets().set({[ouvertureLiee.cle]:{...ouvertureLiee.record,etat:conserve?'confirmee':'erreur',raison:conserve?'':!data.contexteFavori?'contexte_ou_format_incompatible':'enregistrement_non_confirme'}});
@@ -7127,7 +7182,7 @@ function dateLectureDressing(ligne) {
 //     dites à part, jamais comptées (« rien lu ne vaut pas rien », §4.1).
 // ⚠️ (2 nov., Julien : « tant que l'extension n'a pas capté depuis le compte où
 // l'annonce est, elle ne peut pas ajouter une annonce dans VRM » — le cas
-// shop_cancale) Une annonce présente dans la lecture publique mais JAMAIS dans
+// compte-D) Une annonce présente dans la lecture publique mais JAMAIS dans
 // le dressing capté connecté n'est PAS ajoutée : elle attend la capture faite
 // depuis son compte. Un compte sans aucune capture connectée n'apparaît pas.
 // Une annonce ouverte dans un dressing plus ancien et ABSENTE de la lecture
@@ -7293,7 +7348,7 @@ async function lireDressingsEnLigne() {
 // ⚠️ LE TÉLÉCHARGEMENT MANUEL NE POUVAIT PAS ÊTRE RELIÉ QUAND IL Y EN A DEUX.
 // `storeLabel` n'attribue le PDF que s'il n'existe QU'UN seul colis possible
 // (règle juste : on ne devine jamais, §24). Mais mesuré le 2 septembre :
-// `tomj606` a EXACTEMENT DEUX ventes qui attendent l'envoi et dont aucun
+// `compte-E` a EXACTEMENT DEUX ventes qui attendent l'envoi et dont aucun
 // bordereau n'a pu être récupéré — donc même en les téléchargeant à la main,
 // aucun des deux n'était relié à sa vente, et le second écrasait le premier
 // dans `label_latest`. C'est précisément le compte dont Julien se plaint.
@@ -8480,7 +8535,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 //     s'arrêtait : chaque boucle cassait la sienne puis la suivante repartait —
 //     jusqu'à une trentaine de requêtes enchaînées dans la même visite, dans
 //     l'empreinte d'un compte que Vinted venait justement de freiner. C'est la
-//     forme exacte de ce qui a fait bloquer `vanessa5723`.
+//     forme exacte de ce qui a fait bloquer `compte-A`.
 // ⇒ TOUTE requête Vinted passe par `requeteVinted` (les primitives
 //   `vintedGet`, `vintedSend`, `vintedGetHtml`, `vintedGetCookie`, le
 //   renouvellement de session et la moisson faite dans la page) : UNE en vol,
@@ -9530,11 +9585,20 @@ async function noterEtatReleve(uid, e) {
 //      (`porteurDuReleve`) ; une réponse du porte-monnaie SANS mouvements
 //      lisibles n'écrit rien et le DIT (`releve_forme_inconnue`, sa forme —
 //      noms de clés et types, jamais une valeur — dans `harvest_{uid}_forme_releve`).
+// Le formulaire de virement (« Retirer mon argent ») n'est pas un relevé (5.624, mesuré le 12 déc.).
+function estFormulaireVirement(url) {
+  let p = ''; try { p = new URL(String(url || ''), 'https://www.vinted.fr').pathname; } catch (_) { return false; }
+  return /\/payouts\/new\/?$/i.test(p);
+}
 async function storeReleve(uid, payload, domain, sourceUrl) {
   try {
     const porteur = porteurDuReleve(payload);
     const lignes = porteur ? porteur.invoice_lines : null;
     if (!lignes) {
+      // 5.624 (12 déc.) — MESURÉ (lecture seule, sa base) : les 5 lignes `forme_releve` venaient TOUTES de
+      //    `payments/public/api/payouts/new` (le formulaire « Retirer mon argent » : `payout.amount`, `payout.note`),
+      //    jamais d'un relevé — aucune transaction, aucune date. Ce n'est pas un relevé : rien d'écrit, un compteur à part.
+      if (estFormulaireVirement(sourceUrl)) { noterDiag('releve_pas_un_releve'); return false; }
       if (/\/wallet\/invoices|\/payouts(?:[/?]|$)/i.test(String(sourceUrl || ''))) { noterDiag('releve_forme_inconnue'); await noterFormeReleve(uid, payload, sourceUrl); }
       return false;
     }
@@ -10444,6 +10508,14 @@ const EMPREINTES_PLAN_MS = 3 * 60 * 60 * 1000;        // la liste se relit toute
 const EMPREINTES_PLAN_VIDE_MS = 30 * 60 * 1000;
 const EMPREINTES_MEMO = 'vrmEmpreintesMemo';          // { [clé]: ms du dernier essai }
 const EMPREINTES_RETRY_MS = 24 * 60 * 60 * 1000;
+// 12 déc. (extension-robuste) : le mémo ne sert qu'aux essais de moins de 24 h (`EMPREINTES_RETRY_MS`), mais rien n'en
+//    sortait jamais — une entrée (~280 octets) toutes les 45 s, des Mo en quelques semaines dans un stockage de 10 Mo.
+//    Une entrée plus vieille que le délai ne change aucune décision : elle sort (date absente ou illisible : sort aussi).
+function elaguerMemoEmpreintes(memo, t) {
+  if (!memo || typeof memo !== 'object') return memo;
+  for (const c of Object.keys(memo)) { const v = Number(memo[c]); if (!Number.isFinite(v) || t - v >= EMPREINTES_RETRY_MS) delete memo[c]; }
+  return memo;
+}
 const EMPREINTES_FILE = 'vrmEmpreintesFile';          // [{ uid, id, k, h, at }] — calculées, pas encore rangées
 const EMPREINTES_LOT = 10;
 const EMPREINTES_LOT_MS = 10 * 60 * 1000;
@@ -10598,6 +10670,7 @@ async function empreintesUnTour() {
   const refus = await gardeLecture(uid, acc, 'photos');   // la classe la plus basse
   if (refus) { noterDiag('empreintes_' + refus.code); return 0; }
   const cle = `${cible.uid}|${cible.id}|${cible.k}`;
+  elaguerMemoEmpreintes(memo, t);
   memo[cle] = Date.now();
   try { await chrome.storage.local.set({ [EMPREINTES_MEMO]: memo, [EMPREINTES_DERNIERE]: Date.now() }); } catch (_) {}
   const rep = await requeteVinted('image', async () => {
@@ -12486,7 +12559,7 @@ async function verifFineUnTour() {
 // encore toutes mes annonces sur VRM — je me retrouve avec trois fois la même
 // paire alors qu'il n'y a qu'une seule annonce ». MESURÉ le même jour : l'écran
 // Annonces montrait 27 annonces « en ligne », dont 16 d'une lecture du
-// 8 octobre (arthuror2, tomj683) — l'extension ne relit le dressing QUE du
+// 8 octobre (compte-G, compte-F) — l'extension ne relit le dressing QUE du
 // compte connecté dans Chrome, et ces deux-là n'y étaient pas passés (la copie
 // qui les lisait n'avait pas de session : ses écritures étaient refusées).
 // ⇒ À chaque visite, après la moisson du compte connecté, on relit le dressing
@@ -12585,24 +12658,30 @@ const reponsePage = (o) => (o && typeof o === 'object')
 //    `{ delai: true }` : « délai dépassé » n'est plus pris pour « pas de relais »
 //    — la MÊME requête n'est jamais renvoyée par la boîte (elle a pu partir).
 //    La boîte ne sert que si `tabs.sendMessage` n'a trouvé AUCUN destinataire.
+// 12 déc. (extension-robuste) : sans réponse, l'écouteur restait posé pour toujours (un de plus à chaque relais
+//    muet, chacun relu à CHAQUE écriture du stockage). Il se retire seul après `PAGE_BOITE_MS` — au-delà, content.js
+//    ne sert plus la demande (20 s) et `fetchParLaPage` a déjà rendu « pas de réponse » (25 s).
+const PAGE_BOITE_MS = 26000;
 function demandeParStockage(req, fin) {
-  let ecoute = null;
+  let ecoute = null, minuteur = null;
   if (req.tab == null) { fin(null); return; }
+  const detacher = () => { try { clearTimeout(minuteur); } catch (_) {} try { if (ecoute) chrome.storage.onChanged.removeListener(ecoute); } catch (_) {} };
   try {
     ecoute = (ch, zone) => {
       try {
         if (zone !== 'local' || !ch || !ch[PAGE_REP_STORE]) return;
         const v = ch[PAGE_REP_STORE].newValue;
         if (!v || v.id !== req.id) return;
-        try { chrome.storage.onChanged.removeListener(ecoute); } catch (_) {}
+        detacher();
         try { chrome.storage.local.remove(PAGE_REP_STORE); } catch (_) {}
         if (v.tab !== req.tab) { noterDiag('relais_boite_autre_onglet'); fin(null); return; }
         fin(v.delai ? null : v);
       } catch (_) {}
     };
     chrome.storage.onChanged.addListener(ecoute);
+    minuteur = setTimeout(() => { detacher(); fin(null); }, PAGE_BOITE_MS);
     chrome.storage.local.set({ [PAGE_REQ_STORE]: Object.assign({}, req, { at: Date.now() }) });
-  } catch (_) { try { if (ecoute) chrome.storage.onChanged.removeListener(ecoute); } catch (_) {} fin(null); }
+  } catch (_) { detacher(); fin(null); }
 }
 function fetchParLaPage(tabId, p, headers) {
   const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -15426,7 +15505,7 @@ async function runActiveUnPassage() {
   if (await pauseVinted()) return false;
   // ⚠️⚠️ 5.165 — SANS SESSION VRM, RIEN NE PART CHEZ VINTED. Mesuré le 9 octobre
   //    dans les journaux de la base : la moisson de llloollllaa (18:38:21 et
-  //    18:38:29) et celle de julatace35260 (18:44:34) ont été LUES chez Vinted
+  //    18:38:29) et celle de compte-B (18:44:34) ont été LUES chez Vinted
   //    puis refusées en bloc (`POST app_data → 400` : une ligne sans
   //    propriétaire ne passe pas RLS). Vingt requêtes Vinted pour rien (§3 :
   //    aucune requête sans raison), et une garde de 5 min consommée.
@@ -16589,7 +16668,7 @@ async function issueVisite(uid, marque, r) {
 // possède les comptes.
 // ⚠️ NE PAS RE-RÉGLER CE QUE JULIEN A TRANCHÉ : en propriétaire du compte, il a
 //    dit que l'acceptation automatique N'EST PAS ce qui a fait bloquer
-//    `vanessa5723` (« enlève-toi ça de la tête »). On ne fait donc plus porter
+//    `compte-A` (« enlève-toi ça de la tête »). On ne fait donc plus porter
 //    cette théorie au code, et l'espacement entre deux acceptations est
 //    ALÉATOIRE, comme il l'a demandé (« ça peut être aléatoire ») : un simple
 //    étalement. Le vrai rate-limiting vient d'ailleurs — plafond 50/h et « une
@@ -24770,7 +24849,7 @@ async function finRepubBrouillon(acc, job) {
 //    utilise le jeton du compte visé — donc accepter une offre du compte B
 //    pendant que le navigateur est sur le compte A envoie une requête de B
 //    depuis la session/l'empreinte de A. C'est LE signal multi-comptes que
-//    Vinted sanctionne (§5, et c'est ce qui a fait tomber `vanessa5723`).
+//    Vinted sanctionne (§5, et c'est ce qui a fait tomber `compte-A`).
 //    ➡️ On refuse, et on dit de basculer sur le bon compte d'abord.
 //
 // 2. ⚠️ LA RAFALE. Un plafond par heure et par compte empêche qu'un clic
@@ -28030,7 +28109,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     //   4. l'offre sur CETTE transaction (relue : son prix, CET article), remontée au plancher, garde du prix ;
     //   5. le message dans CETTE conversation ; le texte entier est jugé AVANT l'offre (jamais une offre puis un texte refusé) ;
     //   6. le registre (`vrmFavorisFaits`) : lu avant la demande, écrit au moment de l'offre et AVANT le message.
-    //  Retirés (Julien, 18:42, arthuror2 : « autre article dans la conversation » à tort) : les vérifications d'article sur la
+    //  Retirés (Julien, 18:42, compte-G : « autre article dans la conversation » à tort) : les vérifications d'article sur la
     //  conversation, la comparaison des transactions de la conversation, la recherche dans les messages, l'ancienne
     //  conversation, le prix du dressing. Gardés : son clic + l'autorisation du serveur, les plafonds réservés, la pause
     //  403/429/captcha, une requête à la fois, le compte de l'onglet, la liste blanche `ECRITURES_FAVORI`, le plancher.
@@ -28419,7 +28498,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   }
   // Both identities must be in the actual thread immediately before reply.
   const article=String(c?.transaction?.item_id||c?.transaction?.item?.id||c?.item?.id||c?.item_id||'');
-  // 5.476 (sa décision du 27 nov., « autre article dans la conversation » refusé à tort chez arthuror2) : la conversation que la
+  // 5.476 (sa décision du 27 nov., « autre article dans la conversation » refusé à tort chez compte-G) : la conversation que la
   //    PAGE a ouverte en touchant CE favori est celle de CETTE personne (identité vérifiée) ; Vinted peut la rouvrir sur un AUTRE
   //    article de lui. Le message part ; JAMAIS une offre ni un prix pris sur la transaction de l'autre article (seule celle de la
   //    demande que la page a faite pour CET article, prouvée par sa relecture, porte l'offre ; sinon rien ne part).
@@ -35131,7 +35210,9 @@ async function cloudCarte(msg, sender) {
 }
 async function masquerCarte(msg, sender) {
   const o = ongletCarte(sender);
-  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'Masquer part seulement de l’onglet vinted.fr.' };
+  // 12 déc. (panneau simple) : le refus d'« Afficher » dit « Afficher », jamais le mot de « Masquer ».
+  const verbeM = msg && msg.voulu === false ? 'Afficher' : 'Masquer';
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: `${verbeM} part seulement de l’onglet vinted.fr.` };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
   const voulu = msg.voulu !== false;
   const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))];
@@ -35146,7 +35227,7 @@ async function masquerCoeur(dom, ids, voulu) {
   if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
   const wr = await sbGet(`app_data?id=like.harvest_*_wreq_api_v2_items_id_is_hidden&select=id,m:data->>method,p:data->>path,b:data->>body`);
   if (wr === null) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
-  if (!masquerAppris(wr)) return { ok: false, code: 'pas-appris', raison: 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' };
+  if (!masquerAppris(wr)) return { ok: false, code: 'pas-appris', raison: voulu ? 'VRM n’a pas encore appris ce geste : masque une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce → Masquer), puis réessaie.' : 'VRM n’a pas encore appris ce geste : masque ou affiche une annonce toi-même une fois sur vinted.fr (Mon dressing → l’annonce), puis réessaie.' };
   const d = await donneesInfosPage(String(uid));
   if (!d) return { ok: false, code: 'pas-su', raison: 'Ton dressing n’a pas pu être relu : rien n’est parti.' };
   if (ids.some((id) => !d.parId[id])) return { ok: false, code: 'autre-compte', raison: 'Une annonce choisie n’est pas dans le dressing de ce compte : rien n’est parti.' };
@@ -40147,7 +40228,7 @@ async function rendreGarde(uid, recu) {
 // l'EXÉCUTE (§4.10). L'acceptation MANUELLE depuis la messagerie de l'app passe,
 // elle, par `executerPourApp` / EXEC_PERMIS, sur son clic.
 // ⚠️ Julien, propriétaire du compte, a dit que l'acceptation auto n'est PAS ce
-//    qui a bloqué `vanessa5723` — ne pas re-régler l'espacement en « fixe » sur
+//    qui a bloqué `compte-A` — ne pas re-régler l'espacement en « fixe » sur
 //    cette théorie (il est aléatoire, à sa demande).
 // ══════════════════════════════════════════════════════════════════════════════
 // LE COFFRE — chaque annonce enregistrée EN ENTIER, chez toi
@@ -40599,7 +40680,7 @@ async function photoBytes(url) {
 // `seller_address_id` change par compte : on le relit dans la capture de CE
 // compte. Sans capture pour ce compte, on ne devine pas — on le dit.
 // ⚠️ MESURÉ LE 26 AOÛT : 6 comptes sur 9 ont une adresse d'envoi captée, et les
-// 3 qui n'en ont pas ne peuvent PAS générer de bordereau — dont `julatace3535`,
+// 3 qui n'en ont pas ne peuvent PAS générer de bordereau — dont `compte-C`,
 // qui avait justement une vente en attente. C'est ça, « la génération a du mal
 // à se faire » : le refus est honnête mais il ne se débloquait qu'en générant
 // un bordereau à la main une fois.
@@ -41572,6 +41653,36 @@ function detailsPrioritaires(ventes, det, listeCap, retours, maintenant = Date.n
   }
   return out;
 }
+// ══ 5.624.0 (12 déc., `datesetat`) — LE RATTRAPAGE DES DATES DE VERSEMENT SE VOIT DANS L'APP ══════════════════════
+// MESURÉ (lecture seule, sa base, 12 déc.) : 1 739 ventes finalisées en 2026, ~437 datées. Les comptes ouverts
+// régulièrement dans un onglet sont datés À 100 % (109/109, 45/45, 44/44…) : le rattrapage marche. Le manque vient de
+// quatre comptes rarement ouverts (le grand : 886 ventes de 2026 sans date, dernier détail relu le 29 nov.), que la
+// garde du compte de l'onglet (§3) interdit de lire ailleurs. Le relevé du porte-monnaie n'aide pas : Vinted y rend
+// `invoice_lines: []` et `history: []` sur tous les comptes actifs. ⇒ Rien de plus n'est lu ; l'état de chaque passage
+// (combien restent, combien lues, pourquoi il s'est arrêté) est publié dans SA ligne `ext_dates_{uid}` (des NOMBRES et
+// un code — aucun n°, aucun texte) : l'app dit « lecture en cours » seulement quand une lecture vient VRAIMENT d'avoir lieu.
+// Écrite seulement quand elle change, ou une fois par heure (égress) ; une écriture ratée ne casse rien.
+const DATES_ETAT_MEMO = 'vrmDatesEtat';           // { [uid]: { sig, at } } (§4.9)
+const DATES_ETAT_RAFRAICHIR_MS = 3600000;
+async function publierEtatDates(uid, e) {
+  try {
+    if (!/^\d{1,20}$/.test(String(uid || ''))) return false;
+    const t = Date.now();
+    const memo = (await chrome.storage.local.get(DATES_ETAT_MEMO))[DATES_ETAT_MEMO] || {};
+    const av = memo[String(uid)] || {};
+    const lus = Math.max(0, Number(e && e.lus) || 0);
+    const data = { type: 'dates_versement', v: 1, uid: String(uid), at: new Date(t).toISOString(), atMs: t,
+      nonDatees: Math.max(0, Math.round(Number(e && e.nonDatees) || 0)), lus, ecrites: Math.max(0, Number(e && e.ecrites) || 0),
+      // La dernière lecture RÉELLE d'un détail (une requête partie) — c'est elle qui fait « lecture en cours ».
+      dernierLuMs: lus > 0 ? t : (Number(av.dernierLuMs) || 0),
+      arret: /^[a-z0-9-]{0,24}$/.test(String((e && e.arret) || '')) ? String((e && e.arret) || '') : 'autre' };
+    const sig = JSON.stringify([data.nonDatees, data.arret, lus > 0]);
+    if (sig === av.sig && lus === 0 && t - Number(av.at || 0) < DATES_ETAT_RAFRAICHIR_MS) return false;
+    const ok = await supabaseUpsert('app_data', [{ id: `ext_dates_${uid}`, data }], 'id');
+    if (ok !== false) { memo[String(uid)] = { sig, at: t, dernierLuMs: data.dernierLuMs }; await chrome.storage.local.set({ [DATES_ETAT_MEMO]: memo }); }
+    return ok !== false;
+  } catch (_) { return false; }
+}
 async function capterDatesVersement(uid) {
   const opts = arguments[1] || {};
   if (_versementEnCours) { try { noterDiag('versement_deja_en_cours'); } catch (_) {} return 0; }
@@ -41616,18 +41727,18 @@ async function capterDatesVersementUn(uid, opts) {
       return !(memo[tx] && Date.now() - Number(memo[tx]) < VERSEMENT_RETRY_MS);
     };
     const part = opts.fond ? 0 : VERSEMENT_PART_VISITE;
-    let n = 0, ecrites = 0;
+    let n = 0, ecrites = 0, arret = '';
     const parTxListe = new Map(ventes.filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
     const enPrio = new Set(prio.map((p) => p.tx));
     const aParcourir = [...prio.map((p) => ({ ...(parTxListe.get(p.tx) || {}), transaction_id: p.tx, _prio: p.raison })), ...finalisees.filter((o) => !enPrio.has(String(o.transaction_id)))];
     for (const o of aParcourir) {
-      if (n >= VERSEMENT_MAX_PAR_VISITE) break;
+      if (n >= VERSEMENT_MAX_PAR_VISITE) { arret = 'passage-fini'; break; }
       if (!aLire(o)) continue;
       const tx = String(o.transaction_id);
       // 5.341 : au plus 15 lectures d'argent dans l'heure (stockage muet ⇒ rien).
       const lus = await versementsLusHeure(uid);
-      if (lus === null) { noterDiag('versement_compteur_muet'); break; }
-      if (lus.length >= VERSEMENT_MAX_HEURE) { noterDiag('versement_plafond_heure'); break; }
+      if (lus === null) { noterDiag('versement_compteur_muet'); arret = 'stockage'; break; }
+      if (lus.length >= VERSEMENT_MAX_HEURE) { noterDiag('versement_plafond_heure'); arret = 'plafond-heure'; break; }
       // Au-delà de la part ordinaire : jamais la place des codes, preuves, relevés.
       const rattrapage = n >= part;
       const plafond = rattrapage ? LECTURES_MAX_HEURE - (await reserveAutresQueVersement(uid)) : LECTURES_MAX_HEURE;
@@ -41638,6 +41749,7 @@ async function capterDatesVersementUn(uid, opts) {
       if (refus) {
         if (rattrapage && refus.code === 'trop-de-lectures') noterDiag('versement_laisse_la_place');
         else if (refus.code !== 'vinted-pause') logActivity(`⚠️ Dates de versement non lues : ${refus.error}`);
+        arret = String(refus.code || 'refus').slice(0, 24);
         break;
       }
       await noterVersementLu(uid);
@@ -41669,18 +41781,18 @@ async function capterDatesVersementUn(uid, opts) {
       };
       if (!rep.ok || !rep.json) {
         noterDiag(`versement_refuse_${rep.status}`);
-        if (memoApresEchec(memo, tx, rep, VERSEMENT_RETRY_MS)) break;
-        if ((rep.status === 404 || rep.status === 410) && (await parLaConversation()) === 'stop') break;
+        if (memoApresEchec(memo, tx, rep, VERSEMENT_RETRY_MS)) { arret = `vinted-${Number(rep.status) || 0}`; break; }
+        if ((rep.status === 404 || rep.status === 410) && (await parLaConversation()) === 'stop') { arret = 'conversation'; break; }
         continue;
       }
       const t = rep.json.transaction;
-      if (!t || typeof t !== 'object') { noterDiag('versement_sans_transaction'); if ((await parLaConversation()) === 'stop') break; continue; }
+      if (!t || typeof t !== 'object') { noterDiag('versement_sans_transaction'); if ((await parLaConversation()) === 'stop') { arret = 'conversation'; break; } continue; }
       const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr',
         capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
       const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id');
       // Notre base refuse : la date n'est PAS rangée — relue à la visite suivante
       // (pas dans 24 h), et on s'arrête (la suivante échouerait aussi).
-      if (ok === false) { noterDiag('versement_ecriture_ratee'); delete memo[tx]; break; }
+      if (ok === false) { noterDiag('versement_ecriture_ratee'); delete memo[tx]; arret = 'base'; break; }
       if (String(t.status) === '450' && t.status_updated_at) { ecrites++; datees.add(tx); noterDiag('versement_date_ecrit'); }
       else noterDiag(`versement_statut_${String(t.status).slice(0, 8)}`);
     }
@@ -41688,7 +41800,10 @@ async function capterDatesVersementUn(uid, opts) {
     // `nonDatees` : toutes les finalisées sans date (ce que la carte dit) ;
     // `reste` : celles à lire maintenant (la réserve).
     const nonDatees = finalisees.filter((o) => /^\d+$/.test(String(o.transaction_id)) && !datees.has(String(o.transaction_id))).length;
-    await noterLecturesDues(uid, 'versement', finalisees.filter(aLire).length, { nonDatees });
+    const resteMaintenant = finalisees.filter(aLire).length;
+    await noterLecturesDues(uid, 'versement', resteMaintenant, { nonDatees });
+    // 5.624 : l’état du rattrapage, publié pour l'app (« N ventes à dater · lecture en cours »).
+    await publierEtatDates(uid, { nonDatees, lus: n, ecrites, arret: arret || (resteMaintenant ? '' : 'fini') });
     if (ecrites) {
       logActivity(`💶 ${ecrites} date${ecrites > 1 ? 's' : ''} de versement récupérée${ecrites > 1 ? 's' : ''}`);
       notifierApp({ type: 'maj', quoi: 'versements', uid: String(uid) });
@@ -53096,7 +53211,7 @@ async function buildLbcData(opts = {}) {
   //    règle « un compte mort n'alimente aucune file ».
   const off = new Set((main.vinted_accounts_hidden || []).map(String));
   // ⚠️⚠️ SEULS LES SUPPRIMÉS DÉFINITIVEMENT (`vrm_blocked_accounts`) RESTENT
-  // exclus : c'est un choix explicite de suppression (shop_cancale, 199082413),
+  // exclus : c'est un choix explicite de suppression (compte-D, <uid-D>),
   // pas un bannissement subi. `null` (jamais lu) ⇒ on n'exclut RIEN (ne pas
   // cacher les paires d'un compte vivant sur un hoquet).
   { const noirs = await blockedAccounts(); if (noirs) noirs.forEach((u) => off.add(String(u))); }
@@ -53230,7 +53345,7 @@ async function buildLbcData(opts = {}) {
     // Mesuré le 13 septembre sur ses vraies données : **14 des 57** annonces
     // « en ligne » portent une vente PROUVÉE (`transaction → item_id`). Vinted
     // ne ferme pas toujours l'annonce, et la capture d'un compte peut dater
-    // (mesuré : `julatace3535` à 85 h). Résultat, il voyait dans la file des
+    // (mesuré : `compte-C` à 85 h). Résultat, il voyait dans la file des
     // paires déjà vendues — exactement ce qu'il a signalé. La preuve de vente
     // prime sur l'état de l'annonce : on ne propose pas de publier une paire
     // qu'il n'a plus.
@@ -56732,7 +56847,9 @@ async function cycleVieTickUn() {
   const fiches = m.vinted_annonce_numeros || {};
   let st; try { st = await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR]); } catch (_) { return { saute: 'stockage' }; }
   const etats = st[CYCLE_ETAT] || {}, jr0 = st[CYCLE_JOUR] || {};
-  const jourCle = new Date(t).toISOString().slice(0, 10);
+  // 12 déc. (extension-robuste) : le jour du quota est celui de PARIS, comme le créneau (`jourHeureParis`) — en UTC, le
+  //    quota d'hier courait encore de minuit à 1 h (2 h l'été) et un créneau de nuit comptait sur la veille.
+  const jourCle = secuParis(t).jour;
   const jr = jr0[uid] && jr0[uid].j === jourCle ? jr0[uid] : { j: jourCle, prix: 0, repub: 0, qPrix: quotaDuJour(plan.rythme.prix), qRepub: quotaDuJour(plan.rythme.repub) };
   const pretes = [];
   const precieuxCycle = !!(await precieuxBloque(uid, 'repub-serie'));   // 5.438 : les baisses du cycle restent ; les republications, non

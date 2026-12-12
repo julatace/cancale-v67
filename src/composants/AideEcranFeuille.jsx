@@ -78,7 +78,7 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       {/* (11 nov.) « Comment faire… ? » : toutes les fiches, sans IA (src/aideFiches.js). */}
       <label className="vrm-aide-cherche" data-aide-cherche="">
         <svg width="17" height="17" viewBox="0 0 17 17" aria-hidden="true" focusable="false"><circle cx="7.3" cy="7.3" r="5.6" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="M11.6 11.6l3.8 3.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Comment faire… ?" aria-label="Comment faire… ? Cherche dans l’aide" enterKeyHint="search" autoComplete="off" spellCheck={false} data-aide-champ=""/>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('td.commentFaire')} aria-label={tr('td.commentFaireChercheAide')} enterKeyHint="search" autoComplete="off" spellCheck={false} data-aide-champ=""/>
       </label>
       <h3 className="vrm-aide-tete" data-aide-liste={trouvees ? 'recherche' : 'ecran'}>{trouvees ? (trouvees.length ? (trouvees.some((f) => f.approx) ? 'Ce qui s’en approche' : 'Comment faire') : 'Rien trouvé') : 'Comment faire'}</h3>
       {liste.length ? (

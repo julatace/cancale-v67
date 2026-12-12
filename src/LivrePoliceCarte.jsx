@@ -12,6 +12,7 @@ import React from 'react';
 import { Bouton, C, Card, Pourquoi, AUTH, CLOISONNE, SUPABASE_URL, askConfirm, fetchEmailAchats, lireReglage, lireTout, recusAchatDe, sbAuth, telechargerFichier, toast, useProfilFiscal, withOwner } from './App.jsx';
 import { moisDePeriode } from './registres.js';
 import { livrePolicePropose, livreDePolice, aCompleter, aInscrire, idsTransactions, pseudoVendeurTx, lireLivrePolice, inscrireEnBase, csvLivre, pdfLivre, nomFichierLivre, libellePeriodePolice } from './livrePolice.js';
+import { tr } from './i18n/index.js';
 
 const ymDe = (t) => { const d = new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const periodesPolice = (maintenant = Date.now()) => {
@@ -96,8 +97,8 @@ export default function LivrePoliceCarte({ lireAchats, registreDe, panelOff }) {
     if (!ok) return;
     setEnCours('inscrire');
     const r = await inscrireEnBase(tous, deps());
-    if (r.ok) { setEtat({ existe: true, etat: r.etat }); toast(`${r.nouveaux} achat${r.nouveaux > 1 ? 's' : ''} inscrit${r.nouveaux > 1 ? 's' : ''}`); }
-    else toast(r.raison === 'abime' ? 'Livre illisible : rien n’a été inscrit' : 'Pas inscrit : la base n’a pas répondu. Réessaie.');
+    if (r.ok) { setEtat({ existe: true, etat: r.etat }); toast(tr('td.lp.inscrits', { n: r.nouveaux })); }
+    else toast(r.raison === 'abime' ? tr('td.lp.illisible') : tr('td.lp.pasInscrit'));
     setEnCours('');
   };
   const exporter = async (forme) => {
@@ -108,7 +109,7 @@ export default function LivrePoliceCarte({ lireAchats, registreDe, panelOff }) {
       const entreprise = ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : null;
       if (forme === 'csv') telechargerFichier(new Blob([csvLivre(L, { entreprise })], { type: 'text/csv;charset=utf-8' }), nomFichierLivre(L, 'csv'), 'text/csv;charset=utf-8');
       else telechargerFichier(new Blob([await pdfLivre(L, { entreprise })], { type: 'application/pdf' }), nomFichierLivre(L, 'pdf'), 'application/pdf');
-    } catch (err) { toast('Livre pas créé : ' + ((err && err.message) || err)); }
+    } catch (err) { toast(tr('td.lp.pasCree', { msg: (err && err.message) || err })); }
     setEnCours('');
   };
   const inscrits = etatLivre ? Object.keys(etatLivre.ordre).length : null;
@@ -133,12 +134,12 @@ export default function LivrePoliceCarte({ lireAchats, registreDe, panelOff }) {
           <Bouton variante="danger" icone="pencil" data-livre-inscrire={nouveaux.length} occupe={enCours === 'inscrire'} disabled={!!enCours} onClick={inscrireTout}>{`Inscrire ${nouveaux.length} achat${nouveaux.length > 1 ? 's' : ''}`}</Bouton>
         </div> : null}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-          <select aria-label="Période du livre de police" data-livre-periode="" value={periode} onChange={(e) => setPeriode(e.target.value)} style={{ ...sel, flex: '1 1 150px' }}>
+          <select aria-label={tr('td.periodeLivrePolice')} data-livre-periode="" value={periode} onChange={(e) => setPeriode(e.target.value)} style={{ ...sel, flex: '1 1 150px' }}>
             {periodes.map((p) => <option key={p} value={p}>{libellePeriodePolice(p)}</option>)}
           </select>
           <span style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
-            <Bouton variante="secondaire" icone="doc" data-livre-pdf="" aria-label="Télécharger le livre de police en PDF" disabled={!L || !!enCours} onClick={() => exporter('pdf')}>{enCours === 'pdf' ? '…' : 'PDF'}</Bouton>
-            <Bouton variante="secondaire" icone="save" data-livre-csv="" aria-label="Télécharger le livre de police en tableur" disabled={!L || !!enCours} onClick={() => exporter('csv')}>{enCours === 'csv' ? '…' : 'Tableur'}</Bouton>
+            <Bouton variante="secondaire" icone="doc" data-livre-pdf="" aria-label={tr('td.telechargerLivrePolicePdf')} disabled={!L || !!enCours} onClick={() => exporter('pdf')}>{enCours === 'pdf' ? '…' : 'PDF'}</Bouton>
+            <Bouton variante="secondaire" icone="save" data-livre-csv="" aria-label={tr('td.telechargerLivrePoliceTableur')} disabled={!L || !!enCours} onClick={() => exporter('csv')}>{enCours === 'csv' ? '…' : 'Tableur'}</Bouton>
           </span>
         </div>
         <div style={{ fontSize: 13, color: C.muted, marginTop: 8, fontVariantNumeric: 'tabular-nums' }} data-livre-periode-n="">
@@ -154,7 +155,7 @@ export default function LivrePoliceCarte({ lireAchats, registreDe, panelOff }) {
           {ac.map(([k, n]) => <div key={k} data-livre-manque={k} style={{ display: 'flex', gap: 8, justifyContent: 'space-between', fontSize: 13, color: C.text, padding: '4px 0' }}><span style={{ minWidth: 0 }}>{k}</span><b className="vrm-display" style={{ color: C.warn, fontVariantNumeric: 'tabular-nums' }}>{n}</b></div>)}
         </div> : null}
         <div style={{ marginTop: 10 }}>
-          <Pourquoi label="Pourquoi ?">
+          <Pourquoi label={tr('nc.pourquoi')}>
             Un revendeur professionnel d’objets d’occasion tient ce registre (code pénal, art. 321-7 et R321-1 et suivants) et se déclare en préfecture (cerfa 11733).
             Chaque achat reçoit un n° d’ordre qui ne change jamais. Aucune plateforme ne donne l’identité civile des vendeurs.
             Sources : <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39552" target="_blank" rel="noopener noreferrer">service-public.gouv.fr</a> · <a href="https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006070719/LEGISCTA000006117615/" target="_blank" rel="noopener noreferrer">Légifrance</a>.

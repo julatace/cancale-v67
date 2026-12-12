@@ -4,7 +4,7 @@ export default {
   "la.point.phrase": "Questi pacchi ti aspettano al punto di ritiro. Tocca «L’ho ritirato» quando ce l’hai: allora si potrà collegare.",
   "la.point.retire": "L’ho ritirato",
   "la.pasChez": "{n} acquisti in viaggio o non ancora ricevuti non sono mostrati.",
-  "rr.rembAttente": "{n} rimborso/i in attesa ancora contato/i.",
+  "rr.rembAttente": { one: "{n} rimborso in attesa ancora contato.", other: "{n} rimborsi in attesa ancora contati." },
   "nr.titre": "Pacchi non ritirati",
   "nr.passu": "Apri Acquisti su questo dispositivo per contare i pacchi non ritirati.",
   "nr.sous": "{n} su {total} pacchi · {p} %",

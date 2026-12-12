@@ -59,7 +59,7 @@ export default {
   "fa.toutEnFile": "Tutto è già in coda o pubblicato",
   "fa.pasPret": "Scegli prima cosa manca",
   "fa.pasEcrit": "Niente è stato messo in coda: riprova.",
-  "fa.enFile": "{n} pubblicazione/i in coda",
+  "fa.enFile": { one: "{n} pubblicazione in coda", other: "{n} pubblicazioni in coda" },
   "fa.ouvrir": "Apri {site}",
   "fa.champ.titre": "Titolo",
   "fa.champ.description": "Descrizione",

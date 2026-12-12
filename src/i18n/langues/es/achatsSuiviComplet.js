@@ -54,6 +54,6 @@ export default {
   "pr.mesures": "Medido en {n} de {t} paquetes: envío y llegada al punto leídos en el transportista.",
   "pr.jours": "{j} d",
   "pr.pct": "{p} %",
-  "pr.peu": "{n} medido(s), muy pocos",
+  "pr.peu": { one: "{n} medido, muy pocos", other: "{n} medidos, muy pocos" },
   "pr.moyenneSur": "media {j} d · de {n}",
 };

@@ -22,6 +22,7 @@ import { etatVersion } from '../api/_lib/garde-capture.js';
 import { useEtatCapture } from './etatCapture.js';
 import { AUTH, EXT_ATTENDUE, DEMANDE_REGLAGE_SOUS, load, sbAuth, useLigneSynchro, useMisDeCote, lireMisDeCote } from './App.jsx';
 import './styles-sante-donnees.css';
+import { tr } from './i18n/index.js';
 
 const lireObjetLocal = (cle) => () => { try { const v = load(cle, null); return v && typeof v === 'object' ? v : null; } catch (_) { return null; } };
 const lireRetirer = lireObjetLocal('vrm_colis_retirer');
@@ -104,9 +105,9 @@ export function SanteDonnees() {
         </div>
         <button type="button" className="vrm-lien-action vrm-sd-revoir" data-sante-relire="" onClick={relire}>Revérifier</button>
       </div>
-      {aFaire.length ? <GroupeIos titre="À corriger" data-sante-groupe="a-faire">{aFaire.map((l) => <Ligne key={l.cle} l={l}/>)}</GroupeIos> : null}
-      {passu.length ? <GroupeIos titre="Pas lu" data-sante-groupe="passu" pied="Rien n’est affirmé pour ces lignes : ouvre l’écran nommé, puis reviens.">{passu.map((l) => <Ligne key={l.cle} l={l}/>)}</GroupeIos> : null}
-      {ok.length ? <GroupeIos titre="À jour · rien à corriger" data-sante-groupe="ok">{ok.map((l) => <Ligne key={l.cle} l={l}/>)}</GroupeIos> : null}
+      {aFaire.length ? <GroupeIos titre={tr('rlf.statut.corriger')} data-sante-groupe="a-faire">{aFaire.map((l) => <Ligne key={l.cle} l={l}/>)}</GroupeIos> : null}
+      {passu.length ? <GroupeIos titre={tr('ac.filtre.pasLu')} data-sante-groupe="passu" pied="Rien n’est affirmé pour ces lignes : ouvre l’écran nommé, puis reviens.">{passu.map((l) => <Ligne key={l.cle} l={l}/>)}</GroupeIos> : null}
+      {ok.length ? <GroupeIos titre={tr('td.t.aJourRienA')} data-sante-groupe="ok">{ok.map((l) => <Ligne key={l.cle} l={l}/>)}</GroupeIos> : null}
     </div>
   );
 }

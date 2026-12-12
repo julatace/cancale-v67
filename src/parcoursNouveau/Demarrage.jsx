@@ -77,16 +77,8 @@ function PagePlateformes({ choix, setChoix, erreur }) {
 }
 
 // ── 2. L'extension ─────────────────────────────────────────────────────────────────────────
-// Les pas d'installation, selon le navigateur d'ici (installationIci) : des rangées numérotées, lues.
-function pasInstallation(inst) {
-  const m = inst.mode;
-  if (m === 'boutique') return ['dm.ext.pas.boutique1', 'dm.ext.pas.boutique2'];
-  if (m === 'zip') return ['dm.ext.pas.zip1', 'dm.ext.pas.zip2', 'dm.ext.pas.zip3', 'dm.ext.pas.zip4'];
-  if (m === 'orion') return ['dm.ext.pas.orion1', 'dm.ext.pas.orion2'];
-  if (m === 'orion-app') return ['dm.ext.pas.orionApp1', 'dm.ext.pas.orionApp2', 'dm.ext.pas.orionApp3'];
-  if (m === 'ordinateur') return ['dm.ext.pas.ordi1', 'dm.ext.pas.ordi2'];
-  return ['dm.ext.pas.autre1', 'dm.ext.pas.autre2'];
-}
+// (12 déc., Julien : « Ne fais pas ces tutos pour installer l'extension. Je vais bientôt la mettre dans Google Chrome. »)
+// Plus AUCUN pas à pas (ni rangées numérotées, ni images) : LE plein de la page, « Ajouter l'extension » (src/extensionLien.js).
 function valeurExtension(ext) {
   if (ext.etat === 'fait') return tr('dm.ext.repond');
   if (ext.etat === 'inutile') return tr('dm.etat.inutile');
@@ -96,7 +88,12 @@ function valeurExtension(ext) {
 }
 function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEbay, onImporter }) {
   const nom = NOM_NAV[inst.nav] || tr('dm.ext.ceNavigateur');
-  const phrase = navExt && navExt.cle ? tr(navExt.cle, navExt.vars || {}) : '';
+  // (12 déc., premier-contact) Les pas d'installation sont montrés ⇒ ils disent quoi faire : la phrase de la page Extension se
+  // tait (mesuré sur iPhone : « Laisse VRM ouvert sur l'ordinateur » au-dessus de « Installe Orion » — deux ordres contraires).
+  // (12 déc., décision « pas de tutos ») Sur iPhone, le plein (Orion) dit le geste : la phrase « Laisse VRM ouvert sur
+  // l'ordinateur » se tait (elle le contredisait).
+  const pasMontres = (inst.mode === 'orion' || inst.mode === 'orion-app') && ext.etat !== 'fait' && ext.etat !== 'inutile' && !(navExt && navExt.geste === 'brancher');
+  const phrase = navExt && navExt.cle && !pasMontres ? tr(navExt.cle, navExt.vars || {}) : '';
   return (
     <>
       <Groupe titre={tr('dm.ext.groupeIci')} attrs={{ 'data-dm-ext-etat': ext.etat, 'data-dm-ext-code': ext.code || '', 'data-dm-nav': inst.nav, 'data-dm-mode': inst.mode }}>
@@ -105,13 +102,6 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
         {navExt && navExt.geste === 'brancher' && onBrancher ? <Rangee titre={tr('dm.ext.brancher')} fin="chevron" onClick={onBrancher} attrs={{ 'data-dm-brancher': '' }}/> : null}
         {onDetails ? <Rangee titre={tr('dm.ext.details')} fin="chevron" onClick={onDetails} attrs={{ 'data-dm-ext-details': '' }}/> : null}
       </Groupe>
-      {ext.etat !== 'fait' && ext.etat !== 'inutile' ? (
-        <Groupe titre={tr('dm.ext.groupePas')} attrs={{ 'data-dm-pas': inst.mode }}>
-          {pasInstallation(inst).map((cle, i) => (
-            <Rangee key={cle} icone={<span className="dm-num" aria-hidden="true">{i + 1}</span>} titre={tr(cle, { nav: nom, page: pageExt || tr('dm.ext.pageExt') })} lignes={2}/>
-          ))}
-        </Groupe>
-      ) : null}
       {ext.etat !== 'fait' ? <SansExtension onEbay={onEbay} onImporter={onImporter}/> : null}
     </>
   );
@@ -242,8 +232,9 @@ export default function Demarrage({
   } };
   if (etape === 'extension' && !fait(ext)) {
     if (navExt && navExt.geste === 'brancher' && onBrancher) plein = { libelle: tr('dm.ext.brancher'), faire: onBrancher };
-    else if (inst.mode === 'boutique') plein = { libelle: tr('dm.ext.boutique', { boutique: inst.nomBoutique }), href: inst.lien, nouvel: true };
-    else if (inst.mode === 'zip') plein = { libelle: tr('dm.ext.telecharger'), href: inst.lien || LIENS_EXTENSION.zip, telecharger: true };
+    // (12 déc.) UN bouton, le même mot partout : « Ajouter l'extension » — la fiche de la boutique, sinon le paquet.
+    else if (inst.mode === 'boutique') plein = { libelle: tr('dm.ext.ajouter'), href: inst.lien, nouvel: true, attrs: { 'data-ajouter-extension': 'boutique' } };
+    else if (inst.mode === 'zip') plein = { libelle: tr('dm.ext.ajouter'), href: inst.lien || LIENS_EXTENSION.zip, telecharger: true, attrs: { 'data-ajouter-extension': 'paquet' } };
     else if (inst.mode === 'orion') plein = { libelle: tr('dm.ext.fichierOrion'), href: inst.lien };
     else if (inst.mode === 'orion-app') plein = { libelle: tr('dm.ext.installerOrion'), href: inst.lien, nouvel: true };
   }
@@ -299,7 +290,7 @@ export default function Demarrage({
       <footer className="dm-pied">
         <div className="dm-colonne">
           {plein.href
-            ? <a className="n-bouton dm-plein" data-n-variante="plein" data-pn-plein="" href={plein.href} {...(plein.telecharger ? { download: '' } : {})} {...(plein.nouvel ? { target: '_blank', rel: 'noopener' } : {})}><span className="n-bouton-libelle">{plein.libelle}</span></a>
+            ? <a className="n-bouton dm-plein" data-n-variante="plein" data-pn-plein="" {...(plein.attrs || {})} href={plein.href} {...(plein.telecharger ? { download: '' } : {})} {...(plein.nouvel ? { target: '_blank', rel: 'noopener' } : {})}><span className="n-bouton-libelle">{plein.libelle}</span></a>
             : <Bouton variante="plein" chargement={occupe} onClick={plein.faire} attrs={{ 'data-pn-plein': '' }}>{plein.libelle}</Bouton>}
           {passer}
         </div>

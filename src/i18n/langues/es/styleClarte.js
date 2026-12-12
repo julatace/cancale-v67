@@ -147,6 +147,8 @@ export default {
   "pop.voir": "Ver",
   "pop.fermer": "Cerrar",
   "pop.region": "Notificaciones",
+  "pop.app": "VRM",
+  "pop.maintenant": "ahora",
   "pop.replier": "Plegar",
   "pil.t.saisis": "Introduce los precios ›",
   "pil.t.saisisN": "Introduce {n} precios ›",

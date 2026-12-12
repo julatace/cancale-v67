@@ -4,7 +4,7 @@ export default {
   "ss.promo.lecture": "Werbung wird gelesen …",
   "ss.promo.passu": "Ich konnte deine eBay-Werbung nicht lesen.",
   "ss.promo.aucune": "Kein aktives eBay-Angebot zum Bewerben.",
-  "ss.promo.n": "{n} beworben von {total} aktiven",
+  "ss.promo.n": { one: "{n} beworben von {total} aktiven", other: "{n} beworben von {total} aktiven" },
   "ss.ret.titre": "Rücksendungen und Stornierungen",
   "ss.ret.lecture": "Anfragen werden gelesen …",
   "ss.ret.annulations": "Stornierungen",
