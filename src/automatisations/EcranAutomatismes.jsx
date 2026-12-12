@@ -13,7 +13,12 @@ import { BoutonExtension } from '../BoutonExtension.jsx';
 const NOMS = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', baisse: 'auto.g.baisse', apresvente: 'auto.g.apresvente' };
 
 export function EcranAutomatismes({ load }) {
-  const liste = React.useMemo(() => { try { return groupesAutomatismes(load, bleamDe); } catch (_) { return null; } }, [load]);
+  // Relu à CHAQUE rendu (une lecture de quelques clés) : les réglages arrivent du nuage APRÈS le premier rendu — un calcul
+  // mémorisé sur `load` (stable) restait figé sur « pas su ».
+  const [, relu] = React.useState(0);
+  React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
+    return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
+  let liste = null; try { liste = groupesAutomatismes(load, bleamDe); } catch (_) { liste = null; }
   // Groupes allumés ; aucun allumé mais un groupe pas su ⇒ « pas su » (jamais « 0 »).
   const on = Array.isArray(liste) ? liste.filter((a) => a.actif === true).length : 0;
   const n = !Array.isArray(liste) ? null : on > 0 || liste.every((a) => a.actif === false) ? on : null;

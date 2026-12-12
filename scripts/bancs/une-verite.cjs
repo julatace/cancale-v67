@@ -31,8 +31,10 @@ function demo() { const b = fabriquerDemo(); b.main[0].data.vrm_plateformes_affi
 // Les versions d'extension que la démo déclare (lignes `ext_appareil_*`) : la règle « toutes en retard ⇒ jamais Prêt » se juge dessus.
 function versionsDemo(b) { const out = []; for (const [k, v] of Object.entries(b)) { if (!Array.isArray(v)) continue; for (const r of v) { if (r && /^ext_appareil_/.test(String(r.id || '')) && r.data) out.push(String(r.data.ver || r.data.version || '')); } } return out.filter(Boolean); }
 
-async function ouvrir(nav, W, q, attente = 2500) {
-  const o = await P.ouvrir(nav, { W, sombre: true, b: demo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
+// `reglages` : les clés de la ligne `vrm_reglages_auto` (celle que le panneau de l'extension écrit et que l'app relit).
+async function ouvrir(nav, W, q, attente = 2500, reglages = null) {
+  const b0 = demo(); if (reglages) b0.rows.push({ id: 'vrm_reglages_auto', data: { rev: 1, cles: reglages } });
+  const o = await P.ouvrir(nav, { W, sombre: true, b: b0, url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
     ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
   await o.pg.goto(`http://localhost:${P.PORT}/${q}`, { waitUntil: 'domcontentloaded' });
   await P.pret(o.pg); await o.pg.waitForTimeout(attente);
@@ -103,6 +105,13 @@ const CAS = {
     const ok = r.ecran === 1 && r.types.length === 4 && r.types.every((t, i) => t.split(':')[0] === ORDRE[i] && /^(on|off|passu)$/.test(t.split(':')[1]))
       && r.types[0] !== 'favoris:off' && r.feuille === 0 && r.geste === 1;
     dit(ok, `[${W}] 5 Automatismes : un écran, les 4 groupes du panneau et leur état, UN geste`, r);
+    // Des réglages POSÉS (les clés du panneau) : l'état de chaque groupe est celui de ses réglages lus.
+    const reg = { vinted_bleam: { comptes: { '11111111': { msgVente: { actif: true }, agent: { actif: false } } } }, vinted_offres_auto: false,
+      vinted_offres_paliers: { actif: false }, vinted_baisse_regle: { comptes: { '11111111': { actif: false } } } };
+    const o2 = await ouvrir(nav, W, '?tab=automatisations', 3000, reg); await capt(o2, `automatismes-regles-${W}`);
+    const t2 = await o2.pg.evaluate(`(()=>{const v=${vis};return [...document.querySelectorAll('[data-auto-type]')].filter(v).map(e=>e.getAttribute('data-auto-type')+':'+e.getAttribute('data-auto-etat'))})()`);
+    await o2.ctx.close();
+    dit(JSON.stringify(t2) === JSON.stringify(['favoris:passu', 'offres:off', 'baisse:off', 'apresvente:on']), `[${W}] 5 réglages posés ⇒ favoris pas su (serveur), offres et baisse éteintes, après-vente allumée`, t2);
   },
   // 6. La loupe sur un article VENDU : ni Baisser, ni Republier, ni Publier partout, ni Au Stock ; Entrée ⇒ la fiche SEULE.
   async loupe(nav, W) {
