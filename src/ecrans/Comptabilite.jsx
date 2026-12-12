@@ -17761,7 +17761,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const lot = lotDeVente(o); const e = effEntry(o) || {};
         const ph = orderPhoto(o);
         l.push({ tx: k, aExpedier: true, raison: r, titre: String(o.title || '').slice(0, 120), photo: typeof ph === 'string' ? ph : '',
-          num: String((lot && lot.lu ? lot.tampon : e.numero) || ''), compte: String((o._acc || {}).vinted_user_id || ''), suivi: suiviDuBord(bordsParTxn[k] || null) });
+          num: tamponVente(o), compte: String((o._acc || {}).vinted_user_id || ''), suivi: suiviDuBord(bordsParTxn[k] || null) });
       }
       publierDepartsConstates(l);
     } catch (_) {}
@@ -17798,7 +17798,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Ni acheteur, ni adresse, ni n° de suivi : le titre court, le N°, le jour.
       try {
         v.liste = toShip.slice(0, 100).map((t) => { const o = t.o || {}; const l = lotDeVente(o); const e = effEntry(o) || {};
-          return { nom: String(o.title || '').slice(0, 60), num: String((l && l.lu ? l.tampon : e.numero) || ''), jour: t.jour || '', heure: t.heure || '', estimee: t.limite === 'estimee', retard: !!t.retard }; });
+          return { nom: String(o.title || '').slice(0, 60), num: tamponVente(o), jour: t.jour || '', heure: t.heure || '', estimee: t.limite === 'estimee', retard: !!t.retard }; });
       } catch (_) { v.liste = null; }
       v.sigListe = Array.isArray(v.liste) ? v.liste.map((x) => `${x.num}|${x.jour}|${x.heure}|${x.nom}`).join(';') : '';
       // (22 nov., à distance) Combien par compte Vinted (par IDENTITÉ : le compte de la vente) — « Mes comptes » le montre.
@@ -17833,7 +17833,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (10 nov., lot AY) + le n° de suivi du bordereau (le scan du mode « dépôt » hors ligne, identité exacte)
         // et le transporteur LU (son logo) — rien d'autre.
         let trV = null; try { trV = transporteurVente(b, tid); } catch (_) { trV = null; }
-        return { titre: o.title, numero: (o && o._venteEmail) ? ((effEntry(o) || {}).numero || '') : (((saleOv[tid] || {}).numero) || (b && b.numero) || ''), compte: o._acc ? accNameOf(o._acc) : '', jours: t.daysLeft, plateforme: 'vinted', jour: t.jour, heure: t.heure, limiteAt: t.at, estimee: t.limite === 'estimee', tx: tid,
+        return { titre: o.title, numero: numeroVente(o, b || null), compte: o._acc ? accNameOf(o._acc) : '', jours: t.daysLeft, plateforme: 'vinted', jour: t.jour, heure: t.heure, limiteAt: t.at, estimee: t.limite === 'estimee', tx: tid,
           pdf: lignesPdfPhoto([cap && cap.row, b && b.hasPdf ? b._row : null]), suivi: (b && b.suivi) || '', tr: (trV && trV.cle) || '', trNom: (trV && trV.cle && trV.nom) || '',
           // (1er déc., lien-aide) la photo de CETTE vente (sa transaction, puis son article — jamais par le titre)
           photo: (() => { try { return (tid && photoVentePubliee(tid)) || photoCommande(o) || ''; } catch (_) { return ''; } })() };
@@ -20361,7 +20361,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // articles (« 124 · 131 · 140 », « + 1 sans N° ») — jamais le N° d'un seul article.
     const lot = lotDeVente(o);
     const enLot = !!(lot && lot.lu);
-    const num = enLot ? lot.tampon : ((effEntry(o) && effEntry(o).numero) || (b ? numForBord(b) : '') || '');
+    const num = enLot ? lot.tampon : numeroVente(o, b || undefined);
     const titre = (o && o.title) || (b ? (b.modele || b.article || '') : '');
     if (!enLot && b && b.hasPdf && invForBord(b)) { await printBordAndInvoice(b); return; }
     const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
@@ -20781,6 +20781,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (b.numero && numeroEmailAdmis(b, numeros)) return String(b.numero);
     return '';
   };
+  // ── (12 déc., onglets-justes) LE N° D'UNE VENTE : UNE SEULE LECTURE POUR TOUS LES ÉCRANS (§5, §11) ─────────────────
+  // Ventes, « Choisir ce qui part », Ma journée, Colis, la loupe et l'impression d'UNE vente lisaient chacun le N° à leur
+  // façon (vingt copies) : l'impression d'une vente et « VRM a décidé » passaient la fiche AVANT le bordereau (`numForBord` :
+  // le lien posé à la main, l'annonce du bordereau capté), la liste l'inverse — deux N° possibles pour le même colis, dont un
+  // TAMPONNÉ sur le papier. Désormais : le bordereau de SA transaction (`numForBord`), sinon sa fiche (`effEntry`), par
+  // identité seulement. `tamponVente` : ce qui s'écrit sur le bordereau (une vente en lot : les N° de SES articles).
+  // Banc : scripts/bancs/numero-partout.cjs (le même article, le même N°, sur chaque écran).
+  const numeroVente = (o, b) => {
+    const tx = o && o.transaction_id != null ? String(o.transaction_id) : '';
+    const bb = b === undefined ? (tx ? bordsParTxn[tx] || null : null) : b;
+    return String((bb ? numForBord(bb) : '') || (o ? ((effEntry(o) || {}).numero || '') : '') || '');
+  };
+  const tamponVente = (o, b) => { const l = o ? lotDeVente(o) : null; return l && l.lu ? String(l.tampon || '') : numeroVente(o, b); };
   // Le numéro de l'email contredit-il celui de la transaction ? On le signale au
   // lieu de choisir en silence — c'est le seul cas où la paire peut être fausse.
   const numLitige = (b) => {
@@ -20819,7 +20832,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const pdfE = pdfEtiquettesParTx(); const numConnu = !!(suiviDuBord(e.b) || (pdfE && e.txn && pdfE[e.txn] && pdfE[e.txn].s));
       return { cle, e, age, imprime, depotAVerifier: !!imprime && !numConnu, ancienne: age != null && age > VENTE_LOT_MAX_J }; })
     .sort((a, b) => (Date.parse(b.e.o && b.e.o.date) || 0) - (Date.parse(a.e.o && a.e.o.date) || 0));
-  const signatureColis = e => empreinteColis({owner:AUTH.user?.id||'',compte:e.o?._acc?.vinted_user_id||e.b?.uid||'',transaction:e.txn||e.key,numero:(e.b?numForBord(e.b):'')||(e.o?effEntry(e.o)?.numero:'')||''});
+  const signatureColis = e => empreinteColis({owner:AUTH.user?.id||'',compte:e.o?._acc?.vinted_user_id||e.b?.uid||'',transaction:e.txn||e.key,numero:numeroVente(e.o, e.b || null)});
   // ── (3 nov., choix de Julien n° 2) « TOUT IMPRIMER », TOUTES PLATEFORMES, PAR TRANSPORTEUR ──
   // Les lignes du lot : les bordereaux Vinted prêts (`lignesLot`, la règle d'avant), les ventes
   // Vestiaire dont le bordereau est rangé (`vc_label_*`), les ventes Leboncoin dont le bordereau
@@ -20843,7 +20856,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const lotV = o ? lotDeVente(o) : null; const enLotV = !!(lotV && lotV.lu);
       L.push({ ...l, site: 'vinted', pdf: true, cochable: true, trNom: trNomColis(l.e), rang: rangDe.get(String(l.cle)),
         ...(enLotV ? { nums: lotV.nums.slice() } : {}),
-        num: enLotV ? lotV.tampon : ((b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : '')), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Bordereau',
+        num: enLotV ? lotV.tampon : (numeroVente(o, b)), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Bordereau',
         photo: o ? orderPhoto(o) : bordPhoto(b), sous: `Vinted · ${o && o._acc ? accNameOf(o._acc) : 'compte inconnu'}` }); }
     // (4 nov., Julien : « je n'ai pas la possibilité de sélectionner la vente de Vestiaire Co et de
     // Leboncoin ») Chaque colis des autres sites a SA ligne (`ligneLotAutre`, src/lotSelection.js) :
@@ -20937,7 +20950,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const e of expeditions()) {
       const o = e.o, b = e.b;
       const poste = o ? isShipDone(o) : (b ? isBordShippedManual(b) : false);
-      const num = (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : '');
+      const num = numeroVente(o, b);
       const lim = texteLimiteEnvoi(e.lim) || '';
       const groupe = poste ? 'fait' : (e.pret ? 'pret' : 'attente');
       const etat = groupe === 'fait' ? 'Coché posté · Vinted ne l’a pas encore vu partir'
@@ -21217,7 +21230,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vus = new Set();
         for (const e of expeditions()) { const o = e.o, b = e.b; if (e.txn) vus.add(String(e.txn));
           L.push({ cle: 'v:' + (e.txn || e.key), site: 'vinted', suivis: b && b.suivi ? [b.suivi] : [], deja: o ? isShipDone(o) : (b ? isBordShippedManual(b) : false), o, b,
-            num: (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : ''), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Colis', ...paireDeVente(o, b) }); }
+            num: numeroVente(o, b), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Colis', ...paireDeVente(o, b) }); }
         for (const o of (Array.isArray(sales.items) ? sales.items : [])) { const tx = String(o && o.transaction_id); if (!o || vus.has(tx) || aExpedier(o)) continue;
           const b = bordsParTxn[tx]; if (!b || !b.suivi) continue;
           L.push({ cle: 'v:' + tx, site: 'vinted', suivis: [b.suivi], deja: true, o, b, num: numForBord(b) || (effEntry(o)?.numero || ''), titre: o.title || 'Colis', ...paireDeVente(o, b) }); }
@@ -21326,7 +21339,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const o of (Array.isArray(sales.items) ? sales.items : [])) {
       if (!o || o.transaction_id == null) continue;
       const tx = String(o.transaction_id), b = bordsParTxn[tx];
-      L.push({ cle: 'v:' + tx, site: 'vinted', tx, suivis: [b && b.suivi, b && b.suiviPdf].filter(Boolean), num: (b ? numForBord(b) : '') || ((effEntry(o) || {}).numero || ''), titre: o.title || '' });
+      L.push({ cle: 'v:' + tx, site: 'vinted', tx, suivis: [b && b.suivi, b && b.suiviPdf].filter(Boolean), num: numeroVente(o, b), titre: o.title || '' });
     }
     for (const c of colisScannables()) {
       if (c.site === 'vestiaire') L.push({ cle: c.cle, site: 'vestiaire', suivis: c.suivis, num: c.num, titre: c.titre, vc: c.v && c.v.id });
@@ -21395,7 +21408,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (29 nov., lot achats-plus) + le n° lu sur SON étiquette par la règle du PDF (`vrm_bord_transporteurs`, ou l'étiquette
     // ouverte ici) : un bordereau Colissimo dont l'e-mail ne portait pas le n° (« N° de suivi :* 6B… ») se retrouve au scan.
     const et = pdfEtiquettesParTx(), sEt = et && et[tx] && et[tx].s ? et[tx].s : '';
-    return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b && b.suivi, b && b.suiviPdf, sEt].filter(Boolean))], titre: o.title || '', num: (b ? numForBord(b) : '') || e.numero || '', photo: orderPhoto(o) || null,
+    return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b && b.suivi, b && b.suiviPdf, sEt].filter(Boolean))], titre: o.title || '', num: numeroVente(o, b), photo: orderPhoto(o) || null,
       taille: (e.taille ? String(e.taille) : '') || String(o.size_title || o.size || ''), compte: o && o._acc && typeof o._acc === 'object' ? accName(o._acc) : '', etat, aFaire, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` };
   };
   // Les étiquettes candidates : d'abord les ventes à expédier, puis les plus récentes (21 jours) ; une étiquette
@@ -21605,7 +21618,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const o = x.o, b = x.b; if (o ? isShipDone(o) : isBordShippedManual(b)) continue;
       const sure = !!(o && o.transaction_id != null);
       const e = o ? effEntry(o) : null;
-      const num = (b ? numForBord(b) : '') || ((e && e.numero) || '');
+      const num = numeroVente(o, b);
       const capte = x.txn ? labelsCaptes[x.txn] : null;
       const pdf = !!(b && b.hasPdf) || !!capte;
       const titre = o ? (o.title || 'Vente') : ((b && (b.modele || b.article)) || 'Bordereau');
@@ -21635,7 +21648,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const imprimerColisVinted = async (e) => {
     if (!e) return;
     const o = e.o, b = e.b;
-    const num = (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : '');
+    const num = numeroVente(o, b);
     const titre = o ? o.title : ((b && (b.modele || b.article)) || 'Bordereau');
     const inv = b ? invForBord(b) : null;
     const capte = e.txn ? labelsCaptes[e.txn] : null;
@@ -22415,7 +22428,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const pv = o ? preuvesFriseDe(o) : null;
           out.push({ cle: 'v:' + (e.txn || e.key), site: 'vinted', type: 'coche', e, o, b, np, rang: np ? -1 : 0.5,
             photo: o ? orderPhoto(o) : bordPhoto(b), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Vente',
-            num: (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : ''), tr: transporteurVente(b, e.txn || tx),
+            num: numeroVente(o, b), tr: transporteurVente(b, e.txn || tx),
             lues: { imprime: !!((e.txn && bordsPrinted[e.txn]) || (b && isBordPrinted(b))), depose: true, enroute: !!(pv && pv.bougeLu), livre: !!(pv && pv.livreeLue), valide: !!(pv && pv.finalisee) } });
         }
         for (const o of sales.items) {
@@ -22429,7 +22442,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const b = bordsParTxn[String(o.transaction_id)] || null;
           const pv = preuvesFriseDe(o);
           out.push({ cle: 'v:' + o.transaction_id, site: 'vinted', type: 'parti', o, b, st, j, rang: ordre[st.label],
-            photo: orderPhoto(o), titre: o.title || 'Vente', num: (b ? numForBord(b) : '') || (effEntry(o)?.numero || ''), tr: transporteurVente(b, o.transaction_id),
+            photo: orderPhoto(o), titre: o.title || 'Vente', num: numeroVente(o, b), tr: transporteurVente(b, o.transaction_id),
             lues: { imprime: !!(b && isBordPrinted(b)), depose: true, enroute: !!(pv && pv.bougeLu), livre: !!(pv && pv.livreeLue), valide: !!(pv && pv.finalisee) } });
         }
         // (8 nov.) Encore « à expédier » chez Vinted (pas relu), mais le n° du bordereau de CETTE
@@ -22448,7 +22461,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (17 nov.) « Livré » aussi quand le transporteur le dit (la règle de la frise, src/friseTransporteur.js).
           const pvT = preuvesFriseDe(o);
           out.push({ cle: 'v:' + tx, site: 'vinted', type: 'transp', o, b, j, depart: dp, rang: 1.5,
-            photo: orderPhoto(o), titre: o.title || 'Vente', num: (b ? numForBord(b) : '') || (effEntry(o)?.numero || ''), tr: transporteurVente(b, tx),
+            photo: orderPhoto(o), titre: o.title || 'Vente', num: numeroVente(o, b), tr: transporteurVente(b, tx),
             lues: { imprime: !!(b && isBordPrinted(b)), depose: true, enroute: true, livre: !!(pvT && pvT.livreeLue) } });
         }
       }
@@ -22762,7 +22775,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const o = e.o, b = e.b;
       const photo = o ? photoVenteNatif(o) : bordPhoto(b);
       const titre = o ? (o.title || '') : ((b && (b.modele || b.article)) || 'Bordereau');
-      const num = (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : '');
+      const num = numeroVente(o, b);
       const capte = e.txn ? labelsCaptes[e.txn] : null;
       const pdf = !!(b && b.hasPdf) || !!capte;
       const imprime = !!((e.txn && bordsPrinted[e.txn]) || (b && isBordPrinted(b)));
@@ -24830,7 +24843,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const pretsExact = labelsPrets || toShip.length === 0 || !!(pubPrets && pubPrets.total === toShip.length);
             const nPrets = (!labelsPrets && pubPrets && pubPrets.total === toShip.length) ? Math.max(pubPrets.prets, lignesImpr.length) : lignesImpr.length;
             const aPoster = toShip.map(t => { const o = t.o || {}; const tx = String(o.transaction_id || ''); const b = tx ? bordsParTxn[tx] : null; const en = effEntry(o);
-                return { cle: 'v:' + tx, num: (b ? numForBord(b) : '') || (en && en.numero) || '', titre: o.title || '', transporteur: transporteurVente(b, tx).cle || '', jours: Number.isFinite(t.daysLeft) ? t.daysLeft : null, site: 'vinted' }; })
+                return { cle: 'v:' + tx, num: numeroVente(o, b), titre: o.title || '', transporteur: transporteurVente(b, tx).cle || '', jours: Number.isFinite(t.daysLeft) ? t.daysLeft : null, site: 'vinted' }; })
               .concat(((colisEb && colisEb.aPoster) || []).map(x => ({ cle: 'e:' + x.compte + ':' + x.orderId, num: x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '', titre: x.titre || '', transporteur: '', jours: Number.isFinite(x.jours) ? x.jours : null, site: 'ebay' })))
               // (1er nov., audit A4) Leboncoin et Vestiaire : les colis de la case « À envoyer ».
               .concat((colisAutres.leboncoin || []).map(x => ({ cle: 'l:' + x.txId, num: '', titre: x.titre || '', transporteur: '', jours: null, site: 'leboncoin' })))
@@ -25833,7 +25846,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           try {
             const tailleDe = (titre) => { const m = /\b(?:taille|T\.?)\s*(\d{2}(?:[.,]5)?)\s*$/i.exec(String(titre || '')); return m ? m[1] : ''; };
             const l = toShip.map((t) => { const o = t.o || {}; const tx = String(o.transaction_id || ''); const b = tx ? bordsParTxn[tx] : null; const en = effEntry(o);
-              return { cle: 'v:' + tx, num: (b ? numForBord(b) : '') || (en && en.numero) || '', titre: o.title || '', photo: orderPhoto(o), tr: transporteurVente(b, tx).nom || '', e: echeanceJ(t), j: t.daysLeft,
+              return { cle: 'v:' + tx, num: numeroVente(o, b), titre: o.title || '', photo: orderPhoto(o), tr: transporteurVente(b, tx).nom || '', e: echeanceJ(t), j: t.daysLeft,
                 site: 'vinted', compte: o._acc ? accNameOf(o._acc) : '', prix: (() => { const v = o.price && typeof o.price === 'object' ? o.price.amount : o.price; const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 && !(o.price && o.price.currency_code && o.price.currency_code !== 'EUR') ? montant(n) : ''; })(), taille: tailleDe(o.title), idAnnonce: (() => { try { return identiteAnnonce(o) || ''; } catch (_) { return ''; } })() }; })
               .concat(((colisEb && colisEb.aPoster) || []).map((x) => ({ cle: 'e:' + x.compte + ':' + x.orderId, num: x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '', titre: x.titre || '', photo: x.ordre ? photoCommande(x.ordre) : null, tr: 'eBay', e: Number.isFinite(x.jours) ? echeanceJ({ daysLeft: x.jours }) : { txt: '', ambre: false }, j: Number.isFinite(x.jours) ? x.jours : null, site: 'ebay', compte: x.compte || '', prix: '', taille: '', idAnnonce: '' })))
               .concat((colisAutres.leboncoin || []).map((x) => ({ cle: 'l:' + x.txId, num: '', titre: x.titre || '', photo: null, tr: 'Leboncoin', e: { txt: '', ambre: false }, j: null, site: 'leboncoin', compte: '', prix: '', taille: '', idAnnonce: '' })))
@@ -32394,7 +32407,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   if (x.__autre === 'lbc') { if (faitsLbc[x.x.txId]) return null;
                     return { cle: 'lbc:' + x.x.txId, site: 'leboncoin', txId: x.x.txId, num: numVenteLbc(x.x.itemId), titre: x.x.titre || (x.o && x.o.title) || '(sans titre)', photo: photoArticle(x.o || {}), att, pret: !!(x.o && x.o.label && x.o.label.voucherUrl), qr: (x.o && x.o.label && /^https?:\/\//.test(String(x.o.label.qrUrl || ''))) ? x.o.label.qrUrl : '', x }; }
                   const o = x.o, b = x.b; if (o ? isShipDone(o) : isBordShippedManual(b)) return null;
-                  return { cle: 'v:' + (x.txn || x.key), site: 'vinted', o, b, num: (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : ''), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Colis', photo: o ? orderPhoto(o) : bordPhoto(b), att, pret: !!x.pret, x };
+                  return { cle: 'v:' + (x.txn || x.key), site: 'vinted', o, b, num: numeroVente(o, b), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Colis', photo: o ? orderPhoto(o) : bordPhoto(b), att, pret: !!x.pret, x };
                 }).filter(Boolean);
                 const groupesT = groupesTournee(tourneeItems, { trNom: (t) => trNomDe(t.x), cle: (t) => t.cle });
                 const enAttenteT = deposeScan.attente ? String(deposeScan.attente.cle) : '';
@@ -32551,7 +32564,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const lotPar = new Map((Ltous || []).map((l) => [String(l.cle), l]));
                 const cochesVues = enVentes ? cochesEffectives(Ltous, cochesVentes) : null;
                 vvHorsLotRef.current = enVentes ? exT.filter((e) => !e.__autre && !lotPar.has(String(e.txn || e.key))).map((e) => {
-                  const o = e.o, b = e.b; let num = ''; try { num = String((b ? numForBord(b) : '') || (o ? ((effEntry(o) || {}).numero || '') : '') || ''); } catch (_) { num = ''; }
+                  const o = e.o, b = e.b; let num = ''; try { num = String(numeroVente(o, b)); } catch (_) { num = ''; }
                   return { cle: String(e.txn || e.key), num, titre: o ? o.title : ((b && (b.modele || b.article)) || ''), raison: 'sansBordereau' }; }) : [];
                 const caseDe = (cle, titreC) => { if (!enVentes) return null; const l = lotPar.get(String(cle)); const ok = !!(l && l.cochable !== false && l.pdf !== false);
                   return <CaseCoche coche={ok && cochesVues.has(l.cle)} desactive={!ok} label={ok ? tr('vv.coche.label', { titre: String(titreC || '') }) : tr('vv.coche.sansBordereau', { titre: String(titreC || '') })}
@@ -32588,7 +32601,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // d'un rapprochement par titre (§24).
                 const ph = o ? orderPhoto(o) : bordPhoto(b);
                 const titre = o ? o.title : (b.modele||b.article||'Bordereau');
-                const num = (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero||'') : '');
+                const num = numeroVente(o, b);
                 const posted = o ? isShipDone(o) : isBordShippedManual(b);
                 const cell = num ? garageCellOf(garageGrid, num) : null;
                 // (15 nov.) La PLACE dans le Stock (étagères), lue par le N° (`ouDansMeubles`, identité `cleNum`) : « Étagère A · r1 c3 ».
