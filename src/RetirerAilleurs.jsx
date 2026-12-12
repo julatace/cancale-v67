@@ -13,6 +13,7 @@ import { PhotoVide } from './composants/PhotoVide.jsx';
 import { phraseArticle, texteResultat } from './retirerAilleurs.js';
 import './retirer-ailleurs.css';
 import { motsVendeur } from './profilVendeur.js';
+import { tr } from './i18n/index.js';
 
 const LIEN_SITE = { Vinted: 'https://www.vinted.fr/', Vestiaire: 'https://fr.vestiairecollective.com/', Leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', eBay: 'https://www.ebay.fr/sh/lst/active' };
 const ETAT = { auto: 'VRM le retire', main: 'à faire sur le site', verifier: 'vérifier' };
@@ -26,7 +27,7 @@ export function RetirerAilleursBloc({ plan, resultats = null, enVol = false, onR
   if (compact && !fait && !plan.nAuto && !plan.nVerifier) return null;
   const n = plan.nAuto;
   return (
-    <section className={'vrm-ra' + (compact ? ' is-compact' : '')} data-retirer-ailleurs-bloc="" data-ra-auto={String(n)} data-ra-main={String(plan.nMain)} data-ra-verifier={String(plan.nVerifier)} aria-label="Vendu, encore en ligne ailleurs">
+    <section className={'vrm-ra' + (compact ? ' is-compact' : '')} data-retirer-ailleurs-bloc="" data-ra-auto={String(n)} data-ra-main={String(plan.nMain)} data-ra-verifier={String(plan.nVerifier)} aria-label={tr('td.venduEncoreLigneAilleurs')}>
       <div className="vrm-ra-tete">
         <h3>Vendu, encore en ligne ailleurs</h3>
         {n > 0 && !fait ? (

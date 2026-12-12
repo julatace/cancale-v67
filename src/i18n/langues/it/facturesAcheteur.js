@@ -201,7 +201,7 @@ export default {
   "fb.prixPhrase": "Prezzo di vendita, senza spedizione.",
   "fb.detailsPourquoi": "Taglia e condizioni vengono dalla vendita Vinted; marca e colore dal tuo titolo. Correggili se serve: un campo vuoto non compare in fattura.",
   "fb.langue.titre": "Lingua della fattura",
-  "fb.langue.bi": "Français + {nom}",
+  "fb.langue.bi": "Francese + {nom}",
   "fb.langue.adresse": "Consegna: {pays}",
   "fb.langue.vinted": "Acquirente su Vinted: {pays}",
   "fb.langue.vendeur": "Paese dell’acquirente sconosciuto: la tua lingua",
@@ -264,5 +264,6 @@ export default {
   "fd.reglage.emailPasSu": "E-mail di questo account pro: non letto per ora",
   "fd.reglage.emailPartage": "{a} riceve anche le vendite di {autre}: VRM non indovina, legge l’account in ogni e-mail.",
   "fd.reglage.repli": "Finché manca {quoi}, nulla parte da solo: VRM ti chiede.",
+  "fd.reglage.repliCourt": "Scheda incompleta: VRM chiede prima di inviare",
   "fd.reglage.aucun": "Nessun account Pro visto per ora."
 };

@@ -222,4 +222,12 @@ export default {
   "ebe.accueil.neuf.titre": "Vends ton premier article sur eBay",
   "ebe.accueil.neuf.sous": "Photos, prix, livraison : tout se prépare ici.",
   "ebe.v.toutes": "‹ Toutes les ventes",
+  "ebe.pasrelie.titre": "Relie ton compte eBay",
+  "ebe.pasrelie.sous": "La connexion se fait chez eBay.",
+  "ebe.pasrelie.libelle": "Ce qu'eBay apporte ici",
+  "ebe.pasrelie.annonces": "Publier tes articles sur eBay",
+  "ebe.pasrelie.ventes": "Ventes et étiquettes prépayées",
+  "ebe.pasrelie.echanges": "Offres et messages au même endroit",
+  "ebe.pasrelie.chiffres": "L'argent reçu, frais déduits",
+  "ebe.pasrelie.pourquoi": "Tu te connectes sur le site d'eBay : VRM ne voit jamais ton mot de passe. eBay fournit l'étiquette prépayée, payée par l'acheteur. Tu peux délier ton compte à tout moment dans Paramètres → Comptes eBay.",
 };

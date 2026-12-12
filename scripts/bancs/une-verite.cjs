@@ -195,11 +195,12 @@ const CAS = {
     dit(r.prendToucher === 0, `[${W}] 8 l'île « Mis à jour » ne prend aucun toucher (les boutons du haut restent touchables)`, r);
     dit(r.capsuleVide === 0, `[${W}] 8 en se refermant, l'île ne laisse pas de capsule grise vide`, r);
   },
-  // 11. Le robot ne dit « Tout est à jour » que sur Aujourd'hui : ailleurs, la liste dit l'état de SA lecture.
+  // 11. Le robot ne dit « Tout est à jour » que sur Aujourd'hui : ailleurs, la liste dit l'état de SA lecture. (Depuis #2006 le
+  // repère du robot est invisible, sans hauteur : on juge ce qui est MONTRÉ — un repère qui prend de la place et n'est pas caché.)
   async robot(nav, W) {
     for (const t of ['ventes', 'achats', 'messages']) {
       const o = await ouvrir(nav, W, `?tab=${t}`, 9000); await capt(o, `robot-${t}-${W}`);
-      const r = await o.pg.evaluate(`(()=>{const v=${vis};return [...document.querySelectorAll('[data-robot-ligne]')].filter(v).map(e=>e.getAttribute('data-robot-etat'))})()`);
+      const r = await o.pg.evaluate(`(()=>{const v=${vis};return [...document.querySelectorAll('[data-robot-ligne]')].filter(v).filter(e=>e.getAttribute('aria-hidden')!=='true'&&e.getBoundingClientRect().height>0).map(e=>e.getAttribute('data-robot-etat'))})()`);
       await o.ctx.close();
       dit(!r.includes('ajour'), `[${W}] 11 ${t} : le robot ne dit pas « Tout est à jour » au-dessus de la liste`, r);
     }
@@ -213,9 +214,9 @@ const CAS = {
       dit(r.tache.length > 0 && r.tache.every((x) => x === s) && r.vue.includes(s), `[${W}] 9 ?tab=plat_${s} montre ${s} (et le dit)`, r);
     }
     const o = await ouvrir(nav, W, '?tab=ebay', 5000); await capt(o, `ebay-${W}`);
-    const r = await o.pg.evaluate(`(()=>{const v=${vis};const z=document.querySelector('[data-ebe-relie]');return {relie:z?z.getAttribute('data-ebe-relie'):null,vide:[...document.querySelectorAll('[data-ebe-etat="pas-relie"] .n-vide')].filter(v).length,geste:[...document.querySelectorAll('[data-ebe-relier]')].filter(v).length}})()`);
+    const r = await o.pg.evaluate(`(()=>{const v=${vis};const z=document.querySelector('[data-ebe-relie]');return {relie:z?z.getAttribute('data-ebe-relie'):null,vide:[...document.querySelectorAll('[data-ebe-pas-relie-tete]')].filter(v).length,geste:[...document.querySelectorAll('[data-ebe-relier]')].filter(v).length}})()`);
     await o.ctx.close();
-    dit(r.relie !== '0' || (r.vide === 1 && r.geste === 1), `[${W}] 9 eBay sans compte : une phrase vide claire et UN geste`, r);
+    dit(r.relie !== '0' || (r.vide === 1 && r.geste === 1), `[${W}] 9 eBay sans compte : une tête claire (#2022) et UN geste`, r);
   },
 };
 

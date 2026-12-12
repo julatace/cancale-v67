@@ -31,7 +31,7 @@ export default {
   "outil.err.onglet": "Tab refused: start “Read everything” again.",
   "outil.err.chemins": "Menu not found: open its Purchases on {o}.",
   "outil.err.refuse": "Allow {o}: VRM panel → Settings.",
-  "outil.aVerifier": "{n} email(s) to check, nothing linked",
+  "outil.aVerifier": { one: "{n} email to check, nothing linked", other: "{n} emails to check, nothing linked" },
   "outil.ouvrir": "Open {o}",
   "outil.pourquoi1": "VRM reads {o} when you open it, or with “Read everything”; it rereads it on its own every 6 to 8 h.",
   "outil.pourquoi2": "Each step is ticked when the extension has really done it.",

@@ -13,14 +13,23 @@ import React from 'react';
 const FOCALISABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 const visibles = (el) => [...el.querySelectorAll(FOCALISABLES)].filter((x) => x.getClientRects().length && !x.closest('[inert], [hidden]'));
 
-export function useModaleAccessible(onFermer, actif = true) {
-  const ref = React.useRef(null);
+// `refExterne` (12 déc., lot accessibilite) : la fenêtre a déjà sa ref (mesures, caméra) — le crochet s'y pose au lieu d'en créer une.
+// `onFermer` nul : la fenêtre garde SA touche Échap (ex. le scanner : Échap efface d'abord le résultat, puis ferme).
+// Le dernier élément qui a eu le focus : si le bouton qui ouvre la fenêtre est RETIRÉ dans le même rendu (la coque du téléphone
+// redessine ses ronds quand le scanner s'ouvre), `document.activeElement` est déjà <body> quand la fenêtre se monte.
+let dernierFocus = null;
+if (typeof document !== 'undefined') { try { document.addEventListener('focusin', (e) => { dernierFocus = e.target; }, true); } catch (_) {} }
+
+export function useModaleAccessible(onFermer, actif = true, refExterne = null) {
+  const refPropre = React.useRef(null);
+  const ref = refExterne || refPropre;
   const fermer = React.useRef(onFermer);
   fermer.current = onFermer;
   React.useEffect(() => {
     if (!actif || typeof document === 'undefined') return undefined;
     const el = ref.current; if (!el) return undefined;
-    const avant = document.activeElement;
+    const actifAvant = document.activeElement;
+    const avant = actifAvant && actifAvant !== document.body ? actifAvant : (dernierFocus && !el.contains(dernierFocus) ? dernierFocus : actifAvant);
     // Le nom de la fenêtre : celui posé par l'appelant, sinon son titre (le 1er titre, sinon la 1re ligne de texte).
     if (!el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) {
       const t = el.querySelector('h1, h2, h3, [data-titre-modale]');
@@ -43,7 +52,26 @@ export function useModaleAccessible(onFermer, actif = true) {
     el.addEventListener('keydown', touche);
     return () => {
       el.removeEventListener('keydown', touche);
-      if (avant && avant.isConnected && typeof avant.focus === 'function') setTimeout(() => { try { avant.focus({ preventScroll: true }); } catch (_) {} }, 0);
+      // Rendre le focus : l'écran d'en dessous peut être encore caché une image ou deux (le scanner cache la coque jusqu'à
+      // l'image suivante) — on réessaie (10 × 50 ms) tant que le focus n'a pas été posé ailleurs par quelqu'un d'autre.
+      if (avant && typeof avant.focus === 'function') {
+        // Le bouton redessiné entre-temps (la coque du téléphone remonte ses ronds) : le même, retrouvé par SES attributs data-*.
+        const sel = [...(avant.attributes || [])].filter((a) => /^data-[a-z0-9-]+$/.test(a.name)).slice(0, 3).map((a) => `[${a.name}="${String(a.value).replace(/["\\]/g, '')}"]`).join('');
+        const leBouton = () => {
+          if (avant.isConnected) return avant;
+          if (!sel) return null;
+          try { return [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length) || null; } catch (_) { return null; }
+        };
+        let essais = 0;
+        const rendre = () => {
+          const ici = document.activeElement;
+          if (ici && ici !== document.body) return;
+          const b = leBouton();
+          if (b) { try { b.focus({ preventScroll: true }); } catch (_) {} }
+          if ((!b || document.activeElement !== b) && ++essais < 10) setTimeout(rendre, 50);
+        };
+        setTimeout(rendre, 0);
+      }
     };
   }, [actif]);
   return ref;

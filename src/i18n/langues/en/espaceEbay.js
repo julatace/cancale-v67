@@ -222,4 +222,12 @@ export default {
   "ebe.accueil.neuf.titre": "Sell your first item on eBay",
   "ebe.accueil.neuf.sous": "Photos, price, delivery: all set up here.",
   "ebe.v.toutes": "‹ All sales",
+  "ebe.pasrelie.titre": "Link your eBay account",
+  "ebe.pasrelie.sous": "You sign in on eBay itself.",
+  "ebe.pasrelie.libelle": "What eBay brings here",
+  "ebe.pasrelie.annonces": "Publish your items on eBay",
+  "ebe.pasrelie.ventes": "Sales and prepaid labels",
+  "ebe.pasrelie.echanges": "Offers and messages in one place",
+  "ebe.pasrelie.chiffres": "Money received, fees deducted",
+  "ebe.pasrelie.pourquoi": "You sign in on eBay's own site: VRM never sees your password. eBay provides the prepaid label, paid by the buyer. You can unlink your account at any time in Settings → eBay accounts.",
 };

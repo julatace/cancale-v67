@@ -222,4 +222,12 @@ export default {
   "ebe.accueil.neuf.titre": "Verkaufe deinen ersten Artikel auf eBay",
   "ebe.accueil.neuf.sous": "Fotos, Preis, Versand: alles wird hier vorbereitet.",
   "ebe.v.toutes": "‹ Alle Verkäufe",
+  "ebe.pasrelie.titre": "Verbinde dein eBay-Konto",
+  "ebe.pasrelie.sous": "Die Anmeldung erfolgt bei eBay.",
+  "ebe.pasrelie.libelle": "Was eBay hier bringt",
+  "ebe.pasrelie.annonces": "Veröffentliche deine Artikel auf eBay",
+  "ebe.pasrelie.ventes": "Verkäufe und Prepaid-Etiketten",
+  "ebe.pasrelie.echanges": "Angebote und Nachrichten an einem Ort",
+  "ebe.pasrelie.chiffres": "Erhaltenes Geld, Gebühren abgezogen",
+  "ebe.pasrelie.pourquoi": "Du meldest dich auf der Website von eBay an: VRM sieht nie dein Passwort. eBay stellt das vorbezahlte Etikett, das der Käufer bezahlt. Du kannst dein Konto jederzeit unter Einstellungen → eBay-Konten trennen.",
 };

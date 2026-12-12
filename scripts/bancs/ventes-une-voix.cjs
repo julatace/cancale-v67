@@ -12,6 +12,7 @@
 //   D. rien à dire ici ⇒ la place du robot se REFERME (écart titre → 1re case ≤ celui sans aucune place du robot).
 //  Captures dans BANC_CAPTURES (défaut : scripts/bancs/captures/), à REGARDER (§6.2).
 // ════════════════════════════════════════════════════════════════════════════
+process.env.BANC_CONSEILS = '1';   // (12 déc.) ce banc juge les conseils : _porte-banc.cjs ne les tait pas
 const path = require('path'), fs = require('fs'), http = require('http');
 const { metaVersData } = require('./_meta.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));

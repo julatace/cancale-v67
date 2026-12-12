@@ -683,6 +683,7 @@ export default {
   "compta.resultatCompte": "What this result counts",
   "compta.caDeclareAnnee": "The year’s declared turnover (all platforms) minus your charges. It doesn’t deduct your items’ purchase price: your gross and net profit, which does, is in “Your profit”, in the Summary.",
   "compta.statut2": "Your status",
+  "compta.tonEntreprise": "Your business",
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} item in stock for over 30 days", other: "{n} items in stock for over 30 days" },
   "compta.ventes2": { one: "on {n} sale out of {x}", other: "on {n} sales out of {x}" },

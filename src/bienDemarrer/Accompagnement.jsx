@@ -99,7 +99,7 @@ export default function Accompagnement({ ouverte, etapes, cle, setCle, nav = '',
         <h2 className="acc-titre">{p.fait ? <span className="acc-coche" aria-hidden="true">✓ </span> : null}{tr('acc.' + cle + '.titre')}</h2>
         <p className="acc-phrase">{p.fait ? tr('acc.dejaFait') : tr('acc.' + cle + '.phrase')}</p>
         {!p.fait ? <PourquoiReplie label={tr('acc.pourquoi')} data-acc-pourquoi={cle}><p>{tr('acc.' + cle + '.pourquoi')}</p></PourquoiReplie> : null}
-        {!p.fait ? (
+        {!p.fait && p.marches.length ? (
           <ol className="acc-marches" data-acc-marches={p.marches.length}>
             {p.marches.map((m, i) => <li key={m} className="acc-marche" style={{ '--acc-i': i }}><span className="acc-marche-n">{i + 1}</span><span>{tr(m, { nav: p.geste.nom || tr('acc.tonNavigateur') })}</span></li>)}
           </ol>
