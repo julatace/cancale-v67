@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'mode-clair-lisible': {
+    en: ['Light appearance: everything is readable', 'Field hints and grey counters are sharper.'],
+    es: ['Apariencia clara: todo se lee', 'Las ayudas de los campos y los contadores grises son más nítidos.'],
+    it: ['Aspetto chiaro: tutto si legge', 'I suggerimenti dei campi e i contatori grigi sono più netti.'],
+    de: ['Helle Darstellung: alles lesbar', 'Feldhinweise und graue Zähler sind deutlicher.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],

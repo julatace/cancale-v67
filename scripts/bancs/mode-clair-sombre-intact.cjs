@@ -48,16 +48,21 @@ async function capture(nav, W, port, url, b) {
   const juge = await (await nav.newContext()).newPage();
   try {
     for (const W of LARGEURS) for (const e of ECRANS) {
+      // Un état passager (« Enregistré », une île) peut tomber dans une seule des deux prises : un écart ⇒ deux nouvelles
+      // prises ; seul un écart qui REVIENT est rouge (une couleur changée revient à chaque fois).
+      let d = null;
+      for (let essai = 0; essai < 2 && !(d && !d.taille && d.diff / d.total <= 0.0005); essai++) {
       const b = base();
       const a = await capture(nav, W, PORT2, '/?tab=' + e, b);
       const n = await capture(nav, W, PORT, '/?tab=' + e, b);
       fs.writeFileSync(path.join(SHOTS, `${e}-${W}-avant.png`), a); fs.writeFileSync(path.join(SHOTS, `${e}-${W}-apres.png`), n);
-      const d = await juge.evaluate(async ([x, y]) => {
+      d = await juge.evaluate(async ([x, y]) => {
         const img = async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
         const A = await img(x), B = await img(y); if (A.width !== B.width || A.height !== B.height) return { taille: true };
         let diff = 0; for (let i = 0; i < A.data.length; i += 4) { if (Math.abs(A.data[i] - B.data[i]) > 24 || Math.abs(A.data[i + 1] - B.data[i + 1]) > 24 || Math.abs(A.data[i + 2] - B.data[i + 2]) > 24) diff++; }
         return { diff, total: A.data.length / 4 };
       }, [a.toString('base64'), n.toString('base64')]);
+      }
       dit(!d.taille && d.diff / d.total <= 0.0005, `${e} ${W} : le sombre est le même, pixel pour pixel`, d);
     }
   } finally { await nav.close(); srv.close(); srv2.close(); }
