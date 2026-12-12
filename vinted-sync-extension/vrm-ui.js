@@ -2562,6 +2562,12 @@
     // 5.460 (27 nov., Julien : « le gros panneau directement […] avec les données floutées […] Et on se connecte ici ») —
     //    la connexion DANS le panneau : la feuille, les moyens (mot de passe, code, Google, Discord, créer un compte),
     //    la vérification anti-robot (le jeton que Supabase exige, mesuré le 27 nov.).
+    cx6_phrase: { fr: "Connecte l’extension à ton compte VRM.", en: 'Connect the extension to your VRM account.', es: 'Conecta la extensión a tu cuenta VRM.', it: 'Collega l’estensione al tuo account VRM.', de: 'Verbinde die Erweiterung mit deinem VRM-Konto.' },
+    cx6_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
+    cx6_email: { fr: 'Me connecter avec mon e-mail', en: 'Sign in with my e-mail', es: 'Conectarme con mi correo', it: 'Accedi con la mia e-mail', de: 'Mit meiner E-Mail anmelden' },
+    cx6_pas_connecte: { fr: 'Pas connecté', en: 'Not connected', es: 'No conectado', it: 'Non connesso', de: 'Nicht verbunden' },
+    cx6_attente: { fr: 'En attente de VRM…', en: 'Waiting for VRM…', es: 'Esperando a VRM…', it: 'In attesa di VRM…', de: 'Warte auf VRM…' },
+    cx6_connecte: { fr: 'Connecté', en: 'Connected', es: 'Conectado', it: 'Connesso', de: 'Verbunden' },
     cx_titre: { fr: "Connecte VRM", en: "Connect VRM", es: "Conecta VRM", it: "Collega VRM", de: "VRM verbinden" },
     cx_sous: { fr: "Ton compte VRM, pas Vinted.", en: "Your VRM account, not Vinted.", es: "Tu cuenta VRM, no Vinted.", it: "Il tuo account VRM, non Vinted.", de: "Dein VRM-Konto, nicht Vinted." },
     cx_expiree: { fr: "Ta session VRM a expiré.", en: "Your VRM session has expired.", es: "Tu sesión de VRM ha caducado.", it: "La tua sessione VRM è scaduta.", de: "Deine VRM-Sitzung ist abgelaufen." },

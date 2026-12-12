@@ -1905,6 +1905,13 @@ function vrmVerifVisible(sel) {
   .cx-tete span { font-size: 14px; line-height: 20px; color: var(--n-encre-2, #5F646C); }
   .cx-x { flex: none; width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--n-carte-2, #F2F2F7); color: var(--n-encre, #16181D); font-size: 22px; line-height: 1; cursor: pointer; }
   .cx-x:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
+  .cx[data-connexion-carte] { min-height: 300px; }   /* 12 déc. : hauteur fixe — passer du choix au formulaire ne fait rien bouger */
+  .cx-choix { display: flex; flex-direction: column; gap: 12px; }
+  .cx-phrase { margin: 4px 0 0; font: 600 17px/22px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .cx-etat3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--n-encre-2); }
+  .cx-rond6 { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cxTourne6 .9s linear infinite; }
+  @keyframes cxTourne6 { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .cx-rond6 { animation: none; } }
   .cx .cx-liens { display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: center; margin-top: 4px; }
   .cx .verif { margin-top: 10px; }
   .cx .verif .etat { margin-top: 0; }
@@ -3748,7 +3755,7 @@ function vrmVerifVisible(sel) {
       + `<div class="rg6"><span><b>${esc(TU('fp_offre_pct'))}</b></span><span class="cd6-l"><input type="number" min="1" max="90" step="1" inputmode="numeric" data-fp-offre-pct value="${esc(fpNb(of.pct))}" aria-label="${esc(TU('fp_offre_pct'))}"> %</span></div>`
       + `<div class="rg6"><span><b>${esc(TU('fp_arrondi'))}</b></span><div class="vu-seg vue5" role="group">${[['non', 'fp_arrondi_non'], ['oui', 'fp_arrondi_oui']].map(([k, l]) => `<button type="button" data-fp-arrondi="${k}" aria-pressed="${(k === 'oui') === !!of.arrondi}">${esc(TU(l))}</button>`).join('')}</div></div>`
       + `<h3>${esc(TU('fp_t_delai'))}</h3><p class="fp-sous">${esc(TU('fp_delai_note'))}</p>${confF}`
-      + `<div class="rg6"><span><b>${esc(TU('ra_etat'))}</b></span><button type="button" class="vu-btn ra6" data-bm-bascule="favoris" aria-pressed="${bmOn}">${esc(TU(bmOn ? 'ra_eteindre' : 'ra_allumer'))}</button></div>`
+      /* 12 déc. : l'interrupteur des filtres est dans Paramètres › Messages aux favoris (un seul endroit) */ + (void bmOn, '')
       + bmNombre('favoris', 'apresMin', 'fp_delai', 0, 1440) + bmNombre('favoris', 'noteMin', 'bm_note_min', 0, 5) + bmNombre('favoris', 'parArticle', 'bm_par_article', 0, 50) + bmNombre('favoris', 'periodeJours', 'bm_periode', 0, 90) + bmNombre('favoris', 'reecrireJours', 'bm_reecrire', 0, 30)
       + `<div class="rg6"><span><b>${esc(TU('f5_rythme'))}</b><small>${esc(TU('f6_rythme_note'))}</small></span><div class="vu-seg vue5" role="group">${['normal', 'prudent'].map((k) => `<button type="button" data-rf-rythme="${k}" aria-pressed="${ry === k}">${esc(TU(k === 'prudent' ? 'fr_rythme_prudent' : 'fr_rythme_normal'))}</button>`).join('')}</div></div>`
       + `<h3>${esc(TU('fp_t_apercu'))}</h3><div data-fp-apercu>${fpApercuHtml(a)}</div>`
@@ -8420,6 +8427,9 @@ function vrmVerifVisible(sel) {
   // 5.460 (Julien, 27 nov. : « je veux pouvoir bien se connecter avec l'adresse mail et le mot de passe ») : là où le mot
   //    de passe est permis (le cadre de l'extension), il est le PREMIER moyen ; la carte dessinée (Orion) garde le code.
   //    `modeCx` : 'mdp' · 'code' · 'creer' (créer un compte, par code) · 'saisie' (les cases du code).
+  // 12 déc. : la surface de connexion s'ouvre sur le CHOIX (phrase, état, « Se connecter avec VRM », lien e-mail) ; le formulaire
+  //    e-mail est derrière le lien. `cxAttente6` : la liaison par vrm.center est demandée (« En attente de VRM… »).
+  let cxVue6 = 'choix', cxAttente6 = false;
   let modeCx = MDP_PERMIS ? 'mdp' : 'code', mailSaisi = '', codeEnvoi = null, codeEtatDemande = false, minuteurRenvoi = null, erreurAuRetour = '';
   const MODE_DEPART = MDP_PERMIS ? 'mdp' : 'code';
   const LONG_CODE = 6;
@@ -8619,6 +8629,16 @@ function vrmVerifVisible(sel) {
       ${pied}
       ${fourn}
       <div class="cx-liens"><button type="button" class="lien" data-cx-deja>${esc(TU('cx_deja'))}</button></div>`;
+    } else if (cxVue6 === 'choix' && !changerCompte) {
+      // 12 déc. (Julien : « UNE surface de connexion ») — d'abord UNE phrase, UN état parmi trois, UN bouton (« Se connecter avec
+      //    VRM » : la liaison par vrm.center, aucun mot de passe tapé ici) et UN lien vers le formulaire e-mail (inchangé dessous).
+      const v0 = etat && etat.vrm;
+      const e3 = cxAttente6 ? 'attente' : v0 && v0.expiree ? 'expiree' : 'pas-connecte';
+      corps = `<div class="cx-choix" data-cx-choix><p class="cx-phrase" data-cx-phrase>${esc(TU('cx6_phrase'))}</p>
+      <p class="cx-etat3" role="status" aria-live="polite" data-cx-etat3="${e3}">${e3 === 'attente' ? '<span class="cx-rond6" aria-hidden="true"></span>' : ''}${esc(TU(e3 === 'attente' ? 'cx6_attente' : e3 === 'expiree' ? 'cx_expiree' : 'cx6_pas_connecte'))}</p>
+      <button type="button" class="b" data-principal data-cx-relier>${esc(TU('cx6_bouton'))}</button>
+      <button type="button" class="lien" data-cx-email>${esc(TU('cx6_email'))}</button>
+      ${pied}</div>`;
     } else {
       corps = `${mail}
       ${verif}
@@ -8629,6 +8649,7 @@ function vrmVerifVisible(sel) {
       ${MDP_PERMIS ? '<button type="button" class="b sec" data-basculer-mode>' + esc(TU('cx_mdp_b')) + '</button>' : ''}
       <div class="cx-liens"><button type="button" class="lien" data-cx-creer>${esc(TU('cx_creer_b'))}</button>${relier}</div>`;
     }
+    void 0;
     poserHtml(connexion, `${teteFeuille()}<form class="cx" data-connexion-carte data-mode="${modeCx}" novalidate autocomplete="off">${corps}</form>`);
     formulaireEl = connexion.querySelector('form');
     formulaireEl.addEventListener('submit', (ev) => {
@@ -8643,7 +8664,9 @@ function vrmVerifVisible(sel) {
     const dejaB = formulaireEl.querySelector('[data-cx-deja]');
     if (dejaB) dejaB.addEventListener('click', () => { modeCx = MODE_DEPART; poserFormulaire(true, true); focaliser(); });
     const relierB = formulaireEl.querySelector('[data-cx-relier]');
-    if (relierB) relierB.addEventListener('click', () => { relierB.disabled = true; demanderAuFond({ from: 'vrm-badge', action: 'lierAvecVRM' }, () => { relierB.disabled = false; }); });
+    if (relierB) relierB.addEventListener('click', () => { relierB.disabled = true; cxAttente6 = true; const e3 = formulaireEl.querySelector('[data-cx-etat3]'); if (e3) { e3.setAttribute('data-cx-etat3', 'attente'); e3.textContent = TU('cx6_attente'); } demanderAuFond({ from: 'vrm-badge', action: 'lierAvecVRM' }, () => { relierB.disabled = false; }); });
+    const emailB = formulaireEl.querySelector('[data-cx-email]');
+    if (emailB) emailB.addEventListener('click', () => { cxVue6 = 'formulaire'; poserFormulaire(true, true); focaliser(); });
     if (modeCx === 'saisie' || modeCx === 'mfa') brancherCases();
     const mfaAnnulerB = formulaireEl.querySelector('[data-mfa-annuler]');
     if (mfaAnnulerB) mfaAnnulerB.addEventListener('click', () => { mfaAnnulerB.disabled = true; demanderAuFond({ from: 'vrm-badge', action: 'authMfaAnnuler' }, () => { modeCx = MODE_DEPART; poserFormulaire(true, true); focaliser(); }); });
@@ -8914,7 +8937,7 @@ function vrmVerifVisible(sel) {
     if (CADRE || !carte.hasAttribute('data-hors-ligne')) return '';
     const v = etat && etat.vrm;
     let logo = ''; try { logo = chrome.runtime.getURL('logo-vrm-96.png'); } catch (_) {}
-    return `<div class="cx-tete" data-cx-tete><img src="${esc(logo)}" alt="" width="40" height="40"><div><b>${esc(TU('cx_titre'))}</b><span data-cx-ligne>${esc(TU(v && v.expiree ? 'cx_expiree' : 'cx_sous'))}</span></div>
+    return `<div class="cx-tete" data-cx-tete><img src="${esc(logo)}" alt="" width="40" height="40"><div><b>${esc(TU('cx_titre'))}</b>${cxVue6 === 'choix' && !changerCompte ? '' : `<span data-cx-ligne>${esc(TU(v && v.expiree ? 'cx_expiree' : 'cx_sous'))}</span>`}</div>
       <button type="button" class="cx-x" data-cx-fermer aria-label="${esc(TU('cx_fermer'))}" title="${esc(TU('cx_fermer'))}">×</button></div>`;
   }
   // Google / Discord : seulement pour un fournisseur que Supabase dit activé.

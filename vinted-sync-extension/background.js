@@ -260,9 +260,10 @@ function surMenuIcone(info, tab) {
   const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
   // 5.460.1 : pas connecté ⇒ LE PANNEAU (la connexion dedans, vérification anti-robot comprise), pas d'onglet.
   loadSession().then((s) => {
-    if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
-    try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet&vue=etat' + depuis }); } catch (_) {}
-    return null;
+    // 12 déc. (Julien : « une seule surface de connexion ») : connecté OU pas ⇒ LE PANNEAU (son Accueil dit l'état, les sites,
+    //    la réparation) — plus la fenêtre `popup.html?mode=onglet` qui s'ouvrait dans un onglet puis se fermait seule.
+    void depuis;
+    return ouvrirPanneauConnexion(tab);
   }).catch(() => {});
   return true;
 }

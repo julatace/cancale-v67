@@ -180,7 +180,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(20);
     c.menu('vrm-etat');
     await wait(30);
-    dit(c.j.crees.some((u) => /^chrome-extension:\/\/x\/popup\.html\?mode=onglet&vue=etat/.test(u)), '5.370 : connecté, « État de l’extension » ouvre l’état (comptes, réparation) dans un onglet', c.j.crees.join(','));
+    // 12 déc. (panneau simple) : connecté, « État de l’extension » ouvre LE PANNEAU (son Accueil dit l’état) — plus la fenêtre dans un onglet.
+    dit(c.j.crees.some((u) => /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(u)) && !c.j.crees.some((u) => /popup\.html/.test(u)), '12 déc. : connecté, « État de l’extension » ouvre le panneau (une seule surface), jamais popup.html dans un onglet', c.j.crees.join(','));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} icône : ${ok} vert${ok > 1 ? 's' : ''}, ${ko} rouge${ko > 1 ? 's' : ''}`);

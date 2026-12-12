@@ -87,6 +87,12 @@ const MOTS = {
   // 5.453 (25 nov., Julien : « améliore la page de connexion ») : pas encore reliée = UNE ligne courte sous « Connecte VRM ».
   p_deconnecte: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
   // 5.594 (10 déc., « Extension magnifique ») : la page de connexion dit en UNE phrase à quoi sert l'extension, UN bouton.
+  cx6_phrase: { fr: "Connecte l’extension à ton compte VRM.", en: 'Connect the extension to your VRM account.', es: 'Conecta la extensión a tu cuenta VRM.', it: 'Collega l’estensione al tuo account VRM.', de: 'Verbinde die Erweiterung mit deinem VRM-Konto.' },
+  cx6_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
+  cx6_email: { fr: 'Me connecter avec mon e-mail', en: 'Sign in with my e-mail', es: 'Conectarme con mi correo', it: 'Accedi con la mia e-mail', de: 'Mit meiner E-Mail anmelden' },
+  cx6_pas_connecte: { fr: 'Pas connecté', en: 'Not connected', es: 'No conectado', it: 'Non connesso', de: 'Nicht verbunden' },
+  cx6_attente: { fr: 'En attente de VRM…', en: 'Waiting for VRM…', es: 'Esperando a VRM…', it: 'In attesa di VRM…', de: 'Warte auf VRM…' },
+  cx6_connecte: { fr: 'Connecté', en: 'Connected', es: 'Conectado', it: 'Connesso', de: 'Verbunden' },
   cx_titre: { fr: 'Relie l’extension à VRM', en: 'Link the extension to VRM', es: 'Vincula la extensión a VRM', it: 'Collega l’estensione a VRM', de: 'Verbinde die Erweiterung mit VRM' },
   cx_sert: { fr: 'Envoie tes ventes, achats et messages à VRM.', en: 'Sends your sales, purchases and messages to VRM.', es: 'Envía tus ventas, compras y mensajes a VRM.', it: 'Invia vendite, acquisti e messaggi a VRM.', de: 'Sendet Verkäufe, Käufe und Nachrichten an VRM.' },
   cx_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
@@ -222,7 +228,7 @@ function rendre(e) {
     return;
   }
   box.setAttribute('data-rendu', etat);
-  const compte = (e.email ? rangee(T('r_compte'), e.email, 'data-compte-vrm') : '') + (PETITE ? '' : rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted'));
+  const compte = (e.email ? rangee(T('cx6_connecte'), e.email, 'data-compte-vrm') : '') + (PETITE ? '' : rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted'));
   let html = '';
   if (etat === 'connecte' && PETITE) {
     html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
@@ -248,26 +254,23 @@ function rendre(e) {
     html = `<div class="groupe">${phrase(e.pauseJusqua ? T('p_pause', { h: heure(e.pauseJusqua) }) : T('p_pause_sans'), 'geste')}${compte}</div>
       <button class="plein" data-reessayer>${esc(T('b_reessayer'))}</button>
       <div class="actions"><button class="lien" id="vrmBtn" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button></div>`;
-  } else if (etat === 'attente') {
-    html = `<div class="cx" data-cx="attente"><span class="cx-rond" aria-hidden="true"></span><h2 class="cx-t">${esc(T('cx_attente_t'))}</h2></div><div class="groupe">${phrase(T('p_attente'), 'geste')}</div>
-      ${e.attenteJusqua ? `<p class="pied">${esc(T('pied_attente', { h: heure(e.attenteJusqua) }))}</p>` : ''}
-      <button class="plein" data-rouvrir>${esc(T('b_rouvrir'))}</button>
-      <div class="actions"><button class="lien" data-annuler>${esc(T('l_annuler'))}</button><button class="lien" data-autre-moyen>${esc(T('l_mdp'))}</button></div>`;
-  } else if (etat === 'deconnecte' || etat === 'expiree') {
-    // 21 nov. (Julien : « on peut faire les deux ») : les DEUX chemins à égalité, rien de caché.
-    //   1. ICI, dans l'extension : e-mail + mot de passe VRM (le plein), Google / Discord (PKCE) ;
-    //   2. « Relier par vrm.center » (contour, juste dessous) : la liaison par le site, retour sur Vinted.
-    // 5.453 : en tête, le logo centré, « Connecte VRM » et UNE ligne (l'état s'il y en a un, sinon « Ton compte VRM, pas Vinted »).
-    // 5.594 (10 déc., Julien : « travaille vraiment le design : la page de connexion ») : à quoi sert l'extension en UNE phrase,
-    //    UN bouton plein « Se connecter avec VRM » (la liaison par vrm.center, aucun mot de passe tapé ici), l'état s'il y en a un
-    //    (« session expirée », « la connexion n'a pas abouti »), et le formulaire e-mail replié dessous (rien de retiré).
-    const ph = phraseDeconnecte(e), simple = ph === T('p_deconnecte');
+  } else if (etat === 'attente' || etat === 'deconnecte' || etat === 'expiree') {
+    // 5.622 (12 déc., Julien : « la connexion : UNE surface ») : la MÊME surface pour « pas connecté », « session expirée »
+    //    et « en attente de VRM » : UNE phrase, UNE ligne d'état parmi trois, UN bouton plein « Se connecter avec VRM »,
+    //    le formulaire e-mail derrière UN lien. Hauteur fixe (`.cx6`) : rien ne bouge d'un état à l'autre.
+    const ph = etat === 'attente' ? '' : phraseDeconnecte(e);
     const echec = !!e.attenteExpiree && !e.voulue && etat === 'deconnecte';
-    html = `<div class="cx" data-cx="${echec ? 'echec' : etat}"><img class="cx-logo" src="logo-vrm-96.png" alt="" width="64" height="64"><h2 class="cx-t">${esc(T('cx_titre'))}</h2>
-      <p class="cx-p" data-cx-sert>${esc(T('cx_sert'))}</p>${logosSites()}</div>
-      ${simple ? '' : `<p class="cx-etat${etat === 'expiree' || echec ? ' fort' : ''}" role="status" data-etat-phrase>${esc(echec ? T('cx_echec') : ph)}</p>`}
-      ${PETITE ? '' : `<button class="plein" id="lierBtn" type="button" data-se-connecter>${esc(T('cx_bouton'))}</button><p class="cx-pied">${esc(T('cx_pied'))}</p>`}
-      <details class="cx-autre"${PETITE ? ' open' : ''}><summary>${esc(T('cx_autre'))}</summary><p class="cx-pied">${esc(T('g_mdp'))}</p>${htmlFormulaire(e)}</details>`;
+    const etat3 = etat === 'attente' ? 'attente' : etat === 'expiree' ? 'expiree' : 'pas-connecte';
+    const ligne = etat === 'attente' ? T('cx6_attente') : echec ? T('cx_echec') : etat === 'expiree' ? ph : T('cx6_pas_connecte');
+    html = `<div class="cx6" data-cx6><div class="cx" data-cx="${echec ? 'echec' : etat}"><img class="cx-logo" src="logo-vrm-96.png" alt="" width="64" height="64"><h2 class="cx-t">${esc(T('cx_titre'))}</h2>
+      <p class="cx-p" data-cx-sert>${esc(T('cx6_phrase'))}</p></div>
+      <p class="cx-etat${etat === 'expiree' || echec ? ' fort' : ''}" role="status" data-etat-phrase data-cx-etat3="${etat3}">${etat === 'attente' ? '<span class="cx-rond" aria-hidden="true"></span>' : ''}${esc(ligne)}</p>
+      ${PETITE ? '' : etat === 'attente'
+        ? `<button class="plein" type="button" data-rouvrir>${esc(T('cx6_bouton'))}</button>`
+        : `<button class="plein" id="lierBtn" type="button" data-se-connecter>${esc(T('cx6_bouton'))}</button>`}
+      ${etat === 'attente'
+        ? `<div class="actions"><button class="lien" data-annuler>${esc(T('l_annuler'))}</button><button class="lien" data-autre-moyen>${esc(T('cx6_email'))}</button></div>`
+        : `<details class="cx-autre"${PETITE ? ' open' : ''}><summary>${esc(T('cx6_email'))}</summary>${htmlFormulaire(e)}</details>`}</div>`;
   } else if (etat === 'muet') {
     html = `<div class="groupe">${phrase(T('p_muet'), 'geste')}</div>
       <button class="plein" id="lierBtn" data-se-connecter>${esc(T('b_connecter'))}</button>`;
