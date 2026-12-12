@@ -7,7 +7,7 @@
 //  stockage), jamais un délai fixe : chaque étape est attendue sur ce qu'elle montre.
 //   R1  au repos : le petit visage (30 px) dans le coin, l'hôte ne prend aucun clic (le site reste touchable) ;
 //   R2  première page d'un site : « Je suis allumé sur Vinted, compte shop_sophie. » ; page suivante : silence ;
-//   R3  un lot du fond (écriture ACCEPTÉE) : « Vente lue » (5.618 ; « Vente lue · N° x » quand le N° est prouvé) + la fiche RANGÉE (titre, 60 €), le vol, puis
+//   R3  un lot du fond (écriture ACCEPTÉE) : « Vente lue » (5.619 ; « Vente lue · N° x » quand le N° est prouvé) + la fiche RANGÉE (titre, 60 €), le vol, puis
 //       « C'est dans VRM. » avec la coche ; le lot est marqué vu (jamais redit) ;
 //   R4  sans lot mais une lecture gardée dans la file : « Je la garde ici… », JAMAIS « C'est dans VRM » ;
 //   R5  « Le robot parle : non » : un lot n'est pas dit ;
@@ -69,7 +69,7 @@ async function scene(nav, cfg, theme, photos) {
     await attendre(t.pg, (e) => !e.parle, 12000);
     // R3 : un lot du fond (le fond ne le pose qu'après une écriture ACCEPTÉE) ; la fiche est relue dans la base.
     await sl.set({ vrmCapteLots: { [`vinted:${P.UID}`]: LOT({ ventes: 1 }, { ventes: ['11100000'] }) } });
-    // 5.618 (`robotrelie`, Julien 11 déc. : « Vente lue · N° 234 ») : une vente se dit court ; ici sans N° prouvé (la base du
+    // 5.619 (`robotrelie`, Julien 11 déc. : « Vente lue · N° 234 ») : une vente se dit court ; ici sans N° prouvé (la base du
     //   banc ne relie pas cette transaction à une fiche numérotée) ⇒ « Vente lue », jamais un N° deviné.
     const e2 = await attendre(t.pg, (e) => /^Vente lue/.test(e.dit) && e.fiches.length > 0);
     dit(!!e2 && e2.dit === 'Vente lue' && /Nike Air Max 90 blanches 42/.test(e2.fiches[0] || '') && /60\s?€/.test(e2.fiches[0] || ''), `${nom} · R3 « Vente lue » + la fiche rangée`, e2 && JSON.stringify(e2));
@@ -116,7 +116,7 @@ async function sceneOutil(nav) {
     await photo390(t.pg, 'kops-1-bonjour');
     await attendre(t.pg, (e) => !e.parle, 9000);
     await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 12 }, maj: 0, anomalies: [] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
-    // 5.618 (`kopsbilan`) : le robot dit ce qui a été ÉCRIT, en mots précis (« 12 achats ajoutés »).
+    // 5.619 (`kopsbilan`) : le robot dit ce qui a été ÉCRIT, en mots précis (« 12 achats ajoutés »).
     const e2 = await attendre(t.pg, (e) => e.dit === '12 achats ajoutés');
     dit(!!e2 && e2.dit === '12 achats ajoutés', '390 · R8 Kops : « 12 achats ajoutés »', e2 && e2.dit);
     await photo390(t.pg, 'kops-2-achats');

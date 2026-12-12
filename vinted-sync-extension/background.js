@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.618.0';
+const CODE_VERSION = '5.619.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -14782,7 +14782,7 @@ function bilanNet(b) {
   }
   if (Object.keys(n.ecartes).length && !n.anomalies.some((a) => a.code === 'ecartes')) n.anomalies.unshift({ code: 'ecartes', n: Object.values(n.ecartes).reduce((s, v) => s + v, 0) });
   n.pasSu = typeof b.pasSu === 'string' && /^[a-z-]{2,30}$/.test(b.pasSu) ? b.pasSu : '';
-  // 5.618 (`kopsbilan`) : sur l'outil, CE qui a été écrit — comptes nouveaux (leurs pseudos, pour la page seulement),
+  // 5.619 (`kopsbilan`) : sur l'outil, CE qui a été écrit — comptes nouveaux (leurs pseudos, pour la page seulement),
   //  achats ajoutés / mis à jour PAR compte, achats complétés. `null` = pas su (rien n'est dit comme écrit).
   if (b.source !== 'vinted') {
     const cn = bilanEntier(b.comptesNouveaux); n.comptesNouveaux = cn === undefined ? null : cn;
@@ -14840,7 +14840,7 @@ async function bilanEcrireBase(n) {
   const owner = ownerDeSession(await loadSession());
   if (!/^[0-9a-f-]{20,40}$/i.test(owner)) return false;
   const c = n.compte.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').slice(0, 40) || '_';
-  const { premier: _p, nomsNouveaux: _nn, parCompte: _pc, ...data } = n;   // 5.618 : les pseudos restent sur la page (la ligne : des nombres)
+  const { premier: _p, nomsNouveaux: _nn, parCompte: _pc, ...data } = n;   // 5.619 : les pseudos restent sur la page (la ligne : des nombres)
   return supabaseUpsert('app_data', [{ id: `bilan_lecture_${owner}_${n.source}_${c}`, data: { type: 'bilan_lecture', v: 1, version: CODE_VERSION, capturedAt: new Date(n.at).toISOString(), ...data } }], 'id');
 }
 async function bilanListe() {
@@ -35458,7 +35458,7 @@ async function bordereauxUnPdf(msg, sender) {
 //  Vinted : ses lignes `vinted_accounts` (owner = sa session) ; Leboncoin : `lbc_accounts` (les comptes à lui, même règle
 //  que `comptesMiens`) ; Vestiaire : `vc_session.comptes` ; eBay : `ebay_comptes.comptes` (aucun jeton n'y est). Lectures
 //  PROJETÉES (jamais `select=data` entier). Rien n'agit d'ici : agir se fait sur le compte de l'onglet, comme toujours.
-// 5.618 — le nom de SON compte eBay pour le robot : un seul compte eBay relié dans VRM ⇒ son nom ; zéro, plusieurs ou
+// 5.619 — le nom de SON compte eBay pour le robot : un seul compte eBay relié dans VRM ⇒ son nom ; zéro, plusieurs ou
 //  lecture ratée ⇒ '' (le robot dit « Allumé sur eBay. »). Projection `data->comptes` seulement.
 async function nomEbayRobot() {
   let rows = null;
@@ -35940,7 +35940,7 @@ async function gardeIciPour(p) {
   const re = PREFIXE_FILE_SITE[p]; if (!re) return 0;
   return l.reduce((s, e) => s + e.rows.filter((r) => re.test(String(r.id))).length, 0);
 }
-// ══ 5.618 (11 déc., `robotrelie`) — LE ROBOT NE DIT PLUS « PAS RELIÉ » SANS PREUVE ═══════════════════════════════════
+// ══ 5.619 (11 déc., `robotrelie`) — LE ROBOT NE DIT PLUS « PAS RELIÉ » SANS PREUVE ═══════════════════════════════════
 // Julien (11 déc., 17:18, vinted.fr/inbox) : le robot disait « Pas relié à VRM. » alors que la pastille N°234 et le bouton VRM
 // étaient là. CAUSE MESURÉE : `capteIci` rendait `relie: !!(cx && cx.connecte === true)` — or `authEtatRapide` a TROIS états
 // et rend `connecte: null` (« pas su ») quand le jeton (une heure de vie) est à renouveler et que le renouvellement n'a pas
@@ -35984,13 +35984,13 @@ async function capteIci(url, tabId, essai = 0) {
     return { ok: true, site, outil: true, compte: '', nom: '', relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
   }
   const o = await compteOngletCapte(url, tabId).catch(() => ({ p: plateformeDe(url), id: '' }));
-  // 5.618 : eBay — l'extension y range l'étiquette prépayée d'une commande (sur la demande de VRM) ; le robot dit bonjour,
+  // 5.619 : eBay — l'extension y range l'étiquette prépayée d'une commande (sur la demande de VRM) ; le robot dit bonjour,
   //   le lien, et ce qu'elle a envoyé (`vrmRobotDits`). Les ventes eBay arrivent dans VRM par eBay lui-même (pas par l'extension).
   if (o.p === 'ebay') {
     const lien = await lienVrmRobot();
     let premier = false;
     try { const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {}; if (!(Date.now() - Number(m.ebay || 0) < CAPTE_ALLUME_MS)) { premier = true; m.ebay = Date.now(); await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); } } catch (_) { premier = false; }
-    // 5.618 : « Allumé sur eBay · compte » — le NOM vient de SA base VRM (`ebay_comptes`, lecture projetée, aucune requête
+    // 5.619 : « Allumé sur eBay · compte » — le NOM vient de SA base VRM (`ebay_comptes`, lecture projetée, aucune requête
     //  vers eBay ni Vinted, aucune lecture de la page) et seulement s'il n'a qu'UN compte eBay relié : avec deux, la page ne
     //  dit pas lequel est ouvert, donc aucun nom (jamais deviné). Lien pas prouvé ⇒ rien lu.
     const nom = lien.relie === true ? await nomEbayRobot().catch(() => '') : '';
@@ -36010,7 +36010,7 @@ async function capteIci(url, tabId, essai = 0) {
 }
 // Le robot demande le lien À NOUVEAU (son toucher, ou « pas su » au bonjour) : relu à chaque fois, jamais gardé.
 async function capteLien() { const l = await lienVrmRobot(); return { ok: true, relie: l.relie, lien: l.preuve }; }
-// ══ 5.618 (`robotrelie`) — CE QUE L'EXTENSION A ENVOYÉ À VRM, DIT PAR LE ROBOT, SUR LES QUATRE SITES ═══════════════════
+// ══ 5.619 (`robotrelie`) — CE QUE L'EXTENSION A ENVOYÉ À VRM, DIT PAR LE ROBOT, SUR LES QUATRE SITES ═══════════════════
 // Julien (11 déc.) : « que le robot dise quand l'extension CAPTE quelque chose et quand elle ENVOIE les bordereaux à VRM :
 // “Vente lue · N° 234”, “Bordereau envoyé à VRM · N° 234” — court, juste et prouvé ».
 // <robot-dits-regle>
@@ -36482,7 +36482,7 @@ async function capteLotVol(url, tabId) {
   const p = plateformeDe(url);
   const garde = CAPTE_PLATEFORMES.includes(p) ? await gardeIciPour(p) : null;
   if (r && r.lot) r.lot.details = await detailsCapte(r.lot.p, r.lot.compte, r.lot.ids).catch(() => []);
-  if (r && r.lot) r.lot.nums = await numsLotRobot(r.lot);   // 5.618 : le N° de la pastille, par identité
+  if (r && r.lot) r.lot.nums = await numsLotRobot(r.lot);   // 5.619 : le N° de la pastille, par identité
   return Object.assign({}, r, { garde });
 }
 // ══ CE NAVIGATEUR, POUR LA PAGE « EXTENSION » DE L'APP (5.409, 19 nov., demande H) ════════
@@ -40386,7 +40386,7 @@ async function travailEtiquetteEbay({ orderId, domaine, pseudo, apprendre, appri
     let ok = false;
     try { ok = (await supabaseUpsert('app_data', [{ id: 'ebay_label_' + orderId, data: { type: 'etiquette-ebay', source: 'extension', orderId, pdfB64: btoa(bin), filename: `Etiquette-eBay-${orderId}.pdf`, capturedAt: Date.now(), version: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
     if (!ok) { await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ko' }).catch(() => false); await finir('echec', 'ecriture'); return; }
-    await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ok' }).catch(() => false);   // 5.618 : la base a RANGÉ l'étiquette
+    await robotDit({ p: 'ebay', compte: '', quoi: 'bordereau', issue: 'ok' }).catch(() => false);   // 5.619 : la base a RANGÉ l'étiquette
     await poserEtatEtiqEbay((s) => {
       const t = Date.now();
       const faits = Object.assign({}, s.faits || {}); faits[orderId] = t;
@@ -50366,7 +50366,7 @@ async function rangerVcTimeline(m, compte) {
         let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
         const ok = await supabaseUpsert('app_data', [{ id: 'vc_label_' + pid, data: { productId: pid, at: new Date().toISOString(), taille: buf.length, suivi: m.suivi || '', transporteur: m.transporteur || '', compte: compte || '', b64: btoa(bin) } }], 'id');
         if (ok === true) bord = { id: 'vc_label_' + pid, at: new Date().toISOString() };
-        // 5.618 (`robotrelie`) : le robot de la page Vestiaire le dit — rangé (lot, identité du produit) ou pas rangé.
+        // 5.619 (`robotrelie`) : le robot de la page Vestiaire le dit — rangé (lot, identité du produit) ou pas rangé.
         if (ok === true) await capteVc('bordereaux', compte, [{ id: pid }]).catch(() => null);
         else { const cVc = await compteVcCapte(compte).catch(() => ''); await robotBordereauPasRange('vestiaire', cVc, 'vc_label_' + pid, '').catch(() => false); }
       } else noterDiag('vc_bordereau_illisible');
@@ -58909,7 +58909,7 @@ function tiersBilan(code, o, q, trace, rate) {
   const prix = q.achats.filter((a) => a.montantIncertain === true).length;
   if (prix) anomalies.push({ code: 'prix-non-pose', n: prix });
   const ecartes = {}; for (const [k, v] of Object.entries(q.ecartes || {})) ecartes[k] = v;
-  // 5.618 (`kopsbilan`) : le nom d'un compte d'achat = son pseudo rangé (par identifiant), sinon celui de la rangée.
+  // 5.619 (`kopsbilan`) : le nom d'un compte d'achat = son pseudo rangé (par identifiant), sinon celui de la rangée.
   const nomDe = (x) => { const c = x.id ? (o.comptes || {})['id:' + x.id] : null; return String((c && c.pseudo) || x.pseudo || ''); };
   const parCompte = rate ? null : Object.values(trace.parCompte || {}).map((x) => ({ nom: nomDe(x), nouveaux: x.nouveaux, maj: x.maj })).sort((a, b) => (b.nouveaux + b.maj) - (a.nouveaux + a.maj));
   return { source: code, compte: '', vue: q.achats.length || !q.comptes.length ? 'achats' : 'comptes', lus: q.achats.length,
@@ -58948,7 +58948,7 @@ function tiersAppliquer(o, q, trace) {
     if (diff) change = true;
     // 5.584 (<bilan-lecture>) : CETTE passe, par identité — nouveau (jamais rangé), mis à jour, ou déjà identique.
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange'; if (v === 'nouveau') trace.nouveaux++; else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
-      // 5.618 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
+      // 5.619 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
       if (trace.parCompte && (v === 'nouveau' || v === 'maj')) { const ck = neuf.compteId ? 'id:' + neuf.compteId : neuf.compte ? 'p:' + String(neuf.compte).toLowerCase() : ''; const e = trace.parCompte[ck] || (trace.parCompte[ck] = { id: neuf.compteId || '', pseudo: neuf.compte || '', nouveaux: 0, maj: 0 }); if (!e.pseudo && neuf.compte) e.pseudo = neuf.compte; e[v === 'nouveau' ? 'nouveaux' : 'maj']++; } }
     neuf.vuLe = maintenant;
     if (k && k !== neuf.cle) delete o.achats[k];
@@ -58965,7 +58965,7 @@ function tiersAppliquer(o, q, trace) {
     if (c.depasse === true && rec.depasse !== true) { rec.depasse = true; plus = true; }
     if (plus) { change = true; if (trace) trace.complements = (trace.complements || 0) + 1; }
   }
-  // 5.618 (`kopsbilan`) : les comptes JAMAIS rangés avant cette passe (un pseudo déjà connu qui reçoit son identifiant
+  // 5.619 (`kopsbilan`) : les comptes JAMAIS rangés avant cette passe (un pseudo déjà connu qui reçoit son identifiant
   //  n'est pas « nouveau » : le même compte).
   const comptesAvant = new Set(Object.keys(o.comptes)), pseudosAvant = new Set(Object.values(o.comptes).map((x) => String((x && x.pseudo) || '').toLowerCase()).filter(Boolean));
   for (const c of q.comptes) if (tiersPoserCompte(o, c, maintenant)) change = true;

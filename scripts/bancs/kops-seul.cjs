@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  BANC « KOPS · ACHATS » (11 déc., ext. 5.618 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire)
+//  BANC « KOPS · ACHATS » (11 déc., ext. 5.619 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire)
 //  La vraie app (dist/), des données INVENTÉES : un compte relié directement (boutique_a), la ligne de l'outil Kops avec
 //  trois comptes — achat_lea (Kops seulement), boutique_a (le même identifiant que le compte relié) et un pseudo seul
 //  « atelier_b » égal au pseudo du compte relié B (ambigu). « Mes comptes » (v4) à 390 et 1512, clair et sombre :

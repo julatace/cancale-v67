@@ -52,9 +52,9 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
-  // (11 déc., ext. 5.618 `kopsbilan`) docs/passation/2026-12-11-robot-relie.md : Kops dit tout ce qu'il capte ; « Kops · achats ».
+  // (11 déc., ext. 5.619 `kopsbilan`) docs/passation/2026-12-11-robot-relie.md : Kops dit tout ce qu'il capte ; « Kops · achats ».
   { id: 'kops-achats', date: '2026-12-11', titre: 'Kops : tout ce qui est capté', phrase: 'Le robot dit ce qu’il ajoute ; Mes comptes groupe les comptes Kops.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'] },
-  // (11 déc., ext. 5.618 `robotrelie`) docs/passation/2026-12-11-robot-relie.md : plus de faux « Pas relié » ; ventes et bordereaux dits avec le N°.
+  // (11 déc., ext. 5.619 `robotrelie`) docs/passation/2026-12-11-robot-relie.md : plus de faux « Pas relié » ; ventes et bordereaux dits avec le N°.
   { id: 'robot-relie', date: '2026-12-11', titre: 'Le robot dit ce qu’il envoie', phrase: '« Vente lue · N° 234 », « Bordereau envoyé à VRM », sur chaque site.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., extension-autonome, ext. 5.613) configuration distante signée ; une lecture en panne répétée est dite une fois.
   { id: 'extension-autonome-11dec', date: '2026-12-11', titre: 'Extension : elle suit Vinted seule', phrase: 'Une adresse changée par Vinted est dite et notée.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
