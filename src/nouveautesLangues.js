@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-clair': {
+    en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
+    es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
+    it: ['Ripubblica: vedi la foto che sarà pubblicata', 'Un pulsante che dice perché, una scheda chiara.'],
+    de: ['Neu einstellen: das Foto, das erscheint', 'Ein Knopf, der sagt warum, eine klare Karte.'],
+  },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
     es: ['Menú → Fotos abre el estudio', 'El visor en dos toques, también en el teléfono.'],

@@ -42,7 +42,7 @@ const PHOTO = 'https://images1.vinted.net/t/test/f800/175.webp';
 const ANN = [{ id: '91750', titre: 'Baskets test cuir blanc 42', prix: 49, num: '175', statut: 'en_vente', photo: PHOTO, depuis: T0 - 12 * 864e5 }];
 const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'compte_test' }, annonces: { lu: T0, total: 1, liste: ANN, toutes: ANN, nTous: 1, statuts: { en_vente: 1 } }, ventes: { lu: T0, liste: [] }, messages: { lu: T0, liste: [] }, automatisations: null, notifications: { vu: T0, liste: [] }, offres: [], autres: null,
   repubAFinir: [{ id: '91999', num: '88', titre: 'Running test bleu 43', derniere: 'supprimee', cachee: true }, { id: '91750', num: '175', titre: 'Baskets test cuir blanc 42', derniere: 'brouillon', cachee: true }] };
-const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.621.0', code: '5.621.0', vrm: { ok: true, connecte: true, email: 'test@exemple.fr' }, site: { id: '111', nom: 'compte_test', choix: 'oui' }, flux: { okAt: T0 } };
+const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.622.0', code: '5.622.0', vrm: { ok: true, connecte: true, email: 'test@exemple.fr' }, site: { id: '111', nom: 'compte_test', choix: 'oui' }, flux: { okAt: T0 } };
 
 (async () => {
   fs.mkdirSync(SORTIE, { recursive: true });
