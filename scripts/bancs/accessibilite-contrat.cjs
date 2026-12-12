@@ -1,0 +1,208 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « ACCESSIBILITÉ — LE CONTRAT DES FENÊTRES, LES ANNONCES, LES GESTES AU CLAVIER » (12 déc., lot accessibilite).
+//  Suite d'`accessibilite.cjs` (axe, contraste, cibles), `accessibilite-clavier.cjs` (zoom 200 %, contour au focus) et
+//  `accessibilite-feuilles.cjs`. Socle `_a11y.cjs` : données INVENTÉES, aucune fx/, aucune écriture réelle.
+//
+//  G. LE CONTRAT D'UNE FENÊTRE (WCAG 2.1.1, 2.1.2, 2.4.3, 4.1.2), ouverte AU CLAVIER (focus sur son bouton + Entrée), à 1512
+//     et à 390 tactile, en sombre : elle porte un rôle `dialog` et un NOM ; le focus y ENTRE ; une fenêtre modale
+//     (`aria-modal="true"`) garde 25 Tab DEDANS ; Échap la ferme ; le focus REVIENT au bouton qui l'a ouverte.
+//     Fenêtres : « Nouveau », « Scanner » (Retrouver un colis), « État des actions », « Une question ? » (aide), « Menu » (390).
+//  H. UN RÉSULTAT DIT PENDANT QU'UNE FEUILLE EST OUVERTE (WCAG 4.1.3) : une feuille modale rend ce qui est dehors muet pour le
+//     lecteur d'écran (Chrome élague l'arbre d'accessibilité) ; le message de l'île doit être lu DANS la feuille du dessus —
+//     une zone `role="status"`/`aria-live` de la feuille porte son texte, et l'arbre d'accessibilité de Chrome (CDP) le contient.
+//  I. LES GESTES PRINCIPAUX AU CLAVIER SEUL (1512) : depuis le haut de la page, Tab atteint puis Entrée FAIT : imprimer les
+//     bordereaux (Colis), ouvrir un article (Annonces), republier (Annonces, filtre « à republier »), ouvrir une conversation
+//     (Messages) — et le focus suit (dans l'aperçu, la fiche, le fil).
+//  J. MOUVEMENT RÉDUIT (WCAG 2.3.3, `prefers-reduced-motion: reduce`) : une fois l'écran posé, aucune animation sans fin
+//     visible (reflet, roue, pulsation) ne tourne, sur chaque écran principal et dans une feuille ouverte.
+//  BANC_MUTATION=nom|piege|retour|annonce : la PREUVE que le contrôle sait échouer (la page est sabotée après son ouverture).
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G|H|I|J.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const A = require('./_a11y.cjs');
+const { dit, essaie } = A;
+const SEUL = process.env.BANC_SEUL || '';
+const MUT = process.env.BANC_MUTATION || '';
+const largeurs = [1512, 390].filter((l) => !process.env.BANC_LARGEUR || String(l) === process.env.BANC_LARGEUR);
+
+// Les fenêtres : leur bouton (un attribut posé par l'app, jamais un libellé) ; `tel`/`ordi` : où le bouton existe.
+const FENETRES = [
+  { id: 'nouveau', nom: '« Nouveau »', ouvreur: '[data-nv-ouvrir]', ordi: true },
+  { id: 'scanner', nom: '« Scanner » (Retrouver un colis)', ouvreur: '[data-n-tete-scanner]', ordi: true, tel: true },
+  { id: 'etat', nom: '« État des actions »', ouvreur: '[data-n-entree="etat-actions"]', ordi: true },
+  { id: 'aide', nom: '« Une question ? »', ouvreur: '[data-question-ouvrir]', ordi: true },
+  { id: 'menu', nom: '« Menu »', ouvreur: '[data-v4-grille-menu]', tel: true },
+];
+const DIALOGUES = '[role="dialog"],[role="alertdialog"]';
+
+// Sabotages (BANC_MUTATION) posés dans la page après l'ouverture : chacun doit faire sortir G ou H rouge.
+const saboter = (pg) => pg.evaluate((m) => {
+  if (m === 'nom') new MutationObserver(() => document.querySelectorAll('[role="dialog"]').forEach((d) => { d.removeAttribute('aria-label'); d.removeAttribute('aria-labelledby'); })).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
+  if (m === 'piege') document.addEventListener('keydown', (e) => { if (e.key === 'Tab') e.stopImmediatePropagation(); }, true);
+  if (m === 'retour') document.addEventListener('keyup', (e) => { if (e.key === 'Escape') setTimeout(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} }, 200); }, true);
+  if (m === 'annonce') new MutationObserver(() => document.querySelectorAll('[data-n-annonce]').forEach((z) => z.remove())).observe(document.body, { subtree: true, childList: true });
+}, MUT);
+
+const dessus = (pg) => pg.evaluate((D) => {
+  const ds = [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length && !e.closest('[inert]'));
+  const d = ds[ds.length - 1]; if (!d) return null;
+  const lab = d.getAttribute('aria-labelledby');
+  const nom = (d.getAttribute('aria-label') || (lab ? lab.split(/\s+/).map((i) => (document.getElementById(i) || {}).textContent || '').join(' ') : '')).trim();
+  return { n: ds.length, nom, modal: d.getAttribute('aria-modal') === 'true', dedans: d.contains(document.activeElement), cls: String(d.className || '').slice(0, 60) };
+}, DIALOGUES);
+
+async function main() {
+  A.srv.listen(A.PORT);
+  const b = await A.lancerNavigateur();
+  try {
+    // ── G. Le contrat des fenêtres ────────────────────────────────────────────
+    for (const largeur of largeurs) {
+      if (SEUL && SEUL !== 'G') break;
+      const tel = largeur < 700, T = tel ? '📱' : '🖥️';
+      for (const F of FENETRES) {
+        if (tel ? !F.tel : !F.ordi) continue;
+        await essaie(`${T} G ${F.nom}`, async () => {
+          const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: 'journee', attente: 7000 });
+          if (MUT) await saboter(pg);
+          const n0 = (await pg.evaluate((D) => [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length).length, DIALOGUES));
+          // Le bouton, au clavier : il garde le focus (une coque qui se redessine pouvait le remplacer : on attend qu'il TIENNE).
+          await pg.waitForFunction((s) => { const c = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!c) return false; document.querySelectorAll('[data-banc-ouvreur]').forEach((x) => x !== c && x.removeAttribute('data-banc-ouvreur')); c.setAttribute('data-banc-ouvreur', '1'); if (document.activeElement !== c) { c.focus(); return false; } return true; }, F.ouvreur, { timeout: 15000, polling: 300 });
+          await pg.keyboard.press('Enter');
+          await pg.waitForTimeout(1200);
+          const d = await dessus(pg);
+          const ouverte = !!d && d.n > n0;
+          dit(ouverte, `${T} G ${F.nom} s'ouvre au clavier (Entrée)`, JSON.stringify(d));
+          if (!ouverte) { await ctx.close(); return; }
+          await A.capture(pg, `contrat-${F.id}-${largeur}`);
+          dit(!!d.nom, `${T} G ${F.nom} : la fenêtre a un NOM`, JSON.stringify(d));
+          dit(d.dedans, `${T} G ${F.nom} : le focus ENTRE dans la fenêtre`, JSON.stringify(d));
+          if (d.modal) {
+            let sorties = 0;
+            for (let k = 0; k < 25; k++) { await pg.keyboard.press('Tab'); const x = await dessus(pg); if (!x || !x.dedans) sorties++; }
+            dit(sorties === 0, `${T} G ${F.nom} : 25 Tab restent DANS la fenêtre modale`, `${sorties}/25 dehors`);
+          }
+          await pg.keyboard.press('Escape');
+          await pg.waitForTimeout(900);
+          const apres = await pg.evaluate((D) => ({ n: [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length && !e.closest('[inert]')).length, retour: !!(document.activeElement && document.activeElement.hasAttribute('data-banc-ouvreur')), actif: (document.activeElement && document.activeElement.outerHTML || '').slice(0, 90) }), DIALOGUES);
+          dit(apres.n <= n0, `${T} G ${F.nom} : Échap la ferme`, JSON.stringify(apres));
+          dit(apres.n <= n0 && apres.retour, `${T} G ${F.nom} : le focus REVIENT au bouton qui l'a ouverte`, JSON.stringify(apres));
+          dit(errs.length === 0, `${T} G ${F.nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
+          await ctx.close();
+        });
+      }
+    }
+
+    // ── H. Un résultat dit pendant qu'une feuille modale est ouverte ─────────────
+    for (const largeur of largeurs) {
+      if (SEUL && SEUL !== 'H') break;
+      const T = largeur < 700 ? '📱' : '🖥️';
+      await essaie(`${T} H annonce dans une feuille`, async () => {
+        const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: 'journee', attente: 7000 });
+        if (MUT) await saboter(pg);
+        // La feuille « Une question ? » (aide), ouverte par son événement (le même à toutes les largeurs).
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aide')));
+        await pg.waitForFunction(() => !!document.querySelector('[role="dialog"][aria-modal="true"]'), null, { timeout: 15000 });
+        await pg.waitForTimeout(600);
+        const MOT = 'Banc annonce 4217';
+        // Un événement (le bus des pop-ups de l'app, src/natif/PopEvenements.jsx) ; `galerie` : il passe même sous une feuille.
+        await pg.evaluate((t) => window.dispatchEvent(new CustomEvent('vrm:evenement', { detail: { title: t, tag: 'banc-a11y', galerie: true } })), MOT);
+        await pg.waitForTimeout(1800);
+        const r = await pg.evaluate((t) => {
+          const ds = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((e) => e.getClientRects().length);
+          const d = ds[ds.length - 1];
+          const zones = d ? [...d.querySelectorAll('[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"]')] : [];
+          const dite = zones.some((z) => (z.textContent || '').includes(t));
+          const ile = document.querySelector('.n-ile-zone');
+          return { feuille: !!d, dite, ileMontree: !!(ile && (ile.textContent || '').includes(t)), ileLive: ile ? ile.getAttribute('aria-live') : null };
+        }, MOT);
+        dit(r.feuille && r.ileMontree, `${T} H l'île montre le message pendant que la feuille est ouverte`, JSON.stringify(r));
+        dit(r.dite, `${T} H le message est dans une zone annoncée DE la feuille modale`, JSON.stringify(r));
+        dit(r.ileLive === 'off', `${T} H la zone de l'île, hors de la feuille, se tait (pas deux fois)`, JSON.stringify(r));
+        // L'arbre d'accessibilité de Chrome : ce que lit le lecteur d'écran (les nœuds élagués par aria-modal n'y sont pas).
+        const cdp = await ctx.newCDPSession(pg);
+        const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+        const lu = nodes.some((n) => !n.ignored && n.name && String(n.name.value || '').includes(MOT)) || nodes.some((n) => !n.ignored && n.role && n.role.value === 'StaticText' && String((n.name && n.name.value) || '').includes(MOT));
+        dit(lu, `${T} H l'arbre d'accessibilité de Chrome CONTIENT le message (il sera lu)`);
+        dit(errs.length === 0, `${T} H · aucune erreur de page`, errs.slice(0, 2).join(' | '));
+        await ctx.close();
+      });
+    }
+
+    // ── I. Les gestes principaux au clavier seul (ordinateur) ───────────────────
+    const GESTES = [
+      { id: 'imprimer', nom: 'imprimer les bordereaux (Colis)', tab: 'cat_bord', attente: 8000, cible: '[data-colis-barre-btn="imprimer"]',
+        fait: () => { const a = document.querySelector('[data-impr-apercu], [data-impr-papier-choix]'); const d = a && a.closest('[role="dialog"]'); return { fait: !!a, focus: !!(d && d.contains(document.activeElement)) }; } },
+      { id: 'article', nom: 'ouvrir un article (Annonces)', tab: 'annonces', cible: '.vrm-main tr[data-tt-ligne]',
+        fait: () => { const d = [...document.querySelectorAll('[role="dialog"], aside[data-vn-detail], [data-n-poussee]')].filter((e) => e.getClientRects().length).pop(); return { fait: !!d, focus: !!(d && d.contains(document.activeElement)) }; } },
+      { id: 'republier', nom: 'republier (Annonces, filtre « à republier »)', tab: 'annonces', cible: '[data-tt-filtre="dort"]',
+        suite: async (pg) => { await pg.waitForTimeout(500); for (let k = 0; k < 12; k++) { if (await pg.evaluate(() => !!(document.activeElement && document.activeElement.matches('[data-tt-filtre-choix="dort:arepublier"]')))) break; await pg.keyboard.press('ArrowDown'); } await pg.keyboard.press('Enter'); await pg.waitForTimeout(1200); },
+        fait: () => ({ fait: !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"], [data-tt-filtre="dort"][data-tt-filtre-actif], [data-tt-puce="dort:arepublier"]') || /arepublier/.test(location.search + JSON.stringify([...document.querySelectorAll('[data-tt-filtre-valeur]')].map((e) => e.getAttribute('data-tt-filtre-valeur')))), focus: true }) },
+      { id: 'conversation', nom: 'ouvrir une conversation (Messages)', tab: 'messages', attente: 8000, cible: '.vrm-main button', texte: 'acheteur_banc',
+        fait: () => { const fil = document.querySelector('[data-conv-fil], [data-fil], .vrm-main [data-msg-fil]'); const a = document.activeElement; return { fait: /Toujours dispo/.test((document.querySelector('.vrm-main') || {}).innerText || '') && !!a && a !== document.body, focus: !!(a && !/acheteur_banc/.test(a.innerText || '')), fil: !!fil }; } },
+    ];
+    for (const G of GESTES) {
+      if ((SEUL && SEUL !== 'I') || (process.env.BANC_LARGEUR && process.env.BANC_LARGEUR !== '1512')) break;
+      await essaie(`🖥️ I ${G.nom}`, async () => {
+        const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: true, tab: G.tab, attente: G.attente || 7000 });
+        await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
+        let n = -1;
+        for (let k = 0; k < 120; k++) {
+          await pg.keyboard.press('Tab');
+          if (await pg.evaluate(({ s, t }) => { const a = document.activeElement; return !!(a && a.matches && a.matches(s) && (!t || (a.innerText || '').includes(t))); }, { s: G.cible, t: G.texte || '' })) { n = k + 1; break; }
+        }
+        dit(n > 0, `🖥️ I ${G.nom} : atteint au clavier depuis le haut de la page`, n > 0 ? `${n} Tab` : 'pas atteint en 120 Tab');
+        if (n > 0) {
+          await pg.keyboard.press('Enter');
+          await pg.waitForTimeout(1500);
+          if (G.suite) await G.suite(pg);
+          const r = await pg.evaluate(G.fait);
+          await A.capture(pg, `geste-${G.id}`);
+          dit(r.fait, `🖥️ I ${G.nom} : Entrée le FAIT`, JSON.stringify(r));
+          dit(r.fait && r.focus, `🖥️ I ${G.nom} : le focus suit (dans ce qui vient de s'ouvrir)`, JSON.stringify(r));
+        }
+        dit(errs.length === 0, `🖥️ I ${G.nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
+        await ctx.close();
+      });
+    }
+
+    // ── J. Mouvement réduit ─────────────────────────────────────────────────────
+    const sansFin = (pg) => pg.evaluate(() => {
+      const out = [];
+      for (const a of document.getAnimations()) {
+        const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+        const el = a.effect && a.effect.target;
+        if (a.playState !== 'running' || !t || !el || !el.getClientRects || !el.getClientRects().length) continue;
+        if (t.endTime === Infinity) out.push(`${a.animationName || 'waapi'}@${String((el.className && (el.className.baseVal ?? el.className)) || el.tagName).slice(0, 40)}`);
+      }
+      return [...new Set(out)];
+    });
+    for (const largeur of largeurs) {
+      if (SEUL && SEUL !== 'J') break;
+      const T = largeur < 700 ? '📱' : '🖥️';
+      for (const [tab, nom, url] of A.ECRANS) {
+        await essaie(`${T} J ${nom}`, async () => {
+          const { pg, ctx } = await A.ouvrir(b, { largeur, sombre: true, tab, url, attente: 300 });
+          await pg.emulateMedia({ reducedMotion: 'reduce' });
+          await pg.reload({ waitUntil: 'domcontentloaded' });
+          await pg.waitForTimeout(6000);
+          const x = await sansFin(pg);
+          dit(x.length === 0, `${T} J ${nom} : rien ne tourne sans fin en mouvement réduit`, x.slice(0, 4).join(' ║ '));
+          if (tab === 'journee') {
+            await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aide')));
+            await pg.waitForTimeout(1500);
+            const y = await sansFin(pg);
+            dit(y.length === 0, `${T} J feuille « Une question ? » : rien ne tourne sans fin en mouvement réduit`, y.slice(0, 4).join(' ║ '));
+          }
+          await ctx.close();
+        });
+      }
+    }
+  } finally {
+    await b.close().catch(() => {});
+    A.srv.close();
+  }
+  const { ok, ko } = A.compte();
+  console.log(`\n${ok} ✅ · ${ko} ❌ — captures : ${A.CAPTURES}`);
+  process.exit(ko ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });

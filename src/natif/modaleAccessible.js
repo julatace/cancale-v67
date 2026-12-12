@@ -13,8 +13,11 @@ import React from 'react';
 const FOCALISABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 const visibles = (el) => [...el.querySelectorAll(FOCALISABLES)].filter((x) => x.getClientRects().length && !x.closest('[inert], [hidden]'));
 
-export function useModaleAccessible(onFermer, actif = true) {
-  const ref = React.useRef(null);
+// `refExterne` (12 déc., lot accessibilite) : la fenêtre a déjà sa ref (mesures, caméra) — le crochet s'y pose au lieu d'en créer une.
+// `onFermer` nul : la fenêtre garde SA touche Échap (ex. le scanner : Échap efface d'abord le résultat, puis ferme).
+export function useModaleAccessible(onFermer, actif = true, refExterne = null) {
+  const refPropre = React.useRef(null);
+  const ref = refExterne || refPropre;
   const fermer = React.useRef(onFermer);
   fermer.current = onFermer;
   React.useEffect(() => {
