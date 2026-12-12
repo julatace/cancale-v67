@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vestiaire-fiche-compte': {
+    en: ['Vestiaire: your username, complete item pages', 'Vestiaire messages count in Today.'],
+    es: ['Vestiaire: tu usuario, fichas completas', 'Los mensajes de Vestiaire cuentan en Hoy.'],
+    it: ['Vestiaire: il tuo nome utente, schede complete', 'I messaggi Vestiaire contano in Oggi.'],
+    de: ['Vestiaire: dein Nutzername, vollständige Artikel', 'Vestiaire-Nachrichten zählen in Heute.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],

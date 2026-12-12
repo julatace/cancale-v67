@@ -3466,3 +3466,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/bancs-impression-12dec)
 - **12 déc. · CI saine (ci-sante-12dec)** : WebKit `tout-imprimer` vert (vrai « ⋯ » v4) ; `choisirSite` attend l'état (iphone-reprise sous charge) ; attentes mortes v4 retirées (ventes-ligne-propre 400→36 s, ventes-ligne-etat 183→49 s) ; `DUREES_CI` remesurées ; main jamais annulé ; ≈ 160 min-machine par push de PR, 30 % jetés en runs annulés — dépôt privé ⇒ minutes à décider. `2026-12-12-ci-sante.md`. Geste : décider runner/offre si privé.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/vestiaire-12dec)
+- **12 déc. · Accessibilité, suite (accessibilite-12dec)** : fenêtres au clavier (scanner : Tab piégé, focus rendu ; « État des actions » : focus entre), menus aux flèches et focus rendu après un choix, message de l'île dit DANS la feuille modale ; banc `accessibilite-contrat` en CI. `2026-12-12-accessibilite.md`. Geste : aucun.
