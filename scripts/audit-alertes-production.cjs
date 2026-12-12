@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  AUDIT — LES ALERTES DE PRODUCTION (11 nov.)
 //          node scripts/audit-alertes-production.cjs [--prouve]

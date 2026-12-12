@@ -48,7 +48,7 @@ import { motsArticle } from '../src/profilVendeur.js';
 import { modifierLigneCas } from './_lib/cas.js';   // (11 nov.) le journal par comparer-et-échanger
 // (9 nov.) Solo : la vente d'un compte hors offre ne sonne pas (api/_lib/plan-regle.js).
 import { venteHorsPlanServeur } from './_lib/plan-vendeur.js';
-import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, boiteCollectiveConfiguree, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
 import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, liensRestants, compterEnvoi, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
@@ -2359,7 +2359,8 @@ export async function notifierRetraitConversation(tx) {
 // laisse deviner la clé caractère par caractère).
 function cleValide(req) {
   const secret = process.env.EMAIL_INBOUND_SECRET || '';
-  const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');
+  // (12 déc., durcissement) La clé ne se lit que dans l'en-tête — jamais dans l'adresse (journaux, historiques).
+  const key = String(req.headers?.['x-vrm-email-key'] || '');
   if (!secret) return null;                       // pas de clé posée sur le serveur
   const a = crypto.createHash('sha256').update(key).digest();
   const b = crypto.createHash('sha256').update(secret).digest();
@@ -2762,6 +2763,9 @@ export async function traiterEmail(req, res) {
   try {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
+    // (12 déc., durcissement) La boîte collective vient de la configuration : sans elle, rien de ce que le script
+    // collectif envoie n'est rangé (503, rejoué) — jamais une boîte collective prise pour l'adresse d'un vendeur.
+    if(!req.__ownerForce && corpsBrut?.source==='gmail-shared' && !boiteCollectiveConfiguree()){res.status(503).json({ok:false,error:'boite-collective-non-configuree',message:'La boîte collective (VITE_VRM_BOITE_COLLECTIVE) n’est pas configurée sur le serveur.'});return;}
     mail = normalizeInbound(corpsBrut);
     const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);}
   }

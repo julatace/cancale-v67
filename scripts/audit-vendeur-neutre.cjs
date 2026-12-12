@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calmes : midi (Paris) pour ce banc
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT — VRM VENDU À D'AUTRES : AUCUN VENDEUR NE LIT CE QUI EST À JULIEN
@@ -8,9 +9,9 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // y avoir aucune erreur possible ». Ce contrôle interdit désormais :
 //   A. tout TEXTE affiché (chaîne, texte JSX, gabarit — commentaires exclus,
 //      lus par Babel) de `src/` et `api/` qui nomme Julien ou ses boutiques
-//      (Cancale, Julien, hopcancale, vrm.exemple00, vendeurx_k, leax5723,
-//      magasinxa). Seules exceptions : les deux adresses de SERVICE de VRM
-//      (boîte collective, contact) là où elles sont définies, et les noms
+//      (Cancale, Julien, ses pseudos et adresses — comparés par empreinte,
+//      scripts/_identites-proprietaire.cjs). Seule exception : l'adresse de
+//      CONTACT publique de VRM là où elle est définie, et les noms
 //      d'animation CSS internes (`cancaleFadeIn`…), jamais affichés ;
 //   B. une CONSIGNE D'ADMINISTRATEUR (redémarrer le projet Supabase, poser une
 //      variable sur Vercel, configurer eBay Developer, VAPID, la clé IA) qui ne
@@ -55,11 +56,13 @@ const fichiers = [];
   }
 })(path.join(RACINE, 'api'));
 
-const MOTIF = /cancale|julien|hopcancale|vrm\.exemple00|vendeurx_k|leax5723/i;
-// Les adresses de SERVICE de VRM (pas une personne) : là où elles sont définies.
+// (12 déc.) Les identifiants du propriétaire ne sont plus écrits ici : une EMPREINTE par mot
+// (scripts/_identites-proprietaire.cjs). « cancale » et « julien » restent en clair.
+const IDENTITES = require('./_identites-proprietaire.cjs');
+const MOTIF = { test: (t) => /cancale|julien/i.test(t) || IDENTITES.nommeProprietaire(t) };
+// L'adresse de CONTACT publique de VRM (pas une personne) : là où elle est définie.
 const PERMIS = [
-  { fichier: /api[\\/]_lib[\\/]proprietaire-email\.js$/, texte: 'vrm.exemple00@gmail.com' },
-  { fichier: /src[\\/]contact\.js$/, texte: 'vrm.exemple00+contact@gmail.com' },
+  { fichier: /src[\\/]contact\.js$/, ok: (t) => IDENTITES.estContactPublic(t.trim()) },
 ];
 // Noms d'animation CSS internes (`cancaleFadeIn`) et commentaires CSS d'une feuille
 // de style écrite en gabarit : jamais affichés.
@@ -93,7 +96,7 @@ for (const f of fichiers) {
     if (n.type === 'StringLiteral') t = n.value; else if (n.type === 'JSXText') t = n.value; else if (n.type === 'TemplateElement') t = n.value.cooked;
     if (t) {
       const rel = path.relative(RACINE, f);
-      if (MOTIF.test(nettoie(t)) && !PERMIS.some((p) => p.fichier.test(f) && t.trim() === p.texte)) traces.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
+      if (MOTIF.test(nettoie(t)) && !PERMIS.some((p) => p.fichier.test(f) && p.ok(t))) traces.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
       // Un opérande de comparaison (`j.erreur === 'VAPID_PRIVATE_KEY absente'`) n'est pas affiché.
       const compare = pile.length && pile[pile.length - 1].type === 'BinaryExpression';
       const sousProprio = () => pile.some((a) => (a.type === 'ConditionalExpression' && contientProprio(a.test)) || (a.type === 'LogicalExpression' && contientProprio(a.left)) || (a.type === 'IfStatement' && contientProprio(a.test)));

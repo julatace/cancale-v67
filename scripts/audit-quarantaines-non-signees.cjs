@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  5 déc. 2026 — le SQL qui rend leurs adresses CANDIDATES aux quarantaines « non authentifiées » d'avant
 //  (supabase/essais/2026-12-05-quarantaines-non-signees.sql), EXÉCUTÉ sur PostgreSQL jetable (données inventées).

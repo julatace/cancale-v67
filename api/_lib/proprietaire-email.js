@@ -195,12 +195,39 @@ function regNormalise(registre) {
 // appartient au premier. Un nouvel utilisateur peut ne pas avoir fini son setup.
 export function repliInstallation(_registre, _defaut) { return false; }
 
-export const ADRESSE_COLLECTRICE = 'vrm.exemple00@gmail.com';
+// (12 déc., nettoyage) L'adresse de la boîte collective n'est plus écrite dans le
+// dépôt : elle vient de la configuration (`VITE_VRM_BOITE_COLLECTIVE`, la même
+// variable pour le serveur — `process.env` — et pour l'app — posée au build par
+// Vite). Non configurée ⇒ '' : aucune adresse n'est « la boîte collective », et la
+// route des e-mails REFUSE (503, rejoué) ce qui vient du script collectif au lieu
+// de le ranger (api/email-inbound.js) — jamais une adresse devinée.
+const lireConfig = () => {
+  let v = '';
+  try { v = import.meta.env.VITE_VRM_BOITE_COLLECTIVE || ''; } catch (_) { v = ''; }
+  if (!v) { try { v = (typeof process !== 'undefined' && process.env && process.env.VITE_VRM_BOITE_COLLECTIVE) || ''; } catch (_) { v = ''; } }
+  const n = normAdresse(v);
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n) ? n : '';
+};
+// Lue à CHAQUE appel côté serveur (une variable posée après le chargement compte).
+export const adresseCollectrice = () => lireConfig();
+export const boiteCollectiveConfiguree = () => !!lireConfig();
+// Pour l'affichage (app) : la valeur au chargement du module.
+export const ADRESSE_COLLECTRICE = lireConfig();
+// La forme comparable d'une adresse Gmail : sans points, sans « +étiquette »,
+// googlemail = gmail. Ailleurs : l'adresse normalisée sans étiquette.
+const formeComparable = (adresse) => {
+  const a = normAdresse(adresse), i = a.lastIndexOf('@');
+  if (i < 0) return '';
+  let domaine = a.slice(i + 1), local = a.slice(0, i).split('+')[0];
+  if (domaine === 'googlemail.com') domaine = 'gmail.com';
+  if (domaine === 'gmail.com') local = local.replace(/\./g, '');
+  return local + '@' + domaine;
+};
 export function estAdresseCollectrice(adresse) {
-  const a=normAdresse(adresse),i=a.lastIndexOf('@');
-  if(i<0)return false;
-  const domaine=a.slice(i+1),local=a.slice(0,i).split('+')[0].replace(/\./g,'');
-  return ['gmail.com','googlemail.com'].includes(domaine)&&local==='vrmexemple00';
+  const ref = lireConfig();
+  if (!ref) return false;
+  const a = formeComparable(adresse);
+  return !!a && a === formeComparable(ref);
 }
 
 export function resoudreProprietaire(adresses, registre, defaut, conflits) {

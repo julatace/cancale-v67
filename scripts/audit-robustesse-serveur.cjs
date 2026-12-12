@@ -1,3 +1,4 @@
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  ROBUSTESSE DU SERVEUR (11 nov.) — les points critiques et hauts de la revue
 //  `docs/passation/robustesse/serveur.md` (zone e-mails · compte · cron), chacun
