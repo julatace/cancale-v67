@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'un-article-un-numero': {
+    en: ['One item, the same number everywhere', 'Sales, printing, Today and the item card show the same number.'],
+    es: ['Un artículo, el mismo N.º en todas partes', 'Ventas, impresión, Hoy y la ficha muestran el mismo N.º.'],
+    it: ['Un articolo, lo stesso N. ovunque', 'Vendite, stampa, Oggi e la scheda mostrano lo stesso N.'],
+    de: ['Ein Artikel, überall dieselbe Nr.', 'Verkäufe, Druck, Heute und die Karte zeigen dieselbe Nr.'],
+  },
   'republier-clair': {
     en: ['Relist: see the photo that will be posted', 'A button that says why, one clear card.'],
     es: ['Republicar: ves la foto que se publicará', 'Un botón que dice por qué, una tarjeta clara.'],
