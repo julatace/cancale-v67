@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'studio-menu-photos': {
+    en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
+    es: ['Menú → Fotos abre el estudio', 'El visor en dos toques, también en el teléfono.'],
+    it: ['Menu → Foto apre lo studio', 'Il mirino in due tocchi, anche sul telefono.'],
+    de: ['Menü → Fotos öffnet das Studio', 'Der Sucher mit zwei Tipps, auch auf dem Handy.'],
+  },
   'vestiaire-finitions': {
     en: ['Purchases and Sales: nothing cut off', 'One amount per sale, the message bar always visible.'],
     es: ['Compras y Ventas: nada cortado', 'Un solo importe por venta, la barra de mensajes visible.'],
