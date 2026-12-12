@@ -50,6 +50,22 @@ publie après. »
   simulée de Chromium ; P1–P4 ; rouge sur origin/main et sous mutation (manques ignorés ⇒ 4 rouges).
 - `audit-file-aussi`, `audit-atelier-publier`, `audit-ext-aussi-interrompu` verts avec le rythme.
 
+## Suite : la marque relue, jamais une photo sans elle (ext. 5.633.0 `articlesmarque`, session republier-main)
+Julien : « quand on fait le studio photo […] je veux que l'application attribue un filigrane […] pour pouvoir reconnaître
+[…] l'article ». Avant (5.630.0) : `marquerDataUrl` ne relisait pas la marque et, sans clé / sans toile / marque non posée,
+rendait la photo TELLE QUELLE (`marquee: false`) — le studio l'enregistrait sans rien dire de plus que « sans marque ».
+- `marquerDataUrl` : fond blanc, marque, JPEG 0,84, **relue** sur le JPEG produit (`idMarqueBlob`) ; sinon `null`.
+- `articleMarquer` : « Marquer mes photos » allumé (par défaut) ⇒ marquée et relue, sinon `{ ok: false, code: 'marque' }`
+  (« Filigrane non posé : rien n'est enregistré. ») ; SON « éteint » seul ⇒ la photo telle quelle (`raison: 'reglage'`).
+- `articleNouveau` : allumé sans clé (`vrm_cle_marque`) ⇒ refusé AVANT de prendre un N° (« Ouvre VRM une fois… ») ; l'app crée
+  la clé à la reprise des articles (`reprendreArticlesExtension`, `cleMarqueVendeur`).
+- `articleEnregistrer` : relit CHAQUE photo (la marque de CET article) avant d'écrire ; une seule sans elle ⇒ rien n'est rangé.
+- L'identifiant arrive dans `vrm_fiches_neuves` par la reprise (src/articlesExtension.js, `marqueId` + `marquees`) — l'extension
+  n'écrit jamais `main`.
+- Preuves : `audit-articles-extension` 38 verts (3b relue, 3c sans toile, 3d sans clé, 4b enregistrement vérifié, 8b reprise),
+  14 mutations rouges, 4 rouges sur le fond 5.630.0 ; banc `articles-extension` 25 verts (S2 : marque effacée ⇒ « Filigrane non
+  posé », rien rangé) ; `audit-extension-zip`, `audit-coherence` verts ; zips refaits.
+
 ## Questions ouvertes pour Julien
 - Le N° « étiqueté » : il est sur le viseur et le dossier ; sur les PIXELS il n'y a que la marque invisible (comme le studio de
   l'app). Veut-il aussi le N° visible imprimé sur la photo ? (Pas fait : une photo publiée porterait son N°.)

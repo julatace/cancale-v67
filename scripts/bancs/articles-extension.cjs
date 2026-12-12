@@ -45,7 +45,7 @@ function photo(teinte, graine) {
 function toile(ctx) {
   ctx.createImageBitmap = async (blob) => { const img = jpeg.decode(Buffer.from(await blob.arrayBuffer()), { useTArray: true, formatAsRGBA: true }); return { width: img.width, height: img.height, data: img.data, close() {} }; };
   ctx.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; this.px = new Uint8ClampedArray(w * h * 4); }
-    getContext() { const c = this; return { drawImage(bm) { c.px.set(bm.data.subarray(0, c.px.length)); }, getImageData() { return { data: new Uint8ClampedArray(c.px) }; }, putImageData(x) { c.px.set(x.data); } }; }
+    getContext() { const c = this; return { fillStyle: '', fillRect() {}, drawImage(bm) { c.px.set(bm.data.subarray(0, c.px.length)); }, getImageData() { return { data: new Uint8ClampedArray(c.px) }; }, putImageData(x) { c.px.set(x.data); } }; }
     async convertToBlob({ quality = 0.84 } = {}) { return new Blob([jpeg.encode({ data: Buffer.from(this.px), width: this.width, height: this.height }, Math.round(quality * 100)).data], { type: 'image/jpeg' }); } };
   ctx.Blob = Blob; ctx.atob = (x) => Buffer.from(x, 'base64').toString('binary'); ctx.btoa = (x) => Buffer.from(x, 'binary').toString('base64');
 }
@@ -190,6 +190,31 @@ const MESURE = () => {
       dit(JSON.stringify(m2.f.lignes.main) === mainAvant, 'S1 · la ligne `main` n’est jamais écrite');
       if (CAPT) await pg.screenshot({ path: path.join(CAPT, '1512-sombre-studio-fin.png') });
       dit(erreurs.length === 0, 'aucune erreur de page (studio)', erreurs.slice(0, 2));
+      await ctx.close();
+    }
+
+    // (5.633.0 `articlesmarque`) S2. Une marque que la compression efface ⇒ RIEN n'est rangé, l'écran le dit (jamais sans marque).
+    console.log('S2. Le studio : marque non relue');
+    {
+      const m3 = await P.monde({ lignes: JSON.parse(JSON.stringify(lignes)), store: store0() });
+      toile(m3.f.ctx);
+      const conv = m3.f.ctx.OffscreenCanvas.prototype.convertToBlob;
+      m3.f.ctx.OffscreenCanvas.prototype.convertToBlob = async function (o) { this.px.fill(200); return conv.call(this, o); };
+      const ctx = await nav.newContext({ colorScheme: 'dark', locale: 'fr-FR', viewport: { width: 1512, height: 900 }, permissions: ['camera'] });
+      const pg = await ctx.newPage();
+      const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension');
+      const html = fs.readFileSync(path.join(EXT, 'vrm-studio.html'), 'utf8'), js = fs.readFileSync(path.join(EXT, 'vrm-studio.js'), 'utf8');
+      await ctx.route('**/*', (r) => { const u = r.request().url(); if (/vrm-studio\.html/.test(u)) return r.fulfill({ status: 200, contentType: 'text/html', body: html }); if (/vrm-studio\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: js }); return r.fulfill({ status: 404, body: '' }); });
+      await pg.exposeFunction('__fond', async (msg) => JSON.parse(JSON.stringify((await m3.f.envoyer(msg, { id: 'x', url: 'chrome-extension://x/vrm-studio.html' })) || null)));
+      await pg.addInitScript(() => { window.chrome = { runtime: { id: 'x', lastError: undefined, sendMessage: (msg, cb) => { window.__fond(msg).then((r) => cb && cb(r)); } } }; });
+      await pg.goto('https://studio.banc/vrm-studio.html');
+      await pg.waitForTimeout(2500);
+      for (let i = 0; i < 2; i++) { await pg.click('[data-studio-declencheur]'); await pg.waitForTimeout(400); }
+      await pg.click('[data-studio-enregistrer]');
+      await pg.waitForFunction(() => /Filigrane/.test((document.querySelector('[data-studio-etat]') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {});
+      const e = await pg.evaluate(() => ({ etat: (document.querySelector('[data-studio-etat]') || {}).textContent || '', fin: !!(document.querySelector('[data-studio-fin]') && !document.querySelector('[data-studio-fin]').hidden) }));
+      dit(/Filigrane non posé/.test(e.etat) && !e.fin && !m3.f.lignes.studio_photos_901, 'S2 · marque non relue ⇒ « Filigrane non posé », aucune photo rangée, pas d’écran de fin', e);
+      if (CAPT) await pg.screenshot({ path: path.join(CAPT, '1512-sombre-studio-marque-ratee.png') });
       await ctx.close();
     }
   } catch (e) { dit(false, 'le banc a tourné jusqu’au bout', String(e && e.stack || e).slice(0, 400)); }

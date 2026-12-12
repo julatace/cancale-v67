@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.630.0';
+const CODE_VERSION = '5.633.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -31399,6 +31399,17 @@ async function articleNouveau() {
     if (numeroEcritAllume(main)) return { ok: false, code: 'ecrit', raison: 'Tu numérotes toi-même : crée l’article dans VRM.' };
     // Ligne pleine (300 articles pas encore repris par VRM) : refusé AVANT de prendre un N° (jamais un N° réservé sans fiche).
     if (Object.keys(artElaguer(L0, main).articles).length >= ART_MAX) return { ok: false, code: 'plein', raison: 'Ouvre VRM une fois pour qu’il range tes articles, puis recommence.' };
+    // L'identifiant de la marque : 20 bits au hasard, jamais celui d'un autre de SES dossiers (app, republications, extension).
+    // (5.633.0) « Marquer mes photos » allumé (par défaut) : sans clé ou sans identifiant, RIEN n'est créé (aucun N° pris) —
+    // jamais un article dont les photos sortiraient sans marque en silence. Seul SON « éteint » donne un article sans marque.
+    let marqueId = 0;
+    const cle = artCleMarque(main);
+    if (artMarquerPermis(main)) {
+      if (!cle) return { ok: false, code: 'cle', raison: 'Ouvre VRM une fois pour créer ta clé de filigrane : aucun N° n’est pris.' };
+      const pris = new Set([...Object.values(main.vrm_fiches_neuves || {}), ...Object.values(main.vrm_repub_main || {}), ...Object.values(L0.articles)].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
+      marqueId = FILIGRANE_CLE.nouvelId(pris) || 0;
+      if (!marqueId) return { ok: false, code: 'marque', raison: 'Filigrane impossible : aucun N° n’est pris.' };
+    }
     let numero = '';
     const id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const ecrit = await modifierLigneCas(RESA_LIGNE, (d) => {
@@ -31408,13 +31419,6 @@ async function articleNouveau() {
       return corpsResa(r);
     });
     if (ecrit !== true || !numero) { noterDiag('article_resa_ratee'); return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas répondu : aucun N° n’est pris.' }; }
-    // L'identifiant de la marque : 20 bits au hasard, jamais celui d'un autre de SES dossiers (app, republications, extension).
-    let marqueId = 0;
-    const cle = artCleMarque(main);
-    if (cle && artMarquerPermis(main)) {
-      const pris = new Set([...Object.values(main.vrm_fiches_neuves || {}), ...Object.values(main.vrm_repub_main || {}), ...Object.values(L0.articles)].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
-      marqueId = FILIGRANE_CLE.nouvelId(pris) || 0;
-    }
     const fiche = { id, numero: String(numero), origine: 'en-attente', creeAt: new Date().toISOString(), titre: '', marque: '', description: '', photos: [],
       depot: { photos: [], couverture: '' }, numeroPar: 'vrm', source: 'extension', ...(marqueId ? { marqueId } : {}) };
     const ok = await modifierLigneCas(ART_LIGNE, (d) => {
@@ -31429,20 +31433,32 @@ async function articleNouveau() {
     return { ok: true, id, numero: String(numero), marque: !!marqueId };
   });
 }
-// Une photo du studio ⇒ la même photo avec la marque à clé (JPEG 0,84, comme l'app). Sans clé, sans marque permise ou sans toile
-// dans ce navigateur : la photo telle quelle, et c'est DIT (`marquee: false`).
+// L'identifiant de la marque à clé lu sur une image (Blob) : un nombre, ou null (rien lu, illisible).
+async function idMarqueBlob(blob, cle) {
+  try {
+    const bm = await createImageBitmap(blob);
+    const c = new OffscreenCanvas(bm.width, bm.height); const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bm, 0, 0); try { bm.close(); } catch (_) {}
+    const lu = FILIGRANE_CLE.lireMarqueCle(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, cle);
+    return lu && lu.etat === 'lu' && Number.isFinite(Number(lu.id)) ? Number(lu.id) : null;
+  } catch (_) { return null; }
+}
+// Une photo du studio ⇒ la même photo avec la marque à clé (fond blanc, JPEG 0,84, comme l'app), RELUE sur le JPEG produit
+// (5.633.0) : { img, marquee: true } ou null (pas de toile, photo illisible, marque non relue) — jamais la photo sans marque.
 async function marquerDataUrl(img, cle, marqueId) {
-  if (!cle || !marqueId) return { img, marquee: false };
-  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') return { img, marquee: false };
+  if (!cle || !marqueId) return null;
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') return null;
   const blob = blobPhotoFiche(img);
-  if (!blob) return { img, marquee: false };
+  if (!blob) return null;
   const bm = await createImageBitmap(blob);
   const c = new OffscreenCanvas(bm.width, bm.height); const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(bm, 0, 0); try { bm.close(); } catch (_) {}
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0); try { bm.close(); } catch (_) {}
   const d = g.getImageData(0, 0, c.width, c.height);
-  if (!FILIGRANE_CLE.poserMarqueCle(d.data, c.width, c.height, { cle, id: Number(marqueId) })) return { img, marquee: false };
+  if (!FILIGRANE_CLE.poserMarqueCle(d.data, c.width, c.height, { cle, id: Number(marqueId) })) return null;
   g.putImageData(d, 0, 0);
   const out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.84 });
+  // RELUE sur le fichier qui sera rangé : une marque que la compression a effacée ne passe pas pour posée.
+  if ((await idMarqueBlob(out, cle)) !== Number(marqueId)) return null;
   const u8 = new Uint8Array(await out.arrayBuffer()); let bin = '';
   for (let k = 0; k < u8.length; k += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
   return { img: 'data:image/jpeg;base64,' + btoa(bin), marquee: true };
@@ -31457,8 +31473,14 @@ async function articleMarquer(msg) {
   if (L === null || main === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu.' };
   const f = L.articles[id];
   if (!f) return { ok: false, code: 'inconnu', raison: 'Article introuvable.' };
-  try { return Object.assign({ ok: true }, await marquerDataUrl(img, artMarquerPermis(main) ? artCleMarque(main) : '', f.marqueId)); }
-  catch (_) { return { ok: true, img, marquee: false }; }
+  // SON « Marquer mes photos » éteint : la photo telle quelle, et c'est dit (`marquee: false`, `raison: 'reglage'`).
+  if (!artMarquerPermis(main)) return { ok: true, img, marquee: false, raison: 'reglage' };
+  // Allumé (par défaut) : marquée ET relue, sinon RIEN (le studio s'arrête et le dit ; rien n'est enregistré ni publié).
+  const cle = artCleMarque(main);
+  if (!cle) return { ok: false, code: 'cle', raison: 'Ouvre VRM une fois pour créer ta clé de filigrane.' };
+  let m = null; try { m = await marquerDataUrl(img, cle, f.marqueId); } catch (_) { m = null; }
+  if (!m) { noterDiag('article_marque_ratee'); return { ok: false, code: 'marque', raison: 'Filigrane non posé : rien n’est enregistré.' }; }
+  return Object.assign({ ok: true }, m);
 }
 // 2b. Enregistrer les photos (déjà marquées) : la ligne studio du N° (comparer-et-échanger, la forme de l'app), puis la fiche.
 async function articleEnregistrer(msg) {
@@ -31473,6 +31495,15 @@ async function articleEnregistrer(msg) {
   if (!f) return { ok: false, code: 'inconnu', raison: 'Article introuvable.' };
   const c = cleNum(f.numero);
   if (!/^[A-Z]{0,3}\d{1,7}$/.test(c)) return { ok: false, code: 'numero' };
+  // (5.633.0) « Marquer mes photos » allumé (par défaut) : chaque photo rangée porte la marque de CET article, RELUE ici —
+  // une seule sans elle ⇒ RIEN n'est enregistré, et c'est dit. Seul SON « éteint » range des photos sans marque.
+  const mm = await lireMain(['vrm_cle_marque', 'vrm_marquer_photos']);
+  if (mm === null) return { ok: false, code: 'lecture', raison: 'La base VRM n’a pas répondu : rien n’est enregistré.' };
+  if (artMarquerPermis(mm)) {
+    const cle = artCleMarque(mm);
+    if (!cle) return { ok: false, code: 'cle', raison: 'Ouvre VRM une fois pour créer ta clé de filigrane.' };
+    for (const u of imgs) { const b = blobPhotoFiche(u); if (!b || !f.marqueId || (await idMarqueBlob(b, cle)) !== Number(f.marqueId)) { noterDiag('article_marque_absente'); return { ok: false, code: 'marque', raison: 'Filigrane non posé : rien n’est enregistré.' }; } }
+  }
   const deja = Array.isArray(f.depot && f.depot.photos) ? f.depot.photos : [];
   if (deja.length + imgs.length > ART_PHOTOS_MAX) return { ok: false, code: 'trop', raison: `${ART_PHOTOS_MAX} photos au plus.` };
   const at = new Date().toISOString();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-// AUDIT — « NOUVEL ARTICLE », « BROUILLONS » ET « PUBLIER » DANS L'EXTENSION (12 déc., ext. 5.630.0 `articlesext`)
+// AUDIT — « NOUVEL ARTICLE », « BROUILLONS » ET « PUBLIER » DANS L'EXTENSION (12 déc., ext. 5.630.0 `articlesext` ; 5.633.0 `articlesmarque`)
 // Julien : « dans l'extension, on puisse ajouter un article, publier un article sur les plateformes en prenant les photos de
 // studio avec le numéro du coup déjà étiqueté … mettre en brouillon plein d'articles et après on les publie après. »
 // ════════════════════════════════════════════════════════════════════════════
@@ -10,7 +10,9 @@
 //      base muette ⇒ rien de pris ; ligne pleine ⇒ refusé AVANT de prendre un N° ;
 //   2. la porte du studio : seule la page vrm-studio.html de l'extension crée un article (une page de site est refusée) ;
 //   3. la marque : chaque photo porte la marque à clé du vendeur et l'identifiant du dossier (relue par `lireMarqueCle`) ;
-//      « Marquer mes photos » éteint ⇒ aucune marque ;
+//      « Marquer mes photos » éteint ⇒ aucune marque ; (5.633.0) la marque RELUE sur le JPEG produit, ratée / sans toile /
+//      sans clé ⇒ RIEN (dit), jamais une photo sans marque ; l'enregistrement relit chaque photo ; l'identifiant arrive dans
+//      `vrm_fiches_neuves` par la reprise ;
 //   4. l'enregistrement : les photos dans la ligne studio du N°, la fiche à jour ; la ligne `main` n'est JAMAIS écrite ;
 //   5. la liste : les brouillons de l'app (« Pas encore en ligne ») ET ceux de l'extension, par N° ; une fiche en ligne sortie ;
 //   6. publier : sans confirmation rien ; un champ qui manque ⇒ RIEN d'écrit (dit par article) ; Vinted au nom du compte de
@@ -45,7 +47,7 @@ function fausseToile() {
   const createImageBitmap = async (blob) => { const b = Buffer.from(await blob.arrayBuffer()); const img = jpeg.decode(b, { useTArray: true, formatAsRGBA: true }); return new FauxBitmap(img); };
   class OffscreenCanvas {
     constructor(w, h) { this.width = w; this.height = h; this.px = new Uint8ClampedArray(w * h * 4); }
-    getContext() { const c = this; return { drawImage(bm) { c.px.set(bm.data.subarray(0, c.px.length)); }, getImageData() { return { data: new Uint8ClampedArray(c.px) }; }, putImageData(d) { c.px.set(d.data); } }; }
+    getContext() { const c = this; return { fillStyle: '', fillRect() {}, drawImage(bm) { c.px.set(bm.data.subarray(0, c.px.length)); }, getImageData() { return { data: new Uint8ClampedArray(c.px) }; }, putImageData(d) { c.px.set(d.data); } }; }
     async convertToBlob({ quality = 0.84 } = {}) { const out = jpeg.encode({ data: Buffer.from(this.px), width: this.width, height: this.height }, Math.round(quality * 100)).data; return new Blob([out], { type: 'image/jpeg' }); }
   }
   return { createImageBitmap, OffscreenCanvas, Blob, atob: (s) => Buffer.from(s, 'base64').toString('binary'), btoa: (s) => Buffer.from(s, 'binary').toString('base64') };
@@ -109,7 +111,28 @@ async function controles({ bg = BG, reprise = REPRISE, bavard = false } = {}) {
   const ro = await Ao.envoyer({ from: 'vrm-studio', action: 'articleNouveau' }, STUDIO);
   const rmo = ro && ro.ok ? await Ao.envoyer({ from: 'vrm-studio', action: 'articleMarquer', id: ro.id, img }, STUDIO) : null;
   dit(ro && ro.ok && ro.marque === false && rmo && rmo.marquee === false && rmo.img === img, '« Marquer mes photos » éteint : aucun identifiant tiré, la photo telle quelle', JSON.stringify({ ro, m: rmo && rmo.marquee }));
+  // (5.633.0) 3b. La marque RELUE : une toile qui l'efface (compression) ⇒ RIEN, jamais la photo sans marque ; sans toile ⇒ RIEN.
+  {
+    const Ab = monter({ toile: true }); const rb1 = await Ab.envoyer({ from: 'vrm-studio', action: 'articleNouveau' }, STUDIO);
+    const t = fausseToile(); const conv = t.OffscreenCanvas.prototype.convertToBlob;
+    t.OffscreenCanvas.prototype.convertToBlob = async function () { this.px.fill(200); return conv.call(this, { quality: 0.84 }); };   // la marque n'y survit pas
+    Object.assign(Ab.ctx, { OffscreenCanvas: t.OffscreenCanvas });
+    const rmb = rb1 && rb1.ok ? await Ab.envoyer({ from: 'vrm-studio', action: 'articleMarquer', id: rb1.id, img }, STUDIO) : null;
+    dit(rmb && rmb.ok === false && rmb.code === 'marque' && !rmb.img, '3b marque non relue sur le JPEG produit ⇒ RIEN (dit « Filigrane non posé »), jamais la photo sans marque', JSON.stringify(rmb && { ok: rmb.ok, code: rmb.code, marquee: rmb.marquee }));
+    const As = monter({}); const rs1 = await As.envoyer({ from: 'vrm-studio', action: 'articleNouveau' }, STUDIO);
+    const rms = rs1 && rs1.ok ? await As.envoyer({ from: 'vrm-studio', action: 'articleMarquer', id: rs1.id, img }, STUDIO) : null;
+    dit(rms && rms.ok === false && rms.code === 'marque' && !rms.img, '3c sans toile dans ce navigateur ⇒ RIEN, dit (plus de repli sans marque)', JSON.stringify(rms && { ok: rms.ok, code: rms.code }));
+    const mk = mainBase(); delete mk.vrm_cle_marque;
+    const Ak = monter({ toile: true, main: mk }); const rk = await Ak.envoyer({ from: 'vrm-studio', action: 'articleNouveau' }, STUDIO);
+    dit(rk && rk.ok === false && rk.code === 'cle' && !((lue(Ak, 'panel_num_reserves') || {}).attente || {})['46'], '3d « Marquer » allumé (par défaut) sans clé ⇒ aucun article, aucun N° pris, dit', JSON.stringify(rk));
+  }
   // ── 4. L'enregistrement ──
+  // (5.633.0) 4b. Une photo SANS la marque de CET article ⇒ RIEN n'est rangé (ni ligne studio, ni fiche).
+  {
+    const rx = await A.envoyer({ from: 'vrm-studio', action: 'articleEnregistrer', id: r2.id, photos: [img], marquees: true, vignette: '' }, STUDIO);
+    const rx2 = await A.envoyer({ from: 'vrm-studio', action: 'articleEnregistrer', id: r2.id, photos: [rm.img], marquees: true, vignette: '' }, STUDIO);
+    dit(rx && rx.ok === false && rx.code === 'marque' && rx2 && rx2.ok === false && rx2.code === 'marque' && !lue(A, 'studio_photos_47'), '4b une photo sans la marque de CET article (brute, ou celle d’un autre) ⇒ rien n’est rangé, dit', JSON.stringify([rx && rx.code, rx2 && rx2.code]));
+  }
   const photos = [rm.img, rm.img];
   const rr = await A.envoyer({ from: 'vrm-studio', action: 'articleEnregistrer', id: r1.id, photos, marquees: true, vignette: '' }, STUDIO);
   const st = lue(A, 'studio_photos_46') || {};
@@ -177,6 +200,7 @@ async function controles({ bg = BG, reprise = REPRISE, bavard = false } = {}) {
     const f0 = mainBase().vrm_fiches_neuves;
     const x = RP.reprendreArticlesExt({ fiches: f0, pool: [1, 2, 3, 40, 41], ligne: L, cleNum, entreePool });
     dit(x.change && x.fiches[r1.id] && x.fiches[r1.id].numero === '46' && x.pool.includes(46) && x.pool.includes(47), 'VRM reprend la fiche (même id) et son N° entre au pool', JSON.stringify(x.pool));
+    dit(Number(x.fiches[r1.id].marqueId) === Number(L.articles[r1.id].marqueId) && Number(x.fiches[r1.id].marqueId) > 0 && x.fiches[r1.id].marquees === true, '8b l’identifiant de marque et « marquées » arrivent dans `vrm_fiches_neuves` (la reconnaissance par la marque le lit)', JSON.stringify({ m: x.fiches[r1.id].marqueId, q: x.fiches[r1.id].marquees }));
     dit(x.fiches[r1.id].titre === 'Jordan 1 Mid' && x.fiches[r1.id].prix === 72.5 && x.fiches.eappbrouil1.colis === 'moyen' && x.fiches.eappbrouil1.titre === 'Air Max 90', 'SES saisies du panneau appliquées (aussi aux brouillons de l’app), le reste gardé', JSON.stringify(x.fiches.eappbrouil1));
     const y = RP.reprendreArticlesExt({ fiches: { ...x.fiches, [r1.id]: { ...x.fiches[r1.id], titre: 'Changé dans VRM' } }, pool: x.pool, ligne: L, cleNum, entreePool });
     dit(!y.change && y.fiches[r1.id].titre === 'Changé dans VRM', 'repris une fois : une fiche changée dans VRM n’est jamais écrasée (les saisies ne repassent pas)');
@@ -192,7 +216,12 @@ async function prouver() {
   const MUT = [
     ['N° redonné (réservation ignorée)', 'bg', 'numero = prochainNumeroDe(mainPourNumero(main, L0), r);', "numero = prochainNumeroDe(mainPourNumero(main, L0), { attente: {}, items: {} });"],
     ['porte du studio ouverte', 'bg', "if (!pageStudio) { sendResponse({ ok: false, code: 'origine' }); return; }", 'void pageStudio;'],
-    ['marque jamais posée', 'bg', "if (!FILIGRANE_CLE.poserMarqueCle(d.data, c.width, c.height, { cle, id: Number(marqueId) })) return { img, marquee: false };", 'return { img, marquee: false };'],
+    ['marque jamais posée', 'bg', "if (!FILIGRANE_CLE.poserMarqueCle(d.data, c.width, c.height, { cle, id: Number(marqueId) })) return null;", 'return { img, marquee: false };'],
+    ['marque pas relue', 'bg', "if ((await idMarqueBlob(out, cle)) !== Number(marqueId)) return null;", ''],
+    ['repli sans marque', 'bg', "if (!m) { noterDiag('article_marque_ratee'); return { ok: false, code: 'marque', raison: 'Filigrane non posé : rien n’est enregistré.' }; }", "if (!m) return { ok: true, img, marquee: false };"],
+    ['rangées sans vérifier', 'bg', "for (const u of imgs) { const b = blobPhotoFiche(u);", "for (const u of []) { const b = blobPhotoFiche(u);"],
+    ['sans clé, créé quand même', 'bg', "if (!cle) return { ok: false, code: 'cle', raison: 'Ouvre VRM une fois pour créer ta clé de filigrane : aucun N° n’est pris.' };", ''],
+    ['éteint par défaut', 'bg', "return !(r && typeof r === 'object' && 'actif' in r && !r.actif); };", "return !!(r && typeof r === 'object' && r.actif); };"],
     ['un manque n’arrête plus', 'bg', "if (m.length) manques[id] = m; else choisis.push(x);", 'choisis.push(x);'],
     ['plus de rythme', 'bg', "if (await faRythmeAttend()) return { saute: 'rythme' };", ''],
     ['brouillon oublié', 'bg', "...(site === 'vinted' ? { mode } : {})", '...{}'],

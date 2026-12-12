@@ -7,6 +7,8 @@
 //   · photos : la caméra (getUserMedia, cadre 3:4, 1 200 px, JPEG 0,84 — le format du studio de l'app) ou des fichiers ;
 //   · « Enregistrer » : chaque photo reçoit la marque à clé du vendeur PAR LE FOND (`articleMarquer`, « Marquage · n sur N »
 //     suit les vraies fins), puis UNE écriture du dossier (`articleEnregistrer` : la ligne studio du N°, puis la fiche).
+//     (5.633.0, 12 déc.) La marque est RELUE par le fond sur le JPEG produit ; ratée ⇒ RIEN n'est enregistré, et c'est dit
+//     (« Filigrane non posé ») — jamais une photo sans marque en silence. Seul SON « Marquer mes photos » éteint l'enlève.
 //  Rien n'est publié d'ici. Textes en 5 langues (langue du navigateur, comme le panneau).
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
@@ -40,6 +42,8 @@
     trop: { fr: '20 photos au plus.', en: '20 photos at most.', es: '20 fotos como máximo.', it: '20 foto al massimo.', de: 'Höchstens 20 Fotos.' },
     illisible: { fr: 'Photo illisible, ignorée.', en: 'Unreadable photo, skipped.', es: 'Foto ilegible, ignorada.', it: 'Foto illeggibile, ignorata.', de: 'Foto unlesbar, übersprungen.' },
     c_session: { fr: 'Connecte l’extension à VRM.', en: 'Connect the extension to VRM.', es: 'Conecta la extensión a VRM.', it: 'Collega l’estensione a VRM.', de: 'Verbinde die Erweiterung mit VRM.' },
+    c_marque: { fr: 'Filigrane non posé : rien n’est enregistré. Réessaie.', en: 'Watermark not applied: nothing saved. Try again.', es: 'Marca de agua no aplicada: no se guardó nada. Reinténtalo.', it: 'Filigrana non applicata: niente salvato. Riprova.', de: 'Wasserzeichen nicht gesetzt: nichts gespeichert. Versuch es erneut.' },
+    c_cle: { fr: 'Ouvre VRM une fois pour créer ta clé de filigrane.', en: 'Open VRM once to create your watermark key.', es: 'Abre VRM una vez para crear tu clave de marca de agua.', it: 'Apri VRM una volta per creare la chiave della filigrana.', de: 'Öffne VRM einmal, um deinen Wasserzeichen-Schlüssel zu erstellen.' },
     c_lecture: { fr: 'VRM n’a pas répondu. Réessaie.', en: 'VRM did not answer. Try again.', es: 'VRM no respondió. Reinténtalo.', it: 'VRM non ha risposto. Riprova.', de: 'VRM hat nicht geantwortet. Versuch es erneut.' },
     c_ecrit: { fr: 'Tu numérotes toi-même : crée-le dans VRM.', en: 'You number yourself: create it in VRM.', es: 'Numeras tú: créalo en VRM.', it: 'Numeri tu: crealo in VRM.', de: 'Du nummerierst selbst: lege ihn in VRM an.' },
     c_trop: { fr: '20 photos au plus.', en: '20 photos at most.', es: '20 fotos como máximo.', it: '20 foto al massimo.', de: 'Höchstens 20 Fotos.' },
