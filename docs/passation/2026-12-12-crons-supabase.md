@@ -1,7 +1,7 @@
 # 12 déc. 2026 — Les tâches planifiées passent de GitHub à pg_cron (lot « crons-supabase »)
 
-Branche `claude/crons-supabase-12dec`. **Migration 061 écrite, PAS appliquée** (elle touche la production : décision
-de Julien). Rien n'a été écrit en base ; seule une lecture (extensions disponibles) a été faite.
+Branches `claude/crons-supabase-a-12dec` (PR #2011, étape 1) et `claude/crons-supabase-12dec` (PR #2008, étape 2).
+**Migration 061 APPLIQUÉE le 12 déc. à 17 h 01 UTC** (accord de Julien, par l'outil Supabase), vérifiée : voir « En service ».
 
 ## Le problème (mesuré le 12 déc. au matin, lecture seule)
 
@@ -31,7 +31,7 @@ sauvegarde (due 02:23) entre 10:30 et 19:48. Tout passage qui a lieu réussit. E
 
 ## Ce qui est livré
 
-1. **`supabase/migrations/061-crons-supabase.sql`** (pas appliquée) :
+1. **`supabase/migrations/061-crons-supabase.sql`** (appliquée le 12 déc.) :
    - installe `pg_cron` (schéma `pg_catalog`, comme le tableau de bord de Supabase) et `pg_net` (`extensions`) ;
    - schéma privé `vrm_cron` + fonction `vrm_cron.appeler(chemin, délai_ms)` (security definer, `search_path` vide) :
      lit le secret **`vrm_cron_secret`** dans `vault.decrypted_secrets` **au moment de l'appel**, refuse tout chemin
@@ -105,10 +105,20 @@ Rotation : `vault.update_secret` avec une nouvelle valeur tirée de même, puis 
 **En deux étapes** : (1) PR « crons-supabase-a » — migration, route, audits ; fusion, production prête, 061 appliquée,
 vérifiée ; (2) PR #2008 — les workflows ramenés à une garde quotidienne, la surveillance à une fois par heure.
 
-## Appliquer (geste de Julien, avec l'agent qui l'accompagne)
+## En service (12 déc., vérifié en lecture seule)
 
-1. Supabase → Project Settings → **Vault** → Add new secret : nom **`vrm_cron_secret`**, valeur = la **même** que
-   `CRON_SECRET` sur Vercel. (Ou `select vault.create_secret('<valeur>', 'vrm_cron_secret', '…');` tapé à la main.)
+- PR #2011 fusionnée (8487037) ; production Vercel `dpl_J6xhHh5ov42mHCzFeSpWKvwUDFie` READY avec `CRON_SECRET_PG_SHA256`.
+- 061 appliquée à 17 h 01 UTC : pg_cron 1.6.4 et pg_net 0.20.0 installés ; `cron.job` : **12** tâches `vrm-…`, 12 actives ;
+  `vrm_cron.appeler` : exécution refusée à anon, authenticated, service_role.
+- De 17 h 03 à 17 h 23 UTC : **12** passages, **12** `succeeded` dans `cron.job_run_details` ; **12** réponses **200** dans
+  `net._http_response` (sondes ×3, groupe, colis, relances-soir, ebayveille, factures, soir-heure, ebayauto…), `echecs: 0`
+  partout : la clé du Vault est acceptée par la route. Aucune ligne écrite à la main en base.
+- Pas encore passées à l'heure de la vérification : alertes (:41), relances-matin et reveil (3 h–11 h UTC), purge (1 h 47).
+- Étape 2 (PR #2008) fusionnée APRÈS cette vérification : les workflows deviennent la garde quotidienne.
+
+## Réappliquer (déjà fait le 12 déc. ; utile après une annulation)
+
+1. Le secret `vrm_cron_secret` est déjà dans le Vault (tiré par la base, voir « La clé de pg_cron ») ; son empreinte est sur Vercel.
 2. SQL Editor → coller `supabase/migrations/061-crons-supabase.sql` → Run.
 3. Vérifier 30 min après : `select jobname, schedule, active from cron.job where jobname like 'vrm-%';` (12),
    `cron.job_run_details` (« succeeded »), `net._http_response` (200 ; `saute: hors-fenetre` est normal hors fenêtre).
