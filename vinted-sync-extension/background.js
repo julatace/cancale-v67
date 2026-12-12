@@ -4776,6 +4776,12 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   if (msg && msg.from === 'vrm-action' && (msg.action === 'etat' || msg.action === 'arreter' || msg.action === 'reprendre')) {
     (async () => {
       let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+      // 5.642 : l'écran plein sur Vestiaire — l'envoi aux j'aime (copie à part, compte de l'onglet vérifié).
+      if (/(^|\.)vestiairecollective\.com$/i.test(hote)) {
+        if (msg.action === 'arreter') { const r = await arreterVcFav(); return r; }
+        if (msg.action === 'reprendre') return { ok: false };
+        return etatActionVcPourEcran(sender);
+      }
       if (!/(^|\.)vinted\.(fr|com|it|de)$/i.test(hote)) return { ok: false };
       if (msg.action === 'arreter') return arreterDepuisEcran(sender);
       if (msg.action === 'reprendre') return reprendreApresVerification(sender, msg.captcha === true);
@@ -52036,7 +52042,54 @@ async function listeVcFav(compte) {
 }
 const suiviVcFav = (f) => (f && f.suivi ? { n: f.suivi.n, faits: f.suivi.faits, sautes: f.suivi.sautes, fin: f.suivi.fin, raison: f.suivi.raison, prochain: f.reste && f.reste.length ? f.prochain : null, reste: f.reste ? f.reste.length : 0, enCours: f.suivi.enCours || '', lignes: f.suivi.lignes || {}, geste: f.suivi.geste || '' } : null);
 async function lireFileVcFav() { const l = await vcfLocal(VCF_FILE); if (!l) return undefined; const v = l[VCF_FILE]; return v && typeof v === 'object' && !Array.isArray(v) ? v : null; }
-async function poserFileVcFav(f) { try { if (f) await chrome.storage.local.set({ [VCF_FILE]: f }); else await chrome.storage.local.remove(VCF_FILE); return true; } catch (_) { return false; } }
+async function poserFileVcFav(f) { try { if (f) await chrome.storage.local.set({ [VCF_FILE]: f }); else await chrome.storage.local.remove(VCF_FILE); publierActionVc(f); return true; } catch (_) { return false; } }
+// ══ 5.642 (12 déc., Julien : « envoie fav marche pas sur Vestiaire, je veux que l'affichage et l'animation soient comme Vinted ») ══
+//  L'ÉCRAN PLEIN DE VINTED (`vrm-action.js` : « Messages aux favoris », l'article en cours, la liste animée, « Tout arrêter »,
+//  le bilan jusqu'à « Fermer ») dessine aussi l'envoi aux j'aime Vestiaire. Son état est une COPIE de la file Vestiaire
+//  (`vrmVcFavFile`), rangée à part (`vrmActionVc`) : jamais mêlée à `vrmActionEnCours` (Vinted), rien n'en découle — l'écran ne
+//  déclenche aucun geste ; « Tout arrêter » y appelle `arreterVcFav` (le même que le panneau). Montré seulement sur l'onglet
+//  vestiairecollective.com du MÊME compte (vérifié ici, à chaque lecture).
+const ACTION_VC_CLE = 'vrmActionVc';
+const ETAT_LIGNE_VC = { envoye: 'envoye', deja: 'saute', exclu: 'saute', bloque: 'saute', 'pas-en-vente': 'saute', 'sans-offre': 'saute', incertain: 'verifier', arret: 'pas' };
+const R_LIGNE_VC = { deja: 'conversation_deja_contactee', 'pas-en-vente': 'annonce_indisponible' };
+function actionVcDe(f) {
+  if (!f || !f.suivi || !/^\d{3,15}$/.test(String(f.compte || ''))) return null;
+  const su = f.suivi, vue = f.vue && typeof f.vue === 'object' ? f.vue : {};
+  const reste = Array.isArray(f.reste) ? f.reste.map(String) : [];
+  const ordre = Array.isArray(f.ordre) && f.ordre.length ? f.ordre.map(String) : Object.keys(su.lignes || {}).concat(reste.filter((c) => !(su.lignes || {})[c]));
+  const info = (c) => { const v = vue[c] || {}; return { id: c, titre: String(v.t || '').slice(0, 120), photo: /^https:\/\/images\.vestiairecollective\.com\//.test(String(v.p || '')) ? String(v.p) : '' }; };
+  const actif = !su.fin && reste.length > 0;
+  const lignes = ordre.slice(0, 60).map((c) => {
+    const l = su.lignes && su.lignes[c];
+    if (l && ETAT_LIGNE_VC[l.etat]) return Object.assign(info(c), { etat: ETAT_LIGNE_VC[l.etat] }, R_LIGNE_VC[l.etat] ? { r: R_LIGNE_VC[l.etat] } : {}, l.etat === 'envoye' && Number(l.at) > 0 ? { at: Number(l.at) } : {});
+    if (actif && su.enCours === c) return Object.assign(info(c), { etat: 'cours' });
+    return Object.assign(info(c), { etat: actif ? 'attente' : 'annule' });
+  });
+  const enCours = actif && su.enCours ? String(su.enCours) : '';
+  const pas = lignes.filter((x) => x.etat !== 'envoye' && x.etat !== 'cours' && x.etat !== 'attente' && x.etat !== 'annule').length;
+  return { v: 1, site: 'vestiaire', sorte: 'favoris', uid: String(f.compte), debut: Number(f.debut || su.at) || 0, actif, enCours: !!enCours,
+    fait: Number(su.faits) || 0, total: Number(su.n) || lignes.length, pas, reste: actif ? reste.length : 0,
+    prochain: actif && !enCours && Number(f.prochain) > Date.now() ? Number(f.prochain) : null,
+    item: enCours ? info(enCours) : (actif && reste[0] ? info(reste[0]) : null), lignes,
+    suivants: reste.filter((c) => c !== enCours).slice(0, 3).map(info),
+    ...(su.fin ? { fin: { at: Date.now(), raison: su.fin === 'fini' ? 'fini' : 'arret' } } : {}), maj: Date.now() };
+}
+function publierActionVc(f) {
+  const a = actionVcDe(f);
+  Promise.resolve().then(() => (a ? chrome.storage.local.set({ [ACTION_VC_CLE]: a }) : null)).catch(() => {});
+}
+// Le pouls : tant que la série tourne dans CE worker, l'état reste frais (l'écran s'éteint seul si le worker meurt).
+async function battreActionVc() {
+  try { const a = (await chrome.storage.local.get(ACTION_VC_CLE))[ACTION_VC_CLE]; if (a && a.v === 1 && a.actif === true) await chrome.storage.local.set({ [ACTION_VC_CLE]: Object.assign({}, a, { maj: Date.now() }) }); } catch (_) {}
+}
+async function etatActionVcPourEcran(sender) {
+  let a = null; try { a = (await chrome.storage.local.get(ACTION_VC_CLE))[ACTION_VC_CLE]; } catch (_) { a = null; }
+  if (!a || a.v !== 1) return { ok: true, action: null };
+  const oc = await compteOngletCapte((sender && sender.tab && sender.tab.url) || '', sender && sender.tab ? sender.tab.id : null);
+  if (!oc || !oc.id || String(oc.id) !== String(a.uid)) return { ok: true, action: null };
+  const age = Date.now() - Number(a.maj || 0);
+  return { ok: true, action: Object.assign({}, a, { actif: a.actif === true && age < (a.enCours === true ? ACTION_MUET_MS : ACTION_FRAIS_MS) }) };
+}
 async function noterFaitVcFav(cle, e) {
   try { const o = (await chrome.storage.local.get(VCF_FAITS))[VCF_FAITS] || {}; if (e) o[cle] = Object.assign({ at: new Date().toISOString() }, e); else delete o[cle]; await chrome.storage.local.set({ [VCF_FAITS]: o }); return true; } catch (_) { return false; }
 }
@@ -52097,7 +52150,10 @@ async function envoyerVcFav(compte, msg) {
     if (lev.vu) logActivity('▶️ J’aime Vestiaire : ton « Envoyer » lève « Tout arrêter ».');
   } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   { const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true }); if (p && !(Number(p.attendreMs) > 0)) return { ok: false, code: p.code, raison: p.error }; }
-  const f = { compte: String(compte), reste: Array.from(new Set(cles)), prochain: Date.now(), rythme: reg.rythme, suivi: { n: new Set(cles).size, faits: 0, sautes: 0, fin: '', raison: '', enCours: '', lignes: {}, at: Date.now() }, v: CODE_VERSION };
+  // 5.642 : le titre et la photo de chaque article choisi, pour l'écran plein (comme Vinted) ; jamais un pseudo ni un identifiant de personne.
+  const vueVc = {};
+  try { const its = await annoncesVcFav(); if (its) for (const c of new Set(cles)) { const it = its[c.split('-')[1]]; if (it) vueVc[c] = { t: String(it.titre || '').slice(0, 120), p: /^https:\/\/images\.vestiairecollective\.com\//.test(String(it.photo || '')) ? String(it.photo) : '' }; } } catch (_) {}
+  const f = { compte: String(compte), ordre: Array.from(new Set(cles)), vue: vueVc, debut: Date.now(), reste: Array.from(new Set(cles)), prochain: Date.now(), rythme: reg.rythme, suivi: { n: new Set(cles).size, faits: 0, sautes: 0, fin: '', raison: '', enCours: '', lignes: {}, at: Date.now() }, v: CODE_VERSION };
   if (!(await poserFileVcFav(f))) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
   _vcFavStop = false;
   deroulerVcFav().catch(() => {});
@@ -52140,6 +52196,7 @@ const remplirVcFav = (t, x) => String(t).split('{pseudo}').join(x.pseudo || '').
 async function deroulerVcFav() {
   if (_vcFavIci) return 0;
   _vcFavIci = true;
+  const poulsVc = setInterval(() => { battreActionVc().catch(() => {}); }, 20000);
   let f = null, n = 0;
   const poser = async () => { await poserFileVcFav(f); };
   const finir = async (fin, raison) => { if (!f) return; f.suivi.fin = fin; f.suivi.enCours = ''; if (raison) { f.suivi.raison = String(raison).slice(0, 300); f.suivi.geste = gesteVcFav(raison); } f.reste = []; await poser(); };
@@ -52268,7 +52325,7 @@ async function deroulerVcFav() {
       await avancer('arret', r, false, refus ? 'refus' : ''); await finir('arret', r); break;
     }
   } catch (_) { try { await finir('arret', 'Interrompu : la suite n’est pas partie.'); } catch (_e) {} }
-  finally { _vcFavIci = false; }
+  finally { _vcFavIci = false; clearInterval(poulsVc); }
   return n;
 }
 async function reprendreVcFav() {

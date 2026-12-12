@@ -212,6 +212,7 @@
       "js": [
         "vrm-ui.js",
         "vrm-mots.js",
+        "vrm-action.js",
         "vc-depot.js",
         "vc-ecrire.js",
         "vrm-appris.js",
