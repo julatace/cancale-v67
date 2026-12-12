@@ -497,7 +497,7 @@ async function principal() {
     });
     if (nJsx && !migreTout.has(rel)) parFichier[rel] = nJsx;
   }
-  dit(tousFichiers.length > 500 && !fuites.length, `F2 aucun texte en dur dans les attributs lus, toasts, confirmations, notifications, document.title (${tousFichiers.length} fichiers de src/)`, fuites.slice(0, 30).join('\n   ') + (fuites.length > 30 ? `\n   … et ${fuites.length - 30} autres` : ''));
+  dit(tousFichiers.length > 500 && !fuites.length, `F2 aucun texte en dur dans les attributs lus, toasts, confirmations, notifications, document.title (${tousFichiers.length} fichiers de src/)`, `${fuites.length} fuite(s) :\n   ` + fuites.slice(0, 30).join('\n   ') + (fuites.length > 30 ? `\n   … et ${fuites.length - 30} autres` : ''));
   const PLAFONDS = path.join(__dirname, 'traduction-plafonds.json');
   if (process.argv.includes('--plafonds')) { fs.writeFileSync(PLAFONDS, JSON.stringify(Object.fromEntries(Object.entries(parFichier).sort()), null, 1) + '\n'); console.log(`   plafonds réécrits : ${Object.keys(parFichier).length} fichiers`); }
   let plafonds = {}; try { plafonds = JSON.parse(fs.readFileSync(PLAFONDS, 'utf8')); } catch (_) { plafonds = null; }
