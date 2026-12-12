@@ -6,18 +6,21 @@
 //   LE ROBOT (src/robot/Robot.jsx) et UNE bulle de parole à côté de lui, non bloquante (rien derrière n'est couvert ni éteint) :
 //   · au téléphone, au-dessus de la barre d'onglets (mesurée : jamais sur elle ni sur un bouton plein du bas) ; à l'ordinateur,
 //     en bas à droite ;
-//   · RÉUSSI (prouvé par l'extension) : `role="status"`, le robot sourit, la bulle se referme seule (tenue sous le doigt/la souris) ;
+//   · RÉUSSI (prouvé par l'extension) : `role="status"`, la carte se referme seule (tenue sous le doigt/la souris) ;
 //   · ÉCHEC / PAS SU : `role="alert"`, elle RESTE jusqu'à son geste ou la croix — ce qui n'a pas marché · l'état RÉEL d'après
 //     (la phrase choisie PAR L'EXTENSION après sa relecture : l'app ne la choisit jamais) · le geste court dans la bulle ;
 //   · plusieurs retours ⇒ UNE bulle qui dit le compte (« 3 retours ») et se déplie, jamais une pile ;
 //   · la croix est DESSINÉE ici (un trait SVG), jamais un glyphe posé par l'app (une croix vide ne se voit pas : 11 déc.).
+// (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux », « comme quand je reçois un message »)
+//   PLUS DE ROBOT : la bulle devient une NOTIFICATION D'IPHONE en haut de l'écran — l'icône de VRM, « VRM · maintenant », le
+//   titre en gras (ce qui s'est passé), la ligne (l'état réel). Le comportement ne change pas (réussi : part seule ; échec : reste
+//   jusqu'à son geste ou la croix). L'humeur du retour reste une DONNÉE (`data-retour-humeur`), plus un visage.
 // Les mots : textes.gen.js, copie refabriquée de vinted-sync-extension/vrm-ui.js (les MÊMES que la page du site).
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { langueCourante, localeCourante } from '../i18n/index.js';
+import { langueCourante, localeCourante, tr } from '../i18n/index.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { MOTS_RETOUR, retourTextes } from './textes.gen.js';
-import RobotVrm from '../robot/Robot.jsx';
 import { noterRetourVu } from './aMontrer.js';
 import { usePeutAgir } from '../agir/porte.js';
 import { GESTES_AGIR } from '../agir/peutAgir.js';
@@ -31,9 +34,8 @@ const F = {
 };
 export const motsRetour = (r) => retourTextes(r, T, F);
 
-// Le robot de l'extension (src/robot/Robot.jsx, LE MÊME dessin) : l'humeur du retour ⇒ son attitude.
-const ATTITUDE = { content: 'bien', souci: 'souci', doute: 'passu', regarde: 'afaire' };
-export const Robot = ({ humeur = '', taille = 34 }) => <RobotVrm attitude={ATTITUDE[humeur] || 'afaire'} taille={taille}/>;
+// L'humeur du retour (celle de l'extension) : une donnée posée sur la notification, plus un visage (12 déc.).
+const HUMEURS = ['content', 'souci', 'doute', 'regarde'];
 // La phrase rassurante d'une commande (Agir, `EtatEnvoi`) : la MÊME que le pop-up.
 export function PhraseRetour({ retour }) {
   const m = retour ? motsRetour(retour) : null;
@@ -55,7 +57,7 @@ function gesteRetour(r) {
   try { ouvrirPanneau({ site, page, ids, action: r.geste === 'reprendre' && r.action === 'republier' ? 'republier' : '' }); } catch (_) {}
 }
 
-// Où poser la bulle : au-dessus de la barre d'onglets VISIBLE du bas (mesurée), sinon le bas de l'écran.
+// (avant le 12 déc.) Où poser la bulle en bas — gardé pour la mesure, la notification se pose désormais en haut.
 function basLibre() {
   try {
     const H = window.innerHeight || 0;
@@ -125,14 +127,24 @@ function Bulle({ items, onFin, onGeste }) {
   const autres = items.slice(1);
   const n = items.length;
   const tenir = (v) => () => { tenu.current = v; };
+  // (12 déc.) Deux notifications en haut ne se couvrent jamais : la sienne pose sa hauteur, l'île du haut se pose dessous (ile.css).
+  const boite = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = boite.current; const r = document.documentElement; if (!el) return undefined;
+    const poser = () => { try { r.style.setProperty('--n-retour-h', Math.round(el.getBoundingClientRect().height + 8) + 'px'); } catch (_) {} };
+    poser(); let ro = null; try { ro = new ResizeObserver(poser); ro.observe(el); } catch (_) {}
+    return () => { if (ro) ro.disconnect(); try { r.style.removeProperty('--n-retour-h'); } catch (_) {} };
+  }, []);
   return (
-    <div className="n-retour-bulle" style={{ '--n-retour-bas': bas + 'px' }} data-retour-bulle="" data-retour-n={n}
+    <div ref={boite} className="n-retour-bulle" style={{ '--n-retour-bas': bas + 'px' }} data-retour-bulle="" data-retour-n={n}
       data-retour-part={part ? '' : undefined} data-retour-issue={echec ? 'echec' : 'ok'}
+      data-retour-humeur={HUMEURS.includes(premier.m.humeur) ? premier.m.humeur : 'regarde'}
       role={echec ? 'alert' : 'status'} aria-live={echec ? 'assertive' : 'polite'}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onFin(); } }}
       onPointerEnter={tenir(true)} onPointerLeave={tenir(false)} onFocus={tenir(true)} onBlur={tenir(false)}>
-      <Robot humeur={premier.m.humeur} taille={40}/>
+      <img className="n-retour-app" src="/vrm-icon-v5-96.png" alt="" width="38" height="38" decoding="async" draggable="false" aria-hidden="true" data-retour-app=""/>
       <div className="n-retour-parole">
+        <div className="n-retour-appli" data-retour-entete=""><span className="n-retour-nom">{tr('pop.app')}</span><span className="n-retour-quand">{tr('pop.maintenant')}</span></div>
         <div className="n-retour-tete">
           {n > 1
             ? <button type="button" className="sb-lien n-retour-compte" aria-expanded={ouverte} data-retour-compte="" onClick={() => setOuverte((o) => !o)}>

@@ -16,6 +16,7 @@ import React from 'react';
 import { K, COURBE_SORTIE, OMBRE_CARTE, REFLET } from './accueil-jetons.js';
 import { DEMO, PLATEFORMES, euros, nomCompte } from './accueil-demo.js';
 import { seg, mix, sortie, trajet, volXY, useScene, useTaille, centreDans } from './accueil-mouvement.js';
+import { tr } from './i18n/index.js';
 
 export const DUREE_CARTE = 4.5;
 const V = DEMO.vente, J = DEMO.jour;
@@ -176,7 +177,7 @@ export function CarteJourEcran({ s, etatScene = 'joue', onVers, cible = true }) 
   const go = (id) => () => onVers && onVers(id);
 
   return (
-    <nav ref={racine} className={`cj${compact ? ' compact' : ''}${etroit ? ' etroit' : ''}`} aria-label="Ta journée avec VRM — exemple" data-demo-animee="" data-etat={etat}>
+    <nav ref={racine} className={`cj${compact ? ' compact' : ''}${etroit ? ' etroit' : ''}`} aria-label={tr('td.journeeAvecVrmExemple')} data-demo-animee="" data-etat={etat}>
       <style>{CSS_CARTE}</style>
       <div className="cj-onglets" aria-hidden="true">
         {ONGLETS.map((o, i) => {

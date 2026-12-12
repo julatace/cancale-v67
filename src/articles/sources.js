@@ -140,14 +140,16 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
 const ETAT_VC = { 'en-ligne': 'enligne', 'a-confirmer': 'aconfirmer', vendue: 'vendue', retiree: 'retiree', attente: 'attente', corriger: 'corriger', refusee: 'refusee' };
 // (1er déc., fiabilité — capture de Julien : une annonce Vestiaire « Sans compte ») `compteDe(id, it)` : le compte PAR
 // IDENTITÉ quand la lecture des annonces ne l'a pas su (onglet dont le compte n'était pas encore lu) — `compteVcAnnonce`.
-export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vieille = false, compteDe = null } = {}) {
+// (12 déc., lot vestiaire) `pseudoDe(compte)` : le pseudo public LU du compte (`profils_sites.vestiaire`, `profilsVcDe`) — par SON
+// identifiant ; sans lui, le n° du compte comme avant (jamais un nom deviné).
+export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vieille = false, compteDe = null, pseudoDe = null } = {}) {
   const out = [];
   for (const [id, it] of Object.entries(items && typeof items === 'object' ? items : {})) {
     if (!it || typeof it !== 'object') continue;
     const e = ETAT_VC[typeof etatDe === 'function' ? str(etatDe(id, it)) : ''] || 'aconfirmer';
     const p = it.prix && typeof it.prix === 'object' ? (it.prix.vente != null ? it.prix.vente : it.prix.valeur != null ? it.prix.valeur : it.prix.amount) : it.prix;
     const compte = str(it.compte) || str(typeof compteDe === 'function' ? compteDe(id, it) : '');
-    out.push({ site: 'vestiaire', id: String(id), compte, pseudo: str(it.pseudo || compte), titre: str(it.titre), photo: photoDe(it.photo),
+    out.push({ site: 'vestiaire', id: String(id), compte, pseudo: str(it.pseudo || (compte && typeof pseudoDe === 'function' ? pseudoDe(compte) : '') || compte), titre: str(it.titre), photo: photoDe(it.photo),
       prix: p, taille: str(it.taille), condition: str(it.etat),
       // (20 nov., ext. 5.410) La date de mise en ligne LUE chez Vestiaire (`misEnLigne`, exacte) — jamais la borne basse
       // `vueDepuis` (« au moins »), qui ne se présente pas comme une date de mise en ligne (src/dateMiseVc.js).

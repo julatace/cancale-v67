@@ -284,7 +284,7 @@ export default {
   "rgm.prep.relancer": "Preparar las fotos",
   "rgm.prep.refaire": "Rehacer las fotos",
   "rgm.prep.retirer": "Quitar",
-  "rgm.prep.echecs": "{n} foto(s) sin marca verificada: guardado bloqueado.",
+  "rgm.prep.echecs": { one: "{n} foto sin marca verificada: guardado bloqueado.", other: "{n} fotos sin marca verificada: guardado bloqueado." },
   "rgm.prep.recap": "{n} fotos listas · marca verificada en {v}/{m}",
   "rgm.prep.recapNum": "{n} fotos listas · marca verificada en {v}/{m} · N.º {num}",
   "rgm.prep.e.attente": "En espera",

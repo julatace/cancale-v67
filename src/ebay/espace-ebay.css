@@ -138,6 +138,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   :root:root body .vrm-ebe-neuf { margin: 10px 0 20px; }
   :root:root body .vrm-ebe-neuf-titre { margin: 0; font: 700 24px/30px var(--n-police); color: var(--n-v3-encre); letter-spacing: -.01em; }
   :root:root body .vrm-ebe-neuf-sous { margin: 6px 0 0; font-size: 15px; line-height: 21px; color: var(--n-v3-gris); }
+  /* (12 déc., lot ebay) Pas relié : la phrase colle au grand titre (aucune ligne du robot au-dessus, App.jsx). */
+  :root:root body .vrm-ebe-pas-relie .vrm-ebe-neuf { margin-top: 0; }
   /* Les quatre parties tiennent sur UNE ligne à 390 (quatre parts égales, jamais un mot coupé ni une partie hors de l'écran). */
   :root:root body .vrm-ebe-parties .n-v3-capsule { margin: 0 !important; }
   :root:root body .vrm-ebe-parties .n-v3-capsule-choix { flex: 1 1 0 !important; min-width: 0 !important; padding: 0 4px !important; white-space: nowrap !important; }
@@ -363,6 +365,9 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
     /* (11 déc. nuit) le « ⋯ » juste après le nom du compte : à droite, l'île flottante de l'app (loupe, cloche) le couvrait. */
     :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: 4px !important; align-self: center !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
     :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
+    /* (12 déc., lot ebay) Pas relié : une colonne lisible (pas 1 170 px de rangées), le plein à sa taille, pas en travers. */
+    :root:root body .vrm-ebe-pas-relie { max-width: 600px !important; }
+    :root:root body .vrm-ebe-pas-relie [data-ebe-relier-zone] .sb-btn-plein, :root:root body .vrm-ebe-pas-relie [data-ebe-relier-plein] { width: fit-content !important; max-width: 100% !important; min-width: 280px !important; padding-left: 28px !important; padding-right: 28px !important; }
     /* « Plus » : une grille d'entrées, pas une longue pile. */
     :root:root body .vrm-ebe-plus [data-ebe-rubriques="principales"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 0 !important; }
   }

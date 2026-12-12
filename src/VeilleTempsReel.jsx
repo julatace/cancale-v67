@@ -128,6 +128,9 @@ function PastilleNeuf() {
       const h = heureVu(x); if (!h) return;
       // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
       try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
+      // (12 déc., revue d'Argent) Sur Argent (Mois, Statistiques, Déclarer, Factures), l'île tombait SUR le titre et le rond « retour »
+      // (captures 390) et ne disait rien d'utile : chaque chiffre de ces écrans porte déjà son état. Elle se tait là.
+      try { const c = document.getElementById('vrm-contenu'); if (c && c.getAttribute('data-espace') === 'argent') return; } catch (_) {}
       montrerIle({ cle: 'temps-reel-neuf', sorte: 'info', compact: true, icone: 'check', t1: trj('coque.misAJour', { h }), duree: AFFICHAGE_MS - 200, attrs: { 'data-temps-reel-neuf': String(x) } });
     });
     return () => { off(); };

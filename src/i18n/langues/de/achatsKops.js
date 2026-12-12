@@ -39,7 +39,7 @@ export default {
   "ak.frise.sources.les2": "Zwei Quellen: Vinted („Sendung verfolgen“, gelesen am {v}) und {transporteur} (seine öffentliche Sendungsverfolgung, von VRM mit der Sendungsnummer gelesen am {t}).",
   "ak.frise.sources.transporteur": "Diese Schritte stammen von {transporteur}: seine öffentliche Sendungsverfolgung, von VRM mit der Sendungsnummer gelesen am {t}.",
   "ak.frise.sources.vinted": "Diese Schritte stammen von Vinted („Sendung verfolgen“, gelesen am {v}).",
-  "ak.frise.sources.communs": "{n} Moment(e), die beide melden, werden nur einmal gezeigt.",
+  "ak.frise.sources.communs": { one: "{n} Moment, den beide melden, wird nur einmal gezeigt.", other: "{n} Momente, die beide melden, werden nur einmal gezeigt." },
   "ak.frise.sources.transpPasLu": "Die Sendungsverfolgung des Versanddienstes wird für diese Nummer nicht gelesen (ein Dienst, den VRM nicht liest, oder noch nicht gelesen).",
   "ak.frise.sansNumero": "VRM kennt die Sendungsnummer noch nicht: sie kommt von Vinted („Sendung verfolgen“). Danach wird der Versanddienst mit dieser Nummer von selbst gelesen.",
 };

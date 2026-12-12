@@ -30,8 +30,11 @@
   --n-v3-pilule-texte: #3A3A42;
   --n-v3-gris: #6B6B73;              /* 5,0:1 sur la page */
   --n-v3-gris-2: #3A3A42;
-  --n-v3-gt: #A2A2AA;
-  --n-v3-faible: #A2A2AA;
+  /* (12 déc., mode-clair) #A2A2AA ne tenait que 2,5:1 : les aides des champs (« N°, modèle, taille »), les compteurs des
+     segments (« Non lus 9 »), « Pas lu », les jours des graphiques sont du TEXTE (≥ 4,5:1) ; les chevrons, des icônes (≥ 3:1).
+     Le sombre ne change pas (banc mode-clair, mode-clair-sombre-intact). */
+  --n-v3-gt: #85858C;                /* chevrons « › » : 3,3:1 sur la page, 3,7:1 sur une carte */
+  --n-v3-faible: #6E6E76;            /* texte faible : 4,5:1 sur la page, 5,1:1 sur une carte */
   --n-v3-icone: #16181D;
   --n-v3-actif: #16181D;
   --n-v3-sur-actif: #FFFFFF;

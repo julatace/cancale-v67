@@ -87,25 +87,25 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
   return (
     <div className="vrm-ms" data-ma-semaine={M.lundi} data-ms-en-cours={M.enCours ? '1' : '0'}>
       {entete}
-      <nav className="vrm-ms-nav" aria-label="Choisir la semaine">
-        <button type="button" className="vrm-ms-nav-b" aria-label="Semaine d’avant" data-ms-prec={M.lundiAvant} disabled={M.premiere} onClick={() => onSemaine && onSemaine(M.lundiAvant)}>
+      <nav className="vrm-ms-nav" aria-label={tr('td.choisirSemaine')}>
+        <button type="button" className="vrm-ms-nav-b" aria-label={tr('td.semaineAvant')} data-ms-prec={M.lundiAvant} disabled={M.premiere} onClick={() => onSemaine && onSemaine(M.lundiAvant)}>
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M6.8 1.2 1.2 7l5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <div className="vrm-ms-quand">
           <b data-ms-periode={periode}>{M.enCours ? 'Cette semaine' : periode}</b>
           <span>{M.enCours ? periode : M.titre}</span>
         </div>
-        <button type="button" className="vrm-ms-nav-b" aria-label="Semaine d’après" data-ms-suiv={M.lundiApres || ''} disabled={!M.lundiApres} onClick={() => M.lundiApres && onSemaine && onSemaine(M.lundiApres)}>
+        <button type="button" className="vrm-ms-nav-b" aria-label={tr('td.semaineApres')} data-ms-suiv={M.lundiApres || ''} disabled={!M.lundiApres} onClick={() => M.lundiApres && onSemaine && onSemaine(M.lundiApres)}>
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
       </nav>
 
-      <section className="vrm-ms-w vrm-ms-hero" data-ms-chiffre="vendu" aria-label="Vendu cette semaine">
+      <section className="vrm-ms-w vrm-ms-hero" data-ms-chiffre="vendu" aria-label={tr('v4.vendu.semaine')}>
         <span className="vrm-ms-l">Vendu</span>
         <Valeur x={c.vendu} t="eur" grand/>
         {sousDe(c.vendu) ? <small className="vrm-ms-sous">{sousDe(c.vendu)}</small> : null}
         <Ecart e={e.vendu} t="eur"/>
-        <ol className="vrm-ms-barres" aria-label="Vendu par jour">
+        <ol className="vrm-ms-barres" aria-label={tr('td.venduJour')}>
           {M.jours.map((j) => (
             <li key={j.iso} className="vrm-ms-jour" data-ms-jour={j.iso} data-futur={j.futur ? '' : undefined} data-auj={j.aujourdhui ? '' : undefined}
               data-ms-jour-valeur={j.valeur == null ? '' : cents(j.valeur)}

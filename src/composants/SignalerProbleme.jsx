@@ -113,7 +113,7 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
   const montre = apercu || normaliserSignalement({ ...ctx, texte: 'à écrire' }, opts);
   const lignes = lignesApercu(montre);
   return (
-    <Feuille onClose={onClose} titre="Signaler un problème" z={z} data-feuille-signaler="" maxWidth={560}>
+    <Feuille onClose={onClose} titre={tr('reglages.signaler.lib')} z={z} data-feuille-signaler="" maxWidth={560}>
       {etat.phase === 'envoye' ? (
         <div data-signalement-etat="envoye" role="status">
           <p style={{ fontSize: 17, fontWeight: 600, margin: '4px 0 6px', color: 'var(--vrm-ink)' }}>Envoyé. Merci.</p>
@@ -125,7 +125,7 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
         <div data-signalement-etat={etat.phase}>
           <label htmlFor="vrm-signaler-texte" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--vrm-ink)', margin: '0 0 8px' }}>Qu’est-ce qui ne va pas ?</label>
           <textarea id="vrm-signaler-texte" data-signaler-texte="" value={texte} maxLength={TEXTE_MAX} rows={4}
-            placeholder="Ex. : l’écran Colis reste vide depuis ce matin."
+            placeholder={tr('td.exEcranColisReste')}
             onChange={(e) => { setTexte(e.target.value); if (etat.phase === 'refus') setEtat({ phase: 'ecrire' }); }}
             style={{ width: '100%', boxSizing: 'border-box', minHeight: 112, resize: 'vertical', fontSize: 17, lineHeight: 1.4, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--vrm-line)', background: 'var(--vrm-surface)', color: 'var(--vrm-ink)', fontFamily: 'inherit', outline: 'none' }}/>
           <p style={{ ...S.muet, margin: '6px 2px 12px' }}>Ni mot de passe ni code. Montants, e-mails, pseudos et longs numéros sont masqués.</p>
@@ -134,7 +134,7 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
             <span>Réponds-moi par e-mail</span>
           </label>
 
-          <section data-signaler-apercu="" aria-label="Ce qui part avec ton message">
+          <section data-signaler-apercu="" aria-label={tr('td.quiPartAvecMessage')}>
             <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--vrm-muted)', margin: '0 0 8px' }}>Ce qui part, exactement</h3>
             <dl style={{ ...S.carte, margin: 0, padding: '4px 14px' }}>
               {lignes.map(([k, v], i) => (
@@ -233,7 +233,7 @@ export function SignalementsRecus({ entetes, Bouton = BoutonBase, fetcher = (typ
   const montres = vue === 'atraiter' ? aTraiter : liste;
   return (
     <div data-signalements={liste.length} data-signalements-a-traiter={aTraiter.length}>
-      <SegmenteBase label="Signalements" value={vue} onChange={setVue} style={{ marginBottom: 12 }}
+      <SegmenteBase label={tr('adm3.commu.signalements')} value={vue} onChange={setVue} style={{ marginBottom: 12 }}
         options={[{ v: 'atraiter', l: 'À traiter', n: aTraiter.length || null }, { v: 'tous', l: 'Tous', n: liste.length || null }]}/>
       {msg && <p role="alert" style={{ ...S.muet, color: 'var(--vrm-warn)' }}>{msg}</p>}
       {montres.length === 0 ? <p style={S.muet}>{vue === 'atraiter' ? 'Rien à traiter.' : 'Aucun signalement reçu.'}</p> : (

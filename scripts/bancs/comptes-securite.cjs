@@ -84,7 +84,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         // l'ordinateur : une feuille à cases, « Tous les comptes » puis chaque compte par IDENTITÉ (`vinted:{uid}`), jugé par
         // n° de transaction, jamais par le titre. Retenu PAR VENDEUR sur l'appareil (`comptes:ventes`).
         const filtreC = () => pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length); const b = r && r.querySelector('[data-fsc-ouvrir="comptes"]'); if (!b) return null; const q = b.getBoundingClientRect(); return { v: r.getAttribute('data-fsc-comptes') || 'tous', h: Math.round(q.height), w: Math.round(q.width) }; });
-        const ouvrirC = async (p = pg) => { await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
+        const ouvrirC = async (p = pg) => { await require('./_ile-ecarter.cjs').ecarterIlesSur(p, '[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]'); await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
         const fermerC = async (p = pg) => { await p.keyboard.press('Escape').catch(() => {}); await attendre(500); };
         const choisirC = async (cle) => {
           await ouvrirC();
