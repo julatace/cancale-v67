@@ -1,0 +1,136 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  ANNONCES : « NOUVEL ARTICLE », UN NOM, DEUX TOUCHERS, AUCUNE INVITATION À ÉCRIRE LE N° (12 déc., lot annonces)
+//  Parcours d'un vendeur sur la base de démonstration INVENTÉE (`_base-demo-v4`, 214 annonces, rien de réel), la VRAIE app
+//  (`dist`). Constats avant le lot : au téléphone, créer un article = « ⋯ » puis « Préparer des photos » (4e rangée) ; à
+//  l'ordinateur « Publier un article » ; la feuille s'appelait « Préparer mes photos » et finissait en « Réserver le N° » —
+//  trois noms pour un geste ; après la réservation, « Note ce N° sur l'article » (décision du 11 déc. : aucune invitation à
+//  écrire un N°) ; « Brouillons » vide = « Rien à publier. » sans geste ; le « ⋯ » d'une ligne du tableau avait deux entrées
+//  (« Ouvrir la fiche », « Toute la fiche ») qui ouvraient la MÊME fiche.
+//  On juge par attributs et par égalité de textes rendus (jamais un libellé écrit dans le banc) :
+//    N1 · 390 : « ⋯ » → la 1re rangée des gestes est la création (`data-eg-publier`) : 2 touchers pour ouvrir la feuille ;
+//    N2 · la feuille ouverte (`data-ea-creer`) porte le MÊME nom que l'entrée qui l'ouvre (390 : la rangée ; 1512 : le bouton) ;
+//    N3 · « Brouillons » vide : l'état vide porte un geste (`data-eg-vide-nouveau`) qui ouvre la même feuille ;
+//    N4 · 1512 : dans le « ⋯ » d'une ligne, une seule entrée ouvre la fiche de l'article.
+//  (La phrase « Note ce N° » est jugée par `scripts/audit-numeros-sans-suggestion.cjs`, rouge sur l'ancien texte.)
+//    node scripts/bancs/annonces-nouvel-article.cjs   (BANC_DIST=<dist> · VUES=390-sombre,… · BANC_CAPTURES=<dossier>)
+//  Captures à REGARDER (§6.2). Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs');
+require('./_porte-banc.cjs');
+if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';
+const P = require('./design-passe.cjs');
+const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const CAPT = process.env.BANC_CAPTURES || path.join(__dirname, 'captures');
+fs.mkdirSync(CAPT, { recursive: true });
+const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
+
+let ko = 0, ok = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d ? ' — ' + d : '')); };
+const texte = (e) => (e ? (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim() : '');
+
+// Le titre de la feuille de création ouverte (le titre d'une feuille = son en-tête).
+const titreFeuille = () => {
+  const f = [...document.querySelectorAll('[data-ea-creer]')].find((e) => e.getClientRects().length);
+  if (!f) return null;
+  const d = f.closest('[role=dialog]') || f;
+  const h = d.querySelector('h1,h2,h3,[class*="titre"]');
+  return h ? (h.innerText || '').replace(/\s+/g, ' ').trim() : '';
+};
+const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(250); } };
+
+(async () => {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--use-angle=swiftshader'] });
+  try {
+    for (const vue of VUES) {
+      const [Ws, theme] = vue.split('-'); const W = Number(Ws); const sombre = theme !== 'clair'; const tel = W < 760;
+      let o = null;
+      try {
+        o = await P.ouvrir(nav, { W, sombre, b: fabriquerDemo(), url: '/?tab=annonces', dsf: 1, ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+        const pg = o.pg;
+        await pg.waitForSelector('[data-eg-ecran]', { timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(3500);
+        // ── N1 / N2 : l'entrée de la création et la feuille qu'elle ouvre ──
+        let entree = '';
+        if (tel) {
+          await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 });
+          await pg.waitForTimeout(900);
+          const r = await pg.evaluate(() => {
+            const g = [...document.querySelectorAll('[data-ad-v4-geste], [data-eg-publier]')].filter((e) => e.getClientRects().length && e.closest('[role=dialog], .n-feuille, [data-n-feuille]'));
+            return { premier: g[0] ? (g[0].hasAttribute('data-eg-publier') ? 'publier' : g[0].getAttribute('data-ad-v4-geste')) : null, n: g.length,
+              texte: g.find((e) => e.hasAttribute('data-eg-publier')) ? (g.find((e) => e.hasAttribute('data-eg-publier')).innerText || '').replace(/\s+/g, ' ').trim() : null };
+          });
+          await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-plus.png`) });
+          dit(r.premier === 'publier', `${vue} N1 : « ⋯ » → la 1re rangée des gestes est la création (2 touchers)`, JSON.stringify(r));
+          entree = r.texte || '';
+          await pg.locator('[role=dialog] [data-eg-publier], .n-feuille [data-eg-publier]').first().click({ timeout: 8000 });
+        } else {
+          entree = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-eg-publier]')].find((e) => e.getClientRects().length); return b ? (b.innerText || '').replace(/\s+/g, ' ').trim() : null; });
+          await pg.locator('[data-eg-publier]').filter({ visible: true }).first().click({ timeout: 8000 });
+        }
+        await pg.waitForSelector('[data-ea-creer]', { timeout: 10000 }).catch(() => {});
+        await pg.waitForTimeout(700);
+        const titre = await pg.evaluate(titreFeuille);
+        await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-feuille.png`) });
+        dit(!!entree && titre === entree, `${vue} N2 : la feuille ouverte porte le nom de l'entrée (« ${entree} » = « ${titre} »)`, `${entree} ≠ ${titre}`);
+        await fermerFeuilles(pg);
+        // ── N3 : « Brouillons » vide ──
+        const seg = pg.locator('[data-eg-segment="apublier"]').filter({ visible: true }).first();
+        if (await seg.count()) {
+          await seg.click({ timeout: 8000 }).catch(() => {});
+          await pg.waitForTimeout(1200);
+          const vide = await pg.evaluate(() => { const v = [...document.querySelectorAll('.n-vide')].find((e) => e.getClientRects().length); return { vide: !!v, geste: !!(v && v.querySelector('[data-eg-vide-nouveau]')) }; });
+          await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-brouillons.png`) });
+          if (vide.vide) {
+            dit(vide.geste, `${vue} N3 : « Brouillons » vide porte le geste de création`, JSON.stringify(vide));
+            if (vide.geste) {
+              await pg.locator('.n-vide [data-eg-vide-nouveau]').first().click({ timeout: 8000 });
+              await pg.waitForSelector('[data-ea-creer]', { timeout: 10000 }).catch(() => {});
+              await pg.waitForTimeout(600);
+              dit(await pg.evaluate(titreFeuille) === entree, `${vue} N3 : ce geste ouvre la même feuille`);
+              await fermerFeuilles(pg);
+            }
+          } else console.log(`   (${vue} : « Brouillons » n'est pas vide sur ce gabarit — N3 non jugé ici)`);
+        } else console.log(`   (${vue} : pas de segment « Brouillons » sur ce gabarit — N3 non jugé ici)`);
+        // ── N4 : le « ⋯ » d'une ligne, à l'ordinateur ──
+        if (!tel) {
+          await pg.goto(`http://localhost:${P.PORT}/?tab=annonces`).catch(() => {});
+          await pg.waitForSelector('[data-tt-plus]', { timeout: 30000 }).catch(() => {});
+          await pg.waitForTimeout(2000);
+          const cles = await pg.evaluate(async () => {
+            const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length); if (!b) return null;
+            b.click(); await new Promise((r) => setTimeout(r, 400));
+            const c = [...document.querySelectorAll('[data-tt-plus-choix]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-tt-plus-choix'));
+            b.click(); return c;
+          });
+          dit(Array.isArray(cles) && cles.length > 0, `${vue} N4 : le « ⋯ » d'une ligne s'ouvre`, JSON.stringify(cles));
+          let versFiche = 0; const vues = [];
+          for (const cle of cles || []) {
+            await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length); if (b) b.click(); });
+            await pg.waitForTimeout(400);
+            const avant = await pg.evaluate(() => location.href + '|' + document.querySelectorAll('[data-fd-actions-ouvrir], [data-fiche-ecran], [data-fd-v4-plus]').length);
+            await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+            await pg.waitForTimeout(1500);
+            const fiche = await pg.evaluate(() => [...document.querySelectorAll('[data-fd-actions-ouvrir], [data-fd-v4-plus]')].some((e) => e.getClientRects().length));
+            vues.push(cle + (fiche ? '→fiche' : ''));
+            if (fiche) versFiche++;
+            if (cle === (cles || [])[0]) await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-ligne.png`) });
+            void avant;
+            await fermerFeuilles(pg);
+            await pg.goto(`http://localhost:${P.PORT}/?tab=annonces`).catch(() => {});
+            await pg.waitForSelector('[data-tt-plus]', { timeout: 30000 }).catch(() => {});
+            await pg.waitForTimeout(1200);
+          }
+          dit(versFiche === 1, `${vue} N4 : une seule entrée du « ⋯ » d'une ligne ouvre la fiche (${versFiche})`, vues.join(', '));
+        }
+        dit(!o.erreurs.length, `${vue} : aucune erreur de page`, o.erreurs.join(' | '));
+      } catch (e) { dit(false, `${vue} s'exécute`, String(e.message || e).slice(0, 240)); }
+      finally { if (o) await o.ctx.close().catch(() => {}); }
+    }
+  } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 200)); }
+  finally { await nav.close().catch(() => {}); P.srv.close(); }
+  console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})();

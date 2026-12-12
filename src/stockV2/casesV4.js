@@ -54,3 +54,15 @@ export function caseLibreSuivante(meubles, depuis, nArticlesDe) {
   }
   return null;
 }
+
+// (12 déc., lot stock-suite) « B7 » ET « 7 » SONT DEUX ARTICLES (§5, migration 013 : « B » est l'archive d'avant le 9 oct.). Une
+// recherche d'un N° qui ne trouve rien propose L'AUTRE, s'il est dans le stock : « 7 » ⇒ « B7 », « B7 » (ou « C7 ») ⇒ « 7 ». Rien
+// n'est relié ni deviné : c'est SON toucher qui cherche l'autre N°. `existe(cleNum)` dit si un article du stock porte ce N°.
+// Rend le N° voisin à montrer (« B7 », « 7 ») ou null.
+export function numeroVoisin(q, existe) {
+  const t = String(q == null ? '' : q).trim().toUpperCase().replace(/^(?:NUMERO|NUM|NO|N°|N|#)\.?\s*(?=[A-Z]*\d)/, '').replace(/[\s\-_.]/g, '');
+  const m = /^([A-Z]*)(\d+)$/.exec(t); if (!m || typeof existe !== 'function') return null;
+  const chiffres = String(parseInt(m[2], 10));
+  const autre = m[1] ? chiffres : 'B' + chiffres;
+  return existe(autre) ? autre : null;
+}

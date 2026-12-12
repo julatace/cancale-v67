@@ -78,9 +78,13 @@ function mesure() {
           o = await P.ouvrir(nav, { W, sombre, b: base(parle), url: '/?tab=ventes', dsf: 1,
             ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
           if (MUTATION) await o.pg.addStyleTag({ content: ':root body .n-vn-ligne-etat, :root body .n-vn-ligne-etat[data-vn-ligne-etat="vide"] { height: 44px !important; margin: 0 0 12px !important; }' }).catch(() => {});
-          await o.pg.waitForSelector('[data-vn-v4-section="envoyer"]', { timeout: 30000 }).catch(() => {});
+          // (12 déc., ci-sante) À l'ordinateur, Ventes est son tableau (`VentesBureau`, son « ⋯ » `[data-vn-plus]`) : jamais de section v4.
+          // Le banc attendait la section 30 s puis la ligne pleine 15 s sur chaque gabarit 1512 (3 min par PR à ne rien attendre).
+          // On attend l'un OU l'autre écran ; le jugement (aucune place réservée à l'ordinateur) est inchangé.
+          await o.pg.waitForSelector('[data-vn-v4-section="envoyer"], .vrm-main [data-vn-plus]', { timeout: 30000 }).catch(() => {});
+          const tableau = !(await o.pg.$('[data-vn-v4-section="envoyer"]'));
           // la lecture partagée de `vrm_fraicheur` : on attend qu'elle ait parlé (scénario « parle ») ou le calme
-          if (parle) await o.pg.waitForSelector('[data-vn-ligne-etat="pleine"]', { timeout: 15000 }).catch(() => {});
+          if (parle && !tableau) await o.pg.waitForSelector('[data-vn-ligne-etat="pleine"]', { timeout: 15000 }).catch(() => {});
           await o.pg.waitForTimeout(2500);
           if (MUTATION) await o.pg.addStyleTag({ content: ':root body .n-vn-ligne-etat, :root body .n-vn-ligne-etat[data-vn-ligne-etat="vide"] { height: 44px !important; margin: 0 0 12px !important; }' }).catch(() => {});
           const m = await o.pg.evaluate(mesure);

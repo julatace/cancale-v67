@@ -12,6 +12,10 @@ import { exempleActif } from './modeExemple.js';
 // (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
 import { poserToucherJuste } from './toucherJuste.js';
 poserToucherJuste();
+// (12 déc., audit de prod) `fetch` ne demande plus rien hors de la politique de la page (`connect-src`) : la même
+// erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
+import { poserGardeConnexion } from './lisibleParLaPage.js';
+poserGardeConnexion();
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
@@ -19,6 +23,7 @@ import { poserComparaisonsRapides } from './comparaisonsRapides.js';
 poserComparaisonsRapides();
 // (19 nov.) Les drapeaux de racine (à la place des `:has()` portés par html, body, la coque) : posés avant le premier rendu.
 import './drapeauxRacine.js';
+import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).

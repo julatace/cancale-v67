@@ -29,5 +29,8 @@ export default {
   "v4st.rien": "Nada encontrado",
   "v4st.ranger": "Guardar",
   "v4st.resultat": "{n} resultado",
-  "v4st.resultats": "{n} resultados"
+  "v4st.resultats": "{n} resultados",
+  "v4st.double": "duplicado",
+  "v4st.voisin.ligne": "«{a}» y «{b}»: dos artículos",
+  "v4st.voisin.voir": "Ver el N° {n}"
 };
