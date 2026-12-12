@@ -16,7 +16,7 @@
 //  J. MOUVEMENT RÉDUIT (WCAG 2.3.3, `prefers-reduced-motion: reduce`) : une fois l'écran posé, aucune animation sans fin
 //     visible (reflet, roue, pulsation) ne tourne, sur chaque écran principal et dans une feuille ouverte.
 //  BANC_MUTATION=nom|piege|retour|annonce : la PREUVE que le contrôle sait échouer (la page est sabotée après son ouverture).
-//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G,H,I,J (une ou plusieurs).
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G,H,I,J (une ou plusieurs), BANC_CPU=n (H ralenti).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const A = require('./_a11y.cjs');
@@ -104,14 +104,23 @@ async function main() {
       await essaie(`${T} H annonce dans une feuille`, async () => {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: 'journee', attente: 7000 });
         if (MUT) await saboter(pg);
+        // BANC_CPU=n : le processeur ralenti n fois (une CI chargée), pour PROUVER que H n'a plus de course (12 déc.).
+        if (Number(process.env.BANC_CPU) > 1) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.BANC_CPU) });
         // La feuille « Une question ? » (aide), ouverte par son événement (le même à toutes les largeurs).
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aide', { detail: { ecran: 'ventes' } })));
-        await pg.waitForFunction(() => !!document.querySelector('[role="dialog"][aria-modal="true"]'), null, { timeout: 15000 });
+        await pg.waitForFunction(() => !!document.querySelector('[role="dialog"][aria-modal="true"]'), null, { timeout: 30000 });
         await pg.waitForTimeout(600);
         const MOT = 'Banc annonce 4217';
         // Un événement (le bus des pop-ups de l'app, src/natif/PopEvenements.jsx) ; `galerie` : il passe même sous une feuille.
         await pg.evaluate((t) => window.dispatchEvent(new CustomEvent('vrm:evenement', { detail: { title: t, tag: 'banc-a11y', galerie: true } })), MOT);
-        await pg.waitForTimeout(1800);
+        // (12 déc.) On attend l'ÉTAT, jamais un délai (§6.5) : l'île s'ouvre, puis la zone de la feuille reçoit le texte (vidée d'abord,
+        // remplie deux minuteries plus tard, src/natif/annonce.js). Une attente fixe de 1,8 s lisait trop tôt sur une CI chargée (la zone
+        // créée, encore vide : rouge une fois sur deux). Jamais dite au bout de 15 s ⇒ rouge, comme avant (BANC_MUTATION=annonce le prouve).
+        await pg.waitForFunction((t) => {
+          const ds = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((e) => e.getClientRects().length);
+          const d = ds[ds.length - 1];
+          return !!d && [...d.querySelectorAll('[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"]')].some((z) => (z.textContent || '').includes(t));
+        }, MOT, { timeout: 15000 }).catch(() => {});
         const r = await pg.evaluate((t) => {
           const ds = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((e) => e.getClientRects().length);
           const d = ds[ds.length - 1];
@@ -125,7 +134,9 @@ async function main() {
         dit(r.ileLive === 'off', `${T} H la zone de l'île, hors de la feuille, se tait (pas deux fois)`, JSON.stringify(r));
         // L'arbre d'accessibilité de Chrome : ce que lit le lecteur d'écran (les nœuds élagués par aria-modal n'y sont pas).
         const cdp = await ctx.newCDPSession(pg);
-        const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+        // L'arbre se met à jour après le DOM : relu jusqu'à 5 s (l'état, pas un délai), puis jugé.
+        let nodes = [];
+        for (let k = 0; k < 25; k++) { ({ nodes } = await cdp.send('Accessibility.getFullAXTree')); if (nodes.some((n) => !n.ignored && String((n.name && n.name.value) || '').includes(MOT))) break; await pg.waitForTimeout(200); }
         const lu = nodes.some((n) => !n.ignored && n.name && String(n.name.value || '').includes(MOT)) || nodes.some((n) => !n.ignored && n.role && n.role.value === 'StaticText' && String((n.name && n.name.value) || '').includes(MOT));
         dit(lu, `${T} H l'arbre d'accessibilité de Chrome CONTIENT le message (il sera lu)`);
         dit(errs.length === 0, `${T} H · aucune erreur de page`, errs.slice(0, 2).join(' | '));
