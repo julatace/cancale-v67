@@ -4117,8 +4117,13 @@ function MonAbonnement() {
         if (x) { setE(x); publierAbonnement(x); }
         toast(plan === 'pro' ? '✓ Tu es en Pro : tous tes comptes vendent' : '✓ Tu es en Solo : choisis le compte qui vend');
         if (plan === 'solo') ouvrirQuelCompte();
-      } else setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
-    } catch (_) { setMsg('Pas de connexion : ton offre n’a pas changé.'); }
+      } else {
+        setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
+        // (12 déc., lot abonnement) l'écran montre l'offre RELUE (un double toucher a pu la changer quand même).
+        const x = await lireAbonnement({ frais: true }).catch(() => null);
+        if (x) { setE(x); publierAbonnement(x); }
+      }
+    } catch (_) { setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.'); }
     setOccupe('');
   };
   const PRO_AFFICHE = `${PRIX_PRO_MOIS} € / mois`;

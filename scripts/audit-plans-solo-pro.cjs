@@ -23,7 +23,8 @@ const RACINE_OFFRES = require('path').join(__dirname, '..');
 // `--prouve` : rejoue des MUTATIONS de la règle (chacune doit rendre du rouge).
 // Aucune donnée réelle : tout est inventé ici.
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), os = require('os');
-const RACINE = path.join(__dirname, '..');
+// (12 déc.) `AUDIT_RACINE=<arbre>` : le lancer sur un autre arbre (preuve sur le code d'avant).
+const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); } };
@@ -236,10 +237,11 @@ const MUTATIONS = [
   console.log('── 3. Le serveur : le plan vient du prix Stripe');
   const A = '11111111-1111-4111-8111-111111111111', PROP = '99999999-9999-4999-8999-999999999999';
   const JETONS = { 'aa.bb.A': { id: A, email: 'a@exemple.test' }, 'aa.bb.P': { id: PROP, email: 'p@exemple.test' } };
+  let idem = new Map();   // (12 déc.) les clés d'idempotence vues par le faux Stripe
   let abos, stripe, sub, prixPro, vintedDe, colonne028, colonne030, autresDe;
   const reset = () => {
     abos = { [A]: { statut: 'active', client_stripe: 'cus_A', abonnement_stripe: 'sub_A', fin_periode: null, annule_fin_periode: false } };
-    stripe = []; prixPro = { id: 'price_pro', unit_amount: 1999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 }, active: true };
+    stripe = []; idem = new Map(); prixPro = { id: 'price_pro', unit_amount: 1999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 }, active: true };
     sub = { id: 'sub_A', status: 'active', customer: 'cus_A', metadata: { owner: A, cgv_version: '2026-11-09' }, items: { data: [{ id: 'si_A', quantity: 1, price: { id: 'price_solo', lookup_key: 'vrm_mensuel', unit_amount: 1699, currency: 'eur', recurring: { interval: 'month' } } }] } };
     vintedDe = { [A]: ['1007', '1008'] }; colonne028 = true; colonne030 = true;
     // (9 nov., soir) Ses comptes des autres plateformes, à la forme réelle de `app_data`.
@@ -309,6 +311,10 @@ const MUTATIONS = [
       if (chemin === 'prices/price_pro') return prixPro ? rep(prixPro) : rep({ error: {} }, 404);
       if (chemin === 'subscriptions/sub_A') {
         if (m === 'POST') {
+          // Comme Stripe : une clé d'idempotence déjà vue avec un AUTRE corps ⇒ 400 `idempotency_error`, rien n'est appliqué.
+          const cle = opts.headers && opts.headers['Idempotency-Key'];
+          if (cle && idem.has(cle) && idem.get(cle) !== String(opts.body || '')) return rep({ error: { type: 'idempotency_error', message: 'Keys for idempotent requests can only be used with the same parameters they were first used with.' } }, 400);
+          if (cle) idem.set(cle, String(opts.body || ''));
           const meta = {}; for (const [k, v] of corps) { const mm = /^metadata\[(.+)\]$/.exec(k); if (mm) meta[mm[1]] = v; }
           sub = { ...sub, metadata: { ...sub.metadata, ...meta } };
           if (corps.get('items[0][price]') === 'price_pro') sub.items.data[0].price = { id: 'price_pro', lookup_key: null, unit_amount: 1999, currency: 'eur', recurring: { interval: 'month' } };
@@ -385,6 +391,33 @@ const MUTATIONS = [
         'Solo → Pro : le PRIX de son abonnement change chez Stripe, au prorata', p ? p.corps.toString().slice(0, 160) : 'aucun appel');
       r = await appel({ mode: 'abonnement', headers: A_ });
       dit(r.corps.plan === 'pro', 'relu : Pro (le plan vient du prix, pas d’un champ)');
+      delete process.env.STRIPE_PRIX_PRO;
+    });
+    // (12 déc., lot abonnement) DOUBLE TOUCHER sur « Passer à Pro » : les deux demandes partent ensemble (chacune a lu Solo),
+    // même clé d'idempotence, une autre date en métadonnées ⇒ Stripe refuse la 2e. La 1re a changé l'offre : la 2e doit le DIRE.
+    await essaie('double toucher', async () => {
+      reset(); process.env.STRIPE_PRIX_PRO = 'price_pro';
+      // Les deux lisent l'abonnement AVANT que l'une écrive (un barrage sur les 2 premières lectures de sub_A).
+      const f0 = global.fetch; let lus = 0, lacher; const barrage = new Promise((ok) => { lacher = ok; });
+      global.fetch = async (u, o = {}) => {
+        if (String(u).includes('api.stripe.com/v1/subscriptions/sub_A') && (o.method || 'GET') === 'GET' && lus < 2) {
+          const r = await f0(u, o); const corps = await r.text(); const rang = ++lus; if (lus === 2) lacher(); await barrage; await new Promise((ok) => setTimeout(ok, rang * 15));   // la 2e un peu après (un vrai double toucher : une autre milliseconde)
+          return new Response(corps, { status: r.status, headers: { 'content-type': 'application/json' } });
+        }
+        return f0(u, o);
+      };
+      let r1, r2;
+      try { [r1, r2] = await Promise.all([1, 2].map(async (i) => { await new Promise((ok) => setTimeout(ok, i * 5)); return appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } }); })); }
+      finally { global.fetch = f0; }
+      const posts = postsStripe().length;
+      dit(posts === 2 && sub.items.data[0].price.id === 'price_pro', 'double toucher : les deux demandes partent chez Stripe (chacune a lu Solo), l’offre est Pro', `${posts} POST · prix ${sub.items.data[0].price.id}`);
+      dit(r1.code === 200 && r1.corps.ok === true && r2.code === 200 && r2.corps.ok === true && r2.corps.plan === 'pro',
+        'double toucher : les DEUX réponses disent Pro (jamais « rien n’a changé » alors que c’est changé)', `HTTP ${r1.code}/${r2.code} · ${JSON.stringify(r2.corps).slice(0, 160)}`);
+      // Stripe muet après coup (la relecture échoue aussi) : « pas su », jamais « rien n'a changé ».
+      reset(); process.env.STRIPE_PRIX_PRO = 'price_pro';
+      const sub0 = sub; let n = 0;
+      const r3 = await (async () => { const f1 = global.fetch; global.fetch = async (u, o = {}) => { if (String(u).includes('api.stripe.com/v1/subscriptions/sub_A') && (o.method || 'GET') === 'POST') { n++; return new Response(JSON.stringify({ error: { message: 'panne' } }), { status: 500 }); } if (n > 0 && String(u).includes('api.stripe.com/v1/subscriptions/sub_A')) return new Response('{}', { status: 500 }); return f1(u, o); }; try { return await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } }); } finally { global.fetch = f1; } })();
+      dit(r3.code !== 200 && !/rien n'a changé|rien n’a changé/.test(String(r3.corps && r3.corps.message)) && sub0.items.data[0].price.id === 'price_solo', 'Stripe en panne puis relecture impossible : pas « rien n’a changé » (on ne sait pas), réessayer après avoir regardé', `HTTP ${r3.code} · ${r3.corps && r3.corps.message}`);
       delete process.env.STRIPE_PRIX_PRO;
     });
     await essaie('webhook', async () => {
