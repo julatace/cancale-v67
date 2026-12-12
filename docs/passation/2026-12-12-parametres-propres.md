@@ -61,7 +61,7 @@ Branche `claude/parametres-propres-12dec`. Banc : `scripts/bancs/parametres-prop
 - SMS de colis : « Achats → À retirer » ; Raccourcis clavier : « Aujourd'hui » (plus « Ma journée »).
 
 ## Preuve
-Banc `scripts/bancs/parametres-propres.cjs` (390 tactile et 1512, sombre, jugé sur des data-*) : sur le code d'avant (`073bcac172`), 2 OK / 32 KO ; après, 38/38 (19 par vue : dont S « Envoyer » pleine largeur et P formats d'impression à la ligne, rouges sur `main`).
+Banc `scripts/bancs/parametres-propres.cjs` (390 tactile et 1512, sombre, jugé sur des data-*) : sur le code d'avant (`073bcac172`), 2 OK / 32 KO ; après, 38/38→ 39/39 avec B « sommaire en haut aux deux volets » (rouge avant sa correction : écart 647 px) (19 par vue : dont S « Envoyer » pleine largeur et P formats d'impression à la ligne, rouges sur `main`).
 
 Seconde passe (demande du coordinateur) — bancs voisins relancés un à un, `main` (7f74d388b7) contre la branche :
 

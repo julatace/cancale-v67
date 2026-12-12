@@ -165,10 +165,13 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
           const vis = (e) => !!e && e.getClientRects().length > 0;
           const p = document.querySelector('[data-pm-bureau-panneau]');
           const somm = p ? [...p.querySelectorAll('[data-categorie-ouvrir]')].filter(vis).length : 0;
-          return { panneau: p ? p.getAttribute('data-pm-bureau-panneau') : null, somm };
+          const so = p && p.querySelector('.vrm-pm-sommaire'), co = p && p.querySelector('.vrm-pm-contenu');
+          const ecart = so && co ? Math.round(so.getBoundingClientRect().top - co.getBoundingClientRect().top) : null;
+          return { panneau: p ? p.getAttribute('data-pm-bureau-panneau') : null, somm, ecart };
         });
         await cap('deux-volets');
         J.dit(vue, 'B un réglage ouvert garde le sommaire à gauche (deux volets)', b.panneau === 'imprimante' && b.somm >= 6, JSON.stringify(b));
+        J.dit(vue, 'B le sommaire commence en haut, à la hauteur du réglage (pas sous la page, ≤ 120 px d’écart)', b.ecart != null && Math.abs(b.ecart) <= 120, JSON.stringify(b));
       }
 
       // ── T · un titre de page ne coupe jamais un mot.
