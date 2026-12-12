@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti e Vendite: niente tagliato', 'Un solo importo per vendita, la barra dei messaggi visibile.'],
     de: ['Käufe und Verkäufe: nichts abgeschnitten', 'Ein Betrag pro Verkauf, die Nachrichtenleiste sichtbar.'],
   },
+  'panneau-simple': {
+    en: ['Extension: a simpler panel', 'Five tabs; automations in four groups under Settings.'],
+    es: ['Extensión: un panel más simple', 'Cinco pestañas; las automatizaciones en cuatro grupos en Ajustes.'],
+    it: ['Estensione: un pannello più semplice', 'Cinque schede; le automazioni in quattro gruppi in Impostazioni.'],
+    de: ['Erweiterung: ein einfacheres Panel', 'Fünf Tabs; Automatisierungen in vier Gruppen unter Einstellungen.'],
+  },
   'kops-achats': {
     en: ['Kops: everything captured', 'The robot says what it adds; My accounts groups Kops accounts.'],
     es: ['Kops: todo lo captado', 'El robot dice lo que añade; Mis cuentas agrupa las cuentas Kops.'],

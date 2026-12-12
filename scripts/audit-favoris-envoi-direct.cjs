@@ -66,7 +66,9 @@ const s1 = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
   // Le geste de Julien : cocher (ou « Envoyer » sur la rangée), puis le récapitulatif et « Lancer ». Un panneau d'avant qui
   // passe par les étapes 1→4 y est mené aussi (le juge porte sur ce qui PART et ce qui est MONTRÉ, pas sur le nombre d'étapes).
   const envoyer = async (P, ids) => {
-    if (ids.length === 1) { if (!(await P.clic(`li[data-fav-qui="${ids[0]}"] [data-fav6-un]`))) return 'pas de bouton Envoyer sur la rangée'; }
+    // 12 déc. (panneau simple, Julien : « des cases, UN seul Envoyer à N ») : plus d'« Envoyer » sur la rangée — un panneau
+    //   d'avant le garde, celui d'aujourd'hui passe par la case et « Envoyer à 1 » (le même récapitulatif, le même « Lancer »).
+    if (ids.length === 1 && (await P.clic(`li[data-fav-qui="${ids[0]}"] [data-fav6-un]`))) { /* panneau d'avant */ }
     else { for (const id of ids) await P.clic(`.fav6-table li[data-fav-qui="${id}"] input[data-fav-coche]`); if (!(await P.clic('[data-fav-envoyer]'))) return 'pas de bouton Envoyer la sélection'; }
     await P.pg.waitForTimeout(500);
     for (let i = 0; i < 4; i++) { const l = await P.lire(); if (l.etape === '4' || !l.etape) break; if (!(await P.clic('.fav6-feuille [data-fav-etape-suivant]'))) break; }
