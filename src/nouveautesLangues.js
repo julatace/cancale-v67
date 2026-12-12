@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-simple': {
+    en: ['Link: one sheet, one tap', 'Linked, suggestions, search; “Undo” removes the link.'],
+    es: ['Vincular: una hoja, un toque', 'Vinculado, sugerencias, búsqueda; «Deshacer» quita el vínculo.'],
+    it: ['Collega: un solo foglio, un tocco', 'Collegato, suggerimenti, ricerca; «Annulla» toglie il collegamento.'],
+    de: ['Verknüpfen: ein Blatt, ein Tipp', 'Verknüpft, Vorschläge, Suche; „Rückgängig“ löst die Verknüpfung.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
