@@ -119,11 +119,13 @@ async function scenario(b, nom, vue, LIGNES, sombre) {
   await srvPret;
   await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('button[data-lot-ouvrir="1"]', { timeout: 20000 }).catch(() => {});
-  const stable = await pg.waitForFunction(() => { const t = document.body.innerText; return ['N°21', 'N°22', 'N°23'].every((n) => t.includes(n)) && /N°\d+\s+(· )?Delta/.test(t) && /N°\d+\s+(· )?Echo/.test(t) && /Foxtrot/.test(t) && /eBay Golf/.test(t); }, null, { timeout: 45000 }).then(() => true).catch(() => false);
+  // (12 déc., bancs-impression) Ventes v4 : le N° est une plaque (`data-vn-num` de la rangée), plus « N°21 » dans le texte.
+  const stable = await pg.waitForFunction(() => { const vn = [...document.querySelectorAll('[data-vn-rang]')]; if (vn.length) { const num = (re) => vn.some((e) => re.test(e.innerText) && /\d/.test(e.getAttribute('data-vn-num') || '')); const n = vn.map((e) => e.getAttribute('data-vn-num') || ''); return ['21', '22', '23'].every((x) => n.includes(x)) && num(/Delta/) && num(/Echo/) && vn.some((e) => /Foxtrot/.test(e.innerText)) && vn.some((e) => /eBay Golf/.test(e.innerText)); } const t = document.body.innerText; return ['N°21', 'N°22', 'N°23'].every((n) => t.includes(n)) && /N°\d+\s+(· )?Delta/.test(t) && /N°\d+\s+(· )?Echo/.test(t) && /Foxtrot/.test(t) && /eBay Golf/.test(t); }, null, { timeout: 45000 }).then(() => true).catch(() => false);
   dit(stable, `${nom} : les colis des 4 sites sont à l'écran (N° lus)`);
   await pg.waitForTimeout(600);
   await shot(pg, `selection-${nom}-colis`);
-  const ouvrir = async () => { await pg.click('button[data-lot-ouvrir="1"]'); await pg.waitForSelector('[data-lot-ligne]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(300); };
+  // (12 déc.) « Choisir » (`data-lot-ouvrir`) vit dans le ⋯ depuis le v4 : celui de la liste, sinon celui du haut.
+  const ouvrir = async () => { if (!(await pg.locator('[data-lot-ouvrir="1"]').first().isVisible().catch(() => false))) { const plus = (await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]'; await pg.click(plus, { timeout: 8000 }).catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 8000 }).catch(() => {}); } await pg.locator('[data-lot-ouvrir="1"]').first().click(); await pg.waitForSelector('[data-lot-ligne]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(300); };
   const lignes = () => pg.evaluate(() => [...document.querySelectorAll('[data-lot-ligne]')].map((e) => { const cb = e.querySelector('input[type=checkbox]'); return { cle: e.getAttribute('data-lot-ligne'), site: e.getAttribute('data-lot-site'), coche: e.getAttribute('data-coche') === '1', pdf: e.getAttribute('data-lot-pdf'), cochable: e.getAttribute('data-lot-cochable'), dis: !!(cb && cb.disabled), sans: !!e.querySelector('[data-lot-sans-bordereau]'), ebay: !!e.querySelector('[data-lot-ebay]'), t: e.innerText }; }));
   await ouvrir();
   let L = await lignes();

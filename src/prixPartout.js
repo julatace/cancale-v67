@@ -129,7 +129,14 @@ export function sitesDuNumero(cle, { rn, fiches, lbcItems, vcItems } = {}, o = {
   // Vestiaire : le N° donné au produit (`numVc`).
   if (vcItems == null) manques.push('Vestiaire');
   else for (const [id, it] of Object.entries(vcItems)) {
-    if (!it || !/^(published|online|active)$/i.test(str(it.statut))) continue;
+    if (!it) continue;
+    // (12 déc., lot vestiaire) « En ligne » : la règle UNIQUE de l'app (`etatAnnonceVcBrut`, passée en `o.etatVc`) — l'ancienne liste
+    // de trois mots (published, online, active) disait « pas publiée » d'une annonce que Annonces montrait « en ligne » (on_sale…).
+    // Sans `o.etatVc` (appelant ancien), la liste d'avant reste.
+    let enLigneVc = false;
+    if (typeof o.etatVc === 'function') { try { enLigneVc = o.etatVc(it, id) === 'en-ligne'; } catch (_) { enLigneVc = false; } }
+    else enLigneVc = /^(published|online|active)$/i.test(str(it.statut));
+    if (!enLigneVc) continue;
     if (!meme(o.numVc ? o.numVc(id, it) : null)) continue;
     // (19 nov.) Vestiaire : le même geste (`vcPrix`, recette APPRISE).
     const pv = montant(it.prix && typeof it.prix === 'object' ? it.prix.valeur : it.prix), rv = o.recettes ? o.recettes.vestiaire : null;
