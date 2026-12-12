@@ -85,6 +85,8 @@ const BOUTONS = [
   // porte de CE compte (file) dit oui ; la rangée « Mettre en vacances » d'un compte est éteinte sinon.
   ['Mode vacances partout : départ Vinted', 'vacances/VacancesPartout.jsx', "porteOk: agirMaintenant('vinted', uid, 'vacances', 'file').ok", 'porteOk: true'],
   ['Mode vacances partout : retour Vinted', 'vacances/VacancesPartout.jsx', "if (!agirMaintenant('vinted', uid, 'vacances', 'file').ok) continue;", ''],
+  // (11 déc., decisions-expliquees — décision de Julien) « Annuler » d'une annonce masquée, dans l'île du haut : éteint (raison dite) si la porte dit non.
+  ['Île « VRM a décidé » : « Annuler » (remettre en vue)', 'decisions/DecisionsPorte.jsx', 'return v.ok ? { ok: true, faire } : { ok: false, faire, court: texteCourt(v), long: texteRaison(v) };', 'return { ok: true, faire };'],
   ['Mode vacances partout : un compte', 'vacances/VacancesPartout.jsx', 'onClick={v.ok ? () => onEnvoyer(uid) : undefined}', 'onClick={() => onEnvoyer(uid)}'],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
@@ -93,7 +95,7 @@ const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
-  'vacances/VacancesPartout.jsx': 3,
+  'vacances/VacancesPartout.jsx': 3, 'decisions/DecisionsPorte.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
 
