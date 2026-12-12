@@ -56,6 +56,7 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       // ── Q · « Qui numérote ? » : un seul contrôle, la même valeur.
       etape('Q');
       await categorie('ventes'); await sous('numeros');
+      if (!(await pg.locator('[data-qui-numerote]').first().waitFor({ timeout: 6000 }).then(() => true, () => false))) { await categorie('ventes'); await sous('numeros'); await pg.locator('[data-qui-numerote]').first().waitFor({ timeout: 6000 }).catch(() => {}); }
       const quiNumeros = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-qui-numerote]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-qui-numerote') : null; });
       await categorie('ventes'); await sous('etiquetage');
       const q = await pg.evaluate(() => {
