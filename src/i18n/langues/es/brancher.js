@@ -17,7 +17,7 @@ export default {
   "br.g.af.installer.mettre-a-jour": "Actualízala",
   "br.g.af.installer.extensions": "Una sola extensión",
   "br.g.af.installer.ordinateur": "En tu ordenador",
-  "br.g.af.installer.maj-ordinateur": "Actualiza el ordenador",
+  "br.g.af.installer.maj-ordinateur": "Actualízala en el ordenador",
   "br.g.af.installer.attend": "Instala la extensión",
   "br.g.af.connecter.brancher": "Conecta la extensión",
   "br.g.af.connecter.ordinateur": "Enciende el ordenador",

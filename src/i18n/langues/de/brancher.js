@@ -17,7 +17,7 @@ export default {
   "br.g.af.installer.mettre-a-jour": "Aktualisieren",
   "br.g.af.installer.extensions": "Nur eine Erweiterung",
   "br.g.af.installer.ordinateur": "Auf dem Computer",
-  "br.g.af.installer.maj-ordinateur": "Computer aktualisieren",
+  "br.g.af.installer.maj-ordinateur": "Auf dem Computer aktualisieren",
   "br.g.af.installer.attend": "Erweiterung installieren",
   "br.g.af.connecter.brancher": "Erweiterung verbinden",
   "br.g.af.connecter.ordinateur": "Computer einschalten",
