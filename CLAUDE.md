@@ -480,9 +480,9 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **12 déc. · Stock à volume réel (stock-12dec)** : recherche de l'ordinateur sans limite cachée (nombre dit, « Voir N de plus »), N° en double dit dans les résultats, silhouettes selon ce qu'il vend, bord estompé d'un meuble trop large ; banc `stock-recherche-entiere`. `2026-12-12-stock.md`. Geste : aucun.
+- **12 déc. · Prod lente + CSP (prod-lent-csp-12dec)** : e-mails gardés filtrés sur `meta` (arrivées, reçues, reclasser), sans-meta borné ; `fetch` hors `connect-src` refusé sans requête ; 058/060 datées appliquées ; `famille` : brouillon 061 ⛔. `2026-12-12-prod-lent-csp.md`. Geste : aucun.
 - **12 déc. · Leboncoin d'abord (leboncoin-12dec)** : vendeur Leboncoin seul — Ventes ne cache plus sa vente (« Aucune vente lue » exige aucune vente lue), prix et date sur la rangée « À envoyer », « 1 vente » ; banc `lbc-vendeur-seul` en CI. `2026-12-12-leboncoin.md`. Geste : aucun.
 - **12 déc. · Vestiaire, site principal (vestiaire-12dec)** : compte Vestiaire sous son pseudo (Annonces, fiche), fiche d'un article en modération avec titre et photo, « en ligne » Vestiaire = `etatAnnonceVcBrut` partout, case Messages d'Aujourd'hui compte les non-lus Vestiaire ; banc `vestiaire-fiche-compte`. `2026-12-12-vestiaire.md`. Geste : aucun.
-- **12 déc. · Bancs d'impression au v4 (bancs-impression-12dec)** : 6 bancs hors CI remis aux sélecteurs v4 (aucun contrôle affaibli) ; `data-impr-pret` rendu au bouton v4 ; « + 1 autre ». Restent : colis-envoi, retrait-parfait, achats-retraits. `2026-12-12-bancs-impression.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
