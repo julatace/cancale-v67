@@ -37,6 +37,23 @@ import { Z_APERCU_IMPRESSION } from './couches.js';
 import '../styles-tampons.css';
 import '../styles-impression.css';   // (9 déc.) le lien « Régler l'imprimante »
 
+// (12 déc., lot apercu-net — Julien : l'aperçu « complètement flou », N° illisible) Le MODE STREAM floute les bordereaux à
+// l'écran (index.html, `data-stream-bordereaux`). Cette feuille sert à vérifier le N° : flouée, elle le DIT et un toucher
+// « Montrer » la rend nette, ici seulement (le mode reste allumé ailleurs ; rien n'est écrit).
+const flouBordereauxActif = () => {
+  try { const d = document.documentElement; return d.getAttribute('data-stream') === '1' && d.getAttribute('data-stream-bordereaux') === '1'; } catch (_) { return false; }
+};
+function useFlouBordereaux() {
+  const [flou, setFlou] = React.useState(flouBordereauxActif);
+  React.useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return undefined;
+    const o = new MutationObserver(() => setFlou(flouBordereauxActif()));
+    o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-stream', 'data-stream-bordereaux'] });
+    setFlou(flouBordereauxActif());
+    return () => o.disconnect();
+  }, []);
+  return flou;
+}
 const MARGE_CADRE = 8;   // points de blanc autour de l'étiquette montrée
 const RAISONS = ['pasLu', 'sansPdf', 'illisible', 'retourSansPdf', 'retourIllisible'];
 const raisonDe = (r) => tr(`impr.raison.${RAISONS.includes(r) ? r : 'pasLu'}`);
@@ -124,7 +141,7 @@ function AttenteBordereaux({ lignes, progression, onReessayer }) {
 }
 
 // ── UNE DIAPOSITIVE : la page du bordereau, cadrée sur son étiquette ─────────
-function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occupe, onPoser, onRefus, onVignette }) {
+function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occupe, onPoser, onRefus, onVignette, flouStream = true }) {
   const cadre = cadreMontre(pose, 'page');
   const ppt = Math.max(0.2, Math.min(largeurDispo / cadre.w, hauteurMax / cadre.h, 1400 / pose.W));
   const largeur = Math.round(pose.W * ppt);
@@ -132,7 +149,7 @@ function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occup
     <div className="vrm-apx-fenetre" data-impr-apercu-cadre={cadre.w >= pose.W - 0.5 && cadre.h >= pose.H - 0.5 ? 'page' : 'etiquette'}
       style={{ width: Math.round(cadre.w * ppt), height: Math.round(cadre.h * ppt) }}>
       <div className="vrm-apx-decale" style={{ transform: `translate(${-Math.round(cadre.x * ppt)}px, ${-Math.round(cadre.y * ppt)}px)` }}>
-        <SceneTampons octets={res.unitBytes || res.bytes} pose={pose} largeur={largeur} dessiner={dessiner} occupe={occupe}
+        <SceneTampons octets={res.unitBytes || res.bytes} pose={pose} largeur={largeur} dessiner={dessiner} occupe={occupe} flouStream={flouStream}
           libres={{ n: !!perso.n || (pose.libre && !('n' in perso)), m: !!perso.m }} libelles={{ n: tr('tampons.el.n'), m: tr('tampons.el.m'), mVerrou: tr('tampons.el.mVerrou') }}
           onDessine={(cv) => onVignette(pg.cle, cv, pose, cadreMontre(pose, 'page'))}
           onPoser={onPoser} onRefus={onRefus}/>
@@ -147,6 +164,9 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const [vu, setVu] = React.useState(null);      // le dernier PDF prêt montré (pas d'éclair pendant qu'on refait)
   React.useEffect(() => { if (entree && entree.etat === 'pret' && entree.res) setVu(entree.res); }, [entree && entree.res, entree && entree.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [refus, setRefus] = React.useState(null);
+  const flouStream = useFlouBordereaux();
+  const [montre, setMontre] = React.useState(false);   // « Montrer » touché : nette dans CETTE feuille
+  const flou = flouStream && !montre;
   const papier = papierDe(etat && etat.format);
   const [actif, setActif] = React.useState(0);
   const [vignettes, setVignettes] = React.useState({});
@@ -236,6 +256,12 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
             }}>{tr('thimp.apercu.regler')}</button> : null}
           </div>
           <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
+          {flou ? (
+            <div className="vrm-apx-stream" data-impr-apercu-stream="flou" data-stream-libre="">
+              <p className="vrm-apx-note">{tr('tampons.apx.streamFlou')}</p>
+              <button type="button" className="sb-touche vrm-apx-stream-montrer" data-impr-apercu-montrer="" onClick={() => setMontre(true)}>{tr('tampons.apx.streamMontrer')}</button>
+            </div>
+          ) : null}
           {refus ? <p role="alert" data-tampons-refus={refus} className="vrm-apx-note">{tr(`tampons.refus.${['qr', 'code', 'adresse'].includes(refus) ? refus : 'code'}`)}</p> : null}
           {entree && entree.etat === 'echec' ? <p role="alert" className="vrm-apx-note">{tr('tampons.apercu.ko')}</p> : null}
           <div className="vrm-apx-scene">
@@ -247,7 +273,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                 return (
                   <div key={pg.cle} role="listitem" aria-label={`${qui({ num: it.numero })} · ${tr('tampons.apx.position', { i: i + 1, n: plages.length })}`} className="vrm-apx-diapo vrm-tampons-apercu-item" data-impr-apercu-item={pg.cle} data-cle-forme={pose ? pose.cle : ''} data-mode={pose ? pose.mode : ''} data-zone={pose ? pose.zone || '' : ''}
                     data-n={pose && pose.place ? `${pose.place.x.toFixed(1)},${pose.place.y.toFixed(1)}` : ''} data-m={pose && pose.mentionBoite ? `${pose.mentionBoite.x.toFixed(1)},${pose.mentionBoite.y.toFixed(1)}` : ''}>
-                    {pose ? <Diapo pg={pg} pose={pose} perso={perso} res={res} largeurDispo={largeurDispo} hauteurMax={hauteurMax} dessiner={dessiner} occupe={occupe || enCours}
+                    {pose ? <Diapo pg={pg} pose={pose} perso={perso} res={res} largeurDispo={largeurDispo} hauteurMax={hauteurMax} dessiner={dessiner} occupe={occupe || enCours} flouStream={flou}
                       onVignette={surVignette} onPoser={(quoi, b, f) => { setRefus(null); onPoser(pg.cle, quoi, b, pose, f); }} onRefus={(q) => setRefus(q)}/>
                       : <p className="vrm-impr-sous">{tr('tampons.apercu.sansPose')}</p>}
                   </div>
@@ -291,7 +317,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                 return (
                   <button key={pg.cle} type="button" role="tab" aria-selected={i === actif ? 'true' : 'false'} tabIndex={i === actif ? 0 : -1} className="vrm-apx-vignette" data-impr-apercu-vignette={pg.cle} data-signal={pose && (pose.mode === 'marge' || pose.mode === 'fiche') ? pose.mode : undefined}
                     aria-label={tr('tampons.apx.vignette', { qui: it.numero ? qui({ num: it.numero }) : attenteVinted(it) ? tr('vl.attenteVinted') : qui({}) })} onClick={() => allerA(i)}>
-                    <span className="vrm-apx-vignette-img">{vignettes[pg.cle] ? <img src={vignettes[pg.cle]} alt="" decoding="async"/> : <i/>}</span>
+                    <span className="vrm-apx-vignette-img">{vignettes[pg.cle] ? <img src={vignettes[pg.cle]} alt="" decoding="async" data-stream-image={flou ? 'bordereau' : undefined}/> : <i/>}</span>
                     {it.numero ? <span className="vrm-apx-vignette-num">{`N°${it.numero}`}</span>
                       : <span className="vrm-apx-vignette-num" data-impr-apercu-attente-vinted={attenteVinted(it) ? '' : undefined}>{attenteVinted(it) ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum')}</span>}
                   </button>
