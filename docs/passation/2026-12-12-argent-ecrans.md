@@ -42,7 +42,7 @@ sur deux lignes DANS la feuille ; A2 titres de section ≥ 12 px du bord ; D1 se
 D2 DAC7 en anglais sans mot français ; S1 pas de « CA », « Panier moyen », « brut » seul ; F1 ≤ 8 mots + « Pourquoi ? ».
 - Sur `origin/main` (git archive, même banc) : **14 rouges**.
 - Sur la branche : **tout vert**.
-- Mutation (retirer `vrm-main`/`data-ecran` du corps de la feuille) : A1 et A2 rouges.
+- Mutation (retirer `vrm-main`/`data-ecran` du corps de la feuille, la marge gardée) : A1 rouge (A2 reste vert : il juge la marge, posée sur le même corps).
 Captures avant/après (sombre, 390 et 1512, démo) : `docs/captures-revue/argent-ecrans/{avant,apres}/`.
 Script de captures : `scripts/bancs/_argent-ecrans-captures.cjs`.
 
