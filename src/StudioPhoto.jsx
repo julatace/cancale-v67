@@ -27,7 +27,7 @@
 // photo du téléphone (champ fichier), recadré au même format, et on le DIT.
 import { ModaleAccessible } from './natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ouvrirFlux, arreterFlux } from './atelier/camera.js';
+import { ouvrirFlux, arreterFlux, cameraNative } from './atelier/camera.js';
 import { RATIO_CADRE, PHOTOS_MAX_PAR_PAIRE, recadrer, recadrerFichier, lireStudio, modifierStudio, detourerLocal } from './studioPhoto.js';
 import { motsVendeur } from './profilVendeur.js';
 // (23 nov., lot photos-un-geste) lumière, recadrage, fond uniforme — dans la page, sans IA ni envoi (src/ameliorerPhoto.js).
@@ -123,6 +123,8 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
 
   const ouvrirCamera = async () => {
     setMsg(''); setCamRaison('');
+    // (12 déc. soir) Téléphone ou tablette : l'appareil photo DU TÉLÉPHONE (`<input capture>`), jamais de flux (src/atelier/camera.js).
+    if (cameraNative()) { if (fichierRef.current) fichierRef.current.click(); return; }
     const md = typeof navigator !== 'undefined' && navigator.mediaDevices;
     if (!md || !md.getUserMedia) { setCamRaison('absente'); setMode('fichier'); return; }
     try {

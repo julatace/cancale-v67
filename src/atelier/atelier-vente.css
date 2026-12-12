@@ -303,6 +303,9 @@
   .stu-attente i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .3); border-top-color: #fff; animation: stu-tourne .8s linear infinite; }
   .stu-repli { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; font-size: 17px; }
   .stu-repli-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / .12); }
+  .stu-derniere-natif { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
+  .stu-repli-sous { max-width: 30ch; font-size: 15px; line-height: 1.35; color: rgb(255 255 255 / .72); }
+  .stu-compte { align-self: center; font: 600 15px var(--n-police); color: #fff; font-variant-numeric: tabular-nums; }
   .stu-pilule { position: relative; min-height: 48px; border-radius: 24px; border: 1px solid rgb(255 255 255 / .35); background: transparent; color: #fff; padding: 0 20px; display: flex; align-items: center; gap: 8px; font: 600 16px var(--n-police); cursor: pointer; }
   .stu-pilule.is-claire { background: #fff; color: #000; border-color: #fff; }
 

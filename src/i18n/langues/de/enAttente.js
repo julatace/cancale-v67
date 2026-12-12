@@ -219,6 +219,8 @@ export default {
   "ea.raf.refus": "Kamera nicht erlaubt",
   "ea.raf.refusSous": "Erlaube sie in den Einstellungen oder wähle deine Fotos.",
   "ea.raf.absente": "Hier gibt es keine Kamera",
+  "ea.raf.natif": "Kamera des Telefons",
+  "ea.raf.natifSous": "Tippe auf den Auslöser: ein Foto, dann zurück hierher.",
   "ea.raf.absenteSous": "Wähle deine Fotos aus der Mediathek.",
   "ea.raf.erreur": "Die Kamera ist nicht gestartet",
   "ea.raf.erreurSous": "Versuche es erneut oder wähle deine Fotos.",

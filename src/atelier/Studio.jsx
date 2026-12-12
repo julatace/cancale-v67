@@ -30,7 +30,7 @@ import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { dossierEnAttente } from '../enAttente.js';
 import { lireEtatEnAttente } from '../enAttente/etat.js';
-import { CONTRAINTES_CAMERA, RATIO_STUDIO, cameraDirectPossible, ouvrirFlux, arreterFlux, capturerZone, eclairageDe } from './camera.js';
+import { CONTRAINTES_CAMERA, RATIO_STUDIO, cameraDirectPossible, cameraNative, ouvrirFlux, arreterFlux, capturerZone, eclairageDe } from './camera.js';
 
 export const DUREE_GRAVURE = 860;   // ms : pose 0–340, balayage 120–560, code 140–460, N° 400–720 (ressort), éclat 680–860 (fourchette 600–900)
 const vibrer = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
@@ -54,7 +54,9 @@ export { CONTRAINTES_CAMERA };
 const CASES_MIN = 7;
 export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFermer, onTerminer }) {
   const directPossible = cameraDirectPossible();
-  const [etat, setEtat] = React.useState(directPossible ? 'demande' : 'absente');      // demande · pret · refus · absente · erreur
+  // 'natif' : un appareil tactile (iPhone, iPad, Android) — l'appareil photo DU TÉLÉPHONE, jamais de flux (src/atelier/camera.js).
+  const sansFlux = () => (cameraNative() ? 'natif' : 'absente');
+  const [etat, setEtat] = React.useState(directPossible ? 'demande' : sansFlux());      // demande · pret · natif · refus · absente · erreur
   const [prises, setPrises] = React.useState(() => (Array.isArray(depart) ? depart.map((p) => ({ cle: p.cle, blob: p.blob, url: URL.createObjectURL(p.blob) })) : []));
   const refPrises = React.useRef(prises); refPrises.current = prises;
   const [eclairage, setEclairage] = React.useState(null);       // null | { type: 'flash'|'torche', auto }
@@ -71,7 +73,7 @@ export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFer
   React.useEffect(() => {
     if (!ouvert) return undefined;
     let vivant = true;
-    if (!directPossible) { setEtat('absente'); return undefined; }
+    if (!directPossible) { setEtat(sansFlux()); return undefined; }
     setEtat('demande');
     ouvrirFlux(face).then((flux) => {
       if (!vivant) { arreterFlux(flux); return; }
@@ -141,7 +143,7 @@ export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFer
 
   if (!ouvert) return null;
   const cible = portailNatif(); if (!cible) return null;
-  const repli = etat === 'refus' || etat === 'absente' || etat === 'erreur';
+  const repli = etat === 'natif' || etat === 'refus' || etat === 'absente' || etat === 'erreur';
   const mode = repli ? 'natif' : 'direct';
   const n = prises.length;
   const vue = revoir >= 0 && revoir < n ? prises[revoir] : null;
@@ -154,6 +156,7 @@ export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFer
       <div className="stu-haut">
         <button type="button" className="stu-texte" onClick={fermer} aria-label={n ? tr('ea.raf.fermerGarder', { n }) : tr('stu.annuler')} data-stu-fermer="">{tr('stu.annuler')}</button>
         <div className="stu-haut-centre">
+          {mode === 'natif' ? <span className="stu-compte" aria-live="polite" data-stu-compte={String(n)}>{n ? tr('ea.raf.nPhotos', { n }) : ''}</span> : null}
           {eclairage && mode === 'direct' ? <button type="button" className={'stu-rond stu-rond-nu' + (flash !== 'off' ? ' is-on' : '')} onClick={basculerFlash} aria-label={tr(nomFlash)} data-stu-flash={flash}>
             <Glyphe nom="eclair" taille={20}/>{flash === 'auto' ? <small className="stu-flash-a" aria-hidden="true">A</small> : null}</button> : null}
           {deuxCameras && mode === 'direct' ? <button type="button" className="stu-rond stu-rond-nu" onClick={() => setFace((f) => (f === 'environment' ? 'user' : 'environment'))} aria-label={tr('stu.changerCamera')} data-stu-changer={face}><Glyphe nom="sync" taille={20}/></button> : null}
@@ -166,11 +169,13 @@ export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFer
           {!repli ? <video ref={refVideo} className={'stu-video' + (face === 'user' ? ' is-miroir' : '')} playsInline muted autoPlay disablePictureInPicture aria-hidden="true" data-stu-video=""/> : null}
           {eclair ? <span key={eclair} className="stu-eclair" aria-hidden="true"/> : null}
           {!repli && etat === 'demande' ? <span className="stu-attente" role="status"><i aria-hidden="true"/>{tr('stu.ouverture')}</span> : null}
-          {repli && !vue ? (
+          {etat === 'natif' && n && !vue ? <img key={prises[n - 1].cle} className="stu-derniere-natif" src={prises[n - 1].url} alt={tr('ea.photoN', { n })} draggable="false" data-stu-derniere-natif={String(n)}/> : null}
+          {repli && !vue && !(etat === 'natif' && n) ? (
             <div className="stu-repli" role="status" data-stu-repli={etat}>
               <span className="stu-repli-ic" aria-hidden="true"><Glyphe nom="camera" taille={28}/></span>
               <b>{tr('ea.raf.' + etat)}</b>
-              {etat !== 'absente' ? <button type="button" className="stu-pilule" onClick={() => setEssai((x) => x + 1)} data-stu-reessayer="">{tr('ea.raf.reessayer')}</button> : null}
+              {etat === 'natif' ? <span className="stu-repli-sous">{tr('ea.raf.natifSous')}</span> : null}
+              {etat !== 'absente' && etat !== 'natif' ? <button type="button" className="stu-pilule" onClick={() => setEssai((x) => x + 1)} data-stu-reessayer="">{tr('ea.raf.reessayer')}</button> : null}
             </div>) : null}
           {vue ? (
             <div className="stu-revoir" data-stu-revoir={String(revoir + 1)}>

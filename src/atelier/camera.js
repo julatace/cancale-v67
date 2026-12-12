@@ -23,12 +23,32 @@ export const QUALITE_PRISE = 0.95;          // le JPEG de la prise (la copie du 
 export const COTE_PRISE_MAX = 4032;         // une prise n'est jamais agrandie ; au-delà de 4032 px de côté elle est réduite
 export const RATIO_STUDIO = 3 / 4;          // largeur / hauteur du cadre du studio : le format portrait des annonces
 
-export const cameraDirectPossible = () => { try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { return false; } };
+// ⚠️ (12 déc. soir, Julien sur son iPhone : « Toujours le même pb de merde » — la pastille ROUGE de la caméra en direct)
+// Sur un appareil TACTILE (iPhone, iPad, Android) : JAMAIS getUserMedia. Le déclencheur ouvre l'appareil photo DU TÉLÉPHONE
+// (`<input type="file" accept="image/*" capture="environment">`, une photo par ouverture, retour au studio, pleine définition,
+// HDR et fusion d'images de l'appareil) et « Importer » prend plusieurs photos de la galerie. Aucun voyant, aucun flux.
+// La caméra EN DIRECT ne reste qu'à l'ordinateur (souris : `<input capture>` n'y ouvre pas de caméra, juste les fichiers).
+// iPadOS se présente comme un Mac : « Macintosh » + plusieurs points de toucher = un iPad.
+export const cameraNative = () => {
+  try {
+    const n = typeof navigator !== 'undefined' ? navigator : null; if (!n) return false;
+    const ua = String(n.userAgent || ''), points = Number(n.maxTouchPoints) || 0;
+    if (/iPhone|iPad|iPod/i.test(ua)) return true;
+    if (/Macintosh/i.test(ua) && points > 1) return true;
+    if (/Android/i.test(ua) && points > 0) return true;
+    const mm = typeof window !== 'undefined' && window.matchMedia ? (q) => window.matchMedia(q).matches : null;
+    if (mm && points > 0 && mm('(pointer: coarse)') && !mm('(any-pointer: fine)')) return true;
+  } catch (_) {}
+  return false;
+};
+export const cameraDirectPossible = () => { if (cameraNative()) return false; try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { return false; } };
 
 // Ouvre le flux (vidéo seule), puis monte à la plus haute définition que la caméra annonce (même rapport) si le navigateur
 // a donné moins. Rend le flux, ou lève l'erreur du navigateur (NotAllowedError…).
 // `face` : 'environment' (arrière, par défaut) ou 'user' (avant) — le bouton « changer de caméra » du studio.
 export async function ouvrirFlux(face = 'environment') {
+  // Jamais sur un appareil tactile, quel que soit l'appelant (le refus porte le nom « absente » : l'appelant passe à l'appareil du téléphone).
+  if (cameraNative()) { const e = new Error('appareil photo du téléphone'); e.name = 'NotFoundError'; throw e; }
   const demande = face === 'environment' ? CONTRAINTES_CAMERA : { audio: false, video: { ...CONTRAINTES_CAMERA.video, facingMode: { ideal: face } } };
   const flux = await navigator.mediaDevices.getUserMedia(demande);
   try {

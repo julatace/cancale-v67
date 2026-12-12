@@ -12,7 +12,7 @@
 //      vues ont été prises dans le désordre ;
 //   R. reprendre une vue déjà prise : la nouvelle la remplace, l'ancienne passe « En plus » (jamais jetée) ;
 //   D. les défauts choisis restent la vue en cours (plusieurs photos) ; une vue unique choisie rend la main à la suivante ;
-//   A. l'appareil (src/enAttente/Rafale.jsx) rend ses photos par `ordonnerPrises` ; l'écran d'un nouvel article lui passe les
+//   A. (12 déc. soir : RENVERSÉ) l'appareil (src/enAttente/Rafale.jsx) n'a plus de guide, rend ses photos dans l'ordre de prise ; l'écran d'un nouvel article lui passe les
 //      vues du vendeur ; caméra refusée / absente ⇒ la photothèque reste proposée ; aucun envoi vers un site depuis l'appareil ;
 //   T. chaque vue de chaque liste a son nom dans les cinq langues (tr) ; « Quoi de neuf » porte la ligne.
 //  `--prouve` : chaque règle réaffaiblie (ordre de prise, défauts dans « il manque », ancienne photo jetée, catégorie ignorée,
@@ -102,11 +102,11 @@ async function verifier(src, ecrire) {
 
   // A — l'appareil et l'écran
   const raf = sansCommentaires(src.raf), ea = sansCommentaires(src.ea);
-  const corpsRendus = (/const blobsRendus = \(\) => \{([\s\S]*?)\n  \};/.exec(raf) || [])[1] || '';
-  dit(/ordonnerPrises\(guide,/.test(corpsRendus) && /const terminer = \(l = blobsRendus\(\)\)/.test(raf), 'A. l’appareil rend les photos par ordonnerPrises (ordre des vues)', corpsRendus.slice(0, 200));
-  dit(/poserPrise\(guide, refListe\.current, \{ cle \}, etatGuide\(guide, refListe\.current, refChoisie\.current\)\.enCours\)/.test(raf), 'A. la vue d’une prise est posée AU toucher (deux touchers rapides : deux vues)');
+  // ⚠️ (12 déc. soir, studio-qualite — Julien : « Toujours le même pb de merde ») l'appareil n'a PLUS de guide du tout : ni
+  // cadre fantôme, ni bande de vues, ni « il manque » ; les photos reviennent dans l'ordre de prise (la 1re = la couverture).
+  const corpsRendus = (/const blobsRendus = \(\) => ([^\n]*)/.exec(raf) || [])[1] || '';
+  dit(/refPrises\.current\.map\(\(p\) => p\.blob\)/.test(corpsRendus) && !/ordonnerPrises|photosGuidees|CadreFantome|data-pg-|tr\('pg\./.test(raf), 'A. (12 déc.) l’appareil n’a plus de guide : ordre de prise, ni cadre fantôme ni « il manque »', corpsRendus.slice(0, 200));
   dit(/terminer\(\[\.\.\.blobsRendus\(\), \.\.\.l\]\)/.test(raf) && /data-ea-raf-choisir/.test(raf) && /'refus'/.test(raf) && /'absente'/.test(raf), 'A. caméra refusée / absente : dit, et la photothèque reste proposée');
-  dit(/<CadreFantome/.test(raf) && /data-pg-manque/.test(raf) && /tr\('pg\.manque'/.test(raf), 'A. cadre fantôme et « il manque » affichés');
   dit(!/fetch\(|publier|chrome\.runtime|sendMessage/i.test(raf.replace(/onPublier|ea\.raf/g, '')), 'A. l’appareil n’envoie rien à un site');
   // ⚠️ (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures », « aucun tutoriel ») : RENVERSÉ. Aucun appareil
   // n'impose plus de vues : le nouvel article ouvre l'appareil SANS guide, et le studio (src/atelier/) n'importe plus ce module.
@@ -139,10 +139,10 @@ async function verifier(src, ecrire) {
     ['défauts dans « il manque »', (s) => ({ ...s, module: (s.module || '').replace('.filter((v) => !v.facultative && !faites.has(v.id))', '.filter((v) => !faites.has(v.id))') })],
     ['ancienne photo jetée à la reprise', (s) => ({ ...s, module: (s.module || '').replace("(v && !v.plusieurs && p.vue === cible ? { ...p, vue: VUE_EN_PLUS } : p));", "(p)).filter((p) => !(v && !v.plusieurs && p.vue === cible));") })],
     ['catégorie ignorée', (s) => ({ ...s, module: (s.module || '').replace("export const vuesPour = (profil = {}) => { const c = categorieGuidee(profil);", "export const vuesPour = (profil = {}) => { const c = 'sneakers';") })],
-    ['appareil rendu dans l’ordre de prise', (s) => ({ ...s, raf: (s.raf || '').replace('return ordonnerPrises(guide, refListe.current).map((x) => par.get(x.cle)).filter(Boolean);', 'return refListe.current.map((x) => par.get(x.cle)).filter(Boolean);') })],
+    ['(12 déc. soir) guide remis dans l’appareil', (s) => ({ ...s, raf: (s.raf || '') + "\nimport { ordonnerPrises } from '../photosGuidees.js';" })],
     ['(12 déc.) vues remises au nouvel article', (s) => ({ ...s, ea: (s.ea || '').replace('guide={null}', 'guide={guideVues}') })],
     ['(12 déc.) guide remis dans le studio', (s) => ({ ...s, studio: (s.studio || '') + "\nimport { vuesPour } from '../photosGuidees.js';" })],
-    ['vue posée au JPEG (pas au toucher)', (s) => ({ ...s, raf: (s.raf || '').replace('etatGuide(guide, refListe.current, refChoisie.current).enCours)', 'etatGuide(guide, liste, choisie).enCours)') })],
+    ['(12 déc. soir) cadre fantôme remis', (s) => ({ ...s, raf: (s.raf || '').replace('<div className="ea-raf-vue">', '<div className="ea-raf-vue"><CadreFantome forme="semelle"/>') })],
   ];
   let tout = true;
   for (const [nom, f] of MUTATIONS) {

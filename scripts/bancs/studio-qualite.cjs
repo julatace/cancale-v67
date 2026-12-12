@@ -17,6 +17,9 @@
 //      la photo rendue = le fichier de l'appareil, octet pour octet ;
 //   C  couleurs : la mire (24 couleurs connues) relue dans la photo — ΔE76 moyen entre l'aperçu et la photo (ce que VRM
 //      fait) et entre la mire et la photo ; puis la chaîne entière jusqu'à la photo FILIGRANÉE du dossier ;
+//   I  (12 déc. soir) iPhone et iPad (agent Safari, tactile, caméra AUTORISÉE) : getUserMedia JAMAIS appelé ; le déclencheur =
+//      `<input accept="image/*" capture="environment">`, « Importer » = plusieurs ; « 3 photos », on reste ; clair et sombre.
+//      (D à 390 se joue donc à la souris : le direct ne reste qu'à l'ordinateur.)
 //   S  aucun mot de chaussure ni guide de vue dans le studio (texte visible, aria-label, alt, title, data-*) ;
 //   P  « Pas encore en ligne » : les N° des articles en attente dont aucune annonce ne porte le N° (228, 231), jamais 232
 //      (en ligne), 233 (retiré), 240 (pas du studio) ; chacun sa couverture ; toucher ⇒ ses 3 photos lues ;
@@ -49,6 +52,8 @@ const MUTATIONS = {
   'guide-remis': ['src/atelier/Studio.jsx', 'data-stu-fente-vide=""', 'data-stu-fente-vide="" data-stu-vue="semelle"'],
   'enregistreur': ['src/atelier/Studio.jsx', '      refFlux.current = flux;\n', '      refFlux.current = flux; try { new MediaRecorder(flux); } catch (_) {}\n'],
   'deux-entrees': ['src/atelier/Atelier.jsx', "{enregistrer}</> : ordinateur ? appareilBouton(true)", "{enregistrer}</> : ordinateur ? appareilBouton(true) : !ordinateur ? <>{appareilBouton(true)}<BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}>G</BoutonFichier></>"],
+  // (12 déc. soir) l'iPhone reprend la caméra EN DIRECT (la pastille rouge de Julien) ⇒ I DOIT rougir.
+  'iphone-flux': ['src/atelier/camera.js', 'export const cameraNative = () => {\n  try {', 'export const cameraNative = () => { return false;\n  try {'],
   'en-ligne-liste': ['src/atelier/Studio.jsx', "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue']]", "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue'], ...Object.values(e.neuves).filter((f) => f && f.origine === 'en-attente' && f.numero && !f.retireeAt && e.portes.has(e.cle(f.numero)))]"],
 };
 
@@ -169,11 +174,11 @@ const dE = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[
 const moyDE = (A, B) => A.reduce((s, a, i) => s + dE(a, B[i]), 0) / A.length;
 const ecrireDataUrl = (url, fichier) => { if (PROUVE) return; const m = /^data:([^;]+);base64,(.*)$/.exec(url || ''); if (m) fs.writeFileSync(fichier, Buffer.from(m[2], 'base64')); };
 
-async function ouvrirPage(nav, { largeur, hauteur, tactile, pel = false, camera = true }) {
-  const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: 'dark', permissions: ['camera'] });
+async function ouvrirPage(nav, { largeur, hauteur, tactile, pel = false, camera = true, theme = 'dark', userAgent = undefined }) {
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme === 'dark' ? 'dark' : 'light', permissions: ['camera'], ...(userAgent ? { userAgent } : {}) });
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
-  await page.goto(`http://127.0.0.1:${PORT}/?${camera ? 'camera=1&' : ''}theme=dark${pel ? '&pel=1' : ''}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?${camera ? 'camera=1&' : ''}theme=${theme}${pel ? '&pel=1' : ''}`);
   await page.waitForSelector('[data-banc-ouvrir]');
   await page.addScriptTag({ content: `window.MOTS_RE = ${MOTS.toString()}; window.__lireCharte = ${LIRE_CHARTE.toString()};` });
   return { ctx, page, erreurs };
@@ -227,6 +232,50 @@ async function passeNatif(nav, jpegMire) {
     dit(deSource <= 2.5, `${nom} C la photo du DOSSIER (mise au format + filigrane) garde les couleurs de la photo de l’appareil : ΔE76 moyen ${deSource.toFixed(2)} (≤ 2,5)`, mesures.natif);
     ecrireDataUrl(fin.url, path.join(SHOTS, 'photo-dossier-natif.jpg'));
   } else dit(false, `${nom} C la photo du dossier est lue`, fin);
+  dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
+  await ctx.close();
+}
+
+// ── I : l'iPhone et l'iPad (12 déc. soir — Julien, capture de son iPhone : la pastille ROUGE de la caméra en direct, « Toujours
+// le même pb de merde »). Un vrai agent Safari d'iPhone (ou d'iPad, qui se dit « Macintosh » avec des points de toucher), écran
+// tactile, la fausse caméra AUTORISÉE (si VRM la demandait, elle répondrait) : getUserMedia n'est JAMAIS appelé ; le déclencheur
+// est l'appareil photo du téléphone (`<input type="file" accept="image/*" capture="environment">`), « Importer » en prend
+// plusieurs ; aucun mot de chaussure ; une photo de l'appareil ⇒ « 1 photo », on reste dans le studio.
+const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const UA_IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
+async function passeIphone(nav, jpegMire, theme, appareil = 'iphone') {
+  const ipad = appareil === 'ipad';
+  const largeur = ipad ? 820 : 390, hauteur = ipad ? 1180 : 844;
+  const nom = `I${largeur}${theme === 'dark' ? 's' : 'c'}`;
+  console.log(`— ${ipad ? 'iPad' : 'iPhone'} ${largeur} tactile, ${theme === 'dark' ? 'sombre' : 'clair'} : l’appareil photo du téléphone, jamais de flux`);
+  const { ctx, page, erreurs } = await ouvrirPage(nav, { largeur, hauteur, tactile: true, camera: true, theme, userAgent: ipad ? UA_IPAD : UA_IPHONE });
+  const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${ipad ? 'ipad' : 'iphone'}-${largeur}-${theme}-${n}.png`) }); };
+  await page.evaluate(() => window.__ouvrir({ appareil: true }));
+  await page.waitForSelector('[data-stu-viseur]', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const e0 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]');
+    const inp = v.querySelector('[data-stu-declencheur] input[type="file"]'), gal = v.querySelector('[data-stu-galerie] input[type="file"]');
+    return { gum: window.__getUserMedia, flux: window.__flux.length, video: !!v.querySelector('video'), mode: v.getAttribute('data-stu-mode'), etat: v.getAttribute('data-etat'),
+      capture: inp ? inp.getAttribute('capture') : null, accept: inp ? inp.getAttribute('accept') : null, multiple: !!(inp && inp.multiple),
+      galerie: gal ? { multiple: gal.multiple, accept: gal.getAttribute('accept'), capture: gal.getAttribute('capture') } : null,
+      reessayer: !!v.querySelector('[data-stu-reessayer]') }; });
+  dit(e0.gum === 0 && e0.flux === 0 && !e0.video, `${nom} I getUserMedia n’est JAMAIS appelé (aucun flux, aucune vidéo : aucun voyant)`, e0);
+  dit(e0.mode === 'natif' && e0.etat === 'natif' && !e0.reessayer, `${nom} I l’appareil photo du téléphone d’emblée (ni « refusée » ni « Réessayer »)`, e0);
+  dit(e0.capture === 'environment' && /^image\//.test(e0.accept || '') && !e0.multiple, `${nom} I le déclencheur = input accept="image/*" capture="environment" (une photo par ouverture)`, e0);
+  dit(!!e0.galerie && e0.galerie.multiple && !e0.galerie.capture && /^image\//.test(e0.galerie.accept || ''), `${nom} I « Importer » : plusieurs photos de la galerie`, e0.galerie);
+  const s0 = await page.evaluate(CHAUSSURES, '[data-stu-viseur]');
+  dit(!s0.length, `${nom} S aucun mot de chaussure ni vue imposée sur l’écran de prise`, s0);
+  const c0 = await page.evaluate(CIBLES, '[data-stu-viseur]'); dit(!c0.length, `${nom} + cibles ≥ 44`, c0);
+  await shot('1-pret');
+  await page.setInputFiles('[data-stu-declencheur] input[type="file"]', { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: jpegMire.buffer });
+  await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '1', null, { timeout: 8000 }).catch(() => {});
+  await page.setInputFiles('[data-stu-galerie] input[type="file"]', [1, 2].map((k) => ({ name: `IMG_000${k + 1}.jpg`, mimeType: 'image/jpeg', buffer: jpegMire.buffer })));
+  await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '3', null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const e1 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const c = v.querySelector('[data-stu-compte]');
+    return { n: v.getAttribute('data-stu-prises'), compte: c ? c.getAttribute('data-stu-compte') : null, bande: v.querySelectorAll('[data-stu-photo-bande] img').length, gum: window.__getUserMedia, ouvert: !!v.isConnected }; });
+  dit(e1.n === '3' && e1.compte === '3' && e1.bande === 3 && e1.gum === 0, `${nom} I une photo de l’appareil + deux importées ⇒ « 3 photos », on reste dans le studio, toujours aucun flux`, e1);
+  await shot('2-trois-photos');
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   await ctx.close();
 }
@@ -389,7 +438,7 @@ async function passePel(nav, { largeur, hauteur, tactile }) {
       for (let cy = 0; cy < 6; cy++) for (let cx = 2; cx <= 5; cx++) { const [r, gg, b] = CHARTE[cy * 4 + cx - 2]; g.fillStyle = `rgb(${r},${gg},${b})`; g.fillRect((cx * CASE - 350 + 6) * k, (cy * CASE + 6) * k, (CASE - 6) * k, (CASE - 6) * k); }
       const u = c.toDataURL('image/jpeg', 0.95); return u.slice(u.indexOf(',') + 1); }, { W, H, CASE, CHARTE });
     await ctx.close(); return { buffer: Buffer.from(r, 'base64'), w: 1536, h: 2048 }; })();
-  const PASSES = [() => passeNatif(nav, jpegMire), () => passeDirect(nav, { largeur: 390, hauteur: 844, tactile: true }), () => passeDirect(nav, { largeur: 1512, hauteur: 945, tactile: false }),
+  const PASSES = [() => passeNatif(nav, jpegMire), () => passeIphone(nav, jpegMire, 'light'), () => passeIphone(nav, jpegMire, 'dark'), () => passeIphone(nav, jpegMire, 'dark', 'ipad'), () => passeDirect(nav, { largeur: 390, hauteur: 844, tactile: false }), () => passeDirect(nav, { largeur: 1512, hauteur: 945, tactile: false }),
     () => passePel(nav, { largeur: 390, hauteur: 844, tactile: true }), () => passePel(nav, { largeur: 1512, hauteur: 945, tactile: false })];
   const lancer = async () => { for (const p of PASSES) { try { await p(); } catch (e) { dit(false, 'passe : ' + String(e.message || e).slice(0, 240)); } } };
   try {

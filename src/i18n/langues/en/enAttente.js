@@ -219,6 +219,8 @@ export default {
   "ea.raf.refus": "Camera not allowed",
   "ea.raf.refusSous": "Allow it in Settings, or pick your photos.",
   "ea.raf.absente": "No camera here",
+  "ea.raf.natif": "Your phone’s camera",
+  "ea.raf.natifSous": "Tap the shutter: take a photo, then come back here.",
   "ea.raf.absenteSous": "Pick your photos from your library.",
   "ea.raf.erreur": "The camera didn’t start",
   "ea.raf.erreurSous": "Try again, or pick your photos.",

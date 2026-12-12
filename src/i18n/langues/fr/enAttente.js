@@ -219,6 +219,8 @@ export default {
   "ea.raf.refus": "Appareil photo non autorisé",
   "ea.raf.refusSous": "Autorise-le dans les réglages, ou choisis tes photos.",
   "ea.raf.absente": "Pas d’appareil photo ici",
+  "ea.raf.natif": "Appareil photo du téléphone",
+  "ea.raf.natifSous": "Touche le déclencheur : une photo, puis retour ici.",
   "ea.raf.absenteSous": "Choisis tes photos dans ta galerie.",
   "ea.raf.erreur": "L’appareil n’a pas démarré",
   "ea.raf.erreurSous": "Réessaie, ou choisis tes photos.",
