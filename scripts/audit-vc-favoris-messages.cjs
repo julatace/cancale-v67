@@ -127,11 +127,16 @@ function chrome2(bus, opts = {}) {
   const routeur = (m, u, b) => {
     const e = etape(m, u, b);
     if (e === 'cloche') { const off = Number(new URL(u).searchParams.get('offset')) || 0; return { status: 200, body: { data: etat.cloche.slice(off, off + 60), meta: { count: etat.cloche.length } } }; }
-    if (e === 'channel') { const c = JSON.parse(b || '{}'); const s = etat.statutChannel(c); if (s !== 200) return { status: s, body: {} }; const id = `${c.buyerId}-${c.productId}`; return { status: 200, body: { data: { id, type: 'chat_channel', buyer: { id: c.buyerId, username: PSEUDO, globalBlock: !!etat.bloque[c.buyerId], channelBlock: false }, seller: { id: c.sellerId, globalBlock: false, channelBlock: false }, activity: {} } } }; }
+    // 5.621 : un refus d'apiv2 a la forme `{ errors: [{ code, title, detail }] }` (valeurs inventées) ; `pseudoCanal` = le nom que
+    //   Vestiaire donne à la personne dans la conversation (`data.buyer.username`, même identifiant).
+    if (e === 'channel') { const c = JSON.parse(b || '{}'); const s = etat.statutChannel(c); if (s !== 200) return { status: s, body: s === 400 ? { errors: [{ code: 'bad_request', title: 'Bad Request', detail: 'refus inventé' }] } : {} }; const id = `${c.buyerId}-${c.productId}`; return { status: 200, body: { data: { id, type: 'chat_channel', buyer: { id: c.buyerId, username: (etat.pseudoCanal || {})[c.buyerId] || PSEUDO, globalBlock: !!etat.bloque[c.buyerId], channelBlock: false }, seller: { id: c.sellerId, globalBlock: false, channelBlock: false }, activity: {} } } }; }
+    if (e === 'token' && etat.statutToken && etat.statutToken !== 200) return { status: etat.statutToken, body: { errors: [{ code: 'bad_request', title: 'Bad Request' }] } };
     // 5.562 : la forme MESURÉE le 3 nov. (un objet), plus le texte nu que servait l'audit de la 5.459 (qui cachait le défaut).
     if (e === 'token') return { status: 200, body: { data: { userToken: etat.jetonTexte ? JETON : { token: JETON, provider: 'stream', expirationDate: '2026-12-31T23:59:59Z' } } } };
     const conv = (/channels\/messaging\/([\w-]+)\//.exec(u) || [])[1] || '';
-    if (e === 'watch') return { status: 201, body: { channel: { id: conv, cid: 'messaging:' + conv }, messages: [], read: [] } };
+    // 5.621 : la forme d'un refus de Stream (`{ code, message, StatusCode }`, code 4 = entrée refusée) ; `connsMortes` = des
+    //   connexions que Stream ne connaît plus (la page ne l'a pas su) ; `watch400` = Stream refuse toujours.
+    if (e === 'watch') { const cn = new URL(u).searchParams.get('connection_id') || ''; if (etat.watch400 || (etat.connsMortes || []).includes(cn)) return { status: 400, body: { code: 4, message: `QueryChannel failed with error: "connection_id ${cn} is not valid"`, StatusCode: 400, duration: '0.21ms' } }; return { status: 201, body: { channel: { id: conv, cid: 'messaging:' + conv }, messages: [], read: [] } }; }
     if (e === 'messages') return { status: 201, body: { channel: { id: conv }, messages: etat.deja[conv] ? [{ id: 'm1', text: 'Bonjour', type: 'regular', user: { id: MOI } }] : [{ id: 'm0', text: 'Hello', type: 'regular', user: { id: conv.split('-')[0] } }] } };
     if (e === 'read') return { status: 201, body: { event: { type: 'message.read' } } };
     if (e === 'message') { const s = etat.statutMessage(conv); const t = JSON.parse(b || '{}'); return s >= 200 && s < 300 ? { status: s, body: { message: { id: 'mm' + appels.length, text: t.message && t.message.text, type: 'regular', user: { id: MOI } } } } : { status: s, body: { message: 'non' } }; }
@@ -447,9 +452,113 @@ async function principal() {
     const rd = await envoyerUn(D);
     dit(rd.r && rd.r.ok === true && D.ch.appels.filter((a) => a.e === 'message').length === 1, 'V11 · le jeton en texte nu reste accepté', JSON.stringify(rd.f));
   }
+  // ── V12 (5.621, 12 déc. — Julien, Mac Chrome, 5.620 : « Envoi arrêté : 0 envoyés, 0 sautés, sur 3. Rien n'est parti (refus 400). »)
+  //    Le fond ne disait ni QUELLE requête ni QUOI faire ; une connexion Stream morte (que la page n'a pas vue se fermer) rendait
+  //    400 au `query(watch)` et arrêtait tout. Formes servies : refus Stream `{ code: 4, message, StatusCode: 400 }`, refus apiv2
+  //    `{ errors: [{ code, title }] }` (valeurs inventées).
+  {
+    const URL_WS = `wss://chat.stream-chat.com/connect?json=%7B%7D&api_key=${CLE}&authorization=jwt-de-la-page&stream-auth-type=jwt`;
+    const pret3 = async (X, personnes = [P1, P2, P3]) => {
+      await X.ch.page('GET', `${API}/users/me${Q}`); await X.ch.page('GET', URL_LISTE); await attendre(60);
+      X.ch.etat.cloche = personnes.map((p) => carteAime(p, ART));
+      X.fond.lignes.vrm_crm_exclus = { liste: [] };
+      X.fond.lignes.main = Object.assign({}, X.fond.lignes.main || {}, { vrm_articles_sites: { ['Vestiaire:' + ART]: { min: '230' } } });
+      await X.panneau('vcFavLire'); await X.panneau('vcFavListe');
+    };
+    const envoyer = async (X, ps) => { const r = await X.panneau('vcFavEnvoyer', { cles: ps.map((p) => `${p}-${ART}`), confirme: true }); const f = await finEnvoi(X); return { r, f }; };
+    const nb = (X, e) => X.ch.appels.filter((a) => a.e === e).length;
+    const jamaisNu = (f) => !/Rien n’est parti \(refus 400\)\.?$/.test(String(f && f.raison || '')) && !Object.values((f && f.lignes) || {}).some((l) => /^Rien n’est parti \(refus 400\)\.?$/.test(String(l.raison || '')));
+    // a. le cas de Julien : la connexion de la PAGE est morte chez Stream (son WebSocket ne s'est pas fermé) ⇒ 400 au watch ;
+    //    VRM ouvre SA connexion avec le jeton de Vestiaire, relit le fil UNE fois, et le message part.
+    const A = systeme(); A.ch.etat.wsConn = 'conn-page-morte'; await A.ch.ws(URL_WS);
+    A.ch.etat.connsMortes = ['conn-page-morte']; A.ch.etat.wsConn = 'conn-vrm-vive';
+    await pret3(A, [P1]);
+    const ra = await envoyer(A, [P1]);
+    const wa = A.ch.appels.filter((a) => a.e === 'watch').map((a) => new URL(a.u).searchParams.get('connection_id'));
+    dit(ra.f && ra.f.fin === 'fini' && ra.f.faits === 1 && nb(A, 'message') === 1, 'V12 · connexion Stream de la page morte (400 au watch) : VRM rouvre SA connexion, relit le fil, le message PART', JSON.stringify({ f: ra.f, wa }));
+    dit(JSON.stringify(wa) === JSON.stringify(['conn-page-morte', 'conn-vrm-vive']) && A.ch.wsCrees.length === 2 && new URL(A.ch.wsCrees[1].url).searchParams.get('authorization') === JETON, 'V12 · une seule reprise : la lecture du fil refaite UNE fois, sur la connexion neuve (le jeton de Vestiaire)', JSON.stringify({ wa, ws: A.ch.wsCrees.length }));
+    dit(!A.fond.store.vrmPauseVc, 'V12 · un 400 n’est ni 403 ni 429 : aucune pause inventée', JSON.stringify(A.fond.store.vrmPauseVc));
+    // b. Stream refuse toujours (400 même sur la connexion de VRM) : aucun message, UNE reprise seulement, l'étape et le geste dits.
+    const B = systeme(); B.ch.etat.wsConn = 'conn-page-b'; await B.ch.ws(URL_WS); B.ch.etat.watch400 = true; B.ch.etat.wsConn = 'conn-vrm-b';
+    await pret3(B, [P1, P2]);
+    const rb = await envoyer(B, [P1, P2]);
+    dit(nb(B, 'message') === 0 && nb(B, 'watch') === 2 && rb.f && rb.f.fin === 'arret' && !B.ch.appels.some((a) => a.e === 'channel' && a.b.includes(P2)), 'V12 · Stream refuse toujours : rien ne part, deux lectures du fil au plus, la personne suivante pas contactée', JSON.stringify({ f: rb.f, w: nb(B, 'watch') }));
+    dit(/messagerie de Vestiaire a refusé/.test(rb.f.raison) && /\(400\)/.test(rb.f.raison) && /recharge la page/.test(rb.f.raison) && /rien n’est parti/.test(rb.f.raison) && jamaisNu(rb.f), 'V12 · le refus dit son ÉTAPE (la messagerie), son code et le geste, en français simple', rb.f && rb.f.raison);
+    // c. Vestiaire refuse d'ouvrir la conversation avec UNE personne (400) : elle est sautée (dit), la suivante reçoit le message.
+    const C = systeme({ statutChannel: (c) => (c.buyerId === P1 ? 400 : 200) }); await C.ch.ws(URL_WS);
+    await pret3(C, [P1, P2]);
+    const rc = await envoyer(C, [P1, P2]);
+    const lc = (rc.f && rc.f.lignes) || {};
+    dit(rc.f && rc.f.fin === 'fini' && rc.f.faits === 1 && rc.f.sautes === 1 && nb(C, 'message') === 1 && C.ch.appels.some((a) => a.e === 'message' && a.u.includes(`${P2}-${ART}`)), 'V12 · conversation refusée pour UNE personne (400) : elle est sautée, la suivante reçoit le message', JSON.stringify(rc.f));
+    dit(lc[`${P1}-${ART}`] && lc[`${P1}-${ART}`].etat === 'arret' && /refusé d’ouvrir la conversation/.test(lc[`${P1}-${ART}`].raison) && /\(400\)/.test(lc[`${P1}-${ART}`].raison) && !(C.fond.store.vrmVcFavFaits || {})[`${P1}-${ART}`] && jamaisNu(rc.f), 'V12 · sa rangée dit pourquoi (« refusé d’ouvrir la conversation (400) ») ; rien n’est noté envoyé', JSON.stringify(lc[`${P1}-${ART}`]));
+    dit(!nb(C, 'token') || C.ch.appels.findIndex((a) => a.e === 'token') > C.ch.appels.findIndex((a) => a.e === 'channel' && a.b.includes(P2)), 'V12 · refusée : ni jeton, ni fil, ni message pour cette personne');
+    // d. deux refus de suite : ce n'est plus la personne, la série s'arrête (le reste n'est pas contacté).
+    const D = systeme({ statutChannel: () => 400 }); await D.ch.ws(URL_WS);
+    await pret3(D, [P1, P2, P3]);
+    const rd = await envoyer(D, [P1, P2, P3]);
+    dit(rd.f && rd.f.fin === 'arret' && nb(D, 'channel') === 2 && nb(D, 'message') === 0 && /deux conversations de suite/.test(rd.f.raison) && /recharge la page/i.test(rd.f.raison), 'V12 · deux conversations refusées de suite : la série s’arrête, la troisième n’est pas ouverte, le geste est dit', JSON.stringify(rd.f));
+    // e. la clé de la messagerie refusée (400 au token) : dit, rien ne part.
+    const E = systeme({ statutToken: 400 }); await E.ch.ws(URL_WS);
+    await pret3(E, [P1]);
+    const re = await envoyer(E, [P1]);
+    dit(nb(E, 'message') === 0 && re.f && re.f.fin === 'arret' && /clé de sa messagerie/.test(re.f.raison) && /\(400\)/.test(re.f.raison) && jamaisNu(re.f), 'V12 · la clé de la messagerie refusée (400) : rien ne part, « recharge la page » dit', JSON.stringify(re.f));
+    // f. les gardes ne bougent pas : un 403 sur la conversation pose la pause et arrête tout (jamais « sautée »).
+    const G = systeme({ statutChannel: () => 403 }); await G.ch.ws(URL_WS);
+    await pret3(G, [P1, P2]);
+    const rg = await envoyer(G, [P1, P2]);
+    dit(G.fond.store.vrmPauseVc && rg.f && rg.f.fin === 'arret' && nb(G, 'channel') === 1 && rg.f.sautes === 0, 'V12 · un 403 reste un ARRÊT avec pause (jamais une personne sautée)', JSON.stringify({ f: rg.f, p: G.fond.store.vrmPauseVc }));
+  }
+  // ── V13 (5.621, Julien : « Un acheteur » sur chaque rangée, deux rangées du même article sans dire qui) : le pseudo vient de SA
+  //    page — la cloche lue AU PASSAGE (pas seulement « Relire »), la conversation que Vestiaire ouvre ; il reste dans CE navigateur.
+  {
+    const Pz = systeme(); await Pz.ch.page('GET', `${API}/users/me${Q}`); await Pz.ch.page('GET', URL_LISTE); await attendre(60);
+    Pz.fond.lignes.vrm_crm_exclus = { liste: [] };
+    const carteNom = (p, nom) => Object.assign(carteAime(p, ART), { textBody: `${nom} vient d’aimer votre pièce, envoyez lui un message !` });
+    // la PAGE lit sa cloche (le cas ordinaire : ouvrir la cloche, son profil) — aucun « Relire »
+    const clocheUrl = `${API}/notification-feed/v2?offset=0&limit=60&category=updates&${Q.slice(1)}`;
+    Pz.ch.etat.cloche = [carteNom(P1, 'amie_du_banc'), carteNom(P2, 'Marie D.'), carteAime(P3, ART)];
+    await Pz.ch.page('GET', clocheUrl); await attendre(200);
+    const psz = Pz.fond.store.vrmVcFavPseudos || {};
+    const Lz = await Pz.panneau('vcFavListe');
+    const pz = Object.fromEntries(((Lz && Lz.rangees) || []).map((x) => [x.acheteur, x.pseudo]));
+    dit(psz[P1] === 'amie_du_banc' && psz[P2] === 'Marie D.' && pz[P1] === 'amie_du_banc' && pz[P2] === 'Marie D.' && pz[P3] === PSEUDO, 'V13 · la cloche lue AU PASSAGE par la page donne le pseudo de chaque personne (une espace permise) — sans « Relire »', JSON.stringify({ psz, pz }));
+    const bz = JSON.stringify(Pz.fond.lignes.vc_aimes || {}) + JSON.stringify(Object.keys(Pz.fond.lignes).filter((k) => /capte_journal|vc_aimes/.test(k)).map((k) => Pz.fond.lignes[k]));
+    dit(!!Pz.fond.lignes.vc_aimes && ![P1, P2, P3, 'amie_du_banc', 'Marie D.', PSEUDO].some((x) => bz.includes(x)), 'V13 · la base ne reçoit toujours ni pseudo ni identifiant de personne (des nombres par article)', bz.slice(0, 300));
+    // la conversation ouverte par Vestiaire nomme la personne (même identifiant) : son nom est gardé, il remplace « Un acheteur »
+    const Qn = systeme({ pseudoCanal: { [P1]: 'nom_de_la_conv' } }); await Qn.ch.ws(`wss://chat.stream-chat.com/connect?json=%7B%7D&api_key=${CLE}&authorization=jwt&stream-auth-type=jwt`);
+    await Qn.ch.page('GET', `${API}/users/me${Q}`); await Qn.ch.page('GET', URL_LISTE); await attendre(60);
+    Qn.ch.etat.cloche = [Object.assign(carteAime(P1, ART), { textBody: 'Quelqu’un vient d’aimer votre pièce !' })];
+    Qn.fond.lignes.vrm_crm_exclus = { liste: [] };
+    await Qn.panneau('vcFavLire'); const Lq0 = await Qn.panneau('vcFavListe');
+    await Qn.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); await finEnvoi(Qn);
+    const Lq = await Qn.panneau('vcFavListe');
+    const r0 = ((Lq0 && Lq0.rangees) || [])[0] || {}, r1 = ((Lq && Lq.rangees) || [])[0] || {};
+    dit(r0.pseudo === '' && r1.pseudo === 'nom_de_la_conv' && (Qn.fond.store.vrmVcFavPseudos || {})[P1] === 'nom_de_la_conv', 'V13 · la conversation ouverte par Vestiaire (`data.buyer`, même identifiant) donne le nom ; jamais un mot pris pour un pseudo (« Quelqu’un »)', JSON.stringify({ avant: r0.pseudo, apres: r1.pseudo }));
+  }
+  // ── V14 (5.621, `robotlu`) : le robot de la page reçoit ce que chaque lecture a ÉCRIT (des nombres) — les j'aime compris.
+  {
+    const R = systeme(); await R.ch.page('GET', `${API}/users/me${Q}`); await R.ch.page('GET', URL_LISTE); await attendre(60);
+    R.ch.etat.cloche = [carteAime(P1, ART), carteAime(P2, ART)];
+    await R.ch.page('GET', `${API}/notification-feed/v2?offset=0&limit=60&category=updates&${Q.slice(1)}`); await attendre(200);
+    const lus = (R.fond.store.vrmRobotLus || []).filter((x) => x.p === 'vestiaire');
+    const ai = lus.find((x) => x.s === 'aimes');
+    dit(ai && ai.c === MOI && ai.lus === 2 && ai.nv === 2, 'V14 · j’aime lus au passage et ÉCRITS : le robot reçoit « 2 j’aime, 2 nouveaux », compte de la page', JSON.stringify(lus));
+    dit(!JSON.stringify(R.fond.store.vrmRobotLus || []).match(new RegExp([P1, P2, PSEUDO].join('|'))), 'V14 · des nombres seulement : ni identifiant ni pseudo dans ce que le robot reçoit', JSON.stringify(R.fond.store.vrmRobotLus));
+    const nAvant = (R.fond.store.vrmRobotLus || []).length;
+    await R.ch.page('GET', `${API}/notification-feed/v2?offset=0&limit=60&category=updates&${Q.slice(1)}`); await attendre(200);
+    dit((R.fond.store.vrmRobotLus || []).length === nAvant, 'V14 · la même cloche relue (rien de nouveau, rien écrit) : rien de plus à dire', JSON.stringify(R.fond.store.vrmRobotLus));
+    const an = (R.fond.store.vrmRobotLus || []).find((x) => x.s === 'annonces');
+    dit(an && an.c === MOI && an.lus >= 1 && (an.nv === null || Number.isInteger(an.nv)), 'V14 · les annonces écrites (lecture de la page) : dites aussi, « pas su » = null à la 1re lecture', JSON.stringify(an));
+    const KO = systeme(); await KO.ch.page('GET', `${API}/users/me${Q}`); await attendre(60);
+    const up = KO.fond.ctx.supabaseUpsert; KO.fond.ctx.supabaseUpsert = async (t, rows, c) => (rows && rows[0] && rows[0].id === 'vc_aimes' ? false : up(t, rows, c));
+    KO.ch.etat.cloche = [carteAime(P1, ART)];
+    await KO.ch.page('GET', `${API}/notification-feed/v2?offset=0&limit=60&category=updates&${Q.slice(1)}`); await attendre(200);
+    dit(!(KO.fond.store.vrmRobotLus || []).some((x) => x.s === 'aimes'), 'V14 · la base refuse l’écriture : le robot ne dit RIEN des j’aime (jamais « dans VRM » sans écriture acceptée)', JSON.stringify(KO.fond.store.vrmRobotLus));
+  }
   // ── V9 : l'app.
   const app = fs.readFileSync(F.app, 'utf8');
-  dit(/vcfavmessages: '5\.562\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.562.0 : la première qui envoie vraiment)');
+  dit(/vcfavmessages: '5\.621\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.621.0 : refus dits par étape, connexion Stream morte reprise)');
+  dit(/robotlu: '5\.621\.0'/.test(app), 'V9 · l’app connaît la capacité `robotlu` (5.621.0 : le robot dit ce que chaque lecture a écrit)');
 }
 
 principal().then(() => {

@@ -71,8 +71,10 @@
     const favEnAttente = new Map();
     const ETAPES_FAV = /^(compte|cloche|channel|bloque|token|stream|watch|messages|deja|read|conditions|active|offre|message|fini|invalide)$/;
     const MOT_FAV = (v) => (/^[a-z-]{1,40}$/.test(String(v || '')) ? String(v) : '');
+    // 5.621 : un pseudo Vestiaire (lettres, chiffres, . _ ' - et espaces internes) — un libellé, jamais une identité.
+    const PSEUDO_VC = /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u;
     const aimeNet = (x) => ({ produit: /^\d{3,15}$/.test(String((x && x.produit) || '')) ? String(x.produit) : '', acheteur: /^\d{3,15}$/.test(String((x && x.acheteur) || '')) ? String(x.acheteur) : '',
-      at: /^\d{4}-\d{2}-\d{2}T[\d:.]{2,15}(Z|[+-]\d{2}:?\d{2})?$/.test(String((x && x.at) || '')) ? String(x.at) : '', pseudo: /^[^\s<>"'&]{1,40}$/.test(String((x && x.pseudo) || '')) ? String(x.pseudo) : '',
+      at: /^\d{4}-\d{2}-\d{2}T[\d:.]{2,15}(Z|[+-]\d{2}:?\d{2})?$/.test(String((x && x.at) || '')) ? String(x.at) : '', pseudo: PSEUDO_VC.test(String((x && x.pseudo) || '')) ? String(x.pseudo) : '',
       photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,80}$/.test(String((x && x.photo) || '')) ? String(x.photo) : '' });
     const offreNette = (o) => (o && typeof o === 'object' && Number.isInteger(o.cents) && o.cents > 0 ? { cents: o.cents, confirme: o.confirme === true } : null);
     window.addEventListener('message', (event) => {
@@ -83,7 +85,7 @@
         const f = favEnAttente.get(String(d.jeton || ''));
         if (!f) return;
         favEnAttente.delete(String(d.jeton));
-        f({ ok: true, etape: ETAPES_FAV.test(String(d.etape || '')) ? String(d.etape) : 'invalide', statut: Number(d.statut) || 0, erreur: MOT_FAV(d.erreur), saute: MOT_FAV(d.saute), sauteOffre: MOT_FAV(d.sauteOffre),
+        f({ ok: true, etape: ETAPES_FAV.test(String(d.etape || '')) ? String(d.etape) : 'invalide', statut: Number(d.statut) || 0, erreur: MOT_FAV(d.erreur), saute: MOT_FAV(d.saute), sauteOffre: MOT_FAV(d.sauteOffre), motif: MOT_FAV(d.motif), pseudo: PSEUDO_VC.test(String(d.pseudo || '')) ? String(d.pseudo) : '',
           defi: d.defi === true, ra: String(d.ra || '').slice(0, 40), message: d.message === true ? true : d.message === false ? false : null, offre: offreNette(d.offre),
           trace: (Array.isArray(d.trace) ? d.trace : []).slice(0, 20).filter((x) => ETAPES_FAV.test(String(x)) || x === 'channel'),
           aimes: Array.isArray(d.aimes) ? d.aimes.slice(0, 600).map(aimeNet).filter((x) => x.produit && x.acheteur) : undefined, lues: Number(d.lues) || 0, complet: d.complet === true });
@@ -282,7 +284,8 @@
       // 5.392 : les personnes qui ont aimé TES articles (article + identifiant numérique + date ; rien d'autre).
       if (d.kind === 'vcaimes') {
         const aimes = (Array.isArray(d.aimes) ? d.aimes : []).slice(0, 200).map((x) => (x && /^\d{3,15}$/.test(String(x.produit || '')) && /^\d{3,15}$/.test(String(x.acheteur || ''))
-          ? { produit: String(x.produit), acheteur: String(x.acheteur), at: /^\d{4}-\d{2}-\d{2}T[\w:.+-]{0,24}$/.test(String(x.at || '')) ? String(x.at) : '' } : null)).filter(Boolean);
+          ? { produit: String(x.produit), acheteur: String(x.acheteur), at: /^\d{4}-\d{2}-\d{2}T[\w:.+-]{0,24}$/.test(String(x.at || '')) ? String(x.at) : '',
+            pseudo: /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u.test(String(x.pseudo || '')) ? String(x.pseudo) : '' } : null)).filter(Boolean);   // 5.621 : le pseudo (libellé, gardé dans CE navigateur)
         if (aimes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAimes', aimes, moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
         return;
       }

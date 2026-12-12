@@ -1538,6 +1538,17 @@
   // (`chrome.storage.local`), jamais en base : la base ne reçoit que des NOMBRES.
   const CARTE_AIME = /like_item/i;
   const TEXTE_AIME = /\b(aim|like|gefällt|piace|gusta)/i;
+  // 5.621 (12 déc., Julien : « Un acheteur » sur chaque rangée) : le PSEUDO de la personne d'une carte « j'aime », lu dans SA phrase
+  //    (« {pseudo} vient d’aimer votre pièce… », mesurée le 28 nov.) — le texte AVANT le verbe (un pseudo peut porter une espace),
+  //    sinon le premier mot. Un libellé seulement : la personne reste reliée par son IDENTIFIANT (`{acheteur}-{produit}`) ; le
+  //    pseudo ne quitte pas ce navigateur (le fond le range dans `chrome.storage.local`, jamais dans la base).
+  const PSEUDO_AIME_OK = /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u;
+  function pseudoDeCarteAime(texte) {
+    const t = String(texte || '').replace(/<[^>]{0,200}>/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const m = /^(.{1,40}?)\s+(?:vient d|a aimé|aime |a ajouté|just liked|has liked|liked |ha messo|le gusta|ha añadido|gefällt|hat .{0,20}geliked)/i.exec(t) || /^([^\s<>"&]{1,40})\s/.exec(t);
+    const ps = m ? m[1].trim() : '';
+    return PSEUDO_AIME_OK.test(ps) ? ps : '';
+  }
   function noteAimes(url, texte) {
     try {
       let u; try { u = new URL(url, location.origin); } catch (_) { return; }
@@ -1555,7 +1566,7 @@
         const dl = String((e.productLink && e.productLink.deeplink) || '');
         if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) continue;   // une autre carte « communauté » : rien
         if (moiId && m[1] === moiId) continue;                                             // jamais soi-même
-        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '' });
+        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody) });
       }
       if (aimes.length) post({ kind: 'vcaimes', aimes: aimes.slice(0, 200), page: pageIci(), moi: moiId });
     } catch (_) {}
@@ -2338,7 +2349,28 @@
       defi = defiDe(res, texte); ra = raDe(res);
     } catch (e) { erreur = 'reseau'; }
     let json = null; try { json = texte ? JSON.parse(texte) : null; } catch (_) { json = null; }
-    return { statut, json, erreur, defi, ra };
+    return { statut, json, erreur, defi, ra, motif: statut >= 400 ? motifRefusFav(json) : '' };
+  }
+  // 5.621 (12 déc., Julien : « Rien n'est parti (refus 400) », sans savoir QUELLE requête ni pourquoi) — LE MOTIF D'UN REFUS,
+  // en UN mot choisi ici (jamais le texte du serveur : il peut porter un identifiant). Stream répond
+  // `{ code, message, StatusCode }` (code 4 = entrée refusée, 16 = introuvable, 17 = pas le droit, 40/41/43 = jeton) ;
+  // apiv2 répond `{ errors: [{ code, title, detail }] }` ou `{ message }`. Rien de reconnu ⇒ ''.
+  function motifRefusFav(j) {
+    try {
+      if (!j || typeof j !== 'object') return '';
+      const e0 = Array.isArray(j.errors) && j.errors[0] && typeof j.errors[0] === 'object' ? j.errors[0] : null;
+      const t = [j.message, j.error, j.detail, e0 && e0.title, e0 && e0.detail, e0 && e0.code].filter((x) => typeof x === 'string').join(' ').slice(0, 600);
+      const c = Number(j.code);
+      if (/connection[_ ]?id|connection/i.test(t)) return 'connexion';
+      if ([40, 41, 43].includes(c) || /\b(jwt|token|signature|expired)\b/i.test(t)) return 'jeton';
+      if (/eligib/i.test(t)) return 'eligibilite';
+      if (/block|banned|muted/i.test(t)) return 'bloque';
+      if (c === 17 || /not allowed|permission|forbidden|not a member/i.test(t)) return 'droits';
+      if (c === 16 || /not found|does ?n.t exist|does not exist|introuvable/i.test(t)) return 'introuvable';
+      if (c === 9 || /rate limit|too many/i.test(t)) return 'rythme';
+      if (c === 4 || /invalid|required|must be|validation/i.test(t)) return 'entree';
+      return '';
+    } catch (_) { return ''; }
   }
   const reussie = (r) => r.statut >= 200 && r.statut < 300;
   // Un refus qui ARRÊTE tout (le fond pose la pause, la sécurité du compte) : défi, vérification, 401/403/429, réseau.
@@ -2353,9 +2385,8 @@
     const dl = String((e.productLink && e.productLink.deeplink) || '');
     if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) return null;
     if (moiId && m[1] === moiId) return null;
-    const ps = /^\s*([^\s<>"'&]{1,40})\s/.exec(String(e.textBody || ''));
     const pp = String((e.productPicture && e.productPicture.path) || '');
-    return { produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: ps ? ps[1] : '', photo: /^\/produit\/[\w.-]{1,80}$/.test(pp) ? 'https://images.vestiairecollective.com' + pp : '' };
+    return { produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody), photo: /^\/produit\/[\w.-]{1,80}$/.test(pp) ? 'https://images.vestiairecollective.com' + pp : '' };
   }
   async function lireClocheFav(d, fin) {
     if (!moiId || String(d.compte || '') !== moiId) return fin({ etape: 'compte', statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
@@ -2405,7 +2436,8 @@
     const modele = typeof d.texte === 'string' ? d.texte.slice(0, 2000) : '';
     const o = d.offre && typeof d.offre === 'object' ? d.offre : null;
     const trace = [];
-    const finir = (x) => fin(Object.assign({ trace }, x));
+    let pseudoCanal = '';   // 5.621 : le pseudo que Vestiaire donne pour CETTE personne (`data.buyer`, même identifiant)
+    const finir = (x) => fin(Object.assign({ trace }, pseudoCanal ? { pseudo: pseudoCanal } : {}, x));
     if (!ID_FAV.test(produit) || !ID_FAV.test(acheteur) || !modele.trim()) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
     if (o && !(Number.isInteger(o.prixCents) && o.prixCents >= 100 && Number.isInteger(o.voulueCents) && o.voulueCents >= 100 && o.voulueCents < o.prixCents && (o.plancherCents == null || Number.isInteger(o.plancherCents)))) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
     if (!o && /\{prix_offre\}/.test(modele)) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
@@ -2415,7 +2447,7 @@
     const h = entetesFav(); if (!h) return finir({ etape: 'channel', statut: 0, erreur: 'entetes' });
     const conv = acheteur + '-' + produit;
     const hj = Object.assign({}, h, { 'content-type': 'application/json' });
-    const stop = (etape, r) => finir({ etape, statut: r.statut, erreur: r.erreur || (r.statut === 404 ? 'introuvable' : 'refus'), defi: r.defi === true, ra: r.ra || '' });
+    const stop = (etape, r) => finir({ etape, statut: r.statut, erreur: r.erreur || (r.statut === 404 ? 'introuvable' : 'refus'), defi: r.defi === true, ra: r.ra || '', motif: r.motif || '' });
     favEnCours = true;
     try {
       // 1. la conversation (ce que fait la page au clic sur la notification) ; bloquée ⇒ rien.
@@ -2423,6 +2455,7 @@
       if (!reussie(r)) return stop('channel', r);
       const ch = r.json && r.json.data;
       if (!ch || ch.type !== 'chat_channel' || String(ch.id) !== conv) return finir({ etape: 'channel', statut: r.statut, erreur: 'canal-inconnu' });
+      { const b = ch.buyer && typeof ch.buyer === 'object' ? ch.buyer : null; const u = b && String(b.id == null ? '' : b.id) === acheteur && typeof b.username === 'string' ? b.username.trim() : ''; if (PSEUDO_AIME_OK.test(u)) pseudoCanal = u; }
       const bloque = ch.globalBlock === true || ch.channelBlock === true || [ch.buyer, ch.seller].some((p) => p && typeof p === 'object' && (p.globalBlock === true || p.channelBlock === true));
       if (bloque) return finir({ etape: 'bloque', statut: r.statut, saute: 'bloque' });
       // 2. le jeton de la messagerie (Stream), demandé par la page à chaque ouverture.
@@ -2439,10 +2472,23 @@
       if (!sp || !sp.apiKey || !sp.conn) return finir({ etape: 'stream', statut: 0, erreur: 'stream-pas-vu' });
       if (sp.user && sp.user !== vendeur) return finir({ etape: 'stream', statut: 0, erreur: 'autre-compte' });
       const base = `https://${sp.hote}/channels/messaging/${encodeURIComponent(conv)}`;
-      const qs = `?user_id=${encodeURIComponent(vendeur)}&connection_id=${encodeURIComponent(sp.conn)}&api_key=${encodeURIComponent(sp.apiKey)}`;
+      let qs = `?user_id=${encodeURIComponent(vendeur)}&connection_id=${encodeURIComponent(sp.conn)}&api_key=${encodeURIComponent(sp.apiKey)}`;
       const hs = () => Object.assign({ authorization: jeton, 'stream-auth-type': 'jwt', 'content-type': 'application/json', 'x-client-request-id': idRequete() }, sp.client ? { 'x-stream-client': sp.client } : {});
       // 3. le fil : déjà un message du vendeur ⇒ « déjà contacté », rien n'est écrit.
       r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, watch: true, presence: false }, hs()); trace.push('watch');
+      // 5.621 (12 déc., « Rien n'est parti (refus 400) ») : `watch: true` exige une connexion VIVANTE à Stream. La connexion
+      //    reprise de la page (son WebSocket, ou un `connection_id` lu sur une de ses requêtes) peut être morte sans que la page
+      //    l'ait fermée (veille du Mac, réseau changé, onglet en arrière-plan) : Stream répond alors 400. UNE fois, et
+      //    seulement pour cette LECTURE du fil (rien n'est écrit chez la personne) : VRM ouvre SA connexion avec le jeton que
+      //    Vestiaire vient de donner, puis relit le fil. Toujours 400 ⇒ rien ne part, l'étape et le motif sont dits.
+      if (r.statut === 400 && !r.defi && !sp.vrm) {
+        const sp2 = await connexionStreamFav(sp, jeton, vendeur); trace.push('stream');
+        if (sp2 && sp2.conn && (!sp2.user || sp2.user === vendeur)) {
+          sp = sp2;
+          qs = `?user_id=${encodeURIComponent(vendeur)}&connection_id=${encodeURIComponent(sp.conn)}&api_key=${encodeURIComponent(sp.apiKey)}`;
+          r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, watch: true, presence: false }, hs()); trace.push('watch');
+        }
+      }
       if (!reussie(r)) return stop('watch', r);
       r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, messages: { limit: 25, id_lt: null } }, hs()); trace.push('messages');
       if (!reussie(r)) return stop('messages', r);

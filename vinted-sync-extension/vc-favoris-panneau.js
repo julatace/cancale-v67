@@ -56,6 +56,10 @@
   const euros = (v) => (v == null ? '—' : Number(v).toLocaleString('fr-FR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €');
   const date = (t) => { if (!t) return '—'; try { return new Date(Number(t)).toLocaleDateString([], { day: '2-digit', month: '2-digit' }) + ' · ' + new Date(Number(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
   const photo = (u) => (/^https:\/\/images\.vestiairecollective\.com\//.test(String(u || '')) ? `<img class="vig" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="vig" aria-hidden="true"></span>');
+  // 5.621 (12 déc., Julien : « tout le monde s'appelle “Un acheteur” », deux rangées du même article sans dire qui) : le pseudo lu
+  //    sur SA page (cloche, conversation) ; pas encore lu ⇒ « Un acheteur » + la FIN de son identifiant Vestiaire, pour que
+  //    deux personnes ne se confondent jamais (une identité, jamais une ressemblance). Rien de cela ne quitte ce navigateur.
+  const quiVc = (x) => x.pseudo || (/^\d{3,15}$/.test(String(x.acheteur || '')) ? `${T('fl_acheteur')} · …${String(x.acheteur).slice(-4)}` : T('fl_acheteur'));
   const etiquette = (k) => `<span class="et6" data-statut="${esc(k)}"${AMBRE.has(k) ? ' data-ton="ambre"' : ''}>${esc(T(ETATS[k] || 'vf_e_arret'))}</span>`;
   function etatLigne(x, e) {
     if (e && e.enCours === x.cle && !e.fin) return { k: 'encours', raison: '' };
@@ -110,7 +114,7 @@
     const g = COLS.map((k) => W[k]).join(' ');
     const enTete = `<div class="tr6 th6r" style="--n6:${COLS.length};--g6:${g}">${cochables.length ? `<label class="case5"><input type="checkbox" data-vf-tout="${tout ? 'aucun' : 'tous'}"${tout ? ' checked' : ''} aria-label="${esc(T('f6_tout'))}" title="${esc(T('f6_tout'))}"></label>` : '<span></span>'}<span class="th6">${esc(T('c5_article'))}</span><span class="cels6">${COLS.map((k) => `<span class="th6" data-col="${k}">${esc(T(k === 'date' ? 'vf_c_date' : 'f6_c_' + k))}</span>`).join('')}</span><span></span></div>`;
     const ligne = ({ x, et }) => {
-      const on = !actif && !tel && x.cochable === true && et.k === 'nouveau', coche = on && sel.has(x.cle), qui = x.pseudo || T('fl_acheteur');
+      const on = !actif && !tel && x.cochable === true && et.k === 'nouveau', coche = on && sel.has(x.cle), qui = quiVc(x);
       const cel = (k) => k === 'prix' ? `<b>${esc(euros(x.prix))}</b>` : k === 'acheteur' ? esc(qui) : k === 'date' ? esc(date(x.at)) : `${etiquette(et.k)}${et.raison ? `<small class="rs6 det6" data-vf-raison>${esc(et.raison)}</small>` : ''}`;
       return `<li data-vf-cle="${esc(x.cle)}" data-vf-etat="${esc(et.k)}"${coche ? ' data-coche' : ''}${on ? '' : ' data-vf-off'}><div class="tr6" style="--n6:${COLS.length};--g6:${g}">`
         + (on ? `<label class="case5"><input type="checkbox" data-vf-coche="${esc(x.cle)}"${coche ? ' checked' : ''} aria-label="${esc(T('fl_cocher', { qui }))}"></label>` : '<span class="case5" aria-hidden="true"></span>')
