@@ -28,7 +28,7 @@ const mesure = (pg) => pg.evaluate(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0'; };
   // (24 nov., main-vert) Ventes natif : une vente est une RANGÉE native — « À envoyer » (`data-vn-num`, src/natif/ecrans/Ventes.jsx)
   // et « Terminées » (`data-toutes-vente`, VentesListeTel). Le pseudo est dans le sous-titre, l'état est sa pastille.
-  const rows = [...document.querySelectorAll('.vrm-main .vrm-sale-row, .vrm-main .n-rangee[data-vn-num], .vrm-main .n-rangee[data-toutes-vente], .vrm-main [data-vt-rang][data-toutes-vente]')].filter(vis).slice(0, 12);
+  const rows = [...document.querySelectorAll('.vrm-main .vrm-sale-row, .vrm-main .n-rangee[data-vn-num], .vrm-main [data-vn-rang][data-vn-num], .vrm-main .n-rangee[data-toutes-vente], .vrm-main [data-vt-rang][data-toutes-vente]')].filter(vis).slice(0, 12);
   const chevauche = [], rognes = [];
   for (const row of rows) {
     // Les morceaux de texte visibles de la ligne (un rectangle par ligne de texte).
@@ -79,14 +79,17 @@ const mesure = (pg) => pg.evaluate(() => {
       await pg.setViewportSize({ width: W, height: W === 375 ? 667 : 844 });
       await pg.evaluate((t) => { try { if (t === 'normal') localStorage.removeItem('vrm_taille_texte'); else localStorage.setItem('vrm_taille_texte', t); } catch (_) {} }, taille);
       await pg.reload({ waitUntil: 'domcontentloaded' });
-      const LIGNE = '.vrm-main .vrm-sale-row, .vrm-main .n-rangee[data-vn-num], .vrm-main .n-rangee[data-toutes-vente]';
+      // (12 déc., ci-sante) Les rangées v4 (9 déc.) : « À envoyer » = `[data-vn-rang]`, « Terminées » = `[data-vt-rang][data-toutes-vente]`.
+      // Les attentes ne connaissaient que les anciennes (`.n-rangee`) : 3 × 30 s perdues par gabarit (6 min par PR), et la liste
+      // « À envoyer » n'était jamais mesurée (m1 vide). Mêmes contrôles, sur les rangées que l'écran montre.
+      const LIGNE = '.vrm-main .vrm-sale-row, .vrm-main .n-rangee[data-vn-num], .vrm-main [data-vn-rang][data-vn-num], .vrm-main .n-rangee[data-toutes-vente], .vrm-main [data-vt-rang][data-toutes-vente]';
       await pg.waitForSelector(LIGNE, { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(3000);
       // « À envoyer » (l'ouverture) PUIS « Toutes » (la capture de Julien) : les lignes des deux listes.
       const m1 = await mesure(pg);
       // (24 nov., main-vert) « Toutes » est devenu le choix « Terminées » du segmenté natif (role=radio) : on attend SES rangées.
       const toutes = pg.locator('.vrm-main [data-colis-onglet-choix="toutes"]').first();   // (27 nov.) la CLÉ du segment « Toutes », jamais son libellé
-      if (await toutes.count()) { await toutes.tap().catch(() => {}); await pg.waitForSelector('.vrm-main .n-rangee[data-toutes-vente]', { timeout: 30000 }).catch(() => {}); }
+      if (await toutes.count()) { await toutes.tap().catch(() => {}); await pg.waitForSelector('.vrm-main .n-rangee[data-toutes-vente], .vrm-main [data-vt-rang][data-toutes-vente]', { timeout: 30000 }).catch(() => {}); }
       await pg.waitForSelector(LIGNE, { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(2500);
       const m2 = await mesure(pg);
