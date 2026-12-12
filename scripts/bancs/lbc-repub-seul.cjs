@@ -118,7 +118,8 @@ async function ouvrir(b, vp, pont, o = {}) {
   if (o.tab && o.tab !== 'leboncoin') { await pg.waitForTimeout(2500); return { ctx, pg, errs }; }
   await pg.waitForTimeout(2500);
   // « Tout l'écran Leboncoin » : l'écran du site, où vit la porte « Republier ».
-  if (!(await pg.$('[data-eg-ecran-site="leboncoin"]'))) { await pg.click('[data-ad-v4-menu]').catch(() => {}); await pg.waitForTimeout(600); }
+  // Au téléphone : le rond « ⋯ » du haut (l'événement `vrm:v4-plus` qu'il lance) ouvre la feuille où vit « Leboncoin ».
+  if (!(await pg.$('[data-eg-ecran-site="leboncoin"]'))) { await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'annonces' }, cancelable: true }))); await pg.waitForTimeout(700); }
   if (!(await pg.$('[data-eg-ecran-site="leboncoin"]'))) { await pg.click('[data-eg-actions]').catch(() => {}); await pg.waitForTimeout(600); }
   await pg.click('[data-eg-ecran-site="leboncoin"]').catch(() => {});
   await pg.waitForSelector('[data-repub-lbc-porte]', { timeout: 20000 }).catch(() => {});
