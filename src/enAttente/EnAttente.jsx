@@ -575,8 +575,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     let imgs = null; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
     if (imgs == null) { setSortie(tr('ea.photosPasLues')); return ''; }
     if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
-    const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
-    setSortie(x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
+    // (12 déc., studio-qualite) marquées pour SA fiche et relues (src/sortieMarquee.js) ; ratée ⇒ rien ne sort, dit.
+    const { sortirPhotosMarquees } = await import('./photos.js'); const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero); const x = r.sortie;
+    setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
   };
   const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
   if (fait) {
@@ -728,7 +729,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
     const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
   const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
-    const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
+    const { sortirPhotosMarquees } = await import('./photos.js'); const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero); const s = r.sortie;   // (12 déc.) marquées, relues
+    return s === 'sansMarque' ? tr('ea.sortie.sansMarque') : s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };
   // Le lien Leboncoin : l'identité de l'annonce (`vrm_lbc_liens`, la carte de la liaison).
   // Le lien Leboncoin / Vestiaire : l'identité de l'annonce (`vrm_lbc_liens`, `vrm_vc_liens` — src/lienVestiaire.js).

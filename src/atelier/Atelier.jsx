@@ -470,8 +470,11 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   };
   const enregistrerGalerie = async () => {
     if (!cree) return;
-    const { sortirPhotos } = await import('../enAttente/photos.js');
-    const x = await sortirPhotos(cree.finales, 'N' + cree.numero);
+    // (12 déc., studio-qualite) Chaque photo qui sort porte la marque de SA fiche, relue (src/sortieMarquee.js) ; ratée ⇒ rien ne sort, dit.
+    const { sortirPhotosMarquees } = await import('../enAttente/photos.js');
+    const r = await sortirPhotosMarquees(M, cree.finales, cree.numero, 'N' + cree.numero);
+    if (r.sortie === 'sansMarque') { setSortie('sansMarque'); return; }
+    const x = r.sortie;
     setSortie(x || 'rate');
     if (x === 'partage' || x === 'telecharge') setEtape('galerie');
   };
@@ -617,6 +620,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           {cree && !cree.marquees ? <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p> : null}
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
+          {sortie === 'sansMarque' ? <p className="atv-dit" role="status" data-atv-sortie-sans-marque="">{tr('stu.sortie.sansMarque')}</p> : null}
         </div>
         <div className="atv-pied stu-pied">
           <Pilule onClick={enregistrerGalerie} icone={<Glyphe nom="image" taille={16}/>} attrs={{ 'data-atv-enregistrer': '' }}>{tr('stu.galerie')}</Pilule>

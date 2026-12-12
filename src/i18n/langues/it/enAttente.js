@@ -67,6 +67,8 @@ export default {
   "ea.aucunePhoto": "Nessuna foto per questo articolo",
   "ea.photosSorties": "{n} foto pronte",
   "ea.photosPasSorties": "Impossibile salvare le foto qui",
+  "ea.sortie.sansMarque": "Filigrana non applicata: nessuna foto salvata.",
+  "ea.sortie.reglage": "Senza filigrana («Contrassegna le mie foto» spento).",
   "ea.jaiPoste": "Ho pubblicato",
   "ea.collerLien": "Incolla il link dell’annuncio",
   "ea.lienTitre": "Il link dell’annuncio",

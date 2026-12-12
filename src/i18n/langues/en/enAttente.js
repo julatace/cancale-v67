@@ -67,6 +67,8 @@ export default {
   "ea.aucunePhoto": "No photo for this item",
   "ea.photosSorties": "{n} photos ready",
   "ea.photosPasSorties": "The photos could not be saved here",
+  "ea.sortie.sansMarque": "Watermark not applied: no photo was saved.",
+  "ea.sortie.reglage": "No watermark (“Mark my photos” is off).",
   "ea.jaiPoste": "I posted",
   "ea.collerLien": "Paste the listing link",
   "ea.lienTitre": "The listing link",

@@ -250,6 +250,7 @@ export default {
   "stu.publier": "Publicar",
   "stu.pel.vide": "Ninguna foto en esta carpeta.",
   "stu.pel.lecture": "Fotos no leídas: reinténtalo.",
+  "stu.sortie.sansMarque": "Marca de agua no aplicada: no se guardó ninguna foto.",
   "stu.publierSous": "Elige una carpeta",
   "ea.refus.saisi": "Este n.º no es legible: cifras, como mucho con una letra delante.",
   "ea.refus.archive": "Un n.º «B» es el archivo: nunca se vuelve a dar.",

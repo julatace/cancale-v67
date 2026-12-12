@@ -67,6 +67,8 @@ export default {
   "ea.aucunePhoto": "Kein Foto für diesen Artikel",
   "ea.photosSorties": "{n} Fotos bereit",
   "ea.photosPasSorties": "Die Fotos konnten hier nicht gespeichert werden",
+  "ea.sortie.sansMarque": "Wasserzeichen nicht gesetzt: kein Foto gespeichert.",
+  "ea.sortie.reglage": "Ohne Wasserzeichen („Meine Fotos markieren“ aus).",
   "ea.jaiPoste": "Eingestellt",
   "ea.collerLien": "Link der Anzeige einfügen",
   "ea.lienTitre": "Der Link der Anzeige",

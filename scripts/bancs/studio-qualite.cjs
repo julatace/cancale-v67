@@ -364,9 +364,12 @@ async function passePel(nav, { largeur, hauteur, tactile }) {
     dit(ok && f.partager && f.publier, `${nom} P toucher le N° 228 ⇒ SES 3 photos (ajouter, retirer, ranger), « Partager » et « Publier »`, f);
     await shot('06-dossier-228');
     await toucher(page, tactile, '[data-stu-pel-partager]');
-    await page.waitForTimeout(800);
-    const parts = await page.evaluate(() => (window.__partages || []).map((l) => l.map((x) => x.name)));
-    dit(parts.length === 1 && parts[0].length === 3 && parts[0].every((n) => /^N228-/.test(n)), `${nom} P « Partager » : les 3 photos du N° 228 vont à la feuille de partage`, parts);
+    // (12 déc.) Chaque photo partagée porte la marque de SA fiche (N° 228), relue sur le fichier (src/sortieMarquee.js).
+    await page.waitForFunction(() => (window.__partages || []).length > 0 || document.querySelector('[data-stu-pel-dit]'), null, { timeout: 15000 }).catch(() => {});
+    const parts = await page.evaluate(async () => { const l = (window.__partages || [])[0] || []; const lus = []; for (let j = 0; j < l.length; j++) lus.push(await window.__lireMarque(0, j));
+      const f = window.__store.vrm_fiches_neuves.e228 || {}; return { n: (window.__partages || []).length, noms: l.map((x) => x.name), lus, id: f.marqueId, marquees: !!f.marquees, dit: (document.querySelector('[data-stu-pel-dit]') || {}).textContent || '' }; });
+    dit(parts.n === 1 && parts.noms.length === 3 && parts.noms.every((n) => /^N228-/.test(n)) && parts.id && parts.lus.every((x) => x && x.etat === 'lu' && Number(x.id) === Number(parts.id)) && parts.marquees,
+      `${nom} P « Partager » : les 3 photos du N° 228 vont à la feuille de partage, chacune porte la marque de SA fiche (relue)`, parts);
   }
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   await ctx.close();

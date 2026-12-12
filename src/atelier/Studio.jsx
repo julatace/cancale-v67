@@ -372,9 +372,10 @@ export function PasEnLigne({ M, onPublier = null }) {
     try { const { lireStudioTout } = await import('../studioPhoto.js'); const x = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : null; } catch (_) { imgs = null; }
     if (!imgs) { setPartage('lecture'); return; }
     if (!imgs.length) { setPartage('vide'); return; }
-    const { sortirPhotos } = await import('../enAttente/photos.js');
-    const r = await sortirPhotos(imgs, 'N' + f.numero);
-    setPartage(r || 'rate');
+    // (12 déc., studio-qualite) Chaque photo partagée porte la marque de SA fiche, relue (src/sortieMarquee.js) ; ratée ⇒ rien, dit.
+    const { sortirPhotosMarquees } = await import('../enAttente/photos.js');
+    const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero);
+    setPartage(r.sortie === 'sansMarque' ? 'sansMarque' : (r.sortie || 'rate'));
   };
   return (
     <section className="stu-pas-en-ligne" aria-labelledby="stu-pel-t" data-stu-pas-en-ligne={String(fiches.length)}>
@@ -399,7 +400,7 @@ export function PasEnLigne({ M, onPublier = null }) {
             {onPublier ? <button type="button" className="atv-pilule atv-pilule-plein" onClick={() => { const f = ouverte; setOuverte(null); onPublier(f); }} data-stu-pel-publier=""><Glyphe nom="shop" taille={16}/>{tr('stu.publier')}</button> : null}
           </div>) : null}>
         {ouverte ? <React.Suspense fallback={null}><PhotosArticle M={M} f={ouverte}/></React.Suspense> : null}
-        {partage && partage !== 'partage' && partage !== 'telecharge' && partage !== 'annule' ? <p className="atv-dit" role="status" data-stu-pel-dit={partage}>{tr(partage === 'vide' ? 'stu.pel.vide' : partage === 'lecture' ? 'stu.pel.lecture' : 'ea.photosPasSorties')}</p> : null}
+        {partage && partage !== 'partage' && partage !== 'telecharge' && partage !== 'annule' ? <p className="atv-dit" role="status" data-stu-pel-dit={partage}>{tr(partage === 'vide' ? 'stu.pel.vide' : partage === 'lecture' ? 'stu.pel.lecture' : partage === 'sansMarque' ? 'stu.sortie.sansMarque' : 'ea.photosPasSorties')}</p> : null}
       </Feuille>
     </section>);
 }

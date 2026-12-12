@@ -67,6 +67,8 @@ export default {
   "ea.aucunePhoto": "Ninguna foto para este artículo",
   "ea.photosSorties": "{n} fotos listas",
   "ea.photosPasSorties": "No se pudieron guardar las fotos aquí",
+  "ea.sortie.sansMarque": "Marca de agua no aplicada: no se guardó ninguna foto.",
+  "ea.sortie.reglage": "Sin marca de agua («Marcar mis fotos» desactivado).",
   "ea.jaiPoste": "Ya lo publiqué",
   "ea.collerLien": "Pegar el enlace del anuncio",
   "ea.lienTitre": "El enlace del anuncio",

@@ -93,6 +93,28 @@ moyen de retrouver les photos déjà prises.
 - WebKit (Playwright) : **pas installé** dans le conteneur, non lancé. La pleine
   plage de WebKit et le voyant restent à voir sur SON iPhone.
 
+## Chaque photo qui sort porte la marque, relue (12 déc., suite — session republier-main)
+
+Julien : « quand on fait le studio photo […] je veux que l'application attribue un filigrane […] pour pouvoir reconnaître
+[…] l'article ». Avant : « Télécharger » du studio de l'app donnait la photo brute ; « Partager » (Pas encore en ligne),
+« Enregistrer dans la galerie » (atelier) et « Enregistrer » (En attente) sortaient les photos du dossier telles quelles
+(non marquées si la marque avait raté à la création, ou pour une photo ajoutée ensuite) ; `marquerPhotosCle` ne relisait pas.
+
+- `src/enAttente/photos.js` `marquerPhotosCle` : fond blanc, marque, JPEG `QUALITE` (0,9), **relue** ; ratée ⇒ `null`.
+- `src/StudioPhoto.jsx` : « Télécharger » passe par `marquerSortie` (App `marquerPhotoStudio` → `src/studioMarque.js`,
+  même code que la PR #2045). Sans N°, sans clé, marque non relue ⇒ aucun fichier, dit.
+- `src/sortieMarquee.js` `marquerSortiesDossier` + `sortirPhotosMarquees` (photos.js) : la SEULE sortie des photos d'un
+  dossier. Déjà marquée pour SA fiche (relue) ⇒ telle quelle ; sinon marquée maintenant et relue ; une seule ratée ⇒ rien
+  ne sort (« Filigrane non posé : aucune photo n'est sortie. ») ; SON réglage éteint ⇒ telles quelles, dit. L'identifiant
+  est celui de la fiche du N° ; une fiche sans identifiant le reçoit (jamais une 2e fiche) ; sans fiche ⇒ fiche « studio ».
+  L'app la fournit (`M.marquerSortiesDossier`, App.jsx) ; sans elle, rien ne sort.
+- Taille : la prise 4032×3024 JPEG 0,95 garde la marque (audit S1), la copie du dossier ≤ 1200 px JPEG 0,9 aussi.
+  Disposition visible inchangée (une phrase de plus seulement en cas d'échec).
+- « Marquer mes photos » est allumé par défaut partout (Atelier, En attente, `creerArticleEnAttente`).
+- Preuves : `scripts/audit-marque-sorties.cjs` (S1–S4, `--prouve` 11/11 mutations rouges) ; bancs `studio-qualite`
+  (73 verts : « Partager » ⇒ 3 fichiers, marque de SA fiche relue sur chacun), `atelier-studio` (184), `studio-photo`,
+  `studio-marque-100` verts. `atelier-vente` était déjà rouge sur cette branche avant (A. « Photo » natif, tap qui expire).
+
 ## Captures
 
 `scratchpad/captures-12dec/studio2/{avant,apres}/` de la session (sombre,

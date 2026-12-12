@@ -250,6 +250,7 @@ export default {
   "stu.publier": "Veröffentlichen",
   "stu.pel.vide": "Kein Foto in diesem Ordner.",
   "stu.pel.lecture": "Fotos nicht gelesen: erneut versuchen.",
+  "stu.sortie.sansMarque": "Wasserzeichen nicht gesetzt: kein Foto gespeichert.",
   "stu.publierSous": "Wähle einen Ordner",
   "ea.refus.saisi": "Diese Nr. ist nicht lesbar: Ziffern, höchstens mit einem Buchstaben davor.",
   "ea.refus.archive": "Eine „B“-Nr. ist das Archiv: sie wird nie neu vergeben.",

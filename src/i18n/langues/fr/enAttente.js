@@ -67,6 +67,8 @@ export default {
   "ea.aucunePhoto": "Aucune photo pour cet article",
   "ea.photosSorties": "{n} photos prêtes",
   "ea.photosPasSorties": "Les photos n’ont pas pu être enregistrées ici",
+  "ea.sortie.sansMarque": "Filigrane non posé : aucune photo n’est sortie.",
+  "ea.sortie.reglage": "Sans filigrane (« Marquer mes photos » éteint).",
   "ea.jaiPoste": "J’ai posté",
   "ea.collerLien": "Coller le lien de l’annonce",
   "ea.lienTitre": "Le lien de l’annonce",

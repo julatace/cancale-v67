@@ -16,6 +16,8 @@ import { poserIcone } from '../../src/natif/index.js';
 import AtelierVente from '../../src/atelier/Atelier.jsx';
 import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
 import { marquerPhotosCle, lireMarqueCleImage } from '../../src/enAttente/photos.js';
+import { marquerSortiesDossier } from '../../src/sortieMarquee.js';   // (12 déc.) la porte de sortie de l'app : marquées, relues
+import { nouvelId } from '../../src/enAttente/filigraneCle.js';
 
 ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -93,6 +95,9 @@ const M = {
     window.__finales = finales;
     return { ok: true, numero, id, fiche, photosOk: true, finales };
   },
+  // (12 déc., studio-qualite) LA porte de sortie (galerie, partage) : la VRAIE règle de l'app (src/sortieMarquee.js), comme App.jsx.
+  marquerSortiesDossier: (numero, imgs) => marquerSortiesDossier({ imgs, numero, M: { load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettre: () => {} },
+    cle: () => CLE, marquer: marquerPhotosCle, lire: lireMarqueCleImage, nouvelId }),
   modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; window.__modifs.push({ id, ...ch }); store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; },
 };
 window.__store = store;

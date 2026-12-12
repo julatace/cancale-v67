@@ -61,7 +61,7 @@ function Cadre({ C }) {
   );
 }
 
-export default function StudioPhoto({ C, paires, base, onClose, initiale = null, onRange = null, z = 130 }) {
+export default function StudioPhoto({ C, paires, base, onClose, initiale = null, onRange = null, z = 130, marquerSortie = null }) {
   const [q, setQ] = useState('');
   // (14 nov., proposition 103) Ouvert depuis la séance photo ou la fiche : directement sur CETTE paire (par son N°).
   const [sel, setSel] = useState(() => (initiale != null ? (paires || []).find((p) => String(p.cle) === String(initiale) || String(p.num) === String(initiale)) || null : null)); // { num, cle, titre }
@@ -93,6 +93,18 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   const appliquer = (p, photos, texte) => {
     if (toujoursLa(p)) { if (photos) setPhotos(photos); setMsg(texte); return; }
     setMsg(tv('sp.m.autre', { num: p.num, texte }));
+  };
+
+  // « Télécharger » : la photo marquée pour CET article (src/studioMarque.js, par l'écran qui ouvre le studio), puis le fichier.
+  const telecharger = async (ph, i) => {
+    const p = sel; if (!p) return;
+    if (typeof marquerSortie !== 'function') { setMsg(tr('sp.marque.rate')); return; }
+    setOccupe('marque:' + ph.id); setMsg('');
+    let r = null; try { r = await marquerSortie({ num: p.num, cle: p.cle, titre: p.titre || '' }, ph.detoure || ph.ameliore || ph.img); } catch (_) { r = null; }
+    setOccupe('');
+    if (!r || !r.ok || typeof r.img !== 'string') { appliquer(p, null, tr('sp.marque.rate')); return; }
+    try { const a = document.createElement('a'); a.href = r.img; a.download = `VRM-${p.cle}-${i + 1}.jpg`; a.setAttribute('data-studio-fichier', r.marquee ? String(r.marqueId) : 'sans'); document.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
+    appliquer(p, null, tr(r.marquee ? 'sp.marque.ok' : 'sp.marque.sans'));
   };
 
   const liste = useMemo(() => {
@@ -312,7 +324,9 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
                       {!ph.detoure && <button type="button" data-studio-detourer={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourer(ph)}>{occupe === 'detour:' + ph.id ? tr('sp.detourage') : tr('sp.detourer')}</button>}
                       {!ph.detoure && avecPhotoroom && <button type="button" data-studio-photoroom={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourerPhotoroom(ph)}>{occupe === 'photoroom:' + ph.id ? tr('sp.photoroomEnCours') : tr('sp.photoroom')}</button>}
-                      <a href={ph.detoure || ph.ameliore || ph.img} download={`VRM-${sel.cle}-${i + 1}${ph.detoure ? (/^data:image\/jpe?g/.test(ph.detoure) ? '.jpg' : /webp/.test(ph.detoure.slice(0, 20)) ? '.webp' : '.png') : '.jpg'}`} className={B.sp}>{tr('sp.telecharger')}</a>
+                      {/* (12 déc., republier-main) La photo qui SORT porte la marque à clé de CET article, relue sur le fichier
+                          (src/studioMarque.js) ; une marque ratée ⇒ rien ne sort, et c'est dit. Jamais un fichier sans marque en silence. */}
+                      <button type="button" data-studio-telecharger={ph.id} className={B.sp} disabled={!!occupe} onClick={() => telecharger(ph, i)}>{occupe === 'marque:' + ph.id ? tr('sp.marque.en') : tr('sp.telecharger')}</button>
                       <button type="button" className={B.d} disabled={!!occupe} onClick={() => retirer(ph)}>{tr('sp.retirer')}</button>
                     </div>
                   </div>

@@ -250,6 +250,7 @@ export default {
   "stu.publier": "Publish",
   "stu.pel.vide": "No photo in this folder.",
   "stu.pel.lecture": "Photos not read: try again.",
+  "stu.sortie.sansMarque": "Watermark not applied: no photo was saved.",
   "stu.publierSous": "Pick a folder",
   "ea.refus.saisi": "This number can’t be read: digits, with at most one letter prefix.",
   "ea.refus.archive": "A “B” number is the archive: it is never given again.",

@@ -250,6 +250,7 @@ export default {
   "stu.publier": "Publier",
   "stu.pel.vide": "Aucune photo dans ce dossier.",
   "stu.pel.lecture": "Photos pas lues : réessaie.",
+  "stu.sortie.sansMarque": "Filigrane non posé : aucune photo n’est sortie.",
   "stu.publierSous": "Choisis un dossier",
   "ea.refus.saisi": "Ce N° n’est pas lisible : des chiffres, avec une lettre devant au plus.",
   "ea.refus.archive": "Un N° « B » est l’archive : il ne se redonne jamais.",

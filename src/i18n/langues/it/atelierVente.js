@@ -250,6 +250,7 @@ export default {
   "stu.publier": "Pubblica",
   "stu.pel.vide": "Nessuna foto in questa cartella.",
   "stu.pel.lecture": "Foto non lette: riprova.",
+  "stu.sortie.sansMarque": "Filigrana non applicata: nessuna foto salvata.",
   "stu.publierSous": "Scegli una cartella",
   "ea.refus.saisi": "Questo n. non è leggibile: cifre, al massimo con una lettera davanti.",
   "ea.refus.archive": "Un n. «B» è l’archivio: non si riassegna mai.",

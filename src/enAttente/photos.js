@@ -98,11 +98,17 @@ export async function marquerPhotosCle(imgs, { cle, id }) {
   for (const src of imgs) {
     const im = await chargerImage(src);
     const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    // Fond blanc d'abord : une photo détourée (PNG transparent) ne devient pas noire en JPEG.
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, cv.width, cv.height);
     if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id) })) return null;
     g.putImageData(d, 0, 0);
-    out.push(cv.toDataURL('image/jpeg', QUALITE));
+    const url = cv.toDataURL('image/jpeg', QUALITE);
+    // (12 déc., republier-main) RELUE sur le JPEG produit (le fichier qui sortira), comme la republication à la main :
+    // une marque que la compression a effacée ne passe pas pour posée.
+    const lu = await lireMarqueCleImage(url, cle);
+    if (!lu || lu.etat !== 'lu' || Number(lu.id) !== Number(id)) return null;
+    out.push(url);
   }
   return out;
 }
@@ -141,6 +147,17 @@ export async function sortirPhotos(imgs, nom = 'vrm') {
     for (const f of fichiers) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
     return 'telecharge';
   } catch (_) { return null; }
+}
+
+// (12 déc., studio-qualite) LA SEULE SORTIE des photos d'un dossier (galerie, partage, téléchargement) : chacune porte la marque
+// de SA fiche, RELUE (src/sortieMarquee.js, fourni par l'app : `M.marquerSortiesDossier`). Une marque ratée ⇒ RIEN ne sort
+// ({ sortie: 'sansMarque' }) ; SON réglage éteint ⇒ les photos sortent telles quelles ({ marquee: false }), et l'écran le dit.
+export async function sortirPhotosMarquees(M, imgs, numero, nom = 'vrm') {
+  const f = M && typeof M.marquerSortiesDossier === 'function' ? M.marquerSortiesDossier : null;
+  if (!f) return { sortie: 'sansMarque', raison: 'marque' };
+  let g = null; try { g = await f(numero, imgs); } catch (_) { g = null; }
+  if (!g || !g.ok || !Array.isArray(g.imgs) || !g.imgs.length) return { sortie: 'sansMarque', raison: (g && g.raison) || 'marque' };
+  return { sortie: await sortirPhotos(g.imgs, nom), marquee: !!g.marquee, imgs: g.imgs };
 }
 
 // (11 déc., lot studio-photo-11dec) LE REGISTRE des photos d'un dossier (src/atelier/reconnaissance.js) : pour chaque photo
