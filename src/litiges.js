@@ -227,9 +227,12 @@ export const requeteEmailsLitiges = (maintenant = Date.now()) => IDS_LITIGES
   + `&meta->>receivedAt=gte.${encodeURIComponent(depuisLitiges(maintenant))}`
   + '&meta->>subject=match.' + encodeURIComponent(SUJETS_LITIGES)
   + `&select=id&order=id.asc&limit=${MAX_EMAILS_LITIGES}`;
+// (12 déc., audit de prod) BORNÉE : sans `limit`, une famille dont `meta` manquerait (déclencheur absent, sujets très
+// longs) relirait toutes ses lignes à chaque ouverture. Pleine ⇒ « pas su » (il peut en rester : jamais une demi-liste).
+export const MAX_SANS_META = 200;
 export const requeteEmailsLitigesSansMeta = () => IDS_LITIGES
   + '&and=(or(meta->>subject.is.null,meta->>receivedAt.is.null))'
-  + '&select=id,subject:data->>subject,receivedAt:data->>receivedAt&order=id.asc';
+  + `&select=id,subject:data->>subject,receivedAt:data->>receivedAt&order=id.asc&limit=${MAX_SANS_META}`;
 export const requeteEmailsLitigesBruts = (ids) => `id=in.(${(ids || []).map(encodeURIComponent).join(',')})&select=${SELECT_EMAILS_LITIGES}&order=id.asc`;
 // Une ligne sans `meta` est-elle un e-mail de litige des 90 derniers jours ? (la règle de la passe 1, en JS)
 export function emailLitigeSansMeta(row, maintenant = Date.now()) {
@@ -240,7 +243,7 @@ export function emailLitigeSansMeta(row, maintenant = Date.now()) {
 // Les trois passes. `lire(query)` rend les lignes, ou `null` (pas su). Une passe ratée ⇒ `null` (jamais une demi-liste).
 export async function lireEmailsLitiges(lire, maintenant = Date.now()) {
   const [a, b] = await Promise.all([lire(requeteEmailsLitiges(maintenant)), lire(requeteEmailsLitigesSansMeta())]);
-  if (!Array.isArray(a) || !Array.isArray(b)) return null;
+  if (!Array.isArray(a) || !Array.isArray(b) || b.length >= MAX_SANS_META) return null;
   const ids = [...new Set([...a, ...b.filter((r) => emailLitigeSansMeta(r, maintenant))].map((r) => str(r && r.id)).filter(Boolean))]
     .sort().slice(0, MAX_EMAILS_LITIGES);
   if (!ids.length) return [];
