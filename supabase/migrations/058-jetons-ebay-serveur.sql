@@ -1,6 +1,8 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- 058 — LES JETONS eBAY NE SE LISENT QUE PAR LE SERVEUR (10 décembre 2026)
---       PAS ENCORE APPLIQUÉE (geste de Julien ou du coordinateur, avec son accord).
+--       APPLIQUÉE le 10 déc. 2026 (registre : 20261210223533 `058_jetons_ebay_serveur`) ; la politique
+--       RESTRICTIVE `vrm_jetons_ebay_serveur` existe sur la vraie base (relu en lecture seule le 12 déc. 2026).
+--       (Note du 12 déc. : l'en-tête disait « PAS ENCORE APPLIQUÉE » — c'était l'état avant son accord. SQL inchangé.)
 --       Récit : docs/passation/2026-12-10-securite-milliers.md (faille H2).
 -- ════════════════════════════════════════════════════════════════════════════
 -- Mesuré sur la vraie base le 10 déc. (lecture seule, aucune valeur lue) : la ligne
