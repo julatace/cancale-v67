@@ -1,7 +1,7 @@
 // en · "Server computer": the always-on computer mode (28 Nov, ext. 5.469)
 export default {
-  "nav.serveur": "Computer always on",
-  "srv.titre": "Computer always on",
+  "nav.serveur": "Always-on computer mode",
+  "srv.titre": "Always-on computer mode",
   "srv.g.comptes": "Your accounts on the always-on computer",
   "srv.pied": "Ready: {n} of {total}",
   "srv.passu": "— · I couldn’t read your computer’s status",

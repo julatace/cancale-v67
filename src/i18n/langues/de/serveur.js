@@ -1,7 +1,7 @@
 // de · „Server-Computer“: der Dauerbetrieb-Modus (28. Nov., Ext. 5.469)
 export default {
-  "nav.serveur": "Computer an",
-  "srv.titre": "Computer an",
+  "nav.serveur": "Modus Computer an",
+  "srv.titre": "Modus Computer an",
   "srv.g.comptes": "Deine Konten auf dem Dauer-Computer",
   "srv.pied": "Bereit: {n} von {total}",
   "srv.passu": "— · ich konnte den Zustand deines Computers nicht lesen",

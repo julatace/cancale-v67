@@ -16785,7 +16785,7 @@ const GROUPES_PLUS=[
     // (22 nov., latence-totale §3.6) Sa propre icône (des personnes) : « Extension » garde le lien — la même icône pour les deux se confondait.
     entreeNav({id:'adistance', icon:'ordi', label:'À distance'}),   // (12 déc., une-verite) « Mes comptes » = ?tab=vintedaccounts seul
     // (28 nov., ext. 5.469) « Ordinateur serveur » : l'ordinateur allumé, un profil Chrome par compte (src/serveur/).
-    entreeNav({id:'serveur', icon:'ordi', label:'Ordinateur allumé'}),
+    entreeNav({id:'serveur', icon:'ordi', label:'Mode ordinateur allumé'}),
     // (13 nov., lot 54) UNE ligne discrète « Parrainer » (téléphone) : ouvre Réglages → Mon abonnement,
     // groupe Parrainage. Montrée seulement quand le programme est OUVERT (`siParrainage`), jamais une pop-up.
     entreeNav({id:'parrainage', icon:'cadeau', label:'Parrainer', tel:true, siParrainage:true}),

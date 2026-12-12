@@ -1,7 +1,7 @@
 // it · «Computer server»: la modalità computer acceso (28 nov., ext. 5.469)
 export default {
-  "nav.serveur": "Computer acceso",
-  "srv.titre": "Computer acceso",
+  "nav.serveur": "Modalità computer acceso",
+  "srv.titre": "Modalità computer acceso",
   "srv.g.comptes": "I tuoi account sul computer acceso",
   "srv.pied": "Pronti: {n} su {total}",
   "srv.passu": "— · non sono riuscito a leggere lo stato del tuo computer",

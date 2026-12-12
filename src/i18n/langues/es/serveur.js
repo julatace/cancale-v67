@@ -1,7 +1,7 @@
 // es · «Ordenador servidor»: el modo ordenador encendido (28 nov., ext. 5.469)
 export default {
-  "nav.serveur": "Ordenador encendido",
-  "srv.titre": "Ordenador encendido",
+  "nav.serveur": "Modo ordenador encendido",
+  "srv.titre": "Modo ordenador encendido",
   "srv.g.comptes": "Tus cuentas en el ordenador encendido",
   "srv.pied": "Listas: {n} de {total}",
   "srv.passu": "— · no he podido leer el estado de tu ordenador",

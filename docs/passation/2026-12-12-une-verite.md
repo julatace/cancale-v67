@@ -42,7 +42,7 @@ la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre
    `data-tache-vue-site`, « Tous les sites » le retire). Tout autre chemin l'oublie. `?tab=ebay` sans compte : un vide (« Aucun
    compte eBay relié », ce qui arrivera) et UN bouton « Relier mon compte eBay » (`data-ebe-relier` gardé).
 10. **Mots simples** : `mail.passu`, `sg.suivi.pasSu`, `adist.ordi.aucun`, `br.s.connecter.eteint`, `srv.g.eteint`, `edc.*.passu`,
-    `kops.petite.installer` (sans « copieur »), `nav.serveur` / `srv.titre` « Ordinateur allumé », `v4.pm.l.capte` « Ce que
+    `kops.petite.installer` (sans « copieur »), `nav.serveur` / `srv.titre` « Mode ordinateur allumé », `v4.pm.l.capte` « Ce que
     l'extension lit », `capte.reglage.lib`, `ss.cx.passu.phrase`, `ebay.cx.passu` — dans les cinq langues. « Écran : settings »
     du formulaire d'aide ⇒ le NOM de l'écran (`nomEcranLisible`, = son titre ; l'identifiant reste envoyé et dans
     `data-apercu-ecran`). Le panneau « Sécurité des données » garde son vocabulaire (§5). Il reste ~60 « la base n'a pas

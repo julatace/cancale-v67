@@ -1,7 +1,7 @@
 // fr · « Ordinateur serveur » : le mode ordinateur allumé (28 nov., ext. 5.469) — docs/passation/2026-11-28-ordinateur-serveur.md
 export default {
-  "nav.serveur": "Ordinateur allumé",
-  "srv.titre": "Ordinateur allumé",
+  "nav.serveur": "Mode ordinateur allumé",
+  "srv.titre": "Mode ordinateur allumé",
   "srv.g.comptes": "Tes comptes sur l’ordinateur allumé",
   "srv.pied": "Prêts : {n} sur {total}",
   "srv.passu": "— · je n’ai pas pu lire l’état de ton ordinateur",
