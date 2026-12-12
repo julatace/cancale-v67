@@ -102,12 +102,38 @@ async function partieUne(nav, port) {
       if (base === 'capture') {
         dit(m.sorte === 'poster' && m.n === '2' && m.chiffre === '2', `U2 ${ou} : 2 colis pressés en grand (pas le vendu)`, m);
         dit(m.alertes.length === 1 && m.alertes[0] === 'poster:une', `U2 ${ou} : l’alerte dite UNE fois, par la Une (${m.alertes.join(',')})`, m.alertes);
-        dit(m.chiffresP === 'jour', `U2 ${ou} : « Tes chiffres » reste sur le jour (le vendu n’est pas dans la Une)`, m.chiffresP);
+        if (W < 1024) dit(m.chiffresP === 'jour', `U2 ${ou} : « Tes chiffres » reste sur le jour (le vendu n’est pas dans la Une)`, m.chiffresP);
+        else dit(m.chiffresP === 'f7', `U2 ${ou} : « Tes chiffres » suit le graphique (7 j) — décision du 12 déc.`, m.chiffresP);
       }
       if (base === 'retirer') dit(m.sorte === 'retirer' && m.chiffre === '4' && m.alertes.length === 1, `U2 ${ou} : 4 colis à retirer en grand, l’alerte une fois`, m);
       if (base === 'calme') {
         dit(m.sorte === 'vendu' && m.etat === 'lu' && m.cents === '10200' && /^102\s*€$/.test(m.chiffre.replace(/ | /g, ' ')), `U3 ${ou} : rien ne presse ⇒ 102 € vendus aujourd’hui`, m);
-        dit(m.chiffresP === 'mois' && m.alertes.length === 0, `U3 ${ou} : « Tes chiffres » s’ouvre sur le mois (102 € écrit une fois), aucune alerte`, m);
+        if (W < 1024) dit(m.chiffresP === 'mois' && m.alertes.length === 0, `U3 ${ou} : « Tes chiffres » s’ouvre sur le mois (102 € écrit une fois), aucune alerte`, m);
+        else {
+          // ⚠️ (12 déc., décision de Julien) À l'ordinateur, « Tes chiffres » SUIT la période du graphique (7 j · 30 j · Mois) et ne redit
+          // AUCUN nombre déjà écrit par la Une ou le graphique (vendu, ventes, bénéfice, reçu). Jugé pour chaque période, sur les
+          // nombres RENDUS (texte des valeurs, espaces ôtés, « — » ignoré) : un nombre du bloc présent dans la Une ou le héros ⇒ rouge ;
+          // le vendu du jour (102 €) écrit une seule fois en tout.
+          dit(m.alertes.length === 0, `U3 ${ou} : aucune alerte`, m.alertes);
+          for (const [fen, attendu] of [['7', 'f7'], ['30', 'f30'], ['mois', 'mois']]) {
+            await pg.locator(`[data-v2-bloc="pilotage"] .n-segmente-choix`).filter({ hasText: fen === 'mois' ? /^\s*Mois\s*$/ : new RegExp('^\\s*' + fen + '\\s*j\\s*$') }).first().click().catch(() => {});
+            await pg.waitForTimeout(300);
+            const d = await pg.evaluate(() => {
+              const net = (t) => String(t || '').replace(/[^\d,.]/g, '').replace(/[,.]00$/, '');
+              const vals = (root, sel) => (root ? [...root.querySelectorAll(sel)] : []).filter((e) => e.getClientRects().length).map((e) => net(e.textContent)).filter((x) => /\d/.test(x));
+              const une = document.querySelector('[data-une]'), pil = document.querySelector('[data-v2-bloc="pilotage"]'), ch = document.querySelector('[data-v2-bloc="chiffres"]');
+              const deUne = vals(une, '.n-une-chiffre'), deHeros = [...vals(pil, '.n-heros-valeur, .n-heros-trio dd'), ...(pil ? [...pil.querySelectorAll('.n-heros-sous')].map((e) => e.textContent) : []).flatMap((t) => (t.match(/\d[\d\s\u00a0\u202f,.]*(?:€|\s*ventes?)/g) || []).map(net))];
+              const duBloc = vals(ch, '.n-tuile-valeur');
+              const stats = ch ? [...ch.querySelectorAll('[data-v2-stat]')].map((e) => e.getAttribute('data-v2-stat')) : [];
+              return { p: ch ? ch.getAttribute('data-v2-periode') : '', deUne, deHeros, duBloc, stats, une102: [...deUne, ...deHeros, ...duBloc].filter((x) => x === '102').length };
+            });
+            const doubles = d.duBloc.filter((x) => d.deUne.includes(x) || d.deHeros.includes(x));
+            dit(d.p === attendu, `U3 ${ou} ${fen} : « Tes chiffres » suit le graphique (${d.p})`, d);
+            dit(!doubles.length && !d.stats.includes('vendu') && !d.stats.includes('ventes') && !d.stats.includes('brut'), `U3 ${ou} ${fen} : aucun nombre de la Une ou du graphique redit (bloc : ${d.duBloc.join(' ') || '—'} ; tuiles ${d.stats.join(',')})`, { doubles, d });
+            dit(d.une102 === 1, `U3 ${ou} ${fen} : le vendu du jour (102 €) écrit une fois (${d.une102})`, d);
+            await pg.screenshot({ path: path.join(SHOTS, `une-calme-${W}-${th}-${fen}.png`), fullPage: true });
+          }
+        }
       }
       if (base === 'partiel') dit(m.partiel === '1' && m.cents === '10200' && m.ligneAuMoins, `U3 ${ou} : partiel ⇒ 102 € et « au moins » dans la ligne`, m);
       if (base === 'passu') dit(m.etat === 'passu' && m.chiffre === '—' && m.cents === '', `U3 ${ou} : pas su ⇒ « — », jamais 0`, m);

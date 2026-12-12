@@ -420,6 +420,8 @@ export default {
   "v2.stats.beneficeBrut": "Bénéfice brut",
   "v2.stats.ventes": "Ventes",
   "v2.stats.panier": "Panier moyen",
+  "v2.stats.parJour": "Par jour",
+  "v2.stats.titreFen": "Chiffres · {fen}",
   "v2.stats.auMoinsSur": "au moins · achats {c}",
   "v2.stats.aucune": "aucune vente",
   "v2.stats.pasTout": "pas tout lu",

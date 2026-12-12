@@ -124,3 +124,16 @@ Fait (vrai design, captures sombres 390 et 1512 dans `apres/`) :
   P4/P5/P13 croisent `claude/chiffres-alignes-12dec` (lu : il ne touche ni le reçu publié par Ventes, ni « En route »,
   ni les prix d'achat manquants). P8 (colonne N° « — » à 1512) venait très probablement de la même base `num` : à revoir
   sur les captures de la vraie forme.
+
+## P12 tranché par Julien (12 déc. soir)
+
+À l'ordinateur, avec le graphique, les **Chiffres suivent sa période** (7 j · 30 j · Mois : un seul choix, celui du graphique ;
+`Chiffres({ suit })`, src/natif/ecrans/Aujourdhui.jsx). Le bloc ne redit aucun nombre déjà écrit par la Une (vendu du jour) ou le
+graphique (vendu, ventes, bénéfice brut de la fenêtre, reçu, à venir) : il montre les AUTRES — Net (le mois seulement : aucune
+lecture du net sur 7/30 j), Panier moyen, Par jour. Titre « Chiffres · 7 j » / « Chiffres · Mois ». Téléphone inchangé.
+Banc `une-frise` U3 à 1512 : pour 7, 30 et Mois, le bloc suit (`data-v2-periode` f7/f30/mois), aucun nombre du bloc dans la Une ou
+le héros, 102 € écrit une fois — **rouge sur le code d'avant** (Mois : 968 et 21 écrits deux fois ; 7/30 : le bloc restait sur le
+mois). Les rouges U1 (1512) et « la Une est rendue » (390) existent à l'identique sur le code d'avant (banc hors CI).
+`compta-finitions` et `offres-objectif` choisissent « Mois » sur le graphique quand le bloc suit. Verts : compta-finitions 83/0,
+chiffres-coherents 25/0, aujourdhui-portes-27nov 44/0. Hors CI, non relancés : journee-stats, aujourdhui-natif,
+bugs-totale-journee (ils jugent l'ancien bloc à l'ordinateur). Captures `apres/p12-chiffres-{7j,mois}-1512.png`.
