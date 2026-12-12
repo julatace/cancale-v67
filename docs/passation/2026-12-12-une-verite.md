@@ -67,6 +67,15 @@ la loupe, les commandes du studio en haut, l'île « Mis à jour » sur le titre
   dans la file ET dans la page du compte), `brancher-vrm` (« Branché » sur `?tab=vintedaccounts`, « À distance » sans 2e liste).
   Pour tenir ces bancs, la liste unique a repris ce que l'ancienne savait : compteurs (`data-aj-tous`…), vide illustré, coche
   quand l'extension voit un compte ajouté, étiquette « À ouvrir / À reprendre / Délié » sous le nom, légende sous « Pourquoi ? ».
+  Résultats (dist de ce code) : `ajout-compte` 75 / 0 ; `brancher-vrm` (pret, 4 passes) 64 / 0 ; `a-distance` 57 verts et des
+  rouges DÉJÀ rouges sur le code d'avant avec le banc de main (44 verts : « Accepter et vendre » absent, ordinateur éteint,
+  ligne d'Aujourd'hui) — aucun rouge nouveau.
+- **Bug trouvé par ces bancs** (`src/natif/Rangee.jsx`) : sur une rangée à interrupteur ET à actions (« Mes comptes » : « dans les
+  totaux » + « Ouvrir » derrière le balayage), le clic qui suit le balayage BASCULAIT l'interrupteur — ouvrir un compte le retirait
+  des totaux. Le corps (label) passe désormais par le même `clic` que les autres rangées (clic avalé après un balayage, ou qui
+  referme une rangée ouverte). Les bancs ouvrent un compte par le vrai geste (balayer → « Ouvrir ») et exigent que
+  l'interrupteur n'ait pas bougé. À trancher par Julien : toucher une rangée connectée bascule « dans les totaux » (design v4) ;
+  l'ouvrir demande le balayage.
 - Audits : traduction, quoi-de-neuf, icones, boutons, brancher-vrm verts.
 
 ## Geste de Julien
