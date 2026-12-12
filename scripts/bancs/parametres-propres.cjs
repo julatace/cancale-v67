@@ -63,6 +63,23 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       await cap('etiquetage');
       J.dit(vue, 'Q un seul « Qui numérote ? » : Étiquetage montre la valeur de Numéros, sans second choix', q.choix === 0 && q.lien != null && q.lien === quiNumeros, JSON.stringify({ ...q, quiNumeros }));
 
+      // ── S · « Écrire au support » : la croix dans la feuille, plus d'« Annuler ».
+      etape('S');
+      await categorie('aide'); await sous('obtenir-aide'); const okS = await sous('support');
+      await pg.waitForTimeout(800);
+      const s = await pg.evaluate(() => {
+        const f = [...document.querySelectorAll('[data-feuille-support]')].find((e) => e.getClientRects().length > 0);
+        if (!f) return null;
+        const croix = f.querySelector('[data-feuille-croix] .vrm-fs-croix-rond') || f.querySelector('[data-feuille-croix]');
+        const fb = f.getBoundingClientRect(), cb = croix ? croix.getBoundingClientRect() : null;
+        const autres = [...f.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.closest('[data-feuille-croix]') && !b.hasAttribute('data-feuille-croix') && !b.hasAttribute('data-support-envoyer') && b.type !== 'checkbox').length;
+        return { droite: cb ? Math.round(fb.right - cb.right) : null, haut: cb ? Math.round(cb.top - fb.top) : null, autres };
+      });
+      await cap('support');
+      J.dit(vue, 'S la croix est DANS la feuille (≥ 12 px du bord droit et du haut arrondi)', okS && s && s.droite >= 12 && s.haut >= 12, JSON.stringify(s));
+      J.dit(vue, 'S plus d’« Annuler » à côté de la croix et d’« Envoyer »', okS && s && s.autres === 0, JSON.stringify(s));
+      await pg.keyboard.press('Escape').catch(() => {});
+
       // ── I · Imprimante : un seul format, rien d'enfoncé tant que rien n'est choisi, aperçus sombres.
       etape('I');
       await categorie('ventes'); await sous('imprimante');
@@ -131,8 +148,8 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       etape('T');
       if (tel) {
         const titres = [];
-        for (const [cat, id] of [['plateformes', 'import'], ['extension', 'connexionsext'], ['securite-donnees', 'journal-vrm']]) {
-          await categorie(cat); const ok = await sous(id);
+        for (const [cat, id] of [['extension', 'connexionsext'], ['securite-donnees', 'journal-vrm']]) {
+          charge = false; await categorie(cat); const ok = await sous(id);
           const r = await pg.evaluate(() => {
             const h = [...document.querySelectorAll('h1')].find((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().top < 400);
             if (!h) return null;
@@ -148,29 +165,12 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
           if (id === 'connexionsext') await cap('titre-connexions');
         }
         const mal = titres.filter((t) => !t.ok || !t.r || t.r.coupes.length || t.r.deborde);
-        J.dit(vue, 'T aucun titre de page ne coupe un mot (import, connexions, journal)', mal.length === 0, JSON.stringify(titres));
+        J.dit(vue, 'T aucun titre de page ne coupe un mot (connexions, journal ; « Import des e-mails » n’existe que pour le propriétaire)', mal.length === 0, JSON.stringify(titres));
       }
-
-      // ── S · « Écrire au support » : la croix dans la feuille, plus d'« Annuler ».
-      etape('S');
-      await categorie('aide'); await sous('obtenir-aide'); const okS = await sous('support');
-      await pg.waitForTimeout(800);
-      const s = await pg.evaluate(() => {
-        const f = [...document.querySelectorAll('[data-feuille-support]')].find((e) => e.getClientRects().length > 0);
-        if (!f) return null;
-        const croix = f.querySelector('[data-feuille-croix] .vrm-fs-croix-rond') || f.querySelector('[data-feuille-croix]');
-        const fb = f.getBoundingClientRect(), cb = croix ? croix.getBoundingClientRect() : null;
-        const autres = [...f.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.closest('[data-feuille-croix]') && !b.hasAttribute('data-feuille-croix') && !b.hasAttribute('data-support-envoyer') && b.type !== 'checkbox').length;
-        return { droite: cb ? Math.round(fb.right - cb.right) : null, haut: cb ? Math.round(cb.top - fb.top) : null, autres };
-      });
-      await cap('support');
-      J.dit(vue, 'S la croix est DANS la feuille (≥ 12 px du bord droit et du haut arrondi)', okS && s && s.droite >= 12 && s.haut >= 12, JSON.stringify(s));
-      J.dit(vue, 'S plus d’« Annuler » à côté de la croix et d’« Envoyer »', okS && s && s.autres === 0, JSON.stringify(s));
-      await pg.keyboard.press('Escape').catch(() => {});
 
       // ── N · Quoi de neuf : la date d'inscription n'est pas sue dans ce jeu ⇒ jamais « rien de neuf ».
       etape('N');
-      await categorie('aide'); await sous('quoi-de-neuf'); await pg.waitForTimeout(1500);
+      charge = false; await categorie('aide'); await sous('quoi-de-neuf'); await pg.waitForTimeout(1500);
       const n = await pg.evaluate(() => ({ vide: document.querySelectorAll('[data-quoi-de-neuf-vide]').length, lignes: document.querySelectorAll('[data-quoi-de-neuf-liste] [data-nouveaute]').length }));
       J.dit(vue, 'N « Quoi de neuf » ne dit pas « rien » quand l’inscription n’est pas sue', n.vide === 0 && n.lignes > 0, JSON.stringify(n));
 

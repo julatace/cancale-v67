@@ -246,3 +246,10 @@ html body .vrm-garde-ecran-erreur { margin: 8px 0 0; font: 400 12px/1.4 ui-monos
 .vrm-garde-feuille .vrm-garde-ecran { max-width: 480px; width: 100%; }
 /* (13 nov., lot 55) Quatre gestes (+ « Écrire au support ») : un par ligne au téléphone, jamais un libellé coupé. */
 @media (max-width: 767px) { .vrm-garde-ecran-gestes { flex: 1 1 100%; } .vrm-garde-ecran-gestes { align-items: center; } .vrm-garde-ecran-gestes .vrm-b { flex: 1 1 100%; } }
+/* (12 déc., parametres-propres) La croix des feuilles sortait du bord arrondi (390 px : rond de 44 px collé à 2 px du bord,
+   marge −8 px d'une règle générale des boutons « Fermer »). Dans la couche `vrm-premium` (ses !important l'emportent sur ceux
+   hors couche) : la cible reste 44 px, le rond dessiné revient à 32 px, plus de marge négative. */
+@layer vrm-premium {
+  :root:root:root:root:root:root:root body .vrm-fs .vrm-fs-tete button.vrm-fs-croix { margin: 0 !important; }
+  :root:root:root:root:root:root:root body .vrm-fs .vrm-fs-tete .vrm-fs-croix-rond { width: 32px !important; height: 32px !important; }
+}
