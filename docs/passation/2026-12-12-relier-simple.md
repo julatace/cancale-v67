@@ -7,7 +7,7 @@ Julien : « Pour relier les articles c'est assez compliqué. » Branche `claude/
 
 | geste | entrée | feuille ouverte | touchers pour relier | ce qu'il faut comprendre |
 |---|---|---|---|---|
-| vente → achat | Ventes, cellule « Relier » (`_bleam`) | `LierAchatGrille` (grille façon Bleam, filtres Marque/Prix, « Glisser », « Plus de choix ») | **3** (cellule · « Relier » · « Oui ») | qu'il faut choisir PUIS confirmer ; deux boutons d'en-tête vers deux autres outils |
+| vente → achat | Ventes : à l'ordinateur la cellule « Relier » de la colonne Achat ; au téléphone la vente ▸ « ⋯ » ▸ « Relier un achat » (`_bleam`) | `LierAchatGrille` (grille façon Bleam, filtres Marque/Prix, « Glisser », « Plus de choix ») | ordinateur **3** (cellule · « Relier » · « Oui ») ; téléphone **5** (vente · ⋯ · « Relier un achat » · « Relier » · « Oui ») | qu'il faut choisir PUIS confirmer ; deux boutons d'en-tête vers deux autres outils |
 | annonce → achat | Annonces « Relier » (pastille), fiche « Relier un achat », « Changer l'achat » d'une vente, « Autre… » d'une proposition, « autre achat » du prix | `RelierAchatCorps` (une AUTRE feuille : filtres, sections, déjà reliés, lots, longues phrases) | **2** (entrée · « Relier ») | une feuille différente de celle de Ventes pour le même geste |
 | achat → vente / annonce | Achats « ⋯ » ▸ « Relier à une vente / annonce » | `LierArticleGrille` (grille / liste, « Glisser ») | **4** au téléphone (⋯ · entrée · « Relier » · « Oui ») | une troisième feuille |
 | tout relier en masse | « Glisser » de chaque en-tête, Comptabilité | `RelierGlisser` (deux colonnes) | 3+ | un quatrième outil |
@@ -36,6 +36,8 @@ Captures avant : `scratchpad/captures-12dec/relier/avant/` (sombre, 390 et 1512,
 **Un toucher relie, plus d'étape « Oui »** (§2.10 : pas de confirmation sans risque) : `relierAchat` / `relierDepuisArticle`,
 l'écriture d'avant, avec sa pilule « Annuler » (5 s, bénéfice, reçu). Les cas à risque gardent LEUR question, posée par
 l'écriture : un achat déjà relié ailleurs (« le détacher ? »), un lot (le prix de CET article, jamais divisé).
+Au téléphone, la fiche d'une vente sans achat porte « Relier un achat » en tête de ses faits (`data-vn-v4-achat`, src/natif/ecrans/Ventes.jsx) :
+plus besoin d'ouvrir « ⋯ » (la rangée de « ⋯ » reste, c'est le même geste).
 Retirés des en-têtes : « Glisser » et « Plus de choix » (la grille Bleam n'est plus montée ; « Relier achats et ventes »
 reste joignable depuis la feuille complète et Comptabilité).
 
@@ -46,7 +48,8 @@ rangée appelle `onRelier` avec CETTE rangée (sa clé = n° de transaction / cl
 
 | flux | avant | après |
 |---|---|---|
-| vente → achat (Ventes) | 3 | **2** |
+| vente → achat, ordinateur (cellule de la colonne Achat) | 3 | **2** |
+| vente → achat, téléphone (depuis la liste) | 5 | **3** (vente · « Relier un achat », désormais en tête de la fiche · « Relier ») |
 | annonce / fiche → achat | 2 (autre feuille) | **2** (la même feuille) |
 | achat → article (Achats ⋯, téléphone) | 4 | **3** (dont 2 pour ouvrir le menu) |
 | en série, par vente | 2 (« Relier » · « Oui ») | **1** |

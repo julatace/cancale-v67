@@ -78,13 +78,30 @@ const mesure = () => {
     deborde: boite ? [...boite.querySelectorAll('.n-fr-rangee, .n-fr-cible')].filter(vis).some((e) => R(e).right > R(boite).right + 1) : true, debordePage: document.documentElement.scrollWidth - innerWidth };
 };
 const liensLocaux = (pg) => pg.evaluate(() => { const out = {}; for (const k of ['vinted_annonce_numeros', 'vinted_sale_overrides']) { let m = null; try { m = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { m = null; } for (const [c, e] of Object.entries(m || {})) if (e && e.buyFromId != null && String(e.buyFromId) !== '') out[k + ':' + c] = String(e.buyFromId); } return JSON.stringify(Object.entries(out).sort()); });
-const libres = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-vt-relier="libre"]')].filter((e) => e.getClientRects().length).length);
+// L'état « sans achat » de la cible : à l'ordinateur, le nombre de cellules « Relier » libres ; au téléphone, la rangée « Achat » de la vente ouverte.
+const libres = (pg) => pg.evaluate(() => { const v = document.querySelector('[data-vn-v4-achat]'); if (v && v.getClientRects().length) return v.getAttribute('data-vn-v4-achat') === 'arelier' ? 1 : 0;
+  return [...document.querySelectorAll('[data-vt-relier="libre"]')].filter((e) => e.getClientRects().length).length; });
 const boutonAnnuler = (pg) => pg.evaluate(() => [...document.querySelectorAll('button')].filter((x) => x.getClientRects().length && /^annuler$/i.test(x.textContent.trim())).length);
 const fermer = async (pg) => { await pg.locator('[data-relier-feuille] [data-relier-fermer]').first().click({ timeout: 4000 }).catch(() => {}); await attendre(pg, () => !document.querySelector('[data-relier-feuille]'), 5000); };
+// Ouvrir « Relier » de la i-ème vente. Ordinateur : la cellule « Relier » de la colonne Achat (1 toucher). Téléphone : la vente
+// (1 toucher) puis « Relier un achat » de sa fiche (1 toucher). Rend le nombre de touchers, ou 0 (pas de feuille).
+const tel = (pg) => pg.evaluate(() => innerWidth < 600);
 const ouvrirRangee = async (pg, i) => {
+  if (await tel(pg)) {
+    if (!await pg.evaluate(() => !!document.querySelector('[data-vn-v4-achat]'))) {
+      const okc = await pg.evaluate((i) => { const r = [...document.querySelectorAll('.vrm-main .n-v3-ligne-corps')].filter((e) => e.getClientRects().length)[i]; if (!r) return false; r.scrollIntoView({ block: 'center' }); r.click(); return true; }, i);
+      if (!okc) return 0;
+      if (!await attendre(pg, () => !!document.querySelector('[data-vn-v4-fiche]'), 8000)) return 0;
+      await pg.waitForTimeout(400);
+    }
+    const ar = await pg.evaluate(() => { const b = document.querySelector('[data-vn-v4-achat="arelier"]'); if (!b) return false; (b.querySelector('button') || b).click(); return true; });
+    if (!ar) return 0;
+    return (await attendre(pg, () => !!document.querySelector('[data-fr-feuille][data-fr-charge="1"] [data-fr-tous]'), 12000)) ? 2 : 0;
+  }
   await pg.evaluate((i) => { const r = [...document.querySelectorAll('[data-vt-relier="libre"]')].filter((e) => e.getClientRects().length)[i]; if (r) { r.scrollIntoView({ block: 'center' }); r.click(); } }, i);
-  return attendre(pg, () => !!document.querySelector('[data-fr-feuille][data-fr-charge="1"] [data-fr-tous]'), 12000);
+  return (await attendre(pg, () => !!document.querySelector('[data-fr-feuille][data-fr-charge="1"] [data-fr-tous]'), 12000)) ? 1 : 0;
 };
+const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data-vn-v4-retour]').first().click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(500); } };
 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
@@ -96,16 +113,27 @@ const ouvrirRangee = async (pg, i) => {
       console.log(`\n── Relier (feuille unique) · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W: tel ? 390 : 1512, sombre: th === 'sombre', b, url: '/?tab=ventes', dsf: DSF });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
-      await attendre(pg, () => !!document.querySelector('[data-vt-relier="libre"]'), 40000);
+      await attendre(pg, () => !!document.querySelector(innerWidth < 600 ? '.vrm-main .n-v3-ligne-corps' : '[data-vt-relier="libre"]'), 60000);
       await pg.waitForTimeout(1500); await sansToasts(pg);
-      const n = await libres(pg);
+      const n = tel ? 40 : await libres(pg);
       let vuM = false, vuE = false, vuR = false;
-      for (let i = 0; i < Math.min(n, 12) && (!vuM || !vuE); i++) {
-        const L0 = await liensLocaux(pg), N0 = await libres(pg);
-        if (!await ouvrirRangee(pg, i)) { dit(false, `F la feuille unique s’ouvre depuis « Relier » d’une vente (rangée ${i})`); await fermer(pg); break; }
+      let vuF = false;
+      for (let i = 0; i < Math.min(n, tel ? 40 : 12) && (!vuM || !vuE); i++) {
+        const L0 = await liensLocaux(pg);
+        let N0 = 0;
+        if (tel) {   // la vente d'abord (ouverte, sa rangée « Achat » lue), puis « Relier un achat »
+          const okc = await pg.evaluate((i) => { const r = [...document.querySelectorAll('.vrm-main .n-v3-ligne-corps')].filter((e) => e.getClientRects().length)[i]; if (!r) return false; r.scrollIntoView({ block: 'center' }); r.click(); return true; }, i);
+          if (!okc || !await attendre(pg, () => !!document.querySelector('[data-vn-v4-fiche]'), 8000)) { await retourListe(pg); continue; }
+          await pg.waitForTimeout(300);
+          if (!await pg.evaluate(() => !!document.querySelector('[data-vn-v4-achat="arelier"]'))) { await retourListe(pg); continue; }
+        }
+        N0 = await libres(pg);
+        const touchesOuvrir = await ouvrirRangee(pg, i);
+        if (!touchesOuvrir) { if (!vuF) dit(false, `F la feuille unique s’ouvre depuis « Relier » (vente ${i})`); vuF = true; await fermer(pg); await retourListe(pg); if (!tel) break; continue; }
+        vuF = true;
         await pg.waitForTimeout(500);
         const m = await pg.evaluate(mesure);
-        const g = attendu.get(m.titre.replace(/^N°\s*\S+\s*/, '')) || attendu.get(m.titre) || '?';
+        const gk = [...attendu.keys()].find((k) => m.titre.endsWith(k)); const g = gk ? attendu.get(gk) : '?';
         if (g === 'meilleure' && !vuM && m.meilleure) {
           vuM = true;
           await pg.screenshot({ path: path.join(SHOTS, `feuille-${W}-${th}.png`) });
@@ -122,23 +150,25 @@ const ouvrirRangee = async (pg, i) => {
           await pg.waitForTimeout(600);
           const N1 = await libres(pg), ann = await boutonAnnuler(pg);
           await pg.screenshot({ path: path.join(SHOTS, `relie-${W}-${th}.png`) });
-          dit(ferme && N1 === N0 - 1 && ann >= 1, `T 2 touchers : la feuille se ferme, la vente est reliée (libres ${N0} → ${N1}), « Annuler » offert (${ann})`);
+          const touchers = (tel ? touchesOuvrir - 1 : touchesOuvrir) + 1;   // depuis l'article (la vente ouverte au téléphone, la rangée à l'ordinateur)
+          dit(ferme && N1 === N0 - 1 && ann >= 1 && touchers <= 2, `T ${touchers} touchers depuis l'article : la feuille se ferme, la vente est reliée (${N0} → ${N1}), « Annuler » offert (${ann})`);
           // U — « Annuler » défait.
           await pg.evaluate(() => { const x = [...document.querySelectorAll('button')].find((y) => y.getClientRects().length && /^annuler$/i.test(y.textContent.trim())); if (x) x.click(); });
           await pg.waitForTimeout(7000);
           const N2 = await libres(pg), L2 = await liensLocaux(pg);
           dit(N2 === N0 && L2 === L0, `U « Annuler » : la vente redevient libre (${N2}/${N0}), rien d’enregistré`);
           // T bis — sans « Annuler », le lien est enregistré.
-          if (await ouvrirRangee(pg, i)) {
+          if (await ouvrirRangee(pg, tel ? i : i)) {
             await pg.waitForTimeout(400);
             await pg.locator('[data-fr-meilleure] [data-fr-relier]').first().click().catch(() => {});
             const enr = await attendre(pg, (l0) => { const out = {}; for (const k of ['vinted_annonce_numeros', 'vinted_sale_overrides']) { let mm = null; try { mm = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) {} for (const [c, e] of Object.entries(mm || {})) if (e && e.buyFromId != null && String(e.buyFromId) !== '') out[k + ':' + c] = String(e.buyFromId); } return JSON.stringify(Object.entries(out).sort()) !== l0; }, 15000, L0);
             dit(enr, 'T sans « Annuler », le lien est ENREGISTRÉ (2 touchers, aucun autre)');
             // la même vente, rouverte : « Relié » en tête (le certain), « Délier » à côté.
             await pg.waitForTimeout(800);
-            const rel = await pg.evaluate(() => [...document.querySelectorAll('[data-vt-relier]')].filter((e) => e.getClientRects().length && e.getAttribute('data-vt-relier') !== 'libre').length);
+            const rel = await pg.evaluate(() => [...document.querySelectorAll('[data-vt-relier], [data-vn-v4-achat]')].filter((e) => e.getClientRects().length && /relie/.test(e.getAttribute('data-vt-relier') || e.getAttribute('data-vn-v4-achat') || '') && !/arelier|libre/.test(e.getAttribute('data-vt-relier') || e.getAttribute('data-vn-v4-achat') || '')).length);
             dit(rel >= 1, `T la vente dit son achat (${rel})`);
           }
+          await retourListe(pg);
           continue;
         }
         if (g === 'egalite' && !vuE) {
@@ -158,7 +188,7 @@ const ouvrirRangee = async (pg, i) => {
           await pg.screenshot({ path: path.join(SHOTS, `recherche-${W}-${th}.png`) });
           dit(v && t2 >= 0 && t2 <= m.tous, `R la recherche filtre « Tous » (${m.tous} → ${t2}, rien pour « zzzz »)`);
         }
-        await fermer(pg);
+        await fermer(pg); await retourListe(pg);
       }
       dit(vuM, 'F une vente avec une meilleure proposition a été vue');
       dit(vuE, 'E une vente à égalité a été vue');
