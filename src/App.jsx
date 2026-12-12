@@ -1292,6 +1292,7 @@ installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
 import { LigneAlertes, FeuilleAlertes, AlerteGroupee, useNombreAlertes } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
+import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
 import "./design/scanner.css";
@@ -3082,7 +3083,7 @@ const authRefresh = (opt) => {
       // (12 nov.) `localStorage` d'un autre onglet arrive APRÈS coup (deux processus) :
       // la session rangée dans IndexedDB par l'onglet qui vient de rendre le verrou fait foi.
       const neuve = sessionAAdopter(s, readSession()) || sessionAAdopter(s, await lireSessionOnglets());
-      if (neuve) { writeSession(neuve); _authRefreshEchecAt = 0; return true; }
+      if (neuve) { writeSession(neuve); _authRefreshEchecAt = 0; poserSessionRefusee(false); return true; }
       const r = await authCall('token?grant_type=refresh_token', { refresh_token: s.refresh_token });
       // Trois états : true (renouvelé) · false (REFUSÉ par le service : jeton
       // révoqué, compte supprimé) · null (pas su : réseau coupé, service qui ne
@@ -3090,7 +3091,9 @@ const authRefresh = (opt) => {
       // Une réponse de l’ancienne session, même refusée, ne doit ni remplacer
       // ni faire effacer la nouvelle session par authBoot.
       if (!AUTH.session || AUTH.session.refresh_token!==s.refresh_token || AUTH.session.access_token!==s.access_token) return null;
-      if (!r.ok) { _authRefreshEchecAt=Date.now(); return (r.status>=400&&r.status<500&&![408,425,429].includes(r.status))?false:null; }
+      // (12 déc., lot « pannes ») Un REFUS se dit (« Ta session a expiré · Me reconnecter », src/baseJoignable.js) :
+      // avant, chaque lecture tombait en 401 sous « le serveur ne répond pas, vérifie ta connexion », sans issue.
+      if (!r.ok) { _authRefreshEchecAt=Date.now(); const refus=(r.status>=400&&r.status<500&&![408,425,429].includes(r.status)); if(refus) poserSessionRefusee(true); return refus?false:null; }
       const j=r.json;
       if(typeof j?.access_token!=='string'||!j.access_token.trim()
         ||typeof j.refresh_token!=='string'||!j.refresh_token.trim()
@@ -3102,6 +3105,7 @@ const authRefresh = (opt) => {
       // Rangée pour les autres onglets AVANT de rendre le verrou (écriture terminée).
       await rangerSessionOnglets(neuveIci);
       _authRefreshEchecAt=0;
+      poserSessionRefusee(false);
       return true;
     } catch (_) {_authRefreshEchecAt=Date.now();return null;}
   }).catch(() => null).finally(() => { _authRefreshEnVol = null; });
@@ -19706,6 +19710,20 @@ function BaseInjoignable() {
   //    Promettre ce qui dépend d'une pièce qu'on ne peut pas observer est le
   //    défaut le plus coûteux du projet (le zip, les codes de retrait) ; le
   //    refaire ici lui ferait attendre des emails qui ne reviendront pas.
+  // (12 déc., lot « pannes ») La session REFUSÉE n'est pas une base qui ne répond pas : une phrase, un geste.
+  // « Me reconnecter » range la session à zéro SANS effacer l'appareil (pas `authSignOut`, qui vide tout) : la file
+  // d'envoi (src/fileEnvoi.js, par vendeur) repart à la reconnexion du MÊME vendeur ; un autre vendeur ⇒
+  // `ensureLocalOwner` repart propre, comme toujours.
+  const sessionKO = useSessionRefusee();
+  if (sessionKO) return (
+    <div style={{padding:'20px 16px 8px'}} data-base-injoignable="session" data-session-expiree="">
+      <div style={{borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'20px 18px'}}>
+        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:6}}>{tr('popups.session.titre')}</div>
+        <div style={{fontSize:13,color:C.text,lineHeight:1.55}}>{tr('popups.session.texte')}</div>
+        <Bouton variante="primaire" icone="key" data-session-reconnecter="" onClick={()=>{ try { writeSession(null); } catch (_) {} try { location.replace('/?connexion'); } catch (_) {} }} style={{marginTop:14}}>{tr('popups.session.reconnecter')}</Bouton>
+      </div>
+    </div>
+  );
   const h = dureePanne();
   const longue = h != null && h >= 1;
   const ref = refProjet();
@@ -33188,6 +33206,7 @@ function AppCoeur() {
   //    Sans le troisième, « je n'ai pas pu lire » s'affiche comme « il n'y a
   //    rien » — et c'est le seul cas où l'app peut le tromper gravement.
   const [baseKO,setBaseKO]=useState(false);
+  const sessionKO=useSessionRefusee();   // (12 déc., lot « pannes ») session refusée en cours d'usage ⇒ « Ta session a expiré »
   // (20 nov., affichage instantané) Les copies des écrans de CE compte, lues d'IndexedDB une fois (src/copieEcran.js) :
   // chaque onglet a la sienne prête AVANT son premier toucher. Le compteur ne sert qu'à redessiner à leur arrivée.
   const [copiesPretes,setCopiesPretes]=useState(0);
@@ -33636,16 +33655,23 @@ function AppCoeur() {
   const setEbayVue=(v)=>{ const n=(typeof v==='string'&&v)?v:'*'; setEbayCible(null); setEbayVueBrut(n); save('vrm_ebay_vue',n); };
   const ebayVueEff=(Array.isArray(comptesEbay)&&comptesEbay.length>=2&&comptesEbay.some((c)=>c.ref===ebayVue))?ebayVue:'*';
   useEffect(()=>{
-    let stop=false;
+    let stop=false, arreterRelance=null;
+    // (12 déc., lot « pannes ») La base revient ⇒ l'app aussi, SANS recharger : le bandeau « Je n'arrive pas à joindre
+    // tes données » restait jusqu'au rechargement, la liste des comptes vide (banc pannes-balayage, partie RETOUR).
+    const poser=(list)=>{
+      setBaseKO(list===null);                  // `null` = pas de réponse, pas « zéro compte »
+      poserBaseKO(list===null);                // la même vérité pour les lignes sans prop (« Tout va bien »)
+      noterPanneBase(list===null);             // depuis quand ? (pour dire le bon geste au 3ᵉ jour)
+      if(Array.isArray(list)){ setVintedAccounts(list); try{ localStorage.setItem('vinted_accounts',JSON.stringify(list)); }catch(_){} }
+    };
     (async()=>{
       const list=await (prendrePrechargeComptes() || fetchVintedAccounts());
       if(stop) return;
-      setBaseKO(list===null);                  // `null` = pas de réponse, pas « zéro compte »
-      noterPanneBase(list===null);             // depuis quand ? (pour dire le bon geste au 3ᵉ jour)
-      if(Array.isArray(list)){ setVintedAccounts(list); try{ localStorage.setItem('vinted_accounts',JSON.stringify(list)); }catch(_){} }
+      poser(list);
       setAccountsLoaded(true);
+      if(list===null) arreterRelance=relancePanne(()=>fetchVintedAccounts(),(l)=>{ if(!stop) poser(l); });
     })();
-    return ()=>{ stop=true; };
+    return ()=>{ stop=true; if(arreterRelance) arreterRelance(); };
   },[]);
   // ⚠️⚠️ (5 nov., Julien : « le dernier compte connecté n'avait pas son CA dans
   //    Statistiques ni dans Comptabilité ») LA LISTE DES COMPTES ÉTAIT FIGÉE AU
@@ -33723,7 +33749,9 @@ function AppCoeur() {
       for (let attente = 2000; cloud === undefined && !stop; attente = Math.min(attente * 2, 30000)) {
         _emitSync('error', typeof navigator !== 'undefined' && navigator.onLine === false ? 'pas de connexion internet' : 'tes réglages n’ont pas pu être lus dans la base — je réessaie');
         // (2 nov.) Le réseau revient : on relit tout de suite, sans finir l'attente.
-        await new Promise(r => { const t = setTimeout(fin, attente); function fin() { clearTimeout(t); window.removeEventListener('online', fin); r(); } window.addEventListener('online', fin); });
+        // (12 déc., lot « pannes ») … et la BASE qui revient aussi (la relance des comptes l'a vue répondre, src/baseJoignable.js) :
+        // sans ça, jusqu'à 30 s de « N changements en attente » sur des données que rien n'avait touchées.
+        await new Promise(r => { const t = setTimeout(fin, attente); function fin() { clearTimeout(t); window.removeEventListener('online', fin); window.removeEventListener(EVT_BASE_REVENUE, fin); r(); } window.addEventListener('online', fin); window.addEventListener(EVT_BASE_REVENUE, fin); });
         if (!stop) cloud = await cloudLoad();
       }
       if (stop) return;
@@ -33831,6 +33859,10 @@ function AppCoeur() {
       }
       setSynced(true);
       markCloudReady(); // débloque la numérotation (le cloud est chargé)
+      // (12 déc., lot « pannes ») Ce que la file d'envoi a gardé pendant que la base ne répondait pas part MAINTENANT,
+      // par la fusion de `cloudPush` (jamais un écrasement) : sans ça, « N changements en attente » restait affiché
+      // après le retour jusqu'au prochain geste (banc pannes-balayage, partie RETOUR).
+      try { const fe = lireFile(localStorage, AUTH.user?.id); if (fe && fe.cles && Object.keys(fe.cles).length) cloudPush(); } catch (_) {}
       // (20 nov., 5.410) Les réglages des automatisations : la ligne dédiée gagne sur `main` (écrite par le panneau).
       appliquerReglagesAutoLigne();
     })();
@@ -36792,7 +36824,7 @@ function AppCoeur() {
         {/* (13 nov., point 45) Le Stock se dessine hors réseau avec son dernier état (et son propre inventaire) : ce bloc ne
             sert plus qu'à un appareil où le Stock n'a pas encore été gardé (la liste de l'inventaire du 9 nov. suffit). */}
         {horsLigne && tab === 'garage' && !lireStockHl((authState.user && authState.user.id) || (MULTI_USER ? '' : 'local'), localStorage) ? <div data-hors-ligne="stock-inventaire"><BlocInventaireHorsLigne uid={(authState.user && authState.user.id) || (MULTI_USER ? '' : 'local')}/></div> : null}
-        {baseKO && !horsLigne && <BaseInjoignable/>}
+        {(baseKO || sessionKO) && !horsLigne && <BaseInjoignable/>}
         {baseKO && !horsLigne && snapJourneeArret}
         {!baseKO && !horsLigne && <MentionCopie/>}   {/* (11 nov.) hors ligne, la pastille dit déjà « vu à hh:mm » */}
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui

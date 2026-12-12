@@ -30,6 +30,7 @@ const path = require('path'), fs = require('fs'), http = require('http'), zlib =
 const RACINE = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
 const { fabriquer, repondre } = require(path.join(__dirname, '_base-volume.cjs'));
+const { routeMain } = require(path.join(__dirname, '_base-ecritures.cjs'));   // la ligne `main` À ÉTAT : PATCH conditionnel sur `rev`, garde-fou 017
 const DIST = process.argv[2] || path.join(RACINE, 'dist'), PORT = +(process.argv[3] || process.env.BANC_PORT || (28000 + Math.floor(Math.random() * 4000)));
 const MODES = (process.env.MODES || 'p500,p503,p401,p429,quota,lent,api,coupe').split(',');
 const TAILLES = (process.env.TAILLES || '390,1512').split(',');
@@ -54,7 +55,8 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 // Le bruit attendu d'une panne servie (la console du navigateur dit chaque statut refusé) n'est pas un défaut.
 const BRUIT = /net::ERR_|Failed to load resource|vrm-hors-ligne|favicon|ResizeObserver loop|the server responded with a status of (40[0-9]|429|5\d\d)|Failed to fetch|Load failed|NetworkError|AbortError|signal is aborted|TimeoutError/i;
-const baseVolume = fabriquer({ volumeReel: true, qr: true });
+// `formeReelle` : les N° de `main` sous les noms que l'app lit (`vinted_used_numeros`, fiches `{numero}`).
+const baseVolume = fabriquer({ volumeReel: true, qr: true, formeReelle: true });
 const trouvailles = [];
 const noter = (t) => { trouvailles.push(t); console.log(`  ❌ [${t.partie}${t.mode ? ' · ' + t.mode : ''} · ${t.taille}] ${t.ecran || ''} — ${t.sorte} : ${String(t.detail).slice(0, 300)}`); };
 let controles = 0; const ok = (m) => { controles++; if (process.env.VERBEUX) console.log('  ✓ ' + m); };
@@ -68,23 +70,42 @@ const PANNES = {
   quota: { status: 402, body: { message: 'exceed_egress_quota' } },
 };
 const ECHEC_TOTAL = new Set(['p500', 'p503', 'p401', 'p429', 'quota']);
-// Écritures qu'une panne de LECTURE ne rend pas dangereuses : journal des plantages et sondes de santé.
-const ECRITURE_SANS_RISQUE = /rpc\/(vrm_plantage|vrm_sante|vrm_sonde)|vrm_crash|plantages/i;
+// Écritures qu'une panne de LECTURE ne rend pas dangereuses, car elles ne réécrivent rien qu'on aurait dû lire d'abord :
+// journal des plantages, sondes de santé, et le signe de vie du jour (`vrm_vu` : une ligne ÉCRITE SEULE, `{v, jour}`).
+const ECRITURE_SANS_RISQUE = /rpc\/(vrm_plantage|vrm_sante|vrm_sonde)|vrm_crash|plantages|\[vrm_vu\]$/i;
 
+function juger_main(m, graine, base) {
+  if (!m) return noter({ ...base, sorte: 'ligne main perdue', detail: 'null' });
+  const pool = (x) => new Set([...(x.vinted_used_numeros || []), ...(x.vinted_used_nums || [])].map(String));
+  const p0 = pool(graine), p1 = pool(m); const manquants = [...p0].filter((n) => !p1.has(n));
+  if (manquants.length) noter({ ...base, sorte: 'numéros retirés du pool après la panne', detail: manquants.length + ' : ' + manquants.slice(0, 6).join(',') }); else ok('pool intact');
+  const f0 = Object.keys(graine.vinted_annonce_numeros || {}), f1 = m.vinted_annonce_numeros || {};
+  const fp = f0.filter((k) => !f1[k] || String((f1[k].numero ?? f1[k].num ?? f1[k])) !== String((graine.vinted_annonce_numeros[k].numero ?? graine.vinted_annonce_numeros[k].num ?? graine.vinted_annonce_numeros[k])));
+  if (fp.length) noter({ ...base, sorte: 'fiches perdues ou renumérotées après la panne', detail: fp.length + ' / ' + f0.length }); else ok('fiches intactes');
+  const o0 = graine.vinted_sale_overrides || {}, o1 = m.vinted_sale_overrides || {};
+  // Une vente peut GAGNER un champ (son N° posé) ; elle ne perd jamais sa note.
+  const op = Object.keys(o0).filter((k) => !o1[k] || Object.keys(o0[k]).some((c) => JSON.stringify(o1[k][c]) !== JSON.stringify(o0[k][c])));
+  if (op.length) noter({ ...base, sorte: 'notes de vente perdues après la panne', detail: op.length + ' / ' + Object.keys(o0).length + (process.env.DEBUG_MAIN ? ' ' + JSON.stringify(op.slice(0, 2).map((k) => [k, o0[k], o1[k]])).slice(0, 400) : '') }); else ok('notes de vente intactes');
+  if (process.env.DEBUG_MAIN) console.log('POOL', Object.keys(graine).filter((k) => /used_num/.test(k)), Object.keys(m).filter((k) => /used_num/.test(k)), (m.vinted_used_numeros || []).length, (m.vinted_used_nums || []).length, (graine.vinted_used_numeros || graine.vinted_used_nums || []).length);
+}
 async function nouveauContexte(b, taille) {
   const tel = taille === '390';
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, isMobile: tel, hasTouch: tel, colorScheme: 'dark' });
-  await ctx.addInitScript(() => { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1');
+  // `schema_cloisonne` : la base de production est cloisonnée — sans lui, `cloudPush` n'écrit jamais rien (on ne jugerait aucune écriture).
+  await ctx.addInitScript(() => { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('schema_cloisonne', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1');
     window.__rejets = []; window.addEventListener('unhandledrejection', (e) => { try { window.__rejets.push(String((e.reason && (e.reason.stack || e.reason.message)) || e.reason).slice(0, 400)); } catch (_) {} }); });
   return ctx;
 }
 // La base : `etat.mode` décide (changeable en cours de route pour la partie RETOUR).
 async function brancherBase(pg, etat, reqs) {
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (/\.(jpe?g|png|webp)(\?|$)/i.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }) : r.abort()));
-  await pg.route('**/rest/v1/**', async (route) => {
+  await pg.route('**/rest/v1/**', async (route) => { try {
     const rq = route.request(); const u = decodeURIComponent(rq.url()).replace(/^.*\/rest\/v1\//, '');
-    reqs.push({ t: Date.now(), m: rq.method(), u, mode: etat.mode });
+    let ids = ''; if (rq.method() !== 'GET' && rq.method() !== 'HEAD') { try { ids = [].concat(JSON.parse(rq.postData() || 'null') || []).map((x) => x && x.id).filter(Boolean).join(','); } catch (_) {} }
+    reqs.push({ t: Date.now(), m: rq.method(), u: ids ? u + ' [' + ids + ']' : u, mode: etat.mode });
     const p = PANNES[etat.mode];
+    // La ligne `main` se souvient de ce qu'on y écrit (parties RETOUR et HORS LIGNE) : on juge ce qui y reste.
+    if (etat.main && !p) { const r = routeMain(rq, etat.main); if (r) return route.fulfill({ status: r.status, contentType: 'application/json', body: typeof r.body === 'string' ? r.body : JSON.stringify(r.body) }); }
     if (rq.method() !== 'GET' && rq.method() !== 'HEAD') {
       if (p) return route.fulfill({ status: p.status, contentType: 'application/json', body: JSON.stringify(p.body) });
       return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
@@ -98,7 +119,7 @@ async function brancherBase(pg, etat, reqs) {
     let body = rep.body, headers = { ...(rep.headers || {}) };
     if (etat.mode === 'coupe' && Array.isArray(body) && body.length > 1000) { const n = body.length; body = body.slice(0, 1000); headers['content-range'] = `0-999/${n}`; }
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers, body: JSON.stringify(body) }).catch(() => {});
-  });
+  } catch (_) { /* page fermée pendant une lecture lente : rien à servir */ } });
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
     if (/mode=confidentialite/.test(u)) return r.fallback();
@@ -128,7 +149,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
   const zeros = (texte.match(/(?:au moins|at least)\s+0(?:[,.]00)?\s?€?|(?<![\d,.])0,00\s?€|(?<![\d,.])0\s€/gi) || []);
   const r = window.__rejets.splice(0);
   return { coque: !!document.querySelector('.vrm-app-shell'), demarrage: !!document.getElementById('vrm-demarrage'), garde, texte: texte.length, images, rejets: r, boites, zeros,
-    bandeau: !!document.querySelector('[data-base-injoignable]') };
+    bandeau: !!document.querySelector('[data-base-injoignable]'), session: !!document.querySelector('[data-session-expiree] [data-session-reconnecter]') };
 }).catch((x) => ({ erreur: String(x) }));
 
 (async () => {
@@ -137,7 +158,11 @@ const lireEcran = (pg) => pg.evaluate(() => {
 
   // ── A. BALAYAGE ───────────────────────────────────────────────────────────
   if (PARTIES.includes('balayage')) for (const mode of MODES) for (const taille of TAILLES) {
-    const ctx = await nouveauContexte(b, taille); const pg = await ctx.newPage();
+    const ctx = await nouveauContexte(b, taille);
+    // p401 : la session est REFUSÉE (jeton révoqué) — le service de connexion refuse aussi de la renouveler,
+    // comme GoTrue (400 invalid_grant). Posé APRÈS la porte de banc (qui répond `/auth/v1` pour sa session).
+    if (mode === 'p401') await ctx.addInitScript(() => { const f = window.fetch; window.fetch = function (e, i) { const u = typeof e === 'string' ? e : (e && e.url) || ''; if (u.indexOf('/auth/v1/token') >= 0) return Promise.resolve(new Response('{"error":"invalid_grant","error_description":"Invalid Refresh Token: Refresh Token Not Found"}', { status: 400, headers: { 'content-type': 'application/json' } })); return f.apply(this, arguments); }; });
+    const pg = await ctx.newPage();
     const etat = { mode }; const reqs = []; let ici = '(démarrage)';
     const base = { partie: 'balayage', mode, taille };
     pg.on('pageerror', (e) => noter({ ...base, ecran: ici, sorte: 'erreur JavaScript', detail: (e.stack || e.message || '').split('\n').slice(0, 3).join(' ⏎ ') }));
@@ -162,28 +187,46 @@ const lireEcran = (pg) => pg.evaluate(() => {
       for (const [u, k] of par) if (k > 6) noter({ ...base, ecran, sorte: 'requête en boucle', detail: k + '× ' + u.slice(0, 140) });
       const vus = new Map(); for (const t of e.boites) vus.set(t, (vus.get(t) || 0) + 1);
       for (const [t, k] of vus) if (k > 1) noter({ ...base, ecran, sorte: 'message de panne en double', detail: k + '× « ' + t + ' »' });
+      // Session refusée : la cause et le geste — « Ta session a expiré · Me reconnecter », pas « le serveur ne répond pas ».
+      if (mode === 'p401') { if (!e.session) noter({ ...base, ecran, sorte: 'session refusée dite comme une panne du serveur', detail: e.bandeau ? 'bandeau « ne répond pas »' : 'rien de dit' }); else ok(`p401/${taille}/${ecran} : « Ta session a expiré »`); }
       if (ECHEC_TOTAL.has(mode)) {
         for (const z of new Set(e.zeros)) noter({ ...base, ecran, sorte: 'zéro affirmé sans aucune lecture', detail: z });
         const ecr = lot.filter((x) => x.m !== 'GET' && x.m !== 'HEAD' && !/^api\//.test(x.u) && !ECRITURE_SANS_RISQUE.test(x.u));
         for (const w of ecr) noter({ ...base, ecran, sorte: 'ÉCRITURE pendant que les lectures échouent', detail: w.m + ' ' + w.u.slice(0, 160) });
         if (!ecr.length) ok(`${mode}/${taille}/${ecran} : aucune écriture`);
       }
-      if (SHOTS && trouvailles.length && trouvailles[trouvailles.length - 1].ecran === ecran) { try { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${mode}-${taille}-${ecran}.png`) }); } catch (_) {} }
+      if (SHOTS && (process.env.SHOTS_TOUS || (trouvailles.length && trouvailles[trouvailles.length - 1].ecran === ecran))) { try { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${mode}-${taille}-${ecran}.png`) }); } catch (_) {} }
+    }
+    // p401, le geste : « Me reconnecter » mène à la connexion SANS vider l'appareil (ce qui attend d'être envoyé y reste).
+    if (mode === 'p401') {
+      const avantCles = await pg.evaluate(() => { localStorage.setItem('vinted_prenom', JSON.stringify('Témoin')); return Object.keys(localStorage).filter((k) => /^(vinted_|vrm_)/.test(k)).length; }).catch(() => 0);
+      const btn = pg.locator('[data-session-reconnecter]').first();
+      if (await btn.count().catch(() => 0)) {
+        await btn.click({ timeout: 3000 }).catch(() => {});
+        await attendre(2500);
+        const ap = await pg.evaluate(() => ({ url: location.search, n: Object.keys(localStorage).filter((k) => /^(vinted_|vrm_)/.test(k)).length, temoin: localStorage.getItem('vinted_prenom'), session: !!localStorage.getItem('vrm_session') })).catch((x) => ({ erreur: String(x) }));
+        if (!/connexion/.test(ap.url || '')) noter({ ...base, ecran: 'reconnecter', sorte: '« Me reconnecter » ne mène pas à la connexion', detail: JSON.stringify(ap) }); else ok('p401 : « Me reconnecter » ⇒ connexion');
+        if (!(ap.temoin && ap.n >= Math.floor(avantCles * 0.8))) noter({ ...base, ecran: 'reconnecter', sorte: '« Me reconnecter » a vidé l’appareil', detail: `${avantCles} → ${ap.n} clés, témoin ${ap.temoin}` }); else ok('p401 : appareil gardé');
+      }
     }
     console.log(`[${mode} · ${taille}] ${n} écrans en ${Math.round((Date.now() - t0) / 1000)} s · ${reqs.length} requêtes`);
-    await ctx.close();
+    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
   }
 
   // ── B. RETOUR : la base revient, l'app aussi (sans recharger) ─────────────
   if (PARTIES.includes('retour')) for (const taille of TAILLES) {
     const ctx = await nouveauContexte(b, taille); const pg = await ctx.newPage();
-    const etat = { mode: 'p503' }; const reqs = [];
+    const graine = JSON.parse(JSON.stringify(baseVolume.main[0].data));
+    const etat = { mode: 'p503', main: { main: JSON.parse(JSON.stringify(graine)), maj: new Date(Date.now() - 3600000).toISOString(), ecritures: [] } }; const reqs = [];
     const base = { partie: 'retour', mode: 'p503→ok', taille, ecran: 'journee' };
     pg.on('pageerror', (e) => noter({ ...base, sorte: 'erreur JavaScript', detail: (e.message || '').slice(0, 200) }));
     await brancherBase(pg, etat, reqs);
     await ouvrir(pg, 'journee'); await attendre(3000);
     const avant = await lireEcran(pg);
     if (!avant.bandeau) noter({ ...base, sorte: 'panne au démarrage non dite', detail: 'aucun [data-base-injoignable]' }); else ok('retour : panne dite');
+    // « Tout va bien » sur une base qui n'a rien répondu : un oui sur un « pas su » (§5).
+    const tvb = await pg.evaluate(() => [...document.querySelectorAll('[data-alertes-ligne="0"]')].filter((x) => x.getClientRects().length).length).catch(() => -1);
+    if (tvb) noter({ ...base, sorte: '« Tout va bien » pendant que la base ne répond pas', detail: tvb + ' ligne(s) [data-alertes-ligne="0"]' }); else ok('retour : aucun « Tout va bien » pendant la panne');
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `retour-${taille}-avant.png`) }); }
     // La base revient. Le client ne touche à rien (il attend, l'écran ouvert).
     etat.mode = 'ok'; const tRetour = Date.now(); let parti = false;
@@ -194,17 +237,25 @@ const lireEcran = (pg) => pg.evaluate(() => {
       await attendre(2500);
       const comptes = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_accounts') || '[]').length; } catch (_) { return -1; } });
       if (!(comptes > 0)) noter({ ...base, sorte: 'comptes pas revenus après la panne', detail: String(comptes) }); else ok('retour : comptes revenus');
+      // Rien n'a été touché pendant la panne : aucun « N changements en attente » ne doit traîner après le retour.
+      const t2 = Date.now(); let pastille = null;
+      while (Date.now() - t2 < 12000) { pastille = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-file-envoi]')].find((e) => e.getClientRects().length); return x ? x.innerText.replace(/\s+/g, ' ').slice(0, 80) : null; }).catch(() => null); if (!pastille) break; await attendre(1000); }
+      if (pastille) noter({ ...base, sorte: 'des « changements en attente » restent après le retour, sans aucun geste', detail: pastille }); else ok('retour : aucune file d’envoi fantôme');
     }
     const apres = await lireEcran(pg);
     for (const g of apres.garde || []) noter({ ...base, sorte: 'garde-fou après retour', detail: g });
+    // AUCUNE PERTE SILENCIEUSE (§5 « lecture KO, écriture OK ») : rien n'a été touché pendant la panne ; la ligne `main`
+    // garde chaque fiche, chaque numéro du pool, chaque note de vente qu'elle portait avant.
+    if (process.env.DEBUG_MAIN) console.log('ÉCRITURES main', JSON.stringify(etat.main.ecritures.map((e) => [e.meth, e.resultat])), await pg.evaluate(() => JSON.stringify({ pret: globalThis.__vrmNuagePret, gestes: localStorage.getItem('vrm_gestes_hl'), file: Object.keys((JSON.parse(localStorage.getItem('vrm_file_envoi') || '{}').cles) || {}) })), reqs.filter((r) => r.mode === 'ok').map((r) => r.m + ' ' + r.u.slice(0, 70)).join('\n')); juger_main(etat.main.main, graine, base);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `retour-${taille}-apres.png`) });
-    await ctx.close();
+    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
   }
 
   // ── C. HORS LIGNE en cours d'usage, puis retour ───────────────────────────
   if (PARTIES.includes('horsligne')) for (const taille of TAILLES) {
     const ctx = await nouveauContexte(b, taille); const pg = await ctx.newPage();
-    const etat = { mode: 'ok' }; const reqs = [];
+    const graine = JSON.parse(JSON.stringify(baseVolume.main[0].data));
+    const etat = { mode: 'ok', main: { main: JSON.parse(JSON.stringify(graine)), maj: new Date(Date.now() - 3600000).toISOString(), ecritures: [] } }; const reqs = [];
     const base = { partie: 'horsligne', mode: 'coupé→rendu', taille };
     let ici = 'journee';
     pg.on('pageerror', (e) => noter({ ...base, ecran: ici, sorte: 'erreur JavaScript', detail: (e.message || '').slice(0, 200) }));
@@ -225,7 +276,9 @@ const lireEcran = (pg) => pg.evaluate(() => {
     let revenu = false; const t1 = Date.now();
     while (Date.now() - t1 < 30000) { await attendre(1000); const e = await lireEcran(pg); if (!e.bandeau && !(await pg.evaluate(() => !!document.querySelector('[data-hors-ligne], .vrm-hors-ligne')).catch(() => true))) { revenu = true; break; } }
     if (!revenu) noter({ ...base, ecran: 'journee', sorte: 'réseau rendu, l’app reste « hors ligne »', detail: '30 s' }); else ok('hors ligne : revenu');
-    await ctx.close();
+    await attendre(4000);
+    juger_main(etat.main.main, graine, { ...base, ecran: 'journee' });
+    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
   }
 
   await b.close(); srv.close();
