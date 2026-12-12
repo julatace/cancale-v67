@@ -22739,12 +22739,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           } : {}),
           aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: [...(parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : []), ...(e.__autre === 'vc' && v.geste === 'confirmer' ? [{ cle: 'vc-confirmer', texte: tr('vcventes.geste.confirmer') }] : [])], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
-          t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
+          t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt, ...(e.__autre === 'lbc' ? [o.dateVente, x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null] : [])], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).
           compteCle: (() => { const id = e.__autre === 'eb' ? identiteCompteVente('ebay', x.ordre || {}) : e.__autre === 'lbc' ? identiteCompteVente('leboncoin', x) : identiteCompteVente('vestiaire', v); return id ? site + ':' + id : ''; })(),
           echeance: e.lim ? echeanceCourteColis(e.lim) : null, limiteEstimee: !!(e.lim && e.lim.limite === 'estimee'), presse: avantDemainColis(e), attente: attenteColis(e),
           // (9 déc., lot ebay-heure-delai) LE DÉLAI D'ENVOI eBAY, en direct : le temps qui reste jusqu'à la date LUE chez eBay
           // (`x.limite` de la règle `colisEbay`, `shipByDate`) ; pas lue ⇒ « — », jamais estimée.
+          // (12 déc., leboncoin — vendeur Leboncoin d'abord, §2.11) Une vente Leboncoin « À envoyer » disait Prix « — » et Date « — »
+          // alors que les deux sont LUS (`lbc_ventes` : `price` en centimes, `dateVente`) — la liste « Toutes » les montrait. La même
+          // règle qu'elle (`VentesToutes` : price / 100, date lue sinon datée à la main `vrm_lbc_dates`) ; pas lu ⇒ « — ».
+          ...(e.__autre === 'lbc' ? (() => { const c = o.price != null && String(o.price).trim() !== '' ? Number(o.price) : NaN;
+            return { prix: Number.isFinite(c) ? montant(c / 100) : '', vendueLe: o.dateVente || (x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null) || null }; })() : {}),
           ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
             delai: (() => { const d = delaiEnvoiEbay(x.limite, Date.now()); return { texte: texteDelaiEbay(d, tr), ms: d ? d.ms : null, passe: !!(d && d.passe), lu: !!d }; })() } : {}),
           ligneLot: lotPar.get(cle) || null, lotEnLecture, coches, place: num ? (() => { try { return emplacementVente(ouDansMeubles(num)); } catch (_) { return null; } })() : null,
@@ -31083,7 +31088,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (`baseKO`) ⇒ ce n'est pas « aucun compte » : les colonnes et leurs notes
           // restent. Un colis d'un autre site (eBay, Leboncoin, Vestiaire) ⇒ les
           // colonnes restent aussi : il y a quelque chose de LU à montrer.
-          colisSansCompte = noAcc && !baseKO && vue.total === 0;
+          // (12 déc., leboncoin) …et AUCUNE VENTE LUE d'aucun site : un vendeur Leboncoin seul (§2.11, sans compte Vinted) dont une
+          // vente est lue (Aujourd'hui la comptait : « 1 vente ») lisait ici « Aucune vente lue » + « Relier un site », sa vente cachée.
+          colisSansCompte = noAcc && !baseKO && vue.total === 0 && !(vendus && Array.isArray(vendus.lignes) && vendus.lignes.length > 0);
           // (21 nov., ux-reglages, audit design n° 45 : « Ventes (base vide) = page blanche, un titre, rien d'autre ») Dans
           // Ventes, le même `Vide` natif : l'icône du sac, « Aucune vente lue pour l'instant. », UN geste « Relier un compte ».
           // (Achats porte déjà le sien, `NoAcc`.)

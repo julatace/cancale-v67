@@ -69,7 +69,7 @@ export default {
   "pil.mois": "Mois",
   "pil.grapheMois": "Vendu par jour, ce mois-ci",
   "pil.ecartMois": "{s} vs {mois} au même jour",
-  "pil.ventesFen": "{n} ventes",
+  "pil.ventesFen": { "one": "{n} vente", "other": "{n} ventes" },
   "pil.t.venduMois": "Vendu · {mois}",
   "pil.t.recu": "Reçu · {mois}",
   "pil.t.avenir": "À venir",
