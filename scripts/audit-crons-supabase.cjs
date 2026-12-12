@@ -49,6 +49,9 @@ const MUTATIONS = {
   'soir sans heure': [['api/_lib/notif-textes.js', 'return m != null && m >= heure * 60;', 'return m != null;']],
   'relance sans fenêtre': [['api/ship-reminders.js', 'if (relance && !dansFenetreRelance(', 'if (false && !dansFenetreRelance(']],
   'réveil sans fenêtre': [['api/_lib/reveil-calme.js', 'if (depuisFin >= FENETRE_MIN)', 'if (false)']],
+  'clé vide de pg_cron acceptée': [['api/ship-reminders.js', 'ok = (jeton.length > 0 && egal) || ok;', 'ok = egal || ok;']],
+  'clé de pg_cron comparée à l’empreinte en clair': [['api/ship-reminders.js', 'crypto.timingSafeEqual(h(jeton), Buffer.from(empreintePg, \'hex\'))', 'crypto.timingSafeEqual(h(jeton), h(empreintePg))']],
+  'CRON_SECRET seul': [['api/ship-reminders.js', '  if (pgPret) {\n    const m', '  if (false) {\n    const m']],
 };
 if (process.argv.includes('--prouve')) {
   // Les MUTATIONS sont appliquées dans une COPIE (api, src, supabase, .github) ; une ancre absente est rouge.
@@ -132,7 +135,7 @@ const parJour = (c) => { const [mi, h, dom, mo, dow] = c.trim().split(/\s+/); re
     dit(!!sql && suspects.length === 0, 'B1 aucune chaîne de la forme d’une clé dans le code de la migration', suspects);
     dit(!!sql && !/eyJ[A-Za-z0-9_-]{10,}/.test(sql) && !/create_secret\s*\(/.test(code) && !/update_secret\s*\(/.test(code), 'B2 ni jeton JWT, ni secret créé par le fichier (le Vault se remplit à la main)');
     dit(/'Bearer ' \|\| cle\b/.test(code) && /from vault\.decrypted_secrets s where s\.name = 'vrm_cron_secret'/.test(code), 'B3 l’en-tête vient du Vault, au moment de l’appel (secret « vrm_cron_secret »)');
-    dit(!!sql && /vault\.create_secret\('<valeur de CRON_SECRET>', 'vrm_cron_secret'/.test(sql), 'B4 l’en-tête dit le geste : le nom exact du secret, la valeur à taper (jamais écrite)');
+    dit(!!sql && /vault\.create_secret\(encode\(extensions\.gen_random_bytes\(32\), 'hex'\), 'vrm_cron_secret'/.test(sql) && /CRON_SECRET_PG_SHA256/.test(sql), 'B4 l’en-tête dit le geste : une clé tirée PAR la base (jamais vue), Vercel n’en garde que l’empreinte');
     let fuite = [];
     for (const f of fs.readdirSync(path.join(R, WF))) {
       const y = lire(path.join(WF, f));
@@ -261,6 +264,32 @@ create table vault.decrypted_secrets (name text, decrypted_secret text);
     dit(r.code === 200 && bilanA(r).reveil && bilanA(r).reveil !== 'pas-l-heure', 'D9 témoin : à 8 h 37 (Paris) le réveil passe la garde de l’heure', JSON.stringify(bilanA(r)));
     const ailleurs = externes.filter((u) => !/^https:\/\/lgonxzrzjcqthjtbdpzo\.supabase\.co\//.test(u));
     dit(ailleurs.length === 0, 'D10 aucun appel hors de la fausse base (aucune notification réelle)', ailleurs.slice(0, 3));
+  });
+
+  // ── E. LES DEUX CLÉS DE LA ROUTE ────────────────────────────────────────────
+  console.log('\n── E. la route accepte CRON_SECRET OU la clé de pg_cron (par son empreinte), jamais une clé vide');
+  await essaie('E', async () => {
+    const crypto = require('crypto');
+    const M = await import('file://' + path.join(R, 'api', 'ship-reminders.js'));
+    const f = M.cronAutorise;
+    dit(typeof f === 'function', 'E0 `cronAutorise` est exportée par la route');
+    if (typeof f !== 'function') return;
+    const pg = 'cle-pg-de-banc-' + 'z'.repeat(30), emp = crypto.createHash('sha256').update(pg).digest('hex');
+    const env = { CRON_SECRET: 'secret-vercel-banc', CRON_SECRET_PG_SHA256: emp };
+    dit(f('Bearer secret-vercel-banc', env) === true && f('Bearer ' + pg, env) === true, 'E1 les deux clés ouvrent');
+    dit(f('Bearer autre', env) === false && f(pg, env) === false && f('Bearer ' + emp, env) === false && f('Bearer secret-vercel-banc ', env) === false, 'E2 une autre clé, la clé sans « Bearer », l’empreinte elle-même : refusées');
+    const vide = crypto.createHash('sha256').update('').digest('hex');
+    dit(f('Bearer ', { CRON_SECRET_PG_SHA256: vide }) === false && f('', { CRON_SECRET_PG_SHA256: vide }) === false && f('Bearer ', { CRON_SECRET: '' , CRON_SECRET_PG_SHA256: emp }) === false, 'E3 une clé VIDE n’ouvre jamais (même si l’empreinte posée est celle du vide)');
+    dit(f('Bearer x', {}) === null && f('Bearer x', { CRON_SECRET_PG_SHA256: 'pas-une-empreinte' }) === null && f('Bearer ' + pg, { CRON_SECRET_PG_SHA256: emp.toUpperCase() }) === true, 'E4 rien de configuré (ou empreinte mal formée) ⇒ « non configuré » (503) ; majuscules tolérées');
+    // La route elle-même : 401 / 503 / passe, clé de pg_cron seule configurée.
+    const appelR = async (auth, envR) => {
+      const av = { a: process.env.CRON_SECRET, b: process.env.CRON_SECRET_PG_SHA256 };
+      delete process.env.CRON_SECRET; delete process.env.CRON_SECRET_PG_SHA256; Object.assign(process.env, envR);
+      try { const res = { code: 0, corps: null, setHeader() {}, status(c) { this.code = c; return this; }, json(x) { this.corps = x; return this; } }; await M.default({ method: 'GET', headers: { authorization: auth }, query: { moment: 'soir', relance: '1' } }, res); return res.code; }
+      finally { if (av.a === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = av.a; if (av.b === undefined) delete process.env.CRON_SECRET_PG_SHA256; else process.env.CRON_SECRET_PG_SHA256 = av.b; }
+    };
+    const c1 = await appelR('Bearer ' + pg, { CRON_SECRET_PG_SHA256: emp }), c2 = await appelR('Bearer mauvaise', { CRON_SECRET_PG_SHA256: emp }), c3 = await appelR('Bearer ', { CRON_SECRET_PG_SHA256: vide }), c4 = await appelR('Bearer x', {});
+    dit(c1 !== 401 && c1 !== 503 && c2 === 401 && c3 === 401 && c4 === 503, `E5 route exécutée : clé de pg_cron ⇒ passe (${c1}) ; mauvaise ⇒ 401 (${c2}) ; vide ⇒ 401 (${c3}) ; rien de configuré ⇒ 503 (${c4})`);
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-crons-supabase : ${ok} vert(s), ${ko} rouge(s)`);

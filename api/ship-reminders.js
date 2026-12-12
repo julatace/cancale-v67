@@ -2162,17 +2162,38 @@ async function retirerNeutre(id) {
   } catch (_) { return false; }
 }
 
+// (9 nov., revue sécurité) Les clés sont comparées en temps constant, comme la clé du script Gmail
+// (email-inbound) : jamais une comparaison qui s'arrête au premier écart.
+// (12 déc., crons-supabase) DEUX clés acceptées : `CRON_SECRET` (crons de Vercel, workflows GitHub de garde) et
+// la clé de pg_cron, dont Vercel ne garde que l'EMPREINTE : `CRON_SECRET_PG_SHA256` = sha256 (hexadécimal) de la
+// clé rangée dans le Vault de Supabase (`vrm_cron_secret`, migration 061). La clé elle-même n'existe que dans le
+// Vault : ni Vercel, ni le dépôt, ni un journal ne la portent. Une clé vide, une empreinte absente ou mal formée
+// n'ouvrent jamais rien. Rend `null` si aucune des deux n'est configurée (503), sinon vrai / faux.
+export function cronAutorise(authorization, env = process.env) {
+  const secret = String(env.CRON_SECRET || '');
+  const empreintePg = String(env.CRON_SECRET_PG_SHA256 || '').trim().toLowerCase();
+  const pgPret = /^[0-9a-f]{64}$/.test(empreintePg);
+  if (!secret && !pgPret) return null;
+  const auth = String(authorization || '');
+  const h = (t) => crypto.createHash('sha256').update(String(t)).digest();
+  let ok = false;
+  if (secret) ok = crypto.timingSafeEqual(h(auth), h(`Bearer ${secret}`)) || ok;
+  if (pgPret) {
+    const m = /^Bearer (\S+)$/.exec(auth);
+    const jeton = m ? m[1] : '';
+    const egal = crypto.timingSafeEqual(h(jeton), Buffer.from(empreintePg, 'hex'));
+    ok = (jeton.length > 0 && egal) || ok;
+  }
+  return ok;
+}
+
 export default async function handler(req, res) {
   // CRON_SECRET est obligatoire : un endpoint public ne doit pas déclencher des envois.
   // (Vercel envoie « Authorization: Bearer <CRON_SECRET> » sur les crons).
-  const secret = process.env.CRON_SECRET;
   res.setHeader?.('Cache-Control','no-store');
-  if (!secret) { res.status(503).json({ok:false,error:'cron-non-configure'});return; }
-  const auth = String(req.headers?.authorization || '');
-  // (9 nov., revue sécurité) Comparée en temps constant, comme la clé du script
-  // Gmail (email-inbound) : une comparaison qui s'arrête au premier écart.
-  const empreinte = (t) => crypto.createHash('sha256').update(String(t)).digest();
-  if (!crypto.timingSafeEqual(empreinte(auth), empreinte(`Bearer ${secret}`))) { res.status(401).json({error:'clé invalide'});return; }
+  const autorise = cronAutorise(req.headers?.authorization);
+  if (autorise === null) { res.status(503).json({ok:false,error:'cron-non-configure'});return; }
+  if (!autorise) { res.status(401).json({error:'clé invalide'});return; }
   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
   if (repondreSansCleService(res)) return;
 

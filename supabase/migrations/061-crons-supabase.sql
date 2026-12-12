@@ -15,13 +15,16 @@
 -- (`cron.job` n'existe pas ; la 060 ne planifie rien, elle est appelée par le passage « sauvegarde ») ;
 -- supabase_vault 0.3.1 est installée (schéma `vault`).
 --
--- ── AVANT D'APPLIQUER : LE SECRET DANS LE VAULT (jamais dans le dépôt, jamais dans ce fichier) ──────────────
---   Nom EXACT : vrm_cron_secret      Valeur : la MÊME que la variable CRON_SECRET de Vercel (projet vrm.center).
---   Soit Supabase → Project Settings → Vault → « Add new secret » (Name : vrm_cron_secret) ;
---   soit, dans l'éditeur SQL, en tapant la valeur à la main (ne jamais la coller dans un fichier du dépôt) :
---       select vault.create_secret('<valeur de CRON_SECRET>', 'vrm_cron_secret', 'CRON_SECRET de Vercel : pg_cron → vrm.center');
---   Changer la valeur plus tard (après une rotation de CRON_SECRET sur Vercel) :
---       select vault.update_secret((select id from vault.secrets where name = 'vrm_cron_secret'), '<nouvelle valeur>');
+-- ── AVANT D'APPLIQUER : UNE CLÉ DÉDIÉE, NÉE DANS LE VAULT (jamais vue, jamais dans le dépôt ni ce fichier) ────
+--   Nom EXACT : vrm_cron_secret. Ce n'est PAS le CRON_SECRET de Vercel : une clé à part, tirée au hasard PAR la
+--   base (32 octets, hexadécimal), que personne ne lit. Vercel n'en garde que l'EMPREINTE (sha256), dans la
+--   variable `CRON_SECRET_PG_SHA256` (production) ; la route accepte `Bearer <CRON_SECRET>` OU une clé dont
+--   l'empreinte est celle-là (api/ship-reminders.js `cronAutorise`). Dans l'éditeur SQL :
+--       select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'vrm_cron_secret', 'pg_cron → vrm.center (061)');
+--       select encode(extensions.digest(decrypted_secret, 'sha256'), 'hex') from vault.decrypted_secrets where name = 'vrm_cron_secret';
+--   puis coller CETTE EMPREINTE (64 caractères) dans Vercel → Settings → Environment Variables →
+--   CRON_SECRET_PG_SHA256 (Production), et redéployer. Changer la clé : `vault.update_secret` avec une nouvelle
+--   valeur tirée de la même façon, puis la nouvelle empreinte sur Vercel.
 --   Sans ce secret, chaque passage ÉCHOUE et le dit (`cron.job_run_details.return_message` : « vrm_cron_secret
 --   absent du Vault ») : aucun appel ne part sans clé.
 --
