@@ -54356,12 +54356,27 @@ function copieDepuisAnnonceLbc(texte, id, compte) {
   const ville = texteCourtLbc([loc.city, loc.zipcode].filter(Boolean).join(' '), 80);
   return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, criteres: criteresDepuisAttributsLbc(o.attributes), ville };
 }
+// Les clés d'IDENTITÉ d'une annonce Leboncoin (sans le titre) : `adRefKeys` moins le « n°… » / « VRM-… » du titre.
+function clesIdentiteLbc(ad, liens, mk) {
+  const keys = [];
+  const push = (v) => { const t = cleNum(v); if (t && !keys.includes(t)) keys.push(t); };
+  const ext = (v) => { const t = cleNum(v); if (t) push(numeroLbcLu(t, ad, mk)); };
+  if (liens && ad && ad.id != null && liens[String(ad.id)] != null) push(liens[String(ad.id)]);
+  if (ad && ad.customRef) ext(refVRMDe(ad.customRef));
+  if (ad && ad.ref) ext(ad.ref);
+  return keys;
+}
 // `null` : le N° est connu d'une fiche Vinted — la source Vinted existe, le chemin d'avant décide (inchangé).
 async function copieRepubLbcSeule(id, ad, compte, cle) {
   const main = await lireMain(['vinted_annonce_numeros', 'vinted_pairs_lost', 'vrm_ville', 'vrm_lbc_liens', 'vrm_numerotation']);
   if (main === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
   const numeros = main.vinted_annonce_numeros || {};
   if (cle && Object.values(numeros).some((e) => e && String(e.numero || '').trim() && cleNum(e.numero) === cle)) return null;
+  // Le N° qui suivra l'annonce : par IDENTITÉ seulement (lien posé à la main, référence VRM / pro) — jamais un « n°… » de titre.
+  const ident = clesIdentiteLbc(ad, main.vrm_lbc_liens || {}, main.vrm_numerotation);
+  if (ident.length > 1) return { ok: false, code: 'numero-ambigu', raison: RAISONS_REPUB_LBC['numero-ambigu'] };
+  if (ident[0] && Object.values(numeros).some((e) => e && String(e.numero || '').trim() && cleNum(e.numero) === ident[0])) return null;
+  cle = ident[0] || '';
   if (cle && Object.keys(main.vinted_pairs_lost || {}).some((n) => cleNum(n) === cle)) return { ok: false, code: 'retiree', raison: RAISONS_REPUB_LBC.retiree };
   // Vendue sur Leboncoin (preuve : sa vente, par l'identifiant de l'annonce) ⇒ rien.
   const vendues = await venduesSite('leboncoin');

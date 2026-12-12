@@ -36,9 +36,11 @@ if (process.argv.includes('--prouve')) {
   const MUT = [
     ['proprietairePasVerifie', 'src', "  if (!own || idCompteLbc(own).toLowerCase() !== String(compte).toLowerCase()) manque.push('compte');\n", ''],
     ['descriptionPasExigee', 'src', "  if (!description.trim()) manque.push('description');\n", ''],
-    ['vintedIgnore', 'src', "  if (cle && Object.values(numeros).some((e) => e && String(e.numero || '').trim() && cleNum(e.numero) === cle)) return null;\n", ''],
+    ['vintedIgnore', 'src', [["  if (cle && Object.values(numeros).some((e) => e && String(e.numero || '').trim() && cleNum(e.numero) === cle)) return null;\n", ''],
+      ["  if (ident[0] && Object.values(numeros).some((e) => e && String(e.numero || '').trim() && cleNum(e.numero) === ident[0])) return null;\n", '']]],
     ['copieDeLaBase', 'src', "  const c = copieDepuisAnnonceLbc(l.annonce, id, compte);", "  const c = copieDepuisAnnonceLbc(JSON.stringify(Object.assign({ list_id: id, owner: { user_id: compte }, category_name: 'Chaussures', images: { urls: ad.images } }, ad)), id, compte);"],
     ['marqueVintedPosee', 'src', "            const marque = jobMp && jobMp.repubSeul === true ? true : await markLbcPosted(msg.id);", "            const marque = await markLbcPosted(msg.id);"],
+    ['numeroDuTitre', 'src', "  cle = ident[0] || '';\n", ''],
     ['venduePasLue', 'src', "  if (vendues.has(String(id))) return { ok: false, code: 'vendue', raison: RAISONS_REPUB_LBC.vendue };\n", ''],
     ['refInventee', 'lbc', "  function refAd(ad) { return String((ad && ad.ref) || (ad && String(ad.numero || '').trim() ? 'VRM-' + String(ad.numero).trim() : '')); }", "  function refAd(ad) { return String((ad && ad.ref) || ('VRM-' + ad.numero)); }"],
     ['adresseRecue', 'inject', "adresse = 'https://www.leboncoin.fr/ad/x/' + String(d.uuid);", "adresse = String(d.url || 'https://www.leboncoin.fr/ad/x/' + d.uuid);"],
@@ -47,8 +49,9 @@ if (process.argv.includes('--prouve')) {
   let tous = true;
   for (const [nom, cle, avant, apres] of MUT) {
     let txt = fs.readFileSync(F[cle], 'utf8');
-    if (!txt.includes(avant)) { console.log(`❌ mutation ${nom} : texte introuvable`); tous = false; continue; }
-    txt = txt.replace(avant, apres);
+    const paires = Array.isArray(avant) ? avant : [[avant, apres]];
+    if (!paires.every(([a]) => txt.includes(a))) { console.log(`❌ mutation ${nom} : texte introuvable`); tous = false; continue; }
+    for (const [a, c] of paires) txt = txt.replace(a, c);
     const fichier = path.join(tmp, nom + '-' + path.basename(F[cle]));
     fs.writeFileSync(fichier, txt);
     const args = [__filename, '--' + cle, fichier];
@@ -168,6 +171,14 @@ const lot = (b, ids) => b.ctx.republierLbcLot({ ids, confirme: true, sansRetour:
     dit(r && r.etape === 'fait' && dep && dep.ad.numero === 'B7' && dep.ad.ref === 'VRM-B7', 'B le N° (référence VRM, identité) part avec la remise', { r, ad: dep && dep.ad });
     const pub = (b.lignes.lbc_publiees || {}).publiees || {};
     dit(pub[CREEE] && pub[CREEE].numero === 'B7' && pub[CREEE].source === AVEC_B7, 'B l’annonce CRÉÉE garde le N° (`lbc_publiees`, par son identifiant)', pub);
+    // Un « n°55 » écrit dans le TITRE n'est pas une identité : la remise part sans N° (jamais deviné du titre, §5).
+    const b2 = banc({ items: { [SANS_NUM]: annonceBase(SANS_NUM, { subject: 'Baskets montantes n°55' }) } });
+    b2.ctx.buildLbcData = async (opts = {}) => ({ queue: [], removals: [], unlinked: [], stats: {}, postedList: [], repub: { id: String(opts.repubLbc || ''), vue: true, cles: ['55'] } });
+    const r2 = await lot(b2, [SANS_NUM]);
+    await attendre(40); b2.fin();
+    const dep2 = b2.evts.find((e) => e.quoi === 'depot');
+    dit(r2 && r2.etape === 'fait' && dep2 && !dep2.ad.numero && !dep2.ad.ref && !Object.keys((b2.lignes.lbc_publiees || {}).publiees || {}).length,
+      'B un « n°55 » de TITRE ne suit pas l’annonce (aucun N° deviné d’un titre)', { r2, ad: dep2 && dep2.ad, pub: b2.lignes.lbc_publiees });
   });
 
   // ── C : un champ illisible, un autre compte, une lecture ratée ⇒ rien n'est supprimé ──
