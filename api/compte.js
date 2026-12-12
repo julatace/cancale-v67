@@ -93,6 +93,7 @@ import { routeCommunaute } from './_lib/communaute.js';
 import { pagePublique } from './_lib/formateur.js';
 import { debutDiscord, retourDiscord, attenteDiscord } from './_lib/discord.js';
 import { routeOperations } from './_lib/operations.js';
+import { routeConfigExtension } from './_lib/config-extension.js';   // (11 déc., ext. 5.613) la configuration distante SIGNÉE de l'extension
 import {routeFavoris} from './_lib/favoris.js';
 import { routeCommandes } from './_lib/commandes-leger.js';
 import { routeCommandesLecture } from './_lib/commandes-lecture.js';   // (20 nov., lectures-legeres) ventes et achats lus légers
@@ -2703,6 +2704,7 @@ export default async function handler(req, res) {
     const resultat=await verifierConfidentialite({url:SUPABASE_URL,anon:ANON,jeton:jetonDe(req),uid:u.id});
     return repondre(res,resultat.ok?200:503,{...resultat,...(resultat.ok?{uid:u.id}:{})});
   }
+  if (mode === 'config-extension') return routeConfigExtension(req, res, repondre);   // (11 déc., ext. 5.613) public, des données signées
   if (mode === 'operations') return routeOperations(req, res);
   // (8 nov., extension 5.326) Les ventes/achats envoyés LÉGERS par l'extension :
   // la fenêtre lue en abrégé, fusionnée ici dans la ligne (api/_lib/commandes-leger.js).

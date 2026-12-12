@@ -52,6 +52,10 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (11 déc., extension-autonome, ext. 5.613) configuration distante signée ; une lecture en panne répétée est dite une fois.
+  { id: 'extension-autonome-11dec', date: '2026-12-11', titre: 'Extension : elle suit Vinted seule', phrase: 'Une adresse changée par Vinted est dite et notée.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (11 déc., urgence-ventes) statuts Vinted lus en toute langue ; une liste des ventes ancienne est dite, jamais montrée à jour.
+  { id: 'urgence-ventes-11dec', date: '2026-12-11', titre: 'Ventes : une liste ancienne est dite', phrase: '« compte · ventes lues le … » : touche pour les relire.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (11 déc., ext. 5.599 `retourrassurant`) docs/passation/2026-12-11-echecs-rassurants.md : chaque action dit son issue, l'état RÉEL relu.
   { id: 'retour-rassurant', date: '2026-12-11', titre: 'Action ratée : VRM dit ce qui reste', phrase: 'Le robot relit ton annonce et propose Réessayer ou Reprendre.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (11 déc., decisions-expliquees — Julien : « on doit pouvoir comprendre les décisions de l'application ») src/decisions/.

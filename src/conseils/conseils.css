@@ -35,6 +35,10 @@ button.vrm-rc-corps { cursor: pointer; min-height: 44px; }
 .vrm-rc-retrait { flex: none; width: 28px; }
 /* le téléphone : la coque du téléphone (MQ_TELEPHONE, src/coque.js), posée par la ligne (`is-tel`) */
 .vrm-rc-place.is-tel { min-height: 60px; margin: 4px 22px 8px; }
+/* (11 déc.) rien à dire ICI, l'écran le dit lui-même (état « ailleurs ») : la place se referme, au téléphone comme dans la
+   place de l'écran à l'ordinateur (`.vrm-rc-ici`, réservée en style par PlaceRobot : d'où !important) — jamais une bande vide. */
+.vrm-rc-place.is-vide, .vrm-rc-place.is-tel.is-vide { min-height: 0; margin: 0; }
+.vrm-rc-ici:has(> .vrm-rc-place.is-vide) { min-height: 0 !important; margin-bottom: 0 !important; }
 .is-tel .vrm-rc-ligne { height: 60px; }
 .is-tel .vrm-rc-corps { gap: 8px; padding-left: 10px; }
 .is-tel .vrm-rc-texte { font-size: 13px; line-height: 1.25; -webkit-line-clamp: 3; }

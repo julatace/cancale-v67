@@ -22,6 +22,7 @@
 
 import './_lib/sans-bruit.js';
 import crypto from 'node:crypto';
+import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme, langueDuVendeur } from './_lib/push.js';
 import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, partagerRetardServeur, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
 import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG, programmesManques, memoApres as memoRepubApres, texteManque as texteRepubManque, cleManque as cleRepubManque, URL_REPUBLIER, FENETRE_DEPART_MS as FENETRE_REPUB_MS, MARGE_APPAREIL_MS as MARGE_REPUB_MS, MAX_AGE_MS as AGE_REPUB_MS } from './_lib/repub-programme-notif.js';
@@ -116,7 +117,7 @@ import { venteHorsPlan, venteAutreHorsPlan } from './_lib/plan-regle.js';
 import { resumeDuSoir, offresVcDemain } from './_lib/resume-soir.js';
 import { colisVintedDuSoir, colisEbayDuSoir, colisVcDuSoir, aDireCeSoir, memoColisApres, numerosDesColis } from './_lib/soir-colis.js';   // (16 nov., alerte-soir-colis)
 import { redigerColisMatin } from './_lib/colis-rappel-textes.js';   // (7 déc., lot notifs-serveur) cinq langues
-import { comptesARelire, dernieresCaptures, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
+import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
 // (8 nov.) Les alertes de plantage restées en attente pendant l'heure de repos : dites ici.
@@ -387,7 +388,7 @@ async function lireDonneesBilan() {
     commandes = {};
     for (const l of lignes) {
       const um = String((l && l.id) || '').match(/^harvest_(.+?)_orders_sold$/);
-      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null };
+      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? commandesStatutFr(l.orders) : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null };
     }
     // (16 nov. au soir, décision de Julien, lot deux-prix-compter) Sur un compte Vinted PRO, la règle des
     // deux prix de l'app (`appliquerPrixPro`, src/vintedPro.js) est posée sur ses ventes AVANT le bilan :
@@ -844,12 +845,14 @@ async function rappelPannesCapture(maintenant = Date.now()) {
   if (!Array.isArray(comptesL) || m === undefined || panneau === undefined || etats === undefined || noirs === undefined || !Array.isArray(lignes)
     || lbcA === undefined || lbcL === undefined || vcS === undefined || vcL === undefined || vcV === undefined) return vide('lecture ratée — rien envoyé');
   const caps = dernieresCaptures(lignes) || {};
+  // (11 déc.) la date de la liste des VENTES de chaque compte : une extension trop ancienne n'est une panne que si elle est figée.
+  const ventesCap = {}; for (const r of lignes) { const mm = /^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')); if (mm) { const t = dateCapture(r); if (t > 0) ventesCap[mm[1]] = t; } }
   const masques = ensemble(m && m.vinted_accounts_hidden), supprimes = ensemble(noirs && noirs.uids), et = objet(etats && etats.comptes), pan = objet(panneau);
   const comptes = [];
   for (const c of comptesL) {
     const uid = String((c && c.vinted_user_id) || ''); if (!/^\d+$/.test(uid)) continue;
     const ecarte = supprimes.has(uid) || compteEcarte(uid, masques, pan) || !!(et[uid] && et[uid].etat === 'banni');
-    comptes.push({ plateforme: 'vinted', id: uid, nom: String((c && c.login) || '').trim(), lu: Number.isFinite(caps[uid]) ? caps[uid] : null, ecarte });
+    comptes.push({ plateforme: 'vinted', id: uid, nom: String((c && c.login) || '').trim(), lu: Number.isFinite(caps[uid]) ? caps[uid] : null, ventesLu: Number.isFinite(ventesCap[uid]) ? ventesCap[uid] : null, ecarte });
   }
   for (const c of comptesLbcLies(objet(lbcA && lbcA.accounts), objet(lbcL && lbcL.lectures))) comptes.push({ ...c, ecarte: false });
   for (const c of comptesVcLies(vcS, { captures: [vcL && vcL.capturedAt, vcV && vcV.capturedAt] })) comptes.push({ ...c, ecarte: !!c.nonIdentifie });
@@ -1454,7 +1457,7 @@ async function completerVentesColis(d, lireListes) {
   if (!d || !d.commandes || d.listesEntieres) return d;
   const mettre = (lignes) => {
     if (!Array.isArray(lignes)) { d.commandes = null; return; }
-    for (const l of lignes) { const u = uidLigneVentes(l && l.id); if (u && d.commandes[u]) d.commandes[u].orders = Array.isArray(l.orders) ? l.orders : []; }
+    for (const l of lignes) { const u = uidLigneVentes(l && l.id); if (u && d.commandes[u]) d.commandes[u].orders = Array.isArray(l.orders) ? commandesStatutFr(l.orders) : []; }
   };
   // 1. Une vente vue par e-mail se juge sur les n° de TOUTES les listes : si le
   //    résumé seul en laisse une à juger, toutes les listes sont relues (comme avant).
@@ -1511,7 +1514,7 @@ async function lireDonneesColis() {
     commandes = {};
     for (const l of lignes) {
       const um = String((l && l.id) || '').match(/^harvest_(.+?)_orders_sold$/);
-      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null, ...(l.dates !== undefined ? { dates: l.dates } : {}) };
+      if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? commandesStatutFr(l.orders) : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null, ...(l.dates !== undefined ? { dates: l.dates } : {}) };
     }
   }
   const ventesEmail = ventesEmailDuBanc(ventesMailSites, lbcL, vcV, ebay);

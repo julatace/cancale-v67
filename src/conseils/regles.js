@@ -165,11 +165,21 @@ export const REGLES = [
   // 10. UN COMPTE PAS RELU — ses ventes datent (`comptesARelireDe(liveStats)`, LA règle de la puce de Colis).
   {
     id: 'compte-a-relire', source: 'comptes', urgence: 'entretien', ecrans: ['ventes', 'achats', 'messages'], poids: 3,
-    juger: (v) => {
-      if (!Array.isArray(v) || !v.length) return null;
+    juger: (v0, ctx = {}) => {
+      if (!Array.isArray(v0) || !v0.length) return null;
+      // (11 déc., urgence ventes) Ces âges sont ceux de la LISTE DES VENTES du compte. Là où la note « Ventes de X lues le … ·
+      // ouvre Mes ventes » (src/ventes/NoteVentesPasRelues.jsx) le dit déjà pour CE compte (Ventes, Ma journée : `ctx.contexte.pasRelues`,
+      // les uid que l'écran Ventes a publiés), le robot se tait pour lui — jamais deux messages sur la fraîcheur d'un compte.
+      const pasRelues = ctx.contexte && ctx.contexte.pasRelues instanceof Set ? ctx.contexte.pasRelues : null;
+      const dejaDit = (c) => !!(pasRelues && (ctx.ecran === 'ventes' || ctx.ecran === 'journee') && c && pasRelues.has(String(c.uid || '')));
+      const v = v0.filter((c) => !dejaDit(c));
+      if (!v.length) return { ailleurs: true };
       const noms = v.map((c) => String(c && c.login || '')).filter(Boolean);
       const jours = Math.max(...v.map((c) => Number(c && c.jours) || 0));
-      const phrase = v.length === 1 && noms[0] && jours >= 2
+      const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+      const phrase = v.length === 1 && noms[0] && Number.isFinite(Number(v[0].lu)) && dateCourte(Number(v[0].lu))
+        ? { cle: 'rc.compte.ventes', v: { compte: noms[0], date: dateCourte(Number(v[0].lu)) } }
+        : v.length === 1 && noms[0] && jours >= 2
         ? { cle: 'rc.compte.un', v: { compte: noms[0], j: Math.round(jours) } }
         : { cle: 'rc.compte.n', v: { n: v.length } };
       return {
