@@ -34,6 +34,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Glyphe } from './icones.jsx';
 import { abonnerIle, retirerIle, noterMontree, poserRessortIle } from './ile.js';
+import { annoncerDansModale } from './annonce.js';
 const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 import './ile.css';
 
@@ -239,6 +240,9 @@ export function Ile() {
     setDims({ l: 0, h: Math.round(el.offsetHeight) });
   }, [deplie]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (phase === 'ouvert') lancer(); }, [phase, id, lancer, e && e.rafraichie]);
+  // (12 déc., lot accessibilite) Une feuille modale ouverte : la zone de l'île, dehors, est élaguée par le lecteur d'écran ⇒ le message
+  // est dit DANS la feuille du dessus (src/natif/annonce.js) ; la zone d'ici se tait (aria-live="off") pour ne pas le dire deux fois.
+  React.useEffect(() => { if (phase === 'ouvert' && e && couvert()) annoncerDansModale([e.t0, e.t1, e.t2, e.droite].filter(Boolean).join(' · ')); }, [phase, id]); // eslint-disable-line react-hooks/exhaustive-deps
   // `fermerIle(id)` : son écran la referme (rien d'affirmé), comme une fin de minuterie.
   React.useEffect(() => { if (e && e.fermer && (phase === 'ouvert' || phase === 'capsule')) partir('fermee'); }, [e && e.fermer, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   // La même île rafraîchie (un lot qui grandit) : son temps repart.
@@ -299,7 +303,7 @@ export function Ile() {
   const actions = e && Array.isArray(e.actions) ? e.actions.filter((a) => a && a.libelle && typeof a.faire === 'function') : [];
   const attrs = e && e.attrs && typeof e.attrs === 'object' ? Object.fromEntries(Object.entries(e.attrs).filter(([k]) => /^data-[a-z0-9-]+$/.test(k)).map(([k, v]) => [k, String(v)])) : {};
   const zone = (
-    <div className="n-ile-zone" role="status" aria-live="polite" aria-atomic="true" aria-label={tr('pop.region')} data-n-ile-n={String(file.length)} data-n-ile-feuille={surFeuille ? '1' : undefined}>
+    <div className="n-ile-zone" role="status" aria-live={surFeuille ? 'off' : 'polite'} aria-atomic="true" aria-label={tr('pop.region')} data-n-ile-n={String(file.length)} data-n-ile-feuille={surFeuille ? '1' : undefined}>
       {e && enAttente && phase === 'ouvert' && !tire ? <div className="n-ile-pile" data-n-ile-pile={String(Math.min(2, enAttente))} style={style} aria-hidden="true"/> : null}
       {e ? (
         <div key={e.id} className="n-ile" style={style} data-n-ile={e.sorte || 'info'} data-n-ile-phase={phase || 'capsule'} data-n-ile-cle={e.cle}
