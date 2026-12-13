@@ -60,6 +60,53 @@ function baisseDue({ prixC, depuis, regle, plancher, maintenant }) {
   if (v < 100) return { non: 'trop-bas' };
   return { vouluC: v };
 }
+// (13 déc., apercu-annuler — Julien : « voir avant d'allumer ») LES BAISSES PRÉVUES d'un compte : la boucle du moteur
+// (`regleBaisseTickUn` de l'extension l'APPELLE pour choisir ses baisses) ET l'aperçu (le panneau, juste avant d'allumer).
+// Une seule boucle, une seule règle : jamais une copie à la main. Lecture pure, rien n'est envoyé.
+// Entrées : `items` le dressing lu (< 24 h, vérifié par l'appelant) ; `fiches` `vinted_annonce_numeros` ; `achatParNum` ;
+// `cmds` les baisses rangées (`cle`, `etat`, `demandeLe`) ; `regle` { pct, jours } (`regleBaisseDe`) ; `uid` ;
+// `formatVu(id)` : true/false (null = pas su : la ligne le dit) ; `maintenant`.
+// Rend une ligne par annonce EN LIGNE de CE compte, en euros :
+//   { id, num, prixC, vouluC, quand, due }  — due ⇒ le moteur peut la ranger maintenant ; sinon `quand` = la date où elle
+//                                               le pourra (le prix calculé À CETTE DATE, par `baisseDue`) ;
+//   { id, num, prixC, non, plancherC? }    — rien : au-plancher · sans-plancher · sans-fiche · attente · sans-date ·
+//                                               sans-format · format-passu · prix · trop-bas ; `tot` : pas encore le jour.
+const miseEnLigneRegle = (it) => { const ms = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : 0; };
+  return it ? (ms(it.created_at_ts) || ms(it.photo && it.photo.high_resolution && it.photo.high_resolution.timestamp)) : 0; };
+function baissesPrevues({ items, fiches, achatParNum, cmds, regle, uid, formatVu, maintenant }) {
+  const t = Number.isFinite(maintenant) ? maintenant : Date.now();
+  const out = [], u = String(uid || '');
+  if (!regle || !Array.isArray(items)) return out;
+  const fs0 = fiches && typeof fiches === 'object' ? fiches : {};
+  const cs = Array.isArray(cmds) ? cmds : [];
+  for (const it of items) {
+    if (!it || it.is_closed || it.is_hidden || it.is_draft || !/^\d{4,15}$/.test(String(it.id))) continue;
+    const id = String(it.id), cle = 'vinted:' + id, fiche = fs0[id];
+    if (!fiche || typeof fiche !== 'object') { out.push({ id, num: '', prixC: null, non: 'sans-fiche' }); continue; }
+    if (fiche.accountId != null && String(fiche.accountId) !== u) continue;
+    const devise = it.price && typeof it.price === 'object' ? String(it.price.currency_code || 'EUR') : 'EUR';
+    if (devise !== 'EUR') continue;
+    const num = String(fiche.numero || '').slice(0, 12);
+    const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+    const lies = cs.filter((c) => c && c.cle === cle);
+    if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) { out.push({ id, num, prixC, non: 'attente' }); continue; }   // une baisse attend déjà : jamais deux
+    const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+    const depuis = Math.max(miseEnLigneRegle(it), derniere);
+    const plancher = plancherBaisse(fiche, achatParNum);
+    const pc = plancher && Number.isInteger(plancher.c) ? plancher.c : undefined;
+    let due = baisseDue({ prixC, depuis, regle, plancher, maintenant: t }), quand = t, tot = false;
+    if (due.non === 'trop-tot') {
+      if (!(Number(depuis) > 0)) { out.push({ id, num, prixC, non: 'sans-date', tot: true }); continue; }
+      tot = true; quand = Number(depuis) + regle.jours * 864e5;
+      due = baisseDue({ prixC, depuis, regle, plancher, maintenant: quand });
+    }
+    if (due.non) { out.push({ id, num, prixC, non: due.non, tot, plancherC: pc }); continue; }
+    const fv = typeof formatVu === 'function' ? formatVu(id) : null;
+    if (fv === false) { out.push({ id, num, prixC, non: 'sans-format', tot, plancherC: pc }); continue; }
+    out.push({ id, num, prixC, vouluC: due.vouluC, quand, due: !tot, plancherC: pc, ...(fv == null ? { formatPassu: true } : {}) });
+  }
+  return out;
+}
 // La liste publiée par l'app : null si elle peut servir, sinon pourquoi (rien ne bouge).
 function masquerListeDit(liste, maintenant) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
@@ -116,7 +163,7 @@ function masquerAppris(rows) {
 }
 // </regles-auto-regle>
 
-export { REGLE_PCT, REGLE_JOURS, REGLE_MARGE_ACHAT, MASQ_V, MASQ_AGE_MAX_MS, regleBaisseDe, centimesPoses, plancherBaisse, baisseDue, masquerListeDit, masquerAFaire, masquerAppris };
+export { REGLE_PCT, REGLE_JOURS, REGLE_MARGE_ACHAT, MASQ_V, MASQ_AGE_MAX_MS, regleBaisseDe, centimesPoses, plancherBaisse, baisseDue, baissesPrevues, masquerListeDit, masquerAFaire, masquerAppris };
 
 // ── CÔTÉ APP ────────────────────────────────────────────────────────────────
 export const REGLE_CLE = 'vinted_baisse_regle';

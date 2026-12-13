@@ -6938,6 +6938,8 @@ function vrmVerifVisible(sel) {
         const pct = Number(b0.pct || (ba && ba.pct) || 5), jours = Number(b0.jours || (ba && ba.jours) || 14);
         const seg = (k, l, v, suf) => `<div class="vu-seg vue5" role="group" data-ra-seg="${k}">${l.map((x) => `<button type="button" data-ra-${k}="${x}" aria-pressed="${x === v}">${x}${suf}</button>`).join('')}</div>`;
         corpsR = section('au6_regle', `<div class="rg6"><span><b>${esc(TU('ra_pct'))}</b></span>${seg('pct', [5, 10, 15], pct, ' %')}</div><div class="rg6"><span><b>${esc(TU('ra_jours'))}</b></span>${seg('jours', [7, 14, 30], jours, ' j')}</div><p class="note5">${esc(TU('au_baisse_plancher'))}</p>${au.site === 'vestiaire' ? `<p class="note5" data-au-baisse-vc-date>${esc(TU('g6_vc_date'))}</p>` : ''}`);
+        // 13 déc. (`apercubaisse`, Julien : « voir avant d'allumer ») : l'aperçu EXACT, juste avant l'interrupteur — Vinted seul.
+        if (!au.site || au.site === 'vinted') corpsR += section('au6_apercu', apercuBaisseHtml6(au.cle || (listes && listes.compte && listes.compte.id), pct, jours));
       }
       droite = tete + conf + etat + `<div data-ra-detail="${esc(cleDe)}">${corpsR}</div>`;
     }
@@ -6945,6 +6947,37 @@ function vrmVerifVisible(sel) {
     droite = pourquoiUnique6(droite);
     droite = (items.length > 1 ? `<button type="button" class="au6-retour" data-auto-retour>‹ ${esc(TU('au6_retour'))}</button>` : '') + droite;
     return `<div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div><div class="deux5 au6" data-automatisations data-auto-groupe-page="${autoGroupe}" data-auto-choisie="${autoChoisie}" data-auto-vue="${vueAuto}"><div class="gauche5">${gauche}</div><div class="volet5 au6-d">${droite}</div></div>`;
+  }
+  // ══ 13 déc. (`apercubaisse`) — L'APERÇU DE LA BAISSE PAR RÈGLE : demandé au fond (`apercuBaisse`, la boucle du moteur,
+  //    lecture seule) pour CE compte et SES réglages affichés ; une ligne par annonce : « N°12 · 60 € → 54 € dès le 15 déc. »,
+  //    « N°30 · rien : plancher atteint », « N°7 · rien : ni prix mini ni achat ». « Pas su » dit ce qui manque.
+  let abCle = '', abEtat = null, abEnVol = false;
+  const eurC6 = (c) => (Number.isInteger(c) ? (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2).replace('.', ',')) + ' €' : '—');
+  const dateCourte6 = (t) => { try { return new Date(t).toLocaleDateString(LOC6(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+  function apercuBaisseHtml6(uid, pct, jours) {
+    const cle = `${uid}|${pct}|${jours}`;
+    if (cle !== abCle) { abCle = cle; abEtat = null; }
+    if (!abEtat && !abEnVol && uid) {
+      abEnVol = true;
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'apercuBaisse', uid: String(uid), pct, jours }, (r) => { void chrome.runtime.lastError; abEnVol = false; if (abCle === cle) { abEtat = r && typeof r === 'object' ? r : { ok: false, manque: 'erreur' }; rendre(); } }); } catch (_) { abEnVol = false; abEtat = { ok: false, manque: 'erreur' }; }
+    }
+    if (!uid) return `<p class="note5" data-baisse-apercu="passu" data-baisse-manque="compte">${esc(TU('ab_passu', { quoi: TU('ab_m_compte') }))}</p>`;
+    if (!abEtat) return `<p class="note5" data-baisse-apercu="lecture">…</p>`;
+    if (!abEtat.ok) return `<p class="note5" data-baisse-apercu="passu" data-baisse-manque="${esc(abEtat.manque || 'erreur')}">${esc(TU('ab_passu', { quoi: TU('ab_m_' + String(abEtat.manque || 'erreur').replace(/-/g, '_')) }))}</p>`;
+    const L = Array.isArray(abEtat.lignes) ? abEtat.lignes : [];
+    if (!L.length) return `<p class="note5" data-baisse-apercu="vide">${esc(TU('ab_vide'))}</p>`;
+    const ordre = (l) => (l.vouluC ? (l.due ? 0 : 1) : 2);
+    const tri = L.slice().sort((a, b) => ordre(a) - ordre(b) || (a.quand || 0) - (b.quand || 0));
+    const nom = (l) => (l.num ? 'N°' + l.num : TU('ab_annonce', { id: String(l.id).slice(-4) }));
+    const ligneAb = (l) => {
+      const txt = l.vouluC
+        ? `${nom(l)} · ${eurC6(l.prixC)} → ${eurC6(l.vouluC)} ${l.due ? TU('ab_des_maintenant') : TU('ab_des_le', { date: dateCourte6(l.quand) })}`
+        : `${nom(l)} · ${TU('ab_rien', { pourquoi: TU('ab_r_' + String(l.non || 'autre').replace(/-/g, '_')) })}`;
+      return `<li data-baisse-ligne="${esc(l.id)}" data-baisse-de="${esc(l.prixC == null ? '' : l.prixC)}" data-baisse-vers="${esc(l.vouluC == null ? '' : l.vouluC)}" data-baisse-quand="${esc(l.vouluC ? (l.due ? 'maintenant' : l.quand) : '')}" data-baisse-non="${esc(l.non || '')}">${esc(txt)}</li>`;
+    };
+    const n = tri.filter((l) => l.vouluC).length;
+    return `<div data-baisse-apercu="ok" data-baisse-n="${n}"><p class="note5"><b>${esc(TU('ab_titre', { n }))}</b></p><ul class="apercu6 ab6">${tri.slice(0, 60).map(ligneAb).join('')}</ul>${tri.length > 60 ? `<p class="note5">${esc(TU('ab_plus', { n: tri.length - 60 }))}</p>` : ''}</div>`
+      + pq7(`<p>${esc(TU('ab_pq'))}</p>`, ' data-baisse-pourquoi');
   }
   // ══ 5.410 — LA CADENCE (Julien, 20 nov. « vas-y fais ») : SON réglage par compte, ici dans Paramètres. Défauts
   //    inchangés ; plus vite que le défaut ⇒ « Oui, aller plus vite ». Le reste (captcha, prudence, 403/429, un compte
