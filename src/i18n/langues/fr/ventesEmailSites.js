@@ -21,7 +21,7 @@ export default {
   "gve.aucun": "Aucun e-mail {site} reçu pour l’instant",
   "gve.aucunCourt": "Aucun e-mail reçu pour l’instant",
   "gve.adresse": "Ton adresse VRM",
-  "gve.sansAdresse": "Ouvre Paramètres → Mon adresse VRM pour la créer.",
+  "gve.sansAdresse": "Crée-la dans Paramètres → Plateformes → Mon adresse VRM.",
   "gve.boite": "Ta messagerie",
   "gve.etapes": "Les gestes",
   "gve.etape": "Étape {n}",

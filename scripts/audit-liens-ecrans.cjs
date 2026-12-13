@@ -173,7 +173,7 @@ const sansCommentaires = (rel) => {
   // ═════════════ C. LES CHEMINS « Paramètres → … » DES TEXTES VISIBLES ═════════════
   // Un chemin hors de VRM n'est pas jugé : la phrase parle d'un autre logiciel, ou « Paramètres » suit une flèche (« Vinted →
   // Paramètres », « panneau de l'extension → Paramètres ») ou une roue (« ⚙︎ Paramètres »).
-  const DEHORS = /iPhone|iCloud|icloud|Windows|\bMac\b|Chrome|Orion|Gmail|outlook|Outlook|Yahoo|Batterie|Système|ton nom|Imprimantes|Courrier|vinted\.fr|Vinted →|panneau de l|extension VRM →|Firefox|Safari|Android|eBay\.com|Seller Hub/;
+  const DEHORS = /iPhone|iCloud|icloud|Windows|\bMac\b|Chrome|Orion|Gmail|outlook|Outlook|Yahoo|Batterie|Système|ton nom|Imprimantes|Courrier|vinted\.fr|Vinted →|panneau de l|extension VRM →|Firefox|Safari|Android|eBay\.com|Seller Hub|POP\/IMAP|Boîtes aux lettres|Mise à jour logicielle|sur Vinted|Général →/;
   const chemins = [];
   for (const [f, c] of codes) {
     if (HISTORIQUE.test(f)) continue;
@@ -184,13 +184,16 @@ const sansCommentaires = (rel) => {
       const phraseAvant = avant.slice(debut + 1);
       if (/(→|⚙︎?|⚙)\s*$/.test(phraseAvant)) continue;
       const apres = c.slice(i, i + 220);
-      const fin = apres.search(/["'`<{}\n]|\.(\s|$)|;|\)|\s:\s|\s—\s|,\s|\(/);
+      // Un nom entre guillemets garde sa ponctuation (« Journal : ce que VRM a fait ») : masqué le temps de chercher la fin.
+      const fin = apres.replace(/«[^»\n]*»/g, (g) => 'x'.repeat(g.length)).search(/["'`<{}\n]|\.(\s|$)|;|\)|\s:\s|\s—\s|,\s|\(/);
       const texte = (fin < 0 ? apres : apres.slice(0, fin));
       if (DEHORS.test(phraseAvant + texte)) continue;
       chemins.push({ f, texte: texte.trim(), segs: texte.split(/\s*→\s*/).map((s) => s.trim()) });
     }
   }
   dit(chemins.length >= 15, `${chemins.length} chemins « Paramètres → … » relus dans les textes visibles`);
+  // Le dernier nom peut continuer la phrase (« … → Mon historique ouvert ») : le nom affiché en est le DÉBUT.
+  const egal = (seg, nom, dernier) => { const a = norm(seg), b = norm(nom); return a === b || (dernier && a.startsWith(b + ' ')); };
   const juger = (segs) => {
     if (segs[0] !== 'Paramètres') return `l'écran s'appelle « Paramètres », pas « ${segs[0]} »`;
     const s1 = norm(segs[1]);
@@ -198,11 +201,11 @@ const sansCommentaires = (rel) => {
     if (!c) return `« ${segs[1]} » n'est pas une catégorie de Paramètres (${Object.values(arbre).map((n) => n.nom).join(', ')})`;
     if (segs.length < 3 || !norm(segs[2])) return null;
     const s2 = norm(segs[2]);
-    if ([...c.rangees.values()].some((n) => norm(n) === s2)) return null;
+    if ([...c.rangees.values()].some((n) => egal(segs[2], n, segs.length === 3))) return null;
     const page = [...c.pages.entries()].find(([n]) => norm(n) === s2);
     if (page) {
       if (segs.length < 4 || !norm(segs[3])) return null;
-      return [...page[1].values()].some((n) => norm(n) === norm(segs[3])) ? null : `« ${segs[3]} » n'est pas dans ${c.nom} → ${page[0]} (${[...page[1].values()].join(', ')})`;
+      return [...page[1].values()].some((n) => egal(segs[3], n, segs.length === 4)) ? null : `« ${segs[3]} » n'est pas dans ${c.nom} → ${page[0]} (${[...page[1].values()].join(', ')})`;
     }
     return `« ${segs[2]} » n'est pas dans ${c.nom} (${[...c.rangees.values(), ...c.pages.keys()].join(', ')})`;
   };

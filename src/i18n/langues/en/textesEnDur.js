@@ -696,4 +696,7 @@ export default {
   "td.t.duNumeroAL": "From number to location",
   "td.t.bienPlacerTonN": "Placing your N° well",
   "td.t.tesAnnoncesVestiaire": "Your Vestiaire listings",
+  // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
+  "cp.note.ou": "You can add more in Settings → Platforms → Sites shown.",
+  "cp.note.reste": "Connecting an account with the extension also shows it automatically. Hiding a platform deletes no data and changes no total.",
 };

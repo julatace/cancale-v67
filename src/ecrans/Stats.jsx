@@ -289,7 +289,7 @@ const caVestiaireFinalise = (ventesVc) => {
   if (r.etat === 'au-moins') return { ca: r.ca, auMoins: true, note: tr('stats.vcFin.auMoins', { n: r.pasSur }) };
   return { ca: r.ca, note: tr('stats.vcFin.lu') };
 };
-// (11 nov., parité) `excluAutre` : le prédicat des comptes écartés (Paramètres → Comptes liés,
+// (11 nov., parité) `excluAutre` : le prédicat des comptes écartés (Paramètres → Plateformes → Mes comptes,
 // et l'offre Solo) — le MÊME que `ventesFaites`/`ventesDeclarables`. Avant, cette carte
 // comptait encore les ventes d'un compte Leboncoin, eBay ou Vestiaire écarté de tous
 // les autres totaux.
