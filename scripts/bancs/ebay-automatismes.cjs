@@ -28,6 +28,20 @@ const JOURNAL = [
   { at: Date.now() - 7200000, moteur: 'offres', itemId: '120000000008', num: '36', avantC: 6000, apresC: 5400, pct: 10, etat: 'fait', compte: 'principal' },
   { at: Date.now() - 9000000, moteur: 'relance', itemId: '120000000007', num: '77', etat: 'saute', raison: 'pas-prouvee', compte: 'principal' },
 ];
+// (13 déc.) Les mêmes annonces sous la forme que lit le serveur (`annoncesDe`), avec leur date de mise en ligne.
+const BRUTES = [
+  { itemId: '120000000001', prix: '100.00', devise: 'EUR', sku: 'VRM-41', debut: new Date(Date.now() - 20 * 864e5).toISOString() },
+  { itemId: '120000000002', prix: '85.00', devise: 'EUR', sku: 'VRM-43', debut: new Date(Date.now() - 5 * 864e5).toISOString() },
+  { itemId: '120000000003', prix: '70.00', devise: 'EUR', sku: '', debut: new Date(Date.now() - 40 * 864e5).toISOString() },
+  { itemId: '120000000004', prix: '60.00', devise: 'EUR', sku: 'VRM-99', debut: new Date(Date.now() - 40 * 864e5).toISOString() },
+  { itemId: '120000000005', prix: '80.00', devise: 'EUR', sku: 'VRM-44', debut: new Date(Date.now() - 40 * 864e5).toISOString() },
+];
+let SERVEUR = null;
+const apercuServeur = ({ pct, jours }) => {
+  const regle = SERVEUR.regleBaisseDe({ comptes: { ebay: { actif: true, pct: Number(pct), jours: Number(jours) } } }, 'ebay');
+  const planchers = { v: 1, at: Date.now() - 3600000, parNum: { 41: [8000, null], 43: [8000, null], 44: [8000, null] } };
+  return BRUTES.map((a) => SERVEUR.apercuBaisseEbay({ a, mk: null, pd: null, planchers, maj: 0, devise: 'EUR', baisses: {}, regle, reglesOffre: {}, maintenant: Date.now() }));
+};
 const REGLAGES = { baisse: { actif: false, pct: 5, jours: 14 }, offres: { actif: false, pct: 10, heures: 48, periode: 7 }, paliers: { actif: false, preset: 'standard' }, relance: { actif: false, parJour: 3, gratuitSeul: true } };
 
 let ko = 0, ok = 0;
@@ -69,6 +83,9 @@ async function ouvrir(b, vp, sombre) {
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     envois.push(body);
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: '', pseudo: 'banc_ebay', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' } }] });
+    // (13 déc., apercu-annuler) L'aperçu : calculé par le VRAI code serveur (`apercuBaisseEbay`, api/_lib/ebay-automatismes.js)
+    //    sur les annonces du banc (forme brute de `annoncesDe`), jamais écrit à la main ici.
+    if (body.action === 'autolire' && body.apercu) return j({ ok: true, reglages, journal: [], planchers: { etat: 'ok', n: 12 }, apercu: apercuServeur(body.apercu) });
     if (body.action === 'autolire') return j({ ok: true, reglages, dernier: { at: Date.now() - 3600000, gestes: 2 }, journal: JOURNAL, planchers: { etat: 'ok', at: Date.now() - 2 * 3600000, n: 12 }, majoration: 0, annonces: body.annonces ? ANNONCES : null });
     if (body.action === 'autoregler') {
       const avant = reglages; const m = Object.keys(body.reglages || {})[0];
@@ -97,6 +114,8 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
 
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  pas de dist/ : npm run build d’abord'); process.exit(1); }
+  { const m = await import('file://' + path.join(__dirname, '..', '..', 'api', '_lib', 'ebay-automatismes.js')); const r = await import('file://' + path.join(__dirname, '..', '..', 'src', 'reglesAuto.js'));
+    SERVEUR = { apercuBaisseEbay: m.apercuBaisseEbay, regleBaisseDe: r.regleBaisseDe }; }
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   for (const [vp, sombre] of [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 900 }, false], [{ width: 1512, height: 900 }, true]]) {
     const nom = vp.width + (sombre ? '-sombre' : '-clair');
@@ -115,6 +134,16 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       await pg.screenshot({ path: path.join(CAPT, nom + '-haut.png'), fullPage: false });
       await pg.screenshot({ path: path.join(CAPT, nom + '-page.png'), fullPage: true });
       if (vp.width < 600 && !sombre) { const p = await petites(pg); dit(!p.length, nom + ' : cibles ≥ 44 px au doigt', JSON.stringify(p.slice(0, 6))); }
+      // (13 déc.) L'APERÇU juste sous l'interrupteur (éteint) : les lignes que rend le code serveur, telles quelles.
+      await pg.waitForSelector('[data-eauto-reglages="baisse"] [data-eauto-apercu="ok"]', { timeout: 10000 }).catch(() => {});
+      const ap = await pg.evaluate(() => [...document.querySelectorAll('[data-eauto-reglages="baisse"] [data-eauto-apercu-ligne]')].map((e) => [e.getAttribute('data-eauto-apercu-ligne'), e.getAttribute('data-vers'), e.getAttribute('data-non'), e.textContent]));
+      const att = apercuServeur({ pct: 5, jours: 14 });
+      const parId = Object.fromEntries(ap.map((x) => [x[0], x]));
+      dit(ap.length === att.length && att.every((l) => parId[l.itemId] && parId[l.itemId][1] === String(l.vouluC ?? '') && parId[l.itemId][2] === String(l.non || '')), nom + ' : aperçu (éteint) = le calcul du serveur, ligne par ligne', JSON.stringify({ ap, att }));
+      const t1 = (parId['120000000001'] || [])[3] || '', t3 = (parId['120000000003'] || [])[3] || '', t2 = (parId['120000000002'] || [])[3] || '';
+      dit(/N°\s?41/.test(t1) && /100(,00)?\s?€.*→.*95(,00)?\s?€/.test(t1) && /maintenant/.test(t1) && /dès le/.test(t2) && /rien/.test(t3), nom + ' : « N°41 · 100 € → 95 € dès maintenant », « dès le … », « rien : … »', JSON.stringify([t1, t2, t3]));
+      await pg.locator('[data-eauto-groupe="baisse"]').scrollIntoViewIfNeeded().catch(() => {});
+      await pg.locator('[data-eauto-groupe="baisse"]').screenshot({ path: path.join(CAPT, nom + '-apercu.png') }).catch(() => {});
       // Allumer : la confirmation de l'app. Annuler ⇒ rien.
       const n0 = envois.filter((x) => x.action === 'autoregler').length;
       await pg.click('[data-eauto-moteur="baisse"] input[role="switch"], [data-eauto-moteur="baisse"]', { force: true });

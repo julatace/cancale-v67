@@ -205,6 +205,23 @@ const lire5 = (pg, sel) => pg.evaluate((s) => {
     debord: document.documentElement.scrollWidth > window.innerWidth || z.scrollWidth > z.clientWidth + 2, envoyes: window.__envoyes.map((m) => m.action + ':' + (m.quoi || '') + ':' + (m.confirme === true ? 'c' : '')) };
 }, sel);
 const envoyes = (pg) => pg.evaluate(() => window.__envoyes);
+// (13 déc., apercu-annuler) Le fond de l'aperçu : la VRAIE boucle `baissesPrevues` (src/reglesAuto.js = le bloc recopié dans
+// background.js) sur un dressing inventé de 4 annonces ; aucune réponse écrite à la main.
+let REGLES = null;
+const DR = [
+  { id: 7000, price: { amount: '55', currency_code: 'EUR' }, photo: { high_resolution: { timestamp: Math.floor((T0 - 20 * J) / 1000) } } },
+  { id: 7001, price: { amount: '60', currency_code: 'EUR' }, photo: { high_resolution: { timestamp: Math.floor((T0 - 4 * J) / 1000) } } },
+  { id: 7002, price: { amount: '40', currency_code: 'EUR' }, photo: { high_resolution: { timestamp: Math.floor((T0 - 30 * J) / 1000) } } },
+  { id: 7003, price: { amount: '46', currency_code: 'EUR' }, photo: { high_resolution: { timestamp: Math.floor((T0 - 30 * J) / 1000) } } },
+];
+const FICHES_B = { 7000: { numero: '120', accountId: '111', buyPrice: '30' }, 7001: { numero: '121', accountId: '111', min: '50' }, 7002: { numero: '122', accountId: '111' }, 7003: { numero: '123', accountId: '111', min: '46' } };
+async function apercuFond(m) {
+  if (!REGLES) REGLES = await import(pathToFileURL(path.join(RACINE, 'src', 'reglesAuto.js')).href);
+  const regle = REGLES.regleBaisseDe({ comptes: { [m.uid]: { actif: true, pct: Number(m.pct), jours: Number(m.jours) } } }, m.uid);
+  if (!regle) return { ok: false, manque: 'regle' };
+  const lignes = REGLES.baissesPrevues({ items: DR, fiches: FICHES_B, achatParNum: {}, cmds: [], regle, uid: m.uid, formatVu: () => true, maintenant: Date.now() });
+  return { ok: true, at: Date.now(), lignes };
+}
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
@@ -213,10 +230,12 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes);
     const T = o.T, N = (s) => T.replace(' ', '-') + '-' + s;
     console.log('\n' + T);
     const t = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L5, url: 'https://www.vinted.fr/inbox/60000' }));
+    await t.pg.exposeFunction('__abFond', (m) => apercuFond(m));
     await t.pg.evaluate((r5) => { window.__r5 = (msg, cb) => { if (r5[msg.action] && (msg.quoi || 'lire') === 'lire') { setTimeout(() => cb && cb(JSON.parse(JSON.stringify(r5[msg.action]))), 0); return true; }
       if (msg.action === 'lotsFavoris' && msg.quoi === 'envoyer') { setTimeout(() => cb && cb(msg.confirme === true ? { ok: true, prix: msg.prix } : { ok: false, code: 'confirmation' }), 0); return true; }
       if (msg.action === 'relancesOffres' && msg.quoi === 'envoyer') { setTimeout(() => cb && cb(msg.confirme === true ? { ok: true, prix: msg.prix } : { ok: false, code: 'confirmation' }), 0); return true; }
       if (msg.action === 'agentVrm') { setTimeout(() => cb && cb({ ok: true }), 0); return true; }
+      if (msg.action === 'apercuBaisse') { (window.__apercus = window.__apercus || []).push({ uid: msg.uid, pct: msg.pct, jours: msg.jours }); window.__abFond(msg).then((r) => cb && cb(r)); return true; }   // 13 déc. : le VRAI `baissesPrevues`
       return false; }; }, R5);
     await essaie(T, async () => {
       await montrer(t.pg, o.mobile);
@@ -245,6 +264,20 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes);
       await cap(t.pg, N('2-agent'));
       await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ag-tableau]'); if (r) r.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(200);
       await cap(t.pg, N('3-agent-tableau'));
+      // ── B : (13 déc., apercu-annuler) l'APERÇU EXACT de la baisse par règle, juste avant l'interrupteur (éteinte) ──
+      await clic(t.pg, '[data-auto-groupe="baisse"]'); await t.pg.waitForTimeout(400);
+      await clic(t.pg, '[data-auto-choix="baisse"]'); await t.pg.waitForTimeout(900);
+      e = await lire5(t.pg, '[data-baisse-apercu]');
+      const lignesB = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-baisse-ligne]')].map((x) => [x.getAttribute('data-baisse-ligne'), x.getAttribute('data-baisse-vers'), x.getAttribute('data-baisse-non'), x.textContent]));
+      const attB = (await apercuFond({ uid: '111', pct: 5, jours: 14 })).lignes;
+      const parB = Object.fromEntries(lignesB.map((x) => [x[0], x]));
+      dit(e.la && lignesB.length === attB.length && attB.every((l) => parB[l.id] && parB[l.id][1] === String(l.vouluC ?? '') && parB[l.id][2] === String(l.non || '')), `${T} B1 — l’aperçu (éteinte) = la boucle du moteur (\`baissesPrevues\`), ligne par ligne`, JSON.stringify({ lignesB, attB }).slice(0, 600));
+      const tB = lignesB.map((x) => x[3]).join(' | ');
+      dit(/N°120 · 55 € → 52 € dès maintenant/.test(tB) && /dès le/.test(tB) && /rien : ni prix mini ni achat/.test(tB) && /rien : plancher atteint/.test(tB), `${T} B2 — « N°120 · 55 € → 52 € dès maintenant », « dès le … », « rien : plancher atteint », « rien : ni prix mini ni achat »`, tB.slice(0, 500));
+      dit(!(await envoyes(t.pg)).some((m) => m.action === 'reglageAuto'), `${T} B3 — regarder l’aperçu n’allume rien et n’écrit rien`);
+      dit(!e.petits.length && !e.debord, `${T} B4 — cibles ≥ 44 px, rien ne déborde`, e.petits.join(' · '));
+      await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-baisse-apercu]'); if (r) r.scrollIntoView({ block: 'center' }); }); await t.pg.waitForTimeout(200);
+      await cap(t.pg, N('3b-baisse-apercu'));
       // ── R : À relancer ──
       await clic(t.pg, '[data-auto-choix="relance"]'); await t.pg.waitForTimeout(600);
       e = await lire5(t.pg, '[data-bm-detail="relance"]');
