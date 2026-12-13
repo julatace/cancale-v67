@@ -71,11 +71,13 @@ export const RAISONS_AUTO = Object.freeze([
   'captcha', 'prudence', 'plafond_heure', 'plafond_jour', 'pause_403', 'pause_429', 'compte_restreint', 'compte_suspendu',
   'abonnement', 'onglet_absent', 'extension_ancienne', 'sans_plancher', 'sous_plancher', 'sans_identite', 'prix_change',
   'pas_relue', 'refus_site', 'sans_reponse', 'jeton', 'scope', 'deja_en_ligne', 'pas_prouvee', 'frais', 'exclu', 'eteint',
-  'article_vendu', 'autre',   // `autre` : un code que la source ne range pas ici — dit « autre raison », jamais inventé
+  'article_vendu', 'tout_arrete', 'pas_appris', 'compte_precieux', 'heure_passee', 'compte_banni', 'compte_bloque', 'autre',   // `autre` : un code que la source ne range pas ici — dit « autre raison », jamais inventé
 ]);
 
 const PAR_CLE = new Map(CLES_AUTO.map((a) => [a.cle, a]));
 export const cleAutoValide = (k) => (typeof k === 'string' && PAR_CLE.has(k) ? k : null);
+// `'*'` : un arrêt qui vaut pour TOUS les automatismes de l'extension sur ce compte (captcha, « Tout arrêter », abonnement…).
+export const TOUS_AUTO = '*';
 export const automatisme = (k) => PAR_CLE.get(k) || null;
 export const raisonAutoValide = (r) => (typeof r === 'string' && RAISONS_AUTO.includes(r) ? r : null);
 // Le moteur eBay (journal `ebay_tokens_automatismes.journal[].moteur`) ⇒ sa clé.

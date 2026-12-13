@@ -14,7 +14,7 @@ import { tr } from '../i18n/index.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { reglagesPaliers } from '../negociationPaliers.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
-import { tableauAutomatismes, depuis } from './tableau.js';
+import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 
 const JournalVrm = React.lazy(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
@@ -60,6 +60,22 @@ function sousTitre(r, numeroDeItem) {
   return <><span data-auto-p="">{phrase}</span><br/><span data-auto-ligne="">{ligne}</span></>;
 }
 
+// « Aujourd'hui : Messages aux favoris · 14 · Accepter les offres · 3 » — chaque morceau ouvre SON journal filtré.
+function ResumeJour({ jour, ouvrir }) {
+  const etat = jour === undefined ? 'lecture' : jour === null ? 'passu' : jour.length ? 'lu' : 'rien';
+  return (
+    <div style={{ padding: '0 16px 12px' }} data-auto-jour={etat}>
+      {etat === 'lecture' ? <p style={{ margin: 0 }}>{tr('autoJour.lecture')}</p>
+        : etat === 'passu' ? <p style={{ margin: 0 }}>{tr('autoJour.passu')}</p>
+        : etat === 'rien' ? <p style={{ margin: 0 }}>{tr('autoJour.rien')}</p>
+        : <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+            <strong style={{ marginRight: 4 }}>{tr('autoJour.titre')}</strong>
+            {jour.map((x) => <Bouton key={x.cle} variante="texte" onClick={() => ouvrir(x.cle)} attrs={{ 'data-auto-jour-cle': x.cle, 'data-auto-jour-n': String(x.n) }}>{tr('autoJour.morceau', { nom: tr('autoCle.' + x.cle), n: x.n })}</Bouton>)}
+          </div>}
+    </div>
+  );
+}
+
 export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = null }) {
   // Relu à CHAQUE rendu : les réglages arrivent du nuage APRÈS le premier rendu.
   const [, relu] = React.useState(0);
@@ -86,6 +102,7 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
   } catch (_) { groupes = []; }
   const valeur = (etat) => (etat === true ? tr('auto.e.on') : etat === false ? tr('auto.e.off') : etat === 'toujours' ? tr('autoT.toujours') : '—');
   const nomEtat = (etat) => (etat === true ? 'on' : etat === false ? 'off' : etat === 'toujours' ? 'toujours' : 'passu');
+  let jour = null; try { jour = resumeDuJour(journal); } catch (_) { jour = null; }
   const n = groupes.reduce((k, g) => k + g.rangees.filter((r) => r.etat === true).length, 0);
   const ancien = groupes.some((g) => g.rangees.some((r) => r.dernier === null)) && journal && journal.evenements.some((e) => e && e.source === 'extension' && e.auto === true && !e.cleAuto);
   const regler = (g) => {
@@ -102,6 +119,8 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
         <p style={{ margin: '0 0 6px' }} data-auto-phrase="">{tr('autoT.phrase')}</p>
         <Pourquoi>{tr('autoT.pourquoi')}{ancien ? <><br/>{tr('autoT.ancien')}</> : null}</Pourquoi>
       </div>
+      {/* (13 déc.) Ici, une rangée d'action en tête (« Tout arrêter », posée par l'extension — session N3). */}
+      <ResumeJour jour={jour} ouvrir={setOuvert}/>
       {groupes.map((g) => (
         <Groupe key={g.groupe} titre={tr('autoGrp.' + g.groupe)} action={regler(g)} attrs={{ 'data-auto-groupe': g.groupe }}>
           {g.rangees.map((r) => (

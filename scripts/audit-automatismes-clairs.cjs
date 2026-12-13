@@ -14,7 +14,7 @@
 //      Leboncoin / Vestiaire (`oas_journal_*`) jamais avec leur titre ; un retrait eBay porte `ebay_retrait` ;
 //   E. l'écran : aucune animation, aucun texte en dur, le journal filtré est LE `JournalVrm` (pas de second journal).
 //  Mutations : `cle` (le geste rattaché par sa SORTE au lieu de sa clé), `ancien` (l'extension d'avant dit « rien fait encore »),
-//  `raison` (un code inconnu passe tel quel), `titre` (le titre d'une offre Leboncoin sort).
+//  `raison` (un code inconnu passe tel quel), `jour` (le résumé compte les sautés et refus), `titre` (le titre d'une offre Leboncoin sort).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
 let RACINE = path.join(__dirname, '..');
@@ -27,6 +27,7 @@ if (MUT) {
   const remplace = (f, a, b) => { const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { console.log('mutation introuvable : ' + a); process.exit(2); } fs.writeFileSync(p, s.replace(a, b)); };
   if (MUT === 'cle') remplace('src/automatisations/tableau.js', "e.cleAuto === a.cle && e.type !== 'auto_arret' && e.resultat !== 'saute'", "(e.cleAuto === a.cle || (e.auto && a.sortes.includes(e.type))) && e.type !== 'auto_arret' && e.resultat !== 'saute'");
   if (MUT === 'ancien') remplace('src/automatisations/tableau.js', "e.source === 'extension' && e.auto === true && !e.cleAuto", 'false');
+  if (MUT === 'jour') remplace('src/automatisations/tableau.js', "if (!e || e.resultat !== 'ok' || e.type === 'auto_arret' ||", "if (!e || e.type === 'auto_arret' ||");
   if (MUT === 'raison') remplace('api/_lib/securite-compte.js', "return m && raisonAutoValide(m) ? m : 'autre';", 'return m || s;');
   if (MUT === 'titre') remplace('api/_lib/securite-compte.js', "const ev = { at, type, site: e.site, compte, cle: {}, resultat, source: 'oas', auto: true, cleAuto: 'offres_sites' };", "const ev = { at, type, site: e.site, compte, cle: {}, resultat, source: 'oas', auto: true, cleAuto: 'offres_sites', titre: e.titre };");
   RACINE = tmp;
@@ -95,6 +96,24 @@ const NAV = 'abcdef0123456789';
     ['offres_accepter', 'retirer_partout', 'ebay_retrait', 'av_msg_vente', 'av_eval5', 'masquer_ailleurs', 'offres_sites'].map((k) => k + ':' + rang(gR, k).etat));
   dit(TB.depuis(t0 - 12 * 60000, t0).u === 'min' && TB.depuis(t0 - 12 * 60000, t0).n === 12 && TB.depuis(null, t0) === null, 'A11 « il y a 12 min » en nombres ; heure pas lue ⇒ null');
 
+  // Le résumé du jour (jour de Paris) et l'arrêt de TOUT le compte.
+  const midi = Date.parse('2026-12-13T11:00:00Z');
+  const jJ = { evenements: [
+    { at: midi - 60000, cleAuto: 'favoris_messages', resultat: 'ok', type: 'favori' },
+    { at: midi - 120000, cleAuto: 'favoris_messages', resultat: 'ok', type: 'favori' },
+    { at: midi - 180000, cleAuto: 'offres_accepter', resultat: 'ok', type: 'offre_acceptee' },
+    { at: midi - 240000, cleAuto: 'ebay_offres', resultat: 'saute', type: 'ebay_auto' },
+    { at: midi - 300000, cleAuto: 'offres_accepter', resultat: 'refuse', type: 'auto_refus' },
+    { at: Date.parse('2026-12-12T22:30:00Z'), cleAuto: 'prix_baisse', resultat: 'ok', type: 'baisse_prix' },   // 23 h 30 à Paris, la veille
+    { at: midi - 360000, auto: true, resultat: 'ok', type: 'offre_acceptee' },
+  ], pasLu: [] };
+  const rj = TB.resumeDuJour(jJ, midi);
+  dit(JSON.stringify(rj) === JSON.stringify([{ cle: 'favoris_messages', n: 2 }, { cle: 'offres_accepter', n: 1 }]), 'A12 résumé du jour : gestes FAITS aujourd’hui (Paris) par SA clé — ni sauté, ni refus, ni la veille, ni sans clé', rj);
+  dit(TB.resumeDuJour(undefined) === undefined && TB.resumeDuJour(null) === null && JSON.stringify(TB.resumeDuJour({ evenements: [], pasLu: [] }, midi)) === '[]', 'A13 résumé : en cours / pas lu / rien fait — trois états, jamais « 0 »');
+  const jT = { evenements: [{ at: t0 + 9000, type: 'auto_arret', cleAuto: '*', site: 'vinted', raison: 'tout_arrete', source: 'extension', resultat: 'pause' }], pasLu: [] };
+  const gT = TB.tableauAutomatismes({ journal: jT, load: () => null });
+  dit(rang(gT, 'offres_accepter').arret && rang(gT, 'offres_accepter').arret.raison === 'tout_arrete' && !rang(gT, 'ebay_baisse').arret, 'A14 « tout arrêté » sur le compte vaut pour les automatismes de l’extension, pas pour eBay (serveur)');
+
   // ── S. le serveur ──
   const ext = S.evenementsExtension([
     { id: 'journal_vrm_123_' + NAV, e: [
@@ -130,6 +149,11 @@ const NAV = 'abcdef0123456789';
   dit(oas.length === 2 && oas[0].cleAuto === 'offres_sites' && oas[0].prix.p === 45 && oas[1].resultat === 'saute' && !/inventée|Autre paire/.test(JSON.stringify(oas)), 'S8 offres Leboncoin / Vestiaire : clé, prix, sauté dit ; « noté » n’est pas un geste ; JAMAIS le titre', oas);
   const ret = S.evenementsJournal({ ebayRetraits: [{ compte: 'principal', items: [{ at: t0, sku: 'VRM-12' }] }] });
   dit(ret[0] && ret[0].cleAuto === 'ebay_retrait', 'S9 le retrait eBay automatique porte `ebay_retrait`', ret[0]);
+
+  const lbc = S.evenementsExtension([{ id: 'journal_lbc_moncompte_' + NAV, e: [
+    { t: t0, s: 'retiree', auto: 'retirer_partout' }, { t: t0 + 1, s: 'auto_refus', auto: 'prix_baisse', raison: 'sous_plancher' }, { t: t0 + 2, s: 'auto_arret', auto: '*', raison: 'tout_arrete' }] }]);
+  dit(lbc.length === 3 && lbc.every((e) => e.site === 'leboncoin' && e.compte === 'lbc:moncompte') && lbc.find((e) => e.type === 'auto_refus').resultat === 'refuse' && lbc.find((e) => e.type === 'auto_arret').cleAuto === '*',
+    'S10 Leboncoin (`journal_lbc_*`) lu ; un refus de garde dit « refusé » avec sa raison ; un arrêt de tout le compte (`*`) gardé', lbc);
 
   // ── E. l'écran ──
   const ecran = fs.readFileSync(path.join(RACINE, 'src/automatisations/EcranAutomatismes.jsx'), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');

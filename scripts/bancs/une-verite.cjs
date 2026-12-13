@@ -175,6 +175,12 @@ const CAS = {
       && /^ebay_baisse:on:\d+$/.test(de('ebay_baisse')) && de('ebay_offres') === 'ebay_offres:on:rien' && de('ebay_relance') === 'ebay_relance:off:rien'
       && /^favoris_messages:(off|passu):/.test(de('favoris_messages')) && arret === 'captcha',
       `[${W}] 5 réglages + journal : éteints / allumés lus, dernier geste daté (après-vente, baisse eBay), « rien fait encore » (un sauté n’est pas un geste), arrêt « vérification » dit`, { t: t2.types, arret });
+    // (13 déc.) Le résumé du jour : les gestes FAITS aujourd'hui (Paris), par automatisme — calculé ici par la même règle.
+    const TB = await import('file://' + path.join(__dirname, '..', '..', 'src', 'automatisations', 'tableau.js'));
+    const attendu = TB.resumeDuJour(jr).map((x) => x.cle + ':' + x.n);
+    const vuJour = await o2.pg.evaluate(() => ({ etat: (document.querySelector('[data-auto-jour]') || { getAttribute: () => null }).getAttribute('data-auto-jour'),
+      l: [...document.querySelectorAll('[data-auto-jour-cle]')].map((e) => e.getAttribute('data-auto-jour-cle') + ':' + e.getAttribute('data-auto-jour-n')) }));
+    dit(vuJour.etat === (attendu.length ? 'lu' : 'rien') && JSON.stringify(vuJour.l) === JSON.stringify(attendu), `[${W}] 5 résumé du jour : chaque automatisme et son nombre de gestes faits aujourd’hui`, { vuJour, attendu });
     // Toucher la rangée de la baisse eBay ⇒ LE journal (JournalVrm) filtré sur elle.
     await o2.pg.click('[data-auto-type="ebay_baisse"]').catch(() => {});
     await o2.pg.waitForSelector('[data-journal-auto="ebay_baisse"]', { timeout: 15000 }).catch(() => {});
