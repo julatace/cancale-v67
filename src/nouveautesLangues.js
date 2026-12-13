@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tornano i pop-up a isola', 'Sottili, arrotondati, nei colori del tuo tema.'],
     de: ['Die Insel-Pop-ups sind zurück', 'Schmal, abgerundet, in den Farben deines Designs.'],
   },
+  'annulation-email': {
+    en: ['Cancelled sale: updated from the e-mail', 'No need to sync Vinted: the item is back in stock.'],
+    es: ['Venta cancelada: al día desde el e-mail', 'Sin capturar Vinted: el artículo vuelve al stock.'],
+    it: ['Vendita annullata: aggiornata dall’e-mail', 'Niente acquisizione da Vinted: l’articolo torna in stock.'],
+    de: ['Stornierter Verkauf: aktuell ab der E-Mail', 'Kein Vinted-Abgleich nötig: der Artikel ist wieder im Bestand.'],
+  },
   'lbc-boite-entiere': {
     en: ['Leboncoin: all your conversations', 'Even the ones never opened, with unread shown.'],
     es: ['Leboncoin: todas tus conversaciones', 'Incluso las nunca abiertas, con los no leídos.'],
