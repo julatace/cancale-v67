@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.
+  { id: 'sortir-parametres', date: '2026-12-13', titre: 'Sortir de Paramètres ramène à l’accueil', phrase: 'Un seul nom partout, plus d’« Enregistrement… » pour rien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },

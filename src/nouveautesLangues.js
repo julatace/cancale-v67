@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'sortir-parametres': {
+    en: ['Leaving Settings takes you home', 'One name everywhere, no more “Saving…” for nothing.'],
+    es: ['Salir de Ajustes vuelve al inicio', 'Un solo nombre, sin «Guardando…» porque sí.'],
+    it: ['Uscire da Impostazioni riporta alla home', 'Un solo nome ovunque, niente più «Salvataggio…» a vuoto.'],
+    de: ['Einstellungen verlassen führt zum Start', 'Ein Name überall, kein „Speichern…“ ohne Grund.'],
+  },
   'republier-brouillon-attente': {
     en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
     es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],
