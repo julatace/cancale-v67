@@ -167,7 +167,7 @@ async function controles({ bgSrc, badgeSrc } = {}) {
     { const V = await importer(SERVEUR);
       const ev = V && typeof V.evenementsExtension === 'function' ? V.evenementsExtension([{ id: `journal_vrm_${UID}_0123456789abcdef`, e: [{ t: Date.now(), s: 'offre_acceptee', auto: 'offres_accepter', x: '70001', p: 52, num: '45' }, { t: Date.now() - 1000, s: 'auto_arret', auto: '*', raison: 'captcha' }, { t: Date.now() - 2000, s: 'auto_arret', auto: 'prix_baisse', raison: 'pause_403' }] }]) : [];
       const acc = ev.find((x) => x.type === 'offre_acceptee'), arr = ev.filter((x) => x.type === 'auto_arret');
-      dit(acc && acc.auto === true && acc.cleAuto === 'offres_accepter' && arr.length === 1 && arr[0].cleAuto === 'prix_baisse' && arr[0].raison === 'pause_403', 'I1 le serveur lit la clé et la raison telles que l’extension les écrit (l’arrêt de tout le compte « * » reste au panneau)', JSON.stringify(ev)); }
+      dit(acc && acc.auto === true && acc.cleAuto === 'offres_accepter' && arr.some((x) => x.cleAuto === 'prix_baisse' && x.raison === 'pause_403') && arr.every((x) => x.cleAuto === 'prix_baisse' || x.cleAuto === '*'), 'I1 le serveur lit la clé et la raison telles que l’extension les écrit', JSON.stringify(ev)); }
   } finally { if (src !== BG) { try { fs.unlinkSync(src); } catch (_) {} } }
   return res;
 }

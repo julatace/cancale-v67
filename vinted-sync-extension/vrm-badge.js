@@ -6289,14 +6289,16 @@ function vrmVerifVisible(sel) {
   //    « Automatismes » DE L'APP : les groupes et l'ordre des rangées viennent du contrat recopié ci-dessus (`GROUPES_AUTO`,
   //    `CLES_AUTO_PANNEAU`, src/automatisations/cles.js) ; le groupe « prix » garde sa clé de panneau « baisse ». Les rangées qui
   //    ne sont pas des automatismes (filtres des favoris, réponses rapides, dressing amélioré) restent à la fin de leur groupe.
-  //    « Vendue ailleurs » (la pause sur Leboncoin) devient son groupe, comme dans l'app. Aucun réglage ne bouge.
+  //    Les QUATRE groupes du panneau restent (Julien, 12 déc. : « regroupe les automatisations en 4, comme Vintex ») : le groupe
+  //    « Vendue ailleurs » de l'app se range à la FIN de l'après-vente — la suite des rangées est la même que dans l'app. Aucun
+  //    réglage ne bouge.
   const AUTO_EXTRAS6 = { favoris: ['favfiltres'], offres: ['reponses'], baisse: ['dressing'] };
-  const groupePanneau6 = (g) => (g === 'prix' ? 'baisse' : g);
+  const groupePanneau6 = (g) => (g === 'prix' ? 'baisse' : g === 'partout' ? 'apresvente' : g);
   const AUTO_GROUPES6 = {};
   for (const g of GROUPES_AUTO) {
     const k = groupePanneau6(g);
     const l = CLES_AUTO_PANNEAU.filter((x) => x.groupe === g && x.rangee).map((x) => x.rangee);
-    if (l.length) AUTO_GROUPES6[k] = l.concat(AUTO_EXTRAS6[k] || []);
+    if (l.length) AUTO_GROUPES6[k] = (AUTO_GROUPES6[k] || []).filter((id) => !(AUTO_EXTRAS6[k] || []).includes(id)).concat(l, AUTO_EXTRAS6[k] || []);
   }
   const AUTO_GROUPES_ORDRE6 = Object.keys(AUTO_GROUPES6);
   const CLE_DE_RANGEE6 = Object.fromEntries(CLES_AUTO_PANNEAU.filter((x) => x.rangee).map((x) => [x.rangee, x.cle]));
@@ -6899,7 +6901,7 @@ function vrmVerifVisible(sel) {
     }
     const au = listes && listes.automatisations;
     const items = au ? autoItems6(au) : [];
-    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'partout'] : AUTO_GROUPES_ORDRE6);
+    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'apresvente'] : AUTO_GROUPES_ORDRE6);
     const resume = (g) => {
       const l = items.filter((x) => AUTO_GROUPES6[g].includes(x.id) && x.on != null);
       if (!l.length) return '—';

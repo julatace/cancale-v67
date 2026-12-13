@@ -49,7 +49,7 @@ const LIGNE = () => Array.from(document.getElementById('vrm-badge').shadowRoot.q
       const t = await P.ouvrir(nav, m, { scheme, largeur: larg, hauteur: mob ? 844 : 900, mobile: mob });
       try {
         await t.montrer(); await t.pg.waitForTimeout(1000);
-        for (const g of ['offres', 'baisse', 'favoris', 'apresvente', 'partout']) {
+        for (const g of ['offres', 'baisse', 'favoris', 'apresvente']) {
           await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; let b = Array.from(r.querySelectorAll('[data-onglet-b="parametres"]')).find((x) => x.getClientRects().length); if (!b) { const plus = r.querySelector('[data-vx-plus], [data-onglet-b="plus"]'); if (plus) plus.click(); b = Array.from(r.querySelectorAll('[data-onglet-b="parametres"]')).find((x) => x.getClientRects().length); } if (b) b.click(); const re = r.querySelector('[data-par-retour]'); if (re && re.getClientRects().length) re.click(); });
           await t.pg.waitForTimeout(700);
           const ouvert = await t.pg.evaluate((s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-auto-groupe="${s}"]`); if (!b) return false; b.click(); return true; }, g);
@@ -75,7 +75,7 @@ const LIGNE = () => Array.from(document.getElementById('vrm-badge').shadowRoot.q
       dit(de('retirer').trace === 'geste' && /N°121 · Annonce masquée/.test(de('retirer').texte), `T4c ${cle} · « Vendue ailleurs » montre aussi le masquage sur Vinted : « ${de('retirer').texte} »`, de('retirer'));
       // T7 : mêmes noms, même ordre que l'écran Automatismes de l'app (contrat src/automatisations/cles.js, noms fr de l'app).
       const attendu = {};
-      for (const a of C.CLES_AUTO) if (a.regler && a.regler.ou === 'extension' && a.regler.page === 'automatisations') { const g = a.groupe === 'prix' ? 'baisse' : a.groupe; (attendu[g] = attendu[g] || []).push(a); }
+      for (const a of C.CLES_AUTO) if (a.regler && a.regler.ou === 'extension' && a.regler.page === 'automatisations') { const g = a.groupe === 'prix' ? 'baisse' : a.groupe === 'partout' ? 'apresvente' : a.groupe; (attendu[g] = attendu[g] || []).push(a); }
       const fautes = [];
       for (const [g, l] of Object.entries(attendu)) {
         const vu = (ordres[`${cle}:${g}`] || []).filter((id) => l.some((a) => a.regler.id === id));
