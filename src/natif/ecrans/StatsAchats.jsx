@@ -23,7 +23,9 @@ import { lignesReleve } from '../../aujourdhui/lectures.js';
 import '../v4-argent.css';
 
 const CLE_PERIODE = 'vrm_sa_periode';
-const eur = (x) => (x == null ? '—' : monnaie(Number(x), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
+// Un montant rond s'écrit sans centimes (« 265 € ») ; sinon toujours deux (« 74,90 € », jamais « 74,9 € »).
+const deci = (x) => (Number.isInteger(Math.round(Number(x) * 100) / 100) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const eur = (x) => (x == null ? '—' : monnaie(Number(x), 'EUR', deci(x)));
 const nomSite = (s) => (s === 'hors' ? tr('sa.hors') : nomPlateforme(s) || s);
 
 // La publication, relue quand l'écran Achats la réécrit (signal, puis une fois l'écriture faite : `save` écrit après un délai).
@@ -158,8 +160,11 @@ export default function StatsAchats({ owner = '', outils = null, onOuvrirAchats 
   }
   const ev = S.evolution;
   const ecart = ev != null ? { texte: (ev > 0 ? '+' : ev < 0 ? '−' : '') + nombre(Math.abs(ev)) + ' %', suite: tr('sa.vsAvant'), bon: ev < 0 } : null;
-  const sous = [tr('sa.nAchats', { n: S.n }), S.auMoins ? tr('sa.auMoins') : ''].filter(Boolean).join(' · ');
-  const totalTexte = S.total == null ? null : nombre(S.total, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  // La marque où il dépense le plus : dite par son NOM sous le chiffre (son montant n'est écrit qu'une fois, dans « Par marque »).
+  const sous = [tr('sa.nAchats', { n: S.n }), S.topMarque ? tr('sa.surtout', { m: S.topMarque.nom }) : ''].filter(Boolean).join(' · ');
+  // Un prix manque : « ≥ 430 € » (lu « au moins 430 € »), le manque nommé dans les notes — jamais un total qui se dit complet.
+  const totalNombre = S.total == null ? null : nombre(S.total, deci(S.total));
+  const totalTexte = totalNombre == null ? null : S.auMoins ? <><span aria-hidden="true">{'≥\u00a0'}</span><span className="n-lu-seul">{tr('sa.auMoins') + ' '}</span>{totalNombre}</> : totalNombre;
   const notes = [
     S.sansPrix ? { k: 'sans-prix', t: tr('sa.sansPrix', { n: S.sansPrix }) } : null,
     S.autreDevise ? { k: 'devise', t: tr('sa.autreDevise', { n: S.autreDevise }) } : null,
@@ -181,12 +186,6 @@ export default function StatsAchats({ owner = '', outils = null, onOuvrirAchats 
       ]}/>
       {notes.length ? <ul className="n-sa-notes" data-sa-notes="">{notes.map((n) => <li key={n.k} data-sa-note={n.k}>{n.t}</li>)}</ul> : null}
       {S.n === 0 ? <p className="n-sa-vide" data-sa-vide="">{tr('sa.aucun')}</p> : null}
-      {S.topMarque ? <>
-        <Lab>{tr('sa.top')}</Lab>
-        <ListeGroupee plate className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sa-top-ligne': S.topMarque.k }}>
-          <LigneListe titre={S.topMarque.nom} sous={tr('sa.nAchats', { n: S.topMarque.n })} valeur={eur(S.topMarque.eur)}/>
-        </ListeGroupee>
-      </> : null}
       {S.parMarque.length || S.sansMarque ? <>
         <Lab>{tr('sa.parMarque')}</Lab>
         <Barres cle="marque" groupes={[...S.parMarque, ...(S.sansMarque ? [{ ...S.sansMarque, k: '' }] : [])]} nom={(g) => (g.k ? g.nom : tr('sa.sansMarque'))}/>
