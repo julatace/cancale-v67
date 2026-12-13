@@ -46,13 +46,17 @@ export default function FeuilleSansFiligrane({ ouverte, onFermer, liste = [], ve
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('sf.titre')} pied={pied} className="n-sf-feuille" attrs={{ 'data-sans-filigrane': a.id, 'data-sf-n': String(liste.length) }}>
       <div className="n-sf">
         {liste.length > 1 ? <p className="n-sf-compte" data-sf-rang={`${i + 1}/${liste.length}`}>{tr('sf.rang', { n: i + 1, total: liste.length })}</p> : null}
-        <div className="n-sf-article">
+        {/* (13 déc., finition) L'article et la raison sur UNE carte : le titre de la feuille dit déjà « sans filigrane ». */}
+        <div className="n-sf-article" aria-label={tr('sf.dit')}>
           <span className="n-sf-photo">{a.photo && Photo ? Photo(a.photo) : null}</span>
-          <span className="n-sf-titre">{a.titre || '—'}</span>
+          <span className="n-sf-texte">
+            <span className="n-sf-titre">{a.titre || '—'}</span>
+            <span className="n-sf-dit" data-sf-dit="">{tr('sf.pourquoi')}</span>
+          </span>
         </div>
-        <p className="n-sf-dit" data-sf-dit=""><b>{tr('sf.dit')}</b><span>{tr('sf.pourquoi')}</span></p>
         {!autre ? <>
-          <p className="n-sf-propose" data-sf-propose={propose}>{tr('sf.propose')} <b translate="no">{tr('sf.num', { numero: propose })}</b></p>
+          {/* Le N° en PLAQUE GRAVÉE (la matière des N°, racine §7) : ce qui s'écrira sur le carton. */}
+          <p className="n-sf-propose" data-sf-propose={propose}>{tr('sf.propose')} <b className="n-sf-plaque" key={propose} translate="no">{tr('sf.num', { numero: propose })}</b></p>
           {phraseRefus || dejaRefuse ? <p className="n-sf-refus" role="alert" data-sf-refus={(refus && refus.raison) || 'pris'}>{phraseRefus || dejaRefuse}</p> : null}
           <Bouton variante="texte" large onClick={() => { setAutre(true); setRefus(null); }} attrs={{ 'data-sf-non': '' }}>{tr('sf.non')}</Bouton>
         </> : <>

@@ -155,8 +155,10 @@ const lsNum = (pg) => ls(pg, 'vinted_annonce_numeros').then((x) => (x && x[9400]
         dit(!!ouv, `${nom} ${parcours} : S2 la feuille s'ouvre sur CETTE annonce`);
         const prop = await pg.$eval(`${F} [data-sf-propose]`, (x) => x.dataset.sfPropose).catch(() => '');
         const txt = await pg.$eval(F, (x) => x.innerText).catch(() => '');
-        dit(prop === '281' && /Publiée sans le filigrane VRM/.test(txt) && /Asics Gel Lyte/.test(txt) && await pg.$(`${F} [data-sf-oui="281"]`) && await pg.$(`${F} [data-sf-non]`),
-          `${nom} ${parcours} : S2 l'article, « Publiée sans le filigrane VRM », N° 281 proposé, Oui / Non`, { prop });
+        // (13 déc., finition) « sans filigrane » est dit par le titre de la feuille ; la RAISON est sur la carte de l'article (`data-sf-dit`).
+        const raison = await pg.$eval(`${F} [data-sf-dit]`, (x) => x.textContent.trim()).catch(() => '');
+        dit(prop === '281' && /Publiée sans filigrane/.test(txt) && raison.length > 0 && /Asics Gel Lyte/.test(txt) && await pg.$(`${F} [data-sf-oui="281"]`) && await pg.$(`${F} [data-sf-non]`),
+          `${nom} ${parcours} : S2 l'article, « Publiée sans filigrane » et sa raison, N° 281 proposé, Oui / Non`, { prop, raison });
         dit((await pleinsVus(pg, F)).length === 1 && !(await deborde(pg)), `${nom} ${parcours} : S5 un plein, rien ne déborde`, await pleinsVus(pg, F));
         if (parcours === 'choisir') {
           await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(SHOTS, `sf-1-question-${nom}.png`) });

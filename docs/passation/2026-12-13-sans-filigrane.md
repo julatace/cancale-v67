@@ -40,3 +40,13 @@ Partout ailleurs, la règle du 11 déc. tient (aucune invitation à écrire un N
 - `scripts/tests/sans-filigrane.test.mjs` : 6 tests (B12 refusé par la règle même).
 - Audits de la numérotation verts : identite, numero-ecrit, numeros-a-ecrire-presents, numeros-masquees,
   numeros-sans-suggestion, numeros-nouvelles, lecteurs.
+
+## Finition du design (13 déc., après « tu peux encore améliorer un peu le design »)
+
+- Feuille : l'article et la raison sur UNE carte (le titre de la feuille dit déjà « sans filigrane », plus de bloc
+  qui le répète) ; le N° proposé en PLAQUE GRAVÉE (`.n-sf-plaque`, la matière des N°, §7), arrivée 180 ms en
+  échelle, rien si mouvement réduit. Banc S2 : la raison se juge sur `data-sf-dit` (plus sur un libellé) — vert.
+- Tuto : cinq cases symétriques (une case vide à gauche répond au bouton de voix) ; voix en anneau fin.
+- Banc `tuto-boite` : le décor pose `vrm_local_owner` (le navigateur est déjà à ce compte). Sans lui,
+  `ensureLocalOwner` efface tout au démarrage et Bienvenue couvre l'écran à 390 px (rouge aussi sur fb179a1613 :
+  un défaut du décor, pas de l'app). 84 verts.
