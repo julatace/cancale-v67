@@ -217,7 +217,7 @@
 /* La pastille d'icône teintée : bleu nuit à 10 % (le jour), une teinte neutre pour les groupes de l'outil. */
 :root:root body .vrm-main .vrm-set[data-reglages-disposition] .vrm-set-ic {
   width: 30px !important; height: 30px !important; border-radius: var(--d-r-pastille-icone, 10px) !important; flex: none !important;
-  background: var(--d-pastille-nuit-fond, rgb(38 38 43 / .10)) !important; color: var(--d-pastille-nuit, #26262B) !important;
+  background: var(--d-pastille-nuit-fond, rgb(38 38 43 / .10)) !important; color: var(--d-pastille-nuit, #474E56) !important;
 }
 :root:root body .vrm-main .vrm-set[data-reglages-disposition] :is([data-groupe-reglages="annonces-reglages"], [data-groupe-reglages="impression"], [data-groupe-reglages="affichage"], [data-groupe-reglages="sauvegarde"], [data-groupe-reglages="aide"], [data-groupe-reglages="stock"], .vrm-pf-set-avances-ligne) .vrm-set-ic {
   background: var(--d-pastille-neutre-fond, rgb(118 118 128 / .12)) !important; color: var(--d-pastille-neutre, #3A3A3C) !important;

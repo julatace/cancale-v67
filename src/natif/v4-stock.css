@@ -1,7 +1,7 @@
 /* ── src/natif/v4-stock.css — LE STOCK VISUEL au dessin v4 (9 déc., maquettes 17a, 17b, 17c, 18 validées par Julien) ────────────
    Pièces : src/stockV2/StockV4.jsx. Chaque mesure est recopiée de la maquette (scratchpad v4-maquettes/scripts/stock.cjs) :
    montants 5 px (rayon 3) ; cases en grille, 6 entre deux (8 en grand) ; case 26 (vue d'ensemble) · 54 (ouverte) ; planche
-   #26262B (filet), N° de case en chasse fixe 10,5 / 12,5 sur fond carte ; case libre en pointillé ; case choisie sur surface 2 ;
+   #474E56 (filet), N° de case en chasse fixe 10,5 / 12,5 sur fond carte ; case libre en pointillé ; case choisie sur surface 2 ;
    case proposée (Ranger) blanche, son N° en 20–24/800 noir ; portant : tige 5 px, crochets numérotés, article pendu 18 × 36
    (26 × 54 ouvert). Couleurs : jetons --n-v3-* seulement ; les teintes des silhouettes (une distinction par article, jamais une
    information) sont ici, sans bleu, violet, orange ni ambre. Couche `vrm-v3`, appuyée comme src/natif/v4.css. */

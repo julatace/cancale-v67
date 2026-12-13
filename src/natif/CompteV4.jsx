@@ -1,9 +1,9 @@
 // ── src/natif/CompteV4.jsx — LE COMPTE, PARTOUT OÙ IL S'AFFICHE (9 déc., Julien : « à chaque fois qu'on voit le compte, la photo de
 // profil du compte et le pseudo, et ça doit être bien ») ──────────────────────────────────────────────────────────────────────────
 //   <CompteV4 compte={{ uid, login, site }} taille={28}/>   photo ronde (taille FIXE réservée : 28 en rangée, 22 en petit, 44 en tête),
-//                                                          fond #202024, cover, paresseuse ; le pseudo (encre, 15/600 en rangée) ;
+//                                                          fond #383E45, cover, paresseuse ; le pseudo (encre, 15/600 en rangée) ;
 //                                                          la pastille du site (V · L · e · VC) en bas à droite, grise, minuscule.
-//   Sans photo : l'initiale du pseudo sur #202024, à la même taille (rien ne bouge quand la photo arrive : la place est la même).
+//   Sans photo : l'initiale du pseudo sur #383E45, à la même taille (rien ne bouge quand la photo arrive : la place est la même).
 // LA PHOTO : seulement ce que la page lue fournit DÉJÀ — Vinted : la ligne `harvest_{uid}_profile` (captée par l'extension en lisant
 // SON profil : `payload.user.photo.thumbnails`, mesuré le 9 déc. en lecture : 9 profils sur 20 portent une photo). Aucune requête
 // nouvelle à Vinted (§3). Leboncoin et Vestiaire (ext. 5.586, `avatarsites`) : la ligne `profils_sites` = { leboncoin|vestiaire:

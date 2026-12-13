@@ -6,7 +6,7 @@
   --vt-fond: #FBFBFD; --vt-carte: #FFFFFF; --vt-encre: #1D1D1F; --vt-gris: #6E6E73; --vt-filet: rgba(60,60,67,.12);
   --vt-accent: #16181D; --vt-lien: #16181D; --vt-teinte: rgba(22, 24, 29,.09); 
   --vt-lumiere: radial-gradient(70% 55% at 12% 0%, rgba(22, 24, 29,.22), transparent 70%), radial-gradient(60% 45% at 92% 6%, rgba(244, 244, 245,.20), transparent 70%), radial-gradient(50% 40% at 55% 0%, rgba(52,190,137,.10), transparent 70%);
-  --vt-encre-carte: linear-gradient(155deg, #1D1D1F 0%, #26262B 62%, #303036 100%);
+  --vt-encre-carte: linear-gradient(155deg, #1D1D1F 0%, #474E56 62%, #303036 100%);
   position: relative; min-height: 100vh; overflow-x: hidden; background: var(--vt-fond); color: var(--vt-encre);
   font: 17px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
 }
