@@ -58,6 +58,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'sans-filigrane-numero', date: '2026-12-13', titre: 'Publiée sans filigrane : VRM propose un N°', phrase: 'Tu dis oui, ou tu choisis le tien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'tampon-n-inconnu', date: '2026-12-13', titre: 'Bordereau sans N° : « N° ? » et le titre', phrase: 'Le numéro manquant se voit sur le colis.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ligne-transport', date: '2026-12-13', titre: 'Le transporteur sous chaque colis', phrase: 'Et le point relais où arrive ton achat.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-transport]' },
   { id: 'tuto-boite-voix', date: '2026-12-13', titre: 'Relier ta boîte mail : un tuto avec voix', phrase: 'Une minute, animée et lue à voix haute, pour ta messagerie.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tuto-ouvrir]' },
   // (12 déc., lbc-repub-seul) docs/passation/2026-12-12-lbc-repub-seul.md : republier sur Leboncoin sans Vinted (extension 5.640.0).

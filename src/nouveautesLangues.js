@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
     de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
   },
+  'tampon-n-inconnu': {
+    en: ['Label without a No.: “No. ?” and the title', 'The missing number shows on the parcel.'],
+    es: ['Etiqueta sin N.º: «N.º ?» y el título', 'El número que falta se ve en el paquete.'],
+    it: ['Etichetta senza N.: «N. ?» e il titolo', 'Il numero mancante si vede sul pacco.'],
+    de: ['Etikett ohne Nr.: „Nr. ?“ und der Titel', 'Die fehlende Nummer steht auf dem Paket.'],
+  },
   'ligne-transport': {
     en: ['The carrier under every parcel', 'And the pickup point where your purchase arrives.'],
     es: ['El transportista bajo cada paquete', 'Y el punto de recogida donde llega tu compra.'],
