@@ -31,7 +31,7 @@ export default {
   "sf.num": "N° {numero}",
   "sf.oui": "Sì, N° {numero}",
   "sf.non": "No, scelgo io",
-  "sf.sonNumero": "Il suo numero",
+  "sf.sonNumero": "Il tuo numero",
   "sf.attribuer": "Assegna",
   "sf.pris": "Il N° {numero} è già preso.",
   "sf.archive": "Il N° {numero} è un vecchio numero: mai ridato.",

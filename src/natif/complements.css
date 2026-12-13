@@ -319,7 +319,7 @@
   .n-grille-menu-tete .n-grille-menu-action { min-height: 44px; margin: -12px 0; }
 
   /* (13 déc., sans-filigrane, src/FeuilleSansFiligrane.jsx) « Publiée sans le filigrane VRM · N° 281 ? » : l'article, la phrase, le N° proposé. */
-  .n-sf { display: grid; gap: 14px; }
+  .n-sf { display: grid; gap: 14px; padding: 0 16px; }
   .n-sf-compte { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
   .n-sf-article { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; }
   .n-sf-photo { display: block; width: 64px; height: 80px; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); }

@@ -65,7 +65,8 @@ export default function FeuilleSansFiligrane({ ouverte, onFermer, liste = [], ve
             <p className="n-sf-refus">{phraseRefus}</p>
             {refus.propose ? <Bouton variante="teinte" large onClick={() => attribuer(refus.propose)} attrs={{ 'data-sf-prendre': refus.propose }}>{tr('sf.prendre', { numero: refus.propose })}</Bouton> : null}
           </div> : null}
-          <Bouton variante="texte" large onClick={() => { setAutre(false); setRefus(null); }} attrs={{ 'data-sf-retour': '' }}>{tr('sf.retour', { numero: propose })}</Bouton>
+          {/* « Prendre le N° 281 » dit déjà ce que dirait « Revenir au N° 281 » : un seul des deux. */}
+          {refus && String(refus.propose || '') === String(propose) ? null : <Bouton variante="texte" large onClick={() => { setAutre(false); setRefus(null); }} attrs={{ 'data-sf-retour': '' }}>{tr('sf.retour', { numero: propose })}</Bouton>}
         </>}
         {liste.length > 1 ? <Bouton variante="texte" onClick={() => setI((x) => (x + 1) % liste.length)} attrs={{ 'data-sf-plus-tard': '' }}>{tr('sf.plusTard')}</Bouton> : null}
       </div>

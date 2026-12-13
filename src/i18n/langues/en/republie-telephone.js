@@ -31,7 +31,7 @@ export default {
   "sf.num": "No. {numero}",
   "sf.oui": "Yes, No. {numero}",
   "sf.non": "No, I’ll choose",
-  "sf.sonNumero": "Its number",
+  "sf.sonNumero": "Your number",
   "sf.attribuer": "Assign",
   "sf.pris": "No. {numero} is already taken.",
   "sf.archive": "No. {numero} is an old number: never given again.",
