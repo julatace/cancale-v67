@@ -130,7 +130,7 @@ function evalue(q, env) {
   const iTab = imports.indexOf('styles-tablette.css');
   dit(imports.length > 10 && horsStudio[horsStudio.length - 1] === 'styles-tablette.css' && imports.slice(iTab + 1).every((f) => /^design\//.test(f)), 'styles-tablette.css est importée après toutes les autres feuilles (le studio `design/` ensuite, décision du 14 nov.)', `dernière hors studio : ${horsStudio[horsStudio.length - 1]}`);
   const po = lire('src/passageOnglet.js') || '';
-  dit(/import \{ MQ_ORDINATEUR \} from '\.\/coque\.js'/.test(po) && /matchMedia\(MQ_ORDINATEUR\)/.test(po), 'passageOnglet.js lit la même règle');
+  dit(/export function fonduEntree\(\) \{ return null; \}/.test(po) && !/\.animate\(/.test(po), 'passageOnglet.js : plus de fondu, ni au téléphone ni à l’ordinateur (13 déc., plus aucune animation)');
 
   console.log('\n── 4. styles-tablette.css ne touche que la tablette');
   const tab = lire('src/styles-tablette.css');

@@ -16,8 +16,6 @@
 //  Le geste est fréquent : court, jamais un délai avant de répondre.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { MQ_ORDINATEUR } from './coque.js';
-
 export const DUREE_FONDU_MS = 150;   // (25 nov., passages d'onglet) ≤ 150 ms, au téléphone comme à l'ordinateur
 export const DEPART_FONDU_TEL = 0.85;
 export const COURBE_FONDU = 'cubic-bezier(.22, 1, .36, 1)';
@@ -25,6 +23,5 @@ export const mouvementReduit = () => {
   try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; }
 };
 
-// Le nouvel écran arrive en fondu.
 // (13 déc., plus aucune animation) Le nouvel écran est là d'un coup : plus de fondu.
 export function fonduEntree() { return null; }
