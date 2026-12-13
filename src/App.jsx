@@ -951,6 +951,7 @@ const LeboncoinColis = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m
 // (9 déc., onglets-au-choix) « Modifier » la barre, et l'onglet « eBay » (l'espace eBay s'il existe, sinon Ventes · eBay).
 const ModifierBarre = aLaDemandeDiscret(() => import('./onglets/ModifierBarre.jsx'));
 const EspaceEbayChoix = aLaDemande(() => import('./onglets/EspaceEbayChoix.jsx'));
+const EspaceSite = aLaDemande(() => import('./ecrans/EspaceSite.jsx'));   // (13 déc.) l'onglet Vinted / Leboncoin / Vestiaire : SON espace
 const EbayAnnonces = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayAnnonces })));
 const EbayConnexion = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayConnexion })));
 const GuidesEbay = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.GuidesEbay })));
@@ -16919,7 +16920,7 @@ function titreEcran(tab) {
   if (tab === 'ebay') return tr('ebe.titre');   // (9 déc., lot espace-ebay) l'onglet eBay
   const t = [...NAV_TACHES, ...PLUS_TABS].find(x => x.id === tab && !x.vue);
   if (t) return t.label;
-  const cle = { espace_ebay: 'onglets.site.ebay', settings: 'ecran.settings', dashboard: 'nav.compta', litiges: 'ecran.litiges', cat_expedition: 'nav.cat_bord', masques: 'ecran.masques', automatisations: 'auto.titre', organisation: 'ecran.organisation', catalog: 'ecran.catalog', stockvinted: 'ecran.stockvinted', vintedaccounts: 'ecran.vintedaccounts', sales: 'nav.ventes', inventory: 'ecran.inventory' }[tab];
+  const cle = { espace_ebay: 'onglets.site.ebay', espace_vinted: 'onglets.site.vinted', espace_leboncoin: 'onglets.site.leboncoin', espace_vestiaire: 'onglets.site.vestiaire', settings: 'ecran.settings', dashboard: 'nav.compta', litiges: 'ecran.litiges', cat_expedition: 'nav.cat_bord', masques: 'ecran.masques', automatisations: 'auto.titre', organisation: 'ecran.organisation', catalog: 'ecran.catalog', stockvinted: 'ecran.stockvinted', vintedaccounts: 'ecran.vintedaccounts', sales: 'nav.ventes', inventory: 'ecran.inventory' }[tab];
   return cle ? tr(cle) : 'VRM';
 }
 // Les onglets d'hier → leur place d'aujourd'hui : [onglet, rubrique ou filtre].
@@ -16937,7 +16938,7 @@ function titreEcran(tab) {
 // onglets : un ancien chemin vers elles (lien `?tab=`, `vrm:aller`, `setTab`) ouvre l'écran
 // qui les porte, sur la bonne vue — [onglet, vue demandée] (`setTab`).
 const VUES_DEPLACEES = { republier: ['cat_annonces', 'republier'], favoris: ['cat_msg', 'favoris'] };
-const ONGLETS_LIENS=['menu','espace_ebay','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces'];
+const ONGLETS_LIENS=['menu','espace_ebay','espace_vinted','espace_leboncoin','espace_vestiaire','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces'];
 const ONGLETS_DEPLACES = {
   prixmarche: ['dashboard', 'prix'], invoices: ['compta', 'factures'], collectif: ['dashboard', null],
   cat_ventes: ['ventes', 'vinted'], cat_annonces: ['annonces', 'vinted'], vinted_annonces: ['annonces', 'vinted'],
@@ -18619,7 +18620,7 @@ const ECRANS_AVEC_RECHERCHE = new Set(['annonces', 'messages', 'achats', 'emails
 // (21 nov., onglets-menu — audit §1.2 « le grand titre au même endroit partout ») La coque dessine le GRAND TITRE de ces
 // écrans (au téléphone) ; les autres écrivent le leur juste sous la barre — la barre ne double alors jamais leur titre
 // (plus de petit titre centré au-dessus de leur grand titre, plus de recherche entre les deux).
-const ECRANS_TITRE_COQUE = new Set(['journee', 'compta', 'dashboard', 'menu', 'extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions', 'ebay']);   // (9 déc.) + l'onglet eBay
+const ECRANS_TITRE_COQUE = new Set(['journee', 'compta', 'dashboard', 'menu', 'extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions', 'ebay', 'espace_vinted', 'espace_leboncoin', 'espace_vestiaire']);   // (13 déc.) + les espaces de site   // (9 déc.) + l'onglet eBay
 // (19 nov. soir) Les sites présents (ceux des filtres de la coque), lus par les tableaux de travail pour leur filtre « Site » ;
 // un choix y passe par `vrm:site-tache` (le MÊME `setPlatSub` + `retenirFiltre` que le menu de plateforme).
 const SITES_COQUE = { v: ['vinted'] };
@@ -37307,6 +37308,7 @@ function AppCoeur() {
         {tab==='stockvinted'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
             sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
+        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><EspaceSite site={tab.slice(7)} onAller={(ou)=>{ if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></Suspense></GardeEcran>}
         {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></GardeEcran>}
         {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}

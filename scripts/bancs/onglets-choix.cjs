@@ -125,15 +125,27 @@ async function telephone(nav, b, sombre, erreursTout) {
 }
 
 async function sites(nav, b, erreursTout) {
-  const choix = JSON.stringify({ v: 1, barre: ['journee', 'leboncoin', 'ventes', 'ebay'], rev: 1, at: 1 });
+  // (13 déc., Julien : « on peut mettre Vinted dans l'onglet et il y a que les ventes, c'est débile ») un onglet de site ouvre SON
+  // espace (src/ecrans/EspaceSite.jsx) : le grand titre du site, puis ses rubriques ; chacune ouvre l'écran filtré sur le site.
+  const choix = JSON.stringify({ v: 1, barre: ['journee', 'leboncoin', 'vinted', 'ebay'], rev: 1, at: 1 });
   const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: false, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
   await pret(pg);
   const k = await barre(pg);
-  dit(k && k.ordre.join(',') === 'journee,leboncoin,ventes,ebay,__plus', 'K8 390 : la barre porte les espaces Leboncoin et eBay (+ Plus)', k && k.ordre);
-  await toucher(pg, '[data-n-onglet="leboncoin"]').catch(() => {}); await attendreEcran(pg, 'ventes'); await pg.waitForTimeout(900);
-  const l = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif };
-  dit(l.ecran === 'ventes' && l.actif === 'leboncoin', 'K8 390 : Leboncoin ouvre Ventes filtrée sur Leboncoin, son onglet s’allume', l);
+  dit(k && k.ordre.join(',') === 'journee,leboncoin,vinted,ebay,__plus', 'K8 390 : la barre porte les espaces Leboncoin, Vinted et eBay (+ Plus)', k && k.ordre);
+  const espace = (pg) => pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), rubriques: [...document.querySelectorAll('[data-espace-site-rubrique]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-espace-site-rubrique')).join(','), titre: ((document.querySelector('.vrm-main h1') || {}).textContent || '').trim() }));
+  await toucher(pg, '[data-n-onglet="vinted"]').catch(() => {}); await attendreEcran(pg, 'espace_vinted'); await pg.waitForTimeout(900);
+  const v = { ...(await espace(pg)), actif: (await barre(pg) || {}).actif };
+  dit(v.ecran === 'espace_vinted' && v.rubriques === 'annonces,ventes,achats,messages,favoris,republier' && v.titre === 'Vinted' && v.actif === 'vinted', 'K8 390 : Vinted ouvre SON espace (Annonces · Ventes · Achats · Messages · Favoris · Republier), son onglet s’allume', v);
+  await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-vinted.png') });
+  await toucher(pg, '[data-espace-site-rubrique="annonces"]').catch(() => {}); await attendreEcran(pg, 'annonces'); await pg.waitForTimeout(900);
+  const va = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), site: (document.querySelector('[data-tache-site][aria-pressed="true"], [data-tache-site].is-actif, [data-tache-site][aria-checked="true"]') || { getAttribute: () => null }).getAttribute('data-tache-site') }));
+  dit(va.ecran === 'annonces', 'K8 390 : Vinted · Annonces ouvre Annonces', va);
+  await toucher(pg, '[data-n-onglet="leboncoin"]').catch(() => {}); await attendreEcran(pg, 'espace_leboncoin'); await pg.waitForTimeout(900);
+  const l = { ...(await espace(pg)), actif: (await barre(pg) || {}).actif };
+  dit(l.ecran === 'espace_leboncoin' && l.rubriques === 'annonces,ventes,messages' && l.actif === 'leboncoin', 'K8 390 : Leboncoin ouvre SON espace, son onglet s’allume', l);
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-leboncoin.png') });
+  await toucher(pg, '[data-espace-site-rubrique="ventes"]').catch(() => {}); await attendreEcran(pg, 'ventes'); await pg.waitForTimeout(900);
+  dit((await ecranVu(pg)) === 'ventes', 'K8 390 : Leboncoin · Ventes ouvre Ventes', await ecranVu(pg));
   await toucher(pg, '[data-n-onglet="ebay"]').catch(() => {});
   await pg.waitForTimeout(3500);
   const e = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), texte: (document.querySelector('.vrm-main').innerText || '').trim().length }));

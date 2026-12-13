@@ -31,7 +31,8 @@ export const ID_PLUS = '__plus';
 export const SITES_ONGLETS = Object.freeze(['ebay', 'leboncoin', 'vestiaire', 'vinted']);
 export const IDS_ONGLETS = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta', 'garage', 'messages', 'emails', ...SITES_ONGLETS, 'communaute', 'extension', 'adistance']);
 export const ongletConnu = (id) => IDS_ONGLETS.includes(id);
-export const cibleOnglet = (id) => (id === 'ebay' ? 'espace_ebay' : SITES_ONGLETS.includes(id) ? 'plat_' + id : id);
+// (13 déc., Julien : « on peut mettre Vinted dans l'onglet et il y a que les ventes ») un site ⇒ SON espace (src/ecrans/EspaceSite.jsx).
+export const cibleOnglet = (id) => (id === 'ebay' ? 'espace_ebay' : SITES_ONGLETS.includes(id) ? 'espace_' + id : id);
 
 const egal = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // « Plus » est-il nécessaire ? Oui dès qu'un des onglets d'aujourd'hui n'est pas dans la barre.
@@ -89,6 +90,7 @@ export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id));
 export function ongletAllume({ ids, plus }, groupe, site = '') {
   if (site && ids.includes(site)) return site;
   if (groupe === 'espace_ebay' && ids.includes('ebay')) return 'ebay';
+  { const m = /^espace_(vinted|leboncoin|vestiaire)$/.exec(String(groupe || '')); if (m && ids.includes(m[1])) return m[1]; }
   if (ids.includes(groupe)) return groupe;
   return plus ? ID_PLUS : '';
 }
