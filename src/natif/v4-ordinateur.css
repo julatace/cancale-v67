@@ -180,3 +180,37 @@
 @media (min-width: 760px) {
   html:root:root body .vrm-main :is(.n-fsc-colle, .n-tt-colle, .n-vn-colle) { position: static !important; top: auto !important; box-shadow: none !important; }
 }
+
+/* ── (13 déc., Julien : « les boutons, c'est de la merde sur ordi ») UNE forme de bouton secondaire à l'ordinateur.
+   Avant : Calculette / Relier / Priorité avaient un bord de 6 px coloré (achats-v3.css lui donnait `border-color` sans réduire
+   son épaisseur ⇒ un double contour décalé) ; la cloche et « Relire » étaient des carrés de 8 px à côté de « ⋯ » rond ; Statut,
+   Colonnes, Choisir une action des rectangles. Maintenant : un geste avec du texte = une pilule PLEINE (plaque du thème, 36 dessinés
+   dans 44 au doigt grâce à 4 px transparents), un geste icône seule = un ROND plein de la même plaque ; aucun contour. L'action
+   principale (« Imprimer… ») reste la pilule d'encre. Le noir reste le noir (« Non laisse en noir »). Banc : boutons-ordi. ── */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root body .vrm-app-shell :is(.vrm-achats-scan .n-v3-pilule:not(.n-v3-rond), .av3-tri.n-v3-pilule, .n-tt-bouton:not(.n-tt-bouton-icone)) {
+    box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 16px !important; gap: 8px !important;
+    border: 4px solid transparent !important; border-radius: 999px !important; background: var(--n-v3-plaque) !important; background-clip: padding-box !important;
+    box-shadow: none !important; outline-offset: -2px; color: var(--n-v3-encre) !important; font: 500 14px/18px var(--n-police) !important; }
+  html:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-tt-bouton-icone, .vrm-achats-scan ~ .n-v3-pilule.n-v3-rond, .n-v3-pilule.n-v3-rond, .n-bouton-icone-seule[aria-label]) {
+    box-sizing: border-box !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+    border: 4px solid transparent !important; border-radius: 50% !important; background: var(--n-v3-plaque) !important; background-clip: padding-box !important;
+    box-shadow: none !important; outline-offset: -2px; color: var(--n-v3-encre) !important; }
+  html:root:root:root:root body .vrm-app-shell :is(.vrm-achats-scan .n-v3-pilule, .av3-tri.n-v3-pilule, .n-tt-bouton, .n-bouton-icone-seule.n-tb-rond, .n-v3-pilule.n-v3-rond, .n-bouton-icone-seule[aria-label]):hover {
+    background: var(--n-v3-bord) !important; background-clip: padding-box !important; }
+  /* le « ⋯ » d'une ligne de titre (sb-rond) : le même rond plein ; « Retiré » et les autres touches (sb-touche) : la même pilule pleine */
+  html:root:root:root:root body .vrm-app-shell .vrm-main :is(.v2-titre-ligne > .sb-rond, .n-tb-droite .sb-rond) {
+    box-sizing: border-box !important; width: 44px !important; height: 44px !important; border: 4px solid transparent !important; border-radius: 50% !important;
+    background: var(--n-v3-plaque) !important; background-clip: padding-box !important; box-shadow: none !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main .sb-touche {
+    box-sizing: border-box !important; min-height: 44px !important; padding: 0 16px !important; border: 4px solid transparent !important; border-radius: 999px !important;
+    background: var(--n-v3-plaque) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font-weight: 500 !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main :is(.sb-touche, .v2-titre-ligne > .sb-rond):hover { background: var(--n-v3-bord) !important; background-clip: padding-box !important; }
+  /* Le « ⋯ » d'une RANGÉE de tableau reste discret (aucun fond) : un rond plein par ligne, c'est 30 ronds à l'écran ; il apparaît au survol. */
+  html:root:root:root:root:root body .vrm-app-shell .n-tt-tr .n-tt-bouton-icone.n-tt-plus { background: transparent !important; }
+  html:root:root:root:root:root body .vrm-app-shell .n-tt-tr:hover .n-tt-bouton-icone.n-tt-plus { background: var(--n-v3-plaque) !important; background-clip: padding-box !important; }
+  /* « Priorité » est un <select> posé sur la pilule : il prend toute la pilule, sans fond propre */
+  html:root:root:root:root body .vrm-app-shell .av3-tri.n-v3-pilule > select { background: transparent !important; }
+}
+}

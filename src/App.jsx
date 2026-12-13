@@ -18660,7 +18660,10 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const sousCompte = [Number.isInteger(nComptes) && nComptes > 0 ? tr('lat.comptes', { n: nComptes }) : '', abo && abo.plan === 'pro' ? 'Pro' : abo && abo.plan === 'solo' ? 'Solo' : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
-  const nomCompte = (entreprise && entreprise.nom) || '';
+  // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
+  // la personne partout : son prénom (`vrm_prenom`, celui de la carte de Paramètres), sinon le nom de « Ma facture ». Banc : nom-partout.
+  const prenomCoque = String(load('vrm_prenom', '') || '').trim();
+  const nomCompte = prenomCoque || (entreprise && entreprise.nom) || '';
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
   const actif = BAR_GROUPE[tab] || tab;
   const parrainage = groupesVisibles(sites, () => true, true).some((g) => g.items.some((t) => t.id === 'parrainage'));
@@ -18687,9 +18690,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         <button type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="parametres" data-nav-entree="settings" data-n-entree="settings" aria-current={tab === 'settings' ? 'page' : undefined}
-          aria-label={`${nomCoque.texte} ${sousCompte} — ${tr('menu.parametres')}`} onClick={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }}>
+          aria-label={`${prenomCoque || nomCoque.texte} ${sousCompte} — ${tr('menu.parametres')}`} onClick={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }}>
           <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={32} className="vrm-sensible"/>
-          <span className="n-laterale-compte-textes"><span className="n-laterale-compte-nom vrm-sensible">{nomCoque.texte}</span>{' '}<span className="n-laterale-compte-sous" data-lat-sous="">{sousCompte}</span></span>
+          <span className="n-laterale-compte-textes"><span className="n-laterale-compte-nom vrm-sensible">{prenomCoque || nomCoque.texte}</span>{' '}<span className="n-laterale-compte-sous" data-lat-sous="">{sousCompte}</span></span>
           <span className="n-laterale-compte-fin" aria-hidden="true"><Icon name="gear" size={16}/></span>
         </button>
         {boiteOutils}
@@ -18735,6 +18738,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // retour du système (l'entrée a été EMPILÉE) ; sinon (lien, recherche) ⇒ ouvre le Menu.
   const precedent = React.useRef({ tab, avant: '' });
   if (precedent.current.tab !== tab) precedent.current = { tab, avant: precedent.current.tab };
+  // (13 déc.) le dernier écran de LA BARRE DU BAS ouvert : là où la croix du Menu ramène (jamais dans Paramètres)
+  const dernierOngletBarre = React.useRef('journee');
+  if (tab && tab !== 'menu' && (BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) || tabsDeBarre(choixCourant(load)).includes(groupeBarre(tab, BAR_GROUPE)))) dernierOngletBarre.current = tab;
   // (9 déc., onglets-au-choix) Un écran qu'il a mis dans SA barre est une place de la barre : pas de « ‹ Menu ».
   useOngletsChoix(OUTILS_ONGLETS);
   const depuisMenu = !ordi && !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsDeBarre(choixCourant(load)).includes(groupeBarre(tab, BAR_GROUPE)) && tab !== 'menu' && tab !== 'messages';
@@ -18874,7 +18880,17 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // aucun autre bouton) ; le Menu : son titre et la croix qui le ferme (retour à l'écran d'avant). Le scanner, le « + » et Messages
   // restent sur les onglets (Aujourd'hui, Achats) et dans le Menu.
   const menuV4 = !ordi && tab === 'menu';
-  const fermerMenuV4 = () => { const av = precedent.current.avant; if (av && av !== 'menu' && window.history.state && window.history.state.vrmTab === 'menu') { try { window.history.back(); return; } catch (_) {} } if (setTab) setTab(av && av !== 'menu' ? av : 'journee'); };
+  // ⚠️ (13 déc., vidéo de Julien : « je veux sortir de Paramètres, ça me remet tout le temps, on ne peut pas revenir à l'écran
+  // d'accueil ») Paramètres → ‹ → Menu → × ramenait dans PARAMÈTRES (l'écran « d'avant » du Menu, et l'historique qu'il empile) :
+  // une boucle. La croix du Menu ramène au dernier écran de LA BARRE DU BAS (Aujourd'hui sinon) — jamais à un écran ouvert DEPUIS
+  // le Menu (Paramètres, Stock, E-mails…). Banc : sortir-parametres.
+  const fermerMenuV4 = () => {
+    const av = precedent.current.avant;
+    const deBarre = (t) => !!t && t !== 'menu' && (BARRE_DU_BAS.includes(groupeBarre(t, BAR_GROUPE)) || tabsDeBarre(choixCourant(load)).includes(groupeBarre(t, BAR_GROUPE)));
+    if (deBarre(av) && window.history.state && window.history.state.vrmTab === 'menu') { try { window.history.back(); return; } catch (_) {} }
+    revenirSurOnglet();
+    if (setTab) setTab(deBarre(av) ? av : (deBarre(dernierOngletBarre.current) ? dernierOngletBarre.current : 'journee'));
+  };
   const actionsMenuV4 = menuV4 ? <Natif.BoutonIcone libelle={tr('v4.menu.fermer')} icone={<Icon name="close" size={16}/>} onClick={fermerMenuV4} attrs={{ 'data-v4-rond': 'fermer', 'data-n-menu-fermer': '' }}/> : null;
   // ⚠️ (9 déc., maquettes v4 15 et 16 VALIDÉES) Factures et Statistiques sont des PAGES d'Argent : le rond « retour » à gauche (vers
   // Argent · Mois), le grand titre SOUS la barre ; Factures porte le rond « + » (Nouvelle facture : l'écran l'ouvre, `vrm:fac-v4-nouvelle`).
@@ -19017,7 +19033,10 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   const stream = useStream();
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
-  const nomCompte = (entreprise && entreprise.nom) || '';
+  // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
+  // la personne partout : son prénom (`vrm_prenom`, celui de la carte de Paramètres), sinon le nom de « Ma facture ». Banc : nom-partout.
+  const prenomCoque = String(load('vrm_prenom', '') || '').trim();
+  const nomCompte = prenomCoque || (entreprise && entreprise.nom) || '';
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
   // (9 déc., onglets-au-choix ; 10 déc., barre eBay) SA barre : quand elle porte « Plus » (ou qu'eBay y a pris la place d'Argent), ce
   // Menu porte en tête ses écrans hors de la barre, et « Modifier ».
@@ -19038,7 +19057,7 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
     <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
       {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
       <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
-        nom={<span className="vrm-sensible">{uid ? nomCoque.texte : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
+        nom={<span className="vrm-sensible">{uid ? (prenomCoque || nomCoque.texte) : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
         onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
       {groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
       {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
