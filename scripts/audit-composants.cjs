@@ -275,12 +275,11 @@ function statiques(bavard) {
   const rayons = [...css.matchAll(/border-radius:\s*([\d\s px]+?)(?:\s*!important)?;/g)].flatMap((m) => m[1].trim().split(/\s+/).map((x) => parseFloat(x))).filter((x) => x > 3);
   dit(rayons.every((r) => [6, 12, 14, 20, 24, 999].includes(r)), 'rayons sur l\'échelle fermée', rayons.join(','));
   const sh = lire('src/composants/SheetShell.jsx');
-  dit(/createPortal\(contenu, document\.body\)/.test(sh) && /prefers-reduced-motion/.test(sh) && /translationAffichee\(el\)/.test(sh) && /setPointerCapture/.test(sh),
-    'SheetShell : portail, mouvement réduit, reprise depuis la position AFFICHÉE, capture du doigt');
-  // La FEUILLE (`el.animate`) n'anime que `transform` ; seul le voile (`v.animate`) anime son opacité.
-  const animsFeuille = sh.split('\n').filter((l) => /\bel\.animate\(/.test(l));
-  dit(animsFeuille.length >= 2 && animsFeuille.every((l) => !/opacity/.test(l) && /transform/.test(l)), 'SheetShell : la feuille n\'anime que `transform` (aucun fondu d\'opacité)', animsFeuille.join(' | ').slice(0, 300));
-  dit(/\bv\.animate\(\[\{ opacity/.test(sh), 'SheetShell : le voile suit la feuille (son opacité, à part)');
+  dit(/createPortal\(contenu, document\.body\)/.test(sh) && /translationAffichee\(el\)/.test(sh) && /setPointerCapture/.test(sh),
+    'SheetShell : portail, reprise depuis la position AFFICHÉE, capture du doigt');
+  // (13 déc., plus aucune animation) La feuille suit le doigt (geste) et se POSE d'un coup : aucune Web Animation.
+  dit(!/\.animate\(\[/.test(sh), 'SheetShell : aucune animation (la feuille et le voile se posent d’un coup)');
+  dit(/poser\(vers\); if \(fin\) fin\(\);/.test(sh), 'SheetShell : un geste lâché pose la feuille à sa place, tout de suite');
   return ko;
 }
 
