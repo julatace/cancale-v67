@@ -34,6 +34,8 @@ function banc(reponse, { session = ancienne() } = {}) {
     // expiré » sur CE renouvellement : le banc la reçoit et vérifie qu'elle passe par authRefresh (un seul en vol).
     SUPABASE_URL: "https://base.example.test",
     installerJetonFrais: (o) => { c.__jeton = o; },
+    // (12 déc., lot « pannes ») un REFUS du service se dit (« Ta session a expiré », src/baseJoignable.js) : le banc note l'appel.
+    poserSessionRefusee: (v) => { c.__refusee = v; },
     authCall: async () => {
       appels++;
       return typeof reponse === "function" ? reponse() : reponse;
@@ -67,12 +69,16 @@ function banc(reponse, { session = ancienne() } = {}) {
     get ecritures() {
       return ecritures;
     },
+    get refusee() {
+      return c.__refusee;
+    },
   };
 }
 test("renouvellement : panne, délai et limitation ne sont pas une révocation", async () => {
   for (const status of [0, 408, 425, 429, 500, 503]) {
     const b = banc({ ok: false, status });
     assert.equal(await b.renouveler(), null);
+    assert.notEqual(b.refusee, true, `une panne ${status} dite « session expirée »`);
     assert.equal(b.session.access_token, "ancien");
     assert.equal(b.ecritures, 0);
   }

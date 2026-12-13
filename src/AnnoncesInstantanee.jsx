@@ -12,6 +12,7 @@ import React from 'react';
 import { annoncesMontrable } from './annoncesInstantanee.js';
 import { useInerte, useMaintenant, MentionInstantane, CarteInstantanee } from './InstantaneCommun.jsx';
 import './styles-colis-ventes-instantanes.css';
+import { tr } from './i18n/index.js';
 
 export function AnnoncesInstantanee({ snap, maintenant = null, fmt = null }) {
   const ref = React.useRef(null);
@@ -22,7 +23,7 @@ export function AnnoncesInstantanee({ snap, maintenant = null, fmt = null }) {
   return (
     <div ref={ref} className="vrm-ji vrm-inst" style={{ position: 'relative' }} data-inst-ecran="annonces" data-inst-t={String(M.t)} data-inst-age={String(Math.floor(M.age / 60000))} aria-busy="true">
       {/* La forme de `rendreTache('annonces')` · Vinted (App.jsx) : tête, puces, carte, vignettes. */}
-      <section className="vrm-tache" aria-label="Annonces — dernières connues">
+      <section className="vrm-tache" aria-label={tr('td.annoncesDernieresConnues')}>
         <header className="vrm-market-heading vrm-tache-tete">
           <h1>Annonces</h1>
           {M.phrase ? <p className="vrm-phrase-ecran">{M.phrase}</p> : null}

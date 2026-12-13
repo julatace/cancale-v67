@@ -1384,7 +1384,17 @@ async function changerPlan(req, res) {
     proration_behavior: 'create_prorations',
     metadata: { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le },
   }, `vrm-plan-${u.id}-${cible}-${Math.floor(Date.now() / 60000)}`);
-  if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas changé ton offre : rien n'a changé, rien n'a été prélevé. Réessaie dans un instant." });
+  if (!r.ok || !r.data) {
+    // (12 déc., lot abonnement) DOUBLE TOUCHER : la 2e demande porte la même clé d'idempotence (même minute) mais une autre
+    // date en métadonnées ⇒ Stripe la refuse (`idempotency_error`, ou 409 tant que la 1re est en vol) — alors que la 1re a
+    // CHANGÉ l'offre. Dire « rien n'a changé » serait faux : on RELIT l'abonnement et on dit ce qui est vrai.
+    const sub2 = await abonnementStripeDe(ligne);
+    const lu2 = sub2 ? planDeLAbonnement(sub2, optsPlan()) : null;
+    if (lu2 && lu2.prixId === prix.id) return repondre(res, 200, { ok: true, plan: lu2.plan || cible, dejaFait: true });
+    const doublon = r.status === 409 || (r.data && r.data.error && r.data.error.type === 'idempotency_error');
+    if (doublon || !lu2) return repondre(res, 409, { erreur: 'en-cours', message: "Ton changement d'offre est peut-être déjà en cours : regarde ton offre dans un instant avant de réessayer." });
+    return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas changé ton offre : rien n'a changé, rien n'a été prélevé. Réessaie dans un instant." });
+  }
   const relu = planDeLAbonnement(r.data, optsPlan());
   return repondre(res, 200, { ok: true, plan: relu.plan || cible });
 }

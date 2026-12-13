@@ -1,7 +1,8 @@
 import React from 'react';
 import { PLATEFORMES } from './plateformes.js';
 import './styles-choix-plateformes.css';
-import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from './composants/Bouton.jsx';
+import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 export default function ChoixPlateformes({ valeur, relies = {}, pret, onChoix, initial = false }) {
   const [choix, setChoix] = React.useState(valeur);
   const [modifie, setModifie] = React.useState(false);
@@ -10,7 +11,7 @@ export default function ChoixPlateformes({ valeur, relies = {}, pret, onChoix, i
   const [erreur, setErreur] = React.useState('');
   React.useEffect(() => { if (!modifie) setChoix(valeur); }, [valeur.join('|'), modifie]);
   const basculer = id => { setModifie(true); setErreur(''); setChoix(c => c.includes(id) ? c.filter(x => x !== id) : [...c, id]); };
-  return <section className="vrm-choix-plateformes" data-choix-plateformes={initial ? 'demarrage' : 'reglages'} aria-label="Mes plateformes">
+  return <section className="vrm-choix-plateformes" data-choix-plateformes={initial ? 'demarrage' : 'reglages'} aria-label={tr('parametres.cat.plateformes')}>
     <div className="vrm-cp-tete"><div>{initial ? <h2>Où vends-tu ?</h2> : null}<p>Affiche uniquement les plateformes dont tu as besoin.</p></div></div>
     <div className="vrm-cp-grille">{PLATEFORMES.map(p => <button type="button" key={p.id} aria-pressed={choix.includes(p.id) || relies[p.id] === true} data-choix-plateforme={p.id} onClick={() => basculer(p.id)} disabled={!pret || occupe || relies[p.id] === true} title={relies[p.id] === true ? 'Un compte est déjà relié : cette plateforme reste accessible.' : undefined}>
       <span className="vrm-cp-logo" aria-hidden="true" style={{'--vrm-cp-logo':`url("${p.logo}")`}}/><span><b>{p.nom}</b><small>{relies[p.id] === true ? 'Compte relié' : choix.includes(p.id) ? 'Affichée' : 'Masquée'}</small></span><span className="vrm-cp-coche" aria-hidden="true">{choix.includes(p.id) || relies[p.id] === true ? '✓' : '+'}</span>

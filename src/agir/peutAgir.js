@@ -91,6 +91,7 @@ export const GESTES_AGIR = Object.freeze({
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },
     supprimer: { cap: 'lbcsupprime', dist: 'supprimer', distCap: 'agirtout' },
     republier: { cap: 'lbcrepublier', dist: null },   // 5.539 (4 déc.) : par le panneau seulement — copie gardée avant la suppression, même N°
+    republierseul: { cap: 'lbcrepubseul', dist: null },   // 5.640 (12 déc.) : même geste, article SANS annonce Vinted — copie prise sur l'annonce Leboncoin relue
     publier: { cap: 'publication', dist: 'publier', distCap: 'agirtout' },
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },

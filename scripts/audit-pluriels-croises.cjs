@@ -20,6 +20,8 @@ const VERIFIEES = new Set([
   // (11 déc., intégration train B) {plus} n'est pas un nombre : « + » quand le compte est « au moins » (src/ebay/conseils.js:59,
   // { n: of.n, plus: of.auMoins ? '+' : '' }) — le mot s'accorde bien à {n}.
   'econ.offres', 'econ.j.offres',
+  // (12 déc., argent-ecrans) vérifiée à la main : { n: nAuPlus, v: nombre(nAuPlus) } (src/natif/ecrans/StatsApercu.jsx:117) — `n` est le MÊME nombre.
+  'sg.benef.auPlus',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');
@@ -46,6 +48,23 @@ for (const l of fs.readdirSync(D)) {
   const dir = path.join(D, l); if (!fs.statSync(dir).isDirectory()) continue;
   const tout = fs.readdirSync(dir).filter((x) => /\.js$/.test(x)).map((x) => fs.readFileSync(path.join(dir, x), 'utf8')).join('\n');
   for (const k of CIBLEES) { const m = new RegExp('"' + k.replace(/\./g, '\\.') + '":\\s*"').exec(tout); if (m) rouges.push(`${l} ${k} : une chaîne sans pluriel pour un nombre de jours qui peut valoir 1`); }
+}
+// Troisième règle (12 déc., lot messages) : les favoris comptés dans Messages → Favoris. Mesuré : « Envoyer à 1 favoris ? »
+// (la confirmation d'un envoi à une seule personne), « 1 messages » (ses modèles), « 0 sur 1 favoris », « 0/1 envoyés ».
+// Chaque clé a ses formes, et l'appelant règle la forme sur le nombre QUI PORTE LE MOT (le total) : `n` = ce total.
+const CIBLEES_FAVORIS = ['fp.compteur', 'fp.confirmer.envoyer', 'fp.confirmer.relancer', 'fp.tt.favorisSur', 'fpm.compteur'];
+for (const l of fs.readdirSync(D)) {
+  const dir = path.join(D, l); if (!fs.statSync(dir).isDirectory()) continue;
+  const tout = fs.readdirSync(dir).filter((x) => /\.js$/.test(x)).map((x) => fs.readFileSync(path.join(dir, x), 'utf8')).join('\n');
+  for (const k of CIBLEES_FAVORIS) { if (new RegExp('"' + k.replace(/\./g, '\\.') + '":\\s*"').test(tout)) rouges.push(`${l} ${k} : une chaîne sans pluriel pour un nombre de favoris ou de messages qui peut valoir 1`); }
+}
+{
+  const lireSrc = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+  const pf = lireSrc('src/favorisPilote/PiloteFavoris.jsx'), tb = lireSrc('src/favorisPilote/FavorisTableau.jsx');
+  const appels = [...pf.matchAll(/tr\('fp\.compteur',\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  if (!appels.length || appels.some((a) => !/\bn:\s*p\.total\b/.test(a))) rouges.push(`PiloteFavoris.jsx fp.compteur : la forme doit suivre le TOTAL (n: p.total) — ${JSON.stringify(appels)}`);
+  const sur = /tr\('fp\.tt\.favorisSur',\s*\{([^}]*)\}/.exec(tb);
+  if (!sur || !/\bn:\s*total\b/.test(sur[1])) rouges.push(`FavorisTableau.jsx fp.tt.favorisSur : la forme doit suivre le TOTAL (n: total) — ${sur ? sur[1] : 'appel introuvable'}`);
 }
 for (const r of rouges) console.log('❌ ' + r);
 console.log(rouges.length ? `❌ audit-pluriels-croises : ${rouges.length} clé(s) accordent un nombre au pluriel d'un autre` : '✅ audit-pluriels-croises : chaque nombre a son pluriel');

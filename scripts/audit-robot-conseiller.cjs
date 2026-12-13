@@ -11,12 +11,12 @@
 //   · les INTERDITS de CLAUDE.md §3 : aucune règle livrée n'en porte un ; une règle qui en porte un est refusée ;
 //   · les sources : une publication vieille de plus de 12 h n'est pas crue ; absente = en cours puis pas sue ;
 //   · chaque phrase et chaque geste a sa clé en français ; « article », jamais « paire » (décision du 11 déc.) ;
-//   · le robot de l'app est la copie du robot de l'extension (scripts/recopier-robot-extension.cjs --verifie).
+//   · (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux ») AUCUNE tête de robot dans l'app :
+//     ni composant, ni dessin, ni classe `vrm-robot` sous src/ ; ce que le moteur dit arrive comme une notification (src/natif/Ile.jsx).
 // `--prouve` : chaque MUTATION du code (copié dans un dossier temporaire, réaffaibli) doit rendre la suite ROUGE.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
-const { execFileSync } = require('child_process');
 const R = path.join(__dirname, '..');
 const SRC = path.join(R, 'src', 'conseils');
 
@@ -165,10 +165,21 @@ const MUTATIONS = [
   ['absente = 0', 'sources.js', 'const absente = (ing) => (ing.pret ? null : undefined);', 'const absente = () => ({ n: 0, total: 0 });'],
 ];
 
+// Les têtes de robot dans l'app : tout src/ (hors textes traduits), commentaires retirés. `ajout` : un fichier imaginé (mutation).
+function tetesDeRobot(ajout = {}) {
+  const out = [], fichiers = {};
+  const parcourir = (d) => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) { if (!/i18n$/.test(q)) parcourir(q); } else if (/\.(jsx?|css)$/.test(e.name)) fichiers[q.split(path.sep).join('/')] = fs.readFileSync(path.join(R, q), 'utf8'); } };
+  parcourir('src');
+  Object.assign(fichiers, ajout);
+  const RE = /robot\/Robot(\.jsx)?['"]|<Robot[\s/>]|ROBOT_CORPS|\bvrm-robot\b|data-robot-attitude/;
+  for (const [f, t] of Object.entries(fichiers)) { const sans = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'); if (RE.test(sans)) out.push(f); }
+  return out;
+}
+
 (async () => {
   const prouve = process.argv.includes('--prouve');
   let rc = 0;
-  try { execFileSync(process.execPath, [path.join(R, 'scripts', 'recopier-robot-extension.cjs'), '--verifie'], { stdio: prouve ? 'ignore' : 'inherit' }); } catch (_) { rc++; }
+  { const t = tetesDeRobot(); if (t.length) { rc++; console.log('  ❌ une tête de robot dans l’app : ' + t.join(', ')); } else if (!prouve) console.log('  ✅ aucune tête de robot dans l’app (composant, dessin, classe) — la notification d’iPhone parle'); }
   const ko = await suite(SRC, !prouve);
   if (!prouve) {
     console.log(ko + rc ? `\n❌ audit-robot-conseiller : ${ko + rc} rouge(s)` : '\n✅ audit-robot-conseiller : le moteur, les règles et les sources tiennent');
@@ -187,10 +198,9 @@ const MUTATIONS = [
     console.log((k ? '  ✅ ' : '  ❌ ') + `mutation « ${nom} » ⇒ ${k ? 'rouge' : 'VERT'}`);
     if (k) rouges++;
   }
-  // Le robot de l'app réaffaibli (un trait du dessin changé) ⇒ la copie n'est plus la source.
-  { const f = path.join(R, 'src', 'robot', 'dessin.js'); const s = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, s.replace('rx=\\"14\\"', 'rx=\\"6\\"'));
-    let r = 0; try { execFileSync(process.execPath, [path.join(R, 'scripts', 'recopier-robot-extension.cjs'), '--verifie'], { stdio: 'ignore' }); } catch (_) { r = 1; }
-    fs.writeFileSync(f, s); console.log((r ? '  ✅ ' : '  ❌ ') + `mutation « robot redessiné à la main » ⇒ ${r ? 'rouge' : 'VERT'}`); if (r) rouges++; }
+  // Un robot remis dans l'app (sa tête dans un écran) ⇒ rouge.
+  { const r = tetesDeRobot({ 'src/conseils/LigneConseil.jsx': "import Robot from '../robot/Robot.jsx'; <Robot attitude=\"afaire\"/>" }).length ? 1 : 0;
+    console.log((r ? '  ✅ ' : '  ❌ ') + `mutation « le robot remis dans une ligne » ⇒ ${r ? 'rouge' : 'VERT'}`); if (r) rouges++; }
   const total = MUTATIONS.length + 1;
   console.log(rouges === total ? `\n✅ audit-robot-conseiller --prouve : ${rouges}/${total} mutations rouges` : `\n❌ audit-robot-conseiller --prouve : ${total - rouges} mutation(s) restent vertes`);
   process.exit(rouges === total ? 0 : 1);

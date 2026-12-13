@@ -1,10 +1,11 @@
 import React from 'react';
 import {resumeSelection,lireParcours} from './parcoursQuotidien.js';
 import './styles-parcours.css';
-import { cleNum } from '../api/_lib/numerotation.js';   // (11 nov.) deux N° se comparent par cleNum
+import { cleNum } from '../api/_lib/numerotation.js';
+import { tr } from './i18n/index.js';   // (11 nov.) deux N° se comparent par cleNum
 export function RecapSelection({lignes,coches}){
  const r=resumeSelection(lignes,coches);
- return <section className="vrm-parcours-recap" aria-label="Récapitulatif avant impression" data-recap-selection={r.total}>
+ return <section className="vrm-parcours-recap" aria-label={tr('td.recapitulatifAvantImpression')} data-recap-selection={r.total}>
   <strong>{r.total} colis sélectionné{r.total>1?'s':''}</strong>
   <span>{r.sites.join(' · ')}{r.comptes>0?` · ${r.comptes} compte(s) identifié(s)`:''}</span>
   <div><span>{r.prets} avec bordereau</span><span>{r.sansPdf} sans bordereau</span><span>{r.dejaImprimes} déjà imprimé(s)</span></div>

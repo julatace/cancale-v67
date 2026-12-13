@@ -5,6 +5,7 @@
 import React,{useMemo,useState} from 'react';
 import { motsVendeur } from '../profilVendeur.js';
 import {atelierDe,attendTrop,joursAttente,resumeAtelier,idNumero,lireAchatsAtelier,ETAPES_MAX,NOM_ETAPE_MAX,ATTENTE_JOURS} from './atelier.js';
+import { tr } from '../i18n/index.js';
 
 const jours=j=>j==null?'':j===0?'aujourd’hui':j===1?'depuis 1 j':`depuis ${j} j`;
 const SORTIR='__sortir';
@@ -16,9 +17,9 @@ function Etapes({etapes,onSauver,onFermer,occupe}){
   <div className="ops-form-head"><h3>Mes étapes</h3><button type="button" onClick={onFermer} disabled={occupe}>Fermer</button></div>
   <ol className="atl-etapes-liste">{l.map((x,i)=><li key={x.id||'n'+i}>
    <input aria-label={`Étape ${i+1}`} value={x.nom} maxLength={NOM_ETAPE_MAX} required onChange={e=>{const v=e.target.value;setL(y=>y.map((z,k)=>k===i?{...z,nom:v}:z));}}/>
-   <button type="button" aria-label="Monter" disabled={occupe||i===0} onClick={()=>bouge(i,-1)}>↑</button>
-   <button type="button" aria-label="Descendre" disabled={occupe||i===l.length-1} onClick={()=>bouge(i,1)}>↓</button>
-   <button type="button" aria-label="Retirer cette étape" disabled={occupe||l.length<=2} onClick={()=>setL(y=>y.filter((_,k)=>k!==i))}>✕</button>
+   <button type="button" aria-label={tr('depot.monter')} disabled={occupe||i===0} onClick={()=>bouge(i,-1)}>↑</button>
+   <button type="button" aria-label={tr('depot.descendre')} disabled={occupe||i===l.length-1} onClick={()=>bouge(i,1)}>↓</button>
+   <button type="button" aria-label={tr('td.retirerEtape')} disabled={occupe||l.length<=2} onClick={()=>setL(y=>y.filter((_,k)=>k!==i))}>✕</button>
   </li>)}</ol>
   {l.length<ETAPES_MAX&&<button type="button" disabled={occupe} onClick={()=>setL(y=>[...y,{nom:''}])}>+ Une étape</button>}
   {erreur&&<p role="alert" className="ops-erreur">{erreur}</p>}
@@ -77,7 +78,7 @@ export default function Atelier({donnees,envoyer,occupe,maintenant,uid}){
       </div>
       <div className="atl-carte-actions">
        {suivante?<button disabled={occupe} onClick={()=>placer(p,suivante.id)} data-atelier-avancer="">→ {suivante.nom}</button>:<button disabled={occupe} onClick={()=>placer(p,SORTIR)} data-atelier-sortir="">Sortir de l’atelier</button>}
-       <label className="atl-choix"><span className="ops-sr">Changer d’étape</span><select aria-label="Changer d’étape" disabled={occupe} value="" onChange={ev=>{if(ev.target.value&&ev.target.value!==e.id)placer(p,ev.target.value);}}><option value="" disabled>⋯</option>{etapes.map(x=><option key={x.id} value={x.id} disabled={x.id===e.id}>{x.nom}</option>)}<option value={SORTIR}>Sortir de l’atelier</option></select></label>
+       <label className="atl-choix"><span className="ops-sr">Changer d’étape</span><select aria-label={tr('td.changerEtape')} disabled={occupe} value="" onChange={ev=>{if(ev.target.value&&ev.target.value!==e.id)placer(p,ev.target.value);}}><option value="" disabled>⋯</option>{etapes.map(x=><option key={x.id} value={x.id} disabled={x.id===e.id}>{x.nom}</option>)}<option value={SORTIR}>Sortir de l’atelier</option></select></label>
       </div>
      </article>;})}
    </section>;})}</div>
