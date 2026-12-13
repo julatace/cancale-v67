@@ -3,8 +3,9 @@
 //  Julien : « Le robot, ce n'est pas du tout ce que je veux. Les pop-up ne sont pas comme ça d'habitude. C'est un peu
 //  comme quand je reçois un message. » Vrai build (dist/), données INVENTÉES (_base-volume.cjs), écritures interceptées ;
 //  390 tactile et 1512, clair et sombre. Ce que le robot avait à dire (le geste qui presse) arrive comme une notification :
-//   N1 · une carte en haut : l'icône de VRM (pas de robot), « VRM » et « maintenant » en petit, un titre en gras, UNE ligne ;
-//   N2 · la carte est translucide (fond non opaque + flou), arrondie, presque toute la largeur au téléphone ;
+//   ⚠️ 13 déc. (Julien, l'île revient : « c'est des pop-up comme ça. Parfait […] dans la couleur de VRM en fonction du thème ») :
+//   N1 · une île en haut : un rond à gauche (pas de robot, plus d'en-tête « VRM maintenant »), un titre en gras, UNE ligne ;
+//   N2 · une capsule OPAQUE aux couleurs du thème (carte, encre), rayon = demi-hauteur, en haut au centre, à la taille du contenu ;
 //   N3 · aucune tête de robot nulle part dans l'app (Ma journée, Ventes, avant et après la notification) ;
 //   N4 · aucune place réservée : rien du robot ne prend de hauteur dans l'écran, aucune bande en tête ;
 //   N5 · elle part seule (quelques secondes) ;
@@ -13,7 +14,7 @@
 //   N8 · dite une fois : rouverte avec la même mémoire, même fait ⇒ elle ne revient pas ;
 //   N9 · mouvement réduit ⇒ posée sans glisser (aucune translation).
 //  Revue du 12 déc. (rouges sur da5cb38) :
-//   N10 · rien de dessous ne se lit : fond à 90 % au moins ET flou de 30 px au moins ; au milieu de la carte, l'élément touché
+//   N10 · rien de dessous ne se lit : fond opaque (13 déc. ; avant : 90 % + flou 30 px) ; au milieu de la carte, l'élément touché
 //         est la carte elle-même ;
 //   N11 · un groupe replié NOMME ses articles (sa ligne ≠ la ligne du 1er) ; déplié, chaque article tient sur UNE ligne ;
 //   N12 · à l'ordinateur, la carte ne couvre pas la cloche.
@@ -66,7 +67,8 @@ const LIRE = () => {
     carte = { cle: n.getAttribute('data-n-ile-cle') || '', conseil: n.getAttribute('data-robot-conseil') || '', phase: n.getAttribute('data-n-ile-phase') || '',
       haut: Math.round(r.top), g: Math.round(r.left), d: Math.round(r.right), l: Math.round(r.width), h: Math.round(r.height),
       rayon: parseFloat(s.borderTopLeftRadius) || 0, alpha, flou: (s.backdropFilter || s.webkitBackdropFilter || 'none'), transform: s.transform,
-      icone: !!(icone && /vrm-icon/.test(icone.getAttribute('src') || '')), tete: tete ? tete.innerText.replace(/\s+/g, ' ').trim() : '',
+      icone: !!(icone && /vrm-icon/.test(icone.getAttribute('src') || '')), rond: (n.querySelector('[data-n-ile-rond]') || { getAttribute: () => '' }).getAttribute('data-n-ile-rond') || '',
+      fondRgb: s.backgroundColor, texte: n.querySelector('.n-ile-t1') ? getComputedStyle(n.querySelector('.n-ile-t1')).color : '', fortPoids: n.querySelector('.n-ile-t1') ? Number(getComputedStyle(n.querySelector('.n-ile-t1')).fontWeight) : 0, theme: (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:-9px;width:1px;height:1px;background:var(--n-carte);color:var(--n-encre)'; document.body.appendChild(d); const c = getComputedStyle(d); const t = { carte: c.backgroundColor, encre: c.color }; d.remove(); return t; })(), tete: tete ? tete.innerText.replace(/\s+/g, ' ').trim() : '',
       titre: titre ? titre.innerText.trim() : '', titrePoids: titre ? Number(getComputedStyle(titre).fontWeight) : 0, corps: corps ? corps.innerText.trim() : '',
       flouPx: (() => { const m = /blur\(([\d.]+)px\)/.exec(s.backdropFilter || s.webkitBackdropFilter || ''); return m ? parseFloat(m[1]) : 0; })(),
       centreDedans: (() => { const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && n.contains(e)); })(),
@@ -96,13 +98,17 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
         await capture(pg, `${vue}-ventes-notification`);
         const c = r.carte;
         J.dit(vue, 'N1 · une notification arrive en haut (le conseil qui presse)', vue1 && !!c && c.haut >= 0 && c.haut < (tel ? 80 : 170), resume(c));
-        J.dit(vue, 'N1 · l’icône de VRM à gauche, « VRM » et « maintenant » en petit', !!c && c.icone && /VRM/.test(c.tete) && /maintenant/.test(c.tete), c && `icône ${c.icone} · « ${c.tete} »`);
-        J.dit(vue, 'N1 · un titre en gras et une ligne de texte', !!c && c.titre.length > 0 && c.titrePoids >= 600 && c.corps.length > 0, c && `« ${c.titre} » (${c.titrePoids}) · « ${c.corps} »`);
-        J.dit(vue, 'N2 · carte translucide (fond non opaque + flou), arrondie', !!c && c.alpha < 1 && /blur/.test(c.flou) && c.rayon >= 16, c && `α ${c.alpha} · ${c.flou} · r ${c.rayon}`);
-        if (tel) J.dit(vue, 'N2 · presque toute la largeur au téléphone', !!c && c.l >= W - 32 && c.g >= 4 && c.d <= W - 4, c && `${c.g} → ${c.d}`);
-        else J.dit(vue, 'N2 · à l’ordinateur, une carte de 340 à 420 px en haut au centre du contenu', !!c && c.l >= 340 && c.l <= 420 && Math.abs((c.g + c.d) / 2 - (W / 2 + 120)) <= 4, c && `${c.g} → ${c.d}`);
+        // (13 déc., Julien : « c'est des pop-up comme ça. Parfait […] dans la couleur de VRM en fonction du thème ») L'ÎLE revient : un rond à
+        // gauche (icône, photo ou initiale), plus d'en-tête « VRM · maintenant » ni d'icône d'app ; capsule OPAQUE aux couleurs du thème.
+        J.dit(vue, 'N1 · (13 déc.) un rond à gauche, sans en-tête « VRM maintenant »', !!c && !!c.rond && !c.tete && !c.icone, c && `rond ${c.rond} · tête « ${c.tete} » · icône d’app ${c.icone}`);
+        // (13 déc.) l'île : la petite ligne en gris au-dessus, la ligne FORTE (.n-ile-t1) en gras dessous.
+        J.dit(vue, 'N1 · une petite ligne et une ligne en gras', !!c && c.titre.length > 0 && c.fortPoids >= 600 && c.corps.length > 0, c && `« ${c.titre} » · « ${c.corps} » (${c.fortPoids})`);
+        J.dit(vue, 'N2 · (13 déc.) une capsule opaque, sans flou, aux couleurs du thème (carte et encre)', !!c && c.alpha === 1 && !/blur/.test(c.flou) && c.fondRgb === c.theme.carte && c.texte === c.theme.encre, c && `α ${c.alpha} · ${c.flou} · ${c.fondRgb}/${c.texte} attendu ${c.theme.carte}/${c.theme.encre}`);
+        J.dit(vue, 'N2 · (13 déc.) bords en capsule (rayon = demi-hauteur jusqu’à 80 px, sinon 30)', !!c && (c.h <= 80 ? Math.abs(c.rayon - c.h / 2) <= 1.5 : Math.abs(c.rayon - 30) <= 1.5), c && `r ${c.rayon} · h ${c.h}`);
+        const centre = tel ? W / 2 : W / 2 + 120;
+        J.dit(vue, `N2 · (13 déc.) en haut au centre ${tel ? 'de l’écran' : 'du contenu'}, à la taille de son contenu`, !!c && Math.abs((c.g + c.d) / 2 - centre) <= 4 && c.l >= 150 && c.l <= Math.min(380, W - 24) + 1, c && `${c.g} → ${c.d} (centre ${centre})`);
         J.dit(vue, 'N1 · cibles ≥ 44 px', !!c && c.cibles.every((x) => x >= 44), c && c.cibles.join(','));
-        J.dit(vue, 'N10 · rien de dessous ne se lit (fond ≥ 90 %, flou ≥ 30 px, la carte au-dessus de tout)', !!c && c.alpha >= 0.9 && c.flouPx >= 30 && c.centreDedans, c && `α ${c.alpha} · flou ${c.flouPx} px · centre ${c.centreDedans}`);
+        J.dit(vue, 'N10 · rien de dessous ne se lit (fond opaque, l’île au-dessus de tout)', !!c && c.alpha === 1 && c.centreDedans, c && `α ${c.alpha} · centre ${c.centreDedans}`);
         if (!tel) J.dit(vue, 'N12 · à l’ordinateur, la carte ne couvre pas la cloche', !!c && !!c.cloche && !c.cloche.couvre, c && (c.cloche ? `cloche ${Math.round(c.cloche.g)}→${Math.round(c.cloche.d)} × ${Math.round(c.cloche.h)}→${Math.round(c.cloche.b)} · carte ${c.g}→${c.d} × ${c.haut}→${c.haut + c.h}` : 'aucune cloche vue'));
         J.dit(vue, 'N3 · aucune tête de robot (Ventes, notification ouverte)', r.tetes === 0, `${r.tetes} tête(s)`);
         J.dit(vue, 'N4 · aucune place réservée par le robot dans l’écran', r.places.every((h) => h === 0), r.places.join(',') || 'aucune');
