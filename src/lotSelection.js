@@ -111,3 +111,25 @@ export function texteExclus(t, exclus, max = 2) {
   if (X.length > max) parts.push(t('impr.exclu.plus', { n: X.length - max }));
   return parts.join(' · ');
 }
+
+// ── (12 déc., lot colis) LA DATE LIMITE D'UNE LIGNE DU LOT ─────────────────────
+// La feuille « Choisir ce qui part » disait « dans 6 j » sur une date ESTIMÉE (vente + 7 j) — Ventes disait « vers le
+// 18 déc. » pour la même vente — et passait « en retard » une estimation dépassée (§5 : une estimation n'est qu'un
+// plancher, jamais un retard). La limite LUE de Vestiaire n'était pas dite du tout. Règle pure :
+// `lim` = la forme de `limiteExpedition` / `limiteDepuisInstant` (api/_lib/limite-envoi.js : daysLeft, limite, retard,
+// depasse, jour, heure). Rend { cle, n?, heure?, jour?, urgent } (la clé de traduction et ses valeurs) ou null.
+//  · estimée : « vers le {jour} », jamais « dans N j » ; dépassée ⇒ « date estimée dépassée », jamais urgent ;
+//  · lue : dépassée (`retard`) ⇒ « en retard » ; aujourd'hui ⇒ « avant {heure} » / « aujourd'hui » ; demain ; dans N j.
+export function limiteLigneLot(lim) {
+  if (!lim || typeof lim !== 'object') return null;
+  const j = lim.daysLeft;
+  if (j == null || !Number.isFinite(j)) return null;
+  if (lim.limite === 'estimee') {
+    if (lim.depasse || j < 0) return { cle: 'impr.lim.estimeeDepassee', urgent: false };
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(lim.jour || '')) ? { cle: 'impr.lim.versLe', jour: String(lim.jour), urgent: false } : null;
+  }
+  if (lim.retard || j < 0) return { cle: 'impr.lim.retard', urgent: true };
+  if (j === 0) return lim.heure ? { cle: 'impr.lim.avant', heure: String(lim.heure), urgent: true } : { cle: 'impr.lim.aujourdhui', urgent: true };
+  if (j === 1) return { cle: 'impr.lim.demain', urgent: false };
+  return { cle: 'impr.lim.dans', n: j, urgent: false };
+}

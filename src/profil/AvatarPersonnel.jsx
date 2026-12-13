@@ -77,14 +77,14 @@ function Recadrage({source,theme:t,onAnnuler,onValider}){
  const sx=(w-cote)/2*(1+pos.dx),sy=(h-cote)/2*(1+pos.dy);
  const bouger=(e)=>{const g=glisse.current;if(!g)return;const mx=(w-cote)/2,my=(h-cote)/2;const ddx=(e.clientX-g.x)/ech,ddy=(e.clientY-g.y)/ech;setPos({dx:mx>0?Math.max(-1,Math.min(1,g.dx-ddx/mx)):0,dy:my>0?Math.max(-1,Math.min(1,g.dy-ddy/my)):0});};
  useEffect(()=>{const k=e=>{if(e.key==='Escape')onAnnuler();};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[onAnnuler]);
- return createPortal(<div data-recadrage="" role="dialog" aria-modal="true" aria-label="Recadrer ta photo" onClick={onAnnuler} onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onMouseDown={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()} style={{position:'fixed',inset:0,zIndex:2147483000,background:'rgba(0,0,0,.45)',display:'grid',placeItems:'center',padding:16}}>
+ return createPortal(<div data-recadrage="" role="dialog" aria-modal="true" aria-label={tr('td.recadrerPhoto')} onClick={onAnnuler} onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onMouseDown={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()} style={{position:'fixed',inset:0,zIndex:2147483000,background:'rgba(0,0,0,.45)',display:'grid',placeItems:'center',padding:16}}>
   <div onClick={e=>e.stopPropagation()} style={{background:t.card,color:t.text,borderRadius:18,padding:20,width:'min(100%,320px)',boxSizing:'border-box',display:'grid',gap:14,justifyItems:'center'}}>
    <b style={{fontSize:17}}>Recadrer ta photo</b>
    <div data-recadrage-cadre="" onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);glisse.current={x:e.clientX,y:e.clientY,...pos};}} onPointerMove={bouger} onPointerUp={()=>{glisse.current=null;}} onPointerCancel={()=>{glisse.current=null;}}
     style={{width:CADRE,height:CADRE,borderRadius:'50%',overflow:'hidden',position:'relative',touchAction:'none',cursor:'grab',background:t.bg,boxShadow:`0 0 0 1px ${t.border}`}}>
     <img alt="" src={source.objet} draggable={false} style={{position:'absolute',left:-sx*ech,top:-sy*ech,width:w*ech,height:h*ech,maxWidth:'none',userSelect:'none',pointerEvents:'none'}}/>
    </div>
-   <label style={{display:'flex',alignItems:'center',gap:10,width:'100%',fontSize:13,color:t.muted}}>Zoom<input type="range" min="1" max="3" step="0.05" value={zoom} aria-label="Zoom" onChange={e=>setZoom(Number(e.target.value))} style={{flex:1,minHeight:44}}/></label>
+   <label style={{display:'flex',alignItems:'center',gap:10,width:'100%',fontSize:13,color:t.muted}}>Zoom<input type="range" min="1" max="3" step="0.05" value={zoom} aria-label={tr('td.zoom')} onChange={e=>setZoom(Number(e.target.value))} style={{flex:1,minHeight:44}}/></label>
    {err&&<p role="alert" style={{fontSize:13,margin:0}}>{err}</p>}
    <div style={{display:'flex',gap:10,width:'100%'}}>
     <BoutonBase variante="discret"  style={{flex:1}} disabled={busy} onClick={onAnnuler}>Annuler</BoutonBase>
@@ -102,7 +102,7 @@ export function ChoixPhoto({owner,headers,theme,surFait,compact=false}){
  }
  return <>
   <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-   <label className="vrm-b vrm-b-secondaire" style={{cursor:busy?'wait':'pointer',position:'relative',overflow:'hidden'}}>{busy?'Enregistrement…':p?.image?'Changer de photo':'Ajouter une photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-label="Choisir une photo de profil" style={{position:'absolute',inset:0,opacity:0,cursor:'inherit',width:'100%',height:'100%'}} onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;setMsg('');try{setSource(await lireFichier(f));}catch(err){setMsg(err.message);}}}/></label>
+   <label className="vrm-b vrm-b-secondaire" style={{cursor:busy?'wait':'pointer',position:'relative',overflow:'hidden'}}>{busy?'Enregistrement…':p?.image?'Changer de photo':'Ajouter une photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-label={tr('td.choisirPhotoProfil')} style={{position:'absolute',inset:0,opacity:0,cursor:'inherit',width:'100%',height:'100%'}} onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;setMsg('');try{setSource(await lireFichier(f));}catch(err){setMsg(err.message);}}}/></label>
    {p?.image&&<BoutonBase variante="discret"  disabled={busy} data-photo-retirer="" onClick={()=>enregistrer('',false,true).catch(()=>{})}>Retirer ma photo</BoutonBase>}
   </div>
   {!compact&&p?.image&&<label style={{display:'flex',gap:9,fontSize:12,color:t.muted,lineHeight:1.5,marginTop:14}}><input type="checkbox" checked={p.partageCarte===true} disabled={busy} onChange={e=>enregistrer(p.image,e.target.checked).catch(()=>{})}/><span>Utiliser cette photo sur la carte et le classement si j’y suis inscrit. Sinon, garder mon avatar Discord.</span></label>}

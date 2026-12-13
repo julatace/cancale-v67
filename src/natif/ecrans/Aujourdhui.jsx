@@ -842,7 +842,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-sans-compte': '' }}>
         <div className="n-v4-journee">
           {haut || null}
-          <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+          {/* (12 déc., premier-contact — revue) Avec « Bien démarrer » au-dessus, le titre et la ligne de l'état vide redisaient
+              « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier. */}
+          <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
             onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
         </div>
       </Page>
@@ -916,6 +918,25 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits}/></React.Suspense>
         </div>
         {depotQr && qrSeul ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
+      </Page>
+    );
+  }
+  // (12 déc., premier-contact — Julien : « qu'on puisse se comprendre sans avoir besoin de m'appeler ») À L'ORDINATEUR, le même
+  // état vide que le téléphone pour un compte NEUF sans aucun site relié (prouvé) : « — vendu aujourd'hui » et « Ce matin ·
+  // Lecture… » attendaient pour toujours, sans geste. Ici : le titre, la ligne d'état, « Bien démarrer » (`haut`) et UN plein,
+  // « Relier un compte » (l'écran Mes comptes, où chaque site se relie).
+  if (ordinateur && aucunCpt === true) {
+    return (
+      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v4-sans-compte': '' }}>
+        {/* (12 déc., revue) Ni « Aucun compte relié » (la liste le dit), ni « Mis à jour à l'instant » (rien n'est lu). */}
+        <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{React.isValidElement(teteDroite) ? React.cloneElement(teteDroite, { sansCompte: true }) : teteDroite}</header>
+        <Colonnes className="n-colonnes-tb">
+          {haut ? <Colonne pleine>{haut}</Colonne> : null}
+          <Colonne pleine>
+            <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+              onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
+          </Colonne>
+        </Colonnes>
       </Page>
     );
   }

@@ -94,6 +94,8 @@ function extension(ok) {
     pauseVinted: async () => null, compteConnecte: async () => '111', raisonPauseVinted: () => '',
     // (intégration 11nov-g2) la sécurité des comptes (5.366) passe AVANT le plafond : ici, rien ne l'arrête.
     secuRobotDit: async () => null, secuGeste: async () => null,
+    // (12 déc., lot abonnement, 5.628) un abonnement fini coupe toute action AVANT le plafond : ici l'abonnement court.
+    abonnementCoupeExt: async () => false, PHRASE_ABO_COUPE: '',
     compterAction: async () => { comptees += 1; return { ok: true }; } };
   vm.createContext(ctx);
   vm.runInContext(bg.slice(i, k + 3) + '\nthis.execPermis = execPermis; this.gardeStricte = gardeStricte;', ctx);

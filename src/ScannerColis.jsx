@@ -20,6 +20,7 @@ import { filtreRepetition } from './scanColis.js';
 import { venteDuColis } from './photoCarton.js';
 import { BoutonPhotoCarton } from './PhotoCarton.jsx';
 import './design/scanner.css';
+import { tr } from './i18n/index.js';
 
 // (17 nov.) Les formats IMPRIMÉS sur les étiquettes (+ EAN-13 : la boîte, « pas un n° de suivi », dit) : chaque format en plus coûte.
 const FORMATS = ['code_128', 'data_matrix', 'qr_code', 'ean_13', 'code_39', 'itf'];
@@ -394,7 +395,7 @@ export default function ScannerColis({ Photo = null, mode = 'envoi', trouver, on
       {children}
       <div className="vrm-scan-tete">
         <h2>{M.titre}</h2>
-        <button type="button" className="vrm-scan-fermer" data-scan-fermer="" onClick={onFermer} aria-label="Fermer">
+        <button type="button" className="vrm-scan-fermer" data-scan-fermer="" onClick={onFermer} aria-label={tr('fd.fermer')}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>

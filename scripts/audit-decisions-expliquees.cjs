@@ -35,7 +35,7 @@ if (process.argv.includes('--prouve')) {
     ['île sans preuve (la ligne « pourquoi » perdue)', 'src/decisions/textes.js', 't1: titreDecision(d, quoi), t2: textePourquoi(d),', "t1: titreDecision(d, quoi), t2: '',"],
     ['île redite (le mémo n’est plus posé quand elle part)', 'src/decisions/DecisionsPorte.jsx', 'try { deps.save(CLE_DECISIONS_VUES, marquerDites(vus, l)); } catch (_) {}', ''],
     ['île groupée sans détail (plus rien au toucher)', 'src/decisions/textes.js', "detail: lignes.map((l) => ({", "detail0: lignes.map((l) => ({"],
-    ['le n° de suivi affiché d’emblée (plus caché derrière l’appui long)', 'src/natif/Ile.jsx', '{e.t3 && deplie ?', '{e.t3 ?'],
+    ['le n° de suivi affiché d’emblée (plus caché derrière l’appui long)', 'src/natif/Ile.jsx', '<Textes x={e} montrerT3={deplie}', '<Textes x={e} montrerT3={true}'],
     ['une confirmation à RISQUE convertie par erreur en île', 'src/App.jsx', 'if (V4_CONFIRMATION) return <Suspense', "if (V4_CONFIRMATION) { montrerIle({ t1: String(titre) }); close(true); return null; } if (false) return <Suspense"],
     ['un autre pop-up d’information hors de l’île (ce que l’extension a capté)', 'src/capteNotif/CapteNotif.jsx', '    montrerIle({\n      cle: \'capte:\' + e.k', '    console.log({\n      cle: \'capte:\' + e.k'],
     // (11 déc., décision de Julien) « Annuler » une annonce masquée : la voie habituelle, la porte, la raison dite.
@@ -156,7 +156,7 @@ const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } c
   dit(/agirMaintenant\('vinted', compte, 'masquer', 'file'\);\s*const faire[\s\S]{0,800}return v\.ok \? \{ ok: true, faire \} : \{ ok: false, faire, court: texteCourt\(v\)/.test(porte) && /envoyerGeste\(\{ site: 'vinted', compte, geste: 'masquer', distGeste: 'afficher', args: \{ id \}/.test(porte) && !/askConfirm|confirme: true/.test(porte), 'A15 « Annuler » (annonce masquée) : la commande `afficher` par la porte `peutAgir`, au nom du compte de l’événement, sans confirmation (rien de risqué)');
   dit(/aria-disabled="true"/.test(ile) && /onClick=\{\(x\) => x\.stopPropagation\(\)\}/.test(ile) && /\{a\.raison \? <span className="n-ile-raison"/.test(ile), 'A16 un geste éteint de l’île : visible, sans effet, sa raison dite');
   dit(/attendre: true/.test(textes) && /t2: textePourquoi\(d\)/.test(textes) && /data-dec-geste': 'pas-parti'/.test(textes), 'A7 chaque île : sa preuve dessous, « Pas parti ? » discret sur un colis, jamais par-dessus une feuille');
-  dit(/\{e\.t3 && deplie \?/.test(ile) && /LONG_MS/.test(ile) && /detail\.map\(\(l\) => <LigneDetail/.test(ile), 'A8 l’île : n° de suivi caché (appui long), groupe déplié au toucher, une ligne par décision');
+  dit(/<Textes x=\{e\} montrerT3=\{deplie\}/.test(ile) && /x\.t3 && montrerT3 \?/.test(ile) && /LONG_MS/.test(ile) && /detail\.map\(\(l\) => <LigneDetail/.test(ile), 'A8 l’île : n° de suivi caché (appui long), groupe déplié au toucher, une ligne par décision');
   dit(/montrerIle\(\{\s*cle: 'capte:'/.test(capte) && /montrerIle\(Object\.assign/.test(pop) && !/createPortal|<Feuille/.test(capte + pop), 'A9 les autres pop-up d’information (capté, événements) passent par la MÊME île');
   const conf = (app.match(/if \(V4_CONFIRMATION\) return[\s\S]{0,400}/) || [''])[0];
   dit(/^if \(V4_CONFIRMATION\) return <Suspense fallback=\{null\}><V4DialogueDiff ouverte/.test(conf) && !/montrerIle/.test(conf), 'A10 les confirmations à risque RESTENT des confirmations (jamais une île)');

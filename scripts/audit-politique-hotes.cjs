@@ -294,6 +294,7 @@ const COUPLES = {
   'src/ecrans/Guide.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir vinted.fr » du guide de démarrage (PremiersPas, sorti d’App.jsx le 27 nov.)'],
   'src/ecrans/Leboncoin.jsx|www.leboncoin.fr': ['lien', LIEN + ' — la transaction Leboncoin (générer le bordereau)'],
   'src/ecrans/Leboncoin.jsx|www.vinted.fr': ['lien', LIEN + ' — l’annonce Vinted d’origine'],
+  'src/ecrans/FilsTous.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » sous les non-lus Leboncoin des Messages (12 déc., leboncoin-suite)'],
   'src/ecrans/MessagesLeboncoin.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Répondre sur Leboncoin ↗ » / « Ouvrir sur Leboncoin ↗ »'],
   'src/ecrans/Reglages.jsx|www.vinted.fr': ['lien', LIEN + ' — Comptes : « Ouvrir » le site du compte (URL_SITE_COMPTE)'],
   'src/ecrans/Reglages.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — Comptes : « Ouvrir » le site du compte'],

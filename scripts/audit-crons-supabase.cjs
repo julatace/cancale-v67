@@ -44,6 +44,7 @@ const MUTATIONS = {
   'fonction ouverte aux vendeurs': [[MIG, 'revoke all on function vrm_cron.appeler(text, integer) from anon, authenticated, service_role;', '']],
   'chemin étranger accepté': [[MIG, "chemin !~ '^/api/ship-reminders\\?[a-z0-9=&]+$'", "chemin !~ '^/'"]],
   'secret absent pas refusé': [[MIG, 'if cle is null or length(cle) < 16 then', 'if false then']],
+  'workflow de garde rendu fréquent': [['.github/workflows/colis-frais.yml', "- cron: '6 12 * * *'", "- cron: '6,21,36,51 5-21 * * *'"]],
   'soir sans fin de nuit': [['api/ship-reminders.js', "  if (soirTropTard(maintenant)) return { soir: 'trop tard", "  if (false) return { soir: 'trop tard"]],
   'soir sans heure': [['api/_lib/notif-textes.js', 'return m != null && m >= heure * 60;', 'return m != null;']],
   'relance sans fenêtre': [['api/ship-reminders.js', 'if (relance && !dansFenetreRelance(', 'if (false && !dansFenetreRelance(']],
@@ -107,9 +108,7 @@ const parJour = (c) => { const [mi, h, dom, mo, dow] = c.trim().split(/\s+/); re
       dit(!!a && urls.length === 1 && a.chemin === urls[0], `A4 ${f} ⇒ le MÊME chemin et le même moment (${urls[0]})`, a ? a.chemin : 'aucun appel');
       const crons = [...y.matchAll(/- cron:\s*'([^']+)'/g)].map((m) => m[1]);
       const n = crons.reduce((s, c) => s + parJour(c), 0);
-      // Étape 1 du lot (12 déc.) : les workflows gardent LEUR cadence tant que pg_cron n'est pas vérifié en production ;
-      // l'étape 2 (PR suivante) les ramène à une garde quotidienne et resserre ce contrôle.
-      dit(n >= 1 && /workflow_dispatch:/.test(y), `A5 ${f} reste planifié (en attendant pg_cron vérifié), et à la main (${n}/jour)`, crons);
+      dit(n <= 1 && /workflow_dispatch:/.test(y), `A5 ${f} reste en garde : au plus UN passage par jour, et à la main (${n}/jour)`, crons);
       dit(/CRON_SECRET: \$\{\{ secrets\.CRON_SECRET \}\}/.test(y) && /Authorization: Bearer \$CRON_SECRET/.test(y), `A6 ${f} : même en-tête qu'avant (le secret de GitHub)`);
     }
     for (const [f, x] of Object.entries(ANCIENS)) dit(appelants.some((a) => a.f === f), `A7 ${f} existe encore et appelle la route (garde)`);
@@ -123,7 +122,9 @@ const parJour = (c) => { const [mi, h, dom, mo, dow] = c.trim().split(/\s+/); re
       dit(a.delai >= 5000 && a.delai <= 300000, `A10 ${t.nom} : délai ${a.delai} ms, sous les 300 s de la fonction Vercel`);
     }
     dit(/select cron\.unschedule\(jobname\) from cron\.job where jobname like 'vrm-%';/.test(code) && code.indexOf('cron.unschedule') < code.indexOf('cron.schedule('), 'A11 idempotente : les tâches « vrm- » sont retirées AVANT d’être replanifiées');
-    // A12 (surveillance une fois par heure) : étape 2.
+    const surv = lire(path.join(WF, 'surveillance.yml')) || '';
+    const ns = [...surv.matchAll(/- cron:\s*'([^']+)'/g)].reduce((s, m) => s + parJour(m[1]), 0);
+    dit(ns <= 24 && ns >= 1, `A12 la surveillance externe reste sur GitHub, au plus une fois par heure (${ns}/jour)`);
   });
 
   // ── B. AUCUN SECRET ─────────────────────────────────────────────────────────

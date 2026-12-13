@@ -4,7 +4,7 @@ export default {
   "la.point.phrase": "Diese Pakete warten am Abholpunkt. Tippe „Abgeholt“, sobald du es hast: dann kann es verknüpft werden.",
   "la.point.retire": "Abgeholt",
   "la.pasChez": "{n} Käufe unterwegs oder noch nicht erhalten werden nicht gezeigt.",
-  "rr.rembAttente": "{n} ausstehende Erstattung(en) noch mitgezählt.",
+  "rr.rembAttente": { one: "{n} ausstehende Erstattung noch mitgezählt.", other: "{n} ausstehende Erstattungen noch mitgezählt." },
   "nr.titre": "Nicht abgeholte Pakete",
   "nr.passu": "Öffne Käufe auf diesem Gerät, um nicht abgeholte Pakete zu zählen.",
   "nr.sous": "{n} von {total} Paketen · {p} %",
