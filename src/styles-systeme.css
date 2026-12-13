@@ -732,7 +732,7 @@
 :root:root body .vrm-cn-cloche .vrm-cn-alerte { position: absolute; left: 26px; bottom: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--d-point-ambre); box-shadow: 0 0 0 2px var(--vrm-hdr-anneau, var(--vrm-bg, var(--d-fond))); pointer-events: none; }
 :root:root body .vrm-cn-cloche[data-vrm-d99] .vrm-cn-alerte { left: 10px; }
 /* (9 déc., hors ligne propre) le point GRIS du hors ligne sur la cloche (et sur la cloche ronde de l'ordinateur), en bas à droite. */
-:root:root body .vrm-cn-hl { position: absolute; right: 6px; bottom: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--n-v3-gris, #A8B1AC); box-shadow: 0 0 0 2px var(--n-fond, #22262B); pointer-events: none; }
+:root:root body .vrm-cn-hl { position: absolute; right: 6px; bottom: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--n-v3-gris, #8E8E95); box-shadow: 0 0 0 2px var(--n-fond, #0B0B0D); pointer-events: none; }
 
 /* Le titre et son « ? » sur UNE ligne ; la date au-dessus et le sous-titre dessous gardent leur ligne. */
 :root:root body .vrm-main :is(.vrm-screen-head-titre, .vrm-tache-tete) { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; column-gap: var(--d-e-2) !important; }
@@ -816,7 +816,7 @@
 
   /* La carte héros : encre profonde qui glisse vers le bleu nuit (une carte Wallet). */
   --d-heros-fond: #1D1D1F;
-  --d-heros-degrade: radial-gradient(120% 90% at 100% 0%, rgb(11 81 57 / .38) 0%, rgb(11 81 57 / 0) 60%), linear-gradient(150deg, #1D1D1F 0%, #474E56 58%, #2F2F35 100%);
+  --d-heros-degrade: radial-gradient(120% 90% at 100% 0%, rgb(11 81 57 / .38) 0%, rgb(11 81 57 / 0) 60%), linear-gradient(150deg, #1D1D1F 0%, #26262B 58%, #2F2F35 100%);
   --d-heros-encre: #F5F5F7;
   --d-heros-gris: rgb(235 235 245 / .64);   /* ≥ 6:1 sur tout le dégradé */
   --d-heros-filet: rgb(255 255 255 / .12);
@@ -869,7 +869,7 @@
 
   /* Pastilles d'icônes teintées (12 %) : neutre, nuit, accent (rare), ambre (geste). */
   --d-pastille-neutre-fond: rgb(118 118 128 / .12);  --d-pastille-neutre: #3A3A3C;
-  --d-pastille-nuit-fond: rgb(38 38 43 / .10);       --d-pastille-nuit: #474E56;
+  --d-pastille-nuit-fond: rgb(38 38 43 / .10);       --d-pastille-nuit: #26262B;
   --d-pastille-accent-fond: rgb(22 24 29 / .12);    --d-pastille-accent: #16181D;
   --d-pastille-ambre-fond: var(--n-ambre-fond);    --d-pastille-ambre: var(--n-ambre);
 }

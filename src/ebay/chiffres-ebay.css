@@ -47,7 +47,7 @@
   .ebc-export > * { flex: 0 0 auto; }
 }
 /* (10 déc.) Les six derniers mois : le total écrit en clair au-dessus des barres (la pièce BarresMois de la v4). */
-.ebc-six-total { margin: 0 0 10px; font-size: 14px; color: var(--n-v3-gris, #A8B1AC); }
+.ebc-six-total { margin: 0 0 10px; font-size: 14px; color: var(--n-v3-gris, #8E8E95); }
 .ebc-six-total b { font-size: 28px; font-weight: 700; color: var(--n-v3-encre, #F5F5F7); margin-right: 4px; font-variant-numeric: tabular-nums; }
 
 /* (10 déc. fin d'après-midi) L'onglet eBay → Chiffres · Le mois : le graphique d'Argent, puis TROIS nombres sur une rangée (Ventes ·

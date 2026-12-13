@@ -10,7 +10,7 @@
 //   <DuoCases cases={[{cle,valeur,libelle}]}/>            deux cases (rayon 22) : chiffre 26/700, libellé 13 gris DESSOUS
 //   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), les cases vides gardent leur place
 //   <BarresMois mois={[{cle,libelle,v,courant}]}/>        6 barres (rayon 8), gris #2A2A30, le mois en cours blanc
-//   <ListeChiffres lignes={[{cle,libelle,valeur,bon}]}/>  le détail en liste groupée (filet #474E56), le bénéfice en vert s'il est positif
+//   <ListeChiffres lignes={[{cle,libelle,valeur,bon}]}/>  le détail en liste groupée (filet #26262B), le bénéfice en vert s'il est positif
 //
 // TAILLES FIXES (Julien, 9 déc.) : chaque pièce a sa hauteur écrite en CSS (src/natif/v4.css), la même pour tous les comptes,
 // dès la première image ; une valeur pas encore lue est un squelette de la MÊME taille (`null` = pas su ⇒ « — », §5).

@@ -260,7 +260,7 @@
   .atv-grande[data-atv-grande-etat="file"] img { filter: saturate(.6) brightness(.8); transition: filter .2s cubic-bezier(.23, 1, .32, 1); }
   .atv-grande-gestes { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; }
   .atv-grande-geste { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
-    background: rgb(34 38 43 / .72); color: #F5F5F7; font: 600 14px/1 var(--n-police); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform .1s cubic-bezier(.23, 1, .32, 1);
+    background: rgb(11 11 13 / .72); color: #F5F5F7; font: 600 14px/1 var(--n-police); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform .1s cubic-bezier(.23, 1, .32, 1);
     user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .atv-grande-geste:active { transform: scale(.97); }
   .atv-grande-geste:focus-within, .atv-grande-geste:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
@@ -270,11 +270,11 @@
   .atv-bande-photo { transition: transform .1s cubic-bezier(.23, 1, .32, 1), box-shadow .16s ease; }
   .atv-bande-photo:active { transform: scale(.97); }
   .atv-bande-place.is-tiree .atv-bande-photo { box-shadow: 0 10px 24px rgb(0 0 0 / .35), 0 0 0 2px var(--n-v3-encre, var(--n-encre)); }
-  .atv-couv { font-size: 10px; line-height: 14px; padding: 2px 0; letter-spacing: .1px; background: rgb(34 38 43 / .66); color: #F5F5F7; }
+  .atv-couv { font-size: 10px; line-height: 14px; padding: 2px 0; letter-spacing: .1px; background: rgb(11 11 13 / .66); color: #F5F5F7; }
   .atv-etat { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-  .atv-etat-file { background: rgb(34 38 43 / .38); }
+  .atv-etat-file { background: rgb(11 11 13 / .38); }
   .atv-etat-file i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgb(245 245 247 / .28); border-top-color: #F5F5F7; animation: atv-tourne .8s linear infinite; }
-  .atv-etat-erreur { background: rgb(34 38 43 / .62); color: #F5F5F7; }
+  .atv-etat-erreur { background: rgb(11 11 13 / .62); color: #F5F5F7; }
   .atv-bande-plus { border: 0; background: var(--n-v3-surface, var(--n-carte)); color: var(--n-v3-encre, var(--n-encre)); transition: transform .1s cubic-bezier(.23, 1, .32, 1); }
   .atv-bande-plus:active { transform: scale(.97); }
   @keyframes atv-tourne { to { transform: rotate(360deg); } }

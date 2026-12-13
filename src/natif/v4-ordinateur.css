@@ -1,11 +1,7 @@
-/* ⚠️⚠️ (13 déc., Julien, photo de « Relier achats et ventes » : « je veux que le thème de couleur soit gris comme sur les relier, ne fais
-   plus le noir, modifie pour tout ») LE SOMBRE EST GRIS ARDOISE, partout (téléphone et ordinateur) : page #22262B, cartes #2E3339,
-   surface 2 #383E45, filet #474E56, gris #A8B1AC, gris faible #8C958F — les valeurs de la feuille « Relier ». Le noir v4 (#0B0B0D,
-   #17171A, #202024, #26262B) est remplacé valeur pour valeur dans toutes les feuilles ; les mentions ci-dessous en gardent la trace. */
 /* ════════════════════════════════════════════════════════════════════════════
    LA v4 À L'ORDINATEUR ET SUR L'iPAD (10 déc. — Julien : « Est-ce que tu as aussi mis le design sur l'ordi ? Fais tout
-   parfaitement »). La v4 (sobre, sombre par défaut : page #22262B, cartes #2E3339, surface #383E45, filet #474E56, encre
-   #F5F5F7, gris #A8B1AC, aucune bordure, UN plein blanc) n'était posée qu'AU TÉLÉPHONE (src/natif/v3.css, v4.css : `max-width:
+   parfaitement »). La v4 (sobre, sombre par défaut : page #0B0B0D, cartes #17171A, surface #202024, filet #26262B, encre
+   #F5F5F7, gris #8E8E95, aucune bordure, UN plein blanc) n'était posée qu'AU TÉLÉPHONE (src/natif/v3.css, v4.css : `max-width:
    759px`) : dès 760 px, l'app gardait l'ardoise bleutée d'avant (#22262B / #2E3339 / #383E45, filets #474E56, plein ardoise
    #C9D6E3), le jour une page blanche et des cartes grises.
 
@@ -21,24 +17,24 @@
   html:root:root[data-theme="dark"], html:root:root[data-theme="dark"] [data-style]:not([data-style=""]),
   html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail,
   html:root:root[data-theme="dark"] body .n-fiche.n-fiche[data-fiche-paire] {   /* (10 déc.) la fiche d’une paire : premium-ecrans.css y reposait l’ardoise (#383E45 sous le gris v4 : 3,3:1, banc accessibilite 1512) */
-    --n-fond-degrade: none; --n-laterale: #22262B; --n-trait: #474E56; --g-champ-fond: #383E45; --n-curseur: #3A3A40; --c3-capsule: rgb(46 51 57 / .94);
-    --d-case: #383E45; --p-fond: #22262B; --p-carte: #2E3339; --p-case: #383E45;
-    --n-fond: #22262B; --n-carte: #2E3339; --n-carte-2: #383E45; --n-bord: #474E56; --n-appui: #383E45; --n-inactif: #383E45; --n-barre: rgb(34 38 43 / .92);
-    --n-gris-fond: #383E45; --n-gris-bord: #474E56; --n-ic-tuile: #383E45; --n-heros: #2E3339; --n-heros-2: #2E3339; --n-graphe-barre: #2A2A30;
-    --n-encre: #F5F5F7; --n-texte: #F5F5F7; --n-encre-2: #A8B1AC; --n-encre-3: #A8B1AC; --n-ic-encre: #F5F5F7; --n-sur-heros: #F5F5F7;
-    --n-accent: #F5F5F7; --n-plein: #F5F5F7; --n-sur-plein: #22262B; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #22262B;
-    --n-teinte: rgb(245 245 247 / .10); --n-inverse: #F5F5F7; --n-sur-inverse: #22262B; --n-bord-controle: #8C958F; --n-bord-choix: #8C958F;
+    --n-fond-degrade: none; --n-laterale: #0B0B0D; --n-trait: #26262B; --g-champ-fond: #202024; --n-curseur: #3A3A40; --c3-capsule: rgb(23 23 26 / .94);
+    --d-case: #202024; --p-fond: #0B0B0D; --p-carte: #17171A; --p-case: #202024;
+    --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-appui: #202024; --n-inactif: #202024; --n-barre: rgb(11 11 13 / .92);
+    --n-gris-fond: #202024; --n-gris-bord: #26262B; --n-ic-tuile: #202024; --n-heros: #17171A; --n-heros-2: #17171A; --n-graphe-barre: #2A2A30;
+    --n-encre: #F5F5F7; --n-texte: #F5F5F7; --n-encre-2: #8E8E95; --n-encre-3: #8E8E95; --n-ic-encre: #F5F5F7; --n-sur-heros: #F5F5F7;
+    --n-accent: #F5F5F7; --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D;
+    --n-teinte: rgb(245 245 247 / .10); --n-inverse: #F5F5F7; --n-sur-inverse: #0B0B0D; --n-bord-controle: #5C5C63; --n-bord-choix: #5C5C63;
     --n-ombre-carte: none;
-    --ap-fond: #22262B; --ap-carte: #2E3339; --ap-carte-2: #383E45; --ap-sur-plein: #22262B; --d-fond: #22262B; --d-fond-atelier: #22262B; --vrm-bg: #22262B;
-    --fu-fond: #22262B; --w-fond: #22262B; --bx-sol: #22262B; --sb-haut: #22262B; --d-carte: #2E3339; --fu-carte: #2E3339; --fu-case: #383E45; --w-carte: #2E3339;
-    --vrm-surface: #2E3339; --sb-touche-fond: #2E3339; --sv-haut: #22262B; --sv-milieu: #22262B; --sv-bas: #22262B; --sv-colle: #22262B; --sv-brume: #22262B;
-    --sv-feuille: #22262B; --sb-aplat: #22262B; --sb-bas: #22262B; --sb-socle: #22262B; --sv-verre: #2E3339; --sv-verre-2: #2E3339; --sv-porcelaine: #2E3339;
-    --sv-porcelaine-2: #2E3339; --sb-porcelaine: #2E3339; --sb-porcelaine-2: #2E3339; --sb-plein-encre: #22262B; --v2-plein-texte: #22262B; --pr-surface: #2E3339; --v2-carte: #2E3339;
+    --ap-fond: #0B0B0D; --ap-carte: #17171A; --ap-carte-2: #202024; --ap-sur-plein: #0B0B0D; --d-fond: #0B0B0D; --d-fond-atelier: #0B0B0D; --vrm-bg: #0B0B0D;
+    --fu-fond: #0B0B0D; --w-fond: #0B0B0D; --bx-sol: #0B0B0D; --sb-haut: #0B0B0D; --d-carte: #17171A; --fu-carte: #17171A; --fu-case: #202024; --w-carte: #17171A;
+    --vrm-surface: #17171A; --sb-touche-fond: #17171A; --sv-haut: #0B0B0D; --sv-milieu: #0B0B0D; --sv-bas: #0B0B0D; --sv-colle: #0B0B0D; --sv-brume: #0B0B0D;
+    --sv-feuille: #0B0B0D; --sb-aplat: #0B0B0D; --sb-bas: #0B0B0D; --sb-socle: #0B0B0D; --sv-verre: #17171A; --sv-verre-2: #17171A; --sv-porcelaine: #17171A;
+    --sv-porcelaine-2: #17171A; --sb-porcelaine: #17171A; --sb-porcelaine-2: #17171A; --sb-plein-encre: #0B0B0D; --v2-plein-texte: #0B0B0D; --pr-surface: #17171A; --v2-carte: #17171A;
   }
   /* Le fil d'une conversation (src/messages/messages-parfaits.css, jetons --mb-*) : SA bulle sur la surface 2, le plein blanc. */
   html:root:root[data-theme="dark"] body .vrm-chat-panel, html:root:root[data-theme="dark"] body .vrm-mb {
-    --mb-fond: #22262B; --mb-carte: #2E3339; --mb-carte-2: #383E45; --mb-encre: #F5F5F7; --mb-gris: #A8B1AC; --mb-filet: #474E56;
-    --mb-moi: #2A2A30; --mb-sur-moi: #F5F5F7; --mb-plein: #F5F5F7; --mb-sur-plein: #22262B; --mb-ombre: none;
+    --mb-fond: #0B0B0D; --mb-carte: #17171A; --mb-carte-2: #202024; --mb-encre: #F5F5F7; --mb-gris: #8E8E95; --mb-filet: #26262B;
+    --mb-moi: #2A2A30; --mb-sur-moi: #F5F5F7; --mb-plein: #F5F5F7; --mb-sur-plein: #0B0B0D; --mb-ombre: none;
   }
   html:root:root:not([data-theme="dark"]), html:root:root:not([data-theme="dark"]) [data-style]:not([data-style=""]),
   html:root:root:not([data-theme="dark"]) body .vrm-main.vrm-main, html:root:root:not([data-theme="dark"]) body .n-coque-detail.n-coque-detail {
@@ -71,12 +67,12 @@
   html:root body .n-ps-barre .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { padding-inline: 10px !important; }
   html:root body nav.n-laterale { background: var(--n-v3-fond) !important; background-image: none !important; border-right: 1px solid var(--n-v3-trait) !important; box-shadow: none !important; }
   /* Les ardoises d'avant posées EN LIGNE par le thème `C` (src/themeMineral.js) : la même correspondance qu'au téléphone. */
-  html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background-color: #22262B !important; }
-  html:root[data-theme="dark"] body [style*="background: rgb(46, 51, 57)"], html:root[data-theme="dark"] body [style*="background-color: rgb(46, 51, 57)"] { background-color: #2E3339 !important; }
-  html:root[data-theme="dark"] body [style*="background: rgb(56, 62, 69)"], html:root[data-theme="dark"] body [style*="background-color: rgb(56, 62, 69)"] { background-color: #383E45 !important; }
-  html:root[data-theme="dark"] body [style*="border: 1px solid rgb(71, 78, 86)"], html:root[data-theme="dark"] body [style*="border-color: rgb(71, 78, 86)"] { border-color: #474E56 !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background-color: #0B0B0D !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(46, 51, 57)"], html:root[data-theme="dark"] body [style*="background-color: rgb(46, 51, 57)"] { background-color: #17171A !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(56, 62, 69)"], html:root[data-theme="dark"] body [style*="background-color: rgb(56, 62, 69)"] { background-color: #202024 !important; }
+  html:root[data-theme="dark"] body [style*="border: 1px solid rgb(71, 78, 86)"], html:root[data-theme="dark"] body [style*="border-color: rgb(71, 78, 86)"] { border-color: #26262B !important; }
 
-  /* ── 3 · LA BARRE LATÉRALE (maquettes 50–53) : entrées de 44, l'active sur la carte #2E3339 sans pastille d'encre, les nombres en
+  /* ── 3 · LA BARRE LATÉRALE (maquettes 50–53) : entrées de 44, l'active sur la carte #17171A sans pastille d'encre, les nombres en
      gris simples (plus de pastille blanche), le « + Nouveau » en rond discret. ── */
   html:root body .n-laterale .n-laterale-entree { min-height: 44px !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
   /* (11 déc., ebay-onglet sur le train) un compte eBay relié ajoute « eBay » en tête de colonne (src/ongletsChoix.js) : sous 961 px
@@ -104,7 +100,7 @@
   html:root body .n-laterale .n-laterale-outils > .vrm-hbtn { position: relative !important; display: grid !important; place-items: center !important; width: auto !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; border: 0 !important; border-radius: 12px !important; }
   html:root body .n-laterale .n-laterale-outils > .vrm-hbtn:hover { background: var(--n-v3-surface-2) !important; }
   html:root body .n-laterale .n-laterale-outils .n-laterale-outil-mot { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; margin: -1px !important; padding: 0 !important; }
-  /* « + Nouveau » : un geste de la coque, pas LE plein de l'écran (un seul plein par écran, v4) — la surface #2E3339, 44 de haut. */
+  /* « + Nouveau » : un geste de la coque, pas LE plein de l'écran (un seul plein par écran, v4) — la surface #17171A, 44 de haut. */
   html:root:root:root body .n-laterale .n-laterale-plus.n-laterale-plus { min-height: 44px !important; padding: 0 12px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }
   html:root body .n-laterale .n-laterale-reduire { width: 44px !important; height: 44px !important; min-width: 44px !important; }
 
@@ -146,7 +142,7 @@
   html:root body .vrm-main :is(.n-groupe-carte, .n-une, .n-carte-corps, .n-actions-rondes, .n-heros, .n-tuile, .n-cc-carte) { border-color: transparent !important; box-shadow: none !important; }
   html:root body .vrm-main :is(.n-groupe-carte, .n-une, .n-carte-corps, .n-actions-rondes) { background: var(--n-v3-surface) !important; border-radius: 18px !important; }
   html:root body .vrm-main :is(.n-rangee, .n-rangee-corps) { background: transparent !important; }
-  /* Le Menu (maquette 23, à l'ordinateur) : des tuiles #2E3339 sans filet, rayon 16, 56 de haut, titres de section 13 gris. */
+  /* Le Menu (maquette 23, à l'ordinateur) : des tuiles #17171A sans filet, rayon 16, 56 de haut, titres de section 13 gris. */
   html:root body .vrm-main .n-tuile-menu { min-height: 56px !important; border: 0 !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
   html:root body .vrm-main .n-tuile-menu:hover { background: var(--n-v3-surface-2) !important; }
   html:root body .vrm-main .n-grille-menu-titre { font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; text-transform: none !important; letter-spacing: 0 !important; }

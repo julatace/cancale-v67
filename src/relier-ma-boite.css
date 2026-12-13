@@ -150,7 +150,7 @@
 .n-tuto-souris[data-appuie="1"] svg { transform: scale(.82); }
 .n-tuto-souris[data-appuie="1"]::after { content: ''; position: absolute; left: -9px; top: -9px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--n-encre); animation: n-tuto-onde .5s ease-out forwards; }
 @keyframes n-tuto-onde { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
-.n-tuto-voile { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(34 38 43 / .45); color: #F5F5F7; width: auto !important; }
+.n-tuto-voile { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(11 11 13 / .45); color: #F5F5F7; width: auto !important; }
 
 /* La fenêtre dessinée du tuto. */
 .n-tuto-fen { border: 1px solid var(--n-trait); border-radius: 12px; overflow: hidden; background: var(--n-carte); }

@@ -25,7 +25,7 @@ const CODE_EXEMPLE = '482913';
 const ESSAI_EXEMPLE = 'Essai VRM K7P2';
 
 const Souris = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 3l13 9-6 1.4L15.5 20l-2.7 1.2-3.4-6.6L5 18.5z" fill="#F5F5F7" stroke="#22262B" strokeWidth="1.5" strokeLinejoin="round"/></svg>
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 3l13 9-6 1.4L15.5 20l-2.7 1.2-3.4-6.6L5 18.5z" fill="#F5F5F7" stroke="#0B0B0D" strokeWidth="1.5" strokeLinejoin="round"/></svg>
 );
 const IcPause = () => <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/></svg>;
 const IcLire = () => <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z" fill="currentColor"/></svg>;
