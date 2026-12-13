@@ -163,7 +163,11 @@ const sansCommentaires = (rel) => {
   const { NOUVEAUTES } = await imp('src/nouveautes.js');
   let ecranActuel = (x) => x;
   const quoiDeNeuf = (/function useQuoiDeNeuf\(\)\{[\s\S]*?(?=function [A-Za-z])/.exec(codes.get('src/App.jsx') || '') || [''])[0];
-  if (/ecranActuel\(n\.tab\)/.test(quoiDeNeuf) && fs.existsSync(path.join(SRC, 'liensEcrans.js'))) ecranActuel = (await imp('src/liensEcrans.js')).ecranActuel;
+  // La règle n'est comptée que si elle s'applique AUX DEUX listes rendues (`aVoir` : la carte et l'île ; `tout` : Paramètres →
+  // Quoi de neuf) : une fonction déclarée mais pas appelée sur la liste ne change rien à l'écran (mutation essayée le 13 déc.).
+  const mappeur = (/const ([A-Za-z_$][\w$]*)\s*=\s*\(?[A-Za-z_$][\w$]*\)?\s*=>\s*[A-Za-z_$][\w$]*\.map\([^;]*?ecranActuel\([A-Za-z_$][\w$]*\.tab\)/.exec(quoiDeNeuf) || [])[1];
+  const appliqueA = (cle) => { const m = new RegExp(cle + ':\\s*([^\\n]*?)(?:,\\s*(?:aVoir|tout|vues|marquer)\\s*:|\\})').exec(quoiDeNeuf); return !!(m && mappeur && new RegExp('\\b' + mappeur.replace(/\$/g, '\\$') + '\\(').test(m[1])); };
+  if (appliqueA('aVoir') && appliqueA('tout') && fs.existsSync(path.join(SRC, 'liensEcrans.js'))) ecranActuel = (await imp('src/liensEcrans.js')).ecranActuel;
   const qdn = NOUVEAUTES.filter((n) => n.tab).map((n) => ({ id: n.id, brut: n.tab, va: ecranActuel(n.tab) }))
     .filter((n) => ANCIENS[n.va] || !ONGLETS.has(n.va)).map((n) => `${n.id} : tab « ${n.brut} » ⇒ ${n.va}${ANCIENS[n.va] ? ' (écran d’avant)' : ' (inconnu)'}`);
   dit(!qdn.length, `chaque « Voir » de Quoi de neuf (${NOUVEAUTES.length} nouveautés) mène à un écran d'aujourd'hui`, qdn.join('\n   → '));
@@ -177,18 +181,18 @@ const sansCommentaires = (rel) => {
   const chemins = [];
   for (const [f, c] of codes) {
     if (HISTORIQUE.test(f)) continue;
-    for (const m of c.matchAll(/(Paramètres|Réglages) →/g)) {
+    for (const m of c.matchAll(/(Paramètres|Réglages) [→›]/g)) {   // « › » aussi : le même chemin, une autre flèche
       const i = m.index;
       const avant = c.slice(Math.max(0, i - 160), i);
       const debut = Math.max(avant.lastIndexOf('"'), avant.lastIndexOf("'"), avant.lastIndexOf('`'), avant.lastIndexOf('>'), avant.lastIndexOf('. '));
       const phraseAvant = avant.slice(debut + 1);
-      if (/(→|⚙︎?|⚙)\s*$/.test(phraseAvant)) continue;
+      if (/(→|›|⚙︎?|⚙)\s*$/.test(phraseAvant)) continue;
       const apres = c.slice(i, i + 220);
       // Un nom entre guillemets garde sa ponctuation (« Journal : ce que VRM a fait ») : masqué le temps de chercher la fin.
       const fin = apres.replace(/«[^»\n]*»/g, (g) => 'x'.repeat(g.length)).search(/["'`<{}\n]|\.(\s|$)|;|\)|\s:\s|\s—\s|,\s|\(/);
       const texte = (fin < 0 ? apres : apres.slice(0, fin));
       if (DEHORS.test(phraseAvant + texte)) continue;
-      chemins.push({ f, texte: texte.trim(), segs: texte.split(/\s*→\s*/).map((s) => s.trim()) });
+      chemins.push({ f, texte: texte.trim(), segs: texte.split(/\s*[→›]\s*/).map((s) => s.trim()) });
     }
   }
   dit(chemins.length >= 15, `${chemins.length} chemins « Paramètres → … » relus dans les textes visibles`);

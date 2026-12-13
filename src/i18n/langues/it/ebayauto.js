@@ -297,7 +297,7 @@ export default {
   "eauto.raison.agent-sans-titre": "titolo non letto",
   "eauto.raison.agent-prix-pas-lu": "prezzo non letto",
   "eauto.raison.agent-sans-numero": "l'annuncio Vinted non ha numero",
-  "eauto.raison.parametres": "impostazioni di pubblicazione eBay da rivedere (Impostazioni › eBay)",
+  "eauto.raison.parametres": "impostazioni di pubblicazione eBay da rivedere (Impostazioni › Piattaforme › Account eBay)",
   "eauto.raison.verification-sans-reponse": "eBay non ha risposto alla verifica: nuovo tentativo al prossimo passaggio",
   "eauto.raison.marche-hors-fr": "solo per un account eBay.fr",
   "eauto.raison.annonces-pas-sues": "annunci Vinted non letti",
