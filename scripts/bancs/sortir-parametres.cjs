@@ -42,6 +42,11 @@ const AIDES_OFF = { v: 1, off: { visite: true, glossaire: true, conseil: true },
       await pg.waitForTimeout(900);
       const nomReglages = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-moi-adresse]')].find((x) => x.getClientRects().length); return e ? e.innerText.trim() : null; });
       if (tour === 1) dit(!!nomMenu && nomMenu === nomReglages, 'S2 le Menu et Paramètres disent le même nom', { nomMenu, nomReglages });
+      // comme sur son iPhone : une rubrique ouverte puis refermée (Apparence) — Paramètres empile ses entrées d'historique
+      await vu(pg, '[data-categorie-ouvrir="apparence"]').click().catch(() => {});
+      await pg.waitForTimeout(900);
+      await vu(pg, '[data-n-retour-reglages], [data-categorie-retour], [data-sous-retour]').click().catch(() => {});
+      await pg.waitForTimeout(900);
       await vu(pg, '[data-n-retour-menu]').click().catch(() => {});
       const retourMenu = await attendreEcran(pg, 'menu');
       await pg.waitForTimeout(600);
