@@ -4,7 +4,7 @@ export default {
   "la.point.phrase": "These parcels are waiting at the pickup point. Tap “I picked it up” once you have it: then it can be linked.",
   "la.point.retire": "I picked it up",
   "la.pasChez": "{n} purchases on the way or not received yet are not shown.",
-  "rr.rembAttente": "{n} pending refund(s) still counted.",
+  "rr.rembAttente": { one: "{n} pending refund still counted.", other: "{n} pending refunds still counted." },
   "nr.titre": "Parcels not picked up",
   "nr.passu": "Open Purchases on this device to count the parcels you didn’t pick up.",
   "nr.sous": "{n} of {total} parcels · {p}%",

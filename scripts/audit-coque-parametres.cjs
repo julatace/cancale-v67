@@ -168,8 +168,11 @@ if (arg.includes('--prouve')) {
   dit(!/Régime fiscal/.test(reg) && /lib:L\.statut/.test(reg), 'Paramètres dit « Statut » (jamais « Régime fiscal ») — le mot de `L`');
   // (1er déc., brancher-vrm) « Comptes liés » est fondu dans « Mes comptes » : la rangée porte le titre TRADUIT de l'écran réuni
   // (`adist.titre`, le même que le Menu et l'en-tête), jamais un autre nom.
-  dit(/lib:(tr\('adist\.titre'\)|'Mes comptes')/.test(reg) && !/lib:'Comptes liés'/.test(reg),   // (la lecture texte résout tr() en français)
-    'Paramètres dit « Mes comptes » — le titre de l’écran réuni (adist.titre)');
+  // (12 déc., une-verite) `adist.titre` est devenu « À distance » (?tab=adistance) ; « Mes comptes » = ?tab=vintedaccounts, nommé
+  // `v4.pm.l.mes-comptes`. La rangée qui mène à vintedaccounts porte CE nom, jamais celui d'« À distance ».
+  dit(/id:'liens',[^}]*lib:(tr\('v4\.pm\.l\.mes-comptes'\)|'Mes comptes')[^}]*setTab\('vintedaccounts'\)/.test(reg) && !/lib:'Comptes liés'/.test(reg)
+    && !/lib:tr\('adist\.titre'\)[^}]*setTab\('vintedaccounts'\)/.test(reg),
+    'Paramètres dit « Mes comptes » pour la rangée qui mène à Mes comptes (jamais le nom d’« À distance »)');
   dit(/const d = capsMax > 0 \? \{ at: capsMax,/.test(A) && /data-etat-derniere-source=\{capsMax > 0 \? 'comptes' : 'diagnostic'\}/.test(A), 'la pastille : « Dernière capture » lit la même source que la liste des comptes');
   // La cloche.
   const C = sansCommentaires(src.centre);

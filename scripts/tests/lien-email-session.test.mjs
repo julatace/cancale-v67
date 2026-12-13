@@ -93,18 +93,23 @@ test('les demandes d’e-mail posent la marque (inscription, lien, renvoi, mot d
 // (11 nov.) La déconnexion efface aussi le cache des ventes/achats de l'onglet
 // (`sessionStorage`), sinon le vendeur suivant du même onglet le lisait.
 test('déconnexion : le cache des ventes de l’onglet (sessionStorage) et sa copie en mémoire partent', () => {
-  const d = source.indexOf('const wipeLocalData = (');
+  // (12 déc., lot isolation) Les clés du compte sans préfixe sont déclarées juste au-dessus : la tranche les prend (vraie liste).
+  const d0 = source.indexOf('const wipeLocalData = (');
+  const dk = source.lastIndexOf('const CLES_COMPTE_HORS_PREFIXE =', d0);
+  const d = dk > 0 && d0 - dk < 2000 ? dk : d0;
   const f = source.indexOf('// Mémorise à qui appartiennent', d);
   assert.ok(d > 0 && f > d);
   const ss = stockage({ vrm_acct_cache: JSON.stringify({ sold: { ts: Date.now(), items: [{ title: 'paire de A' }] } }) });
-  const ls = stockage({ vrm_x: '1', autre: '2' });
-  ls.length = 2; ls.key = (i) => [...ls._m.keys()][i];
+  const ls = stockage({ vrm_x: '1', autre: '2', reprise_masquee: '3' });
+  ls.length = 3; ls.key = (i) => [...ls._m.keys()][i];
   const cache = { sold: { items: [1] } };
-  const c = vm.createContext({ localStorage: ls, sessionStorage: ss, KEEP_ON_SWITCH: [], _acctCache: cache, effacerCopies: () => {}, CACHE_QR: 'q', CACHE_PDF: 'p', Object });
+  const c = vm.createContext({ localStorage: ls, sessionStorage: ss, KEEP_ON_SWITCH: [], _acctCache: cache, effacerCopies: () => {}, CLES_AVANT_COMPTE: [], CACHE_QR: 'q', CACHE_PDF: 'p', Object });
   vm.runInContext(source.slice(d, f) + ';wipeLocalData();', c);
   assert.equal(ss.getItem('vrm_acct_cache'), null, 'le cache de A reste dans l’onglet');
   assert.equal(Object.keys(cache).length, 0, 'la copie en mémoire reste');
   assert.equal(ls.getItem('vrm_x'), null);
+  assert.equal(ls.getItem('reprise_masquee'), null, 'ce qu’il a masqué reste pour le compte suivant');
+  assert.equal(ls.getItem('autre'), '2', 'une clé qui n’est pas de VRM est partie');
 });
 
 test('lien de récupération : accepté sans marque (autre appareil), jamais par-dessus un autre compte', async () => {

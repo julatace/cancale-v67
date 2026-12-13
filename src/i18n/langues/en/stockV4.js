@@ -29,5 +29,8 @@ export default {
   "v4st.rien": "Nothing found",
   "v4st.ranger": "Put away",
   "v4st.resultat": "{n} result",
-  "v4st.resultats": "{n} results"
+  "v4st.resultats": "{n} results",
+  "v4st.double": "duplicate",
+  "v4st.voisin.ligne": "“{a}” and “{b}”: two different items",
+  "v4st.voisin.voir": "See No. {n}"
 };

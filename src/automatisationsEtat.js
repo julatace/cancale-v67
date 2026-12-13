@@ -12,10 +12,57 @@ import { CLE_PALIERS, reglagesPaliers } from './negociationPaliers.js';
 
 // (21 nov., lot journee-stats) Combien de types sont comptés ici : « N sur 3 » dans Statistiques · Pilotage (la même règle).
 export const AUTOMATISATIONS_COMPTEES = 3;
+// (12 déc., une-verite) L'état de CHAQUE automatisme (l'écran « Automatismes » les liste) : true allumé · false éteint ·
+// null pas su (clé illisible). `automatisationsActives` en est le compte — une règle, deux lectures.
+export function etatAutomatisations(load) {
+  const lire = (f) => { try { return f() === true; } catch (_) { return null; } };
+  return [
+    { cle: 'offres', actif: lire(() => load('vinted_offres_auto', false)) },
+    { cle: 'baisse', actif: lire(() => { const r = load(REGLE_CLE, null); return !!(r && r.comptes && typeof r.comptes === 'object' && Object.values(r.comptes).some((c) => c && c.actif === true)); }) },
+    { cle: 'paliers', actif: lire(() => reglagesPaliers(load(CLE_PALIERS, null)).actif) },
+  ];
+}
 export function automatisationsActives(load) {
-  let n = 0;
-  try { if (load('vinted_offres_auto', false) === true) n++; } catch (_) {}
-  try { const r = load(REGLE_CLE, null); if (r && r.comptes && typeof r.comptes === 'object' && Object.values(r.comptes).some((c) => c && c.actif === true)) n++; } catch (_) {}
-  try { if (reglagesPaliers(load(CLE_PALIERS, null)).actif === true) n++; } catch (_) {}
-  return n;
+  return etatAutomatisations(load).filter((a) => a.actif === true).length;
+}
+
+// (12 déc., une-verite, après la revue de #2041) LES QUATRE GROUPES DU PANNEAU DE L'EXTENSION (`AUTO_GROUPES6`, panneau simple
+// de #2013) — mêmes noms, même ordre, mêmes réglages lus : l'écran « Automatismes » de l'app dit, par groupe, allumé · éteint ·
+// pas su. Un groupe est ALLUMÉ si un de ses réglages lus l'est ; ÉTEINT seulement si TOUS ses réglages sont lus éteints ; sinon
+// PAS SU. Les messages aux favoris en mode automatique vivent dans la file du serveur (`groupes[].auto.reglages.actif`), pas
+// lus ici ⇒ ce groupe n'est jamais dit « éteint » (« pas su » ne vaut pas « non »). Les rangées sans interrupteur du panneau
+// (réponses rapides, retirée partout) ne comptent pas, comme dans son résumé.
+//   favoris    : (mode auto, serveur) · lotFavoris · favoris (filtres)          → `vinted_bleam.comptes[uid][section].actif`
+//   offres     : agent · `vinted_offres_auto` · `vinted_offres_paliers.actif` · relanceOffres
+//   baisse     : `vinted_baisse_regle.comptes[*].actif` · cycle · brouillonsAuto · sauvegarde · dressing
+//   apresvente : bordereau · msgVente · msgFinalise · msgRelais · msgEvaluation · eval5 · stockAuto
+export const GROUPES_AUTOMATISMES = Object.freeze([
+  { cle: 'favoris', bleam: ['lotFavoris', 'favoris'], serveur: true },
+  { cle: 'offres', bleam: ['agent', 'relanceOffres'], offres: true, paliers: true },
+  { cle: 'baisse', bleam: ['cycle', 'brouillonsAuto', 'sauvegarde', 'dressing'], baisse: true },
+  { cle: 'apresvente', bleam: ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto'] },
+]);
+// `bleamDe(regle, uid)` : la règle de src/reglagesAutoLigne.js (passée par l'appelant : ce fichier reste sans dépendance lourde).
+export function groupesAutomatismes(load, bleamDe) {
+  const etat = etatAutomatisations(load);
+  const de = (k) => (etat.find((a) => a.cle === k) || {}).actif;
+  let bleam = null;   // { section: true|false } sur tous les comptes, ou null (pas lu)
+  try {
+    const b = load('vinted_bleam', null);
+    if (b && typeof b === 'object' && b.comptes && typeof b.comptes === 'object' && typeof bleamDe === 'function') {
+      bleam = {};
+      for (const uid of Object.keys(b.comptes)) { const r = bleamDe(b, uid); for (const s of Object.keys(r)) bleam[s] = bleam[s] === true || (r[s] && r[s].actif === true); }
+    }
+  } catch (_) { bleam = null; }
+  return GROUPES_AUTOMATISMES.map((g) => {
+    const lus = [];
+    for (const s of g.bleam) lus.push(bleam ? bleam[s] === true : null);
+    if (g.offres) lus.push(de('offres'));
+    if (g.paliers) lus.push(de('paliers'));
+    if (g.baisse) lus.push(de('baisse'));
+    if (g.serveur) lus.push(null);
+    const n = lus.filter((v) => v === true).length;
+    const actif = n > 0 ? true : lus.every((v) => v === false) ? false : null;
+    return { cle: g.cle, actif, n };
+  });
 }

@@ -683,6 +683,7 @@ export default {
   "compta.resultatCompte": "Cosa conta questo risultato",
   "compta.caDeclareAnnee": "Il fatturato dichiarato dell’anno (tutte le piattaforme) meno gli oneri. Non deduce il prezzo d’acquisto degli articoli: il profitto lordo e netto, che lo deduce, è in «Il tuo profitto», nel Riepilogo.",
   "compta.statut2": "Il tuo stato",
+  "compta.tonEntreprise": "La tua attività",
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} articolo in magazzino da oltre 30 giorni", other: "{n} articoli in magazzino da oltre 30 giorni" },
   "compta.ventes2": { one: "su {n} vendita su {x}", other: "su {n} vendite su {x}" },

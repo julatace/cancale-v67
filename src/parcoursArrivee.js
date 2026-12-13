@@ -263,7 +263,7 @@ export function ligneEtape(e, { ou = 'dans ton navigateur' } = {}) {
   if (e.cle === 'extension') {
     if (e.detail === 'pasconnectee') return 'Installée. Connecte-la à ce compte VRM.';
     if (e.detail === 'autrecompte') return 'Reliée à un autre compte VRM. Reconnecte-la ici.';
-    return `Télécharge-la, puis installe-la ${ou}.`;
+    return tr('nouveaux.parcours.ext.ligne', { ou });
   }
   if (e.cle === 'vinted') return e.etat === 'attente' ? 'Lecture de tes ventes…' : `Ouvre vinted.fr ${ou}, connecté à ton compte.`;
   if (e.cle === 'leboncoin') return e.etat === 'attente' ? tr('nouveaux.parcours.attente') : tr('nouveaux.parcours.lbc.ligne', { ou });

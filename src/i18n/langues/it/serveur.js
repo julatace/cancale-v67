@@ -1,7 +1,7 @@
 // it · «Computer server»: la modalità computer acceso (28 nov., ext. 5.469)
 export default {
-  "nav.serveur": "Computer server",
-  "srv.titre": "Computer server",
+  "nav.serveur": "Modalità computer acceso",
+  "srv.titre": "Modalità computer acceso",
   "srv.g.comptes": "I tuoi account sul computer acceso",
   "srv.pied": "Pronti: {n} su {total}",
   "srv.passu": "— · non sono riuscito a leggere lo stato del tuo computer",
@@ -40,7 +40,7 @@ export default {
   "srv.g.prudence": "Vinted ha rifiutato una richiesta: per 24 h questo account non legge più in background. Nel frattempo i messaggi arrivano per e-mail.",
   "srv.g.budget": "La sorveglianza si ferma a {n} letture all’ora per lasciar passare soldi, pacchi e foto. Riprende da sola.",
   "srv.g.off": "In questo profilo del browser: pannello dell’estensione VRM → Impostazioni → «Modalità computer acceso» → Accendi.",
-  "srv.g.eteint": "Questo profilo non dà segni da 3 min: il computer dorme, il browser con l’estensione VRM è chiuso o il profilo non è aperto. Aprilo.",
+  "srv.g.eteint": "Questo profilo non si vede da 3 min: computer in standby o browser chiuso. Aprilo.",
   "srv.l.modeRapide": "sorveglianza rapida",
   "srv.l.modeNormale": "sorveglianza normale",
   "srv.v.rapide": "Sorveglianza rapida: {moy} in media",
@@ -56,7 +56,7 @@ export default {
   "srv.e.profil": "Crea un profilo del browser per questo account",
   "srv.e.profilSous": "Nel tuo browser (Chrome, Edge, Brave o Opera): la tua foto profilo in alto a destra → Aggiungi. Un profilo = un account Vinted, mai due.",
   "srv.e.extension": "Installa l’estensione VRM in questo profilo",
-  "srv.e.extensionSous": "Decomprimi VRM-extension.zip, poi chrome://extensions → Modalità sviluppatore → Carica estensione non pacchettizzata.",
+  "srv.e.extensionSous": "Tocca «Aggiungi l’estensione» in questo profilo.",
   "srv.e.connecter": "Collega l’estensione al tuo account VRM",
   "srv.e.connecterSous": "Lo stesso account VRM in tutti i profili. Icona VRM → Accedi.",
   "srv.e.vinted": "Apri vinted.fr e accedi con questo account",

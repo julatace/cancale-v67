@@ -1,13 +1,13 @@
 // fr · « À distance » : tes comptes depuis l'iPhone, ton ordinateur exécute (22 nov., ext. 5.436) — docs/passation/2026-11-22-a-distance.md
 export default {
-  "nav.adistance": "Mes comptes",
-  "adist.titre": "Mes comptes",
+  "nav.adistance": "À distance",
+  "adist.titre": "À distance",
   "adist.groupe.ordis": "Ton ordinateur",
   "adist.ordi.allume": "{nom} est allumé",
   "adist.ordi.allumeComptes": "{nom} est allumé · {comptes}",
   "adist.ordi.eteint": "{nom} est éteint depuis {heure} — tes gestes attendront",
   "adist.ordi.eteintJour": "{nom} est éteint depuis le {date} — tes gestes attendront",
-  "adist.ordi.aucun": "Aucun ordinateur n’a encore donné signe de vie",
+  "adist.ordi.aucun": "Aucun ordinateur vu pour l’instant",
   "adist.ordi.aucunSous": "Installe l’extension VRM 5.436 ou plus récente dans le navigateur de ton ordinateur, connecte-la à ton compte VRM, puis laisse ce navigateur ouvert.",
   "adist.ordi.passu": "— · je n’ai pas pu lire l’état de tes ordinateurs",
   "adist.ordi.lecture": "Je regarde si ton ordinateur est allumé…",

@@ -1,5 +1,7 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_textesEnDur from './de/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './de/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './de/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './de/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -171,6 +173,7 @@ import ecran_fiche from './de/fiche.js';
 import ecran_ergonomie from './de/ergonomie.js';
 import ecran_tarifs from './de/tarifs.js';
 import ecran_argent_par_site from './de/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
+import ecran_dac7_ecran from './de/dac7Ecran.js';   // (12 déc., argent-ecrans) DAC7 compte par compte
 import ecran_nouveaux from './de/nouveaux.js';
 import ecran_plus from './de/plus.js';
 import ecran_plateformes from './de/plateformes.js';
@@ -204,6 +207,7 @@ import ecran_compteBloque from './de/compteBloque.js';
 import ecran_reglagesDonnees from './de/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './de/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './de/popupsApp.js';   // (7 déc.) lot fix-popups-app
+import ecran_relierSimple from './de/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_annulees from './de/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './de/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './de/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -306,6 +310,7 @@ export default {
   ...ecran_fraiscarte,
   ...ecran_tarifs,
   ...ecran_argent_par_site,
+  ...ecran_dac7_ecran,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
@@ -595,7 +600,7 @@ export default {
   "auth.champ.mdp": "Passwort",
   "auth.champ.nouveauMdpPlaceholder": "Neues Passwort (mind. 8 Zeichen)",
   "auth.champ.prenom": "Vorname",
-  "auth.champ.prenomPlaceholder": "Dein Vorname (optional)",
+  "auth.champ.prenomPlaceholder": "Wie sollen wir dich nennen?",
   "auth.confirmer.apres": " über den Link aus der E-Mail.",
   "auth.confirmer.avant": "Nach der Anmeldung ",
   "auth.confirmer.gras": "bestätige deine Adresse",
@@ -639,11 +644,11 @@ export default {
   "auth.info.nouvelEmail": "Neue E-Mail gesendet — nimm die neueste.",
   "auth.inscriptionsBientot": "Registrierung bald möglich",
   "auth.isolation.fermee.1": "Jeder Verkäufer sieht nur seine eigenen Daten.",
-  "auth.isolation.fermee.2": "Die Trennung erzwingt die Datenbank, nicht die App.",
-  "auth.isolation.inactive.texte": "Melde dich an, um deine Daten zu sehen — aber lade niemanden ein, bevor die Migration gelaufen ist.",
-  "auth.isolation.inactive.titre": "Kontentrennung noch nicht aktiv.",
-  "auth.isolation.ouverte.texte": "Der öffentliche Schlüssel dieser Seite liest noch die Daten. Melde dich an, um deine zu sehen — aber lade niemanden ein, bevor die Sperre (RLS) aktiv ist.",
-  "auth.isolation.ouverte.titre": "Kontentrennung noch nicht gesperrt.",
+  "auth.isolation.fermee.2": "Der Server trennt die Konten, nicht die Seite.",
+  "auth.isolation.inactive.texte": "Du kannst dich anmelden. Lade noch niemanden ein.",
+  "auth.isolation.inactive.titre": "Die Konten sind noch nicht getrennt.",
+  "auth.isolation.ouverte.texte": "Du kannst dich anmelden. Lade noch niemanden ein.",
+  "auth.isolation.ouverte.titre": "Die Konten sind noch nicht ganz getrennt.",
   "auth.lienAide.1": "Zeigt der Link in der E-Mail „",
   "auth.lienAide.2": "Website nicht erreichbar",
   "auth.lienAide.3": "“ an,",
@@ -697,6 +702,8 @@ export default {
   "auth.sous.newpw": "Wähle ein neues, du bleibst angemeldet.",
   "auth.sous.pasCloisonne": "Achtung: Die Datentrennung ist in der Datenbank noch nicht aktiv. Ein jetzt erstelltes Konto öffnet DENSELBEN Shop — nur für dich selbst.",
   "auth.sous.reset": "Wir schicken dir einen Link, um ein neues zu wählen.",
+  "auth.porte.fermee.titre": "Abos starten bald.",
+  "auth.porte.fermee.phrase": "Dein Konto ist erstellt, nichts wird abgebucht. Komm etwas später wieder.",
   "auth.titre.newpw": "Neues Passwort",
   "auth.titre.reset": "Passwort vergessen",
   "auth.titre.up": "Konto erstellen",
@@ -1638,7 +1645,7 @@ export default {
   "ebay.cx.bouton": "Mein eBay-Konto verbinden",
   "ebay.cx.ouverture": "eBay wird geöffnet…",
   "ebay.cx.plusieurs": "Mehrere Konten? Verbinde das erste, dann „Weiteres Konto verbinden“.",
-  "ebay.cx.passu": "Kontostatus noch nicht gelesen (die Datenbank antwortete nicht).",
+  "ebay.cx.passu": "Kontostatus noch nicht geladen.",
   "ebay.cx.retour.ajoute": "eBay-Konto „{compte}“ hinzugefügt.",
   "ebay.cx.retour.relie": "eBay-Konto „{compte}“ verbunden.",
   "ebay.cx.retour.relieSansNom": "eBay-Konto verbunden.",
@@ -1875,8 +1882,8 @@ export default {
   "ebay.remise.poser": {"one": "Rabatt setzen ({n} Angebot)", "other": "Rabatt setzen ({n} Angebote)"},
   "ebay.remise.aucune": "Wähle mindestens ein Angebot.",
   "ebay.remise.conf.titre": "Diesen Rabatt bei eBay setzen?",
-  "ebay.remise.conf.periode": "−{r} % auf {n} Angebot(e), von eBay angezeigt.",
-  "ebay.remise.conf.quantite": "Auf {n} Angebot(e): {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r} % auf {n} Angebot, von eBay angezeigt.", other: "−{r} % auf {n} Angebote, von eBay angezeigt." },
+  "ebay.remise.conf.quantite": { one: "Auf {n} Angebot: {paliers}.", other: "Auf {n} Angebote: {paliers}." },
   "ebay.remise.conf.fin": "Er endet am {date}.",
   "ebay.remise.conf.port": "Porto zahlt weiter der Käufer: nie kostenloser Versand.",
   "ebay.remise.conf.ok": "Ja, setzen",
@@ -2796,4 +2803,7 @@ export default {
   ...ecran_fluide,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_relierSimple,
+  ...ecran_textesEnDur,
+  ...ecran_une_verite,
 };

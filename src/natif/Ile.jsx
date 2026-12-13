@@ -20,12 +20,21 @@
 // Fermée, elle dit le groupe (« 3 colis partis ») ; un toucher la DÉPLIE sur le même ressort (le détail, une ligne par élément,
 // chacune touchable avec son geste) et la garde ouverte ; touchée dépliée, elle part. `t3` : une ligne cachée (le n° de suivi)
 // montrée par un APPUI LONG (450 ms) — sur une île seule ou une ligne du détail. L'animation d'apparition ne change pas.
+// (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux. Les pop-up ne sont pas comme ça d'habitude.
+// C'est un peu comme quand je reçois un message ») LE DESSIN DEVIENT CELUI D'UNE NOTIFICATION D'IPHONE ; le comportement (file,
+// minuterie, balayage, toucher, groupe, gestes, appui long) ne change pas. Une carte arrondie et translucide qui DESCEND du haut :
+//   [icône de VRM (ou la photo de l'article, l'icône de VRM en pastille)]  VRM ·························· maintenant
+//                                                                           Titre en gras
+//                                                                           une ligne de texte
+// Le titre est `t0` (qui / quoi) s'il existe, sinon `t1` ; la ligne est alors `t1`, sinon `t2`. Plusieurs en file : les bords
+// des suivantes dépassent sous la carte (la pile d'iOS). Plus de capsule ni de pilule noire.
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Glyphe } from './icones.jsx';
 import { abonnerIle, retirerIle, noterMontree, poserRessortIle } from './ile.js';
+import { annoncerDansModale } from './annonce.js';
 const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 import './ile.css';
 
@@ -71,19 +80,36 @@ function Duo({ e }) {
 
 // (3 déc., animations-voyage) Jamais sur un bouton dont on a besoin : la croix d'une feuille (ou un bouton du haut) posée dans
 // la bande de l'île limite sa largeur — l'île reste centrée et s'arrête 8 px avant lui (son texte passe à la ligne).
-const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee] button';
-function libre(el, haut) {
-  try {
-    const z = el.closest('.n-ile-zone'); const q = z.getBoundingClientRect(); const cx = (q.left + q.right) / 2, bas = q.top + haut + 4;   // seulement ce que l'île couvrirait vraiment
-    let demi = Infinity;
-    for (const b of document.querySelectorAll(HAUT_BOUTONS)) {
-      if (b.closest('.n-ile-zone')) continue;
-      const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.top > bas || r.bottom < q.top) continue;
-      const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
-      if (d > 0) demi = Math.min(demi, d - 8);
-    }
-    return demi === Infinity ? 380 : Math.max(200, Math.floor(demi * 2));
-  } catch (_) { return 380; }
+// (12 déc., notifs-iphone) La carte a la largeur d'une notification (CSS) : plus de mesure de largeur ni d'écart aux boutons.
+// L'icône de l'app : celle de l'écran d'accueil (public/vrm-icon-v5-*.png) — jamais le robot.
+const ICONE_APP = '/vrm-icon-v5-96.png';
+function IconeNotif({ e }) {
+  const aPhoto = RE_PHOTO.test(String(e.photo || '')) || typeof e.photoDe === 'function' || String(e.initiale || '').trim();
+  if (!aPhoto) return <span className="n-ile-app" data-n-ile-app="" aria-hidden="true"><img src={ICONE_APP} alt="" width="38" height="38" decoding="async" draggable="false"/></span>;
+  return (
+    <span className="n-ile-avec-app" aria-hidden="true">
+      <Rond e={e}/>
+      <span className="n-ile-app n-ile-app-pastille" data-n-ile-app=""><img src={ICONE_APP} alt="" width="16" height="16" decoding="async" draggable="false"/></span>
+    </span>
+  );
+}
+// Le titre en gras et la ligne d'une notification (et d'une ligne du détail) : `t0` est le titre s'il existe.
+// (revue du 12 déc.) Le nom du bouton reprend le texte VU, dans l'ordre (« VRM maintenant », titre, lignes, montant) : un nom
+// qui ne contient pas ce qu'on lit trompe la commande vocale (axe « label-content-name-mismatch ») ; des espaces VRAIS entre
+// les morceaux de Textes (sinon « VRMmaintenantColis… » pour qui lit le texte).
+const nomAccessible = (e, deplie) => [e.compact ? '' : tr('pop.app') + ' ' + tr('pop.maintenant'), e.t0, e.t1, e.t2, deplie ? e.t3 : '', e.droite].filter(Boolean).join(' · ');
+
+function Textes({ x, montrerT3, tete }) {
+  const titre = x.t0 || x.t1, corps = x.t0 ? x.t1 : x.t2, encore = x.t0 ? x.t2 : '';
+  return (
+    <span className="n-ile-col">
+      {tete ? <span className="n-ile-tete" data-n-ile-tete=""><span className="n-ile-nom-app">{tr('pop.app')}</span>{' '}<span className="n-ile-quand">{tr('pop.maintenant')}</span></span> : null}{' '}
+      <span className={(x.t0 ? 'n-ile-t0' : 'n-ile-t1') + ' n-ile-titre'} data-n-ile-titre="">{titre}</span>{' '}
+      {corps ? <span className={(x.t0 ? 'n-ile-t1' : 'n-ile-t2') + ' n-ile-corps'} data-n-ile-corps="">{String(corps)}</span> : null}{' '}
+      {encore ? <span className="n-ile-t2">{String(encore)}</span> : null}{' '}
+      {x.t3 && montrerT3 ? <span className="n-ile-t2" data-n-ile-t3="">{String(x.t3)}</span> : null}
+    </span>
+  );
 }
 
 // Un geste de l'île. ÉTEINT (`eteint`, la porte `peutAgir` a dit non) : visible, `aria-disabled`, rien ne part, et sa raison
@@ -124,12 +150,7 @@ function LigneDetail({ l, ouvert, partir }) {
         onPointerUp={() => clearTimeout(t.current)} onPointerLeave={() => clearTimeout(t.current)}
         onClick={(x) => { x.stopPropagation(); if (long.current) { long.current = false; return; } partir('ouverte'); if (typeof l.ouvrir === 'function') { try { l.ouvrir(); } catch (_) {} } }}>
         <Rond e={l}/>
-        <span className="n-ile-col">
-          {l.t0 ? <span className="n-ile-t0">{l.t0}</span> : null}
-          <span className="n-ile-t1">{l.t1}</span>
-          {l.t2 ? <span className="n-ile-t2">{l.t2}</span> : null}
-          {l.t3 && vu ? <span className="n-ile-t2" data-n-ile-t3="">{l.t3}</span> : null}
-        </span>
+        <Textes x={l} montrerT3={vu}/>
       </button>
       {actions.length ? (
         <span className="n-ile-ligne-gestes" data-n-ile-gestes={actions.length > 1 || actions.some((a) => a.eteint) ? 'rangee' : undefined}>
@@ -195,18 +216,7 @@ export function Ile() {
     vuRafr.current = { id: e.id, r: e.rafraichie || 0 };
     if (rafr) { fermeT.current.forEach(clearTimeout); fermeT.current = []; }
     const el = contenu.current;
-    let l = 0, h = 0;
-    if (el) {
-      el.style.width = 'max-content';
-      const max0 = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
-      el.style.width = Math.round(Math.min(max0, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1))) + 'px';
-      const h0 = el.offsetHeight; el.style.width = 'max-content';
-      const max = Math.min(max0, libre(el, h0));
-      l = Math.round(Math.min(max, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1)));
-      el.style.width = l + 'px';
-      h = Math.round(el.offsetHeight);
-    }
-    setDims({ l, h });
+    setDims({ l: 0, h: el ? Math.round(el.offsetHeight) : 0 });
     if (rafr && e.enPlace) { clearTimeout(minuteur.current.t); minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 }; setPhase('ouvert'); return undefined; }
     minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 };
     if (reduit()) { setPhase('ouvert'); return undefined; }
@@ -215,7 +225,9 @@ export function Ile() {
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setTimeout(() => setPhase((p) => (p === 'capsule' ? 'ouvert' : p)), CAPSULE_MS)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
   }, [id, e && e.rafraichie]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { setDeplie(false); tenue.current.deplie = false; }, [id]);
+  // (revue du 12 déc.) Une nouvelle île repart sans « souris dessus » : renvoyée à la souris, l'ancienne laissait la tenue
+  // collée (même nœud sous le pointeur, aucun pointerleave) et la suivante ne partait plus.
+  React.useEffect(() => { setDeplie(false); tenue.current.deplie = false; tenue.current.souris = false; }, [id]);
   // Dépliée (ou repliée) : l'île se remesure et se remodèle sur place (le ressort vif), sans repasser par la capsule ; le
   // temps s'arrête tant qu'elle est dépliée.
   const deplieAvant = React.useRef(false);
@@ -225,13 +237,12 @@ export function Ile() {
     deplieAvant.current = deplie;
     if (deplie) arreter(); else if (ref.current.phase === 'ouvert') lancer();
     const el = contenu.current; if (!el || !ref.current.e) return;
-    el.style.width = 'max-content';
-    const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
-    const l = Math.round(Math.min(max, Math.max(deplie ? max : 232, el.offsetWidth + 1)));
-    el.style.width = l + 'px';
-    setDims({ l, h: Math.round(el.offsetHeight) });
+    setDims({ l: 0, h: Math.round(el.offsetHeight) });
   }, [deplie]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (phase === 'ouvert') lancer(); }, [phase, id, lancer, e && e.rafraichie]);
+  // (12 déc., lot accessibilite) Une feuille modale ouverte : la zone de l'île, dehors, est élaguée par le lecteur d'écran ⇒ le message
+  // est dit DANS la feuille du dessus (src/natif/annonce.js) ; la zone d'ici se tait (aria-live="off") pour ne pas le dire deux fois.
+  React.useEffect(() => { if (phase === 'ouvert' && e && couvert()) annoncerDansModale([e.t0, e.t1, e.t2, e.droite].filter(Boolean).join(' · ')); }, [phase, id]); // eslint-disable-line react-hooks/exhaustive-deps
   // `fermerIle(id)` : son écran la referme (rien d'affirmé), comme une fin de minuterie.
   React.useEffect(() => { if (e && e.fermer && (phase === 'ouvert' || phase === 'capsule')) partir('fermee'); }, [e && e.fermer, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   // La même île rafraîchie (un lot qui grandit) : son temps repart.
@@ -283,14 +294,17 @@ export function Ile() {
 
   if (typeof document === 'undefined') return null;
   const ouvert = phase === 'ouvert';
-  const style = dims ? { '--n-ile-l': dims.l + 'px', '--n-ile-h': dims.h + 'px', '--n-ile-r': (dims.h <= 80 ? dims.h / 2 : 30) + 'px' } : {};
+  const style = dims ? { '--n-ile-h': dims.h + 'px' } : {};
   if (tire) { style.transform = `translate3d(${tire.x}px, ${Math.min(tire.y, 24)}px, 0)`; style.opacity = Math.max(0.3, 1 - Math.abs(tire.x) / 300 + Math.min(0, tire.y) / 120); style.transition = 'none'; }
+  // La pile d'iOS : les notifications qui attendent dépassent sous celle qui est montrée (deux bords au plus).
+  const enAttente = e ? file.filter((x) => x !== e && (!x.attendre || !estCouvert)).length : 0;
   // Une feuille ouverte (à l'ordinateur, centrée sur l'écran) : l'île se centre sur l'écran, au-dessus d'elle.
   const surFeuille = !!e && couvert();
   const actions = e && Array.isArray(e.actions) ? e.actions.filter((a) => a && a.libelle && typeof a.faire === 'function') : [];
   const attrs = e && e.attrs && typeof e.attrs === 'object' ? Object.fromEntries(Object.entries(e.attrs).filter(([k]) => /^data-[a-z0-9-]+$/.test(k)).map(([k, v]) => [k, String(v)])) : {};
   const zone = (
-    <div className="n-ile-zone" role="status" aria-live="polite" aria-atomic="true" aria-label={tr('pop.region')} data-n-ile-n={String(file.length)} data-n-ile-feuille={surFeuille ? '1' : undefined}>
+    <div className="n-ile-zone" role="status" aria-live={surFeuille ? 'off' : 'polite'} aria-atomic="true" aria-label={tr('pop.region')} data-n-ile-n={String(file.length)} data-n-ile-feuille={surFeuille ? '1' : undefined}>
+      {e && enAttente && phase === 'ouvert' && !tire ? <div className="n-ile-pile" data-n-ile-pile={String(Math.min(2, enAttente))} style={style} aria-hidden="true"/> : null}
       {e ? (
         <div key={e.id} className="n-ile" style={style} data-n-ile={e.sorte || 'info'} data-n-ile-phase={phase || 'capsule'} data-n-ile-cle={e.cle}
           data-n-ile-compact={e.compact ? '1' : undefined} data-n-ile-enplace={e.enPlace ? '1' : undefined} data-n-ile-adroite={e.actionDroite && actions.length === 1 ? '1' : undefined}
@@ -302,14 +316,9 @@ export function Ile() {
           onBlur={(x) => { if (!x.currentTarget.contains(x.relatedTarget)) tenir('focus', false); }}>
           <div ref={contenu} className="n-ile-contenu" aria-hidden={ouvert ? undefined : 'true'}>
             <button type="button" className="n-ile-toucher" onClick={toucher} tabIndex={ouvert ? 0 : -1}
-              aria-label={[e.t0, e.t1, e.t2, e.droite].filter(Boolean).join(' · ') + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer'))}>
-              {Array.isArray(e.photos) ? <Duo e={e}/> : <Rond e={e}/>}
-              <span className="n-ile-col">
-                {e.t0 ? <span className="n-ile-t0">{e.t0}</span> : null}
-                <span className="n-ile-t1">{e.t1}</span>
-                {e.t2 ? <span className="n-ile-t2">{String(e.t2)}</span> : null}
-                {e.t3 && deplie ? <span className="n-ile-t2" data-n-ile-t3="">{String(e.t3)}</span> : null}
-              </span>
+              aria-label={nomAccessible(e, deplie) + (e.ouvrir ? ' — ' + tr('pop.voir') : ' — ' + tr('pop.fermer'))}>
+              {Array.isArray(e.photos) ? <Duo e={e}/> : <IconeNotif e={e}/>}
+              <Textes x={e} montrerT3={deplie} tete={!e.compact}/>{' '}
               {e.droite ? <span className="n-ile-droite" data-ton={e.vert ? 'vert' : undefined} data-n-ile-montant="">{e.droite}</span> : null}
             </button>
             {deplie && Array.isArray(e.detail) && e.detail.length ? (

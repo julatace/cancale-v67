@@ -243,7 +243,7 @@ const sans = (s) => s.replace(/\/\/[^\n]*/g, '');
   // elle-même « Glisser » vers ce mode Relier, l'achat déjà choisi.
   dit((/data-achat-relier=\{tid\}[^\n]*onClick=\{\(\)=>\{ close\(\); ouvrirGlisser\(\{ achat: String\(o\.transaction_id\) \}\); \}\}/.test(app))
     || (/data-achat-relier=\{tid\}[^\n]*onClick=\{\(\)=>\{ close\(\); setRelierDepuis\(\{ tx: String\(o\.transaction_id\) \}\); \}\}/.test(app)
-      && /data-glisser-ouvrir="depuis"[^\n]*ouvrirGlisser\(\{ achat: tx \}\)/.test(app)), 'T4 le menu « ⋯ » d’un achat (et sa fiche) propose « Relier à une vente / annonce »');
+      && (/data-glisser-ouvrir="depuis"[^\n]*ouvrirGlisser\(\{ achat: tx \}\)/.test(app) || /<FeuilleRelier key=\{String\(relierDepuis\.tx\)\} sens="article"/.test(app))), 'T4 le menu « ⋯ » d’un achat (et sa fiche) propose « Relier à une vente / annonce »');
 
   // ── S · le branchement ──
   dit(/const ciblesGlisser = useMemo\(\(\) => \{[\s\S]{0,1600}?for \(const x of \(fileAchat \|\| \[\]\)\)[\s\S]{0,2400}?for \(const x of \((?:fileVendusTous \|\| )?fileVendus \|\| \[\]\)\)/.test(app), 'S1 les cibles : les annonces et les ventes SANS achat relié (fileAchat, fileVendus)');
