@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'sans-animation': {
+    en: ['No more animations', 'Everything appears at once, nothing moves.'],
+    es: ['Se acabaron las animaciones', 'Todo aparece de golpe, nada se mueve.'],
+    it: ['Niente più animazioni', 'Tutto appare subito, niente si muove.'],
+    de: ['Keine Animationen mehr', 'Alles erscheint sofort, nichts bewegt sich.'],
+  },
   'ile-retour': {
     en: ['Island pop-ups are back', 'Slim, rounded, in your theme colours.'],
     es: ['Vuelven los avisos en isla', 'Finos, redondeados, con los colores de tu tema.'],

@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (13 déc., sans-animation) docs/passation/2026-12-13-sans-animation.md : plus aucune animation, app et extension 5.644.
+  { id: 'sans-animation', date: '2026-12-13', titre: 'Plus aucune animation', phrase: 'Tout s’affiche d’un coup, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
   { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
