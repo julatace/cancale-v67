@@ -71,13 +71,8 @@ async function verifier(S) {
   dit(!/\bsave\(|ecrire|localStorage|fetch\(/.test(J), 'G5 la feuille n’écrit rien (la coche vient d’une preuve lue)');
   // G6 le mouvement
   const C = S.css;
-  const durees = [...C.matchAll(/animation(?:-name)?:\s*acc-[a-z]+\s+(\d+)ms/g)].map((m) => +m[1]);
-  const delais = [...C.matchAll(/animation-delay:\s*(\d+)ms/g)].map((m) => +m[1]);
-  dit(durees.length >= 3 && durees.every((d) => d <= 500), `G6 chaque animation ≤ 500 ms (${durees.join(', ')})`);
-  dit(delais.length >= 4 && Math.max(...delais) + 500 <= 2000, `G6b tout est posé avant 2 s (dernier départ ${Math.max(...delais)} ms)`);
-  dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.acc-scene \*[^}]*animation:\s*none/.test(C), 'G6c mouvement réduit ⇒ aucune animation');
-  dit(/\.acc-scene\.is-figee \*[^{]*\{\s*animation:\s*none/.test(C) && /data-acc-passer/.test(J) && /setFigee\(true\)/.test(J), 'G6d « Passer » fige la scène');
-  dit(/data-acc-revoir/.test(J), 'G6e « Revoir » la rejoue');
+  // (13 déc., décision de Julien : « je veux qu'on n'ait plus d'animation ») la scène est posée, immobile.
+  dit(!/@keyframes|animation(?:-name)?\s*:\s*(?!none)|transition\s*:\s*(?!none)/.test(String(C).replace(/\/\*[\s\S]*?\*\//g, '')), 'G6 aucune animation dans la feuille du guide (13 déc.)');
   dit(!/ambre|orange|#F59E0B|#D97706|#FF9|#E8590C|--n-doublon|rouge|text-transform:\s*uppercase/i.test(sansCommentaires(C)), 'G7 ni ambre, ni orange, ni rouge, ni capitales');
   // G8 branchement + textes
   const App = sansCommentaires(S.app), BD = sansCommentaires(S.bd);
@@ -112,9 +107,7 @@ async function verifier(S) {
   dit(etat({ extension: false }, 'extension') === 'afaire' && etat({ extension: null }, 'extension') === 'passu' && etat({ extension: false, comptes: true }, 'extension') === 'fait', 'G10c pas connectée ⇒ à faire ; un compte relié la prouve');
   dit(/extension: extConnectee,/.test(App) && /preuveExtensionConnectee\(\{ present: ext\.present, etat: ext\.etat, uid: AUTH\.user && AUTH\.user\.id \}\)/.test(App) && !/extension: ext\.present \? true/.test(App), 'G10d Aujourd’hui passe la preuve « connectée », jamais « répond » seul');
   const CB = sansCommentaires(C);
-  const mc = /\[data-ux-bd-neuf\] \.n-rangee-coche \{[^}]*animation: bd-coche (\d+)ms/.exec(CB);
-  dit(!!mc && +mc[1] <= 420 && /data-ux-bd-neuf/.test(BD), 'G10e la coche prouvée sous ses yeux entre en ≤ 420 ms');
-  dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\[data-ux-bd-neuf\] \.n-rangee-coche, \.bd-fini-coche \{ animation: none; \}/.test(CB), 'G10f mouvement réduit ⇒ coche posée, sans animation');
+  dit(!/\[data-ux-bd-neuf\][^{]*\{[^}]*animation\s*:\s*(?!none)/.test(CB) && /data-ux-bd-neuf/.test(BD), 'G10e la coche prouvée sous ses yeux est posée d’un coup (13 déc., plus aucune animation)');
   return ko;
 }
 

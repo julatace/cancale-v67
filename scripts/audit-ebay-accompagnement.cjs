@@ -83,8 +83,7 @@ async function juger(racine) {
   // (10 déc., revue) dans la feuille du « ⋯ » de l'onglet (avec l'affichage simple / expert).
   dit(/data-ebe-revoir/.test(esp) && /onClick=\{\(\) => \{ setFeuille\(false\); onRevoir\(\); \}\}/.test(esp) && /'data-ebe-feuille'/.test(esp), 'B8 « Revoir l’aide » est dans le menu (⋯) de l’onglet eBay');
   dit(/onFini=\{\(\) => ecrire\(marquerVue\(reglages, ecran\)\)\}/.test(esp), 'B9 la dernière bulle fermée ⇒ l’écran est noté vu (rangé)');
-  const rm = (/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g.exec(css.slice(css.indexOf('lot ebay-accompagnement'))) || [])[1] || '';
-  dit(['.eba-bulle', '.eba-etape', '.eba-astuce', '.eba-apercu', '.eba-projecteur'].every((c) => rm.includes(c)), 'B10 `prefers-reduced-motion` : bulles, étapes, astuces, aperçu et projecteur sans mouvement');
+  dit(!/@keyframes|animation(?:-name)?\s*:\s*(?!none)|transition\s*:\s*(?!none)/.test(String(css.slice(css.indexOf('lot ebay-accompagnement'))).replace(/\/\*[\s\S]*?\*\//g, '')), 'B10 bulles, étapes, astuces, aperçu et projecteur sans mouvement (13 déc., plus aucune animation)');
   dit(/onClick=\{suivant\}/.test(ecr) && /Escape/.test(ecr), 'B11 un toucher (ou Échap) ferme la bulle : jamais bloquant');
 
   // ── P : l'assistant ──
