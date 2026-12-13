@@ -1,6 +1,6 @@
-// Banc : LEBONCOIN — REPUBLIER SANS SOURCE VINTED (12 déc., ext. 5.640.0 `lbcrepubseul`).
+// Banc : LEBONCOIN — REPUBLIER SANS SOURCE VINTED (12 déc., ext. 5.642.0 `lbcrepubseul`).
 // Un vendeur qui ne vend QUE sur Leboncoin (aucun compte Vinted) : la porte « Republier » lui propose ses annonces
-// quand l'extension sait le faire (5.640.0) ; une extension plus ancienne ne le promet pas (comme avant).
+// quand l'extension sait le faire (5.642.0) ; une extension plus ancienne ne le promet pas (comme avant).
 // Données INVENTÉES, 390 et 1512 px (sombre, l'apparence par défaut), port 6341 (`BANC_PORT`). Captures dans
 // BANC_CAPTURES (sinon le dossier temporaire).
 // --- (infrastructure reprise de lbc-supprimer.cjs) ---
@@ -71,7 +71,7 @@ const projette = (row, sel) => {
 const PONT = ({ mode, suite }) => {
   window.__cmds = [];
   if (mode === 'absente') return;
-  const version = mode === 'ancienne' ? '5.624.0' : '5.640.0';
+  const version = mode === 'ancienne' ? '5.624.0' : '5.642.0';
   const post = (m) => window.postMessage(m, '*');
   window.addEventListener('message', (e) => {
     const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
@@ -134,7 +134,7 @@ const CAP = process.env.BANC_CAPTURES || require('os').tmpdir();
     fs.mkdirSync(CAP, { recursive: true });
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
-      console.log(`── ${vp.width} px · extension 5.640.0 (sait republier sans Vinted)`);
+      console.log(`── ${vp.width} px · extension 5.642.0 (sait republier sans Vinted)`);
       const { ctx, pg, errs } = await ouvrir(b, vp, { mode: 'ok' });
       await pg.waitForSelector('[data-repub-lbc-porte]', { timeout: 15000 }).catch(() => {});
       await pg.waitForTimeout(800);
