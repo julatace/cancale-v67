@@ -9,7 +9,7 @@ require('./_porte-banc.cjs');
 //  Comme chez lui : téléphone 390 × 844, tactile, processeur ×4 (CDP) ; ordinateur 1512. Base INVENTÉE au volume (3 comptes,
 //  ~1 000 annonces en ligne, 1 500 ventes — `_base-volume`), servie par le harnais de design-passe ; rien ne sort (garde réseau).
 //  Il MESURE et JUGE :
-//    O · ouverture : le fond de la première image est le gris ardoise (#22262B depuis le 13 déc. ; noir v4 avant, défaut sombre) — html, body, écran de démarrage —
+//    O · ouverture : le fond de la première image est le noir v4 (#0B0B0D, défaut sombre) — html, body, écran de démarrage —
 //        jamais blanc ni gris ; manifeste au même noir ; temps jusqu'au premier écran utile (Aujourd'hui posé) rapporté ;
 //    G · onglets déjà vus : chacun des 5 onglets de la barre, revisité par la barre, revient TEL QUEL (le même nœud d'écran :
 //        aucun remontage, aucun recalcul), sans aucune image de squelette ni image vide (< 20 signes) pendant le passage ;
@@ -94,7 +94,7 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
     // ── O. L'ouverture (fichiers du build, sans navigateur) ──
     if (CAS.has('O')) {
       const man = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
-      dit(/^#22262B$/i.test(man.background_color) && /^#22262B$/i.test(man.theme_color), 'O manifeste : lancement au gris ardoise (13 déc.)', man.background_color + ' / ' + man.theme_color);
+      dit(/^#0B0B0D$/i.test(man.background_color) && /^#0B0B0D$/i.test(man.theme_color), 'O manifeste : lancement au noir v4', man.background_color + ' / ' + man.theme_color);
     }
     // ════ Téléphone ════
     {
@@ -114,7 +114,7 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       const tPret = Date.now() - t0;
       sortie.ouverture_ms = tPret;
       if (CAS.has('O')) {
-        const noir = (c) => c === 'rgb(34, 38, 43)';   // (13 déc.) le gris ardoise de « Relier » (avant : le noir v4 #0B0B0D)
+        const noir = (c) => c === 'rgb(11, 11, 13)';
         dit(fonds && noir(fonds.html) && noir(fonds.body) && (fonds.boot == null || noir(fonds.boot)), 'O la première image est au noir v4 (html, body, démarrage) : aucun flash blanc ni gris', JSON.stringify(fonds));
         rapporte(`O premier écran utile (Aujourd'hui posé) : ${tPret} ms (CPU ×${CPU}, rechargement)`);
       }

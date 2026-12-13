@@ -92,7 +92,7 @@ function juger({ quoi }) {
     return `${el.tagName.toLowerCase()}${c ? '.' + c : ''} « ${(el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24)} »`; };
   const rgba = (s) => { const m = String(s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   if (quoi === 'N1' || quoi === 'N2') {
-    const PAL = [[34, 38, 43], [46, 51, 57], [56, 62, 69], [71, 78, 86], [42, 42, 48], [245, 245, 247], [0, 0, 0]];   // (13 déc.) le gris ardoise remplace le noir v4
+    const PAL = [[11, 11, 13], [23, 23, 26], [32, 32, 36], [38, 38, 43], [42, 42, 48], [245, 245, 247], [0, 0, 0]];
     for (const el of document.querySelectorAll('body *')) {
       if (out.length > 10) break;
       if (!vis(el) || el.closest('img,canvas,video,svg')) continue;

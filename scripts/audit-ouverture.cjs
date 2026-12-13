@@ -135,7 +135,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const v3css = fs.readFileSync(path.join(R, 'src', 'natif', 'v3.css'), 'utf8');
   const fondsV4 = [...v3css.matchAll(/--n-v3-fond:\s*(#[0-9A-Fa-f]{6})\s*;/g)].map((m) => m[1].toUpperCase()); const nuitV4 = fondsV4[1] || '?', clairV4 = fondsV4[0] || '?';   // clair d'abord, puis sombre
   dit(String(man.background_color).toUpperCase() === nuitV4 && String(man.theme_color).toUpperCase() === nuitV4, 'manifeste : fond de lancement et couleur du thème = noir de la page v4 (`--n-v3-fond`, défaut sombre) : aucun éclair clair ni gris au lancement', man.background_color + ' / ' + man.theme_color + ' ≠ ' + nuitV4);
-  dit(/@media \(max-width: 759px\)\{\s*:root\{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#22262B\}/.test(html) && nuitV4 === '#22262B' && clairV4 === '#F2F2F4', '(13 déc., gris ardoise de « Relier ») au téléphone, l\'écran de démarrage est au gris de la page (clair : #F2F2F4)');
+  dit(/@media \(max-width: 759px\)\{\s*:root\{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#0B0B0D\}/.test(html) && nuitV4 === '#0B0B0D' && clairV4 === '#F2F2F4', 'au téléphone, l\'écran de démarrage est au noir v4 (clair : #F2F2F4)');
   // (11 déc., interface-oublies — reprise de #1864) le logo est le MOT VRM en vecteur, à l'encre du thème (plus une image inversée).
   dit(/<svg class="vrm-boot-logo[^"]*" viewBox="0 0 2072 509"/.test(html) && /#vrm-demarrage \.vrm-boot-logo\{[^}]*fill:currentColor;color:var\(--vrm-boot-encre\)/.test(html)
     && /html\[data-theme="dark"\]\{--vrm-boot-encre:#FFFFFF/.test(html) && /:root\{[^}]*--vrm-boot-encre:#0E0F12/.test(html), 'le logo du démarrage : le mot VRM blanc sur noir, noir en clair (vecteur à l’encre du thème)');
