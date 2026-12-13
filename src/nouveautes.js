@@ -57,6 +57,8 @@ export const NOUVEAUTES = Object.freeze([
   // (13 déc., automatismes-ext) docs/passation/2026-12-13-automatismes-ext.md : extension 5.644, chaque geste automatique noté.
   { id: 'automatismes-dernier-geste', date: '2026-12-13', titre: 'Automatisations : le dernier geste, sur chaque ligne', phrase: 'Quand, quel N°, quoi ; et pourquoi s’il s’arrête.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'automatismes-tableau', date: '2026-12-13', titre: 'Automatismes : tout sur un seul écran', phrase: 'Allumé ou non, son dernier geste, pourquoi il s’arrête.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ecran-automatismes]' },
+  // (13 déc., annulation-email) docs/passation/2026-12-13-annulation-email.md : l'e-mail « La transaction a été annulée » met la vente à jour.
+  { id: 'annulation-email', date: '2026-12-13', titre: 'Vente annulée : à jour dès l’e-mail', phrase: 'Plus besoin de capter Vinted : l’article revient en stock.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },

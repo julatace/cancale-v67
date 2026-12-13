@@ -61,7 +61,9 @@ export function dernierDe(a, journal) {
 }
 export function arretDe(a, journal, dernier) {
   if (!journal || !Array.isArray(journal.evenements)) return null;
-  const arret = journal.evenements.find((e) => e && e.type === 'auto_arret' && e.cleAuto === a.cle) || null;
+  // Un arrêt de TOUT le compte (`'*'` : captcha, « Tout arrêter », abonnement…) vaut pour chaque automatisme de l'extension.
+  const tous = sourceDe(a) === 'extension';
+  const arret = journal.evenements.find((e) => e && e.type === 'auto_arret' && (e.cleAuto === a.cle || (tous && e.cleAuto === '*' && a.sites.includes(e.site || 'vinted')))) || null;
   if (!arret) return null;
   if (dernier && Number(dernier.at) >= Number(arret.at)) return null;   // il a repris depuis
   return arret;
@@ -90,4 +92,21 @@ export function depuis(at, maintenant = Date.now()) {
   const h = Math.round(min / 60);
   if (h < 24) return { u: 'h', n: h };
   return { u: 'j', n: Math.round(h / 24) };
+}
+
+// (13 déc., décision de Julien via l'orchestrateur) LE RÉSUMÉ DU JOUR, en tête de l'écran : combien de gestes FAITS aujourd'hui
+// (jour de Paris), par automatisme, dans l'ordre de la liste. `undefined` en cours · `null` journal pas lu · `[]` rien fait
+// aujourd'hui · [{ cle, n }]. Seuls les gestes portant SA clé comptent (un sauté, un refus, un arrêt ne sont pas des gestes).
+const jourParis = (t) => new Date(t).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
+export function resumeDuJour(journal, maintenant = Date.now()) {
+  if (journal === undefined) return undefined;
+  if (!journal || !Array.isArray(journal.evenements)) return null;
+  const auj = jourParis(maintenant), n = {};
+  for (const e of journal.evenements) {
+    if (!e || e.resultat !== 'ok' || e.type === 'auto_arret' || !CLES_AUTO.some((a) => a.cle === e.cleAuto)) continue;
+    const t = Number(e.at);
+    if (!Number.isFinite(t) || t <= 0 || jourParis(t) !== auj) continue;
+    n[e.cleAuto] = (n[e.cleAuto] || 0) + 1;
+  }
+  return CLES_AUTO.filter((a) => n[a.cle]).map((a) => ({ cle: a.cle, n: n[a.cle] }));
 }

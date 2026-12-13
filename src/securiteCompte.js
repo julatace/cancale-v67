@@ -89,6 +89,8 @@ export const LIBELLES_TYPE = {
   stock_auto: 'Stock remis à jour',
   mise_en_ligne: 'Brouillon mis en ligne',
   relance_offre: 'Offre relancée',
+  auto_refus: 'Geste automatique refusé',
+  repub_lancee: 'Republication programmée lancée',
 };
 export const LIBELLES_RESULTAT = { ok: 'Fait', refuse: 'Refusé', pause: 'En pause', verifier: 'À vérifier', en_cours: 'En cours', saute: 'Sauté' };   // (13 déc.) sauté : un automatisme eBay n'a rien fait, avec SA raison
 // Les filtres de type (puces) : regroupés comme Julien les nomme.
@@ -97,7 +99,8 @@ export const FILTRES_TYPE = [
 ];
 const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
   : t === 'ebay_retrait' || t === 'ebay_action' || t === 'ebay_auto' ? 'ebay'
-  : t === 'auto_arret' ? 'automatismes'
+  : t === 'auto_arret' || t === 'auto_refus' ? 'automatismes'
+  : t === 'repub_lancee' ? 'republication'
   : t === 'message_acheteur' || t === 'evaluation' || t === 'relance_offre' ? 'offres'
   : t === 'mise_en_ligne' ? 'republication'
   : t === 'stock_auto' ? 'prix'

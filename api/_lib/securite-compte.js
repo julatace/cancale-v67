@@ -23,7 +23,7 @@
 import { createHash } from 'node:crypto';
 import { evenementsJournalModeration, SELECT_MODERATION } from '../../src/moderationVinted.js';   // (11 nov., 5.350)
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
-import { cleAutoValide, raisonAutoValide, CLE_MOTEUR_EBAY, CLES_AUTO } from '../../src/automatisations/cles.js';   // (13 déc., automatismes-clairs) la liste fermée
+import { cleAutoValide, raisonAutoValide, CLE_MOTEUR_EBAY, CLES_AUTO, TOUS_AUTO } from '../../src/automatisations/cles.js';   // (13 déc., automatismes-clairs) la liste fermée
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -153,6 +153,8 @@ export const TYPES_JOURNAL = {
   stock_auto: 'Stock remis à jour',
   mise_en_ligne: 'Brouillon mis en ligne',
   relance_offre: 'Offre relancée',
+  auto_refus: 'Geste automatique refusé',
+  repub_lancee: 'Republication programmée lancée',
 };
 // (8 nov.) LA PREUVE de chaque ligne : la ligne de SA base qui la note. Une
 // source absente d'ici ⇒ l'événement n'est pas rendu (audit-confiance).
@@ -356,7 +358,7 @@ export function etatsAutoServeur({ ebay, favoris } = {}) {
 // (file des favoris) et le bordereau (rangé dans la base) ont déjà leur preuve.
 // Le compte vient de l'IDENTIFIANT de la ligne, jamais d'un champ libre.
 // (11 nov., extension 5.340) Le mode vacances posé / retiré : aucune autre ligne ne le note.
-const SORTES_EXTENSION = { auto_arret: 'auto_arret', message_acheteur: 'message_acheteur', evaluation: 'evaluation', stock_auto: 'stock_auto', mise_en_ligne: 'mise_en_ligne', relance_offre: 'relance_offre', offre_acceptee: 'offre_acceptee', offre_refusee: 'offre_refusee', contre_offre: 'offre_faite', reponse: 'message_envoye', baisse_prix: 'baisse_prix', modifiee: 'annonce_modifiee', vacances_on: 'vacances_pose', vacances_off: 'vacances_retire', masquee: 'annonce_masquee', demasquee: 'annonce_demasquee' };   // (19 nov., 5.409) vendue ailleurs ⇒ masquée / vente annulée ⇒ démasquée, relu
+const SORTES_EXTENSION = { auto_arret: 'auto_arret', auto_refus: 'auto_refus', lancee: 'repub_lancee', retiree: 'lbc_pause_auto', message_acheteur: 'message_acheteur', evaluation: 'evaluation', stock_auto: 'stock_auto', mise_en_ligne: 'mise_en_ligne', relance_offre: 'relance_offre', offre_acceptee: 'offre_acceptee', offre_refusee: 'offre_refusee', contre_offre: 'offre_faite', reponse: 'message_envoye', baisse_prix: 'baisse_prix', modifiee: 'annonce_modifiee', vacances_on: 'vacances_pose', vacances_off: 'vacances_retire', masquee: 'annonce_masquee', demasquee: 'annonce_demasquee' };   // (19 nov., 5.409) vendue ailleurs ⇒ masquée / vente annulée ⇒ démasquée, relu
 const numeroOk = (v) => (v != null && /^\d{1,20}$/.test(String(v)) ? String(v) : null);
 const prixOk = (v) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) / 100 : null; };
 export function evenementsExtension(lignes) {
@@ -364,10 +366,11 @@ export function evenementsExtension(lignes) {
   for (const l of Array.isArray(lignes) ? lignes : []) {
     // (13 déc., automatismes-clairs) + Vestiaire : `journal_vc_{compte}_{nav}` (le compte reste la clé de la ligne, préfixé `vc:`).
     const id = String((l && l.id) || '');
-    const mv = /^journal_vrm_(\d{1,20})_[0-9a-f]{16}$/.exec(id), mc = mv ? null : /^journal_vc_([\w-]{1,40})_[0-9a-f]{16}$/.exec(id);
-    const m = mv ? mv : mc ? [mc[0], 'vc:' + mc[1]] : null;
+    // + Leboncoin (13 déc., extension de N3) : `journal_lbc_{compte}_{nav}`.
+    const mv = /^journal_vrm_(\d{1,20})_[0-9a-f]{16}$/.exec(id), mc = mv ? null : /^journal_vc_([\w-]{1,40})_[0-9a-f]{16}$/.exec(id), ml = mv || mc ? null : /^journal_lbc_([\w-]{1,40})_[0-9a-f]{16}$/.exec(id);
+    const m = mv ? mv : mc ? [mc[0], 'vc:' + mc[1]] : ml ? [ml[0], 'lbc:' + ml[1]] : null;
     if (!m) continue;
-    const site = mv ? 'vinted' : 'vestiaire';
+    const site = mv ? 'vinted' : mc ? 'vestiaire' : 'leboncoin';
     for (const e of (Array.isArray(l.e) ? l.e : [])) {
       const type = e && Object.prototype.hasOwnProperty.call(SORTES_EXTENSION, e.s) ? SORTES_EXTENSION[e.s] : null;
       const at = e ? ms(e.t) : null;
@@ -376,10 +379,10 @@ export function evenementsExtension(lignes) {
       const k = [m[1], at, type, cle.item || '', cle.tx || ''].join('|');
       if (vus.has(k)) continue;
       vus.add(k);
-      const ev = { at, type, site, compte: m[1], cle, resultat: type === 'auto_arret' ? 'pause' : 'ok', source: 'extension' };
+      const ev = { at, type, site, compte: m[1], cle, resultat: type === 'auto_arret' ? 'pause' : type === 'auto_refus' ? 'refuse' : 'ok', source: 'extension' };
       // (13 déc.) `auto` : `true` (extension d'avant) ou la CLÉ de l'automatisme (liste fermée ; inconnue ⇒ auto sans clé).
       if (e.auto === true || typeof e.auto === 'string') ev.auto = true;
-      const ca = cleAutoValide(e.auto); if (ca) ev.cleAuto = ca;
+      const ca = cleAutoValide(e.auto) || (type === 'auto_arret' && e.auto === TOUS_AUTO ? TOUS_AUTO : null); if (ca) ev.cleAuto = ca;
       const ra = raisonAuto(e.raison); if (ra) ev.raison = ra;
       if (type === 'auto_arret' && !ev.cleAuto) continue;   // un arrêt sans automatisme nommé ne dit rien de vérifiable
       // (5.369) Le n° de la version du message envoyée (1 à 5), jamais le texte.
