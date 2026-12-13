@@ -1,0 +1,73 @@
+// AUDIT « INDICATEURS DE MA JOURNÉE » (13 déc.) — la règle pure src/aujourdhui/indicateurs.js, exécutée.
+//   node scripts/audit-indicateurs-journee.cjs
+// Julien : « une ligne journée, semaine, mois … le chiffre d'affaires, le panier moyen … les délais de vente, le top marque ».
+// Aucune règle neuve : chaque valeur est celle de son propriétaire (statsPeriodes, releveParPeriode, ecoulement) ; deux
+// divisions de présentation au mois (CA par jour, ventes par jour). Trois états : undefined lecture · null pas su · valeur.
+'use strict';
+process.env.TZ = 'Europe/Paris';   // A12 : le changement d'heure de Paris (le conteneur de CI est en UTC)
+const path = require('path');
+const { pathToFileURL } = require('url');
+const fs = require('fs');
+const RACINE = path.join(__dirname, '..');
+let ko = 0;
+const ok = (c, l) => { console.log(`${c ? '✅' : '❌'} ${l}`); if (!c) ko++; };
+
+(async () => {
+  const M = await import(pathToFileURL(path.join(RACINE, 'src/aujourdhui/indicateurs.js')).href);
+  const { indicateursPeriodes, joursEcoules } = M;
+  const S = (v, n, extra = {}) => ({ vendu: v, ventes: n, panier: { valeur: v && n && v.valeur != null && n.valeur && !v.partiel && !n.partiel ? Math.round(v.valeur / n.valeur * 100) / 100 : null }, ...extra });
+  const lu = (x, partiel = false) => ({ valeur: x, partiel });
+  const pasSu = { valeur: null, partiel: false, note: 'x' };
+  const stats = {
+    jour: S(lu(97), lu(2), { brut: { valeur: 30, couverture: '1/2' }, ecart: 10 }),
+    semaine: S(lu(907, true), lu(30)),
+    mois: S(lu(1355), lu(38), { brut: { valeur: 202, couverture: '' } }),
+  };
+  const parPeriode = {
+    jour: { n: 0, vitesse: null, marge: { pct: null, n: 0 }, marques: { top: [] } },
+    semaine: { n: 4, vitesse: { mediane: 3.6, nDelai: 3, n: 4 }, marge: { pct: 41.7, nCout: 4, n: 4 }, marques: { top: [{ k: 'Nike', n: 3, ca: 120 }, { k: 'Asics', n: 1, ca: 30 }] } },
+    mois: { n: 20, vitesse: { mediane: 9, nDelai: 20, n: 20 }, marge: { pct: 45, nCout: 18, n: 20 }, marques: { top: [{ k: 'New Balance', n: 7, ca: 400 }] } },
+  };
+  // Le 13 du mois, 15 h : 13 jours écoulés.
+  const T = new Date(2026, 11, 13, 15, 0, 0).getTime();
+  const I = indicateursPeriodes({ stats, parPeriode, ecoulement: { pct: 30 }, maintenant: T });
+
+  ok(I.jour.ca.valeur === 97 && !I.jour.ca.auMoins && I.jour.ventes.valeur === 2 && I.jour.panier.valeur === 48.5, 'A1 jour : CA, ventes, panier = ceux de statsPeriodes');
+  ok(I.semaine.ca.auMoins === true && I.semaine.panier === null, 'A2 vendu partiel ⇒ « au moins » et AUCUN panier (pas une moyenne sur une partie)');
+  ok(I.jour.benefice.valeur === 30 && I.jour.benefice.sur && I.jour.benefice.sur.k === 1 && I.jour.benefice.sur.n === 2, 'A3 bénéfice brut et sa couverture k/n');
+  ok(I.mois.benefice.valeur === 202 && I.mois.benefice.sur === null, 'A4 bénéfice couvert en entier : pas de k/n');
+  ok(I.semaine.delai.valeur === 4 && I.semaine.delai.sur.k === 3 && I.semaine.delai.sur.n === 4, 'A5 délai = médiane du relevé arrondie, couverture « 3/4 »');
+  ok(I.semaine.marge.valeur === 42 && I.semaine.marge.sur === null, 'A6 marge du relevé, arrondie ; couverte en entier');
+  ok(I.mois.marge.sur && I.mois.marge.sur.k === 18 && I.mois.marge.sur.n === 20, 'A7 marge partielle : « 18/20 »');
+  ok(I.semaine.marque.valeur === 'Nike' && I.semaine.marque.n === 3 && I.mois.marque.valeur === 'New Balance', 'A8 top marque = la PREMIÈRE du relevé (marque lue)');
+  ok(I.jour.delai === null && I.jour.marge === null && I.jour.marque === null, 'A9 relevé sans vente de la période ⇒ « — » (null), jamais 0');
+  ok(joursEcoules({ de: new Date(2026, 11, 1).getTime() }, T) === 13, 'A10 jours écoulés du mois, aujourd\'hui compris (13)');
+  ok(I.mois.caJour.valeur === Math.round(1355 / 13 * 100) / 100 && I.mois.ventesJour.valeur === Math.round(38 / 13 * 10) / 10, 'A11 CA / jour et ventes / jour = mois ÷ jours écoulés');
+  // Un changement d'heure (fin mars : 23 h dans la journée) ne vole pas un jour.
+  const mars = new Date(2026, 2, 31, 0, 30).getTime();
+  ok(joursEcoules({ de: new Date(2026, 2, 1).getTime() }, mars) === 31, 'A12 le 31 mars (changement d\'heure) : 31 jours, pas 30');
+  ok(I.mois.ecoulement.valeur === 30 && I.jour.ecoulement === undefined, 'A13 écoulement 30 j au mois seulement');
+  // Pas su et lecture.
+  const P = indicateursPeriodes({ stats: { jour: S(pasSu, pasSu), semaine: null, mois: S(pasSu, lu(3)) }, parPeriode: null, ecoulement: null, maintenant: T });
+  ok(P.jour.ca === null && P.jour.ventes === null && P.jour.panier === null, 'A14 pas su ⇒ null (« — »), jamais 0');
+  ok(P.mois.caJour === null && P.mois.ventesJour.valeur === Math.round(3 / 13 * 10) / 10, 'A15 CA par jour pas su quand le CA ne l\'est pas');
+  ok(P.semaine.delai === null && P.mois.marque === null, 'A16 relevé pas lu (null) ⇒ « — »');
+  const L = indicateursPeriodes({ stats: null, parPeriode: undefined, ecoulement: null, maintenant: T, enLecture: true });
+  ok(L.jour.ca === undefined && L.mois.caJour === undefined && L.semaine.delai === undefined && L.mois.ecoulement === undefined, 'A17 en lecture ⇒ undefined partout (squelette), jamais « — » trop tôt');
+  const Z = indicateursPeriodes({ stats: { jour: S(lu(0), lu(0)) }, parPeriode: null, maintenant: T });
+  ok(Z.jour.ca.valeur === 0 && Z.jour.ventes.valeur === 0 && Z.jour.panier === null, 'A18 0 LU reste 0 ; panier sans vente : « — »');
+
+  // L'écran : chaque case lit le modèle, « — » pour null, le squelette pour undefined, aucune règle recalculée à l'écran.
+  const vue = fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/IndicateursJournee.jsx'), 'utf8');
+  ok(/v == null \? '—'/.test(vue) && /v === undefined \? <span className="n-v4-os/.test(vue), 'B1 l\'écran : « — » pour pas su, squelette en lecture');
+  ok(!/\/\s*(ventes|n)\.valeur|valeur\s*\/\s*j\b/.test(vue), 'B2 l\'écran ne divise rien (les divisions sont dans le modèle)');
+  for (const L2 of ['fr', 'en', 'es', 'it', 'de']) {
+    const t = fs.readFileSync(path.join(RACINE, `src/i18n/langues/${L2}/ongletsV3.js`), 'utf8');
+    ok(['jour', 'semaine', 'ca', 'ventes', 'panier', 'caJour', 'ventesJour', 'ecoulement', 'benefice', 'delai', 'marge', 'marque', 'j'].every((k) => t.includes(`"v4.ind.${k}"`)), `B3 ${L2} : les 13 libellés`);
+  }
+  const app = ['src/natif/ecrans/AujourdhuiV4Plus.jsx', 'src/natif/ecrans/Aujourdhui.jsx'].map((f) => fs.readFileSync(path.join(RACINE, f), 'utf8'));
+  ok(app.every((t) => /indicateursPeriodes\(/.test(t) && /<IndicateursPeriodes/.test(t)), 'B4 posé au téléphone (AujourdhuiV4Plus) ET à l\'ordinateur (Aujourdhui)');
+
+  console.log(`\n${ko ? '❌' : '✅'} audit-indicateurs-journee : ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error('❌', e); process.exit(1); });

@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'journee-indicateurs': {
+    en: ['Your numbers: day, week, month', 'Revenue, average basket, time to sell, top brand.'],
+    es: ['Tus cifras: día, semana, mes', 'Ventas, ticket medio, plazo de venta, marca top.'],
+    it: ['I tuoi numeri: giorno, settimana, mese', 'Fatturato, scontrino medio, tempo di vendita, marca top.'],
+    de: ['Deine Zahlen: Tag, Woche, Monat', 'Umsatz, Ø Warenkorb, Verkaufsdauer, Top-Marke.'],
+  },
   'lbc-boite-entiere': {
     en: ['Leboncoin: all your conversations', 'Even the ones never opened, with unread shown.'],
     es: ['Leboncoin: todas tus conversaciones', 'Incluso las nunca abiertas, con los no leídos.'],

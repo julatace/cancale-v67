@@ -34,6 +34,8 @@ import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la f
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
 import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
+import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour · semaine · mois, à l'ordinateur aussi
+import { indicateursPeriodes } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
 // (11 déc., urgence ventes) « Ventes de … lues le … · ouvre Mes ventes » sous « Dernières ventes » : chargée seulement s'il y a à dire.
@@ -1020,6 +1022,12 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           <PlaceGardee cle="journee-parsite" pret={!!(pret && courbe.parSite && courbe.parSite[fen])}>
             {pret && courbe.parSite && courbe.parSite[fen] && courbe.parSite[fen].length > 1 ? <ParSite courbe={courbe} f={fen} montant={montant} nomMois={chiffres && chiffres.mois && chiffres.mois.nom ? chiffres.mois.nom.toLowerCase() : ''}/> : null}
           </PlaceGardee>
+        </Colonne> : null}
+        {/* (13 déc., Julien : « une ligne journée, semaine, mois … sans texte ») À l'ordinateur, les trois périodes côte à côte, posées
+            AVEC les cartes (`pret`) : leur arrivée ne pousse rien (cases de hauteur fixe, « — » quand ce n'est pas su). */}
+        {pret && chiffres ? <Colonne pleine attrs={{ 'data-tb': 'indicateurs' }}>
+          <IndicateursPeriodes ind={indicateursPeriodes({ stats: chiffres.stats || null, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: chiffres.etat === 'encours' })}
+            montant={montant} barreMois={objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null} onNav={onNav} cote/>
         </Colonne> : null}
         {montrees.filter((k) => k !== 'courbe' && !(aPilotage && k === 'colis')).map((k) => (
           // (23 nov.) Sans graphique, Colis (deux cases) prend la rangée entière : sinon « Dernières ventes », arrivée après la lecture,
