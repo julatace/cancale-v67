@@ -43,3 +43,5 @@ code d'avant + capture regardée ; pousser à chaque commit ; ne pas toucher CLA
 
 ## Suivi
 (l'orchestrateur ajoute une ligne datée à chaque PR fusionnée)
+- 13 déc. 21 h 25 UTC : lancées N1 = session_01VW8hYBNTEAzTuJxJy3d2kk (sans animation), N2 = session_01VW8hY89pd45N2DhFBo7iSK
+  (écran + serveur, pose `CLES_AUTO`), N3 = session_01VW8hY9K5GpNhSAZs5ekeG9 (extension). Orchestrateur = session_012UsEbcF3XbBnmXpwYyNnbn.
