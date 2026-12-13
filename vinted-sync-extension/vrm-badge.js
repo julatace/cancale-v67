@@ -1283,6 +1283,8 @@ function vrmVerifVisible(sel) {
   .au6-i[aria-selected="true"] { background: var(--n-teinte); box-shadow: inset 3px 0 0 var(--n-accent); }
   .au6-i .ti { display: block; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; }
   .au6-i .me { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  /* 13 déc. (automatismes clairs) : la ligne « Dernier geste » se lit EN ENTIER (jamais coupée « … »), sur ordinateur comme au téléphone ; rien ne bouge. */
+  .au6-i .me.au7-trace { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
   .au6-d { padding: 0 !important; display: flex; flex-direction: column; }
   .au6-t { padding: 16px 24px; border-bottom: .5px solid var(--n-trait); }
   .au6-t h2 { margin: 0; font: 600 17px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
@@ -2171,6 +2173,7 @@ function vrmVerifVisible(sel) {
   /* 5.574 (7 déc., Julien : « pour le téléphone trop de texte ») : au téléphone, la description coupée (« … ») d'une automatisation
      dans la liste se tait (elle est entière en tête de sa page), la seconde ligne des messages aux favoris aussi (au survol, dans « Messages »). */
   @media (max-width: 760px) { .carte[data-grand] .au6-i .me, .carte[data-grand] .ag6-t .ag6-msg, .carte[data-grand] .ag6-t small.ag6-msg, .carte[data-grand] [data-messages-nonlus] .lu-q { display: none !important; } .carte[data-grand] .au6-i .mil { flex: 1 1 auto; } }
+  @media (max-width: 760px) { .carte[data-grand] .au6-i .me.au7-trace { display: block !important; } }
   .carte[data-grand] .un7 { margin: 0 0 4px; }
   /* Une fourchette « au hasard » : la phrase en titre, deux curseurs nommés dessous. */
   .carte[data-grand] .cd7-l { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'automatismes-dernier-geste': {
+    en: ['Automations: the last action, on every row', 'When, which number, what; and why it stopped.'],
+    es: ['Automatizaciones: la última acción, en cada fila', 'Cuándo, qué N.º, qué; y por qué se detuvo.'],
+    it: ['Automazioni: l’ultima azione, su ogni riga', 'Quando, quale N°, cosa; e perché si è fermata.'],
+    de: ['Automatisierungen: die letzte Aktion, in jeder Zeile', 'Wann, welche Nr., was; und warum sie stoppte.'],
+  },
   'republier-brouillon-attente': {
     en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
     es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],
