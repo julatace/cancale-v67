@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'tuto-boite-voix': {
+    en: ['Link your mailbox: a tutorial with voice', 'One minute, animated and read aloud, for your mail app.'],
+    es: ['Conecta tu buzón: un tutorial con voz', 'Un minuto, animado y leído en voz alta, para tu correo.'],
+    it: ['Collega la tua casella: un tutorial con voce', 'Un minuto, animato e letto ad alta voce, per la tua posta.'],
+    de: ['Postfach verbinden: eine Anleitung mit Stimme', 'Eine Minute, animiert und vorgelesen, für dein Mailprogramm.'],
+  },
   'une-verite': {
     en: ['One “My accounts”, one number', '“Add an account” everywhere; “All good?” counts what needs fixing.'],
     es: ['Un solo «Mis cuentas», un solo número', '«Añadir una cuenta» en todas partes; «¿Todo bien?» cuenta lo que hay que arreglar.'],

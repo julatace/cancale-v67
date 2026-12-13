@@ -24,7 +24,7 @@ const lien = (id) => (FOURNISSEURS.find((f) => f.id === id) || {}).lien || '';
 
 // Une étape d'une messagerie :
 //   cle    `relier.<messagerie>.<n>` ⇒ `.titre` et `.phrase` dans le dictionnaire
-//   geste  'ouvrir' (la page de réglages, `lien`) · 'copier' (l'adresse VRM) · 'vinted' (le mot) · 'code' · ''
+//   geste  'ouvrir' (la page de réglages, `lien`) · 'copier' (l'adresse VRM) · 'vinted' (le mot) · 'mots' (les transporteurs) · 'code' · ''
 //   scene  la capture dessinée : { k: 'menu'|'champ'|'code'|'coche'|'regle', items: [clés], surligne: i }
 export const ETAPES_MESSAGERIE = {
   gmail: [
@@ -42,6 +42,9 @@ export const ETAPES_MESSAGERIE = {
     { cle: 'relier.icloud.1', geste: 'ouvrir', lien: lien('icloud'), scene: { k: 'menu', items: ['relier.sc.general', 'relier.sc.comptes', 'relier.sc.regles', 'relier.sc.disposition'], surligne: 2 } },
     { cle: 'relier.icloud.2', geste: 'vinted', scene: { k: 'regle', items: ['relier.sc.siDe', 'relier.sc.contient'] } },
     { cle: 'relier.icloud.3', geste: 'copier', scene: { k: 'champ', items: ['relier.sc.transfererA', 'relier.sc.enregistrer'] } },
+    // (13 déc., lot tuto-boite : « relier les messages des transporteurs ») La règle « vinted » ne fait suivre ni
+    // Mondial Relay, ni Chronopost, ni Relais Colis, ni les autres sites : une règle de plus par mot (src/tutoBoite.js).
+    { cle: 'relier.icloud.4', geste: 'mots', scene: { k: 'regle', items: ['relier.sc.siDe', 'relier.sc.contient'], mot: 'mondialrelay' } },
   ],
   orange: [
     { cle: 'relier.orange.1', geste: 'ouvrir', lien: lien('orange'), scene: { k: 'menu', items: ['relier.sc.general', 'relier.sc.transfererMails', 'relier.sc.filtres'], surligne: 1 } },

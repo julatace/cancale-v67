@@ -480,9 +480,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **13 déc. · Tuto « Relier ma boîte » avec voix (tuto-boite-13dec)** : feuille animée qui joue les étapes de SA messagerie, voix du navigateur (jamais compacte), légende toujours écrite ; iCloud + étape transporteurs. `2026-12-13-tuto-boite.md`. Geste : aucun.
 - **12 déc. · Vestiaire comme Vinted, brouillon qui attend (vc-favoris-comme-vinted-12dec)** : « J'aime » Vestiaire dans la fenêtre de Vinted (`vrmActionVc`) ; Favoris, lots lisibles ; republier avec mise en ligne planifiée ⇒ l'écran reste et dit l'heure. `2026-12-12-vc-favoris-comme-vinted.md`. Geste : installer l'extension.
 - **12 déc. · Favoris Vestiaire + robot (ext. 5.627.0, ext-vc-favoris-robot-12dec)** : Stream de la page muet > 2 min ⇒ SA connexion avant le fil (cause probable du 400) ; refus court + « Pourquoi ? », dernier refus dans Santé ; pseudos lus au passage (local) ; robot « Lu, dans VRM : … » (`robotlu`, défaut « tout »). `2026-12-12-ext-vc-favoris-robot.md`. Geste : installer 5.627.0.
-- **12 déc. · Republier sur Leboncoin sans Vinted (lbc-repub-seul-12dec)** : pas de fiche Vinted ⇒ copie prise sur l'annonce Leboncoin RELUE (texte entier, photos, critères), même ordre, N° par identité ; ext. 5.640.0 `lbcrepubseul`. `2026-12-12-lbc-repub-seul.md`. Geste : installer 5.640.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

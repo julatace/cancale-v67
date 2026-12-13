@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
+  { id: 'tuto-boite-voix', date: '2026-12-13', titre: 'Relier ta boîte mail : un tuto avec voix', phrase: 'Une minute, animée et lue à voix haute, pour ta messagerie.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tuto-ouvrir]' },
   // (12 déc., lbc-repub-seul) docs/passation/2026-12-12-lbc-repub-seul.md : republier sur Leboncoin sans Vinted (extension 5.640.0).
   { id: 'lbc-repub-sans-vinted', date: '2026-12-12', titre: 'Republier sur Leboncoin, même sans Vinted', phrase: 'La copie vient de ton annonce Leboncoin, relue avant suppression.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-repub-lbc-porte]' },
   // (12 déc., une-verite) docs/passation/2026-12-12-une-verite.md : un nom par écran, un verbe, un nombre partout.
