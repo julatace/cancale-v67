@@ -57,7 +57,7 @@ function juger(regleSrc, sources) {
   // ── Le composant ──────────────────────────────────────────────────────────
   const C = sansCommentaires(sources.composant);
   dit(/inert=""/.test(C) && /aria-hidden="true"/.test(C), 'le tiroir fermé est inert + aria-hidden (aucune tabulation dans un tiroir caché)');
-  dit(/prefers-reduced-motion: reduce/.test(C) && /anime && !reduit\(\) \? 'translate/.test(C), 'mouvement réduit : pas de ressort (la ligne se pose sans animation)');
+  dit(/function poser\(el, x, anime\) \{[^}]*el\.style\.transition = 'none';/.test(C), 'pas de ressort : la ligne se pose d’un coup (13 déc., plus aucune animation)');
   dit(/navigator\.vibrate/.test(C), 'retour haptique si l’appareil sait le faire');
   dit(/pointerdown',\s*dehors/.test(C), 'un toucher ailleurs referme la ligne ouverte');
   dit(/localStorage\.getItem\(CLE_INDICE\)/.test(C) && /indicePris\s*=\s*true/.test(C), 'l’indice : une fois par appareil, une seule ligne');

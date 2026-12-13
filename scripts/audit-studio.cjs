@@ -120,7 +120,7 @@ function juger(depot) {
   dit(/import '\.\/stylesApp\.js'/.test(app) && app.indexOf("import './stylesApp.js'") < app.indexOf('import "./design/studio.css"'), 'S3 après stylesApp.js (styles-vitrine.css)');
   const rm = css.indexOf('@media (prefers-reduced-motion: reduce)');
   // (19 nov., « VRM natif ») L'ondulation (`.sb-onde`) est RETIRÉE avec la barre « Studio » : il reste le recul de l'écran.
-  dit(rm > 0 && !/\.sb-onde/.test(css) && /data-sb-eventail[^{]*\{\s*transform:\s*none/.test(css.slice(rm)), 'S3 mouvement réduit : aucun recul de l’écran (fondus seulement) ; plus d’ondulation du tout (19 nov.)');
+  void rm; dit(!/\.sb-onde/.test(css) && /data-sb-eventail[^{]*\{\s*transform:\s*none !important/.test(css), 'S3 aucun recul de l’écran, plus d’ondulation du tout (13 déc., plus aucune animation)');
 
   // S4 — le rouge n'est qu'au doublon.
   const usages = [...css.matchAll(/var\(--sb-doublon\)/g)].map((m) => { const avant = css.lastIndexOf('}', m.index); return css.slice(avant + 1, css.indexOf('{', avant + 1)).trim(); });

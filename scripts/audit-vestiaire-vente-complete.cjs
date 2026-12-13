@@ -199,7 +199,7 @@ const vente = (pid, o = {}) => ({
   dit(/<VenteArriveeCoque\s*\/>/.test(app) && /aLaDemandeDiscret\(\(\) => import\('\.\/ecrans\/VenteArrivee\.jsx'\)\)/.test(app), 'la feuille est montée, chargée à la demande');
   dit(/save\(CLE_VENTES_MONTREES, marquerMontrees\(/.test(jsx), 'le mémo est écrit à l’ouverture de la feuille');
   dit(/isCloudReady\(\)/.test(jsx) && /onCloudReady\(/.test(jsx), 'le mémo n’est lu qu’une fois le nuage chargé');
-  dit(/mouvementReduit\(\)/.test(jsx) && /prefers-reduced-motion[\s\S]{0,400}n-va/.test(lire('src/natif/v4.css')), 'mouvement réduit respecté');
+  dit(!/@keyframes\s+n-va|\.n-va[^{]*\{[^}]*animation\s*:\s*(?!none)/.test(lire('src/natif/v4.css')), 'aucune animation (13 déc., plus aucune animation)');
   dit(/<BoutonImprimerVc\b/.test(vt) && /data-toutes-bordereau/.test(vt), 'le bordereau s’imprime depuis la vente (Ventes → Toutes)');
 
   console.log(`\n${rouges ? `❌ ${rouges} rouge(s)` : '✅ tout est vert'}`);
