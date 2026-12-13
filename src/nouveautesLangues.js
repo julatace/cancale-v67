@@ -42,6 +42,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
     de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
   },
+  'sombre-gris-ardoise': {
+    en: ['Dark mode turns grey', 'The grey of “Link”, everywhere, no more black.'],
+    es: ['El modo oscuro pasa a gris', 'El gris de «Vincular», en todas partes, sin negro.'],
+    it: ['La modalità scura diventa grigia', 'Il grigio di «Collega», ovunque, niente più nero.'],
+    de: ['Der dunkle Modus wird grau', 'Das Grau von „Verknüpfen“, überall, kein Schwarz mehr.'],
+  },
+  'achats-liste-ordi': {
+    en: ['Purchases on computer: a clean list', 'One row per purchase, nothing sticks at the top.'],
+    es: ['Compras en el ordenador: una lista limpia', 'Una fila por compra, nada se queda pegado arriba.'],
+    it: ['Acquisti al computer: un elenco pulito', 'Una riga per acquisto, niente resta fisso in alto.'],
+    de: ['Käufe am Computer: eine klare Liste', 'Eine Zeile pro Kauf, oben klebt nichts mehr.'],
+  },
   'tampon-n-inconnu': {
     en: ['Label without a No.: “No. ?” and the title', 'The missing number shows on the parcel.'],
     es: ['Etiqueta sin N.º: «N.º ?» y el título', 'El número que falta se ve en el paquete.'],
