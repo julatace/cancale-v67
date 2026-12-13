@@ -96,6 +96,8 @@ function preuveDe(p, site) {
 const photoAcheteur = (u) => { const t = str(u); return /^https:\/\/[^\s"'<>]{8,600}$/.test(t) && !/missing_avatar|no[-_]?photo/i.test(t) ? t : null; };
 
 // UNE RANGÉE « À ENVOYER ». `f` = les faits lus par l'écran (aucun n'est calculé ici).
+// (13 déc.) Le point d'arrivée d'une rangée : son nom et sa ville (texte), rien d'autre ; sans nom ⇒ null.
+export const relaisRangee = (r) => (r && typeof r === 'object' && str(r.nom) ? { nom: str(r.nom), ville: str(r.ville), cp: str(r.cp) } : null);
 export function rangeeEnvoyer(f = {}) {
   const autreSite = !!f.autreSite;
   return {
@@ -119,6 +121,7 @@ export function rangeeEnvoyer(f = {}) {
     numPasSu: !str(f.num) && f.numPasSu === true,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
+    relais: relaisRangee(f.relais),   // (13 déc.) le point relais d'ARRIVÉE choisi par l'acheteur (src/ventes/relaisVente.js), null sinon
     vendueLe: tempsVente(f.vendueLe),   // (9 déc., v4 07) « Vendue le … » : la date de la VENTE seule, jamais celle du bordereau
     annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
@@ -155,6 +158,7 @@ export function rangeeRoute(f = {}) {
     etat: { texte: str(f.etat), ambre: !!f.etatAmbre },
     annonce: annonceDe(f.annonce),   // (2 déc.)
     transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t), achat: f.achat || null, suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
+    relais: relaisRangee(f.relais),   // (13 déc.)
     fiche: f.fiche || null, detail: f.detail || null, gestes: f.gestes || {},
     preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » se revoit une fois parti
     // (24 nov., lot suivi-ventes) la piste de l'envoi (api/_lib/suivi-envoi.js), dessinée par le détail ; null sinon.

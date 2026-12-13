@@ -94,6 +94,12 @@ function fabriquerDemo() {
       parts.forEach((p, i) => { const v = moisAvant(Number(n), Math.min(jourV + (i % 3) - 1, 9 + (s ? 20 : 0)) ); vente({ quand: v - (8 + i) * J, prix: p, k: k++, etat: 'fini', versement: v, achat: Math.round(p * 0.55), frais: 0 }); });
     });
   }
+  // (13 déc., ventes-relais) Le point relais d'ARRIVÉE de quelques ventes (ext. 5.644, `vrm_ventes_relais`) : des commerces INVENTÉS.
+  const POINTS = [['Tabac de la Gare', 'Rennes', '35000', 'Mondial Relay'], ['Épicerie du Marché', 'Nantes', '44000', 'Relais Colis'], ['Locker Vinted Go Centre', 'Lyon', '69002', 'Vinted Go'],
+    ['Pressing des Lilas', 'Lille', '59000', 'Mondial Relay'], ['Librairie du Port', 'Brest', '29200', 'Chronopost']];
+  const relais = {};
+  sold.slice(0, 24).forEach((o, k) => { if (k % 4 === 3) return; const [nom, ville, cp, transporteur] = POINTS[k % POINTS.length]; relais[`${UID}:${o.transaction_id}`] = { nom, rue: '', cp, ville, transporteur, at: NOW }; });
+  rows.push({ id: 'vrm_ventes_relais', data: { v: 'demo', relais } });
   rows.push({ id: `harvest_${UID}_orders_sold`, data: { capturedAt: frais(120000), nItems: sold.length, payload: { my_orders: sold } } });
   // ── Le dressing : 214 annonces en ligne ──
   const items = [];

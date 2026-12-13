@@ -260,6 +260,8 @@ export default {
   "vt.expedier": "Da spedire",
   "vt.livree": "Consegnata",
   "vt.col.limite": "Scadenza",
+  "vt.col.relais": "Punto di ritiro",
+  "vr.relais": "Arriva a {point}",
   "vt.col.limiteN": "Scadenza · {n} prima di domani",
   "vt.st.pret": "Etichetta pronta",
   "vt.st.attente": "Senza etichetta",

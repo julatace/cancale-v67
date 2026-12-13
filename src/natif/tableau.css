@@ -152,6 +152,10 @@
   .n-tt-cellule-sous { display: block; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-tt-transporteur { display: inline-flex; align-items: center; gap: 8px; }
   .n-tt-transporteur img, .n-tt-transporteur svg { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 4px; }
+  /* (13 déc.) la colonne « Point relais » des ventes : le nom, la ville dessous en gris ; coupés proprement. */
+  .n-vt-relais { display: flex; flex-direction: column; min-width: 0; max-width: 220px; line-height: 1.25; }
+  .n-vt-relais-nom, .n-vt-relais-ville { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-vt-relais-ville { font-size: 12px; color: var(--n-v3-gris, inherit); }
   .n-tt-code { font: var(--n-t-second-fort); letter-spacing: .04em; }
   /* (20 nov.) Le N° de suivi d'un achat : le n° (touché = copié), ↗ chez le transporteur. Chiffres tabulaires, jamais coupé. */
   .n-tt-suivi { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

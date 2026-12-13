@@ -260,6 +260,8 @@ export default {
   "vt.expedier": "To ship",
   "vt.livree": "Delivered",
   "vt.col.limite": "Deadline",
+  "vt.col.relais": "Pickup point",
+  "vr.relais": "Arrives at {point}",
   "vt.col.limiteN": "Deadline · {n} before tomorrow",
   "vt.st.pret": "Label ready",
   "vt.st.attente": "No label yet",
