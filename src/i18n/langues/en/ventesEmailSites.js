@@ -21,7 +21,7 @@ export default {
   "gve.aucun": "No {site} e-mail received yet",
   "gve.aucunCourt": "No e-mail received yet",
   "gve.adresse": "Your VRM address",
-  "gve.sansAdresse": "Open Settings → My VRM address to create it.",
+  "gve.sansAdresse": "Create it in Settings → Platforms → My VRM address.",
   "gve.boite": "Your mailbox",
   "gve.etapes": "The steps",
   "gve.etape": "Step {n}",

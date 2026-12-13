@@ -5,7 +5,7 @@ export default {
   "eplus.reessayer": "Reintentar",
   "eplus.envoi": "Enviando a eBay…",
   "eplus.scope.titre": "Vuelve a conectar eBay",
-  "eplus.scope.sous": "Ajustes → eBay → Reconectar: eBay pedirá este permiso.",
+  "eplus.scope.sous": "Ajustes → Plataformas → Cuentas de eBay → Reconectar: eBay pedirá este permiso.",
   "eplus.scope.court": "Tras reconectar eBay.",
   "eplus.ventes.titre": "Ventas realizadas · 90 días",
   "eplus.ventes.modele": "Modelo",
