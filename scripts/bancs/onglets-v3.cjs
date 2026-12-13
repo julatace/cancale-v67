@@ -24,8 +24,7 @@
 //    V5 · cibles ≥ 44 × 44 au doigt (le dessin + sa zone ::after) : pilules, choix de capsule, icônes de la barre, onglets ;
 //    V6 · aucune transformation laissée par une animation (translate / scale ≠ 1) une fois l'écran posé ;
 //    V14 · aucun reste de code écrit à l’écran (« : null} », « undefined », « NaN », « [object Object] »).
-//    V13 · (inversé le 13 déc., Julien : « gris comme sur les relier… ne fait plus le noir ») en sombre, aucune grande surface
-//         NEUTRE/NOIRE (B − R < 6) : chaque surface est sur l'ardoise de « Relier » (#22262B, #2E3339, #383E45) ;
+//    V13 · en sombre, aucune grande surface d'ardoise BLEUTÉE (B − R ≥ 6) : chaque surface est sur les gris `--n-v3-*` ;
 //    V1T · (vrai téléphone) une copie d'écran d'une version d'avant rangée, la base en trois vagues : chaque bloc à sa place finale dès sa première image ;
 //    V12 · le thème choisi tient du premier rendu à la fin (la racine ne porte jamais l'autre ; le fond de la page le suit) ;
 //    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
@@ -335,10 +334,10 @@ function juger({ W, sombre, onglet }) {
     for (let y = 4; y < innerHeight; y += PAS) for (let x = 4; x < innerWidth; x += PAS) {
       const pile = document.elementsFromPoint(x, y); if (!pile.length || /^(img|video|canvas|svg|path|picture)$/i.test(pile[0].tagName)) continue;
       for (const e of pile) { const c = rgba(getComputedStyle(e).backgroundColor); if (!c || c.a <= 0.5) continue;
-        if (c.b - c.r < 6 && lum(c) < 0.2) { /* 13 déc. : le gris NEUTRE/noir est l’intrus, l’ardoise est la règle */ aire += PAS * PAS; const k = `${nom(e)} rgb(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)})`; par.set(k, (par.get(k) || 0) + PAS * PAS); }
+        if (c.b - c.r >= 6 && lum(c) < 0.2) { aire += PAS * PAS; const k = `${nom(e)} rgb(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)})`; par.set(k, (par.get(k) || 0) + PAS * PAS); }
         break; }
     }
-    if (aire >= 10000) out.ardoise.push(`${aire} px² de gris neutre/noir au lieu de l'ardoise : ` + [...par.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k} ${v} px²`).join(' ; '));
+    if (aire >= 10000) out.ardoise.push(`${aire} px² d'ardoise bleutée : ` + [...par.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k} ${v} px²`).join(' ; '));
   }
   const attendu = sombre ? 'dark' : 'light';
   for (const v of (window.__v3 && window.__v3.themes) || []) if (v !== attendu) out.theme.push(`la racine a porté data-theme="${v}" (attendu ${attendu})`);
@@ -517,7 +516,7 @@ async function allerRetirer(pg) {
           ['V10 rien ne sort de la gouttière de 22', r.bord],
           ['V11 rangées et tuiles régulières', r.hauteurs],
           ['V12 le thème choisi, du premier rendu à la fin', r.theme || ['non mesuré']],
-          ['V13 aucun gris neutre/noir en sombre (ardoise de Relier)', r.ardoise || ['non mesuré']],
+          ['V13 aucune ardoise bleutée en sombre', r.ardoise || ['non mesuré']],
           ['V14 aucun reste de code dans le texte', r.code || ['non mesuré']],
         ];
         for (const [quoi, l] of lignes) {
