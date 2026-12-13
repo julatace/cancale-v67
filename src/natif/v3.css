@@ -354,10 +354,16 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
 /* (10 déc., chargement-rapide) « Retirée partout » arrivé APRÈS la 1re image de Ma journée : la rangée flotte au-dessus de la barre
    d'onglets (rien ne s'insère au-dessus d'un écran montré) ; sa section ne prend alors aucune place dans le flux. */
-:root body .rpg-place[data-rpg-place="flottante"] { position: fixed; left: 22px; right: 22px; z-index: 40;
-  bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px); border-radius: 22px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+/* (13 déc., Julien : « le pop-up doit être en haut et noir ») EN HAUT, à la place de l'île, opaque (la carte du thème : noire en sombre),
+   au-dessus de tout le contenu ; Comptabilite.jsx `CarteRetraits` l'efface après 10 s. */
+:root body .rpg-place[data-rpg-place="flottante"] { position: fixed; left: 8px; right: 8px; z-index: 30400; top: calc(env(safe-area-inset-top, 0px) + 8px);
+  border-radius: 22px; background: var(--n-carte); overflow: hidden; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--n-encre) 12%, transparent), 0 12px 34px -8px rgb(0 0 0 / .6);
+  animation: rpg-pop-haut .32s cubic-bezier(.22, 1, .36, 1) both; }
+:root body .rpg-place[data-rpg-place="flottante"] .rpg-carte { margin: 0; }
+@keyframes rpg-pop-haut { from { transform: translateY(-120%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { :root body .rpg-place[data-rpg-place="flottante"] { animation: none; } }
 :root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }
-@media (min-width: 760px) { :root body .rpg-place[data-rpg-place="flottante"] { left: auto; width: 420px; bottom: 24px; } }
+@media (min-width: 760px) { :root body .rpg-place[data-rpg-place="flottante"] { right: auto; width: 420px; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 210px); top: 14px; } }
 
 /* (11 déc., entete-fixe) Le bloc « barre + titre dessous » (Page.jsx) n'existe pour la mise en page qu'au téléphone (plus bas). */
 .n-v3-bloc { display: contents; }
