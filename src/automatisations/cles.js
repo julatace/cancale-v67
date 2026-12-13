@@ -65,6 +65,7 @@ export const RAISONS_AUTO = Object.freeze([
   'captcha', 'prudence', 'plafond_heure', 'plafond_jour', 'pause_403', 'pause_429', 'compte_restreint', 'compte_suspendu',
   'abonnement', 'onglet_absent', 'extension_ancienne', 'sans_plancher', 'sous_plancher', 'sans_identite', 'prix_change',
   'pas_relue', 'refus_site', 'sans_reponse', 'jeton', 'scope', 'deja_en_ligne', 'pas_prouvee', 'frais', 'exclu', 'eteint',
+  'article_vendu', 'autre',   // `autre` : un code que la source ne range pas ici — dit « autre raison », jamais inventé
 ]);
 
 const PAR_CLE = new Map(CLES_AUTO.map((a) => [a.cle, a]));
