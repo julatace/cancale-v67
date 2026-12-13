@@ -26,7 +26,8 @@ import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
 import { Lab, useGlisseAction, SilhouetteV4, titreTaille } from '../v4.jsx';
-import { Attente } from '../Attente.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { Attente } from '../Attente.jsx';
+import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
 
 const PAR_PAGE = 30;
 const jourCourt = (j) => { try { return dateLangue(new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(j)) ? j + 'T12:00:00' : j), { day: 'numeric', month: 'short' }); } catch (_) { return String(j || ''); } };
@@ -34,6 +35,8 @@ const jourMs = (ms) => (ms ? jourCourt(ms) : '');
 // Le code lu « 482913 » s'écrit « 482 913 » (lisible au comptoir) ; un autre format reste tel quel.
 const codeLisible = (c) => String(c || '').replace(/^(\d{3})(\d{3})$/, '$1 $2');
 
+// (13 déc.) la petite boutique du point relais (décorative : le nom est écrit et lu par aria-label).
+const PointRelaisIc = () => <svg className="n-v4-relais-ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>;
 const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
@@ -42,9 +45,19 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false }) {
   const lieu = l ? ((l.point && l.point.nom) || (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || '') : '';
   // (9 déc., maquette v4 10-achats-en-route.png) au téléphone : « Salomon XT-6 · 44 » puis « Colissimo · 32 € » — ni icône ni prix à droite.
   if (v4) {
-    const transp = l && l.transporteur && !l.transporteur.raison ? l.transporteur.nom : lieu;
+    // (13 déc., Julien, capture de Kops : « le point de relais dans lequel le colis va arriver … pour les achats ») LA LIGNE DU
+    // TRANSPORT sous chaque achat : logo + transporteur à gauche, le point relais d'ARRIVÉE à droite (celui de SON colis, par identité,
+    // src/contenuColis.js) ; toujours posée (« Transporteur inconnu » en gris) : les rangées gardent la même hauteur.
+    const trCle = l && l.transporteur && !l.transporteur.raison ? (l.transporteur.cle || '') : '';
+    const trNom = l && l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : '';
+    const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
+    const pointLieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '')) : '';
+    const transport = <span className="n-v4-transport" data-av-transport={trCle || ''}>
+      <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu">{tr('v2.pt.inconnu')}</span>}</span>
+      {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span> : null}
+    </span>;
     return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
-      sous={[transp, t.prix].filter(Boolean).join(' · ')} onClick={onToucher || null}
+      sous={t.prix || null} sous2={transport} onClick={onToucher || null} className="av3-ligne-transport"
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined }}/>;
   }
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';
@@ -315,7 +328,7 @@ function AchatsV3Tel({ vue, choisir, casesN, LIB, attrsCase, attrsSection, conte
   React.useEffect(() => { try { window.__vrmAv4 = { tri, libTri: (optionsTri.find((o) => o.cle === tri) || {}).libelle || '', liste: g.onListe || null }; } catch (_) {} });
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
-      <Tuiles colonnes={4} className="av3-tuiles n-cases4">
+      <Tuiles colonnes={4} className="av3-tuiles n-cases4 vq-une-ligne">
         {CASES_ACHATS.map((cle) => (
           <Tuile key={cle} libelle={LIB[cle]} valeur={casesN[cle] == null ? null : String(casesN[cle])} onClick={() => choisir(cle)} actif={vue === cle}
             attrs={{ 'data-av3-tuile': cle, ...attrsCase(cle) }}/>

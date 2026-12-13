@@ -116,6 +116,12 @@ function fabriquerDemo() {
   for (let i = 0; i < 12; i++) achats.push({ transaction_id: tx++, conversation_id: conv++, title: `${PAIRES[(i + 3) % PAIRES.length][0]} taille ${PAIRES[(i + 3) % PAIRES.length][1]}`, price: { amount: String(30 + (i * 5) % 40) + '.0', currency_code: 'EUR' }, status: 'Colis en cours d\'acheminement', date: iso(ilYa(1 + i % 4)), photo: { url: `https://images1.vinted.net/t/${item++}/f800/a.jpeg?s=demo` } });
   for (let i = 0; i < 41; i++) achats.push({ transaction_id: tx++, conversation_id: conv++, title: `${PAIRES[(i + 5) % PAIRES.length][0]} taille ${PAIRES[(i + 5) % PAIRES.length][1]}`, price: { amount: String(28 + (i * 3) % 45) + '.0', currency_code: 'EUR' }, status: 'Commande finalisée', date: iso(ilYa(1 + (i % 6))), photo: { url: `https://images1.vinted.net/t/${item++}/f800/a.jpeg?s=demo` } });
   rows.push({ id: `harvest_${UID}_orders_purchased`, data: { capturedAt: frais(120000), nItems: achats.length, payload: { my_orders: achats } } });
+  // (13 déc., achats-transport) Le suivi relevé par l'extension pour les achats en route (`harvest_{uid}_suivi_{tx}`, scalaires) : le
+  // transporteur et le point relais d'ARRIVÉE (deux sur trois), des commerces INVENTÉS — la ligne du transport de chaque achat.
+  const ARRIVEES = [['Mondial Relay', 'Tabac du Port', 'Cancale', '35260'], ['Chronopost', 'Épicerie des Halles', 'Saint-Malo', '35400'], ['Vinted Go', 'Casier Gare', 'Saint-Malo', '35400'], ['Relais Colis', 'Presse du Centre', 'Dinard', '35800']];
+  achats.slice(0, 12).forEach((a, i) => { const [transporteur, nom, ville, cp] = ARRIVEES[i % ARRIVEES.length];
+    rows.push({ id: `harvest_${UID}_suivi_${a.transaction_id}`, data: { tx: String(a.transaction_id), suivi: 'DM' + a.transaction_id, transporteur, capturedAt: frais(300000), etapes: [{ t: 'Colis pris en charge', at: iso(ilYa(1)) }], dernier: { t: 'Colis pris en charge', at: iso(ilYa(1)) },
+      ...(i % 3 === 2 ? {} : { relaisNom: nom, relaisVille: ville, relaisCp: cp, relaisRue: '' }) } }); });
   // ── 3 à retirer : 4821 et 7730 au même relais, un QR seul dans un locker ──
   const jourDans = (j) => new Date(NOW + j * J).toISOString().slice(0, 10);
   const track = (carrier, suivi, lieu, extra) => ({ id: `email_track_${carrier}_${suivi}`, data: { type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait',
