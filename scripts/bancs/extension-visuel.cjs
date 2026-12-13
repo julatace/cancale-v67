@@ -17,7 +17,7 @@
 //      reste DANS l'écran (390 et 1512 px).
 //   D. La teinte choisie dans VRM (clair / sombre) passe avant le système —
 //      carte et fenêtre — et le pont de vrm.center la recopie (le mode seul).
-//   E. prefers-reduced-motion : aucune animation.
+//   E. aucune animation, mouvement réduit ou non (13 déc., décision de Julien).
 //   F. Le fond : `etat` porte la pause et le frein LUS dans ce Chrome ; ECRANS
 //      en liste blanche (un écran inconnu ouvre VRM comme avant).
 //  Captures (clair et sombre) : carte connectée, pause, à connecter, Leboncoin,
@@ -299,11 +299,11 @@ const mots = (t) => String(t || '').replace(/[✓·:—]/g, ' ').trim().split(/\
     }
   });
 
-  console.log('E. Mouvement réduit');
+  console.log('E. Aucune animation (13 déc. ; « mouvement réduit » ou non)');
   await essaie('E', async () => {
     const a = await ouvrir(nav, ETATS.ok, { scheme: 'light' });
     const a0 = await lire(a.pg); await survoler(a.pg, a0.btn); const al = await lire(a.pg);
-    dit(al.animation && al.animation !== 'none', 'mouvement normal : la carte entre en douceur', al.animation);
+    dit(al.animation === 'none', 'mouvement normal : AUCUNE animation non plus (13 déc., plus aucune animation)', al.animation);
     await a.ctx.close();
     const b = await ouvrir(nav, ETATS.ok, { scheme: 'light', reduit: true });
     const b0 = await lire(b.pg); await survoler(b.pg, b0.btn); const bl = await lire(b.pg);
