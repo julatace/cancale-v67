@@ -1062,7 +1062,7 @@ import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 const PartageAidant = lazySur(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
-import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT } from "./ongletsChoix.js";
+import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
 import { espaceDe } from "./design/espace.js";
@@ -1811,7 +1811,7 @@ const nouveautesCarte = (...a) => (M_NOUVEAUTES ? M_NOUVEAUTES.nouveautesCarte(.
 import './quoi-de-neuf.css';
 // ⟦→ ecrans/Comptabilite.jsx #87⟧
 const QuoiDeNeufReglage = aLaDemandeDiscret(() => import('./QuoiDeNeuf.jsx').then((m) => ({ default: m.QuoiDeNeufReglage })));
-import { SITES_TACHE, TACHES_SITE, estTacheSite, siteDeTache, sectionDeTache, sousSections, subDeTache, redirigerOnglet, filtreRetenu, retenirFiltre } from "./navigationTache.js";
+import { SITES_TACHE, TACHES_SITE, estTacheSite, siteDeTache, sectionDeTache, sousSections, subDeTache, redirigerOnglet, filtreRetenu, retenirFiltre, sectionGardeSite } from "./navigationTache.js";
 // ⟦→ ecrans/Comptabilite.jsx #88⟧   // (11 nov.) « Clôturer l'année »
 import { SEGMENTS_ARGENT, ONGLET_SEGMENT, CHEMINS_ARGENT, segmentArgent, vueCompta, questionsArgent } from "./argent.js";   // (10 nov.) Statistiques + Compta = Argent
 import { useArgentLarge } from "./natif/ecrans/argentQuestion.js";   // (8 déc., v3) la rangée de pilules d'Argent
@@ -18663,13 +18663,17 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   const nomCompte = (entreprise && entreprise.nom) || '';
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
-  const actif = BAR_GROUPE[tab] || tab;
+  // (13 déc., revue navigation n° 13) Une rubrique ouverte depuis l'espace d'un site (Leboncoin · Ventes) : l'entrée de CE site reste
+  // allumée dans la colonne, comme l'onglet du téléphone (le même état, src/ongletsChoix.js) — plus « Ventes » ou « Annonces ».
+  const siteEnCoursLat = useSiteEnCours();
+  const choixOnglets = useOngletsChoix(OUTILS_ONGLETS);   // (9 déc., onglets-au-choix) SA barre ordonne la tête de la colonne
+  const siteLat = siteAllumePour(siteEnCoursLat, groupeBarre(tab, BAR_GROUPE));
+  const actif = siteLat && ordreLaterale(choixOnglets.brut).includes(siteLat) ? cibleOnglet(siteLat) : (BAR_GROUPE[tab] || tab);
   const parrainage = groupesVisibles(sites, () => true, true).some((g) => g.items.some((t) => t.id === 'parrainage'));
   const e = (id) => entreeNative(ENTREE_NAV(id), tab, setTab, badges);
   // ⚠️⚠️ (21 nov., onglets-menu — Julien : « totalement réorganiser les onglets », « simplifiée et ergonomique ») LES MÊMES
   // GROUPES que l'écran « Menu » du téléphone (`groupesMenu`) : en tête ce que porte la barre du bas (Aujourd'hui, Annonces,
   // Ventes, Achats, Argent — les cinq onglets du téléphone), puis Gestion, Dans l'extension, Aide ; Paramètres = la carte du compte, en pied. Rien en double.
-  const choixOnglets = useOngletsChoix(OUTILS_ONGLETS);   // (9 déc., onglets-au-choix) SA barre ordonne la tête de la colonne
   const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, choixOnglets: choixOnglets.brut }).map((g) => ({ titre: g.titre, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
   const boiteOutils = outils ? <div className="n-laterale-outils" data-n-outils="">{outils}</div> : null;
   // ⚠️ (30 nov., coque-ordi-boutons — Julien : « le nom tout en haut et le nom tout en bas ») La tête porte la MARQUE seule (le
@@ -18774,11 +18778,25 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // envoie `vrm:v4-retour` (annulable : un écran qui a une vue poussée — Favoris dans Messages — la referme) ; sinon il ramène d'où
   // l'on vient (Messages : Aujourd'hui ; Retours : Ventes ; E-mails : le Menu).
   const sousV4 = !ordi && (tab === 'messages' || tab === 'emails' || tab === 'litiges') ? tab : '';
+  // ⚠️ (13 déc., revue navigation n° 3, 4) Messages, E-mails ou le Stock mis dans SA barre sont une PLACE de la barre : on en change
+  // par la barre, la tête n'a pas de rond « retour » — sauf pour refermer une vue poussée dedans (Favoris dans Messages, un meuble du
+  // Stock : l'écran publie alors son titre, `vrm:titre-v3`, et prend `vrm:v4-retour`). Leur grand titre reste le leur.
+  const placeDeBarre = !ordi && tabsDeBarre(choixCourant(load)).includes(tab);
+  // (13 déc., revue navigation n° 5) Le rond de retour mène D'OÙ L'ON VIENT (l'écran d'avant), plus un écran écrit en dur : Messages
+  // ouvert depuis une vente ou le Menu y revient. Sans écran d'avant connu : Aujourd'hui (Retours : Ventes ; E-mails : le Menu).
+  const avantV4 = precedent.current.avant && precedent.current.avant !== tab && titreEcran(precedent.current.avant) !== 'VRM' ? precedent.current.avant : '';   // un alias de passage (titre inconnu) ne compte pas
+  const origineV4 = avantV4 || (tab === 'litiges' ? 'ventes' : tab === 'emails' ? 'menu' : 'journee');
+  const nomOrigineV4 = origineV4 === 'journee' ? tr('nav.journee.court') : origineV4 === 'menu' ? tr('menu.titre') : titreEcran(origineV4);
   const retourV4 = () => {
     let pris = false; try { const ev = new CustomEvent('vrm:v4-retour', { cancelable: true, detail: { tab } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
     if (pris) return;
-    if (tab === 'emails') { retourMenu(); return; }
-    revenirSurOnglet(); if (setTab) setTab(tab === 'litiges' ? 'ventes' : 'journee');
+    if (origineV4 === 'menu') { retourMenu(); return; }
+    // L'écran a été EMPILÉ (hors de la barre : src/navHistorique.js) ⇒ le retour du système ; sinon (remplacé) ⇒ l'écran d'avant.
+    const empile = !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsDeBarre(choixCourant(load)).includes(groupeBarre(tab, BAR_GROUPE));
+    if (avantV4 && empile && window.history.state && window.history.state.vrmTab === tab) {
+      try { window.history.back(); setTimeout(() => { const st = window.history.state || {}; if (st.vrmTab !== origineV4 && setTab) { revenirSurOnglet(); setTab(origineV4); } }, 350); return; } catch (_) {}
+    }
+    revenirSurOnglet(); if (setTab) setTab(origineV4);
   };
   const fermerReglages = pageR ? () => { try { window.dispatchEvent(new Event('vrm:reglages-retour')); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu;
   // (9 déc., maquettes v4 17a–18) LE STOCK au téléphone porte la tête v4 : le rond « retour » à gauche (d'un meuble ouvert, de Ranger ou
@@ -18793,10 +18811,12 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // SOUS la barre. Le titre que l'écran pose lui-même (ScreenHead) est alors un doublon : caché au téléphone (`vrm-screen-head-doublon`).
   const pageV4 = !ordi && !reglagesV3 && !stockV4 && !sousV4 && tab !== 'menu' && (depuisMenu || tab === 'semaine') ? tab : '';
   const retourPageV4 = () => { if (tab === 'semaine') { revenirSurOnglet(); if (setTab) setTab('journee'); return; } retourMenu(); };
-  const gaucheV3 = pageV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tab === 'semaine' ? tr('nav.journee.court') : tr('menu.titre') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourPageV4}
+  // Une place de SA barre sans vue poussée : aucun rond de retour (n° 3, 4).
+  const sansRetourPlace = placeDeBarre && ((sousV4 && sousV4 !== 'litiges' && !titreV3Ici) || (stockV4 && !titreStock));
+  const gaucheV3 = sansRetourPlace ? null : pageV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tab === 'semaine' ? tr('nav.journee.court') : tr('menu.titre') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourPageV4}
     attrs={{ 'data-v3-retour': '', 'data-v4-page': tab, 'data-n-retour-menu': tab === 'semaine' ? undefined : '' }}/>
-    : sousV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tab === 'emails' ? tr('menu.titre') : tab === 'litiges' ? tr('nav.ventes') : tr('nav.journee.court') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourV4}
-    attrs={{ 'data-v3-retour': '', 'data-v4-retour': tab, 'data-n-retour-menu': tab === 'emails' ? '' : undefined }}/>
+    : sousV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: titreV3Ici ? titreEcran(tab) : nomOrigineV4 })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourV4}
+    attrs={{ 'data-v3-retour': '', 'data-v4-retour': tab, 'data-v4-retour-vers': titreV3Ici ? tab : origineV4, 'data-n-retour-menu': !titreV3Ici && origineV4 === 'menu' ? '' : undefined }}/>
     : stockV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: titreStock ? tr('nav.garage') : tr('menu.titre') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourStock}
     attrs={{ 'data-v3-retour': '', 'data-v4st-retour': '' }}/>
     : reglagesV3 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: libRetour })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={fermerReglages}
@@ -18874,9 +18894,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (9 déc., maquettes v4 23 et 25–45 VALIDÉES) Paramètres et ses pages : la barre ne porte QUE le rond de retour (la maquette n'a
   // aucun autre bouton) ; le Menu : son titre et la croix qui le ferme (retour à l'écran d'avant). Le scanner, le « + » et Messages
   // restent sur les onglets (Aujourd'hui, Achats) et dans le Menu.
+  // (13 déc.) Le Menu ouvert comme l'onglet « Plus » de SA barre : la barre du bas est là, pas de croix (on change d'onglet par la barre).
   const menuV4 = !ordi && tab === 'menu';
+  const menuOnglet = menuV4 && menuEstOngletPlus({ barre: barreDe(choixCourant(load)) });
   const fermerMenuV4 = () => { const av = precedent.current.avant; if (av && av !== 'menu' && window.history.state && window.history.state.vrmTab === 'menu') { try { window.history.back(); return; } catch (_) {} } if (setTab) setTab(av && av !== 'menu' ? av : 'journee'); };
-  const actionsMenuV4 = menuV4 ? <Natif.BoutonIcone libelle={tr('v4.menu.fermer')} icone={<Icon name="close" size={16}/>} onClick={fermerMenuV4} attrs={{ 'data-v4-rond': 'fermer', 'data-n-menu-fermer': '' }}/> : null;
+  const actionsMenuV4 = menuV4 && !menuOnglet ? <Natif.BoutonIcone libelle={tr('v4.menu.fermer')} icone={<Icon name="close" size={16}/>} onClick={fermerMenuV4} attrs={{ 'data-v4-rond': 'fermer', 'data-n-menu-fermer': '' }}/> : null;
   // ⚠️ (9 déc., maquettes v4 15 et 16 VALIDÉES) Factures et Statistiques sont des PAGES d'Argent : le rond « retour » à gauche (vers
   // Argent · Mois), le grand titre SOUS la barre ; Factures porte le rond « + » (Nouvelle facture : l'écran l'ouvre, `vrm:fac-v4-nouvelle`).
   const pageArg = ongletV4 === 'argent' && (pageArgent === 'factures' || pageArgent === 'stats' || pageArgent === 'prix') ? pageArgent : '';
@@ -18902,7 +18924,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : (ajouteSansTitre ? '' : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('v4.retours.titre') : titre))} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!pageV4 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-sous': sousV4 || undefined, 'data-v4-page': pageV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
+    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : (ajouteSansTitre && !sousV4 && !stockV4 ? '' : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('v4.retours.titre') : titre))} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!pageV4 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-sous': sousV4 || undefined, 'data-v4-page': pageV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
@@ -19011,6 +19033,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
 // compte (⇒ Paramètres), puis Gestion · Dans l'extension · Aide en tuiles de deux colonnes, puis les deux interrupteurs
 // rapides (cacher les montants, mode stream) et l'état de la synchronisation. Tout ce qu'il y avait dans « Plus » y est,
 // sauf ce qui est déjà dans la barre et l'en-tête (les cinq onglets, la bulle Messages) ou dans Paramètres (Tout va bien ?, Mon profil, État des actions).
+// (13 déc., revue navigation) Le Menu porte la barre du bas seulement quand SA barre a « Plus » (le Menu est alors l'onglet « Plus »).
+const menuEstOngletPlus = (choix) => !!(choix && choix.barre && choix.barre.plus);
+function BarreCoqueMenu({ children }) { const c = useOngletsChoix(OUTILS_ONGLETS); return menuEstOngletPlus(c) ? children : null; }
 function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null }) {
   useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
   const montants = useMontantsCaches();
@@ -19188,11 +19213,15 @@ function BottomBar({tab,setTab,sites,badges}) {
   const barreChoisie=choixOnglets.barre;
   const ORDRE_NATIF=barreChoisie.ids;
   const groupeMontre=groupeBarre(tabMontre,BAR_GROUPE);
-  const [siteTouche,setSiteTouche]=React.useState(null);   // { id, tab } : l'espace de site touché, et la tâche où il mène
-  const siteAllume=siteTouche&&siteTouche.tab===groupeMontre?siteTouche.id:'';
-  React.useEffect(()=>{ if(siteTouche&&siteTouche.tab!==groupeMontre&&!vise) setSiteTouche(null); },[groupeMontre,siteTouche,vise]);
-  // (9 déc., v4 stock) Sur le Stock, la barre allume « Annonces » ; sinon SA barre (src/ongletsChoix.js `ongletAllume`).
-  const allume=tabMontre==='garage'?ID_PAIRES:ongletAllume(barreChoisie, groupeMontre, siteAllume);
+  // ⚠️ (13 déc., revue navigation n° 2, 14, 23) LE SITE EN COURS (src/ongletsChoix.js) : un état partagé avec la colonne de l'ordinateur.
+  // L'onglet d'un site ouvre SON espace (`espace_<site>`, allumé par `ongletAllume`) ; une rubrique de l'espace ouvre un écran commun
+  // filtré sur le site — l'onglet du site y reste allumé (Vestiaire · Annonces : Annonces s'appelle « paires » dans la barre, la
+  // comparaison se fait toujours sur `groupeBarre` ; avant, Vestiaire n'était jamais allumé, c'était « Plus »).
+  const siteEnCours=useSiteEnCours();
+  const siteAllume=siteAllumePour(siteEnCours,groupeMontre);
+  // (9 déc., v4 stock) Sur le Stock, la barre allume « Annonces » — sauf quand le Stock est LUI-MÊME une place de SA barre
+  // (13 déc., revue navigation n° 3 : il ne s'allumait jamais) ; sinon SA barre (src/ongletsChoix.js `ongletAllume`).
+  const allume=tabMontre==='garage'&&!barreChoisie.ids.includes('garage')?ID_PAIRES:ongletAllume(barreChoisie, groupeMontre, siteAllume);
   const nb=(id)=>badgesBarre&&typeof badgesBarre[id]==='number'&&badgesBarre[id]>0?badgesBarre[id]:0;
   const ongletsNatifs=ORDRE_NATIF.map(id=>entreeOnglet(id)).filter(Boolean).map(t=>{
     const cle=t.onglet||t.id;
@@ -19207,9 +19236,11 @@ function BottomBar({tab,setTab,sites,badges}) {
   const choisirNatif=(id0)=>{ setPlusOuvert(false);
     // (9 déc., onglets-au-choix) « Plus » ouvre l'écran Menu ; un espace de site, la tâche filtrée sur son site (`plat_<site>`).
     const e=id0===ID_PLUS?null:entreeOnglet(id0);
-    if(e&&e.site&&e.site!=='ebay'){ const r=redirigerOnglet(e.id,null,ONGLETS_DEPLACES); setSiteTouche({ id:id0, tab:r.tab });
-      if(siteAllume===id0){ remonterEnHaut(); return; } revenirSurOnglet(); setTab(e.id); return; }
-    if(siteTouche) setSiteTouche(null);
+    // L'onglet d'un site : SON espace. Retouché sur l'espace ⇒ remonter en haut ; retouché sur une de ses rubriques ⇒ retour à l'espace
+    // (comme un onglet d'iPhone qui revient à sa racine).
+    if(e&&e.site&&e.site!=='ebay'){ if(groupeMontre===e.id&&!vise){ remonterEnHaut(); return; }
+      poserSiteEnCours(id0, e.id); revenirSurOnglet(); setTab(e.id); return; }
+    if(siteEnCours) poserSiteEnCours(null);
     const id=id0===ID_PLUS?'menu':e?e.id:id0;
     const cible=id===ID_PAIRES?'annonces':id;
     // (8 déc., onglets v3) Retoucher l'onglet : l'écran le sait aussi (Achats → « À retirer » revient à Achats).
@@ -32275,7 +32306,7 @@ function AppCoeur() {
     // une rangée « eBay ») montre CE site — pas la liste de tous les sites sans rien qui dise lequel. Tout autre chemin l'oublie.
     // (13 déc., train) … sauf quand une SECTION propre au site est demandée (`&section=promo`, `colis`…) : sa place précise
     // (PLACE_SECTION, placeDesColis) gagne — la vue du site réécrivait la sous-rangée (Annonces · eBay · promo ⇒ Annonces).
-    if(typeof v==='string'){ const m=/^plat_(leboncoin|ebay|vestiaire)$/.exec(v); const s0=subVoulue.current; const vueEntiere=s0==null||s0===''||['ventes','annonces','messages','achats'].includes(s0); setVueSite(m&&vueEntiere?{ id:v, site:m[1] }:null); }
+    if(typeof v==='string'){ const m=/^plat_(leboncoin|ebay|vestiaire)$/.exec(v); const s0=subVoulue.current; const vueEntiere=s0==null||s0===''||['ventes','annonces','messages','achats'].includes(s0)||(m&&sectionGardeSite(m[1],s0)); setVueSite(m&&vueEntiere?{ id:v, site:m[1] }:null); }
     // (14 nov., n° 61) « Paires » n'est pas un écran : l'alias ouvre le dernier de ses trois écrans (src/navPaires.js).
     if(v===ID_PAIRES) v=dernierePaire();
     // (11 nov., lot DJ3) Les anciens chemins vers Colis : « À expédier » de Ventes ou « À retirer » d'Achats.
@@ -33311,6 +33342,8 @@ function AppCoeur() {
   const [demandeSite,setDemandeSite]=useState(0);   // (4 déc., F2) une demande « Préparer sur … » posée (`signalerDemandeSite`)
   useEffect(()=>{ const f=()=>setDemandeSite((n)=>n+1); window.addEventListener('vrm:demande-site',f); return ()=>window.removeEventListener('vrm:demande-site',f); },[]);
   useEffect(()=>{ if(tab!=='annonces') setAnnoncesAncien(null); },[tab]);
+  // (13 déc., revue navigation n° 2, 13, 14, 23) L'écran posé prend le site annoncé par la rubrique d'un espace, ou l'efface (src/ongletsChoix.js).
+  useEffect(()=>{ suivreSiteEnCours(groupeBarre(tab,BAR_GROUPE)); },[tab]);
   // (12 déc., une-verite) Un écran de site demandé exprès (`plat_vestiaire` mène à Annonces) ouvre l'écran de CE site, pas l'écran commun.
   useEffect(()=>{ if(tab==='annonces' && vueSite && vueSite.site && annoncesAncien!==vueSite.site){ setAnnoncesAncien(vueSite.site); setPlatSub(vueSite.site); } },[tab,vueSite]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (29 nov., finitions-29 — bug mesuré) « Préparer sur eBay » (Publier ailleurs, fiche d'une annonce) pose sa demande
@@ -35869,7 +35902,7 @@ function AppCoeur() {
         {/* (12 déc., une-verite) L'écran d'un site demandé exprès DIT son site (logo + nom), et un geste pour revoir tous les sites. */}
         {vueSiteIci ? <div className="vrm-vue-site" data-tache-vue-site={site} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 16px 4px',minHeight:44}}>
           <LogoSite site={site}/><strong style={{fontSize:17}}>{nomPlateforme(site)}</strong>
-          <button type="button" className="sb-lien" style={{marginLeft:'auto',minHeight:44}} onClick={()=>setVueSite(null)} data-tache-vue-site-tous="">{tr('uv.tousSites')}</button>
+          <button type="button" className="sb-lien" style={{marginLeft:'auto',minHeight:44}} onClick={()=>{ setVueSite(null); if(t==='annonces'){ setAnnoncesAncien(null); setPlatSub(null); } }} data-tache-vue-site-tous="">{tr('uv.tousSites')}</button>
         </div> : null}
         {/* (17 nov., nouveau design) Allumé : une tête À SOI (`v2-tete-tache`) — les règles d'hier réservaient 150 px à droite
             pour « À faire » et coupaient le titre ; éteint, la tête d'hier, inchangée. */}
@@ -35933,7 +35966,8 @@ function AppCoeur() {
             : designV2App && t === 'annonces' && !baseKO
             /* (17 nov., nouveau design) Annonces : la liste d'abord — le geste plein est COMPACT, en haut à droite de la ligne du
                titre (« Publier » : le geste du disque d'hier, `vrm:publier-ailleurs`), jamais posé sur la liste. */
-            ? <div className="v2-titre-ligne"><h1>{TITRES_TACHE[t]}</h1><BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
+            /* (13 déc., revue navigation n° 7) La coque porte déjà le grand titre d'Annonces (écran natif) : un seul titre par écran. */
+            ? <div className="v2-titre-ligne" data-ann-titre-ligne="">{titreDansCoque ? null : <h1>{TITRES_TACHE[t]}</h1>}<BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
                 onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}>{tr('v2.ann.publierCourt')}</BoutonV2></div>
             /* (8 déc., v3) Au téléphone, le titre de Messages est DANS la barre du haut (la tête v3) : la ligne de titre d'avant se tait. */
             : designV2App && t === 'messages' ? <div className="v2-titre-ligne" data-v2-msg-titre="" data-msg-titre-v3={ordi ? undefined : ''}><h1>{TITRES_TACHE[t]}</h1></div>
@@ -37265,7 +37299,8 @@ function AppCoeur() {
               {Array.isArray(vintedAccounts) && vintedAccounts.length ? <CacheSiV2 si><AnnoncesCacheesCtx.Provider value={true}>{rendreVinted('annonces')}</AnnoncesCacheesCtx.Provider></CacheSiV2> : null}
             </>
           : <>
-              {annoncesAncien ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
+              {/* (13 déc., revue navigation n° 7) L'écran d'un site demandé exprès porte déjà « Tous les sites » (`vueSite`) : pas de « ‹ Annonces » en double. */}
+              {annoncesAncien && !(vueSite && vueSite.site === annoncesAncien) ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
               {rendreTache('annonces', { libre: !!annoncesAncien })}
             </>}</GardeEcran>}
         {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
@@ -37308,7 +37343,7 @@ function AppCoeur() {
         {tab==='stockvinted'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
             sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
-        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><EspaceSite site={tab.slice(7)} onAller={(ou)=>{ if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></Suspense></GardeEcran>}
+        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><EspaceSite site={tab.slice(7)} onAller={(ou)=>{ annoncerSiteEnCours(tab.slice(7)); if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></Suspense></GardeEcran>}
         {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></GardeEcran>}
         {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}
@@ -37406,7 +37441,9 @@ function AppCoeur() {
       <div className="n-place-bas" data-place-bas="" ref={poserPlaceBas}/>
       {/* (9 déc., maquettes v4 23 et 25–45 validées) Le Menu, Paramètres et ses pages n'ont pas la barre du bas (pages poussées :
           le rond de retour, puis la croix du Menu, ramènent aux onglets). */}
-      {ordi || ['menu', 'settings', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(tab) ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
+      {/* ⚠️ (13 déc., revue navigation n° 3, 4 ; onglets-au-choix du 9 déc.) Quand SA barre porte « Plus », le Menu EST cet onglet (comme
+          « Plus » d'iPhone) : la barre reste, « Plus » allumé (`BarreCoqueMenu`) ; sans « Plus », le Menu reste une page poussée. */}
+      {ordi || ['settings', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(tab) ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
       <HotePreparerPhotos/>
       <HoteAtelierVente/>
       <HoteNouveau/>

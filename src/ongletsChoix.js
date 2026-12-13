@@ -35,18 +35,21 @@ export const ongletConnu = (id) => IDS_ONGLETS.includes(id);
 export const cibleOnglet = (id) => (id === 'ebay' ? 'espace_ebay' : SITES_ONGLETS.includes(id) ? 'espace_' + id : id);
 
 const egal = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-// « Plus » est-il nécessaire ? Oui dès qu'un des onglets d'aujourd'hui n'est pas dans la barre.
-export const plusNecessaire = (ids) => ONGLETS_DEFAUT.some((id) => !ids.includes(id));
+// « Plus » est-il nécessaire ? Oui dès qu'un des onglets d'aujourd'hui n'est pas dans la barre — SAUF quand la barre porte toute
+// la barre par défaut de SON compte (13 déc., revue navigation n° 1 : avec eBay relié, réordonner Aujourd'hui · Annonces · Ventes ·
+// Achats · eBay coupait la barre à 4 + « Plus » et retirait eBay ou Achats sans rien dire ; Argent reste au Menu, comme sans choix).
+const contientTout = (ids, l) => l.every((id) => ids.includes(id));
+export const plusNecessaire = (ids, ctx = contexte) => !contientTout(ids, ONGLETS_DEFAUT) && !contientTout(ids, defautDe(ctx));
 
 // Le choix lu (n'importe quelle forme) ⇒ la liste propre (connue, sans doublon, bornée), ou null (rien de valable posé).
-export function listeChoisie(brut) {
+export function listeChoisie(brut, ctx = contexte) {
   const l = brut && typeof brut === 'object' && Array.isArray(brut.barre) ? brut.barre : null;
   if (!l) return null;
   const vus = [];
   for (const x of l) { const id = String(x || ''); if (ongletConnu(id) && !vus.includes(id)) vus.push(id); }
   if (!vus.length) return null;
   // 5 places : avec « Plus », 4 écrans ; sans (les cinq d'aujourd'hui réordonnés), 5.
-  return vus.slice(0, plusNecessaire(vus.slice(0, PLACES_BARRE)) ? PLACES_BARRE - 1 : PLACES_BARRE);
+  return vus.slice(0, plusNecessaire(vus.slice(0, PLACES_BARRE), ctx) ? PLACES_BARRE - 1 : PLACES_BARRE);
 }
 
 // ⚠️ (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») LA BARRE D'UN VENDEUR QUI A UN COMPTE eBAY RELIÉ, quand il
@@ -71,9 +74,9 @@ export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_
 
 // LA BARRE à dessiner : { ids (sans « Plus »), plus, perso, auto }. `auto` : 'ebay' quand la barre par défaut porte eBay.
 export function barreDe(brut, ctx = contexte) {
-  const l = listeChoisie(brut);
+  const l = listeChoisie(brut, ctx);
   if (!l) { const d = defautDe(ctx); return { ids: [...d], plus: false, perso: false, auto: d === ONGLETS_DEFAUT_EBAY ? 'ebay' : '' }; }
-  return { ids: l, plus: plusNecessaire(l), perso: !egal(l, ONGLETS_DEFAUT), auto: '' };
+  return { ids: l, plus: plusNecessaire(l, ctx), perso: !egal(l, ONGLETS_DEFAUT) && !egal(l, defautDe(ctx)), auto: '' };
 }
 
 // L'ordre de la tête de la barre latérale (ordinateur) : la liste choisie, puis les onglets d'aujourd'hui qui n'y sont pas.
@@ -93,6 +96,33 @@ export function ongletAllume({ ids, plus }, groupe, site = '') {
   { const m = /^espace_(vinted|leboncoin|vestiaire)$/.exec(String(groupe || '')); if (m && ids.includes(m[1])) return m[1]; }
   if (ids.includes(groupe)) return groupe;
   return plus ? ID_PLUS : '';
+}
+
+// ⚠️ (13 déc., revue navigation n° 2, 13, 14, 23) LE SITE EN COURS : l'onglet d'un site (Vinted, Leboncoin, Vestiaire) ouvre SON espace
+// (src/ecrans/EspaceSite.jsx) ; une rubrique de l'espace ouvre un écran commun filtré sur le site (Annonces, Ventes…). L'onglet du
+// site reste allumé tant que cet écran est montré — dans la barre du bas comme dans la colonne de l'ordinateur (un état, deux
+// lecteurs). `annoncer(site)` : la rubrique touchée ; le PROCHAIN écran posé (dans les 4 s) le prend (`suivreSiteEnCours`) ; tout
+// autre écran l'efface. Les identifiants comparés sont ceux de la barre (`groupeBarre` de l'app : Annonces = « paires »).
+let siteEnCours = null;
+const direSite = () => { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('vrm:onglets-site')); } catch (_) { /* rien */ } };
+export const lireSiteEnCours = () => siteEnCours;
+export function annoncerSiteEnCours(site, maintenant = Date.now()) {
+  siteEnCours = SITES_ONGLETS.includes(site) ? Object.freeze({ site, groupe: '', at: maintenant }) : null; direSite();
+}
+export function poserSiteEnCours(site, groupe) {
+  siteEnCours = SITES_ONGLETS.includes(site) && groupe ? Object.freeze({ site, groupe, at: 0 }) : null; direSite();
+}
+// L'écran posé (son groupe de barre) : il prend le site annoncé, ou l'efface s'il n'est pas le sien.
+export function suivreSiteEnCours(groupe, maintenant = Date.now()) {
+  const s = siteEnCours; if (!s) return;
+  if (!s.groupe) { siteEnCours = maintenant - s.at < 4000 && groupe ? Object.freeze({ site: s.site, groupe, at: 0 }) : null; direSite(); return; }
+  if (s.groupe !== groupe) { siteEnCours = null; direSite(); }
+}
+export const siteAllumePour = (s, groupe) => (s && s.groupe && s.groupe === groupe ? s.site : '');
+export function useSiteEnCours() {
+  const [s, setS] = React.useState(siteEnCours);
+  React.useEffect(() => { const f = () => setS(siteEnCours); f(); window.addEventListener('vrm:onglets-site', f); return () => window.removeEventListener('vrm:onglets-site', f); }, []);
+  return s;
 }
 
 export function choixPlusRecent(a, b) {
