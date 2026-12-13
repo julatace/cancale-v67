@@ -59,7 +59,7 @@ import { etatEnLigneLbc } from '../enLigneLbc.js';
 import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
-import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
+import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, lireProfilsVestiaire, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
   annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
@@ -178,7 +178,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
     borneLecture(chargerEB().then((m) => m.lireEbaySup({ lireEbayTous, SEL_EBAY_COMMANDES }), () => null)),
     // (12 déc., lot vestiaire) Le pseudo public des comptes Vestiaire (ext. 5.608, projeté) : le nom du groupe, comme Messages.
     // Une lecture ratée ⇒ le n° du compte, comme avant (rien d'inventé).
-    borneLecture(lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.profils_sites&select=v:data->vestiaire`)).catch(() => null),
+    borneLecture(lireProfilsVestiaire()).catch(() => null),
   ]);
   const journal = load('vrm_liaison_sites', {}) || {};
   const out = [];

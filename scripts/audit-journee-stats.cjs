@@ -295,7 +295,9 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   dit(/function StatsPilotageApp[\s\S]{0,600}valeurChiffre\(id, \{ id, p \}, S, sel, REGLES_CARTE/.test(app), 'E3 Statistiques demande chaque chiffre à `valeurChiffre` sur les sources de la carte (les mêmes que Ma journée et Argent)');
 
   const autoSrc = fs.readFileSync(path.join(RACINE, 'src/automatisationsEtat.js'), 'utf8');
-  const nTypes = (autoSrc.match(/\bn\+\+/g) || []).length;
+  // (12 déc., une-verite) les types sont la liste rendue par `etatAutomatisations` (une entrée `{ cle: … }` par type) ; avant, un `n++` par type.
+  const corpsEtat = (autoSrc.match(/export function etatAutomatisations\([^)]*\) \{([\s\S]*?)\n\}/) || [])[1] || '';
+  const nTypes = corpsEtat ? (corpsEtat.match(/\{ cle: '/g) || []).length : (autoSrc.match(/\bn\+\+/g) || []).length;
   dit(/function StatsPilotageApp[\s\S]{0,1200}\{ n: automatisationsActives\(load\), sur: AUTOMATISATIONS_COMPTEES \}/.test(app) && /AUTOMATISATIONS_COMPTEES = (\d+)/.test(autoSrc) && Number(autoSrc.match(/AUTOMATISATIONS_COMPTEES = (\d+)/)[1]) === nTypes,
     `E4 « N sur M automatisations » : N = \`automatisationsActives\` (la rangée de Paramètres), M = les ${nTypes} types que cette règle compte`);
   console.log(`\n${ko ? '❌' : '✅'} audit-journee-stats${MUT ? ' [MUTATION=' + MUT + ']' : ''} : ${ok} verts, ${ko} rouge(s)`);

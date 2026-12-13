@@ -20,6 +20,8 @@ const VERIFIEES = new Set([
   // (11 déc., intégration train B) {plus} n'est pas un nombre : « + » quand le compte est « au moins » (src/ebay/conseils.js:59,
   // { n: of.n, plus: of.auMoins ? '+' : '' }) — le mot s'accorde bien à {n}.
   'econ.offres', 'econ.j.offres',
+  // (12 déc., argent-ecrans) vérifiée à la main : { n: nAuPlus, v: nombre(nAuPlus) } (src/natif/ecrans/StatsApercu.jsx:117) — `n` est le MÊME nombre.
+  'sg.benef.auPlus',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');

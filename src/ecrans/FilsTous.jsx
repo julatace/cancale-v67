@@ -15,7 +15,7 @@
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
 import React from 'react';
 import { motsVendeur } from '../profilVendeur.js';
-import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
+import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, lireProfilsVestiaire, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
 import { tr } from '../i18n/index.js';
 import { attrCible } from '../cibleNotif.js';   // (22 nov., ext. 5.435) la loupe mène à CE fil (Vinted, Leboncoin, Vestiaire)
@@ -80,7 +80,7 @@ function LbcNonLus({ n: comptes }) {
   return <div data-fils-lbc-nonlus={String(total)} style={{ padding: '12px 16px', color: C.text, fontSize: 15 }}>
     {comptes.map((c) => <div key={c.id} data-fils-lbc-compte={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 }}>
       <LogoSite site="leboncoin"/><span>{c.nom ? <b style={{ fontWeight: 600 }}>{c.nom + ' · '}</b> : null}{tr('messages.lbcNonLus', { n: c.n })}</span></div>)}
-    <a className="sb-lien" data-fils-lbc-ouvrir="" href="https://www.leboncoin.fr/messages" target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{tr('messages.ouvrirLbc')}</a>
+    <a className="vrm-pied-lien" data-fils-lbc-ouvrir="" href="https://www.leboncoin.fr/messages" target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{tr('messages.ouvrirLbc')}</a>
   </div>;
 }
 // Lecture des fils Leboncoin et Vestiaire (scalaires) — trois états par site.
@@ -97,7 +97,7 @@ function useAutresSites() {
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at,chemin:data->>chemin`),
       // (11 déc., vestiaire-tout) Le PSEUDO public des comptes Vestiaire (extension 5.608) : le groupe dit « Vestiaire · pseudo ».
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.profils_sites&select=v:data->vestiaire`).catch(() => null),
+      lireProfilsVestiaire().catch(() => null),
       // (11 déc., vestiaire-egalite) La photo et le pseudo des personnes, par identifiant (extension 5.610) ; ratée ⇒ aucune (initiales).
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_personnes&select=p:data->personnes`).catch(() => null),
       // (12 déc., leboncoin-suite) Le NOM d'un compte dont seul le compteur est connu : sa session privée (`lbc-account:{id}`, 5.212).
