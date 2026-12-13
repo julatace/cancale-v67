@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_compta_estimation from './de/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_textesEnDur from './de/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
@@ -2806,4 +2807,5 @@ export default {
   ...ecran_relierSimple,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_compta_estimation,
 };

@@ -40,6 +40,7 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // (20 nov.) BaissePrixVestiaire, FavorisEtapes, FavorisSansVente retirés : leurs gestes se font dans l'extension (audit-actions-app).
 const MIGRES = [
   ['src/Accueil.jsx', ['*']],
+  ['src/composants/CaParAnnee.jsx', ['*']],   // (13 déc., compta-estimation) ventes par année, estimation au mois de la vente
   ['src/ebay/Accompagnement.jsx', ['*']],   // (9 déc., ebay-accompagnement) assistant, aperçu acheteur, bulles d'aide
   ['src/atelier/Atelier.jsx', ['*']],   // (9 déc., atelier-vente) l'atelier de mise en vente
   // (7 déc., revue textes/boutons) écrans qui échappaient à l'audit : leurs textes passent par tr() (clés `rt.*`, revueTextes.js)

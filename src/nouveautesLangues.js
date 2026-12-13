@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'compta-par-annee-estimation': {
+    en: ['Every year, even not dated yet', 'Sales without a payout date count, marked estimate.'],
+    es: ['Cada año, aunque aún sin fecha', 'Las ventas sin fecha de pago cuentan, marcadas estimación.'],
+    it: ['Ogni anno, anche non ancora datato', 'Le vendite senza data di pagamento contano, segnate stima.'],
+    de: ['Jedes Jahr, auch noch ohne Datum', 'Verkäufe ohne Auszahlungsdatum zählen, als Schätzung markiert.'],
+  },
   'republier-brouillon-attente': {
     en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
     es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],
