@@ -111,6 +111,7 @@ export default {
   "a3.rienAnnule": "Nessun acquisto annullato.",
   "a3.autresAnnules": "Altri annullati · {n}",
   "a3.retours": "Resi e controversie",
+  "a3.retoursCourt": "Resi",
   "a3.aRenvoyer": "Da rispedire · {n}",
   "a3.litiges": "Controversie · {n}",
   "a3.autresRetours": "Altri resi · {n}",

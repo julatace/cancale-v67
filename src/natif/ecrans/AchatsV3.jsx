@@ -41,7 +41,7 @@ const PointRelaisIc = () => <svg className="n-v4-relais-ic" viewBox="0 0 24 24" 
 const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
-function RangeeAchat({ t, Photo, onToucher, v4 = false }) {
+function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {
   const l = t.ligne;
   const lieu = l ? ((l.point && l.point.nom) || (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || '') : '';
   // (9 déc., maquette v4 10-achats-en-route.png) au téléphone : « Salomon XT-6 · 44 » puis « Colissimo · 32 € » — ni icône ni prix à droite.
@@ -53,7 +53,9 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false }) {
     const trNom = l && l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : '';
     const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
     const pointLieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '')) : '';
-    const transport = <span className="n-v4-transport" data-av-transport={trCle || ''}>
+    // (13 déc., Julien : captures des Finalisés) un achat FINI sans transporteur ni point lus ne répète plus « Transporteur inconnu »
+    // sur chaque ligne : la ligne du transport ne se pose que pour un achat en cours, ou quand on sait quelque chose.
+    const transport = fini && !trNom && !point ? null : <span className="n-v4-transport" data-av-transport={trCle || ''}>
       <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu">{tr('v2.pt.inconnu')}</span>}</span>
       {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span> : null}
     </span>;
@@ -119,7 +121,8 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     const sousT = [nomT, !c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : c.limite ? jourCourt(c.limite) : ''].filter(Boolean).join(' · ');
     const plaqueT = plaque || (c.qr ? <span className="av3-plaque" data-av-qr="">{tr('av3.qrCourt')}</span> : null);
     return (
-      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={sousT} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
+      // (13 déc., Julien : « pour les colis à retirer, mets par exemple le logo ») le logo du transporteur devant son nom, comme En route.
+      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/><span>{sousT}</span></span> : sousT} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
         attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined, ...G.attrs }}>{G.panneau}</LigneListe>
     );
   }
@@ -227,7 +230,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     </div>
   ) : (
     <ListeGroupee attrs={{ 'data-av3-liste': cle, 'data-av-grille': String(l.length) }}>
-      {l.slice(0, voir).map((t) => <RangeeAchat key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} v4={v4}/>)}
+      {l.slice(0, voir).map((t) => <RangeeAchat key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} v4={v4} fini={vue === 'finalises' || vue === 'annules'}/>)}
     </ListeGroupee>
   )) : null);
   const plus = (n) => (n > voir ? <div className="av3-plus"><Pilule onClick={() => setVoir((v) => v + PAR_PAGE)} attrs={{ 'data-av-plus': '' }}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, n - voir) })}</Pilule></div> : null);
@@ -370,7 +373,7 @@ function AchatsV3Tel({ vue, choisir, casesN, LIB, attrsCase, attrsSection, conte
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
       <Tuiles colonnes={4} className="av3-tuiles n-cases4 vq-une-ligne">
         {CASES_ACHATS.map((cle) => (
-          <Tuile key={cle} libelle={LIB[cle]} valeur={casesN[cle] == null ? null : String(casesN[cle])} onClick={() => choisir(cle)} actif={vue === cle}
+          <Tuile key={cle} libelle={cle === 'retours' ? tr('a3.retoursCourt') : LIB[cle]} valeur={casesN[cle] == null ? null : String(casesN[cle])} onClick={() => choisir(cle)} actif={vue === cle}
             attrs={{ 'data-av3-tuile': cle, ...attrsCase(cle) }}/>
         ))}
       </Tuiles>
