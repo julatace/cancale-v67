@@ -1126,7 +1126,8 @@ import { instantaneEcran } from "./signalementContexte.js";
 import { lecturesRecentes } from "./lecturesRecentes.js";
 import { AideEcran as AideEcranBase, CentreAide as CentreAideBase } from "./composants/AideEcran.jsx";
 import { REGLAGES_AIDE } from "./aideEcrans.js";   // (10 déc., main-vert) la liste seule : src/aideFiches.js arrive avec la feuille du « ? »
-import { LIENS_PROFONDS as LIENS_REGLAGES } from "./parametres/categories.js";   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
+import { LIENS_PROFONDS as LIENS_REGLAGES, rangeeDeSection } from "./parametres/categories.js";
+import { ecranActuel, vueDuSite } from "./liensEcrans.js";   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
 import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "./composants/InfoPop.jsx";   // (9 nov., lot AI) une ligne courte + sa pop-up
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
 import { ID_SATISFACTION } from "./satisfaction.js";
@@ -31892,7 +31893,10 @@ function useQuoiDeNeuf() {
   // autre appareil, son statut) ⇒ rien : jamais un compte faux qui change sous ses yeux ni une carte qui clignote.
   const pret = p.uid === (AUTH.user?.id || '') && !!p.uid && isCloudReady();
   // (7 déc., revue n° 46) La carte et la feuille : 7 jours, 10 au plus (`nouveautesCarte`) ; Paramètres garde tout.
-  return { aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : [], tout: pret ? nouveautesDuCompte(ctx) : [], vues: lireVuesNouveautes(vues), marquer };
+  // (13 déc., fix-liens-13dec) « Voir » d'une nouveauté mène à l'écran d'AUJOURD'HUI : une nouveauté écrite vers un écran d'avant
+  // (`sales`, `catalog`) ouvrait l'ancien tableau saisi à la main (src/liensEcrans.js, scripts/audit-liens-ecrans.cjs).
+  const actuel = (l) => l.map((n) => (n && ecranActuel(n.tab) !== n.tab ? { ...n, tab: ecranActuel(n.tab) } : n));
+  return { aVoir: pret ? actuel(nouveautesCarte(nouveautesAVoir(ctx, vues))) : [], tout: pret ? actuel(nouveautesDuCompte(ctx)) : [], vues: lireVuesNouveautes(vues), marquer };
 }
 // ⟦→ ecrans/Comptabilite.jsx #263⟧
 export function QuoiDeNeufParametres({ onNav }) {
@@ -32615,7 +32619,6 @@ function AppCoeur() {
       // (vendu entre-temps…) et propose « Fait » / « Reporter » ; l'écran de l'élément s'ouvre par sa cible.
       { const rp=p.get('rappel'); if(rp&&/^[A-Za-z0-9_-]{6,40}$/.test(rp)){ DEMANDE_RAPPEL.id=rp; try{ window.dispatchEvent(new Event('vrm:rappel-ouvrir')); }catch(_){} } }
       if(t==='journee'&&p.get('section')==='rappels') setTimeout(()=>{ try{ const el=document.getElementById('vrm-rappels-jour'); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); }catch(_){} },400);
-      if(t==='settings'&&p.get('section')==='rappels'){ DEMANDE_REGLAGE_SOUS.id='rappels'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       if(p.get('cloche')==='1'){ try{ sessionStorage.setItem('vrm_ouvrir_cloche','1'); }catch(_){} try{ window.dispatchEvent(new Event('vrm:centre-notifs')); }catch(_){} }
       // (11 nov., ebay-complet) LE RETOUR DE LA CONNEXION eBAY (`/?ebay=connecte|refus|erreur…`,
       // sans onglet) : il n'ouvrait rien — Comptes eBay n'était pas monté, l'adresse
@@ -32623,27 +32626,27 @@ function AppCoeur() {
       // jamais dit. Gardé ici, puis Paramètres → Comptes eBay s'ouvre et le dit.
       { const eb=p.get('ebay'); if(!t&&/^(connecte|refus|erreur)$/.test(eb||'')){ DEMANDE_RETOUR_EBAY.v={ statut: eb, raison: String(p.get('raison')||'').slice(0,200), compte: String(p.get('compte')||'').slice(0,64), nouveau: p.get('nouveau')==='1' }; subVoulue.current='compte'; setTab('plat_ebay'); window.history.replaceState(window.history.state,'',window.location.pathname); } }
       if(t&&TABS_OK.includes(t)){ const site=p.get('site'), section=p.get('section'), vue=p.get('vue');
+      // (13 déc., fix-liens-13dec) `?tab=ventes&site=ebay` : depuis le 20 nov. la tâche ne garde plus le site d'un lien (Ventes de
+      // TOUS les sites s'ouvrait). Un site qui a sa vue (Leboncoin, eBay, Vestiaire) ⇒ la vue du site, comme son onglet (src/liensEcrans.js).
+      { const vs=vueDuSite(t, site); if(vs){ t=vs.tab; subVoulue.current=vs.sub; } }
       // (11 nov., lot DJ3) Un ancien lien de Colis qui dit « à retirer » (`sub`, `onglet`, `section`) mène à Achats (src/colisPlace.js).
       if(['cat_bord','cat_expedition','colis'].includes(t)&&[p.get('sub'),p.get('onglet'),section].includes('retirer')) subVoulue.current='retirer';
-      if(site&&estTacheSite(t)&&siteDeTache(t,site)===site) subVoulue.current=site; else if(section&&/^[a-z]{2,12}$/.test(section)&&(t.startsWith('plat_')||t==='compta'||t==='dashboard')) subVoulue.current=section;
+      if(t.startsWith('plat_')&&site&&!section) {} else if(site&&estTacheSite(t)&&siteDeTache(t,site)===site) subVoulue.current=site; else if(section&&/^[a-z]{2,12}$/.test(section)&&(t.startsWith('plat_')||t==='compta'||t==='dashboard')) subVoulue.current=section;
       if(t==='settings'&&section==='signalements') DEMANDE_SIGNALEMENTS.on=true;
       // (10 nov., lot BC) La notification du bilan porte le lundi de SA semaine.
       if(t==='semaine'){ const l=p.get('lundi'); DEMANDE_SEMAINE.lundi=l&&/^\d{4}-\d{2}-\d{2}$/.test(l)?l:null; try{ window.dispatchEvent(new Event('vrm:semaine')); }catch(_){} }
       // (10 nov., lot H) « Nouvel appareil » : Appareils connectés, CETTE session en évidence.
+      // (13 déc., fix-liens-13dec) UNE règle pour toutes les sections de Paramètres (`rangeeDeSection`, src/parametres/categories.js) :
+      // rappels, importer, demandesaide, supprimer, toutvabien, sante, santecomptes, discretion, notifications avaient chacune leur
+      // ligne ici, et `securite` / `pilotage` (les « Voir » du contrôle de nuit) aucune ⇒ Paramètres à la racine. `appareils`
+      // (la session en évidence) et `signalements` (sa propre demande) gardent la leur.
+      if(t==='settings'&&section&&section!=='appareils'&&section!=='signalements'){ const rg=rangeeDeSection(section); if(rg){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       if(t==='settings'&&section==='appareils'){ DEMANDE_APPAREIL.session=sessionValide(p.get('session')); DEMANDE_REGLAGE_SOUS.id='appareils'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&section==='importer'){ DEMANDE_REGLAGE_SOUS.id='importer'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (13 nov., lot 55) La notification d'une demande d'aide : Réglages → Aide → « Demandes d'aide » (propriétaire).
-      if(t==='settings'&&section==='demandesaide'){ DEMANDE_REGLAGE_SOUS.id='demandes-aide'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (11 nov., lot centre-aide) « M'y emmener » d'une fiche d'aide : le panneau de Réglages nommé (liste fermée, src/aideFiches.js).
       { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
-      if(t==='settings'&&section==='supprimer'){ DEMANDE_REGLAGE_SOUS.id='fermer'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&section==='toutvabien'){ DEMANDE_REGLAGE_SOUS.id='toutvabien'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&section==='sante'){ DEMANDE_REGLAGE_SOUS.id='sante'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&(section==='santecomptes'||section==='discretion')){ DEMANDE_REGLAGE_SOUS.id=section;   // (12 nov., 5.370) « Discrétion » aussi
-      try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Réglages → Notifications.
-      if(t==='settings'&&section==='notifications'){ DEMANDE_REGLAGE_SOUS.id='push'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier');   /* (28 nov.) la notification « s'essoufflent » */
       // (9 nov., lot AL) Favoris & offres et Republier sont des vues de Vinted : sans `site`, le filtre retenu (Leboncoin…) ne les cache pas.
       if(!site&&((vue==='favoris'&&t==='messages')||(vue==='republier'&&t==='annonces'))) subVoulue.current='vinted';
